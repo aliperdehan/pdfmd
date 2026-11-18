@@ -1,14 +1,28 @@
 # Changelog — pdfmd.py
 
+## v3.35.67 — 2026-11-18
+
+Pre-edit state: commit `0685f99`. The shell opens a folder (`Ctrl+O`, and the page's
+Ctrl+O too) with the native folder dialogue, starts `pdfmd --serve` on the port the server
+itself picks and shows its page; `colophon-win.exe FILE.md` opens the file's folder on
+that file. The server runs in a job object limited to kill-on-close, so it dies with the
+shell even when the shell is killed; a stopped server is reported in the status bar. The
+page's native bridge is installed, so the page marks itself native and posts its state
+(title, unsaved dot). `--selftest` grows to 11 checks: the command line, pdfmd's location
+and its UTF-8 child environment join the earlier ones. `dotnet build` passes and
+`--selftest` reports 11 passed, 0 failed. Not verified by hand: the folder dialogue and
+the page on screen.
+
 ## v3.35.66 — 2026-11-18
 
-Pre-edit state: commit `fa5a9f7`. `gui-win/` starts Colophon's Windows trial: a thin .NET 8 shell around the web
-UI and `pdfmd --serve`, not a port of the Swift app. WPF with WebView2 was chosen over WinUI 3 because it needs no
-Windows App SDK and no extra runtime beyond the WebView2 that Windows 11 carries. This commit adds the project, the
-window with its WebView2 page and the light/dark resources, a window-placement helper and `--selftest` (4 checks:
-placement, settings, theme). `gui-win/` ships nothing in the PyPI package; `PDFMD_VERSION` moves to 3.35.66, as
-for every Colophon commit. `dotnet build` passes and `--selftest` reports 4 passed, 0 failed. Not verified by hand:
-the window on screen.
+Pre-edit state: commit `fa5a9f7`. `gui-win/` starts Colophon's Windows trial: a thin .NET
+8 shell around the web UI and `pdfmd --serve`, not a port of the Swift app. WPF with
+WebView2 was chosen over WinUI 3 because it needs no Windows App SDK and no extra runtime
+beyond the WebView2 that Windows 11 carries. This commit adds the project, the window with
+its WebView2 page and the light/dark resources, a window-placement helper and `--selftest`
+(4 checks: placement, settings, theme). `gui-win/` ships nothing in the PyPI package;
+`PDFMD_VERSION` moves to 3.35.66, as for every Colophon commit. `dotnet build` passes and
+`--selftest` reports 4 passed, 0 failed. Not verified by hand: the window on screen.
 
 ## v3.35.65a — 2026-12-15
 
