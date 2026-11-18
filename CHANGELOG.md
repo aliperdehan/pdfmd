@@ -1,5 +1,15 @@
 # Changelog — pdfmd.py
 
+## v3.35.69 — 2026-11-18
+
+Pre-edit state: commit `55ebbb2`. Light and dark follow Windows and update live, the
+window's size and position are remembered, the page's own shortcuts keep working inside
+WebView2, and closing with unsaved changes asks first, using the page's own answer when it
+can answer and otherwise the last state it reported. `--smoke` now also checks the window
+rectangle is remembered. `dotnet build`, `--selftest` (16 passed) and `--smoke` (14
+passed) pass. Not verified by hand: the light/dark switch, the close prompt and the visual
+result on screen.
+
 ## v3.35.68 — 2026-11-18
 
 Pre-edit state: commit `117011b`. Ctrl+B saves the page (through `appSave`) and runs
