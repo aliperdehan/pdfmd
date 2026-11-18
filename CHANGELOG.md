@@ -1,5 +1,15 @@
 # Changelog — pdfmd.py
 
+## v3.35.66 — 2026-11-18
+
+Pre-edit state: commit `fa5a9f7`. `gui-win/` starts Colophon's Windows trial: a thin .NET 8 shell around the web
+UI and `pdfmd --serve`, not a port of the Swift app. WPF with WebView2 was chosen over WinUI 3 because it needs no
+Windows App SDK and no extra runtime beyond the WebView2 that Windows 11 carries. This commit adds the project, the
+window with its WebView2 page and the light/dark resources, a window-placement helper and `--selftest` (4 checks:
+placement, settings, theme). `gui-win/` ships nothing in the PyPI package; `PDFMD_VERSION` moves to 3.35.66, as
+for every Colophon commit. `dotnet build` passes and `--selftest` reports 4 passed, 0 failed. Not verified by hand:
+the window on screen.
+
 ## v3.35.65a — 2026-12-15
 
 Pre-edit state: commit `86de2067`. Tests only, no shipped change. The test added with
