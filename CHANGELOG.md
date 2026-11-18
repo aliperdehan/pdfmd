@@ -1,5 +1,13 @@
 # Changelog — pdfmd.py
 
+## v3.35.70 — 2026-11-18
+
+Pre-edit state: commit `dca0ebf`. `gui-win/publish.ps1` runs `dotnet publish` for win-x64,
+self-contained, into `gui-win/publish/` (about 146 MB); that folder runs on a clean
+Windows 11 carrying only the WebView2 runtime, with no installer, and `colophon-win.exe`
+is its entry point. `--selftest` passes in the published folder. Not verified by hand: the
+published folder on a clean machine.
+
 ## v3.35.69 — 2026-11-18
 
 Pre-edit state: commit `55ebbb2`. Light and dark follow Windows and update live, the
