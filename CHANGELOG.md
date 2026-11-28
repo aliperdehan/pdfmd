@@ -19,6 +19,10 @@ same commit as the change.
 
 ---
 
+## v3.34.102c — 2026-11-29
+
+Pre-edit state: commit `316fc80`. AGENTS.md asks that a new feature be built as a package that could leave the core: one narrow seam, no imports from other feature packages, its own test module. No shipped code changes.
+
 ## v3.34.102b — 2026-11-28
 
 Pre-edit state: commit `a3bbb04`. Three batch tests supplied a same-stem HTML source that also matched automatic template discovery. Disable that search in the three fixtures so they exercise source protection, reserved destinations and build-record matching. All three assertions failed with discovery enabled and pass with it disabled.

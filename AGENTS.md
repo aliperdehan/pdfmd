@@ -77,6 +77,11 @@ pdfmd.py puts lib/ on `sys.path`; the wheel and the zipapp carry the packages. A
 (`packages`, `package-dir`) and `PACKAGES` in scripts/build_zipapp.py (tests/test_packaging.py checks). A test that reads
 a shipped file builds its path as `ROOT / "lib" / "pdfmd_x" / ...`.
 
+Build each new feature so that it could leave the core: its own package, one narrow seam to pdfmd (few `core.NAME`
+reads, listed in the package's docstring), no imports from other feature packages, its own test module. Kits may become
+pdfmd's plugin or extension model, with a kit that runs code flagged as such; a feature that moves out later should be
+a copy and a loader, not a migration like the one that filled the 3.33 line.
+
 pdfmd.py is a launchpad (783 lines at 3.33.285): imports, the loading and binding machinery, the state that must stay a
 module global, worker-state transfer, `main()` and the Python API. The split that made it so is done; SPLIT.md is its
 record and keeps the method (callers first, hubs last, moves separate from fixes; `scripts/split_spec.py`,
