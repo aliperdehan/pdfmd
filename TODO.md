@@ -51,6 +51,7 @@ wait for an answer before any code.
 ## Kits, carried inside 3.31 (no minor of its own); a report without a `metadata/` folder; started [3du]
 
 - [ ] Kits, later: `settings:` and a kit `options:` list; a Pandoc-template kit after the 3dk spike; a first-use trust prompt for fetched kits; `requires:` for a clear missing-package error; Typst, HTML, Word parts (kits 0.2); `--kit new|check|pack` [3du, 3dg, 3et]
+- [ ] Kits as the plugin/extension model: kinds (template, code-running with a flag and stricter trust), the mechanism for code, and what moves out of the core before 4.0 [D151]
 
 ## Pictures and crop, carried inside 3.31 [3dv]
 
