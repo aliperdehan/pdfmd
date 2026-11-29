@@ -380,7 +380,6 @@ def _run(core, *, records,
                 # pandoc_options after --citeproc: see convert_one's
                 # matching comment.
                 cmd += report_office_arguments
-                cmd += pandoc_options
                 cmd += csl_args(
                     list(files), metadata_files, pandoc_options, report_no_auto, citeproc="--citeproc" in cmd or "--citeproc" in pandoc_options)
                 cmd += template
@@ -544,7 +543,6 @@ def _run(core, *, records,
                     cmd += core.bibliography_indent_args(list(files), metadata_files, cmd, pandoc_options, engine)
                     # pandoc_options after --citeproc: see convert_one's
                     # matching comment.
-                    cmd += pandoc_options
                     cmd += csl_args(
                         list(files), metadata_files, pandoc_options, report_no_auto, citeproc="--citeproc" in cmd or "--citeproc" in pandoc_options)
                     cmd += template

@@ -215,23 +215,26 @@ def installed_csl(name: str, sources: list[Path], metadata_files: list[Path], op
 
 def csl_args(sources: list[Path], metadata_files: list[Path], pandoc_options: list[str],
              no_auto: list[str] | None, *, citeproc: bool = True) -> list[str]:
-    """Select a plain path for the pdfmd-options alias or a remotely cached CSL style."""
+    """Forward the Pandoc options with the selected CSL style."""
     from pdfmd_args import metadata_command_layers
     from pdfmd_bibliography import csl_option
     from pdfmd_config.project_styles import defaults_csl, discovered, local_csl
 
     if not sources:
-        return []
+        return pandoc_options
     source = Path(sources[0])
     alias, _ = csl_option(source, metadata_files)
     options = pandoc_options[:pandoc_options.index("--")] if "--" in pandoc_options else pandoc_options
     cli = None
-    tokens = iter(options)
-    for option in tokens:
+    cli_span = None
+    tokens = iter(enumerate(options))
+    for index, option in tokens:
         if option == "--csl":
-            cli = next(tokens, "")
+            end, cli = next(tokens, (index, ""))
+            cli_span = slice(index, end + 1)
         elif option.startswith("--csl="):
             cli = option.partition("=")[2]
+            cli_span = slice(index, index + 1)
         elif option in ("-M", "--metadata", "-V", "--variable"):
             next(tokens, None)
     metadata, _ = metadata_command_layers(options)[0]
@@ -262,35 +265,44 @@ def csl_args(sources: list[Path], metadata_files: list[Path], pandoc_options: li
         if conflicts:
             emit("warning", None, f"WARN  {core.display_path(source)}: {key} {value!r} overrides {', '.join(conflicts)}", file=sys.stderr)
     value = command_style if from_command else alias or root
+
+    def with_style(style: str | Path) -> list[str]:
+        arguments = ["--csl", str(style)]
+        if cli_span is None:
+            return [*pandoc_options, *arguments]
+        forwarded = pandoc_options.copy()
+        forwarded[cli_span] = arguments
+        return forwarded
+
     if citeproc and isinstance(value, str) and value and (installed := installed_csl(value, sources, metadata_files, options)):
         discovered("CSL", installed, core.VERBOSE_OUTPUT)
-        return ["--csl", str(installed)]
+        return with_style(installed)
     if from_command:
         if isinstance(value, str) and value:
             discovered("CSL", value, core.VERBOSE_OUTPUT)
-        return []
+        return pandoc_options
     if value:
         if citeproc and re.match(r"^https?://", value, re.I) and not core.auto_disabled(no_auto, "remotecsl"):
             local = remote_csl(value, source, metadata_files)
             if local is not None:
                 discovered("CSL", local, core.VERBOSE_OUTPUT)
-                return ["--csl", str(local)]
+                return with_style(local)
         discovered("CSL", value, core.VERBOSE_OUTPUT)
-        return ["--csl", alias] if alias is not None else []
+        return with_style(alias) if alias is not None else pandoc_options
     if citeproc:
         try:
             explicit = defaults_csl(source, metadata_files, options)
         except (OSError, ValueError, subprocess.SubprocessError):
-            return []
+            return pandoc_options
         if explicit:
             if installed := installed_csl(explicit, sources, metadata_files, options):
                 discovered("CSL", installed, core.VERBOSE_OUTPUT)
-                return ["--csl", str(installed)]
+                return with_style(installed)
             discovered("CSL", explicit, core.VERBOSE_OUTPUT)
         elif local := local_csl(source, no_auto):
             discovered("CSL", local, core.VERBOSE_OUTPUT)
-            return ["--csl", str(local)]
-    return []
+            return with_style(local)
+    return pandoc_options
 
 
 BIB_ENTRY_START_RE = re.compile(r"^[ \t]*@[ \t]*([A-Za-z]+)[ \t]*([{(])", re.MULTILINE)

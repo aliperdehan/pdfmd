@@ -7,6 +7,7 @@ import hashlib
 import io
 import json
 import os
+import shlex
 import shutil
 import subprocess
 import sys
@@ -63,7 +64,7 @@ class InstalledStyles(unittest.TestCase):
                                "--to", "html", "-o", str(output), "--no-stamp", "--no-backup", *options],
                               cwd=self.root, env=self.environment, capture_output=True, encoding="utf-8", timeout=120)
         self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
-        return output.read_text(encoding="utf-8")
+        return output.read_text(encoding="utf-8"), done.stderr
 
     def test_install_arguments_are_explicit(self):
         self.assertEqual(pdfmd.install_kind("template:fixture"), "template:fixture")
@@ -125,15 +126,15 @@ class InstalledStyles(unittest.TestCase):
         with mock.patch.object(styles, "from_repository", return_value=styles.Asset(
                 "example.html5", "https://example.invalid/template.html5", REVISION, "MIT", TEMPLATE)):
             self.assertTrue(self.install(f"template:{name}")[0])
-        self.assertIn("<main>Fixture", self.build("Text.\n", f"--template={name}"))
-        self.assertIn("<main>Fixture", self.build(f"---\npdfmd-options: {{template: {name}}}\n---\nText.\n"))
+        self.assertIn("<main>Fixture", self.build("Text.\n", f"--template={name}")[0])
+        self.assertIn("<main>Fixture", self.build(f"---\npdfmd-options: {{template: {name}}}\n---\nText.\n")[0])
         with mock.patch.object(styles, "from_repository", return_value=styles.Asset(
                 "example.html5", "https://example.invalid/template.html5", TREE, "MIT", TEMPLATE.replace(b"Fixture", b"Refreshed"))):
             self.assertTrue(self.install(f"template:{name}")[0])
-        self.assertIn("<main>Refreshed", self.build("Text.\n", "--template", name))
+        self.assertIn("<main>Refreshed", self.build("Text.\n", "--template", name)[0])
         with mock.patch.object(styles, "from_repository", side_effect=OSError("offline")):
             self.assertFalse(self.install(f"template:{name}")[0])
-        self.assertIn("<main>Refreshed", self.build("Text.\n", "--template", name))
+        self.assertIn("<main>Refreshed", self.build("Text.\n", "--template", name)[0])
 
     @unittest.skipUnless(shutil.which("pandoc"), "needs Pandoc")
     def test_pinned_csl_uses_the_cache_without_rolling_refresh(self):
@@ -164,10 +165,17 @@ class InstalledStyles(unittest.TestCase):
                 f"{styles.GITHUB_RAW}/{styles.CSL_REPOSITORY}/{REVISION}/dependent/fixture.csl")
         name = "fixture"
         document = "---\nreferences:\n- {id: book, type: book, title: A Book}\n"
-        output = self.build(document + f"csl: {name}\n---\n\nSee [@book].\n")
+        output, _ = self.build(document + f"csl: {name}\n---\n\nSee [@book].\n")
         self.assertIn("FIXTURE A Book", " ".join(output.split()))
-        output = self.build(document + "---\n\nSee [@book].\n", f"--csl={name}")
-        self.assertIn("FIXTURE A Book", " ".join(output.split()))
+        (self.root / "csl.csl").write_text(CSL.replace("FIXTURE", "DISCOVERED"), encoding="utf-8")
+        for options in ((f"--csl={name}",), ("--csl", name)):
+            with self.subTest(options=options):
+                output, log = self.build(document + "---\n\nSee [@book].\n", "--verbose", *options)
+                [command] = [line for line in log.splitlines() if line.startswith("CMD  ")]
+                arguments = shlex.split(command.rsplit("  (cwd=", 1)[0])
+                csl_options = [arg for arg in arguments if arg == "--csl" or arg.startswith("--csl=")]
+                self.assertEqual(len(csl_options), 1, command)
+                self.assertIn("FIXTURE A Book", " ".join(output.split()))
         (self.root / "fixture.csl").write_text(CSL.replace("FIXTURE", "LOCAL"), encoding="utf-8")
-        output = self.build(document + "---\n\nSee [@book].\n", f"--csl={name}")
+        output, _ = self.build(document + "---\n\nSee [@book].\n", f"--csl={name}")
         self.assertIn("LOCAL A Book", " ".join(output.split()))

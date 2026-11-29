@@ -19,6 +19,10 @@ same commit as the change.
 
 ---
 
+## v3.34.104 — 2026-11-29
+
+Pre-edit state: commit `42295f6`. A pinned `--csl` selector was forwarded alongside the resolved file, and older Pandoc rejected the two options. Substitute the pinned file at the selector’s position in each Pandoc build route, retaining the precedence of explicit styles and local files. The checkout regression counts one option in the verbose command for both CLI spellings, even with a discoverable style present.
+
 ## v3.34.103a — 2026-11-29
 
 Pre-edit state: commit `bd2ed02`. The autolog fixtures explicitly set `csl: apa` in their scratch global metadata, so style reporting added it to FOUND. Remove that setting from these fixtures to keep the existing exact assertions about metadata and the preamble. The two assertions failed in the Linux CI logs and the autolog module checks the reduced fixture.

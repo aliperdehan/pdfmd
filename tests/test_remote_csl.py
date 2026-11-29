@@ -68,12 +68,12 @@ class WhichStyle(Folder):
         self.assertEqual(pdfmd.document_csl([plain], [first, second]), "second.csl")
         self.assertIsNone(pdfmd.document_csl([plain], []))
 
-    def test_nothing_for_a_local_style_one_the_command_line_names_or_no_auto(self):
+    def test_preserve_local_style_command_line_selection_or_no_auto(self):
         local = self.write("a.md", "---\ncsl: ieee.csl\n---\n\nText.\n")
         remote = self.write("b.md", f"---\ncsl: {URL}\n---\n\nText.\n")
         self.assertEqual(pdfmd.csl_args([local], [], [], None), [])
         for options in (["--csl", "mine.csl"], ["--csl=mine.csl"], ["-M", "csl=mine.csl"], ["--metadata=csl:mine.csl"]):
-            self.assertEqual(pdfmd.csl_args([remote], [], options, None), [], options)
+            self.assertEqual(pdfmd.csl_args([remote], [], options, None), options)
         self.assertEqual(pdfmd.csl_args([remote], [], [], ["remotecsl"]), [])
 
 

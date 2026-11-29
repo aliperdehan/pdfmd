@@ -631,7 +631,6 @@ def _convert_one_core(md_path: Path, out_dir: Path | None, presentation: bool, f
                 if target_format in core.HTML_TARGETS:
                     cmd += core.html_pandoc_args(md_path, metadata_files, pandoc_options, self_contained, note)
                 cmd += office_arguments
-                cmd += pandoc_options
                 cmd += core.csl_args(
                     [md_path], metadata_files, pandoc_options, no_auto, citeproc="--citeproc" in cmd or "--citeproc" in pandoc_options)
                 cmd += template
@@ -920,7 +919,6 @@ def _convert_one_core(md_path: Path, out_dir: Path | None, presentation: bool, f
                     # e.g. `--lua-filter=some.lua` landed ahead of --citeproc
                     # on the actual pandoc command line. Confirmed via
                     # --verbose CMD output before this fix.)
-                    cmd += pandoc_options
                     cmd += core.csl_args(
                         [md_path], metadata_files, pandoc_options, no_auto, citeproc="--citeproc" in cmd or "--citeproc" in pandoc_options)
                     cmd += template
