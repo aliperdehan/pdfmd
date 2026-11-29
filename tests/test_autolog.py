@@ -115,7 +115,7 @@ class Builds(unittest.TestCase):
         self.addCleanup(self.folder.cleanup)
         self.root = Path(self.folder.name)
         (self.root / "home").mkdir()
-        (self.root / "home" / "metadata.yaml").write_text("colorlinks: true\ncsl: apa\npapersize: a4\n", encoding="utf-8")
+        (self.root / "home" / "metadata.yaml").write_text("colorlinks: true\npapersize: a4\n", encoding="utf-8")
         self.doc = self.root / "doc"
         (self.doc / "metadata").mkdir(parents=True)
         (self.doc / "metadata" / "metadata.yaml").write_text("title: T\n", encoding="utf-8")

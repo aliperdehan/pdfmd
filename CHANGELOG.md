@@ -19,6 +19,10 @@ same commit as the change.
 
 ---
 
+## v3.34.103a — 2026-11-29
+
+Pre-edit state: commit `bd2ed02`. The autolog fixtures explicitly set `csl: apa` in their scratch global metadata, so style reporting added it to FOUND. Remove that setting from these fixtures to keep the existing exact assertions about metadata and the preamble. The two assertions failed in the Linux CI logs and the autolog module checks the reduced fixture.
+
 ## v3.34.103 — 2026-11-29
 
 Pre-edit state: commit `e4240d6`. The pinned style installer printed errors directly to stderr, bypassing the diagnostics helper. Emit the same error through the shared helper so it reaches the normal diagnostics handling. The source scan reproduces the bypass before the fix and passes afterwards.
