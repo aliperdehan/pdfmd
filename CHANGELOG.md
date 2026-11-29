@@ -19,6 +19,10 @@ same commit as the change.
 
 ---
 
+## v3.34.104a — 2026-11-29
+
+Pre-edit state: commit `50e71c3`. The legacy OpenDocument tests required the literal text style name `Emphasis`. Check the italic property of each used style in either XML file and keep the text, highlight and underline assertions. With a renamed automatic style in a synthetic legacy fixture, both tests fail before the change and pass afterwards. Removing italics still fails both tests.
+
 ## v3.34.104 — 2026-11-29
 
 Pre-edit state: commit `42295f6`. A pinned `--csl` selector was forwarded alongside the resolved file, and older Pandoc rejected the two options. Substitute the pinned file at the selector’s position in each Pandoc build route, retaining the precedence of explicit styles and local files. The checkout regression counts one option in the verbose command for both CLI spellings, even with a discoverable style present.

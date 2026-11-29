@@ -13,7 +13,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import isolation_support  # noqa: E402,F401
 
-from pandoc_support import ODF, PANDOC_VERSION, WORD, needs_pandoc, office_markup  # noqa: E402
+from pandoc_support import ODF, PANDOC_VERSION, WORD, needs_pandoc, odt_italic_text, office_markup  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 SOURCE = "- [Café *mixed* `case`]{.caps}; [a *wave*]{#sample .wavy}\n- > [a dot]{.dotted}\n"
@@ -77,8 +77,7 @@ class NamedSpans(unittest.TestCase):
                 if legacy_odt:
                     paragraphs = document.findall(".//office:text//text:p", ODF)
                     self.assertEqual(["".join(para.itertext()) for para in paragraphs], ["CAFÉ MIXED case; a wave", "a dot"])
-                    emphasis = document.findall(".//text:span[@text:style-name='Emphasis']", ODF)
-                    self.assertEqual(["".join(span.itertext()) for span in emphasis], ["MIXED", "wave"])
+                    self.assertEqual(odt_italic_text(document, styles), ["MIXED", "wave"])
                 for name, line in (("PdfmdWavy", "wave"), ("PdfmdDotted", "dotted")):
                     if writer == "docx":
                         style = styles.find(f".//w:style[@w:styleId='{name}']/w:rPr/w:u", WORD)

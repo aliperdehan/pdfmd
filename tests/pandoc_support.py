@@ -95,3 +95,18 @@ ODF = {name: f"urn:oasis:names:tc:opendocument:xmlns:{namespace}:1.0" for name, 
     "office": "office", "fo": "xsl-fo-compatible", "style": "style", "table": "table", "text": "text",
 }.items()}
 WORD = {"w": "http://schemas.openxmlformats.org/wordprocessingml/2006/main"}
+
+
+def odt_italic_text(document: ElementTree.Element, styles: ElementTree.Element) -> list[str]:
+    """Read italics through the text style, including styles defined in content.xml."""
+    italic_styles = {
+        style.get(f"{{{ODF['style']}}}name")
+        for tree in (document, styles)
+        for style in tree.findall(".//style:style[@style:family='text']", ODF)
+        if style.find("style:text-properties[@fo:font-style='italic']", ODF) is not None
+    }
+    return [
+        "".join(span.itertext())
+        for span in document.findall(".//text:span[@text:style-name]", ODF)
+        if span.get(f"{{{ODF['text']}}}style-name") in italic_styles
+    ]

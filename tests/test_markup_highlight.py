@@ -17,7 +17,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "tests"))
 
-from pandoc_support import ODF, PANDOC_VERSION, office_markup  # noqa: E402
+from pandoc_support import ODF, PANDOC_VERSION, odt_italic_text, office_markup  # noqa: E402
 
 import pdfmd  # noqa: E402
 
@@ -87,8 +87,7 @@ class Filter(unittest.TestCase):
                 "Some marked text here, one and with emph inside, end. A lone == sign and a == b == c.",
                 "==code== stays. multi line",
             ])
-            emphasis = document.findall(".//text:span[@text:style-name='Emphasis']", ODF)
-            self.assertEqual(["".join(span.itertext()) for span in emphasis], ["emph"])
+            self.assertEqual(odt_italic_text(document, styles), ["emph"])
             self.assertIn("==marked text==", "".join(disabled.itertext()))
             return
         self.assertIsNotNone(highlight)
