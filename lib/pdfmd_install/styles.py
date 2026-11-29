@@ -13,6 +13,7 @@ from urllib.parse import quote, unquote, urlsplit
 
 from pdfmd_base import core
 from pdfmd_config.installed_styles import save_style
+from pdfmd_log import emit
 
 
 GITHUB_API = "https://api.github.com/repos"
@@ -198,6 +199,6 @@ def install_style(kind: str, source: str, assume_yes: bool) -> bool:
         path = save_style(kind, source, asset.filename, asset.source, asset.revision, asset.licence, asset.data)
         print(f"Installed {kind}: {core.display_path(path)}")
     except (OSError, ValueError, KeyError, TypeError, ParseError, EOFError) as error:
-        print(f"ERROR  --install {kind}: {error}", file=sys.stderr)
+        emit("error", None, f"ERROR  --install {kind}: {error}", file=sys.stderr)
         return False
     return True

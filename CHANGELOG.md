@@ -19,6 +19,10 @@ same commit as the change.
 
 ---
 
+## v3.34.103 — 2026-11-29
+
+Pre-edit state: commit `e4240d6`. The pinned style installer printed errors directly to stderr, bypassing the diagnostics helper. Emit the same error through the shared helper so it reaches the normal diagnostics handling. The source scan reproduces the bypass before the fix and passes afterwards.
+
 ## v3.34.102c — 2026-11-29
 
 Pre-edit state: commit `316fc80`. AGENTS.md asks that a new feature be built as a package that could leave the core: one narrow seam, no imports from other feature packages, its own test module. No shipped code changes.
