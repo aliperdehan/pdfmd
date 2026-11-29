@@ -2,9 +2,11 @@
 
 from __future__ import annotations
 
+import os
 from pathlib import Path
 
 from pdfmd_base import core
+from pdfmd_log import emit
 
 
 def planned(source: Path, directory: Path | None, target: str) -> Path:
@@ -19,6 +21,29 @@ def protected(source: Path, output: Path, target: str, metadata, *, reserved: se
     if not source_clash and (target == core.ASSEMBLED_FORMAT or core.rewrite_wanted(source, files)):
         return output
     return core.numbered_output(output, core.rewrite_template(source, files), reserved=reserved)
+
+
+def cropped_office(source, output, target, metadata, sources, reserved):
+    """Apply normal numbering to an Office export unless a build record proves ownership."""
+    from pdfmd_buildinfo import record
+
+    planned = output
+    fingerprint = None
+    if os.path.lexists(output):
+        roots = {core.cache_root() / "builds",
+                 *(folder / core.LOCAL_CACHE_DIRNAME / "builds"
+                   for folder in (source.parent, output.parent, Path.cwd()))}
+        if output.is_file() and not output.is_symlink() and not any(
+            path.is_file() and output.samefile(path) for path in (source, *sources)
+        ):
+            before = record.output_fingerprint(output)
+            if before is not None and record.matching_outputs([output], roots):
+                fingerprint = before
+        output = protected(source, output, target, metadata, reserved=reserved, source_clash=fingerprint is None)
+    if output != planned:
+        emit("note", None, f"NOTE  writing {core.display_path(output)} to keep {core.display_path(planned)}")
+    reserved.add(output.resolve())
+    return output, fingerprint if output == planned else None
 
 
 def job_target(final: Path | None, source: Path, goal: str) -> Path:

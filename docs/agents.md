@@ -233,6 +233,8 @@ Use `--to webp` for compressed pictures with alpha, or
 Use `--crop --to docx` or `--crop --to odt` to place cropped PDF pages in an
 Office document. Each page is a picture at its cropped size. Use
 `--no-crop` when the document needs editable text.
+If the destination is an input or lacks a matching build record, pdfmd
+keeps the existing file and reports the numbered destination.
 
 A trailing numbered list of web sources and matching markers such as
 `[1]` or `[1, 3]` become Pandoc citations in the pdfmd and Obsidian flavours.

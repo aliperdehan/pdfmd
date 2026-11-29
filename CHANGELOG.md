@@ -19,6 +19,10 @@ same commit as the change.
 
 ---
 
+## v3.34.105 — 2026-11-29
+
+Pre-edit state: commit `e2f9f9f`. A grouped crop build picked the primary destination using batch source preference, then derived the Word and OpenDocument paths without checking ownership. Use the normal numbered naming rule when an Office destination is an input or lacks a matching build record, and record each Office export so a later build can recognise it. Pandoc 3.13 fixtures reproduce the overwrite for all three format lists and verify that the original bytes survive, the numbered export is readable and a recorded output can be rebuilt in place.
+
 ## v3.34.104a — 2026-11-29
 
 Pre-edit state: commit `50e71c3`. The legacy OpenDocument tests required the literal text style name `Emphasis`. Check the italic property of each used style in either XML file and keep the text, highlight and underline assertions. With a renamed automatic style in a synthetic legacy fixture, both tests fail before the change and pass afterwards. Removing italics still fails both tests.

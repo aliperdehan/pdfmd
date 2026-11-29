@@ -223,6 +223,7 @@ class BuildRecorder:
     def __init__(self, md_path: Path, metadata_files: list[Path], mode: str, keep: int, kilobytes: int):
         self.md_path, self.metadata_files, self.mode, self.keep, self.kilobytes = md_path, metadata_files, mode, keep, kilobytes
         self.lines: list[str] = []
+        self.written: list[Path] = []
         self.active = True
         self.started = datetime.now()
         self.out, self.err = sys.stdout, sys.stderr
@@ -287,14 +288,15 @@ class BuildRecorder:
             return None
         try:
             record = record_module()
-            written = None
+            destinations = list(self.written)
             if (ok or wrote_output) and (destination := getattr(built, "output", None)):
-                output = Path(destination).resolve()
+                destinations.insert(0, Path(destination))
+            written = []
+            for output in dict.fromkeys(path.resolve() for path in destinations):
                 if fingerprint := record.output_fingerprint(output):
-                    written = f"written:   {record.output_key(output)} {fingerprint}"
+                    written.append(f"written:   {record.output_key(output)} {fingerprint}")
             header = self.header(built, failure)
-            if written:
-                header.insert(1, written)
+            header[1:1] = written
             steps = time_breakdown(built) if built is not None else []
             answer = built[2].strip() if built is not None and len(built) > 2 and isinstance(built[2], str) else ""
             text = "\n".join([*header, "", *steps, "",

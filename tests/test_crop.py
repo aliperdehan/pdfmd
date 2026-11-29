@@ -534,6 +534,46 @@ class Pictures(unittest.TestCase):
                 self.assertAlmostEqual(int.from_bytes(data[16:20], "big"), (right - left) * 300 / 72, delta=2)
                 self.assertAlmostEqual(int.from_bytes(data[20:24], "big"), (top - bottom) * 300 / 72, delta=2)
 
+    @unittest.skipUnless(shutil.which("pandoc"), "needs Pandoc")
+    def test_grouped_crop_protects_office_sources_and_unowned_files(self):
+        for suffix, targets in (("docx", "pdf,docx"), ("odt", "docx,odt"), ("odt", "pdf,odt")):
+            for selected in (True, False):
+                with self.subTest(suffix=suffix, targets=targets, selected=selected):
+                    folder = self.dir / f"{targets}-{selected}"
+                    folder.mkdir()
+                    document = folder / "note.md"
+                    office = folder / f"note.{suffix}"
+                    document.write_text("Markdown source.\n", encoding="utf-8")
+                    subprocess.run(["pandoc", "-f", "markdown", "-t", suffix, "-o", str(office)],
+                                   input="Independent Office document.\n", encoding="utf-8", check=True)
+                    original = office.read_bytes()
+                    sources = [str(document), str(office)] if selected else [str(document)]
+                    numbered = folder / f"note (1).{suffix}"
+                    done = self.run_pdfmd(*sources, "--to", targets, "--crop", "-e", "inkmd", "--no-stamp",
+                                          "--no-backup", "--build-log", "on")
+                    self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+                    self.assertEqual(office.read_bytes(), original)
+                    self.assertIn(numbered.name, done.stdout + done.stderr)
+                    entry = "word/media/page-1.png" if suffix == "docx" else "Pictures/page-1.png"
+                    with zipfile.ZipFile(numbered) as archive:
+                        self.assertIn(entry, archive.namelist())
+
+    def test_grouped_crop_can_rewrite_a_recorded_secondary_office_export(self):
+        document = self.dir / "note.md"
+        arguments = ("note.md", "--to", "pdf,docx,odt", "--crop", "-e", "inkmd", "--no-stamp",
+                     "--no-backup", "--build-log", "on")
+        document.write_text("First build.\n", encoding="utf-8")
+        done = self.run_pdfmd(*arguments, path=self.native_path())
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        offices = [self.dir / f"note.{suffix}" for suffix in ("docx", "odt")]
+        original = [office.read_bytes() for office in offices]
+        document.write_text("Second build with different text.\n", encoding="utf-8")
+        done = self.run_pdfmd(*arguments, path=self.native_path())
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        for office, before in zip(offices, original):
+            self.assertNotEqual(office.read_bytes(), before)
+            self.assertFalse(office.with_stem("note (1)").exists())
+
     def test_cropped_office_uses_png_when_vector_export_fails(self):
         from pdfmd_crop import rendering
         from pdfmd_office.cropped import write

@@ -668,7 +668,7 @@ def _run(core, *, records,
                 template=BUILD.get("project-template"))
         if export:
             try:
-                output = export.finish(output, destination, files[0], metadata_files)
+                output = export.finish(output, destination, files[0], metadata_files, sources=files, recorder=recorder)
             except (CropError, OSError) as error:
                 result.returncode = 1
                 result.stderr += "\n" + str(error)

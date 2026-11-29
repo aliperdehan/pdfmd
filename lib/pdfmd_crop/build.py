@@ -83,10 +83,11 @@ class Export:
         scratch = Path(stack.enter_context(TemporaryDirectory(prefix="pdfmd-pictures-")))
         return scratch / destination.with_suffix(".pdf").name
 
-    def finish(self, pdf, destination, document, metadata):
+    def finish(self, pdf, destination, document, metadata, *, sources=(), recorder=None):
         """Return the main visible output (a folder for some paged exports)."""
         written = draw_targets(pdf, destination, self.formats, document, metadata,
-                               exact=not self.keep_pdf and len(self.formats) == 1)
+                               exact=not self.keep_pdf and len(self.formats) == 1,
+                               sources=sources, recorder=recorder)
         if self.keep_pdf:
             return pdf
         return written[0] if len(written) == 1 or written[0].parent == destination.parent else written[0].parent
@@ -101,7 +102,7 @@ def build_target(target: str, *, cropped: bool = False) -> tuple[str, Export | N
     return target, None
 
 
-def draw_targets(pdf, destination, formats, document, metadata, *, exact=False) -> list[Path]:
+def draw_targets(pdf, destination, formats, document, metadata, *, exact=False, sources=(), recorder=None) -> list[Path]:
     from pdfmd_crop.images import DEFAULT_DPI, DEFAULT_QUALITY, pictures
     dpi = number(document, metadata, "image-dpi", core.IMAGE_DPI_CLI, DEFAULT_DPI, 0, exclusive=True)
     quality = number(document, metadata, "image-quality", core.POLISH_CLI.get("image-quality"),
@@ -110,11 +111,16 @@ def draw_targets(pdf, destination, formats, document, metadata, *, exact=False) 
     background = setting(document, metadata, "image-background", core.POLISH_CLI.get("image-background"))
     written = []
     office = {}
-    for target in formats:
-        target_path = destination if exact else destination.with_suffix(core.output_extension_for(target))
+    previous = {}
+    planned = {target: destination if exact else destination.with_suffix(core.output_extension_for(target))
+               for target in formats}
+    reserved = {path.resolve() for path in (*planned.values(), pdf, *sources)}
+    for target, target_path in planned.items():
         if target in CROPPED_OFFICE:
-            if target_path.resolve() == document.resolve():
-                raise CropError(f"{target_path.name}: the export would replace its source")
+            from pdfmd_routing.output import cropped_office
+
+            target_path, fingerprint = cropped_office(document, target_path, target, metadata, sources, reserved)
+            previous[target_path] = fingerprint
             office[target] = target_path
             continue
         made = pictures(pdf, target_path, target, dpi, quality, folder, background=background)
@@ -124,11 +130,15 @@ def draw_targets(pdf, destination, formats, document, metadata, *, exact=False) 
         written.extend(made)
     if office:
         from pdfmd_office.cropped import write
-        written.extend(write(pdf, office, dpi, background))
+
+        made = write(pdf, office, dpi, background, previous=previous)
+        if recorder is not None:
+            recorder.written.extend(made)
+        written.extend(made)
     return written
 
 
-def finish_direct(document, destination, metadata, target, verbose, export, build):
+def finish_direct(document, destination, metadata, target, verbose, export, build, *, recorder=None):
     with ExitStack() as stack:
         output = export.output(stack, destination) if export else destination
         crop = stack.enter_context(prepare(document, output, metadata, target, verbose))
@@ -139,7 +149,7 @@ def finish_direct(document, destination, metadata, target, verbose, export, buil
             return document, False, problem
         if result[1] and export:
             try:
-                core.BUILD["output"] = export.finish(output, destination, document, metadata)
+                core.BUILD["output"] = export.finish(output, destination, document, metadata, recorder=recorder)
             except (CropError, OSError) as error:
                 return document, False, str(error)
         return result

@@ -142,7 +142,7 @@ def _odt(archive: zipfile.ZipFile, pages: list[dict]) -> None:
                      + manifest + '</manifest:manifest>')
 
 
-def write(pdf: Path, destinations: dict[str, Path], dpi: float, background) -> list[Path]:
+def write(pdf: Path, destinations: dict[str, Path], dpi: float, background, *, previous=None) -> list[Path]:
     """Write one full-page picture per crop and add each reader's vector fallback."""
     from pdfmd_crop.images import _pages
 
@@ -158,6 +158,13 @@ def write(pdf: Path, destinations: dict[str, Path], dpi: float, background) -> l
         pages = convert_pages(pdf, _pages(pdf), folder, jobs=1, export_dpi=dpi)
         for kind, destination in destinations.items():
             destination.parent.mkdir(parents=True, exist_ok=True)
-            with atomic_file(destination) as temporary, zipfile.ZipFile(temporary, "w", zipfile.ZIP_DEFLATED) as archive:
-                (_word if kind == "docx" else _odt)(archive, pages)
+            original = previous.get(destination) if previous is not None else None
+            with atomic_file(destination, replace=previous is None or original is not None) as temporary:
+                with zipfile.ZipFile(temporary, "w", zipfile.ZIP_DEFLATED) as archive:
+                    (_word if kind == "docx" else _odt)(archive, pages)
+                if original is not None:
+                    from pdfmd_buildinfo.record import output_fingerprint
+
+                    if destination.is_symlink() or output_fingerprint(destination) != original:
+                        raise FileExistsError(f"{destination.name} changed during the export; kept that file")
     return list(destinations.values())

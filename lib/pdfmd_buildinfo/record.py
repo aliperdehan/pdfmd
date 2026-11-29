@@ -64,6 +64,8 @@ def output_fingerprint(path: Path) -> str | None:
 
 def matching_outputs(paths: list[Path], roots: set[Path]) -> set[Path]:
     """Look at retained build records only. Older records lack a fingerprint and prove no ownership."""
+    if not paths:
+        return set()
     candidates = {}
     for path in paths:
         candidates.setdefault(output_key(path), set()).add(path)
@@ -81,20 +83,21 @@ def matching_outputs(paths: list[Path], roots: set[Path]) -> set[Path]:
                 with entry.open(encoding="utf-8", errors="replace") as handle:
                     if handle.readline() != "pdfmd build record\n":
                         continue
-                    match = WRITTEN.fullmatch(handle.readline())
+                    while match := WRITTEN.fullmatch(handle.readline()):
+                        key = match[1]
+                        if key not in candidates:
+                            continue
+                        for path in candidates[key] - found:
+                            if path not in fingerprints:
+                                fingerprints[path] = output_fingerprint(path)
+                            if fingerprints[path] == match[2]:
+                                found.add(path)
+                        if candidates[key] <= found:
+                            del candidates[key]
+                        if not candidates:
+                            return found
             except OSError:
                 continue
-            if match is None or (key := match[1]) not in candidates:
-                continue
-            for path in candidates[key] - found:
-                if path not in fingerprints:
-                    fingerprints[path] = output_fingerprint(path)
-                if fingerprints[path] == match[2]:
-                    found.add(path)
-            if candidates[key] <= found:
-                del candidates[key]
-            if not candidates:
-                return found
     return found
 
 

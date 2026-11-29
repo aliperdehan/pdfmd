@@ -141,14 +141,14 @@ def rewrite_template(md_path: Path, metadata_files: list[Path]) -> str:
 
 def numbered_output(output: Path, template: str = REWRITE_NAME, *, reserved: set[Path] | None = None) -> Path:
     """``output`` when nothing is there, else the first free numbered name (`report (1).pdf`)."""
-    if not output.exists():
+    if not os.path.lexists(output):
         return output
     today = datetime.now().strftime("%Y%m%d")
     for number in range(1, 1000):
         name = (template.replace("{stem}", output.stem).replace("{ext}", output.suffix)
                 .replace("{date}", today).replace("{n}", str(number)))
         candidate = output.with_name(name)
-        if not candidate.exists() and (not reserved or candidate.resolve() not in reserved):
+        if not os.path.lexists(candidate) and (not reserved or candidate.resolve() not in reserved):
             return candidate
     raise SystemExit(f"{core.display_path(output)} and the 999 numbered copies of it exist; remove some or name the output with -o")
 

@@ -202,7 +202,7 @@ def build_standalone(kind, source, output, metadata_files, target_format, args, 
     core.begin_timer()
     with build_record(source, metadata_files) as recorder:
         with core.warning_capture() as seen:
-            result = finish_direct(source, output, metadata_files, target_format, args.verbose, export, build)
+            result = finish_direct(source, output, metadata_files, target_format, args.verbose, export, build, recorder=recorder)
         built = core.finish_build(result, seen, source, [])
         if built[1]:
             core.backup_after_success(source, [], args.backup, args.verbose, args.backup_format)

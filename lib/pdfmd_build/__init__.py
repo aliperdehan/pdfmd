@@ -1134,7 +1134,8 @@ def convert_one(md_path: Path, *args, export=None, **kwargs) -> "Built":  # noqa
                         try:
                             pdf = core.BUILD["output"]
                             core.BUILD["output"] = export.finish(
-                                pdf, pdf if export.keep_pdf else destination, md_path, metadata_files)
+                                pdf, pdf if export.keep_pdf else destination, md_path, metadata_files,
+                                sources=core.BUILD["sources"], recorder=recorder)
                         except (CropError, OSError) as error:
                             result = md_path, False, str(error)
             built = finish_build(result, seen, md_path, metadata_files)

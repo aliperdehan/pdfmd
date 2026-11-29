@@ -111,6 +111,8 @@ same size. The file includes SVG when a vector converter succeeds and PNG
 for readers without SVG support. This export works on an existing PDF and
 on a source build. Its page contents are pictures. Use `--no-crop` for the
 editable Word or OpenDocument writer from source.
+When a cropped Office destination is an input or a file without a matching
+build record, pdfmd keeps it and prints the numbered output name.
 
 An office document (.docx, .doc, .odt, .ott, .rtf, .pptx, .ppt, .odp,
 .xlsx, .xls, .ods) targeting PDF is a third special case, as of

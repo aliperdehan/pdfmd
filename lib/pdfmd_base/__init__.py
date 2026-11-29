@@ -114,11 +114,11 @@ def write_text_lf(path: Path, text: str) -> None:
 # mode of the file it replaces is kept; text is written as write_text() would (newline=None: the platform's, "\n" for
 # write_text_lf). Not used for scratch files in a temporary folder, nor for a cache that is only ever replaced whole.
 @contextmanager
-def atomic_file(path: Path) -> Iterator[Path]:
+def atomic_file(path: Path, *, replace: bool = True) -> Iterator[Path]:
     """The path of a temporary file beside ``path`` to write into; on leaving the block it is renamed over ``path``, or removed
-    when the block raised (``path`` is then untouched)."""
+    when the block raised (``path`` is then untouched). With replace=False, publishing fails if the target already exists."""
     path = Path(path)
-    target = Path(os.path.realpath(path)) if path.is_symlink() else path
+    target = Path(os.path.realpath(path)) if replace and path.is_symlink() else path
     temporary = target.with_name(f".{target.name}.{os.getpid()}.{os.urandom(4).hex()}.part")
     try:
         yield temporary
@@ -126,7 +126,13 @@ def atomic_file(path: Path) -> Iterator[Path]:
             shutil.copymode(target, temporary)
         except OSError:
             pass                                          # a new file: the umask's mode, as the open() gave it
-        os.replace(temporary, target)
+        if replace:
+            os.replace(temporary, target)
+        elif os.name == "nt":
+            temporary.rename(target)  # Windows rename fails if the target exists
+        else:
+            os.link(temporary, target)
+            temporary.unlink()
     except BaseException:
         try:
             temporary.unlink()
