@@ -266,6 +266,7 @@ def use_found_tools() -> None:
 
 
 SOFFICE_TIMEOUT = 300.0          # seconds a LibreOffice run may take when nothing says otherwise: the `soffice-timeout` setting's default
+SOFFICE_DISABLED = "LibreOffice is turned off by the setting `soffice-timeout: 0`"
 
 
 def soffice_timeout_from(value) -> float:
@@ -289,7 +290,7 @@ def run_soffice(command: list[str], **options) -> subprocess.CompletedProcess:
     failed run whose stderr names the setting. `cwd` is the only option passed on."""
     limit = soffice_limit()
     if limit == 0:
-        return subprocess.CompletedProcess(command, 1, "", "LibreOffice is turned off by the setting `soffice-timeout: 0`")
+        return subprocess.CompletedProcess(command, 1, "", SOFFICE_DISABLED)
     flags = {"creationflags": subprocess.CREATE_NEW_PROCESS_GROUP} if os.name == "nt" else {"start_new_session": True}
     process = subprocess.Popen(command, stdout=subprocess.PIPE, stderr=subprocess.PIPE, encoding="utf-8", errors="replace",
                                cwd=options.get("cwd"), **flags)

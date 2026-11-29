@@ -7,7 +7,7 @@ loaded (a stand-in in `pdfmd.py` loads it on the first call; the first binding w
 (`AUTO_METADATA_DISABLED`, `CSV_DEFAULTS`, `CSV_DELIMITER_NAMES`, `CSV_DELIMITER_WORDS`, `CSV_ENV`, `CSV_NOTE_ENV`, `TABLE_KEEP_ENV`,
 `atomic_write_text`, `auto_disabled`, `backup_before_edit`, `cache_root`, `contains_csv_table`, `csv_count`, `csv_is_off`,
 `csv_note_mode`, `display_path`, `find_markdown`, `find_metadata`, `first_pdfmd_option`, `option_flag`, `pandoc_version`,
-`plan_scaffold`, `read_text_best_effort`, `resolve_from_format`, `resolve_soffice`, `run_soffice`, `table_keep_count` and `which`) are
+`plan_scaffold`, `read_text_best_effort`, `resolve_from_format`, `table_keep_count` and `which`) are
 read as `core.X` when it runs. `core.cache_root`, `core.pandoc_version`, `core.resolve_soffice` and `core.which` are patched by tests
 as `pdfmd.X`. `csv_defaults`, `csv_table_filter_args` and `table_keep_metadata` are called from functions that stay in `pdfmd.py`
 through the stand-ins there.
@@ -114,8 +114,8 @@ def spreadsheet_args(files: list[Path]) -> list[str]:
                 continue
             path = (Path(source).parent / name).resolve()
             try:
-                mapping[key] = sheets.cached_csv(path, block.attributes.get("sheet") or None, core.cache_root() / "sheets",
-                                                 core.resolve_soffice(), core.run_soffice).as_posix()      # Pandoc reads metadata as Markdown: a backslash would go
+                csv = sheets.cached_csv(path, block.attributes.get("sheet") or None, core.cache_root() / "sheets")
+                mapping[key] = csv.as_posix()  # Pandoc reads metadata as Markdown: a backslash would go
             except (OSError, sheets.SheetError) as error:
                 said = "no such file" if isinstance(error, FileNotFoundError) else error
                 emit("warning", None, f"WARN  {core.display_path(Path(source))}: {name}: {said}", file=sys.stderr)

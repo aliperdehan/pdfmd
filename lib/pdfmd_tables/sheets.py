@@ -2,7 +2,8 @@
 
 `to_csv(path, sheet)` writes the sheet as CSV text (UTF-8, RFC 4180) with the first of these that can read the file:
 openpyxl (xlsx, xlsm: the values the file stores, not their display formats), pandas (xls, ods too, with its own readers), LibreOffice
-(any of them: the sheet by number). `sheet` is a name or a number counted from 1; none means the first. None of them: the reason."""
+(any of them: the sheet by number). `sheet` is a name or a number counted from 1; none means the first. None of them: the reason.
+LibreOffice discovery and the guarded launcher come from `core.soffice_limit`, `core.resolve_soffice` and `core.run_soffice`."""
 
 from __future__ import annotations
 
@@ -10,10 +11,10 @@ import csv
 import datetime
 import hashlib
 import io
-import shutil
-import subprocess
 import tempfile
 from pathlib import Path
+
+from pdfmd_base import core
 
 SUFFIXES = (".xlsx", ".xlsm", ".xls", ".ods")
 
@@ -80,8 +81,12 @@ def _with_pandas(path: Path, sheet: str | None) -> str:
     return _csv(frame.itertuples(index=False, name=None) if len(frame) else [])
 
 
-def _with_soffice(path: Path, sheet: str | None, soffice: str | None, run=None) -> str:
-    if not soffice:
+def _with_soffice(path: Path, sheet: str | None) -> str:
+    from pdfmd_engines.tools import SOFFICE_DISABLED
+
+    if core.soffice_limit() == 0:
+        raise SheetError(SOFFICE_DISABLED)
+    if not (soffice := core.resolve_soffice()):
         raise ImportError("LibreOffice is not installed")
     if sheet and not sheet.isdigit():
         raise SheetError("LibreOffice picks a sheet by number (sheet=\"2\"), not by name")
@@ -90,21 +95,21 @@ def _with_soffice(path: Path, sheet: str | None, soffice: str | None, run=None) 
         # UTF-8, comma, quote; sheet number last
         filter_text = f"csv:Text - txt - csv (StarCalc):44,34,76,1,,0,false,true,false,false,false,{number}"
         command = [soffice, "--headless", "--convert-to", filter_text, "--outdir", scratch, str(path)]
-        done = run(command) if run else subprocess.run(command, capture_output=True, encoding="utf-8", errors="replace", timeout=180)
+        done = core.run_soffice(command)
         made = sorted(Path(scratch).glob("*.csv"))
         if done.returncode != 0 or not made:
             raise SheetError("LibreOffice could not convert it: " + ((done.stderr or done.stdout).strip().splitlines() or ["?"])[-1])
         return made[0].read_text(encoding="utf-8-sig")
 
 
-def to_csv(path: Path, sheet: str | None = None, soffice: str | None = None, run=None) -> str:
+def to_csv(path: Path, sheet: str | None = None) -> str:
     """The sheet as CSV text. Raises SheetError with what to install when no reader can."""
     problems: list[str] = []
     readers = []
     if path.suffix.lower() in (".xlsx", ".xlsm"):
         readers.append(("openpyxl", lambda: _with_openpyxl(path, sheet)))
     readers.append(("pandas", lambda: _with_pandas(path, sheet)))
-    readers.append(("LibreOffice", lambda: _with_soffice(path, sheet, soffice or shutil.which("soffice"), run)))
+    readers.append(("LibreOffice", lambda: _with_soffice(path, sheet)))
     for label, read in readers:
         try:
             return read()
@@ -118,13 +123,13 @@ def to_csv(path: Path, sheet: str | None = None, soffice: str | None = None, run
                      "Install openpyxl (pip install openpyxl) or LibreOffice, or save it as CSV")
 
 
-def cached_csv(path: Path, sheet: str | None, cache: Path, soffice: str | None = None, run=None) -> Path:
+def cached_csv(path: Path, sheet: str | None, cache: Path) -> Path:
     """The sheet as a CSV file in `cache` (named by the file's content and the sheet), made once."""
     key = hashlib.sha1(path.read_bytes() + b"\0" + (sheet or "").encode("utf-8")).hexdigest()[:20]
     target = cache / f"{key}.csv"
     if not target.is_file():
         cache.mkdir(parents=True, exist_ok=True)
-        text = to_csv(path, sheet, soffice, run)
+        text = to_csv(path, sheet)
         temporary = target.with_suffix(".part")
         temporary.write_text(text, encoding="utf-8", newline="")
         temporary.replace(target)

@@ -299,6 +299,7 @@ Typst, HTML, Word and ODT use default sizing for a pipe table with equal separat
 `pdfmd-options: {column-widths: keep}` preserves the widths Pandoc read.
 `pdfmd-options: {table-chars: 95}` sets the fallback when those inputs cannot be resolved. A table caption
 can carry `{table-chars=120}` (recent Pandoc), and a CSV div can carry `table-chars=120`.
+`PDFMD_NO_SOFFICE=1` disables the LibreOffice fallback for spreadsheet-backed CSV divs.
 For LaTeX tables with wrapping cells, opt in to more space between rows with
 `pdfmd-options: {table-style: spaced, table-row-spacing: 1.4}`.
 Table width estimation: `pdfmd-options: {column-estimate: measure}` opts in to measured cell and unbreakable word widths

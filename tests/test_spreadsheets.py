@@ -20,6 +20,7 @@ sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "lib"))
 
 from pdfmd_tables import sheets  # noqa: E402
+import pdfmd  # noqa: E402
 
 try:
     import openpyxl
@@ -90,7 +91,9 @@ class Reading(unittest.TestCase):
     def test_a_file_nothing_can_read_says_what_to_install(self):
         broken = self.root / "b.xlsx"
         broken.write_bytes(b"not a zip")
-        with unittest.mock.patch.object(sheets.shutil, "which", lambda name: None):
+        with unittest.mock.patch.dict(os.environ, {"PDFMD_NO_SOFFICE": ""}), \
+             unittest.mock.patch.object(pdfmd, "SOFFICE_TIMEOUT_NOW", 30), \
+             unittest.mock.patch.object(pdfmd, "resolve_soffice", return_value=None):
             with self.assertRaises(sheets.SheetError) as raised:
                 sheets.to_csv(broken)
         self.assertIn("Install openpyxl", str(raised.exception))
@@ -102,6 +105,34 @@ class Names(unittest.TestCase):
             self.assertTrue(sheets.is_spreadsheet(name), name)
         for name in ("a.csv", "b.tsv", "c.xlsx.bak", "d"):
             self.assertFalse(sheets.is_spreadsheet(name), name)
+
+
+class LibreOfficeFallback(unittest.TestCase):
+    def test_disabled_fallback_reports_why_without_launching(self):
+        for environment, timeout in (("1", 30), ("", 0)):
+            with self.subTest(environment=environment, timeout=timeout), \
+                 unittest.mock.patch.dict(os.environ, {"PDFMD_NO_SOFFICE": environment}), \
+                 unittest.mock.patch.object(pdfmd, "SOFFICE_TIMEOUT_NOW", timeout), \
+                 unittest.mock.patch.object(shutil, "which", return_value="soffice"), \
+                 unittest.mock.patch.object(sheets, "_with_pandas", side_effect=ImportError), \
+                 unittest.mock.patch.object(subprocess, "Popen", side_effect=AssertionError("launched soffice")) as launch:
+                with self.assertRaises(sheets.SheetError) as raised:
+                    sheets.to_csv(Path("fixture.ods"))
+                launch.assert_not_called()
+                self.assertIn("LibreOffice is turned off", str(raised.exception))
+
+    def test_fallback_uses_the_build_timeout(self):
+        with unittest.mock.patch.dict(os.environ, {"PDFMD_NO_SOFFICE": ""}), \
+             unittest.mock.patch.object(pdfmd, "SOFFICE_TIMEOUT_NOW", 7), \
+             unittest.mock.patch.object(pdfmd, "resolve_soffice", return_value="soffice"), \
+             unittest.mock.patch.object(sheets, "_with_pandas", side_effect=ImportError), \
+             unittest.mock.patch.object(subprocess, "Popen") as launch:
+            process = launch.return_value
+            process.communicate.return_value = ("", "Fixture failure")
+            process.returncode = 1
+            with self.assertRaisesRegex(sheets.SheetError, "Fixture failure"):
+                sheets.to_csv(Path("fixture.ods"))
+            process.communicate.assert_called_once_with(timeout=7)
 
 
 @unittest.skipUnless(PANDOC and openpyxl is not None, "needs Pandoc and openpyxl")

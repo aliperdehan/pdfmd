@@ -19,6 +19,10 @@ same commit as the change.
 
 ---
 
+## v3.34.106 — 2026-11-29
+
+Pre-edit state: commit `2771a14`. [tables] Spreadsheet conversion could find and start LibreOffice on PATH even when the shared launcher was disabled. Use the common discovery and launcher for both CSV blocks and table expansion. The fallback reports when LibreOffice is turned off and honours the configured timeout when enabled. Mocked process tests cover the environment override, a zero timeout and a positive timeout.
+
 ## v3.34.105 — 2026-11-29
 
 Pre-edit state: commit `e2f9f9f`. A grouped crop build picked the primary destination using batch source preference, then derived the Word and OpenDocument paths without checking ownership. Use the normal numbered naming rule when an Office destination is an input or lacks a matching build record, and record each Office export so a later build can recognise it. Pandoc 3.13 fixtures reproduce the overwrite for all three format lists and verify that the original bytes survive, the numbered export is readable and a recorded output can be rebuilt in place.
