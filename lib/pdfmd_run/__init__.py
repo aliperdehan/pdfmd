@@ -96,7 +96,9 @@ def _run_main(tools, document_tools) -> None:
         # it on Python 3.9 and 3.10 (`--page` was read as an ambiguous pdfmd option): split it off before parsing.
         at = argv.index("--excerpts")
         argv, excerpts = argv[:at + 1], argv[at + 1:]
-    args, pandoc_options = parser.parse_known_args(core.load_package("pdfmd_args").normalise_metadata_options(argv))
+    from pdfmd_args import normalise_metadata_options, normalise_style_options
+
+    args, pandoc_options = parser.parse_known_args(normalise_metadata_options(normalise_style_options(argv)))
     refuse_disabled(args, hidden, parser)
     if args.upgrade:
         from pdfmd_install.provenance import upgrade_command
@@ -834,6 +836,9 @@ def _run_main(tools, document_tools) -> None:
                                                     else [source_given] if source_given else []))
             if target_format == "pdf":
                 engines, engines_error = core.select_engines(args.engine, False), None
+        from pdfmd_config.project_styles import input_scope
+
+        document_tools.enter_context(input_scope(scaffold_plan.files))
     if args.watch:
         if args.batch or args.report:
             raise SystemExit("-w/--watch only supports single-file mode, not -b/--batch or -r/--report")

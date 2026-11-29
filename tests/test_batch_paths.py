@@ -313,10 +313,11 @@ class Checkout(unittest.TestCase):
         (self.work / "a.md").write_text("# Markdown\n\nMarkdown source.\n", encoding="utf-8")
         html = self.work / "a.html"
         html.write_text("<p>Independent HTML</p>", encoding="utf-8")
-        # The same-stem HTML source also matches the template search.
-        done = self.run_pdfmd("a.html", "a.md", "--to", "html", "--no-auto", "template")
+        before = html.read_bytes()
+        done = self.run_pdfmd("a.html", "a.md", "--to", "html", "--verbose", "--path-style", "relative")
         self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
-        self.assertEqual(html.read_text(encoding="utf-8"), "<p>Independent HTML</p>")
+        self.assertEqual(html.read_bytes(), before)
+        self.assertNotIn("AUTO TEMPLATE", done.stdout + done.stderr)
         self.assertIn("NOTE  skipped (same output as a.md): a.html", done.stdout)
         self.assertIn("Markdown source", (self.work / "a (1).html").read_text(encoding="utf-8"))
 
@@ -326,7 +327,7 @@ class Checkout(unittest.TestCase):
         html.write_text("<p>Independent HTML</p>", encoding="utf-8")
         (self.work / "a.md").write_text("# A\n\nFirst source.\n", encoding="utf-8")
         (self.work / "a (1).md").write_text("# B\n\nSecond source.\n", encoding="utf-8")
-        done = self.run_pdfmd("a.md", "a.html", "a (1).md", "--to", "html", "--no-auto", "template", "-j", "2")
+        done = self.run_pdfmd("a.md", "a.html", "a (1).md", "--to", "html", "-j", "2")
         self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
         self.assertEqual(html.read_text(encoding="utf-8"), "<p>Independent HTML</p>")
         self.assertIn("First source", (self.work / "a (2).html").read_text(encoding="utf-8"))
@@ -338,7 +339,7 @@ class Checkout(unittest.TestCase):
         html.write_text("<p>Independent HTML</p>", encoding="utf-8")
         (self.work / "a.md").write_text("# A\n\nFirst source.\n", encoding="utf-8")
         (self.work / "a (1).md").write_text("# B\n\nSecond source.\n", encoding="utf-8")
-        done = self.run_pdfmd("a.html", "a.md", "a (1).md", "--to", "latex,html", "--no-auto", "template",
+        done = self.run_pdfmd("a.html", "a.md", "a (1).md", "--to", "latex,html",
                               "-j", "2", "--build-log", "on")
         self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
         self.assertIn("NOTE  skipped (same output as a.md): a.html", done.stdout)
@@ -349,6 +350,36 @@ class Checkout(unittest.TestCase):
         rebuilt = self.run_pdfmd(self.names[1], "a (2).html", "--to", "latex", "-o", "out")
         self.assert_built(rebuilt, 1, self.work / "out", ".tex")
         self.assertIn("NOTE  skipped built outputs: a (2).html", rebuilt.stdout)
+
+    @unittest.skipUnless(shutil.which("pandoc"), "needs Pandoc")
+    def test_explicit_template_may_also_be_a_selected_source(self):
+        (self.work / "a.md").write_text("# Markdown\n\nMarkdown source.\n", encoding="utf-8")
+        html = self.work / "a.html"
+        html.write_text("<main>Explicit $body$</main>\n", encoding="utf-8")
+        before = html.read_bytes()
+        done = self.run_pdfmd("a.html", "a.md", "--to", "latex,html", "--template", "a.html", "-j", "2")
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.assertEqual(html.read_bytes(), before)
+        rendered = (self.work / "a (1).html").read_text(encoding="utf-8")
+        self.assertIn("<main>Explicit ", rendered)
+        self.assertIn("Markdown source", rendered)
+
+    @unittest.skipUnless(shutil.which("pandoc"), "needs Pandoc")
+    def test_selected_tex_source_is_skipped_as_an_automatic_preamble(self):
+        (self.work / "a.md").write_text("Markdown source.\n", encoding="utf-8")
+        tex = self.work / "a.tex"
+        tex.write_text(r"\newcommand{\fixture}{Selected TeX marker}" + "\n", encoding="utf-8")
+        before = tex.read_bytes()
+        args = ("a.tex", "a.md", "--to", "latex", "-j", "2")
+        done = self.run_pdfmd(*args)
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.assertEqual(tex.read_bytes(), before)
+        output = self.work / "a (1).tex"
+        self.assertNotIn("Selected TeX marker", output.read_text(encoding="utf-8"))
+        done = self.run_pdfmd(*args, "--include-in-header=a.tex")
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.assertIn("Selected TeX marker", (self.work / "a (2).tex").read_text(encoding="utf-8"))
+        self.assertEqual(tex.read_bytes(), before)
 
     @unittest.skipUnless(shutil.which("pandoc"), "needs Pandoc")
     def test_renamed_export_is_skipped_without_its_source_in_the_batch(self):

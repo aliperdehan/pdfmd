@@ -1106,6 +1106,10 @@ def convert_one(md_path: Path, *args, export=None, **kwargs) -> "Built":  # noqa
     metadata_files = given if isinstance(given, list) else ([given] if given else [])
     from pdfmd_engines.tools import tool_paths
     with document_chatter(md_path, metadata_files), tool_paths(md_path, metadata_files), contextlib.ExitStack() as stack:
+        if parts := bound.get("extra_inputs"):
+            from pdfmd_config.project_styles import input_scope
+
+            stack.enter_context(input_scope(parts))
         bound["verbose"] = verbose_output(bound.get("verbose", False))
         core.deferred("pdfmd_engines.memory", "set_limit")(md_path, metadata_files)
         set_soffice_limit(md_path, metadata_files)

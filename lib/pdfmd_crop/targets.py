@@ -117,8 +117,10 @@ _PICTURE_OPTIONS = {"--crop": 0, "--crop-pad": 1, "--crop-ignore-bottom": 1, "--
 
 
 def kept_arguments(argv, options, paths=()):
+    from pdfmd_args import normalise_style_options
+
     kept, skip = [], 0
-    for word in argv:
+    for word in normalise_style_options(argv):
         key, equals, _ = word.partition("=")
         if skip:
             skip -= 1
@@ -134,6 +136,8 @@ def kept_arguments(argv, options, paths=()):
 def multi_target_command(args, *, formats=None, source=None, batch_file=False, original=None, cropped=False,
                          output_overrides=None) -> int:
     """Build unrelated writer targets separately. Pin a resolved default to its input."""
+    from pdfmd_config.project_styles import writer_environment
+
     formats = list(formats or args.to_many)
     supported = pdf_formats(cropped)
     pdf_targets = [name for name in formats if name in supported]
@@ -148,19 +152,20 @@ def multi_target_command(args, *, formats=None, source=None, batch_file=False, o
         if batch_file:
             removed.update({"-b": 0, "--batch": 0, "--recursive": 0, "--jobs": 1, "-j": 1})
     status = 0
-    for targets in [[name] for name in others] + ([pdf_targets] if pdf_targets else []):
-        options = removed if targets == pdf_targets else {**removed, **_PICTURE_OPTIONS}
-        destination = (output_overrides or {}).get(targets[0]) if len(targets) == 1 else None
-        if destination is not None:
-            options = {**options, **_DESTINATION_OPTIONS}
-        command = [*argv, "--to", ",".join(targets),
-                   *kept_arguments(sys.argv[1:] if original is None else original, options, paths)]
-        if destination is not None:
-            command.extend(("-o", str(destination)))
-        if source is not None:
-            command.extend(("--", str(source)))
-        sys.stdout.flush()
-        status = max(status, subprocess.run(command).returncode)
+    with writer_environment() as environment:
+        for targets in [[name] for name in others] + ([pdf_targets] if pdf_targets else []):
+            options = removed if targets == pdf_targets else {**removed, **_PICTURE_OPTIONS}
+            destination = (output_overrides or {}).get(targets[0]) if len(targets) == 1 else None
+            if destination is not None:
+                options = {**options, **_DESTINATION_OPTIONS}
+            command = [*argv, "--to", ",".join(targets),
+                       *kept_arguments(sys.argv[1:] if original is None else original, options, paths)]
+            if destination is not None:
+                command.extend(("-o", str(destination)))
+            if source is not None:
+                command.extend(("--", str(source)))
+            sys.stdout.flush()
+            status = max(status, subprocess.run(command, env=environment).returncode)
     return status
 
 

@@ -64,6 +64,30 @@ class ProjectStyles(unittest.TestCase):
         output, _ = self.build("html")
         self.assertIn("<main>Template ", output)
 
+    def test_recorded_styles_are_skipped_beyond_the_document_directory(self):
+        for name in ("templates/template.html5", "config/pdfmd/sample.html5", "config/pdfmd/templates/template.html5"):
+            with self.subTest(name=name):
+                (self.root / name).parent.mkdir(parents=True, exist_ok=True)
+                self.build("html", "--no-auto", "template", "--build-log", "on", output_name=name)
+                before = (self.root / name).read_bytes()
+                output, log = self.build("html")
+                self.assertIn("<p>Sample body.</p>", output)
+                self.assertNotIn("AUTO TEMPLATE", log)
+                self.assertEqual((self.root / name).read_bytes(), before)
+                (self.root / name).unlink()
+
+    def test_recorded_css_and_csl_are_skipped_while_explicit_css_still_works(self):
+        self.write("sample.md", "Generated file.\n")
+        self.build("plain", "--build-log", "on", output_name="sample.css")
+        self.build("plain", "--build-log", "on", output_name="sample.csl")
+        self.write("sample.md", "---\nreferences:\n- {id: book, type: book, title: A Book}\n---\n\nSee [@book].\n")
+        output, log = self.build("html", "--standalone")
+        self.assertNotIn("sample.css", output)
+        self.assertNotIn("AUTO CSS", log)
+        self.assertNotIn("AUTO CSL", log)
+        output, _ = self.build("html", "--standalone", "--css", "sample.css")
+        self.assertIn("sample.css", output)
+
     def test_other_text_writers_choose_their_own_template(self):
         for writer in ("beamer", "context", "typst", "revealjs"):
             self.write(f"templates/template.{writer}", f"Fixture {writer}\n$body$\n")

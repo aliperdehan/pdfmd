@@ -19,6 +19,10 @@ same commit as the change.
 
 ---
 
+## v3.34.107 — 2026-11-29
+
+Pre-edit state: commit `5ecc174`. Automatic discovery could use a selected source as a Pandoc template or LaTeX preamble, and the build-record check covered only document-specific templates beside the source. Exclude the selected inputs and recorded outputs from automatic templates, CSL, CSS and preambles in each search location, including batch workers and separate writer invocations. Preserve explicit paths, including space-separated template arguments. Regressions with Pandoc 3.13 cover selected HTML and TeX, recorded templates and styles, and document-specific precedence. Remove the three batch tests' template-discovery opt-outs.
+
 ## v3.34.106 — 2026-11-29
 
 Pre-edit state: commit `2771a14`. [tables] Spreadsheet conversion could find and start LibreOffice on PATH even when the shared launcher was disabled. Use the common discovery and launcher for both CSV blocks and table expansion. The fallback reports when LibreOffice is turned off and honours the configured timeout when enabled. Mocked process tests cover the environment override, a zero timeout and a positive timeout.

@@ -110,7 +110,8 @@ Use `--page-numbers` when a cropped result should keep them.
   Use the same SOURCE in the build. The installer displays the revision and licence and
   asks before saving. `--yes` approves the install. Repeat it to refresh the pin.
 - Pandoc builds also discover templates for the output writer, CSL styles and CSS. The project root
-  precedes `templates/` and user config. An explicit path takes precedence. The corresponding switches
+  precedes `templates/` and user config. Style and preamble discovery skip selected inputs and recorded outputs.
+  An explicit path takes precedence. The corresponding switches
   are `--no-auto template`, `--no-auto csl` and `--no-auto css`. Use `--attach-template` with `--attach-source`
   to carry the local template used for the PDF.
 

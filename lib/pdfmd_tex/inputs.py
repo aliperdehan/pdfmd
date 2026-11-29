@@ -440,8 +440,10 @@ def find_preambles(directory: Path, document_stem: str, options: list[str]) -> l
     """Find safe, intentionally named LaTeX preambles beside a document."""
     if has_header_include_option(options):
         return []
-    return [path.resolve() for path in preamble_candidates(directory, document_stem)
-            if core.is_latex_preamble(path)]
+    from pdfmd_config.project_styles import automatic_styles
+
+    candidates = automatic_styles(preamble_candidates(directory, document_stem), (directory,))
+    return [path for path in candidates if core.is_latex_preamble(path)]
 
 
 def document_preambles(md_path: Path, pandoc_options: list[str], no_auto: list[str] | None,

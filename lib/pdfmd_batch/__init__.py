@@ -125,6 +125,13 @@ def convert_logged(log_path, positional, options):
     return built
 
 
+def start_worker(state, sources):
+    from pdfmd_config.project_styles import SELECTED_INPUTS
+
+    bound_core.restore_worker_state(state)
+    SELECTED_INPUTS.set(sources)
+
+
 def run(core, *,
         args, embed_request, embeds_preamble, engines,
         metadata_for, pandoc_options, paths, plan_bridge,
@@ -132,6 +139,7 @@ def run(core, *,
     from functools import cache
 
     from pdfmd_buildinfo import record
+    from pdfmd_config.project_styles import input_scope
     from pdfmd_crop.build import CROPPED_OFFICE, build_target, crop_requested, pdf_formats
     from pdfmd_crop.targets import build_batch_writers
     from pdfmd_engines.tools import tool_paths
@@ -144,7 +152,7 @@ def run(core, *,
     default_output_format = core.default_output_format
     document_preambles, effective_no_auto = core.document_preambles, core.effective_no_auto
     is_assembled_document, resolve_engines = core.is_assembled_document, core.resolve_engines
-    restore_worker_state, worker_state = core.restore_worker_state, core.worker_state
+    worker_state = core.worker_state
 
     # prepare_inputs has already expanded folders and selected supported reader formats.
     folders = {Path.cwd(), *(file.parent for file in paths),
@@ -242,7 +250,7 @@ def run(core, *,
                 claimed.update(dict.fromkeys(keys, file))
         return pairs
 
-    sources = set(files)
+    sources = frozenset(files)
     source_ids = {key for file in files if (key := identity(file)) is not None}
     collisions = []
     epubs = {file for file in files if file.suffix.lower() == ".epub"}
@@ -357,13 +365,13 @@ def run(core, *,
                 built = core.convert_one(*positional, **options)
                 built.log_path = log_path
                 return built
-    results = []
-    if jobs > 1:
-        with ProcessPoolExecutor(max_workers=jobs, initializer=restore_worker_state,
-                                 initargs=({**worker_state(), "DISPLAY_ALIAS": core.DISPLAY_ALIAS},)) as executor:
-            futures = [work(file, executor) for file in files]
-            results = [future.result() for future in as_completed(futures)]
-            results.sort(key=lambda result: result[0].name.casefold())
-    else:
-        results = [work(file) for file in files]
+    with input_scope(sources):
+        if jobs > 1:
+            with ProcessPoolExecutor(max_workers=jobs, initializer=start_worker,
+                                     initargs=({**worker_state(), "DISPLAY_ALIAS": core.DISPLAY_ALIAS}, sources)) as executor:
+                futures = [work(file, executor) for file in files]
+                results = [future.result() for future in as_completed(futures)]
+                results.sort(key=lambda result: result[0].name.casefold())
+        else:
+            results = [work(file) for file in files]
     return results

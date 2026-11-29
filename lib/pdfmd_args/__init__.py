@@ -1307,6 +1307,22 @@ def normalise_metadata_options(arguments: list[str]) -> list[str]:
             if token.startswith("--metadata=") else token for token in before] + separator + after
 
 
+def normalise_style_options(arguments: list[str]) -> list[str]:
+    """Keep an explicit style path with its option when finding positional inputs."""
+    options = {"--template", "--csl", "--css", "--defaults"}
+    normalised = []
+    words = iter(enumerate(arguments))
+    for index, word in words:
+        if word == "--":
+            normalised.extend(arguments[index:])
+            break
+        if word in options and index + 1 < len(arguments) and not arguments[index + 1].startswith("-"):
+            _, value = next(words)
+            word = f"{word}={value}"
+        normalised.append(word)
+    return normalised
+
+
 def metadata_command_layers(arguments: list[str]) -> list[tuple[dict, bool]]:
     """Command-line metadata as one layer, retaining repeated values as Pandoc does."""
     import re

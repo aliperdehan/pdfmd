@@ -15,7 +15,8 @@ import sys
 
 # topic -> (what it covers, option strings; a short form or any alias of an option names it)
 TOPICS: dict[str, tuple[str, tuple[str, ...]]] = {
-    "output": ("where the result goes, in what format, with which engine", (
+    "output": ("where the result goes, in what format, with which engine. "
+               "Style and preamble discovery skip selected inputs and recorded outputs.", (
         "-o", "-d", "--rewrite", "--no-rewrite", "-e", "--engine-fallback", "-t", "--from", "--flavour", "--unclosed-comment", "--edit", "--init-vscode", "-f", "--editor", "-y", "--metadata-precedence", "--preset", "--presets", "--kit", "--kit-stack", "--kits", "--global-metadata", "-V", "--css", "--css-scope", "--open", "--bopen", "-w", "--keep-aux", "--self-contained",
         "--no-self-contained", "--paper", "--paragraph-spacing", "--pdf-title", "--pdf-subject", "--pdf-author", "--pdf-keywords",
         "--bookmarks", "--header", "--footer", "--page-numbers", "--no-page-numbers", "--attach-links", "--shrink", "--no-shrink", "--no-citeproc", "--pagecite", "--fullcite-list", "--bibliography-indent", "--bibliography", "--extract", "--text-to-markdown",

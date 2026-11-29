@@ -1,8 +1,14 @@
 """Find a named project style in the same locations for every Pandoc writer."""
 from __future__ import annotations
 
+import json
+import os
 import subprocess
+from contextlib import contextmanager
+from contextvars import ContextVar
+from functools import cache
 from pathlib import Path
+from tempfile import TemporaryDirectory
 
 from pdfmd_base import core
 from .installed_styles import pinned_style
@@ -17,6 +23,39 @@ WRITER_EXTENSIONS = {
 # Pandoc uses reference documents for these binary office formats.
 NO_TEMPLATES = frozenset({"ansi", "docx", "json", "native", "odt", "pptx"})
 
+SELECTED_INPUTS: ContextVar[frozenset[Path]] = ContextVar("style_selected_inputs", default=frozenset())
+_INPUTS_FILE = "PDFMD_WRITER_INPUTS_FILE"
+
+
+@contextmanager
+def input_scope(paths):
+    token = SELECTED_INPUTS.set(SELECTED_INPUTS.get().union(path.resolve() for path in paths))
+    try:
+        yield
+    finally:
+        SELECTED_INPUTS.reset(token)
+
+
+@cache
+def _writer_inputs(filename: str) -> frozenset[Path]:
+    if not filename:
+        return frozenset()
+    return frozenset(map(Path, json.loads(Path(filename).read_text(encoding="utf-8"))))
+
+
+@contextmanager
+def writer_environment():
+    """Carry enclosing inputs to separate writers through a scratch file of any size."""
+    selected = SELECTED_INPUTS.get()
+    if not selected:
+        yield None
+        return
+    selected |= _writer_inputs(os.environ.get(_INPUTS_FILE, ""))
+    with TemporaryDirectory(prefix="pdfmd-writer-inputs-") as folder:
+        path = Path(folder) / "inputs.json"
+        path.write_text(json.dumps(sorted(map(str, selected))), encoding="utf-8")
+        yield {**os.environ, _INPUTS_FILE: str(path)}
+
 
 def style_folders(document: Path, accessories: bool):
     root = document.parent
@@ -30,24 +69,28 @@ def style_folders(document: Path, accessories: bool):
         yield from core.accessory_directories(root, document.stem)[1:]
 
 
-def find_style(document: Path, filenames, *, excludes=(), accessories: bool = False,
-               template: bool = False) -> Path | None:
+def find_style(document: Path, filenames, *, excludes=(), accessories: bool = False) -> Path | None:
     """First matching file, with the names ranked independently in each location."""
-    excluded = {document.resolve(), *(path.resolve() for path in excludes)}
-    for folder in style_folders(document, accessories):
-        for name in filenames:
-            candidate = folder / name
-            if not candidate.is_file() or (path := candidate.resolve()) in excluded:
-                continue
-            if template and candidate.stem == document.stem and candidate.parent == document.parent:
-                # A previous export can have the same name as a document-specific template.
-                from pdfmd_buildinfo.record import matching_outputs
+    folders = list(style_folders(document, accessories))
+    candidates = automatic_styles((folder / name for folder in folders for name in filenames), folders,
+                                  excludes=(document, *excludes))
+    return candidates[0] if candidates else None
 
-                roots = {core.cache_root() / "builds", document.parent / core.LOCAL_CACHE_DIRNAME / "builds"}
-                if matching_outputs([path], roots):
-                    continue
-            return path
-    return None
+
+def automatic_styles(paths, folders, *, excludes=()) -> list[Path]:
+    """Keep the discovery order while dropping inputs and recorded outputs."""
+    excluded = SELECTED_INPUTS.get() | _writer_inputs(os.environ.get(_INPUTS_FILE, ""))
+    excluded |= frozenset(path.resolve() for path in excludes)
+    candidates = [path for candidate in paths if candidate.is_file() and (path := candidate.resolve()) not in excluded]
+    if not candidates:
+        return []
+    from pdfmd_buildinfo.record import matching_outputs
+
+    roots = {core.cache_root() / "builds",
+             *(folder.resolve() / core.LOCAL_CACHE_DIRNAME / "builds"
+               for folder in (Path.cwd(), *folders, *(path.parent for path in candidates)))}
+    written = matching_outputs(candidates, roots)
+    return [path for path in candidates if path not in written]
 
 
 def local_csl(document: Path, no_auto: list[str] | None) -> Path | None:
@@ -127,7 +170,7 @@ def template_args(document: Path, metadata_files: list[Path], writer: str, outpu
         path = path.resolve()
     elif not core.discovery_disabled(no_auto, "template"):
         names = [f"{stem}.{extension}" for stem in (document.stem, "template") for extension in extensions]
-        path = find_style(document, names, excludes=(output,), template=True)
+        path = find_style(document, names, excludes=(output,))
         if path is None:
             return []
     else:

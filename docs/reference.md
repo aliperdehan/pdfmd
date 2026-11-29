@@ -2144,6 +2144,9 @@ the user config directory (including its `templates/`). In each directory
 the document-specific name takes precedence. CSS can also fall back to the
 `metadata/` and `<name>.unpacked/` accessory directories.
 A report uses the first chapter's location and name.
+Automatic discovery skips selected inputs and files that match retained
+build records. This also applies to automatically discovered LaTeX preambles.
+Explicit template, CSL, CSS and preamble paths are still used.
 
 When citeproc needs a style, `<name>.csl` or `csl.csl` fills in an otherwise unset
 `csl`. CSS discovery checks `<name>.css` and `pdfmd.css` when no explicit style

@@ -30,6 +30,7 @@ def _run(core, *, records,
         args, default_target, embed_request, engines,
         pandoc_options, paths, stamp_overrides,
         target_format, variables) -> None:
+    from pdfmd_config.project_styles import input_scope
     from pdfmd_tables.settings import writer_width_filter_args
 
     # the helpers of pdfmd.py this function calls, bound here so the body reads as it did in run_main()
@@ -93,6 +94,7 @@ def _run(core, *, records,
         files = [file for file in files if not is_assembled_document(file)]
     if not files:
         raise SystemExit("No Markdown files found for the report")
+    records.enter_context(input_scope(files))
     # --no-auto and its pdfmd-options counterpart are decided from
     # files[0] only, same as the reader/documentclass/pdf-engine
     # front matter below -- a report can't mix per-chapter overrides
