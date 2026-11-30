@@ -192,7 +192,7 @@ def resolve_build_log(md_path: Path, metadata_files: list[Path]) -> tuple[str, i
     """(on | failed | off, how many records to keep, the size cap in KB): the command line, else the document's
     `pdfmd-options` (`build-log`, `build-log-keep`, `build-log-max-size`), its metadata files', the config's, else on, 5, 512."""
     def option(key: str):
-        if md_path.suffix.lower() in (".md", ".markdown"):
+        if md_path.suffix.lower() in (".md", ".markdown", ".qmd"):
             return core.first_pdfmd_option(md_path, metadata_files, key)
         return core.config_options().get(key)
 

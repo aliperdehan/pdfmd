@@ -1,5 +1,9 @@
 # Changelog — pdfmd.py
 
+## v3.34.156 — 2026-11-30
+
+Pre-edit state: commit `61d6675`. The standalone recorder treated Quarto sources as machine-settings-only inputs. Resolve Quarto build-log settings through the Markdown option layers, keeping CLI precedence. The regression renders with a Quarto stand-in and checks that front matter disables the record and a CLI flag restores it.
+
 ## v3.34.155 — 2026-11-30
 
 Pre-edit state: commit `f23cc4e`. The verbose reader line named the initially detected reader even after preset and newline modifiers changed it. Keep the detection reason and report the resolved reader. Regressions compare the disabled subscript modifier with the actual Pandoc command and check default modifiers and vault newlines.

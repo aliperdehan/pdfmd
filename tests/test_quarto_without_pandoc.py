@@ -60,6 +60,26 @@ class QuartoWithoutPandoc(unittest.TestCase):
         done = self.run_pdfmd("analysis.qmd", "--to", "html")
         self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
 
+    def test_quarto_build_records_respect_front_matter_and_the_cli(self):
+        self.env["PDFMD_BUILD_LOG"] = ""
+        tool = self.bin / "quarto"
+        tool.write_text(f"#!{sys.executable}\n" +
+                        "import sys\nfrom pathlib import Path\n"
+                        "if '--version' in sys.argv:\n    print('1.0')\n    sys.exit(0)\n"
+                        "Path(sys.argv[sys.argv.index('-o')+1]).write_text('<p>Quarto result</p>', encoding='utf-8')\n",
+                        encoding="utf-8")
+        tool.chmod(0o755)
+        (self.folder / "analysis.qmd").write_text(
+            "---\ntitle: Analysis\npdfmd-options: {build-log: off}\n---\n\nHello.\n", encoding="utf-8")
+        records = self.folder / "cache" / "pdfmd" / "builds"
+        done = self.run_pdfmd("analysis.qmd", "--to", "html")
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.assertTrue((self.folder / "analysis.html").is_file())
+        self.assertEqual(list(records.rglob("*.log")), [])
+        done = self.run_pdfmd("analysis.qmd", "--to", "html", "--build-log", "on")
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.assertEqual(len(list(records.rglob("*.log"))), 1)
+
     def test_missing_quarto_names_quarto(self):
         done = self.run_pdfmd("analysis.qmd", "--to", "html")
         self.assertNotEqual(done.returncode, 0)
