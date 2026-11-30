@@ -572,6 +572,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--install", nargs="?", const="", type=core.install_kind, metavar="KIND",
                         help="alone: list every kind, size, source, target and removal; with KIND, install an optional piece for pdfmd to use. "
                              "Use template:SOURCE (an index name, GitHub repository or URL) or csl:SOURCE (a CSL name or URL). "
+                             "When available, Pandoc checks text templates before saving a pin. "
                              "Append #ASSET-PATH if several assets match. Repeat --install to refresh a pinned copy. "
                              "Other kinds are 'pandoc' (the real Pandoc from "
                              "PyPI's pypandoc_binary, about 35 MB), 'typst' (Typst's release binary from "

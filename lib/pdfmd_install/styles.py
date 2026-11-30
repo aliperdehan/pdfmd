@@ -6,9 +6,11 @@ import hashlib
 import json
 import os
 import re
+import shutil
+import subprocess
 import sys
 from dataclasses import dataclass
-from pathlib import PurePosixPath
+from pathlib import Path, PurePosixPath
 from urllib.parse import quote, unquote, urlsplit
 
 from pdfmd_base import core
@@ -180,6 +182,25 @@ def resolve(kind: str, source: str) -> Asset:
     return from_repository(kind, name, ref, path)
 
 
+def validate_template(asset: Asset) -> None:
+    from tempfile import TemporaryDirectory
+
+    from pdfmd_base import pandoc_run
+
+    pandoc = shutil.which("pandoc")
+    if not pandoc or Path(asset.filename).suffix.lower() in {".docx", ".odt", ".pptx"}:
+        return
+    with TemporaryDirectory(prefix="pdfmd-template-") as directory:
+        path = Path(directory) / asset.filename
+        path.write_bytes(asset.data)
+        result = pandoc_run([pandoc, "--sandbox", "--from=markdown", "--to=html", "--template", str(path)],
+                            input=b"", capture_output=True, cwd=directory, timeout=core.PROBE_TIMEOUT)
+    # Pandoc's missing-data-file exit status is expected for a separately supplied partial.
+    if result.returncode not in (0, 97):
+        detail = result.stderr.decode("utf-8", errors="replace").replace(str(path), asset.filename).strip()
+        raise InstallError(detail or f"Pandoc could not check {asset.filename}")
+
+
 def install_style(kind: str, source: str, assume_yes: bool) -> bool:
     from xml.etree.ElementTree import ParseError
 
@@ -190,6 +211,8 @@ def install_style(kind: str, source: str, assume_yes: bool) -> bool:
         asset = resolve(kind, source)
         if asset.licence in ("", "NOASSERTION", "NONE"):
             raise InstallError(f"cannot identify the licence of {asset.source}")
+        if kind == "template":
+            validate_template(asset)
         print(f"Source: {asset.source}\nRevision: {asset.revision}\nLicence: {asset.licence}", flush=True)
         from pdfmd_setup.userpath import confirm
 
@@ -198,7 +221,7 @@ def install_style(kind: str, source: str, assume_yes: bool) -> bool:
             return False
         path = save_style(kind, source, asset.filename, asset.source, asset.revision, asset.licence, asset.data)
         print(f"Installed {kind}: {core.display_path(path)}")
-    except (OSError, ValueError, KeyError, TypeError, ParseError, EOFError) as error:
+    except (OSError, ValueError, KeyError, TypeError, ParseError, EOFError, subprocess.SubprocessError) as error:
         emit("error", None, f"ERROR  --install {kind}: {error}", file=sys.stderr)
         return False
     return True

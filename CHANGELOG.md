@@ -20,6 +20,10 @@ same commit as the change.
 ---
 
 
+## v3.34.118 — 2026-11-30
+
+Pre-edit state: commit `b4f793f`. A licensed but malformed download could replace a working template pin. Run Pandoc on the text template before saving when Pandoc is available. Regression tests cover a rejected refresh, a retained usable pin, valid refreshes and a separately supplied partial.
+
 ## v3.34.117 — 2026-11-30
 
 Pre-edit state: commit `ae7a90b`. An external template used the same attachment key as a project file and overwrote its bytes. Give the external template a numbered name on collision. The Typst build and restore regression checks both occupied names and all three recovered files.

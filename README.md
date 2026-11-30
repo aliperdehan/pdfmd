@@ -2638,7 +2638,8 @@ Use `--install template:SOURCE` for a pandoc-templates.org name, a GitHub
 repository or an asset URL, and `--install csl:SOURCE` for a CSL name or link.
 Give `#ASSET-PATH` for a repository with several matches. After reviewing the
 source, revision and licence, use that same SOURCE with `--template` or
-`--csl`. Repeat the install command to refresh the pinned copy.
+`--csl`. Repeat the install command to refresh the pinned copy. When available,
+Pandoc checks the downloaded text template before it replaces the pin.
 
 ### One style sheet for the page: `--css`, `pdfmd.css`, `css-scope`
 

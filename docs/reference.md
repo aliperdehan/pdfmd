@@ -2182,8 +2182,9 @@ pdfmd shows the source, revision and licence before accepting the asset.
 A GitHub asset is fetched at its resolved commit. For other URLs the content
 SHA-256 identifies the downloaded version. The file or repository must
 declare a licence. Use `--yes` to approve from a non-interactive session.
-The installer fetches the selected file. Supply any additional template
-files the writer needs separately.
+The installer fetches the selected file. When Pandoc is available, it checks
+the text template before saving and keeps an existing pin if compilation fails.
+Supply any additional template files the writer needs separately.
 
 Use the same SOURCE in `--template SOURCE`, `pdfmd-options.template`, `--csl SOURCE`
 or `csl: SOURCE`, or pass the local file reported by the installer. The

@@ -137,6 +137,30 @@ class InstalledStyles(unittest.TestCase):
         self.assertIn("<main>Refreshed", self.build("Text.\n", "--template", name)[0])
 
     @unittest.skipUnless(shutil.which("pandoc"), "needs Pandoc")
+    def test_malformed_template_refresh_keeps_the_working_pin(self):
+        from pdfmd_install import styles
+
+        url = "https://example.invalid/template.html5"
+        with mock.patch.object(styles, "download", return_value=TEMPLATE):
+            self.assertTrue(self.install(f"template:{url}")[0])
+        [record] = self.root.rglob("asset.json")
+        original = record.read_bytes()
+        with mock.patch.object(styles, "download", return_value=TEMPLATE + b"$if(title)$\n"):
+            good, log = self.install(f"template:{url}")
+        self.assertFalse(good, log)
+        self.assertIn("Error compiling template", log)
+        self.assertEqual(record.read_bytes(), original)
+        self.assertIn("<main>Fixture", self.build("Text.\n", "--template", url)[0])
+
+    def test_template_with_a_separately_supplied_partial_can_be_installed(self):
+        from pdfmd_install import styles
+
+        url = "https://example.invalid/template.html5"
+        with mock.patch.object(styles, "download", return_value=TEMPLATE + b"$fixture-partial()$\n"):
+            good, log = self.install(f"template:{url}")
+        self.assertTrue(good, log)
+
+    @unittest.skipUnless(shutil.which("pandoc"), "needs Pandoc")
     def test_pinned_csl_uses_the_cache_without_rolling_refresh(self):
         from pdfmd_config.installed_styles import pinned_style
 
