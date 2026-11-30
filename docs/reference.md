@@ -1868,7 +1868,8 @@ to a maximum of three. An explicit `--chatter LEVEL` wins over `-q`. Combining `
 `--mute table-mismatch,table-unparsed,YAML` accepts table cell-count differences, tables the reader cannot parse,
 and metadata discovery messages. These warnings are exempt from `--strict`. Other warnings still count, and
 errors still fail the run. Use a comma-separated value in `--setup` or a list such as
-`pdfmd-options: {mute: [table-mismatch, YAML]}` in the document. The precedence is the same as for `chatter`.
+`pdfmd-options: {mute: [table-mismatch, YAML]}` in the document. The precedence is the same as for `chatter`. Standalone PDF crop and picture exports also read these settings
+from the PDF’s selected YAML metadata.
 
 `--log FILE` appends the build's diagnostics in UTF-8, including the discovery lines and diagnostics hidden
 by chatter. Accepted diagnostics have a `(muted)` tag. Each build starts with a line giving the pdfmd version,

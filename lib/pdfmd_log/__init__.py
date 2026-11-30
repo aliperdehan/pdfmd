@@ -56,7 +56,7 @@ def emit(level: str, id: str | None, text: str, *, file=None, end="\n", flush=Fa
 
 
 def output_setting(key: str, document: Path | None, metadata):
-    if document is not None and document.suffix.lower() in (".md", ".markdown", ".mdown", ".mkd", ".qmd"):
+    if document is not None and document.suffix.lower() in (".md", ".markdown", ".mdown", ".mkd", ".qmd", ".pdf"):
         return core.first_pdfmd_option(document, metadata, key)
     return core.config_options(document).get(key)
 

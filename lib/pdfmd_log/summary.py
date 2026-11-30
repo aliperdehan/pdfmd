@@ -54,14 +54,22 @@ def scope(*, display=False):
 
 
 def select(cli, document, metadata=(), *, batch=False) -> None:
-    from pdfmd_log import CHATTER, output_setting
+    from pdfmd_log import output_setting
 
     tally = CURRENT.get()
     if tally is not None:
         wanted = bool(cli or core.option_flag(output_setting("summary", document, metadata)))
         tally.requested = wanted or (batch and tally.requested)
         if batch:
-            tally.batch_result_visible = bool(tally.batch_result_visible or CHATTER.get() != "off")
+            include_result()
+
+
+def include_result() -> None:
+    from pdfmd_log import CHATTER
+
+    tally = CURRENT.get()
+    if tally is not None:
+        tally.batch_result_visible = bool(tally.batch_result_visible or CHATTER.get() != "off")
 
 
 def count(level: str) -> None:

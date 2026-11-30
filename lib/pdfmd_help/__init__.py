@@ -56,7 +56,7 @@ TOPICS: dict[str, tuple[str, tuple[str, ...]]] = {
                "Spreadsheet fallback to LibreOffice follows soffice-timeout and PDFMD_NO_SOFFICE.", (
         "--check-docx", "--init-reference", "--apply-defaults", "--no-apply-defaults", "--hybrid")),
     "crop": ("cutting and exporting PDF pages. Cropped Office exports use numbered names to protect existing files. "
-             "For an existing PDF, use --chatter to set output detail or "
+             "For an existing PDF, set chatter and mute in its YAML metadata or use --chatter and "
              "--mute crop-empty-page,crop-already-pdf to hide notes about blank pages and PDFs left as they are",
              ("--crop", "--no-crop", "--crop-pad", "--crop-ignore-bottom", "--crop-page", "--image-dpi", "--image-quality",
               "--image-background", "--page-numbers", "--no-page-numbers", "--page-folder", "--no-page-folder")),

@@ -6,13 +6,14 @@ import os
 import shutil
 import subprocess
 import sys
+from contextlib import ExitStack
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
 from pdfmd_base import core
 from pdfmd_crop import CropError, crop_pdf
 from pdfmd_crop.build import CROPPED_OFFICE, crop_settings, draw_targets, pdf_formats
-from pdfmd_log import emit
+from pdfmd_log import document_chatter, emit, summary
 
 
 def picture_target(args) -> str | None:
@@ -43,49 +44,54 @@ def picture_command(args) -> int:
     for source in sources:
         source = source.resolve()
         if not source.is_file():
+            summary.include_result()
             emit("error", "crop-input-missing", f"ERROR  {core.display_path(source)}: no such file", file=sys.stderr)
             status = 1
             continue
         home = Path.cwd() if args.destination_cwd else source.parent
-        try:
-            metadata = core.find_metadata(source.parent, args.metadata_file, document_stem=source.stem, document=source)
-            metadata = metadata if isinstance(metadata, list) else [metadata] if isinstance(metadata, Path) else []
-            crop = crop_settings(source, metadata, "pdf")
-            if crop is None and any(target in CROPPED_OFFICE for target in targets):
-                raise CropError("Exporting PDF pages to Word or OpenDocument requires --crop")
-            from pdfmd_engines.tools import tool_paths
+        with ExitStack() as diagnostics:
+            try:
+                metadata = core.find_metadata(source.parent, args.metadata_file, document_stem=source.stem, document=source)
+                metadata = metadata if isinstance(metadata, list) else [metadata] if isinstance(metadata, Path) else []
+                diagnostics.enter_context(document_chatter(source, metadata))
+                crop = crop_settings(source, metadata, "pdf")
+                if crop is None and any(target in CROPPED_OFFICE for target in targets):
+                    raise CropError("Exporting PDF pages to Word or OpenDocument requires --crop")
+                from pdfmd_engines.tools import tool_paths
 
-            with tool_paths(source, metadata), TemporaryDirectory(prefix="pdfmd-pictures-") as scratch:
-                pdf = source
-                if crop is not None:
-                    pdf = Path(scratch) / "cropped.pdf"
-                    cropped = crop_pdf(source, pdf, **crop)
-                    empty = [str(n) for n, box in enumerate(cropped.boxes, crop["page"] or 1) if box is None]
-                    if empty:
-                        emit("note", "crop-empty-page", f"NOTE  nothing is drawn on page {', '.join(empty)}: left as it is",
-                             file=sys.stderr)
-                written = []
-                if "pdf" in targets:
-                    if crop is None:
-                        emit("note", "crop-already-pdf", f"NOTE  {core.display_path(source)} is a PDF already: nothing to write for pdf",
-                             file=sys.stderr)
-                    else:
-                        destination = picture_destination(out, home, source.stem + "-crop.pdf")
-                        part = destination.with_name(destination.name + ".part")
-                        shutil.copyfile(pdf, part)
-                        part.replace(destination)
-                        written.append(destination)
-                pictures = tuple(target for target in targets if target != "pdf")
-                if pictures:
-                    destination = picture_destination(out, home, source.stem + core.output_extension_for(pictures[0]))
-                    written += draw_targets(pdf, destination, pictures, source, metadata, exact=len(pictures) == 1)
-            for path in written:
-                emit("result", "crop-written", f"OK    {core.display_path(source)} > {core.display_path(path)}")
-            if not written:
+                with tool_paths(source, metadata), TemporaryDirectory(prefix="pdfmd-pictures-") as scratch:
+                    pdf = source
+                    if crop is not None:
+                        pdf = Path(scratch) / "cropped.pdf"
+                        cropped = crop_pdf(source, pdf, **crop)
+                        empty = [str(n) for n, box in enumerate(cropped.boxes, crop["page"] or 1) if box is None]
+                        if empty:
+                            emit("note", "crop-empty-page", f"NOTE  nothing is drawn on page {', '.join(empty)}: left as it is",
+                                 file=sys.stderr)
+                    written = []
+                    if "pdf" in targets:
+                        if crop is None:
+                            emit("note", "crop-already-pdf", f"NOTE  {core.display_path(source)} is a PDF already: nothing to write for pdf",
+                                 file=sys.stderr)
+                        else:
+                            destination = picture_destination(out, home, source.stem + "-crop.pdf")
+                            part = destination.with_name(destination.name + ".part")
+                            shutil.copyfile(pdf, part)
+                            part.replace(destination)
+                            written.append(destination)
+                    pictures = tuple(target for target in targets if target != "pdf")
+                    if pictures:
+                        destination = picture_destination(out, home, source.stem + core.output_extension_for(pictures[0]))
+                        written += draw_targets(pdf, destination, pictures, source, metadata, exact=len(pictures) == 1)
+                for path in written:
+                    emit("result", "crop-written", f"OK    {core.display_path(source)} > {core.display_path(path)}")
+                if not written:
+                    status = 1
+            except (CropError, FileNotFoundError, ValueError, OSError) as error:
+                emit("error", "crop-failed", f"ERROR  {core.display_path(source)}: {error}", file=sys.stderr)
                 status = 1
-        except (CropError, FileNotFoundError, ValueError, OSError) as error:
-            emit("error", "crop-failed", f"ERROR  {core.display_path(source)}: {error}", file=sys.stderr)
-            status = 1
+            finally:
+                summary.include_result()
     return status
 
 

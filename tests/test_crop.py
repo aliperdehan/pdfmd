@@ -222,6 +222,26 @@ class CommandLine(unittest.TestCase):
         self.assertIn("ERROR  formula.pdf: --crop-ignore-bottom 100 is the whole of page 1 of formula.pdf",
                       done.stderr.splitlines())
 
+    def test_pdf_metadata_sets_chatter_and_mute_for_crop(self):
+        draw(self.dir / "blank.PDF", "showpage")
+        settings = self.dir / "settings.yaml"
+        settings.write_text("pdfmd-options: {chatter: off, mute: [Crop-Empty-Page]}\n", encoding="utf-8")
+        arguments = ("--crop", "blank.PDF", "--summary", "-y", settings.name)
+        done = self.run_pdfmd(*arguments)
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.assertTrue((self.dir / "blank-crop.pdf").is_file())
+        self.assertEqual(done.stdout, "")
+        self.assertNotIn("nothing is drawn", done.stderr)
+        done = self.run_pdfmd(*arguments, "--chatter=normal")
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.assertIn("OK    blank.PDF > blank-crop.pdf", done.stdout)
+        self.assertNotIn("nothing is drawn", done.stderr)
+        self.assertNotIn("1 note", done.stdout)
+        done = self.run_pdfmd(*arguments, "--chatter=normal", "--mute=other")
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.assertIn("nothing is drawn", done.stderr)
+        self.assertIn("1 note", done.stdout)
+
     def test_o_names_a_file_or_a_folder(self):
         self.assertEqual(self.run_pdfmd("--crop", "formula.pdf", "-o", "tight.pdf").returncode, 0)
         self.assertTrue((self.dir / "tight.pdf").is_file())
