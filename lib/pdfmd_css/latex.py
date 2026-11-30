@@ -54,10 +54,14 @@ def css_sources(md_path: Path, metadata_files: list[Path], no_auto: list[str] | 
     except (OSError, UnicodeDecodeError):                    # not a text file (a .docx is converted too)
         pass
     named = css_names(core.first_pdfmd_option(md_path, metadata_files, "css")) + [str(Path(item)) for item in core.CSS_CLI]
+    from pdfmd_args import metadata_command_layers
     from pdfmd_config.pandoc_defaults import defaults_value, option_values
     from pdfmd_config.project_styles import find_style
 
     paths = option_values(pandoc_options, "--css", "-c")
+    options = pandoc_options[:pandoc_options.index("--")] if "--" in pandoc_options else pandoc_options
+    metadata, _ = metadata_command_layers(options)[0]
+    command_css = css_names(metadata.get("css"))
     if not paths and option_values(pandoc_options, "--defaults", "-d"):
         cwd = core.pandoc_working_directory(core.metadata_cwd(metadata_files, md_path.parent))
         try:
@@ -66,14 +70,14 @@ def css_sources(md_path: Path, metadata_files: list[Path], no_auto: list[str] | 
             return [], existing(keys, "css:"), existing(named, "pdfmd-options.css / --css")
 
     beside: list[Path] = []
-    if not (keys or named or paths or css_names(core.html_settings(md_path, metadata_files).get("css"))
+    if not (keys or named or paths or command_css or css_names(core.html_settings(md_path, metadata_files).get("css"))
             or core.discovery_disabled(no_auto, "css")):
         path = find_style(md_path, (f"{md_path.stem}.css", "pdfmd.css"), accessories=True)
         if path is not None:
             beside.append(path)
     # Pandoc gets the paths supplied in its own options directly. Include local
     # ones among the sheets read for css-scope: all.
-    pandoc_sheets = [path for name in paths if (path := md_path.parent / name).is_file()]
+    pandoc_sheets = [path for name in [*paths, *command_css] if (path := md_path.parent / name).is_file()]
     return beside, [*existing(keys, "css:"), *pandoc_sheets], existing(named, "pdfmd-options.css / --css")
 
 

@@ -149,6 +149,17 @@ class ProjectStyles(unittest.TestCase):
         self.assertIn("chosen.css", output)
         self.assertNotIn("sample.css", output)
 
+    def test_command_line_css_metadata_suppresses_discovery(self):
+        self.write("sample.css", "body { color: red }\n")
+        self.write("chosen.css", "body { color: blue }\n")
+        for options in (("--metadata=css:chosen.css",), ("-Mcss=chosen.css",), ("-M", "css:chosen.css"),
+                        ("--metadata=css:chosen.css", "--no-auto", "css")):
+            with self.subTest(options=options):
+                output, log = self.build("html", "--standalone", *options)
+                self.assertIn("chosen.css", output)
+                self.assertNotIn("sample.css", output)
+                self.assertNotRegex(log, r"AUTO CSS\s+[^\n]*sample\.css")
+
     @unittest.skipUnless(shutil.which("typst"), "needs Typst")
     def test_pdf_carries_the_template_used_by_its_writer(self):
         import pdfmd

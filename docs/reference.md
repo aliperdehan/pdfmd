@@ -2157,7 +2157,8 @@ Explicit template, CSL, CSS and preamble paths are still used.
 
 When citeproc needs a style, `<name>.csl` or `csl.csl` fills in an otherwise unset
 `csl`. CSS discovery checks `<name>.css` and `pdfmd.css` when no explicit style
-sheet is set. The `FOUND` summary names the discovered file and `--verbose`
+sheet is set, including through Pandoc command-line `css` metadata. The `FOUND`
+summary names the discovered file and `--verbose`
 shows it on an `AUTO TEMPLATE`, `AUTO CSL` or `AUTO CSS` line.
 Use `--no-auto template`, `--no-auto csl` or `--no-auto css` to disable the
 corresponding search. The same kinds are available in `--setup` and

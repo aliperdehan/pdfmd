@@ -2644,7 +2644,7 @@ Pandoc checks the downloaded text template before it replaces the pin.
 
 ### One style sheet for the page: `--css`, `pdfmd.css`, `css-scope`
 
-A `.css` file styles HTML, EPUB and PDFs made by an HTML engine. Explicit `css:` metadata,
+A `.css` file styles HTML, EPUB and PDFs made by an HTML engine. Explicit `css:` metadata (including `-M css:FILE`),
 `pdfmd-options: {css: file.css}` (a name or list) and repeatable `--css FILE` sheets keep
 their cascade. With no explicit sheet, pdfmd takes the first `<name>.css` or `pdfmd.css`
 from the project root, `templates/`, user config or the accessory folders, in that order.

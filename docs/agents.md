@@ -114,7 +114,8 @@ Use `--page-numbers` when a cropped result should keep them.
   When available, Pandoc checks the downloaded text template before it replaces the pin.
 - Pandoc builds also discover templates for the output writer, CSL styles and CSS. The project root
   precedes `templates/` and user config. Style and preamble discovery skip selected inputs and recorded outputs.
-  An explicit path takes precedence. The corresponding switches
+  An explicit path takes precedence, including CSS named by `-M css:FILE`.
+  The corresponding switches
   include `--no-auto template`, `--no-auto csl` and `--no-auto css`.
   A CSL style in Pandoc defaults takes precedence over `pdfmd-options.csl`. Use `--attach-template` with `--attach-source`
   to carry the local template used for the PDF. External templates restore under `templates/`

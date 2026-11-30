@@ -20,6 +20,10 @@ same commit as the change.
 ---
 
 
+## v3.34.120 — 2026-11-30
+
+Pre-edit state: commit `4c781a9`. CSS discovery saw Pandoc options and metadata files but missed command-line css metadata. Treat those values as explicit sheets and let Pandoc link them. The HTML regression covers long, short and separate arguments and the discovery opt-out.
+
 ## v3.34.119 — 2026-11-30
 
 Pre-edit state: commit `4d51d6c`. pdfmd resolved a configured CSL pin before checking Pandoc defaults. Resolve the defaults first when the command line does not select a style. Checkout regressions cover both defaults spellings, the configured pin alone and the explicit CLI override.

@@ -375,7 +375,7 @@ def build_parser() -> argparse.ArgumentParser:
                              "pdfmd-options.attach-bibliography")
     parser.add_argument("--css", action="append", default=[], metavar="FILE",
                         help="an explicit style sheet for HTML, EPUB and the HTML engines' PDF, after any sheets named in "
-                             "metadata (css:, pdfmd-options.css). Repeat it for more. Discovery of NAME.css or pdfmd.css "
+                             "metadata (css:, -M css:FILE, pdfmd-options.css). Repeat it for more. Discovery of NAME.css or pdfmd.css "
                              "fills in an otherwise unset style sheet. With --css-scope all it is read for the paper, "
                              "margins, body font and size, line spacing, link colour and code font of the other writers too")
     parser.add_argument("--css-scope", dest="css_scope", choices=core.CSS_SCOPES, default=None,
