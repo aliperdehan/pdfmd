@@ -8,7 +8,10 @@ import subprocess
 import sys
 import tempfile
 import unittest
+import zipfile
+from io import BytesIO
 from pathlib import Path
+from xml.dom import minidom
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # tests/, for isolation_support
 import isolation_support  # noqa: E402,F401  (the run's own cache, config and data folders: never the real ones)
@@ -127,6 +130,46 @@ class Filter(unittest.TestCase):
                 self.assertEqual(properties.get(f"{{{ODF['fo']}}}break-before"), "page")
             else:
                 self.assertTrue(properties is None or f"{{{ODF['fo']}}}break-before" not in properties.attrib)
+
+    def test_opendocument_turns_the_body_master_instead_of_the_first_master(self):
+        raw = subprocess.run([PANDOC, "--print-default-data-file=reference.odt"], capture_output=True, check=True)
+        with tempfile.TemporaryDirectory() as folder, zipfile.ZipFile(BytesIO(raw.stdout)) as base:
+            reference = Path(folder) / "reference.odt"
+            template = minidom.parseString(base.read("styles.xml"))
+            body = template.getElementsByTagName("style:master-page")[0]
+            body.setAttribute("style:name", "Standard")
+            cover = body.cloneNode(False)
+            cover.setAttribute("style:name", "Cover")
+            cover.setAttribute("style:page-layout-name", "CoverLayout")
+            body.parentNode.insertBefore(cover, body)
+            layout = template.getElementsByTagName("style:page-layout")[0]
+            cover_layout = layout.cloneNode(True)
+            cover_layout.setAttribute("style:name", "CoverLayout")
+            cover_layout.getElementsByTagName("style:page-layout-properties")[0].setAttribute("fo:margin-left", "3in")
+            layout.parentNode.insertBefore(cover_layout, layout)
+            styles = template.getElementsByTagName("office:styles")[0]
+            for style_name, attr, value in (("SyntheticBody", "master-page-name", "Standard"),
+                                            ("SyntheticChild", "parent-style-name", "SyntheticBody")):
+                style = template.createElement("style:style")
+                style.setAttribute("style:name", style_name)
+                style.setAttribute("style:family", "paragraph")
+                style.setAttribute(f"style:{attr}", value)
+                styles.appendChild(style)
+            with zipfile.ZipFile(reference, "w") as output:
+                for item in base.infolist():
+                    output.writestr(item, template.toxml(encoding="utf-8") if item.filename == "styles.xml" else base.read(item))
+
+            paragraph = '```{=opendocument}\n<text:p text:style-name="SyntheticChild">Body.</text:p>\n```\n'
+            for before in (True, False):
+                with self.subTest(before=before):
+                    source = (paragraph + "\n" if before else "") + "::: landscape\n\n"
+                    source += ("Wide.\n" if before else paragraph) + "\n:::\n\nAfter.\n"
+                    document, styles = office_markup(folder, source, "odt", "--markup", "landscape")
+                    switches = document.findall(".//style:style[@style:master-page-name]", ODF)
+                    self.assertEqual([style.get(f"{{{ODF['style']}}}master-page-name") for style in switches],
+                                     ["PdfmdLandscape", "Standard"])
+                    turned = styles.find(".//style:page-layout[@style:name='PdfmdLandscapeLayout']/style:page-layout-properties", ODF)
+                    self.assertNotEqual(turned.get(f"{{{ODF['fo']}}}margin-left"), "3in")
 
     def test_only_when_the_kind_is_on(self):
         out, _ = convert("html5", "toc")

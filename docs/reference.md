@@ -216,8 +216,8 @@ keep-with-next properties within the block. Pandoc's OpenDocument writer
 applies `PdfmdCenter` to centred paragraphs. `PdfmdHighlight` and the named
 underline character styles need Pandoc 3.2 or later for OpenDocument. Earlier
 versions keep the span text and its emphasis. OpenDocument starts landscape
-ranges on a landscape copy of the document's page layout and switches back on
-the next block. These kinds use the existing `markup:` setting, `--markup`
+ranges on a landscape copy of the master page selected by the body styles and
+switches back on the next block. These kinds use the existing `markup:` setting, `--markup`
 and `--no-markup`.
 
 ## Named spans

@@ -210,32 +210,28 @@ def named_elements(node, tag: str) -> dict:
     return {element.getAttribute("style:name"): element for element in node.getElementsByTagName(tag)}
 
 
-def unused_name(base: str, names: dict) -> str:
+def unused_name(base: str, names: dict | set) -> str:
     name = base
     while name in names:
         name += "_"
     return name
 
 
-def landscape_master(styles):
-    """Copy the document's first master page and layout, preserving its margins, headers and footers."""
-    masters = named_elements(styles, "style:master-page")
-    portrait = next(iter(masters.values()), None)
-    if portrait is None:
-        return "", ""
-    normal = portrait.getAttribute("style:name")
+def landscape_master(styles, masters, normal):
+    """Copy the selected master page and layout, preserving its margins, headers and footers."""
+    portrait = masters[normal]
     layouts = named_elements(styles, "style:page-layout")
     layout = layouts.get(portrait.getAttribute("style:page-layout-name"))
     if layout is None:
-        return normal, normal
+        return normal
     wide_layout = layout.cloneNode(True)
     properties = next(iter(wide_layout.getElementsByTagName("style:page-layout-properties")), None)
     if properties is None:
-        return normal, normal
+        return normal
     width = properties.getAttribute("fo:page-width") or "8.5in"
     height = properties.getAttribute("fo:page-height") or "11in"
     if properties.getAttribute("style:print-orientation") == "landscape":
-        return normal, normal
+        return normal
     if (length_to_twips(width) or 0) < (length_to_twips(height) or 0):
         width, height = height, width
     properties.setAttribute("fo:page-width", width)
@@ -251,15 +247,16 @@ def landscape_master(styles):
     if master.hasAttribute("style:next-style-name"):
         master.removeAttribute("style:next-style-name")
     portrait.parentNode.appendChild(master)
-    return normal, landscape
+    masters[landscape] = master
+    return landscape
 
 
-def page_transitions(body):
-    """Yield page switches on the first paragraph, heading or table of a new range."""
-    depth, wide, started = 0, False, False
+def landscape_blocks(body):
+    """Discard the delimiters and yield each paragraph, heading or table with its range's orientation."""
+    depth = 0
 
     def walk(parent, can_break=True):
-        nonlocal depth, wide, started
+        nonlocal depth
         for node in list(parent.childNodes):
             if node.nodeType == Node.COMMENT_NODE and node.data in ("pdfmd-landscape", "/pdfmd-landscape"):
                 if can_break:
@@ -268,40 +265,70 @@ def page_transitions(body):
             elif node.nodeType == Node.ELEMENT_NODE:
                 block = node.tagName in ("text:p", "text:h", "table:table")
                 if block and can_break:
-                    if (depth > 0) != wide:
-                        wide = depth > 0
-                        yield node, wide, started
-                    started = True
+                    yield node, depth > 0
                 yield from walk(node, can_break and not block)
 
     yield from walk(body)
+
+
+def style_master(family, name, styles, masters):
+    """The master selected by a block's style or by a parent style."""
+    seen = set()
+    while (family, name) in styles and name not in seen:
+        seen.add(name)
+        style = styles[family, name]
+        master = style.getAttribute("style:master-page-name")
+        if master in masters:
+            return master
+        name = style.getAttribute("style:parent-style-name")
+    return ""
 
 
 def landscape_styles(content: str, styles: str) -> tuple[str, str]:
     """Set the new master page directly on existing content, without inserting blank paragraphs."""
     document = minidom.parseString(content)
     body = document.getElementsByTagName("office:text")[0]
-    transitions = list(page_transitions(body))
-    if not transitions:
+    blocks = list(landscape_blocks(body))
+    if not any(wide for _, wide in blocks):
         return document.toxml(), styles
     references = minidom.parseString(styles)
-    normal, landscape = landscape_master(references)
-    if normal == landscape:
+    masters = named_elements(references, "style:master-page")
+    if not masters:
         return document.toxml(), styles
     automatic = document.getElementsByTagName("office:automatic-styles")[0]
-    existing = named_elements(automatic, "style:style")
-    occupied = {**named_elements(references, "style:style"), **existing}
+    existing = {(node.getAttribute("style:family"), node.getAttribute("style:name")): node
+                for node in automatic.getElementsByTagName("style:style")}
+    block_styles = {(node.getAttribute("style:family"), node.getAttribute("style:name")): node
+                    for node in references.getElementsByTagName("style:style")}
+    block_styles.update(existing)
+    occupied = {name for _, name in block_styles}
+    normal = current = next(iter(masters))
+    landscapes = {}
     added = {}
-    for block, wide, started in transitions:
+    was_wide = False
+    for index, (block, wide) in enumerate(blocks):
         family = "table" if block.tagName == "table:table" else "paragraph"
         attr = "table:style-name" if family == "table" else "text:style-name"
         original = block.getAttribute(attr)
-        master = landscape if wide else normal
+        explicit = style_master(family, original, block_styles, masters)
+        normal = explicit or normal
+        master = normal
+        if wide:
+            if normal not in landscapes:
+                landscapes[normal] = landscape_master(references, masters, normal)
+            master = landscapes[normal]
+        # A new range needs a page switch. Within a landscape range, also
+        # keep an explicit master on a block from switching back to portrait.
+        switching = (wide or was_wide) and master != (current if index else normal)
+        was_wide, current = wide, master
+        if not switching and not (wide and explicit and master != explicit):
+            continue
+        started = switching and index > 0
         key = (family, original, master, started)
         if key not in added:
             # Automatic styles cannot be inherited by name. Clone those and inherit the named styles.
-            if original in existing:
-                style = existing[original].cloneNode(True)
+            if (family, original) in existing:
+                style = existing[family, original].cloneNode(True)
             else:
                 style = document.createElement("style:style")
                 style.setAttribute("style:family", family)
@@ -317,10 +344,10 @@ def landscape_styles(content: str, styles: str) -> tuple[str, str]:
                     properties = style.insertBefore(document.createElement(tag), style.firstChild)
                 properties.setAttribute("fo:break-before", "page")
             automatic.appendChild(style)
-            occupied[name] = style
+            occupied.add(name)
             added[key] = name
         block.setAttribute(attr, added[key])
-    return document.toxml(), references.toxml()
+    return document.toxml(), references.toxml() if added else styles
 
 
 def finish_odt(path: Path) -> int:

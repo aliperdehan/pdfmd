@@ -20,6 +20,10 @@ same commit as the change.
 ---
 
 
+## v3.34.141 — 2026-11-30
+
+Pre-edit state: commit `f21a81d`. R2 #4. OpenDocument landscape finishing copied the first master in the reference even if the body selected a different one. Resolve the active master through the original block styles and their parents, turn that layout and restore the body master on exit. The checkout regression places a cover master first and checks the body master and margins for ranges at the start and after a styled paragraph.
+
 ## v3.34.140 — 2026-11-30
 
 Pre-edit state: commit `c13c431`. R2 #3. Office finishing inferred the file format from the filename and could skip Word keep properties or run the OpenDocument finisher on Word output. Use the resolved writer for markup, properties, replacements and page numbers. The checkout regressions inspect Word output with binary and OpenDocument suffixes and centred OpenDocument output with a Word suffix.
