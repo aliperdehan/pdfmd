@@ -1,5 +1,9 @@
 # Changelog — pdfmd.py
 
+## v3.34.151 — 2026-11-30
+
+Pre-edit state: commit `49d7bc5`. Reader detection inspected only the scaffold, leaving spans and subscripts in joined parts as literal source. Scan the cleaned part bodies for the same syntax when the scaffold uses adaptive GFM. The regression covers HTML, LaTeX, stripped part front matter and an explicit reader.
+
 ## v3.34.150 — 2026-11-30
 
 Pre-edit state: commit `d3f775b`. Word finishing checked the main document for markup style references, so underlines used only in footnotes had no Word formatting. Inspect the footnote part as well. The regression builds dotted and wavy footnotes with named markup enabled and disabled.

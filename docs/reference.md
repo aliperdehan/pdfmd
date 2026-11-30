@@ -1684,6 +1684,7 @@ file: labels, citations and numbering work across parts, and the output
 is byte-for-byte the LaTeX the single file would have produced. Paths
 stay relative to the scaffold's folder, whichever part they are written
 in. Enabled picture embeds and wikilinks are also read in parts.
+When the scaffold uses adaptive GFM reader selection, syntax in the parts can enable its extensions or select Pandoc Markdown.
 A leading YAML block or `% title` block in a part is removed before
 Pandoc sees it (Pandoc would otherwise let a later file's `title:`
 replace the document's).

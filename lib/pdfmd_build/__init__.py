@@ -329,7 +329,7 @@ def _convert_one_core(md_path: Path, out_dir: Path | None, presentation: bool, f
 
     effective_from, reader_reason = (
         (from_format, None) if core.auto_disabled(no_auto, "reader")
-        else core.resolve_from_format(md_path, from_format, metadata_files)
+        else core.resolve_from_format(md_path, from_format, metadata_files, parts=parts_inputs)
     )
     core.load_package("pdfmd_history.record").set_reader(md_path, effective_from, from_format,
                                                         metadata_files, no_auto, reader_reason)

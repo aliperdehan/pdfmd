@@ -70,6 +70,25 @@ class NamedSpans(unittest.TestCase):
         self.assertIn(r"\pdfmddotted{A WORD}", latex)
         self.assertIn(r"\IfFileExists{ulem.sty}", latex)
 
+    def test_adaptive_reader_reads_spans_in_parts_without_scaffold_metadata(self):
+        settings = self.root / ".pdfmd"
+        settings.mkdir()
+        (settings / "config.yaml").write_text("options: {parts: auto}\n", encoding="utf-8")
+        parts = self.root / "parts"
+        parts.mkdir()
+        (parts / "10-first.md").write_text(
+            "---\ntitle: Ignored\n---\n\n# Part\n\n[A word]{.caps .dotted}.\n", encoding="utf-8")
+        (parts / "20-second.md").write_text("# Second\n\nH~2~O.\n", encoding="utf-8")
+        source = "Before the parts.\n"
+        html = self.build("html", source=source).read_text(encoding="utf-8")
+        self.assertRegex(html, r'text-decoration-style: dotted">A\s+WORD')
+        self.assertIn("H<sub>2</sub>O", html)
+        self.assertNotIn("Ignored", html)
+        tex = self.build("tex", source=source).read_text(encoding="utf-8")
+        self.assertIn(r"\pdfmddotted{A WORD}", tex)
+        explicit = self.build("html", "--from", "gfm", source=source).read_text(encoding="utf-8")
+        self.assertIn("[A word]{.caps .dotted}", explicit)
+
     def test_word_and_opendocument_carry_the_underline_styles(self):
         for writer in ("docx", "odt"):
             with self.subTest(writer=writer):

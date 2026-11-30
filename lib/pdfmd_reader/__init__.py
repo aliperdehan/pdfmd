@@ -233,7 +233,7 @@ def markdown_reader_alias(value: str) -> str:
 
 
 def resolve_from_format(md_path: Path, cli_from: str | None,
-                        metadata_files: list[Path] = ()) -> tuple[str | None, str | None]:
+                        metadata_files: list[Path] = (), *, parts: list[Path] = ()) -> tuple[str | None, str | None]:
 
     """Pick the Pandoc reader for one Markdown source.
 
@@ -303,7 +303,7 @@ def resolve_from_format(md_path: Path, cli_from: str | None,
                         else f"{md_path}: Pandoc does not know the {suffix} extension; reading as {reader}")
     if suffix not in (".md", ".markdown"):
         return None, None
-    reader, note = flavour_reader(md_path, metadata_files)
+    reader, note = flavour_reader(md_path, metadata_files, parts=parts)
     if core.FLAVOUR_PRESETS and core.single_newline_mode(md_path, metadata_files) == "hard" and "hard_line_breaks" not in (reader or ""):
         if reader is None:
             overrides = core.first_pdfmd_option(md_path, metadata_files, "flavour-overrides")
@@ -314,7 +314,8 @@ def resolve_from_format(md_path: Path, cli_from: str | None,
     return reader, note
 
 
-def flavour_reader(md_path: Path, metadata_files: list[Path] = ()) -> tuple[str | None, str | None]:
+def flavour_reader(md_path: Path, metadata_files: list[Path] = (), *,
+                   parts: list[Path] = ()) -> tuple[str | None, str | None]:
     """The reader a Markdown file's flavour gives (resolve_from_format adds the single newline): (reader or None for Pandoc's own, note)."""
     name, spec = core.flavour_setting(md_path, metadata_files)
     if spec:
@@ -322,7 +323,7 @@ def flavour_reader(md_path: Path, metadata_files: list[Path] = ()) -> tuple[str 
     preset = core.effective_preset(md_path, metadata_files, name)
     if preset is not None and preset.reader != "auto":
         return (None if preset.reader == "default" else preset.reader), None      # `flavour: pandoc|gfm|commonmark`: that reader, as it is
-    reader, note = pdfmd_reader(md_path, metadata_files)
+    reader, note = pdfmd_reader(md_path, metadata_files, parts=parts)
     if preset is None:
         return reader, note
     base = re.split(r"[+-]", reader, maxsplit=1)[0] if reader else "markdown"
@@ -333,7 +334,8 @@ def flavour_reader(md_path: Path, metadata_files: list[Path] = ()) -> tuple[str 
     return base + "".join(extensions.values()), note
 
 
-def pdfmd_reader(md_path: Path, metadata_files: list[Path] = ()) -> tuple[str | None, str | None]:
+def pdfmd_reader(md_path: Path, metadata_files: list[Path] = (), *,
+                 parts: list[Path] = ()) -> tuple[str | None, str | None]:
     """pdfmd's own pick of reader for a Markdown file, from what the file says and uses (resolve_from_format has the reasons): gfm with
     the extensions it needs, or None for Pandoc's own Markdown."""
     from . import dialect
@@ -367,10 +369,15 @@ def pdfmd_reader(md_path: Path, metadata_files: list[Path] = ()) -> tuple[str | 
     if core.md_macro_in(text) and core.md_macro_on(md_path, list(metadata_files)):
         return None, (f"{md_path}: no YAML front matter, but it has `\\md{{...}}` (Markdown inside raw LaTeX), which only Pandoc's "
                       "markdown reader keeps as raw LaTeX for pdfmd to read; keeping the default markdown reader instead of gfm")
-    needs = reader_needs(text)
     from pdfmd_tex.inputs import multiline_tex_command
     if multiline_tex_command(text):
         return None, (f"{md_path}: it consists of a multi-line LaTeX command; keeping the default markdown reader")
+    needs = reader_needs(text)
+    for part in parts:
+        source = repair_controls(part.read_text(encoding="utf-8-sig"))
+        body = core.strip_part_front_matter(core.obsidian_source(source, part, metadata_files, show=False))
+        needs.extend(reader_needs(body))
+    needs = list(dict.fromkeys(needs))
     pandoc_only = [name for name, extension in needs if extension is None]
     if pandoc_only:
         return None, (f"{md_path}: no YAML front matter, but it uses {', '.join(pandoc_only)}, which gfm cannot read; "
