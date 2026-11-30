@@ -20,6 +20,10 @@ same commit as the change.
 ---
 
 
+## v3.34.112 — 2026-11-29
+
+Pre-edit state: commit `1a65241`. Real Quarto verification of R6 #1 exposed a second writer: Quarto’s TeX recipe writes the input-stem PDF before renaming it to the requested output. Stage the Quarto input under a private stem in its own directory, keeping relative resources rooted there. The updated checkout regression models the intermediate rename as well as the final output.
+
 ## v3.34.111 — 2026-11-29
 
 Pre-edit state: commit `d168af0`. R6 #3. A grouped PDF build had more destinations than the batch planner reserved, so differently ordered format lists could share a picture path. Use the export’s destination calculation in collision checks and when numbering the group. Checkout regressions cover serial and parallel builds, primary and secondary shared PNGs, distinct destinations and a numbered PDF with a reserved picture stem.

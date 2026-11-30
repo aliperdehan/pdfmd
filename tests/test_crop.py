@@ -271,9 +271,11 @@ class Pictures(unittest.TestCase):
                         "if '--version' in sys.argv:\n"
                         "    print('1.0')\n"
                         "else:\n"
+                        "    intermediate = Path(sys.argv[2]).with_suffix('.pdf')\n"
                         "    output = Path(sys.argv[sys.argv.index('-o') + 1])\n"
                         "    assert output == Path(output.name)\n"
-                        "    shutil.copyfile('formula.pdf', output)\n", encoding="utf-8")
+                        "    shutil.copyfile('formula.pdf', intermediate)\n"
+                        "    intermediate.replace(output)\n", encoding="utf-8")
         tool.chmod(0o755)
         path = os.pathsep.join((str(self.dir), os.environ["PATH"]))
         for name, out in (("note", ()), ("with spaces", ("-o", "out"))):

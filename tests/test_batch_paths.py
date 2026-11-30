@@ -322,6 +322,23 @@ class Checkout(unittest.TestCase):
         self.assertIn("Markdown source", (self.work / "a (1).html").read_text(encoding="utf-8"))
 
     @unittest.skipUnless(shutil.which("pandoc"), "needs Pandoc")
+    def test_separate_writers_use_the_exact_numbered_name(self):
+        for template, expected in (("{stem}-{n}", "a-1"), ("{stem}-{n}{ext}", "a-2.html")):
+            with self.subTest(template=template):
+                source = self.work / "a.md"
+                source.write_text(f'---\npdfmd-options:\n  rewrite-name: "{template}"\n---\n\nMarkdown body.\n',
+                                  encoding="utf-8")
+                originals = {"a.html": b"<p>Independent input</p>", "a-1.html": b"<p>Independent neighbour</p>"}
+                for name, data in originals.items():
+                    (self.work / name).write_bytes(data)
+                done = self.run_pdfmd("a.md", "a.html", "--to", "latex,html", "--path-style", "relative")
+                self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+                for name, data in originals.items():
+                    self.assertEqual((self.work / name).read_bytes(), data)
+                self.assertIn("Markdown body.", (self.work / expected).read_text(encoding="utf-8"))
+                self.assertIn("Markdown body.", (self.work / "a.tex").read_text(encoding="utf-8"))
+
+    @unittest.skipUnless(shutil.which("pandoc"), "needs Pandoc")
     def test_numbering_to_protect_a_source_reserves_other_planned_destinations(self):
         html = self.work / "a.html"
         html.write_text("<p>Independent HTML</p>", encoding="utf-8")

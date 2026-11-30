@@ -137,18 +137,26 @@ def _convert_direct(kind: str, source: Path, built: Path, output: Path, engine_r
 
 
 @contextmanager
-def quarto_rendered_path(source: Path, output: Path, private: bool):
+def quarto_paths(source: Path, output: Path, private: bool):
     if not private:
-        yield source.parent / output.name
+        yield source, source.parent / output.name
         return
-    # Quarto wants a bare output filename. Reserve a private name beside the
-    # source so that its PDF can never replace a user's same-stem PDF there.
-    with NamedTemporaryFile(dir=source.parent, prefix="pdfmd-render-", suffix=output.suffix, delete=False) as handle:
-        rendered = Path(handle.name)
+    # Quarto's TeX and Typst intermediates take their stem from the input
+    # before it applies -o. Keep the copy beside the source for relative paths.
+    handle = NamedTemporaryFile(dir=source.parent, prefix="pdfmd-render-", suffix=source.suffix, delete=False)
+    staged = Path(handle.name)
     try:
-        yield rendered
+        with handle, source.open("rb") as original:
+            shutil.copyfileobj(original, handle)
+        rendered = staged.with_suffix(output.suffix)
+        with rendered.open("xb"):
+            pass
+        try:
+            yield staged, rendered
+        finally:
+            rendered.unlink(missing_ok=True)
     finally:
-        rendered.unlink(missing_ok=True)
+        staged.unlink(missing_ok=True)
 
 
 def convert_qmd(source: Path, output: Path, target_format: str,
@@ -183,14 +191,14 @@ def convert_qmd(source: Path, output: Path, target_format: str,
     # Quarto's own -o has historically wanted a bare filename in the source's
     # directory, so render there and move the result to the real destination
     # afterward (covers -o/--out pointing elsewhere, or --destination-cwd).
-    with quarto_rendered_path(source, output, private) as rendered:
-        cmd = [quarto, "render", source.name, "--to", target_format, "-o", rendered.name]
+    with quarto_paths(source, output, private) as (input_file, rendered):
+        cmd = [quarto, "render", input_file.name, "--to", target_format, "-o", rendered.name]
         # Quarto forwards these Pandoc arguments after its execution/content filters.
         cmd += core.deferred("pdfmd_filters.hidden", "mark_args")(source, [])
         cmd += core.calc_filter_args(source, [])
         cmd += core.deferred("pdfmd_filters.hidden", "finish_args")()
         from pdfmd_buildinfo.build import record_tex, record_tex_log, tex_log_state
-        log = source.with_suffix(".log")
+        log = input_file.with_suffix(".log")
         previous = tex_log_state(log) if core.BUILD["record"] is not None and target_format in ("pdf", "beamer") else None
         core.log_cmd(cmd, source.parent, verbose)
         result = subprocess.run(cmd, capture_output=True, encoding="utf-8", errors="replace", cwd=source.parent)
