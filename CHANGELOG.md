@@ -20,6 +20,10 @@ same commit as the change.
 ---
 
 
+## v3.34.119 — 2026-11-30
+
+Pre-edit state: commit `4d51d6c`. pdfmd resolved a configured CSL pin before checking Pandoc defaults. Resolve the defaults first when the command line does not select a style. Checkout regressions cover both defaults spellings, the configured pin alone and the explicit CLI override.
+
 ## v3.34.118 — 2026-11-30
 
 Pre-edit state: commit `b4f793f`. A licensed but malformed download could replace a working template pin. Run Pandoc on the text template before saving when Pandoc is available. Regression tests cover a rejected refresh, a retained usable pin, valid refreshes and a separately supplied partial.

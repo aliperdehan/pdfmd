@@ -203,3 +203,23 @@ class InstalledStyles(unittest.TestCase):
         (self.root / "fixture.csl").write_text(CSL.replace("FIXTURE", "LOCAL"), encoding="utf-8")
         output, _ = self.build(document + "---\n\nSee [@book].\n", f"--csl={name}")
         self.assertIn("LOCAL A Book", " ".join(output.split()))
+
+    @unittest.skipUnless(shutil.which("pandoc"), "needs Pandoc")
+    def test_defaults_csl_takes_precedence_over_a_configured_pin(self):
+        selector = "https://example.invalid/style"
+        with mock.patch.object(pdfmd, "fetch_csl", return_value=(CSL, "")):
+            self.assertTrue(self.install(f"csl:{selector}")[0])
+        config = self.root / "pdfmd.yaml"
+        config.write_text(f"options: {{csl: {selector}}}\n", encoding="utf-8")
+        self.environment["PDFMD_CONFIG"] = str(config)
+        (self.root / "chosen.csl").write_text(CSL.replace("FIXTURE", "CHOSEN"), encoding="utf-8")
+        defaults = self.root / "defaults.yaml"
+        document = "---\nreferences:\n- {id: book, type: book, title: A Book}\n---\n\nSee [@book].\n"
+        self.assertIn("FIXTURE A Book", " ".join(self.build(document)[0].split()))
+        for settings in ("csl: chosen.csl\n", "metadata: {csl: chosen.csl}\n"):
+            with self.subTest(settings=settings):
+                defaults.write_text(settings, encoding="utf-8")
+                output, _ = self.build(document, "--defaults", defaults.name)
+                self.assertIn("CHOSEN A Book", " ".join(output.split()))
+                output, _ = self.build(document, f"--defaults={defaults.name}", f"--csl={selector}")
+                self.assertIn("FIXTURE A Book", " ".join(output.split()))

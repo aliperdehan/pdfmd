@@ -2628,6 +2628,7 @@ in the project root, `templates/` and user config.
 A PDF uses the writer of its engine, for example `template.latex`,
 `template.typst` or `template.html5`. Citeproc looks for `<name>.csl` or
 `csl.csl` in the same places if the build does not name a style.
+A style in Pandoc defaults takes precedence over `pdfmd-options.csl`.
 `--verbose` shows the winner. Use `--no-auto template` or `--no-auto csl` to
 disable either search. With `--attach-source`, opt in to carrying the local
 template with `--attach-template` or `pdfmd-options: {attach-template: true}`.

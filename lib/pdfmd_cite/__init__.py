@@ -242,7 +242,14 @@ def csl_args(sources: list[Path], metadata_files: list[Path], pandoc_options: li
     root = root_csl(sources, metadata_files)
     command_style = cli if cli is not None else cli_metadata
     from_command = cli is not None or "csl" in metadata
+    explicit = None
+    if not from_command:
+        try:
+            explicit = defaults_csl(source, metadata_files, options)
+        except (OSError, ValueError, subprocess.SubprocessError):
+            return pandoc_options  # Pandoc diagnoses unreadable defaults.
     choices = [(key, value) for key, value in (("--csl", cli), ("command-line csl metadata", cli_metadata),
+                                               ("Pandoc defaults csl", explicit),
                                                ("pdfmd-options.csl", alias), ("root csl", root))
                if isinstance(value, str) and value]
     if len(choices) > 1:
@@ -264,7 +271,7 @@ def csl_args(sources: list[Path], metadata_files: list[Path], pandoc_options: li
                      if identity(other) != winner]
         if conflicts:
             emit("warning", None, f"WARN  {core.display_path(source)}: {key} {value!r} overrides {', '.join(conflicts)}", file=sys.stderr)
-    value = command_style if from_command else alias or root
+    value = command_style if from_command else explicit or alias or root
 
     def with_style(style: str | Path) -> list[str]:
         arguments = ["--csl", str(style)]
@@ -277,7 +284,7 @@ def csl_args(sources: list[Path], metadata_files: list[Path], pandoc_options: li
     if citeproc and isinstance(value, str) and value and (installed := installed_csl(value, sources, metadata_files, options)):
         discovered("CSL", installed, core.VERBOSE_OUTPUT)
         return with_style(installed)
-    if from_command:
+    if from_command or explicit:
         if isinstance(value, str) and value:
             discovered("CSL", value, core.VERBOSE_OUTPUT)
         return pandoc_options
@@ -289,19 +296,9 @@ def csl_args(sources: list[Path], metadata_files: list[Path], pandoc_options: li
                 return with_style(local)
         discovered("CSL", value, core.VERBOSE_OUTPUT)
         return with_style(alias) if alias is not None else pandoc_options
-    if citeproc:
-        try:
-            explicit = defaults_csl(source, metadata_files, options)
-        except (OSError, ValueError, subprocess.SubprocessError):
-            return pandoc_options
-        if explicit:
-            if installed := installed_csl(explicit, sources, metadata_files, options):
-                discovered("CSL", installed, core.VERBOSE_OUTPUT)
-                return with_style(installed)
-            discovered("CSL", explicit, core.VERBOSE_OUTPUT)
-        elif local := local_csl(source, no_auto):
-            discovered("CSL", local, core.VERBOSE_OUTPUT)
-            return with_style(local)
+    if citeproc and (local := local_csl(source, no_auto)):
+        discovered("CSL", local, core.VERBOSE_OUTPUT)
+        return with_style(local)
     return pandoc_options
 
 
