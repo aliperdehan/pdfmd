@@ -20,6 +20,10 @@ same commit as the change.
 ---
 
 
+## v3.34.125 — 2026-11-30
+
+Pre-edit state: commit `bb8a1df`. Invalid pip RECORD rows could raise while importlib reads the installed file list. Treat those errors as unknown ownership and show the existing fallback guidance. The regression exercises invalid sizes and extra fields in real distribution metadata.
+
 ## v3.34.124 — 2026-11-30
 
 Pre-edit state: commit `8773c7d`. pipx guidance omitted the scope of a system-wide install. Match its venv to PIPX_GLOBAL_HOME or the default global directory, and include --global for that copy. Synthetic receipts check the default and overridden global roots and retain the per-user guidance checks.

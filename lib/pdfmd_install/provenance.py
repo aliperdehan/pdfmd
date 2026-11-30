@@ -54,7 +54,7 @@ def install_source(module: Path, prefix: Path) -> tuple[str, str | None]:
                 or not any(file.as_posix() == "pdfmd.py" for file in (dist.files or ()))):
             return unknown  # metadata for another copy on sys.path is not evidence about this one
         installer = (dist.read_text("INSTALLER") or "").strip()
-    except (PackageNotFoundError, OSError, UnicodeError, RuntimeError, CSVError):
+    except (PackageNotFoundError, OSError, ValueError, TypeError, RuntimeError, CSVError):
         return unknown
 
     if module.is_relative_to(prefix):

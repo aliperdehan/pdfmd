@@ -71,6 +71,23 @@ class Upgrade(unittest.TestCase):
                         out = self.guidance(root, module, prefix, dist)
                     self.assertIn("Run: pipx upgrade pdfmd-cli-test --global\n", out)
 
+    def test_malformed_record_gets_unknown_install_guidance(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory).resolve()
+            prefix = root / "venv"
+            site = prefix / "site-packages"
+            dist_info = site / "pdfmd_cli-test.dist-info"
+            dist_info.mkdir(parents=True)
+            module = site / "pdfmd.py"
+            module.touch()
+            (dist_info / "INSTALLER").write_text("pip\n", encoding="utf-8")
+            dist = importlib.metadata.PathDistribution(dist_info)
+            record = dist_info / "RECORD"
+            for row in ("pdfmd.py,,bad\n", "pdfmd.py,,,extra\n"):
+                with self.subTest(row=row):
+                    record.write_text(row, encoding="utf-8")
+                    self.assertIn("Install source unknown", self.guidance(root, module, prefix, dist))
+
     def test_receipts_identify_the_running_install_without_running_a_manager(self):
         with tempfile.TemporaryDirectory() as directory:
             home = Path(directory)
