@@ -392,7 +392,9 @@ def finish_markup(path: Path) -> int:
         infos = {item.filename: item for item in archive.infolist()}
     document = entries["word/document.xml"].decode("utf-8")
     styles = entries["word/styles.xml"].decode("utf-8") if "word/styles.xml" in entries else ""
-    used = any(f'w:val="{name}"' in document for name in MARKUP_STYLES)
+    footnotes = "word/footnotes.xml"
+    footnote_text = entries.get(footnotes, b"").decode("utf-8")
+    used = any(f'w:val="{name}"' in part for part in (document, footnote_text) for name in MARKUP_STYLES)
     styles, styled = style_markup(styles) if used else (styles, 0)
     styles, indented = style_indents(styles) if "pdfmd-indent-" in styles else (styles, 0)
     styled += indented
@@ -401,9 +403,8 @@ def finish_markup(path: Path) -> int:
     document, kept = keep_markup(document)
     document, sections = sections_markup(document)
     document, spaced = bibliography_line_spacing(document)
-    footnotes = "word/footnotes.xml"
-    if footnotes in entries:
-        text, finished = keep_markup(entries[footnotes].decode("utf-8"))
+    if footnote_text:
+        text, finished = keep_markup(footnote_text)
         if finished:
             entries[footnotes] = text.encode("utf-8")
             kept += finished

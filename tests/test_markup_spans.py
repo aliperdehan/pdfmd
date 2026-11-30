@@ -8,6 +8,7 @@ import sys
 import tempfile
 import unittest
 import zipfile
+from xml.etree import ElementTree as ET
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -106,6 +107,26 @@ class NamedSpans(unittest.TestCase):
         for words in ("CAFÉ MIXED case", "a wave", "a dot"):
             self.assertIn(words, plain)
         self.assertNotIn("{.dotted}", plain)
+
+    def test_word_styles_an_underline_used_only_in_a_footnote(self):
+        source = "A note.^[A [dotted word]{.dotted} and a [wavy word]{.wavy}.]\n"
+        for options in ((), ("--no-markup",)):
+            with self.subTest(options=options):
+                with zipfile.ZipFile(self.build("docx", *options, source=source)) as archive:
+                    document = ET.fromstring(archive.read("word/document.xml"))
+                    footnotes = ET.fromstring(archive.read("word/footnotes.xml"))
+                    styles = ET.fromstring(archive.read("word/styles.xml"))
+                for name, value in (("PdfmdDotted", "dotted"), ("PdfmdWavy", "wave")):
+                    self.assertIsNone(document.find(f".//w:rStyle[@w:val='{name}']", WORD))
+                    run = footnotes.find(f".//w:rStyle[@w:val='{name}']", WORD)
+                    underline = styles.find(f".//w:style[@w:styleId='{name}']/w:rPr/w:u", WORD)
+                    if options:
+                        self.assertIsNone(run)
+                        self.assertIsNone(underline)
+                    else:
+                        self.assertIsNotNone(run)
+                        self.assertIsNotNone(underline)
+                        self.assertEqual(underline.get(f"{{{WORD['w']}}}val"), value)
 
     def test_markdown_keeps_the_named_spans_for_rebuilding(self):
         for writer in ("markdown", "commonmark_x"):
