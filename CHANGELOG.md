@@ -20,6 +20,10 @@ same commit as the change.
 ---
 
 
+## v3.34.145 — 2026-11-30
+
+Pre-edit state: commit `8729af0`. R2 #8. The ASCII trim left narrow no-break spaces and other Unicode whitespace inside piece names, so a valid style list left the calculation unevaluated. Normalise Unicode White_Space within the marker before trimming each comma-separated piece. Checkout regressions compare narrow no-break, no-break, thin and em spaces with ordinary spaces in raw fences, divs and inline spans.
+
 ## v3.34.144 — 2026-11-30
 
 Pre-edit state: commit `591e9ac`. R2 #7. A trailing style marker extended the plain calculation across intervening formatting and prevented the answer and variable from being registered. Parse the expression and collect trailing style markers separately, keeping the original units in the writer output. Checkout regressions compare marker placement in inline and display LaTeX and HTML with typesetting off, and check calculator-off output.

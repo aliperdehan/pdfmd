@@ -241,7 +241,7 @@ gives "Since 20 years have passed, the angle is 0.5.", the two lines with 20.60 
   `calc: {typeset: display}` (`--calc-typeset display`) makes each `::: calc` line a centred display formula with the label and unit inside it (no wrapping).
   A name's pieces are italic when one letter and upright when longer. Use `calc: {typeset-upright: [V], typeset-italic: [el]}`
   (`--calc-typeset-upright`, `--calc-typeset-italic`) to override that per piece. Put `{upright: s, V}` or `{italic: el}` in
-  the text to override the style for that line only. Spaces around the pieces are optional.
+  the text to override the style for that line only. Spaces around the pieces are optional, including non-breaking spaces.
 - `--no-calc` turns it off for a run, `pdfmd-options: {calc: off}` for a document or a folder, `pdfmd --setup` for everything.
   A span it cannot calculate keeps its text and prints one `WARN  calc:` with the reason.
 

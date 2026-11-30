@@ -742,6 +742,27 @@ class Switches(unittest.TestCase):
         self.assertIn("{ans}", output)
         self.assertIn("{upright: V}", output)
 
+    def test_calc_style_lists_accept_unicode_space_around_pieces(self):
+        def build(spaces):
+            marker = "{upright:" + spaces + "V" + spaces + "," + spaces + "s" + spaces + "}"
+            source = self.directory / "doc.md"
+            source.write_text(f"```{{=calc}}\nV_s = 2 = {{ans}} {marker}\n```\n\n"
+                              f"::: calc\nM = V_s + 1 = {{ans}} {marker}\n:::\n\n"
+                              f"Later: `M + V_s = {{ans}} {marker}`{{=}}.\n", encoding="utf-8")
+            output = self.directory / "out.tex"
+            done = subprocess.run([sys.executable, str(ROOT / "scripts" / "pdfmd"), str(source),
+                                   "--from", "markdown", "--to", "latex", "-o", str(output),
+                                   "--calc-typeset", "--no-auto", "font", "--no-stamp"],
+                                  cwd=self.directory, capture_output=True, text=True, encoding="utf-8")
+            self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+            return output.read_text(encoding="utf-8")
+
+        expected = build(" ")
+        self.assertIn(r"\mathrm{V}_{\mathrm{s}}", expected)
+        for spacing in ("\N{NARROW NO-BREAK SPACE}", "\N{NO-BREAK SPACE}", "\N{THIN SPACE}\N{EM SPACE}"):
+            with self.subTest(spacing=spacing):
+                self.assertEqual(build(spacing), expected)
+
     def test_a_bad_typeset_value_is_an_error(self):
         (self.directory / "doc.md").write_text("---\ntitle: T\npdfmd-options:\n  calc:\n    typeset: maybe\n---\n\n::: calc\nx = 2 * 3 = {ans}\n:::\n",
                                                encoding="utf-8")

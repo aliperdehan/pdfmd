@@ -815,6 +815,18 @@ end
 -- when that leaves two (or none at the end). Returns the clean text, {piece = style}, and the ranges removed (in the original).
 local STYLE_MARKER = "{(%a+):([^}]*)}"
 
+local function trim_style_piece(piece)
+  -- Lua's %s does not include Unicode White_Space. Keep internal spaces
+  -- so that validation still rejects two names without a comma.
+  return trim((piece:gsub(utf8.charpattern, function(character)
+    local code = utf8.codepoint(character)
+    if code == 0x0085 or code == 0x00A0 or code == 0x1680 or (code >= 0x2000 and code <= 0x200A)
+      or code == 0x2028 or code == 0x2029 or code == 0x202F or code == 0x205F or code == 0x3000 then
+      return " "
+    end
+  end)))
+end
+
 local function strip_styles(text, styles)
   styles = styles or {}
   local removed, out, position, from = {}, {}, 1, 1
@@ -824,7 +836,7 @@ local function strip_styles(text, styles)
     from = e + 1
     if word == "upright" or word == "italic" then
       for piece in (list .. ","):gmatch("([^,]*),") do
-        piece = trim(piece)
+        piece = trim_style_piece(piece)
         if not piece:match("^%a+$") then
           fail("'{" .. word .. ":" .. list .. "}' takes pieces of names that are letters, comma separated, as {" .. word .. ": V, el}")
         end
