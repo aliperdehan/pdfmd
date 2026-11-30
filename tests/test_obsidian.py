@@ -466,6 +466,22 @@ class CommandLine(unittest.TestCase):
         self.assertNotIn('id="sample"', html)
         self.assertNotIn('class="tag"', html)
 
+    def test_obsidian_spans_respect_an_explicit_negative_extension(self):
+        source = "A #Tag and [a span]{.caps}. ^sample\n\n[[#^sample|Local]].\n"
+        self.write_note(".pdfmd/config.yaml", "options:\n  flavour-overrides: {gfm-extensions: [-bracketed_spans]}\n")
+        html, verbose = self.build("vault", source, "--verbose")
+        commands = [line for line in verbose.splitlines() if " -f " in line and " -t " in line]
+        self.assertTrue(any("-bracketed_spans" in line for line in commands), verbose)
+        self.assertFalse(any("+bracketed_spans" in line for line in commands), verbose)
+        self.assertIn("A #Tag", html)
+        self.assertNotIn('[#Tag]{.tag}', html)
+        self.assertNotIn('id="sample"', html)
+        self.assertNotIn('href="#sample"', html)
+        self.assertNotIn('class="tag"', html)
+        enabled, _ = self.build("vault", source, "--from", "gfm+bracketed_spans")
+        self.assertIn('class="tag">#Tag', enabled)
+        self.assertIn('href="#sample">Local', enabled)
+
     def test_a_percent_pair_with_no_mate_hides_the_rest_and_says_so_unless_told_to_keep_it(self):
         note = "# N\n\nOne\n\n%% oops\nrest\n"
         html, said = self.build("vault", note)

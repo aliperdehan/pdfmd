@@ -1,5 +1,9 @@
 # Changelog — pdfmd.py
 
+## v3.34.153 — 2026-11-30
+
+Pre-edit state: commit `bf51be1`. Obsidian tag preparation appended a positive modifier after an explicit negative one. Preserve explicit reader modifiers and skip generated span syntax when spans are disabled, keeping tags visible and link text readable. The regression checks the actual Pandoc command, tags and block links, including an explicitly enabled reader.
+
 ## v3.34.152 — 2026-11-30
 
 Pre-edit state: commit `b922036`. The adaptive reader only recognised class, identifier or class-assignment tokens at the start of a span's attributes. Recognise a leading key-value attribute too. HTML and LaTeX regressions cover quoted and unquoted values, optional spaces and disabled named markup.

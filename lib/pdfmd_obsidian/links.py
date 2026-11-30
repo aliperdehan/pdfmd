@@ -106,13 +106,22 @@ def _block_syntax(texts, matches, headings):
     return converted, names
 
 
+def _reader_extensions(reader):
+    return {word[1:]: word[0] for word in re.findall(r"[+-][^+-]+", reader or "")}
+
+
+def _allows_spans(reader):
+    return _reader_extensions(reader).get("bracketed_spans") != "-"
+
+
 def _span_reader(reader):
     reader = reader or "markdown"
     base = re.split(r"[+-]", reader, maxsplit=1)[0]
     if base in ("gfm", "commonmark", "commonmark_x"):
-        for extension in ("+attributes", "+bracketed_spans"):
-            if extension not in reader:
-                reader += extension
+        extensions = _reader_extensions(reader)
+        for extension in ("attributes", "bracketed_spans"):
+            if extension not in extensions:
+                reader += "+" + extension
     return reader
 
 
@@ -181,7 +190,8 @@ class Links:
                 text, _ = core.promote_bare_title(text, bool(metadata))
             reader, _ = core.resolve_from_format(note, None, metadata)
             headings = _read_headings([text], reader)
-            _, blocks = _block_syntax([text], [list(syntax_matches(text))], headings)
+            matches = list(syntax_matches(text)) if _allows_spans(reader) else []
+            _, blocks = _block_syntax([text], [matches], headings)
             self.external[note] = headings[0], blocks[0]
         return self.external[note][int(is_block)].get(key)
 
@@ -211,6 +221,8 @@ class Links:
             return quote(relative) + quote(fragment, safe="#")
         if fragment:
             return fragment
+        if not _allows_spans(self.reader):
+            return None
         if note not in self.anchors:
             identifier = f"pdfmd-wikilink-note-{self.sources.index(note) + 1}"
             while any(identifier in text for text in self.texts):
@@ -244,10 +256,11 @@ def linked_inputs(inputs, sources, reader, metadata_files, target, output, title
         from pdfmd_lua import path as lua_path
     except ImportError:
         lua_path = None
+    spans = _allows_spans(reader)
     fold = target in ("html", "html4", "html5") and "callouts" in kinds
     styled = [callouts_and_tasks(text, fold) if enabled else text for enabled, text in zip(active, texts)] \
-        if kinds and lua_path and lua_path("markup") else texts
-    matches = [list(syntax_matches(text)) if enabled and ("#" in text or "^" in text) else []
+        if spans and kinds and lua_path and lua_path("markup") else texts
+    matches = [list(syntax_matches(text)) if spans and enabled and ("#" in text or "^" in text) else []
                for enabled, text in zip(active, styled)]
     if styled == texts and not any(matches) and not any(enabled and "[[" in text for enabled, text in zip(wikilinks, texts)):
         yield inputs, reader

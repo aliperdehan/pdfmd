@@ -1514,6 +1514,8 @@ End a paragraph with `^block-id` to give it an anchor. Link to it with `[[#^bloc
 Inline `#tag` and `#parent/child` stay visible, with a `tag` span in writers that support spans. Heading lines, code
 and URL fragments keep their usual meaning. YAML properties such as `tags`, `aliases` and `cssclasses` remain document
 metadata alongside `title` and `pdfmd-options`. Note transclusions (`![[Note]]`) are still literal.
+With the reader's `-bracketed_spans` modifier, tags and block IDs keep their source spelling and links that depend
+on generated anchors display their link text. Callout and extra task styling also requires span support.
 
 In the Obsidian flavour, `> [!note]-` starts closed in HTML and `> [!note]+` starts open. Printed and other
 outputs show the full callout. Custom types use the note style with the supplied title or the type name.
