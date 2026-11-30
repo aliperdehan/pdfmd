@@ -20,6 +20,10 @@ same commit as the change.
 ---
 
 
+## v3.34.116 — 2026-11-29
+
+Pre-edit state: commit `935ed1c`. R8a #6. A bridge build closed its record after writing the intermediate document, so the final readable output lacked a fingerprint. Keep recording through the converter and use its final build result. The checkout regressions verify that a later batch skips a Calibre output and that a failed converter leaves a failed build record.
+
 ## v3.34.115 — 2026-11-29
 
 Pre-edit state: commit `36800a3`. R8a #4. The separate writers only got a destination when numbering changed it, so the default destination was the unpacked book’s scratch folder. Pass the planned destination for an unpacked EPUB to every writer, including a grouped PDF and picture export. Pandoc checkout regressions cover the original folder, explicit -o and a parallel batch, and an EPUB with both grouped and separate writers.

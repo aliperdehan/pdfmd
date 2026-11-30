@@ -946,7 +946,8 @@ def _run_main(tools, document_tools) -> None:
         if source.suffix.lower() == ".qmd" or direct_kind is not None:
             from pdfmd_direct.route import build_standalone
             kind, crop_metadata = (("quarto", []) if source.suffix.lower() == ".qmd" else (direct_kind, source_metadata))
-            results = [build_standalone(kind, source, output, crop_metadata, target_format, args, variables, pandoc_options, export=export)]
+            results = [build_standalone(kind, source, output, crop_metadata, target_format, args, variables,
+                                        pandoc_options, export=export, convert_job=convert_job)]
         elif source.suffix.lower() in core.OFFICE_INPUT_EXTENSIONS:
             # A binary office document (.docx/.pptx/.xlsx/.odt/etc.) has no
             # YAML front matter, documentclass, or LaTeX preamble to go
@@ -964,7 +965,7 @@ def _run_main(tools, document_tools) -> None:
             # document never has and can't be read as (same crash as
             # above) -- engines (from select_engines(args.engine, ...) at
             # the top of main()) is used as-is.
-            results = [core.convert_one(source, out_dir, False, args.font, engines, variables, args.slide_level, pandoc_options, None, output_file, [], target_format=target_format, from_format=args.from_format, no_auto=args.no_auto, verbose=args.verbose, debug=args.debug, stamp_overrides=stamp_overrides, keep_aux=args.keep_aux, backup=args.backup, backup_format=args.backup_format, output_resolved=True, export=export)]
+            results = [core.convert_one(source, out_dir, False, args.font, engines, variables, args.slide_level, pandoc_options, None, output_file, [], target_format=target_format, from_format=args.from_format, no_auto=args.no_auto, verbose=args.verbose, debug=args.debug, stamp_overrides=stamp_overrides, keep_aux=args.keep_aux, backup=args.backup, backup_format=args.backup_format, output_resolved=True, export=export, convert_job=convert_job)]
         else:
             if scaffold_plan is not None or section_plan is not None:
                 # _convert_one derives the output name from the document's own
@@ -994,7 +995,7 @@ def _run_main(tools, document_tools) -> None:
                                                     if section_plan is not None else None),
                                    full_override=(section_plan.full_text if section_plan is not None else None),
                                    calc_text_override=(section_plan.calc_text if section_plan is not None else None),
-                                   output_resolved=True, export=export)]
+                                   output_resolved=True, export=export, convert_job=convert_job)]
             if section_plan is not None and results[0][1] and target_format != core.ASSEMBLED_FORMAT:
                 if core.LAST_WHOLE:
                     emit("note", None, "NOTE  section build: the whole document was numbered and this section kept, so its "
@@ -1052,8 +1053,6 @@ def _run_main(tools, document_tools) -> None:
                       "than the number of the heading before it (--seed-labels draft counts them exactly)")
         if args.open and results[0][1]:
             core.open_file(getattr(results[0], "output", None) or output)
-    if convert_job is not None:
-        results = core.finish_convert_job(convert_job, results, args.verbose)
     failures = [result for result in results if not result[1]]
     for result in results:
         summary.collect(result)

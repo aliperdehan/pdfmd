@@ -1091,7 +1091,7 @@ def set_soffice_limit(md_path: Path, metadata_files: list[Path]) -> None:
 
 
 @scoped
-def convert_one(md_path: Path, *args, export=None, **kwargs) -> "Built":  # noqa: F821 -- quoted, never evaluated: pdfmd.py's Built
+def convert_one(md_path: Path, *args, export=None, convert_job=None, **kwargs) -> "Built":  # noqa: F821
     """_convert_one_recorded, with the engine that built the file and --strict (see the section above)."""
     core.BUILD["engine"], core.BUILD["failed"], core.BUILD["output"], core.BUILD["sources"], core.BUILD["partial"], core.BUILD["root"] = None, [], None, [], None, None
     core.BUILD.pop("project-template", None)
@@ -1146,6 +1146,8 @@ def convert_one(md_path: Path, *args, export=None, **kwargs) -> "Built":  # noqa
             if export is not None:
                 built.picture_export = True
             history_record.finish_history(built[1])
+            if convert_job is not None:
+                built = core.finish_convert_job(convert_job, [built], bound["verbose"])[0]
         except BaseException as error:
             history_record.finish_history(False)
             where = recorder.finish(None, core.failure_text(error)) if recorder else None
@@ -1153,7 +1155,7 @@ def convert_one(md_path: Path, *args, export=None, **kwargs) -> "Built":  # noqa
                 emit("error", None, f"      full record: {core.under_home(where)}", file=sys.stderr, counted=False)
             raise
         if recorder:
-            built.record_path = recorder.finish(built, wrote_output=result[1])
+            built.record_path = recorder.finish(built, wrote_output=convert_job is None and result[1])
         built.chatter = CHATTER.get()
         return built
 

@@ -340,6 +340,28 @@ class Build(unittest.TestCase):
         self.assertEqual(len(self.calls()), 1)
         self.assertTrue((self.directory / "d.docx").read_bytes().startswith(b"PK"))
 
+    def test_the_build_record_identifies_the_converted_output(self):
+        done = self.run_pdfmd("-e", "calibre", "-o", "custom.docx", "--build-log=on", text="Plain source.\n")
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        (self.directory / "other.md").write_text("Another source.\n", encoding="utf-8")
+        command = [sys.executable, str(ROOT / "scripts/pdfmd")]
+        record = subprocess.run([*command, "--last-build", "d.md"], cwd=self.directory, env=self.stub(),
+                                capture_output=True, encoding="utf-8")
+        self.assertEqual(record.returncode, 0, record.stdout + record.stderr)
+        self.assertRegex(record.stdout, r"(?m)^output: +[^\n]*custom\.docx$")
+        self.assertRegex(record.stdout, r"(?m)^CMD  [^\n]*ebook-convert")
+        batch = subprocess.run([*command, "other.md", "custom.docx", "--to", "html"], cwd=self.directory,
+                               env=self.stub(), capture_output=True, encoding="utf-8")
+        self.assertEqual(batch.returncode, 0, batch.stdout + batch.stderr)
+        self.assertIn("skipped built outputs: custom.docx", batch.stdout)
+        self.assertTrue((self.directory / "other.html").is_file())
+
+    def test_the_record_counts_a_failed_converter_as_a_failed_build(self):
+        done = self.run_pdfmd("-o", "d.azw3", "--build-log=failed", fail=True, text="Plain source.\n")
+        self.assertNotEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.assertIn("full record:", done.stdout + done.stderr)
+        self.assertFalse((self.directory / "d.azw3").exists())
+
     def test_without_e_calibre_pandoc_writes_a_shared_format(self):
         done = self.run_pdfmd("-o", "d.docx")
         self.assertEqual(done.returncode, 0, done.stdout + done.stderr)

@@ -215,7 +215,8 @@ def convert_qmd(source: Path, output: Path, target_format: str,
     return source, result.returncode == 0, (result.stdout + result.stderr)[-3000:]
 
 
-def build_standalone(kind, source, output, metadata_files, target_format, args, variables, pandoc_options, *, export=None):
+def build_standalone(kind, source, output, metadata_files, target_format, args, variables, pandoc_options, *,
+                     export=None, convert_job=None):
     """Build directly, with the same record and timing as the Pandoc route."""
     from pdfmd_buildinfo.build import build_record
     from pdfmd_crop.build import finish_direct
@@ -237,6 +238,8 @@ def build_standalone(kind, source, output, metadata_files, target_format, args, 
         built = core.finish_build(result, seen, source, [])
         if built[1]:
             core.backup_after_success(source, [], args.backup, args.verbose, args.backup_format)
+        if convert_job is not None:
+            built = core.finish_convert_job(convert_job, [built], args.verbose)[0]
         if recorder:
-            built.record_path = recorder.finish(built, wrote_output=result[1])
+            built.record_path = recorder.finish(built, wrote_output=convert_job is None and result[1])
         return built
