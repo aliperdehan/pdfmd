@@ -227,11 +227,13 @@ def run_office_pandoc(cmd: list[str], output: Path, arguments, pandoc_cwd: Path,
     writer = arguments.context.get("target")
     module = core.office_module()
     if result.returncode == 0 and module is not None and target is not None and writer == "odt":
+        from xml.parsers.expat import ExpatError
+
         path = target if target.is_absolute() else pandoc_cwd / target
         if path.is_file():
             try:
                 module.finish_odt(path)
-            except (OSError, zipfile.BadZipFile, KeyError) as error:
+            except (OSError, zipfile.BadZipFile, KeyError, ExpatError) as error:
                 emit("warning", None, f"WARN  could not finish the styles of {path.name} ({error})", file=sys.stderr)
     if result.returncode == 0 and module is not None and target is not None and writer == "docx":
         path = target if target.is_absolute() else pandoc_cwd / target

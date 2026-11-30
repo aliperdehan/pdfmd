@@ -171,6 +171,24 @@ class Filter(unittest.TestCase):
                     turned = styles.find(".//style:page-layout[@style:name='PdfmdLandscapeLayout']/style:page-layout-properties", ODF)
                     self.assertNotEqual(turned.get(f"{{{ODF['fo']}}}margin-left"), "3in")
 
+    def test_malformed_raw_odt_reports_a_finishing_warning(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            source = root / "source.md"
+            source.write_text("::: landscape\n\nWide.\n\n```{=opendocument}\n<text:p>Unclosed\n```\n\n:::\n",
+                              encoding="utf-8")
+            for strict, status in (([], 0), (["--strict"], 1)):
+                with self.subTest(strict=bool(strict)):
+                    output = root / ("strict.odt" if strict else "output.odt")
+                    done = subprocess.run([sys.executable, str(ROOT / "scripts" / "pdfmd"), str(source), "-e", "pandoc",
+                                           "-o", str(output), "--from", "markdown", "--markup", "landscape", "--no-stamp", *strict],
+                                          cwd=root, capture_output=True, text=True, encoding="utf-8", timeout=60)
+                    self.assertNotIn("Traceback", done.stderr)
+                    self.assertEqual(done.returncode, status, done.stdout + done.stderr)
+                    self.assertEqual(done.stderr.count(f"could not finish the styles of {output.name}"), 1)
+                    with zipfile.ZipFile(output) as archive:
+                        self.assertIn(b"<text:p>Unclosed", archive.read("content.xml"))
+
     def test_only_when_the_kind_is_on(self):
         out, _ = convert("html5", "toc")
         self.assertIn('<div class="landscape">', out)

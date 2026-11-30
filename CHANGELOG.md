@@ -20,6 +20,10 @@ same commit as the change.
 ---
 
 
+## v3.34.143 — 2026-11-30
+
+Pre-edit state: commit `0b5656a`. R2 #6. A malformed raw OpenDocument block inside a landscape range raised a parse error outside the Office warning handler. Report it through the existing handler and preserve the archive written by Pandoc. The checkout regression checks the warning and exit status with and without strict mode.
+
 ## v3.34.142 — 2026-11-30
 
 Pre-edit state: commit `c3b2de7`. R2 #5. Word decided whether a landscape range touched the document boundary before removing the keep delimiters, creating empty portrait sections. Finish keep first and exclude the landscape delimiters from keep formatting. Checkout regressions check the whole document, either boundary and a middle range, with keep properties on the actual text.
