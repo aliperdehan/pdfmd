@@ -139,8 +139,14 @@ def recorded_pandoc_tex(run, command: list[str], target: Path, engine: str):
     """Keep Pandoc's engine log in scratch until the build record has read it."""
     if core.BUILD["record"] is None or engine not in {"lualatex", "xelatex", "pdflatex", "latexmk", "tectonic"}:
         return run(command, target)
-    if any("output-directory" in arg or "outdir" in arg or arg in ("--defaults", "-d")
-           or arg.startswith("--defaults=") for arg in command):
+    from pdfmd_config.pandoc_defaults import option_values
+
+    output_options = {"-output-directory", "--output-directory", "-outdir", "--outdir"}
+    if engine == "tectonic":
+        output_options.add("-o")
+    engine_options = option_values(command, "--pdf-engine-opt")
+    if (any(option.partition("=")[0] in output_options for option in engine_options)
+            or option_values(command, "--defaults", "-d")):
         result = run(command, target)
         record_tex((result.stdout or "") + "\n" + (result.stderr or ""))
         return result

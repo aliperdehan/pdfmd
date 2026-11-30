@@ -1,5 +1,9 @@
 # Changelog — pdfmd.py
 
+## v3.34.161 — 2026-11-30
+
+Pre-edit state: commit `d997c1f`. The TeX record guard matched substrings in any command argument, so an input named outdir.md disabled package log capture. Inspect actual engine and Pandoc defaults options. The regressions cover the filename, a job name, explicit engine options and an attached defaults argument.
+
 ## v3.34.160 — 2026-11-30
 
 Pre-edit state: commit `6a1ea1b`. Only successful renders registered Quarto, so failed records showed no engine. Register the attempted engine at launch while keeping successful engine tracking. A stand-in that exits with an error verifies the version and failure message in the record.

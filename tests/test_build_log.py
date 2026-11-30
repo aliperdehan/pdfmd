@@ -174,6 +174,24 @@ class TexDetails(unittest.TestCase):
         self.assertEqual(lines, ["TeX Live year: 2026", "LaTeX package: amsmath 2025/07/09 v2.17z",
                                  "LaTeX package: example 2002/01/01 v1.0"])
 
+    def test_the_recorder_distinguishes_output_directory_options_from_names(self):
+        from pdfmd_buildinfo.build import recorded_pandoc_tex
+
+        for options, capture in ((["outdir.md", "--pdf-engine-opt=-jobname=output-directory"], True),
+                                 (["--pdf-engine-opt", "-output-directory=chosen"], False),
+                                 (["--pdf-engine-opt=--outdir", "--pdf-engine-opt=chosen"], False),
+                                 (["-ddefaults.yaml"], False)):
+            with self.subTest(options=options), mock.patch.dict(pdfmd.BUILD, record=[]):
+                command = ["pandoc", *options]
+                runner = mock.Mock(return_value=subprocess.CompletedProcess(command, 0, "", ""))
+                recorded_pandoc_tex(runner, command, Path("out.pdf"), "pdflatex")
+                prepared, _ = runner.call_args.args
+                if capture:
+                    self.assertEqual(prepared[:-1], command)
+                    self.assertTrue(prepared[-1].startswith("--pdf-engine-opt=-output-directory="))
+                else:
+                    self.assertEqual(prepared, command)
+
 
 @unittest.skipUnless(shutil.which("pandoc"), "needs Pandoc")
 class Builds(unittest.TestCase):
@@ -230,12 +248,13 @@ class Builds(unittest.TestCase):
     def test_pandoc_and_direct_tex_record_the_loaded_package(self):
         (self.path / "sample-record.sty").write_text(
             "\\ProvidesPackage{sample-record}[2024/04/05 v1.2 Synthetic package]\n", encoding="utf-8")
-        (self.path / "a.md").write_text(
-            "---\nheader-includes: '\\usepackage{sample-record}'\n---\n\nExample.\n", encoding="utf-8")
+        for name in ("a.md", "outdir.md"):
+            (self.path / name).write_text(
+                "---\nheader-includes: '\\usepackage{sample-record}'\n---\n\nExample.\n", encoding="utf-8")
         (self.path / "b.tex").write_text(
             "\\documentclass{article}\n\\usepackage{sample-record}\n"
             "\\begin{document}Example.\\end{document}\n", encoding="utf-8")
-        for name in ("a.md", "b.tex"):
+        for name in ("a.md", "outdir.md", "b.tex"):
             with self.subTest(name=name):
                 done = subprocess.run([sys.executable, str(ROOT / "scripts/pdfmd"), name, "-e", "pdflatex",
                                        "--no-backup", "--no-stamp"], cwd=self.path, env=self.env,
