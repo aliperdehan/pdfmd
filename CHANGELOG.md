@@ -20,6 +20,10 @@ same commit as the change.
 ---
 
 
+## v3.34.136 — 2026-11-30
+
+Pre-edit state: commit `fada4f0`. After target deduplication, the only reason for an unsuccessful no-op PDF export was a suppressible note. Mark it as an error when no other target is requested, retaining the note for picture exports. The CLI regression checks the default and off levels, a mute request, mixed-case duplicate targets and preservation of the input.
+
 ## v3.34.135 — 2026-11-30
 
 Pre-edit state: commit `285d04f`. The quiet help did not say which command the explicit chatter level controls. State that it governs pdfmd while the counted quiet flag still passes one -q to batchocr. The debug and full help regressions reproduce the missing qualification, and a batchocr stand-in verifies the documented forwarding and normal pdfmd chatter.

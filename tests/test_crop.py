@@ -45,6 +45,19 @@ def media(path: Path, number: int = 0) -> list[float]:
 
 
 class StandaloneDiagnostics(unittest.TestCase):
+    def test_unchanged_pdf_only_target_reports_why_it_failed(self):
+        with tempfile.TemporaryDirectory() as directory:
+            source = Path(directory) / "page.pdf"
+            source.write_bytes(b"%PDF-1.4\n%%EOF\n")
+            for flags in ((), ("-qqq", "--mute", "crop-already-pdf")):
+                with self.subTest(flags=flags):
+                    done = subprocess.run([sys.executable, str(ROOT / "scripts" / "pdfmd"), source.name,
+                                           "--to", "pdf,PDF", *flags],
+                                          cwd=directory, capture_output=True, encoding="utf-8", timeout=30)
+                    self.assertEqual(done.returncode, 1, done.stdout + done.stderr)
+                    self.assertIn("ERROR  page.pdf is a PDF already: nothing to write for pdf", done.stderr)
+                    self.assertEqual(source.read_bytes(), b"%PDF-1.4\n%%EOF\n")
+
     def test_a_mixed_crop_has_one_run_summary(self):
         with tempfile.TemporaryDirectory() as directory:
             for flags, output in ((("--summary", "-qq"), "2 errors\n"),

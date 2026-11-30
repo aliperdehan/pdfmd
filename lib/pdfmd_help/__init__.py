@@ -57,7 +57,7 @@ TOPICS: dict[str, tuple[str, tuple[str, ...]]] = {
         "--check-docx", "--init-reference", "--apply-defaults", "--no-apply-defaults", "--hybrid")),
     "crop": ("cutting and exporting PDF pages. Cropped Office exports use numbered names to protect existing files. "
              "For an existing PDF, set chatter and mute in its YAML metadata or use --chatter and "
-             "--mute crop-empty-page,crop-already-pdf to hide notes about blank pages and PDFs left as they are",
+             "--mute crop-empty-page,crop-already-pdf to hide notes about blank pages and PDFs left unchanged during a picture export",
              ("--crop", "--no-crop", "--crop-pad", "--crop-ignore-bottom", "--crop-page", "--image-dpi", "--image-quality",
               "--image-background", "--page-numbers", "--no-page-numbers", "--page-folder", "--no-page-folder")),
     "excerpts": ("local source records, citation resolution and detachment", ("--excerpts",)),

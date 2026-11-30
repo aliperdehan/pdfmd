@@ -71,7 +71,9 @@ def picture_command(args) -> int:
                     written = []
                     if "pdf" in targets:
                         if crop is None:
-                            emit("note", "crop-already-pdf", f"NOTE  {core.display_path(source)} is a PDF already: nothing to write for pdf",
+                            level = "error" if len(targets) == 1 else "note"
+                            emit(level, "crop-already-pdf",
+                                 f"{level.upper()}  {core.display_path(source)} is a PDF already: nothing to write for pdf",
                                  file=sys.stderr)
                         else:
                             destination = picture_destination(out, home, source.stem + "-crop.pdf")
