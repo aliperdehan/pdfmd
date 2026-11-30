@@ -49,6 +49,28 @@ class Upgrade(unittest.TestCase):
             self.assertEqual(json.loads(records[0].read_text(encoding="utf-8")),
                              {"source": "checkout", "version": pdfmd.PDFMD_VERSION})
 
+    @unittest.skipIf(os.name == "nt", "pipx global mode is for Unix")
+    def test_pipx_guidance_targets_the_global_install(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory).resolve()
+            for home, environment in ((Path("/opt/pipx"), {"PIPX_GLOBAL_HOME": ""}),
+                                      (root / "system-pipx", {"PIPX_GLOBAL_HOME": str(root / "system-pipx")})):
+                with self.subTest(home=home):
+                    prefix = home / "venvs" / "pdfmd-cli-test"
+                    module = prefix / "site-packages" / "pdfmd.py"
+                    receipt = prefix / "pipx_metadata.json"
+                    dist = mock.Mock()
+                    dist.locate_file.return_value = module
+                    dist.files = [Path("pdfmd.py")]
+                    dist.read_text.return_value = "pip"
+                    with mock.patch.dict(os.environ, environment), \
+                            mock.patch.object(Path, "is_file", lambda path: path == module), \
+                            mock.patch.object(os.path, "lexists", lambda path: path == receipt), \
+                            mock.patch.object(Path, "read_text", return_value=json.dumps(
+                                {"main_package": {"package": "pdfmd-cli", "suffix": "-test"}})):
+                        out = self.guidance(root, module, prefix, dist)
+                    self.assertIn("Run: pipx upgrade pdfmd-cli-test --global\n", out)
+
     def test_receipts_identify_the_running_install_without_running_a_manager(self):
         with tempfile.TemporaryDirectory() as directory:
             home = Path(directory)

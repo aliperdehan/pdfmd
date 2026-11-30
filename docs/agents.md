@@ -29,7 +29,7 @@ pdfmd *                            # deduplicate inputs and skip non-inputs and 
 pdfmd report.md -e typst            # a PDF engine by name (or a list: -e typst,lualatex)
 pdfmd report.md --kit apa7         # build with a kit (a house style); `pdfmd --kits apa7` describes it, builds nothing
 pdfmd --install diagram:resvg        # SVG to PNG tool, GitHub SHA-256 checked, in pdfmd’s tools folder
-pdfmd --upgrade                     # print upgrade guidance for the running copy
+pdfmd --upgrade                     # print upgrade guidance for this copy, including pipx global mode
 pdfmd --doctor                      # tools, shared SVG image/diagram converter chain, found converters and fixes
 pdfmd --doctor --deep               # also builds a small page with every engine: "installed" is not "works"
 pdfmd --doctor --json               # versioned checks and tool discovery

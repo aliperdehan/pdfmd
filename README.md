@@ -227,6 +227,7 @@ TeX Live is optional everywhere: without it pdfmd uses Tectonic (XeTeX) or Typst
 `docker/Dockerfile` is one file for all four (`--build-arg TEX=1 OFFICE=1`).
 
 Run `pdfmd --upgrade` to see the update command for this copy, such as `pipx upgrade pdfmd-cli`.
+For a system-wide pipx install it includes `--global`.
 It prints guidance only. In `pdfmd --setup`, turn on **Check PyPI for a newer pdfmd release** if you want
 `pdfmd --version` to tell you when a newer release is available. The check is off by default and its result
 is cached for 24 hours by default.

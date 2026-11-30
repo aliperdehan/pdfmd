@@ -79,15 +79,19 @@ def install_source(module: Path, prefix: Path) -> tuple[str, str | None]:
                 return "Scoop", command
             return unknown
         pipx_receipt = prefix / "pipx_metadata.json"
+        pipx_global = os.environ.get("PIPX_GLOBAL_HOME") or "/opt/pipx"
+        global_pipx = (os.name != "nt" and prefix.parent.name == "venvs"
+                       and prefix.parent.parent == Path(pipx_global).expanduser().resolve())
         if os.path.lexists(pipx_receipt):
             main = read_receipt(pipx_receipt).get("main_package")
             if (isinstance(main, dict) and main.get("package") == DISTRIBUTION
                     and prefix.name == DISTRIBUTION + str(main.get("suffix") or "")
                     and re.fullmatch(r"pdfmd-cli[a-zA-Z0-9._-]*", prefix.name)):
-                return "pipx", f"pipx upgrade {prefix.name}"
+                command = f"pipx upgrade {prefix.name}"
+                return "pipx", command + " --global" if global_pipx else command
             return unknown
         pipx_home = os.environ.get("PIPX_HOME")
-        if prefix.parent.name == "venvs" and (prefix.parent.parent.name == "pipx" or
+        if prefix.parent.name == "venvs" and (global_pipx or prefix.parent.parent.name == "pipx" or
                 (pipx_home and prefix.parent.parent == Path(pipx_home).expanduser().resolve())):
             return unknown
 

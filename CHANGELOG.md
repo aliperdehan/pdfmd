@@ -20,6 +20,10 @@ same commit as the change.
 ---
 
 
+## v3.34.124 — 2026-11-30
+
+Pre-edit state: commit `8773c7d`. pipx guidance omitted the scope of a system-wide install. Match its venv to PIPX_GLOBAL_HOME or the default global directory, and include --global for that copy. Synthetic receipts check the default and overridden global roots and retain the per-user guidance checks.
+
 ## v3.34.123 — 2026-11-30
 
 Pre-edit state: commit `bed5bc1`. The installer accepted Office references, but Pandoc received the unresolved selector. Substitute the matching reference pin in the existing option, leaving explicit local files first. Checkout tests build Word, OpenDocument and PowerPoint files using the two CLI spellings.

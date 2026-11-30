@@ -1771,7 +1771,8 @@ offer) lives beside it, not in the cache that --clear-cache empties.
 ### Installation source and updates
 
 `pdfmd --upgrade` reads the installation receipts for the running copy and prints guidance. It shows the owning
-manager's command for pip, pipx, Homebrew or Scoop, or lists the commands when the owner is unknown. For a source
+manager's command for pip, pipx, Homebrew or Scoop, or lists the commands when the owner is unknown.
+For system-wide pipx installs, it includes `--global`. For a source
 checkout or editable install it tells you to update the source. The result and this copy's version are recorded
 under `install-sources/` in the global cache when writable.
 
