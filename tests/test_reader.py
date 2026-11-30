@@ -85,8 +85,8 @@ class CommandLine(unittest.TestCase):
         self.assertNotIn("NOTE", done.stdout)
         self.assertIn("<sub>2</sub>", (self.directory / "a.html").read_text(encoding="utf-8"))
         said = self.run_pdfmd("a.md", "-t", "html", "-v").stdout
-        self.assertIn("reading as gfm+subscript (it uses subscripts (H~2~O))", said)
-        self.assertIn("reading as gfm\n", self.run_pdfmd("b.md", "-t", "html", "-v").stdout)
+        self.assertIn("reading as gfm+subscript+smart+implicit_figures (it uses subscripts (H~2~O))", said)
+        self.assertIn("reading as gfm+smart+implicit_figures\n", self.run_pdfmd("b.md", "-t", "html", "-v").stdout)
 
     def test_what_gfm_cannot_read_switches_the_reader(self):
         self.write("a.md", "# Note\n\nText with a note^[the inline note].\n")
@@ -97,10 +97,20 @@ class CommandLine(unittest.TestCase):
         self.write("b.md", "# Raw\n\n\\textbf{bold} here and ```` ``` ```` no.\n")
         self.assertIn("raw LaTeX", self.run_pdfmd("b.md", "-t", "html", "-v").stdout)
 
+    def test_verbose_reader_reports_the_effective_extension_override(self):
+        (self.directory / ".pdfmd").mkdir()
+        self.write(".pdfmd/config.yaml", "options: {flavour-overrides: {gfm-extensions: [-subscript]}}\n")
+        self.write("a.md", "H~2~O.\n")
+        done = self.run_pdfmd("a.md", "-t", "html", "--verbose")
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.assertIn("reading as gfm-subscript (it uses subscripts", done.stdout)
+        self.assertIn(" -f gfm-subscript ", done.stderr)
+        self.assertIn("H~2~O", (self.directory / "a.html").read_text(encoding="utf-8"))
+
     def test_the_same_syntax_in_a_code_block_changes_nothing(self):
         self.write("a.md", "# Example\n\n```\nH~2~O ^[note] \\begin{x}\n```\n")
         said = self.run_pdfmd("a.md", "-t", "html", "-v").stdout
-        self.assertIn("reading as gfm\n", said)
+        self.assertIn("reading as gfm+smart+implicit_figures\n", said)
 
     def test_the_reader_option_picks_the_dialect_for_one_document_or_a_folder(self):
         self.write("a.md", "---\ntitle: T\npdfmd-options:\n  reader: gfm\n---\n\nH~2~O\n")

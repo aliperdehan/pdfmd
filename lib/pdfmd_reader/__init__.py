@@ -232,6 +232,14 @@ def markdown_reader_alias(value: str) -> str:
     return re.sub(r"^md(?=$|[+-])", "markdown", value, flags=re.IGNORECASE)
 
 
+def _effective_reader_note(note: str | None, detected: str | None, effective: str) -> str | None:
+    if not note or detected == effective:
+        return note
+    if detected and (previous := f"; reading as {detected}") in note:
+        return note.replace(previous, f"; reading as {effective}", 1)
+    return f"{note}; reading as {effective}"
+
+
 def resolve_from_format(md_path: Path, cli_from: str | None,
                         metadata_files: list[Path] = (), *, parts: list[Path] = ()) -> tuple[str | None, str | None]:
 
@@ -310,7 +318,8 @@ def resolve_from_format(md_path: Path, cli_from: str | None,
             default = overrides.get("reader") if isinstance(overrides, dict) else None
             if isinstance(default, str) and default.strip().casefold() == "default":
                 return None, note
-        reader = f"{reader or 'markdown'}+hard_line_breaks"          # a single newline is a line break (v3.32.27)
+        effective = f"{reader or 'markdown'}+hard_line_breaks"          # a single newline is a line break (v3.32.27)
+        return effective, _effective_reader_note(note, reader, effective)
     return reader, note
 
 
@@ -331,7 +340,8 @@ def flavour_reader(md_path: Path, metadata_files: list[Path] = (), *,
     if not additions:
         return reader, note
     extensions = {word[1:]: word for word in re.findall(r"[+-][^+-]+", (reader or "") + additions)}
-    return base + "".join(extensions.values()), note
+    effective = base + "".join(extensions.values())
+    return effective, _effective_reader_note(note, reader, effective)
 
 
 def pdfmd_reader(md_path: Path, metadata_files: list[Path] = (), *,

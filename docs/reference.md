@@ -1486,6 +1486,7 @@ Pandoc and is left on the default reader -- as is anything given
 explicitly via --from. Report mode decides this once, from the first
 file, same as its documentclass/pdf-engine front matter; batch and
 single-file modes decide it per file.
+The verbose reader diagnostic includes the resolved flavour extension overrides and single-newline setting.
 
 Set `pdfmd-options: {dialect-detect: deep}` or choose **Markdown dialect detection** in `--setup` to read
 lists, ATX headings, blockquotes and pipe tables immediately after prose in a Markdown document with front matter.

@@ -1,5 +1,9 @@
 # Changelog — pdfmd.py
 
+## v3.34.155 — 2026-11-30
+
+Pre-edit state: commit `f23cc4e`. The verbose reader line named the initially detected reader even after preset and newline modifiers changed it. Keep the detection reason and report the resolved reader. Regressions compare the disabled subscript modifier with the actual Pandoc command and check default modifiers and vault newlines.
+
 ## v3.34.154 — 2026-11-30
 
 Pre-edit state: commit `1d54270`. The native lowerer left named spans in the source without counting their lost styling. Report each affected span through the existing markup diagnostic and preserve its spelling. A Pandoc-free PDF regression checks combined classes, key-value attributes, protected code and disabled markup.

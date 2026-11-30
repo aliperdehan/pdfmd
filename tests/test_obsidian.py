@@ -319,7 +319,7 @@ class CommandLine(unittest.TestCase):
         self.assertIn("Start", html)
         self.assertIn("and the end.", html)
         self.assertIn("%% code %%", html)
-        self.assertIn("reading as gfm\n", said)            # the hidden \ref{x} and @key did not move the reader
+        self.assertIn("reading as gfm+smart+implicit_figures+hard_line_breaks\n", said)
 
     def test_show_comments_draws_them(self):
         html, _ = self.build("vault", self.NOTE, "--show-comments")
