@@ -266,6 +266,16 @@ class Chatter(unittest.TestCase):
         self.assertIn("--strict: the build printed", done.stderr)
         self.assertNotIn("1 warning, 1 error", done.stderr)
 
+    def test_summary_keeps_worker_diagnostics_when_another_worker_exits(self):
+        (self.folder / "b.docx").write_bytes(b"Unused Office input")
+        for jobs in ("1", "2"):
+            with self.subTest(jobs=jobs):
+                done = self.run_pdfmd("-b", "-j", jobs, "a.md", "b.docx", "--to", "html", "-qq", "--summary")
+                self.assertEqual(done.returncode, 1, done.stdout + done.stderr)
+                self.assertIn("docx", done.stderr.lower())
+                totals = done.stdout.splitlines()[-1].split(", ")
+                self.assertEqual((totals[0], totals[-1]), ("1 warning", "1 error"))
+
     def test_summary_settings_use_document_precedence(self):
         self.settings("  summary: true\n")
         self.write("b.md", "---\npdfmd-options: {summary: false}\n---\n\n")

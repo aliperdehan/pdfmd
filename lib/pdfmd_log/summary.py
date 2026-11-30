@@ -37,7 +37,7 @@ def scope(*, display=False):
     try:
         yield tally
     except SystemExit as error:
-        if isinstance(error.code, str):
+        if isinstance(error.code, str) and (not display or not hasattr(error, "diagnostic_counts")):
             tally.counts["error"] += 1
         raise
     finally:

@@ -20,6 +20,10 @@ same commit as the change.
 ---
 
 
+## v3.34.128 — 2026-11-30
+
+Pre-edit state: commit `5193fa3`. A worker's SystemExit interrupted collection before the parent could merge the completed workers' warnings. Carry diagnostic counts on worker exits, collect the rest of the batch and preserve the first exit without counting it twice. An HTML batch with a table repair and an Office refusal reproduces the loss with two workers and verifies the serial and parallel totals with Pandoc 3.13.
+
 ## v3.34.127 — 2026-11-30
 
 Pre-edit state: commit `eccf043`. The normal writer cut Pandoc's stderr before transcript recording and diagnostic counting. Keep the full stream for the log, summary and strict checks, while retaining the closing message's existing length. Synthetic Lua diagnostics reproduce the dropped warning in a LaTeX single build and an HTML worker batch with Pandoc 3.13.

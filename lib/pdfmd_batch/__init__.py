@@ -118,8 +118,13 @@ def prepare_epubs(core, args, files: list[Path], output: Path | None) -> dict[Pa
 
 
 def convert_logged(log_path, positional, options):
-    with transcript.scope(log_path), summary.scope() as tally:
-        built = bound_core.convert_one(*positional, **options)
+    with summary.scope() as tally:
+        try:
+            with transcript.scope(log_path):
+                built = bound_core.convert_one(*positional, **options)
+        except SystemExit as error:
+            error.diagnostic_counts = tally.counts
+            raise
     built.log_path = log_path
     built.diagnostic_counts = tally.counts
     return built
@@ -383,7 +388,19 @@ def run(core, *,
             with ProcessPoolExecutor(max_workers=jobs, initializer=start_worker,
                                      initargs=({**worker_state(), "DISPLAY_ALIAS": core.DISPLAY_ALIAS}, sources)) as executor:
                 futures = [work(file, executor) for file in files]
-                results = [future.result() for future in as_completed(futures)]
+                results = []
+                first_exit = None
+                for future in as_completed(futures):
+                    try:
+                        results.append(future.result())
+                    except SystemExit as error:
+                        summary.collect(error)
+                        if first_exit is None:
+                            first_exit = error
+                if first_exit is not None:
+                    for result in results:
+                        summary.collect(result)
+                    raise first_exit
                 results.sort(key=lambda result: result[0].name.casefold())
         else:
             results = [work(file) for file in files]
