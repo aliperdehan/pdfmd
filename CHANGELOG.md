@@ -1,5 +1,9 @@
 # Changelog — pdfmd.py
 
+## v3.34.152 — 2026-11-30
+
+Pre-edit state: commit `b922036`. The adaptive reader only recognised class, identifier or class-assignment tokens at the start of a span's attributes. Recognise a leading key-value attribute too. HTML and LaTeX regressions cover quoted and unquoted values, optional spaces and disabled named markup.
+
 ## v3.34.151 — 2026-11-30
 
 Pre-edit state: commit `49d7bc5`. Reader detection inspected only the scaffold, leaving spans and subscripts in joined parts as literal source. Scan the cleaned part bodies for the same syntax when the scaffold uses adaptive GFM. The regression covers HTML, LaTeX, stripped part front matter and an explicit reader.

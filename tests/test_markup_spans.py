@@ -162,6 +162,16 @@ class NamedSpans(unittest.TestCase):
         tex = self.build("tex", source=source).read_text(encoding="utf-8")
         self.assertIn(r"\pdfmdwavy{a wave}", tex)
 
+    def test_adaptive_reader_recognises_a_span_starting_with_a_key_value_attribute(self):
+        source = '[Two Words]{title="a tip" .caps} and [a dot]{ title=tip .dotted }.\n'
+        html = self.build("html", source=source).read_text(encoding="utf-8")
+        self.assertIn('title="a tip">TWO WORDS', html)
+        self.assertRegex(html, r'text-decoration-style: dotted">a\s+dot')
+        tex = self.build("tex", source=source).read_text(encoding="utf-8")
+        self.assertIn(r"\pdfmddotted{a dot}", tex)
+        disabled = self.build("html", "--no-markup", source=source).read_text(encoding="utf-8")
+        self.assertIn('title="a tip">Two Words', disabled)
+
 
 if __name__ == "__main__":
     unittest.main()
