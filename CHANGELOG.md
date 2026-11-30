@@ -20,6 +20,10 @@ same commit as the change.
 ---
 
 
+## v3.34.109 — 2026-11-29
+
+Pre-edit state: commit `c96b9a2`. R2 #1 and R3 #2. Office archive finishers could truncate and consume a sibling with a predictable .part name. Write the archive to an exclusively created sibling and replace the output after closing it. The checkout regressions preserve independent siblings while verifying Word underline and OpenDocument centring and underline.
+
 ## v3.34.108 — 2026-11-29
 
 Pre-edit state: commit `4bf3a9f`. R1 #1. The transcript checked only the primary input and compared filenames, so opening it could append diagnostics to another selected input or a hard link. Check the selected inputs and compare file identities before opening the log. Checkout regressions reproduce the changed bytes with both report routes, single and separate batch writers, and a hard-linked single input.

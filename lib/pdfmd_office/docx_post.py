@@ -12,6 +12,7 @@ import re
 import zipfile
 from pathlib import Path
 
+from .archive import replace_archive
 from .docx import PPR_ORDER, _edit_style, _set
 from .units import length_to_twips
 
@@ -76,11 +77,7 @@ def centre_tables(path: Path) -> int:
     if not changed:
         return 0
     entries["word/document.xml"] = document.encode("utf-8")
-    temporary = path.with_suffix(path.suffix + ".part")
-    with zipfile.ZipFile(temporary, "w", zipfile.ZIP_DEFLATED) as target:
-        for name, data in entries.items():
-            target.writestr(infos[name] if name in infos else name, data)
-    temporary.replace(path)
+    replace_archive(path, entries, infos)
     return changed
 
 
@@ -136,11 +133,7 @@ def finish_docx(path: Path) -> int:
     entries["[Content_Types].xml"] = types.encode("utf-8")
     for number, (_, data) in enumerate(added.values(), start=1):
         entries[f"word/media/pdfmd-{number}.svg"] = data
-    temporary = path.with_suffix(path.suffix + ".part")
-    with zipfile.ZipFile(temporary, "w", zipfile.ZIP_DEFLATED) as target:
-        for name, data in entries.items():
-            target.writestr(infos[name] if name in infos else name, data)
-    temporary.replace(path)
+    replace_archive(path, entries, infos)
     return count
 
 
@@ -402,9 +395,5 @@ def finish_markup(path: Path) -> int:
     entries["word/document.xml"] = document.encode("utf-8")
     if styled:
         entries["word/styles.xml"] = styles.encode("utf-8")
-    temporary = path.with_suffix(path.suffix + ".part")
-    with zipfile.ZipFile(temporary, "w", zipfile.ZIP_DEFLATED) as target:
-        for name, data in entries.items():
-            target.writestr(infos[name] if name in infos else name, data)
-    temporary.replace(path)
+    replace_archive(path, entries, infos)
     return styled + sections + spaced + kept

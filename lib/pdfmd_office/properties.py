@@ -18,6 +18,8 @@ import zipfile
 from pathlib import Path
 from xml.sax.saxutils import escape
 
+from .archive import replace_archive
+
 # pdfmd's own keys, and Pandoc's template variables for a PDF's or a page's properties (v3.28.6: title_meta.lua sets
 # `title-meta`), which in a Word or OpenDocument file only repeat its Title and Author
 OWN_NAMES = r'(?:pdfmd-[^"]*|title-meta|author-meta|pagetitle)'
@@ -92,9 +94,5 @@ def finish_properties(path: Path, title: str | None = None, authors: list[str] |
         return False
     for name, text in changed.items():
         entries[name] = text.encode("utf-8")
-    temporary = path.with_suffix(path.suffix + ".part")
-    with zipfile.ZipFile(temporary, "w", zipfile.ZIP_DEFLATED) as target:
-        for name, data in entries.items():
-            target.writestr(infos[name] if name in infos else name, data)    # an ODF file's `mimetype` stays first, stored
-    temporary.replace(path)
+    replace_archive(path, entries, infos)
     return True

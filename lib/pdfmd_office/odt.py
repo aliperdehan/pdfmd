@@ -10,6 +10,7 @@ import zipfile
 from pathlib import Path
 from xml.dom import Node, minidom
 
+from .archive import replace_archive
 from .spec import OfficeSpec
 from .units import length_to_twips
 
@@ -337,9 +338,5 @@ def finish_odt(path: Path) -> int:
         return 0
     entries["content.xml"] = content.encode("utf-8")
     entries["styles.xml"] = styles.encode("utf-8")
-    temporary = path.with_suffix(path.suffix + ".part")
-    with zipfile.ZipFile(temporary, "w", zipfile.ZIP_DEFLATED) as target:
-        for name, data in entries.items():
-            target.writestr(infos[name] if name in infos else name, data)
-    temporary.replace(path)
+    replace_archive(path, entries, infos)
     return 1

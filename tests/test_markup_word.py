@@ -138,6 +138,29 @@ class Build(unittest.TestCase):
         self.assertRegex(styles, r'w:styleId="PdfmdHighlight".*?<w:shd [^>]*w:fill="FFFF00"')
         self.assertEqual(landscape_sections(document), [False, True, False])
 
+    def test_office_finishing_leaves_the_old_part_name_alone(self):
+        cases = (
+            ("docx", "[word]{.wavy}", "word/styles.xml", b'w:val="wave"'),
+            ("odt", "::: center\nCentred line.\n:::", "styles.xml", b'fo:text-align="center"'),
+            ("odt", "[word]{.wavy}", "styles.xml", b'style:text-underline-style="wave"'),
+        )
+        for extension, body, entry, style in cases:
+            with self.subTest(extension=extension, body=body), tempfile.TemporaryDirectory() as folder:
+                root = Path(folder)
+                source = root / "note.md"
+                source.write_text(body + "\n", encoding="utf-8")
+                output = root / f"out.{extension}"
+                sibling = root / f"{output.name}.part"
+                sibling.write_bytes(b"independent file")
+                done = subprocess.run([sys.executable, str(ROOT / "scripts" / "pdfmd"), str(source),
+                                       "-e", "pandoc", "-o", str(output)],
+                                      cwd=root, capture_output=True, encoding="utf-8")
+                self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+                self.assertTrue(sibling.is_file(), "the Office finisher removed the independent file")
+                self.assertEqual(sibling.read_bytes(), b"independent file")
+                with zipfile.ZipFile(output) as archive:
+                    self.assertIn(style, archive.read(entry))
+
     @unittest.skipUnless(SOFFICE, "needs LibreOffice to draw the pages")
     @unittest.skipIf(os.environ.get("CODEX_SANDBOX"), "LibreOffice crashes under the Codex sandbox")
     def test_the_pages_are_what_was_asked_when_drawn(self):

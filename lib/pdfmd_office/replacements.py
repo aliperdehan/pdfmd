@@ -8,6 +8,8 @@ from pathlib import Path
 from xml.etree import ElementTree
 from xml.sax.saxutils import escape
 
+from .archive import replace_archive
+
 TOKEN = re.compile(r"\$\$|\$([A-Za-z0-9_.-]+)\$")
 CUSTOM = "http://schemas.openxmlformats.org/officeDocument/2006/custom-properties"
 META = "urn:oasis:names:tc:opendocument:xmlns:meta:1.0"
@@ -58,8 +60,8 @@ def finish_replacements(path: Path, replacements: dict, fallback: dict) -> bool:
     Literal Word replacements were already applied to its reference document and are left alone here.
     """
     with zipfile.ZipFile(path) as source:
-        infos = source.infolist()
-        entries = {item.filename: source.read(item.filename) for item in infos}
+        infos = {item.filename: item for item in source.infolist()}
+        entries = {name: source.read(name) for name in infos}
     metadata = built_metadata(entries, fallback)
     changed = False
     for name, content in entries.items():
@@ -80,9 +82,5 @@ def finish_replacements(path: Path, replacements: dict, fallback: dict) -> bool:
             entries[name] = result
             changed = True
     if changed:
-        temporary = path.with_suffix(path.suffix + ".part")
-        with zipfile.ZipFile(temporary, "w", zipfile.ZIP_DEFLATED) as target:
-            for item in infos:
-                target.writestr(item, entries[item.filename])
-        temporary.replace(path)
+        replace_archive(path, entries, infos)
     return changed
