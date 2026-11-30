@@ -1067,7 +1067,7 @@ def _run_main(tools, document_tools) -> None:
             if not ok and error and (export is not None or getattr(result, "picture_export", False)):
                 emit("error", None, error, file=sys.stderr, counted=False)
             else:
-                emit_outcome(error, ok)
+                emit_outcome(error, ok, full_text=getattr(result, "diagnostics", None))
             if getattr(result, "record_path", None) and (verbose_output(args.verbose) or not ok):
                 emit("verbose" if ok else "error", None,
                      f"{'      full record: ' if not ok else 'RECORD  '}{core.under_home(result.record_path)}",

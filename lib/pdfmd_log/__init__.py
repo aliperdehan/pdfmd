@@ -32,10 +32,11 @@ def visible(level: str) -> bool:
     return CHATTER_LEVELS.index(current) >= CHATTER_LEVELS.index(_MINIMUM[level])
 
 
-def emit(level: str, id: str | None, text: str, *, file=None, end="\n", flush=False, shown=True, counted=True) -> None:
+def emit(level: str, id: str | None, text: str, *, file=None, end="\n", flush=False, shown=True, counted=True, logged=True) -> None:
     """Send a diagnostic to the console at the selected level and keep it in the build record."""
     muted = level not in ("error", "result") and is_muted(id)
-    transcript.record(text, muted=muted)
+    if logged:
+        transcript.record(text, muted=muted)
     if muted:
         core.record_note(text)
         return
@@ -122,17 +123,19 @@ def document_chatter(document: Path, metadata=()):
     return chatter_scope(resolve_chatter(document, metadata), resolve_mutes(document, metadata))
 
 
-def emit_outcome(text: str, ok: bool) -> None:
+def emit_outcome(text: str, ok: bool, *, full_text: str | None = None) -> None:
     """Show an engine's returned diagnostic text at the appropriate level."""
     if not text:
         return
+    if full_text is not None:
+        transcript.record(full_text)
     if not ok or visible("normal"):
-        emit("normal" if ok else "error", None, text, counted=False)
+        emit("normal" if ok else "error", None, text, counted=False, logged=full_text is None)
     else:
         for line in text.splitlines():
             if WARNING_LINE_RE.match(line):
-                emit("warning", None, line, counted=False)
-            else:
+                emit("warning", None, line, counted=False, logged=full_text is None)
+            elif full_text is None:
                 transcript.record(line)
 
 

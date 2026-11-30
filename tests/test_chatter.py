@@ -219,6 +219,28 @@ class Chatter(unittest.TestCase):
         self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
         self.assertEqual(done.stdout.splitlines(), ["OK    a.md > a.tex", "1 warning"])
 
+    def test_writer_keeps_early_diagnostics_in_the_log_and_summary(self):
+        self.write("a.md", body="A paragraph.\n")
+        self.write("b.md", body="Another paragraph.\n")
+        (self.folder / "diagnostics.lua").write_text(
+            'function Pandoc(doc)\n'
+            '  io.stderr:write("[WARNING] Early writer diagnostic\\n")\n'
+            '  io.stderr:write(string.rep("Diagnostic detail\\n", 250))\n'
+            '  io.stderr:write("[WARNING] Late writer diagnostic\\n")\n'
+            '  return doc\nend\n', encoding="utf-8")
+        for writer, names in (("latex", ("a.md",)), ("html", ("-b", "-j", "2", "a.md", "b.md"))):
+            with self.subTest(writer=writer):
+                builds = 1 if writer == "latex" else 2
+                log = self.folder / f"{writer}.log"
+                done = self.run_pdfmd(*names, "--to", writer, "-qq", "--summary", "--log", log.name,
+                                      "--lua-filter", "diagnostics.lua")
+                self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+                self.assertEqual(done.stdout.splitlines()[-1].split(",")[0], f"{builds * 2} warnings")
+                saved = log.read_text(encoding="utf-8")
+                self.assertEqual(saved.count("Early writer diagnostic"), builds)
+                self.assertEqual(saved.count("Late writer diagnostic"), builds)
+                self.assertEqual(saved.count("Diagnostic detail"), builds * 250)
+
     def test_summary_omits_accepted_diagnostics_and_zero_counts(self):
         done = self.run_pdfmd("a.md", "-qq", "--summary", "--strict", "--mute=table-mismatch")
         self.assertEqual(done.returncode, 0, done.stdout + done.stderr)

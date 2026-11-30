@@ -102,7 +102,7 @@ def build(core, *, args, files: list[Path], excluded: list[Path], metadata, meta
     if args.verbose:
         for line in core.time_breakdown(built):
             emit("verbose", None, line)
-    emit_outcome(built[2], ok)
+    emit_outcome(built[2], ok, full_text=getattr(built, "diagnostics", None))
     if getattr(built, "record_path", None) and (args.verbose or not ok):
         emit("verbose" if ok else "error", None, f"{'      full record: ' if not ok else 'RECORD  '}{core.under_home(built.record_path)}",
              counted=False)

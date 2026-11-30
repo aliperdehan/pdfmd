@@ -58,6 +58,11 @@ PREFERRED_FONT = "STIX Two Text"
 DEFAULT_MONOFONT = "JetBrains Mono"
 
 
+class WriterDiagnostics(str):
+    """Complete writer stderr, with a shorter closing message for callers."""
+
+
+
 DEFAULT_VARS = []
 
 
@@ -716,7 +721,7 @@ def _convert_one_core(md_path: Path, out_dir: Path | None, presentation: bool, f
             if result.returncode == 0 and not ascii_problem:
                 core.stamp_build(partial, skip_stamp, md_path, metadata_files, preamble_files or [], stamp_overrides, output, verbose)
             flush_summary()
-            return md_path, result.returncode == 0 and not ascii_problem, ascii_problem or result.stderr[-3000:]
+            return md_path, result.returncode == 0 and not ascii_problem, ascii_problem or WriterDiagnostics(result.stderr)
 
         document_font = core.has_mainfont(md_path, variables, metadata_files)
         explicit_font = document_font or bool(font)
@@ -1079,9 +1084,16 @@ def finish_build(result, seen: list[str], md_path: Path, metadata_files: list[Pa
     if result[1] and len(result) > 2 and isinstance(result[2], str):
         known = {line.strip() for line in problems}
         problems += [line for line in re.findall(r"(?m)^(?:\[WARNING\]|WARN\b).*$", result[2]) if line.strip() not in known]
+    full_text = None
     if result[1] and problems and core.resolve_strict(md_path, metadata_files):
+        if isinstance(result[2], WriterDiagnostics):
+            transcript.record(result[2])
         result = (result[0], False, core.strict_message(problems))
+    elif len(result) > 2 and isinstance(result[2], WriterDiagnostics):
+        full_text = str(result[2])
+        result = (result[0], result[1], full_text[-3000:])
     built = core.Built(result, core.BUILD["engine"], core.BUILD["failed"], core.BUILD["output"])
+    built.diagnostics = full_text
     built.stopped = core.chain_stopped()
     return core.attach_time(built, md_path, metadata_files)
 
