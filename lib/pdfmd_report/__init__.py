@@ -599,7 +599,6 @@ def _run(core, *, records,
                     tex_path_warnings: set = set()
 
                     def run_report_pandoc(command: list[str], target: Path):
-                        command = measure_command(command)
                         from pdfmd_tex.references import pandoc_sources
 
                         sources = (pandoc_sources(command, files[0].parent, pandoc_cwd, tex_path_warnings)
@@ -624,12 +623,14 @@ def _run(core, *, records,
                                           command, target, office_arguments, pandoc_cwd, args.verbose, prepare_command=measure_command))
                                       if office_arguments.filter_arguments else run_report_pandoc)
                             result = run_engine_command(cmd, engine, output, runner, report_page, args.verbose,
-                                                        numbered=page_numbers.enabled(files[0], metadata_files))
+                                                        numbered=page_numbers.enabled(files[0], metadata_files),
+                                                        prepare_command=None if office_arguments.filter_arguments else measure_command)
                             office_finish(office_arguments, files[0], args.verbose)
                     else:
                         cmd += report_last
                         result = run_engine_command(cmd, engine, output, run_report_pandoc, report_page,
-                                                    args.verbose, numbered=page_numbers.enabled(files[0], metadata_files))
+                                                    args.verbose, numbered=page_numbers.enabled(files[0], metadata_files),
+                                                    prepare_command=measure_command)
                 if result.returncode == 0:
                     figure_fit.diagnostics(result.stdout + "\n" + result.stderr, files[0])
                     result.stderr = figure_fit.without_diagnostics(result.stderr)

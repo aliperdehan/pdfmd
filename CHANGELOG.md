@@ -1,5 +1,9 @@
 # Changelog — pdfmd.py
 
+## v3.34.157 — 2026-11-30
+
+Pre-edit state: commit `eacdefc`. TeX recording set the engine output directory before table measurement, moving the width file out of the measurement workspace and changing its cache key. Prepare the measurement before adding recorder options in document and report builds. The regression checks measured widths and cache reuse across recording modes.
+
 ## v3.34.156 — 2026-11-30
 
 Pre-edit state: commit `61d6675`. The standalone recorder treated Quarto sources as machine-settings-only inputs. Resolve Quarto build-log settings through the Markdown option layers, keeping CLI precedence. The regression renders with a Quarto stand-in and checks that front matter disables the record and a CLI flag restores it.

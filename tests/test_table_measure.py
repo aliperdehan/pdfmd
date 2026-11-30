@@ -312,6 +312,15 @@ class Build(unittest.TestCase):
 class InlineCodeLatex(Build):
     engine = "pdflatex"
 
+    def test_the_build_record_does_not_change_measurement_output_or_cache_key(self):
+        recorded, _ = self.build(INLINE_CODE, "--build-log", "on", "--verbose")
+        self.assertIn("MEASURE  pdflatex: measured widths for 1 table(s)", recorded.stderr)
+        self.assertNotIn("measurement failed", recorded.stderr)
+        self.measurements(recorded)
+        self.assertEqual(len(list((self.folder / "cache").rglob("builds/*/*-ok.log"))), 1)
+        unrecorded, _ = self.build(INLINE_CODE, "--build-log", "off", "--verbose")
+        self.assertIn("MEASURE  pdflatex: cached widths for 1 table(s)", unrecorded.stderr)
+
     def test_inline_code_measures_the_full_phrase_and_each_word(self):
         done, _ = self.build(INLINE_CODE)
         phrase, longest, identifier = self.measurements(done)["cells"][1]

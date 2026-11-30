@@ -76,7 +76,7 @@ WEASYPRINT_CSS_NOISE = re.compile(r"(?m)^WARNING: (?:Ignored `[^`\n]*` at \d+:\d
 @timed(lambda args, kwargs: "pandoc + " + str(kwargs["engine"] if "engine" in kwargs else args[1]))
 @noted(lambda args, kwargs: str(kwargs["engine"] if "engine" in kwargs else args[1]), engine=True)
 def run_engine_command(cmd: list[str], engine: str, output: Path, run_pandoc, page_options,
-                       verbose: bool, *, numbered: bool = True) -> subprocess.CompletedProcess:
+                       verbose: bool, *, numbered: bool = True, prepare_command=None) -> subprocess.CompletedProcess:
     """Run one engine's Pandoc command: `run_pandoc(command, target)` as it is, or for "calibre" into an HTML
     page that ebook-convert then prints (`page_options()` gives its paper, margins and language). Pandoc's own
     warnings are kept in the result; WeasyPrint's about the CSS it ignores only with --verbose."""
@@ -84,13 +84,19 @@ def run_engine_command(cmd: list[str], engine: str, output: Path, run_pandoc, pa
                    else contextlib.nullcontext())                  # TeX self-repair (v3.33.219)
     with environment, core.calibre_html_command(cmd, engine) as (command, html):
         from pdfmd_buildinfo.build import recorded_pandoc_tex
-        result = recorded_pandoc_tex(run_pandoc, command, html or output, engine)
+
+        def execute():
+            # Prepare the engine pre-pass before the recorder adds options for the final run.
+            prepared = prepare_command(command) if prepare_command is not None else command
+            return recorded_pandoc_tex(run_pandoc, prepared, html or output, engine)
+
+        result = execute()
         if result.returncode != 0 and engine == "lualatex":                    # a corrupt font database: once more, with a fresh cache
             repair = core.load_package("pdfmd_tex.repair")
 
             def again():
                 with repair.engine_environment(engine):
-                    return recorded_pandoc_tex(run_pandoc, command, html or output, engine)
+                    return execute()
             result = repair.retry_lualatex(engine, (result.stderr or "") + "\n" + (result.stdout or ""), again) or result
         if engine == "weasyprint" and result.returncode == 0 and not verbose and result.stderr:
             result = subprocess.CompletedProcess(result.args, 0, result.stdout,
@@ -1007,7 +1013,6 @@ def _convert_one_core(md_path: Path, out_dir: Path | None, presentation: bool, f
                     cmd += last_filters
 
                     def run_pandoc(command: list[str], target: Path):
-                        command = measure_command(command)
                         from pdfmd_tex.references import pandoc_sources
 
                         sources = (pandoc_sources(command, md_path.parent, pandoc_cwd, tex_path_warnings)
@@ -1018,7 +1023,8 @@ def _convert_one_core(md_path: Path, out_dir: Path | None, presentation: bool, f
                             return pandoc_run(prepared_command, capture_output=True, encoding="utf-8", errors="replace",
                                               cwd=pandoc_cwd, env=core.tex_search_env(md_path.parent, pandoc_cwd, md_path))
                     return run_engine_command(cmd, engine, output, run_pandoc, page_options, verbose,
-                                              numbered=page_numbers.enabled(md_path, metadata_files))
+                                              numbered=page_numbers.enabled(md_path, metadata_files),
+                                              prepare_command=measure_command)
 
                 first_font = core.mainfont_choice([md_path, *parts_inputs], metadata_files, variables, font,
                                              document_font, mainfont_auto, no_auto, note)
