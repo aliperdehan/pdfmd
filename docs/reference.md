@@ -1083,8 +1083,9 @@ excerpt records by default. It prints a NOTE naming what travels. A
 `strip-comments` setting or flag can still strip any of those kinds.
 `--bundle all` includes earlier PDFs carrying excerpt records when excerpts are kept.
 A file outside the document's folder is named in a note and
-not stored. `pdfmd-options.bundle-max-mb` (default 100) caps the total: over
-it only the source is attached, with a warning. --restore writes the files
+not stored, except for a template explicitly included with `--attach-template`.
+`pdfmd-options.bundle-max-mb` (default 100) caps the bundle, including the template.
+Over the cap only the source is attached, with a warning. --restore writes the files
 back, never over an existing one, checking each hash. With it a restored
 folder builds the same PDF text as the original (checked on a parts report).
 (v3.22.5) A stored text file is read in turn for the files it points at (a

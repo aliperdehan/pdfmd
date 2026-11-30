@@ -2633,7 +2633,7 @@ A style in Pandoc defaults takes precedence over `pdfmd-options.csl`.
 disable either search. With `--attach-source`, opt in to carrying the local
 template with `--attach-template` or `pdfmd-options: {attach-template: true}`.
 An external template restores under `templates/`, with a numbered name if a
-project file already uses its name.
+project file already uses its name. A bundled template counts towards `bundle-max-mb`.
 
 Use `--install template:SOURCE` for a pandoc-templates.org name, a GitHub
 repository or an asset URL, and `--install csl:SOURCE` for a CSL name or link.

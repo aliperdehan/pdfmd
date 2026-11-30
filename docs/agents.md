@@ -119,7 +119,7 @@ Use `--page-numbers` when a cropped result should keep them.
   include `--no-auto template`, `--no-auto csl` and `--no-auto css`.
   A CSL style in Pandoc defaults takes precedence over `pdfmd-options.csl`. Use `--attach-template` with `--attach-source`
   to carry the local template used for the PDF. External templates restore under `templates/`
-  with a numbered name if needed to preserve project files.
+  with a numbered name if needed to preserve project files. A bundled template counts towards `bundle-max-mb`.
 
 Inline code in LaTeX builds can break after path and URL punctuation only to avoid overflowing the margin,
 without a printed hyphen. Headings keep unsplit code for PDF bookmarks. `--no-code-wrap`, `pdfmd-options: {code-wrap: false}` or `--no-auto codewrap` turns off

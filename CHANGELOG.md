@@ -20,6 +20,10 @@ same commit as the change.
 ---
 
 
+## v3.34.121 — 2026-11-30
+
+Pre-edit state: commit `0507441`. The template was appended after the bundle size check. Include opted-in templates in the total and omit them when the bundle exceeds the configured cap. The Typst PDF regression exercises project and external templates, a small template and the opt-out.
+
 ## v3.34.120 — 2026-11-30
 
 Pre-edit state: commit `4c781a9`. CSS discovery saw Pandoc options and metadata files but missed command-line css metadata. Treat those values as explicit sheets and let Pandoc link them. The HTML regression covers long, short and separate arguments and the discovery opt-out.

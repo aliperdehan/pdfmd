@@ -206,6 +206,35 @@ class ProjectStyles(unittest.TestCase):
         self.assertEqual((templates / numbered.name).read_bytes(), numbered.read_bytes())
         self.assertEqual((templates / "house (2).typst").read_bytes(), external.read_bytes())
 
+    @unittest.skipUnless(shutil.which("typst"), "needs Typst")
+    def test_attached_template_counts_towards_the_bundle_limit(self):
+        import pdfmd
+
+        if pdfmd.pypdf is None:
+            self.skipTest("needs pypdf")
+        self.write("project/sample.md", "---\npdfmd-options: {bundle-max-mb: 1}\n---\n\nSample.\n")
+        self.write("project/data.bin", "a" * (512 * 1024))
+        output = self.root / "result.pdf"
+        for path, amount, attach, over in (("house.typst", 600, True, True),
+                                           ("project/house.typst", 600, True, True),
+                                           ("project/house.typst", 600, False, False),
+                                           ("project/house.typst", 200, True, False)):
+            with self.subTest(path=path, amount=amount, attach=attach):
+                template = self.write(path, "/*" + "a" * (amount * 1024) + "*/\n\n$body$\n")
+                command = [sys.executable, str(ROOT / "scripts" / "pdfmd"), "sample.md", "-e", "typst",
+                           "-o", str(output), "--template", str(template), "--bundle", "all", "--no-backup", "--no-stamp",
+                           "--attach-template" if attach else "--no-attach-template"]
+                done = subprocess.run(command, cwd=self.root / "project", env=self.env, capture_output=True,
+                                      encoding="utf-8", timeout=120)
+                self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+                self.assertEqual("over the 1 MB limit" in done.stderr, over)
+                attachments = pdfmd.read_pdf_attachments(output)
+                self.assertIn(pdfmd.ATTACH_SOURCE, attachments)
+                self.assertEqual("files/data.bin" in attachments, not over)
+                manifest = json.loads(attachments[pdfmd.ATTACH_MANIFEST])
+                self.assertEqual(any(item.get("from") == "template" for item in manifest.get("extras", [])),
+                                 attach and not over)
+
     def test_csl_from_templates_and_explicit_style(self):
         self.write("sample.md", "---\nreferences:\n- {id: book, type: book, title: A Book}\n---\n\nSee [@book].\n")
         style = ('<style xmlns="http://purl.org/net/xbiblio/csl" version="1.0" class="in-text">'

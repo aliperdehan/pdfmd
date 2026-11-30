@@ -865,6 +865,13 @@ def source_attachments(md_path: Path, output: Path, parts: list[Path], metadata_
         return private.contains(path) or (strip_bundle_excerpts and path.suffix.lower() == ".pdf"
                                           and pdf_carries_excerpts(path))
 
+    attach_template = False
+    if is_pdf and template is not None:
+        attach_template = core.TEMPLATE_ATTACH_CLI
+        if attach_template is None:
+            attach_template = core.option_flag(core.first_pdfmd_option(md_path, metadata_files, "attach-template"))
+        attach_template = attach_template and not exclude(template)
+
     extras: dict[str, bytes] = {}
     origins: dict[str, str] = {}
     # A chosen kit's parts (its package, the library it inputs, its logos: the `carry:` list) are stored whether or not the
@@ -917,8 +924,13 @@ def source_attachments(md_path: Path, output: Path, parts: list[Path], metadata_
         limit = float(core.option_flag_number(core.first_pdfmd_option(md_path, metadata_files, "bundle-max-mb"))
                       or core.BUNDLE_MAX_MB) * 1024 * 1024
         total = sum(item.stat().st_size for item in found) + sum(dep["path"].stat().st_size for dep in from_tree)
+        count = len(found) + len(from_tree)
+        if attach_template:
+            total += template.stat().st_size
+            count += 1
         if total > limit:
-            emit("warning", None, f"WARN  bundle: {len(found) + len(from_tree)} files, {total / 1048576:.0f} MB, is over the "
+            attach_template = False
+            emit("warning", None, f"WARN  bundle: {count} files, {total / 1048576:.0f} MB, is over the "
                   f"{limit / 1048576:.0f} MB limit (pdfmd-options.bundle-max-mb); only the source was attached",
                   file=sys.stderr)
         else:
@@ -964,10 +976,7 @@ def source_attachments(md_path: Path, output: Path, parts: list[Path], metadata_
             origins.pop(name, None)
         else:
             name = f"templates/{template.name}"
-        attach = core.TEMPLATE_ATTACH_CLI
-        if attach is None:
-            attach = core.option_flag(core.first_pdfmd_option(md_path, metadata_files, "attach-template"))
-        if is_pdf and attach and not exclude(template):
+        if attach_template:
             if not template.is_relative_to(resolved_base):
                 reserved = {path.casefold() for path in extras}
                 reserved.update(item["path"].casefold() for item in [*manifest["chunks"], *manifest["layout"]])
