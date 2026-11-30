@@ -1868,6 +1868,7 @@ ISO time, input and output. The file is created if needed, and its parent folder
 Use `pdfmd-options: {log: FILE}` or the `options.log` row in `--setup` to set the path for a document.
 The precedence is the same as for `chatter`. Relative paths from settings are based at the document's
 folder. With `--log`, they are based at the current folder. Batch workers can append to the same file.
+The log must be separate from the selected inputs and the build output, including hard links to them.
 With logging enabled, each watch rebuild appends its own transcript.
 
 `--summary` prints one line after the last build result, such as `2 warnings, 1 note`. It counts unmuted

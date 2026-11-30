@@ -188,6 +188,32 @@ class Chatter(unittest.TestCase):
                 self.assertIn("OK    REPORT  book.tex", saved)
                 self.assertEqual(sum(line.startswith("pdfmd ") for line in saved.splitlines()), 1)
 
+    def test_log_cannot_append_to_another_selected_input(self):
+        self.write("b.md")
+        source = self.folder / "b.md"
+        before = source.read_bytes()
+        for mode, route, target in (("-r", "route", "html"), ("-r", "patch", "latex"),
+                                    ("-b", "route", "html"), ("-b", "route", "latex,html")):
+            with self.subTest(mode=mode, route=route, target=target):
+                self.settings(f"  report-build: {route}\n")
+                source.write_bytes(before)
+                done = self.run_pdfmd(mode, "a.md", "b.md", "--to", target, "--log=b.md")
+                self.assertEqual(source.read_bytes(), before)
+                self.assertIn("is the build input or output", done.stderr)
+                self.assertNotEqual(done.returncode, 0, done.stdout + done.stderr)
+
+    def test_log_cannot_append_through_a_hard_link_to_the_input(self):
+        source = self.folder / "a.md"
+        before = source.read_bytes()
+        try:
+            os.link(source, self.folder / "build.log")
+        except OSError as error:
+            self.skipTest(f"hard links unavailable: {error}")
+        done = self.run_pdfmd("a.md", "--log", "build.log")
+        self.assertEqual(source.read_bytes(), before)
+        self.assertIn("is the build input or output", done.stderr)
+        self.assertNotEqual(done.returncode, 0, done.stdout + done.stderr)
+
     def test_summary_follows_the_result_and_counts_hidden_warnings(self):
         done = self.run_pdfmd("a.md", "-qq", "--summary")
         self.assertEqual(done.returncode, 0, done.stdout + done.stderr)

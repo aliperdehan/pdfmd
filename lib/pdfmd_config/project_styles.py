@@ -43,6 +43,10 @@ def _writer_inputs(filename: str) -> frozenset[Path]:
     return frozenset(map(Path, json.loads(Path(filename).read_text(encoding="utf-8"))))
 
 
+def selected_inputs() -> frozenset[Path]:
+    return SELECTED_INPUTS.get() | _writer_inputs(os.environ.get(_INPUTS_FILE, ""))
+
+
 @contextmanager
 def writer_environment():
     """Carry enclosing inputs to separate writers through a scratch file of any size."""
@@ -50,7 +54,7 @@ def writer_environment():
     if not selected:
         yield None
         return
-    selected |= _writer_inputs(os.environ.get(_INPUTS_FILE, ""))
+    selected = selected_inputs()
     with TemporaryDirectory(prefix="pdfmd-writer-inputs-") as folder:
         path = Path(folder) / "inputs.json"
         path.write_text(json.dumps(sorted(map(str, selected))), encoding="utf-8")
@@ -79,7 +83,7 @@ def find_style(document: Path, filenames, *, excludes=(), accessories: bool = Fa
 
 def automatic_styles(paths, folders, *, excludes=()) -> list[Path]:
     """Keep the discovery order while dropping inputs and recorded outputs."""
-    excluded = SELECTED_INPUTS.get() | _writer_inputs(os.environ.get(_INPUTS_FILE, ""))
+    excluded = selected_inputs()
     excluded |= frozenset(path.resolve() for path in excludes)
     candidates = [path for candidate in paths if candidate.is_file() and (path := candidate.resolve()) not in excluded]
     if not candidates:

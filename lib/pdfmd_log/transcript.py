@@ -60,10 +60,11 @@ class Transcript:
     def start(self, path: Path | None, source: Path, output: Path) -> None:
         if path is not None:
             from datetime import datetime
+            from pdfmd_config.project_styles import selected_inputs
 
-            # Output routes replace a file at the end of a build. Sharing the
-            # destination with the transcript would lose the log or corrupt it.
-            if any(path.resolve() == item.resolve() for item in (source, output)):
+            inputs = selected_inputs() | {source, core.DISPLAY_ALIAS.get(source, source), output}
+            resolved = path.resolve()
+            if any(resolved == item.resolve() or same_file(resolved, item) for item in inputs):
                 raise SystemExit(f"ERROR  --log: {path} is the build input or output")
             stamp = datetime.now().astimezone().isoformat(timespec="seconds")
             label = f"{core.display_path(source)} > {core.display_path(output)}"
@@ -71,6 +72,13 @@ class Transcript:
             self.append(path, [f"pdfmd {core.PDFMD_VERSION}  {stamp}  {label}", *(self.pending or [])])
         self.path = path
         self.pending = None
+
+
+def same_file(left: Path, right: Path) -> bool:
+    try:
+        return left.samefile(right)
+    except OSError:
+        return False
 
 
 @contextmanager

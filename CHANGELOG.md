@@ -19,6 +19,10 @@ same commit as the change.
 
 ---
 
+
+## v3.34.108 — 2026-11-29
+
+Pre-edit state: commit `4bf3a9f`. R1 #1. The transcript checked only the primary input and compared filenames, so opening it could append diagnostics to another selected input or a hard link. Check the selected inputs and compare file identities before opening the log. Checkout regressions reproduce the changed bytes with both report routes, single and separate batch writers, and a hard-linked single input.
 ## v3.34.107 — 2026-11-29
 
 Pre-edit state: commit `5ecc174`. Automatic discovery could use a selected source as a Pandoc template or LaTeX preamble, and the build-record check covered only document-specific templates beside the source. Exclude the selected inputs and recorded outputs from automatic templates, CSL, CSS and preambles in each search location, including batch workers and separate writer invocations. Preserve explicit paths, including space-separated template arguments. Regressions with Pandoc 3.13 cover selected HTML and TeX, recorded templates and styles, and document-specific precedence. Remove the three batch tests' template-discovery opt-outs.
