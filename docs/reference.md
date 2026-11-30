@@ -2179,7 +2179,9 @@ Use `--install template:SOURCE` for a pandoc-templates.org index ID, a GitHub
 name from the Citation Style Language styles repository, a GitHub repository
 or a style link (including Zotero). A repository selector accepts `@REVISION`
 and needs `#ASSET-PATH` when several assets match. Quote selectors containing
-`#` in the shell.
+`#` in the shell. Raw GitHub links also accept `refs/heads/BRANCH` and
+`refs/tags/TAG`; use `owner/repo@REVISION#ASSET-PATH` if the revision contains
+a slash that the URL leaves unescaped.
 
 pdfmd shows the source, revision and licence before accepting the asset.
 A GitHub asset is fetched at its resolved commit. For other URLs the content

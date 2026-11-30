@@ -20,6 +20,10 @@ same commit as the change.
 ---
 
 
+## v3.34.122 — 2026-11-30
+
+Pre-edit state: commit `3b73171`. Raw GitHub URLs with qualified branch or tag refs treated refs as the revision. Keep the ref namespace with its name, and split the URL before decoding encoded slashes. Mocked installer requests cover plain, qualified branch, qualified tag and encoded branch refs.
+
 ## v3.34.121 — 2026-11-30
 
 Pre-edit state: commit `0507441`. The template was appended after the bundle size check. Include opted-in templates in the total and omit them when the bundle exceeds the configured cap. The Typst PDF regression exercises project and external templates, a small template and the opt-out.

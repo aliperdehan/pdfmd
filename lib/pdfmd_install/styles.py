@@ -156,12 +156,16 @@ def from_repository(kind: str, repository: str, ref: str, path: str, *, basename
 def resolve(kind: str, source: str) -> Asset:
     link = urlsplit(source)
     if link.scheme in ("http", "https") and link.hostname:
+        if link.hostname == "raw.githubusercontent.com":
+            parts = [unquote(part) for part in link.path.strip("/").split("/")]
+            if len(parts) >= 6 and parts[2:4] in (["refs", "heads"], ["refs", "tags"]):
+                return from_repository(kind, "/".join(parts[:2]), "/".join(parts[2:5]), "/".join(parts[5:]))
+            if len(parts) >= 4:
+                return from_repository(kind, "/".join(parts[:2]), parts[2], "/".join(parts[3:]))
         path = unquote(link.path).strip("/")
         parts = path.split("/")
         if link.hostname == "github.com" and len(parts) >= 5 and parts[2] in ("blob", "raw"):
             return from_repository(kind, "/".join(parts[:2]), parts[3], "/".join(parts[4:]))
-        if link.hostname == "raw.githubusercontent.com" and len(parts) >= 4:
-            return from_repository(kind, "/".join(parts[:2]), parts[2], "/".join(parts[3:]))
         if link.hostname == "github.com" and len(parts) == 2:
             return from_repository(kind, path.removesuffix(".git"), "", unquote(link.fragment))
         filename = path_parts(parts[-1])[-1]

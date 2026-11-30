@@ -118,6 +118,30 @@ class InstalledStyles(unittest.TestCase):
         self.assertTrue(good, log)
         self.assertIn("Revision: sha256:" + hashlib.sha256(TEMPLATE).hexdigest(), log)
 
+    def test_raw_github_links_keep_the_revision_and_asset_path(self):
+        from urllib.parse import quote
+
+        from pdfmd_install import styles
+
+        api = f"{styles.GITHUB_API}/{REPO}"
+        tree = f"{api}/git/trees/{TREE}?recursive=1"
+        raw = f"{styles.GITHUB_RAW}/{REPO}/{REVISION}/assets/house.html5"
+        for url_ref, ref in (("main", "main"), ("refs/heads/main", "refs/heads/main"),
+                             ("refs/tags/edition", "refs/tags/edition"),
+                             ("refs/heads/topic%2Fnew", "refs/heads/topic/new")):
+            with self.subTest(url_ref=url_ref):
+                commit = f"{api}/commits/{quote(ref, safe='')}"
+                entries = {api: {"default_branch": "main"},
+                           commit: {"sha": REVISION, "commit": {"tree": {"sha": TREE}}},
+                           tree: {"tree": [{"type": "blob", "path": "assets/house.html5"}]}}
+                replies = {url: json.dumps(item).encode() for url, item in entries.items()} | {raw: TEMPLATE}
+                source = f"{styles.GITHUB_RAW}/{REPO}/{url_ref}/assets/house.html5"
+                with mock.patch.object(styles, "download", side_effect=replies.__getitem__) as download:
+                    success, log = self.install(f"template:{source}")
+                self.assertTrue(success, log)
+                self.assertEqual(download.call_args_list, [mock.call(url) for url in (api, commit, tree, raw)])
+                self.assertIn(f"Source: {raw}", log)
+
     @unittest.skipUnless(shutil.which("pandoc"), "needs Pandoc")
     def test_pinned_template_lookup_and_explicit_refresh(self):
         from pdfmd_install import styles
