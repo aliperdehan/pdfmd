@@ -35,6 +35,13 @@ class TieredHelp(unittest.TestCase):
     def test_every_option_belongs_to_a_topic(self):
         self.assertEqual(pdfmd_help.uncovered(pdfmd.build_parser()), [])
 
+    def test_quiet_help_qualifies_chatter_precedence_for_pdf_reading(self):
+        for topic in ("debug", "all"):
+            with self.subTest(topic=topic):
+                text = " ".join(run("--help", topic).stdout.split())
+                self.assertIn("--chatter takes precedence for pdfmd", text)
+                self.assertIn("When reading a PDF, the quiet flags still pass one -q to batchocr", text)
+
     def test_the_default_page_is_short_and_names_the_topics(self):
         done = run("--help")
         self.assertEqual(done.returncode, 0)

@@ -20,6 +20,10 @@ same commit as the change.
 ---
 
 
+## v3.34.135 — 2026-11-30
+
+Pre-edit state: commit `285d04f`. The quiet help did not say which command the explicit chatter level controls. State that it governs pdfmd while the counted quiet flag still passes one -q to batchocr. The debug and full help regressions reproduce the missing qualification, and a batchocr stand-in verifies the documented forwarding and normal pdfmd chatter.
+
 ## v3.34.134 — 2026-11-30
 
 Pre-edit state: commit `8522939`. A mixed PDF and Markdown crop ran its Markdown child with an independent console summary. Return the child's unmuted counts, request and result visibility to the crop invocation, which displays the combined totals once. A CLI regression with missing PDF and Markdown inputs verifies two errors in one line, silence at off, and behaviour without a summary request.

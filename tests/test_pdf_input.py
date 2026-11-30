@@ -89,6 +89,12 @@ class PdfInput(unittest.TestCase):
                 self.assertEqual(done.returncode, 0, done.stderr)
                 self.assertEqual(self.call(), ["a.pdf", "--to", "md", "-q"])
 
+    def test_explicit_chatter_does_not_change_quiet_forwarding(self):
+        done = self.run_pdfmd("a.pdf", "-q", "--chatter=normal", batchocr=self.fake())
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.assertIn("ROUTE  a.pdf -> batchocr", done.stderr)
+        self.assertEqual(self.call(), ["a.pdf", "--to", "md", "-q"])
+
     def test_all_pdf_paths_are_read_together(self):
         second = self.root / "Second page.PDF"
         second.write_bytes(b"%PDF-1.4\n%%EOF\n")

@@ -245,7 +245,7 @@ def build_parser() -> argparse.ArgumentParser:
     from pdfmd_log import CHATTER_LEVELS
     parser.add_argument("-q", dest="quiet", action="count", default=0,
                         help="-q shows warnings and results, -qq shows results, -qqq keeps only errors. "
-                             "--chatter takes precedence. All three pass one -q to batchocr when reading a PDF. "
+                             "--chatter takes precedence for pdfmd. When reading a PDF, the quiet flags still pass one -q to batchocr. "
                              "Incompatible with -v/--verbose and --debug")
     parser.add_argument("--chatter", type=lambda word: word.strip().casefold(), choices=CHATTER_LEVELS, metavar="LEVEL",
                         help="build output: off, result, warnings, normal (default, with build progress), verbose or debug. Also "

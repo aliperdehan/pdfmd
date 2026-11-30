@@ -1116,7 +1116,7 @@ pdfmd does not know itself, unchanged -- `--ocr`, `--lang`, `--export-images`,
 pdfmd owns are mapped: `-o/--output`, `-t/--to`, `-j`, `-v` (a switch here, counted
 for batchocr: `-vv` is two), `--engine` (only a `FORMAT=ENGINE` value goes on).
 Each of `-q`, `-qq` and `-qqq` passes one `-q` to batchocr, which then shows only
-errors and warnings on the terminal.
+errors and warnings on the terminal. An explicit `--chatter` level controls pdfmd’s own output.
 Abbreviations are off on this route, so no flag is swallowed by a longer pdfmd
 one. Mixed PDF and Markdown inputs, `-o x.pdf` and a target pdfmd cannot read a
 PDF as (html, docx, ...) are refused. The exit status is batchocr's.
@@ -1861,7 +1861,7 @@ the document. The command line wins, then the document, its metadata, folder set
 Assembly, embedding, source attachments, backups, PDF finishing, splitting and watching show progress at
 `normal` and above. Citation alias warnings and check lookup errors count towards `--summary`.
 Use `-q` for `warnings`, `-qq` for `result` or `-qqq` for `off`. Repeated `-q` flags add up
-to a maximum of three. An explicit `--chatter LEVEL` wins over `-q`. Combining `-q` with
+to a maximum of three. An explicit `--chatter LEVEL` wins over `-q` for pdfmd. Combining `-q` with
 `-v`/`--verbose` or `--debug` is a usage error (exit 2).
 
 `--mute ID[,ID]` accepts named warnings, notes and automatic discovery messages. For example,
