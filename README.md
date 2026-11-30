@@ -3252,7 +3252,8 @@ What the flavours read so far (the rest of Obsidian's syntax, and pdfmd's own, a
   `pagebreak:` setting of any kind, `false` included, replaces the flavour's list; `--markup` and `--no-markup` decide for one run.
 
   Use `[text]{.caps}` for uppercase prose and `[text]{.wavy}` or `[text]{.dotted}` for styled underlines. See
-  [Named spans](docs/reference.md#named-spans) for writer support and fallbacks.
+  [Named spans](docs/reference.md#named-spans) for writer support and fallbacks. The built-in renderer keeps the source spelling
+  and reports the loss of styling.
 
 - **A single newline: `single-newline`** (v3.32.27). Markdown's rule is that one newline inside a paragraph is a space; Obsidian shows it as
   a line break unless its "Strict line breaks" option is on. In the `obsidian` flavour inside a vault pdfmd does what that vault does: it

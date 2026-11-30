@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+import shlex
 
 from pdfmd_base import core
 
@@ -30,6 +31,10 @@ CALLOUT = re.compile(r"^(\s*(?:>\s*)+)\[![\w-]+\][-+]?(?:[ \t]+|$)")
 HIGHLIGHT = re.compile(r"(?<![\w=\\])==(?=[^=\s])((?:[^\n]|\n(?![ \t]*\n))+?)(?<![=\s])==(?!=)")
 UNDERLINE = re.compile(r"<(?P<tag>u|ins)\s*>(?P<body>.*?)</(?P=tag)\s*>", re.I | re.S)
 MARK_SPAN = re.compile(r"(?<![\\!])\[([^\[\]\n]+)\]\{\.mark\}")
+NAMED_SPAN = re.compile(
+    r"""(?<![\\!])\[(?:\\.|[^\[\]\\\n]|\[[^\[\]\n]*\])+\]\{((?:[^{}"'\\\n]|\\.|"(?:\\.|[^"\\\n])*"|'[^'\n]*')+)\}"""
+)
+NAMED_SPAN_CLASSES = {".caps", ".wavy", ".dotted"}
 FULLCITE = re.compile(r"(?<!\\)(\[@[^\]\n]+\])\{\.fullcite(?:\s+[^{}\n]*)?\}|\[\[fullcite:([^\]\n]+)\]\]")
 SPACE = re.compile(r"(?:\\(?:smallskip|medskip|bigskip|vspace\*?\{[^{}]+\})|(?:<br\s*/?>\s*)+|#v\([^()]+\))$", re.I)
 
@@ -48,7 +53,7 @@ def div_kind(attributes: str) -> str | None:
 
 def lower(body: str, kinds: set[str], engine: str, marker: str, pagecite: bool) -> tuple[str, dict[str, int]]:
     """Keep the prose, translating supported syntax and counting dropped styling."""
-    from pdfmd_check.lint import mask_code
+    from pdfmd_check.lint import DISPLAY_MATH_RE, INLINE_MATH_RE, blank_matches, mask_code
 
     masked, _ = mask_code(body)
     lines = body.split("\n")
@@ -120,6 +125,14 @@ def lower(body: str, kinds: set[str], engine: str, marker: str, pagecite: bool) 
     # Apply only the delimiters, leaving any Markdown inside the run intact.
     text = "\n".join(lines)
     masked, _ = mask_code(text)
+    if "spans" in kinds:
+        prose = blank_matches(INLINE_MATH_RE, blank_matches(DISPLAY_MATH_RE, masked))
+        for found in NAMED_SPAN.finditer(prose):
+            attributes = shlex.split(found[1])
+            classes = {part for part in attributes if part.startswith(".")}
+            classes.update("." + name for part in attributes if part.startswith("class=") for name in part[6:].split())
+            if classes & NAMED_SPAN_CLASSES:
+                lose("spans")
     edits: list[tuple[int, int, str]] = []
     for kind, pattern, tag, inner in (("highlight", HIGHLIGHT, "mark", 1), ("highlight", MARK_SPAN, "mark", 1),
                                       ("underline", UNDERLINE, "u", "body")):

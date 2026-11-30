@@ -1,5 +1,9 @@
 # Changelog — pdfmd.py
 
+## v3.34.154 — 2026-11-30
+
+Pre-edit state: commit `1d54270`. The native lowerer left named spans in the source without counting their lost styling. Report each affected span through the existing markup diagnostic and preserve its spelling. A Pandoc-free PDF regression checks combined classes, key-value attributes, protected code and disabled markup.
+
 ## v3.34.153 — 2026-11-30
 
 Pre-edit state: commit `bf51be1`. Obsidian tag preparation appended a positive modifier after an explicit negative one. Preserve explicit reader modifiers and skip generated span syntax when spans are disabled, keeping tags visible and link text readable. The regression checks the actual Pandoc command, tags and block links, including an explicitly enabled reader.

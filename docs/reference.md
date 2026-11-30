@@ -240,6 +240,8 @@ bracketed spans, for example `markdown` or `gfm+attributes+bracketed_spans`.
 | Other Pandoc writers | Uppercase text | Plain underline where supported, otherwise readable text | Plain underline where supported, otherwise readable text |
 | Built-in renderer without Pandoc | Source span spelling | Source span spelling | Source span spelling |
 
+The built-in renderer reports the number of spans whose styling it drops when the `spans` markup kind is enabled.
+
 ## Lists of figures and tables
 
 Pandoc metadata `lof: true` and `lot: true` requests lists of captioned figures and tables.

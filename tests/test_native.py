@@ -469,6 +469,26 @@ class PdfmdWithoutPandocTests(unittest.TestCase):
                 self.assertIn("==literal== and plain.", page.extract_text())
                 self.assertIn("[TOC]", page.extract_text())
 
+    def test_named_span_losses_are_counted_without_rewriting_the_source(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "doc.md").write_text(
+                '[word]{.dotted} and [Mixed]{title="a tip" .caps .wavy}.\n\n'
+                '`[inline]{.caps}` and [plain]{title="a .caps tip"}.\n\n'
+                '```md\n[fenced]{.wavy}\n```\n', encoding="utf-8")
+            result = self.run_pdfmd("doc.md", "-e", "inkmd", cwd=root)
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+            messages = [line for line in result.stderr.splitlines() if "markup dropped:" in line]
+            self.assertEqual(len(messages), 1, result.stderr)
+            self.assertIn("spans (2)", messages[0])
+            if pypdf is not None:
+                extracted = pypdf.PdfReader(root / "doc.pdf").pages[0].extract_text()
+                self.assertIn("[word]{.dotted}", extracted)
+                self.assertIn("[fenced]{.wavy}", extracted)
+            disabled = self.run_pdfmd("doc.md", "-e", "inkmd", "--no-markup", cwd=root)
+            self.assertEqual(disabled.returncode, 0, disabled.stdout + disabled.stderr)
+            self.assertNotIn("markup dropped:", disabled.stderr)
+
     @unittest.skipIf(pypdf is None, "needs pypdf")
     def test_single_line_environment_does_not_truncate_pdf(self):
         with tempfile.TemporaryDirectory() as directory:
