@@ -526,14 +526,12 @@ def stamp_pdf_metadata_posthoc(pdf_path: Path, options: dict, texts: list[str], 
     """
     import logging
     import warnings
-    if not options.get("pdf_metadata"):
+    if not options.get("pdf_metadata") or pdf_path.suffix.lower() != ".pdf" or not pdf_path.is_file():
         return
     if core.pypdf is None:
         emit("warning", None, "WARN  --stamp: pdf_metadata is on but pypdf is not installed "
               "(pip install pypdf) -- skipping the PDF Info-dictionary stamp",
               file=sys.stderr, shown=verbose)
-        return
-    if pdf_path.suffix.lower() != ".pdf" or not pdf_path.is_file():
         return
     summary = core.stamp_summary(options, texts, verbose)
     timestamp = datetime.now().strftime("%Y-%m-%d %H:%M:%S")

@@ -20,6 +20,10 @@ same commit as the change.
 ---
 
 
+## v3.34.131 — 2026-11-30
+
+Pre-edit state: commit `ccd9095`. The post-build stamp counted a missing pypdf warning before checking whether the output was a PDF. Check for an existing PDF before probing the library. CLI regressions reproduce the spurious warning with pypdf hidden from LaTeX and HTML writers and verify their quiet summaries and logs with Pandoc 3.13.
+
 ## v3.34.130 — 2026-11-30
 
 Pre-edit state: commit `6cfadbf`. R1 #7 and R8b #5 share the same source handover: naming a part switched the build to its scaffold without switching the run's diagnostic settings. Resolve chatter, mute and summary against the scaffold and its metadata when it takes over. HTML regressions with Pandoc 3.13 cover a scaffold enabling and disabling the summary, plus watch startup with scaffold chatter off and with an explicit normal override.

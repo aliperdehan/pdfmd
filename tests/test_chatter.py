@@ -35,11 +35,16 @@ class Chatter(unittest.TestCase):
     def write(self, name, options="", body="| A | B |\n|---|---|\n| 1 | 2 | 3 |\n"):
         (self.folder / name).write_text(f"{options}# Sample\n\n{body}", encoding="utf-8")
 
-    def run_pdfmd(self, *args):
+    def run_pdfmd(self, *args, without_pypdf=False):
         # Count the fixture's warnings independently of installed fonts and PDF stamping tools.
-        command = [sys.executable, str(ROOT / "scripts" / "pdfmd"), "--rewrite", "--to", "latex",
-                   "--no-stamp-pdf-metadata", "--no-build-time", "--path-style", "relative", *args,
-                   "--no-auto", "font", "unicode"]
+        launcher = str(ROOT / "scripts" / "pdfmd")
+        command = [sys.executable]
+        if without_pypdf:
+            command += ["-c", "import runpy, sys; sys.modules['pypdf'] = None; "
+                        "runpy.run_path(sys.argv.pop(1), run_name='__main__')"]
+        stamp = "--stamp-pdf-metadata" if without_pypdf else "--no-stamp-pdf-metadata"
+        command += [launcher, "--rewrite", "--to", "latex", stamp,
+                    "--no-build-time", "--path-style", "relative", *args, "--no-auto", "font", "unicode"]
         return subprocess.run(
             command,
             cwd=self.folder, env={**os.environ, "PDFMD_CONFIG": str(self.config), "PDFMD_NO_PROMPT": "1"},
@@ -245,6 +250,17 @@ class Chatter(unittest.TestCase):
         done = self.run_pdfmd("a.md", "-qq", "--summary", "--strict", "--mute=table-mismatch")
         self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
         self.assertEqual(done.stdout, "OK    a.md > a.tex\n")
+
+    def test_non_pdf_writers_do_not_need_pypdf_for_stamping(self):
+        self.write("a.md", body="A paragraph.\n")
+        for writer, extension in (("latex", "tex"), ("html", "html")):
+            with self.subTest(writer=writer):
+                log = self.folder / f"{writer}.log"
+                done = self.run_pdfmd("a.md", "--to", writer, "-qq", "--summary", "--log", log.name,
+                                      without_pypdf=True)
+                self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+                self.assertEqual(done.stdout.splitlines(), [f"OK    a.md > a.{extension}"])
+                self.assertNotIn("pypdf is not installed", log.read_text(encoding="utf-8"))
 
     def test_summary_counts_warning_and_note_totals_across_a_batch(self):
         self.write("b.md")
