@@ -813,10 +813,13 @@ end
 -- {upright:s,V} and {italic:el,DNA} (3.32.17): the pieces of names that one text's typeset formulas set upright or italic against
 -- the default and the document's lists. They are taken out of the text before it is read, with the one space next to them
 -- when that leaves two (or none at the end). Returns the clean text, {piece = style}, and the ranges removed (in the original).
-local function strip_styles(text)
-  local styles, removed, out, position, from = {}, {}, {}, 1, 1
+local STYLE_MARKER = "{(%a+):([^}]*)}"
+
+local function strip_styles(text, styles)
+  styles = styles or {}
+  local removed, out, position, from = {}, {}, 1, 1
   while true do
-    local s, e, word, list = text:find("{(%a+):([^}]*)}", from)
+    local s, e, word, list = text:find(STYLE_MARKER, from)
     if not s then break end
     from = e + 1
     if word == "upright" or word == "italic" then
@@ -863,13 +866,14 @@ local function to_original(record, edits)
 end
 
 -- pass 1: record the statements of a text; returns the occurrence
-local function register(text, default)
+local function register(text, default, trailing_styles)
   occurrence = occurrence + 1
   local clean, styles, removed = text, {}, {}
   local ok, statements, found, edits, nosubs = pcall(strip_styles, text)
   if ok then
     clean, styles, removed = statements, found, edits
-    ok, statements, found, edits, nosubs = pcall(read_statements, clean, default)
+    if trailing_styles then ok, statements = pcall(strip_styles, trailing_styles, styles) end
+    if ok then ok, statements, found, edits, nosubs = pcall(read_statements, clean, default) end
   end
   local record = {text = clean, original = text, styles = styles, removed = removed, found = found,
     built = BUILT_NOW, slot = BUILT_SLOT, default = default}
@@ -1399,24 +1403,71 @@ local function process_inlines(inlines)
   if pass == 2 and changed then return out end
 end
 
-local function has_marker(item)
-  return item.t == "Str" and (item.text:find("{ans", 1, true) or item.text:find("{subs", 1, true)
-    or item.text:find("{nosubs", 1, true) or item.text:find("{upright:", 1, true) or item.text:find("{italic:", 1, true)) and true or false
+local function calculation_marker(text)
+  if text:find("{ans", 1, true) then return "ans" end
+  if text:find("{subs", 1, true) or text:find("{nosubs", 1, true) then return "subs" end
 end
 
--- one line (items a..b) of a ::: calc paragraph. The line's own {ans} come first (the text up to the last marker has to be
+local function has_style_marker(text)
+  return text:find("{upright:", 1, true) or text:find("{italic:", 1, true)
+end
+
+local function has_marker(item)
+  return item.t == "Str" and (calculation_marker(item.text) or has_style_marker(item.text))
+end
+
+-- Style markers after formatted units still apply to the calculation. Collect them without flattening the units.
+local function styled_tail(items, first, last)
+  local tail, markers = pandoc.Inlines({}), {}
+  for index = first, last do
+    local item = items[index]
+    if item.t == "Str" then
+      local clean = item.text:gsub(STYLE_MARKER, function(word, list)
+        if word ~= "upright" and word ~= "italic" then return nil end
+        markers[#markers + 1] = "{" .. word .. ":" .. list .. "}"
+        return ""
+      end)
+      if clean ~= item.text then
+        if clean == "" then
+          if tail[#tail] and tail[#tail].t == "Space" then tail:remove(#tail) end
+          item = nil
+        else
+          item = pandoc.Str(clean)
+        end
+      end
+    end
+    if item then tail:insert(item) end
+  end
+  return tail, table.concat(markers)
+end
+
+-- one line (items a..b) of a ::: calc paragraph. The line's own {ans} come first (the text through the calculation has to be
 -- plain; what follows may hold anything: a unit, \ce{Ca^2+}, math), then the `code`{=} spans of the line, so that
 -- everything is registered in the order it is read. Returns the new items of the line, or nil when nothing changed.
 local function process_line(items, a, b)
-  local last, holders = nil, false
+  local last, calc_last, formatted, holders = nil, nil, nil, false
   for index = a, b do
-    if has_marker(items[index]) then
-      last = index
-      if items[index].text:find("{ans", 1, true) then holders = true end
+    local item = items[index]
+    if item.t == "Str" then
+      local marker = calculation_marker(item.text)
+      if marker then
+        calc_last, last = index, index
+        holders = holders or marker == "ans"
+      elseif has_style_marker(item.text) then
+        last = index
+      end
+    elseif item.t ~= "Space" and item.t ~= "Code" then
+      formatted = formatted or index
     end
   end
   local changed, line = false, nil
   if holders then
+    local tail, tail_start, tail_end, trailing_styles = items, last + 1, b
+    if formatted and calc_last < formatted and formatted < last then
+      last = calc_last
+      tail, trailing_styles = styled_tail(items, last + 1, b)
+      tail_start, tail_end = 1, #tail
+    end
     local parts, offsets, plain, length = {}, {}, true, 0
     for index = a, last do
       local item = items[index]
@@ -1432,7 +1483,7 @@ local function process_line(items, a, b)
     if not plain then
       if pass == 2 then warn("line `" .. trim(text) .. "`", "it holds formatting, a link or math before its last {ans}", "the line is left as written") end
     elseif pass == 1 then
-      register(text, nil)
+      register(text, nil, trailing_styles)
     else
       local record, problem = fetch(text)
       local ok, edits = false, problem
@@ -1447,7 +1498,7 @@ local function process_line(items, a, b)
           local flat = true
           for index = a, last do if items[index].t == "Code" then flat = false end end
           if flat then
-            local atoms = TYPESET == "display" and after_atoms(items, last + 1, b) or nil
+            local atoms = TYPESET == "display" and after_atoms(tail, tail_start, tail_end) or nil
             pieces, glue, absorbed = typeset_or_warn(record, "line `" .. trim(text) .. "`", atoms)
           end
         end
@@ -1455,9 +1506,9 @@ local function process_line(items, a, b)
           per_item = nil
           line = pandoc.Inlines({})
           for _, piece in ipairs(pieces) do line:insert(piece) end
-          local index = absorbed and b + 1 or last + 1
-          if glue and items[index] and items[index].t == "Space" then line:insert(pandoc.Str(NBSP)); index = index + 1 end
-          for position = index, b do line:insert(items[position]) end
+          local index = absorbed and tail_end + 1 or tail_start
+          if glue and index <= tail_end and tail[index].t == "Space" then line:insert(pandoc.Str(NBSP)); index = index + 1 end
+          for position = index, tail_end do line:insert(tail[position]) end
           changed = true
         else
           for _, edit in ipairs(edits) do
@@ -1477,7 +1528,8 @@ local function process_line(items, a, b)
         end
         if per_item then
           line = pandoc.Inlines({})
-          for index = a, b do line:insert(items[index]) end
+          for index = a, last do line:insert(items[index]) end
+          for index = tail_start, tail_end do line:insert(tail[index]) end
           for index, list in pairs(per_item) do
             line[index - a + 1] = pandoc.Str(splice(items[index].text, list))
           end

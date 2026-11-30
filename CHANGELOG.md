@@ -20,6 +20,10 @@ same commit as the change.
 ---
 
 
+## v3.34.144 — 2026-11-30
+
+Pre-edit state: commit `591e9ac`. R2 #7. A trailing style marker extended the plain calculation across intervening formatting and prevented the answer and variable from being registered. Parse the expression and collect trailing style markers separately, keeping the original units in the writer output. Checkout regressions compare marker placement in inline and display LaTeX and HTML with typesetting off, and check calculator-off output.
+
 ## v3.34.143 — 2026-11-30
 
 Pre-edit state: commit `0b5656a`. R2 #6. A malformed raw OpenDocument block inside a landscape range raised a parse error outside the Office warning handler. Report it through the existing handler and preserve the archive written by Pandoc. The checkout regression checks the warning and exit status with and without strict mode.

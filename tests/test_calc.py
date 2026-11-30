@@ -717,6 +717,31 @@ class Switches(unittest.TestCase):
                 self.assertIn(word, done.stdout + done.stderr)
                 self.assertIn("WARN", done.stdout + done.stderr)
 
+    def test_style_markers_after_formatted_units_keep_the_units_and_register_the_value(self):
+        def build(line, writer, *options):
+            source = self.directory / "doc.md"
+            source.write_text(f"::: calc\n{line}\n:::\n\nLater: `V`{{=}}.\n", encoding="utf-8")
+            output = self.directory / ("out.tex" if writer == "latex" else "out.html")
+            done = subprocess.run([sys.executable, str(ROOT / "scripts" / "pdfmd"), str(source),
+                                   "--from", "markdown", "--to", writer, "-o", str(output), "--no-auto", "font",
+                                   "--no-stamp", *options], cwd=self.directory, capture_output=True, text=True, encoding="utf-8")
+            self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+            return output.read_text(encoding="utf-8"), done.stderr
+
+        for unit, writer, options in ((r"$\mathrm{mL}$", "latex", ("--calc-typeset", "display")),
+                                      ("*mL*", "latex", ("--calc-typeset",)),
+                                      ("*mL*", "html", ("--no-calc-typeset",))):
+            with self.subTest(unit=unit, writer=writer, options=options):
+                expected, _ = build(f"V = 2 = {{ans}}{{upright: V}} {unit}", writer, *options)
+                output, stderr = build(f"V = 2 = {{ans}} {unit} {{upright: V}}", writer, *options)
+                self.assertNotIn("WARN  calc", stderr)
+                self.assertIn("Later: 2.", output)
+                self.assertEqual(output, expected)
+
+        output, _ = build("V = 2 = {ans} *mL* {upright: V}", "html", "--no-calc")
+        self.assertIn("{ans}", output)
+        self.assertIn("{upright: V}", output)
+
     def test_a_bad_typeset_value_is_an_error(self):
         (self.directory / "doc.md").write_text("---\ntitle: T\npdfmd-options:\n  calc:\n    typeset: maybe\n---\n\n::: calc\nx = 2 * 3 = {ans}\n:::\n",
                                                encoding="utf-8")
