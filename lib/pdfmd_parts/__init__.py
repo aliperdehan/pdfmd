@@ -8,7 +8,8 @@ Moved out of `pdfmd.py` unchanged (v3.33.30, SPLIT.md), with `Heading`, `Scaffol
 pdfmd names the code uses (`CYRILLIC_STRICT`, `DIV_FENCE_RE`, `FUZZY_LOOKUP`, `LATIN_EXTRA`, `LEADING_FRONT_MATTER_RE`,
 `PARTS_DIR_ALIASES`, `PART_CUTS`, `REPORT_BUILD`, `announce_lookup`, `auto_disabled`, `chapter_value`, `display_path`,
 `effective_no_auto`, `fence_after`, `natural_key`, `parts_setting`, `promote_bare_title`, `scaffold_metadata_files` and
-`strip_part_front_matter`) are read as `core.X` when it runs. `FUZZY_LOOKUP` is rebound with `global`, so it stays in `pdfmd.py`.
+`strip_part_front_matter`, `flavour_of` and `obsidian_source`) are read as `core.X` when it runs. `FUZZY_LOOKUP` is rebound with
+`global`, so it stays in `pdfmd.py`.
 The document settings, metadata stripping and listing helpers, with their seven constants, now live here too (v3.33.252);
 `DIV_FENCE_RE` is the final pattern from pdfmd.py.
 """
@@ -438,6 +439,10 @@ def scaffold_inputs(files: list[Path], active: bool,
     if not active:
         yield list(files)
         return
+    if pandoc_source:
+        from pdfmd_obsidian.links import obsidian_input
+
+        first_obsidian = core.flavour_of(files[0], metadata_files) == "obsidian"
     temporary: list[Path] = []
     prepared = [files[0]]
     chapters = core.REPORT_BUILD.get("chapters") or {}
@@ -447,7 +452,13 @@ def scaffold_inputs(files: list[Path], active: bool,
             repaired = repair_controls(text, part) if pandoc_source else text
             if prepare_part is not None:
                 repaired = prepare_part(repaired, part)
-            cleaned = core.strip_part_front_matter(comment_source(repaired, part, metadata_files))
+            if pandoc_source:
+                keep_links = "[[" in repaired and obsidian_input(part, metadata_files, first_obsidian)
+                repaired = core.obsidian_source(repaired, part, metadata_files, keep_wikilinks=keep_links,
+                                               embed_directory=files[0].parent)
+            else:
+                repaired = comment_source(repaired, part, metadata_files)
+            cleaned = core.strip_part_front_matter(repaired)
             if transform is not None:
                 cleaned = transform(cleaned, part)     # a rewrite of the part's text (ASCII tables), before it is cut or wrapped
             if part in chapters:

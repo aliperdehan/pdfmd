@@ -20,6 +20,10 @@ same commit as the change.
 ---
 
 
+## v3.34.148 — 2026-11-30
+
+Pre-edit state: commit `e0a916f`. R3 #5. Part preparation applied only the comment rule. Use the shared flavour preparation and keep Obsidian links for the existing resolver. Look up and write picture paths from the scaffold folder. The checkout regression checks HTML display text and image paths, actual Word image data and both switches off, alongside the existing Obsidian link and block-ID checks.
+
 ## v3.34.147 — 2026-11-30
 
 Pre-edit state: commit `3e74901`. R3 #4. The vault newline rule treated an explicit default reader like adaptive Markdown selection and supplied a reader with hard line breaks. Leave the reader unset when the preset override requests Pandoc’s file default. The checkout regression tests vault defaults, a case- and space-varied override and an explicit command-line reader.

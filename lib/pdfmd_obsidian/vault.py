@@ -124,12 +124,12 @@ def _embed_folder_index(root: Path) -> dict[str, list[Path]]:
     return _EMBED_INDEX[root]
 
 
-def find_embedded_image(name: str, md_path: Path, search: str = "vault") -> Path | None:
+def find_embedded_image(name: str, md_path: Path, search: str = "vault", *, directory: Path | None = None) -> Path | None:
     """The file a picture name stands for: the path as written (beside the document, or from the vault's top), the vault's attachment
     folder (`attachmentFolderPath` of .obsidian/app.json), then by name anywhere below the vault (outside one: below the document's
     folder); the one nearest the document when several have that name, told once. ``search`` = folder keeps to the document's folder,
-    none to the path as written."""
-    here = md_path.resolve().parent
+    none to the path as written. In a joined build, ``directory`` is the scaffold's folder."""
+    here = directory.resolve() if directory is not None else md_path.resolve().parent
     vault = vault_root(md_path) if search == "vault" else None
     for base in (here, vault):
         if base is not None and (base / name).is_file():
@@ -159,18 +159,19 @@ def find_embedded_image(name: str, md_path: Path, search: str = "vault") -> Path
     return candidates[0]
 
 
-def embed_source(text: str, md_path: Path, metadata_files=()) -> str:
+def embed_source(text: str, md_path: Path, metadata_files=(), *, directory: Path | None = None) -> str:
     """``text`` with each `![[picture|300]]` written as a Markdown image whose path is relative to the document (absolute when it lies
-    on another drive), sized in points; a picture that is not found stays a visible `[missing image: name]` and is told once."""
+    on another drive), sized in points; a picture that is not found stays a visible `[missing image: name]` and is told once.
+    Parts use the scaffold's ``directory`` for lookup and relative paths."""
     try:
         from pdfmd_obsidian.embeds import embed_images
     except ImportError:
         return text
     settings = embed_settings(md_path, metadata_files)
-    here = md_path.resolve().parent
+    here = directory.resolve() if directory is not None else md_path.resolve().parent
 
     def find(name: str) -> str | None:
-        found = find_embedded_image(name, md_path, settings["search"])
+        found = find_embedded_image(name, md_path, settings["search"], directory=here)
         if found is None:
             return None
         try:

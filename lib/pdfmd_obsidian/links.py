@@ -219,14 +219,19 @@ class Links:
         return "#" + self.anchors[note]
 
 
+def obsidian_input(path, metadata_files, first_obsidian):
+    """Whether this input uses Obsidian's resolved wikilinks."""
+    return path.suffix.lower() in core.MARKDOWN_LIKE_SUFFIXES and (
+        core.flavour_of(path, metadata_files) == "obsidian"
+        or (first_obsidian and core.first_pdfmd_option(path, metadata_files, "flavour", "flavor", "reader") is None)
+    )
+
+
 @contextmanager
 def linked_inputs(inputs, sources, reader, metadata_files, target, output, title_auto=True):
     """Convert only the Obsidian inputs and keep their copies beside their original paths."""
     first_obsidian = core.flavour_of(sources[0], metadata_files) == "obsidian"
-    active = [path.suffix.lower() in core.MARKDOWN_LIKE_SUFFIXES
-              and (core.flavour_of(path, metadata_files) == "obsidian" or
-                   (first_obsidian and core.first_pdfmd_option(path, metadata_files, "flavour", "flavor", "reader") is None))
-              for path in sources]
+    active = [obsidian_input(path, metadata_files, first_obsidian) for path in sources]
     if not any(active):
         yield inputs, reader
         return

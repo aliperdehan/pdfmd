@@ -1,12 +1,14 @@
 """Parts syntax is detected across all inputs while the scaffold supplies settings."""
 from __future__ import annotations
 
+import base64
 import os
 import shutil
 import subprocess
 import sys
 import tempfile
 import unittest
+import zipfile
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -17,6 +19,38 @@ ROOT = Path(__file__).resolve().parent.parent
 
 @unittest.skipUnless(shutil.which("pandoc"), "needs Pandoc")
 class PartsFilters(unittest.TestCase):
+    def test_parts_apply_enabled_embeds_and_non_obsidian_wikilinks(self):
+        with tempfile.TemporaryDirectory() as scratch:
+            folder = Path(scratch)
+            (folder / ".pdfmd").mkdir()
+            (folder / "parts").mkdir()
+            config = folder / ".pdfmd" / "config.yaml"
+            (folder / "report.md").write_text("Introduction.\n", encoding="utf-8")
+            (folder / "parts" / "10-note.md").write_text("See [[Note|Alias]].\n\n![[Photo.PNG|an image]]\n", encoding="utf-8")
+            pixel = base64.b64decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAAAAAA6fptVAAAACklEQVR4nGNgAAAAAgABSK+kcQAAAABJRU5ErkJggg==")
+            (folder / "Photo.PNG").write_bytes(pixel)
+
+            def build(writer, enabled):
+                state = "true" if enabled else "false"
+                config.write_text("options:\n  parts: auto\n  flavour: pandoc\n  office: {latex: off}\n"
+                                  f"  flavour-overrides: {{embeds: {state}, wikilinks: {state}}}\n", encoding="utf-8")
+                output = folder / f"output.{writer}"
+                done = subprocess.run([sys.executable, str(ROOT / "scripts" / "pdfmd"), "report.md",
+                                       "--to", writer, "-o", str(output), "--no-stamp", "--no-backup"],
+                                      cwd=folder, capture_output=True, text=True, encoding="utf-8", timeout=60)
+                self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+                return output
+
+            html = build("html", True).read_text(encoding="utf-8")
+            self.assertIn("See Alias.", html)
+            self.assertIn('src="Photo.PNG"', html)
+            self.assertNotIn('href=', html)
+            with zipfile.ZipFile(build("docx", True)) as archive:
+                self.assertTrue(any(archive.read(name) == pixel for name in archive.namelist() if name.startswith("word/media/")))
+            disabled = build("html", False).read_text(encoding="utf-8")
+            self.assertIn("[[Note|Alias]]", disabled)
+            self.assertIn("![[Photo.PNG|an image]]", disabled)
+
     def test_parts_receive_caption_and_linebreak_filters_with_scaffold_settings(self):
         for enabled in (True, False):
             with self.subTest(enabled=enabled), tempfile.TemporaryDirectory() as scratch:
