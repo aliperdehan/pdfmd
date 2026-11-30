@@ -167,6 +167,23 @@ class SplitAtHeadings(unittest.TestCase):
         self.assertEqual(pdfmd.split_top_level_sections("just text", 1), [["just text"]])
 
     @unittest.skipUnless(shutil.which("pandoc"), "needs Pandoc")
+    def test_split_progress_uses_metadata_chatter(self):
+        for flags, progress in ((("-y", "metadata.yaml"), False), ((), False),
+                                (("--no-auto", "metadata"), True), (("--chatter=normal",), True)):
+            with self.subTest(flags=flags), tempfile.TemporaryDirectory() as directory:
+                root = Path(directory)
+                source = root / "source"
+                source.mkdir()
+                (source / "book.md").write_text("---\ntitle: T\n---\n\n# One\n\nA.\n", encoding="utf-8")
+                (source / "metadata.yaml").write_text("pdfmd-options: {chatter: ' ReSuLt '}\n", encoding="utf-8")
+                result = subprocess.run([sys.executable, str(ROOT / "scripts" / "pdfmd"), "book.md",
+                                         "--split", str(root / "split"), *flags],
+                                        cwd=source, capture_output=True, encoding="utf-8", timeout=30)
+                self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+                self.assertIn("identical document", result.stdout)
+                self.assertEqual("SPLIT  " in result.stdout, progress, result.stdout)
+
+    @unittest.skipUnless(shutil.which("pandoc"), "needs Pandoc")
     def test_without_the_symlink_privilege_the_files_beside_the_document_are_copied(self):
         # Windows without Developer Mode (and not elevated) refuses symlinks: --split then copies instead of crashing
         with tempfile.TemporaryDirectory() as directory:

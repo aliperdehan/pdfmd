@@ -20,6 +20,10 @@ same commit as the change.
 ---
 
 
+## v3.34.137 — 2026-11-30
+
+Pre-edit state: commit `bbf7a8c`. The split route emitted progress before resolving chatter from the document's metadata. Select diagnostic settings from the source and its selected YAML before splitting. The Pandoc 3.13 CLI regression reproduces leaked progress with discovered and explicit metadata and checks the verification result, a normal CLI override and disabled metadata.
+
 ## v3.34.136 — 2026-11-30
 
 Pre-edit state: commit `fada4f0`. After target deduplication, the only reason for an unsuccessful no-op PDF export was a suppressible note. Mark it as an error when no other target is requested, retaining the note for picture exports. The CLI regression checks the default and off levels, a mute request, mixed-case duplicate targets and preservation of the input.

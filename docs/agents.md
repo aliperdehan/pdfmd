@@ -13,6 +13,7 @@ Use `--log FILE` to append the full diagnostics to a file while keeping the cons
 separate from the selected inputs and the build output.
 A late transcript write error is reported after output bookkeeping completes.
 For `--merge`, combine it with `-qq` to keep assembly and embedding progress in the log and show the final OK line.
+For `--split`, use chatter `result` in the selected metadata to show the verification result without split progress.
 Use `--summary` to count unmuted warnings, notes and errors after the last build result. In a batch, the line counts every document and is hidden if all use chatter `off`.
 `--fix-tables` preserves code fences inside lists and raw HTML div blocks under GFM.
 `--mute ID[,ID]` accepts named warnings under `--strict`.

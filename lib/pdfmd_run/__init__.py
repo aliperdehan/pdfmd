@@ -509,7 +509,12 @@ def _run_main(tools, document_tools) -> None:
         if len(paths) != 1:
             raise SystemExit("--split takes one Markdown file")
         try:
-            raise SystemExit(core.split_into_parts(core.find_markdown(paths[0]), args.split.resolve(), max(1, args.split_depth)))
+            document = core.find_markdown(paths[0])
+            requested = args.metadata_file
+            if requested is None and core.auto_disabled(core.effective_no_auto(document, args.no_auto), "metadata"):
+                requested = []
+            select_chatter(document, core.scaffold_metadata_files(document, requested))
+            raise SystemExit(core.split_into_parts(document, args.split.resolve(), max(1, args.split_depth)))
         except FileNotFoundError as error:
             raise SystemExit(str(error))
     variables = core.DEFAULT_VARS + args.variable

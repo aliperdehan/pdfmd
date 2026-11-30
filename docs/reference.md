@@ -1746,7 +1746,8 @@ section. Heading, figure and table numbers restart and references to other
 sections print as ??, unless the cache is on (below) and the document was
 built whole before: then they are filled in from that build. Needs Pandoc (not the built-in renderers or the
 soffice fallback); `--no-auto lookup` leaves only the exact name, ignoring
-case and spaces. `--split` cuts at the same headings, setext ones included.
+case and spaces. `--split` cuts at the same headings, setext ones included. Its progress follows the
+document’s chatter, including settings from selected YAML metadata.
 
 ## The global config file (v3.23.6)
 

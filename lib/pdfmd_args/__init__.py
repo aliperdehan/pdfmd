@@ -1057,7 +1057,7 @@ def build_parser() -> argparse.ArgumentParser:
                         help="cut a single-file document at its level-1 headings ('# ' or a line underlined with ===) into a scaffold plus "
                              "parts/ in a new folder DIR (the source is untouched; other files it "
                              "uses are symlinked in), and check that the parts read back as the "
-                             "identical document. See 'A long document in parts' in the docs")
+                             "identical document. Split progress follows the document’s chatter. See 'A long document in parts' in the docs")
     parser.add_argument("--split-depth", type=int, default=1, metavar="N",
                         help="with --split: also cut at level-2 (N=2; '## ' or a line underlined with ---), level-3 (N=3) headings, each "
                              "cut section becoming a folder of parts, so that a subsection can be "
