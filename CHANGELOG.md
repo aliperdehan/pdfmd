@@ -20,6 +20,10 @@ same commit as the change.
 ---
 
 
+## v3.34.146 — 2026-11-30
+
+Pre-edit state: commit `39a0aed`. R3 #3. Option resolution treated global metadata as document metadata, so it could override a folder setting. Read the global metadata below folder settings and per-install configuration, retaining its priority over user configuration. The checkout regression checks component-wise flavour overrides through HTML with and without the folder and with a document override.
+
 ## v3.34.145 — 2026-11-30
 
 Pre-edit state: commit `8729af0`. R2 #8. The ASCII trim left narrow no-break spaces and other Unicode whitespace inside piece names, so a valid style list left the calculation unevaluated. Normalise Unicode White_Space within the marker before trimming each comma-separated piece. Checkout regressions compare narrow no-break, no-break, thin and em spaces with ordinary spaces in raw fences, divs and inline spans.

@@ -495,27 +495,31 @@ def folder_layers(md_path: Path) -> list[tuple[str, dict]]:
 
 
 def option_sources(md_path: Path, metadata_files: list[Path], with_config: bool = True) -> list[tuple[str, dict]]:
-    """Where a pdfmd-options key is read, the first one winning: the document's own front matter, its metadata files
-    (in Pandoc priority order), folder settings, then per-install and user config. Each as (where, mapping)."""
+    """Sources of pdfmd-options, strongest first: front matter, the document's metadata files, folder configuration,
+    per-install configuration, global metadata and user configuration. Each as (where, mapping)."""
     sources = [("document", core.frontmatter_pdfmd_options(md_path))]
+    global_metadata = []
     for metadata_file in core.metadata_files_by_priority(metadata_files):
         found = metadata_file_yaml(metadata_file).get("pdfmd-options")
-        sources.append((metadata_file.name, found if isinstance(found, dict) else {}))
-    if with_config:
-        sources.extend(folder_layers(md_path))
-        global_options = global_option_layers()
-        if global_options and global_options[0][0] == "per-install":
-            sources.extend(("per-install" if layer == "per-install" else "config", options)
-                           for layer, _, options in global_options)
-        else:
-            sources.append(("config", core.config_options()))
+        layers = global_metadata if core.is_global_metadata(metadata_file) else sources
+        layers.append((metadata_file.name, found if isinstance(found, dict) else {}))
+    if not with_config:
+        return sources + global_metadata
+    sources.extend(folder_layers(md_path))
+    global_options = global_option_layers()
+    if global_options and global_options[0][0] == "per-install":
+        sources.append(("per-install", global_options[0][2]))
+        sources.extend(global_metadata)
+        sources.extend(("config", options) for _, _, options in global_options[1:])
+    else:
+        sources.extend(global_metadata)
+        sources.append(("config", core.config_options()))
     return sources
 
 
 def first_pdfmd_option(md_path: Path, metadata_files: list[Path], *names: str, with_config: bool = True):
-    """The value of the first of ``names`` that the document's own pdfmd-options, then its metadata files' (the later
-    first, metadata_files_by_priority), then the config file's set; None if none does. A mapping is merged field by field with the mappings set below it
-    (the first place to set a field wins, v3.27.1), down to a place that sets the key to something else."""
+    """The first value from option_sources for any of the names, or None if none is set. A mapping is merged field by
+    field with the mappings below it, down to a layer that sets the key to something else."""
     names = tuple(alias for name in names for alias in spelling.spellings(name))
     found: list[dict] = []
     for _, options in option_sources(md_path, metadata_files, with_config):

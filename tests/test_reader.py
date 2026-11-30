@@ -265,6 +265,22 @@ class GlobalMetadataAndTheReader(unittest.TestCase):
         self.assertNotIn("read as gfm", said)
         self.assertIn("H\\textsubscript{2}O", tex)
 
+    def test_folder_flavour_overrides_win_over_global_metadata_field_by_field(self):
+        self.global_metadata("pdfmd-options: {flavour-overrides: {comments: true, wikilinks: true}}\n")
+        self.config.write_text("options: {flavour-overrides: {comments: false, wikilinks: false}}\n", encoding="utf-8")
+        (self.directory / ".pdfmd").mkdir()
+
+        def render(header=""):
+            self.write("a.md", header + "Before %%draft%% and [[Note|Alias]].\n")
+            done = self.run_pdfmd("a.md", "--to", "html", "--no-stamp")
+            self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+            return (self.directory / "a.html").read_text(encoding="utf-8")
+
+        self.assertIn("Before and Alias.", render())
+        self.write(".pdfmd/config.yaml", "options: {flavour-overrides: {comments: false}}\n")
+        self.assertIn("Before %%draft%% and Alias.", render())
+        self.assertIn("Before and Alias.", render("---\npdfmd-options: {flavour-overrides: {comments: true}}\n---\n\n"))
+
     def test_a_metadata_file_beside_the_document_still_means_pandoc_markdown(self):
         self.global_metadata("title: Global title\n")
         self.write("metadata.yaml", "author: Someone\n")
