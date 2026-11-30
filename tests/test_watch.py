@@ -16,6 +16,42 @@ from pdfmd_watch import watch_signature
 
 
 class WatchSignature(unittest.TestCase):
+    @unittest.skipUnless(shutil.which("pandoc"), "needs Pandoc")
+    def test_named_part_uses_scaffold_chatter_for_watch_progress(self):
+        directory = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, directory, True)
+        root = Path(directory)
+        scaffold = root / "book.md"
+        scaffold.write_text("---\npdfmd-options: {parts: auto, chatter: off}\n---\n\nOpening.\n",
+                            encoding="utf-8")
+        parts = root / "parts"
+        parts.mkdir()
+        part = parts / "01-intro.md"
+        part.write_text("# Intro\n\nPart body.\n", encoding="utf-8")
+        output = root / "result.html"
+        launcher = Path(pdfmd.__file__).parent / "scripts" / "pdfmd"
+        for level in ("off", "normal"):
+            with self.subTest(level=level), (root / "watch.txt").open("w+", encoding="utf-8") as log:
+                command = [sys.executable, "-u", str(launcher), "--watch", str(part), "--to", "html",
+                           "-o", output.name, "--no-stamp", "--no-backup"]
+                if level == "normal":
+                    command.append("--chatter=normal")
+                process = subprocess.Popen(command, cwd=root, stdin=subprocess.DEVNULL, stdout=log,
+                                           stderr=subprocess.STDOUT)
+                try:
+                    deadline = time.monotonic() + 15
+                    while process.poll() is None and not output.is_file() and time.monotonic() < deadline:
+                        time.sleep(0.1)
+                finally:
+                    if process.poll() is None:
+                        process.terminate()
+                    process.wait(timeout=10)
+                log.seek(0)
+                text = log.read()
+                self.assertTrue(output.is_file(), text)
+                output.unlink()
+                self.assertEqual("WATCH  " in text, level == "normal", text)
+
     def test_deleting_older_metadata_changes_signature(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)

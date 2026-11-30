@@ -831,9 +831,11 @@ def _run_main(tools, document_tools) -> None:
         core.PART_CUTS.update(scaffold_plan.cuts)
         if scaffold_plan.scaffold != plan_source:
             source_given = metadata_for(scaffold_plan.scaffold, announce=False)
+            scaffold_metadata = source_given if isinstance(source_given, list) else [source_given] if source_given else []
             document_tools.close()
-            document_tools.enter_context(tool_paths(scaffold_plan.scaffold, source_given if isinstance(source_given, list)
-                                                    else [source_given] if source_given else []))
+            document_tools.enter_context(tool_paths(scaffold_plan.scaffold, scaffold_metadata))
+            args.verbose = select_chatter(scaffold_plan.scaffold, scaffold_metadata)
+            summary.select(args.summary, scaffold_plan.scaffold, scaffold_metadata)
             if target_format == "pdf":
                 engines, engines_error = core.select_engines(args.engine, False), None
         from pdfmd_config.project_styles import input_scope

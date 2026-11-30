@@ -306,6 +306,20 @@ class Chatter(unittest.TestCase):
         self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
         self.assertEqual(done.stdout.splitlines(), ["OK    b.md > b.tex", "2 warnings"])
 
+    def test_named_part_uses_the_scaffold_summary_setting(self):
+        (self.folder / "parts").mkdir()
+        part = str(Path("parts") / "01-intro.md")
+        for enabled in ("true", "false"):
+            with self.subTest(enabled=enabled):
+                self.write("book.md", f"---\npdfmd-options: {{parts: auto, summary: {enabled}}}\n---\n\n",
+                           body="Opening.\n")
+                part_option = "---\npdfmd-options: {summary: true}\n---\n\n" if enabled == "false" else ""
+                self.write(part, part_option)
+                done = self.run_pdfmd(part, "--to", "html", "-qq")
+                self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+                self.assertIn("OK    book.md", done.stdout)
+                self.assertEqual("1 warning" in done.stdout, enabled == "true", done.stdout)
+
     def test_explicit_metadata_is_resolved_before_reading_its_settings(self):
         (self.folder / "explicit.yaml").write_text(
             "pdfmd-options: {chatter: result, mute: [table-mismatch]}\n", encoding="utf-8")

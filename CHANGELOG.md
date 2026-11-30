@@ -20,6 +20,10 @@ same commit as the change.
 ---
 
 
+## v3.34.130 — 2026-11-30
+
+Pre-edit state: commit `6cfadbf`. R1 #7 and R8b #5 share the same source handover: naming a part switched the build to its scaffold without switching the run's diagnostic settings. Resolve chatter, mute and summary against the scaffold and its metadata when it takes over. HTML regressions with Pandoc 3.13 cover a scaffold enabling and disabling the summary, plus watch startup with scaffold chatter off and with an explicit normal override.
+
 ## v3.34.129 — 2026-11-30
 
 Pre-edit state: commit `daf50d0`. Result scopes closed before the batch summary, so it followed the parent's chatter even when every document was off. Track whether any document permits a result and retain the counts for the whole batch. LaTeX CLI regressions with Pandoc 3.13 cover serial and parallel batches, a CLI override and a visible document in an otherwise quiet batch.
