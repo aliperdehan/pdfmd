@@ -115,7 +115,8 @@ Use `--page-numbers` when a cropped result should keep them.
   precedes `templates/` and user config. Style and preamble discovery skip selected inputs and recorded outputs.
   An explicit path takes precedence. The corresponding switches
   are `--no-auto template`, `--no-auto csl` and `--no-auto css`. Use `--attach-template` with `--attach-source`
-  to carry the local template used for the PDF.
+  to carry the local template used for the PDF. External templates restore under `templates/`
+  with a numbered name if needed to preserve project files.
 
 Inline code in LaTeX builds can break after path and URL punctuation only to avoid overflowing the margin,
 without a printed hyphen. Headings keep unsplit code for PDF bookmarks. `--no-code-wrap`, `pdfmd-options: {code-wrap: false}` or `--no-auto codewrap` turns off

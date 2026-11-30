@@ -393,8 +393,9 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--no-attach-csl", dest="attach_csl", action="store_false",
                         help="attach no style, even where a document's pdfmd-options.attach-csl asks for it")
     parser.add_argument("--attach-template", dest="attach_template", action="store_true", default=None,
-                        help="include the local Pandoc template used by the PDF when attaching its source. "
-                             "Off by default. A document sets it with pdfmd-options.attach-template")
+                        help="pdfmd-options.attach-template or this flag includes the local Pandoc template "
+                             "used by the PDF when attaching its source. Off by default. External templates "
+                             "restore under templates/ with a numbered name on collision")
     parser.add_argument("--no-attach-template", dest="attach_template", action="store_false",
                         help="omit the Pandoc template from the attached source")
     parser.add_argument("--attach-source", "--embed-source", dest="attach_source", nargs="?", const=True,

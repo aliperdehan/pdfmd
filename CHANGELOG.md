@@ -20,6 +20,10 @@ same commit as the change.
 ---
 
 
+## v3.34.117 — 2026-11-30
+
+Pre-edit state: commit `ae7a90b`. An external template used the same attachment key as a project file and overwrote its bytes. Give the external template a numbered name on collision. The Typst build and restore regression checks both occupied names and all three recovered files.
+
 ## v3.34.116 — 2026-11-29
 
 Pre-edit state: commit `935ed1c`. R8a #6. A bridge build closed its record after writing the intermediate document, so the final readable output lacked a fingerprint. Keep recording through the converter and use its final build result. The checkout regressions verify that a later batch skips a Calibre output and that a failed converter leaves a failed build record.

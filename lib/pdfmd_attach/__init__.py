@@ -968,6 +968,13 @@ def source_attachments(md_path: Path, output: Path, parts: list[Path], metadata_
         if attach is None:
             attach = core.option_flag(core.first_pdfmd_option(md_path, metadata_files, "attach-template"))
         if is_pdf and attach and not exclude(template):
+            if not template.is_relative_to(resolved_base):
+                reserved = {path.casefold() for path in extras}
+                reserved.update(item["path"].casefold() for item in [*manifest["chunks"], *manifest["layout"]])
+                counter = 1
+                while name.casefold() in reserved or os.path.lexists(base / name):
+                    name = f"templates/{template.stem} ({counter}){template.suffix}"
+                    counter += 1
             extras[name] = template.read_bytes()
             origins[name] = "template"
     if bundled and strip:

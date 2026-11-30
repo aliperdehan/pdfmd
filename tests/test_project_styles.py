@@ -172,6 +172,29 @@ class ProjectStyles(unittest.TestCase):
                 self.assertEqual("templates/sample.typst" in files, expected)
                 self.assertRegex(done.stdout, r"AUTO TEMPLATE\s+[^\n]*sample\.typst")
 
+    @unittest.skipUnless(shutil.which("typst"), "needs Typst")
+    def test_bundle_keeps_project_files_when_attaching_an_external_template(self):
+        import pdfmd
+
+        if pdfmd.pypdf is None:
+            self.skipTest("needs pypdf")
+        external = self.write("house.typst", "External.\n\n$body$\n")
+        document = self.write("project/sample.md", "Sample body.\n")
+        local = self.write("project/templates/house.typst", "Local.\n\n$body$\n")
+        numbered = self.write("project/templates/house (1).typst", "Another local file.\n")
+        output = self.root / "result.pdf"
+        restored = self.root / "restored"
+        for args in ([str(document), "-e", "typst", "-o", str(output), "--template", str(external),
+                      "--bundle", "all", "--attach-template", "--no-backup", "--no-stamp"],
+                     ["--restore", str(output), "-o", str(restored)]):
+            done = subprocess.run([sys.executable, str(ROOT / "scripts" / "pdfmd"), *args],
+                                  cwd=document.parent, env=self.env, capture_output=True, encoding="utf-8", timeout=120)
+            self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        templates = restored / "templates"
+        self.assertEqual((templates / local.name).read_bytes(), local.read_bytes())
+        self.assertEqual((templates / numbered.name).read_bytes(), numbered.read_bytes())
+        self.assertEqual((templates / "house (2).typst").read_bytes(), external.read_bytes())
+
     def test_csl_from_templates_and_explicit_style(self):
         self.write("sample.md", "---\nreferences:\n- {id: book, type: book, title: A Book}\n---\n\nSee [@book].\n")
         style = ('<style xmlns="http://purl.org/net/xbiblio/csl" version="1.0" class="in-text">'

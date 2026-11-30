@@ -2631,6 +2631,8 @@ A PDF uses the writer of its engine, for example `template.latex`,
 `--verbose` shows the winner. Use `--no-auto template` or `--no-auto csl` to
 disable either search. With `--attach-source`, opt in to carrying the local
 template with `--attach-template` or `pdfmd-options: {attach-template: true}`.
+An external template restores under `templates/`, with a numbered name if a
+project file already uses its name.
 
 Use `--install template:SOURCE` for a pandoc-templates.org name, a GitHub
 repository or an asset URL, and `--install csl:SOURCE` for a CSL name or link.

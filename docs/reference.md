@@ -2166,7 +2166,8 @@ When attaching source to a PDF, add `--attach-template` or
 `pdfmd-options: {attach-template: true}` to include the local template the
 build used. The default is off, including when bundling the source.
 `--no-attach-template` overrides the setting for one build. An attached
-template from outside the project is restored below `templates/`.
+template from outside the project is restored below `templates/`, with a numbered
+name if the original name would collide with a project file.
 
 ### Installing a pinned template or citation style
 
