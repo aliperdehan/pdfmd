@@ -40,7 +40,7 @@ def picture_command(args) -> int:
         options = {"--input": 1}
         kept = kept_arguments(sys.argv[1:], options, set(args.original_source_paths))
         command = [sys.executable, str(Path(core.__file__).resolve()), *kept, "--", *map(str, documents)]
-        status = subprocess.run(command).returncode
+        status = summary.run_child(command)
     for source in sources:
         source = source.resolve()
         if not source.is_file():

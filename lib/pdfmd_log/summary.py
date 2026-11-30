@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 import re
 from collections import Counter
 from contextlib import contextmanager
@@ -12,6 +13,7 @@ from pdfmd_base import core
 
 CURRENT = ContextVar("diagnostic_summary", default=None)
 LEVELS = ("warning", "note", "error")
+_CHILD_SUMMARY = "PDFMD_CHILD_SUMMARY"
 RETURNED = re.compile(r"^\s*(WARN\b|\[WARNING\]|NOTE\b)")
 
 
@@ -21,13 +23,20 @@ class Summary:
         self.requested = False
         self.batch_result_visible = None
 
-    def show(self):
-        from pdfmd_log import CHATTER, chatter_scope, emit
+    def include_result(self, visible: bool) -> None:
+        self.batch_result_visible = bool(self.batch_result_visible or visible)
 
-        visible = self.batch_result_visible
-        if visible is None:
-            visible = CHATTER.get() != "off"
-        if self.requested and visible:
+    def result_visible(self) -> bool:
+        from pdfmd_log import CHATTER
+
+        if self.batch_result_visible is None:
+            return CHATTER.get() != "off"
+        return self.batch_result_visible
+
+    def show(self):
+        from pdfmd_log import chatter_scope, emit
+
+        if self.requested and self.result_visible():
             parts = [f"{count} {level}{'s' if count != 1 else ''}"
                      for level in LEVELS if (count := self.counts[level])]
             if parts:
@@ -37,6 +46,7 @@ class Summary:
 
 @contextmanager
 def scope(*, display=False):
+    destination = os.environ.pop(_CHILD_SUMMARY, None) if display else None
     tally = Summary()
     token = CURRENT.set(tally)
     try:
@@ -47,7 +57,12 @@ def scope(*, display=False):
         raise
     finally:
         try:
-            if display:
+            if destination is not None:
+                import json
+
+                with open(destination, "x", encoding="utf-8") as handle:
+                    json.dump([tally.counts, tally.requested, tally.result_visible()], handle)
+            elif display:
                 tally.show()
         finally:
             CURRENT.reset(token)
@@ -69,7 +84,7 @@ def include_result() -> None:
 
     tally = CURRENT.get()
     if tally is not None:
-        tally.batch_result_visible = bool(tally.batch_result_visible or CHATTER.get() != "off")
+        tally.include_result(CHATTER.get() != "off")
 
 
 def count(level: str) -> None:
@@ -93,3 +108,25 @@ def collect(result):
     tally = CURRENT.get()
     if tally is not None:
         tally.counts.update(getattr(result, "diagnostic_counts", {}))
+
+
+
+def run_child(command) -> int:
+    """Run pdfmd with its diagnostic totals returned to this invocation."""
+    import json
+    import subprocess
+    from pathlib import Path
+    from tempfile import TemporaryDirectory
+
+    tally = CURRENT.get()
+    if tally is None:
+        return subprocess.run(command).returncode
+    with TemporaryDirectory(prefix="pdfmd-summary-") as folder:
+        result = Path(folder) / "summary.json"
+        status = subprocess.run(command, env={**os.environ, _CHILD_SUMMARY: str(result)}).returncode
+        if result.is_file():
+            counts, requested, visible = json.loads(result.read_text(encoding="utf-8"))
+            tally.counts.update(counts)
+            tally.requested |= requested
+            tally.include_result(visible)
+    return status

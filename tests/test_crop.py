@@ -44,6 +44,22 @@ def media(path: Path, number: int = 0) -> list[float]:
     return [round(float(value), 1) for value in page.mediabox]
 
 
+class StandaloneDiagnostics(unittest.TestCase):
+    def test_a_mixed_crop_has_one_run_summary(self):
+        with tempfile.TemporaryDirectory() as directory:
+            for flags, output in ((("--summary", "-qq"), "2 errors\n"),
+                                  (("--summary", "-qqq"), ""), ((), "")):
+                with self.subTest(flags=flags):
+                    done = subprocess.run([sys.executable, str(ROOT / "scripts" / "pdfmd"), "--crop",
+                                           "missing.pdf", "missing.md", *flags],
+                                          cwd=directory, capture_output=True, encoding="utf-8", timeout=30)
+                    self.assertEqual(done.returncode, 1, done.stdout + done.stderr)
+                    self.assertIn("missing.md", done.stderr)
+                    if "-qq" not in flags:
+                        self.assertIn("missing.pdf", done.stderr)
+                    self.assertEqual(done.stdout, output)
+
+
 @unittest.skipUnless(GS and PYPDF, "needs Ghostscript and pypdf")
 class Crop(unittest.TestCase):
     def setUp(self):

@@ -20,6 +20,10 @@ same commit as the change.
 ---
 
 
+## v3.34.134 — 2026-11-30
+
+Pre-edit state: commit `8522939`. A mixed PDF and Markdown crop ran its Markdown child with an independent console summary. Return the child's unmuted counts, request and result visibility to the crop invocation, which displays the combined totals once. A CLI regression with missing PDF and Markdown inputs verifies two errors in one line, silence at off, and behaviour without a summary request.
+
 ## v3.34.133 — 2026-11-30
 
 Pre-edit state: commit `e3c6562`. Standalone picture exports used the run's preliminary chatter and mute after discovering each PDF's metadata. Apply the settings in a source scope through the result or failure, and use the effective chatter for the final summary. A blank uppercase PDF reproduces both leaked lines and verifies metadata muting, CLI overrides and hidden summaries.
