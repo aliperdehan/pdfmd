@@ -20,6 +20,10 @@ same commit as the change.
 ---
 
 
+## v3.34.140 — 2026-11-30
+
+Pre-edit state: commit `c13c431`. R2 #3. Office finishing inferred the file format from the filename and could skip Word keep properties or run the OpenDocument finisher on Word output. Use the resolved writer for markup, properties, replacements and page numbers. The checkout regressions inspect Word output with binary and OpenDocument suffixes and centred OpenDocument output with a Word suffix.
+
 ## v3.34.139 — 2026-11-30
 
 Pre-edit state: commit `43355da`. R2 #2. Word keep finishing read the first closing paragraph-properties tag as the end of the current properties, damaging XML when it contained a tracked previous version. Match the enclosing properties before setting keep lines and keep with next. The checkout regression parses the finished XML and checks the existing change record with markup on and off.

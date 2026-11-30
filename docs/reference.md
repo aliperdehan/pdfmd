@@ -688,7 +688,8 @@ checked against a checksum pinned in pdfmd; `--uninstall fonts:NAME`
 removes. Those fonts are found by every engine: LaTeX gets them by file and
 Path, Typst by --font-path, WeasyPrint by @font-face.
 
-Word and OpenDocument output (--to docx|odt, or -o x.docx): Pandoc builds the file from a
+Word and OpenDocument output (--to docx|odt, or -o x.docx): when `--to` is given, that format
+also selects the finishing pass, even with a different filename suffix. Pandoc builds the file from a
 reference document; pdfmd writes the document's papersize/geometry/margin/classoption,
 mainfont/sansfont/monofont/CJKmainfont/fontsize/linestretch/lang/indent and its own house
 look into a copy of it (pdfmd_office/). A reference.docx/.dotx (.odt/.ott, .pptx/.potx) beside

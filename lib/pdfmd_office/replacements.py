@@ -55,7 +55,7 @@ def built_metadata(entries: dict[str, bytes], fallback: dict) -> dict:
     return metadata
 
 
-def finish_replacements(path: Path, replacements: dict, fallback: dict) -> bool:
+def finish_replacements(path: Path, replacements: dict, fallback: dict, *, writer: str) -> bool:
     """Fill dollar-valued replacements in a finished Word/ODF file, including headers and footers.
     Literal Word replacements were already applied to its reference document and are left alone here.
     """
@@ -65,8 +65,8 @@ def finish_replacements(path: Path, replacements: dict, fallback: dict) -> bool:
     metadata = built_metadata(entries, fallback)
     changed = False
     for name, content in entries.items():
-        if not ((path.suffix.lower() == ".docx" and name.startswith("word/") and name.endswith(".xml"))
-                or (path.suffix.lower() == ".odt" and name in ("content.xml", "styles.xml"))):
+        if not ((writer == "docx" and name.startswith("word/") and name.endswith(".xml"))
+                or (writer == "odt" and name in ("content.xml", "styles.xml"))):
             continue
         text = content.decode("utf-8")
         for old, value in replacements.items():

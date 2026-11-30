@@ -34,11 +34,11 @@ def fill(xml: str, tag: str, value: str) -> str:
 
 
 def finish_properties(path: Path, title: str | None = None, authors: list[str] | None = None,
-                      folders: list[str] | tuple[str, ...] = ()) -> bool:
+                      folders: list[str] | tuple[str, ...] = (), *, writer: str | None = None) -> bool:
     """Take pdfmd's own settings out of `path`'s custom properties, a picture's folder (one of `folders`) out of its
     description, and fill an empty title and author (several authors as Word writes them, `A; B`); returns whether
     the file changed."""
-    kind = path.suffix.lower()
+    kind = "." + writer if writer else path.suffix.lower()
     if kind not in (".docx", ".pptx", ".odt"):
         return False
     with zipfile.ZipFile(path) as archive:

@@ -41,9 +41,9 @@ def word_fields(document):
                     yield from nodes
 
 
-def remove(path: Path) -> None:
+def remove(path: Path, *, writer: str | None = None) -> None:
     """Patch Word and OpenDocument fields, with an atomic replacement of the zip."""
-    word = path.suffix.lower() == ".docx"
+    word = (writer or path.suffix.lower().lstrip(".")) == "docx"
     changes = {}
     with zipfile.ZipFile(path) as source:
         for name in source.namelist():

@@ -117,6 +117,16 @@ Next.
                 self.assertIsNotNone(original.find("w:jc[@w:val='right']", WORD))
                 self.assertIn("Café", "".join(tree.itertext()))
 
+    def test_explicit_word_writer_finishes_keep_with_a_different_output_suffix(self):
+        source = "::: keep\n\nFirst.\n\nSecond.\n\n:::\n"
+        with tempfile.TemporaryDirectory() as folder:
+            for output in ("output.bin", "output.ODT"):
+                with self.subTest(output=output):
+                    document, _ = office_markup(folder, source, "docx", "--markup", "keep", output_name=output)
+                    paras = document.findall(".//w:body/w:p", WORD)
+                    self.assertEqual(len(paras), 2)
+                    self.assertTrue(all(para.find("w:pPr/w:keepLines", WORD) is not None for para in paras))
+
     def test_only_when_the_kind_is_on(self):
         out, _ = convert("html5", enabled="toc")
         self.assertIn('<div class="keep">', out)

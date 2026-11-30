@@ -139,13 +139,14 @@ def office_properties(arguments, md_path: Path, data: dict) -> None:
     settings (`pdfmd-office-path`, `pdfmd-raw-cache`: folders of this machine) among its custom properties, no folder
     of this machine in a picture's description (the name of the file alone), and the title and authors a house style's
     cover took out of the metadata in an empty Title and Author."""
-    output = ((getattr(arguments, "context", None) or {}).get("output"))
+    context = getattr(arguments, "context", None) or {}
+    output = context.get("output")
+    writer = context.get("target")
     module = core.office_module()
-    if module is None or output is None or Path(output).suffix.lower() not in (".docx", ".odt", ".pptx") \
+    if module is None or output is None or writer not in ("docx", "odt", "pptx") \
             or not Path(output).is_file():
         return
-    context = arguments.context
-    if Path(output).suffix.lower() in (".docx", ".odt"):
+    if writer in ("docx", "odt"):
         from xml.parsers.expat import ExpatError
 
         from pdfmd_build import page_numbers
@@ -153,7 +154,7 @@ def office_properties(arguments, md_path: Path, data: dict) -> None:
 
         if not page_numbers.enabled(md_path, context["metadata_files"]):
             try:
-                remove(Path(output))
+                remove(Path(output), writer=writer)
             except (OSError, zipfile.BadZipFile, ExpatError) as error:
                 emit("warning", None, f"WARN  could not remove page numbers from {Path(output).name} ({error})", file=sys.stderr)
         options = core.office_options(md_path, context["metadata_files"], context["no_auto"])
@@ -162,7 +163,7 @@ def office_properties(arguments, md_path: Path, data: dict) -> None:
             from .replacements import finish_replacements
             metadata = core.effective_metadata(md_path, context["metadata_files"], context["variables"])
             try:
-                finish_replacements(Path(output), replacements, metadata)
+                finish_replacements(Path(output), replacements, metadata, writer=writer)
             except (OSError, ValueError, zipfile.BadZipFile) as error:
                 emit("warning", None, f"WARN  could not replace the template text of {Path(output).name} ({error})", file=sys.stderr)
     kept = data.get("properties") if isinstance(data.get("properties"), dict) else {}
@@ -174,7 +175,7 @@ def office_properties(arguments, md_path: Path, data: dict) -> None:
     for folder in (Path.home(), core.cache_root(), Path(tempfile.gettempdir())):
         folders += [str(folder), str(folder.resolve())]
     try:
-        module.finish_properties(Path(output), title, authors, folders)
+        module.finish_properties(Path(output), title, authors, folders, writer=writer)
     except (OSError, zipfile.BadZipFile, UnicodeDecodeError) as error:
         emit("warning", None, f"WARN  {md_path}: could not finish the properties of {Path(output).name} ({error})", file=sys.stderr)
 
@@ -223,15 +224,16 @@ def run_office_pandoc(cmd: list[str], output: Path, arguments, pandoc_cwd: Path,
     else:
         result = build_office_pandoc(cmd, output, arguments, pandoc_cwd, verbose, debug, prepare_command=prepare_command)
     target = Path(cmd[cmd.index("-o") + 1]) if "-o" in cmd else None
+    writer = arguments.context.get("target")
     module = core.office_module()
-    if result.returncode == 0 and module is not None and target is not None and target.suffix.lower() == ".odt":
+    if result.returncode == 0 and module is not None and target is not None and writer == "odt":
         path = target if target.is_absolute() else pandoc_cwd / target
         if path.is_file():
             try:
                 module.finish_odt(path)
             except (OSError, zipfile.BadZipFile, KeyError) as error:
                 emit("warning", None, f"WARN  could not finish the styles of {path.name} ({error})", file=sys.stderr)
-    if result.returncode == 0 and module is not None and target is not None and target.suffix.lower() == ".docx":
+    if result.returncode == 0 and module is not None and target is not None and writer == "docx":
         path = target if target.is_absolute() else pandoc_cwd / target
         if path.is_file():
             try:
@@ -262,7 +264,7 @@ def build_office_pandoc(cmd: list[str], output: Path, arguments, pandoc_cwd: Pat
     scratch = arguments.scratch
     target = context["target"]
     first = list(cmd)
-    if output.suffix.lower() == ".pdf":
+    if output.suffix.lower() == ".pdf" and target not in ("docx", "odt"):
         # the first run only lists fragments: write the engine's own source format instead of building a PDF
         engine = next((item.split("=", 1)[1] for item in first if item.startswith("--pdf-engine=")), "")
         if "--pdf-engine" in first:

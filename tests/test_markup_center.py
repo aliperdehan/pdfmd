@@ -112,6 +112,12 @@ class Filter(unittest.TestCase):
                          ["Centred para", "A div", "Colon div", "tex centred", "Styled"])
         self.assertEqual(disabled.findall(query, ODF), [])
 
+    def test_explicit_odt_writer_finishes_centring_with_a_word_suffix(self):
+        with tempfile.TemporaryDirectory() as folder:
+            document, styles = office_markup(folder, SOURCE, "odt", "--markup", "centre", output_name="output.docx")
+        self.assertIsNotNone(document.find(".//text:p[@text:style-name='PdfmdCenter']", ODF))
+        self.assertIsNotNone(styles.find(".//style:style[@style:name='PdfmdCenter']", ODF))
+
     def test_only_when_the_kind_is_on(self):
         out, _ = convert("html5", enabled="toc")
         self.assertNotIn("text-align: center", out.replace('<div style="text-align: center">\n<p>Styled', ""))
