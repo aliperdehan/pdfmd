@@ -962,11 +962,14 @@ def split_section_requests(raw: list[str]) -> list[str]:
     return [piece.strip() for item in raw for piece in re.split(r"[,+]", item) if piece.strip()]
 
 
-def scaffold_metadata_files(document: Path, requested: list[str] | None) -> list[Path]:
+def scaffold_metadata_files(document: Path, requested: list[str] | None, *, no_auto: list[str] | None = None) -> list[Path]:
     if requested is None:
+        if core.auto_disabled(no_auto, "metadata"):
+            return []
         requested = core.option_names(core.frontmatter_pdfmd_options(document), "yaml") or None
     try:
-        found = core.find_metadata(document.parent.resolve(), requested, document_stem=document.stem, document=document)
+        found = core.find_metadata(document.parent.resolve(), requested, document_stem=document.stem, document=document,
+                                   discover=requested is not None or not core.discovery_disabled(no_auto, "metadata"))
     except (FileNotFoundError, ValueError):
         return []
     if found is None or found is core.AUTO_METADATA_DISABLED:

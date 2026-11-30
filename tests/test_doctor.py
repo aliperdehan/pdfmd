@@ -77,6 +77,30 @@ class DoctorTests(unittest.TestCase):
             self.assertIn("--doctor --deep", text)
             self.assertIn("test-compile", text)
 
+    @unittest.skipUnless(shutil.which("pandoc"), "needs Pandoc")
+    def test_document_tool_discovery_respects_metadata_controls(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory) / "docs"
+            root.mkdir()
+            source = root / "note.md"
+            source.write_text("Example.\n", encoding="utf-8")
+            metadata = root / "metadata.yaml"
+            pandoc = Path(shutil.which("pandoc")).resolve()
+            metadata.write_text(f"pdfmd-options: {{pandoc-path: {json.dumps(pandoc.as_posix())}}}\n", encoding="utf-8")
+
+            def pandoc_check(*extra):
+                result = doctor(os.environ.get("PATH", ""), directory, "--json", str(source), *extra)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                checks = json.loads(result.stdout)["checks"]
+                return next(check["message"] for check in checks if check["id"] == "pandoc")
+
+            pin = "set by metadata.yaml (pandoc-path)"
+            self.assertIn(pin, pandoc_check())
+            self.assertNotIn(pin, pandoc_check("--no-auto", "metadata"))
+            self.assertIn(pin, pandoc_check("--no-auto", "metadata", "-y", str(metadata)))
+            source.write_text("---\npdfmd-options: {auto: {metadata: explicit-only}}\n---\n\nExample.\n", encoding="utf-8")
+            self.assertNotIn(pin, pandoc_check())
+
     def test_the_sections_are_there(self):
         with tempfile.TemporaryDirectory() as directory:
             text = doctor(os.environ.get("PATH", ""), directory).stdout

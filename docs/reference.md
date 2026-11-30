@@ -1817,6 +1817,7 @@ one object to stdout. Both include `format`, `version` (schema version 1) and
   `found` (boolean), `path`, `version` and `source` (for example `PATH`, a
   setting name, `managed` or `bundled`). Unknown or inapplicable fields are
   null. Versions are included for tools the report queries for a version.
+  When given a document, `--doctor` honours its metadata discovery settings and `--no-auto metadata`.
   Add `--deep` to include smoke-test checks.
 
 ## The cache (`pdfmd-options: {cache: {aux: true}}`, or --cache)

@@ -1,5 +1,9 @@
 # Changelog — pdfmd.py
 
+## v3.34.159 — 2026-11-30
+
+Pre-edit state: commit `e2a89cc`. Doctor loaded automatic metadata even when an equivalent build would skip it. Apply the document and CLI discovery controls to doctor tool resolution, including the explicit metadata exception. The regression checks the reported Pandoc pin under discovery, disabled discovery and explicit selection.
+
 ## v3.34.158 — 2026-11-30
 
 Pre-edit state: commit `55a36c6`. Document-local records used a shared stem folder, so sources such as paper.md and paper.qmd could read and prune each other's history. Key the local folder by the full filename and consult legacy records only for their recorded source. The regressions check same-stem builds and legacy failed-record lookup.

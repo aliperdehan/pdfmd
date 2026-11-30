@@ -379,7 +379,8 @@ def _run_main(tools, document_tools) -> None:
                 document = core.find_markdown(target)
             except FileNotFoundError as error:
                 raise SystemExit(str(error))
-            files = [] if document.suffix.lower() in (".qmd", ".pdf") else core.scaffold_metadata_files(document, args.metadata_file)
+            files = [] if document.suffix.lower() in (".qmd", ".pdf") else core.scaffold_metadata_files(
+                document, args.metadata_file, no_auto=core.effective_no_auto(document, args.no_auto))
             scope = tool_paths(document, files)
         with scope:
             raise SystemExit(0 if core.doctor_report(deep=args.deep, as_json=args.json) else 1)
