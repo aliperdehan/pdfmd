@@ -305,6 +305,11 @@ def resolve_from_format(md_path: Path, cli_from: str | None,
         return None, None
     reader, note = flavour_reader(md_path, metadata_files)
     if core.FLAVOUR_PRESETS and core.single_newline_mode(md_path, metadata_files) == "hard" and "hard_line_breaks" not in (reader or ""):
+        if reader is None:
+            overrides = core.first_pdfmd_option(md_path, metadata_files, "flavour-overrides")
+            default = overrides.get("reader") if isinstance(overrides, dict) else None
+            if isinstance(default, str) and default.strip().casefold() == "default":
+                return None, note
         reader = f"{reader or 'markdown'}+hard_line_breaks"          # a single newline is a line break (v3.32.27)
     return reader, note
 

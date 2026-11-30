@@ -1537,7 +1537,7 @@ in `--setup`. The selected `flavour` supplies the defaults. Each field uses its 
 
 | Field | Override |
 |---|---|
-| `reader` | `auto` for pdfmd's adaptive reader, `default` for Pandoc's file default, or a reader specification such as `gfm+smart`. `--from` and an explicit reader specification in `flavour` or `reader` take precedence. |
+| `reader` | `auto` for pdfmd's adaptive reader, `default` for Pandoc's file default with its usual newline handling, or a reader specification such as `gfm+smart`. `--from` and an explicit reader specification in `flavour` or `reader` take precedence. |
 | `comments` | Recognise Obsidian `%%comments%%` with `true`, or leave them in the source text with `false`. |
 | `embeds` | Recognise Obsidian picture embeds with `true` or leave them as text with `false`. |
 | `wikilinks` | Recognise `[[Note]]` with `true` or leave it as text with `false`. The Obsidian preset resolves links. The other presets display the link text when enabled. |

@@ -20,6 +20,10 @@ same commit as the change.
 ---
 
 
+## v3.34.147 — 2026-11-30
+
+Pre-edit state: commit `3e74901`. R3 #4. The vault newline rule treated an explicit default reader like adaptive Markdown selection and supplied a reader with hard line breaks. Leave the reader unset when the preset override requests Pandoc’s file default. The checkout regression tests vault defaults, a case- and space-varied override and an explicit command-line reader.
+
 ## v3.34.146 — 2026-11-30
 
 Pre-edit state: commit `39a0aed`. R3 #3. Option resolution treated global metadata as document metadata, so it could override a folder setting. Read the global metadata below folder settings and per-install configuration, retaining its priority over user configuration. The checkout regression checks component-wise flavour overrides through HTML with and without the folder and with a document override.

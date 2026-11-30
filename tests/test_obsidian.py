@@ -231,6 +231,19 @@ class CommandLine(unittest.TestCase):
         self.assertIn('class="tag"', html)
         self.assertNotIn("no picture of that name was found", output)
 
+    def test_file_default_reader_in_a_vault_keeps_pandoc_newlines(self):
+        text = "First line\nSecond line\n"
+        html, _ = self.build("vault", text)
+        self.assertIn("<br", html)
+        self.write_note(".pdfmd/config.yaml", 'options: {flavour-overrides: {reader: " DeFaUlT "}}\n')
+        html, log = self.build("vault", text, "--verbose")
+        self.assertNotIn(" -f ", log)
+        self.assertNotIn("<br", html)
+        self.assertRegex(html, r"First line\s+Second line")
+        html, log = self.build("vault", text, "--verbose", "--from", "markdown+hard_line_breaks")
+        self.assertIn(" -f markdown+hard_line_breaks", log)
+        self.assertIn("<br", html)
+
     def test_report_chapters_follow_the_comment_policy(self):
         first = "---\ntitle: First\nchapter: 1\n{}---\n\nVisible first.\n"
         self.write_note("second.md", "---\ntitle: Second\nchapter: 2\n---\n\n"
