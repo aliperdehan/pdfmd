@@ -262,6 +262,36 @@ class Pictures(unittest.TestCase):
         return subprocess.run([sys.executable, str(ROOT / "pdfmd.py"), *arguments], capture_output=True, encoding="utf-8",
                               cwd=self.dir, env=env)
 
+    @unittest.skipIf(os.name == "nt", "the Quarto stand-in uses a POSIX launcher")
+    def test_quarto_picture_build_keeps_a_pdf_with_the_same_name(self):
+        tool = self.dir / "quarto"
+        tool.write_text(f"#!{sys.executable}\n"
+                        "import shutil, sys\n"
+                        "from pathlib import Path\n"
+                        "if '--version' in sys.argv:\n"
+                        "    print('1.0')\n"
+                        "else:\n"
+                        "    output = Path(sys.argv[sys.argv.index('-o') + 1])\n"
+                        "    assert output == Path(output.name)\n"
+                        "    shutil.copyfile('formula.pdf', output)\n", encoding="utf-8")
+        tool.chmod(0o755)
+        path = os.pathsep.join((str(self.dir), os.environ["PATH"]))
+        for name, out in (("note", ()), ("with spaces", ("-o", "out"))):
+            with self.subTest(name=name):
+                source = self.dir / f"{name}.qmd"
+                source.write_text("Synthetic Quarto document.\n", encoding="utf-8")
+                pdf = source.with_suffix(".pdf")
+                pdf.write_bytes(b"Independent PDF")
+                (self.dir / "out").mkdir(exist_ok=True)
+                done = self.run_pdfmd(source.name, "--to", "png", "--no-stamp", "--no-backup",
+                                      "--image-dpi", "72", *out, path=path)
+                self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+                self.assertTrue(pdf.is_file(), "the Quarto picture build removed the independent PDF")
+                self.assertEqual(pdf.read_bytes(), b"Independent PDF")
+                destination = self.dir / "out" if out else self.dir
+                self.assertEqual(png_size(destination / name / "001.png"), (200, 100))
+        self.assertEqual({path.name for path in self.dir.glob("*.pdf")}, {"formula.pdf", "note.pdf", "with spaces.pdf"})
+
     def test_png_without_crop_is_the_whole_page_one_file_per_page(self):
         done = self.run_pdfmd("formula.pdf", "--to", "png", "--image-dpi", "72")
         self.assertEqual(done.returncode, 0, done.stderr)

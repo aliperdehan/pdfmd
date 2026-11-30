@@ -20,6 +20,10 @@ same commit as the change.
 ---
 
 
+## v3.34.110 — 2026-11-29
+
+Pre-edit state: commit `c77f051`. R6 #1. Quarto rendered the intermediate PDF under the final stem beside the source, overwriting an existing PDF before moving it to scratch. Reserve a private filename for the intermediate Quarto PDF and clean it up after the render. A checkout regression with a Quarto stand-in and two real rasterised pages covers the default and an explicit output folder with a spaced stem.
+
 ## v3.34.109 — 2026-11-29
 
 Pre-edit state: commit `c96b9a2`. R2 #1 and R3 #2. Office archive finishers could truncate and consume a sibling with a predictable .part name. Write the archive to an exclusively created sibling and replace the output after closing it. The checkout regressions preserve independent siblings while verifying Word underline and OpenDocument centring and underline.

@@ -10,9 +10,12 @@ public ones as `core.X` (the names table)."""
 from __future__ import annotations
 
 import re
+import shutil
 import subprocess
 import sys
+from contextlib import contextmanager
 from pathlib import Path
+from tempfile import NamedTemporaryFile
 
 from pdfmd_base import core
 from pdfmd_log import emit
@@ -133,8 +136,24 @@ def _convert_direct(kind: str, source: Path, built: Path, output: Path, engine_r
     return source, ok, reason
 
 
+@contextmanager
+def quarto_rendered_path(source: Path, output: Path, private: bool):
+    if not private:
+        yield source.parent / output.name
+        return
+    # Quarto wants a bare output filename. Reserve a private name beside the
+    # source so that its PDF can never replace a user's same-stem PDF there.
+    with NamedTemporaryFile(dir=source.parent, prefix="pdfmd-render-", suffix=output.suffix, delete=False) as handle:
+        rendered = Path(handle.name)
+    try:
+        yield rendered
+    finally:
+        rendered.unlink(missing_ok=True)
+
+
 def convert_qmd(source: Path, output: Path, target_format: str,
-                variables: list[str], pandoc_options: list[str], verbose: bool = False) -> tuple[Path, bool, str]:
+                variables: list[str], pandoc_options: list[str], verbose: bool = False, *,
+                private: bool = False) -> tuple[Path, bool, str]:
     """Render a Quarto document (.qmd) via the Quarto CLI, not Pandoc directly.
 
     Pandoc has no idea what a .qmd file is -- it silently falls back to
@@ -164,22 +183,25 @@ def convert_qmd(source: Path, output: Path, target_format: str,
     # Quarto's own -o has historically wanted a bare filename in the source's
     # directory, so render there and move the result to the real destination
     # afterward (covers -o/--out pointing elsewhere, or --destination-cwd).
-    cmd = [quarto, "render", source.name, "--to", target_format, "-o", output.name]
-    # Quarto forwards these Pandoc arguments after its execution/content filters.
-    cmd += core.deferred("pdfmd_filters.hidden", "mark_args")(source, [])
-    cmd += core.calc_filter_args(source, [])
-    cmd += core.deferred("pdfmd_filters.hidden", "finish_args")()
-    from pdfmd_buildinfo.build import record_tex, record_tex_log, tex_log_state
-    log = source.with_suffix(".log")
-    previous = tex_log_state(log) if core.BUILD["record"] is not None and target_format in ("pdf", "beamer") else None
-    core.log_cmd(cmd, source.parent, verbose)
-    result = subprocess.run(cmd, capture_output=True, encoding="utf-8", errors="replace", cwd=source.parent)
-    if core.BUILD["record"] is not None and target_format in ("pdf", "beamer"):
-        record_tex_log(log, previous)
-        record_tex(result.stdout + "\n" + result.stderr)
-    rendered = source.parent / output.name
-    if result.returncode == 0 and rendered.exists() and rendered.resolve() != output.resolve():
-        rendered.replace(output)
+    with quarto_rendered_path(source, output, private) as rendered:
+        cmd = [quarto, "render", source.name, "--to", target_format, "-o", rendered.name]
+        # Quarto forwards these Pandoc arguments after its execution/content filters.
+        cmd += core.deferred("pdfmd_filters.hidden", "mark_args")(source, [])
+        cmd += core.calc_filter_args(source, [])
+        cmd += core.deferred("pdfmd_filters.hidden", "finish_args")()
+        from pdfmd_buildinfo.build import record_tex, record_tex_log, tex_log_state
+        log = source.with_suffix(".log")
+        previous = tex_log_state(log) if core.BUILD["record"] is not None and target_format in ("pdf", "beamer") else None
+        core.log_cmd(cmd, source.parent, verbose)
+        result = subprocess.run(cmd, capture_output=True, encoding="utf-8", errors="replace", cwd=source.parent)
+        if core.BUILD["record"] is not None and target_format in ("pdf", "beamer"):
+            record_tex_log(log, previous)
+            record_tex(result.stdout + "\n" + result.stderr)
+        if result.returncode == 0 and rendered.exists() and rendered.resolve() != output.resolve():
+            if private:
+                shutil.copyfile(rendered, output)
+            else:
+                rendered.replace(output)
     if result.returncode == 0:
         core.record_engine("quarto")
     return source, result.returncode == 0, (result.stdout + result.stderr)[-3000:]
@@ -192,7 +214,8 @@ def build_standalone(kind, source, output, metadata_files, target_format, args, 
 
     def build(destination):
         if kind == "quarto":
-            return core.convert_qmd(source, destination, target_format, variables, pandoc_options, args.verbose)
+            return core.convert_qmd(source, destination, target_format, variables, pandoc_options, args.verbose,
+                                    private=export is not None and not export.keep_pdf)
         settings = core.config_options().get("apply-defaults", False) if args.apply_defaults is None else args.apply_defaults
         return core.convert_direct(kind, source, destination, args.engine, args.verbose, args.debug,
                                    apply_defaults=settings not in (False, "false", "False", 0, ""),
