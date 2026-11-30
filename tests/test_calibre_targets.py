@@ -356,6 +356,43 @@ class Build(unittest.TestCase):
         self.assertIn("skipped built outputs: custom.docx", batch.stdout)
         self.assertTrue((self.directory / "other.html").is_file())
 
+    def test_a_late_log_error_preserves_the_converted_output_and_its_record(self):
+        from pdfmd_buildinfo.record import matching_outputs
+
+        (self.directory / "d.md").write_text("Plain source.\n", encoding="utf-8")
+        cache = self.directory / "cache"
+        output = (self.directory / "custom.azw3").resolve()
+        inject = """
+import runpy
+import sys
+
+root = sys.argv.pop(1)
+sys.path.insert(0, root)
+import pdfmd
+from pdfmd_log import transcript
+
+append = transcript.Transcript.append
+
+def fail_converter_line(path, lines):
+    if any(line.startswith('CMD  ') and 'ebook-convert' in line for line in lines):
+        raise SystemExit('ERROR  --log: simulated converter command write failure')
+    append(path, lines)
+
+transcript.Transcript.append = staticmethod(fail_converter_line)
+sys.path.insert(0, root)
+runpy.run_path(sys.argv.pop(1), run_name='__main__')
+"""
+        done = subprocess.run(
+            [sys.executable, "-c", inject, str(ROOT), str(ROOT / "scripts" / "pdfmd"), "d.md", "-o", str(output),
+             "--log", "build.log", "--build-log=on", "--no-stamp"],
+            cwd=self.directory, env={**self.stub(), "XDG_CACHE_HOME": str(cache), "LOCALAPPDATA": str(cache)},
+            capture_output=True, encoding="utf-8", timeout=120,
+        )
+        self.assertEqual(done.returncode, 1, done.stdout + done.stderr)
+        self.assertIn("simulated converter command write failure", done.stderr)
+        self.assertTrue(output.is_file())
+        self.assertEqual(matching_outputs([output], {cache / "pdfmd" / "builds"}), {output})
+
     def test_the_record_counts_a_failed_converter_as_a_failed_build(self):
         done = self.run_pdfmd("-o", "d.azw3", "--build-log=failed", fail=True, text="Plain source.\n")
         self.assertNotEqual(done.returncode, 0, done.stdout + done.stderr)

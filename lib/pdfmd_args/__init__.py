@@ -255,7 +255,8 @@ def build_parser() -> argparse.ArgumentParser:
                              "`pdfmd-options: {mute: [ID]}` and `--setup`")
     parser.add_argument("--log", type=Path, metavar="FILE",
                         help="append build diagnostics, including hidden and muted lines, to FILE. "
-                             "FILE must be separate from the build inputs and output. Also "
+                             "FILE must be separate from the build inputs and output. After rendering, "
+                             "a write error is reported once output bookkeeping finishes. Also "
                              "`pdfmd-options: {log: FILE}` and `--setup`")
     parser.add_argument("--summary", action="store_true",
                         help="after the last build result, count unmuted warnings, notes and errors, "

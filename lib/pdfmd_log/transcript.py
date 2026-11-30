@@ -36,13 +36,21 @@ class Transcript:
     def __init__(self, path: Path | None = None, *, pending=False):
         self.path = path
         self.pending = [] if pending else None
+        self.defer_write_errors = False
+        self.write_error: SystemExit | None = None
 
     def add(self, text: str, *, muted=False) -> None:
         lines = [line + (" (muted)" if muted else "") for line in text.splitlines()]
         if self.pending is not None:
             self.pending.extend(lines)
         elif self.path is not None:
-            self.append(self.path, lines)
+            try:
+                self.append(self.path, lines)
+            except SystemExit as error:
+                if not self.defer_write_errors:
+                    raise
+                self.write_error = error
+                self.path = None
 
     @staticmethod
     def append(path: Path, lines: list[str]) -> None:
@@ -98,6 +106,19 @@ def scope(path: Path | None = None, *, pending=False):
 def recording() -> bool:
     log = CURRENT.get()
     return log is not None and (log.path is not None or log.pending is not None)
+
+
+def defer_output_write_errors() -> None:
+    """Once the writer succeeds, let output housekeeping finish before reporting a log error."""
+    if (log := CURRENT.get()) is not None:
+        log.defer_write_errors = True
+
+
+def check_output_write_errors() -> None:
+    if (log := CURRENT.get()) is not None:
+        log.defer_write_errors = False
+        if log.write_error is not None:
+            raise log.write_error
 
 
 def record(text: str, *, muted=False) -> None:

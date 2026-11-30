@@ -35,7 +35,7 @@ from pdfmd_base import core
 from pdfmd_base import noted, timed
 
 from pdfmd_base import pandoc_run
-from pdfmd_log import CHATTER, document_chatter, emit, summary, verbose_output
+from pdfmd_log import CHATTER, document_chatter, emit, summary, transcript, verbose_output
 from pdfmd_cite.aliases import apply as apply_citation_aliases
 from pdfmd_engines.memory import scoped
 
@@ -1159,6 +1159,7 @@ def convert_one(md_path: Path, *args, export=None, convert_job=None, **kwargs) -
             raise
         if recorder:
             built.record_path = recorder.finish(built, wrote_output=convert_job is None and result[1])
+        transcript.check_output_write_errors()
         built.chatter = CHATTER.get()
         return built
 
@@ -1327,6 +1328,8 @@ def _convert_one_recorded(md_path: Path, out_dir: Path | None, presentation: boo
             scratch.cleanup()
         if calc_scratch is not None:
             calc_scratch.cleanup()
+    if result[1]:
+        transcript.defer_output_write_errors()
     if result[1] and export_target is not None and dump_text:
         try:
             written = core.write_calc_export(dump_text, export_target)

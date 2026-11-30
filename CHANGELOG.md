@@ -20,6 +20,10 @@ same commit as the change.
 ---
 
 
+## v3.34.126 — 2026-11-30
+
+Pre-edit state: commit `6803412`. A transcript write error in the BACKUP message could interrupt backup pruning and leave a rendered PDF without a fingerprint. Finish output bookkeeping before reporting a transcript failure that happens after rendering. The CLI regression injects the PDF backup line failure and checks the exit status, retained backup and matching build record. A Calibre regression checks that the final converted file is still recorded when logging its command fails.
+
 ## v3.34.125 — 2026-11-30
 
 Pre-edit state: commit `bb8a1df`. Invalid pip RECORD rows could raise while importlib reads the installed file list. Treat those errors as unknown ownership and show the existing fallback guidance. The regression exercises invalid sizes and extra fields in real distribution metadata.

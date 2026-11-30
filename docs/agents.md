@@ -10,6 +10,7 @@ and preserves the exit status. Use `-q` to show warnings as well.
 When reading a PDF, all three flags pass one `-q` to batchocr, which shows only errors and warnings.
 Use `--log FILE` to append the full diagnostics to a file while keeping the console quiet. Choose a path
 separate from the selected inputs and the build output.
+A late transcript write error is reported after output bookkeeping completes.
 For `--merge`, combine it with `-qq` to keep assembly and embedding progress in the log and show the final OK line.
 Use `--summary` to count unmuted warnings, notes and errors after the last build result, including in a batch.
 `--fix-tables` preserves code fences inside lists and raw HTML div blocks under GFM.

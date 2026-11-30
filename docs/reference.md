@@ -1877,6 +1877,8 @@ The precedence is the same as for `chatter`. Relative paths from settings are ba
 folder. With `--log`, they are based at the current folder. Batch workers can append to the same file.
 The log must be separate from the selected inputs and the build output, including hard links to them.
 With logging enabled, each watch rebuild appends its own transcript.
+If writing the transcript fails after rendering, pdfmd finishes the output
+bookkeeping and reports the `--log` error.
 
 `--summary` prints one line after the last build result, such as `2 warnings, 1 note`. It counts unmuted
 diagnostics, including those hidden by chatter and those from all workers in a batch. Zero counts are

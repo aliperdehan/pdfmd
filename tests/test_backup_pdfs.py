@@ -142,5 +142,58 @@ class Builds(unittest.TestCase):
             self.assertTrue(any(line.startswith("BACKUP  ") and line.endswith(".pdf") for line in outputs[-1].splitlines()), outputs[-1])
 
 
+@unittest.skipUnless(PANDOC and shutil.which("typst"), "needs Pandoc and Typst")
+class TranscriptFailure(unittest.TestCase):
+    def test_pdf_backup_is_pruned_and_fingerprinted_even_if_its_log_write_fails(self):
+        from pdfmd_buildinfo.record import matching_outputs
+
+        with tempfile.TemporaryDirectory() as directory:
+            folder = Path(directory).resolve()
+            report, output, cache = folder / "report.md", folder / "report.pdf", folder / "cache"
+            report.write_text("---\npdfmd-options: {backup: {pdfs: 1}}\n---\n\nNew body.\n", encoding="utf-8")
+            old = folder / ".backups" / "report_20010101-000000.pdf"
+            old.parent.mkdir()
+            old.write_bytes(b"Old PDF fixture")
+            inject = """
+import contextlib
+import runpy
+import sys
+from types import SimpleNamespace
+
+root = sys.argv.pop(1)
+sys.path.insert(0, root)
+import pdfmd
+from pdfmd_log import transcript
+
+real_append = transcript.append_file
+
+@contextlib.contextmanager
+def append_with_failure(path):
+    with real_append(path) as handle:
+        def write(data):
+            if data.startswith(b'BACKUP  ') and data.rstrip().endswith(b'.pdf'):
+                raise OSError('simulated failure writing PDF backup line')
+            return handle.write(data)
+        yield SimpleNamespace(write=write)
+
+transcript.append_file = append_with_failure
+# The launcher replaces sys.path[0], so keep pdfmd's lib/ entry behind it.
+sys.path.insert(0, root)
+runpy.run_path(sys.argv.pop(1), run_name='__main__')
+"""
+            result = subprocess.run(
+                [sys.executable, "-c", inject, str(ROOT), str(ROOT / "scripts" / "pdfmd"),
+                 "report.md", "-o", "report.pdf", "-e", "typst", "--backup", "--log", "build.log",
+                 "--build-log", "on", "--no-stamp"], cwd=folder, capture_output=True, text=True, encoding="utf-8",
+                env={**os.environ, "XDG_CACHE_HOME": str(cache), "LOCALAPPDATA": str(cache)})
+            self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+            self.assertIn("simulated failure writing PDF backup line", result.stderr)
+            backups = list(old.parent.glob("*.pdf"))
+            self.assertEqual(len(backups), 1, backups)
+            self.assertFalse(old.exists())
+            self.assertTrue(backups[0].read_bytes().startswith(b"%PDF-"))
+            self.assertEqual(matching_outputs([output], {cache / "pdfmd" / "builds"}), {output})
+
+
 if __name__ == "__main__":
     unittest.main()
