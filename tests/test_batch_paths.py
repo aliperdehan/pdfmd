@@ -322,6 +322,23 @@ class Checkout(unittest.TestCase):
         self.assertIn("Markdown source", (self.work / "a (1).html").read_text(encoding="utf-8"))
 
     @unittest.skipUnless(shutil.which("pandoc"), "needs Pandoc")
+    def test_separate_epub_writers_publish_beside_the_book_or_in_o(self):
+        books = self.work / "books"
+        books.mkdir()
+        book = books / "Book with spaces.epub"
+        subprocess.run(["pandoc", "-f", "markdown", "-t", "epub", "-o", str(book)],
+                       input="---\ntitle: Synthetic book\n---\n\nEPUB source text.\n",
+                       encoding="utf-8", check=True)
+        for flags, folder in (((), books), (("-o", "out", "-j", "2"), self.work / "out")):
+            with self.subTest(flags=flags):
+                done = self.run_pdfmd("-b", book, "--to", "latex,html", *flags)
+                self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+                for extension in (".tex", ".html"):
+                    output = folder / book.with_suffix(extension).name
+                    self.assertTrue(output.is_file(), done.stdout + done.stderr)
+                    self.assertIn("EPUB source text.", output.read_text(encoding="utf-8"))
+
+    @unittest.skipUnless(shutil.which("pandoc"), "needs Pandoc")
     def test_separate_writers_use_the_exact_numbered_name(self):
         for template, expected in (("{stem}-{n}", "a-1"), ("{stem}-{n}{ext}", "a-2.html")):
             with self.subTest(template=template):

@@ -163,7 +163,7 @@ def multi_target_command(args, *, formats=None, source=None, batch_file=False, o
     with writer_environment() as environment:
         for targets in [[name] for name in others] + ([pdf_targets] if pdf_targets else []):
             options = removed if targets == pdf_targets else {**removed, **_PICTURE_OPTIONS}
-            destination = (output_overrides or {}).get(targets[0]) if len(targets) == 1 else None
+            destination = (output_overrides or {}).get(tuple(targets))
             if destination is not None:
                 options = {**options, **_DESTINATION_OPTIONS}
             command = [*argv, "--to", ",".join(targets),

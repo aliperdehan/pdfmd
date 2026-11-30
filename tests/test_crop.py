@@ -502,6 +502,19 @@ class Pictures(unittest.TestCase):
         self.assertTrue((self.dir / "note (2).pdf").is_file())
         self.assertTrue((self.dir / "note (2).png").is_file())
 
+    @unittest.skipUnless(shutil.which("pandoc"), "needs Pandoc")
+    def test_batch_epub_grouped_and_separate_writers_share_the_output_folder(self):
+        folder = self.dir / "books"
+        folder.mkdir()
+        book = folder / "book.epub"
+        subprocess.run(["pandoc", "-f", "markdown", "-t", "epub", "-o", str(book)],
+                       input="---\ntitle: Synthetic book\n---\n\nThe content.\n", encoding="utf-8", check=True)
+        done = self.run_pdfmd("-b", book, "--to", "latex,pdf,png", "-e", "inkmd",
+                              "--image-dpi", "30", "--no-stamp", "--no-backup")
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        for suffix in (".tex", ".pdf", ".png"):
+            self.assertTrue(book.with_suffix(suffix).is_file(), done.stdout + done.stderr)
+
     def test_batch_folder_defaults_apply_to_each_pdf_and_picture(self):
         source = self.dir / "notes"
         source.mkdir()

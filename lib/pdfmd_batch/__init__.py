@@ -219,9 +219,12 @@ def run(core, *,
     def writer_outputs(file, directory, source=None):
         formats = separate_writers(file) or ()
         supported = pdf_formats(file_cropped(file))
-        pdf_writers = sum(name in supported for name in formats)
-        return {name: routing.planned(source or file, directory, name)
-                for name in formats if name not in supported or pdf_writers == 1}
+        planned = {(name,): routing.planned(source or file, directory, name) for name in formats if name not in supported}
+        pdf_writers = tuple(name for name in formats if name in supported)
+        if pdf_writers:
+            primary = "pdf" if "pdf" in pdf_writers else pdf_writers[0]
+            planned[pdf_writers] = routing.planned(source or file, directory, primary)
+        return planned
 
     def all_outputs(file, primary, separate):
         export = file_plan(file)[1]
@@ -341,11 +344,11 @@ def run(core, *,
                     chatter = CHATTER.get()
                     cropped = file_cropped(file)
                     overrides = {}
-                    for name, planned in separate_outputs[file].items():
-                        writer_target, writer_export = build_target(name, cropped=cropped)
+                    for names, planned in separate_outputs[file].items():
+                        writer_target, writer_export = build_target(",".join(names), cropped=cropped)
                         destination = protect_output(file, planned, writer_target, metadata_files, writer_export)
-                        if destination != planned:
-                            overrides[name] = destination
+                        if destination != planned or original(file) != file:
+                            overrides[names] = destination
                     if executor is not None:
                         AUTO_LOG.flush(shown=not verbose_output(args.verbose))
                         return executor.submit(build_batch_writers, args, file, formats, cropped, sys.argv[1:],
