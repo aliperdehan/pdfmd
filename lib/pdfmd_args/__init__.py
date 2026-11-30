@@ -846,7 +846,8 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--rewrite", action=argparse.BooleanOptionalAction, default=None,
                         help="replace an older output of the same name (the default); --no-rewrite writes `report (1).pdf` "
                              "(the first free number) and leaves the old file alone. Also `pdfmd-options: {rewrite: false}`, "
-                             "`{rewrite-name: \"{stem}-{n}{ext}\"}` for the name, or --setup. A watch (-w) always rewrites")
+                             "`{rewrite-name: \"{stem}-{n}{ext}\"}` for the exact numbered Pandoc filename, or --setup. "
+                             "A watch (-w) always rewrites")
     parser.add_argument("--pager", action=argparse.BooleanOptionalAction, default=None,
                         help="with --view: use $PDFMD_PAGER / $PAGER / the `pager_command` setting / `less -FRX` when stdout is a terminal "
                              "(the default); --no-pager prints it all. Also `pdfmd-options: {pager: false}` (and "

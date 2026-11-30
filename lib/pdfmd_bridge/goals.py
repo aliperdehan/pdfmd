@@ -186,7 +186,8 @@ def finish_convert_job(job: dict, results: list, verbose: bool) -> list:
     source, ok, error = results[0]
     if not ok:
         return results
-    final = core.load_package("pdfmd_routing.output").job_target(job["final"], Path(source), job["goal"])
+    final = job.get("resolved_final") or core.load_package("pdfmd_routing.output").job_target(
+        job["final"], Path(source), job["goal"])
     tool = job.get("tool", "calibre")
     if tool == "soffice":
         worked, why = core.run_soffice_convert(job["scratch"] / job["intermediate"], final, verbose, job["goal"])

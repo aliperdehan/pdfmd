@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 import shutil
 import subprocess
 import sys
@@ -114,6 +115,13 @@ _TARGET_OPTIONS = {"-t": 1, "--to": 1}
 _DESTINATION_OPTIONS = {"-o": 1, "--out": 1, "--output": 1, "-d": 0, "-cwd": 0, "--cwd": 0, "--destination-cwd": 0}
 _PICTURE_OPTIONS = {"--crop": 0, "--crop-pad": 1, "--crop-ignore-bottom": 1, "--crop-page": 1,
                     "--image-quality": 1, "--image-background": 1, "--page-folder": 0, "--no-page-folder": 0}
+_WRITER_DESTINATION = "PDFMD_WRITER_DESTINATION"
+
+
+def writer_destination() -> Path | None:
+    """The final name already reserved by the batch for this writer subprocess."""
+    value = os.environ.pop(_WRITER_DESTINATION, None)
+    return Path(value) if value else None
 
 
 def kept_arguments(argv, options, paths=()):
@@ -160,12 +168,14 @@ def multi_target_command(args, *, formats=None, source=None, batch_file=False, o
                 options = {**options, **_DESTINATION_OPTIONS}
             command = [*argv, "--to", ",".join(targets),
                        *kept_arguments(sys.argv[1:] if original is None else original, options, paths)]
+            writer_env = environment
             if destination is not None:
-                command.extend(("-o", str(destination)))
+                writer_env = {**(environment if environment is not None else os.environ),
+                              _WRITER_DESTINATION: str(destination)}
             if source is not None:
                 command.extend(("--", str(source)))
             sys.stdout.flush()
-            status = max(status, subprocess.run(command, env=environment).returncode)
+            status = max(status, subprocess.run(command, env=writer_env).returncode)
     return status
 
 

@@ -797,7 +797,9 @@ Every output counts, the `-o` name and each file of a `-b` batch on its own (`pd
 also a document setting, `pdfmd-options: {rewrite: false}`, a folder's or your own default (`pdfmd --setup`, "Replace an older
 output of the same name"). The name is a template, `rewrite-name`, with `{n}`, `{stem}`, `{ext}` (with its dot) and `{date}`:
 `{stem}-{n}{ext}` gives `lecture-1.pdf`, `{stem}_{date}-{n}{ext}` gives `lecture_20261026-1.pdf`. The template needs `{n}` and no
-folder, otherwise the default is used with a warning. A watch (`-w`) always rewrites, or every save would make a copy.
+folder, otherwise the default is used with a warning. A numbered Pandoc output uses the template as written, so
+`{stem}-{n}` produces a name without a suffix in both single and batch builds.
+A watch (`-w`) always rewrites, or every save would make a copy.
 
 ### Check a document before you build it
 

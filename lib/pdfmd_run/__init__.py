@@ -932,13 +932,17 @@ def _run_main(tools, document_tools) -> None:
             output_file = Path.cwd() / f"{output_stem}{output_extension}"
         output = output_file or ((out_dir / f"{output_stem}{output_extension}") if out_dir
                                  else source.with_name(f"{output_stem}{output_extension}"))
-        if export is None or export.keep_pdf:
-            output = core.load_package("pdfmd_routing.output").single(source, output, convert_job, target_format, metadata_for)
+        from pdfmd_crop.targets import writer_destination
+
+        reserved_output = writer_destination()
+        if reserved_output is not None or export is None or export.keep_pdf:
+            output = core.load_package("pdfmd_routing.output").single(
+                source, output, convert_job, target_format, metadata_for, reserved_output=reserved_output)
         output_file = output
         log_metadata = metadata_for(source, announce=False) if source.suffix.lower() != ".qmd" else None
         log_metadata = log_metadata if isinstance(log_metadata, list) else [log_metadata] if log_metadata else []
-        transcript.CURRENT.get().start(transcript.destination(args.log, source, log_metadata),
-                                       source, convert_job["final"] if convert_job else output)
+        logged_output = convert_job.get("resolved_final", convert_job["final"]) if convert_job else output
+        transcript.CURRENT.get().start(transcript.destination(args.log, source, log_metadata), source, logged_output)
         if source.suffix.lower() == ".qmd" or direct_kind is not None:
             from pdfmd_direct.route import build_standalone
             kind, crop_metadata = (("quarto", []) if source.suffix.lower() == ".qmd" else (direct_kind, source_metadata))

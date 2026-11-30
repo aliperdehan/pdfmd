@@ -55,7 +55,12 @@ def job_target(final: Path | None, source: Path, goal: str) -> Path:
     return final if final.suffix else final.with_suffix(extension)
 
 
-def single(source: Path, output: Path, job: dict | None, target: str, metadata_for) -> Path:
+def single(source: Path, output: Path, job: dict | None, target: str, metadata_for, *, reserved_output=None) -> Path:
+    if reserved_output is not None:
+        if job is None:
+            return reserved_output
+        job["resolved_final"] = reserved_output
+        return output
     metadata = []
     if source.suffix.lower() != ".qmd":
         try:

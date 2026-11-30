@@ -20,6 +20,10 @@ same commit as the change.
 ---
 
 
+## v3.34.113 — 2026-11-29
+
+Pre-edit state: commit `ade3f2a`. R8a #2. A separate writer received a reserved name through -o and could add a suffix to it after collision checking. Pass the exact reservation directly to the writer. The checkout regression preserves the selected HTML input and its independent numbered neighbour with a suffixless template, and also checks the usual template with a suffix.
+
 ## v3.34.112 — 2026-11-29
 
 Pre-edit state: commit `1a65241`. Real Quarto verification of R6 #1 exposed a second writer: Quarto’s TeX recipe writes the input-stem PDF before renaming it to the requested output. Stage the Quarto input under a private stem in its own directory, keeping relative resources rooted there. The updated checkout regression models the intermediate rename as well as the final output.
