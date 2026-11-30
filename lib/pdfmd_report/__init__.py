@@ -403,6 +403,7 @@ def _run(core, *, records,
                 if is_tex_target:
                     cmd += code_filter_args(report_no_auto, list(files), metadata_files) + image_filter_args(report_no_auto, list(files), metadata_files)
                     cmd += core.paragraph_spacing_latex_args(list(files), metadata_files)
+                    cmd += markup_header_args(list(files), metadata_files, cmd)
                     cmd += page_numbers.arguments(target_format, files[0], metadata_files)
                     hoist_code_header(cmd)
                     keep_header_includes(cmd, list(files), metadata_files, pandoc_options, report_header_file)

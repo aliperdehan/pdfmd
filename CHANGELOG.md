@@ -20,6 +20,10 @@ same commit as the change.
 ---
 
 
+## v3.34.149 — 2026-11-30
+
+Pre-edit state: commit `26a4657`. R3 #6. The patch report’s LaTeX export omitted the universal markup header and the span filter’s TeX metadata, reducing named underlines to plain ones. Use the shared header arguments before final header processing. The checkout regression checks both report routes, a dotted and a wavy span in a later chapter and markup switched off.
+
 ## v3.34.148 — 2026-11-30
 
 Pre-edit state: commit `e0a916f`. R3 #5. Part preparation applied only the comment rule. Use the shared flavour preparation and keep Obsidian links for the existing resolver. Look up and write picture paths from the scaffold folder. The checkout regression checks HTML display text and image paths, actual Word image data and both switches off, alongside the existing Obsidian link and block-ID checks.

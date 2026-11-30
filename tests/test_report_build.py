@@ -64,7 +64,7 @@ class Builds(unittest.TestCase):
             first = first.replace("title: Alpha\n", f"title: Alpha\npdfmd-options: {{{options}}}\n")
         self.write("a.md", first)
         self.write("b.md", second)
-        done = subprocess.run([sys.executable, str(ROOT / "pdfmd.py"), "-r", ".", "--no-stamp", "--no-backup", "--no-auto", "crossref",
+        done = subprocess.run([sys.executable, str(ROOT / "scripts" / "pdfmd"), "-r", ".", "--no-stamp", "--no-backup", "--no-auto", "crossref",
                                "--to", "tex", *args], cwd=self.root, capture_output=True, text=True, env=self.env)
         book = self.root / "book.tex"
         return done, (book.read_text(encoding="utf-8") if book.is_file() else "")
@@ -139,6 +139,22 @@ class Builds(unittest.TestCase):
         self.assertRegex(tex, r"\\chapter\{Beta\}")
         self.assertRegex(tex, r"\\section\{Beta heading\}")
         self.assertNotIn("\\title{", tex)
+
+    def test_both_report_routes_export_named_underline_commands_and_their_header(self):
+        second = TWO + '\n[A dot]{.dotted} and [a wave]{title="tip" .wavy}.\n'
+        for mode in ("patch", "route"):
+            with self.subTest(mode=mode):
+                options = f"report-build: {mode}"
+                done, tex = self.report(second=second, options=options)
+                self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+                self.assertIn(r"\pdfmddotted{A dot}", tex)
+                self.assertIn(r"\pdfmdwavy{a wave}", tex)
+                self.assertIn(r"\IfFileExists{ulem.sty}", tex)
+                done, tex = self.report("--no-markup", second=second, options=options)
+                self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+                self.assertIn("A dot", tex)
+                self.assertNotIn(r"\pdfmddotted", tex)
+                self.assertNotIn(r"\pdfmdwavy", tex)
 
     def test_a_later_files_front_matter_that_the_report_does_not_use_is_said(self):
         done, _ = self.report()
