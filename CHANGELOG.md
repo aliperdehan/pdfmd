@@ -20,6 +20,10 @@ same commit as the change.
 ---
 
 
+## v3.34.132 — 2026-11-30
+
+Pre-edit state: commit `29f83b6`. The implicit batch selector claimed multiple PDF inputs before the reader could forward them. Let a list of explicitly named PDFs reach the existing batchocr route while preserving mixed-input batch selection. CLI regressions with a recording batchocr stand-in cover quiet Markdown output and plain text with an output folder, workers, a spaced name and an uppercase suffix.
+
 ## v3.34.131 — 2026-11-30
 
 Pre-edit state: commit `ccd9095`. The post-build stamp counted a missing pypdf warning before checking whether the output was a PDF. Check for an existing PDF before probing the library. CLI regressions reproduce the spurious warning with pypdf hidden from LaTeX and HTML writers and verify their quiet summaries and logs with Pandoc 3.13.

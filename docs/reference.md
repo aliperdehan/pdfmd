@@ -1106,6 +1106,7 @@ paper.pdf` writes paper.md beside it (`--to txt` / `-o x.txt` for plain text;
 `-o DIR` puts DIR/paper.md). A PDF that carries its own pdfmd source (see
 --attach-source) is restored instead -- the exact thing that was written; ask
 for its pages with --extract, or by naming an output file (`-o x.md`) or --to.
+Name multiple PDFs directly to read them together, for example `pdfmd a.pdf b.pdf -o notes`.
 All of the reading is batchocr's (text layer or OCR, reading order, headings,
 tables): pdfmd finds it (`$PDFMD_BATCHOCR`, `batchocr` on PATH, or the module in
 this Python), checks it is 1.2.4 or newer, and passes it the PDF with every flag

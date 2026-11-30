@@ -466,7 +466,8 @@ def _run_main(tools, document_tools) -> None:
         if args.uninstall.startswith("ocr"):
             raise SystemExit(0 if core.install_ocr_languages(args.uninstall.partition(":")[2], remove=True) else 1)
         raise SystemExit(0 if core.uninstall_fonts(args.uninstall.partition(":")[2]) else 1)
-    if args.batch or (not args.report and len(args.path or []) > 1):
+    pdf_only = pdf_input and all(path.suffix.casefold() == ".pdf" for path in args.path)
+    if args.batch or (not args.report and not pdf_only and len(args.path or []) > 1):
         from pdfmd_batch import prepare_inputs
         prepare_inputs(core, args)
     else:

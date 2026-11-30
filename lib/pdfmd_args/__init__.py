@@ -492,7 +492,7 @@ def build_parser() -> argparse.ArgumentParser:
                             help=f"set the PDF's {name} property (the document itself is unchanged)")
     parser.add_argument("--extract", action="store_true",
                         help="a PDF input that carries its own pdfmd source is restored by default; "
-                             "--extract reads its pages instead (through batchocr), as any other PDF is")
+                             "--extract reads its pages instead. Name one or more PDFs to read with batchocr")
     parser.add_argument("--restore", type=Path, default=None, metavar="FILE",
                         help="write back the folder layout the source a PDF carries (--attach-source), or a Markdown "
                              "file keeps (--keep-source), records (name.md, metadata/, parts/, ...) into "
