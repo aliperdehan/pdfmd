@@ -22,6 +22,7 @@ sys.path.insert(0, str(ROOT / "tests"))
 from cache_support import cache_env  # noqa: E402
 
 import pdfmd  # noqa: E402
+from pandoc_support import WORD, office_markup  # noqa: E402
 from pdfmd_office import docx_post  # noqa: E402
 
 PANDOC = shutil.which("pandoc")
@@ -137,6 +138,24 @@ class Build(unittest.TestCase):
         self.assertRegex(styles, r'w:styleId="PdfmdCenter".*?<w:jc w:val="center"/>')
         self.assertRegex(styles, r'w:styleId="PdfmdHighlight".*?<w:shd [^>]*w:fill="FFFF00"')
         self.assertEqual(landscape_sections(document), [False, True, False])
+
+    def test_landscape_ranges_inside_keep_blocks_do_not_make_empty_sections(self):
+        nested = ":::: keep\n\n::: landscape\n\nWide.\n\nAlso wide.\n\n:::\n\n::::\n"
+        for before, after, expected in (("", "", [True]), ("Before.\n\n", "", [False, True]),
+                                        ("", "\nAfter.\n", [True, False]),
+                                        ("Before.\n\n", "\nAfter.\n", [False, True, False])):
+            with self.subTest(before=bool(before), after=bool(after)), tempfile.TemporaryDirectory() as folder:
+                source = before + nested + after
+                document, _ = office_markup(folder, source, "docx", "--markup", "landscape", "keep")
+                sizes = document.findall(".//w:sectPr/w:pgSz", WORD)
+                orient = f"{{{WORD['w']}}}orient"
+                self.assertEqual([size.get(orient) == "landscape" for size in sizes], expected)
+                paras = document.findall(".//w:p[w:pPr]", WORD)
+                kept = [para for para in paras if para.find("w:pPr/w:keepLines", WORD) is not None]
+                self.assertEqual(["".join(t.text or "" for t in p.findall(".//w:t", WORD)) for p in kept],
+                                 ["Wide.", "Also wide."])
+                self.assertIsNotNone(kept[0].find("w:pPr/w:keepNext", WORD))
+                self.assertIsNone(kept[1].find("w:pPr/w:keepNext", WORD))
 
     def test_office_finishing_leaves_the_old_part_name_alone(self):
         cases = (

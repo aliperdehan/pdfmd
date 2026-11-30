@@ -147,6 +147,7 @@ MARKUP_STYLES = {"PdfmdCenter": ("pPr", "jc", '<w:jc w:val="center"/>'),
                  "PdfmdDotted": ("rPr", "u", '<w:u w:val="dotted"/>')}
 PORTRAIT_MARK, LANDSCAPE_MARK = "00D0F001", "00D0F002"
 BREAK = r'<w:p><w:pPr><w:sectPr w:rsidR="%s"\s*(?:/>|></w:sectPr>)</w:pPr></w:p>'
+LANDSCAPE_BREAK = re.compile(BREAK % f"(?:{PORTRAIT_MARK}|{LANDSCAPE_MARK})")
 SECTION = re.compile(r"<w:sectPr\b[^>]*?(?:/>|>(.*?)</w:sectPr>)", re.S)
 LETTER = (12240, 15840)
 
@@ -311,8 +312,7 @@ def sections_markup(document: str) -> tuple[str, int]:
         return section(portrait_inner if PORTRAIT_MARK in match.group(0) else landscape_inner,
                        PORTRAIT_MARK if PORTRAIT_MARK in match.group(0) else LANDSCAPE_MARK)
 
-    document = re.sub(r'<w:p><w:pPr><w:sectPr w:rsidR="(?:%s|%s)"\s*(?:/>|></w:sectPr>)</w:pPr></w:p>' % (PORTRAIT_MARK, LANDSCAPE_MARK),
-                      replace, document)
+    document = LANDSCAPE_BREAK.sub(replace, document)
     final = final_section(document)
     if final is not None:
         body = landscape_inner if ends_landscape else portrait_inner
@@ -373,7 +373,7 @@ def keep_markup(document: str) -> tuple[str, int]:
                 edits.append((pending.start(), pending.end(), keep_paragraph(pending.group(), False)))
                 pending = None
             edits.append((token.start(), token.end(), ""))
-        elif depth > 0:
+        elif depth > 0 and not LANDSCAPE_BREAK.fullmatch(token.group()):
             if pending:
                 edits.append((pending.start(), pending.end(), keep_paragraph(pending.group(), True)))
             pending = token
@@ -398,8 +398,8 @@ def finish_markup(path: Path) -> int:
     styled += indented
     styles, hung = style_hangs(styles) if "pdfmd-hang-" in styles else (styles, 0)
     styled += hung
-    document, sections = sections_markup(document)
     document, kept = keep_markup(document)
+    document, sections = sections_markup(document)
     document, spaced = bibliography_line_spacing(document)
     footnotes = "word/footnotes.xml"
     if footnotes in entries:

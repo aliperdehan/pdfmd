@@ -20,6 +20,10 @@ same commit as the change.
 ---
 
 
+## v3.34.142 — 2026-11-30
+
+Pre-edit state: commit `c3b2de7`. R2 #5. Word decided whether a landscape range touched the document boundary before removing the keep delimiters, creating empty portrait sections. Finish keep first and exclude the landscape delimiters from keep formatting. Checkout regressions check the whole document, either boundary and a middle range, with keep properties on the actual text.
+
 ## v3.34.141 — 2026-11-30
 
 Pre-edit state: commit `f21a81d`. R2 #4. OpenDocument landscape finishing copied the first master in the reference even if the body selected a different one. Resolve the active master through the original block styles and their parents, turn that layout and restore the body master on exit. The checkout regression places a cover master first and checks the body master and margins for ranges at the start and after a styled paragraph.
