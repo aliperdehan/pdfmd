@@ -90,6 +90,33 @@ class Filter(unittest.TestCase):
         self.assertEqual(len(document.findall(".//w:keepLines", WORD)), 6)
         self.assertEqual(disabled.findall(".//w:keepLines", WORD), [])
 
+    def test_word_keeps_tracked_paragraph_formatting_intact(self):
+        source = """\
+::: keep
+
+```{=openxml}
+<w:p><w:pPr><w:pStyle w:val="BodyText"/><w:pPrChange w:id="1" w:author="Reviewer">
+  <w:pPr><w:keepLines w:val="0"/><w:jc w:val="right"/></w:pPr>
+</w:pPrChange></w:pPr><w:r><w:t>Café</w:t></w:r></w:p>
+```
+
+Next.
+:::
+"""
+        with tempfile.TemporaryDirectory() as folder:
+            document, _ = office_markup(folder, source, "docx", "--markup", "keep")
+            disabled, _ = office_markup(folder, source, "docx", "--no-markup")
+        for tree, enabled in ((document, True), (disabled, False)):
+            with self.subTest(enabled=enabled):
+                properties = tree.find(".//w:pPr[w:pPrChange]", WORD)
+                self.assertIsNotNone(properties)
+                self.assertEqual(properties.find("w:keepNext", WORD) is not None, enabled)
+                self.assertEqual(properties.find("w:keepLines", WORD) is not None, enabled)
+                original = properties.find("w:pPrChange/w:pPr", WORD)
+                self.assertIsNotNone(original.find("w:keepLines[@w:val='0']", WORD))
+                self.assertIsNotNone(original.find("w:jc[@w:val='right']", WORD))
+                self.assertIn("Café", "".join(tree.itertext()))
+
     def test_only_when_the_kind_is_on(self):
         out, _ = convert("html5", enabled="toc")
         self.assertIn('<div class="keep">', out)

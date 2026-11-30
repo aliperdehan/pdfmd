@@ -20,6 +20,10 @@ same commit as the change.
 ---
 
 
+## v3.34.139 — 2026-11-30
+
+Pre-edit state: commit `43355da`. R2 #2. Word keep finishing read the first closing paragraph-properties tag as the end of the current properties, damaging XML when it contained a tracked previous version. Match the enclosing properties before setting keep lines and keep with next. The checkout regression parses the finished XML and checks the existing change record with markup on and off.
+
 ## v3.34.138 — 2026-11-30
 
 Pre-edit state: commit `797b955`. The all-PDF routing change conflicted with the existing batch decision in v3.33.140. Restore implicit batch selection for multiple paths and its documented skip of PDF inputs. The existing all-PDF batch regression fails before the restoration and passes afterwards, alongside the single-PDF quiet-forwarding check.

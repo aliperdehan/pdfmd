@@ -324,6 +324,7 @@ def sections_markup(document: str) -> tuple[str, int]:
 
 
 KEEP_TOKEN = re.compile(r'<w:p w:rsidR="00D0F00([34])"\s*/>|<w:p\b[^>]*?(?:/>|>.*?</w:p>)', re.S)
+PPR_TAG = re.compile(r"<!--.*?-->|<!\[CDATA\[.*?\]\]>|<(/?)w:pPr(?=[\s/>])(?:[^>\"']|\"[^\"]*\"|'[^']*')*>", re.S)
 
 
 def keep_paragraph(paragraph: str, linked: bool) -> str:
@@ -333,12 +334,28 @@ def keep_paragraph(paragraph: str, linked: bool) -> str:
         paragraph = opening.group(0)[:-2].rstrip() + "></w:p>"
         opening = re.match(r"<w:p\b[^>]*>", paragraph)
     body = paragraph[opening.end():]
-    properties = re.match(r"\s*<w:pPr\b[^>]*?(?:/>|>(.*?)</w:pPr>)", body, re.S)
-    inner = (properties.group(1) or "") if properties else ""
+    properties = PPR_TAG.match(body, len(body) - len(body.lstrip()))
+    start, end, inner = "<w:pPr>", 0, ""
+    if properties and properties.group(1) == "":
+        start, end = properties.group(), properties.end()
+        if start.endswith("/>"):
+            start = start[:-2].rstrip() + ">"
+        else:
+            # w:pPrChange can contain the previous w:pPr. Leave it inside the current properties.
+            depth = 1
+            for tag in PPR_TAG.finditer(body, end):
+                if tag.group(1) is None or tag.group().endswith("/>"):
+                    continue
+                depth += -1 if tag.group(1) else 1
+                if depth == 0:
+                    inner, end = body[end:tag.start()], tag.end()
+                    break
+            else:
+                return paragraph
     if linked:
         inner = _set(inner, PPR_ORDER, "keepNext", "<w:keepNext/>")
     inner = _set(inner, PPR_ORDER, "keepLines", "<w:keepLines/>")
-    return opening.group(0) + "<w:pPr>" + inner + "</w:pPr>" + body[properties.end() if properties else 0:]
+    return opening.group(0) + start + inner + "</w:pPr>" + body[end:]
 
 
 def keep_markup(document: str) -> tuple[str, int]:
