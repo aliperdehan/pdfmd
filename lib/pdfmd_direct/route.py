@@ -201,6 +201,8 @@ def convert_qmd(source: Path, output: Path, target_format: str,
         log = input_file.with_suffix(".log")
         previous = tex_log_state(log) if core.BUILD["record"] is not None and target_format in ("pdf", "beamer") else None
         core.log_cmd(cmd, source.parent, verbose)
+        if "quarto" not in core.BUILD["tried"]:
+            core.BUILD["tried"].append("quarto")
         result = subprocess.run(cmd, capture_output=True, encoding="utf-8", errors="replace", cwd=source.parent)
         if core.BUILD["record"] is not None and target_format in ("pdf", "beamer"):
             record_tex_log(log, previous)

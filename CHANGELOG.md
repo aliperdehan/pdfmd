@@ -1,5 +1,9 @@
 # Changelog — pdfmd.py
 
+## v3.34.160 — 2026-11-30
+
+Pre-edit state: commit `6a1ea1b`. Only successful renders registered Quarto, so failed records showed no engine. Register the attempted engine at launch while keeping successful engine tracking. A stand-in that exits with an error verifies the version and failure message in the record.
+
 ## v3.34.159 — 2026-11-30
 
 Pre-edit state: commit `e2a89cc`. Doctor loaded automatic metadata even when an equivalent build would skip it. Apply the document and CLI discovery controls to doctor tool resolution, including the explicit metadata exception. The regression checks the reported Pandoc pin under discovery, disabled discovery and explicit selection.

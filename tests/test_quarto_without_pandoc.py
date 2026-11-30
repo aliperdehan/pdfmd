@@ -86,6 +86,21 @@ class QuartoWithoutPandoc(unittest.TestCase):
         self.assertIn("Quarto was not found", done.stdout + done.stderr)
         self.assertNotIn("Pandoc was not found", done.stdout + done.stderr)
 
+    def test_a_failed_quarto_render_records_the_engine_that_ran(self):
+        tool = self.bin / "quarto"
+        tool.write_text(f"#!{sys.executable}\n" +
+                        "import sys\n"
+                        "if '--version' in sys.argv:\n    print('1.0')\n    sys.exit(0)\n"
+                        "print('Synthetic render error', file=sys.stderr)\n"
+                        "sys.exit(2)\n", encoding="utf-8")
+        tool.chmod(0o755)
+        done = self.run_pdfmd("analysis.qmd", "--to", "html", "--build-log", "failed")
+        self.assertNotEqual(done.returncode, 0, done.stdout + done.stderr)
+        record, = (self.folder / "cache" / "pdfmd" / "builds").rglob("*-failed.log")
+        text = record.read_text(encoding="utf-8")
+        self.assertIn("engines:   quarto: 1.0", text)
+        self.assertIn("Synthetic render error", text)
+
     def test_non_quarto_html_still_requires_pandoc(self):
         (self.folder / "document.md").write_text("Hello.\n", encoding="utf-8")
         done = self.run_pdfmd("document.md", "--to", "html")
