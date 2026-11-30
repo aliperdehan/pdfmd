@@ -136,21 +136,6 @@ def pinned(md_path: Path, metadata_files: list[Path]) -> bool:
         return False
 
 
-def _header_rows(path: Path) -> dict[str, str]:
-    rows: dict[str, str] = {}
-    try:
-        with open(path, encoding="utf-8", errors="replace") as handle:
-            for line in handle:
-                if not line.strip():
-                    break
-                name, _, value = line.partition(":")
-                if value and name and " " not in name.strip():
-                    rows.setdefault(name.strip(), value.strip())
-    except OSError:
-        pass
-    return rows
-
-
 def _same_file(written: str, output: Path) -> bool:
     if not written:
         return False
@@ -168,18 +153,17 @@ def from_records(md_path: Path, output: Path) -> tuple[str | None, str]:
     and mirroring it would lock the degraded engine in)."""
     try:
         from pdfmd_buildinfo import record
-        folders = core.load_package("pdfmd_buildinfo.build").build_record_folders(md_path)
+        paths = list(core.load_package("pdfmd_buildinfo.build").document_records(md_path))
     except Exception:          # noqa: BLE001
         return None, ""
     found = []
-    for folder in folders:
-        for path in record.records(folder):
-            match = record.NAME.match(path.name)
-            if match and match.group(3) == "ok":
-                found.append(((match.group(1), int(match.group(2) or 1)), path))
+    for path in paths:
+        match = record.NAME.match(path.name)
+        if match and match.group(3) == "ok":
+            found.append(((match.group(1), int(match.group(2) or 1)), path))
     degraded = ""
     for _, path in sorted(found, key=lambda item: item[0], reverse=True):
-        rows = _header_rows(path)
+        rows = record.header_rows(path)
         if not _same_file(rows.get("output", ""), output):
             continue
         label = RESULT_LABEL.search(rows.get("result", ""))

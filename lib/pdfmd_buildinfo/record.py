@@ -153,12 +153,30 @@ def newest(folder: Path, failed: bool = False) -> Path | None:
 
 def newest_of(folders: list[Path], failed: bool = False) -> Path | None:
     """The newest record of several folders (the cache of the machine and the one beside the document)."""
-    found = [path for path in (newest(folder, failed) for folder in folders) if path is not None]
+    return newest_record(path for folder in folders if (path := newest(folder, failed)) is not None)
 
+
+def newest_record(paths, failed: bool = False) -> Path | None:
     def key(path: Path):
         match = NAME.match(path.name)
         return match.group(1), int(match.group(2) or 1)
-    return max(found, key=key) if found else None
+
+    return max((path for path in paths if not failed or path.name.endswith("-failed.log")), key=key, default=None)
+
+
+def header_rows(path: Path) -> dict[str, str]:
+    rows: dict[str, str] = {}
+    try:
+        with path.open(encoding="utf-8", errors="replace") as handle:
+            for line in handle:
+                if not line.strip():
+                    break
+                name, _, value = line.partition(":")
+                if value and name and " " not in name.strip():
+                    rows.setdefault(name.strip(), value.strip())
+    except OSError:
+        pass
+    return rows
 
 
 def prune(folder: Path, keep: int) -> None:

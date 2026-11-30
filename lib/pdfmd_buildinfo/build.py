@@ -205,9 +205,12 @@ def resolve_build_log(md_path: Path, metadata_files: list[Path]) -> tuple[str, i
 
 def build_record_folders(md_path: Path, metadata_files: list[Path] | None = None) -> list[Path]:
     """Where ``md_path``'s records are kept: [the folder its cache location names]; for a look-up, both places."""
+    resolved = md_path.resolve()
     stem = core.safe_stem(md_path.stem)
-    document = md_path.resolve().parent / core.LOCAL_CACHE_DIRNAME / "builds" / stem
-    machine = core.cache_root() / "builds" / f"{stem}-{hashlib.sha1(str(md_path.resolve()).encode('utf-8')).hexdigest()[:8]}"
+    # These records travel with the document. Use the whole filename and a prefix outside the old safe-stem alphabet.
+    filename = hashlib.sha1(os.fsencode(os.path.normcase(resolved.name))).hexdigest()
+    document = resolved.parent / core.LOCAL_CACHE_DIRNAME / "builds" / f"@{filename}"
+    machine = core.cache_root() / "builds" / f"{stem}-{hashlib.sha1(str(resolved).encode('utf-8')).hexdigest()[:8]}"
     if metadata_files is None:
         return [machine, document]
     try:
@@ -215,6 +218,21 @@ def build_record_folders(md_path: Path, metadata_files: list[Path] | None = None
     except (SystemExit, OSError):
         where = "global"
     return [document if where == "document" else machine]
+
+
+def document_records(md_path: Path):
+    """Records for this source, including matching entries from the old shared local folder."""
+    record = record_module()
+    if record is None:
+        return
+    for folder in build_record_folders(md_path):
+        yield from record.records(folder)
+    resolved = md_path.resolve()
+    legacy = resolved.parent / core.LOCAL_CACHE_DIRNAME / "builds" / core.safe_stem(md_path.stem)
+    for path in record.records(legacy):
+        source = record.header_rows(path).get("document")
+        if source and Path(Path(source).name) == Path(resolved.name):
+            yield path
 
 
 class BuildRecorder:
@@ -342,7 +360,7 @@ def last_build_command(args) -> int:
             document = core.find_markdown(target)
         except FileNotFoundError as error:
             raise SystemExit(f"ERROR  {error}")
-        found = record.newest_of(build_record_folders(document), failed=args.failed)
+        found = record.newest_record(document_records(document), failed=args.failed)
         if found is None:
             print(f"{core.display_path(document)}: no record of a {'failed ' if args.failed else ''}build "
                   "(build-log is off, or it was never built here)", file=sys.stderr)

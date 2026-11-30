@@ -1,5 +1,9 @@
 # Changelog — pdfmd.py
 
+## v3.34.158 — 2026-11-30
+
+Pre-edit state: commit `55a36c6`. Document-local records used a shared stem folder, so sources such as paper.md and paper.qmd could read and prune each other's history. Key the local folder by the full filename and consult legacy records only for their recorded source. The regressions check same-stem builds and legacy failed-record lookup.
+
 ## v3.34.157 — 2026-11-30
 
 Pre-edit state: commit `eacdefc`. TeX recording set the engine output directory before table measurement, moving the width file out of the measurement workspace and changing its cache key. Prepare the measurement before adding recorder options in document and report builds. The regression checks measured widths and cache reuse across recording modes.

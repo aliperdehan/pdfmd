@@ -323,6 +323,33 @@ class Builds(unittest.TestCase):
                                capture_output=True, text=True, cwd=self.path, env=self.env)
         self.assertIn("pdfmd build record", shown.stdout)
 
+    def test_document_local_records_keep_same_stem_sources_separate(self):
+        for name in ("shared.md", "shared.markdown"):
+            (self.path / name).write_text(
+                "---\npdfmd-options: {build-log-keep: 1}\n---\n\nText.\n", encoding="utf-8")
+            done = subprocess.run([sys.executable, str(ROOT / "scripts/pdfmd"), name, "--to", "html",
+                                   "-o", name + ".html", "--cache-location", "document", "--no-stamp", "--no-backup"],
+                                  capture_output=True, encoding="utf-8", cwd=self.path, env=self.env)
+            self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        for name in ("shared.md", "shared.markdown"):
+            with self.subTest(name=name):
+                shown = subprocess.run([sys.executable, str(ROOT / "scripts/pdfmd"), "--last-build", name],
+                                       capture_output=True, encoding="utf-8", cwd=self.path, env=self.env)
+                self.assertEqual(shown.returncode, 0, shown.stderr)
+                self.assertEqual(record_path(shown.stdout, "document"), (self.path / name).resolve())
+        self.assertEqual(len(self.records(self.path / ".cache")), 2)
+
+    def test_legacy_local_records_are_looked_up_by_document(self):
+        folder = self.path / ".cache" / "pdfmd" / "builds" / "shared"
+        for index, name in enumerate(("shared.md", "shared.markdown"), 1):
+            (self.path / name).write_text("Text.\n", encoding="utf-8")
+            record.write(folder, f"pdfmd build record\ndocument:  {self.path / name}\n\n",
+                         ok=False, keep=2, limit=1000, when=datetime(2026, 1, index))
+        shown = subprocess.run([sys.executable, str(ROOT / "scripts/pdfmd"), "--last-build", "shared.md", "--failed"],
+                               capture_output=True, encoding="utf-8", cwd=self.path, env=self.env)
+        self.assertEqual(shown.returncode, 0, shown.stderr)
+        self.assertEqual(record_path(shown.stdout, "document"), (self.path / "shared.md").resolve())
+
     def test_no_record_is_said_and_fails(self):
         (self.path / "d.md").write_text("---\ntitle: T\n---\n\nText.\n", encoding="utf-8")
         shown = subprocess.run([sys.executable, str(ROOT / "pdfmd.py"), "--last-build", "d.md"],

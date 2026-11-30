@@ -1907,7 +1907,8 @@ Every build leaves a record (v3.31.5): a plain-text file in the cache (`cache: l
 printed whatever --verbose said, what the engines answered, the steps and their times. A build that failed prints
 `full record: PATH`; `pdfmd --last-build FILE [--failed]` shows the newest. `build-log: on|failed|off` (--build-log MODE),
 `build-log-keep` (5; the newest failed record stays besides) and `build-log-max-size` (KB, 512) are `pdfmd-options` keys
-and `--setup` rows. The home folder is written as `~` in the file.
+and `--setup` rows. Document-local records are kept per source filename, including its extension. The home folder is
+written as `~` in the file.
 Direct Typst and HTML builds, Quarto, and both report routes also leave records. Quarto sources can set the build-log options
 in their front matter. A report's record is filed under its
 first source. For LaTeX, the record includes the TeX Live year and the dates and versions of the packages reported by
