@@ -111,6 +111,7 @@ Use `--page-numbers` when a cropped result should keep them.
 - Fetch a named style explicitly with `--install template:SOURCE` or `--install csl:SOURCE`.
   Use the same SOURCE in the build. The installer displays the revision and licence and
   asks before saving. `--yes` approves the install. Repeat it to refresh the pin.
+  Use `--reference-doc SOURCE` for a pinned Office reference document.
   When available, Pandoc checks the downloaded text template before it replaces the pin.
 - Pandoc builds also discover templates for the output writer, CSL styles and CSS. The project root
   precedes `templates/` and user config. Style and preamble discovery skip selected inputs and recorded outputs.

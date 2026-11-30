@@ -20,6 +20,10 @@ same commit as the change.
 ---
 
 
+## v3.34.123 — 2026-11-30
+
+Pre-edit state: commit `bed5bc1`. The installer accepted Office references, but Pandoc received the unresolved selector. Substitute the matching reference pin in the existing option, leaving explicit local files first. Checkout tests build Word, OpenDocument and PowerPoint files using the two CLI spellings.
+
 ## v3.34.122 — 2026-11-30
 
 Pre-edit state: commit `3b73171`. Raw GitHub URLs with qualified branch or tag refs treated refs as the revision. Keep the ref namespace with its name, and split the URL before decoding encoded slashes. Mocked installer requests cover plain, qualified branch, qualified tag and encoded branch refs.

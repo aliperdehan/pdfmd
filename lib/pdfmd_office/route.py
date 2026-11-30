@@ -22,6 +22,29 @@ from pdfmd_log import emit
 OFFICE_REFERENCE_EXTENSIONS = {"docx": ("docx", "dotx"), "odt": ("odt", "ott"), "pptx": ("pptx", "potx")}
 
 
+def pinned_reference_options(target: str, options: list[str], cwd: Path) -> list[str]:
+    """Expand explicit Office reference selectors, preserving local paths and option order."""
+    if target not in OFFICE_REFERENCE_EXTENSIONS:
+        return options
+    from pdfmd_config.installed_styles import pinned_style
+
+    forwarded = options.copy()
+    tokens = iter(enumerate(options))
+    for index, option in tokens:
+        if option == "--":
+            break
+        flag, equals, value = option.partition("=")
+        if flag != "--reference-doc":
+            continue
+        value_index, value = (index, value) if equals else next(tokens, (index, ""))
+        if not value or (cwd / value).is_file():
+            continue
+        local = pinned_style("template", value)
+        if local is not None and local.suffix.lower().lstrip(".") in OFFICE_REFERENCE_EXTENSIONS[target]:
+            forwarded[value_index] = f"--reference-doc={local}" if equals else str(local)
+    return forwarded
+
+
 OFFICE_OPTION_KEYS = ("reference-doc", "fonts", "latex", "style", "styles", "labels", "profile", "replace", "title-page", "media", "papersize", "geometry", "margin",
                       "fontsize", "mainfont", "sansfont", "monofont", "CJKmainfont", "linestretch", "lang", "indent")
 

@@ -329,6 +329,9 @@ def _run(core, *, records,
                     for metadata_file in prepared_metadata:
                         cmd += ["--metadata-file", str(metadata_file)]
                 cmd += [*reference_args, *report_resource_path]
+                from pdfmd_office.route import pinned_reference_options
+
+                pandoc_options = pinned_reference_options(target_format, pandoc_options, pandoc_cwd)
                 template = template_args(files[0], metadata_files, writer, output, pandoc_options,
                                          pandoc_cwd, report_no_auto, args.verbose)
                 if is_tex_target:

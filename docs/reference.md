@@ -2192,7 +2192,8 @@ the text template before saving and keeps an existing pin if compilation fails.
 Supply any additional template files the writer needs separately.
 
 Use the same SOURCE in `--template SOURCE`, `pdfmd-options.template`, `--csl SOURCE`
-or `csl: SOURCE`, or pass the local file reported by the installer. The
+or `csl: SOURCE`. For a pinned Office reference document, use `--reference-doc SOURCE`
+with the matching writer. You can also pass the local file reported by the installer. The
 normal build reads the pinned file without contacting the source. Repeat
 `--install` to request a refresh. Existing local paths take precedence.
 Templates are kept in the config's `templates/installed/` folder.

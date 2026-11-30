@@ -14,6 +14,7 @@ import sys
 import tempfile
 import time
 import unittest
+import zipfile
 from pathlib import Path
 from unittest import mock
 
@@ -175,6 +176,30 @@ class InstalledStyles(unittest.TestCase):
         self.assertIn("Error compiling template", log)
         self.assertEqual(record.read_bytes(), original)
         self.assertIn("<main>Fixture", self.build("Text.\n", "--template", url)[0])
+
+    @unittest.skipUnless(shutil.which("pandoc"), "needs Pandoc")
+    def test_office_reference_doc_resolves_the_installed_selector(self):
+        from pdfmd_install import styles
+
+        document = self.root / "sample.md"
+        document.write_text("Fixture body.\n", encoding="utf-8")
+        for writer, member in (("docx", "word/document.xml"), ("odt", "content.xml"),
+                               ("pptx", "ppt/slides/slide1.xml")):
+            with self.subTest(writer=writer):
+                name = f"reference.{writer}"
+                pin = f"example/templates#assets/{name}"
+                data = subprocess.check_output([shutil.which("pandoc"), f"--print-default-data-file={name}"])
+                with mock.patch.object(styles, "from_repository", return_value=styles.Asset(
+                        name, f"https://example.invalid/{name}", REVISION, "MIT", data)):
+                    self.assertTrue(self.install(f"template:{pin}")[0])
+                output = self.root / f"result.{writer}"
+                flag = ("--reference-doc", pin) if writer == "docx" else (f"--reference-doc={pin}",)
+                done = subprocess.run([sys.executable, str(ROOT / "scripts" / "pdfmd"), str(document),
+                                       "--to", writer, "-o", str(output), "--no-backup", "--no-stamp", *flag],
+                                      cwd=self.root, env=self.environment, capture_output=True, encoding="utf-8", timeout=120)
+                self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+                with zipfile.ZipFile(output) as archive:
+                    self.assertIn(b"Fixture body.", archive.read(member))
 
     def test_template_with_a_separately_supplied_partial_can_be_installed(self):
         from pdfmd_install import styles
