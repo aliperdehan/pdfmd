@@ -231,7 +231,8 @@ def build_parser() -> argparse.ArgumentParser:
                         help="turn off Beamer slides for this run, overriding the document's settings")
     parser.add_argument("--slide-level", type=int, help="Beamer heading level used for slide breaks")
     parser.add_argument("-b", "--batch", action="store_true",
-                        help="build named files or folders of *.md. Skip non-inputs and verified build outputs.")
+                        help="build named files or folders of *.md. Skip non-inputs, verified build outputs and "
+                             "inputs that share a planned destination with a preferred input.")
     parser.add_argument("-r", "--report", "--book", action="store_true",
                         help="combine all Markdown files in PATH into one PDF")
     parser.add_argument("--recursive", action="store_true",

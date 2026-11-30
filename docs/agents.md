@@ -49,6 +49,7 @@ pdfmd --check-source report.pdf     # does this PDF carry its source? (reads the
 Batch selection uses resolved paths and fails if nothing buildable remains. Explicit files can use Pandoc input
 formats; special single-file routes such as PDF-to-Markdown, Quarto and non-Pandoc ebooks are excluded. Name those alone.
 Use `-o DIR` for batch output; a filename is refused, as are single-document options such as `--watch` and `--section`.
+If inputs share an output destination, including a secondary picture export, the batch reports which input it skips.
 With two paths, a skipped PDF beside a selected input adds `to name the output, use -o NAME.pdf`.
 
 Typst uses LaTeX’s line pitch by default. `pdfmd-options: {typst-line-spacing: pandoc}` (also `--setup`) keeps

@@ -1175,7 +1175,8 @@ the working folder and folders represented in the batch. Replacing a file or rem
 for use as an input. Keep build records enabled for rebuilds so each new output has a current fingerprint.
 Records made before output verification lack the file fingerprint.
 
-When inputs share an output destination, the batch builds one. It prefers Markdown, other text markup, HTML,
+When inputs share any planned output destination, including a secondary picture export, the batch builds one.
+It prefers Markdown, other text markup, HTML,
 then office or ebook formats, with name order breaking ties. The batch names the skipped inputs and uses a
 numbered destination if writing over the ordinary name would replace another selected source file.
 

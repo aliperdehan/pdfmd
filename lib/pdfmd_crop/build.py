@@ -83,6 +83,9 @@ class Export:
         scratch = Path(stack.enter_context(TemporaryDirectory(prefix="pdfmd-pictures-")))
         return scratch / destination.with_suffix(".pdf").name
 
+    def destinations(self, destination):
+        return target_paths(destination, self.formats, exact=not self.keep_pdf and len(self.formats) == 1)
+
     def finish(self, pdf, destination, document, metadata, *, sources=(), recorder=None):
         """Return the main visible output (a folder for some paged exports)."""
         written = draw_targets(pdf, destination, self.formats, document, metadata,
@@ -102,6 +105,11 @@ def build_target(target: str, *, cropped: bool = False) -> tuple[str, Export | N
     return target, None
 
 
+def target_paths(destination, formats, *, exact=False):
+    return {target: destination if exact else destination.with_suffix(core.output_extension_for(target))
+            for target in formats}
+
+
 def draw_targets(pdf, destination, formats, document, metadata, *, exact=False, sources=(), recorder=None) -> list[Path]:
     from pdfmd_crop.images import DEFAULT_DPI, DEFAULT_QUALITY, pictures
     dpi = number(document, metadata, "image-dpi", core.IMAGE_DPI_CLI, DEFAULT_DPI, 0, exclusive=True)
@@ -112,8 +120,7 @@ def draw_targets(pdf, destination, formats, document, metadata, *, exact=False, 
     written = []
     office = {}
     previous = {}
-    planned = {target: destination if exact else destination.with_suffix(core.output_extension_for(target))
-               for target in formats}
+    planned = target_paths(destination, formats, exact=exact)
     reserved = {path.resolve() for path in (*planned.values(), pdf, *sources)}
     for target, target_path in planned.items():
         if target in CROPPED_OFFICE:

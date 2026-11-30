@@ -457,6 +457,49 @@ class Pictures(unittest.TestCase):
         self.assertEqual(len(pypdf.PdfReader(str(cropped)).pages), 1)
         self.assertEqual(media(cropped), [50.0, 30.0, 110.0, 50.0])
 
+    def test_batch_reserves_secondary_picture_destinations(self):
+        for index, (stem, targets, jobs) in enumerate((
+            ("note", "PNG, jpg", "1"),
+            ("with spaces", "jpg, PNG", "2"),
+            ("other", "jpg, png", "2"),
+        )):
+            with self.subTest(stem=stem, targets=targets, jobs=jobs):
+                root = self.dir / str(index)
+                first = root / "a" / f"{stem}.md"
+                second = root / "b" / f"{stem if index != 2 else 'distinct'}.md"
+                for file, formats, body in ((first, "pdf, png", "Preferred source."),
+                                            (second, targets, "Other source.")):
+                    file.parent.mkdir(parents=True)
+                    file.write_text(f"---\npdfmd-options:\n  default-output: [{formats}]\n---\n\n{body}\n",
+                                    encoding="utf-8")
+                out = root / "out"
+                done = self.run_pdfmd(second, first, "-o", out, "-j", jobs, "-e", "inkmd",
+                                      "--image-dpi", "30", "--no-stamp", "--no-backup")
+                self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+                self.assertTrue((out / f"{stem}.pdf").is_file())
+                self.assertTrue((out / f"{stem}.png").is_file())
+                if first.stem == second.stem:
+                    self.assertIn("skipped (same output as ", done.stdout)
+                    self.assertFalse((out / f"{second.stem}.jpg").exists())
+                else:
+                    self.assertNotIn("skipped (same output as ", done.stdout)
+                    self.assertTrue((out / f"{second.stem}.jpg").is_file())
+                    self.assertTrue((out / f"{second.stem}.png").is_file())
+
+    def test_numbered_batch_pdf_reserves_its_picture_stem(self):
+        (self.dir / "note.md").write_text("---\npdfmd-options: {default-output: [pdf, png]}\n---\n\nFirst.\n",
+                                          encoding="utf-8")
+        (self.dir / "note (1).md").write_text("---\npdfmd-options: {default-output: png}\n---\n\nSecond.\n",
+                                              encoding="utf-8")
+        (self.dir / "note.pdf").write_bytes(b"Keep this document")
+        done = self.run_pdfmd("note.md", "note (1).md", "--no-rewrite", "-j", "2", "-e", "inkmd",
+                              "--image-dpi", "30", "--no-stamp", "--no-backup")
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.assertEqual((self.dir / "note.pdf").read_bytes(), b"Keep this document")
+        self.assertTrue((self.dir / "note (1).png").is_file())
+        self.assertTrue((self.dir / "note (2).pdf").is_file())
+        self.assertTrue((self.dir / "note (2).png").is_file())
+
     def test_batch_folder_defaults_apply_to_each_pdf_and_picture(self):
         source = self.dir / "notes"
         source.mkdir()

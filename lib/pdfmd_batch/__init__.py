@@ -222,6 +222,11 @@ def run(core, *,
         return {name: routing.planned(source or file, directory, name)
                 for name in formats if name not in supported or pdf_writers == 1}
 
+    def all_outputs(file, primary, separate):
+        export = file_plan(file)[1]
+        derivatives = export.destinations(primary).values() if export else ()
+        return (primary, *derivatives, *separate.values())
+
     def identity(path):
         try:
             info = path.stat()
@@ -259,15 +264,15 @@ def run(core, *,
         plans = {}
         for file in files:
             source = file.with_suffix(".md") if file in epubs else file
-            plans[file] = (routing.planned(source, output, file_output(file)),
-                           *writer_outputs(file, output, source).values())
+            primary = routing.planned(source, output, file_output(file))
+            plans[file] = all_outputs(file, primary, writer_outputs(file, output, source))
         collisions = shared_destinations(plans)
         excluded = {file for file, _ in collisions}
         files = [file for file in files if file not in excluded]
     destinations = prepare_epubs(core, args, files, output)
     planned_outputs = {file: routing.planned(file, directory, file_output(file)) for file, directory in destinations.items()}
     separate_outputs = {file: writer_outputs(file, directory) for file, directory in destinations.items()}
-    plans = {file: (path, *separate_outputs[file].values()) for file, path in planned_outputs.items()}
+    plans = {file: all_outputs(file, path, separate_outputs[file]) for file, path in planned_outputs.items()}
     for file, chosen in shared_destinations(plans):
         collisions.append((original(file), original(chosen)))
         del planned_outputs[file]
@@ -315,8 +320,12 @@ def run(core, *,
         source_clash = destination != file and (destination in sources or
             (destination_id in source_ids and destination_id != identity(file)))
         if export is None or export.keep_pdf or source_clash:
-            planned = routing.protected(file, planned, target, metadata, reserved=reserved, source_clash=source_clash)
+            related = (lambda path: export.destinations(path).values()) if export else None
+            planned = routing.protected(file, planned, target, metadata, reserved=reserved, source_clash=source_clash,
+                                        related=related)
         reserved.add(planned.resolve())
+        if export:
+            reserved.update(path.resolve() for path in export.destinations(planned).values())
         return planned
 
     def work(file, executor=None):

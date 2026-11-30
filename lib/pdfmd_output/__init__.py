@@ -139,7 +139,8 @@ def rewrite_template(md_path: Path, metadata_files: list[Path]) -> str:
     return template
 
 
-def numbered_output(output: Path, template: str = REWRITE_NAME, *, reserved: set[Path] | None = None) -> Path:
+def numbered_output(output: Path, template: str = REWRITE_NAME, *, reserved: set[Path] | None = None,
+                    related=None) -> Path:
     """``output`` when nothing is there, else the first free numbered name (`report (1).pdf`)."""
     if not os.path.lexists(output):
         return output
@@ -148,8 +149,12 @@ def numbered_output(output: Path, template: str = REWRITE_NAME, *, reserved: set
         name = (template.replace("{stem}", output.stem).replace("{ext}", output.suffix)
                 .replace("{date}", today).replace("{n}", str(number)))
         candidate = output.with_name(name)
-        if not os.path.lexists(candidate) and (not reserved or candidate.resolve() not in reserved):
-            return candidate
+        if os.path.lexists(candidate):
+            continue
+        companions = tuple(related(candidate)) if related else ()
+        if reserved and any(path.resolve() in reserved for path in (candidate, *companions)):
+            continue
+        return candidate
     raise SystemExit(f"{core.display_path(output)} and the 999 numbered copies of it exist; remove some or name the output with -o")
 
 

@@ -16,11 +16,11 @@ def planned(source: Path, directory: Path | None, target: str) -> Path:
 
 
 def protected(source: Path, output: Path, target: str, metadata, *, reserved: set[Path] | None = None,
-              source_clash: bool = False) -> Path:
+              source_clash: bool = False, related=None) -> Path:
     files = metadata if isinstance(metadata, list) else ([metadata] if metadata else [])
     if not source_clash and (target == core.ASSEMBLED_FORMAT or core.rewrite_wanted(source, files)):
         return output
-    return core.numbered_output(output, core.rewrite_template(source, files), reserved=reserved)
+    return core.numbered_output(output, core.rewrite_template(source, files), reserved=reserved, related=related)
 
 
 def cropped_office(source, output, target, metadata, sources, reserved):

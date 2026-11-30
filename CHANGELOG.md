@@ -20,6 +20,10 @@ same commit as the change.
 ---
 
 
+## v3.34.111 — 2026-11-29
+
+Pre-edit state: commit `d168af0`. R6 #3. A grouped PDF build had more destinations than the batch planner reserved, so differently ordered format lists could share a picture path. Use the export’s destination calculation in collision checks and when numbering the group. Checkout regressions cover serial and parallel builds, primary and secondary shared PNGs, distinct destinations and a numbered PDF with a reserved picture stem.
+
 ## v3.34.110 — 2026-11-29
 
 Pre-edit state: commit `c77f051`. R6 #1. Quarto rendered the intermediate PDF under the final stem beside the source, overwriting an existing PDF before moving it to scratch. Reserve a private filename for the intermediate Quarto PDF and clean it up after the render. A checkout regression with a Quarto stand-in and two real rasterised pages covers the default and an explicit output folder with a spaced stem.
