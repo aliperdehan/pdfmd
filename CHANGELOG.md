@@ -20,6 +20,10 @@ same commit as the change.
 ---
 
 
+## v3.34.129 — 2026-11-30
+
+Pre-edit state: commit `daf50d0`. Result scopes closed before the batch summary, so it followed the parent's chatter even when every document was off. Track whether any document permits a result and retain the counts for the whole batch. LaTeX CLI regressions with Pandoc 3.13 cover serial and parallel batches, a CLI override and a visible document in an otherwise quiet batch.
+
 ## v3.34.128 — 2026-11-30
 
 Pre-edit state: commit `5193fa3`. A worker's SystemExit interrupted collection before the parent could merge the completed workers' warnings. Carry diagnostic counts on worker exits, collect the rest of the batch and preserve the first exit without counting it twice. An HTML batch with a table repair and an Office refusal reproduces the loss with two workers and verifies the serial and parallel totals with Pandoc 3.13.

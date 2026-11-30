@@ -260,7 +260,7 @@ def build_parser() -> argparse.ArgumentParser:
                              "`pdfmd-options: {log: FILE}` and `--setup`")
     parser.add_argument("--summary", action="store_true",
                         help="after the last build result, count unmuted warnings, notes and errors, "
-                             "unless chatter is off. Also `pdfmd-options: {summary: true}` and `--setup`")
+                             "unless chatter is off for every document. Also `pdfmd-options: {summary: true}` and `--setup`")
     parser.add_argument("--strict", action=argparse.BooleanOptionalAction, default=None,
                         help="a build that printed a warning (an engine that failed and was replaced, a missing glyph, "
                              "repaired source control characters, a Pandoc [WARNING]...) counts as failed: "

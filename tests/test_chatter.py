@@ -288,6 +288,24 @@ class Chatter(unittest.TestCase):
         self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
         self.assertEqual(done.stdout.splitlines()[-1], "2 warnings")
 
+    def test_batch_summary_follows_the_documents_chatter(self):
+        off = "---\npdfmd-options: {chatter: off}\n---\n\n"
+        self.write("a.md", off)
+        self.write("b.md", off)
+        for jobs in ("1", "2"):
+            with self.subTest(jobs=jobs):
+                batch = ("-b", "-j", jobs, "a.md", "b.md", "--summary")
+                done = self.run_pdfmd(*batch)
+                self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+                self.assertEqual(done.stdout, "")
+                done = self.run_pdfmd(*batch, "--chatter=result")
+                self.assertEqual(done.stdout.splitlines()[-1], "2 warnings")
+        self.settings("  chatter: off\n")
+        self.write("b.md", "---\npdfmd-options: {chatter: ' ResULt '}\n---\n\n")
+        done = self.run_pdfmd("-b", "-j", "2", "a.md", "b.md", "--summary")
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.assertEqual(done.stdout.splitlines(), ["OK    b.md > b.tex", "2 warnings"])
+
     def test_explicit_metadata_is_resolved_before_reading_its_settings(self):
         (self.folder / "explicit.yaml").write_text(
             "pdfmd-options: {chatter: result, mute: [table-mismatch]}\n", encoding="utf-8")

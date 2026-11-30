@@ -19,15 +19,20 @@ class Summary:
     def __init__(self):
         self.counts = Counter()
         self.requested = False
+        self.batch_result_visible = None
 
     def show(self):
-        from pdfmd_log import CHATTER, emit
+        from pdfmd_log import CHATTER, chatter_scope, emit
 
-        if self.requested and CHATTER.get() != "off":
+        visible = self.batch_result_visible
+        if visible is None:
+            visible = CHATTER.get() != "off"
+        if self.requested and visible:
             parts = [f"{count} {level}{'s' if count != 1 else ''}"
                      for level in LEVELS if (count := self.counts[level])]
             if parts:
-                emit("result", None, ", ".join(parts))
+                with chatter_scope("result"):
+                    emit("result", None, ", ".join(parts))
 
 
 @contextmanager
@@ -49,12 +54,14 @@ def scope(*, display=False):
 
 
 def select(cli, document, metadata=(), *, batch=False) -> None:
-    from pdfmd_log import output_setting
+    from pdfmd_log import CHATTER, output_setting
 
     tally = CURRENT.get()
     if tally is not None:
         wanted = bool(cli or core.option_flag(output_setting("summary", document, metadata)))
         tally.requested = wanted or (batch and tally.requested)
+        if batch:
+            tally.batch_result_visible = bool(tally.batch_result_visible or CHATTER.get() != "off")
 
 
 def count(level: str) -> None:

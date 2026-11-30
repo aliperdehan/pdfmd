@@ -341,8 +341,8 @@ def run(core, *,
         with transcript.scope(pending=True) as log:
             given = metadata_for(file, announce=False) if file.suffix.lower() not in core.OFFICE_INPUT_EXTENSIONS else None
             metadata_files = given if isinstance(given, list) else [given] if given else []
-            summary.select(args.summary, file, metadata_files, batch=True)
             with document_chatter(file, metadata_files), tool_paths(file, metadata_files):
+                summary.select(args.summary, file, metadata_files, batch=True)
                 target, export = file_plan(file)
                 if formats := separate_writers(file):
                     # The writer subprocesses each open the transcript for their actual output.

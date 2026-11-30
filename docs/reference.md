@@ -1884,7 +1884,7 @@ bookkeeping and reports the `--log` error.
 diagnostics, including those hidden by chatter and those from all workers in a batch. Zero counts are
 omitted. Chatter `off` suppresses the line. Set `options.summary` in `--setup` or
 `pdfmd-options: {summary: true}` for a document. If any document in a batch requests a summary, the line
-counts the whole batch.
+counts the whole batch. It is hidden when every document has chatter `off`.
 
 The closing line says how long the build took (v3.31.4): `OK    report.md > report.pdf  in 3:07  (lualatex)`, also for
 a file that failed. `--verbose` adds a TIME line for every step. `build-time: on|off` (`--build-time` / `--no-build-time`)
