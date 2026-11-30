@@ -7,7 +7,7 @@ A short guide for a program or an AI assistant that runs `pdfmd`. The same text 
 
 For a build, `-qq` (`--chatter=result`) shows its final OK line. `-qqq` (`--chatter=off`) keeps errors on stderr
 and preserves the exit status. Use `-q` to show warnings as well.
-Name one or more PDFs directly to read them. All three quiet flags pass one `-q` to batchocr, which shows only errors and warnings.
+When reading a PDF, all three quiet flags pass one `-q` to batchocr, which shows only errors and warnings.
 An explicit `--chatter` level controls pdfmd’s own output.
 Use `--log FILE` to append the full diagnostics to a file while keeping the console quiet. Choose a path
 separate from the selected inputs and the build output.

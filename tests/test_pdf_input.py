@@ -95,18 +95,6 @@ class PdfInput(unittest.TestCase):
         self.assertIn("ROUTE  a.pdf -> batchocr", done.stderr)
         self.assertEqual(self.call(), ["a.pdf", "--to", "md", "-q"])
 
-    def test_all_pdf_paths_are_read_together(self):
-        second = self.root / "Second page.PDF"
-        second.write_bytes(b"%PDF-1.4\n%%EOF\n")
-        for flags, forwarded in (
-            (("-qq",), ["--to", "md", "-q"]),
-            (("--to", "txt", "-o", "notes", "-j", "2"), ["--to", "txt", "-o", "notes", "-j", "2"]),
-        ):
-            with self.subTest(flags=flags):
-                done = self.run_pdfmd("a.pdf", second.name, *flags, batchocr=self.fake())
-                self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
-                self.assertEqual(self.call(), ["a.pdf", second.name, *forwarded])
-
     def test_direction_from_the_output_and_to(self):
         self.run_pdfmd("a.pdf", "-o", "t.txt", batchocr=self.fake())
         self.assertEqual(self.call()[1:3], ["--to", "txt"])

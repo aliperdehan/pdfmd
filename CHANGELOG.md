@@ -20,6 +20,10 @@ same commit as the change.
 ---
 
 
+## v3.34.138 — 2026-11-30
+
+Pre-edit state: commit `797b955`. The all-PDF routing change conflicted with the existing batch decision in v3.33.140. Restore implicit batch selection for multiple paths and its documented skip of PDF inputs. The existing all-PDF batch regression fails before the restoration and passes afterwards, alongside the single-PDF quiet-forwarding check.
+
 ## v3.34.137 — 2026-11-30
 
 Pre-edit state: commit `bbf7a8c`. The split route emitted progress before resolving chatter from the document's metadata. Select diagnostic settings from the source and its selected YAML before splitting. The Pandoc 3.13 CLI regression reproduces leaked progress with discovered and explicit metadata and checks the verification result, a normal CLI override and disabled metadata.
