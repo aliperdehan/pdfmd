@@ -143,6 +143,7 @@ def run(core, *,
     from pdfmd_crop.build import CROPPED_OFFICE, build_target, crop_requested, pdf_formats
     from pdfmd_crop.targets import build_batch_writers
     from pdfmd_engines.tools import tool_paths
+    from pdfmd_output import reservation_key
     from pdfmd_routing import output as routing
     from pdfmd_run import presentation as slides
 
@@ -248,7 +249,7 @@ def run(core, *,
         pairs = []
         for file in sorted(plans, key=preference):
             paths = [output_file.resolve() for output_file in plans[file]]
-            keys = [identity(path) or path for path in paths]
+            keys = [identity(path) or reservation_key(path) for path in paths]
             if chosen := next((claimed[key] for key in keys if key in claimed), None):
                 pairs.append((file, chosen))
             else:

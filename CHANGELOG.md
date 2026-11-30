@@ -20,6 +20,10 @@ same commit as the change.
 ---
 
 
+## v3.34.114 — 2026-11-29
+
+Pre-edit state: commit `c75e8af`. R8a #3. Two possible destinations could differ in spelling and still name the same file when neither existed. Use the output folder’s case rules for both the initial collision check and numbered reservations. The parallel HTML checkout regression reproduces the missing numbered copy on a case-insensitive filesystem and verifies both documents and the independent input after the fix.
+
 ## v3.34.113 — 2026-11-29
 
 Pre-edit state: commit `ade3f2a`. R8a #2. A separate writer received a reserved name through -o and could add a suffix to it after collision checking. Pass the exact reservation directly to the writer. The checkout regression preserves the selected HTML input and its independent numbered neighbour with a suffixless template, and also checks the usual template with a suffix.

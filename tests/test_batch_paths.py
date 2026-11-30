@@ -339,6 +339,21 @@ class Checkout(unittest.TestCase):
                 self.assertIn("Markdown body.", (self.work / "a.tex").read_text(encoding="utf-8"))
 
     @unittest.skipUnless(shutil.which("pandoc"), "needs Pandoc")
+    def test_numbered_reservations_follow_the_output_filesystem_case_rules(self):
+        html = self.work / "a.html"
+        html.write_bytes(b"<p>Independent HTML</p>")
+        insensitive = (self.work / "A.html").exists()
+        (self.work / "a.md").write_text("# Title\n\nFirst source.\n", encoding="utf-8")
+        (self.work / "A (1).md").write_text("# Title\n\nSecond source.\n", encoding="utf-8")
+        done = self.run_pdfmd("a.md", "a.html", "A (1).md", "--to", "html", "-j", "2")
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.assertEqual(html.read_bytes(), b"<p>Independent HTML</p>")
+        first = "a (2).html" if insensitive else "a (1).html"
+        self.assertTrue((self.work / first).is_file(), done.stdout + done.stderr)
+        self.assertIn("First source", (self.work / first).read_text(encoding="utf-8"))
+        self.assertIn("Second source", (self.work / "A (1).html").read_text(encoding="utf-8"))
+
+    @unittest.skipUnless(shutil.which("pandoc"), "needs Pandoc")
     def test_numbering_to_protect_a_source_reserves_other_planned_destinations(self):
         html = self.work / "a.html"
         html.write_text("<p>Independent HTML</p>", encoding="utf-8")

@@ -7,6 +7,7 @@ import os
 import re
 import sys
 from datetime import datetime
+from functools import cache
 from pathlib import Path
 
 from pdfmd_base import core
@@ -139,11 +140,45 @@ def rewrite_template(md_path: Path, metadata_files: list[Path]) -> str:
     return template
 
 
+@cache
+def _case_insensitive(directory: Path) -> bool:
+    from tempfile import NamedTemporaryFile
+
+    try:
+        with NamedTemporaryFile(dir=directory, prefix=".pdfmd-case-") as probe:
+            path = Path(probe.name)
+            return path.with_name(path.name.swapcase()).samefile(path)
+    except FileNotFoundError:
+        return False
+    except OSError:
+        return os.name == "nt"
+
+
+def reservation_key(path: Path) -> tuple:
+    """Compare uncreated destinations under the case rules of their output directory."""
+    from unicodedata import normalize
+
+    path = path.resolve()
+    directory = path.parent
+    while not directory.is_dir() and directory != directory.parent:
+        directory = directory.parent
+    spelling = path.relative_to(directory).as_posix()
+    if _case_insensitive(directory):
+        spelling = normalize("NFC", spelling.casefold())
+    try:
+        info = directory.stat()
+    except OSError:
+        return str(directory), spelling
+    directory_key = (info.st_dev, info.st_ino) if info.st_ino else str(directory)
+    return directory_key, spelling
+
+
 def numbered_output(output: Path, template: str = REWRITE_NAME, *, reserved: set[Path] | None = None,
                     related=None) -> Path:
     """``output`` when nothing is there, else the first free numbered name (`report (1).pdf`)."""
     if not os.path.lexists(output):
         return output
+    reservation_keys = {reservation_key(path) for path in reserved or ()}
     today = datetime.now().strftime("%Y%m%d")
     for number in range(1, 1000):
         name = (template.replace("{stem}", output.stem).replace("{ext}", output.suffix)
@@ -152,7 +187,7 @@ def numbered_output(output: Path, template: str = REWRITE_NAME, *, reserved: set
         if os.path.lexists(candidate):
             continue
         companions = tuple(related(candidate)) if related else ()
-        if reserved and any(path.resolve() in reserved for path in (candidate, *companions)):
+        if reservation_keys and any(reservation_key(path) in reservation_keys for path in (candidate, *companions)):
             continue
         return candidate
     raise SystemExit(f"{core.display_path(output)} and the 999 numbered copies of it exist; remove some or name the output with -o")

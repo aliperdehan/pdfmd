@@ -1178,7 +1178,8 @@ Records made before output verification lack the file fingerprint.
 When inputs share any planned output destination, including a secondary picture export, the batch builds one.
 It prefers Markdown, other text markup, HTML,
 then office or ebook formats, with name order breaking ties. The batch names the skipped inputs and uses a
-numbered destination if writing over the ordinary name would replace another selected source file.
+numbered destination if writing over the ordinary name would replace another selected source file. Filename
+reservations follow the case rules of the output directory.
 
 Auto-discovered metadata YAML, preambles, and Lua filters (see "Suppressing
 pdfmd's own defaults" below for what each of these is) are looked for beside
