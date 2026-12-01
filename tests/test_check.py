@@ -175,7 +175,7 @@ class Reading(unittest.TestCase):
                    Source("parts/one.md", None, "## Part\n\n[@used]\n")]
         found = lint(sources, bibliography)
         self.assertEqual([(p.file, p.line, p.code, p.severity) for p in found],
-                         [("book.md", 0, "citation-unused", "note")])
+                         [("book.md", 0, "bib-uncited", "note")])
         self.assertIn("@unused-a, @unused-z", found[0].message)
         self.assertEqual(lint(sources, Bibliography(True, bibliography.keys, complete=False)), [])
         self.assertEqual(codes("\\nocite{*}\n", bibliography), [])
@@ -326,9 +326,23 @@ class CommandLine(unittest.TestCase):
         command = ("doc.md", "--check", "--strict", "-y", "meta.yaml", "--bibliography", "cli.bib")
         done = self.run_pdfmd(*command)
         self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
-        self.assertIn("doc.md: note: bibliography keys never cited: @Unused-A, @Unused-Z  [citation-unused]", done.stdout)
+        self.assertIn("doc.md: note: bibliography keys never cited: @Unused-A, @Unused-Z  [bib-uncited]", done.stdout)
         self.assertIn("no problems", self.run_pdfmd(*command, "-M", "nocite=@*").stdout)
-        self.assertIn("no problems", self.run_pdfmd(*command, "--check-ignore", "citation-unused").stdout)
+        for code in ("bib-uncited", "citation-unused"):
+            ignored = self.run_pdfmd(*command, "--check-ignore", code)
+            self.assertEqual(ignored.returncode, 0, ignored.stdout + ignored.stderr)
+            self.assertIn("no problems", ignored.stdout)
+
+    def test_uncited_keys_need_citations_or_a_bibliography_file(self):
+        self.write("refs.bib", "@book{unused, title={An entry}}\n")
+        self.write("file.md", "---\nbibliography: refs.bib\n---\n\nNo citations.\n")
+        done = self.run_pdfmd("file.md", "--check", "--strict")
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.assertIn("file.md: note: bibliography keys never cited: @unused  [bib-uncited]", done.stdout)
+        self.write("inline.md", "---\nreferences: [{id: inline, title: An entry}]\n---\n\nNo citations.\n")
+        done = self.run_pdfmd("inline.md", "--check", "--strict")
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.assertIn("no problems", done.stdout)
 
     def test_missing_bibliography_file_and_unknown_kinds(self):
         self.write("doc.md", "---\ntitle: T\nbibliography: nothere.bib\n---\n\n# A\n\n[@a]\n")

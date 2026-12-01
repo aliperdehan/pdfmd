@@ -933,7 +933,7 @@ Separate [@x:2].
         self.write("draft.md", "---\nbibliography: refs.bib\n---\n\n[@x:1] [@x:7] [@x:4].\n")
         answer = self.build("--check", "draft.md")
         self.assertNotIn("cite-missing", answer.stdout + answer.stderr)
-        self.assertIn("bibliography keys never cited: @unused  [citation-unused]", answer.stdout)
+        self.assertIn("bibliography keys never cited: @unused  [bib-uncited]", answer.stdout)
         self.write("refs.bib", "@book{glass, title={Invented Glass}}")
         answer = self.build("--check", "draft.md", code=None)
         self.assertIn("@clay is not in the bibliography", answer.stdout + answer.stderr)

@@ -72,7 +72,7 @@ def check_bibliography(document: Path, metadata_files: list[Path], variables: li
     if re.search(r"(?<![\w@\\])@\*", nocite) or full is True or full == "true":
         exempt.add("*")
     return check.Bibliography(declared, frozenset(key.casefold() for key in keys), complete and not missing,
-                              frozenset(keys), frozenset(exempt)), missing
+                              frozenset(keys), frozenset(exempt), has_files=bool(names)), missing
 
 
 def calc_check_records(files: list[Path], metadata_files: list[Path]) -> "tuple[list, list] | None":

@@ -39,7 +39,7 @@ CODES: dict[str, tuple[str, str]] = {
     "ref-missing": ("warning", "a \\ref{x} with no \\label{x} or {#x} in the document"),
     "cite-missing": ("error", "a @key the bibliography does not hold"),
     "cite-no-bibliography": ("warning", "citations in a document that names no bibliography"),
-    "citation-unused": ("note", "declared bibliography keys the document never cites"),
+    "bib-uncited": ("note", "declared bibliography keys the document never cites"),
     "numbered-references-off": ("warning", "a matching numbered source list with conversion switched off"),
     "bibliography-missing": ("error", "a bibliography file that is not there"),
     "footnote-missing": ("warning", "a [^note] with no [^note]: definition"),
@@ -66,7 +66,11 @@ CODES: dict[str, tuple[str, str]] = {
     "excerpt-box": ("error", "an excerpt page or box falls outside the source PDF"),
 }
 
-CODE_ALIASES = {"heading-repeated": "duplicate-heading", "section-empty": "heading-only"}
+CODE_ALIASES = {
+    "heading-repeated": "duplicate-heading",
+    "section-empty": "heading-only",
+    "citation-unused": "bib-uncited",
+}
 
 
 @dataclass(frozen=True)
@@ -96,6 +100,7 @@ class Bibliography:
     complete: bool = True                           # False when a file could not be read: then no key is reported missing
     original_keys: frozenset[str] = frozenset()       # retain the spelling for an unused key's message
     nocite: frozenset[str] = frozenset()              # explicitly included keys, or '*' for the whole bibliography
+    has_files: bool = False                         # a bibliography file was declared
 
 
 # --- Reading the text ------------------------------------------------------------------------------------------
@@ -808,12 +813,12 @@ def citations(analyses: list[Analysis], findings: Findings, bibliography: Biblio
         return
     if not bibliography.complete:
         return
-    if analyses and not nocite_all:
+    if analyses and (bibliography.has_files or uses or excerpt_keys) and not nocite_all:
         included = {key.casefold() for key in (*uses, *excerpt_keys)} | bibliography.nocite
         unused = sorted((key for key in bibliography.original_keys or bibliography.keys if key.casefold() not in included),
                         key=lambda key: (key.casefold(), key))
         if unused:
-            findings.add(analyses[0], 0, "citation-unused", "bibliography keys never cited: " + ", ".join(f"@{key}" for key in unused))
+            findings.add(analyses[0], 0, "bib-uncited", "bibliography keys never cited: " + ", ".join(f"@{key}" for key in unused))
     for key, places in uses.items():
         if key.casefold() in bibliography.keys:
             continue

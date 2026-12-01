@@ -1,5 +1,15 @@
 # Changelog — pdfmd.py
 
+## v3.34.193 — 2026-12-01
+
+Pre-edit state: commit `0a417d7`. The unused-bibliography note used citation-unused and
+could appear for inline references in a document with no citations. Emit bib-uncited once
+when there are citations or a declared bibliography file. The note remains informational
+under strict checking, honours nocite and excerpt citations, and accepts the earlier
+ignore spelling. Three focused regressions failed before the change and pass afterwards,
+covering inline and file sources, metadata and command-line layers, and both ignore
+spellings.
+
 ## v3.34.192 — 2026-12-01
 
 Pre-edit state: commit `4759195`. The warning for a heading with no body used section-

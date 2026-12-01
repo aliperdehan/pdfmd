@@ -1957,8 +1957,9 @@ section. Ignore settings also accept the earlier code `heading-repeated`.
 `heading-only` warns when the next heading is at the same or a higher level and there is no body between them.
 It also warns about a part that contains only its heading, including the last part in a scaffold.
 Ignore settings also accept the earlier code `section-empty`.
-`citation-unused` lists uncited keys in one note when the document declares a readable bibliography, including inline
-`references:`. It takes citations from all parts and honours entries explicitly included by `nocite`.
+`bib-uncited` lists uncited keys in one note when a document cites entries or declares a bibliography file.
+It takes citations from all parts and honours entries explicitly included by `nocite`. A note alone passes
+`--strict`. Ignore settings also accept the earlier code `citation-unused`.
 
 For a part's local file references, `--check` looks in the part's folder, then
 the scaffold's folder, then the accessory folders.
