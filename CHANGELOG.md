@@ -1,5 +1,9 @@
 # Changelog — pdfmd.py
 
+## v3.34.178 — 2026-12-01
+
+Pre-edit state: commit `1c464c1`. R3 #1. Lua readers selected through settings bypassed the existing trust check. Apply it to the script file before passing its reader specification to Pandoc, including when it carries extension modifiers. Keep the joined parts and newline settings on their existing routes. Checkout regressions cover all three settings, explicit reader selection, and new, edited, trusted and known scripts in HTML and plain text.
+
 ## v3.34.177 — 2026-12-01
 
 Pre-edit state: commit `fa4043e`. [tables] R1 #8. ASCII repair opened its own fence on a literal backtick line inside a GFM raw div. Let the reader-aware mask recognise the div first and preserve ASCII repair's conservative handling of indented fences in the shared scanner. Checkout regressions cover backticks and tildes, lower- and uppercase divs, and HTML and LaTeX. All ASCII repair tests pass, including the existing indented fence and parts cases.

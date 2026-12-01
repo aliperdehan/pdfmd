@@ -3882,6 +3882,7 @@ Python API are not held up. `pdfmd --trust-lua ~/work/reports` marks a folder yo
 nothing under it is noted again. Only `--strict` skips a new or edited filter outside such a folder. pdfmd remembers
 each filter's path and SHA-256 in `known-lua.txt` beside its config. This is a notice, not a lock: it does not protect
 the first build of a folder you have just downloaded, so read its `.lua` first.
+The same check applies to a Lua reader selected through `flavour`, `reader` or `flavour-overrides` in the settings.
 
 One shared metadata file can also be **symlinked** into many folders. A
 relative `bibliography: refs.bib` inside it then finds the `refs.bib`

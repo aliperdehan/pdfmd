@@ -105,7 +105,10 @@ def preset_overrides(value):
     for key, item in value.items():
         parsed = None
         if key == "reader" and isinstance(item, str) and item.strip():
-            parsed = item.strip().casefold()
+            from pdfmd_reader import lua_reader_parts
+
+            reader = item.strip()
+            parsed = reader if lua_reader_parts(reader) else reader.casefold()
         elif key in ("comments", "embeds", "wikilinks"):
             parsed = core.option_flag(item)
         elif key in ("gfm-extensions", "markdown-extensions") and isinstance(item, list):

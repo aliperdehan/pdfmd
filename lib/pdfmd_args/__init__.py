@@ -519,8 +519,8 @@ def build_parser() -> argparse.ArgumentParser:
                              "write them (a filter can run any command; by default only ones this "
                              "machine's pdfmd embedded itself run)")
     parser.add_argument("--trust-lua", type=Path, nargs="+", metavar="PATH",
-                        help="mark a folder (or one Lua filter as it is now) as yours: a discovered or named Lua filter "
-                             "there is no longer noted as new or edited, and --strict does not skip it")
+                        help="mark a folder (or one Lua file as it is now) as yours: a discovered or named Lua filter "
+                             "or a Lua reader selected through settings is no longer noted as new or edited, and --strict does not skip it")
     parser.add_argument("-d", "-cwd", "--cwd", "--destination-cwd", action="store_true",
                         dest="destination_cwd",
                         help="save PDFs in the current working directory")
@@ -788,6 +788,7 @@ def build_parser() -> argparse.ArgumentParser:
                              ".obsidian/ above the document, pdfmd elsewhere). A Pandoc reader such as gfm+smart is taken as the reader "
                              "with the flavour on auto, like --from. Also pdfmd-options.flavour (or reader) and pdfmd --setup. "
                              "Use pdfmd-options.flavour-overrides for individual preset settings, e.g. {comments: false}. "
+                             "A Lua reader selected through settings uses the --trust-lua check. "
                              "With an automatic reader, pdfmd-options.dialect-detect: deep checks for GFM-style blocks after front matter and reads TOML metadata")
     parser.add_argument("--unclosed-comment", dest="unclosed_comment", metavar="WORD", type=str.casefold, choices=core.UNCLOSED_WORDS,
                         help="what a %%%% with no closing %%%% does: hide (the default in an Obsidian vault, as Obsidian does: the rest "

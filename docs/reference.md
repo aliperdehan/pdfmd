@@ -1559,6 +1559,10 @@ The other preset fields already have individual settings. `markup` and `pagebrea
 `single-newline`, `unclosed-comment` and `numbered-references` override their corresponding defaults. The `--setup` override row
 accepts a YAML mapping such as `{comments: false, gfm-extensions: [smart]}`.
 
+Lua readers selected by `flavour`, `reader` or `flavour-overrides` use the same trust check as discovered Lua
+filters. A new or edited reader is noted on first use. In `--strict`, pdfmd skips it unless the script is known
+or trusted with `--trust-lua`.
+
 ## CSV/TSV table inclusion
 
 The spreadsheet reader for `.csv` blocks uses the configured

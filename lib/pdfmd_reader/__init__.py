@@ -232,6 +232,12 @@ def markdown_reader_alias(value: str) -> str:
     return re.sub(r"^md(?=$|[+-])", "markdown", value, flags=re.IGNORECASE)
 
 
+def lua_reader_parts(value: str) -> tuple[str, str] | None:
+    """Split a custom reader specification into its file and extension modifiers."""
+    match = re.fullmatch(r"(.+\.lua)((?:[+-][a-z0-9_]+)*)", value, re.IGNORECASE)
+    return match.groups() if match else None
+
+
 def _effective_reader_note(note: str | None, detected: str | None, effective: str) -> str | None:
     if not note or detected == effective:
         return note
@@ -312,6 +318,8 @@ def resolve_from_format(md_path: Path, cli_from: str | None,
     if suffix not in (".md", ".markdown"):
         return None, None
     reader, note = flavour_reader(md_path, metadata_files, parts=parts)
+    if reader and lua_reader_parts(reader):
+        return reader, note
     if core.FLAVOUR_PRESETS and core.single_newline_mode(md_path, metadata_files) == "hard" and "hard_line_breaks" not in (reader or ""):
         if reader is None:
             overrides = core.first_pdfmd_option(md_path, metadata_files, "flavour-overrides")
@@ -327,11 +335,18 @@ def flavour_reader(md_path: Path, metadata_files: list[Path] = (), *,
                    parts: list[Path] = ()) -> tuple[str | None, str | None]:
     """The reader a Markdown file's flavour gives (resolve_from_format adds the single newline): (reader or None for Pandoc's own, note)."""
     name, spec = core.flavour_setting(md_path, metadata_files)
-    if spec:
-        return spec, None                 # `pdfmd-options: {flavour: gfm+smart}` (or `reader:`; document, metadata file, config): --from, per document
+    if spec and (not lua_reader_parts(spec) or core.FLAVOUR_CLI["name"] is not None):
+        return spec, None
     preset = core.effective_preset(md_path, metadata_files, name)
-    if preset is not None and preset.reader != "auto":
-        return (None if preset.reader == "default" else preset.reader), None      # `flavour: pandoc|gfm|commonmark`: that reader, as it is
+    reader = spec or (preset.reader if preset is not None else "auto")
+    if lua := lua_reader_parts(reader):
+        script, extensions = lua
+        # Keep the file checked here even if a later Pandoc pass changes directory.
+        path = (core.metadata_cwd(metadata_files, md_path.parent) / script).absolute()
+        if core.check_lua_filters(md_path, [path], core.resolve_strict(md_path, metadata_files), role="reader"):
+            return str(path) + extensions, None
+    elif reader != "auto":
+        return (None if reader == "default" else reader), None
     reader, note = pdfmd_reader(md_path, metadata_files, parts=parts)
     if preset is None:
         return reader, note

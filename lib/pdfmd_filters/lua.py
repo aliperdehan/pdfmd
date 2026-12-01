@@ -116,8 +116,8 @@ def trusted_lua_folders() -> list[Path]:
         return []
 
 
-def check_lua_filters(md_path: Path, filters: list[Path], strict: bool) -> list[Path]:
-    """The filters that run: all of them, with a NOTE for each one new here or edited since it last ran; with
+def check_lua_filters(md_path: Path, filters: list[Path], strict: bool, *, role: str = "filter") -> list[Path]:
+    """The Lua files that run: all of them, with a NOTE for each one new here or edited since it last ran; with
     ``strict`` a new or edited one outside a trusted folder is skipped, with a WARN."""
     if not filters:
         return filters
@@ -131,13 +131,13 @@ def check_lua_filters(md_path: Path, filters: list[Path], strict: bool) -> list[
             keep.append(path)
             continue
         what = "is new here" if key not in known else "has changed since it last ran here"
-        advice = ("A Lua filter can run any command: read it, or mark a folder you work in with "
+        advice = (f"A Lua {role} can run any command: read it, or mark a folder you work in with "
                   "`pdfmd --trust-lua FOLDER` to stop this note")
         if strict:
-            emit("warning", None, f"WARN  {core.display_path(md_path)}: the Lua filter {path.name} {what} and was not run (--strict). {advice}",
+            emit("warning", None, f"WARN  {core.display_path(md_path)}: the Lua {role} {path.name} {what} and was not run (--strict). {advice}",
                   file=sys.stderr)
             continue
-        emit("note", None, f"NOTE  {core.display_path(md_path)}: the Lua filter {path.name} {what}; it runs. {advice}")
+        emit("note", None, f"NOTE  {core.display_path(md_path)}: the Lua {role} {path.name} {what}; it runs. {advice}")
         keep.append(path)
         fresh.append((digest, key))
     remember_lua(fresh)
