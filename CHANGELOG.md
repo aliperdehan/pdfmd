@@ -1,5 +1,9 @@
 # Changelog — pdfmd.py
 
+## v3.34.179 — 2026-12-01
+
+Pre-edit state: commit `00c5115`. R4 #1. Submitting a batch job could start workers while the document's tool scope was active, leaking its PATH into unpinned jobs. Prepare each call inside the scope and submit after it closes. The checkout regression exercises serial and parallel HTML, and parallel separate HTML and plain-text writers.
+
 ## v3.34.178 — 2026-12-01
 
 Pre-edit state: commit `1c464c1`. R3 #1. Lua readers selected through settings bypassed the existing trust check. Apply it to the script file before passing its reader specification to Pandoc, including when it carries extension modifiers. Keep the joined parts and newline settings on their existing routes. Checkout regressions cover all three settings, explicit reader selection, and new, edited, trusted and known scripts in HTML and plain text.

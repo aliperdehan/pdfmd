@@ -54,6 +54,31 @@ class DocumentPins(unittest.TestCase):
             self.assertTrue((root / "alternate.used").exists())
 
 
+    def test_an_unpinned_batch_document_uses_the_original_path(self):
+        pandoc = shutil.which("pandoc")
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            alternate = root / "alternate bin" / "pandoc"
+            alternate.parent.mkdir()
+            marker = root / "unpinned.used"
+            alternate.write_text(f"#!{sys.executable}\n"
+                                 "import pathlib, subprocess, sys\n"
+                                 "if any(pathlib.Path(arg).name.startswith('unpinned.') for arg in sys.argv[1:]):\n"
+                                 f"    pathlib.Path({str(marker)!r}).touch()\n"
+                                 f"sys.exit(subprocess.call([{pandoc!r}, *sys.argv[1:]]))\n", encoding="utf-8")
+            alternate.chmod(0o755)
+            for name in ("first", "second", "unpinned"):
+                header = f"---\npdfmd-options: {{pandoc-path: '{alternate.as_posix()}'}}\n---\n\n" if name != "unpinned" else ""
+                (root / (name + ".md")).write_text(header + "Example.\n", encoding="utf-8")
+            cli = [sys.executable, str(ROOT / "scripts/pdfmd"), "first.md", "second.md", "unpinned.md", "--no-stamp", "--no-backup"]
+            for jobs, writer in (("1", "html"), ("2", "html"), ("2", "html,plain")):
+                with self.subTest(jobs=jobs, writer=writer):
+                    marker.unlink(missing_ok=True)
+                    done = subprocess.run([*cli, "--jobs", jobs, "--to", writer],
+                                          cwd=root, capture_output=True, encoding="utf-8")
+                    self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+                    self.assertFalse(marker.exists(), done.stdout + done.stderr)
+
 class ToolLocations(unittest.TestCase):
     def setUp(self):
         folder = tempfile.TemporaryDirectory()

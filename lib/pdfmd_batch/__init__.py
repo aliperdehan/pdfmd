@@ -141,7 +141,7 @@ def run(core, *,
         args, embed_request, embeds_preamble, engines,
         metadata_for, pandoc_options, paths, plan_bridge,
         stamp_overrides, stop_at, target_explicit, target_format, variables, cli_export=None) -> list:
-    from functools import cache
+    from functools import cache, partial
 
     from pdfmd_buildinfo import record
     from pdfmd_config.project_styles import input_scope
@@ -337,7 +337,7 @@ def run(core, *,
             reserved.update(path.resolve() for path in export.destinations(planned).values())
         return planned
 
-    def work(file, executor=None):
+    def work(file, parallel=False):
         with transcript.scope(pending=True) as log:
             given = metadata_for(file, announce=False) if file.suffix.lower() not in core.OFFICE_INPUT_EXTENSIONS else None
             metadata_files = given if isinstance(given, list) else [given] if given else []
@@ -354,10 +354,10 @@ def run(core, *,
                         destination = protect_output(file, planned, writer_target, metadata_files, writer_export)
                         if destination != planned or original(file) != file:
                             overrides[names] = destination
-                    if executor is not None:
+                    if parallel:
                         AUTO_LOG.flush(shown=not verbose_output(args.verbose))
-                        return executor.submit(build_batch_writers, args, file, formats, cropped, sys.argv[1:],
-                                               chatter=chatter, output_overrides=overrides)
+                        return partial(build_batch_writers, args, file, formats, cropped, sys.argv[1:],
+                                       chatter=chatter, output_overrides=overrides)
                     return build_batch_writers(args, file, formats, cropped, chatter=chatter, output_overrides=overrides)
                 log_path = transcript.destination(args.log, file, metadata_files)
                 output_file = protect_output(file, planned_outputs[file], target, metadata_files, export)
@@ -377,9 +377,9 @@ def run(core, *,
                                keep_aux=args.keep_aux, backup=args.backup, backup_format=args.backup_format,
                                embed=embed_request, trust_embedded=args.trust_embedded,
                                self_contained=args.self_contained, cache_cli=args.cache, export=export)
-                if executor is not None:
+                if parallel:
                     AUTO_LOG.flush(shown=not verbose)    # what the parent found, before its worker's output
-                    return executor.submit(convert_logged, log_path, positional, options)
+                    return partial(convert_logged, log_path, positional, options)
                 built = core.convert_one(*positional, **options)
                 built.log_path = log_path
                 return built
@@ -387,7 +387,8 @@ def run(core, *,
         if jobs > 1:
             with ProcessPoolExecutor(max_workers=jobs, initializer=start_worker,
                                      initargs=({**worker_state(), "DISPLAY_ALIAS": core.DISPLAY_ALIAS}, sources)) as executor:
-                futures = [work(file, executor) for file in files]
+                # Submitting the first job starts workers, so leave the document tool scope first.
+                futures = [executor.submit(work(file, parallel=True)) for file in files]
                 results = []
                 first_exit = None
                 for future in as_completed(futures):
