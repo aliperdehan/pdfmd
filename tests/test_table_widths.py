@@ -12,6 +12,7 @@ import tempfile
 import unittest
 import zipfile
 from pathlib import Path
+from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # tests/, for isolation_support
 import isolation_support  # noqa: E402,F401  (the run's own cache, config and data folders: never the real ones)
@@ -140,6 +141,11 @@ class Modes(unittest.TestCase):
     def test_the_document_wins_over_the_global_setting(self):
         [cols] = widths("---\npdfmd-options:\n  column-word-floor: on\n---\n\n" + NARROW, "-M", "pdfmd-column-word-floor=off")
         self.assertGreater(cols[0], 1 / 19)
+
+    def test_document_floor_alias_wins_over_the_global_canonical_key(self):
+        text = "---\npdfmd-options: {table-word-floor: off}\n---\n\n" + NARROW
+        [cols] = widths(text, "-M", "pdfmd-column-word-floor=on")
+        self.assertAlmostEqual(cols[0], 1 / 19, places=6)
 
     def test_keep_means_exactly_as_written_without_the_floor(self):
         [cols] = widths(NARROW, "-M", "pdfmd-column-widths=keep")
@@ -341,6 +347,20 @@ class WriterWidths(unittest.TestCase):
         html, _ = export_table(self, self.TABLE + '\n{widths="20% * *"}\n', "", *self.MARKDOWN, writer="html")
         self.assertRegex(html, r'<col style="width:\s*20%')
 
+    def test_document_width_alias_wins_over_global_canonical_mode(self):
+        with tempfile.TemporaryDirectory() as name:
+            config = Path(name) / "global.yaml"
+            config.write_text("options: {column-widths: auto}\n", encoding="utf-8")
+            with patch.dict(os.environ, PDFMD_CONFIG=str(config)):
+                keep = "pdfmd-options: {table-widths: ' Keep '}"
+                html, _ = export_table(self, self.TABLE, keep, *self.MARKDOWN, writer="html")
+                self.assertIn("<colgroup>", html)
+                tex, _ = export_table(self, self.TABLE, keep, *self.MARKDOWN)
+                self.assertEqual(re.findall(r"\\real\{([0-9.]+)\}", tex), ["0.3333"] * 3)
+                auto = "pdfmd-options: {column-widths: auto, table-widths: keep}"
+                html, _ = export_table(self, self.TABLE, auto, *self.MARKDOWN, writer="html")
+                self.assertNotIn("<colgroup>", html)
+
 
 @unittest.skipUnless(shutil.which("pandoc"), "needs Pandoc")
 class RowSpacing(unittest.TestCase):
@@ -377,8 +397,6 @@ class RowSpacing(unittest.TestCase):
         with tempfile.TemporaryDirectory() as name:
             config = Path(name) / "global.yaml"
             config.write_text("options: {table-style: off, table-row-spacing: 2}\n", encoding="utf-8")
-            from unittest.mock import patch
-
             with patch.dict(os.environ, PDFMD_CONFIG=str(config)):
                 tex, _ = export_table(self, self.LONG_TABLE, files=files)
                 self.assertIn(self.ADJUST + "{1.6}", tex)

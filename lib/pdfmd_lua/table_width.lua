@@ -660,17 +660,19 @@ local function format_table(tbl)
   return balanced
 end
 
--- A setting comes from the document's own `pdfmd-options` first, then from the global one pdfmd hands over
--- (`-M pdfmd-column-widths=...`, from the config or --setup). `table-widths` and `table-word-floor` are older names.
-local function setting(meta, name, global_name)
+-- Read resolved document settings or Pandoc metadata before configuration.
+-- Where a layer has both names, the canonical name wins.
+local function setting(meta, name, config_name, older)
   local resolved = "pdfmd-document-" .. name
   local value = meta[resolved]
   meta[resolved] = nil
   local options = meta["pdfmd-options"]
   if value == nil and options ~= nil then value = options[name] end  -- YAML `off` is the boolean false
-  if value == nil then value = meta["pdfmd-" .. (global_name or name)] end
+  if value == nil and older and options ~= nil then value = options[older] end
+  if value == nil then value = meta["pdfmd-" .. (config_name or name)] end
+  if value == nil and older then value = meta["pdfmd-" .. older] end
   if value == nil then return nil end
-  return pandoc.utils.stringify(value):lower()
+  return pandoc.utils.stringify(value):lower():match("^%s*(.-)%s*$")
 end
 
 function Pandoc(doc)
@@ -696,11 +698,10 @@ function Pandoc(doc)
   table_style = style_of(setting(doc.meta, "table-style")) or table_style
   row_spacing = spacing_of(setting(doc.meta, "table-row-spacing")) or row_spacing
   local estimate = setting(doc.meta, "column-estimate")
-  if estimate then estimate = estimate:match("^%s*(.-)%s*$") end
   if estimate == "count" or estimate == "measure" then GLOBAL.estimate = estimate end
-  local mode = setting(doc.meta, "column-widths") or setting(doc.meta, "table-widths")
+  local mode = setting(doc.meta, "column-widths", nil, "table-widths")
   if mode ~= nil and MODES[mode] then GLOBAL.mode = mode end
-  local floor = SWITCH[setting(doc.meta, "column-word-floor") or setting(doc.meta, "table-word-floor") or ""]
+  local floor = SWITCH[setting(doc.meta, "column-word-floor", nil, "table-word-floor") or ""]
   if floor ~= nil then GLOBAL.floor = floor end
   local ceil = SWITCH[setting(doc.meta, "column-word-ceil") or ""]
   if ceil ~= nil then GLOBAL.ceil = ceil end

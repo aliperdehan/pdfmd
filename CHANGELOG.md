@@ -1,5 +1,9 @@
 # Changelog — pdfmd.py
 
+## v3.34.167 — 2026-12-01
+
+Pre-edit state: commit `7013d09`. [tables] R5 #6. The filter looked up the canonical key through all layers before it tried the alias. Resolve the canonical and older spellings within the document first, then within configuration. Regressions cover HTML and LaTeX with a legacy document setting and a canonical configured setting, the two names in one block, and the matching word-floor alias.
+
 ## v3.34.166 — 2026-12-01
 
 Pre-edit state: commit `e05de9c`. [tables] R5 #5. The Lua table filter bypassed the metadata readers implementing D78. Pass them the resolved document and linked metadata values for `table-chars`, `table-style` and `table-row-spacing`. Checkout tests cover bare document and linked keys, the explicit block winning within a layer, and a top-level document key winning over linked metadata.
