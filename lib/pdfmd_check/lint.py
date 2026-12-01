@@ -48,7 +48,7 @@ CODES: dict[str, tuple[str, str]] = {
     "heading-space": ("warning", "#Heading without a space after the # (it is a paragraph)"),
     "heading-empty": ("warning", "a heading with no text"),
     "duplicate-heading": ("note", "each repeat of heading text at one level, with its id and the first heading's id"),
-    "section-empty": ("warning", "a heading immediately followed by one at the same or a higher level, or a heading-only part"),
+    "heading-only": ("warning", "a heading immediately followed by one at the same or a higher level, or a heading-only part"),
     "asset-large": ("warning", "an image or data file bigger than the size budget (--max-asset-mb)"),
     "calc-undefined": ("error", "a calculator span, `::: calc` line or {ans} that uses a name nothing defines"),
     "calc-redefined": ("note", "a calculator name defined more than once (a use sees the nearest definition above it, else the first below)"),
@@ -66,7 +66,7 @@ CODES: dict[str, tuple[str, str]] = {
     "excerpt-box": ("error", "an excerpt page or box falls outside the source PDF"),
 }
 
-CODE_ALIASES = {"heading-repeated": "duplicate-heading"}
+CODE_ALIASES = {"heading-repeated": "duplicate-heading", "section-empty": "heading-only"}
 
 
 @dataclass(frozen=True)
@@ -610,11 +610,11 @@ def empty_sections(analyses: list[Analysis], headings: list[Heading], findings: 
         end = counts[heading.end_line]
         only_heading = (heading.analysis is not analyses[0] and counts[heading.line - 1] == counts[0] and end == counts[-1])
         if only_heading:
-            findings.add(heading.analysis, heading.line, "section-empty", "this part contains only its heading")
+            findings.add(heading.analysis, heading.line, "heading-only", "this part contains only its heading")
         elif index + 1 < len(headings):
             next_heading = headings[index + 1]
             if next_heading.level <= heading.level and end == positions[next_heading.analysis][next_heading.line - 1]:
-                findings.add(heading.analysis, heading.line, "section-empty", "this section contains only its heading")
+                findings.add(heading.analysis, heading.line, "heading-only", "this section contains only its heading")
 
 
 def images_and_files(analysis: Analysis, findings: Findings, folders: list[Path], limit: int | None = None) -> None:

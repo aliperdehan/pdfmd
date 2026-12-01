@@ -106,7 +106,7 @@ class Reading(unittest.TestCase):
 
     def test_headings(self):
         self.assertEqual(codes("# A\n\n### C\n"), ["heading-jump"])
-        self.assertEqual(codes("## A\n\n### B\n\n# C\n\n## D\n"), ["section-empty"])
+        self.assertEqual(codes("## A\n\n### B\n\n# C\n\n## D\n"), ["heading-only"])
         self.assertEqual(codes("# A\n\n#B\n"), ["heading-space"])
         self.assertEqual(codes("# A\n\n##\n"), ["heading-empty"])
         self.assertEqual(codes("A\n=\n\nB\n-\n\n#### D\n"), ["heading-jump"])         # setext headings count
@@ -114,7 +114,7 @@ class Reading(unittest.TestCase):
     def test_ids_and_anchors(self):
         text = "# Intro {#a}\n\n## Intro\n\n## Intro\n\n[x](#a) [y](#intro) [z](#intro-1) [w](#intro-2) [v](#missing)\n"
         found = lint([Source("d.md", None, text)])
-        self.assertEqual([problem.code for problem in found], ["section-empty", "duplicate-heading", "anchor-missing"])
+        self.assertEqual([problem.code for problem in found], ["heading-only", "duplicate-heading", "anchor-missing"])
         self.assertIn("missing", found[-1].message)
         self.assertEqual(codes("# A {#x}\n\n## B {#x .c}\n"), ["id-duplicate"])
         self.assertEqual(codes("# A\n\n`{#x}` and {#1} and \\textbf{#1}.\n\n{#1}\n"), ["attr-stray"])
@@ -138,14 +138,14 @@ class Reading(unittest.TestCase):
     def test_sections_with_only_a_heading(self):
         text = ("# Report\n\n## Empty\n\n<!-- draft -->\n\n## With code\n\n```text\nexample\n```\n\n"
                 "A Setext heading\n----------------\n\n# Next\n\n## Child\n\n$$x$$\n\n# End\n")
-        found = [p for p in lint([Source("doc.md", None, text)]) if p.code == "section-empty"]
+        found = [p for p in lint([Source("doc.md", None, text)]) if p.code == "heading-only"]
         self.assertEqual([(p.line, p.severity) for p in found], [(3, "warning"), (13, "warning")])
 
     def test_a_heading_only_part_counts_even_at_the_end(self):
         sources = [Source("book.md", None, "---\ntitle: Book\n---\n\nLead.\n"),
                    Source("parts/content.md", None, "# With text\n\nText.\n"),
                    Source("parts/empty.md", None, "---\ntitle: Part\n---\n\n# Heading only\n\n<!-- draft -->\n")]
-        found = [p for p in lint(sources) if p.code == "section-empty"]
+        found = [p for p in lint(sources) if p.code == "heading-only"]
         self.assertEqual([(p.file, p.line) for p in found], [("parts/empty.md", 5)])
 
     def test_crossref_and_latex_refs(self):
@@ -289,6 +289,19 @@ class CommandLine(unittest.TestCase):
         self.assertEqual(bad.returncode, 1)
         self.assertIn("unknown check(s): nonsense", bad.stderr)
         self.assertEqual(self.run_pdfmd("doc.md", "--check-ignore", "heading-jump").returncode, 1)     # needs --check
+
+    def test_heading_only_is_a_warning_and_both_ignore_spellings_work(self):
+        self.write("doc.md", "# Empty\n\n<!-- draft -->\n\n# Full\n\nBody.\n")
+        command = ("doc.md", "--check", "--strict")
+        done = self.run_pdfmd(*command)
+        self.assertEqual(done.returncode, 1, done.stdout + done.stderr)
+        self.assertIn("doc.md:1: warning: this section contains only its heading  [heading-only]", done.stdout)
+        for code in ("heading-only", "section-empty"):
+            ignored = self.run_pdfmd(*command, "--check-ignore", code)
+            self.assertEqual(ignored.returncode, 0, ignored.stdout + ignored.stderr)
+            self.assertIn("no problems", ignored.stdout)
+        self.write("doc.md", "# Parent\n\n## Child\n\nBody.\n")
+        self.assertIn("no problems", self.run_pdfmd(*command).stdout)
 
     def test_bibliography_from_front_matter_and_metadata_file(self):
         self.write("refs.bib", "@article{smith2020,\n  title={T}}\n@book{lee1999, title={U}}\n")

@@ -1954,8 +1954,9 @@ thematic breaks, code, maths and raw blocks.
 `duplicate-heading` gives a note at each repeat of the same heading text at the same level, with the first heading's
 ID and the repeat's ID. Repeating a heading can be intentional, for example when each part has its own Results
 section. Ignore settings also accept the earlier code `heading-repeated`.
-`section-empty` warns when the next heading is at the same or a higher level and there is no body between them.
+`heading-only` warns when the next heading is at the same or a higher level and there is no body between them.
 It also warns about a part that contains only its heading, including the last part in a scaffold.
+Ignore settings also accept the earlier code `section-empty`.
 `citation-unused` lists uncited keys in one note when the document declares a readable bibliography, including inline
 `references:`. It takes citations from all parts and honours entries explicitly included by `nocite`.
 

@@ -1,5 +1,13 @@
 # Changelog — pdfmd.py
 
+## v3.34.192 — 2026-12-01
+
+Pre-edit state: commit `4759195`. The warning for a heading with no body used section-
+empty. Emit the heading-only code for empty sections and parts, while keeping section-
+empty accepted in ignore settings. Three focused regressions failed before the change.
+The reading tests and strict CLI regression pass with comments, Setext headings, an empty
+final part, a populated child section and both ignore spellings.
+
 ## v3.34.191 — 2026-12-01
 
 Pre-edit state: commit `8b29fad`. The repeated-heading check emitted one grouped note at
