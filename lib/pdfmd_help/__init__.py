@@ -105,6 +105,8 @@ fonts and an engine that works by itself.
 
 {options}
 
+A failed build exits non-zero and identifies unchanged earlier outputs on stderr.
+
 More:
   pdfmd --help TOPIC       the options of one subject:  {topics}
   pdfmd --help all         every option, the complete list
@@ -158,6 +160,9 @@ FIGURE_FIT_HELP = ("pdfmd-options.figure-fit: on (default) or off. LaTeX and Typ
                    "to the page body. A figure image can override it with fit=on or fit=off. "
                    "Typst still warns about figures that are too tall when fitting is off.\n")
 
+FAILED_BUILD_HELP = ("A failed build exits non-zero. If an earlier output is unchanged, pdfmd keeps it and prints "
+                     "its name and modification time on stderr, including with -q.\n")
+
 PROPERTIES_HELP = ("pdfmd-options.properties: show: false (default), true (ordinary non-empty keys), all, "
                    "or a list of keys. hide removes keys, labels renames them, place is top (default) or end, "
                    "and style is table (default), list or inline. Slides use properties only when the document "
@@ -189,7 +194,7 @@ def _full(parser: argparse.ArgumentParser) -> str:
     return parser.format_help() + ("\npdfmd-options.pandoc-memory: heap size (512m, 2g); unset = off.\n"
                                  "pdfmd-options.indent (or indent:): false/unset = writer default; true = the writer's standard indent; lengths: 0.5in, 3em, 1cm.\n"
                                  + FIGURE_FIT_HELP + PRE_CITEPROC_HELP + CITATION_ALIASES_HELP + NUMBERED_REFERENCES_HELP + PROPERTIES_HELP
-                                 + _check_codes())
+                                 + FAILED_BUILD_HELP + _check_codes())
 
 
 def _topic(parser: argparse.ArgumentParser, topic: str) -> str:
@@ -222,7 +227,7 @@ def _topic(parser: argparse.ArgumentParser, topic: str) -> str:
         if topic == "setup":
             text += ("\nOn macOS, if a downloaded Calibre disk image stays attached, pdfmd prints the manual detach command.\n")
         if topic == "debug":
-            text += _check_codes()
+            text += "\n" + FAILED_BUILD_HELP + _check_codes()
         return text
     finally:
         parser.description = previous

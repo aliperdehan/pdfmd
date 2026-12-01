@@ -124,8 +124,6 @@ def _run(core, *, records,
                       (metadata if isinstance(metadata, list) else ([metadata] if metadata else [])))
     from pdfmd_engines.tools import tool_paths
     records.enter_context(tool_paths(files[0], metadata_files))
-    if not core.which("pandoc"):
-        raise SystemExit(core.PANDOC_MISSING)
     args.verbose = select_chatter(files[0], metadata_files)
     summary.select(args.summary, files[0], metadata_files)
     core.deferred("pdfmd_engines.memory", "set_limit")(files[0], metadata_files)
@@ -142,11 +140,18 @@ def _run(core, *, records,
         raise SystemExit(multi_target_command(args, formats=formats, cropped=cropped))
     target_format, export = build_target(chosen, cropped=cropped)
     output = route.output_path(core, args, target_format, export)
+    report_build = route.resolve_build(core, files[0], metadata_files)
+    if report_build == "route" and target_format != ASSEMBLED_FORMAT and (export is None or export.keep_pdf):
+        output = core.load_package("pdfmd_routing.output").protected(files[0], output, target_format, metadata_files)
+    from pdfmd_output import stale
+
+    stale.remember_build(output, export, sources=files)
+    if not core.which("pandoc"):
+        raise SystemExit(core.PANDOC_MISSING)
     log_path = transcript.destination(args.log, files[0], metadata_files)
     if target_format == "pdf":
         engines = core.select_engines(args.engine, args.presentation)
     engines = resolve_engines(files[0], args.engine, engines, args.presentation, target_format, metadata_files, args.verbose)
-    report_build = route.resolve_build(core, files[0], metadata_files)
     report_chapters, title_notes = titles.plan(core, files, metadata_files, titles.resolve_policy(core, files[0], metadata_files))
     if target_format in {"pdf", *TEX_STANDALONE_FORMATS}:
         class_variables, class_options, class_note = titles.chapter_arguments(core, files, metadata_files, list(variables))

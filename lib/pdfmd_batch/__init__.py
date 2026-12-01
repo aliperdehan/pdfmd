@@ -11,7 +11,8 @@ import sys
 from concurrent.futures import ProcessPoolExecutor, as_completed
 from pathlib import Path
 from pdfmd_base import core as bound_core
-from pdfmd_log import CHATTER, document_chatter, emit, summary, transcript, verbose_output
+from pdfmd_log import CHATTER, chatter_scope, document_chatter, emit, summary, transcript, verbose_output
+from pdfmd_output import stale
 
 
 # D33's preference among sources sharing an output.
@@ -117,11 +118,12 @@ def prepare_epubs(core, args, files: list[Path], output: Path | None) -> dict[Pa
     return destinations
 
 
-def convert_logged(log_path, positional, options):
+def convert_logged(log_path, positional, options, outputs, chatter):
     with summary.scope() as tally:
         try:
-            with transcript.scope(log_path):
+            with transcript.scope(log_path), chatter_scope(chatter), stale.track(outputs):
                 built = bound_core.convert_one(*positional, **options)
+                outputs.failed = not built[1]
         except SystemExit as error:
             error.diagnostic_counts = tally.counts
             raise
@@ -341,7 +343,7 @@ def run(core, *,
         with transcript.scope(pending=True) as log:
             given = metadata_for(file, announce=False) if file.suffix.lower() not in core.OFFICE_INPUT_EXTENSIONS else None
             metadata_files = given if isinstance(given, list) else [given] if given else []
-            with document_chatter(file, metadata_files), tool_paths(file, metadata_files):
+            with document_chatter(file, metadata_files), tool_paths(file, metadata_files), stale.track() as outputs:
                 summary.select(args.summary, file, metadata_files, batch=True)
                 target, export = file_plan(file)
                 if formats := separate_writers(file):
@@ -361,6 +363,7 @@ def run(core, *,
                     return build_batch_writers(args, file, formats, cropped, chatter=chatter, output_overrides=overrides)
                 log_path = transcript.destination(args.log, file, metadata_files)
                 output_file = protect_output(file, planned_outputs[file], target, metadata_files, export)
+                stale.remember_build(output_file, export, sources=(file,))
                 if log_path is not None:
                     if run_log is not None and log_path not in initial_logs:
                         log.pending[:0] = run_log.pending or []
@@ -379,8 +382,9 @@ def run(core, *,
                                self_contained=args.self_contained, cache_cli=args.cache, export=export)
                 if parallel:
                     AUTO_LOG.flush(shown=not verbose)    # what the parent found, before its worker's output
-                    return partial(convert_logged, log_path, positional, options)
+                    return partial(convert_logged, log_path, positional, options, outputs, CHATTER.get())
                 built = core.convert_one(*positional, **options)
+                outputs.failed = not built[1]
                 built.log_path = log_path
                 return built
     with input_scope(sources):

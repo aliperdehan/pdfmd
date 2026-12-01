@@ -1881,6 +1881,10 @@ The closing line names the engine that made a PDF (v3.26.10): `OK    report.md  
 `(typst; lualatex, xelatex failed)` when the build fell back. `--strict` (or `pdfmd-options: {strict: true}`;
 `--no-strict` overrides) turns a build that printed a WARN line, or about which Pandoc warned (a missing image or
 citation, a LaTeX undefined reference), into a failed file: the output is kept, the exit code is 1.
+When a build exits with a failure and its destination still has the same modification time and size
+as before the build, pdfmd leaves the earlier file in place. A `NOTE` on stderr names the file,
+gives its modification time in local time, and says it is out of date. This also appears with `-q`.
+In a batch, each failed document is checked against its own destinations.
 
 `--chatter LEVEL` sets how much a build prints. `off` keeps errors on stderr. `result` prints only the final
 `OK  source > output` line. `warnings` also prints warnings and errors. `normal` is the default. `verbose` shows the

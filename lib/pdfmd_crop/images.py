@@ -48,6 +48,10 @@ def pictures(pdf: Path, target: Path, kind: str, dpi: float = DEFAULT_DPI, quali
         names = [folder_of_pages / f"{number:0{width}d}{target.suffix}" for number in range(1, count + 1)]
     else:
         names = [target.with_name(f"{target.stem}-{number:0{width}d}{target.suffix}") for number in range(1, count + 1)]
+    from pdfmd_output import stale
+
+    for name in names:
+        stale.remember(name, sources=(pdf,))
     with tempfile.TemporaryDirectory(prefix="pdfmd-pictures-") as scratch:
         work = Path(scratch)
         if background is not None:

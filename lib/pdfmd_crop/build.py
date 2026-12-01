@@ -112,6 +112,7 @@ def target_paths(destination, formats, *, exact=False):
 
 def draw_targets(pdf, destination, formats, document, metadata, *, exact=False, sources=(), recorder=None) -> list[Path]:
     from pdfmd_crop.images import DEFAULT_DPI, DEFAULT_QUALITY, pictures
+    from pdfmd_output import stale
     dpi = number(document, metadata, "image-dpi", core.IMAGE_DPI_CLI, DEFAULT_DPI, 0, exclusive=True)
     quality = number(document, metadata, "image-quality", core.POLISH_CLI.get("image-quality"),
                      DEFAULT_QUALITY, 1, integer=True, maximum=100)
@@ -127,6 +128,7 @@ def draw_targets(pdf, destination, formats, document, metadata, *, exact=False, 
             from pdfmd_routing.output import cropped_office
 
             target_path, fingerprint = cropped_office(document, target_path, target, metadata, sources, reserved)
+            stale.remember(target_path, sources=(document, *sources))
             previous[target_path] = fingerprint
             office[target] = target_path
             continue

@@ -84,7 +84,9 @@ def refuse_disabled(args: argparse.Namespace, hidden: list[argparse.Action],
 @transcript.scope(pending=True)
 @summary.scope(display=True)
 def run_main() -> None:
-    with ExitStack() as tools, ExitStack() as document_tools:
+    from pdfmd_output import stale
+
+    with stale.track(), ExitStack() as tools, ExitStack() as document_tools:
         _run_main(tools, document_tools)
 
 
@@ -620,6 +622,7 @@ def _run_main(tools, document_tools) -> None:
     )
     from pdfmd_crop.build import build_target
     from pdfmd_crop.targets import check_suffix, output_folder
+    from pdfmd_output import stale
     if args.to_many and len(args.to_many) > 1:
         output_folder(args.out, True)
     requested_formats = ",".join(args.to_many or [target_format])
@@ -793,8 +796,6 @@ def _run_main(tools, document_tools) -> None:
         try:
             engines = core.select_engines(args.engine, False)
         except SystemExit as error:
-            if target_explicit and single_input and not args.to_many:
-                raise
             # A document can choose its own output or the Beamer engine chain.
             engines_error = error
     native_auto = (bool(engines) and not args.engine
@@ -853,7 +854,10 @@ def _run_main(tools, document_tools) -> None:
             args.verbose = select_chatter(scaffold_plan.scaffold, scaffold_metadata)
             summary.select(args.summary, scaffold_plan.scaffold, scaffold_metadata)
             if target_format == "pdf":
-                engines, engines_error = core.select_engines(args.engine, False), None
+                try:
+                    engines, engines_error = core.select_engines(args.engine, False), None
+                except SystemExit as error:
+                    engines, engines_error = [], error
         from pdfmd_config.project_styles import input_scope
 
         document_tools.enter_context(input_scope(scaffold_plan.files))
@@ -931,8 +935,6 @@ def _run_main(tools, document_tools) -> None:
                 raise SystemExit("--image-quality goes with a picture output format")
         direct_kind = (core.direct_route(source, target_format, args.from_format, args.no_auto, args.engine)
                        if scaffold_plan is None and section_plan is None and not presentation else None)
-        if direct_kind is None and not presentation:
-            need_engines(target_format)
         output_kind = export.primary if export is not None else target_format
         output_extension = core.output_extension_for(output_kind, source)
         if export and output_kind in CROPPED_OFFICE and source.suffix.casefold() == output_extension and not args.out:
@@ -961,6 +963,9 @@ def _run_main(tools, document_tools) -> None:
         log_metadata = metadata_for(source, announce=False) if source.suffix.lower() != ".qmd" else None
         log_metadata = log_metadata if isinstance(log_metadata, list) else [log_metadata] if log_metadata else []
         logged_output = convert_job.get("resolved_final", convert_job["final"]) if convert_job else output
+        stale.remember_build(logged_output, export, sources=scaffold_plan.files if scaffold_plan else (source,))
+        if direct_kind is None and not presentation:
+            need_engines(target_format)
         transcript.CURRENT.get().start(transcript.destination(args.log, source, log_metadata), source, logged_output)
         if source.suffix.lower() == ".qmd" or direct_kind is not None:
             from pdfmd_direct.route import build_standalone

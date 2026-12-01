@@ -60,10 +60,7 @@ def output_path(core, args, target_format: str, export=None) -> Path:
 def build(core, *, args, files: list[Path], excluded: list[Path], metadata, metadata_files: list[Path], target_format: str,
           engines: list[str], variables: list[str], pandoc_options: list[str], stamp_overrides: dict, embed_request,
           no_auto: list[str] | None, chapters: dict, notes: list[str], output: Path, log_path: Path | None, export=None) -> None:
-    destination = output
-    if log_path is not None and (export is None or export.keep_pdf):
-        destination = core.load_package("pdfmd_routing.output").protected(files[0], output, target_format, metadata_files)
-    transcript.CURRENT.get().start(log_path, files[0], destination)
+    transcript.CURRENT.get().start(log_path, files[0], output)
     preambles: list[Path] = []
     if target_format in {"pdf", *core.TEX_STANDALONE_FORMATS}:
         preambles = core.document_preambles(files[0], pandoc_options, no_auto, metadata_files)
@@ -75,12 +72,12 @@ def build(core, *, args, files: list[Path], excluded: list[Path], metadata, meta
     core.REPORT_BUILD.update(chapters=chapters, files=list(files), base=core.report_common_folder(files))
     try:
         built = core.convert_one(files[0], None, False, args.font, engines, variables, args.slide_level, pandoc_options,
-                                 given, destination, preambles, target_format=target_format, from_format=args.from_format,
+                                 given, output, preambles, target_format=target_format, from_format=args.from_format,
                                  no_auto=args.no_auto, verbose=args.verbose, debug=args.debug,
                                  stamp_overrides=stamp_overrides, keep_aux=args.keep_aux, backup=args.backup,
                                  backup_format=args.backup_format, extra_inputs=list(files[1:]) or None,
                                  cache_cli=args.cache, embed=embed_request, trust_embedded=args.trust_embedded,
-                                 self_contained=args.self_contained, output_resolved=log_path is not None, export=export)
+                                 self_contained=args.self_contained, output_resolved=True, export=export)
     finally:
         core.REPORT_BUILD.clear()
     ok = bool(built[1])

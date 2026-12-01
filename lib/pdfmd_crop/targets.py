@@ -12,8 +12,9 @@ from tempfile import TemporaryDirectory
 
 from pdfmd_base import core
 from pdfmd_crop import CropError, crop_pdf
-from pdfmd_crop.build import CROPPED_OFFICE, crop_settings, draw_targets, pdf_formats
+from pdfmd_crop.build import CROPPED_OFFICE, Export, crop_settings, draw_targets, pdf_formats
 from pdfmd_log import document_chatter, emit, summary
+from pdfmd_output import stale
 
 
 def picture_target(args) -> str | None:
@@ -60,9 +61,11 @@ def picture_command(args) -> int:
             continue
         home = Path.cwd() if args.destination_cwd else source.parent
         with ExitStack() as diagnostics:
+            outputs = None
             try:
                 metadata = standalone_metadata(source, args)
                 diagnostics.enter_context(document_chatter(source, metadata))
+                outputs = diagnostics.enter_context(stale.track())
                 crop = crop_settings(source, metadata, "pdf")
                 if crop is None and any(target in CROPPED_OFFICE for target in targets):
                     raise CropError("Exporting PDF pages to Word or OpenDocument requires --crop")
@@ -70,6 +73,13 @@ def picture_command(args) -> int:
 
                 with tool_paths(source, metadata), TemporaryDirectory(prefix="pdfmd-pictures-") as scratch:
                     pdf = source
+                    pictures = tuple(target for target in targets if target != "pdf")
+                    if pictures:
+                        destination = picture_destination(out, home, source.stem + core.output_extension_for(pictures[0]))
+                        stale.remember_build(destination, Export(pictures, keep_pdf=False), sources=(source,))
+                    if "pdf" in targets and crop is not None:
+                        cropped_destination = picture_destination(out, home, source.stem + "-crop.pdf")
+                        stale.remember(cropped_destination, sources=(source,))
                     if crop is not None:
                         pdf = Path(scratch) / "cropped.pdf"
                         cropped = crop_pdf(source, pdf, **crop)
@@ -85,22 +95,22 @@ def picture_command(args) -> int:
                                  f"{level.upper()}  {core.display_path(source)} is a PDF already: nothing to write for pdf",
                                  file=sys.stderr)
                         else:
-                            destination = picture_destination(out, home, source.stem + "-crop.pdf")
-                            part = destination.with_name(destination.name + ".part")
+                            part = cropped_destination.with_name(cropped_destination.name + ".part")
                             shutil.copyfile(pdf, part)
-                            part.replace(destination)
-                            written.append(destination)
-                    pictures = tuple(target for target in targets if target != "pdf")
+                            part.replace(cropped_destination)
+                            written.append(cropped_destination)
                     if pictures:
-                        destination = picture_destination(out, home, source.stem + core.output_extension_for(pictures[0]))
                         written += draw_targets(pdf, destination, pictures, source, metadata, exact=len(pictures) == 1)
                 for path in written:
                     emit("result", "crop-written", f"OK    {core.display_path(source)} > {core.display_path(path)}")
                 if not written:
                     status = 1
+                    outputs.failed = True
             except (CropError, FileNotFoundError, ValueError, OSError) as error:
                 emit("error", "crop-failed", f"ERROR  {core.display_path(source)}: {error}", file=sys.stderr)
                 status = 1
+                if outputs is not None:
+                    outputs.failed = True
             finally:
                 summary.include_result()
     return status

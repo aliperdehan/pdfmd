@@ -1,5 +1,19 @@
 # Changelog — pdfmd.py
 
+## v3.34.196 — 2026-12-01
+
+Pre-edit state: commit `458f5d2`. When a build failed before writing its destination,
+an existing output could look current. Snapshot the resolved output paths before the
+build and, on failure, print one stderr note per earlier file whose modification time and
+size are unchanged. The note gives the local modification time and is visible with
+`-q`. The earlier file is left in place. This needs no setting or `--setup` row.
+The initial cases reproduced the missing note. Seven regression tests pass with
+Pandoc 3.13, covering single, batch and parallel builds, both report routes, a partial
+build, direct Typst, an exhausted engine chain with synthetic failures, and a synthetic
+converter stopped by the Office time limit. A strict failure that writes its output
+produces no stale note. Pandoc 3.1.3 was absent from the supplied location. LibreOffice
+was disabled in the sandbox.
+
 ## v3.34.195a — 2026-12-01
 
 Pre-edit state: commit `a69f1c4`. The restore reference described rewritten YAML without
