@@ -1,5 +1,9 @@
 # Changelog — pdfmd.py
 
+## v3.34.177 — 2026-12-01
+
+Pre-edit state: commit `fa4043e`. [tables] R1 #8. ASCII repair opened its own fence on a literal backtick line inside a GFM raw div. Let the reader-aware mask recognise the div first and preserve ASCII repair's conservative handling of indented fences in the shared scanner. Checkout regressions cover backticks and tildes, lower- and uppercase divs, and HTML and LaTeX. All ASCII repair tests pass, including the existing indented fence and parts cases.
+
 ## v3.34.176 — 2026-12-01
 
 Pre-edit state: commit `614b0fc`. R6 #11. The folder setup allowlist omitted six settings that builds already resolve from a folder. Offer the existing global rows for default output, crop padding, bottom exclusion, page selection, image quality and background. A checkout regression opens the folder screen, saves all six settings and reads them through the document option cascade.

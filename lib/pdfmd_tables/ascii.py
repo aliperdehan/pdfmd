@@ -49,8 +49,6 @@ PSQL_RULE = re.compile(r"^ {0,3}-+(?:\+-+)+[ \t]*$")
 PSQL_FOOTER = re.compile(r"^\(\d+ rows?\)[ \t]*$")
 BAR = re.compile(r"(?<!\\)\|")
 FENCE = re.compile(r"^[ \t]*(`{3,}|~{3,})")
-COMMENT_OPEN = "<!--"
-COMMENT_CLOSE = "-->"
 BOX_VERTICAL = "│┃║"
 BOX_OTHER_VERTICAL = "╎╏┆┇┊┋"
 BOX_HORIZONTAL = "─━═┄┅┈┉╌╍"
@@ -344,13 +342,11 @@ def repair_ascii_tables(text: str, *, reader: str | None = None) -> tuple[str, l
         return text, []
     from .prepass import visible_lines
 
-    visible = visible_lines(text, reader)
+    visible = visible_lines(text, reader, loose_fences=True)
     out: list[str] = []
     repairs: list[Repair] = []
     changed = False                       # a caption or a `#+` line was taken from a table that needed no repair
     index = 0
-    fence: str | None = None
-    in_comment = False
     # front matter: a `---` on the first line up to the next `---` / `...`
     if lines and lines[0].rstrip("\r") == "---":
         for closing in range(1, len(lines)):
@@ -371,29 +367,6 @@ def repair_ascii_tables(text: str, *, reader: str | None = None) -> tuple[str, l
     while index < len(lines):
         line = lines[index]
         bare = line.rstrip("\r")
-        if fence is not None:
-            if bare.strip().startswith(fence[0] * len(fence)) and not bare.strip().strip(fence[0]):
-                fence = None
-            out.append(line)
-            index += 1
-            continue
-        if in_comment:
-            if COMMENT_CLOSE in bare:
-                in_comment = False
-            out.append(line)
-            index += 1
-            continue
-        opening = FENCE.match(bare)
-        if opening:
-            fence = opening.group(1)
-            out.append(line)
-            index += 1
-            continue
-        if COMMENT_OPEN in bare and COMMENT_CLOSE not in bare.split(COMMENT_OPEN, 1)[1]:
-            in_comment = True
-            out.append(line)
-            index += 1
-            continue
         if not visible[index].strip() and bare.strip():
             out.append(line)
             index += 1

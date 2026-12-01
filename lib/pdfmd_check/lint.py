@@ -204,10 +204,12 @@ def mask_inline(text: str, in_comment: bool) -> tuple[str, bool, int | None]:
     return "".join(pieces), in_comment, opened
 
 
-def mask_code(body: str, *, list_fences: bool = False, raw_divs: bool = False) -> tuple[str, list[tuple[int, str]]]:
+def mask_code(body: str, *, list_fences: bool = False, raw_divs: bool = False,
+              loose_fences: bool = False) -> tuple[str, list[tuple[int, str]]]:
     """``body`` with its fenced code, inline code (across a line break too) and comments blanked, and the
     (line, code) of what is never closed. The table pre-pass also follows list-relative fences
-    and, for GFM, the raw HTML div blocks that end at a blank line."""
+    and, for GFM, the raw HTML div blocks that end at a blank line. ASCII table repair treats fences conservatively:
+    with loose_fences it accepts any indentation and protects outdented lines until the closing fence."""
     lines = body.split("\n")
     out: list[str] = []
     paragraph: list[str] = []
@@ -239,8 +241,9 @@ def mask_code(body: str, *, list_fences: bool = False, raw_divs: bool = False) -
             raw_div_margin = None
         if fence is not None:
             character, length, _, margin = fence
-            if not nonblank or indent >= margin:
-                closing = FENCE_RE.match(expanded[margin:] if margin else line)
+            if loose_fences or not nonblank or indent >= margin:
+                fence_line = line.lstrip(" \t") if loose_fences else expanded[margin:] if margin else line
+                closing = FENCE_RE.match(fence_line)
                 if closing and closing.group(2)[0] == character and len(closing.group(2)) >= length \
                         and not closing.group(3).strip():
                     fence = None
@@ -279,7 +282,7 @@ def mask_code(body: str, *, list_fences: bool = False, raw_divs: bool = False) -
                 indented_code = True
                 out.append(blank(line))
                 continue
-        opening = None if in_comment else FENCE_RE.match(content)
+        opening = None if in_comment else FENCE_RE.match(content.lstrip(" \t") if loose_fences else content)
         if opening and not (opening.group(2)[0] == "`" and "`" in opening.group(3)):
             flush()
             fence = (opening.group(2)[0], len(opening.group(2)), number, margin)

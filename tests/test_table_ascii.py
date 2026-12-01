@@ -280,6 +280,24 @@ class Build(unittest.TestCase):
         self.assertNotIn("table-ascii", done.stdout)
         self.assertEqual(len(self.columns(tex)), 1)
 
+    def test_literal_fence_in_gfm_div_does_not_hide_the_next_table(self):
+        for tag, fence, target, pattern in (
+            ("div", "```", "html", r"<th>Model Name</th>"),
+            ("DIV", "  ~~~", "latex", r"Model Name & Origin"),
+        ):
+            with self.subTest(target=target):
+                body = f"<{tag}>\n{fence}\n</{tag}>\n\n{SLOPPY}"
+                (self.root / "d.md").write_text(body, encoding="utf-8")
+                output = self.root / (f"result.{target}" if target == "html" else "result.tex")
+                done = subprocess.run(
+                    [sys.executable, str(ROOT / "scripts" / "pdfmd"), "d.md", "--from", "gfm", "--to", target,
+                     "--no-stamp", "--no-backup", "-o", str(output)],
+                    cwd=self.root, capture_output=True, text=True,
+                )
+                self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+                self.assertIn("WARN  table-ascii: d.md, line 5", done.stdout)
+                self.assertRegex(output.read_text(encoding="utf-8"), pattern)
+
     def test_a_word_that_is_not_a_choice_stops_the_build(self):
         done, _ = self.build(options="table-ascii: maybe", body=SLOPPY)
         self.assertNotEqual(done.returncode, 0)
