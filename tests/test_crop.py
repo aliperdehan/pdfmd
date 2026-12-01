@@ -750,6 +750,20 @@ class Pictures(unittest.TestCase):
         with zipfile.ZipFile(self.dir / "note.docx") as archive:
             self.assertIn(b"Editable word.", archive.read("word/document.xml"))
 
+    @unittest.skipUnless(shutil.which("pandoc"), "needs Pandoc")
+    def test_office_planning_respects_no_auto_metadata(self):
+        (self.dir / "note.md").write_text("Editable content.\n", encoding="utf-8")
+        (self.dir / "metadata.yaml").write_text("pdfmd-options: {crop: true}\n", encoding="utf-8")
+        for target, member in (("docx", "word/document.xml"), ("odt", "content.xml")):
+            for flags, editable in ((("--no-auto", "metadata"), True),
+                                    (("--no-auto", "yaml", "-y", "metadata.yaml"), False)):
+                with self.subTest(target=target, flags=flags):
+                    output = f"{target}-{editable}.{target}"
+                    done = self.run_pdfmd("note.md", "-t", target, "-e", "inkmd", "-o", output, *flags)
+                    self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+                    with zipfile.ZipFile(self.dir / output) as archive:
+                        self.assertEqual(b"Editable content." in archive.read(member), editable)
+
     def native_path(self) -> str:
         return str(Path(GS).parent) + os.pathsep + "/usr/bin" + os.pathsep + "/bin"
 

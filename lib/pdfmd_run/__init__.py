@@ -910,7 +910,8 @@ def _run_main(tools, document_tools) -> None:
             output_stem = scaffold_plan.output_stem
         elif section_plan is not None:
             output_stem = section_plan.output_stem
-        source_metadata = core.scaffold_metadata_files(source, args.metadata_file)
+        source_metadata = core.scaffold_metadata_files(
+            source, args.metadata_file, no_auto=core.effective_no_auto(source, args.no_auto))
         chosen = default_target(source, source_metadata)
         cropped = crop_requested(source, source_metadata) if set(chosen.split(",")) & set(CROPPED_OFFICE) else False
         if "," in chosen and any(name not in pdf_formats(cropped) for name in chosen.split(",")):

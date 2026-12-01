@@ -1,5 +1,9 @@
 # Changelog — pdfmd.py
 
+## v3.34.171 — 2026-12-01
+
+Pre-edit state: commit `87e24e4`. R6 #5. Single-file export planning discovered metadata without passing the effective discovery policy, so disabled metadata could send Word and OpenDocument output through the crop route. Pass the same policy that governs the build. Checkout tests verify editable output when discovery is off and cropped output when the metadata file is explicitly named.
+
 ## v3.34.170 — 2026-12-01
 
 Pre-edit state: commit `db74c5c`. R6 #4. Standalone PDF dispatch checked the flag before it looked up settings, so an inherited crop never reached the exporter for PDF output alone. Use the layered crop selection and the same metadata discovery as the export. Checkout regressions cover implicit and explicit PDF targets, a grouped PNG export and the command-line opt-out.
