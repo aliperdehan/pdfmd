@@ -1951,8 +1951,9 @@ error (a warning too with `--strict`); `--check-ignore`, `pdfmd-options.check-ig
 line or at the start of the body and would print as text. `pdfmd --help debug` lists the check codes and severities.
 `emphasis-empty` warns about empty emphasis markers such as `****`, `__` or `**  **` in prose. The check skips
 thematic breaks, code, maths and raw blocks.
-`heading-repeated` is a note for the same heading text at the same level, with its IDs. Repeating a heading can be
-intentional, for example when each part has its own Results section.
+`duplicate-heading` gives a note at each repeat of the same heading text at the same level, with the first heading's
+ID and the repeat's ID. Repeating a heading can be intentional, for example when each part has its own Results
+section. Ignore settings also accept the earlier code `heading-repeated`.
 `section-empty` warns when the next heading is at the same or a higher level and there is no body between them.
 It also warns about a part that contains only its heading, including the last part in a scaffold.
 `citation-unused` lists uncited keys in one note when the document declares a readable bibliography, including inline

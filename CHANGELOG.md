@@ -1,5 +1,14 @@
 # Changelog — pdfmd.py
 
+## v3.34.191 — 2026-12-01
+
+Pre-edit state: commit `8b29fad`. The repeated-heading check emitted one grouped note at
+the first heading. Report duplicate-heading once per repeat at the repeat's own file and
+line, with the first and current IDs. Ignore settings still accept heading-repeated. The
+focused regressions failed before the change. They pass with explicit and generated IDs,
+Setext and ATX headings, parts, separate levels and Pandoc 3.13's Markdown and GFM
+readers. Pandoc 3.1.3 was absent from the supplied location.
+
 ## v3.34.190 — 2026-12-01
 
 Pre-edit state: commit `b66fcce`. R4 #8, closed with batchocr 1.3. A Tesseract pin reached

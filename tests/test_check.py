@@ -114,19 +114,26 @@ class Reading(unittest.TestCase):
     def test_ids_and_anchors(self):
         text = "# Intro {#a}\n\n## Intro\n\n## Intro\n\n[x](#a) [y](#intro) [z](#intro-1) [w](#intro-2) [v](#missing)\n"
         found = lint([Source("d.md", None, text)])
-        self.assertEqual([problem.code for problem in found], ["heading-repeated", "section-empty", "anchor-missing"])
+        self.assertEqual([problem.code for problem in found], ["section-empty", "duplicate-heading", "anchor-missing"])
         self.assertIn("missing", found[-1].message)
         self.assertEqual(codes("# A {#x}\n\n## B {#x .c}\n"), ["id-duplicate"])
         self.assertEqual(codes("# A\n\n`{#x}` and {#1} and \\textbf{#1}.\n\n{#1}\n"), ["attr-stray"])
         self.assertEqual(codes("# The $\\alpha$ decay\n\n[x](#the-alpha-decay)\n"), [])         # math is part of the id
 
-    def test_repeated_headings_group_by_visible_text_and_level(self):
+    def test_repeated_headings_report_each_repeat_at_the_same_level(self):
         sources = [Source("doc.md", None, "# Report\n\n## Results {#results-1}\n\n### Results\n\nText.\n"),
                    Source("parts/one.md", None, "## *Results*\n\nText.\n\nResults\n-------\n\nText.\n")]
-        found = [p for p in lint(sources) if p.code == "heading-repeated"]
-        self.assertEqual([(p.file, p.line, p.severity) for p in found], [("doc.md", 3, "note")])
-        self.assertIn("'Results' appears 3 times at level 2", found[0].message)
-        self.assertIn("#results-1, #results-2, #results-3", found[0].message)
+        found = [p for p in lint(sources) if p.code == "duplicate-heading"]
+        self.assertEqual([(p.file, p.line, p.severity) for p in found],
+                         [("parts/one.md", 1, "note"), ("parts/one.md", 5, "note")])
+        for problem, repeat_id in zip(found, ("#results-2", "#results-3")):
+            self.assertIn("'Results'", problem.message)
+            self.assertIn("level 2", problem.message)
+            self.assertIn("#results-1", problem.message)
+            self.assertIn(repeat_id, problem.message)
+        self.assertEqual(codes("# Results\n\n## Results\n\nBody.\n"), [])
+        self.assertEqual(codes("# Results\n\nBody.\n\n<!-- pdfmd-check: ignore heading-repeated -->\n"
+                               "# Results\n\nBody.\n"), [])
 
     def test_sections_with_only_a_heading(self):
         text = ("# Report\n\n## Empty\n\n<!-- draft -->\n\n## With code\n\n```text\nexample\n```\n\n"
@@ -268,7 +275,12 @@ class CommandLine(unittest.TestCase):
             with self.subTest(reader=reader):
                 done = self.run_pdfmd("doc.md", "--check", "--strict", "--from", reader)
                 self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
-                self.assertIn(f"({ids})  [heading-repeated]", done.stdout)
+                self.assertIn(f"doc.md:5: note: '2. Results' repeats a level 2 heading ({ids})  [duplicate-heading]",
+                              done.stdout)
+                for code in ("duplicate-heading", "heading-repeated"):
+                    ignored = self.run_pdfmd("doc.md", "--check", "--from", reader, "--check-ignore", code)
+                    self.assertEqual(ignored.returncode, 0, ignored.stdout + ignored.stderr)
+                    self.assertIn("no problems", ignored.stdout)
 
     def test_ignore_in_the_document_and_unknown_codes(self):
         self.write("doc.md", "---\ntitle: T\npdfmd-options:\n  check-ignore: [heading-jump]\n---\n\n# A\n\n### C\n")

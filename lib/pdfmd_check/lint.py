@@ -47,7 +47,7 @@ CODES: dict[str, tuple[str, str]] = {
     "heading-jump": ("warning", "a heading level that skips one (# then ###)"),
     "heading-space": ("warning", "#Heading without a space after the # (it is a paragraph)"),
     "heading-empty": ("warning", "a heading with no text"),
-    "heading-repeated": ("note", "the same heading text at one level, with its ids (repeats can be intentional, e.g. Results in each part)"),
+    "duplicate-heading": ("note", "each repeat of heading text at one level, with its id and the first heading's id"),
     "section-empty": ("warning", "a heading immediately followed by one at the same or a higher level, or a heading-only part"),
     "asset-large": ("warning", "an image or data file bigger than the size budget (--max-asset-mb)"),
     "calc-undefined": ("error", "a calculator span, `::: calc` line or {ans} that uses a name nothing defines"),
@@ -65,6 +65,8 @@ CODES: dict[str, tuple[str, str]] = {
     "excerpt-source-changed": ("warning", "the source PDF's hash changed"),
     "excerpt-box": ("error", "an excerpt page or box falls outside the source PDF"),
 }
+
+CODE_ALIASES = {"heading-repeated": "duplicate-heading"}
 
 
 @dataclass(frozen=True)
@@ -157,7 +159,8 @@ def parse_ignore(value) -> frozenset:
     if value is None or value is False:
         return frozenset()
     items = value if isinstance(value, (list, tuple, set, frozenset)) else [value]
-    codes = frozenset(piece.strip().casefold() for item in items for piece in str(item).split(",") if piece.strip())
+    words = (piece.strip().casefold() for item in items for piece in str(item).split(",") if piece.strip())
+    codes = frozenset(CODE_ALIASES.get(word, word) for word in words)
     unknown = sorted(code for code in codes if code not in CODES)
     if unknown:
         raise ValueError(f"unknown check(s): {', '.join(unknown)}; the checks are {', '.join(CODES)}")
@@ -390,7 +393,8 @@ class Analysis:
         ignored: dict[int, frozenset | None] = {}
         for found in DIRECTIVE_RE.finditer(text):
             line = self.line(found.start())
-            codes = frozenset(item.strip().casefold() for item in re.split(r"[,\s]+", found.group(1) or "") if item.strip())
+            words = (item.casefold() for item in re.split(r"[,\s]+", found.group(1) or "") if item)
+            codes = frozenset(CODE_ALIASES.get(word, word) for word in words)
             for target in (line, line + 1):
                 previous = ignored.get(target, frozenset())
                 ignored[target] = None if (not codes or previous is None) else previous | codes
@@ -444,7 +448,8 @@ def lint(sources: list[Source], bibliography: Bibliography | None = None, ignore
     citations(analyses, findings, bibliography, citation_key, excerpt_keys)
     if calc:
         calc_names(analyses, findings, *calc)
-    problems = [problem for problem in [*findings.problems, *extra_problems] if problem.code not in ignore]
+    ignored_codes = {CODE_ALIASES.get(code, code) for code in ignore}
+    problems = [problem for problem in [*findings.problems, *extra_problems] if problem.code not in ignored_codes]
     order = {analysis.source.label: number for number, analysis in enumerate(analyses)}
     return sorted(problems, key=lambda item: (order.get(item.file, 0), item.line))
 
@@ -580,12 +585,12 @@ def repeated_headings(headings: list[Heading], findings: Findings, ids: set[str]
             identifiers = [identifier for _, identifier in parsed]
     ids.update(identifiers)
     for (level, text), group in groups.items():
-        if len(group) < 2:
-            continue
-        heading = headings[group[0]]
-        names = ", ".join(f"#{identifiers[index]}" if identifiers[index] else "(no id)" for index in group)
-        findings.add(heading.analysis, heading.line, "heading-repeated",
-                     f"{text!r} appears {len(group)} times at level {level} ({names})")
+        for index in group[1:]:
+            heading = headings[index]
+            names = ", ".join(f"#{identifier}" if identifier else "(no id)"
+                              for identifier in (identifiers[group[0]], identifiers[index]))
+            findings.add(heading.analysis, heading.line, "duplicate-heading",
+                         f"{text!r} repeats a level {level} heading ({names})")
 
 
 def empty_sections(analyses: list[Analysis], headings: list[Heading], findings: Findings) -> None:
