@@ -1,5 +1,9 @@
 # Changelog — pdfmd.py
 
+## v3.34.164 — 2026-12-01
+
+Pre-edit state: commit `edd6710`. [tables] R5 #3. Ignoring `hdivide` left the earlier side margins in the estimate. Apply explicit `hdivide` and `divide` lengths in geometry order and use the existing fallback for unresolved divisions. Checkout regressions cover comma-joined and list geometry, whitespace and the fallback.
+
 ## v3.34.163 — 2026-12-01
 
 Pre-edit state: commit `b678cf3`. [tables] R5 #2. The table estimate checked for a direct template argument and assumed the stock layout for a template selected by Pandoc defaults. Resolve the template through the same helper as the build. Checkout tests cover both long defaults spellings, explicit templates and a defaults file without a template.

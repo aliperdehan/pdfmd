@@ -242,6 +242,19 @@ class CharacterBudget(unittest.TestCase):
         self.assertIn("pdfmd-table-chars=104", log)
         self.assertNotIn(r"\real{", tex)
 
+    def test_geometry_division_sets_the_horizontal_table_budget(self):
+        for key in ("hdivide", "divide"):
+            for geometry in (f"'margin=1in,{key}={{2in,4.5in,2in}}'",
+                             f"['margin=1in', '{key} = {{ 2in, 4.5in, 2in }}']"):
+                with self.subTest(geometry=geometry):
+                    tex, log = self.build("geometry: " + geometry)
+                    self.assertIn("pdfmd-table-chars=72", log)
+                    self.assertIn(r"\real{", tex)
+        front = "geometry: 'margin=1in,hdivide={*,4.5in,*}'\npdfmd-options: {table-chars: 60}"
+        tex, log = self.build(front)
+        self.assertNotIn("pdfmd-table-chars=", log)
+        self.assertIn(r"\real{", tex)
+
     def test_a_csv_div_can_override_the_fallback(self):
         csv = f'::: {{.csv table-chars=60}}\nA,B\n{" ".join(["abcd"] * 16)},short\n:::\n'
         self.assertIn(r"\real{", self.build("", "--no-auto", "margin", body=csv)[0])

@@ -222,7 +222,13 @@ def character_budget(sources: tuple[Path, ...], command: list[str], cwd: Path) -
         key, _, value = bit.partition("=")
         key, value = key.strip(), value.strip()
         pair = {"papersize": ("paperwidth", "paperheight"), "hmargin": ("left", "right")}.get(key)
-        if pair and value.startswith("{") and "," in value:
+        if key in ("hdivide", "divide"):
+            # geometry applies these as left margin, body width and right margin, in order.
+            dimensions = [part.strip() for part in value.strip("{}").split(",")]
+            if len(dimensions) != 3 or any(length_to_twips(part) is None for part in dimensions):
+                return None
+            geometry_options.extend(zip(("left", "width", "right"), dimensions))
+        elif pair and value.startswith("{") and "," in value:
             geometry_options.extend(zip(pair, value.strip("{}").split(",", maxsplit=1)))
         else:
             geometry_options.append((key, value))
