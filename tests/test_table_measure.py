@@ -409,6 +409,23 @@ class Typst(Build):
     test_inline_code_measures_the_full_phrase_and_each_word = (
         InlineCodeLatex.test_inline_code_measures_the_full_phrase_and_each_word)
 
+    @unittest.skipIf(os.name == "nt", "uses a POSIX Pandoc launcher")
+    def test_the_measurement_writer_uses_the_exact_pandoc_pin(self):
+        pandoc = shutil.which("pandoc")
+        program = self.folder / "alternate pandoc"
+        measured = self.folder / "measured"
+        program.write_text(f"#!{sys.executable}\n"
+                           "from pathlib import Path\n"
+                           "import subprocess, sys\n"
+                           f"if 'pdfmd-measure-role=dump' in sys.argv: Path({str(measured)!r}).touch()\n"
+                           f"sys.exit(subprocess.call([{pandoc!r}, *sys.argv[1:]]))\n", encoding="utf-8")
+        program.chmod(0o755)
+        self.build(TEXT, "--pandoc-path", str(program))
+        self.assertTrue(measured.exists())
+        measured.unlink()
+        self.build(TEXT.replace("measure", "count"), "--pandoc-path", str(program))
+        self.assertFalse(measured.exists())
+
     def test_relative_image_is_measured_from_its_document_folder(self):
         import struct
         import zlib

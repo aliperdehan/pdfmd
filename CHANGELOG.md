@@ -1,5 +1,9 @@
 # Changelog — pdfmd.py
 
+## v3.34.182 — 2026-12-01
+
+Pre-edit state: commit `4685d69`. R4 #7. The measurement command was logged with the pin but run under its bare name. Apply exact pin substitution before logging and launching it. The Typst regression verifies the selected Pandoc in measure mode and the absence of a measurement invocation in count mode.
+
 ## v3.34.181 — 2026-12-01
 
 Pre-edit state: commit `9c1c56b`. R4 #6. The writer looked for folder tool pins beside unpacked Markdown in a temporary folder. Resolve the folder layer from the original ebook while keeping the Markdown and metadata layers in their current order. A renamed Pandoc launcher records both unpacking and the HTML writer in single, serial batch and parallel batch builds.

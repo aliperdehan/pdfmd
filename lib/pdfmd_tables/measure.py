@@ -143,6 +143,9 @@ def validate(data: dict) -> None:
 
 
 def run(command: list[str], cwd: Path, env: dict, verbose: bool) -> subprocess.CompletedProcess:
+    from pdfmd_engines.tools import pinned_command
+
+    command = pinned_command(command)
     core.log_cmd(command, cwd, verbose)
     return subprocess.run(command, cwd=cwd, env=env, capture_output=True, text=True, encoding="utf-8", errors="replace")
 
