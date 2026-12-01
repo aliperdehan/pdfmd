@@ -664,6 +664,41 @@ class Pictures(unittest.TestCase):
                 root = ElementTree.parse(self.dir / "formula.svg").getroot()
                 self.assertEqual(root.tag, "{http://www.w3.org/2000/svg}svg")
 
+    @unittest.skipUnless(os.name != "nt" and shutil.which("pdftocairo") and shutil.which("pdftoppm"),
+                         "needs both Poppler renderers and POSIX launchers")
+    def test_a_folder_poppler_pin_beats_a_machine_poppler_renderer(self):
+        marker = self.dir / "used.log"
+        for folder, program in (("local tools", "pdftoppm"), ("machine tools", "pdftocairo")):
+            binary = self.dir / folder / program
+            binary.parent.mkdir()
+            binary.write_text(f"#!{sys.executable}\n"
+                              "import subprocess, sys\n"
+                              f"with open({str(marker)!r}, 'a', encoding='utf-8') as log:\n"
+                              f"    log.write({program + chr(10)!r})\n"
+                              f"sys.exit(subprocess.call([{shutil.which(program)!r}, *sys.argv[1:]]))\n", encoding="utf-8")
+            binary.chmod(0o755)
+        config = self.dir / "config.yaml"
+        config.write_text("options: {poppler-path: 'machine tools'}\n", encoding="utf-8")
+        project = self.dir / ".pdfmd"
+        project.mkdir()
+        settings = project / "config.yaml"
+        settings.write_text("options: {poppler-path: 'local tools'}\n", encoding="utf-8")
+
+        for pinned, expected in ((True, "pdftoppm"), (False, "pdftocairo")):
+            if not pinned:
+                settings.unlink()
+            for args in (("--to", "png", "--image-dpi", "72"), ("--crop", "--crop-pad", "0")):
+                with self.subTest(pinned=pinned, args=args):
+                    marker.unlink(missing_ok=True)
+                    done = self.run_pdfmd("formula.pdf", *args,
+                                          path=str(self.dir / "local tools"), config=str(config))
+                    self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+                    self.assertEqual(set(marker.read_text(encoding="utf-8").splitlines()), {expected})
+                    if args[0] == "--crop":
+                        self.assertEqual(media(self.dir / "formula-crop.pdf"), [50.0, 30.0, 110.0, 50.0])
+                    else:
+                        self.assertEqual(png_size(self.dir / "formula" / "001.png"), (200, 100))
+
     def test_a_target_without_pages_is_refused_before_anything_is_built(self):
         done = self.run_pdfmd("formula.pdf", "--crop", "--to", "html")
         self.assertEqual(done.returncode, 1)

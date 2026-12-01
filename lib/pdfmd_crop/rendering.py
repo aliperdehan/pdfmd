@@ -127,10 +127,11 @@ def png(pdf: Path, output: Path, page: int, dpi: float, gs: str | None) -> None:
             return
         except CropError as error:
             failures.append(f"Ghostscript: {error}")
-    for name, render in (("pdftocairo", cairo_png), ("mutool", mupdf_png), ("pdftoppm", ppm_png), ("sips", sips_png)):
+    renderers = {"pdftocairo": cairo_png, "mutool": mupdf_png, "pdftoppm": ppm_png, "sips": sips_png}
+    for name in tools.prefer_poppler_pin(tuple(renderers)):
         if executable := tools.find(name):
             try:
-                render(executable, pdf, output, page, dpi)
+                renderers[name](executable, pdf, output, page, dpi)
                 return
             except (CropError, OSError) as error:
                 failures.append(f"{name}: {error}")

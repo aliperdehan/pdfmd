@@ -100,7 +100,8 @@ the next one. For SVG, this includes a converter that exits successfully
 but writes malformed XML or a different document type.
 See `--doctor` or `--check-dependencies` for the optional tools.
 Set `ghostscript-path` and `mutool-path` to executables or their folders.
-`poppler-path` selects a folder with the Poppler executables. These keys follow
+`poppler-path` selects a folder with the Poppler executables. In the raster fallback for crop and
+PNG export, a pinned pdftoppm takes precedence when that folder has no pdftocairo. These keys follow
 the tool-path layers and have matching flags and `--setup` rows.
 
 `--to webp` or `-o NAME.webp` exports one WebP per page. pdfmd uses Pillow

@@ -1,5 +1,9 @@
 # Changelog — pdfmd.py
 
+## v3.34.184 — 2026-12-01
+
+Pre-edit state: commit `6a36080`. R6 #9. An earlier renderer from the machine folder could eclipse the document’s sole Poppler renderer. Prefer the pinned renderer at the raster stage and keep the alpha scan first when both renderers are pinned or both are unpinned. Regressions cover two-page PNG export, cropped bounds and the unpinned white-ink scan.
+
 ## v3.34.183 — 2026-12-01
 
 Pre-edit state: commit `dba25e4`. R4 #9. A non-executable file could be selected as a tool and fail at launch. Validate explicit files and directory lookups before selecting a pin. The POSIX regression covers both forms, including the specific warning and successful PATH fallback.

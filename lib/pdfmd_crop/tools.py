@@ -35,6 +35,14 @@ def find(name: str) -> str | None:
     return core.which(name)
 
 
+def prefer_poppler_pin(order: tuple[str, ...]) -> tuple[str, ...]:
+    from pdfmd_engines.tools import pinned_program
+
+    if pinned_program("pdftoppm") and not pinned_program("pdftocairo"):
+        return ("pdftoppm", *(name for name in order if name != "pdftoppm"))
+    return order
+
+
 def optional(module: str) -> bool:
     return importlib.util.find_spec(module) is not None
 
