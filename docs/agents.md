@@ -115,7 +115,9 @@ Use `--page-numbers` when a cropped result should keep them.
 - A Lua filter, a preamble or a metadata file beside the document is used without being named (a new or edited Lua
   filter is said in a `NOTE`; `--strict` does not run one that is new). `--no-auto` turns the discovery off, one kind
   of it with `--no-auto lua` (or `preamble`, `yaml`, `margin` ...).
-  Lua readers selected through settings use the same trust check, including `--trust-lua` and `--strict`.
+  Lua readers selected through settings use the same check. `--trust DIR` records a folder in the user config,
+  `--untrust DIR` removes its folder entries, and `--show-config --json` reports their origins.
+  `--trust-lua` remains an alias for folders and accepts individual Lua files.
 - Fetch a named style explicitly with `--install template:SOURCE` or `--install csl:SOURCE`.
   Use the same SOURCE in the build. The installer displays the revision and licence and
   asks before saving. `--yes` approves the install. Repeat it to refresh the pin.

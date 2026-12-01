@@ -65,15 +65,11 @@ def find_lua_filters(md_path: Path, metadata_files: list[Path], no_auto: list[st
 # a document names in `pdfmd-options.lua-filter`) without being asked. So the first build with a filter pdfmd has not run
 # before prints a NOTE, and so does the first build after the file changed (path and SHA-256 are kept in
 # ~/.config/pdfmd/known-lua.txt); the filter still runs, so a filter you edit every day never gets in the way, and
-# there is never a prompt (CI, `-j`, `-w` and the Python API have no one to ask). `pdfmd --trust-lua FOLDER` marks a
+# there is never a prompt (CI, `-j`, `-w` and the Python API have no one to ask). `pdfmd --trust DIR` marks a
 # folder you work in: nothing in it is noted again. Only `--strict` skips a new or edited filter outside such a folder
 # (with a WARN). This does not protect the FIRST run of a folder you have just downloaded: read its .lua first.
 def lua_known_path() -> Path:
     return core.config_root() / "known-lua.txt"
-
-
-def lua_folders_path() -> Path:
-    return core.config_root() / "trusted-lua-folders.txt"
 
 
 def lua_digest(path: Path) -> str | None:
@@ -109,11 +105,8 @@ def remember_lua(entries: list[tuple[str, str]]) -> None:
 
 
 def trusted_lua_folders() -> list[Path]:
-    try:
-        return [Path(line.strip()) for line in lua_folders_path().read_text(encoding="utf-8").splitlines()
-                if line.strip() and not line.startswith("#")]
-    except OSError:
-        return []
+    entries = core.load_package("pdfmd_config.trust").trusted_folder_entries()
+    return [folder for folder, _ in entries]
 
 
 def check_lua_filters(md_path: Path, filters: list[Path], strict: bool, *, role: str = "filter") -> list[Path]:
@@ -132,7 +125,7 @@ def check_lua_filters(md_path: Path, filters: list[Path], strict: bool, *, role:
             continue
         what = "is new here" if key not in known else "has changed since it last ran here"
         advice = (f"A Lua {role} can run any command: read it, or mark a folder you work in with "
-                  "`pdfmd --trust-lua FOLDER` to stop this note")
+                  "`pdfmd --trust DIR` to stop this note")
         if strict:
             emit("warning", None, f"WARN  {core.display_path(md_path)}: the Lua {role} {path.name} {what} and was not run (--strict). {advice}",
                   file=sys.stderr)
@@ -161,10 +154,12 @@ def trust_lua(paths: list[Path]) -> bool:
     for path in paths:
         path = path.expanduser().resolve()
         if path.is_dir():
-            if path not in trusted_lua_folders():
-                lua_folders_path().parent.mkdir(parents=True, exist_ok=True)
-                with lua_folders_path().open("a", encoding="utf-8") as handle:
-                    handle.write(f"{path}\n")
+            try:
+                core.load_package("pdfmd_config.trust").trust_folder(path, include_legacy=True)
+            except (OSError, ValueError) as error:
+                emit("error", None, f"FAIL  {core.display_path(path)}: {error}", file=sys.stderr)
+                complete = False
+                continue
             emit("result", None, f"OK    Lua filters under {core.display_path(path)} run without a note")
         elif path.is_file() and lua_digest(path):
             remember_lua([(lua_digest(path), str(path))])

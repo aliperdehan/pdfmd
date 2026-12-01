@@ -1,5 +1,24 @@
 # Changelog — pdfmd.py
 
+## v3.34.199 — 2026-12-02
+
+Pre-edit state: commit `9ef7dfb`. Folder trust had a Lua-specific command and
+file, and the configuration reports did not show its origins. Add `--trust DIR`
+for the user-owned `trusted-folders.txt`, and `--untrust DIR` to revoke entries in
+both files. Lua reads both lists. `--trust-lua` stays as a folder alias and can
+still trust individual file contents. Read the legacy file in place and edit it
+only to remove an entry on explicit revocation. Report each folder and its file
+in text and JSON. Settings in a document or project cannot grant folder trust.
+Serialise edits with a private lock beside the lists to preserve concurrent
+changes. Before the fix, the CLI rejected `--trust` as an ambiguous option.
+The regressions cover invalid paths, resolved duplicates, revocation of a removed
+directory, both list sources, individual Lua approvals, and folder and document
+settings that attempt to confer trust. A separate check exercised overlapping
+folder additions and revocation. With Pandoc 3.13, 500 tests across 20 modules
+recorded no failures and five skips. Pandoc 3.1.3 was missing and LibreOffice was
+disabled. This change leaves Quarto prompting and the `--security` levels for
+later.
+
 ## v3.34.198a — 2026-12-02
 
 Pre-edit state: commit `32dc5a8`. Test runner invocations in separate worktrees

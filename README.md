@@ -3884,8 +3884,10 @@ document still resolve from the document's own folder.
 **A Lua filter can run any command**, so pdfmd tells you about the ones it picks up by itself. The first build with a
 `<name>.lua` (or `nulabreport.lua`) it has not run before prints one `NOTE`, and so does the first build after the file
 changed; the filter runs all the same, and there is never a prompt, so a filter you edit every day, `-j`, `-w`, CI and the
-Python API are not held up. `pdfmd --trust-lua ~/work/reports` marks a folder you work in (or one filter, as it is now):
-nothing under it is noted again. Only `--strict` skips a new or edited filter outside such a folder. pdfmd remembers
+Python API are not held up. `pdfmd --trust DIR` records a folder you work in, so filters under it run without a
+trust note. `--untrust DIR` removes its entries from both user trust lists, and `--show-config` shows the remaining
+entries and their sources. `--trust-lua` is an alias for folders and also accepts individual files.
+Only `--strict` skips a new or edited filter outside such a folder. pdfmd remembers
 each filter's path and SHA-256 in `known-lua.txt` beside its config. This is a notice, not a lock: it does not protect
 the first build of a folder you have just downloaded, so read its `.lua` first.
 The same check applies to a Lua reader selected through `flavour`, `reader` or `flavour-overrides` in the settings.

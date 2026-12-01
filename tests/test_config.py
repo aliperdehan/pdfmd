@@ -153,7 +153,8 @@ class Precedence(ConfigCase):
                 mock.patch.object(Path, "cwd", return_value=self.root), contextlib.redirect_stdout(io.StringIO()) as shown:
             self.assertTrue(pdfmd.config_report(as_json=True))
         data = json.loads(shown.getvalue())
-        self.assertEqual(set(data), {"format", "version", "pdfmd", "layers", "settings"})
+        self.assertEqual(set(data), {"format", "version", "pdfmd", "layers", "settings", "trusted_folders"})
+        self.assertEqual(data["trusted_folders"], [])
         self.assertEqual((data["format"], data["version"], data["pdfmd"]), ("pdfmd-config", 1, pdfmd.PDFMD_VERSION))
         self.assertTrue(all(set(layer) == {"name", "path", "active", "reason"} for layer in data["layers"]))
         self.assertEqual([layer["name"] for layer in data["layers"] if layer["active"]],

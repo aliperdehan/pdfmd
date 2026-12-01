@@ -518,9 +518,13 @@ def build_parser() -> argparse.ArgumentParser:
                         help="run Lua filters embedded in a document even if this pdfmd did not "
                              "write them (a filter can run any command; by default only ones this "
                              "machine's pdfmd embedded itself run)")
-    parser.add_argument("--trust-lua", type=Path, nargs="+", metavar="PATH",
-                        help="mark a folder (or one Lua file as it is now) as yours: a discovered or named Lua filter "
-                             "or a Lua reader selected through settings is no longer noted as new or edited, and --strict does not skip it")
+    trust = parser.add_mutually_exclusive_group()
+    trust.add_argument("--trust", metavar="DIR",
+                       help="trust a folder in the user config list. Lua filters and readers under it run without a trust note, even with --strict")
+    trust.add_argument("--untrust", metavar="DIR",
+                       help="remove a folder from both user trust lists")
+    trust.add_argument("--trust-lua", type=Path, nargs="+", metavar="PATH",
+                       help="alias for --trust for folders. A file is trusted at its current contents")
     parser.add_argument("-d", "-cwd", "--cwd", "--destination-cwd", action="store_true",
                         dest="destination_cwd",
                         help="save PDFs in the current working directory")
@@ -624,8 +628,8 @@ def build_parser() -> argparse.ArgumentParser:
                         help="with --show-config or --doctor, write one versioned JSON object. "
                              "--show-config reports configured values and their sources, before resolving a build")
     parser.add_argument("--show-config", action="store_true",
-                        help="print the global config files and what they set. PDFMD_CONFIG names another user "
-                             "file, or switches it off with off or none; empty uses the usual file")
+                        help="show the global config files, their settings and the sources of trusted folders. "
+                             "PDFMD_CONFIG names another user file, or switches it off with off or none. Empty uses the usual file")
     parser.add_argument("--text-to-markdown", nargs="?", const="auto", choices=("auto", "force", "paragraphs"), metavar="MODE",
                         help="read .txt input as Markdown: headings, lists, tables and paragraphs guessed from how the text "
                              "is typed, the words never changing (needs batchocr 1.2.5: pdfmd --install batchocr). MODE: "
@@ -789,7 +793,7 @@ def build_parser() -> argparse.ArgumentParser:
                              ".obsidian/ above the document, pdfmd elsewhere). A Pandoc reader such as gfm+smart is taken as the reader "
                              "with the flavour on auto, like --from. Also pdfmd-options.flavour (or reader) and pdfmd --setup. "
                              "Use pdfmd-options.flavour-overrides for individual preset settings, e.g. {comments: false}. "
-                             "A Lua reader selected through settings uses the --trust-lua check. "
+                             "A Lua reader selected through settings uses the same trust check as Lua filters. "
                              "With an automatic reader, pdfmd-options.dialect-detect: deep checks for GFM-style blocks after front matter and reads TOML metadata")
     parser.add_argument("--unclosed-comment", dest="unclosed_comment", metavar="WORD", type=str.casefold, choices=core.UNCLOSED_WORDS,
                         help="what a %%%% with no closing %%%% does: hide (the default in an Obsidian vault, as Obsidian does: the rest "

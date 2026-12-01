@@ -202,6 +202,12 @@ class TieredHelp(unittest.TestCase):
         self.assertIn("Check PyPI for a newer pdfmd release", text)
         self.assertIn("caches results for 24 hours", text)
 
+    def test_setup_help_describes_the_folder_trust_commands_and_alias(self):
+        text = " ".join(run("--help", "setup").stdout.split())
+        self.assertIn("--trust DIR", text)
+        self.assertIn("--untrust DIR", text)
+        self.assertIn("alias for --trust for folders", text)
+
     def test_an_unknown_topic_is_an_error_that_lists_them(self):
         done = run("--help", "nonsense")
         self.assertNotEqual(done.returncode, 0)

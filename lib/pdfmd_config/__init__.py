@@ -273,6 +273,10 @@ def config_report(init: bool = False, document: Path | None = None, no_auto=None
                 print(f"  {key}: {data[key]}")
     if core.config_root().is_dir():
         print(f"state kept beside it: {core.config_root()}")
+    from .trust import trusted_folder_entries
+
+    for folder, file in trusted_folder_entries():
+        print(f"Trusted folder {folder} (from {file})")
     return core.deferred("pdfmd_metadata", "metadata_sources")(document, no_auto, metadata_request)
 
 

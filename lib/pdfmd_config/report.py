@@ -11,6 +11,7 @@ from pathlib import Path
 
 from pdfmd_base import core
 from pdfmd_config import folder_layer_files, folder_options_safe, global_config_layers, install_config_path
+from .trust import trusted_folder_entries
 
 # Public environment settings and the keys they correspond to. These are the
 # configured strings, before their individual readers parse them for a build.
@@ -110,6 +111,7 @@ def configured_report(document: Path | None = None) -> bool:
         environment["options.pager_command"] = os.environ["PAGER"]
     add_layer("environment", None, environment, None if environment else "no environment overrides")
 
+    trusted_folders = [{"folder": str(folder), "file": str(file)} for folder, file in trusted_folder_entries()]
     print(json.dumps({"format": "pdfmd-config", "version": 1, "pdfmd": core.PDFMD_VERSION,
-                      "layers": layers, "settings": settings}, default=str))
+                      "layers": layers, "settings": settings, "trusted_folders": trusted_folders}, default=str))
     return True

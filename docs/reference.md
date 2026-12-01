@@ -1569,7 +1569,7 @@ accepts a YAML mapping such as `{comments: false, gfm-extensions: [smart]}`.
 
 Lua readers selected by `flavour`, `reader` or `flavour-overrides` use the same trust check as discovered Lua
 filters. A new or edited reader is noted on first use. In `--strict`, pdfmd skips it unless the script is known
-or trusted with `--trust-lua`.
+or trusted with `--trust DIR` or `--trust-lua FILE`.
 
 ## CSV/TSV table inclusion
 
@@ -1797,6 +1797,20 @@ refused on the command line unless --disabled is given.
 What pdfmd itself remembers (trusted-filters.txt, the dismissed native-renderer
 offer) lives beside it, not in the cache that --clear-cache empties.
 
+### Trusted folders
+
+`pdfmd --trust DIR` records the existing directory's resolved absolute path
+once in `trusted-folders.txt` under the user config directory. A missing
+argument or an invalid directory exits with status 2. The list applies to
+discovered or named Lua filters and Lua readers selected through settings.
+Entries in the older `trusted-lua-folders.txt` still apply. `--trust-lua` is
+an alias for folders and can still trust individual Lua files at their current
+contents. `pdfmd --untrust DIR` removes that folder from both lists and reports
+if it was absent. It also accepts a path to a folder that has been removed.
+Known and separately trusted Lua files still use their recorded digests.
+Folder trust is configured only through the user's lists. `--show-config`
+reports each entry with the file that supplies it.
+
 ### Installation source and updates
 
 `pdfmd --upgrade` reads the installation receipts for the running copy and prints guidance. It shows the owning
@@ -1831,6 +1845,8 @@ one object to stdout. Both include `format`, `version` (schema version 1) and
   no fixed configured value. Environment values are the strings supplied.
   The report describes configuration before a build resolves command-line,
   document and metadata-file options or chooses a writer and engine.
+- Its top-level `trusted_folders` array lists `folder` and `file` paths.
+  A folder listed in both trust files has an entry for each source.
 - `pdfmd-doctor` has `checks` with an `id`, `status` (`ok`, `warn`, `fail` or
   `info`) and a human-readable `message`. Its `tools` entries have `name`,
   `found` (boolean), `path`, `version` and `source` (for example `PATH`, a
@@ -1942,7 +1958,7 @@ For Calibre and LibreOffice conversions through an intermediate document, the re
 command and identifies the final output on success.
 
 A Lua filter pdfmd finds by itself is noted (v3.26.11): a NOTE the first time this machine runs it and the first
-time after it changed; it runs either way, and nothing prompts. `--trust-lua FOLDER|FILE` marks what is yours;
+time after it changed; it runs either way, and nothing prompts. `--trust DIR` marks a folder as yours;
 only `--strict` skips a new or edited filter outside a trusted folder.
 
 `pdfmd FILE --check` (v3.26.15) reads a Markdown document (a scaffold and its parts as one) and reports

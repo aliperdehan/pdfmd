@@ -261,7 +261,7 @@ An unrelated `.tex` or `.lua` lying in the folder never changes a render. `-v` s
 `-y FILE` names a metadata file explicitly (a bare `-y` turns discovery off).
 
 A Lua filter can run any command, so the first build with a `<name>.lua` pdfmd has not run before, and the first build
-after you edit it, print one `NOTE` (the filter still runs; nothing ever prompts). `pdfmd --trust-lua FOLDER` marks the
+after you edit it, print one `NOTE` (the filter still runs; nothing ever prompts). `pdfmd --trust DIR` marks the
 folder you work in, and nothing under it is noted again; `--strict` skips a new or edited filter outside such a folder.
 Read a downloaded folder's `.lua` before its first build: this is a notice, not a lock.
 
@@ -1065,7 +1065,7 @@ Each call runs the command-line tool, so a document builds exactly as `pdfmd` wo
 | check the source | `--check`, `--check-ignore`, `--strict`, `--max-asset-mb`, `--max-output-mb` |
 | a new document | `--init` |
 | crop a PDF to its ink, pictures | `--crop`, `--crop-pad`, `--crop-ignore-bottom`, `--crop-page`, `--page-numbers`, `--to png`, `--to jpg`, `--to tiff`, `--to eps`, `--to ps`, `--to svg`, `--to webp`, `--image-dpi`, `--image-quality`, `--image-background` |
-| tools | `--edit`, `--init-vscode`, `--completion`, `--setup`, `--init-config`, `--show-config`, `--install`, `--uninstall`, `--doctor` (`--deep`), `--check-dependencies`, `--trust-lua` |
+| tools | `--edit`, `--init-vscode`, `--completion`, `--setup`, `--init-config`, `--show-config`, `--install`, `--uninstall`, `--doctor` (`--deep`), `--check-dependencies`, `--trust`, `--untrust`, `--trust-lua` |
 | debugging | `-v`, `--debug`, `--no-auto`, `--full-paths`, `--keep-aux` |
 
 `pdfmd --help all` is the authoritative list; `pdfmd --help TOPIC` shows one group of it.

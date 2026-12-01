@@ -124,6 +124,11 @@ def _run_main(tools, document_tools) -> None:
     if args.ascii_stdio:       # pdfmd_lua/ascii.lua's helper: text in, ASCII text out (see pdfmd_flat/asciify.py)
         from pdfmd_flat import asciify
         raise SystemExit(asciify.serve(*args.ascii_stdio))
+    if args.trust is not None or args.untrust is not None:
+        from pdfmd_config.trust import folder_command
+
+        remove = args.untrust is not None
+        raise SystemExit(folder_command(parser, args.untrust if remove else args.trust, remove=remove))
     if args.trust_lua:
         raise SystemExit(0 if core.trust_lua(args.trust_lua) else 1)
     if args.path and all(path.suffix.lower() == ".pdf" for path in args.path):
