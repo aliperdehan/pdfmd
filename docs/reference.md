@@ -95,7 +95,9 @@ build, after any crop. The PDF is saved as an output when the request includes `
 PNG export tries Ghostscript, pdftocairo, MuPDF, pdftoppm, sips on macOS,
 then pypdfium2 with Pillow. SVG tries pdftocairo, MuPDF and versions of
 Ghostscript with the SVG device. A failed converter passes the page on to
-the next one. See `--doctor` or `--check-dependencies` for the optional tools.
+the next one. For SVG, this includes a converter that exits successfully
+but writes malformed XML or a different document type.
+See `--doctor` or `--check-dependencies` for the optional tools.
 Set `ghostscript-path` and `mutool-path` to executables or their folders.
 `poppler-path` selects a folder with the Poppler executables. These keys follow
 the tool-path layers and have matching flags and `--setup` rows.

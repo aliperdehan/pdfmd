@@ -1,5 +1,9 @@
 # Changelog — pdfmd.py
 
+## v3.34.174 — 2026-12-01
+
+Pre-edit state: commit `7539c35`. R6 #8. The SVG chain accepted any nonempty output from a converter that exited successfully. Parse each candidate and require an SVG root before accepting it so the chain can try the next renderer. Checkout tests cover truncated XML, an HTML root and successful MuPDF fallback, plus ordinary SVG export and cropped Office PNG fallback.
+
 ## v3.34.173 — 2026-12-01
 
 Pre-edit state: commit `1327d39`. R6 #7. The white-matte scan could treat white marks as blank before the transparent renderer had a chance to measure them. Try the existing alpha scans before the greyscale scan. A checkout regression measures a white rectangle and leaves a genuinely blank page alone with both Poppler tools present; the pdftoppm-only regression still passes.

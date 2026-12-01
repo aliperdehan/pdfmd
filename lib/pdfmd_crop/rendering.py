@@ -144,6 +144,18 @@ def png(pdf: Path, output: Path, page: int, dpi: float, gs: str | None) -> None:
                     + (" (" + "; ".join(failures) + ")" if failures else "; install Poppler, Ghostscript or MuPDF"))
 
 
+def _check_svg(output: Path) -> None:
+    from xml.etree import ElementTree
+
+    try:
+        with output.open("rb") as stream:
+            root = ElementTree.parse(stream).getroot()
+    except (ElementTree.ParseError, LookupError, OSError, ValueError) as error:
+        raise CropError(f"invalid SVG from converter: {error}") from error
+    if root.tag not in ("svg", "{http://www.w3.org/2000/svg}svg"):
+        raise CropError("invalid SVG from converter: expected an svg document element")
+
+
 def svg(pdf: Path, output: Path, page: int, gs: str | None) -> None:
     commands = []
     if cairo := tools.find("pdftocairo"):
@@ -161,6 +173,7 @@ def svg(pdf: Path, output: Path, page: int, gs: str | None) -> None:
         produced = mupdf_output if command[1] == "draw" else output
         try:
             tools.checked(command, produced)
+            _check_svg(produced)
             if produced != output:
                 produced.replace(output)
             return
@@ -169,6 +182,7 @@ def svg(pdf: Path, output: Path, page: int, gs: str | None) -> None:
     if gs:
         try:
             gs_page(gs, pdf, output, page, "svgwrite")
+            _check_svg(output)
             return
         except CropError as error:
             failures.append(str(error))

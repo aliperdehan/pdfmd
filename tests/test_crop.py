@@ -646,6 +646,24 @@ class Pictures(unittest.TestCase):
             made = images.pictures(self.source, target, "png", 72, folder=False)
         self.assertEqual([png_size(path) for path in made], [(200, 100), (200, 100)])
 
+    @unittest.skipIf(os.name == "nt", "the malformed Poppler stand-in uses a POSIX launcher")
+    @unittest.skipUnless(shutil.which("mutool"), "needs MuPDF as the SVG fallback")
+    def test_svg_falls_back_when_a_converter_writes_invalid_xml(self):
+        converter = self.dir / "pdftocairo"
+        for invalid in ("<svg><g>", "<html/>"):
+            with self.subTest(invalid=invalid):
+                converter.write_text(f"#!{sys.executable}\n"
+                                     "from pathlib import Path\n"
+                                     "import sys\n"
+                                     f"Path(sys.argv[-1]).write_text({invalid!r}, encoding='utf-8')\n",
+                                     encoding="utf-8")
+                converter.chmod(0o755)
+                done = self.run_pdfmd("formula.pdf", "--crop", "--crop-page", "1", "--to", "svg",
+                                      "--poppler-path", str(self.dir))
+                self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+                root = ElementTree.parse(self.dir / "formula.svg").getroot()
+                self.assertEqual(root.tag, "{http://www.w3.org/2000/svg}svg")
+
     def test_a_target_without_pages_is_refused_before_anything_is_built(self):
         done = self.run_pdfmd("formula.pdf", "--crop", "--to", "html")
         self.assertEqual(done.returncode, 1)
