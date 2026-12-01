@@ -663,9 +663,11 @@ end
 -- A setting comes from the document's own `pdfmd-options` first, then from the global one pdfmd hands over
 -- (`-M pdfmd-column-widths=...`, from the config or --setup). `table-widths` and `table-word-floor` are older names.
 local function setting(meta, name, global_name)
+  local resolved = "pdfmd-document-" .. name
+  local value = meta[resolved]
+  meta[resolved] = nil
   local options = meta["pdfmd-options"]
-  local value = nil
-  if options ~= nil then value = options[name] end                    -- YAML `off` is the boolean false
+  if value == nil and options ~= nil then value = options[name] end  -- YAML `off` is the boolean false
   if value == nil then value = meta["pdfmd-" .. (global_name or name)] end
   if value == nil then return nil end
   return pandoc.utils.stringify(value):lower()

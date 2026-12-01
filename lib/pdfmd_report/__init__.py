@@ -395,9 +395,11 @@ def _run(core, *, records,
                 if not auto_disabled(report_no_auto, "tablewidth"):
                     if is_tex_target:
                         cmd += width_filter_args(width_filter, command=cmd, cwd=pandoc_cwd,
-                                                 latex_sources=tuple(prepared_files), document=files[0])
+                                                 latex_sources=tuple(prepared_files), document=files[0],
+                                                 metadata_files=metadata_files)
                     else:
-                        cmd += writer_width_filter_args(width_filter, target_format, files[0], linked_reader)
+                        cmd += writer_width_filter_args(width_filter, target_format, files[0], linked_reader,
+                                                        metadata_files=metadata_files)
                 cmd += cellalign_args(files, metadata_files)
                 if target_format in core.OFFICE_REFERENCE_EXTENSIONS:
                     cmd += image_filter_args(report_no_auto, list(files), metadata_files, format="png")
@@ -566,12 +568,14 @@ def _run(core, *, records,
                     if report_tablewidth_auto:
                         if engine in LATEX_ENGINES:
                             cmd += width_filter_args(width_filter, command=cmd, cwd=pandoc_cwd,
-                                                     latex_sources=tuple(prepared_files), document=files[0])
+                                                     latex_sources=tuple(prepared_files), document=files[0],
+                                                     metadata_files=metadata_files)
                         else:
                             from pdfmd_tables.measure import requested
 
                             measure = engine == "typst" and requested(list(files), metadata_files)
-                            cmd += writer_width_filter_args(width_filter, engine, files[0], linked_reader, measure=measure)
+                            cmd += writer_width_filter_args(width_filter, engine, files[0], linked_reader, measure=measure,
+                                                            metadata_files=metadata_files)
                     cmd += cellalign_args(files, metadata_files)
                     if engine in LATEX_ENGINES:
                         cmd += code_filter_args(report_no_auto, list(files), metadata_files) + image_filter_args(report_no_auto, list(files), metadata_files)

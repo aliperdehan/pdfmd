@@ -1,5 +1,9 @@
 # Changelog — pdfmd.py
 
+## v3.34.166 — 2026-12-01
+
+Pre-edit state: commit `e05de9c`. [tables] R5 #5. The Lua table filter bypassed the metadata readers implementing D78. Pass them the resolved document and linked metadata values for `table-chars`, `table-style` and `table-row-spacing`. Checkout tests cover bare document and linked keys, the explicit block winning within a layer, and a top-level document key winning over linked metadata.
+
 ## v3.34.165 — 2026-12-01
 
 Pre-edit state: commit `be5a228`. [tables] R5 #4. Table-width filter arguments read only global configuration. Use the original document path to load the normal folder overlay for single and joined builds. The checkout regression exercises mixed-case folder style, custom row spacing, document opt-out and the global setting alone.

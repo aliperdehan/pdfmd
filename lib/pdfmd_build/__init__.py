@@ -662,9 +662,11 @@ def _convert_one_core(md_path: Path, out_dir: Path | None, presentation: bool, f
                 if tablewidth_auto:
                     if is_tex_target:
                         cmd += core.width_filter_args(width_filter, command=cmd, cwd=pandoc_cwd,
-                                                      latex_sources=(source, *part_files), document=md_path)
+                                                      latex_sources=(source, *part_files), document=md_path,
+                                                      metadata_files=metadata_files)
                     else:
-                        cmd += writer_width_filter_args(width_filter, target_format, md_path, effective_from)
+                        cmd += writer_width_filter_args(width_filter, target_format, md_path, effective_from,
+                                                        metadata_files=metadata_files)
                 cmd += core.cellalign_args([md_path, *parts_inputs], metadata_files)
                 if target_format in core.OFFICE_REFERENCE_EXTENSIONS:
                     cmd += core.image_filter_args(no_auto, [md_path, *parts_inputs], metadata_files, format="png")
@@ -955,13 +957,14 @@ def _convert_one_core(md_path: Path, out_dir: Path | None, presentation: bool, f
                     if tablewidth_auto:
                         if engine in core.LATEX_ENGINES:
                             cmd += core.width_filter_args(width_filter, command=cmd, cwd=pandoc_cwd,
-                                                          latex_sources=(source, *part_files), document=md_path)
+                                                          latex_sources=(source, *part_files), document=md_path,
+                                                          metadata_files=metadata_files)
                         else:
                             from pdfmd_tables.measure import requested
 
                             measure = engine == "typst" and requested([md_path, *parts_inputs], metadata_files)
                             cmd += writer_width_filter_args(width_filter, engine, md_path, effective_from, measure=measure,
-                                                            command=cmd, cwd=pandoc_cwd)
+                                                            command=cmd, cwd=pandoc_cwd, metadata_files=metadata_files)
                     cmd += core.cellalign_args([md_path, *parts_inputs], metadata_files)
                     if engine in core.LATEX_ENGINES:
                         cmd += core.tblr_header_args([md_path, *parts_inputs], metadata_files)

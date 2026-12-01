@@ -260,6 +260,10 @@ class CharacterBudget(unittest.TestCase):
         self.assertIn(r"\real{", self.build("", "--no-auto", "margin", body=csv)[0])
         self.assertNotIn(r"\real{", self.build(body=csv)[0])
 
+    def test_top_level_fallback_is_read(self):
+        tex, _ = self.build("table-chars: 60", "--no-auto", "margin")
+        self.assertIn(r"\real{", tex)
+
     @unittest.skipUnless(pandoc_version() >= (3, 8, 2), "caption attributes need Pandoc 3.8.2")
     def test_one_table_can_override_the_fallback(self):
         text = self.TEXT + "\n: Caption {table-chars=60}\n"
@@ -381,6 +385,16 @@ class RowSpacing(unittest.TestCase):
                 disabled = "pdfmd-options: {table-style: off}"
                 self.assertNotIn(self.ADJUST, export_table(self, self.LONG_TABLE, disabled, files=files)[0])
                 self.assertNotIn(self.ADJUST, export_table(self, self.LONG_TABLE)[0])
+
+    def test_top_level_row_style_follows_metadata_precedence(self):
+        spaced = "table-style: ' Spaced '\ntable-row-spacing: 1.6"
+        disabled = "pdfmd-options: {table-style: off}"
+        for front, linked in ((spaced, ""), ("", spaced), (spaced, disabled)):
+            with self.subTest(front=front, linked=linked):
+                tex, _ = export_table(self, self.LONG_TABLE, front, linked=linked)
+                self.assertIn(self.ADJUST + "{1.6}", tex)
+        tex, _ = export_table(self, self.LONG_TABLE, spaced + "\n" + disabled)
+        self.assertNotIn(self.ADJUST, tex)
 
     @unittest.skipUnless(pandoc_version() >= (3, 8, 2), "caption attributes need Pandoc 3.8.2")
     def test_a_caption_can_opt_out_and_preserves_the_table_label(self):

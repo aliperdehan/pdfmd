@@ -90,7 +90,8 @@ CSV_TABLE_LUA_FILTER = "csv_table"   # pdfmd_lua/csv_table.lua
 
 
 def width_filter_args(width_filter: Path, *, command: list[str] | None = None, cwd: Path | None = None,
-                      latex_sources: tuple[Path, ...] = (), document: Path | None = None) -> list[str]:
+                      latex_sources: tuple[Path, ...] = (), document: Path | None = None,
+                      metadata_files: list[Path] | None = None) -> list[str]:
     """``--lua-filter`` for the table-width filter, with the document's folder and global config settings handed
     to it (`column-widths`, `column-estimate`, `column-word-floor`, `column-word-ceil`, `column-ceil-margin`,
     `column-count-raw-tex`, and the numbers `column-outlier`,
@@ -131,6 +132,16 @@ def width_filter_args(width_filter: Path, *, command: list[str] | None = None, c
     spacing = str(options.get("table-row-spacing", "")).strip()
     if re.fullmatch(r"[0-9]+(?:\.[0-9]*)?", spacing):
         args += ["-M", f"pdfmd-table-row-spacing={spacing}"]
+    if document is not None:
+        # Use the regular metadata readers for the per-layer top-level option rule.
+        layers = core.option_sources(document, metadata_files or [], with_config=False)
+        for key in ("table-chars", "table-style", "table-row-spacing"):
+            for _, layer in layers:
+                if key in layer:
+                    value = layer[key]
+                    text = str(value).strip() if isinstance(value, (str, int, float)) else ""
+                    args += ["-M", f"pdfmd-document-{key}={text}"]
+                    break
     if command is not None:
         directory = cwd or Path.cwd()
         if latex_sources:
@@ -146,7 +157,7 @@ def width_filter_args(width_filter: Path, *, command: list[str] | None = None, c
 
 def writer_width_filter_args(width_filter: Path, target: str, source: Path, reader: str | None, *,
                              measure: bool = False, command: list[str] | None = None,
-                             cwd: Path | None = None) -> list[str]:
+                             cwd: Path | None = None, metadata_files: list[Path] | None = None) -> list[str]:
     """Restore default pipe-table widths before the non-LaTeX writer, or use Typst measurements when requested."""
     from .prepass import reader_family
 
@@ -156,7 +167,8 @@ def writer_width_filter_args(width_filter: Path, target: str, source: Path, read
                and (reader is not None or source.suffix.lower() in (".md", ".markdown")))
     if not natural and not measure:
         return []
-    args = width_filter_args(width_filter, command=command if measure else None, cwd=cwd, document=source)
+    args = width_filter_args(width_filter, command=command if measure else None, cwd=cwd, document=source,
+                             metadata_files=metadata_files)
     if natural:
         args += ["-M", "pdfmd-writer-widths=true"]
     return args
