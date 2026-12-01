@@ -552,7 +552,8 @@ def build_parser() -> argparse.ArgumentParser:
                              "an engine that cannot run here falls through; an error in the document stops the build and "
                              "keeps the PDF already there), off (the first failure stops it), auto (default: on when the "
                              "PDF does not exist yet; else the chain starts with the engine that made it, as missing). "
-                             "Confirmed Pandoc input errors stop in every mode. "
+                             "Confirmed Pandoc input errors, such as invalid YAML or a missing citation file or "
+                             "Pandoc include, stop in every mode. "
                              "Also `pdfmd-options: {engine-fallback: MODE}`")
     parser.add_argument("-t", "--to", dest="to", default=None, metavar="FORMAT",
                         help="Pandoc target format, e.g. html, latex (tex), typst, plain (txt), docx; or an ebook only "

@@ -8,6 +8,7 @@ from __future__ import annotations
 import hashlib
 import io
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -69,6 +70,17 @@ class Kinds(unittest.TestCase):
                        subprocess.CompletedProcess(["xelatex"], 64, "", "Error parsing YAML metadata")):
             with self.subTest(result=result), mock.patch.object(pdfmd, "BUILD", {"chain": None}), redirect_stderr(io.StringIO()):
                 self.assertFalse(chain.engine_failed("d.md", "xelatex", result, ["typst"], False))
+
+    def test_a_missing_include_is_matched_to_pandocs_argument(self):
+        name = "absent include.tex"
+        for args in (("-H", name), ("--include-before-body=" + name,), ("-A" + name,)):
+            for quote in ("", "'"):
+                with self.subTest(args=args, quote=quote):
+                    result = subprocess.CompletedProcess(
+                        ["pandoc", *args], 99, "", f"File {quote}{name}{quote} not found in resource path\n")
+                    self.assertTrue(chain.pandoc_input_error(result, (), ()))
+                    result.stderr = "File 'missing.png' not found in resource path\n"
+                    self.assertFalse(chain.pandoc_input_error(result, (), ()))
 
     def test_an_error_in_the_document_is_the_documents(self):
         self.assertEqual(chain.failure_kind("lualatex", failed("Error producing PDF.\n! Undefined control sequence.\nl.5 \\x"))[0],
@@ -206,6 +218,26 @@ class Records(unittest.TestCase):
 
 @unittest.skipUnless(PANDOC and TWO_ENGINES, "needs Pandoc and two PDF engines from distinct families")
 class InputErrors(unittest.TestCase):
+    def test_missing_include_stops_before_the_second_engine(self):
+        with tempfile.TemporaryDirectory() as directory:
+            folder = Path(directory)
+            (folder / "doc.md").write_text(GOOD, encoding="utf-8")
+            (folder / "options.yaml").write_text("include-after-body: [absent include.tex]\n", encoding="utf-8")
+            first, second = TWO_ENGINES.split(",")
+            for options in (("--include-in-header", "absent include.tex"), ("--defaults=options.yaml",)):
+                with self.subTest(options=options):
+                    done = subprocess.run(
+                        [sys.executable, str(ROOT / "scripts" / "pdfmd"), "doc.md", *options,
+                         "-e", TWO_ENGINES, "--engine-fallback", "on", "--verbose", "--no-backup",
+                         "--no-auto", "metadata", "mainfont", "unicode", "texpackages"],
+                        cwd=folder, capture_output=True, encoding="utf-8", stdin=subprocess.DEVNULL, timeout=90)
+                    shown = done.stdout + done.stderr
+                    self.assertEqual(done.returncode, 1, shown)
+                    self.assertEqual(len(re.findall(r"File '?absent include\.tex'? not found in resource path", shown)), 1, shown)
+                    self.assertIn("Pandoc rejected the input", shown)
+                    self.assertIn(f"--pdf-engine={first}", done.stderr)
+                    self.assertNotIn(f"--pdf-engine={second}", done.stderr)
+
     @unittest.skipIf(os.name == "nt", "uses a POSIX Pandoc launcher")
     def test_a_renamed_pandoc_stops_the_chain_on_bad_yaml(self):
         with tempfile.TemporaryDirectory() as directory:

@@ -1,5 +1,15 @@
 # Changelog — pdfmd.py
 
+## v3.34.194 — 2026-12-01
+
+Pre-edit state: commit `8695637`. Pandoc reported missing header and body includes as
+missing resources, but the engine chain only matched those diagnostics to citation files.
+Match declared include paths from the command line or Pandoc defaults and stop at the
+first Pandoc error. Keep unrelated resources and TeX or other engine errors on their
+existing routes. The new assertions failed before the change. All 11 classifier and CLI
+tests pass with Pandoc 3.13, covering includes, YAML, bibliography and CSL failures, and
+the existing bridge guard. Pandoc 3.1.3 was absent from the supplied location.
+
 ## v3.34.193 — 2026-12-01
 
 Pre-edit state: commit `0a417d7`. The unused-bibliography note used citation-unused and

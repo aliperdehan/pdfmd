@@ -298,11 +298,18 @@ def pandoc_input_error(result, sources, metadata) -> bool:
     from pdfmd_bibliography.sources import layers, values
     from pdfmd_config.pandoc_defaults import defaults_value, option_values
 
+    name = missing["name"]
+    includes = (("include-in-header", "-H"), ("include-before-body", "-B"), ("include-after-body", "-A"))
+    if any(name in option_values(args, "--" + key, short) for key, short in includes):
+        return True
+
     citeproc = "--citeproc" in args
     defaults = []
     if sources and option_values(args, "--defaults", "-d"):
         cwd = core.pandoc_working_directory(core.metadata_cwd(metadata, sources[0].parent))
         try:
+            if any(name in values(defaults_value(key, args, cwd)) for key, _ in includes):
+                return True
             citeproc = citeproc or defaults_value("citeproc", args, cwd) is True
             if citeproc:
                 mapping = defaults_value("metadata", args, cwd)
@@ -313,7 +320,6 @@ def pandoc_input_error(result, sources, metadata) -> bool:
             pass
     if not citeproc:
         return False
-    name = missing["name"]
     words = iter(args[1:])
     for word in words:
         if (word == "--csl" and next(words, None) == name) or word == f"--csl={name}":
