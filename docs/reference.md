@@ -91,6 +91,7 @@ pypdf sets the page boxes. Use
 followed by front matter, metadata, folder settings and global configuration.
 Each has a `--setup` row. Picture formats are drawn from the normal PDF
 build, after any crop. The PDF is saved as an output when the request includes `pdf`.
+Exports that use a temporary PDF and only keep its pictures skip source backups.
 
 PNG export tries Ghostscript, pdftocairo, MuPDF, pdftoppm, sips on macOS,
 then pypdfium2 with Pillow. SVG tries pdftocairo, MuPDF and versions of
@@ -2463,7 +2464,7 @@ front matter, field by field.
 
 ## Automatic source backups (--backup, v3.8.0; formats v3.9.0)
 
-Off by default. After every successful compile (single-file, batch,
+Off by default. After a successful compile (single-file, batch,
 report/book chapter, .qmd, direct .tex, office), copies the source into
 `.backups/` beside it (v3.25.2: a hidden folder; an existing `backup/`, `backups/` or
 `.backup/` is kept using; the first time, a note says where the copies are). Runs after the BUILD NOTES stamp, and writes

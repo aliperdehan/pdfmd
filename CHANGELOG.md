@@ -1,5 +1,9 @@
 # Changelog — pdfmd.py
 
+## v3.34.175 — 2026-12-01
+
+Pre-edit state: commit `8f3fc7c`. R6 #10. The direct route backed up the source after success even when the PDF was only an intermediate. Apply the same condition as the normal picture writer. The checkout regression enables backups, builds a Typst source to PNG and then to PDF and PNG, and verifies that only the second run takes a snapshot.
+
 ## v3.34.174 — 2026-12-01
 
 Pre-edit state: commit `7539c35`. R6 #8. The SVG chain accepted any nonempty output from a converter that exited successfully. Parse each candidate and require an SVG root before accepting it so the chain can try the next renderer. Checkout tests cover truncated XML, an HTML root and successful MuPDF fallback, plus ordinary SVG export and cropped Office PNG fallback.

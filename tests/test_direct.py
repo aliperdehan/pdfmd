@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import base64
+import importlib.util
 import os
 import shutil
 import stat
@@ -180,6 +181,21 @@ class TypstEndToEnd(unittest.TestCase):
         done = self.run_pdfmd("d.typ", env={**self.env, "PATH": str(bin_dir)})
         self.assertEqual(done.returncode, 0, done.stderr)
         self.assertTrue((self.directory / "d.pdf").is_file())
+
+    @unittest.skipUnless(shutil.which("gs") and importlib.util.find_spec("pypdf"), "needs Ghostscript and pypdf")
+    def test_picture_only_build_skips_source_backup(self):
+        config = self.directory / "config.yaml"
+        config.write_text("options: {backup: {enabled: true}}\n", encoding="utf-8")
+        env = {**self.env, "PDFMD_CONFIG": str(config)}
+        done = self.run_pdfmd("d.typ", "--to", "png", "--image-dpi", "72", env=env)
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.assertTrue((self.directory / "d.png").is_file())
+        backups = self.directory / ".backups"
+        self.assertFalse(backups.exists(), done.stdout + done.stderr)
+        done = self.run_pdfmd("d.typ", "--to", "pdf,png", "--image-dpi", "72", env=env)
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.assertTrue((self.directory / "d.pdf").is_file())
+        self.assertEqual(len(list(backups.iterdir())), 1)
 
     def test_a_typst_error_is_reported_and_no_pdf_is_left(self):
         (self.directory / "bad.typ").write_text("#let x = (\n", encoding="utf-8")

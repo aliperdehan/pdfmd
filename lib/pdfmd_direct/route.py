@@ -238,7 +238,7 @@ def build_standalone(kind, source, output, metadata_files, target_format, args, 
         with core.warning_capture() as seen:
             result = finish_direct(source, output, metadata_files, target_format, args.verbose, export, build, recorder=recorder)
         built = core.finish_build(result, seen, source, [])
-        if built[1]:
+        if built[1] and (export is None or export.keep_pdf):
             core.backup_after_success(source, [], args.backup, args.verbose, args.backup_format)
         if convert_job is not None:
             built = core.finish_convert_job(convert_job, [built], args.verbose)[0]
