@@ -280,7 +280,8 @@ class CharacterBudget(unittest.TestCase):
 def export_table(test, text, front="", *options, writer="latex", linked="", files=None):
     with tempfile.TemporaryDirectory() as name:
         root = Path(name)
-        source, output = root / "doc.md", root / "out.tex"
+        source = root / "doc.md"
+        output = root / ("out.epub" if writer.startswith("epub") else "out.tex")
         source.write_text((f"---\n{front}\n---\n\n" if front else "") + text, encoding="utf-8")
         for filename, contents in (files or {}).items():
             path = root / filename
@@ -292,6 +293,10 @@ def export_table(test, text, front="", *options, writer="latex", linked="", file
         done = subprocess.run([sys.executable, str(ROOT / "scripts" / "pdfmd"), "-v", "--to", writer,
                                "-o", str(output), str(source), *options], cwd=root, capture_output=True, encoding="utf-8")
         test.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        if writer.startswith("epub"):
+            with zipfile.ZipFile(output) as archive:
+                chapters = [archive.read(name).decode("utf-8") for name in archive.namelist() if name.endswith(".xhtml")]
+                return "\n".join(chapters), done.stdout + done.stderr
         if writer in ("docx", "odt"):
             with zipfile.ZipFile(output) as archive:
                 member = "word/document.xml" if writer == "docx" else "content.xml"
@@ -320,6 +325,19 @@ class WriterWidths(unittest.TestCase):
                 wide, short, narrow = map(int, re.findall(pattern, xml))
                 self.assertGreater(wide, short)
                 self.assertGreater(short, narrow)
+
+    def test_epub_restores_writer_defaults_and_respects_explicit_widths(self):
+        chosen = self.TABLE.replace("|---|---|---|", "|------|---|---|")
+        for writer in ("epub", "epub2", "epub3"):
+            with self.subTest(writer=writer):
+                xhtml, _ = export_table(self, self.TABLE, "", *self.MARKDOWN, writer=writer)
+                self.assertIn("<table>", xhtml)
+                self.assertNotIn("<colgroup>", xhtml)
+        for text, front, extra in ((chosen, "", ()), (self.TABLE, "pdfmd-options: {column-widths: keep}", ()),
+                                   (self.TABLE, "", ("--no-auto", "tablewidth"))):
+            with self.subTest(front=front, extra=extra, chosen=text == chosen):
+                xhtml, _ = export_table(self, text, front, *self.MARKDOWN, *extra, writer="epub")
+                self.assertIn("<colgroup>", xhtml)
 
     def test_column_width_choices_and_opt_out_are_respected(self):
         chosen = self.TABLE.replace("|---|---|---|", "|------|---|---|")

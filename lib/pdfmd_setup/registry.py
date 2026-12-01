@@ -538,7 +538,7 @@ def _settings(choice, text, no_auto_kinds, setup_ui_choices, on_off) -> list[Set
              "Default 1.4. Use a decimal of at least 1. One table: {table-row-spacing=1.5} after its caption or on a .csv div.",
              "Tables", check="number"),
         choice("options.column-widths", "Pipe-table column widths",
-               (("auto", "LaTeX balances wide tables with equal dashes; Typst, HTML, Word and ODT use default sizing"),
+               (("auto", "LaTeX balances wide tables with equal dashes; Typst, HTML, EPUB, Word and ODT use default sizing"),
                 ("keep", "preserve the widths Pandoc read"),
                 ("force", "ignore the dashes when balancing columns")), "auto",
                "Unequal dashes express a width choice under Pandoc's Markdown reader. "

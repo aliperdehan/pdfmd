@@ -2110,7 +2110,7 @@ or `--setup`. The older name is `table-widths`. With LaTeX balancing, `force` ig
 table. A table's own `{widths=keep}` or `{widths=force word-floor=off}` after its caption wins.
 `--no-auto tablewidth` switches the filter off.
 
-Typst, HTML, Word and ODT use their default sizing when Pandoc's Markdown reader gives a pipe table equal
+Typst, HTML, EPUB, Word and ODT use their default sizing when Pandoc's Markdown reader gives a pipe table equal
 full-width columns. Unequal widths, fixed CSV widths and explicit percentages from the table attribute line still
 apply. The Word and OpenDocument office filter can size default columns to their contents. Typst PDF builds
 can opt in to measured balancing below.

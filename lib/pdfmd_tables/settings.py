@@ -161,7 +161,7 @@ def writer_width_filter_args(width_filter: Path, target: str, source: Path, read
     """Restore default pipe-table widths before the non-LaTeX writer, or use Typst measurements when requested."""
     from .prepass import reader_family
 
-    natural = (target in core.HTML_TARGETS or target in ("typst", "docx", "odt", "calibre")
+    natural = (target in core.HTML_TARGETS or target in ("typst", "docx", "odt", "epub", "epub2", "epub3", "calibre")
                or target in core.ENGINE_GROUPS["html"] or target in core.BROWSER_ENGINES)
     natural = (natural and reader_family(reader) == "markdown"
                and (reader is not None or source.suffix.lower() in (".md", ".markdown")))

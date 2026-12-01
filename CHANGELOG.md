@@ -1,5 +1,9 @@
 # Changelog — pdfmd.py
 
+## v3.34.168 — 2026-12-01
+
+Pre-edit state: commit `d3df74d`. [tables] R5 #8. The EPUB writers were omitted from the targets that restore default widths for equal-dash Markdown pipe tables. Use the existing pass for EPUB, EPUB 2 and EPUB 3. The checkout regressions inspect the chapter XHTML and cover unequal dashes, keep mode and the filter opt-out. The existing equal-width ambiguity in R5 #7 also applies to these writers.
+
 ## v3.34.167 — 2026-12-01
 
 Pre-edit state: commit `7013d09`. [tables] R5 #6. The filter looked up the canonical key through all layers before it tried the alias. Resolve the canonical and older spellings within the document first, then within configuration. Regressions cover HTML and LaTeX with a legacy document setting and a canonical configured setting, the two names in one block, and the matching word-floor alias.
