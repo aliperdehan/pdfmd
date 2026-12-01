@@ -1,5 +1,9 @@
 # Changelog — pdfmd.py
 
+## v3.34.170 — 2026-12-01
+
+Pre-edit state: commit `db74c5c`. R6 #4. Standalone PDF dispatch checked the flag before it looked up settings, so an inherited crop never reached the exporter for PDF output alone. Use the layered crop selection and the same metadata discovery as the export. Checkout regressions cover implicit and explicit PDF targets, a grouped PNG export and the command-line opt-out.
+
 ## v3.34.169b — 2026-12-01
 
 Pre-edit state: commit `ed0232c`. The tables help regression still expected the writer list from before R5 #8. Require EPUB in the list alongside the four existing writers. The tables help assertion failed before the update, and the help module passes with it.

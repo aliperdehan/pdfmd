@@ -389,18 +389,27 @@ def _run_main(tools, document_tools) -> None:
         if status is not None:
             raise SystemExit(status)
     pdf_input = any(path.suffix.casefold() == ".pdf" for path in args.path or [])
-    from pdfmd_crop.build import CROPPED_OFFICE, pdf_formats
+    from pdfmd_crop.build import CROPPED_OFFICE, crop_requested, pdf_formats
     if args.crop is False and any(
             value is not None for value in (args.crop_pad, args.crop_ignore_bottom, args.crop_page)):
         from pdfmd_crop.build import CROP_OPTIONS_REQUIRED
         raise SystemExit(CROP_OPTIONS_REQUIRED)
-    if (args.image_dpi is not None and args.path and all(path.suffix.lower() == ".pdf" for path in args.path)
-            and not (args.crop or args.to_many or core.picture_target(args) in (*core.PICTURE_ONLY, *CROPPED_OFFICE))):
-        raise SystemExit("--image-dpi on a PDF input goes with a picture output format")
-    if pdf_input and args.to_many and any(target not in pdf_formats(bool(args.crop)) for target in args.to_many):
-        raise SystemExit(core.multi_target_command(args, cropped=bool(args.crop)))
     picture = core.picture_target(args)
-    if pdf_input and (args.crop or picture in (*core.PICTURE_ONLY, *CROPPED_OFFICE) or args.to_many
+    pdf_crop = args.crop
+    if pdf_input and pdf_crop is None and not core.PDF_TO_STDOUT_CLI and (picture in (None, "pdf") or args.to_many):
+        from pdfmd_crop.targets import standalone_metadata
+
+        try:
+            pdf_crop = any(crop_requested(path, standalone_metadata(path.resolve(), args))
+                           for path in args.path if path.suffix.casefold() == ".pdf")
+        except (FileNotFoundError, ValueError) as error:
+            raise SystemExit(str(error))
+    if (args.image_dpi is not None and args.path and all(path.suffix.lower() == ".pdf" for path in args.path)
+            and not (pdf_crop or args.to_many or picture in (*core.PICTURE_ONLY, *CROPPED_OFFICE))):
+        raise SystemExit("--image-dpi on a PDF input goes with a picture output format")
+    if pdf_input and args.to_many and any(target not in pdf_formats(bool(pdf_crop)) for target in args.to_many):
+        raise SystemExit(core.multi_target_command(args, cropped=bool(pdf_crop)))
+    if pdf_input and (pdf_crop or picture in (*core.PICTURE_ONLY, *CROPPED_OFFICE) or args.to_many
                       or any(value is not None for value in (args.crop_pad, args.crop_ignore_bottom, args.crop_page))):
         raise SystemExit(core.picture_command(args))
     if args.check_docx:
@@ -608,7 +617,7 @@ def _run_main(tools, document_tools) -> None:
         or (core.format_from_output(args.out) if args.out and not args.batch else None)
         or "pdf"
     )
-    from pdfmd_crop.build import build_target, crop_requested
+    from pdfmd_crop.build import build_target
     from pdfmd_crop.targets import check_suffix, output_folder
     if args.to_many and len(args.to_many) > 1:
         output_folder(args.out, True)

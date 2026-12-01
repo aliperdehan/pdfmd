@@ -21,6 +21,16 @@ def picture_target(args) -> str | None:
     return args.to or (core.format_from_output(args.out) if args.out and not args.batch else None)
 
 
+def standalone_metadata(source: Path, args) -> list[Path]:
+    no_auto = core.effective_no_auto(source, args.no_auto)
+    requested = args.metadata_file
+    if requested is None and core.auto_disabled(no_auto, "metadata"):
+        return []
+    metadata = core.find_metadata(source.parent, requested, document_stem=source.stem, document=source,
+                                  discover=requested is not None or not core.discovery_disabled(no_auto, "metadata"))
+    return metadata if isinstance(metadata, list) else [metadata] if isinstance(metadata, Path) else []
+
+
 def picture_command(args) -> int:
     """Export a PDF that already exists, without invoking a document writer."""
     targets = list(args.to_many or [picture_target(args) or "pdf"])
@@ -51,8 +61,7 @@ def picture_command(args) -> int:
         home = Path.cwd() if args.destination_cwd else source.parent
         with ExitStack() as diagnostics:
             try:
-                metadata = core.find_metadata(source.parent, args.metadata_file, document_stem=source.stem, document=source)
-                metadata = metadata if isinstance(metadata, list) else [metadata] if isinstance(metadata, Path) else []
+                metadata = standalone_metadata(source, args)
                 diagnostics.enter_context(document_chatter(source, metadata))
                 crop = crop_settings(source, metadata, "pdf")
                 if crop is None and any(target in CROPPED_OFFICE for target in targets):

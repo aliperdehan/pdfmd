@@ -224,6 +224,23 @@ class CommandLine(unittest.TestCase):
         self.assertIn("formula-crop.pdf", done.stdout)
         self.assertEqual(media(self.dir / "formula-crop.pdf"), [49.0, 29.0, 111.0, 51.0])
 
+    def test_standalone_pdf_dispatch_uses_inherited_crop(self):
+        layer = self.dir / ".pdfmd"
+        layer.mkdir()
+        (layer / "config.yaml").write_text("options: {crop: true, crop-pad: 0}\n", encoding="utf-8")
+        for flags in ((), ("--to", " PDF "), ("--to", "Pdf, PNG", "--image-dpi", "72")):
+            with self.subTest(flags=flags):
+                target = self.source.with_name("formula-crop.pdf")
+                target.unlink(missing_ok=True)
+                done = self.run_pdfmd(self.source.name, *flags)
+                self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+                self.assertTrue(target.is_file(), done.stdout + done.stderr)
+                self.assertEqual(media(target), [50.0, 30.0, 110.0, 50.0])
+        target.unlink()
+        done = self.run_pdfmd(self.source.name, "--to", "pdf", "--no-crop")
+        self.assertEqual(done.returncode, 1, done.stdout + done.stderr)
+        self.assertFalse(target.exists())
+
     def test_crop_notes_and_results_follow_chatter_and_mute(self):
         draw(self.dir / "blank.pdf", "showpage")
         note = "NOTE  nothing is drawn on page 1: left as it is"

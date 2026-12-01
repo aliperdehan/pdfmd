@@ -74,7 +74,8 @@ line breaks.
 `--crop` cuts a PDF build to the ink of each page. Set `pdfmd-options:
 {crop: true}` in the source or metadata, or use a folder or global setting
 or the `--setup` row. The default is off. `--no-crop` overrides the setting.
-With an existing PDF input, `--crop` writes `NAME-crop.pdf` by default.
+With an existing PDF input, `--crop` or an inherited `crop: true` writes
+`NAME-crop.pdf` by default when the requested output is PDF.
 Cropping and picture export from an existing PDF respect `--chatter`.
 Use `--mute crop-empty-page` to hide the note about a blank page, or
 `--mute crop-already-pdf` to hide the note about leaving the PDF unchanged while exporting another format.
