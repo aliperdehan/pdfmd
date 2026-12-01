@@ -1,5 +1,9 @@
 # Changelog — pdfmd.py
 
+## v3.34.169b — 2026-12-01
+
+Pre-edit state: commit `ed0232c`. The tables help regression still expected the writer list from before R5 #8. Require EPUB in the list alongside the four existing writers. The tables help assertion failed before the update, and the help module passes with it.
+
 ## v3.34.169a — 2026-12-01
 
 Pre-edit state: commit `8c39b50`. R5 #10. The packaging regression could pass after either BasicTeX provisioning or the diagnostics module was removed. Check that BasicTeX is installed before the test runner and that the runner names `test_tex_cause`. The intact workflow passes, and scratch copies with either or both deletions now fail the regression.
