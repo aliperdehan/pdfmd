@@ -276,8 +276,12 @@ def failure_kind(engine: str, result) -> tuple[str, str]:
 
 def pandoc_input_error(result, sources, metadata) -> bool:
     """Recognise input failures before an engine can run. Other Pandoc and engine errors can still fall through."""
+    from pdfmd_engines.tools import pinned_program
+
     args = result.args
-    if not args or not isinstance(args, (list, tuple)) or Path(args[0]).name.lower() not in ("pandoc", "pandoc.exe"):
+    if not args or not isinstance(args, (list, tuple)):
+        return False
+    if Path(args[0]).name.lower() not in ("pandoc", "pandoc.exe") and str(args[0]) != pinned_program("pandoc"):
         return False
     text = result.stderr or ""
     if result.returncode in PANDOC_PARSE_ERRORS:

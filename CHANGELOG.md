@@ -1,5 +1,9 @@
 # Changelog — pdfmd.py
 
+## v3.34.185 — 2026-12-01
+
+Pre-edit state: commit `b9c7a67`. R8a #7. Engine fallback recognised Pandoc only by its standard executable name. Recognise the active exact pin too, so a malformed input stops the chain with either executable name. The CLI regression compares a renamed launcher with the default Pandoc.
+
 ## v3.34.184 — 2026-12-01
 
 Pre-edit state: commit `6a36080`. R6 #9. An earlier renderer from the machine folder could eclipse the document’s sole Poppler renderer. Prefer the pinned renderer at the raster stage and keep the alpha scan first when both renderers are pinned or both are unpinned. Regressions cover two-page PNG export, cropped bounds and the unpinned white-ink scan.

@@ -206,6 +206,28 @@ class Records(unittest.TestCase):
 
 @unittest.skipUnless(PANDOC and TWO_ENGINES, "needs Pandoc and two PDF engines from distinct families")
 class InputErrors(unittest.TestCase):
+    @unittest.skipIf(os.name == "nt", "uses a POSIX Pandoc launcher")
+    def test_a_renamed_pandoc_stops_the_chain_on_bad_yaml(self):
+        with tempfile.TemporaryDirectory() as directory:
+            folder = Path(directory)
+            source = folder / "bad.md"
+            source.write_text("---\ntitle: [unclosed\n---\n\nText.\n", encoding="utf-8")
+            program = folder / "pinned pandoc"
+            program.write_text(f"#!{sys.executable}\n"
+                               "import subprocess, sys\n"
+                               f"sys.exit(subprocess.call([{PANDOC!r}, *sys.argv[1:]]))\n", encoding="utf-8")
+            program.chmod(0o755)
+            for pin in ((), ("--pandoc-path", str(program))):
+                with self.subTest(pin=pin):
+                    done = subprocess.run(
+                        [sys.executable, str(ROOT / "scripts/pdfmd"), str(source), *pin,
+                         "-e", TWO_ENGINES, "--engine-fallback", "on", "--verbose", "--no-backup",
+                         "--no-auto", "mainfont", "unicode", "texpackages"],
+                        cwd=folder, capture_output=True, encoding="utf-8", timeout=90)
+                    self.assertEqual(done.returncode, 1, done.stdout + done.stderr)
+                    self.assertIn("Pandoc rejected the input", done.stdout + done.stderr)
+                    self.assertNotIn(f"--pdf-engine={TWO_ENGINES.split(',')[1]}", done.stderr)
+
     def test_missing_citation_files_and_bad_yaml_skip_the_second_engine(self):
         cases = (
             ("bibliography: absent-references.json\n", "absent-references.json"),
