@@ -306,15 +306,22 @@ def pandoc_input_error(result, sources, metadata) -> bool:
                for key in ("bibliography", "bibliography+", "csl") for value in values(layer.get(key)))
 
 
+def stop_on_pandoc_error(result, remaining, sources, metadata) -> bool:
+    if pandoc_input_error(result, sources, metadata):
+        plan = core.BUILD.get("chain")
+        if plan is not None and remaining:
+            plan.stopped = "Pandoc rejected the input; switching engines would not help"
+        return True
+    return False
+
+
 def engine_failed(label: str, engine: str, result, remaining: list[str], debug: bool, *,
                   sources=(), metadata=()) -> bool:
     """Report one engine's failure (core.report_engine_failure) and say whether the chain stops here (True) under the build's
     engine-fallback; a fall-through for an engine that cannot run here gets a NOTE in `missing` mode."""
-    plan = core.BUILD.get("chain")
-    if pandoc_input_error(result, sources, metadata):
-        if plan is not None and remaining:
-            plan.stopped = "Pandoc rejected the input; switching engines would not help"
+    if stop_on_pandoc_error(result, remaining, sources, metadata):
         return True
+    plan = core.BUILD.get("chain")
     if plan is None or plan.mode == "on":
         core.report_engine_failure(label, engine, result, remaining, debug, sources=sources)
         return False

@@ -805,16 +805,12 @@ def _convert_one_core(md_path: Path, out_dir: Path | None, presentation: bool, f
                 core.BUILD.pop("project-template", None)
                 # Not a real Pandoc --pdf-engine -- see convert_via_soffice_bridge's
                 # own docstring for why this is special-cased here instead.
-                ok, reason = core.convert_via_soffice_bridge(md_path, output, effective_from, metadata_files,
-                                                        variables, pandoc_options, lua_filters, csv_filter,
-                                                        no_auto, verbose,
-                                                        labels="auto" if engines == ["soffice"] else "off",
-                                                        title_source=title_source, part_files=part_files,
-                                                        partial=partial, selection=selection, named_reader=from_format,
-                                                        before_citeproc=before_citeproc, reference_args=reference_args)
-                result = subprocess.CompletedProcess(args=["soffice"], returncode=0 if ok else 1,
-                                                     stdout="", stderr="" if ok else reason)
-                if ok:
+                result = core.convert_via_soffice_bridge(
+                    md_path, output, effective_from, metadata_files, variables, pandoc_options, lua_filters,
+                    csv_filter, no_auto, verbose, labels="auto" if engines == ["soffice"] else "off",
+                    title_source=title_source, part_files=part_files, partial=partial, selection=selection,
+                    named_reader=from_format, before_citeproc=before_citeproc, reference_args=reference_args)
+                if result.returncode == 0:
                     emit("verbose", "SOFFICE", f"AUTO SOFFICE  {md_path}: rendered via Pandoc -> .docx -> soffice "
                           "(last-resort fallback)", shown=verbose)
                     core.record_engine(engine, failed_engines)
@@ -823,6 +819,10 @@ def _convert_one_core(md_path: Path, out_dir: Path | None, presentation: bool, f
                 failed_engines.append(engine)
                 remaining = [e for e in engines[engine_index + 1:] if core.ENGINE_FAMILY.get(e, e) not in failed_families
                              and not (e == "typst" and pdfmd_install.typst_too_old())]
+                from pdfmd_chain import stop_on_pandoc_error
+
+                if stop_on_pandoc_error(result, remaining, error_sources, metadata_files):
+                    break
                 core.report_engine_failure(str(md_path), engine, result, remaining, debug)
                 continue
             with core.prepared_latex_inputs([title_source, *core.pandoc_metadata_order(metadata_files)], engine in core.LATEX_ENGINES,

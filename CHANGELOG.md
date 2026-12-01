@@ -1,5 +1,9 @@
 # Changelog — pdfmd.py
 
+## v3.34.186 — 2026-12-01
+
+Pre-edit state: commit `b291369`. R8a #8. The LibreOffice bridge hid a Pandoc input failure behind a generic engine result. Keep Pandoc’s status and command so the shared input-error check can stop fallback. The malformed-YAML regression exercises the bridge with real Pandoc and guards against launching LibreOffice. The old-Typst stand-in covers ordinary bridge failure.
+
 ## v3.34.185 — 2026-12-01
 
 Pre-edit state: commit `b9c7a67`. R8a #7. Engine fallback recognised Pandoc only by its standard executable name. Recognise the active exact pin too, so a malformed input stops the chain with either executable name. The CLI regression compares a renamed launcher with the default Pandoc.

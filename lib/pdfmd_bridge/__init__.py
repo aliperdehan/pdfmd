@@ -90,7 +90,7 @@ def convert_via_soffice_bridge(md_path: Path, output: Path, effective_from: str 
                                csv_filter: Path, no_auto: list[str] | None,
                                verbose: bool, labels: str = "off", title_source: Path | None = None,
                                part_files: list[Path] | tuple = (), partial: bool = False,
-                               selection=None, named_reader=None, before_citeproc=(), reference_args=()) -> tuple[bool, str]:
+                               selection=None, named_reader=None, before_citeproc=(), reference_args=()) -> subprocess.CompletedProcess:
     """The "soffice" PDF-engine fallback: Pandoc -> .docx -> headless
     LibreOffice -> PDF (the same Word file `-o x.docx` writes: template, native equations and tables, pictures
     for what LaTeX alone can draw; `labels` says where reference numbers come from, see office_label_data). Deliberately skips every LaTeX-only concern
@@ -158,9 +158,12 @@ def convert_via_soffice_bridge(md_path: Path, output: Path, effective_from: str 
                 cmd += properties_arguments(md_path, metadata_files, no_auto)
                 result = core.run_office_pandoc(cmd, odt, office_arguments, pandoc_cwd, verbose)
                 core.office_finish(office_arguments, md_path, verbose)
-        if result.returncode != 0 or not odt.exists():
-            return False, result.stderr.strip() or "pandoc failed to produce an intermediate .docx"
-        return run_soffice_convert(odt, output, verbose)
+        if result.returncode:
+            result.stderr = result.stderr.strip() or "pandoc failed to produce an intermediate .docx"
+            return result
+        ok, reason = run_soffice_convert(odt, output, verbose) if odt.exists() else (
+            False, "pandoc failed to produce an intermediate .docx")
+        return subprocess.CompletedProcess(["soffice"], 0 if ok else 1, "", "" if ok else reason)
     finally:
         shutil.rmtree(scratch, ignore_errors=True)
 

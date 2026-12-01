@@ -228,6 +228,24 @@ class InputErrors(unittest.TestCase):
                     self.assertIn("Pandoc rejected the input", done.stdout + done.stderr)
                     self.assertNotIn(f"--pdf-engine={TWO_ENGINES.split(',')[1]}", done.stderr)
 
+    def test_bad_yaml_in_the_soffice_bridge_stops_at_pandoc(self):
+        bridge = pdfmd.load_package("pdfmd_bridge")
+        with tempfile.TemporaryDirectory() as directory:
+            source = Path(directory) / "bad.md"
+            source.write_text("---\ntitle: [unclosed\n---\n\nText.\n", encoding="utf-8")
+            next_engine = TWO_ENGINES.split(",")[0]
+            shown = io.StringIO()
+            with mock.patch.object(bridge, "run_soffice_convert", side_effect=AssertionError("LibreOffice must not run")), \
+                    mock.patch.object(pdfmd, "ENGINE_FALLBACK_CLI", "on"), mock.patch.dict(pdfmd.BUILD), redirect_stderr(shown):
+                result = pdfmd._convert_one_core(source, None, False, "", ["soffice", next_engine], [], None, [],
+                                                no_auto=["mainfont", "unicode", "texpackages"], verbose=True,
+                                                cache_cli=False, skip_stamp=True)
+                stopped = pdfmd.chain_stopped()
+            self.assertFalse(result[1])
+            self.assertIn("YAML", result[2])
+            self.assertIn("Pandoc rejected the input", stopped or "")
+            self.assertNotIn(f"--pdf-engine={next_engine}", shown.getvalue())
+
     def test_missing_citation_files_and_bad_yaml_skip_the_second_engine(self):
         cases = (
             ("bibliography: absent-references.json\n", "absent-references.json"),
