@@ -1,5 +1,16 @@
 # Changelog — pdfmd.py
 
+## v3.34.198a — 2026-12-02
+
+Pre-edit state: commit `32dc5a8`. Test runner invocations in separate worktrees
+shared one temporary timings and failures file, so a passing run could erase
+another worktree's failure from `--failed-only`. Key the temporary state by
+the checkout's resolved path and publish it atomically. The regression uses
+two simulated checkouts with opposite results for the same module. It reproduced
+the lost failure before the fix and retried the failed module afterwards. The
+seven-module run recorded 165 tests with one skip and no failures. The previous
+shared record is ignored.
+
 ## v3.34.198 — 2026-12-02
 
 Pre-edit state: commit `b9f3681`. Looking up the direct route loaded the HTML and

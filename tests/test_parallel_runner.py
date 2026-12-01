@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+import shutil
 import signal
 import subprocess
 import sys
@@ -67,6 +68,45 @@ class Counts(unittest.TestCase):
         self.assertEqual(test_parallel.parse("Ran 1 test in 0.1s\n\nFAILED (failures=2, errors=1, skipped=4)\n"),
                          {"tests": 1, "failures": 2, "errors": 1, "skipped": 4})
         self.assertEqual(test_parallel.parse("crash")["tests"], 0)
+
+
+class State(unittest.TestCase):
+    def test_failed_only_uses_the_last_result_for_this_checkout(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            env = {**os.environ, "TMPDIR": folder, "TEMP": folder, "TMP": folder}
+            scripts = []
+            for name, passes in (("one", False), ("two", True)):
+                checkout = root / name
+                (checkout / "scripts").mkdir(parents=True)
+                (checkout / "tests").mkdir()
+                (checkout / "tests" / "isolation_support.py").write_text("REAL = []\n", encoding="utf-8")
+                (checkout / "tests" / "test_probe.py").write_text(
+                    f"import unittest\nclass Probe(unittest.TestCase):\n"
+                    f"    def test_probe(self):\n        self.assertTrue({passes!r})\n",
+                    encoding="utf-8")
+                script = checkout / "scripts" / "test_parallel.py"
+                shutil.copyfile(ROOT / "scripts" / script.name, script)
+                scripts.append(script)
+
+            def run(script, *options):
+                return subprocess.run([sys.executable, str(script), "-j", "1", *options, "test_probe"],
+                                      cwd=root, env=env, capture_output=True, text=True, encoding="utf-8")
+
+            one, two = scripts
+            failed = run(one)
+            self.assertEqual(failed.returncode, 1, failed.stdout + failed.stderr)
+            self.assertIn("FAILED MODULE test_probe", failed.stdout)
+            passed = run(two)
+            self.assertEqual(passed.returncode, 0, passed.stdout + passed.stderr)
+            self.assertIn("1 tests in 1 modules", passed.stdout)
+
+            retry_passed = run(two, "--failed-only")
+            self.assertEqual(retry_passed.returncode, 0, retry_passed.stdout + retry_passed.stderr)
+            self.assertIn("no module failed last time", retry_passed.stdout)
+            retry_failed = run(one, "--failed-only")
+            self.assertEqual(retry_failed.returncode, 1, retry_failed.stdout + retry_failed.stderr)
+            self.assertIn("FAILED MODULE test_probe", retry_failed.stdout)
 
 
 class Environment(unittest.TestCase):

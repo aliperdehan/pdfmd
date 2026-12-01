@@ -13,15 +13,16 @@ XDG_CACHE_HOME, XDG_DATA_HOME, TMPDIR and, with
 PDFMD_CONFIG is empty, PDFMD_NO_PROMPT=1, stdin is /dev/null. The real cache, config and data folders of pdfmd are compared
 before and after the run, and the runner says whether anything in them changed.
 
-Slowest modules start first: the duration of each is kept in a timings file under the system temporary folder (not in the repository
-or in pdfmd's cache); a module without a timing counts by its file size. The modules in SERIAL run alone, after the parallel phase.
-`--failed-only` runs again the modules that failed last time. Exit status 1 when any module failed.
+Slowest modules start first: each checkout keeps its own timings file under the system temporary folder.
+A module without a timing counts by its file size. The modules in SERIAL run alone, after the parallel phase.
+`--failed-only` runs again the modules that failed in this checkout. Exit status 1 when any module failed.
 """
 
 from __future__ import annotations
 
 import argparse
 import fnmatch
+import hashlib
 import itertools
 import json
 import os
@@ -38,7 +39,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 TESTS = ROOT / "tests"
-STATE = Path(tempfile.gettempdir()) / f"pdfmd-test-parallel-{os.getuid() if hasattr(os, 'getuid') else 'user'}.json"
+_USER = os.getuid() if hasattr(os, "getuid") else "user"
+_CHECKOUT = hashlib.sha256(os.fsencode(os.path.normcase(ROOT))).hexdigest()
+STATE = Path(tempfile.gettempdir()) / f"pdfmd-test-parallel-{_USER}-{_CHECKOUT}.json"
 
 # Modules (or shell patterns) that must not run beside another one, each with its reason; they run one at a time after the
 # parallel phase, when nothing else is running.
@@ -245,10 +248,15 @@ def load_state() -> dict:
 
 
 def save_state(state: dict) -> None:
+    temporary = STATE.with_suffix(f".{os.getpid()}.tmp")
     try:
-        STATE.write_text(json.dumps(state, indent=1, sort_keys=True), encoding="utf-8")
+        temporary.write_text(json.dumps(state, indent=1, sort_keys=True), encoding="utf-8")
+        temporary.replace(STATE)
     except OSError:
-        pass
+        try:
+            temporary.unlink(missing_ok=True)
+        except OSError:
+            pass
 
 
 def main(argv: list[str] | None = None) -> int:
