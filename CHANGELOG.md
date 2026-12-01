@@ -1,5 +1,9 @@
 # Changelog — pdfmd.py
 
+## v3.34.169 — 2026-12-01
+
+Pre-edit state: commit `15d9886`. [tables] R5 #9. Setup saved values below the LaTeX filter’s documented minimum and could raise on infinity. Use a shared parser for finite decimals of at least 1 in both setup interfaces. Regressions cover rejection without changing the stored value and acceptance of the minimum and a decimal.
+
 ## v3.34.168 — 2026-12-01
 
 Pre-edit state: commit `d3df74d`. [tables] R5 #8. The EPUB writers were omitted from the targets that restore default widths for equal-dash Markdown pipe tables. Use the existing pass for EPUB, EPUB 2 and EPUB 3. The checkout regressions inspect the chapter XHTML and cover unequal dashes, keep mode and the filter opt-out. The existing equal-width ambiguity in R5 #7 also applies to these writers.

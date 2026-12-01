@@ -63,6 +63,16 @@ class Plain(unittest.TestCase):
         self.assertEqual(done.returncode, 0, done.stderr)
         self.assertIs(yaml.safe_load(path.read_text(encoding="utf-8"))["options"]["presentation"], True)
 
+    def test_row_spacing_rejects_values_below_one_and_nondecimal_values(self):
+        row = str(number("options.table-row-spacing"))
+        for entered, expected in (("0.5", 1.4), ("1e2", 1.4), ("inf", 1.4), ("1", 1), (" 1.6 ", 1.6)):
+            with self.subTest(entered=entered):
+                done, path = self.run_setup([row, entered, "s"], "options: {table-row-spacing: 1.4}\n")
+                self.assertEqual(done.returncode, 0, done.stderr)
+                self.assertEqual(yaml.safe_load(path.read_text(encoding="utf-8"))["options"]["table-row-spacing"],
+                                 expected)
+                self.assertEqual("A decimal of at least 1, please." in done.stdout, expected == 1.4)
+
     def test_version_check_and_cache_hours_are_global_settings(self):
         screen, _ = self.run_setup(["q"])
         numbers = re.findall(r"(?m)^ +([0-9]+)\. (?:Check PyPI for a newer pdfmd release|"
@@ -818,6 +828,14 @@ class Fancy(unittest.TestCase):
         down = "j" * [s.key for s in SETTINGS].index("options.fallback")
         self.assertTrue(self.drive(down + " s", stores))          # unset -> first choice
         self.assertEqual(stores["config"], {"options": {"fallback": "word"}})
+
+    def test_row_spacing_uses_the_same_minimum_as_plain_setup(self):
+        down = "j" * (number("options.table-row-spacing") - 1)
+        stores = {"config": {"options": {"table-row-spacing": 1.4}}}
+        self.assertTrue(self.drive(down + "\rs", stores, ask=lambda setting, now: "0.5"))
+        self.assertEqual(stores["config"]["options"]["table-row-spacing"], 1.4)
+        self.assertTrue(self.drive(down + "\rs", stores, ask=lambda setting, now: "1.0"))
+        self.assertEqual(stores["config"]["options"]["table-row-spacing"], 1)
 
     def test_removing_the_last_family_stores_none_and_r_restores_the_default(self):
         for key in ("options.markup", "options.pagebreak"):

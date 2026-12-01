@@ -536,7 +536,7 @@ def _settings(choice, text, no_auto_kinds, setup_ui_choices, on_off) -> list[Set
                "One table: {table-style=spaced} after its caption (Pandoc 3.8.2 or newer) or on a .csv div.", "Tables"),
         text("options.table-row-spacing", "Row stretch factor for spaced tables",
              "Default 1.4. Use a decimal of at least 1. One table: {table-row-spacing=1.5} after its caption or on a .csv div.",
-             "Tables", check="number"),
+             "Tables", check="table-row-spacing"),
         choice("options.column-widths", "Pipe-table column widths",
                (("auto", "LaTeX balances wide tables with equal dashes; Typst, HTML, EPUB, Word and ODT use default sizing"),
                 ("keep", "preserve the widths Pandoc read"),
@@ -1053,6 +1053,15 @@ def _settings(choice, text, no_auto_kinds, setup_ui_choices, on_off) -> list[Set
                tuple((value, {"plain": "a numbered list", "fancy": "full screen (pdfmd --install tui)"}[value])
                      for value in setup_ui_choices), "plain", "", "Setup"),
     ]
+
+
+def parse_table_row_spacing(text: str) -> int | float:
+    """Read a decimal that the LaTeX row-spacing filter can use."""
+    if re.fullmatch(r"[0-9]+(?:\.[0-9]*)?", text):
+        value = float(text)
+        if 1 <= value < float("inf"):
+            return int(value) if value.is_integer() else value
+    raise ValueError("A decimal of at least 1, please.")
 
 
 def parse_citation_aliases(text: str) -> dict:

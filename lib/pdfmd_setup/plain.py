@@ -4,7 +4,8 @@ from __future__ import annotations
 
 from typing import Callable
 
-from .registry import Setting, from_stored, parse_citation_aliases, parse_flavour_overrides, parse_properties_value, read, to_stored, write
+from .registry import (Setting, from_stored, parse_citation_aliases, parse_flavour_overrides, parse_properties_value,
+                       parse_table_row_spacing, read, to_stored, write)
 from .registry import shown as shown_value
 
 
@@ -100,6 +101,12 @@ def edit(stores: dict, setting: Setting, read_line: Callable[[str], str], say: C
                 say("A number, please.")
                 return False
             answer = int(value) if value == int(value) else value
+        elif setting.check == "table-row-spacing":
+            try:
+                answer = parse_table_row_spacing(answer)
+            except ValueError as error:
+                say(str(error))
+                return False
         elif setting.check == "citation-aliases":
             try:
                 answer = parse_citation_aliases(answer)
