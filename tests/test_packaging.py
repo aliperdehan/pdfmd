@@ -97,9 +97,14 @@ class PyprojectTests(unittest.TestCase):
         self.assertTrue(job["runs-on"].startswith("macos-"))
         self.assertIs(job["continue-on-error"], True)
         self.assertTrue(any(step.get("uses", "").startswith("pandoc/actions/setup@") for step in job["steps"]))
-        run = next(step["run"] for step in job["steps"] if "scripts/test_parallel.py" in step.get("run", ""))
-        self.assertIn("test_sections", run.split())
-        self.assertIn("test_slide_notes", run.split())
+        commands = [line.split() for step in job["steps"] for line in step.get("run", "").splitlines()]
+        install = ["brew", "install", "--cask", "basictex"]
+        self.assertIn(install, commands)
+        run = next(command for command in commands if "scripts/test_parallel.py" in command)
+        self.assertLess(commands.index(install), commands.index(run))
+        self.assertIn("test_sections", run)
+        self.assertIn("test_slide_notes", run)
+        self.assertIn("test_tex_cause", run)
 
     def test_yaml_acceleration_is_an_optional_extra(self):
         self.assertEqual(self.project["optional-dependencies"].get("yaml"), ["pyyaml"])

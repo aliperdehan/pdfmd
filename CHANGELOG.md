@@ -1,5 +1,9 @@
 # Changelog — pdfmd.py
 
+## v3.34.169a — 2026-12-01
+
+Pre-edit state: commit `8c39b50`. R5 #10. The packaging regression could pass after either BasicTeX provisioning or the diagnostics module was removed. Check that BasicTeX is installed before the test runner and that the runner names `test_tex_cause`. The intact workflow passes, and scratch copies with either or both deletions now fail the regression.
+
 ## v3.34.169 — 2026-12-01
 
 Pre-edit state: commit `15d9886`. [tables] R5 #9. Setup saved values below the LaTeX filter’s documented minimum and could raise on infinity. Use a shared parser for finite decimals of at least 1 in both setup interfaces. Regressions cover rejection without changing the stored value and acceptance of the minimum and a decimal.
