@@ -54,6 +54,21 @@ class DocumentPins(unittest.TestCase):
             self.assertTrue((root / "alternate.used").exists())
 
 
+    def test_non_executable_pandoc_pins_fall_back_to_path(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            (root / "input.md").write_text("Ordinary source.\n", encoding="utf-8")
+            invalid = root / "pandoc"
+            invalid.write_text("This file is not executable.\n", encoding="utf-8")
+            invalid.chmod(0o644)
+            cli = [sys.executable, str(ROOT / "scripts/pdfmd"), "input.md", "--to", "html", "--no-stamp", "--no-backup"]
+            for pin in (invalid, root):
+                with self.subTest(pin=pin):
+                    done = subprocess.run([*cli, "--pandoc-path", str(pin)], cwd=root, capture_output=True, encoding="utf-8")
+                    self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+                    self.assertIn("holds no pandoc; looking on PATH", done.stderr)
+                    self.assertIn("Ordinary source.", (root / "input.html").read_text(encoding="utf-8"))
+
     def test_an_unpinned_batch_document_uses_the_original_path(self):
         pandoc = shutil.which("pandoc")
         with tempfile.TemporaryDirectory() as folder:

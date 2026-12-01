@@ -2555,7 +2555,8 @@ The Tool locations section of `--setup` also works for a folder. The keys `pando
 `tesseract-path`, `soffice-path`, `dot-path`, `mmdc-path`, `poppler-path`, `ghostscript-path` and `mutool-path`
 are also `pdfmd-options` keys and flags (for example `--pandoc-path PATH`). They follow the `soffice-timeout` layers,
 with flags first, then document, metadata, folder, per-install and user defaults. Supply a program file or its
-directory, or the directory holding the Poppler programs (`pdftotext`, `pdftoppm`, `pdftocairo`). Paths relative
+directory, or the directory holding the Poppler programs (`pdftotext`, `pdftoppm`, `pdftocairo`). On POSIX, a pin
+must name a file pdfmd can execute. Paths relative
 to the current working folder, `~`, and environment
 variables work as in the config. Ebook input uses its source folder's pins during unpacking
 and conversion. `pdfmd --doctor FILE` shows the source of an effective pin.

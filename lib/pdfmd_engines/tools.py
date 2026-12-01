@@ -72,10 +72,14 @@ def tool_setting(name: str) -> str | None:
     return None
 
 
+def runnable_file(path: Path) -> bool:
+    return path.is_file() and (sys.platform == "win32" or os.access(path, os.X_OK))
+
+
 def named_program(place: Path, programs: tuple[str, ...], name: str) -> Path | None:
     if place.is_dir():
         return next((found for program in programs if (found := tool_program(place, program))), None)
-    return place if name != "poppler" and place.is_file() else None
+    return place if name != "poppler" and runnable_file(place) else None
 
 
 @contextmanager
@@ -185,8 +189,9 @@ def pinned_flags() -> list[str]:
 def tool_program(folder: Path, program: str) -> Path | None:
     """The file of ``program`` in ``folder`` (with the extensions Windows runs a program by there)."""
     for suffix in ((".exe", ".cmd", ".bat", ".com") if sys.platform == "win32" else ("",)):
-        if (folder / (program + suffix)).is_file():
-            return folder / (program + suffix)
+        candidate = folder / (program + suffix)
+        if runnable_file(candidate):
+            return candidate
     return None
 
 

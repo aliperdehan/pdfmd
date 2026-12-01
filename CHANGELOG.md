@@ -1,5 +1,9 @@
 # Changelog — pdfmd.py
 
+## v3.34.183 — 2026-12-01
+
+Pre-edit state: commit `dba25e4`. R4 #9. A non-executable file could be selected as a tool and fail at launch. Validate explicit files and directory lookups before selecting a pin. The POSIX regression covers both forms, including the specific warning and successful PATH fallback.
+
 ## v3.34.182 — 2026-12-01
 
 Pre-edit state: commit `4685d69`. R4 #7. The measurement command was logged with the pin but run under its bare name. Apply exact pin substitution before logging and launching it. The Typst regression verifies the selected Pandoc in measure mode and the absence of a measurement invocation in count mode.
