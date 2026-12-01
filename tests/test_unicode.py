@@ -333,14 +333,53 @@ class Installer(unittest.TestCase):
         self.assertEqual(sorted(self.install.installed(self.root)), ["beta"])
         self.assertFalse((self.root / "alpha").exists())
 
+    def test_an_overlapping_failed_refresh_leaves_another_install_intact(self):
+        from unittest import mock
+
+        target = self.root / "alpha"
+        target.mkdir()
+        (target / "A.ttf").write_bytes(b"previous font")
+        replace = Path.replace
+
+        def overlap(path, destination):
+            if destination == target:
+                with mock.patch.object(self.install, "_file_bytes", side_effect=OSError("interrupted download")):
+                    self.assertFalse(pdfmd.install_extra("fonts:alpha"))
+            return replace(path, destination)
+
+        with mock.patch.object(pdfmd, "fonts_directory", return_value=self.root), \
+                mock.patch.object(pdfmd, "reset_font_caches"), \
+                mock.patch.object(self.install, "_file_bytes", return_value=self.blob), \
+                mock.patch.object(Path, "replace", overlap), \
+                mock.patch.object(sys, "argv", ["pdfmd", "--install", "fonts:alpha"]):
+            with self.assertRaises(SystemExit) as done:
+                pdfmd.run_main()
+        self.assertEqual(done.exception.code, 0)
+        self.assertEqual((target / "A.ttf").read_bytes(), self.blob)
+        self.assertIn("alpha", self.install.installed(self.root))
+
     def test_a_download_that_does_not_match_its_pin_is_refused(self):
         self.served["https://example.invalid/A.ttf"] = b"tampered"
         messages: list[str] = []
         failed = self.install.install(["alpha"], self.root, log=messages.append, opener=self.opener)
         self.assertEqual(failed, ["alpha"])
         self.assertFalse((self.root / "alpha").exists())
-        self.assertFalse((self.root / ".alpha.part").exists())
+        self.assertEqual(list(self.root.glob(".alpha*")), [])
         self.assertTrue(any("mismatch" in message for message in messages))
+
+    def test_overlapping_installs_keep_both_manifest_entries(self):
+        from unittest import mock
+
+        def download(item, archives, opener, log, retries):
+            if item["name"] == "A.ttf":
+                self.assertTrue(pdfmd.install_extra("fonts:beta"))
+            return self.blob
+
+        with mock.patch.object(pdfmd, "fonts_directory", return_value=self.root), \
+                mock.patch.object(pdfmd, "reset_font_caches"), \
+                mock.patch.object(self.install, "_file_bytes", side_effect=download):
+            self.assertTrue(pdfmd.install_extra("fonts:alpha"))
+        self.assertEqual(sorted(self.install.installed(self.root)), ["alpha", "beta"])
 
     def test_hints_name_the_package_that_has_the_script(self):
         real = self.install.PACKAGES

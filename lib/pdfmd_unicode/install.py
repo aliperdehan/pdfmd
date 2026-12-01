@@ -11,12 +11,17 @@ from __future__ import annotations
 import hashlib
 import io
 import json
+import os
 import shutil
 import urllib.request
 import zipfile
+from contextlib import contextmanager
 from datetime import date
 from pathlib import Path
+from tempfile import TemporaryDirectory
 from typing import Callable
+
+from pdfmd_base import atomic_write_text
 
 from ._catalog import PACKAGES
 from .download import DEFAULT_RETRIES, ChecksumMismatch, fetch
@@ -164,54 +169,81 @@ def _file_bytes(item: dict, archives: dict[str, bytes], opener: Callable, log: C
     return _download(item["url"], opener, log, retries, check_blob)
 
 
+@contextmanager
+def locked_manifest(directory: Path):
+    # The lock file must stay in place so waiting installers share the lock.
+    with (directory / ".install.lock").open("a+b") as lock:
+        if os.name == "nt":
+            import msvcrt
+
+            lock.seek(0)
+            msvcrt.locking(lock.fileno(), msvcrt.LK_LOCK, 1)
+        else:
+            import fcntl
+
+            fcntl.flock(lock.fileno(), fcntl.LOCK_EX)
+        yield read_manifest(directory)
+
+
+def write_manifest(directory: Path, manifest: dict) -> None:
+    atomic_write_text(directory / MANIFEST, json.dumps(manifest, indent=1, sort_keys=True))
+
+
 def install(keys: list[str], directory: Path, log: Callable[[str], None] = print,
             opener: Callable = urllib.request.urlopen, retries: int = DEFAULT_RETRIES) -> list[str]:
     """Install packages; returns the keys that failed. Re-installing replaces the folder. `retries`: extra tries of a
     mirrors.ctan.org download (download.py)."""
     failed: list[str] = []
     archives: dict[str, bytes] = {}
-    manifest = read_manifest(directory)
-    manifest.setdefault("packages", {})
     directory.mkdir(parents=True, exist_ok=True)
     for key in keys:
         package = PACKAGES[key]
         log(f"INSTALL  {key} ({megabytes(package['size'])}): {package['title']}")
-        staging = directory / f".{key}.part"
-        shutil.rmtree(staging, ignore_errors=True)
-        staging.mkdir(parents=True)
+        target = directory / key
         try:
-            for item in package["files"]:
-                (staging / item["name"]).write_bytes(_file_bytes(item, archives, opener, log, retries))
-            licence = (f"{package['title']}\n\nLicence: {package['license']}\n"
-                       f"{LICENCE_TEXT.get(package['license'], '')}\nUpstream: {package['homepage']}\n"
-                       f"Installed by pdfmd on {date.today().isoformat()}; the files are exactly the upstream ones "
-                       "(checked against the checksums pinned in pdfmd).\n")
-            (staging / "LICENSE-pdfmd.txt").write_text(licence, encoding="utf-8")
+            with TemporaryDirectory(prefix=f".{key}-", dir=directory) as work:
+                staging, previous = Path(work) / "new", Path(work) / "previous"
+                staging.mkdir()
+                for item in package["files"]:
+                    (staging / item["name"]).write_bytes(_file_bytes(item, archives, opener, log, retries))
+                licence = (f"{package['title']}\n\nLicence: {package['license']}\n"
+                           f"{LICENCE_TEXT.get(package['license'], '')}\nUpstream: {package['homepage']}\n"
+                           f"Installed by pdfmd on {date.today().isoformat()}; the files are exactly the upstream ones "
+                           "(checked against the checksums pinned in pdfmd).\n")
+                (staging / "LICENSE-pdfmd.txt").write_text(licence, encoding="utf-8")
+                with locked_manifest(directory) as manifest:
+                    if target.exists():
+                        target.replace(previous)
+                    try:
+                        staging.replace(target)
+                        manifest.setdefault("packages", {})[key] = {
+                            "files": [item["name"] for item in package["files"]],
+                            "installed": date.today().isoformat(), "scripts": list(package["scripts"])}
+                        manifest["version"] = 1
+                        write_manifest(directory, manifest)
+                    except OSError:
+                        if target.exists():
+                            target.replace(staging)
+                        if previous.exists():
+                            previous.replace(target)
+                        raise
         except (OSError, zipfile.BadZipFile, KeyError) as error:
             log(f"Could not install {key}: {error}")
-            shutil.rmtree(staging, ignore_errors=True)
             failed.append(key)
             continue
-        target = directory / key
-        shutil.rmtree(target, ignore_errors=True)
-        staging.replace(target)
-        manifest["packages"][key] = {"files": [item["name"] for item in package["files"]],
-                                     "installed": date.today().isoformat(),
-                                     "scripts": list(package["scripts"])}
         log(f"  installed in {target}")
-    manifest["version"] = 1
-    (directory / MANIFEST).write_text(json.dumps(manifest, indent=1, sort_keys=True), encoding="utf-8")
     return failed
 
 
 def uninstall(keys: list[str], directory: Path, log: Callable[[str], None] = print) -> None:
-    manifest = read_manifest(directory)
-    for key in keys:
-        shutil.rmtree(directory / key, ignore_errors=True)
-        (manifest.get("packages") or {}).pop(key, None)
-        log(f"REMOVED  {key}")
-    if directory.is_dir():
-        (directory / MANIFEST).write_text(json.dumps(manifest, indent=1, sort_keys=True), encoding="utf-8")
+    if not directory.is_dir():
+        return
+    with locked_manifest(directory) as manifest:
+        for key in keys:
+            shutil.rmtree(directory / key, ignore_errors=True)
+            (manifest.get("packages") or {}).pop(key, None)
+            log(f"REMOVED  {key}")
+        write_manifest(directory, manifest)
 
 
 def script_label(codes) -> str:
