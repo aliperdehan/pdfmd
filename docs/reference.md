@@ -2557,7 +2557,8 @@ are also `pdfmd-options` keys and flags (for example `--pandoc-path PATH`). They
 with flags first, then document, metadata, folder, per-install and user defaults. Supply a program file or its
 directory, or the directory holding the Poppler programs (`pdftotext`, `pdftoppm`, `pdftocairo`). Paths relative
 to the current working folder, `~`, and environment
-variables work as in the config. `pdfmd --doctor FILE` shows the source of an effective pin.
+variables work as in the config. Ebook input uses its source folder's pins during unpacking
+and conversion. `pdfmd --doctor FILE` shows the source of an effective pin.
 
 ## Licence
 

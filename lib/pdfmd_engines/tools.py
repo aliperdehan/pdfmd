@@ -85,7 +85,11 @@ def tool_paths(document: Path | None = None, metadata_files=(), *, directory: Pa
     layers = None
     if document is not None:
         try:
-            layers = core.option_sources(document, metadata_files)
+            original = core.DISPLAY_ALIAS.get(document)
+            if original is not None and original.suffix.casefold() in core.EBOOK_INPUT_EXTENSIONS:
+                layers = core.option_sources(document, metadata_files, folder_document=original)
+            else:
+                layers = core.option_sources(document, metadata_files)
         except (OSError, UnicodeError):
             directory = document.parent
     if layers is None:

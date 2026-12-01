@@ -128,6 +128,32 @@ class Build(unittest.TestCase):
         self.assertTrue((self.directory / "book.docx").is_file())
         self.assertIn("OK    book.epub > book.docx", done.stdout)
 
+    def test_the_books_folder_pandoc_pin_survives_unpacking(self):
+        shelf = self.directory / "shelf"
+        (shelf / ".pdfmd").mkdir(parents=True)
+        shutil.copyfile(self.directory / "book.epub", shelf / "novel.epub")
+        launcher = shelf / "alternate pandoc"
+        log = shelf / "pandoc.log"
+        launcher.write_text(f"#!{sys.executable}\n"
+                            "import subprocess, sys\n"
+                            f"with open({str(log)!r}, 'a', encoding='utf-8') as handle:\n"
+                            "    handle.write(' '.join(sys.argv[1:]) + '\\n')\n"
+                            f"sys.exit(subprocess.call([{PANDOC!r}, *sys.argv[1:]]))\n", encoding="utf-8")
+        launcher.chmod(0o755)
+        (shelf / ".pdfmd" / "config.yaml").write_text(
+            f"options: {{pandoc-path: '{launcher.as_posix()}'}}\n", encoding="utf-8")
+        (self.directory / "other.md").write_text("Another document.\n", encoding="utf-8")
+        for extra in ((), ("other.md", "-j", "1"), ("other.md", "-j", "2")):
+            with self.subTest(extra=extra):
+                log.unlink(missing_ok=True)
+                done = self.run_pdfmd("shelf/novel.epub", *extra, "--to", "html", "--self-contained", calibre=False)
+                self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+                calls = log.read_text(encoding="utf-8")
+                self.assertIn("--extract-media=media", calls)
+                self.assertRegex(calls, r"(?:-t|--to) html(?:5)?(?:\s|$)")
+                self.assertNotIn("other.md", calls)
+                self.assertIn("Chapter One", (shelf / "novel.html").read_text(encoding="utf-8"))
+
     def test_a_book_in_a_folder_keeps_its_name_in_the_line(self):
         (self.directory / "shelf").mkdir()
         shutil.move(str(self.directory / "book.epub"), str(self.directory / "shelf" / "novel.epub"))

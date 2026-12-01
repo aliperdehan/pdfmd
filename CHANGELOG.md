@@ -1,5 +1,9 @@
 # Changelog — pdfmd.py
 
+## v3.34.181 — 2026-12-01
+
+Pre-edit state: commit `9c1c56b`. R4 #6. The writer looked for folder tool pins beside unpacked Markdown in a temporary folder. Resolve the folder layer from the original ebook while keeping the Markdown and metadata layers in their current order. A renamed Pandoc launcher records both unpacking and the HTML writer in single, serial batch and parallel batch builds.
+
 ## v3.34.180 — 2026-12-01
 
 Pre-edit state: commit `ea98e70`. R4 #5. Overlapping font installs shared a staging folder and could overwrite each other’s manifest entries. Stage each package separately, lock publication and removal, and publish the manifest atomically. Synthetic install regressions reproduce the lost staging and manifest entries before the fix and pass afterwards, alongside checksum and removal tests.

@@ -494,7 +494,8 @@ def folder_layers(md_path: Path) -> list[tuple[str, dict]]:
     return [(f"folder {core.display_path(Path(path))}", options) for path, options in folder_layer_files(start)]
 
 
-def option_sources(md_path: Path, metadata_files: list[Path], with_config: bool = True) -> list[tuple[str, dict]]:
+def option_sources(md_path: Path, metadata_files: list[Path], with_config: bool = True, *,
+                   folder_document: Path | None = None) -> list[tuple[str, dict]]:
     """Sources of pdfmd-options, strongest first: front matter, the document's metadata files, folder configuration,
     per-install configuration, global metadata and user configuration. Each as (where, mapping)."""
     sources = [("document", core.frontmatter_pdfmd_options(md_path))]
@@ -505,7 +506,7 @@ def option_sources(md_path: Path, metadata_files: list[Path], with_config: bool 
         layers.append((metadata_file.name, found if isinstance(found, dict) else {}))
     if not with_config:
         return sources + global_metadata
-    sources.extend(folder_layers(md_path))
+    sources.extend(folder_layers(folder_document or md_path))
     global_options = global_option_layers()
     if global_options and global_options[0][0] == "per-install":
         sources.append(("per-install", global_options[0][2]))
