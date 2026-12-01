@@ -90,14 +90,14 @@ CSV_TABLE_LUA_FILTER = "csv_table"   # pdfmd_lua/csv_table.lua
 
 
 def width_filter_args(width_filter: Path, *, command: list[str] | None = None, cwd: Path | None = None,
-                      latex_sources: tuple[Path, ...] = ()) -> list[str]:
-    """``--lua-filter`` for the table-width filter, with the global column settings of the config or `--setup` handed
+                      latex_sources: tuple[Path, ...] = (), document: Path | None = None) -> list[str]:
+    """``--lua-filter`` for the table-width filter, with the document's folder and global config settings handed
     to it (`column-widths`, `column-estimate`, `column-word-floor`, `column-word-ceil`, `column-ceil-margin`,
     `column-count-raw-tex`, and the numbers `column-outlier`,
     `column-outlier-rows`, `column-outlier-length`, `column-word-floor-limit`); a document's own `pdfmd-options` reaches
     it through the metadata and wins. `table-widths` and `table-word-floor` are the older names, still read."""
     args = ["--lua-filter", str(width_filter)]
-    options = core.config_options()
+    options = core.config_options(document)
     words = (("column-widths", "table-widths", ("auto", "keep", "force")),
              ("column-estimate", None, ("count", "measure")),
              ("table-style", None, ("off", "spaced")),
@@ -156,7 +156,7 @@ def writer_width_filter_args(width_filter: Path, target: str, source: Path, read
                and (reader is not None or source.suffix.lower() in (".md", ".markdown")))
     if not natural and not measure:
         return []
-    args = width_filter_args(width_filter, command=command if measure else None, cwd=cwd)
+    args = width_filter_args(width_filter, command=command if measure else None, cwd=cwd, document=source)
     if natural:
         args += ["-M", "pdfmd-writer-widths=true"]
     return args

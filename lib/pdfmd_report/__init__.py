@@ -394,7 +394,8 @@ def _run(core, *, records,
                     cmd += ["--lua-filter", str(report_fonts_filter)]
                 if not auto_disabled(report_no_auto, "tablewidth"):
                     if is_tex_target:
-                        cmd += width_filter_args(width_filter, command=cmd, cwd=pandoc_cwd, latex_sources=tuple(prepared_files))
+                        cmd += width_filter_args(width_filter, command=cmd, cwd=pandoc_cwd,
+                                                 latex_sources=tuple(prepared_files), document=files[0])
                     else:
                         cmd += writer_width_filter_args(width_filter, target_format, files[0], linked_reader)
                 cmd += cellalign_args(files, metadata_files)
@@ -564,7 +565,8 @@ def _run(core, *, records,
                         cmd += ["--lua-filter", str(report_fonts_filter)]
                     if report_tablewidth_auto:
                         if engine in LATEX_ENGINES:
-                            cmd += width_filter_args(width_filter, command=cmd, cwd=pandoc_cwd, latex_sources=tuple(prepared_files))
+                            cmd += width_filter_args(width_filter, command=cmd, cwd=pandoc_cwd,
+                                                     latex_sources=tuple(prepared_files), document=files[0])
                         else:
                             from pdfmd_tables.measure import requested
 

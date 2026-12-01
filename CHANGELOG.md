@@ -1,5 +1,9 @@
 # Changelog — pdfmd.py
 
+## v3.34.165 — 2026-12-01
+
+Pre-edit state: commit `be5a228`. [tables] R5 #4. Table-width filter arguments read only global configuration. Use the original document path to load the normal folder overlay for single and joined builds. The checkout regression exercises mixed-case folder style, custom row spacing, document opt-out and the global setting alone.
+
 ## v3.34.164 — 2026-12-01
 
 Pre-edit state: commit `edd6710`. [tables] R5 #3. Ignoring `hdivide` left the earlier side margins in the estimate. Apply explicit `hdivide` and `divide` lengths in geometry order and use the existing fallback for unresolved divisions. Checkout regressions cover comma-joined and list geometry, whitespace and the fallback.

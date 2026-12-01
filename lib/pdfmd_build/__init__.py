@@ -662,7 +662,7 @@ def _convert_one_core(md_path: Path, out_dir: Path | None, presentation: bool, f
                 if tablewidth_auto:
                     if is_tex_target:
                         cmd += core.width_filter_args(width_filter, command=cmd, cwd=pandoc_cwd,
-                                                      latex_sources=(source, *part_files))
+                                                      latex_sources=(source, *part_files), document=md_path)
                     else:
                         cmd += writer_width_filter_args(width_filter, target_format, md_path, effective_from)
                 cmd += core.cellalign_args([md_path, *parts_inputs], metadata_files)
@@ -955,7 +955,7 @@ def _convert_one_core(md_path: Path, out_dir: Path | None, presentation: bool, f
                     if tablewidth_auto:
                         if engine in core.LATEX_ENGINES:
                             cmd += core.width_filter_args(width_filter, command=cmd, cwd=pandoc_cwd,
-                                                          latex_sources=(source, *part_files))
+                                                          latex_sources=(source, *part_files), document=md_path)
                         else:
                             from pdfmd_tables.measure import requested
 

@@ -368,6 +368,20 @@ class RowSpacing(unittest.TestCase):
         self.assertIn(self.ADJUST + "{1.7}", export_table(self, csv)[0])
         self.assertNotIn(self.ADJUST, export_table(self, csv.replace("spaced", "off"), self.SPACED)[0])
 
+    def test_folder_row_style_overrides_global_and_yields_to_the_document(self):
+        files = {".pdfmd/config.yaml": "options: {table-style: ' SPACED ', table-row-spacing: 1.6}\n"}
+        with tempfile.TemporaryDirectory() as name:
+            config = Path(name) / "global.yaml"
+            config.write_text("options: {table-style: off, table-row-spacing: 2}\n", encoding="utf-8")
+            from unittest.mock import patch
+
+            with patch.dict(os.environ, PDFMD_CONFIG=str(config)):
+                tex, _ = export_table(self, self.LONG_TABLE, files=files)
+                self.assertIn(self.ADJUST + "{1.6}", tex)
+                disabled = "pdfmd-options: {table-style: off}"
+                self.assertNotIn(self.ADJUST, export_table(self, self.LONG_TABLE, disabled, files=files)[0])
+                self.assertNotIn(self.ADJUST, export_table(self, self.LONG_TABLE)[0])
+
     @unittest.skipUnless(pandoc_version() >= (3, 8, 2), "caption attributes need Pandoc 3.8.2")
     def test_a_caption_can_opt_out_and_preserves_the_table_label(self):
         body = self.LONG_TABLE + "\n: Result {#tbl:result table-style=off}\n"
