@@ -10,7 +10,7 @@ a file name, or a shell pattern (`'test_kit_*'`); without one, every tests/test_
 Every worker has folders of its own, all under one temporary folder that is removed at the end (`--keep` leaves it): XDG_CONFIG_HOME,
 XDG_CACHE_HOME, XDG_DATA_HOME, TMPDIR and, with
 `--own-tex-cache`, TEXMFVAR (a fresh one makes luaotfload rebuild its font database, minutes per worker, so it is off by default).
-PDFMD_CONFIG is empty, PDFMD_NO_PROMPT=1, stdin is /dev/null. The real cache, config and data folders of pdfmd are compared
+PDFMD_CONFIG defaults to off and preserves a caller-supplied value, PDFMD_NO_PROMPT=1, stdin is /dev/null. The real cache, config and data folders of pdfmd are compared
 before and after the run, and the runner says whether anything in them changed.
 
 Slowest modules start first: each checkout keeps its own timings file under the system temporary folder.
@@ -166,7 +166,7 @@ def parse(output: str) -> dict[str, int]:
 
 
 def worker_env(base: Path, slot: str, own_tex: bool, name: str = "") -> dict[str, str]:
-    """The environment of one worker: folders of its own under `base`, no config, no prompts (a module in OWN_ENVIRONMENT gets
+    """The environment of one worker: folders of its own under `base`, config off by default, no prompts (a module in OWN_ENVIRONMENT gets
     the runner's own environment unchanged, but for the prompts)."""
     if name in OWN_ENVIRONMENT:
         return {k: v for k, v in os.environ.items() if k != "PDFMD_TESTS_SCRATCH"} | {"PDFMD_NO_PROMPT": "1"}
@@ -175,7 +175,7 @@ def worker_env(base: Path, slot: str, own_tex: bool, name: str = "") -> dict[str
     for name in ("config", "cache", "data", "tmp"):
         (home / name).mkdir(parents=True, exist_ok=True)
     env.update({"XDG_CONFIG_HOME": str(home / "config"), "XDG_CACHE_HOME": str(home / "cache"), "XDG_DATA_HOME": str(home / "data"),
-                "TMPDIR": str(home / "tmp"), "PDFMD_CONFIG": "", "PDFMD_NO_PROMPT": "1"})
+                "TMPDIR": str(home / "tmp"), "PDFMD_CONFIG": os.environ.get("PDFMD_CONFIG", "off"), "PDFMD_NO_PROMPT": "1"})
     if own_tex:
         (home / "texmf-var").mkdir(exist_ok=True)
         env["TEXMFVAR"] = str(home / "texmf-var")

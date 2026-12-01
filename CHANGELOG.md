@@ -1,5 +1,17 @@
 # Changelog — pdfmd.py
 
+## v3.34.199a — 2026-12-02
+
+Pre-edit state: commit `edf8cd4`. The parallel test runner overwrote the caller's
+`PDFMD_CONFIG` with an empty value, allowing workers to discover the usual user
+config. Default it to `off` when unset and preserve any caller-supplied value,
+including an empty one. The regression failed before the fix for an unset value,
+`off` and a config path; it now covers those and an explicit empty value. Seven
+runner modules passed (223 tests, one skip); the isolation module passed separately
+(five tests). The additional autolog module was interrupted after 211 seconds
+without a result; process inspection was blocked by the sandbox. LibreOffice was
+not run. Pandoc versions were not compared: this change concerns worker environments.
+
 ## v3.34.199 — 2026-12-02
 
 Pre-edit state: commit `9ef7dfb`. Folder trust had a Lua-specific command and

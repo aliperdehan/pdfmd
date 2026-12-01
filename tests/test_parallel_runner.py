@@ -10,6 +10,7 @@ import sys
 import tempfile
 import time
 import unittest
+from unittest.mock import patch
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # tests/, for isolation_support
@@ -118,7 +119,17 @@ class Environment(unittest.TestCase):
             for key in ("XDG_CONFIG_HOME", "XDG_CACHE_HOME", "XDG_DATA_HOME", "TMPDIR"):
                 self.assertNotEqual(one[key], two[key])
                 self.assertTrue(one[key].startswith(folder))
-            self.assertEqual((one["PDFMD_CONFIG"], one["PDFMD_NO_PROMPT"]), ("", "1"))
+            self.assertEqual(one["PDFMD_NO_PROMPT"], "1")
+
+    def test_worker_config_defaults_off_and_preserves_caller_value(self):
+        with tempfile.TemporaryDirectory() as folder:
+            for value in (None, "off", "", str(Path(folder) / "config.yaml")):
+                with self.subTest(value=value), patch.dict(os.environ):
+                    os.environ.pop("PDFMD_CONFIG", None)
+                    if value is not None:
+                        os.environ["PDFMD_CONFIG"] = value
+                    env = test_parallel.worker_env(Path(folder), "w0", False)
+                    self.assertEqual(env["PDFMD_CONFIG"], "off" if value is None else value)
 
 
 # The runner kills at once (SIGKILL, no grace period). A runner that does not stop fails after STOP_WITHIN seconds,
