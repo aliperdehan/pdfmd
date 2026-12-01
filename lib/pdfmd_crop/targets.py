@@ -6,7 +6,7 @@ import os
 import shutil
 import subprocess
 import sys
-from contextlib import ExitStack
+from contextlib import ExitStack, nullcontext
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
@@ -177,6 +177,7 @@ def multi_target_command(args, *, formats=None, source=None, batch_file=False, o
         if batch_file:
             removed.update({"-b": 0, "--batch": 0, "--recursive": 0, "--jobs": 1, "-j": 1})
     status = 0
+    stdin_source = getattr(args, "stdin_source", None)
     with writer_environment() as environment:
         for targets in [[name] for name in others] + ([pdf_targets] if pdf_targets else []):
             options = removed if targets == pdf_targets else {**removed, **_PICTURE_OPTIONS}
@@ -192,7 +193,9 @@ def multi_target_command(args, *, formats=None, source=None, batch_file=False, o
             if source is not None:
                 command.extend(("--", str(source)))
             sys.stdout.flush()
-            status = max(status, subprocess.run(command, env=writer_env).returncode)
+            # Each writer needs the whole input, starting at byte zero.
+            with stdin_source.open("rb") if stdin_source else nullcontext() as stream:
+                status = max(status, subprocess.run(command, env=writer_env, stdin=stream).returncode)
     return status
 
 

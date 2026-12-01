@@ -200,6 +200,7 @@ def _run_main(tools, document_tools) -> None:
         args.out, core.PDF_TO_STDOUT_CLI = None, True     # `pdfmd x.pdf -o -`: the Markdown on standard output (M1ck4's pdfmd pipes so)
     if args.view or (args.out is not None and str(args.out) == "-"):
         raise SystemExit(core.terminal_view(args))
+    args.stdin_source = None
     if args.path and [str(path) for path in args.path] == ["-"]:
         core.stdin_build(args)
     core.set_kit_cli(args.kit, args.kit_stack)
@@ -904,7 +905,7 @@ def _run_main(tools, document_tools) -> None:
         # A parts-mode build is the scaffold plus its parts: it takes the
         # scaffold's own name and folder, and a partial build carries the
         # section names in its file name so it never replaces the full report.
-        output_stem = source.stem
+        output_stem = "stdin" if source == args.stdin_source else source.stem
         if scaffold_plan is not None:
             source = scaffold_plan.scaffold
             output_stem = scaffold_plan.output_stem
@@ -946,7 +947,7 @@ def _run_main(tools, document_tools) -> None:
         elif args.out:
             requested_output = Path.cwd() / args.out.name if args.destination_cwd else args.out.resolve()
             output_file = core.default_output_path(requested_output, output_kind)
-        elif args.destination_cwd:
+        elif args.destination_cwd or source == args.stdin_source:
             output_file = Path.cwd() / f"{output_stem}{output_extension}"
         output = output_file or ((out_dir / f"{output_stem}{output_extension}") if out_dir
                                  else source.with_name(f"{output_stem}{output_extension}"))

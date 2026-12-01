@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import importlib.util
 import os
 import shutil
 import subprocess
@@ -69,6 +70,21 @@ class Stdin(unittest.TestCase):
             self.assertIn("Scratch source", (root / "out.html").read_text())
             self.assertEqual(list(root.glob("pdfmd-stdin-*")), [])
             cwd.chmod(0o755)
+
+    @unittest.skipUnless(shutil.which("pandoc"), "needs Pandoc")
+    @unittest.skipUnless(shutil.which("gs") and importlib.util.find_spec("pypdf"),
+                         "needs Ghostscript and pypdf")
+    def test_mixed_writers_each_read_the_same_stdin(self):
+        for formats, flags in (("html,png", ("-o", "out")), (" PNG , html , pdf ", ())):
+            with self.subTest(formats=formats), tempfile.TemporaryDirectory() as directory:
+                done = run(directory, "The same input.\n", "--to", formats, "-e", "inkmd", "--no-backup",
+                           "--image-dpi", "72", *flags, bare=False)
+                self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+                output = Path(directory) / ("out" if flags else "")
+                self.assertIn("The same input.", (output / "stdin.html").read_text(encoding="utf-8"))
+                self.assertTrue((output / "stdin.png").read_bytes().startswith(b"\x89PNG"))
+                self.assertEqual((output / "stdin.pdf").is_file(), not flags)
+                self.assertEqual(list(Path(directory).glob(".pdfmd-stdin-*")), [])
 
     def test_empty_input_is_refused_with_a_reason(self):
         with tempfile.TemporaryDirectory() as directory:

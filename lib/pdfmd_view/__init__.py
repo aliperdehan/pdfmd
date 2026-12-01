@@ -159,7 +159,8 @@ def stdin_build(args) -> None:
     atexit.register(lambda: [item.unlink(missing_ok=True) for item in made])
     core.DISPLAY_ALIAS[source] = core.DISPLAY_ALIAS[source.resolve()] = source.with_name("stdin.md")
     args.path = [source]
-    if args.out is None:
+    args.stdin_source = source.resolve()
+    if args.out is None and len(args.to_many or ()) <= 1:
         target = args.to or "pdf"
         args.out = Path.cwd() / ("stdin" + core.FORMAT_EXTENSION.get(target, "." + target))
 

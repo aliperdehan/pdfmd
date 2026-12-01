@@ -1,5 +1,9 @@
 # Changelog — pdfmd.py
 
+## v3.34.172 — 2026-12-01
+
+Pre-edit state: commit `1d0e77b`. R6 #6. The parent had already read standard input when separate writer subprocesses inherited it, and a mixed build without an explicit destination received a single-output filename. Open the saved input afresh for each subprocess and apply the existing stdin basename to grouped and folder destinations. Checkout regressions cover HTML and PNG in a named directory and a grouped PNG and PDF alongside HTML in the current directory.
+
 ## v3.34.171 — 2026-12-01
 
 Pre-edit state: commit `87e24e4`. R6 #5. Single-file export planning discovered metadata without passing the effective discovery policy, so disabled metadata could send Word and OpenDocument output through the crop route. Pass the same policy that governs the build. Checkout tests verify editable output when discovery is off and cropped output when the metadata file is explicitly named.
