@@ -1,5 +1,17 @@
 # Changelog — pdfmd.py
 
+## v3.34.197 — 2026-12-01
+
+Pre-edit state: commit `c49dae4`. The checker's shared code mask left HTML pre blocks
+visible, so example attributes and headings were treated as Markdown and sample
+citations could hide unused bibliography entries. Empty-emphasis checking masked pre
+separately, after Markdown fences had already been read. Mask closed HTML pre blocks
+in the shared scan, preserving line offsets, rendered HTML anchors and image checks.
+A pre block still supplies body content to its section. The regressions reproduced
+the false findings before the change and pass afterwards, including text after the
+closing tag, mixed-case tags, and a strict check with a bibliography. The CLI test
+used Pandoc 3.13. Pandoc 3.1.3 was absent from the supplied location.
+
 ## v3.34.196 — 2026-12-01
 
 Pre-edit state: commit `458f5d2`. When a build failed before writing its destination,

@@ -70,6 +70,48 @@ class Reading(unittest.TestCase):
         self.assertEqual([(p.line, p.severity) for p in found], [(1, "warning"), (2, "warning"),
                                                                (3, "warning"), (5, "warning")])
 
+    def test_pre_masks_literal_attributes_and_headings(self):
+        examples = {
+            "attr-stray": "\n{.detached}\n",
+            "duplicate-heading": "# Example\n\nBody.\n\n# Example\n\nMore.\n",
+            "heading-only": "# Empty\n\n# Next\n\nBody.\n",
+        }
+        for code, text in examples.items():
+            with self.subTest(code=code):
+                self.assertIn(code, codes(text))
+                self.assertNotIn(code, codes("<pre>\n" + text + "</pre>\n"))
+        self.assertEqual(codes("# Example\n\n<pre>\n# Example\n</pre>\n\n# Next\n\nBody.\n"), [])
+        self.assertEqual(codes("<pre>Literal.</pre> {.detached}\n"), ["attr-stray"])
+        self.assertEqual(codes("# Earlier\n\n<pre>Literal.</pre># Later\n\nBody.\n"), [])
+        self.assertEqual(codes("<pre>Literal.</pre># Example\n\n# Example\n\nBody.\n"),
+                         ["heading-only", "duplicate-heading"])
+
+    def test_pre_keeps_offsets_and_does_not_open_a_markdown_fence(self):
+        text = ("  <PRE class=\"example\">\n"
+                "```\nraw **** text\n<!-- a literal opener\n  </pRe > Outside **** text.\n")
+        found = lint([Source("doc.md", None, text)])
+        self.assertEqual([(p.line, p.code) for p in found], [(5, "emphasis-empty")])
+        self.assertEqual(codes("<pre> **** </pre>\n\nOutside **** text.\n"), ["emphasis-empty"])
+        self.assertEqual(codes("```html\n<pre>\n```\n\nOutside **** text.\n\n</pre>\n"), ["emphasis-empty"])
+        self.assertEqual(codes("<pre>\n\nOutside **** text.\n"), ["emphasis-empty"])
+
+    def test_pre_citations_do_not_use_bibliography_entries(self):
+        bibliography = Bibliography(True, frozenset({"shown", "example", "latex"}), has_files=True)
+        text = "See [@shown].\n\nExample [@example] and \\cite{latex}.\n"
+        self.assertEqual(codes(text, bibliography), [])
+        text = "See [@shown].\n\n<pre>\nExample [@example] and \\cite{latex}.\n</pre>\n"
+        found = lint([Source("doc.md", None, text)], bibliography)
+        self.assertEqual([(p.code, p.message) for p in found], [
+            ("bib-uncited", "bibliography keys never cited: @example, @latex"),
+        ])
+
+    def test_pre_preserves_html_anchors_and_image_checks(self):
+        text = ('<pre id="example">\n<span id="inner">Text.</span>\n<img src="absent.png">\n</pre>\n'
+                '\n[Example](#example) and [Inner](#inner).\n')
+        found = lint([Source("doc.md", None, text)])
+        self.assertEqual([(p.line, p.code) for p in found], [(3, "image-missing")])
+        self.assertEqual(codes('<pre>\n<!-- <img src="comment.png"> -->\n</pre>\n'), [])
+
     def test_indented_code_is_masked_but_list_and_paragraph_continuations_are_checked(self):
         text = "# A\n\n    @fig:code ![x](missing.png)\n\n\t@fig:other\n\nText\n    @fig:paragraph\n\n- item\n\n    @fig:list ![x](list.png)\n"
         found = lint([Source("d.md", None, text)])
@@ -267,6 +309,16 @@ class CommandLine(unittest.TestCase):
         self.assertEqual(self.run_pdfmd("doc", "--check", "--check-ignore", "heading-jump").returncode, 0)
         clean = self.run_pdfmd("doc", "--check", "--check-ignore", "heading-jump")
         self.assertIn("no problems", clean.stdout)
+
+    def test_pre_examples_are_literal_in_a_strict_check(self):
+        self.write("doc.bib", "@book{used, title={Used}}\n@book{example, title={Example}}\n")
+        self.write("doc.md", "---\nbibliography: doc.bib\n---\n\n# Example\n\nSee [@used].\n\n"
+                   "<pre>\n# Example\n\n# Another\n\n{.class}\n\nraw **** text [@example]\n</pre>\n")
+        done = self.run_pdfmd("doc.md", "--check", "--strict")
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.assertIn("bibliography keys never cited: @example  [bib-uncited]", done.stdout)
+        for code in ("attr-stray", "duplicate-heading", "heading-only", "emphasis-empty"):
+            self.assertNotIn(f"[{code}]", done.stdout)
 
     @needs_pandoc(3, 1, 3)
     def test_repeated_heading_ids_follow_the_selected_pandoc_reader(self):

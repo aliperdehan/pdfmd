@@ -1965,6 +1965,9 @@ Ignore settings also accept the earlier code `section-empty`.
 `bib-uncited` lists uncited keys in one note when a document cites entries or declares a bibliography file.
 It takes citations from all parts and honours entries explicitly included by `nocite`. A note alone passes
 `--strict`. Ignore settings also accept the earlier code `citation-unused`.
+Bare HTML `<pre>…</pre>` blocks are literal examples. Their contents are skipped by the
+attribute, heading and empty-emphasis checks and do not count as citations for `bib-uncited`.
+A `<pre>` block still counts as body content for the section that contains it.
 
 For a part's local file references, `--check` looks in the part's folder, then
 the scaffold's folder, then the accessory folders.

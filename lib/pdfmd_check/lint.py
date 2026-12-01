@@ -109,6 +109,7 @@ FRONT_RE = re.compile(r"\A\ufeff?---[ \t]*\n(?P<yaml>.*?)\n(?:---|\.\.\.)[ \t]*(
 FENCE_RE = re.compile(r"^( {0,3})(`{3,}|~{3,})(.*)$")
 LIST_MARKER_RE = re.compile(r"^ {0,3}(?:[-+*]|[0-9]+[.)]) +")
 HTML_DIV_RE = re.compile(r"^ {0,3}</?div(?=[ \t\r]|/?>|$)", re.I)
+PRE_BLOCK_RE = re.compile(r"(?ims)^ {0,3}<pre(?=[\s>])[^>]*>.*?</pre\s*>")
 INLINE_TOKEN_RE = re.compile(r"<!--|(`+)")
 DISPLAY_MATH_RE = re.compile(r"\$\$.*?\$\$", re.DOTALL)
 INLINE_MATH_RE = re.compile(r"(?<![\\$\w])\$(?![\s$])(?:[^$\n\\]|\\.)+?(?<![\s\\])\$(?!\d)")
@@ -127,7 +128,7 @@ RULE_RE = re.compile(r"[ \t]*(?:(?:\*[ \t]*){3,}|(?:_[ \t]*){3,})")
 QUOTE_PREFIX_RE = re.compile(r"^(?:[ \t]*>[ \t]*)+")
 LIST_PREFIX_RE = re.compile(r"^[ \t]*(?:[-+*]|\d+[.)])[ \t]+")
 RAW_BLOCK_RE = re.compile(
-    r"(?ims)^ {0,3}(?:<(?P<tag>pre|script|style|textarea)\b[^>]*>.*?</(?P=tag)\s*>"
+    r"(?ims)^ {0,3}(?:<(?P<tag>script|style|textarea)\b[^>]*>.*?</(?P=tag)\s*>"
     r"|\\begin\{(?P<env>[\w*]+)\}.*?\\end\{(?P=env)\})")
 IMAGE_RE = re.compile(
     r"!\[[^\]]*\]\(\s*<?([^)\s>]+)>?(?:\s+(?:\"[^\"]*\"|'[^']*'))?\s*\)|<img\b[^>]*?\bsrc=[\"']([^\"']+)[\"']",
@@ -212,12 +213,13 @@ def mask_inline(text: str, in_comment: bool) -> tuple[str, bool, int | None]:
     return "".join(pieces), in_comment, opened
 
 
-def mask_code(body: str, *, list_fences: bool = False, raw_divs: bool = False,
-              loose_fences: bool = False) -> tuple[str, list[tuple[int, str]]]:
+def mask_code(body: str, *, list_fences: bool = False, raw_divs: bool = False, loose_fences: bool = False,
+              pre_blocks: list[tuple[int, str]] | None = None) -> tuple[str, list[tuple[int, str]]]:
     """``body`` with its fenced code, inline code (across a line break too) and comments blanked, and the
     (line, code) of what is never closed. The table pre-pass also follows list-relative fences
     and, for GFM, the raw HTML div blocks that end at a blank line. ASCII table repair treats fences conservatively:
-    with loose_fences it accepts any indentation and protects outdented lines until the closing fence."""
+    with loose_fences it accepts any indentation and protects outdented lines until the closing fence.
+    For the checks, pre_blocks collects closed HTML pre blocks and their offsets as they are masked."""
     lines = body.split("\n")
     out: list[str] = []
     paragraph: list[str] = []
@@ -227,6 +229,7 @@ def mask_code(body: str, *, list_fences: bool = False, raw_divs: bool = False,
     indented_code = False
     list_indents: list[int] = []
     raw_div_margin: int | None = None
+    offset = pre_end = 0
 
     def flush() -> None:
         nonlocal in_comment, comment_line
@@ -239,6 +242,7 @@ def mask_code(body: str, *, list_fences: bool = False, raw_divs: bool = False,
         paragraph.clear()
 
     for number, line in enumerate(lines, 1):
+        line_start, offset = offset, offset + len(line) + 1
         expanded = line.expandtabs(4)
         indent = len(expanded) - len(expanded.lstrip(" "))
         nonblank = bool(line.strip())
@@ -258,6 +262,20 @@ def mask_code(body: str, *, list_fences: bool = False, raw_divs: bool = False,
                 out.append(blank(line))
                 continue
             fence = None
+        if pre_blocks is not None and not in_comment:
+            if line_start >= pre_end and (block := PRE_BLOCK_RE.match(body, line_start)):
+                flush()
+                if not in_comment:
+                    pre_end = block.end()
+                    pre_blocks.append((line_start, blank_matches(HTML_COMMENT_RE, block[0])))
+            if line_start < pre_end:
+                masked = pre_end - line_start
+                if masked >= len(line):
+                    out.append(blank(line))
+                else:
+                    first_of_paragraph = number
+                    paragraph.append(blank(line[:masked]) + line[masked:])
+                continue
         margin = 0
         content = line
         if not in_comment:
@@ -382,7 +400,13 @@ class Analysis:
         self.front_yaml = front.group("yaml") if front else ""
         self.front_start_line = 2
         body_first_line = text.count("\n", 0, self.front_end) + 1
-        masked_body, self.open_things = mask_code(text[self.front_end:])
+        self.pre_blocks = []
+        masked_body, self.open_things = mask_code(text[self.front_end:], pre_blocks=self.pre_blocks)
+        self.after_pre = {}
+        for offset, block in self.pre_blocks:
+            end = self.front_end + offset + len(block)
+            line = self.line(end - 1)
+            self.after_pre[line] = end - self.starts[line - 1]
         self.open_things = [(line + body_first_line - 1, code) for line, code in self.open_things]
         self.masked = blank(text[:self.front_end]) + masked_body        # code and comments gone
         self.plain = blank_matches(INLINE_MATH_RE, blank_matches(DISPLAY_MATH_RE, self.masked))   # math gone too
@@ -505,8 +529,9 @@ def document_ids(analyses: list[Analysis], findings: Findings) -> set[str]:
                     findings.add(analysis, line, "id-duplicate", f"{{#{identifier}}} is already used ({place})")
                 else:
                     first_seen[identifier] = (analysis.source.label, line)
-        for tag in HTML_TAG_RE.finditer(analysis.masked):
-            known.update(HTML_ID_RE.findall(tag.group(0)))
+        for html_text in (analysis.masked, *(block for _, block in analysis.pre_blocks)):
+            for tag in HTML_TAG_RE.finditer(html_text):
+                known.update(HTML_ID_RE.findall(tag.group(0)))
         known.update(label.strip() for label in LATEX_LABEL_RE.findall(analysis.masked))
     return known
 
@@ -530,23 +555,26 @@ def headings(analyses: list[Analysis], findings: Findings, ids: set[str], read_h
         original = analysis.source.text.split("\n")
         for index, line in enumerate(lines):
             number = index + 1
+            start = analysis.after_pre.get(number, 0)
+            line = line[start:]
+            boundary = start or index == 0 or not lines[index - 1].strip()
             end_line = number
             level, text = 0, ""
             atx = ATX_RE.match(line)
             if atx:
                 level = len(atx.group(1))
-                text = re.sub(r"[ \t]+#+$", "", original[index][atx.end(1):].strip())
+                text = re.sub(r"[ \t]+#+$", "", original[index][start + atx.end(1):].strip())
             elif ATX_EMPTY_RE.match(line):
                 findings.add(analysis, number, "heading-empty", "a heading with no text")
                 continue
-            elif ATX_NO_SPACE_RE.match(line) and (index == 0 or not lines[index - 1].strip()):
+            elif ATX_NO_SPACE_RE.match(line) and boundary:
                 findings.add(analysis, number, "heading-space",
                              "no space after the # (Pandoc reads this line as a paragraph, not a heading)")
                 continue
-            elif (line.strip() and index + 1 < len(lines) and (index == 0 or not lines[index - 1].strip())
+            elif (line.strip() and index + 1 < len(lines) and boundary
                   and SETEXT_RE.match(lines[index + 1]) and not SETEXT_RE.match(line)
                   and not line.startswith(("    ", "\t", ">", "- ", "* ", "+ ", "|", ":"))):
-                level, text = (1 if lines[index + 1].lstrip().startswith("=") else 2), original[index].strip()
+                level, text = (1 if lines[index + 1].lstrip().startswith("=") else 2), original[index][start:].strip()
                 end_line += 1
             if not level:
                 continue
@@ -613,12 +641,14 @@ def empty_sections(analyses: list[Analysis], headings: list[Heading], findings: 
     for index, heading in enumerate(headings):
         counts = positions[heading.analysis]
         end = counts[heading.end_line]
-        only_heading = (heading.analysis is not analyses[0] and counts[heading.line - 1] == counts[0] and end == counts[-1])
+        only_heading = (heading.analysis is not analyses[0] and heading.line not in heading.analysis.after_pre
+                        and counts[heading.line - 1] == counts[0] and end == counts[-1])
         if only_heading:
             findings.add(heading.analysis, heading.line, "heading-only", "this part contains only its heading")
         elif index + 1 < len(headings):
             next_heading = headings[index + 1]
-            if next_heading.level <= heading.level and end == positions[next_heading.analysis][next_heading.line - 1]:
+            if (next_heading.level <= heading.level and next_heading.line not in next_heading.analysis.after_pre
+                    and end == positions[next_heading.analysis][next_heading.line - 1]):
                 findings.add(heading.analysis, heading.line, "heading-only", "this section contains only its heading")
 
 
@@ -635,26 +665,24 @@ def images_and_files(analysis: Analysis, findings: Findings, folders: list[Path]
         if size > limit and path.is_file():
             findings.add(analysis, line, "asset-large", f"{target} is {megabytes(size)}, over the {megabytes(limit)} budget")
 
+    def image_at(name: str, offset: int) -> None:
+        target = local_target(name)
+        if not target:
+            return
+        line = analysis.line(offset)
+        path = find_file(target, folders, IMAGE_EXTENSIONS)
+        if path is None:
+            findings.add(analysis, line, "image-missing", f"image not found: {target}")
+        else:
+            too_big(path, line, target)
     for found in IMAGE_RE.finditer(text):
-        target = local_target(found.group(1) or found.group(2) or "")
-        if not target:
-            continue
-        line = analysis.line(found.start())
-        path = find_file(target, folders, IMAGE_EXTENSIONS)
-        if path is None:
-            findings.add(analysis, line, "image-missing", f"image not found: {target}")
-        else:
-            too_big(path, line, target)
+        image_at(found.group(1) or found.group(2) or "", found.start())
+    for offset, block in analysis.pre_blocks:
+        for found in IMAGE_RE.finditer(block):
+            if found.group(2):  # HTML images still render in pre; Markdown examples are literal.
+                image_at(found.group(2), analysis.front_end + offset + found.start())
     for found in GRAPHICS_RE.finditer(analysis.masked):
-        target = local_target(found.group(1).strip())
-        if not target:
-            continue
-        line = analysis.line(found.start())
-        path = find_file(target, folders, IMAGE_EXTENSIONS)
-        if path is None:
-            findings.add(analysis, line, "image-missing", f"image not found: {target}")
-        else:
-            too_big(path, line, target)
+        image_at(found.group(1).strip(), found.start())
     for found in CSV_FILE_RE.finditer(analysis.masked):
         attribute = FILE_ATTRIBUTE_RE.search(found.group(0))
         name = next((item for item in attribute.groups() if item), "") if attribute else ""
@@ -717,9 +745,12 @@ def digit_math(analysis: Analysis, findings: Findings) -> None:
 def stray_attributes(analysis: Analysis, findings: Findings) -> None:
     lines = analysis.plain.split("\n")
     original = analysis.source.text.split("\n")
-    candidates = [index for index, line in enumerate(lines)
-                  if line.lstrip().startswith("{") and (index == 0 or not lines[index - 1].strip())
-                  and ATTRIBUTES_RE.fullmatch(original[index].strip())]
+    candidates = []
+    for index, line in enumerate(lines):
+        start = analysis.after_pre.get(index + 1, 0)
+        if (line.lstrip().startswith("{") and (start or index == 0 or not lines[index - 1].strip())
+                and ATTRIBUTES_RE.fullmatch(original[index][start:].strip())):
+            candidates.append(index)
     if not candidates:
         return
     from pdfmd_tables.celltags import _find_attribute_line

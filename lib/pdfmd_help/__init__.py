@@ -186,8 +186,10 @@ NUMBERED_REFERENCES_HELP = ("pdfmd-options.numbered-references: trailing numbere
 def _check_codes() -> str:
     from pdfmd_check import CODES
 
-    return "\n--check codes\n" + "".join(f"  {code} ({severity}): {description}\n"
-                                         for code, (severity, description) in CODES.items())
+    return ("\n--check codes\n"
+            "  HTML <pre> blocks are literal for attribute, heading, empty-emphasis and citation-use checks.\n"
+            + "".join(f"  {code} ({severity}): {description}\n"
+                      for code, (severity, description) in CODES.items()))
 
 
 def _full(parser: argparse.ArgumentParser) -> str:
