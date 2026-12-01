@@ -49,7 +49,7 @@ def probe_tex_cause(engine: str, timeout: int = 120) -> tuple[str, str] | None:
 SHOWN_LOCATIONS: set[tuple[str, str]] = set()
 
 
-LATEX_CONTEXT_RE = re.compile(r"(?m)^[ \t]*l\.\d+[ \t]+(.+)$")
+LATEX_CONTEXT_RE = re.compile(r"(?m)^[ \t]*l\.(?P<line>\d+)[ \t]+(?P<context>.+)$")
 
 
 def source_words(text: str) -> tuple[str, list[int], list[int]]:
@@ -101,7 +101,7 @@ def latex_error_location(label: str, stderr: str, *, sources=()) -> str | None:
             text = core.read_text_best_effort(path)
             if text:
                 originals.append((path, text))
-    context = found.group(1).strip()
+    context = found["context"].strip()
     location = source_position(originals, context)
     if location is None:
         return None
@@ -133,10 +133,12 @@ def report_engine_failure(label: str, engine: str, result: subprocess.CompletedP
         emit("warning", None, f"WARN  {label}: {engine} failed{hint}; no more engines to try. "
               f"Rerun with --engine {engine} --verbose (or --debug) for the full log.",
               file=sys.stderr)
-    where = latex_error_location(label, (result.stderr or "") + "\n" + (result.stdout or ""), sources=sources)
+    details = (result.stderr or "") + "\n" + (result.stdout or "")
+    where = latex_error_location(label, details, sources=sources)
     if where and (label, where) not in SHOWN_LOCATIONS:       # the next LaTeX engine can fail in the same place
         SHOWN_LOCATIONS.add((label, where))
-        emit("warning", None, f"      {where}", file=sys.stderr)
+        tex_line = LATEX_CONTEXT_RE.search(details)["line"]
+        emit("warning", None, f"      TeX line {tex_line}, {where}", file=sys.stderr)
     known = core.tex_failure_cause(result.stderr)
     if known is None and engine == "lualatex" and "Fatal error occurred" in result.stderr:
         known = probe_tex_cause(engine)                                  # the cause is in the console, not in Pandoc's text

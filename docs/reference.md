@@ -577,8 +577,8 @@ family-restricted document needs output produced at all costs.
 Confirmed Pandoc input errors stop the build in every `engine-fallback` mode. Examples include invalid YAML and
 missing bibliographies, CSL files or Pandoc header and body includes. This covers citation and include files
 selected by Pandoc defaults, with quoted or unquoted filenames in the error.
-The build returns the Pandoc error and keeps an existing PDF. When LaTeX's error
-context identifies a unique source location, pdfmd gives the original file and line, including in a parts build or report.
+The build returns the Pandoc error and keeps an existing PDF. When LaTeX's error context identifies a unique source
+location, pdfmd prints the TeX line alongside the original Markdown file and line, including in a parts build or report.
 
 **Page numbers.** `pdfmd-options: {page-numbers: off}` suppresses running page numbers in LaTeX, Pandoc's Typst template and Calibre.
 Word and OpenDocument output omit page-number fields, keeping the rest of their headers and footers. The built-in

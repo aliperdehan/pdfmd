@@ -1,5 +1,15 @@
 # Changelog — pdfmd.py
 
+## v3.34.195 — 2026-12-01
+
+Pre-edit state: commit `567f22d`. LaTeX failure reports already found the original
+Markdown part and line from unique error context, but showed the generated TeX line
+separately. Put both locations on the same diagnostic line using the existing context
+match. The new assertion failed before the change and all six location tests pass with
+Pandoc 3.13, including ordinary and cached scaffolds and both report routes. Ambiguous
+context still yields no source location. Pandoc 3.1.3 was absent from the supplied
+location.
+
 ## v3.34.194 — 2026-12-01
 
 Pre-edit state: commit `8695637`. Pandoc reported missing header and body includes as

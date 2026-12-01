@@ -8,6 +8,8 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from contextlib import redirect_stderr
+from io import StringIO
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # tests/, for isolation_support
@@ -70,6 +72,18 @@ class Location(unittest.TestCase):
                 "REPORT", "l.91 Second \\badmacro\n", sources=sources))
             self.assertIsNone(pdfmd.latex_error_location("REPORT", "l.91 \\badmacro\n", sources=sources))
 
+    def test_failure_prints_the_tex_line_with_the_original_location(self):
+        with tempfile.TemporaryDirectory() as directory:
+            part = Path(directory) / "part.md"
+            part.write_text("Opening.\n\nPart has \\badmacro\n", encoding="utf-8")
+            error = "Error producing PDF.\n! Undefined control sequence.\nl.87 Part has \\badmacro\n"
+            shown = StringIO()
+            with redirect_stderr(shown):
+                pdfmd.report_engine_failure("REPORT", "pdflatex", subprocess.CompletedProcess(
+                    ["pandoc"], 43, "", error), [], False, sources=[part])
+            self.assertIn("TeX line 87, near line 3 of", shown.getvalue())
+            self.assertIn("part.md: Part has \\badmacro", shown.getvalue())
+
 
 HAS_LATEX = any(shutil.which(name) for name in ("xelatex", "lualatex", "pdflatex"))
 
@@ -113,6 +127,7 @@ class CommandLine(unittest.TestCase):
                     cwd=folder, env={**os.environ, "PYTHONUTF8": "1"}, stdin=subprocess.DEVNULL,
                     capture_output=True, encoding="utf-8", timeout=90)
                 self.assertEqual(done.returncode, 1, done.stdout + done.stderr)
+                self.assertRegex(done.stderr, r"TeX line \d+, near line 8 of")
                 self.assertIn(f"near line 8 of {Path('parts') / '02-section.md'}", done.stderr)
 
 

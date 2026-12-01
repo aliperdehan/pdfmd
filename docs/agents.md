@@ -88,6 +88,8 @@ Use `--page-numbers` when a cropped result should keep them.
   `engine-fallback auto stopped the build`) and goes on only past an engine that cannot run here; a new PDF gets the whole
   chain. `--engine-fallback on` tries the next engine after an engine failure. Confirmed Pandoc input errors,
   including a missing Pandoc header or body include, stop the build in every mode.
+- A LaTeX error can show the TeX line alongside a Markdown file and line. The Markdown location appears when the
+  error context identifies it uniquely, including in a parts build or report.
 - `FOUND` lists the files pdfmd picked up beside the document (a metadata file, a preamble, a Lua filter, the folder
   settings); `DEFAULTS` what it applied because nothing said otherwise. If the output is not what the source alone
   predicts, read these first, or run `--verbose`.
