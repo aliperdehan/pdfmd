@@ -235,7 +235,8 @@ Use `--crop` or `pdfmd-options: {crop: true}` to crop the PDF of a build
 to its ink. The default is off. `--no-crop` overrides a saved setting.
 Use `default-output: [pdf, png]` in `pdfmd-options` to save both from
 one build. Set `crop-pad`, `crop-ignore-bottom`, `crop-page`, `image-dpi`,
-`image-quality` and `page-folder` in `pdfmd-options` or through `--setup`.
+`image-quality`, `image-background` and `page-folder` in `pdfmd-options`
+or through `--setup` for the machine or a folder.
 The matching command-line flags override these defaults.
 Use `--doctor` to see which optional PDF crop and picture converters are available.
 For an existing PDF, use `--mute crop-empty-page,crop-already-pdf` to hide notes about blank pages and PDFs left unchanged during a picture export. A request for only the unchanged PDF reports an error.

@@ -144,7 +144,9 @@ FOLDER_OPTIONS = frozenset({
     "options.flavour", "options.flavour-overrides", "options.dialect-detect", "options.single-newline", "options.unclosed-comment", "options.embed-px-to-pt", "options.embed-fit", "options.embed-search", "options.raw", "options.pagebreak", "options.show-hidden", "options.show-comments", "options.markup", "options.calc.enabled", "options.calc.digits", "options.calc.round", "options.calc.subs", "options.calc.typeset", "options.calc.typeset-upright", "options.calc.typeset-italic", "options.calc.noindent", "options.calc.space", "options.calc.align", "options.calc.constants", "options.calc.export", "options.page-folder", "options.report-build", "options.report-titles", "options.strict",
     "options.chatter", "options.mute", "options.log", "options.summary", "options.max-asset-mb", "options.max-output-mb",
     "options.check-ignore", "options.build-time", "options.time-format",
-    "options.image-dpi", "options.build-log", "options.build-log-keep", "options.build-log-max-size", "options.soffice-timeout", "options.diagram-timeout",
+    "options.default-output", "options.crop-pad", "options.crop-ignore-bottom", "options.crop-page",
+    "options.image-dpi", "options.image-quality", "options.image-background",
+    "options.build-log", "options.build-log-keep", "options.build-log-max-size", "options.soffice-timeout", "options.diagram-timeout",
     "options.no-auto", "options.auto.explicit-only", "options.auto.on", "options.kit", "options.kit-stack", "options.metadata-append", "options.metadata-parents",
     "options.path-style", "options.path-up", "options.ranking.by", "options.ranking.names",
 })

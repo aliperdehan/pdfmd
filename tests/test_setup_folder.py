@@ -173,6 +173,26 @@ class Screen(Tree):
         self.assertIn("options.header", shown)
         self.assertIn("bibliography", shown)
 
+    def test_picture_settings_can_be_saved_for_a_folder(self):
+        fields = (
+            ("default-output", "Default output formats", "pdf, png", ["pdf", "png"]),
+            ("crop-pad", "Points of padding around the crop", "4", 4),
+            ("crop-ignore-bottom", "Points at the bottom excluded from the crop", "6", 6),
+            ("crop-page", "Crop and keep only this page", "2", 2),
+            ("image-quality", "JPEG and WebP export quality", "75", 75),
+            ("image-background", "Background of exported pages", "#ddeeff", "#ddeeff"),
+        )
+        shown = self.run_setup(["q"])
+        self.assertEqual(shown.returncode, 0, shown.stderr)
+        for _, title, _, _ in fields:
+            self.assertTrue(any(title in line for line in shown.stdout.splitlines()), title)
+        lines = [item for key, _, value, _ in fields for item in (str(number("options." + key)), value)]
+        done = self.run_setup([*lines, "s"])
+        self.assertEqual(done.returncode, 0, done.stderr)
+        pdfmd.folder_walk.cache_clear()
+        for key, _, _, value in fields:
+            self.assertEqual(pdfmd.first_pdfmd_option(self.doc, [], key), value, key)
+
     def test_a_row_the_folder_has_no_value_for_shows_where_it_comes_from(self):
         self.config.write_text("options:\n  csv: {rows: 9}\n", encoding="utf-8")
         self.put("", "config.yaml", "options:\n  csv: {cols: 3}\n")

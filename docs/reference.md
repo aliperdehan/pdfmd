@@ -110,6 +110,8 @@ background behind the exported page, outside the ink measurement. Use a
 hex colour such as `'#ddeeff'`, a basic colour name like `white` or `navy`, or
 `transparent` to restore the format default. Pillow recognises additional CSS
 colours. `pdfmd-options.image-background` and `--setup` set the same default.
+`--setup FOLDER` also offers default output formats, crop padding, bottom
+exclusion, page selection, image quality and image background.
 
 With cropping enabled, `--to docx` and `--to odt` also use the cropped PDF.
 Each retained page becomes a full-page picture in an Office page of the

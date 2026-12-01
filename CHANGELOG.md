@@ -1,5 +1,9 @@
 # Changelog — pdfmd.py
 
+## v3.34.176 — 2026-12-01
+
+Pre-edit state: commit `614b0fc`. R6 #11. The folder setup allowlist omitted six settings that builds already resolve from a folder. Offer the existing global rows for default output, crop padding, bottom exclusion, page selection, image quality and background. A checkout regression opens the folder screen, saves all six settings and reads them through the document option cascade.
+
 ## v3.34.175 — 2026-12-01
 
 Pre-edit state: commit `8f3fc7c`. R6 #10. The direct route backed up the source after success even when the PDF was only an intermediate. Apply the same condition as the normal picture writer. The checkout regression enables backups, builds a Typst source to PNG and then to PDF and PNG, and verifies that only the second run takes a snapshot.
