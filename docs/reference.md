@@ -575,7 +575,8 @@ even a family restriction from either source -- the escape hatch when a
 family-restricted document needs output produced at all costs.
 
 Confirmed Pandoc input errors, including invalid YAML and missing bibliographies or CSL files, stop the build in
-every `engine-fallback` mode. Missing citation files are recognised whether or not Pandoc quotes their filenames.
+every `engine-fallback` mode. This includes citation files selected by Pandoc defaults, with quoted or unquoted
+filenames in the error.
 The build returns the Pandoc error and keeps an existing PDF. When LaTeX's error
 context identifies a unique source location, pdfmd gives the original file and line, including in a parts build or report.
 

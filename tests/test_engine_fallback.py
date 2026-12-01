@@ -246,6 +246,27 @@ class InputErrors(unittest.TestCase):
             self.assertIn("Pandoc rejected the input", stopped or "")
             self.assertNotIn(f"--pdf-engine={next_engine}", shown.getvalue())
 
+    def test_missing_csl_selected_only_by_pandoc_defaults_stops_the_chain(self):
+        with tempfile.TemporaryDirectory() as directory:
+            folder = Path(directory)
+            (folder / "doc.md").write_text(
+                "---\nreferences: [{id: sample, title: A reference, type: book}]\n---\n\nSee [@sample].\n",
+                encoding="utf-8")
+            for defaults, extra in (("csl: absent.csl\n", ()),
+                                    ("citeproc: true\nmetadata: {csl: absent.csl}\n", ("--no-citeproc",))):
+                with self.subTest(defaults=defaults):
+                    (folder / "options.yaml").write_text(defaults, encoding="utf-8")
+                    done = subprocess.run(
+                        [sys.executable, str(ROOT / "scripts/pdfmd"), "doc.md", "--defaults=options.yaml", *extra,
+                         "-e", TWO_ENGINES, "--engine-fallback", "on",
+                         "--no-auto", "metadata", "mainfont", "unicode", "texpackages", "--verbose", "--no-backup"],
+                        cwd=folder, capture_output=True, encoding="utf-8", timeout=90)
+                    shown = done.stdout + done.stderr
+                    self.assertEqual(done.returncode, 1, shown)
+                    self.assertRegex(shown, r"File '?absent\.csl'? not found in resource path")
+                    self.assertIn("Pandoc rejected the input", shown)
+                    self.assertNotIn(f"--pdf-engine={TWO_ENGINES.split(',')[1]}", done.stderr)
+
     def test_missing_citation_files_and_bad_yaml_skip_the_second_engine(self):
         cases = (
             ("bibliography: absent-references.json\n", "absent-references.json"),

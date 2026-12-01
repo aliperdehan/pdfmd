@@ -24,6 +24,7 @@ read as `core.X` when it runs.
 from __future__ import annotations
 
 import re
+import subprocess
 import sys
 from dataclasses import dataclass
 from pathlib import Path
@@ -291,18 +292,34 @@ def pandoc_input_error(result, sources, metadata) -> bool:
     if result.returncode != PANDOC_RESOURCE_NOT_FOUND:
         return False
     missing = MISSING_RESOURCE.search(text)
-    if missing is None or "--citeproc" not in args:
+    if missing is None:
         return False
     from pdfmd_args import metadata_command_layers
     from pdfmd_bibliography.sources import layers, values
+    from pdfmd_config.pandoc_defaults import defaults_value, option_values
 
+    citeproc = "--citeproc" in args
+    defaults = []
+    if sources and option_values(args, "--defaults", "-d"):
+        cwd = core.pandoc_working_directory(core.metadata_cwd(metadata, sources[0].parent))
+        try:
+            citeproc = citeproc or defaults_value("citeproc", args, cwd) is True
+            if citeproc:
+                mapping = defaults_value("metadata", args, cwd)
+                if isinstance(mapping, dict):
+                    defaults.append(mapping)
+                defaults.append({key: defaults_value(key, args, cwd) for key in ("bibliography", "csl")})
+        except (OSError, ValueError, subprocess.SubprocessError):
+            pass
+    if not citeproc:
+        return False
     name = missing["name"]
     words = iter(args[1:])
     for word in words:
         if (word == "--csl" and next(words, None) == name) or word == f"--csl={name}":
             return True
     cli, _ = metadata_command_layers(args)[0]
-    return any(name == value for _, layer in [(None, cli), *layers(sources, metadata, args)]
+    return any(name == value for layer in [cli, *defaults, *(layer for _, layer in layers(sources, metadata, args))]
                for key in ("bibliography", "bibliography+", "csl") for value in values(layer.get(key)))
 
 

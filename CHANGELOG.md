@@ -1,5 +1,9 @@
 # Changelog — pdfmd.py
 
+## v3.34.187 — 2026-12-01
+
+Pre-edit state: commit `42cf204`. R8a #9. Missing-file classification ignored citation options supplied by Pandoc defaults. Resolve those options from the Pandoc working folder so a missing CSL or bibliography stops fallback. The CLI regression checks top-level and nested CSL options, including citeproc selected only in defaults. Classifier tests also cover a missing image.
+
 ## v3.34.186 — 2026-12-01
 
 Pre-edit state: commit `b291369`. R8a #8. The LibreOffice bridge hid a Pandoc input failure behind a generic engine result. Keep Pandoc’s status and command so the shared input-error check can stop fallback. The malformed-YAML regression exercises the bridge with real Pandoc and guards against launching LibreOffice. The old-Typst stand-in covers ordinary bridge failure.
