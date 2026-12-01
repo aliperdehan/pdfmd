@@ -1124,7 +1124,12 @@ tables): pdfmd finds it (`$PDFMD_BATCHOCR`, `batchocr` on PATH, or the module in
 this Python), checks it is 1.2.4 or newer, and passes it the PDF with every flag
 pdfmd does not know itself, unchanged -- `--ocr`, `--lang`, `--export-images`,
 `--page-breaks`, `--preview-only`, `--keep-headers`, `--stats`, `-c`, ...
-(the names of M1ck4's pdfmd, whose PDF-to-Markdown batchocr vendors, MIT). Flags
+(the names of M1ck4's pdfmd, whose PDF-to-Markdown batchocr vendors, MIT). From batchocr 1.3
+there are also `--pages 1,3,5-8` (only those pages; the Markdown page markers keep their own
+numbers) and `--extract-images DIR` (the pictures go into DIR). The Tesseract pinned by
+`tesseract-path` is handed over as `--tesseract-path FILE`, so a copy called `tesseract-5` is
+the one that runs; an older batchocr finds only a program called `tesseract`, and pdfmd says so
+in a NOTE instead of ignoring the pin silently. Flags
 pdfmd owns are mapped: `-o/--output`, `-t/--to`, `-j`, `-v` (a switch here, counted
 for batchocr: `-vv` is two), `--engine` (only a `FORMAT=ENGINE` value goes on).
 Each of `-q`, `-qq` and `-qqq` passes one `-q` to batchocr, which then shows only

@@ -1022,7 +1022,8 @@ def _settings(choice, text, no_auto_kinds, setup_ui_choices, on_off) -> list[Set
              "layers it keeps: global, preset, folder, document (e.g. folder,document).", "Kits"),
         # -- tool locations (Windows installers often leave a tool off PATH)
         text("options.tesseract-path", "Tesseract", "The tesseract program, or the folder that holds it. Without it pdfmd looks on "
-             "PATH, then in the usual Windows install folders.", "Tool locations"),
+             "PATH, then in the usual Windows install folders. batchocr 1.3 or newer is given the exact file, so it may "
+             "have any name.", "Tool locations"),
         text("options.soffice-path", "LibreOffice", "The soffice program, or the folder that holds it. Without it pdfmd looks on "
              "PATH, then in the usual Windows install folders.", "Tool locations"),
         text("options.dot-path", "Graphviz", "The dot program, or the folder that holds it. Without it pdfmd looks on PATH, "

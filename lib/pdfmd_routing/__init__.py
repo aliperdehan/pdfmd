@@ -58,10 +58,11 @@ def tessdata_environment(extra: list[str]) -> dict[str, str] | None:
 
 
 BATCHOCR_REPOSITORY = "https://github.com/aliperdehan/batchocr.git"
-BATCHOCR_TAG = "v1.2.6"
+BATCHOCR_TAG = "v1.3.8"
 
 
 BATCHOCR_TEXT_MIN = (1, 2, 5)      # reads a .txt file as Markdown (--text-to-markdown)
+BATCHOCR_TESSERACT_PATH_MIN = (1, 3, 0)   # takes --tesseract-path FILE: the exact program, whatever it is called
 PDF_READ_FORMATS = {"md": "md", "markdown": "md", "gfm": "md", "commonmark": "md", "commonmark_x": "md",
                     "txt": "txt", "text": "txt", "plain": "txt"}
 
@@ -217,6 +218,23 @@ def route_ebook_input(args) -> None:
     args.path = [markdown]
 
 
+def tesseract_option(version: tuple[int, ...] | None) -> list[str]:
+    """The Tesseract pin as batchocr's own option. Before batchocr 1.3.0 only the pin's folder reached it (through PATH), which
+    finds a program called `tesseract` and nothing else: a pin named `tesseract-5` was ignored without a word (review R4 #8)."""
+    from pdfmd_engines.tools import pinned_program
+    pin = pinned_program("tesseract")
+    if not pin:
+        return []
+    if version is not None and version >= BATCHOCR_TESSERACT_PATH_MIN:
+        return ["--tesseract-path", pin]
+    if Path(pin).stem.casefold() != "tesseract":
+        found = ".".join(map(str, version)) if version else "an unknown version"
+        emit("note", None, f"NOTE  Tesseract is pinned to {Path(pin).name}, but batchocr {found} only finds a program called "
+              "`tesseract`, so the pin is not used: `pdfmd --install batchocr` fetches a batchocr that takes the exact file",
+              file=sys.stderr)
+    return []
+
+
 def route_pdf_input(args, extra: list[str]) -> int | None:
     """Handle a run whose inputs are PDFs; None when they are not."""
     paths = list(args.path or [])
@@ -288,6 +306,7 @@ def route_pdf_input(args, extra: list[str]) -> int | None:
         call += ["-j", str(args.jobs)]
     if args.engine and "=" in args.engine:
         call += ["--engine", args.engine]          # batchocr's FORMAT=ENGINE; pdfmd's own --engine is a PDF engine
+    call += tesseract_option(version)
     call += extra
     emit("normal", None, f"ROUTE  {', '.join(pdf.name for pdf in rest)} -> batchocr"
           + (f" {'.'.join(map(str, version))}" if version else "") + f" ({fmt})", file=sys.stderr)

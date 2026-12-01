@@ -1849,7 +1849,10 @@ order, OCR for scanned pages, headings, lists, tables, running headers removed,
 pdfmd only routes: any flag it does not know goes to batchocr unchanged, so the
 options of [M1ck4's pdfmd](https://github.com/M1ck4/pdfmd) (`--ocr`, `--lang`,
 `--export-images`, `--page-breaks`, `--preview-only`, `--stats`, `--output`)
-work as they did (`-o -` writes the Markdown to standard output). Each of `-q`, `-qq`
+work as they did (`-o -` writes the Markdown to standard output). With batchocr 1.3 or newer,
+`--pages 1,3,5-8` reads only those pages (the page markers keep their own numbers) and
+`--extract-images DIR` writes the pictures into `DIR`; a Tesseract pinned with `--tesseract-path`
+is handed over as that exact file, whatever it is called. Each of `-q`, `-qq`
 and `-qqq` passes one `-q` to batchocr, leaving its errors and warnings on the terminal.
 Install the reader once:
 

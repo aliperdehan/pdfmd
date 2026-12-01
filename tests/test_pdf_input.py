@@ -139,6 +139,41 @@ class PdfInput(unittest.TestCase):
         self.assertFalse(self.record.exists())
 
     @unittest.skipIf(pypdf is None, "pypdf not installed")
+    def pinned(self, name: str) -> Path:
+        program = self.root / name
+        program.write_text("#!/bin/sh\n", encoding="utf-8")
+        program.chmod(0o755)
+        return program
+
+    def test_the_pinned_tesseract_file_reaches_a_batchocr_that_takes_it(self):
+        # review R4 #8: batchocr looks for a program called `tesseract`, so a pin named tesseract-5 was ignored (v3.34.190)
+        pin = self.pinned("tesseract-5")
+        done = self.run_pdfmd("a.pdf", "--tesseract-path", str(pin), batchocr=self.fake(version="1.3.8"))
+        self.assertEqual(done.returncode, 0, done.stderr)
+        call = self.call()
+        self.assertIn("--tesseract-path", call)
+        self.assertEqual(Path(call[call.index("--tesseract-path") + 1]).resolve(), pin.resolve())
+        self.assertNotIn("NOTE  Tesseract is pinned", done.stderr)
+
+    def test_an_old_batchocr_is_told_about_a_renamed_pin_instead_of_ignoring_it_silently(self):
+        pin = self.pinned("tesseract-5")
+        done = self.run_pdfmd("a.pdf", "--tesseract-path", str(pin), batchocr=self.fake(version="1.2.6"))
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertNotIn("--tesseract-path", self.call())
+        self.assertIn("tesseract-5", done.stderr)
+        self.assertIn("--install batchocr", done.stderr)
+
+    def test_a_pin_called_tesseract_needs_no_note_for_an_old_batchocr(self):
+        folder = self.root / "ocr"
+        folder.mkdir()
+        program = folder / "tesseract"
+        program.write_text("#!/bin/sh\n", encoding="utf-8")
+        program.chmod(0o755)
+        done = self.run_pdfmd("a.pdf", "--tesseract-path", str(program), batchocr=self.fake(version="1.2.6"))
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertNotIn("--tesseract-path", self.call())
+        self.assertNotIn("NOTE  Tesseract is pinned", done.stderr)
+
     def test_a_pdf_with_its_source_is_restored_not_read(self):
         (self.root / "r.md").write_text("---\ntitle: T\n---\n\nHello.\n", encoding="utf-8")
         pdf = self.root / "r.pdf"
@@ -171,6 +206,11 @@ class Install(unittest.TestCase):
         tag = tuple(int(part) for part in pdfmd.BATCHOCR_TAG.lstrip("v").split("."))
         from pdfmd_routing import BATCHOCR_TEXT_MIN
         self.assertGreaterEqual(tag, BATCHOCR_TEXT_MIN)
+
+    def test_the_installed_batchocr_takes_the_exact_tesseract_file_pdfmd_forwards(self):
+        tag = tuple(int(part) for part in pdfmd.BATCHOCR_TAG.lstrip("v").split("."))
+        from pdfmd_routing import BATCHOCR_TESSERACT_PATH_MIN
+        self.assertGreaterEqual(tag, BATCHOCR_TESSERACT_PATH_MIN)
 
 
 if __name__ == "__main__":

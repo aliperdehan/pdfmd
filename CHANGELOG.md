@@ -1,5 +1,28 @@
 # Changelog — pdfmd.py
 
+## v3.34.190 — 2026-12-01
+
+Pre-edit state: commit `b66fcce`. R4 #8, closed with batchocr 1.3. A Tesseract pin reached
+the OCR child only as its folder on PATH, but batchocr looks for a program called exactly
+`tesseract`, so a pin named `tesseract-5` was ignored without a word and the system's
+Tesseract ran instead. batchocr 1.3.0 takes `--tesseract-path FILE`; `route_pdf_input` now
+passes it the pinned file when the batchocr found is 1.3.0 or newer (`tesseract_option`),
+and with an older one prints a NOTE that names the pin and says `pdfmd --install batchocr`
+fetches one that takes it (no note for a pin that is already called `tesseract`, which the
+folder reaches). `BATCHOCR_TAG` goes from v1.2.6 to v1.3.8, so `--install batchocr` brings
+in the whole 1.3 line: `--pages`, `--extract-images DIR`, stdin and URL inputs in batchocr
+itself, and its Markdown fixes (captions in page order and in one paragraph, soft
+hyphens). The `--pages` and `--extract-images` flags already reach batchocr through the
+pass-through; they are now in the README, the reference and the `--setup` text of the pin.
+Tests in `tests/test_pdf_input.py`: the exact file reaches a batchocr 1.3 stand-in; an old
+stand-in gets no option and a NOTE for a renamed pin; no note for a pin called
+`tesseract`; the tag is at least the version that takes the option (three of the four fail
+without the change). Checked through the real command with batchocr 1.3.8: a wrapper named
+`tesseract-5` was run twice for one scanned page, `--pages 2-3` and `--extract-images`
+passed through. Not verified: Windows and Linux (the pin test writes a shell stub; Windows
+runs any file). The Homebrew formula, the Docker files and the workflows do not mention
+batchocr, so none of them pins its tag.
+
 ## v3.34.189 — 2026-12-01
 
 Pre-edit state: commit `719104b`. R1 #2. The version probe bypassed LibreOffice shutdown by falling back to the program name. Check the active timeout before discovery or cache lookup. Stand-ins cover the environment switch, a zero timeout with a populated cache and the Windows console launcher. No LibreOffice process was needed.
