@@ -1008,9 +1008,9 @@ keeps comments by default). The kinds include markdown, preamble
 `\verb`, `\url`, verbatim environments and `% !TEX` lines are text),
 bibliography (the text between a .bib's entries), csl (XML comments),
 metadata (YAML `#` comments and the file's own quoting and layout: the merged
-text cannot hold them, so the attachment stores each metadata file and the
-document's front matter as written and --restore writes them back byte for
-byte, v3.25.13), and excerpts (the markers and record file in PDF source).
+text cannot hold them, so when these comments are kept the attachment stores
+each metadata file and the document's front matter as written, v3.25.13),
+and excerpts (the markers and record file in PDF source).
 --strip-comments-in KINDS / --keep-comments-in KINDS do the same per run.
 The additional kind `hidden` (alias `hide`) removes plain hide divs and spans from the assembled or attached
 copy, keeping calc-hide statement blocks. It is off by default, including with `strip-comments: true` and
@@ -1048,12 +1048,13 @@ absolute or a drive path is refused). A restored Lua filter is a file beside the
 document like any other, so a build runs it: restore says so and names it
 (building from the attached file itself, `pdfmd-source.md`, still runs an
 embedded filter only if this machine's pdfmd wrote it, as always). Exit status 1 if the attached
-text no longer matches its recorded hash. The YAML is the re-written one
-(comments lost, as --unpack says), the text is the original's less its
-comments, and the restored folder builds the same `.tex` the original did;
-data the text points at is not in the PDF and has to be put back beside it
-(or stored, see --bundle). --list shows what the PDF carries and writes
-nothing.
+text no longer matches its recorded hash. Restore may normalise front matter.
+When the attachment stored the original front matter and its values still
+match the restored metadata, restore reuses it as written. When restore
+rewrites the YAML, its formatting, key order and comments may change. The
+body is the text carried by the attachment. To build the same `.tex`, put any
+external data the text points at beside the restored file or carry it with
+`--bundle`. `--list` shows what the PDF carries and writes nothing.
 (v3.22.6) The images the Markdown points at need no bundle: the PDF holds
 every picture it drew, and the manifest records which is which (by size and
 order; a JPEG by its bytes). Restore takes them out: a JPEG byte for byte, a

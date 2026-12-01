@@ -117,6 +117,16 @@ class AgentGuide(unittest.TestCase):
         self.assertIn("off unless asked", row)
 
 
+class Reference(unittest.TestCase):
+    def test_restore_describes_front_matter_normalisation(self):
+        text = pdfmd.document_file("reference").read_text(encoding="utf-8")
+        restore = text.split("--restore FILE.pdf [-o DIR]", 1)[1].split("(v3.22.6)", 1)[0]
+        restore = " ".join(restore.split())
+        self.assertIn("may normalise front matter", restore)
+        self.assertIn("reuses it as written", restore)
+        self.assertIn("key order and comments may change", restore)
+
+
 if __name__ == "__main__":
     unittest.main()
 

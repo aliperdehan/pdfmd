@@ -1,5 +1,14 @@
 # Changelog — pdfmd.py
 
+## v3.34.195a — 2026-12-01
+
+Pre-edit state: commit `a69f1c4`. The restore reference described rewritten YAML without
+explaining when original front matter survives. Match the existing help, and document
+when restore retains the stored text and when rewriting can change formatting, key order
+or comments. The reference regression fails before the wording change and passes
+afterwards. A scratch PDF round trip with Pandoc 3.13 drops comments and quotes by
+default and preserves both with metadata comments kept.
+
 ## v3.34.195 — 2026-12-01
 
 Pre-edit state: commit `567f22d`. LaTeX failure reports already found the original
