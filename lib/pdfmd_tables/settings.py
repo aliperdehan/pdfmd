@@ -164,15 +164,18 @@ def writer_width_filter_args(width_filter: Path, target: str, source: Path, read
 
 def character_budget(sources: tuple[Path, ...], command: list[str], cwd: Path) -> int | None:
     """Estimate a LaTeX line from the paper variables and geometry the writer will receive."""
-    try:
-        from pdfmd_lua.typst import option_values
-    except ImportError:
-        return None                     # the filter is a no-op when the Lua package is absent
+    from pdfmd_config.pandoc_defaults import custom_template, option_values
     from pdfmd_office.units import PAPER_TWIPS, length_to_twips, parse_geometry, parse_paper
 
     writers = [re.split(r"[+-]", writer, maxsplit=1)[0] for writer in option_values(command, "--to", "-t")]
-    if option_values(command, "--template") or "context" in writers or "context" in option_values(command, "--pdf-engine"):
+    if "context" in writers or "context" in option_values(command, "--pdf-engine"):
         return None
+    try:
+        if custom_template(command, cwd) is not None:
+            return None
+    except (OSError, ValueError, subprocess.SubprocessError):
+        return None                     # Pandoc diagnoses unreadable defaults
+
     meta = {}
     for name in option_values(command, "--metadata-file"):
         meta.update(core.metadata_file_yaml(cwd / name))

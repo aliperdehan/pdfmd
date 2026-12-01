@@ -1,5 +1,9 @@
 # Changelog — pdfmd.py
 
+## v3.34.163 — 2026-12-01
+
+Pre-edit state: commit `b678cf3`. [tables] R5 #2. The table estimate checked for a direct template argument and assumed the stock layout for a template selected by Pandoc defaults. Resolve the template through the same helper as the build. Checkout tests cover both long defaults spellings, explicit templates and a defaults file without a template.
+
 ## v3.34.162 — 2026-12-01
 
 Pre-edit state: commit `eef17af`. [tables] R5 #1. The LaTeX table estimate reapplied the office metadata alias for `pagesize` even when automatic paper-size translation was disabled. Read the unaliased input and the writer’s resolved paper variable. The checkout regression covers the alias enabled and disabled and a canonical `papersize` with the switch off.

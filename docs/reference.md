@@ -2121,7 +2121,8 @@ width by 0.45 times the font size, rounding down. This assumes an average charac
 If pdfmd cannot resolve a width or a font size, it uses 95 characters. Set a different positive whole-number
 fallback with `table-chars` in `pdfmd-options`, the config or `--setup`. For one table, put
 `{table-chars=120}` after the caption (Pandoc 3.8.2 or newer) or use `table-chars=120` on its `.csv` div.
-Custom templates or horizontal geometry that pdfmd cannot resolve use the fallback. Local widths inside
+Custom templates (including those selected by Pandoc defaults) and horizontal geometry that pdfmd cannot resolve use
+the fallback. Local widths inside
 lists or columns, font metrics and adjustments made by TeX can differ from the estimate.
 
 Opt in to `measure` for PDF builds with pdflatex, xelatex, lualatex, tectonic or Typst, globally in the config or

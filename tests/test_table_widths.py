@@ -186,8 +186,8 @@ class Config(unittest.TestCase):
 class CharacterBudget(unittest.TestCase):
     TEXT = "| A | B |\n|---|---|\n| " + " ".join(["abcd"] * 16) + " | short |\n"
 
-    def build(self, front="", *options, writer="latex", linked="", body=None):
-        return export_table(self, body or self.TEXT, front, *options, writer=writer, linked=linked)
+    def build(self, front="", *options, writer="latex", linked="", body=None, files=None):
+        return export_table(self, body or self.TEXT, front, *options, writer=writer, linked=linked, files=files)
 
     def test_paper_margins_and_font_size_determine_when_a_table_wraps(self):
         layout = "papersize: a4\nfontsize: 12pt\ngeometry: margin=1in"
@@ -228,6 +228,20 @@ class CharacterBudget(unittest.TestCase):
         self.assertNotIn("pdfmd-table-chars", log)
         self.assertIn(r"\real{0.5000}", tex)
 
+    def test_a_template_in_pandoc_defaults_uses_the_fallback_budget(self):
+        files = {"layout/writer.yaml": "template: narrow.latex\n", "narrow.latex": "CUSTOM\n$body$\n",
+                 "layout/plain.yaml": "standalone: true\n"}
+        front = "geometry: margin=1in\npdfmd-options: {table-chars: 60}"
+        for options in (("--defaults=layout/writer.yaml",), ("--defaults", "layout/writer.yaml"), ("--template=narrow.latex",)):
+            with self.subTest(options=options):
+                tex, log = self.build(front, *options, files=files)
+                self.assertIn("CUSTOM", tex)
+                self.assertNotIn("pdfmd-table-chars=", log)
+                self.assertIn(r"\real{", tex)
+        tex, log = self.build(front, "--defaults=layout/plain.yaml", files=files)
+        self.assertIn("pdfmd-table-chars=104", log)
+        self.assertNotIn(r"\real{", tex)
+
     def test_a_csv_div_can_override_the_fallback(self):
         csv = f'::: {{.csv table-chars=60}}\nA,B\n{" ".join(["abcd"] * 16)},short\n:::\n'
         self.assertIn(r"\real{", self.build("", "--no-auto", "margin", body=csv)[0])
@@ -240,11 +254,15 @@ class CharacterBudget(unittest.TestCase):
         self.assertEqual(widths(text, "-M", "pdfmd-table-chars=100"), [[None, None]])
 
 
-def export_table(test, text, front="", *options, writer="latex", linked=""):
+def export_table(test, text, front="", *options, writer="latex", linked="", files=None):
     with tempfile.TemporaryDirectory() as name:
         root = Path(name)
         source, output = root / "doc.md", root / "out.tex"
         source.write_text((f"---\n{front}\n---\n\n" if front else "") + text, encoding="utf-8")
+        for filename, contents in (files or {}).items():
+            path = root / filename
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(contents, encoding="utf-8")
         if linked:
             (root / "layout.yaml").write_text(linked, encoding="utf-8")
             options = ("--metadata-file", "layout.yaml", *options)
