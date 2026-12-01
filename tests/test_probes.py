@@ -187,9 +187,32 @@ class SofficeVersion(unittest.TestCase):
         pdfmd.engine_version_line.cache_clear()
         self.addCleanup(pdfmd.engine_version_line.cache_clear)
         with mock.patch.object(pdfmd, "engine_executable", lambda name: executable), \
+                mock.patch("pdfmd_engines.tools.soffice_limit", return_value=300), \
                 mock.patch.object(pdfmd, "run_probe", lambda command, **options: seen.append(command)):
             pdfmd.engine_version_line("soffice")
         return seen[0]
+
+    def test_disabled_libreoffice_is_never_probed(self):
+        pdfmd.engine_version_line.cache_clear()
+        self.addCleanup(pdfmd.engine_version_line.cache_clear)
+        with mock.patch.dict(os.environ, {"PDFMD_NO_SOFFICE": "1"}), \
+                mock.patch.object(pdfmd, "run_probe") as probe:
+            line = pdfmd.engine_version_line("soffice")
+        probe.assert_not_called()
+        self.assertEqual(line, "")
+
+    def test_a_zero_soffice_timeout_skips_even_a_previously_cached_probe(self):
+        self.addCleanup(pdfmd.engine_version_line.cache_clear)
+        pdfmd.engine_version_line.cache_clear()
+        answer = subprocess.CompletedProcess(["soffice", "--version"], 0, "LibreOffice stand-in\n", "")
+        with mock.patch.dict(os.environ, {"PDFMD_NO_SOFFICE": ""}), \
+                mock.patch.object(pdfmd, "engine_executable", return_value="soffice"), \
+                mock.patch.object(pdfmd, "run_probe", return_value=answer) as probe:
+            with mock.patch.object(pdfmd, "SOFFICE_TIMEOUT_NOW", 1):
+                self.assertEqual(pdfmd.engine_version_line("soffice"), "LibreOffice stand-in")
+            with mock.patch.object(pdfmd, "SOFFICE_TIMEOUT_NOW", 0):
+                self.assertEqual(pdfmd.engine_version_line("soffice"), "")
+        probe.assert_called_once_with(["soffice", "--version"])
 
     def test_the_console_launcher_answers_where_it_stands_beside_the_window_one(self):
         with tempfile.TemporaryDirectory() as folder:

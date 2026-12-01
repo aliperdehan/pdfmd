@@ -1,5 +1,9 @@
 # Changelog — pdfmd.py
 
+## v3.34.189 — 2026-12-01
+
+Pre-edit state: commit `719104b`. R1 #2. The version probe bypassed LibreOffice shutdown by falling back to the program name. Check the active timeout before discovery or cache lookup. Stand-ins cover the environment switch, a zero timeout with a populated cache and the Windows console launcher. No LibreOffice process was needed.
+
 ## v3.34.188 — 2026-12-01
 
 Pre-edit state: commit `749953a`. R8a #10. A different tool’s folder could change which Pandoc was on PATH without changing the Pandoc pin. Compare effective executables when either the pin or relevant PATH changes and restore probe state on scope exit. The doctor regression traces the outer, inner and restored version and data directory. Pin and simulated Windows fixtures cover executable lookup.

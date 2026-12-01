@@ -1569,7 +1569,7 @@ or trusted with `--trust-lua`.
 
 The spreadsheet reader for `.csv` blocks uses the configured
 `soffice-timeout` when it falls back to LibreOffice. A zero timeout or
-`PDFMD_NO_SOFFICE=1` disables that fallback.
+`PDFMD_NO_SOFFICE=1` disables that fallback and suppresses LibreOffice version probes.
 
 A fenced Div with class `csv` --
 

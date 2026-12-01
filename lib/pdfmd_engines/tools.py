@@ -563,11 +563,14 @@ def _engine_version_line(program: str) -> str:
 
 
 def engine_version_line(engine: str) -> str:
-    program = pinned_program(engine) or engine
-    if engine == "soffice":                    # found beyond PATH too; on Windows soffice.exe is the window launcher, which does not
-        program = core.engine_executable("soffice") or engine      # answer --version and leaves soffice.bin running: soffice.com does
-        if os.name == "nt" and Path(program).suffix.lower() == ".exe" and Path(program).with_suffix(".com").is_file():
-            program = str(Path(program).with_suffix(".com"))
+    if engine != "soffice":
+        return _engine_version_line(pinned_program(engine) or engine)
+    if soffice_limit() == 0:
+        return ""
+    program = core.engine_executable("soffice") or engine
+    # On Windows, the console launcher answers --version without leaving the window launcher running.
+    if os.name == "nt" and Path(program).suffix.lower() == ".exe" and Path(program).with_suffix(".com").is_file():
+        program = str(Path(program).with_suffix(".com"))
     return _engine_version_line(program)
 
 
