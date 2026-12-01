@@ -137,7 +137,11 @@ def tool_paths(document: Path | None = None, metadata_files=(), *, directory: Pa
     if directories:
         updates["PATH"] = os.pathsep.join(dict.fromkeys([*directories, *os.environ.get("PATH", "").split(os.pathsep)]))
     previous = {key: os.environ.get(key) for key in updates}
-    pandoc_changed = pinned_program("pandoc") != pins.get("pandoc", (None, ""))[0]
+    old_pandoc = pinned_program("pandoc")
+    new_pandoc = pins.get("pandoc", (None, ""))[0]
+    pandoc_changed = False
+    if old_pandoc != new_pandoc or (new_pandoc is None and updates.get("PATH") != previous.get("PATH")):
+        pandoc_changed = which("pandoc") != (new_pandoc or shutil.which("pandoc", path=updates.get("PATH")))
     cache = {}
     if pandoc_changed:
         for key in ("_PANDOC_INFO", "_PANDOC_HELP"):

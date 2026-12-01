@@ -104,7 +104,7 @@ class ToolLocations(unittest.TestCase):
                        "ProgramFiles(x86)": str(self.root / "pf86"), "LOCALAPPDATA": str(self.root / "local"),
                        "APPDATA": str(self.root / "roaming"), "PDFMD_NO_APP_PATHS": "1", "PATH": str(self.root / "bin")}
         for patcher in (mock.patch.dict(os.environ, environment), mock.patch.object(pdfmd.sys, "platform", "win32"),
-                        mock.patch.object(pdfmd, "which", lambda name: self.on_path.get(name)),
+                        mock.patch.object(shutil, "which", lambda name, *, path=None: self.on_path.get(name)),
                         mock.patch.object(pdfmd, "config_options", lambda *args: self.config),
                         mock.patch.dict(pdfmd.TOOLS_FOUND, clear=True), mock.patch.object(pdfmd, "TOOL_WARNED", set())):
             patcher.start()

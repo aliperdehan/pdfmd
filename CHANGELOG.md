@@ -1,5 +1,9 @@
 # Changelog — pdfmd.py
 
+## v3.34.188 — 2026-12-01
+
+Pre-edit state: commit `749953a`. R8a #10. A different tool’s folder could change which Pandoc was on PATH without changing the Pandoc pin. Compare effective executables when either the pin or relevant PATH changes and restore probe state on scope exit. The doctor regression traces the outer, inner and restored version and data directory. Pin and simulated Windows fixtures cover executable lookup.
+
 ## v3.34.187 — 2026-12-01
 
 Pre-edit state: commit `42cf204`. R8a #9. Missing-file classification ignored citation options supplied by Pandoc defaults. Resolve those options from the Pandoc working folder so a missing CSL or bibliography stops fallback. The CLI regression checks top-level and nested CSL options, including citeproc selected only in defaults. Classifier tests also cover a missing image.

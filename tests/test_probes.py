@@ -14,6 +14,7 @@ import tempfile
 import time
 import unittest
 from pathlib import Path
+from textwrap import dedent
 from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # tests/, for isolation_support
@@ -112,6 +113,44 @@ class Helper(unittest.TestCase):
                         self.assertEqual(pdfmd.pandoc_user_data_dir(), expected_dir)
                         probe.assert_called_once_with(command)
 
+    @unittest.skipIf(os.name == "nt", "uses POSIX launchers")
+    def test_pandoc_probe_follows_a_document_path_change_without_a_pandoc_pin(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            for name, version in (("outer", "3.13"), ("inner", "3.1.3")):
+                folder = root / name
+                folder.mkdir()
+                launcher = folder / "pandoc"
+                launcher.write_text(f"#!{sys.executable}\nprint('pandoc {version}')\n"
+                                    f"print({('User data directory: ' + str(folder))!r})\n", encoding="utf-8")
+                launcher.chmod(0o755)
+            dot = root / "inner" / "dot"
+            dot.write_text(f"#!{sys.executable}\n", encoding="utf-8")
+            dot.chmod(0o755)
+            (root / ".pdfmd").mkdir()
+            (root / ".pdfmd" / "config.yaml").write_text("options: {dot-path: inner}\n", encoding="utf-8")
+            (root / "doc.md").write_text("Example.\n", encoding="utf-8")
+            code = dedent("""
+                import sys
+                sys.path.insert(0, sys.argv.pop(1))
+                import pdfmd
+
+                def report(**kwargs):
+                    print(pdfmd.pandoc_version(), pdfmd.pandoc_user_data_dir().name)
+                    return True
+
+                pdfmd.doctor_report = report
+                report()
+                try:
+                    pdfmd.main()
+                finally:
+                    report()
+            """)
+            result = subprocess.run([sys.executable, "-c", code, str(ROOT), "--doctor", "doc.md"], cwd=root,
+                                    env={**os.environ, "PATH": str(root / "outer")}, capture_output=True, encoding="utf-8")
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+            self.assertEqual(result.stdout.splitlines(), ["(3, 13) outer", "(3, 1, 3) inner", "(3, 13) outer"])
+
     def test_pandoc_probe_is_scoped_to_the_active_tool_pin(self):
         from pdfmd_engines.tools import pinned_program, tool_paths
 
@@ -119,6 +158,7 @@ class Helper(unittest.TestCase):
             root = Path(directory)
             executable = root / "alternate-pandoc.exe"
             executable.touch()
+            executable.chmod(0o755)
             default_data, pinned_data = root / "default", root / "pinned"
             command = ["pandoc", "--version"]
 
