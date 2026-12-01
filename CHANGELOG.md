@@ -1,5 +1,9 @@
 # Changelog — pdfmd.py
 
+## v3.34.173 — 2026-12-01
+
+Pre-edit state: commit `1327d39`. R6 #7. The white-matte scan could treat white marks as blank before the transparent renderer had a chance to measure them. Try the existing alpha scans before the greyscale scan. A checkout regression measures a white rectangle and leaves a genuinely blank page alone with both Poppler tools present; the pdftoppm-only regression still passes.
+
 ## v3.34.172 — 2026-12-01
 
 Pre-edit state: commit `1d0e77b`. R6 #6. The parent had already read standard input when separate writer subprocesses inherited it, and a mixed build without an explicit destination received a single-output filename. Open the saved input afresh for each subprocess and apply the existing stdin basename to grouped and folder destinations. Checkout regressions cover HTML and PNG in a named directory and a grouped PNG and PDF alongside HTML in the current directory.

@@ -80,9 +80,10 @@ Cropping and picture export from an existing PDF respect `--chatter`.
 Use `--mute crop-empty-page` to hide the note about a blank page, or
 `--mute crop-already-pdf` to hide the note about leaving the PDF unchanged while exporting another format.
 A request for only the unchanged PDF reports an error.
-Ghostscript or MuPDF measures the ink. If both fail, pdfmd scans a bitmap
-from pdftoppm, pdftocairo or MuPDF at four pixels per point. pypdf sets the
-page boxes. Use
+Ghostscript or MuPDF measures the ink. If neither supplies bounding boxes,
+pdfmd scans a transparent bitmap from pdftocairo or MuPDF at four pixels
+per point. The last fallback, pdftoppm, detects non-white pixels.
+pypdf sets the page boxes. Use
 `--crop-pad PT` (default 2), `--crop-ignore-bottom PT` (default 0) and
 `--crop-page N` (default all pages) to adjust one run. These settings and
 `image-dpi` (300 for exported pages), `image-quality` (90 for JPEG and WebP) and

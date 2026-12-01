@@ -614,6 +614,21 @@ class Pictures(unittest.TestCase):
         self.assertEqual(done.returncode, 0, done.stderr)
         self.assertEqual(sorted(path.name for path in (self.dir / "out").iterdir()), ["note.html", "note.png"])
 
+    @unittest.skipIf(os.name == "nt", "the isolated Poppler path uses POSIX symlinks")
+    @unittest.skipUnless(shutil.which("pdftocairo") and shutil.which("pdftoppm"), "needs both Poppler renderers")
+    def test_raster_crop_detects_white_ink_even_with_pdftoppm_available(self):
+        source = self.dir / "white.pdf"
+        draw(source, "1 setgray 50 30 60 20 rectfill showpage showpage")
+        binaries = self.dir / "bin"
+        binaries.mkdir()
+        for tool in ("pdftocairo", "pdftoppm"):
+            (binaries / tool).symlink_to(shutil.which(tool))
+        done = self.run_pdfmd(source.name, "--crop", "--crop-pad", "0", path=str(binaries))
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        cropped = self.dir / "white-crop.pdf"
+        self.assertEqual(media(cropped), [50.0, 30.0, 110.0, 50.0])
+        self.assertEqual(media(cropped, 1), [0.0, 0.0, 200.0, 100.0])
+
     def test_svg(self):
         if not (shutil.which("pdftocairo") or shutil.which("mutool")):
             self.skipTest("needs pdftocairo or mutool")

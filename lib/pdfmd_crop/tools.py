@@ -11,7 +11,7 @@ from pathlib import Path
 from pdfmd_base import bound
 from pdfmd_base import core
 
-INK_CHAIN = ("Ghostscript bbox", "mutool bbox", "pdftoppm / pdftocairo / mutool raster scan")
+INK_CHAIN = ("Ghostscript bbox", "mutool bbox", "pdftocairo / mutool / pdftoppm raster scan")
 PNG_CHAIN = ("Ghostscript", "pdftocairo", "mutool", "pdftoppm", "sips (macOS)", "pypdfium2 + Pillow")
 SVG_CHAIN = ("pdftocairo", "mutool", "Ghostscript svgwrite (when available)")
 

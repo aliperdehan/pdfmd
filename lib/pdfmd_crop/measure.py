@@ -137,7 +137,8 @@ def measure(pdf: Path, pages: int | None, gs: str | None, *, page: int | None) -
                 return accept(run(executable, pdf, page))
             except (CropError, ValueError) as error:
                 failures.append(str(error))
-    for name in ("pdftoppm", "pdftocairo", "mutool"):
+    # Alpha distinguishes white ink from an unpainted page.
+    for name in ("pdftocairo", "mutool", "pdftoppm"):
         if executable := tools.find(name):
             try:
                 return accept(raster_boxes(name, executable, pdf, page))
