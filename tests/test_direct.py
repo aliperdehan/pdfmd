@@ -10,6 +10,7 @@ import stat
 import subprocess
 import sys
 import tempfile
+import textwrap
 import types
 import unittest
 from contextlib import redirect_stderr
@@ -38,6 +39,32 @@ def fake(directory: Path, name: str, body: str) -> Path:
     path.write_text("#!/bin/sh\n" + body + "\n", encoding="utf-8")
     path.chmod(path.stat().st_mode | stat.S_IEXEC)
     return path
+
+
+class Imports(unittest.TestCase):
+    def test_route_lookup_only_loads_renderers_on_demand(self):
+        code = textwrap.dedent("""\
+            import sys
+            import pdfmd
+
+            names = {"pdfmd_direct." + name for name in ("defaults", "html", "typst")}
+            assert not names.intersection(sys.modules), sorted(names.intersection(sys.modules))
+            from pdfmd import direct_route
+            assert not names.intersection(sys.modules), sorted(names.intersection(sys.modules))
+
+            import pdfmd_direct as direct
+            from pdfmd_direct import html_accepts_request
+            assert names.intersection(sys.modules) == {"pdfmd_direct.html"}
+            from pdfmd_direct import *
+            assert html_accepts_request is direct.html.accepts_request
+            assert html_attempts is direct.html.attempts
+            assert typst_accepts_request is direct.typst.accepts_request
+            assert compile_typst is direct.typst.compile_typst
+            assert defaults is sys.modules["pdfmd_direct.defaults"]
+            """)
+        done = subprocess.run([sys.executable, "-c", code], cwd=ROOT, env={**os.environ},
+                              capture_output=True, text=True, encoding="utf-8")
+        self.assertEqual(done.returncode, 0, done.stderr)
 
 
 class Choosing(unittest.TestCase):

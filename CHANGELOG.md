@@ -1,5 +1,18 @@
 # Changelog — pdfmd.py
 
+## v3.34.198 — 2026-12-02
+
+Pre-edit state: commit `b9f3681`. Looking up the direct route loaded the HTML and
+Typst engines and the defaults module even for builds that never used them. Load
+these exports on first access, keeping their old import paths and patch points.
+The import regression exposed all three eager imports before the fix. A plain
+`--version` loads 191 modules before and after, with none of the three loaded.
+With Pandoc 3.13, the direct-route, split, packaging and launcher modules pass.
+The 17-module run recorded 413 tests, with three skips and four Calibre conversion
+failures at "1% Converting input to HTML...", also reproduced on the parent.
+Pandoc 3.1.3 was missing. The split checker creates another git worktree, which
+this batch's workspace rules exclude. LibreOffice was disabled.
+
 ## v3.34.197 — 2026-12-01
 
 Pre-edit state: commit `c49dae4`. The checker's shared code mask left HTML pre blocks
