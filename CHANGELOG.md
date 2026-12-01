@@ -1,5 +1,9 @@
 # Changelog — pdfmd.py
 
+## v3.34.162 — 2026-12-01
+
+Pre-edit state: commit `eef17af`. [tables] R5 #1. The LaTeX table estimate reapplied the office metadata alias for `pagesize` even when automatic paper-size translation was disabled. Read the unaliased input and the writer’s resolved paper variable. The checkout regression covers the alias enabled and disabled and a canonical `papersize` with the switch off.
+
 ## v3.34.161 — 2026-11-30
 
 Pre-edit state: commit `d997c1f`. The TeX record guard matched substrings in any command argument, so an input named outdir.md disabled package log capture. Inspect actual engine and Pandoc defaults options. The regressions cover the filename, a job name, explicit engine options and an attached defaults argument.

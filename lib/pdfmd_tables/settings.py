@@ -177,7 +177,8 @@ def character_budget(sources: tuple[Path, ...], command: list[str], cwd: Path) -
     for name in option_values(command, "--metadata-file"):
         meta.update(core.metadata_file_yaml(cwd / name))
     for source in sources:
-        meta.update(core.effective_metadata(source, [], []))
+        # Any enabled pagesize translation already appears in the writer's variables.
+        meta.update(core.effective_metadata(source, [], [], pagesize_alias=False))
     for long, short in (("--metadata", "-M"), ("--variable", "-V")):
         values: dict[str, list[str]] = {}
         for word in option_values(command, long, short):

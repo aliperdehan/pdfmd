@@ -209,6 +209,17 @@ class CharacterBudget(unittest.TestCase):
         _, log = self.build(writer="beamer")
         self.assertIn("pdfmd-table-chars=61", log)
 
+    def test_paper_budget_follows_the_pagesize_alias_switch(self):
+        front = "pagesize: a5\ngeometry: margin=1in"
+        tex, log = self.build(front)
+        self.assertIn("pdfmd-table-chars=61", log)
+        self.assertIn(r"\real{", tex)
+        tex, log = self.build(front, "--no-auto", "papersize")
+        self.assertIn("pdfmd-table-chars=104", log)
+        self.assertNotIn(r"\real{", tex)
+        _, log = self.build(front.replace("pagesize", "papersize"), "--no-auto", "papersize")
+        self.assertIn("pdfmd-table-chars=61", log)
+
     def test_fallback_is_used_only_when_the_layout_is_unknown(self):
         fallback = "pdfmd-options: {table-chars: 60}"
         self.assertNotIn(r"\real{", self.build(fallback)[0])

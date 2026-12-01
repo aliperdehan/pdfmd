@@ -57,7 +57,8 @@ def office_module():
     return pdfmd_office
 
 
-def effective_metadata(md_path: Path, metadata_files: list[Path], variables: list[str]) -> dict:
+def effective_metadata(md_path: Path, metadata_files: list[Path], variables: list[str], *,
+                       pagesize_alias: bool = True) -> dict:
     """The metadata Pandoc sees for a document, as plain data: -V variables over the document's front
     matter over its metadata files (the later file wins, as in Pandoc, in pandoc_metadata_order)."""
     merged: dict = {}
@@ -66,7 +67,7 @@ def effective_metadata(md_path: Path, metadata_files: list[Path], variables: lis
     if md_path.suffix.lower() in (".md", ".markdown", ".txt", ""):
         try:
             front = core.front_matter_dict(md_path.read_text(encoding="utf-8-sig"))
-            if "pagesize" in front and "papersize" not in front:
+            if pagesize_alias and "pagesize" in front and "papersize" not in front:
                 front = {**front, "papersize": front["pagesize"]}         # the typo pdfmd reads as papersize (pagesize_typo_value)
             merged.update(front)
         except (OSError, UnicodeDecodeError):
