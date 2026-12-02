@@ -1,7 +1,7 @@
 """`pdfmd --watch`: recompile a document whenever it or its accessory files change.
 
 `watch_signature`, `pinned_watch_argv` and `run_watch` moved out of `pdfmd.py` in v3.33.3 (SPLIT.md). `core`
-is the `pdfmd` module, bound by `pdfmd.py` when it loads (the first binding wins); the package reads `core.WATCH_INTERVAL`,
+is the `pdfmd` module, bound by `pdfmd.py` when it loads (the first binding wins); the package reads `core.WATCH_INTERVAL`, `core.build_parser`,
 `core.PARTS_DIR_ALIASES` and `core.accessory_directories` when it runs. `run_watch` re-runs the script `core.__file__`
 (`pdfmd.py`), not this package's `__file__`.
 WATCH_INTERVAL moved here unchanged in v3.33.278; the names table also serves the edit command's polling loops.
@@ -74,10 +74,24 @@ def pinned_watch_argv(argv: list[str], given: list | None, chosen: Path) -> list
         return [*argv, "--", str(chosen)]
     token = str(given[0])
     if len(given) == 1 and token[:1] in ("#", "@"):
-        if token in argv:
-            argv[argv.index(token)] = f"{chosen}{token}"
-        elif f"--input={token}" in argv:
-            argv[argv.index(f"--input={token}")] = f"--input={chosen}{token}"
+        from pdfmd_args import normalise_metadata_options, normalise_style_options
+
+        marker = "#pdfmd-watch-probe"
+        while any(marker in arg for arg in argv):
+            marker += "_"
+        parser = core.build_parser()
+        for index, arg in enumerate(argv):
+            if arg == token:
+                trial, replacement = marker, f"{chosen}{token}"
+            elif arg == f"--input={token}":
+                trial, replacement = f"--input={marker}", f"--input={chosen}{token}"
+            else:
+                continue
+            candidate = [*argv[:index], trial, *argv[index + 1:]]
+            parsed, _ = parser.parse_known_args(normalise_metadata_options(normalise_style_options(candidate)))
+            if Path(marker) in (getattr(parsed, "path", None) or []):
+                argv[index] = replacement
+                break
     return argv
 
 

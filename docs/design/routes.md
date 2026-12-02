@@ -62,3 +62,5 @@ Routes are spread over README (install, engines, Office, Calibre), reference.md 
 - 3am/3ao (HTML math through WeasyPrint): MathJax is PRIMARY (a CSS fix: `mjx-c{margin-top:-0.29em}`, overflow-hidden stretchy bars and under-structures, the vertical rule dropped by 3ao; measured against Chromium and LaTeX within 0.5 pt), KaTeX per-formula fallback, then plain text. Open: the non-STIX fonts' tall brackets (TODO "CSS: MathJax for the non-STIX fonts").
 
 <!-- proposed: html-kind no-execute parts-formats -->
+
+Watch pins a chosen document for section selectors without rewriting option values.

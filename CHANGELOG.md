@@ -1,5 +1,15 @@
 # Changelog — pdfmd.py
 
+## v3.34.243 — 2026-12-02
+
+Pre-edit state: commit `711d4d8`. A watch could replace an output argument matching its
+section selector while leaving the input unpinned. Identify the input with the argument
+parser before rewriting it. Regressions cover both input spellings and positional selectors,
+including after `--`, with a matching output argument. Of 189 watch, ranking and shared
+tests, one ranking assertion failed because the sandbox emits a TeX user-tree note on stderr;
+one shared test was skipped. Watch passed with Pandoc 3.13 and 3.1.3; the same ranking
+assertion failed with both. Ruff passed.
+
 ## v3.34.242 — 2026-12-02
 
 Pre-edit state: commit `8f12263`. Typst export tried to import the optional Lua package

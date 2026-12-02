@@ -15,6 +15,19 @@ import pdfmd
 from pdfmd_watch import watch_signature
 
 
+class WatchPin(unittest.TestCase):
+    def test_selector_does_not_rewrite_an_option_value(self):
+        chosen = Path("chosen.md")
+        for argv, expected in (
+            (["--input=#intro", "-o", "#intro"], ["--input=chosen.md#intro", "-o", "#intro"]),
+            (["-o", "#intro", "--input", "#intro"], ["-o", "#intro", "--input", "chosen.md#intro"]),
+            (["-o", "#intro", "#intro"], ["-o", "#intro", "chosen.md#intro"]),
+            (["-o", "#intro", "--", "#intro"], ["-o", "#intro", "--", "chosen.md#intro"]),
+        ):
+            with self.subTest(argv=argv):
+                self.assertEqual(pdfmd.pinned_watch_argv(argv, [Path("#intro")], chosen), expected)
+
+
 class WatchSignature(unittest.TestCase):
     @unittest.skipUnless(shutil.which("pandoc"), "needs Pandoc")
     def test_named_part_uses_scaffold_chatter_for_watch_progress(self):
