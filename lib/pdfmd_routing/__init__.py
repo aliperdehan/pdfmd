@@ -273,7 +273,7 @@ def route_pdf_input(args, extra: list[str]) -> int | None:
         emit("note", None, f"NOTE  {pdf.name} carries its own source; restoring it (--extract reads the pages instead)",
               file=sys.stderr)
         folder = None if out is None else (out if len(pdfs) == 1 else out / pdf.stem)
-        status = max(status, core.restore_from_pdf(pdf, folder.resolve() if folder else None))
+        status = max(status, core.restore_from_pdf(pdf, folder))
     rest = [pdf for pdf in pdfs if pdf not in restorable]
     if not rest:
         return status

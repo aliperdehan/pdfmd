@@ -1,5 +1,13 @@
 # Changelog — pdfmd.py
 
+## v3.34.232 — 2026-12-02
+
+Pre-edit state: commit `d744e86`. [kits] Restore resolved the output folder before
+checking it, so a pre-existing link could redirect writes. Refuse links at the
+derived or explicit root and check containment before reading existing folder
+settings. Regressions cover attached source and hybrid PDFs, implicit PDF restore,
+read-only listings, and a link to settings outside the destination.
+
 ## v3.34.231 — 2026-12-02
 
 Pre-edit state: commit `32b84a5`. [kits] Kit header settlement and some package

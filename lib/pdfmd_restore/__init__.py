@@ -90,6 +90,17 @@ def restore_target_name(name: str) -> PurePosixPath | None:
     return path
 
 
+def restore_root(source: Path, out_dir: Path | None) -> Path:
+    """Choose a restore folder without following a link at the root itself."""
+    folder = out_dir if out_dir is not None else source.with_name(f"{source.stem}{core.RESTORED_SUFFIX}")
+    try:
+        if folder.is_symlink():
+            raise ValueError("destination is a symbolic link; replace it with a directory or give another -o folder")
+        return folder.resolve()
+    except (OSError, RuntimeError, ValueError) as error:
+        raise SystemExit(f"{core.display_path(folder)}: cannot restore ({error})") from None
+
+
 def restore_destination(folder: Path, name: str) -> Path:
     """Check the path at the destination, including links already on disk."""
     try:
@@ -178,12 +189,11 @@ def restore_from_pdf(pdf_path: Path, out_dir: Path | None, list_only: bool = Fal
     if core.ATTACH_MANIFEST not in attachments:
         if odf_name is not None:
             # a hybrid PDF (LibreOffice's, or pdfmd --hybrid) with no pdfmd source: the editable copy is what it holds
-            target = (out_dir or pdf_path.with_name(f"{pdf_path.stem}{core.RESTORED_SUFFIX}")).resolve()
-            destination = target / f"{pdf_path.stem}.{odf_name[9:]}"
             print(f"ODF       {odf_name}  ({len(attachments[odf_name])} bytes; LibreOffice opens this PDF as it)")
             if list_only:
                 return 0
-            destination = restore_destination(target, destination.name)
+            target = restore_root(pdf_path, out_dir)
+            destination = restore_destination(target, f"{pdf_path.stem}.{odf_name[9:]}")
             if destination.exists():
                 raise SystemExit(f"{core.display_path(destination)} already exists; nothing was written "
                                  "(remove it, or give another -o folder)")
@@ -267,7 +277,7 @@ def restore_attachments_in_place(pdf_path: Path, attachments: dict[str, bytes], 
     if list_only:
         return status
     name = restore_target_name(manifest.get("name", "")) or PurePosixPath("document.md")
-    target = (out_dir or pdf_path.with_name(f"{pdf_path.stem}{core.RESTORED_SUFFIX}")).resolve()
+    target = restore_root(pdf_path, out_dir)
     files: dict[str, str | bytes] = ({str(name): core.with_location_markers(merged)} if single else dict(layout_from_source(
         core.strip_location_markers(merged), manifest, name, core.sha256_text(merged) == manifest.get("sha256"))))
     for item in extras:
@@ -332,8 +342,9 @@ def restore_attachments_in_place(pdf_path: Path, attachments: dict[str, bytes], 
             files[config] = yaml.safe_dump({"options": {"excerpts": "../" + ATTACH_EXCERPTS}})
     if layers and not single and yaml is not None:
         settings = f"{core.FOLDER_DIR}/config.yaml"
-        if (target / settings).exists():
-            own = core.folder_file_data(target / settings) or {}
+        destination_settings = restore_destination(target, settings)
+        if destination_settings.exists():
+            own = core.folder_file_data(destination_settings) or {}
             own = own.get("options") if isinstance(own.get("options"), dict) else {}
             differ = [f"{key}: {value}" for key, value in layers.items() if own.get(key) != value]
             if differ:

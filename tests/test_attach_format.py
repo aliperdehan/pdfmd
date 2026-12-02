@@ -7,10 +7,12 @@ import contextlib
 import hashlib
 import io
 import json
+import subprocess
 import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # tests/, for isolation_support
 import isolation_support  # noqa: E402,F401  (the run's own cache, config and data folders: never the real ones)
@@ -104,15 +106,52 @@ class Format(unittest.TestCase):
             self.restore(manifest, "out")
         self.assertFalse((self.root / "out").exists())
 
+    def test_restore_accepts_com10(self):
+        self.assertEqual(self.restore({**self.manifest, "name": "COM10/doc.md"}, "out"), 0)
+        self.assertIn("Text.", (self.root / "out" / "COM10" / "doc.md").read_text(encoding="utf-8"))
+
     @unittest.skipUnless(can_symlink(), "needs symbolic links")
-    def test_restore_uses_the_target_of_the_requested_root_link(self):
-        root = self.root / "chosen"
-        root.mkdir()
+    def test_restore_refuses_linked_default_and_explicit_roots(self):
+        for kind, attachments in (("source", self.attachments), ("hybrid", {"Original.odt": b"fixture"})):
+            for explicit in (False, True):
+                with self.subTest(kind=kind, explicit=explicit):
+                    folder = self.root / f"{kind}-{explicit}"
+                    outside = folder / "outside"
+                    outside.mkdir(parents=True)
+                    pdf = folder / "doc.pdf"
+                    pdf.write_bytes(self.pdf.read_bytes())
+                    pdfmd.write_pdf_attachments(pdf, attachments)
+                    out = folder / "doc.restored"
+                    out.symlink_to(outside, target_is_directory=True)
+                    command = [sys.executable, str(ROOT / "scripts" / "pdfmd"), "--restore", str(pdf)]
+                    if explicit:
+                        command += ["-o", str(out)]
+                    listing = subprocess.run([*command, "--list"], capture_output=True, encoding="utf-8")
+                    self.assertEqual(listing.returncode, 0, listing.stderr)
+                    commands = [command]
+                    if kind == "source":
+                        commands.append([*command[:2], *command[3:]])  # a PDF with source restores when given as input
+                    for restore in commands:
+                        restored = subprocess.run(restore, capture_output=True, encoding="utf-8")
+                        self.assertNotEqual(restored.returncode, 0, restored.stdout)
+                        self.assertRegex(restored.stderr, r"doc\.restored.*symbolic link.*-o")
+                    self.assertTrue(out.is_symlink())
+                    self.assertEqual(list(outside.iterdir()), [])
+
+    @unittest.skipUnless(can_symlink(), "needs symbolic links")
+    def test_restore_refuses_to_read_folder_settings_outside_the_destination(self):
+        outside = self.root / "config.yaml"
+        outside.write_text("options: {paper: letter}\n", encoding="utf-8")
         out = self.root / "out"
-        out.symlink_to(root, target_is_directory=True)
-        self.assertEqual(self.restore({**self.manifest, "name": "COM10/doc.md"}, out.name), 0)
-        self.assertTrue(out.is_symlink())
-        self.assertIn("Text.", (root / "COM10" / "doc.md").read_text(encoding="utf-8"))
+        settings = out / ".pdfmd" / "config.yaml"
+        settings.parent.mkdir(parents=True)
+        settings.symlink_to(outside)
+        manifest = {**self.manifest, "format": 3, "layers": {"options": {"paper": "a4"}}}
+        with mock.patch.object(pdfmd, "folder_file_data", wraps=pdfmd.folder_file_data) as read:
+            with self.assertRaisesRegex(SystemExit, r"\.pdfmd/config\.yaml.*outside"):
+                self.restore(manifest, out.name)
+        read.assert_not_called()
+        self.assertFalse((out / "doc.md").exists())
 
     @unittest.skipUnless(can_symlink(), "needs symbolic links")
     def test_restore_refuses_a_destination_link_outside_before_writing(self):

@@ -1043,8 +1043,9 @@ build (name#section) or a non-PDF target.
 FILE.restored/ (or DIR): name.md, metadata/, a preamble, filters, the
 bibliography, parts/ ... -- --unpack --slim does the splitting of what was
 embedded, the manifest the placing. Restore stops before writing if the output
-already exists or a path resolves outside the destination. If `-o DIR` is a
-symlink, its target is the destination folder. Restore refuses Windows-reserved
+already exists or a path resolves outside the destination. The destination
+folder itself must be a directory or a new path, and cannot be a symbolic link,
+whether it is `FILE.restored` or supplied with `-o`. Restore refuses Windows-reserved
 names on every platform, including device names, colons, and names ending in a
 dot or space. A restored Lua filter is a file beside the
 document like any other, so a build runs it: restore says so and names it

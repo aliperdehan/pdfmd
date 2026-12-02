@@ -286,7 +286,7 @@ def _run_main(tools, document_tools, argv, excerpts) -> None:
     if args.restore is not None:
         restorer = (core.restore_from_markdown if args.restore.suffix.lower() in (".md", ".markdown")
                     else core.restore_from_pdf)
-        raise SystemExit(restorer(args.restore, args.out.resolve() if args.out else None, args.list_only))
+        raise SystemExit(restorer(args.restore, args.out, args.list_only))
     # -v/--verbose (or --debug) writes full paths, as it always did; otherwise the style is a setting (entry 3ea): --path-style,
     # then the folder settings above the first document, then the config (the folder settings are read at the first input only:
     # the style is one for the whole run).
