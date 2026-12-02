@@ -73,6 +73,15 @@ class Plain(unittest.TestCase):
                                  expected)
                 self.assertEqual("A decimal of at least 1, please." in done.stdout, expected == 1.4)
 
+    def test_image_quality_checks_the_export_range(self):
+        from pdfmd_setup import plain
+        setting = next(item for item in SETTINGS if item.key == "options.image-quality")
+        for answer, expected in (("0", 50), ("101", 50), ("abc", 50), ("1", 1), ("100", 100)):
+            with self.subTest(answer=answer):
+                stores = {"config": {"options": {"image-quality": 50}}}
+                plain.edit(stores, setting, lambda prompt: answer, lambda line: None)
+                self.assertEqual(registry.read(stores, setting), expected)
+
     def test_version_check_and_cache_hours_are_global_settings(self):
         screen, _ = self.run_setup(["q"])
         numbers = re.findall(r"(?m)^ +([0-9]+)\. (?:Check PyPI for a newer pdfmd release|"
@@ -836,6 +845,14 @@ class Fancy(unittest.TestCase):
         self.assertEqual(stores["config"]["options"]["table-row-spacing"], 1.4)
         self.assertTrue(self.drive(down + "\rs", stores, ask=lambda setting, now: "1.0"))
         self.assertEqual(stores["config"]["options"]["table-row-spacing"], 1)
+
+    def test_image_quality_checks_the_export_range(self):
+        down = "j" * (number("options.image-quality") - 1)
+        for answer, expected in (("0", 50), ("101", 50), ("1", 1), ("100", 100)):
+            with self.subTest(answer=answer):
+                stores = {"config": {"options": {"image-quality": 50}}}
+                self.assertTrue(self.drive(down + "\rs", stores, ask=lambda setting, now: answer))
+                self.assertEqual(stores["config"]["options"]["image-quality"], expected)
 
     def test_removing_the_last_family_stores_none_and_r_restores_the_default(self):
         for key in ("options.markup", "options.pagebreak"):

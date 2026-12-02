@@ -1,5 +1,12 @@
 # Changelog — pdfmd.py
 
+## v3.34.241 — 2026-12-02
+
+Pre-edit state: commit `e2dd994`. Both setup editors accepted JPEG and WebP quality above
+100 even though export rejects it. Enforce the existing 1–100 format range in both editors.
+Regressions check invalid values and both endpoints, without changing the default. The setup
+and shared modules passed (164 tests, one skipped), as did ruff.
+
 ## v3.34.240 — 2026-12-02
 
 Pre-edit state: commit `8002012`. [tables] The unparsed-table check bypassed inline ignore directives,

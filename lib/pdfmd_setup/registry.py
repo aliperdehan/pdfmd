@@ -946,7 +946,7 @@ def _settings(choice, text, no_auto_kinds, setup_ui_choices, on_off) -> list[Set
         text("options.crop-page", "Crop and keep only this page", "Counts from 1. Leave unset for all pages. Per run: --crop-page.",
              "Output", check="positive"),
         text("options.image-quality", "JPEG and WebP export quality", "A whole number from 1 to 100, default 90. Per run: --image-quality.",
-             "Output", check="positive"),
+             "Output", check="quality"),
         text("options.image-background", "Background of exported pages", "A colour name or hex colour such as #ddeeff. "
              "Transparent uses the format's default. Per run: --image-background.", "Output"),
         # -- checks and limits

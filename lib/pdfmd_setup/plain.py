@@ -134,6 +134,12 @@ def edit(stores: dict, setting: Setting, read_line: Callable[[str], str], say: C
                 kind = "non-negative" if setting.check == "nonnegative" else "positive"
                 say(f"A {kind} whole number, please.")
                 return False
+        elif setting.check == "quality":
+            if answer.isdecimal() and 1 <= int(answer) <= 100:
+                answer = int(answer)
+            else:
+                say("A whole number from 1 to 100, please.")
+                return False
         elif setting.check == "parents":
             from pdfmd_metadata import parse_depth
             try:

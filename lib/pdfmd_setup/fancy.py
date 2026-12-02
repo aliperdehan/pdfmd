@@ -279,6 +279,12 @@ def run(stores: dict, settings: list[Setting], path: str, input=None, output=Non
                         kind = "non-negative" if setting.check == "nonnegative" else "positive"
                         state["message"] = f"A {kind} whole number, please."
                         continue
+                elif setting.check == "quality":
+                    if value.isdecimal() and 1 <= int(value) <= 100:
+                        value = int(value)
+                    else:
+                        state["message"] = "A whole number from 1 to 100, please."
+                        continue
                 elif setting.check == "parents":
                     from pdfmd_metadata import parse_depth
                     try:
