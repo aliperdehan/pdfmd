@@ -51,3 +51,5 @@ README has "Cite a passage from local excerpt records" and the bibliography/CSL 
 - Also from that check: with `metadata-parents: 1` (default since 3.33.231) a report finds a parent's `metadata.yaml` and changed from 2 to 4 pages: intended; `metadata-parents: 0` restores the old look.
 
 <!-- proposed: pagecite-merge -->
+
+Numbered-source detection also masks delimiter-based `\verb` examples as raw TeX.

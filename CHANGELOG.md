@@ -1,5 +1,13 @@
 # Changelog — pdfmd.py
 
+## v3.34.237 — 2026-12-02
+
+Pre-edit state: commit `6700e7a`. A delimited LaTeX verbatim example was mistaken for
+an unmatched numbered citation and blocked conversion. Mask `\verb` examples before
+scanning markers, preserving the raw text. The regression builds HTML through pdfmd. The
+numbered-reference module passed with Pandoc 3.13 and 3.1.3; all six shared modules and
+ruff passed.
+
 ## v3.34.236 — 2026-12-02
 
 Pre-edit state: commit `75031ac`. A pypdf PNG decoding limit could abort crop before

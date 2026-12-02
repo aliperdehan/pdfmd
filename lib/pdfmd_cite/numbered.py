@@ -32,6 +32,7 @@ QUOTED_FENCE = re.compile(
     r".*?(?:^(?:[ \t]*>[ \t]?)+[ \t]*(?P=quote_mark)[`~]*[ \t]*$|^(?![ \t]*>)|\Z)"
 )
 RAW_TEX = re.compile(r"\\[a-zA-Z]+(?:\[[^\[\]\n]*\])?(?:\{[^{}]*\})+")
+VERB_TEX = re.compile(r"\\verb\*?([^\sA-Za-z])(?:(?!\1)[^\n])*\1")
 BARE_URL = re.compile(r"(?<![<(\w])https?://[^\s<>\"']+", re.I)
 REFS_TAIL = re.compile(
     r"(?m)^(?: {0,3}(?:#{1,6}[ \t]+[^\n]+|[^\n]+\n {0,3}(?:=+|-+))[ \t]*\n(?:[ \t]*\n)*)?"
@@ -95,7 +96,7 @@ def prose(text: str, source: Path, metadata) -> str:
     from pdfmd_excerpts.markers import citation_mask
 
     scanned = citation_mask(text, source, metadata, prose=True)
-    return blank_matches(RAW_TEX, blank_matches(HTML_TAG, blank_matches(QUOTED_FENCE, scanned)))
+    return blank_matches(VERB_TEX, blank_matches(RAW_TEX, blank_matches(HTML_TAG, blank_matches(QUOTED_FENCE, scanned))))
 
 
 def tail(text: str, scanned: str) -> tuple[int, list[Entry], bool]:

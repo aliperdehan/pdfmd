@@ -60,6 +60,12 @@ class NumberedReferences(unittest.TestCase):
         self.assertLess(text.index('id="ref-example-org-3"'), text.index('id="ref-example-com-10"'))
         self.assertNotIn("citation not found", done.stderr)
 
+    def test_delimited_raw_tex_does_not_block_a_citation(self):
+        source = r"Claim [1]. Example \verb|[99]|." + "\n\n1. https://example.org/\n"
+        output, done = self.build("html", source)
+        self.assertIn('data-cites="example-org-1"', output.read_text(encoding="utf-8"))
+        self.assertNotIn("incomplete numbered references", done.stderr)
+
     def test_markdown_is_citable_source(self):
         output, _ = self.build("markdown")
         text = output.read_text(encoding="utf-8")
