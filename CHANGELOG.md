@@ -1,5 +1,12 @@
 # Changelog — pdfmd.py
 
+## v3.34.239 — 2026-12-02
+
+Pre-edit state: commit `4e1dd37`. An interrupted template or CSL response could raise an
+HTTP exception outside the installer's error handler. Report it through the existing install
+error path instead. A mocked incomplete response verifies that nothing is installed. The
+installed-styles and six shared modules passed (173 tests, one skipped), as did ruff.
+
 ## v3.34.238 — 2026-12-02
 
 Pre-edit state: commit `cfbfd42`. Deep dialect detection saw only the quote markers on

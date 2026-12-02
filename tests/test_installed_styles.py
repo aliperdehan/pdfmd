@@ -105,6 +105,18 @@ class InstalledStyles(unittest.TestCase):
         saved = json.loads(record.read_text(encoding="utf-8"))
         self.assertEqual(saved["sha256"], hashlib.sha256(TEMPLATE).hexdigest())
 
+    def test_interrupted_download_reports_an_error(self):
+        from http.client import IncompleteRead
+
+        response = mock.MagicMock()
+        response.__enter__.return_value.read.side_effect = IncompleteRead(b"partial", 10)
+        with mock.patch.object(pdfmd, "open_url", return_value=response):
+            good, log = self.install("template:https://example.invalid/template.html5")
+        self.assertFalse(good)
+        self.assertIn("ERROR  --install template:", log)
+        self.assertIn("IncompleteRead", log)
+        self.assertFalse(list(self.root.rglob("asset.json")))
+
     def test_direct_template_requires_a_licence_and_records_the_digest(self):
         from pdfmd_install import styles
 
