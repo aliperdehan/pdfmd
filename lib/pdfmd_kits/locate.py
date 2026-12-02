@@ -138,7 +138,14 @@ def _manifest_lines(kit):
 def _report_resource_duplicates(kit) -> None:
     first = {}
     for shelf in dict.fromkeys(kit.resources):
-        for path in sorted(shelf.iterdir()):
+        try:
+            paths = sorted(shelf.iterdir())
+        except OSError as error:
+            emit("warning", None,
+                 f"WARN  kits: could not read resource folder {core.display_path(shelf)} ({error.strerror or error})",
+                 file=sys.stderr)
+            continue
+        for path in paths:
             if not contains_path(shelf, path) or not path.is_file():
                 continue
             original = first.setdefault(path.name, shelf)

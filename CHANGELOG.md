@@ -1,5 +1,12 @@
 # Changelog — pdfmd.py
 
+## v3.34.223 — 2026-12-02
+
+Pre-edit state: commit `e9630a4`. [kits] Listing a named kit aborted when a resource
+folder could not be enumerated. Warn with the folder's name and continue listing the
+other folders and kits. A simulated permission error verifies the warning and the
+remaining duplicate-name and kit output.
+
 ## v3.34.222 — 2026-12-02
 
 Pre-edit state: commit `89772e9`. [kits] Doctor names the folders that supplied

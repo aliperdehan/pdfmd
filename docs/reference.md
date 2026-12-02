@@ -2657,7 +2657,8 @@ gets the folders on its `--resource-path` for its own lookups, including images.
 Those reads follow Pandoc's rules. A renderer-wide containment policy is
 tracked under the future `--security` option (decision D126).
 
-`pdfmd --kits NAME` lists the folders and notes duplicate bare names.
+`pdfmd --kits NAME` lists the folders and notes duplicate bare names. It warns
+if it cannot read a resource folder and continues with the other folders.
 `pdfmd --doctor FILE` names the resource folder for each file it discovers
 there. Attached and kept source carry selected resource files by their bare
 names, so `--restore` puts them beside the document. Report-local files take
