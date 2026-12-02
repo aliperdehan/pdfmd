@@ -106,6 +106,25 @@ class ThroughPdfmd(unittest.TestCase):
         return subprocess.run([sys.executable, str(ROOT / "scripts" / "pdfmd"), *args], cwd=root, capture_output=True, text=True,
                               stdin=subprocess.DEVNULL, env=environment)
 
+    def test_typst_export_without_optional_lua_package(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            (root / "doc.md").write_text("A paragraph.\n", encoding="utf-8")
+            bootstrap = ("import importlib.abc, runpy, sys\n"
+                         "class Block(importlib.abc.MetaPathFinder):\n"
+                         " def find_spec(self, fullname, path=None, target=None):\n"
+                         "  if fullname == 'pdfmd_lua' or fullname.startswith('pdfmd_lua.'):\n"
+                         "   raise ModuleNotFoundError('simulated missing package', name='pdfmd_lua')\n"
+                         "sys.meta_path.insert(0, Block())\n"
+                         "sys.argv = [sys.argv[1], 'doc.md', '--to', 'typst', '-o', 'doc.typ']\n"
+                         "runpy.run_path(sys.argv[0], run_name='__main__')\n")
+            environment = {**os.environ, "PDFMD_CONFIG": "off", "PDFMD_NO_PROMPT": "1"}
+            done = subprocess.run([sys.executable, "-c", bootstrap, str(ROOT / "scripts" / "pdfmd")],
+                                  cwd=root, env=environment, capture_output=True, encoding="utf-8")
+            self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+            self.assertTrue((root / "doc.typ").is_file())
+            self.assertNotIn("Traceback", done.stderr)
+
     def test_report_patch_latex_and_typst_spacing(self):
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)

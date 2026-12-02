@@ -1,5 +1,14 @@
 # Changelog — pdfmd.py
 
+## v3.34.242 — 2026-12-02
+
+Pre-edit state: commit `8f12263`. Typst export tried to import the optional Lua package
+before its normal missing-package fallback, producing a traceback. Skip Typst paragraph
+arguments when that package is absent and let the existing filter warning report it. A
+checkout export regression blocks the import and verifies the output is written. The
+paragraph and shared modules passed (173 tests, one skipped); the paragraph module also
+passed with Pandoc 3.1.3. Ruff passed.
+
 ## v3.34.241 — 2026-12-02
 
 Pre-edit state: commit `e2dd994`. Both setup editors accepted JPEG and WebP quality above
