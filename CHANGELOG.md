@@ -1,5 +1,17 @@
 # Changelog — pdfmd.py
 
+## v3.34.206 — 2026-12-02
+
+Pre-edit state: commit `6c7301f`. [kits] A second read-only review of 3.34.202 and
+3.34.205 found three gaps. An engine card could be named `calibre`, which is not in
+the reserved list, and so intercept the built-in route; the reserved names now include
+the explicit engines. A card name with a comma or a space passed validation but could
+never be selected, because `-e` splits a list at the comma; an engine card's name must
+now be one engine word. The help, setup and reference text said a document can only
+"shorten" the card timeout, which hid that a nearer folder's lower value can be
+replaced by the document's; they now say a document can lower the limit and never
+raise it above the configured one. Two tests failed before the change and pass after.
+
 ## v3.34.205a — 2026-12-02
 
 Pre-edit state: commit `88b7b06`. [kits] The Calibre chain test expected the exact

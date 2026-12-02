@@ -972,7 +972,7 @@ def _settings(choice, text, no_auto_kinds, setup_ui_choices, on_off) -> list[Set
              "(-1): no limit. Per document: `soffice-timeout` in `pdfmd-options`.", "Checks and limits", "config", "number"),
         text("options.engine-card-timeout", "Default time limit of one engine card run (seconds)",
              "A positive number of seconds, default 300. A card's own timeout takes precedence. "
-             "A document can shorten the limit with engine-card-timeout in pdfmd-options.", "Checks and limits", "config", "number"),
+             "A document can lower the limit with engine-card-timeout in pdfmd-options, never raise it above this one.", "Checks and limits", "config", "number"),
         text("options.image-dpi", "Raster image resolution (pixels per inch)",
              "A number above 0. SVG images and raster diagrams default to 192 (the existing diagram resolution); "
              "exported pages (--to png, jpg, tiff, webp) default to 300. Per run: --image-dpi. "

@@ -239,6 +239,9 @@ def load_kit(path: Path, extra_aliases: dict | None = None, *, package_folder: P
     if not isinstance(name, (str, int, float)) or isinstance(name, bool) or not str(name).strip() or not normalise(name):
         problems.append("`name:` must be a word")
         name = folder.name
+    if kind == "engine" and not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.+-]*", str(name)):
+        problems.append("`name:` of an engine card must be one engine word (letters, digits, `_`, `.`, `+`, `-`): "
+                        "it is what `-e` and `pdf-engine` use, and a comma splits a list")
     version = data.get("version", "")
     version = "" if version is None else str(version)
     description = data.get("description", "")

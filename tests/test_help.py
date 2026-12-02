@@ -78,7 +78,7 @@ class TieredHelp(unittest.TestCase):
 
     def test_the_output_help_names_registered_engine_cards(self):
         text = run("--help", "output").stdout
-        for phrase in ("-e CARD", "converter card", "--doctor", "can only shorten"):
+        for phrase in ("-e CARD", "converter card", "--doctor", "lower, never raise"):
             self.assertIn(phrase, text)
 
     def test_document_indent_key_has_a_help_topic(self):

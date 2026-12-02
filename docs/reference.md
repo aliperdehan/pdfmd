@@ -2574,8 +2574,8 @@ An engine card declares a program on PATH and an argument list with input and
 output path placeholders. The adapter starts it directly. The card's timeout
 is a positive number of seconds. If omitted, the default is 300 seconds.
 Set `engine-card-timeout` under `options:` in the global config to change
-that default. A document, its metadata or a folder can shorten that limit
-with `engine-card-timeout` in its options.
+that default. A document, its metadata or a folder can lower that limit
+with `engine-card-timeout` in its options, never raise it above the configured one.
 
 For a package found by `kpsewhich`, pdfmd checks beside its `.sty`, then in `pdfmd/`, then in `.pdfmd/`.
 The first folder with a kit wins. Within it, pdfmd uses `.kit` if present, otherwise the first `*.kit` in filename order.

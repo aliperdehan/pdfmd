@@ -157,8 +157,8 @@ def registered_cards() -> dict:
     """Engine words claimed by cards. Existing engine words keep their meanings."""
     from .native import NATIVE_ALIASES, NATIVE_ENGINES
 
-    reserved = {*PDF_ENGINES, *BROWSER_ENGINES, *ENGINE_ALIASES, *ENGINE_GROUPS, *NATIVE_ENGINES, *NATIVE_ALIASES,
-                "pandoc", "native"}
+    reserved = {*PDF_ENGINES, *BROWSER_ENGINES, *EXPLICIT_ENGINES, *ENGINE_ALIASES, *ENGINE_GROUPS, *NATIVE_ENGINES,
+                *NATIVE_ALIASES, "pandoc", "native"}
     cards = {}
     for kit in core.load_package("pdfmd_kits.engine").engine_cards():
         word = kit.name.casefold()

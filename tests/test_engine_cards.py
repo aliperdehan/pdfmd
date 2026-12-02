@@ -43,6 +43,23 @@ class EngineCards(unittest.TestCase):
                                  encoding="utf-8")
         return load_kit(self.manifest)
 
+    def test_a_card_name_must_be_one_engine_word(self):
+        for name in ("two,words", "two words", "a/b", ""):
+            with self.subTest(name=name):
+                self.manifest.write_text(pdfmd.yaml.safe_dump({"kit-format": 2, "kind": "engine", "name": name,
+                                                               "engine": CARD}), encoding="utf-8")
+                with self.assertRaisesRegex(KitError, "engine word|must be a word"):
+                    load_kit(self.manifest)
+
+    def test_a_card_cannot_take_a_built_in_engine_word(self):
+        for word in ("calibre", "soffice", "lualatex", "pandoc", "native"):
+            with self.subTest(word=word):
+                self.manifest.write_text(pdfmd.yaml.safe_dump({"kit-format": 2, "kind": "engine", "name": word,
+                                                               "engine": CARD}), encoding="utf-8")
+                kit = load_kit(self.manifest)
+                with mock.patch("pdfmd_kits.engine.engine_cards", lambda: [kit]):
+                    self.assertNotIn(word, pdfmd.registered_cards())
+
     def test_an_engine_card_requires_a_mapping(self):
         with self.assertRaisesRegex(KitError, r"\.kit:.*engine"):
             self.load(None)
