@@ -82,6 +82,32 @@ class Result(unittest.TestCase):
                 self.assertEqual(done.stdout, "")
                 self.assertIn("expected one argument", done.stderr)
 
+    def test_record_ids_use_the_mute_parser(self):
+        script = """
+import sys
+sys.path.insert(0, sys.argv.pop(1))
+import pdfmd
+from pdfmd_base import result_event
+from pdfmd_result import run
+
+def build():
+    result_event('diagnostic', 'warning', '  A-WARNING  ', 'WARN  named', None, None)
+    result_event('diagnostic', 'warning', 'left,right', 'WARN  ambiguous', None, None)
+    if sys.argv[1] == 'failed':
+        result_event('diagnostic', 'error', '  BAD Route  ', 'ERROR  rejected', None, None)
+        raise SystemExit(1)
+    result_event('degrade', '  A-Warning  ', 'degraded')
+    result_event('degrade', 'left,right', 'unknown reason')
+
+run(build, [])
+"""
+        degraded = self.record(self.run_pdfmd("degraded", script=script, add_json=False), status="degraded")
+        failed = self.record(self.run_pdfmd("failed", script=script, add_json=False), 1, "failed")
+        for record in (degraded, failed):
+            self.assertEqual([entry["id"] for entry in record["warnings"]], ["a-warning", None])
+        self.assertEqual([entry["id"] for entry in degraded["degraded"]], ["a-warning", "unknown"])
+        self.assertEqual(failed["error"]["id"], "bad route")
+
     def test_usage_errors_after_parsing_and_at_early_exits(self):
         (self.folder / "empty").mkdir()
         self.write("scan.pdf", "")

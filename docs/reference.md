@@ -1875,6 +1875,10 @@ and the build's metadata and folder settings enter the usual cascade.
 | `timings` | `total_s` is the elapsed command time in seconds. |
 | `record` | Path to the separate text build log. Null when there is no saved log, including on a usage error. |
 
+Diagnostic IDs use the spelling accepted by `--mute`. If an ID is missing or
+cannot identify one diagnostic, warnings use null, degradations use `unknown`
+and errors use `build-failed`.
+
 The degradation IDs describe existing decisions and failures in the build.
 
 - `engine-fallback` means another engine produced the output.

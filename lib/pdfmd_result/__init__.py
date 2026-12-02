@@ -16,6 +16,7 @@ from pathlib import Path
 
 from pdfmd_base import core
 from pdfmd_base import RESULT_LISTENER, UsageError
+from pdfmd_log import parse_mutes
 
 PATH_FORMS = ("absolute", "home", "typed")
 
@@ -30,6 +31,11 @@ _NON_BUILD = (
     "list_parts", "watch", "dry_run",
 )
 _WARNING = re.compile(r"^\s*(?:\[pdfmd\]\s*)?(?:WARN\b|\[WARNING\])\s*")
+
+
+def _diagnostic_id(value, fallback=None):
+    ids = parse_mutes(value)
+    return next(iter(ids)) if len(ids) == 1 else fallback
 
 
 @contextmanager
@@ -225,7 +231,7 @@ class Result:
                     self.degrade("stale-output", message)
         identified = {message for (ident, message), location in self.warnings.items()
                       if ident is not None or location != (None, None)}
-        warnings = [{"id": ident, "message": message, "source": self.path(source), "line": line}
+        warnings = [{"id": _diagnostic_id(ident), "message": message, "source": self.path(source), "line": line}
                     for (ident, message), (source, line) in self.warnings.items()
                     if ident is not None or source is not None or line is not None or message not in identified]
         error = None
@@ -247,8 +253,8 @@ class Result:
             "defaults": [{"name": name, "value": self.path(value) if isinstance(value, Path) else value}
                          for name, value in self.defaults.items()],
             "warnings": warnings,
-            "degraded": [{"id": ident, "message": message} for ident, message in self.degraded],
-            "error": error,
+            "degraded": [{"id": _diagnostic_id(ident, "unknown"), "message": message} for ident, message in self.degraded],
+            "error": {**error, "id": _diagnostic_id(error["id"], "build-failed")} if error else None,
             "timings": {"total_s": round(time.monotonic() - self.started, 3)},
             "record": None if status == 2 else self.path(self.log),
         }

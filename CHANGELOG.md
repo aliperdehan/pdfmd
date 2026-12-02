@@ -1,5 +1,13 @@
 # Changelog — pdfmd.py
 
+## v3.34.215 — 2026-12-02
+
+Pre-edit state: commit `0abc110`. IDs sent directly to the JSON result could
+bypass the source diagnostic checks and retain whitespace or capitals. Use
+the mute parser when writing warning, degradation and error IDs. Preserve
+the diagnostic messages when a value cannot identify one diagnostic. The
+regression previously saw raw IDs and now checks all three record fields.
+
 ## v3.34.214 — 2026-12-02
 
 Pre-edit state: commit `6251221`. JSON config and doctor requests left stdout
