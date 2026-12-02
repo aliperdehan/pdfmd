@@ -83,10 +83,12 @@ def refuse_disabled(args: argparse.Namespace, hidden: list[argparse.Action],
 
 def run_main() -> None:
     argv = sys.argv[1:]
-    if any(word in ("--json", "--jso") for word in argv):
-        result = core.load_package("pdfmd_result")
-        if result.requested(argv):
-            return result.run(_run_command, argv)
+    for word in argv:
+        if word in ("--", "--excerpts"):
+            break
+        if word.partition("=")[0] in ("--json", "--jso"):
+            result = core.load_package("pdfmd_result")
+            return result.run(_run_command, argv, usage_only=not result.is_build_request(argv))
     _run_command()
 
 

@@ -1873,7 +1873,8 @@ The degradation IDs describe existing decisions and failures in the build.
 
 Exit codes stay the same. A completed build can exit 0 with `status: degraded`.
 A failed build exits 1, including when `stale-output` makes its status degraded.
-Usage errors exit 2 and also print a result with `status: failed` and an error.
+Usage errors exit 2 and print a result with `status: failed`. Its error has
+ID `usage-error`, the message printed on stderr, and `pdfmd --help` as the fix.
 
 ### JSON reports
 

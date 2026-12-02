@@ -1,5 +1,14 @@
 # Changelog — pdfmd.py
 
+## v3.34.210 — 2026-12-02
+
+Pre-edit state: commit `c145691`. An attached value such as `--json=true` failed in argparse before
+a JSON result was selected. Recognise the option spelling ahead of parsing, write
+one failed record with ID `usage-error` and preserve the exit status and stderr
+message. Config and doctor retain their own successful report formats. CLI tests
+failed before the fix and now cover both flag positions, parser and pdfmd usage
+checks, and the end-of-options separator.
+
 ## v3.34.209 — 2026-12-02
 
 Pre-edit state: commit `4f61e33`. The JSON guard counted inputs before `--bopen` put

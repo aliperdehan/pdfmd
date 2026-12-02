@@ -33,9 +33,10 @@ class Result(unittest.TestCase):
         path.write_text(text, encoding="utf-8")
         return path
 
-    def run_pdfmd(self, *args, script=None):
+    def run_pdfmd(self, *args, script=None, add_json=True):
         command = [str(ROOT / "scripts" / "pdfmd")] if script is None else ["-c", script, str(ROOT)]
-        return subprocess.run([sys.executable, *command, "--json", *args], cwd=self.folder, env=self.env,
+        flag = ["--json"] if add_json else []
+        return subprocess.run([sys.executable, *command, *flag, *args], cwd=self.folder, env=self.env,
                               capture_output=True, stdin=subprocess.DEVNULL, encoding="utf-8", timeout=90)
 
     def record(self, done, code=0, status="ok"):
@@ -49,12 +50,37 @@ class Result(unittest.TestCase):
         return record
 
     def test_usage_and_batch(self):
-        for arguments, phrase in ((("--font",), "expected one argument"), (("-b",), "batch"),
-                                  (("--dry-run",), "--dry-run")):
+        cases = [
+            (("chapter.md", "--json=true"), "ignored explicit argument"),
+            (("--json=false", "chapter.md"), "ignored explicit argument"),
+            (("chapter.md", "--json", "--font"), "expected one argument"),
+            (("--font", "--json", "chapter.md"), "expected one argument"),
+            (("--show-config", "--json", "--font"), "expected one argument"),
+            (("--json", "-qqqq"), "at most three times"),
+            (("--json", "-b"), "batch"),
+            (("--json", "--dry-run"), "--dry-run"),
+            (("chapter.md", "-o", "-", "--json"), "file destination"),
+        ]
+        for arguments, phrase in cases:
             with self.subTest(arguments=arguments):
-                result = self.record(self.run_pdfmd(*arguments), 2, "failed")
-                self.assertIn(phrase, result["error"]["message"])
+                done = self.run_pdfmd(*arguments, add_json=False)
+                self.assertEqual(done.returncode, 2, done.stderr)
+                self.assertTrue(done.stdout, done.stderr.splitlines()[-1])
+                result = self.record(done, 2, "failed")
+                error = result["error"]
+                self.assertEqual(error["id"], "usage-error")
+                self.assertIn(phrase, error["message"])
+                self.assertIn(error["message"], done.stderr)
+                self.assertEqual(error["fix"], "pdfmd --help")
                 self.assertEqual(result["outputs"], [])
+
+    def test_usage_record_requires_a_pdfmd_json_option(self):
+        for arguments in (("--font",), ("--font", "--", "--json=true")):
+            with self.subTest(arguments=arguments):
+                done = self.run_pdfmd(*arguments, add_json=False)
+                self.assertEqual(done.returncode, 2, done.stderr)
+                self.assertEqual(done.stdout, "")
+                self.assertIn("expected one argument", done.stderr)
 
     def test_one_build_guard_uses_normalised_inputs(self):
         (self.folder / "notes").mkdir()

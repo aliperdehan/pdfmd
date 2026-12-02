@@ -11,7 +11,7 @@ import os
 import re
 import sys
 import time
-from contextlib import contextmanager, redirect_stdout
+from contextlib import contextmanager, nullcontext, redirect_stdout
 from pathlib import Path
 
 from pdfmd_base import core
@@ -32,8 +32,8 @@ _NON_BUILD = (
 _WARNING = re.compile(r"^\s*(?:\[pdfmd\]\s*)?(?:WARN\b|\[WARNING\])\s*")
 
 
-def requested(argv):
-    build_json = False
+def is_build_request(argv):
+    """Whether the outer command uses the JSON build format."""
     other = ("--show-config", "--doctor", "--help", "--version", "--excerpts")
     for word in argv:
         if word == "--":
@@ -43,9 +43,7 @@ def requested(argv):
                 option.startswith("--") and len(option) >= len("--doct")
                 and any(name.startswith(option) for name in other)):
             return False
-        if option in ("--json", "--jso"):
-            build_json = True
-    return build_json
+    return True
 
 
 @contextmanager
@@ -203,7 +201,7 @@ class Result:
         self.log = path
 
     def usage(self, message):
-        self.error = {"id": "usage", "message": message, "fix": "pdfmd --help"}
+        self.error = {"id": "usage-error", "message": message, "fix": "pdfmd --help"}
 
     def event(self, event, *args):
         getattr(self, event)(*args)
@@ -219,9 +217,10 @@ class Result:
                 self.degrade("engine-fallback", f"{item['to']} used after {item['from']} ({item['why']}).")
         if not ok:
             self.degraded.clear()
-            for path, message in self.stale.items():
-                self.written(path)
-                self.degrade("stale-output", message)
+            if status != 2:
+                for path, message in self.stale.items():
+                    self.written(path)
+                    self.degrade("stale-output", message)
         identified = {message for (ident, message), location in self.warnings.items()
                       if ident is not None or location != (None, None)}
         warnings = [{"id": ident, "message": message, "source": self.path(source), "line": line}
@@ -231,7 +230,7 @@ class Result:
         if not ok:
             error = self.error if detail is None else None
             if error is None:
-                error = {"id": "usage" if status == 2 else "build-failed",
+                error = {"id": "usage-error" if status == 2 else "build-failed",
                          "message": detail or "pdfmd could not finish the build.",
                          "fix": "pdfmd --help" if status == 2 else None}
         return {
@@ -254,13 +253,13 @@ class Result:
         }
 
 
-def run(build, argv):
-    """Print the result after the diagnostic scopes and D171 tracking finish."""
+def run(build, argv, *, usage_only=False):
+    """Print the result after diagnostic tracking, or just report outer parser errors."""
     result = Result(argv)
     token = RESULT_LISTENER.set(result.event)
     status, detail = 0, None
     try:
-        with chatter_to_stderr():
+        with nullcontext() if usage_only else chatter_to_stderr():
             build()
     except SystemExit as error:
         status = error.code
@@ -274,4 +273,6 @@ def run(build, argv):
         raise
     finally:
         RESULT_LISTENER.reset(token)
-        print(json.dumps(result.record(status, detail)))
+        usage_error = status == 2 and result.error and result.error["id"] == "usage-error"
+        if not usage_only or usage_error:
+            print(json.dumps(result.record(status, detail)))

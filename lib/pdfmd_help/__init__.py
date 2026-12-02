@@ -185,7 +185,7 @@ JSON build result
   font-substituted, step-failed:polish, step-failed:shrink, step-failed:attach-source,
   step-failed:stamp, step-failed:backups, feature-lost, asset-skipped, code-not-run
   and diagram-failed.
-  error is null or {id, message, fix}. Usage errors exit 2 and include error.
+  error is null or {id, message, fix}. Usage errors exit 2 with id usage-error.
   timings gives {total_s} in seconds. record is the text build log path or null.
   A stale output is degraded and the failed command still exits non-zero.
   See pdfmd --doc reference for details.
