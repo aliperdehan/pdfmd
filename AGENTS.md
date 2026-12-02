@@ -46,7 +46,7 @@ as current truth. The history of how a decision was reached is the maintainer's,
 
 `git status` is clean before an edit, so the last commit is the exact pre-edit state; no `.bak` copies. The change, its
 CHANGELOG.md entry and the `PDFMD_VERSION` bump go into one commit; the entry starts "Pre-edit state: commit `<parent>`."
-(the changelog's numbering starts at 2.0.0; the 1.x entries are a reconstruction and not reliable). Wrap an entry by hand at about 90 columns; length is fine: the cause, the fix, the tests and what was not verified belong in it.
+(the changelog's numbering starts at 2.0.0; the 1.x entries are a reconstruction and not reliable). Wrap an entry by hand at about 90 columns; length is fine: the cause, the fix, the tests and what was not verified belong in it. `python3 scripts/wrap_changelog.py --write` wraps what is left long (tests/test_wrap_changelog.py fails when a paragraph or list item exceeds 100 columns).
 
 Every new warning, note or other diagnostic carries an id, the name `--mute` accepts (the `id` argument of `emit()`), and the build record (`--json`) reports it. `tests/test_diagnostic_ids.py` fails on a new one without an id; the list of old unnamed ones in `tests/unnamed_diagnostics.txt` may only shrink.
 
