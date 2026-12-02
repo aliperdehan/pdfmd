@@ -10,7 +10,7 @@ from __future__ import annotations
 import sys
 from pathlib import Path
 
-from pdfmd_base import core
+from pdfmd_base import UsageError, core
 from pdfmd_log import emit
 from decimal import Decimal
 import hashlib
@@ -395,7 +395,7 @@ def preset_file(value: str, base: Path | None = None) -> Path | None:
             if candidate.is_file():
                 return Path(os.path.abspath(candidate))
     known = ", ".join(preset_name(item) for item in list_presets()) or "none yet"
-    raise SystemExit(f"unknown preset {name!r} (the presets/ folder beside the config file has: {known}; "
+    raise UsageError(f"unknown preset {name!r} (the presets/ folder beside the config file has: {known}; "
                      "`none` takes no global metadata; pdfmd --presets lists them)")
 
 
@@ -467,7 +467,7 @@ def metadata_precedence() -> str:
         return "later"
     mode = str(value).strip().casefold()
     if mode not in METADATA_PRECEDENCES:
-        raise SystemExit(f"unknown metadata-precedence value {value!r}. Valid: {', '.join(METADATA_PRECEDENCES)}")
+        raise UsageError(f"unknown metadata-precedence value {value!r}. Valid: {', '.join(METADATA_PRECEDENCES)}")
     return mode
 
 

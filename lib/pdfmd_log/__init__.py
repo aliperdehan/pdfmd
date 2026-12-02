@@ -13,7 +13,7 @@ from contextlib import contextmanager
 from contextvars import ContextVar
 from pathlib import Path
 
-from pdfmd_base import core
+from pdfmd_base import UsageError, core
 from pdfmd_base import result_event
 
 from . import summary, transcript
@@ -162,14 +162,14 @@ def path_style_settings(requested: str | None, requested_up: int | None = None, 
     options = core.config_options(document)
     style = requested or ("full" if verbose else str(options.get("path-style") or "auto").strip().casefold())
     if style not in PATH_STYLES:
-        raise SystemExit(f"unknown path-style {style!r}. Valid: {', '.join(PATH_STYLES)}")
+        raise UsageError(f"unknown path-style {style!r}. Valid: {', '.join(PATH_STYLES)}")
     up = requested_up if requested_up is not None else options.get("path-up", core.PATH_UP)
     try:
         up = int(up)
     except (TypeError, ValueError):
         up = -1
     if up < 0:
-        raise SystemExit(f"path-up must be a whole number of folders (0 or more), not {up if requested_up is not None else options.get('path-up')!r}")
+        raise UsageError(f"path-up must be a whole number of folders (0 or more), not {up if requested_up is not None else options.get('path-up')!r}")
     return style, up
 
 

@@ -28,7 +28,7 @@ import sys
 from pathlib import Path
 from tempfile import mkdtemp
 
-from pdfmd_base import core
+from pdfmd_base import UsageError, core
 from pdfmd_base import result_event
 
 from pdfmd_base import pandoc_run
@@ -143,7 +143,7 @@ def pdf_read_target(args) -> tuple[str, Path | None]:
             continue
         name = value.lower()
         if name == "pdf":
-            raise SystemExit(f"{label}: the input is a PDF and so is the output. A PDF is read as Markdown: "
+            raise UsageError(f"{label}: the input is a PDF and so is the output. A PDF is read as Markdown: "
                              "name the output x.md (or --to md)")
         if name in PDF_READ_FORMATS:
             if label == "--to":
@@ -151,10 +151,10 @@ def pdf_read_target(args) -> tuple[str, Path | None]:
             else:
                 by_out = PDF_READ_FORMATS[name]
         elif label == "--to" or "." + name in core.EXTENSION_FORMAT:
-            raise SystemExit(f"{label} {value}: pdfmd reads a PDF as Markdown or plain text. For {value}, read it "
+            raise UsageError(f"{label} {value}: pdfmd reads a PDF as Markdown or plain text. For {value}, read it "
                              "first (pdfmd FILE.pdf), then convert the Markdown (pdfmd FILE.md -o ...)")
     if by_out and by_to and by_out != by_to:
-        raise SystemExit(f"-o {out.name} says {by_out} but --to says {by_to}; choose one")
+        raise UsageError(f"-o {out.name} says {by_out} but --to says {by_to}; choose one")
     return by_to or by_out or "md", out
 
 
@@ -170,10 +170,10 @@ def route_ebook_input(args) -> None:
     if not books:
         return
     if len(books) != len(paths) or len(books) > 1 or args.batch or args.report:
-        raise SystemExit("an ebook is built one at a time, by name: pdfmd book.mobi [-o book.pdf] (not with other files, -b or -r)")
+        raise UsageError("an ebook is built one at a time, by name: pdfmd book.mobi [-o book.pdf] (not with other files, -b or -r)")
     named = books[0]
     if not named.is_file():
-        raise SystemExit(f"{named}: no such file")
+        raise UsageError(f"{named}: no such file")
     book = named.resolve()
     if not core.which("pandoc"):
         raise SystemExit(core.PANDOC_MISSING)
@@ -243,13 +243,16 @@ def route_pdf_input(args, extra: list[str]) -> int | None:
     if not pdfs:
         return None
     if len(pdfs) != len(paths):
-        raise SystemExit("PDF files and Markdown files cannot be given together; run them separately")
+        raise UsageError("PDF files and Markdown files cannot be given together; run them separately")
     if args.batch or args.report:
-        raise SystemExit("-b and -r build PDFs from Markdown; to read PDFs, give them by name: pdfmd a.pdf b.pdf")
+        raise UsageError("-b and -r build PDFs from Markdown; to read PDFs, give them by name: pdfmd a.pdf b.pdf")
     for pdf in pdfs:
         if not pdf.is_file():
-            raise SystemExit(f"{pdf}: no such file")
+            raise UsageError(f"{pdf}: no such file")
     fmt, out = pdf_read_target(args)
+    to_stdout = any(item in ("-s", "--stdout") for item in extra) or core.PDF_TO_STDOUT_CLI
+    if args.json and to_stdout:
+        raise UsageError("--json needs a file destination; --stdout writes the document to stdout")
     out_is_file = out is not None and out.suffix.lower() in (".md", ".markdown", ".txt")
     read_pages = bool(args.extract or args.to or out_is_file)
     restorable: list[Path] = []
@@ -282,7 +285,6 @@ def route_pdf_input(args, extra: list[str]) -> int | None:
         raise SystemExit(batchocr_missing_message(version))
     suffix = ".md" if fmt == "md" else ".txt"
     call = [*command, *map(str, rest), "--to", fmt]
-    to_stdout = any(item in ("-s", "--stdout") for item in extra) or core.PDF_TO_STDOUT_CLI
     if core.PDF_TO_STDOUT_CLI and not any(item in ("-s", "--stdout") for item in extra):
         extra = [*extra, "--stdout"]
     produced: list[Path] = []
@@ -349,7 +351,7 @@ def route_text_input(args, extra: list[str]) -> int | None:
         return None
     for path in paths:
         if not path.is_file():
-            raise SystemExit(f"{path}: no such file")
+            raise UsageError(f"{path}: no such file")
     command = find_batchocr()
     if command is None:
         raise SystemExit(batchocr_missing_message())
@@ -367,7 +369,7 @@ def route_text_input(args, extra: list[str]) -> int | None:
         else:
             target = path.with_suffix(".md")
             if target.exists():
-                raise SystemExit(f"{target} exists already: pdfmd does not write over it. Remove it, or name another "
+                raise UsageError(f"{target} exists already: pdfmd does not write over it. Remove it, or name another "
                                  "file with -o x.md (a Markdown output is the conversion alone)")
         target.parent.mkdir(parents=True, exist_ok=True)
         call = [*command, str(path), "--to", "md", "-o", str(target), "--txt-structure", structure]

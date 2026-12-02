@@ -105,8 +105,8 @@ Use `--page-numbers` when a cropped result should keep them.
 
 Use `--json` on one file build or one combined report from source documents.
 Parse stdout as a single JSON object and keep stderr for diagnostics. Run
-PDF inputs and batch inputs separately. Check the exit code and `status` before using `outputs`. A
-successful command can be `degraded`. A failed command can also report
+PDF inputs and batch inputs separately. Check the exit code and `status` before
+using `outputs`. A successful command can be `degraded`. A failed command can also report
 `stale-output`, meaning a listed destination belongs to an earlier build.
 
 Start with `status`, `error` and `degraded`. Warnings provide context and

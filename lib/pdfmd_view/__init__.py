@@ -22,7 +22,7 @@ import sys
 import tempfile
 from pathlib import Path
 
-from pdfmd_base import core
+from pdfmd_base import UsageError, core
 
 
 ANSI_LINK_TERMINALS = frozenset({"iTerm.app", "WezTerm", "ghostty", "vscode", "Hyper"})     # TERM_PROGRAM: they draw OSC 8 links
@@ -151,7 +151,7 @@ def stdin_build(args) -> None:
         print("reading Markdown from the terminal, Ctrl-D to finish", file=sys.stderr)
     text = sys.stdin.buffer.read()
     if not text.strip():
-        raise SystemExit("Nothing to build: standard input was empty.")
+        raise UsageError("Nothing to build: standard input was empty.")
     made: list[Path] = []
     scratch = Path(tempfile.mkdtemp(prefix="pdfmd-stdin-"))
     atexit.register(shutil.rmtree, scratch, ignore_errors=True)

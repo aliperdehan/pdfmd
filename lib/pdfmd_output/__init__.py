@@ -10,7 +10,7 @@ from datetime import datetime
 from functools import cache
 from pathlib import Path
 
-from pdfmd_base import core
+from pdfmd_base import UsageError, core
 from pdfmd_log import emit
 
 
@@ -213,11 +213,18 @@ def parse_bopen(spec: str) -> list[tuple[str, int]]:
         if not word:
             continue
         found = BOPEN_RE.match(word)
-        if not found or (found.group("n") is not None and int(found.group("n")) < 1):
-            raise SystemExit(f"--bopen {spec!r}: {word!r} is not a selector. A spec is {BOPEN_HELP}")
-        selectors.append(("all", 0) if found.group("all") else (found.group("kind").lower(), int(found.group("n"))))
+        if found and found.group("all"):
+            selectors.append(("all", 0))
+            continue
+        try:
+            count = int(found.group("n")) if found else 0
+        except ValueError:
+            count = 0
+        if count < 1:
+            raise UsageError(f"--bopen {spec!r}: {word!r} is not a selector. A spec is {BOPEN_HELP}")
+        selectors.append((found.group("kind").lower(), count))
     if not selectors:
-        raise SystemExit(f"--bopen {spec!r}: empty. A spec is {BOPEN_HELP}")
+        raise UsageError(f"--bopen {spec!r}: empty. A spec is {BOPEN_HELP}")
     return selectors
 
 

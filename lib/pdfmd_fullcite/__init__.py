@@ -28,7 +28,7 @@ import os
 import re
 from pathlib import Path
 
-from pdfmd_base import core
+from pdfmd_base import UsageError, core
 import pdfmd_bibliography as bibliography
 
 ENV = "PDFMD_FULLCITE_LIST"                  # --fullcite-list, set by main(), so -j workers read it too
@@ -63,7 +63,7 @@ def command_line_value(value: str) -> str:
     """--fullcite-list as main() hands it to the builds; a word that is none of MODES stops the run."""
     word = str(value).strip().casefold()
     if word not in MODES:
-        raise SystemExit(f"--fullcite-list must be one of {', '.join(MODES)}, not {value!r}")
+        raise UsageError(f"--fullcite-list must be one of {', '.join(MODES)}, not {value!r}")
     return word
 
 

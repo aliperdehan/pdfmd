@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from pdfmd_base import core
+from pdfmd_base import UsageError, core
 
 
 def source(document: Path, metadata, cli: bool | None) -> str | None:
@@ -33,19 +33,19 @@ def validate(request: str, target: str, stop_at: str | None, *, report: bool = F
              document: Path | None = None) -> None:
     cli = request == "-p/--presentation"
     if report:
-        raise SystemExit(f"{'--presentation' if cli else request} cannot be combined with --report/--book")
+        raise UsageError(f"{'--presentation' if cli else request} cannot be combined with --report/--book")
     if stop_at == "markdown":
         watch = " or -w/--watch" if cli else ""
-        raise SystemExit(f"--stop-at markdown can't be combined with {request}{watch}")
+        raise UsageError(f"--stop-at markdown can't be combined with {request}{watch}")
     if target != "pdf" and stop_at != "tex":
-        raise SystemExit(f"{request} always produces a PDF (via Beamer); "
+        raise UsageError(f"{request} always produces a PDF (via Beamer); "
                          "it can't be combined with --to/-o for another format")
     if document is not None:
         if document.suffix.lower() == ".qmd":
-            raise SystemExit(f"{request} isn't supported for .qmd -- set the "
+            raise UsageError(f"{request} isn't supported for .qmd -- set the "
                              "format in the document's own Quarto front matter instead")
         if document.suffix.lower() in core.OFFICE_INPUT_EXTENSIONS:
-            raise SystemExit(f"{request} isn't supported for an office-document input")
+            raise UsageError(f"{request} isn't supported for an office-document input")
 
 
 def engines(document: Path, metadata_files: list[Path], engine: str | None,

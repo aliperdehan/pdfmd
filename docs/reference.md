@@ -1891,6 +1891,8 @@ Exit codes stay the same. A completed build can exit 0 with `status: degraded`.
 A failed build exits 1, including when `stale-output` makes its status degraded.
 Usage errors exit 2 and print a result with `status: failed`. Its error has
 ID `usage-error`, the message printed on stderr, and `pdfmd --help` as the fix.
+This includes missing inputs and invalid requests found after parsing, including
+requests rejected by Pandoc. Run `--help` and `--version` separately.
 
 ### JSON reports
 
@@ -1898,6 +1900,7 @@ ID `usage-error`, the message printed on stderr, and `pdfmd --help` as the fix.
 one object to stdout. Both include `format`, `version` (schema version 1) and
 `pdfmd` (the running pdfmd version). Diagnostics go to stderr. The historical
 abbreviation `--jso` is also accepted as an alias for `--json`.
+Usage errors use the same `usage-error` record and exit status 2 as builds.
 
 - `pdfmd-config` has a `layers` array in increasing priority. Each item has
   `name`, `path` (a file path or null), `active` (boolean) and `reason` (null

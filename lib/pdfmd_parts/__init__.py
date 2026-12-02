@@ -31,7 +31,7 @@ from tempfile import NamedTemporaryFile
 
 from pdfmd_lookup import LOOKUP_TIERS, LookupAmbiguous, rank_lookup
 
-from pdfmd_base import core
+from pdfmd_base import UsageError, core
 from pdfmd_flavours.markup import comment_source
 from pdfmd_reader.controls import repair_controls
 
@@ -185,7 +185,7 @@ def select_parts(parts: list[Path], directory: Path, requests: list[str]) -> lis
         same_name = (len(groups) > 1 and not span and all(len(part.relative_to(directory).parts) == 1 for part in hits)
                      and len({part_slug(part.stem).casefold() for part in hits}) == 1)
         if len(groups) > 1 and not span and not same_name:
-            raise SystemExit(f"--section '{request}' is ambiguous: it matches parts in "
+            raise UsageError(f"--section '{request}' is ambiguous: it matches parts in "
                              + ", ".join(sorted(groups))
                              + ". Name the folder too (e.g. 'folder/name'), or join with +")
         if not hits:
@@ -241,7 +241,7 @@ def select_parts_and_sections(parts: list[Path], directory: Path,
             try:
                 heading = find_heading(headings, request, describe)
             except NoHeadingMatches as error:
-                raise SystemExit(f"{part_error}\n(and no heading named like that: {error})"
+                raise UsageError(f"{part_error}\n(and no heading named like that: {error})"
                                  if part_error else str(error))
             start, part = home(heading)
             cuts.setdefault(part, []).append(heading._replace(line=heading.line - start, end=heading.end - start))
@@ -720,7 +720,7 @@ def find_heading(headings: list[Heading], request: str, describe=None) -> Headin
     describe = describe or describe_heading
     level, names = parse_section_request(request)
     if not names:
-        raise SystemExit(f"--section '{request}' names no heading")
+        raise UsageError(f"--section '{request}' names no heading")
     tiers = LOOKUP_TIERS if core.FUZZY_LOOKUP else LOOKUP_TIERS[:3]
     pool = list(headings)
     pool_owner = None                                      # the heading the pool is inside, from the second name on
@@ -735,7 +735,7 @@ def find_heading(headings: list[Heading], request: str, describe=None) -> Headin
             found = rank_lookup(name, entries, lambda number: describe(candidates[number]),
                                 HEADING_FIELD_WORDS, tiers)
         except LookupAmbiguous as error:
-            raise SystemExit(f"--section '{request}': {error} Add `#`s for its level, or `parent/name`.")
+            raise UsageError(f"--section '{request}': {error} Add `#`s for its level, or `parent/name`.")
         if not found:
             choices = "; ".join((f"{'#' * heading.level} {heading.text}" if heading.level else f"{{#{heading.ids[0]}}}")
                                 for heading in candidates[:12])
@@ -806,7 +806,7 @@ def plan_sections(source: Path, requests: list[str], cli_no_auto: list[str] | No
     head, lines, shifted = section_source(source, cli_no_auto, requested_metadata)
     items = scan_items(lines)
     if not items:
-        raise SystemExit(f"{core.display_path(source)} has no headings or {{#labels}} to take a section of"
+        raise UsageError(f"{core.display_path(source)} has no headings or {{#labels}} to take a section of"
                          + (" (its first `# Title` became the document's title)" if shifted else ""))
     selected = outermost_headings([find_heading(items, request) for request in requests])
     # The text before the first heading (an abstract, a \tableofcontents) comes

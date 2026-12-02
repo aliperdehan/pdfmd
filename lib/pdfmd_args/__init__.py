@@ -27,7 +27,7 @@ import sys
 from pathlib import Path
 
 from pdfmd_base import core
-from pdfmd_base import result_event
+from pdfmd_base import RESULT_LISTENER, result_event
 from pdfmd_base import spelling
 
 
@@ -117,6 +117,8 @@ class PersonaStylesheet(argparse.Action):
 
 class ReportVersion(argparse.Action):
     def __call__(self, parser, namespace, values, option_string=None):
+        if RESULT_LISTENER.get() is not None:
+            parser.error("--version cannot be combined with --json")
         print(f"pdfmd {core.PDFMD_VERSION}", flush=True)
         options = core.config_options()
         if core.option_flag(options.get("version-check")):

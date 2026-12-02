@@ -11,9 +11,9 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 from pdfmd_base import core
-from pdfmd_base import RESULT_LISTENER, result_event
+from pdfmd_base import RESULT_LISTENER, UsageError, result_event
 from pdfmd_crop import CropError, crop_pdf
-from pdfmd_crop.build import CROPPED_OFFICE, Export, crop_settings, draw_targets, pdf_formats
+from pdfmd_crop.build import CROPPED_OFFICE, Export, crop_settings, draw_targets, invalid_option, pdf_formats
 from pdfmd_log import document_chatter, emit, summary
 from pdfmd_output import stale
 
@@ -38,9 +38,9 @@ def picture_command(args) -> int:
     targets = list(args.to_many or [picture_target(args) or "pdf"])
     if any(target not in pdf_formats(True) for target in targets):
         names = ", ".join(core.PICTURE_FORMATS[:-1]) + " or " + core.PICTURE_FORMATS[-1]
-        raise SystemExit(f"--crop cuts a PDF page: it goes with --to {names}. Cropped pages can also be exported as docx or odt.")
+        raise UsageError(f"--crop cuts a PDF page: it goes with --to {names}. Cropped pages can also be exported as docx or odt.")
     if args.batch:
-        raise SystemExit("-b takes one folder")
+        raise UsageError("-b takes one folder")
     many = len(args.path) > 1 or len(targets) > 1
     out = output_folder(args.out, many)
     if out is not None and out.suffix and not out.is_dir():
@@ -56,6 +56,8 @@ def picture_command(args) -> int:
     for source in sources:
         source = source.resolve()
         if not source.is_file():
+            if RESULT_LISTENER.get() is not None:
+                raise UsageError(f"{core.display_path(source)}: no such file")
             summary.include_result()
             emit("error", "crop-input-missing", f"ERROR  {core.display_path(source)}: no such file", file=sys.stderr)
             status = 1
@@ -70,7 +72,7 @@ def picture_command(args) -> int:
                 outputs = diagnostics.enter_context(stale.track())
                 crop = crop_settings(source, metadata, "pdf")
                 if crop is None and any(target in CROPPED_OFFICE for target in targets):
-                    raise CropError("Exporting PDF pages to Word or OpenDocument requires --crop")
+                    invalid_option("Exporting PDF pages to Word or OpenDocument requires --crop")
                 from pdfmd_engines.tools import tool_paths
 
                 with tool_paths(source, metadata), TemporaryDirectory(prefix="pdfmd-pictures-") as scratch:
@@ -122,13 +124,13 @@ def picture_command(args) -> int:
 def check_suffix(output: Path, target: str) -> None:
     named = core.format_from_output(output)
     if named is not None and named != target and not output.is_dir():
-        raise SystemExit(f"-o {output} is a {named} file, but the target is {target}")
+        raise UsageError(f"-o {output} is a {named} file, but the target is {target}")
 
 
 def output_folder(output: Path | None, many: bool) -> Path | None:
     if output is not None and (many or not output.suffix):
         if output.is_file() or (output.suffix and not output.is_dir()):
-            raise SystemExit(f"Several outputs: -o names a folder, not a file ({output})")
+            raise UsageError(f"Several outputs: -o names a folder, not a file ({output})")
         output.mkdir(parents=True, exist_ok=True)
     return output
 
@@ -177,10 +179,7 @@ def multi_target_command(args, *, formats=None, source=None, batch_file=False, o
     from pdfmd_config.project_styles import writer_environment
 
     if RESULT_LISTENER.get() is not None:
-        message = "--json accepts one build; run separate commands for unrelated writers"
-        result_event("usage", message)
-        print(message, file=sys.stderr)
-        return 2
+        raise UsageError("--json accepts one build; run separate commands for unrelated writers")
     formats = list(formats or args.to_many)
     supported = pdf_formats(cropped)
     pdf_targets = [name for name in formats if name in supported]

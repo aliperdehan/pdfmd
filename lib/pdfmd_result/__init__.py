@@ -11,11 +11,11 @@ import os
 import re
 import sys
 import time
-from contextlib import contextmanager, nullcontext, redirect_stdout
+from contextlib import contextmanager, redirect_stdout
 from pathlib import Path
 
 from pdfmd_base import core
-from pdfmd_base import RESULT_LISTENER
+from pdfmd_base import RESULT_LISTENER, UsageError
 
 PATH_FORMS = ("absolute", "home", "typed")
 
@@ -30,20 +30,6 @@ _NON_BUILD = (
     "list_parts", "watch", "dry_run",
 )
 _WARNING = re.compile(r"^\s*(?:\[pdfmd\]\s*)?(?:WARN\b|\[WARNING\])\s*")
-
-
-def is_build_request(argv):
-    """Whether the outer command uses the JSON build format."""
-    other = ("--show-config", "--doctor", "--help", "--version", "--excerpts")
-    for word in argv:
-        if word == "--":
-            break
-        option = word.partition("=")[0]
-        if option == "-h" or option in other or (
-                option.startswith("--") and len(option) >= len("--doct")
-                and any(name.startswith(option) for name in other)):
-            return False
-    return True
 
 
 @contextmanager
@@ -73,19 +59,12 @@ def chatter_to_stderr():
 
 
 class Result:
-    def __init__(self, argv):
+    def __init__(self):
         self.started = time.monotonic()
-        self.cwd = Path.cwd()
         self.mode = "absolute"
         self.cli_mode = None
         self.requested_engine = None
         self.typed = {}
-        # Keep spelling lost when argparse turns e.g. ./out.html into a Path.
-        for word in argv:
-            word = word.split("=", 1)[1] if word.startswith(("--out=", "--output=")) else word
-            word = word[2:] if word.startswith("-o") and len(word) > 2 else word
-            if word and not word.startswith("-") and "\0" not in word:
-                self.typed.setdefault(self.absolute(word), word)
         self.outputs = {}
         self.found = {}
         self.defaults = {}
@@ -97,6 +76,17 @@ class Result:
         self.engine = None
         self.log = None
         self.error = None
+        self.usage_message = None
+        self.report = None
+
+    def invocation(self, argv):
+        self.cwd = Path.cwd()
+        # Keep spelling lost when argparse turns e.g. ./out.html into a Path.
+        for word in argv:
+            word = word.split("=", 1)[1] if word.startswith(("--out=", "--output=")) else word
+            word = word[2:] if word.startswith("-o") and len(word) > 2 else word
+            if word and not word.startswith("-") and "\0" not in word:
+                self.typed.setdefault(self.absolute(word), word)
 
     def absolute(self, path):
         return Path(os.path.abspath(self.cwd / path))
@@ -128,13 +118,20 @@ class Result:
         # Early errors and stdin have no document layer.
         fallback = str(core.config_options().get("json-paths", "absolute")).strip().casefold()
         self.mode = self.cli_mode or (fallback if fallback in PATH_FORMS else "absolute")
-        if args.batch or (not args.report and len(args.path or []) > 1):
-            parser.error("--json describes one build. Run each batch input separately or use --report to combine inputs.")
-        if args.report and any(path.suffix.casefold() == ".pdf" for path in args.path or []):
-            parser.error("--json with --report cannot take PDF inputs. Run PDF operations separately.")
+        if args.excerpts is not None:
+            parser.error("Put --json after the --excerpts action to request JSON from it.")
+        if args.show_config or args.doctor:
+            if len(args.path or []) > 1:
+                flag = "--doctor" if args.doctor else "--show-config"
+                parser.error(f"{flag} accepts one document or folder")
+        else:
+            if args.batch or (not args.report and len(args.path or []) > 1):
+                parser.error("--json describes one build. Run each batch input separately or use --report to combine inputs.")
+            if args.report and any(path.suffix.casefold() == ".pdf" for path in args.path or []):
+                parser.error("--json with --report cannot take PDF inputs. Run PDF operations separately.")
         for name in _NON_BUILD:
             if getattr(args, name, None) != parser.get_default(name):
-                parser.error(f"--json for a build cannot be combined with --{name.replace('_', '-')}")
+                parser.error(f"--json cannot be combined with --{name.replace('_', '-')}")
         if args.out is not None and str(args.out) == "-":
             parser.error("--json needs a file destination; -o - writes the document to stdout")
 
@@ -145,7 +142,7 @@ class Result:
                      else core.config_options().get("json-paths"))
         mode = "absolute" if value is None else str(value).strip().casefold()
         if mode not in PATH_FORMS:
-            raise SystemExit(f"json-paths: {value!r} must be absolute, home or typed")
+            raise UsageError(f"json-paths: {value!r} must be absolute, home or typed")
         self.mode = mode
 
     def diagnostic(self, level, ident, text, source, line):
@@ -203,7 +200,10 @@ class Result:
         self.log = path
 
     def usage(self, message):
-        self.error = {"id": "usage-error", "message": message, "fix": "pdfmd --help"}
+        self.usage_message = message
+
+    def structured_report(self, report):
+        self.report = report
 
     def event(self, event, *args):
         getattr(self, event)(*args)
@@ -229,12 +229,11 @@ class Result:
                     for (ident, message), (source, line) in self.warnings.items()
                     if ident is not None or source is not None or line is not None or message not in identified]
         error = None
-        if not ok:
-            error = self.error if detail is None else None
-            if error is None:
-                error = {"id": "usage-error" if status == 2 else "build-failed",
-                         "message": detail or "pdfmd could not finish the build.",
-                         "fix": "pdfmd --help" if status == 2 else None}
+        if status == 2:
+            error = {"id": "usage-error", "message": self.usage_message, "fix": "pdfmd --help"}
+        elif not ok:
+            error = (self.error if detail is None else None) or {
+                "id": "build-failed", "message": detail or "pdfmd could not finish the build.", "fix": None}
         return {
             "api": 1,
             "status": "degraded" if self.degraded else "ok" if ok else "failed",
@@ -251,20 +250,32 @@ class Result:
             "degraded": [{"id": ident, "message": message} for ident, message in self.degraded],
             "error": error,
             "timings": {"total_s": round(time.monotonic() - self.started, 3)},
-            "record": self.path(self.log),
+            "record": None if status == 2 else self.path(self.log),
         }
 
 
-def run(build, argv, *, usage_only=False):
-    """Print the result after diagnostic tracking, or just report outer parser errors."""
-    result = Result(argv)
+def run(build, argv):
+    """Write the one stdout object after the command and its diagnostics finish."""
+    result = Result()
     token = RESULT_LISTENER.set(result.event)
     status, detail = 0, None
     try:
-        with nullcontext() if usage_only else chatter_to_stderr():
+        with chatter_to_stderr():
+            result.invocation(argv)
             build()
+    except UsageError as error:
+        status = 2
+        result.usage(str(error))
+        print(error, file=sys.stderr)
+        raise SystemExit(status) from None
     except SystemExit as error:
         status = error.code
+        if status == 1 and result.usage_message is not None:
+            status = 2
+            raise SystemExit(status) from None
+        if status == 2 and result.usage_message is None:
+            result.usage("The conversion tool rejected the command-line arguments.")
+            print(result.usage_message, file=sys.stderr)
         detail = status if isinstance(status, str) else None
         raise
     except KeyboardInterrupt:
@@ -275,6 +286,5 @@ def run(build, argv, *, usage_only=False):
         raise
     finally:
         RESULT_LISTENER.reset(token)
-        usage_error = status == 2 and result.error and result.error["id"] == "usage-error"
-        if not usage_only or usage_error:
-            print(json.dumps(result.record(status, detail)))
+        payload = result.report if status in (0, 1, None) and result.report is not None else result.record(status, detail)
+        print(json.dumps(payload, default=str))

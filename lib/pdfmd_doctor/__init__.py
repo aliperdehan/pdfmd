@@ -24,7 +24,7 @@ import tempfile
 import time
 from pathlib import Path
 
-from pdfmd_base import core
+from pdfmd_base import core, emit_json_report
 from pdfmd_log import emit
 
 
@@ -418,11 +418,10 @@ def doctor_report(deep: bool = False, *, as_json: bool = False, requested: str |
     if hint:
         say(hint)
     if as_json:
-        import json
         from .tools import tool_reports
 
-        print(json.dumps({"format": "pdfmd-doctor", "version": 1, "pdfmd": core.PDFMD_VERSION, "checks": checks,
-                          "tools": tool_reports(pandoc, version, quarto, soffice, calibre, reader, reader_version, shrinkers)}))
+        emit_json_report({"format": "pdfmd-doctor", "version": 1, "pdfmd": core.PDFMD_VERSION, "checks": checks,
+                          "tools": tool_reports(pandoc, version, quarto, soffice, calibre, reader, reader_version, shrinkers)})
     return bool(engines or native)
 
 

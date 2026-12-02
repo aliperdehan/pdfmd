@@ -26,7 +26,7 @@ from decimal import Decimal
 from math import isfinite
 from pathlib import Path
 
-from pdfmd_base import core
+from pdfmd_base import UsageError, core
 from pdfmd_log import emit
 
 ENV = "PDFMD_BIBLIOGRAPHY_INDENT"         # --bibliography-indent, set by main(), so -j workers read it too
@@ -59,7 +59,7 @@ def command_line_value(value: str) -> str:
     try:
         return normalise(value) or "auto"
     except ValueError:
-        raise SystemExit(f"--bibliography-indent must be {ACCEPTED}, not {value!r}") from None
+        raise UsageError(f"--bibliography-indent must be {ACCEPTED}, not {value!r}") from None
 
 
 def bibliography_indent_command_line(value: str) -> None:

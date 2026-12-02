@@ -31,7 +31,7 @@ from datetime import datetime
 from pathlib import Path
 from tempfile import mkdtemp, NamedTemporaryFile
 
-from pdfmd_base import core
+from pdfmd_base import UsageError, core
 from pdfmd_base import result_event
 from pdfmd_base import noted, timed
 
@@ -219,12 +219,12 @@ def _convert_one_core(md_path: Path, out_dir: Path | None, presentation: bool, f
         except OSError:
             clash = False
         if clash:
-            raise SystemExit(f"{core.display_path(output)} is the source itself; the {target_format} output would replace it. "
+            raise UsageError(f"{core.display_path(output)} is the source itself; the {target_format} output would replace it. "
                              "Give another name with -o, or another folder.")
     output.parent.mkdir(parents=True, exist_ok=True)
 
     if source_override is not None and target_format == core.ASSEMBLED_FORMAT:
-        raise SystemExit(f"{md_path}: --stop-at markdown writes the whole document; it cannot be "
+        raise UsageError(f"{md_path}: --stop-at markdown writes the whole document; it cannot be "
                          "combined with name#section")
     if target_format == core.ASSEMBLED_FORMAT:
         # --stop-at markdown: write the text Pandoc would have been given and
@@ -321,7 +321,7 @@ def _convert_one_core(md_path: Path, out_dir: Path | None, presentation: bool, f
         # is a clear error instead of a route that would only crash a few
         # calls later.
         if target_format != "pdf" or from_format is not None or core.auto_disabled(no_auto, "officedirect"):
-            raise SystemExit(
+            raise UsageError(
                 f"{md_path}: only direct PDF conversion (via soffice) is supported for an "
                 f"office document in this version -- a non-PDF --to, --no-auto officedirect, "
                 f"and --from all have no working Pandoc-mediated route for {md_path.suffix} "
@@ -463,7 +463,7 @@ def _convert_one_core(md_path: Path, out_dir: Path | None, presentation: bool, f
                 # Reached only if the cache route above declined (no usable
                 # LaTeX engine in the chain): the Pandoc-run bibliography path
                 # takes one input file.
-                raise SystemExit(f"{md_path}: natbib/biblatex with parts needs a LaTeX engine "
+                raise UsageError(f"{md_path}: natbib/biblatex with parts needs a LaTeX engine "
                                  "(lualatex/xelatex/pdflatex); use citeproc otherwise")
         if title_shifted:
             note("TITLE", f"{md_path}: promoted leading '# ' heading to Pandoc title metadata")
@@ -488,7 +488,7 @@ def _convert_one_core(md_path: Path, out_dir: Path | None, presentation: bool, f
             citation_engine = (None if core.auto_disabled(no_auto, "citationengine")
                                else core.frontmatter_citation_engine(md_path, metadata_files))
             if citation_engine is not None and citation_engine not in core.CITATION_ENGINES:
-                raise SystemExit(f"{md_path}: unknown pdfmd-options.citation-engine value "
+                raise UsageError(f"{md_path}: unknown pdfmd-options.citation-engine value "
                                  f"{citation_engine!r}. Valid: {', '.join(sorted(core.CITATION_ENGINES))}")
             geometry_needed = (is_tex_target and target_format != "beamer"
                               and not core.auto_disabled(no_auto, "margin")
@@ -770,7 +770,7 @@ def _convert_one_core(md_path: Path, out_dir: Path | None, presentation: bool, f
         citation_engine = (None if core.auto_disabled(no_auto, "citationengine")
                            else core.frontmatter_citation_engine(md_path, metadata_files))
         if citation_engine is not None and citation_engine not in core.CITATION_ENGINES:
-            raise SystemExit(f"{md_path}: unknown pdfmd-options.citation-engine value "
+            raise UsageError(f"{md_path}: unknown pdfmd-options.citation-engine value "
                              f"{citation_engine!r}. Valid: {', '.join(sorted(core.CITATION_ENGINES))}")
         if citation_engine in ("natbib", "biblatex") and any_citations:
             if not any(engine in core.LATEX_ENGINES for engine in engines):

@@ -12,7 +12,7 @@ import sys
 import tempfile
 from pathlib import Path
 
-from pdfmd_base import core
+from pdfmd_base import UsageError, core
 from pdfmd_base import result_event
 from pdfmd_log import emit
 
@@ -164,12 +164,12 @@ def set_kit_cli(values, stack_value) -> None:
             try:
                 core.KIT_CLI += selection.parse(value, "command line") if value else [selection.OFF]
             except selection.SelectionError as error:
-                raise SystemExit(f"--kit {value}: {error}")
+                raise UsageError(f"--kit {value}: {error}")
     if stack_value is not None:
         try:
             selection.parse_stack_setting(stack_value)
         except selection.SelectionError as error:
-            raise SystemExit(f"--kit-stack: {error}")
+            raise UsageError(f"--kit-stack: {error}")
         core.KIT_STACK_CLI = stack_value
 
 

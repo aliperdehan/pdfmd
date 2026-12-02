@@ -82,6 +82,88 @@ class Result(unittest.TestCase):
                 self.assertEqual(done.stdout, "")
                 self.assertIn("expected one argument", done.stderr)
 
+    def test_usage_errors_after_parsing_and_at_early_exits(self):
+        (self.folder / "empty").mkdir()
+        self.write("scan.pdf", "")
+        aliases = ("-V", "colourlinks=true", "-V", "colorlinks=true")
+        cases = [
+            (("--show-config", *aliases, "--font"), "expected one argument"),
+            (("--show-config", "--doctor"), "either --show-config or --doctor"),
+            (("--show-config", "--deep"), "--deep goes with --doctor"),
+            (("--show-config", "missing.md"), "missing.md"),
+            (("--doctor", "missing.md"), "missing.md"),
+            (("--doctor", "chapter.md", "empty"), "accepts one document"),
+            (("--doctor", "--completion", "bash"), "--completion"),
+            (("--help", "debug"), "--help"),
+            (("--version",), "--version"),
+            (("--excerpts", "list"), "--excerpts"),
+            (("--bopen=invalid",), "is not a selector"),
+            (("--bopen=",), "empty"),
+            (("--report", "empty"), "No Markdown files found"),
+            (("--report", "chapter.md", "missing.md"), "missing.md"),
+            (("missing.md",), "missing.md"),
+            (("-",), "standard input was empty"),
+            (("chapter.md", "--no-auto", "made-up"), "Unknown --no-auto kind"),
+            (("chapter.md", "--merge", "--no-embed-metadata"), "contradicts"),
+            (("chapter.md", "--report", "--presentation"), "cannot be combined"),
+            (("chapter.md", "--paragraph-spacing=invalid"), "--paragraph-spacing"),
+            (("chapter.md", "--preset=missing"), "unknown preset"),
+            (("chapter.md", "--to="), "needs at least one output format"),
+            (("chapter.md", "--log", "chapter.md"), "is the build input or output"),
+            (("chapter.md", "--line-numbers=²"), "--line-numbers STEP"),
+            (("scan.pdf", "--to", "invalid"), "reads a PDF as Markdown"),
+            (("scan.pdf", "--stdout"), "needs a file destination"),
+            (("scan.pdf", "--crop", "--crop-page=0"), "--crop-page"),
+            (("missing.pdf", "--crop"), "no such file"),
+        ]
+        digits = getattr(sys, "get_int_max_str_digits", lambda: 0)()
+        if digits:
+            cases.append((("--bopen=f" + "9" * (digits + 1),), "is not a selector"))
+        for arguments, message in cases:
+            with self.subTest(option=arguments[0].partition("=")[0]):
+                done = self.run_pdfmd(*arguments)
+                record = self.record(done, 2, "failed")
+                error = record["error"]
+                self.assertEqual(error["id"], "usage-error")
+                self.assertIn(message, error["message"])
+                self.assertIn(error["message"], done.stderr)
+                self.assertEqual(error["fix"], "pdfmd --help")
+                self.assertEqual(record["outputs"], [])
+                self.assertIsNone(record["record"])
+        done = self.run_pdfmd("chapter.md", "--jso", "--font", add_json=False)
+        self.assertEqual(self.record(done, 2, "failed")["error"]["id"], "usage-error")
+        plain = self.run_pdfmd("missing.md", add_json=False)
+        self.assertEqual(plain.returncode, 1, plain.stdout + plain.stderr)
+        self.assertIn("missing.md", plain.stderr)
+        self.env["PDFMD_CONFIG"] = str(self.write("config.yaml", "disabled: [crop]\n"))
+        for as_json in (False, True):
+            done = self.run_pdfmd("chapter.md", "--crop", "--bopen=invalid", add_json=as_json)
+            self.assertIn("features are switched off", done.stderr)
+            if as_json:
+                self.assertEqual(self.record(done, 2, "failed")["error"]["id"], "usage-error")
+            else:
+                self.assertEqual(done.returncode, 1, done.stdout + done.stderr)
+
+    def test_successful_config_report_keeps_preparse_chatter_off_stdout(self):
+        done = self.run_pdfmd("--show-config", "-V", "colourlinks=true", "-V", "colorlinks=true")
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertEqual(json.loads(done.stdout)["format"], "pdfmd-config")
+        self.assertIn("colourlinks ignored", done.stderr)
+
+    @unittest.skipUnless(PANDOC, "needs Pandoc")
+    def test_pandoc_usage_errors(self):
+        for options, message in (
+            (("--to", "made-up"), "Unknown output format"),
+            (("--from", "made-up", "--to", "html"), "Unknown input format"),
+            (("--made-up-option", "--to", "html"), "Unknown option"),
+        ):
+            with self.subTest(options=options):
+                done = self.run_pdfmd("chapter.md", *options)
+                record = self.record(done, 2, "failed")
+                self.assertEqual(record["error"]["id"], "usage-error")
+                self.assertIn(message, record["error"]["message"])
+                self.assertIn(record["error"]["message"], done.stderr)
+
     def test_one_build_guard_uses_normalised_inputs(self):
         (self.folder / "notes").mkdir()
         self.write("one.pdf", "")

@@ -12,13 +12,19 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 from pdfmd_base import core
-from pdfmd_base import result_event
+from pdfmd_base import RESULT_LISTENER, UsageError, result_event
 from pdfmd_log import emit
 from pdfmd_crop import DEFAULT_PAD, CropError, crop_pdf
 
 
 CROP_OPTIONS_REQUIRED = "--crop-pad, --crop-ignore-bottom and --crop-page go with --crop or pdfmd-options.crop"
 CROPPED_OFFICE = ("docx", "odt")
+
+
+def invalid_option(message):
+    if RESULT_LISTENER.get() is not None:
+        raise UsageError(message)
+    raise CropError(message)
 
 
 def setting(document: Path, metadata: list[Path], key: str, cli=None):
@@ -34,10 +40,10 @@ def number(document, metadata, key, cli, default, minimum, *, integer=False, max
     parsed = core.option_flag_number(value)
     if (parsed is None or not math.isfinite(parsed) or parsed < minimum or (exclusive and parsed == minimum)
             or (maximum is not None and parsed > maximum) or (integer and not parsed.is_integer())):
-        raise CropError(f"--{key} / pdfmd-options.{key}: expected "
-                        + (f"a whole number from {minimum} to {maximum}" if maximum is not None else
-                           f"a finite number above {minimum}" if exclusive else
-                           f"{'a whole number' if integer else 'a finite number'} of {minimum} or more"))
+        invalid_option(f"--{key} / pdfmd-options.{key}: expected "
+                       + (f"a whole number from {minimum} to {maximum}" if maximum is not None else
+                          f"a finite number above {minimum}" if exclusive else
+                          f"{'a whole number' if integer else 'a finite number'} of {minimum} or more"))
     return int(parsed) if integer else parsed
 
 
@@ -47,10 +53,10 @@ def crop_settings(document, metadata, target):
         enabled = core.option_flag(setting(document, metadata, "crop", enabled))
     if not enabled:
         if any(value is not None for value in (pad, bottom, page)):
-            raise CropError(CROP_OPTIONS_REQUIRED)
+            invalid_option(CROP_OPTIONS_REQUIRED)
         return None
     if target != "pdf":
-        raise CropError(f"Cropping requires a PDF build, but the build writes {target}")
+        invalid_option(f"Cropping requires a PDF build, but the build writes {target}")
     return {
         "pad": number(document, metadata, "crop-pad", pad, DEFAULT_PAD, 0),
         "ignore_bottom": number(document, metadata, "crop-ignore-bottom", bottom, 0.0, 0),

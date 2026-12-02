@@ -5,7 +5,7 @@ from __future__ import annotations
 import os
 from pathlib import Path
 
-from pdfmd_base import core
+from pdfmd_base import UsageError, core
 from pdfmd_log import emit
 
 
@@ -68,7 +68,7 @@ def single(source: Path, output: Path, job: dict | None, target: str, metadata_f
                               core.frontmatter_value(source, "documentclass") or core.frontmatter_value(source, "class"))
             metadata = metadata_for(source, document_class=document_class)
         except (FileNotFoundError, ValueError) as error:
-            raise SystemExit(str(error))
+            raise UsageError(str(error))
     if job is not None:
         final = job_target(job["final"], source, job["goal"])
         job["final"] = protected(source, final, job["goal"], metadata)

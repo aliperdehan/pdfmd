@@ -23,7 +23,7 @@ import os
 import re
 from pathlib import Path
 
-from pdfmd_base import core
+from pdfmd_base import UsageError, core
 
 ENV = "PDFMD_PARAGRAPH_SPACING"            # --paragraph-spacing, set by main(), so -j workers read it too
 KEY = "paragraph-spacing"
@@ -54,7 +54,7 @@ def command_line_value(value: str) -> str:
     try:
         return normalise(value) or "auto"
     except ValueError:
-        raise SystemExit(f"--paragraph-spacing must be {ACCEPTED}, not {value!r}") from None
+        raise UsageError(f"--paragraph-spacing must be {ACCEPTED}, not {value!r}") from None
 
 
 def apply_cli(value: str) -> None:

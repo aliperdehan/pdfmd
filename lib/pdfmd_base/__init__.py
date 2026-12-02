@@ -105,10 +105,25 @@ core = _Core()
 RESULT_LISTENER = ContextVar("build_result", default=None)
 
 
+class UsageError(SystemExit):
+    """A rejected request. Text-mode callers keep the existing message and exit status."""
+
+
 def result_event(event, *args):
     listener = RESULT_LISTENER.get()
     if listener is not None:
         listener(event, *args)
+
+
+def emit_json_report(report):
+    """Give a CLI report to the result writer, or write it for a direct caller."""
+    listener = RESULT_LISTENER.get()
+    if listener is not None:
+        listener("structured_report", report)
+    else:
+        import json
+
+        print(json.dumps(report, default=str))
 
 
 def write_text_lf(path: Path, text: str) -> None:
@@ -287,6 +302,13 @@ def pandoc_run(command, **kwargs):
     """Load the optional heap-cap machinery only when a Pandoc invocation is needed."""
     from pdfmd_engines.memory import run
     result = run(command, **kwargs)
+    # Pandoc's option, unknown reader/writer and unsupported extension errors.
+    if (RESULT_LISTENER.get() is not None and result.returncode in (6, 21, 22, 23)
+            and Path(command[0]).name.casefold() in ("pandoc", "pandoc.exe")):
+        message = result.stderr
+        if isinstance(message, bytes):
+            message = message.decode("utf-8", errors="replace")
+        raise UsageError((message or "").strip() or "Pandoc rejected the conversion options.")
     if result.stderr and any(isinstance(arg, str) and arg.startswith("pdfmd-citation-aliases=") for arg in command):
         from pdfmd_cite.aliases import show_warnings
         show_warnings(result)

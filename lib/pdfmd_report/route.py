@@ -14,7 +14,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from pdfmd_base import result_event
+from pdfmd_base import UsageError, result_event
 from pdfmd_log import emit, emit_outcome, transcript
 
 BUILDS = ("route", "patch")
@@ -28,7 +28,7 @@ def resolve_build(core, first: Path, metadata_files: list[Path]) -> str:
         return DEFAULT_BUILD
     word = str(value).strip().lower()
     if word not in BUILDS:
-        raise SystemExit(f"pdfmd-options: report-build: {value!r} is not one of {', '.join(BUILDS)}")
+        raise UsageError(f"pdfmd-options: report-build: {value!r} is not one of {', '.join(BUILDS)}")
     return word
 
 

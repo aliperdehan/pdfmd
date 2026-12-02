@@ -2,14 +2,13 @@
 
 from __future__ import annotations
 
-import json
 import math
 import os
 import sys
 from contextlib import redirect_stdout
 from pathlib import Path
 
-from pdfmd_base import core
+from pdfmd_base import core, emit_json_report, result_event
 from pdfmd_config import folder_layer_files, folder_options_safe, global_config_layers, install_config_path
 from .trust import trusted_folder_entries
 
@@ -55,6 +54,8 @@ def configured_report(document: Path | None = None) -> bool:
                       else core.find_markdown(document).parent)
             folder = str(folder.resolve())
         except (OSError, ValueError) as error:
+            if isinstance(error, (FileNotFoundError, ValueError)):
+                result_event("usage", str(error))
             print(error, file=sys.stderr)
             return False
 
@@ -112,6 +113,6 @@ def configured_report(document: Path | None = None) -> bool:
     add_layer("environment", None, environment, None if environment else "no environment overrides")
 
     trusted_folders = [{"folder": str(folder), "file": str(file)} for folder, file in trusted_folder_entries()]
-    print(json.dumps({"format": "pdfmd-config", "version": 1, "pdfmd": core.PDFMD_VERSION,
-                      "layers": layers, "settings": settings, "trusted_folders": trusted_folders}, default=str))
+    emit_json_report({"format": "pdfmd-config", "version": 1, "pdfmd": core.PDFMD_VERSION,
+                      "layers": layers, "settings": settings, "trusted_folders": trusted_folders})
     return True

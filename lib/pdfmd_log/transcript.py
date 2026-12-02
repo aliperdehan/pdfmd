@@ -7,7 +7,7 @@ from contextlib import contextmanager
 from contextvars import ContextVar
 from pathlib import Path
 
-from pdfmd_base import core
+from pdfmd_base import UsageError, core
 
 
 CURRENT = ContextVar("transcript", default=None)
@@ -73,7 +73,7 @@ class Transcript:
             inputs = selected_inputs() | {source, core.DISPLAY_ALIAS.get(source, source), output}
             resolved = path.resolve()
             if any(resolved == item.resolve() or same_file(resolved, item) for item in inputs):
-                raise SystemExit(f"ERROR  --log: {path} is the build input or output")
+                raise UsageError(f"ERROR  --log: {path} is the build input or output")
             stamp = datetime.now().astimezone().isoformat(timespec="seconds")
             label = f"{core.display_path(source)} > {core.display_path(output)}"
             label = label.replace("\r", r"\r").replace("\n", r"\n")
@@ -145,5 +145,5 @@ def destination(cli: Path | None, document: Path, metadata=()) -> Path | None:
     if value is None or value is False or value == "":
         return None
     if not isinstance(value, str):
-        raise SystemExit(f"ERROR  --log: {document}: pdfmd-options.log must be a file path")
+        raise UsageError(f"ERROR  --log: {document}: pdfmd-options.log must be a file path")
     return document.parent / Path(value).expanduser()

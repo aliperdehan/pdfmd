@@ -16,7 +16,7 @@ import json
 import sys
 from pathlib import Path
 
-from pdfmd_base import core
+from pdfmd_base import UsageError, core
 from pdfmd_log import emit
 
 _PANDOC_EXTENSIONS: dict[str, frozenset[str]] = {}
@@ -85,7 +85,7 @@ def split_ascii_target(name: str) -> tuple[str, bool]:
     base = lowered.partition(":")[2].strip().lstrip(".") or "txt"
     base = core.DEFAULT_OUTPUT_ALIASES.get(base, base)
     if base not in core.ASCII_FORMATS:
-        raise SystemExit(f"--to {name}: ASCII applies to text formats ({', '.join(sorted(core.ASCII_FORMATS))}); "
+        raise UsageError(f"--to {name}: ASCII applies to text formats ({', '.join(sorted(core.ASCII_FORMATS))}); "
                          f"{base} is not one of them")
     return base, True
 

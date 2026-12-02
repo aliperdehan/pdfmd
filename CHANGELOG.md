@@ -1,5 +1,16 @@
 # Changelog — pdfmd.py
 
+## v3.34.214 — 2026-12-02
+
+Pre-edit state: commit `6251221`. JSON config and doctor requests left stdout
+open before parsing, and usage refusals after parsing could exit 1 or print no
+record. Keep stdout for the final object from the start, hand completed reports
+to the same writer, and return a usage record and status 2 for rejected inputs,
+options and routes, including Pandoc option errors. Refuse text-only help and
+version requests with the outer JSON flag. Subprocess regressions failed on
+stray alias notes, missing records, or exit 1, and now check the complete stdout
+object and stderr message. Conversion failures retain exit 1.
+
 ## v3.34.213 — 2026-12-02
 
 Pre-edit state: commit `639ecd1`. A JSON report could take PDF inputs and dispatch

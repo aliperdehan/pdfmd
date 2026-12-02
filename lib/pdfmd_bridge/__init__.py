@@ -32,7 +32,7 @@ from contextlib import contextmanager
 from pathlib import Path
 from tempfile import mkdtemp
 
-from pdfmd_base import core
+from pdfmd_base import UsageError, core
 from pdfmd_base import timed
 
 from pdfmd_base import pandoc_run
@@ -365,7 +365,7 @@ def drop_calibre_author(pdf: Path, verbose: bool) -> None:
 def start_soffice_job(args, goal: str, target_format: str) -> dict:
     """The same for a LibreOffice target (v3.29.1): `args` pointed at the Word file Pandoc writes in a scratch folder."""
     if args.batch or args.report or args.presentation:
-        raise SystemExit(f"{goal} is made through LibreOffice one document at a time: not with "
+        raise UsageError(f"{goal} is made through LibreOffice one document at a time: not with "
                          f"{'-b' if args.batch else '-r' if args.report else '-p'} (yet)")
     if core.resolve_soffice() is None:
         raise SystemExit(f"{target_format} is written by LibreOffice, which was not found (checked PATH, 'libreoffice' and the "

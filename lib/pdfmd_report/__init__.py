@@ -11,7 +11,7 @@ import re
 import sys
 from pathlib import Path
 
-from pdfmd_base import result_event
+from pdfmd_base import UsageError, result_event
 
 from pdfmd_report import route, titles
 
@@ -91,11 +91,15 @@ def _run(core, *, records,
     warning_capture, weasyprint_math_args = core.warning_capture, core.weasyprint_math_args
     width_filter_args, write_assembled_markdown = core.width_filter_args, core.write_assembled_markdown
 
+    if args.json:
+        for path in paths:
+            if not path.exists():
+                raise UsageError(f"{path}: no such file or directory")
     files, excluded = report_sources(paths, args.ignore, args.exclude_unnumbered, args.recursive, args.include_never)
     if target_format == ASSEMBLED_FORMAT:
         files = [file for file in files if not is_assembled_document(file)]
     if not files:
-        raise SystemExit("No Markdown files found for the report")
+        raise UsageError("No Markdown files found for the report")
     records.enter_context(input_scope(files))
     # --no-auto and its pdfmd-options counterpart are decided from
     # files[0] only, same as the reader/documentclass/pdf-engine
@@ -121,7 +125,7 @@ def _run(core, *, records,
                                  document_class=document_class, document_stem=files[0].stem, document=files[0],
                                  discover=not (metadata_request is None and discovery_disabled(report_no_auto, "metadata")))
     except (FileNotFoundError, ValueError) as error:
-        raise SystemExit(str(error))
+        raise UsageError(str(error))
     metadata_files = ([] if metadata is AUTO_METADATA_DISABLED else
                       (metadata if isinstance(metadata, list) else ([metadata] if metadata else [])))
     result_event("source", files[0], metadata_files)

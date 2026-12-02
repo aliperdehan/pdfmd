@@ -21,7 +21,7 @@ import sys
 from pathlib import Path
 
 from pdfmd_base import core
-from pdfmd_base import result_event
+from pdfmd_base import UsageError, result_event
 from pdfmd_log import (CHATTER, chatter_scope, document_chatter, emit, emit_outcome, parse_mutes,
                        select_chatter, summary, transcript, visible, verbose_output)
 
@@ -77,7 +77,7 @@ def refuse_disabled(args: argparse.Namespace, hidden: list[argparse.Action],
         if action.dest not in visible and getattr(args, action.dest, None) != baseline.get(action.dest):
             name = next((item for item in action.option_strings if item.startswith("--")), action.option_strings[0])
             topics = " and ".join(sorted(from_help.topics_of(action)))
-            raise SystemExit(f"{name}: the {topics} features are switched off (`pdfmd --setup`, d). Run it once with "
+            raise UsageError(f"{name}: the {topics} features are switched off (`pdfmd --setup`, d). Run it once with "
                              f"`pdfmd --disabled {name} ...`, or switch them back on.")
 
 
@@ -88,7 +88,7 @@ def run_main() -> None:
             break
         if word.partition("=")[0] in ("--json", "--jso"):
             result = core.load_package("pdfmd_result")
-            return result.run(_run_command, argv, usage_only=not result.is_build_request(argv))
+            return result.run(_run_command, argv)
     _run_command()
 
 
@@ -105,7 +105,7 @@ def _run_command() -> None:
 def _run_main(tools, document_tools) -> None:
     parser, hidden = command_line_parser()
     argv, excerpts = sys.argv[1:], None
-    if "--excerpts" in argv:
+    if "--excerpts" in argv and ("--" not in argv or argv.index("--excerpts") < argv.index("--")):
         # `--excerpts` takes the rest of the line as its own command line. argparse's REMAINDER does not hold on to
         # it on Python 3.9 and 3.10 (`--page` was read as an ambiguous pdfmd option): split it off before parsing.
         at = argv.index("--excerpts")
@@ -113,20 +113,23 @@ def _run_main(tools, document_tools) -> None:
     from pdfmd_args import normalise_metadata_options, normalise_style_options
 
     args, pandoc_options = parser.parse_known_args(normalise_metadata_options(normalise_style_options(argv)))
+    refuse_disabled(args, hidden, parser)
     if args.bopen is not None and not (args.upgrade or args.excerpts is not None):
         try:
             core.parse_bopen(args.bopen)
-        except SystemExit:
-            if not Path(args.bopen).exists():
+        except UsageError:
+            try:
+                is_path = bool(args.bopen) and Path(args.bopen).exists()
+            except OSError:
+                is_path = False
+            if not is_path:
                 raise
             args.path = [Path(args.bopen), *(args.path or [])]       # `--bopen notes`: the folder, not a spec
             args.bopen = "all"
         if not args.batch:
             args.open = True
-    json_build = args.json and not (args.show_config or args.doctor) and excerpts is None
-    if json_build:
+    if args.json:
         result_event("arguments", args, parser)
-    refuse_disabled(args, hidden, parser)
     if args.upgrade:
         from pdfmd_install.provenance import upgrade_command
 
@@ -154,7 +157,7 @@ def _run_main(tools, document_tools) -> None:
         for flag in [flag for flag in reader_parser._option_string_actions if len(flag) > 2 and flag[1] != "-"]:
             del reader_parser._option_string_actions[flag]     # `-cwd`: older argparse still abbreviates it
         args, pandoc_options = reader_parser.parse_known_args()
-        if json_build:
+        if args.json:
             result_event("arguments", args, reader_parser)
     core.CHATTER_CLI = args.chatter or (None, "warnings", "result", "off")[args.quiet]
     if core.CHATTER_CLI is None:
@@ -174,9 +177,9 @@ def _run_main(tools, document_tools) -> None:
     core.provide_writable_places()
     if args.json and (args.show_config or args.doctor):
         if (args.show_config and args.doctor) or args.init_config:
-            raise SystemExit("--json goes with either --show-config or --doctor")
+            raise UsageError("--json goes with either --show-config or --doctor")
         if args.deep and not args.doctor:
-            raise SystemExit("--deep goes with --doctor: pdfmd --doctor --deep")
+            raise UsageError("--deep goes with --doctor: pdfmd --doctor --deep")
         if args.show_config:
             if (args.verbose or args.debug) and core.config_path() is None:
                 core.load_package("pdfmd_config").note_config_off()
@@ -184,7 +187,7 @@ def _run_main(tools, document_tools) -> None:
     if args.merge:
         # --merge (v3.27.6): one Markdown file that builds alone, = --assemble-only --embed-metadata all
         if args.no_embed_metadata:
-            raise SystemExit("--merge embeds everything; it contradicts --no-embed-metadata")
+            raise UsageError("--merge embeds everything; it contradicts --no-embed-metadata")
         args.assemble_only = True
         if args.embed_metadata is None:
             args.embed_metadata = ["all"]
@@ -201,7 +204,7 @@ def _run_main(tools, document_tools) -> None:
             if name and name not in wanted:
                 wanted.append(name)
         if not wanted:
-            raise SystemExit("--to needs at least one output format")
+            raise UsageError("--to needs at least one output format")
         args.to_many, args.to = wanted, wanted[0]
     if args.to:
         # `--to md`, `--to tex`, `--to typ`: the names of the files, as `default-output:` takes them
@@ -209,9 +212,11 @@ def _run_main(tools, document_tools) -> None:
         args.to, ascii_asked = core.split_ascii_target(args.to)
         core.ASCII_CLI["on"] = ascii_asked
         args.to = core.DEFAULT_OUTPUT_ALIASES.get(args.to, args.to)
+    if args.json and args.to is not None and not args.to:
+        raise UsageError("--to needs at least one output format")
     if args.view:
         if args.to and args.to != "ansi":
-            raise SystemExit(f"--view shows the styled terminal text (--to ansi); it cannot be combined with --to {args.to}")
+            raise UsageError(f"--view shows the styled terminal text (--to ansi); it cannot be combined with --to {args.to}")
         args.to = "ansi"
         if args.out is not None and str(args.out) != "-":
             args.view = False                         # -o FILE saves it: no pager, nothing shown (one meaning per flag)
@@ -256,8 +261,13 @@ def _run_main(tools, document_tools) -> None:
     core.CODE_CLI.clear()
     if args.line_numbers:
         core.CODE_CLI["line-numbers"] = True
-        if args.line_numbers.isdigit() and int(args.line_numbers) > 1:
-            core.CODE_CLI["line-number-step"] = int(args.line_numbers)
+        if args.line_numbers.isdigit():
+            try:
+                step = int(args.line_numbers)
+            except ValueError:
+                raise UsageError("--line-numbers STEP must be a whole number") from None
+            if step > 1:
+                core.CODE_CLI["line-number-step"] = step
     if args.no_code_wrap:
         core.CODE_CLI["code-wrap"] = False
     core.POLISH_CLI.clear()
@@ -305,7 +315,7 @@ def _run_main(tools, document_tools) -> None:
         timing = core.timing_module()
         problem = timing.check_style(args.time_format) if timing else None
         if problem:
-            raise SystemExit(f"--time-format: {problem}")
+            raise UsageError(f"--time-format: {problem}")
         os.environ["PDFMD_TIME_FORMAT"] = args.time_format
     for value, variable in ((args.csv_rows, core.CSV_ENV["rows"]), (args.csv_cols, core.CSV_ENV["cols"]), (args.csv_note, core.CSV_NOTE_ENV)):
         if value is not None:
@@ -358,6 +368,8 @@ def _run_main(tools, document_tools) -> None:
         translit = os.environ["PDFMD_TRANSLIT"]
     else:
         translit = configured
+    if args.json and args.translit and args.translit.strip().casefold() == "list":
+        raise UsageError("--translit list cannot be combined with --json")
     if translit and translit.strip().casefold() == "list" and not args.json:
         raise SystemExit(0 if core.translit_report() else 1)
     for problem in core.set_translit(translit):
@@ -392,10 +404,10 @@ def _run_main(tools, document_tools) -> None:
     if args.user_path or args.add_to_path is not None or args.remove_from_path or args.show_user_path:
         raise SystemExit(core.user_path_command(args))
     if args.deep and not args.doctor:
-        raise SystemExit("--deep goes with --doctor: pdfmd --doctor --deep")
+        raise UsageError("--deep goes with --doctor: pdfmd --doctor --deep")
     if args.doctor:
         if len(args.path or []) > 1:
-            raise SystemExit("--doctor accepts one document or folder")
+            raise UsageError("--doctor accepts one document or folder")
         target = (args.path or [Path.cwd()])[0]
         engine_package = core.load_package("pdfmd_engines")
         requested = args.engine
@@ -408,7 +420,7 @@ def _run_main(tools, document_tools) -> None:
             try:
                 document = core.find_markdown(target)
             except FileNotFoundError as error:
-                raise SystemExit(str(error))
+                raise UsageError(str(error)) from error
             standalone = document.suffix.lower() in {".qmd", ".pdf", *core.OFFICE_INPUT_EXTENSIONS}
             files = [] if standalone else core.scaffold_metadata_files(
                 document, args.metadata_file, no_auto=core.effective_no_auto(document, args.no_auto))
@@ -432,7 +444,7 @@ def _run_main(tools, document_tools) -> None:
     if args.crop is False and any(
             value is not None for value in (args.crop_pad, args.crop_ignore_bottom, args.crop_page)):
         from pdfmd_crop.build import CROP_OPTIONS_REQUIRED
-        raise SystemExit(CROP_OPTIONS_REQUIRED)
+        raise UsageError(CROP_OPTIONS_REQUIRED)
     picture = core.picture_target(args)
     pdf_crop = args.crop
     if pdf_input and pdf_crop is None and not core.PDF_TO_STDOUT_CLI and (picture in (None, "pdf") or args.to_many):
@@ -442,10 +454,10 @@ def _run_main(tools, document_tools) -> None:
             pdf_crop = any(crop_requested(path, standalone_metadata(path.resolve(), args))
                            for path in args.path if path.suffix.casefold() == ".pdf")
         except (FileNotFoundError, ValueError) as error:
-            raise SystemExit(str(error))
+            raise UsageError(str(error)) from error
     if (args.image_dpi is not None and args.path and all(path.suffix.lower() == ".pdf" for path in args.path)
             and not (pdf_crop or args.to_many or picture in (*core.PICTURE_ONLY, *CROPPED_OFFICE))):
-        raise SystemExit("--image-dpi on a PDF input goes with a picture output format")
+        raise UsageError("--image-dpi on a PDF input goes with a picture output format")
     if pdf_input and args.to_many and any(target not in pdf_formats(bool(pdf_crop)) for target in args.to_many):
         raise SystemExit(core.multi_target_command(args, cropped=bool(pdf_crop)))
     if pdf_input and (pdf_crop or picture in (*core.PICTURE_ONLY, *CROPPED_OFFICE) or args.to_many
@@ -456,7 +468,7 @@ def _run_main(tools, document_tools) -> None:
     if args.init is not None:
         raise SystemExit(core.init_command(args))
     if args.check_ignore and not args.check:
-        raise SystemExit("--check-ignore goes with --check: pdfmd --check --check-ignore heading-jump")
+        raise UsageError("--check-ignore goes with --check: pdfmd --check --check-ignore heading-jump")
     if args.check:
         raise SystemExit(core.check_command(args, pandoc_options))
     if args.check_dependencies:
@@ -464,18 +476,18 @@ def _run_main(tools, document_tools) -> None:
     if args.extract_tables or args.expand_tables or args.extract_inline_csv or args.fix_tables is not None:
         raise SystemExit(core.tables_command(args))
     if args.failed and not args.last_build:
-        raise SystemExit("--failed goes with --last-build: pdfmd --last-build --failed FILE")
+        raise UsageError("--failed goes with --last-build: pdfmd --last-build --failed FILE")
     if args.last_build:
         raise SystemExit(core.last_build_command(args))
     if args.history or args.history_diff or args.history_restore:
         if args.history_diff and args.history_restore:
-            raise SystemExit("--history-diff and --history-restore are different things; pick one.")
+            raise UsageError("--history-diff and --history-restore are different things; pick one.")
         raise SystemExit(core.history_view_command(args))
     if args.init_backups:
         raise SystemExit(core.init_backups_command(args))
     if args.history_to_file or args.history_to_notes or args.merge_history:
         if args.history_to_file and args.history_to_notes:
-            raise SystemExit("--history-to-file and --history-to-notes are opposites; pick one.")
+            raise UsageError("--history-to-file and --history-to-notes are opposites; pick one.")
         raise SystemExit(core.history_command(args))
     if args.check_fonts:
         ok = True
@@ -483,7 +495,7 @@ def _run_main(tools, document_tools) -> None:
             try:
                 document = core.find_markdown(target)
             except FileNotFoundError as error:
-                raise SystemExit(str(error))
+                raise UsageError(str(error)) from error
             ok = core.check_fonts(document, args.no_auto, list(args.variable or [])) and ok
         raise SystemExit(0 if ok else 1)
     if args.edit:
@@ -504,7 +516,7 @@ def _run_main(tools, document_tools) -> None:
     if args.doc is not None:
         raise SystemExit(core.doc_command(args.doc, args.doc_print, args.doc_path))
     if args.doc_print or args.doc_path:
-        raise SystemExit("--print and --path go with --doc: pdfmd --doc readme --print")
+        raise UsageError("--print and --path go with --doc: pdfmd --doc readme --print")
     if args.setup is not None:
         raise SystemExit(0 if core.setup_command(args.setup) else 1)
     if args.install is not None:
@@ -533,7 +545,7 @@ def _run_main(tools, document_tools) -> None:
             try:
                 document = core.find_markdown(paths[0])
             except FileNotFoundError as error:
-                raise SystemExit(str(error))
+                raise UsageError(str(error)) from error
             plan = core.plan_scaffold(document, [], args.no_auto, args.metadata_file)
             source = plan.scaffold if plan else document
             local = source.resolve().parent / core.LOCAL_CACHE_DIRNAME
@@ -544,18 +556,18 @@ def _run_main(tools, document_tools) -> None:
             raise SystemExit(status)
         return
     if args.slim and not args.unpack:
-        raise SystemExit("--slim goes with --unpack")
+        raise UsageError("--slim goes with --unpack")
     if args.unpack:
         if len(paths) != 1 or not args.path:
-            raise SystemExit("--unpack takes one assembled Markdown file")
+            raise UsageError("--unpack takes one assembled Markdown file")
         try:
             raise SystemExit(core.unpack_assembled(core.find_markdown(paths[0]), args.out.resolve() if args.out else None,
                                               slim=args.slim))
         except FileNotFoundError as error:
-            raise SystemExit(str(error))
+            raise UsageError(str(error)) from error
     if args.split:
         if len(paths) != 1:
-            raise SystemExit("--split takes one Markdown file")
+            raise UsageError("--split takes one Markdown file")
         try:
             document = core.find_markdown(paths[0])
             requested = args.metadata_file
@@ -564,7 +576,7 @@ def _run_main(tools, document_tools) -> None:
             select_chatter(document, core.scaffold_metadata_files(document, requested))
             raise SystemExit(core.split_into_parts(document, args.split.resolve(), max(1, args.split_depth)))
         except FileNotFoundError as error:
-            raise SystemExit(str(error))
+            raise UsageError(str(error)) from error
     variables = core.DEFAULT_VARS + args.variable
     if args.paper and not any(variable.startswith("papersize") for variable in args.variable):
         variables = variables + [f"papersize={args.paper}"]
@@ -596,10 +608,10 @@ def _run_main(tools, document_tools) -> None:
     if args.no_auto:
         unknown = sorted(set(args.no_auto) - core.NO_AUTO_KINDS)
         if unknown:
-            raise SystemExit(f"Unknown --no-auto kind(s): {', '.join(unknown)}. "
+            raise UsageError(f"Unknown --no-auto kind(s): {', '.join(unknown)}. "
                              f"Valid: {', '.join(sorted(core.NO_AUTO_KINDS))}")
     if args.batch and args.report:
-        raise SystemExit("Choose either --batch or --report/--book, not both")
+        raise UsageError("Choose either --batch or --report/--book, not both")
     from pdfmd_run import presentation as slides
 
     cli_presentation = "-p/--presentation" if args.presentation else None
@@ -613,23 +625,23 @@ def _run_main(tools, document_tools) -> None:
     stop_at = args.stop_at
     if args.assemble_only:
         if stop_at not in (None, "markdown"):
-            raise SystemExit(f"--assemble-only means --stop-at markdown; it conflicts with --stop-at {stop_at}")
+            raise UsageError(f"--assemble-only means --stop-at markdown; it conflicts with --stop-at {stop_at}")
         stop_at = "markdown"
     if (stop_at is None and args.out and not args.batch
             and args.out.name.casefold().endswith(core.ASSEMBLED_SUFFIX)):
         stop_at = "markdown"
     embed_request = None
     if args.no_embed_metadata and args.embed_metadata is not None:
-        raise SystemExit("--embed-metadata and --no-embed-metadata contradict each other")
+        raise UsageError("--embed-metadata and --no-embed-metadata contradict each other")
     if args.lua_mode is not None and args.embed_metadata is None and stop_at != "markdown":
-        raise SystemExit("--lua-mode applies to --stop-at markdown (--assemble-only) only")
+        raise UsageError("--lua-mode applies to --stop-at markdown (--assemble-only) only")
     if args.embed_metadata is not None:
         unknown_kinds = sorted(set(args.embed_metadata) - {*core.EMBED_ALL, "all"})
         if unknown_kinds:
-            raise SystemExit(f"Unknown --embed-metadata kind(s): {', '.join(unknown_kinds)}. "
+            raise UsageError(f"Unknown --embed-metadata kind(s): {', '.join(unknown_kinds)}. "
                              f"Valid: {', '.join(core.EMBED_ALL)}, all")
         if stop_at != "markdown":
-            raise SystemExit("--embed-metadata applies to --stop-at markdown (--assemble-only) only")
+            raise UsageError("--embed-metadata applies to --stop-at markdown (--assemble-only) only")
         wanted = (set(core.EMBED_KINDS) if not args.embed_metadata
                   else set(core.EMBED_ALL) if "all" in args.embed_metadata else set(args.embed_metadata))
         embed_request = core.EmbedRequest(frozenset(wanted), args.lua_mode, False)
@@ -638,12 +650,12 @@ def _run_main(tools, document_tools) -> None:
         embed_request = core.EmbedRequest(None, args.lua_mode, args.no_embed_metadata)
     if stop_at in ("markdown", "tex"):
         if args.to:
-            raise SystemExit(f"--stop-at {stop_at} fixes the output format; drop --to {args.to}")
+            raise UsageError(f"--stop-at {stop_at} fixes the output format; drop --to {args.to}")
         out_format = core.format_from_output(args.out) if args.out and not args.batch else None
         if stop_at == "tex" and out_format not in (None, "latex"):
-            raise SystemExit(f"--stop-at tex writes a .tex file; -o {args.out} names another format")
+            raise UsageError(f"--stop-at tex writes a .tex file; -o {args.out} names another format")
         if stop_at == "markdown" and out_format not in (None, "markdown"):
-            raise SystemExit(f"--stop-at markdown writes Markdown; -o {args.out} names another format")
+            raise UsageError(f"--stop-at markdown writes Markdown; -o {args.out} names another format")
         if stop_at == "markdown" and args.engine is not None:
             emit("warning", None, "WARN  --engine is ignored for --stop-at markdown: no engine is involved",
                   file=sys.stderr)
@@ -725,7 +737,7 @@ def _run_main(tools, document_tools) -> None:
                     hint = " To build Markdown piped in, name it: `pdfmd -` reads standard input."
             except (AttributeError, ValueError, OSError):
                 pass
-            raise SystemExit("No Markdown files found in the current directory." + hint)
+            raise UsageError("No Markdown files found in the current directory." + hint)
         picking = len(markdown_files) > 1 and (args.newest or core.priority_enabled(directory))
         if picking:
             markdown_files = core.source_markdown(markdown_files)
@@ -734,7 +746,7 @@ def _run_main(tools, document_tools) -> None:
                 newest_used.append(True)
                 return core.choose_markdown(markdown_files, args.newest, args.include_never)
             names = ", ".join(path.name for path in markdown_files)
-            raise SystemExit(
+            raise UsageError(
                 f"Multiple Markdown files found: {names}\n"
                 "Specify one file, use -b to convert all separately, or use -r to combine them."
             )
@@ -789,14 +801,14 @@ def _run_main(tools, document_tools) -> None:
                 if crop_requested(plan_source, source_options):
                     target_format, cli_export = build_target(requested_formats, cropped=True)
         except (FileNotFoundError, ValueError) as error:
-            raise SystemExit(str(error))
+            raise UsageError(str(error)) from error
         if presentation_request:
             slides.validate(presentation_request, target_format, stop_at, document=plan_source)
             if stop_at == "tex":
                 target_format = "beamer"
     presentation = bool(presentation_request)
     if stop_at == "markdown" and args.watch:
-        raise SystemExit("--stop-at markdown can't be combined with -p/--presentation or -w/--watch")
+        raise UsageError("--stop-at markdown can't be combined with -p/--presentation or -w/--watch")
 
     def plan_bridge(target_format):
         if stop_at is not None:
@@ -869,10 +881,10 @@ def _run_main(tools, document_tools) -> None:
                                           merge=args.merge, include_never=args.include_never)
     if scaffold_plan is None and (section_requests or args.list_parts):
         if not single_document:
-            raise SystemExit("--section, --list-parts and 'name#section' take one document, "
+            raise UsageError("--section, --list-parts and 'name#section' take one document, "
                              f"not -b/--batch, -r/--report or {presentation_request or '-p/--presentation'}")
         if plan_source.suffix.lower() != ".md":
-            raise SystemExit(f"{plan_source}: sections can only be taken from a Markdown (.md) document")
+            raise UsageError(f"{plan_source}: sections can only be taken from a Markdown (.md) document")
         if args.list_parts:
             core.print_headings(plan_source, args.no_auto, args.metadata_file)
             return
@@ -899,9 +911,9 @@ def _run_main(tools, document_tools) -> None:
         document_tools.enter_context(input_scope(scaffold_plan.files))
     if args.watch:
         if args.batch or args.report:
-            raise SystemExit("-w/--watch only supports single-file mode, not -b/--batch or -r/--report")
+            raise UsageError("-w/--watch only supports single-file mode, not -b/--batch or -r/--report")
         if len(paths) != 1:
-            raise SystemExit("-w/--watch accepts one Markdown name or path")
+            raise UsageError("-w/--watch accepts one Markdown name or path")
         if scaffold_plan is not None:
             watch_source = scaffold_plan.scaffold
         else:
@@ -934,13 +946,13 @@ def _run_main(tools, document_tools) -> None:
                             variables=variables)
     else:
         if not single_input:
-            raise SystemExit("Single-file mode accepts one Markdown name or path")
+            raise UsageError("Single-file mode accepts one Markdown name or path")
         source = plan_source
         if target_format == core.ASSEMBLED_FORMAT:
             if source.suffix.lower() not in (".md", ".markdown"):
-                raise SystemExit(f"{source}: --stop-at markdown assembles Markdown files only")
+                raise UsageError(f"{source}: --stop-at markdown assembles Markdown files only")
             if core.is_assembled_document(source):
-                raise SystemExit(f"{core.display_path(source)} is already an assembled file "
+                raise UsageError(f"{core.display_path(source)} is already an assembled file "
                                  f"({core.ASSEMBLED_KEY}: true); there is nothing left to assemble")
         # A parts-mode build is the scaffold plus its parts: it takes the
         # scaffold's own name and folder, and a partial build carries the
@@ -967,9 +979,9 @@ def _run_main(tools, document_tools) -> None:
             output_folder(args.out, False)
         elif export is None:
             if args.image_background is not None:
-                raise SystemExit("--image-background goes with a picture output format")
+                raise UsageError("--image-background goes with a picture output format")
             if args.image_quality is not None and not args.crop:
-                raise SystemExit("--image-quality goes with a picture output format")
+                raise UsageError("--image-quality goes with a picture output format")
         direct_kind = (core.direct_route(source, target_format, args.from_format, args.no_auto, args.engine)
                        if scaffold_plan is None and section_plan is None and not presentation else None)
         output_kind = export.primary if export is not None else target_format
@@ -1035,7 +1047,7 @@ def _run_main(tools, document_tools) -> None:
             try:
                 metadata = metadata_for(source)
             except (FileNotFoundError, ValueError) as error:
-                raise SystemExit(str(error))
+                raise UsageError(str(error)) from error
             engine_metadata_files = metadata if isinstance(metadata, list) else ([metadata] if metadata else [])
             preambles = []
             if target_format in {"pdf", *core.TEX_STANDALONE_FORMATS} or embeds_preamble(source):

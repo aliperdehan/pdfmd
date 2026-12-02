@@ -9,7 +9,7 @@ import sys
 from pathlib import Path
 from tempfile import mkdtemp
 
-from pdfmd_base import core
+from pdfmd_base import UsageError, core
 from pdfmd_log import emit
 
 
@@ -123,7 +123,7 @@ def soffice_goal(requested: str | None, target_format: str) -> str | None:
         return None
     if name in SOFFICE_SHARED_FORMATS:
         return name
-    raise SystemExit(f"-e soffice writes PDF, {', '.join(SOFFICE_SHARED_FORMATS)} and {', '.join(SOFFICE_ONLY_FORMATS)}, "
+    raise UsageError(f"-e soffice writes PDF, {', '.join(SOFFICE_SHARED_FORMATS)} and {', '.join(SOFFICE_ONLY_FORMATS)}, "
                      f"not {target_format}")
 
 
@@ -144,7 +144,7 @@ def calibre_goal(requested: str | None, target_format: str) -> str | None:
         return None
     if name in CALIBRE_SHARED_FORMATS:
         return name
-    raise SystemExit(f"-e calibre writes PDF, {', '.join(CALIBRE_SHARED_FORMATS)} and {', '.join(core.CALIBRE_ONLY_FORMATS)}, "
+    raise UsageError(f"-e calibre writes PDF, {', '.join(CALIBRE_SHARED_FORMATS)} and {', '.join(core.CALIBRE_ONLY_FORMATS)}, "
                      f"not {target_format}")
 
 
@@ -152,7 +152,7 @@ def start_calibre_job(args, goal: str, target_format: str, pandoc_options: list[
     """What a Calibre target needs before the build: the checks, a scratch folder, and `args` pointed at the EPUB 3 that
     Pandoc writes there (the build then runs as for any EPUB). Returns the job for finish_calibre_job."""
     if args.batch or args.report or args.presentation:
-        raise SystemExit(f"{goal} is made through Calibre one document at a time: not with "
+        raise UsageError(f"{goal} is made through Calibre one document at a time: not with "
                          f"{'-b' if args.batch else '-r' if args.report else '-p'} (yet)")
     if core.resolve_calibre() is None:
         raise SystemExit(f"{target_format} is written by Calibre's ebook-convert, which was not found (on PATH, in calibre.app "

@@ -13,6 +13,8 @@ from __future__ import annotations
 import argparse
 import sys
 
+from pdfmd_base import RESULT_LISTENER
+
 # topic -> (what it covers, option strings; a short form or any alias of an option names it)
 TOPICS: dict[str, tuple[str, tuple[str, ...]]] = {
     "output": ("where the result goes, in what format, with which engine. "
@@ -170,6 +172,7 @@ JSON build result
   pdfmd FILE --json writes one object on stdout. Chatter goes to stderr.
   Use it for one file or one --report build from source documents.
   Run PDF inputs and batch inputs separately.
+  Run --help and --version separately from --json.
   --json-paths formats structured path fields. absolute is the default.
   home uses ~/ under the home folder. typed keeps matched command-line
   spellings and uses working-folder-relative paths where possible.
@@ -317,6 +320,8 @@ class TieredHelp(argparse.Action):
                               + ", ".join(TOPICS) + ")")
 
     def __call__(self, parser, namespace, values, option_string=None):
+        if RESULT_LISTENER.get() is not None:
+            parser.error("--help cannot be combined with --json")
         if values is None:
             text = _short(parser)
         elif values == "all":
