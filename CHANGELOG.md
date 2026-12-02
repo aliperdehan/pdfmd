@@ -1,5 +1,15 @@
 # Changelog — pdfmd.py
 
+## v3.34.234a — 2026-12-02
+
+Pre-edit state: commit `6385181`. Docs only. The themed design documents (tables, flavour,
+calculator, citations, kits, the kit container, install, routes, security, agents, Colophon and
+the documentation programme) move into `docs/design/` with an index, so the design that is true
+now sits beside the code and is updated with the feature. AGENTS.md gains the design-documents
+section, the rule that every new diagnostic carries a `--mute` id, the 90-column changelog rule,
+the TODO-commit rule and the `Reviewed-by` rule (only when the reviewer really read the work);
+CLAUDE.md's review paragraph now describes the gate plus read-only Codex passes.
+
 ## v3.34.234 — 2026-12-02
 
 Pre-edit state: commit `b8bd5e5`. [kits] The kit resource diagnostics were written before

@@ -7,7 +7,7 @@ pdfmd converts Markdown and other Pandoc-readable formats to PDF or another outp
 `docs/reference.md` (`pdfmd --doc reference`); this file is the process. The author decides design, behaviour and
 releases. An agent that works under a task brief also follows the last section.
 
-Before working in an area, read TODO.md, the decisions behind it, `docs/reference.md` and the area's tests. Search the
+Before working in an area, read TODO.md, the decisions behind it, the area's theme file in `docs/design/`, `docs/reference.md` and the area's tests. Search the
 recorded decisions, the code and CHANGELOG.md before calling a feature missing. Undecided items (marked decide, discuss,
 later, postponed, the author's call) are not built.
 
@@ -30,15 +30,25 @@ shell script written.
 
 TODO.md lists postponed open work only: one short line per item with the bracketed id of its decision record; work done
 in the session of its decision gets no line. A commit that finishes an item deletes its line; a plan that changes an item
-edits it. Design, measurements and long explanations belong in the maintainer's notes, not in TODO.md. A TODO.md change
-is shown to the author before it is committed. A TODO-only commit has no changelog entry, and no other entry lists a
-TODO line.
+edits it. Design, measurements and long explanations belong in `docs/design/`, not in TODO.md. A TODO.md change is a
+commit of its own and has no changelog entry, and no other entry lists a TODO line; the author is told afterwards what
+it contained.
+
+## Design documents
+
+`docs/design/INDEX.md` lists one file per theme (tables, kits, routes, security, agents and so on). Each says what is
+true now, what is built and where, what is open, the decisions still pending and the rules not to re-ask; its second
+line names the pdfmd version it was last checked against. Read the theme file before working in its area. A commit that
+changes a feature updates that file in the same commit, and an idea that is not built stays marked as a proposal, never
+as current truth. The history of how a decision was reached is the maintainer's, outside this repository.
 
 ## Changing code
 
 `git status` is clean before an edit, so the last commit is the exact pre-edit state; no `.bak` copies. The change, its
 CHANGELOG.md entry and the `PDFMD_VERSION` bump go into one commit; the entry starts "Pre-edit state: commit `<parent>`."
-(the changelog's numbering starts at 2.0.0; the 1.x entries are a reconstruction and not reliable).
+(the changelog's numbering starts at 2.0.0; the 1.x entries are a reconstruction and not reliable). Wrap an entry by hand at about 90 columns; length is fine: the cause, the fix, the tests and what was not verified belong in it.
+
+Every new warning, note or other diagnostic carries an id, the name `--mute` accepts (the `id` argument of `emit()`), and the build record (`--json`) reports it. `tests/test_diagnostic_ids.py` fails on a new one without an id; the list of old unnamed ones in `tests/unnamed_diagnostics.txt` may only shrink.
 
 Every code change gets regression coverage in its area's test module, and the docs, `--help` and the guide change with
 the behaviour (tests/test_docs_consistency.py checks drift). A feature is not done when its first example works: try the
@@ -67,8 +77,9 @@ be a PEP 440 pre-release); the tests that read the changelog skip lettered headi
 
 Commits use the repository's identity, never `--author` or a `git config` change. The last line names the model that
 wrote the change: `Co-authored-by: <Agent> (<Model>) <address>`. From 3.34.0, a commit written by one agent and reviewed
-and landed by another carries the writer's trailer and then `Reviewed-by: <Agent> <Model> <address>` for the reviewer;
-commits before 3.34.0 stay as they are.
+and landed by another carries the writer's trailer and then `Reviewed-by: <Agent> <Model> <address>` for the reviewer,
+but only when that agent really read the work (a report on it and the hunks the report cites, or the diff); a batch
+landed on a green mechanical check alone carries none. Commits before 3.34.0 stay as they are.
 
 ## Layout and the core
 

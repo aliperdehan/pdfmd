@@ -1,0 +1,94 @@
+# Design: flavours and extra syntax (draft 1, public-safe body)
+True as of pdfmd 3.34.195 (2026-12-01; fact-parity audit that day). Re-check before trusting: the maintainer's check script tests names, files and the version; it does NOT test behaviour.
+Marks: [exists] = the named setting/file/test was found in the checkout by that script (says nothing about behaviour); [docs] = behaviour stated in README / docs/reference.md / the `--setup` registry; [entry] = only in an old entry or in the read-only audit of 2026-11-29 ("the audit"), never re-checked (may be stale). An unmarked statement is from entries.
+History: the maintainer's notes, entries 3ee, 3eo, 3ep, 3eq, 3er, 3es, 3ex, 3fh, D44, D98, Q79, N123, N143, N146 and the audit reports (aud1b section 3, I2 #99, I3 #5). Read them only for the story.
+
+## 1. Current truth (stop here if you only need the picture)
+- A FLAVOUR is a named bundle of reading choices: which Pandoc reader a Markdown file gets, and which syntax of pdfmd's own is read. One setting, `flavour` (also `flavor`, `reader`); one command-line flag `--flavour`; `--from` always wins. [docs: README "Flavours"]
+- Presets: `pandoc` (strict Pandoc reader, none of pdfmd's syntax), `gfm`, `commonmark` (those readers as they stand), `pdfmd` (the default outside a vault: pdfmd's own pick of reader PLUS all of pdfmd's own syntax), `obsidian` (= `pdfmd` plus Obsidian's rules; chosen by `auto` inside a vault, a folder with `.obsidian/` above the document). Any other value is a Pandoc reader spec (`gfm+smart`). [exists] lib/pdfmd_flavours/__init__.py
+- Every preset field can be overridden one by one (`flavour-overrides`: reader, comments, embeds, wikilinks, gfm-extensions, markdown-extensions; since 3.34.76). New named presets of the user's own are NOT possible yet. [docs: reference.md "Flavour preset overrides"]
+- The `pdfmd` preset is a DEFINED SET that grows (D167): new syntax comes in opt-in first with a written collision rule, and is switched on by default only after a probe corpus agrees (section 8). The hard limit: Pandoc rejects `gfm+citations`, so ONE reader with every extension on cannot exist; pdfmd chooses between readers per document instead (section 2).
+- pdfmd's own syntax is a list of `markup` kinds plus the `pagebreak` families and a few separate settings (section 3); a kind is turned on by the preset and can be turned off by name.
+- Obsidian support is a set of pure text transforms in `lib/pdfmd_obsidian/` that run before Pandoc reads the note (section 4).
+- Nothing in this theme is hardcoded: every choice is a setting; defaults are in the `--setup` registry.
+
+## 2. How a file's reader is decided (lib/pdfmd_reader, READER_NEEDS) [exists; behaviour: docs/entries]
+1. YAML front matter (Pandoc's own rule: blank lines first allowed, `---` followed by a non-blank line, a closing `---` or `...`; a lone `---` thematic rule is NOT front matter), a `%` title block, or a metadata file BESIDE the document -> Pandoc's Markdown reader.
+   A GLOBAL metadata file, the folder layers and presets do NOT count as "linked" (since 3.32.4); before that, on a machine with a global file every document was read as Pandoc markdown.
+2. Otherwise the file is read as gfm, plus extensions a detector finds in the PROSE only (fenced code, inline code, math, HTML comments are stripped from the view): subscript, superscript, attributes + bracketed spans, fenced divs, definition lists, fancy lists (two consecutive lettered/roman markers: "I. Introduction" alone stays text), raw attribute.
+3. Syntax that gfm cannot read switches the whole file to Pandoc's Markdown: citations (`@key`), inline notes `^[…]`, raw LaTeX (`\cmd{`), grid/simple/multiline tables, example lists `(@)`, org captions, `\md{}`, a title block. The `AUTO READER` line (`--verbose`) names the syntax that decided.
+   Cost accepted: Pandoc's Markdown sizes pipe-table columns differently from gfm (see the tables design file).
+4. `dialect-detect: basic|deep` (default `basic`): `deep` reads a front-matter document whose body uses GFM-style adjacency (a list, heading or table right after a text line) with the matching extensions, and reads a leading `+++` TOML block as metadata (Python 3.11+; older: a NOTE and the block dropped); `basic` WARNs about a leading TOML block. [docs]
+5. Both adaptive presets add `+smart+implicit_figures` to the gfm path and `+autolink_bare_uris+emoji` to the Pandoc path (3.32.23; before that a file without front matter lost curly quotes and figure captions).
+6. REJECTED and measured: `lists_without_preceding_blankline` as a default: it turns "J. Smith in" + "2020. It was good:" into an ordered list starting at 2020. `hard_line_breaks` only through the Obsidian rule; `short_subsuperscripts` clashes with snake_case words; wikilinks as links are not a default (a dead link in a PDF).
+
+## 3. pdfmd's own syntax: inventory (the `pdfmd` and `obsidian` presets turn these on) [exists; behaviour: docs]
+- `markup` kinds on by default: `callouts toc centre highlight underline spans keep landscape appendix fullcite pagecite excerpts` (`OWN_SYNTAX`). `space` stays OFF (a lone `<br>` is often just a blank line). `pagecite`'s shorthand needs `pagecite: auto` or a mode (default off, D80). `raw`, document-wide `linebreak` and `table-caption-colon-words` are separate settings, off by default.
+  Spellings: `> [!note]` callouts, `[TOC]`/`[[_TOC_]]`/`<!-- toc -->`, `<center>`, `==x==`, `<u>x</u>`, `[x]{.wavy}` spans, `::: keep`, `::: landscape`, `\appendix`, `[@key]{.fullcite}`.
+- `pagebreak`: every family (comment, tex, html, div, typst, word) is recognised, with one normaliser for all writers.
+- `numbered-references`: `[1]` / `[1]: URL` style numbered sources read as references (3.34.30); default ON in `pdfmd`/`obsidian`; an explicit strict flavour (`pandoc`, `gfm`, `commonmark`) leaves the lists alone and the key cannot yet turn it on there (open, section 7).
+- `markup` can be set to `false`/`none` (the way back for a document that uses these characters literally); `flavour: pandoc|gfm|commonmark` removes all of it. A behaviour change at 3.32.24: text that was literal (`==x==`, `> [!note]`, `[TOC]`) became markup.
+- HIDE: a plain `::: hide` div and `[x]{.hide}` span (NOT plain `.hidden`: see below) are read but not printed in every writer (calc statements inside still define names; the attached source keeps them, with a one-line WARN and a strip-comments kind `hidden`); `show-hidden` prints them. A plain `.hidden` div or span is left alone (an ordinary div; Quarto's macro idiom works; docs/reference.md and tests/test_hidden.py say so); `.calc .hidden` stays calc's silent alias; `::: {.calc .hide}` is calc's silent statement form. Open: definitions inside `hide`, unifying `hide`/`hidden`, a nest-safe `::: comment` (section 7).
+
+## 4. The Obsidian layer (lib/pdfmd_obsidian: comments, embeds, wikilinks, links, properties, markup, vault) [exists]
+Built, with the version that brought it:
+- `%%comments%%` (3.32.20-21): hidden in every output; a `%%` on its own line opens a multi-line comment; literal in code, math, front matter and HTML comments; a later `%%` closes; an unclosed `%%`: hides to the end of the note in a vault (verified in the app), kept as text with a WARN in `pdfmd` (`unclosed-comment: hide|keep`); `show-comments` draws them as a labelled box. Six interleavings with HTML comments were checked against the app and agree.
+- Image embeds `![[img.png|300]]` / `|300x200` (3.32.25): found by name (relative path, the document's folder, below it (unique name wins, nearest if several, WARN), in a vault the vault root plus `attachmentFolderPath`); a missing file gives a WARN and a placeholder box; `|N` is CSS pixels, 1 px = 0.75 pt (`embed-px-to-pt`), capped at the text width (`embed-fit: text-width|none`), `embed-search`. Works in the `pdfmd` flavour too (pdfmd's own image-embed syntax).
+- Wikilinks as text (3.32.26): `[[A|alias]]` -> alias, `[[A#H]]` -> "A > H", `[[#H]]` -> H; `![[x]]`, `[[_TOC_]]`, `[[fullcite:key]]`, `[[1]](url)` untouched. Resolution to real links of the same document or build (3.34.25, links.py) is gated by the flavour name.
+- Single newline (3.32.27): `single-newline: hard|soft`; in a vault read from `.obsidian/app.json` `strictLineBreaks` (missing key = Obsidian's default = hard); `pdfmd` preset = soft (hard-wrapped sources). Built as Pandoc's `+hard_line_breaks`, not a text rewrite.
+- Block identifiers and visible inline tags (3.34.28), callout folds (`> [!note]-` / `+`) and custom callout types, nonstandard task checkboxes (`- [/]`, `- [-]`, `- [?]`, `- [!]`) (3.34.29): all behind the flavour-name gate.
+- Control characters in a source (U+0000-U+001F except tab/LF/CR) are dropped from the copy Pandoc reads with ONE WARN; vertical tab and form feed become a newline; an ANSI sequence is removed whole; `--strict` makes it an error. [BUILT 3.34.27: lib/pdfmd_reader/controls.py; docs/reference.md; audit 2026-12-01]
+NOT built: note embeds `![[note#Heading]]` / `#^block` (transclusion, cycles; `![[Note]]` stays literal), YAML properties (`aliases`, `tags`, `cssclasses`) as data, the community-plugin report/adapters, the Obsidian plugin inside the repo (all in TODO "Obsidian flavour" and 5c).
+Obsidian has no headless mode: its CLI needs the running app; so "render through Obsidian" would always be opt-in and never in CI.
+
+## 5. Dialects and ideas that exist only as proposals (nothing here is built unless marked)
+MyST, MkDocs Material/pymdown (`!!!` admonitions, `*[ABBR]:`, `++keys++`), CriticMarkup, Logseq/Roam, Quarto extras, MultiMarkdown, Djot (Pandoc reads Djot and `markdown_mmd` already), rst constructs inside Markdown (`.. note::`, `:math:`), text shorthands (`+/-`, `->`, `(c)`: D44, postponed by the author, never inside code/maths), underline/caps shorthands (`++x++`, `!!x!!`: the second set clashes with prose "Wow!!"), the `! ` attention bullet (a lazy continuation today), the `&command&` / `&& wrapped &&` syntax with kit commands and R-style masking (`&kit:name&`), `[x]{.caps}` style spans.
+The Pandoc extension survey (what is OFF by default and could join the `pdfmd` flavour) lives in entry 3eo; the audit lists the same.
+
+## 6. Collisions: the same characters, different meanings (condensed from the audit; how each is handled TODAY)
+| Syntax | Competing readings | Today |
+|---|---|---|
+| `%% … %%`, a lone `%%` | Obsidian comment vs literal text/TeX comment | pair hidden; lone opener hides to EOF in a vault, kept as text + WARN elsewhere; protected in code/math/HTML comments |
+| `[[Note]]`, `[[x\|alias]]`, `![[img\|300]]` | pdfmd display text, Obsidian-resolved target, Pandoc's two pipe orders | display text by default; resolution gated by flavour; `|N` after an image is pixels (Pandoc would take it as alt text) |
+| `[[_TOC_]]`, `[[fullcite:key]]`, `[[1]](url)`, `[1]`, `[1]: URL` | contents, full citation, ordinary links, numbered references | the first three are reserved by the wikilink pass; numbered references can reinterpret numeric links/definitions |
+| `> [!NOTE]`, `> [!x]-`, `- [/]` | GFM alerts / plain quote vs pdfmd titles, folds, custom types, extra task states | pdfmd's own callouts win in `pdfmd`/`obsidian`; plain in strict flavours |
+| `==x==`, `<u>`, a lone `<br>` | Pandoc `+mark` vs pdfmd highlight; HTML underline; line break vs spacing | pdfmd's kinds; `space` off |
+| `$\geq$3`, `$5 and $6` | maths followed by a digit vs prices | Pandoc's digit guard; older Pandoc/gfm differ (3.1.3 treated the first as maths + 3) |
+| a single newline | space vs hard break | by flavour (section 4) |
+| `#tag`, `^block-id`, `x^2^`, `snake_case` | prose vs tag/anchor; paired carets = superscript | tags/anchors only in the Obsidian layer; `short_subsuperscripts` NOT enabled |
+| `Term` + `: Results`, `[Heading]`, a lone `![cap](x.png)` | definition vs table caption; implicit header link; figure | `table-caption-colon-words`; `implicit_figures` on both adaptive paths |
+| leading `---`, `% title`, `+++`, `--`/`---`/`...` | YAML vs rule; title block; TOML; smart punctuation | Pandoc's real front-matter rule; `dialect-detect`; `smart` on |
+| rst `.. note::`, `:ref:`, field lists, `Title` + `====`, `+---+`, simple-table rulers | rst vs Markdown prose, setext levels, tilde fences, grid/console-table repair | NOT handled: the rst toggler does not exist; `.rst` FILES go to Pandoc's rst reader |
+| `&mc&` | table cell tag vs the proposed `&command&` | decided in the sketch: cell tags win inside table cells |
+No precedence policy exists for "all dialects at once"; every collision above is settled one by one.
+
+## 7. Open work and decisions pending (kept OUT of "Current truth")
+Open work (TODO.md, "Obsidian flavour" and related): note embeds, inter-note links, properties, community-plugin report, Obsidian plugin; user-defined named presets; other flavours one at a time; double/dashed underline spans then shorthands; the Typst-route inline-maths WARNs; `strip-comments` and `show-comments` coverage of the new Obsidian forms [unverified].
+Decisions pending (question / options / recommendation / what it blocks):
+1. Other flavours (audit I2 #99): recommendation: an opt-in `mkdocs` preset with `!!!` admonitions first (GFM + fenced divs + the existing callout renderer), tests with default/custom/empty titles, nesting, malformed markers, code literals, preset off; abbreviations and keys later; MyST/CriticMarkup/Logseq after. Blocks: the TODO "Other flavours" line.
+2. rst toggler (audit I3 #5): recommendation: stage it: first explicit directives and roles (`.. note::`, `:math:`) with code and front matter protected; a flag, a `pdfmd-options` key and a `--setup` row; default ON in `pdfmd` and off elsewhere ONLY once mixed-input cases agree across Pandoc writers, the native tier and `--check`.
+3. Wikilink resolution default (it can add missing-link warnings and `--strict` failures): resolve by default or only in the `obsidian` flavour? Recommendation: only in `obsidian` (today).
+4. `numbered-references` under strict flavours: should an explicit `numbered-references: on` win over a strict flavour? Recommendation: yes (every part of a flavour is adjustable), default unchanged.
+5. HIDE/COMMENT design: unify `hide`/`hidden` (the author leaned to unify: two names cause confusion), keep definitions working inside `hide`, add a nest-safe `::: comment` that is not read at all. Recommendation: one design entry for all three, `comment` = removed before anything runs.
+6. User-defined named presets (TODO, N144 #14: per-feature overrides first, own presets second): overrides are built; the frame is settled (section 8), so own presets can be designed.
+7. `&command&`, `! ` bullet, text shorthands, caps/underline shorthands: each needs its collision rule (section 6 style) and a probe corpus before code, and starts opt-in (section 8); the shorthands list is the author's to bring.
+
+## 8. Rules and answers not to re-ask
+- THE FRAME (D167, 2026-11-30): the `pdfmd` flavour is a DEFINED SET that grows, not "every dialect at once". A new piece of syntax (the `&command&` family, the `! ` bullet, shorthands, rst constructs, another dialect) comes in OPT-IN first, with a written collision rule in section 6 (what it collides with, who wins, how it is escaped) and a probe corpus of hostile documents (code, maths, front matter, other flavours, preset off); it goes ON by default in `pdfmd` only after the corpus agrees across Pandoc writers, the native tier and `--check`. Dialects as kits (option c) is revisited once kits can carry code.
+- `flavour`, `flavor` and `reader` are ONE setting; `--from` wins; British spelling is canonical, the American spelling is accepted naturally (no notice).
+- pdfmd's own syntax is ON by default in the `pdfmd` flavour; `pandoc` is STRICT. `space` stays off.
+- Unclosed `%%`: hide in an Obsidian vault, keep + WARN elsewhere (author-approved).
+- pdfmd's `markup` highlight and callouts are kept instead of Pandoc's `mark`/`alerts` (they work in every writer and have more kinds).
+- A flavour's behaviour is never decided by guessing the shape of a file (rejected: wrapped-width detection); a silent layout change is not acceptable.
+- The build stays deterministic and model-free; community-plugin rendering through Obsidian is always opt-in.
+
+## 9. Documentation coverage check (2026-11-30)
+README has the "Flavours" section (presets table, overrides example, the five pieces built so far) and an auto-kinds table; docs/reference.md has "Flavour preset overrides" and the `dialect-detect` text. Gaps found by counting mentions: `embed-search`, `embed-fit`, `embed-px-to-pt` and `table-caption-colon-words` are in the registry and README (one line each) but not in reference.md; block identifiers, inline tags, callout folds and custom callouts, nonstandard task checkboxes (3.34.28-29) are barely mentioned (README: task states twice; reference: none; no test module named after them by those words); the Obsidian "not built" list is only in TODO.md. `pdfmd --help` coverage was not re-measured for this theme.
+
+## 10. Entries behind this file (history)
+3ee, 3eo (decisions of 2026-11-02/03 and the build logs 3.32.4-3.32.27), 3ep (spelling rule, Obsidian CLI facts), 3eq (spans), 3er (community plugins), 3es (control characters), 3ex (presets as data), 3fh (the accept-everything flavour, rst), D44 (shorthands, postponed), D84/D85 (answers), D98 + Q79 + N144 #8 (hide/comment), N123 #3 (numbered references), N143 (`! ` bullet), N146 (`&command&`), the audit reports aud1b section 3, I2 #99, I3 #5.
+
+## 11. Old item awaiting reproduction (2026-11-30)
+- 3ft (comments in HTML/EPUB): `<!-- -->` reaches HTML and EPUB output verbatim (Pandoc passes raw HTML to the HTML-family writers); `%%` comments do not unless `--show-comments` is given, which turns CLOSED percent comments into HTML comments (an unclosed delimiter outside a vault stays text; 3ft, README; re-audit 2026-12-02). DECIDED (D84 #10, D97): no default change; `strip-comments` / `--strip-comments` also drop `<!-- -->` from the build's own text (before they acted only on assembled or attached text), the README says all three facts; a strip-comments kind `hidden` strips plain `hide` blocks (off by default); a `--check` code `comment-in-html` is optional and was NOT built. Whether the build-own-text change shipped is [entry, unverified].
+
+<!-- proposed: comment-in-html -->
