@@ -2,6 +2,8 @@
 from __future__ import annotations
 
 import base64
+import contextlib
+import io
 import json
 import os
 import re
@@ -35,6 +37,14 @@ class Resources(Scratch):
                               env={**os.environ, "PDFMD_CONFIG": "off", "PDFMD_NO_PROMPT": "1",
                                    "TEXMFHOME": str(self.root / "texmf"), "TEXINPUTS": ""},
                               capture_output=True, text=True, encoding="utf-8")
+
+    def doctor_json(self, *args):
+        command = ["pdfmd", str(self.doc), "--doctor", "--json", "-e", "inkmd", "--kit", "sample", *args]
+        with mock.patch.object(sys, "argv", command), mock.patch.object(pdfmd, "NO_AUTO_CLI", None), \
+                contextlib.redirect_stdout(io.StringIO()) as output, self.assertRaises(SystemExit) as exit_status:
+            pdfmd.main()
+        self.assertEqual(exit_status.exception.code, 0, exit_status.exception.code)
+        return {check["id"]: check for check in json.loads(output.getvalue())["checks"]}
 
     def test_kit_yaml_and_lua_follow_search_order(self):
         self.manifest.write_text("kit-format: 2\nresources: [first, second]\n"
@@ -216,3 +226,53 @@ class Resources(Scratch):
                                    ("CSL", "paper.csl", "second"), ("Lua", "markup.lua", "second")):
             self.assertIn(folder, checks[f"resource:{kind}:{name}"])
         self.assertNotIn("resource:bibliography:unused.bib", checks)
+
+    def test_doctor_honours_kpsewhich_opt_out_and_still_finds_a_local_helper(self):
+        self.doc.write_text("---\nheader-includes: ['\\usepackage{fixture}']\n---\nBody\n", encoding="utf-8")
+        write(self.doc.parent / "fixture.sty", "% Only located by this test\n")
+        self.manifest.write_text("kit-format: 2\nresources: [first, second]\npackage: fixture\n", encoding="utf-8")
+        helper = write(self.first / "fixture-pdfmd.yaml", "latex-keys: {name: ShelfMacro}\n")
+        with mock.patch.object(pdfmd, "kpsewhich_locate", return_value={}) as probe:
+            checks = self.doctor_json("--no-auto", "kpsewhich")
+        probe.assert_not_called()
+        self.assertIn(str(helper.parent.name), checks[f"resource:package helper:{helper.name}"]["message"])
+
+    def test_doctor_adds_no_probes_or_cache_writes_for_a_kit_without_shelves(self):
+        kit = self.root / "installed"
+        write(kit / ".kit", "kit-format: 2\nname: sample\nlatex: ['% inert header']\n")
+        self.manifest.unlink()
+        with mock.patch.object(pdfmd, "installed_package_folder", return_value=kit) as probe, \
+                mock.patch("pdfmd_kits.Cache.put") as write_kit, mock.patch.object(pdfmd, "kit_cache_tex") as write_tex:
+            checks = self.doctor_json("--no-auto", "metadata")
+            self.assertFalse(any(key.startswith("resource:") for key in checks))
+            self.assertEqual((probe.call_count, write_kit.call_count, write_tex.call_count), (0, 0, 0))
+            self.doctor_json()
+            self.assertEqual((probe.call_count, write_kit.call_count, write_tex.call_count), (1, 1, 0))
+
+    @unittest.skipUnless(can_symlink(), "needs symbolic links")
+    def test_doctor_reports_resource_refusals_from_metadata_and_from_the_scan(self):
+        (self.first / "base.yaml").symlink_to(write(self.root / "base.yaml", "title: Outside\n"))
+        (self.first / "paper.csl").symlink_to(write(self.root / "paper.csl"))
+        for manifest, expected_id, expected_name in (
+                ("defaults: base.yaml\n", "document-metadata", "base.yaml"),
+                ("metadata: {csl: paper.csl}\n", "document-resources", "paper.csl")):
+            with self.subTest(name=expected_name):
+                self.manifest.write_text("kit-format: 2\nresources: [first, second]\n" + manifest, encoding="utf-8")
+                result = self.run_pdfmd("--doctor", "--json", "-e", "inkmd")
+                self.assertEqual(result.returncode, 0, result.stderr)
+                checks = {check["id"]: check for check in json.loads(result.stdout)["checks"]}
+                self.assertEqual(checks[expected_id]["status"], "warn")
+                self.assertIn(f"{expected_name}: resource leaves", checks[expected_id]["message"])
+
+    def test_doctor_reports_missing_named_files_and_finishes_its_json(self):
+        for kind, setting, expected_id in (
+                ("metadata", "yaml: missing.yaml", "document-metadata"),
+                ("preamble", "preamble: missing.tex", "document-resources"),
+                ("Lua", "lua-filter: missing.lua", "document-resources")):
+            with self.subTest(kind=kind):
+                self.doc.write_text(f"---\npdfmd-options: {{{setting}}}\n---\nBody\n", encoding="utf-8")
+                result = self.run_pdfmd("--doctor", "--json", "-e", "inkmd")
+                self.assertEqual(result.returncode, 0, result.stderr)
+                checks = {check["id"]: check for check in json.loads(result.stdout)["checks"]}
+                self.assertEqual(checks[expected_id]["status"], "warn")
+                self.assertIn("missing.", checks[expected_id]["message"])

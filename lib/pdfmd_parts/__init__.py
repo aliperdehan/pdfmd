@@ -962,7 +962,8 @@ def split_section_requests(raw: list[str]) -> list[str]:
     return [piece.strip() for item in raw for piece in re.split(r"[,+]", item) if piece.strip()]
 
 
-def scaffold_metadata_files(document: Path, requested: list[str] | None, *, no_auto: list[str] | None = None) -> list[Path]:
+def scaffold_metadata_files(document: Path, requested: list[str] | None, *, no_auto: list[str] | None = None,
+                            raise_errors: bool = False) -> list[Path]:
     if requested is None:
         if core.auto_disabled(no_auto, "metadata"):
             return []
@@ -972,6 +973,8 @@ def scaffold_metadata_files(document: Path, requested: list[str] | None, *, no_a
                                    discover=requested is not None or not core.discovery_disabled(no_auto, "metadata"),
                                    no_auto=no_auto)
     except (FileNotFoundError, ValueError):
+        if raise_errors:
+            raise
         return []
     if found is None or found is core.AUTO_METADATA_DISABLED:
         return []

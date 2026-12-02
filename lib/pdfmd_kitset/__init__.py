@@ -202,7 +202,8 @@ def kit_layer_selections(md_path: Path, metadata_files: list[Path]) -> dict[str,
     return layers
 
 
-def active_kits(md_path: Path | None, metadata_files: list[Path] | None = None, no_auto: list[str] | None = None) -> list:
+def active_kits(md_path: Path | None, metadata_files: list[Path] | None = None, no_auto: list[str] | None = None,
+                *, cached_only: bool = False) -> list:
     """The kits chosen for this document (ActiveKit, in stack order); [] when nothing selects one. Search is not selection:
     a document that merely loads a kit's package gets none. Costs nothing for a document no layer gives a `kit:`."""
     if md_path is None or core.yaml is None:
@@ -213,8 +214,8 @@ def active_kits(md_path: Path | None, metadata_files: list[Path] | None = None, 
     # afterwards, and must not make the same choice be made, and warned about, twice
     key = (str(md_path.resolve()), (core.auto_disabled(no_auto, "kit"), core.auto_disabled(no_auto, "kpsewhich")),
            len(core.KIT_CLI) if core.KIT_CLI is not None else -1)
-    if key in ACTIVE_KITS:
-        return ACTIVE_KITS[key]
+    if cached_only or key in ACTIVE_KITS:
+        return ACTIVE_KITS.get(key, [])
     ACTIVE_KITS[key] = []
     try:
         return _active_kits(md_path, metadata_files, no_auto, key)
@@ -295,9 +296,9 @@ def report_resource_folders(document: Path, metadata_files) -> list[Path]:
     return list(dict.fromkeys(folders))
 
 
-def resource_kits(document, metadata_files, no_auto=None):
+def resource_kits(document, metadata_files, no_auto=None, *, cached_only=False):
     """Only a selected manifest with shelves opts the document into the resource search."""
-    kits = core.active_kits(document, metadata_files, no_auto)
+    kits = core.active_kits(document, metadata_files, no_auto, cached_only=cached_only)
     return kits if any(item.kit.resources for item in kits) else []
 
 
@@ -511,7 +512,8 @@ def office_packages(md_path: Path, metadata_files: list[Path], no_auto: list[str
     for match in re.finditer(r"\\(?:usepackage|RequirePackage)(?:\[([^\]]*)\])?\{([^}]+)\}", "\n".join(texts)):
         options = [part.strip() for part in (match.group(1) or "").split(",") if part.strip()]
         loaded += [(part.strip(), options) for part in match.group(2).split(",") if part.strip()]
-    located = core.kpsewhich_locate(sorted({package + ".sty" for package, _ in loaded}))
+    located = ({} if core.auto_disabled(no_auto, "kpsewhich") else
+               core.kpsewhich_locate(sorted({package + ".sty" for package, _ in loaded})))
     # beside the document first, as TeX itself looks (a restored source carries its package there)
     here = [md_path.parent, *(item.parent for item in metadata_files), md_path.parent / core.ACCESSORY_DIRNAME]
     found: list[tuple[Path, str, list[str]]] = []

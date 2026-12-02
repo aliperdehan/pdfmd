@@ -161,7 +161,8 @@ def foreign_commands() -> list[tuple[str, str]]:
 
 def document_resources(document, metadata_files, no_auto, arguments):
     """The selected resources doctor can discover without running a build."""
-    kits = core.deferred("pdfmd_kitset", "resource_kits")(document, metadata_files)
+    # Report on kit selection done during metadata discovery, without starting another search.
+    kits = core.deferred("pdfmd_kitset", "resource_kits")(document, metadata_files, no_auto, cached_only=True)
     if not kits:
         return
     from pdfmd_attach import referenced_kit_resources
@@ -171,7 +172,7 @@ def document_resources(document, metadata_files, no_auto, arguments):
     if not core.discovery_disabled(no_auto, "lua"):
         paths.update((path, "Lua") for path in core.find_lua_filters(document, metadata_files, no_auto))
     if not core.auto_disabled(no_auto, "lua"):
-        paths.update((path, "Lua") for path in core.frontmatter_extra_lua_filters(document, metadata_files))
+        paths.update((path, "Lua") for path in core.frontmatter_extra_lua_filters(document, metadata_files, no_auto=no_auto))
     def find_resource(names):
         return core.deferred("pdfmd_kitset", "find_resource")(document, names, metadata_files, kits=kits)
 
@@ -203,7 +204,7 @@ def document_resources(document, metadata_files, no_auto, arguments):
 
 def doctor_report(deep: bool = False, *, as_json: bool = False, requested: str | None = None,
                   presentation: bool = False, document: Path | None = None, metadata_files=(),
-                  no_auto=None, pandoc_options=()) -> bool:
+                  no_auto=None, pandoc_options=(), metadata_error: str | None = None) -> bool:
     """`--doctor`: one page on everything pdfmd uses (tools, fonts, PDF reading, config, cache) and
     what to run to fix what is missing. True unless no PDF can be made at all. ``deep`` also builds a small
     page with each engine, to find the one that is installed but cannot make a PDF."""
@@ -446,10 +447,15 @@ def doctor_report(deep: bool = False, *, as_json: bool = False, requested: str |
     if over:
         line("cache-size", None, over)
     line("data", None, f"installed tools and fonts: {core.data_root()}")
-    if document is not None:
-        for kind, path, shelf in document_resources(document, metadata_files, no_auto, pandoc_options):
-            line(f"resource:{kind}:{path.name}", None,
-                 f"{kind} {path.name}  (resource folder {core.display_path(shelf)})")
+    if metadata_error is not None:
+        line("document-metadata", False, metadata_error)
+    elif document is not None:
+        try:
+            for kind, path, shelf in document_resources(document, metadata_files, no_auto, pandoc_options):
+                line(f"resource:{kind}:{path.name}", None,
+                     f"{kind} {path.name}  (resource folder {core.display_path(shelf)})")
+        except (SystemExit, OSError, ValueError) as error:
+            line("document-resources", False, str(error))
 
     say()
     if problems:

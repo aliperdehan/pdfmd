@@ -1,5 +1,13 @@
 # Changelog — pdfmd.py
 
+## v3.34.225 — 2026-12-02
+
+Pre-edit state: commit `6a2ead5`. [kits] Doctor's package scan bypassed the
+`kpsewhich` opt-out, and its resource scan could trigger a fresh kit search or stop
+before writing JSON. Reuse the kits selected during metadata discovery, honour the
+package lookup opt-out, and report discovery errors as findings. Regressions count
+probes and cache writes and check findings for escaping and missing files.
+
 ## v3.34.224 — 2026-12-02
 
 Pre-edit state: commit `26e85d5`. [kits] Pagecite read CSL through Pandoc's
