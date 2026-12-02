@@ -1,5 +1,12 @@
 # Changelog — pdfmd.py
 
+## v3.34.238 — 2026-12-02
+
+Pre-edit state: commit `cfbfd42`. Deep dialect detection saw only the quote markers on
+adjacent quoted prose and a list, leaving the list as prose. Inspect matching quote
+containers for nested block starts. The regression builds the quoted list through pdfmd.
+The reader module passed with Pandoc 3.13 and 3.1.3; the six shared modules and ruff passed.
+
 ## v3.34.237 — 2026-12-02
 
 Pre-edit state: commit `6700e7a`. A delimited LaTeX verbatim example was mistaken for

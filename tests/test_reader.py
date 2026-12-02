@@ -173,6 +173,13 @@ class CommandLine(unittest.TestCase):
             self.assertIn(tag, html)
         self.assertIn("lines 7, 10, 13, 16", done.stdout)
 
+    def test_deep_detects_lists_inside_blockquotes(self):
+        self.write("a.md", "---\npdfmd-options: {dialect-detect: deep}\n---\n\n> Quoted prose\n> - Item\n")
+        done = self.run_pdfmd("a.md", "-t", "html", "-v")
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertIn("<ul>", (self.directory / "a.html").read_text(encoding="utf-8"))
+        self.assertIn("using relaxed Markdown", done.stdout)
+
     def test_basic_keeps_its_body_and_hints_at_deep(self):
         self.write("a.md", "---\ntitle: Sample\n---\n\nProse.\n- entry\n")
         done = self.run_pdfmd("a.md", "-t", "html", "-v")

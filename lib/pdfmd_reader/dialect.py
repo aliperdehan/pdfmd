@@ -16,6 +16,7 @@ _TOML = re.compile(r"\A\+\+\+[ \t]*\n(?P<body>.*?)^\+\+\+[ \t]*(?:\n|$)", re.MUL
 _ASSIGNMENT = re.compile(r"""(?m)^\s*(?:[\w.-]+|"[^"\n]+"|'[^'\n]+')\s*=\s*\S""")
 _YAML_END = re.compile(r"(?m)^(?:---|\.\.\.)[ \t]*(?:\n|$)")
 _BLOCK = re.compile(r"^ {0,3}(?:#{1,6}(?:[ \t]|$)|>|(?:[-+*]|[0-9]{1,9}[.)])[ \t]+\S)")
+_QUOTE = re.compile(r"^(?: {0,3}>[ \t]?)+")
 _PROSE = re.compile(_PROTECTED, re.MULTILINE | re.DOTALL)
 EXTENSIONS = "+lists_without_preceding_blankline-blank_before_header-blank_before_blockquote"
 
@@ -62,7 +63,10 @@ def _gfm_body(text: str, path: Path, metadata_files):
         if index < after_table or not line.strip() or not previous.strip():
             continue
         if _BLOCK.match(line):
-            if not _BLOCK.match(previous):
+            quote, prior_quote = _QUOTE.match(line), _QUOTE.match(previous)
+            if quote and prior_quote and quote[0].count(">") == prior_quote[0].count(">"):
+                line, previous = line[quote.end():], previous[prior_quote.end():]
+            if _BLOCK.match(line) and not _BLOCK.match(previous):
                 hits.append(index)
         elif not line.startswith(("    ", "\t")):
             end = _pipe_end(lines, index)
