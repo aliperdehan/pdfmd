@@ -1,5 +1,12 @@
 # Changelog — pdfmd.py
 
+## v3.34.212 — 2026-12-02
+
+Pre-edit state: commit `c1644fb`. Argparse accepts long option prefixes, so adding
+`--json-paths` made the old spelling `--jso` ambiguous. Register it as an alias
+on the existing `--json` action. The config CLI test failed on the ambiguity and
+now checks that both spellings write only the config JSON object to stdout.
+
 ## v3.34.211 — 2026-12-02
 
 Pre-edit state: commit `3064647`. The JSON path documentation implied a wider scope than the

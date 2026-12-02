@@ -1896,7 +1896,8 @@ ID `usage-error`, the message printed on stderr, and `pdfmd --help` as the fix.
 
 `pdfmd --show-config --json [DOCUMENT]` and `pdfmd --doctor --json` each write
 one object to stdout. Both include `format`, `version` (schema version 1) and
-`pdfmd` (the running pdfmd version). Diagnostics go to stderr.
+`pdfmd` (the running pdfmd version). Diagnostics go to stderr. The historical
+abbreviation `--jso` is also accepted as an alias for `--json`.
 
 - `pdfmd-config` has a `layers` array in increasing priority. Each item has
   `name`, `path` (a file path or null), `active` (boolean) and `reason` (null

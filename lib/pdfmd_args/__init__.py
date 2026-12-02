@@ -630,7 +630,8 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--check-fonts", action="store_true",
                         help="say which fonts a document would be set in, which characters need a fallback "
                              "font and which no installed font draws (and what to install), without building")
-    parser.add_argument("--json", action="store_true",
+    # Keep the old abbreviation when --json-paths shares its prefix.
+    parser.add_argument("--json", "--jso", action="store_true",
                         help="write one versioned JSON object for a file build, --show-config or --doctor")
     parser.add_argument("--json-paths", choices=("absolute", "home", "typed"),
                         help="paths in a JSON build result. Default: absolute. Also pdfmd-options.json-paths")

@@ -170,13 +170,16 @@ class Precedence(ConfigCase):
                 self.assertEqual(data["settings"][key], {"value": value, "layer": layer, "path": path})
 
     def test_show_config_json_is_the_only_stdout(self):
-        result = subprocess.run([sys.executable, str(ROOT / "scripts" / "pdfmd"), "--show-config", "--json", "--verbose"],
-                                cwd=self.root, capture_output=True, encoding="utf-8",
-                                env={**os.environ, "PDFMD_CONFIG": "off", "PDFMD_NO_PROMPT": "1"})
-        self.assertEqual(result.returncode, 0, result.stderr)
-        layers = json.loads(result.stdout)["layers"]
-        user = next(layer for layer in layers if layer["name"] == "user")
-        self.assertEqual(user, {"name": "user", "path": None, "active": False, "reason": "switched off by PDFMD_CONFIG"})
+        for flags in (("--json", "--verbose"), ("--jso",)):
+            with self.subTest(flags=flags):
+                result = subprocess.run([sys.executable, str(ROOT / "scripts" / "pdfmd"), "--show-config", *flags],
+                                        cwd=self.root, capture_output=True, encoding="utf-8",
+                                        env={**os.environ, "PDFMD_CONFIG": "off", "PDFMD_NO_PROMPT": "1"})
+                self.assertEqual(result.returncode, 0, result.stderr.splitlines()[-1:])
+                report = json.loads(result.stdout)
+                self.assertEqual(report["format"], "pdfmd-config")
+                user = next(layer for layer in report["layers"] if layer["name"] == "user")
+                self.assertEqual(user, {"name": "user", "path": None, "active": False, "reason": "switched off by PDFMD_CONFIG"})
 
     def test_per_install_options_win_over_user_but_yield_to_local_layers(self):
         self.write_config("translit: [greek]\noptions: {default-output: html, cache: {aux: true}}\n")
