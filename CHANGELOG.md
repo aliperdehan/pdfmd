@@ -1,5 +1,12 @@
 # Changelog — pdfmd.py
 
+## v3.34.234e — 2026-12-02
+
+Pre-edit state: commit `6dd1413`. Docs only. Corrects 3.34.234d: only the kind of Pages site (a
+project site) is settled; Pages against the Wiki, the publishing mode, the source folder and the
+generator stay open and are listed in the design file. It also drops the claim that the design
+files are "not exposed": the repository is public.
+
 ## v3.34.234d — 2026-12-02
 
 Pre-edit state: commit `07f1011`. Docs only. The documentation-programme design file records the
