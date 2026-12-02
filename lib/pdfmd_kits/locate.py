@@ -22,7 +22,7 @@ from pdfmd_base import core
 from pdfmd_log import emit
 
 from .discovery import package_kit_files, package_kit_places
-from .kitfile import HELPER_BLOCKS
+from .kitfile import HELPER_BLOCKS, kit_kind
 
 
 def package_places(folder: Path) -> list[Path]:
@@ -73,6 +73,13 @@ def _folded_package_helper(folder: Path, package: str) -> tuple[dict, Path] | No
     except (OSError, core.yaml.YAMLError):
         return None
     if isinstance(data, dict) and str(data.get("package") or "").casefold() == package.casefold():
+        problems: list[str] = []
+        kind = kit_kind(data, problems)
+        if problems:
+            emit("warning", None, f"WARN  {kit}: {problems[0]}", file=sys.stderr)
+            return None
+        if kind == "engine":
+            return None
         return {key: data[key] for key in (*HELPER_BLOCKS, "lua") if key in data}, kit
     return None
 
@@ -106,6 +113,15 @@ def kit_install_record(folder: Path) -> dict | None:
     return read_record(folder)
 
 
+def _manifest_lines(kit):
+    if kit.format == 2:
+        yield "kind", kit.kind
+        for field in ("requires", "provides", "install", "tier"):
+            value = getattr(kit, field)
+            if value:
+                yield field, value
+
+
 def kits_report(names: list[str], no_auto: list[str] | None = None) -> bool:
     """`--kits [NAME|PATH ...]`: the kits there are (name, version, modes, where), or each named kit in full."""
     from pdfmd_kits import KitError, list_kits, load_kit
@@ -122,6 +138,8 @@ def kits_report(names: list[str], no_auto: list[str] | None = None) -> bool:
                 continue
             print(f"{kit.name} {kit.version}".rstrip() + (f"  {kit.description}" if kit.description else ""))
             print(f"  kit file  {core.display_path(found.path)}  ({found.source}{', cached' if found.cached else ''})")
+            for label, value in _manifest_lines(kit):
+                print(f"  {label:<9} {value}")
             if found.shadowed:
                 ignored = ", ".join(core.display_path(path) for path in found.shadowed)
                 emit("warning", None, f"WARN  package kit: using {core.display_path(found.path)}; ignoring {ignored}", file=sys.stderr)
@@ -169,6 +187,8 @@ def kits_report(names: list[str], no_auto: list[str] | None = None) -> bool:
         origin = (f"\n{'':<26}from: {record.get('source', '?')}" + (f"@{record['ref']}" if record.get("ref") else "")) if record else ""
         print(f"{kit.name} {kit.version}".rstrip().ljust(24) + f"  {core.display_path(found.path)}  ({found.source}{', cached' if found.cached else ''})"
               + (f"\n{'':<26}modes: {modes}" if modes else "") + origin)
+        for label, value in _manifest_lines(kit):
+            print(f"{'':<26}{label}: {value}")
         for warning in kit.warnings:
             emit("warning", None, f"WARN  {warning}", file=sys.stderr)
     if not rows:

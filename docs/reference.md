@@ -2564,6 +2564,12 @@ fetches the kits of any repository (v3.32.7; nothing in it is run), `--kits` lis
 margin, font or table-width defaults with `no-auto:` (v3.32.8), and a kind of universal markup with `markup-off:`
 (v3.33.68). The README's Kits section is the full description.
 
+pdfmd also reads `kit-format: 2`. Its `kind:` defaults to `template`. The
+reader recognises `engine` and refuses the reserved `code`, `filter`, `theme`
+and `gui` kinds. Optional `requires:`, `provides:` and `install:` mappings
+and the `tier:` string are descriptive and appear in `--kits`. Unknown keys
+produce a warning and are ignored in both manifest formats.
+
 For a package found by `kpsewhich`, pdfmd checks beside its `.sty`, then in `pdfmd/`, then in `.pdfmd/`.
 The first folder with a kit wins. Within it, pdfmd uses `.kit` if present, otherwise the first `*.kit` in filename order.
 Paths such as `lua:` and `defaults:` are relative to the folder containing the kit file.

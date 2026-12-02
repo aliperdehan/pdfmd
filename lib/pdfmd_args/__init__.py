@@ -1000,8 +1000,8 @@ def build_parser() -> argparse.ArgumentParser:
                         help="which kit settings --kit stacks on instead of replacing: all, or a list of global, preset, folder, "
                              "document (e.g. folder,document); off (default) replaces them all. Also `pdfmd-options: {kit-stack: ...}`")
     parser.add_argument("--kits", nargs="*", default=None, metavar="NAME",
-                        help="list the kits there are (a kit is a folder with a `.kit` file: a document pipeline such as a "
-                             "house style), or show the named ones (a name or a path) in full and check them; where kits are "
+                        help="list template kits and engine cards, or show the named ones (a name or a path) in full and "
+                             "check them (reads .kit formats 1 and 2); where kits are "
                              "looked for: a kits/ folder above the document, `kits:` in the config, the TeX tree")
     parser.add_argument("--metadata-precedence", choices=core.METADATA_PRECEDENCES, default=None,
                         help="which of two metadata files wins a key both set, pdfmd-options too: later (default, as "

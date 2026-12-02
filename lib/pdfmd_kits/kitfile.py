@@ -1,4 +1,4 @@
-"""The `.kit` file, format 1.
+"""The `.kit` file, formats 1 and 2.
 
 A kit is a folder that holds a YAML file named `.kit` (or `NAME.kit`). pdfmd names no package and no course: the
 file is the data. Every path in it is relative to the kit's folder and stays inside it.
@@ -31,8 +31,9 @@ file is the data. Every path in it is relative to the kit's folder and stays ins
                                    #   `markup:` of the document, its metadata, a folder or the command line wins; pdfmd warns
                                    #   about a word that is not a kind (it knows the kinds, this file does not)
 
-Reserved and accepted without a word, built later: `settings`, `requires`, `options`. Any other key is a WARN (a typo
-should be seen), not a stop.
+Format 2 adds `kind` (template by default), `requires`, `provides`, `install` and `tier`.
+In format 1, `settings`, `requires` and `options` are reserved. Both formats
+warn about unknown keys and ignore them, allowing optional fields to be added.
 """
 
 from __future__ import annotations
@@ -41,7 +42,7 @@ import re
 from dataclasses import dataclass, field
 from pathlib import Path, PurePosixPath, PureWindowsPath
 
-FORMAT = 1
+FORMAT = 2
 FILE = ".kit"
 SUFFIX = ".kit"
 
@@ -52,6 +53,8 @@ TOP_KEYS = frozenset({"kit-format", "name", "version", "description", "package",
 # the discovered files, so it cannot switch off the finding of those (metadata, lua, preamble, kit ...).
 KIT_NO_AUTO_KINDS = ("margin", "mainfont", "monofont", "mathfont", "font", "tablewidth")
 RESERVED_KEYS = frozenset({"settings", "requires", "options"})
+FORMAT_TWO_KEYS = frozenset({"kind", "requires", "provides", "install", "tier"})
+UNSUPPORTED_KINDS = ("code", "filter", "theme", "gui")
 MODE_KEYS = frozenset({"aliases", "options", "defaults", "metadata", "latex", "description"})
 
 
@@ -103,6 +106,12 @@ class Kit:
     no_auto: tuple[str, ...] = ()               # pdfmd defaults the kit switches off (KIT_NO_AUTO_KINDS)
     markup_off: tuple[str, ...] = ()            # kinds of universal markup the kit switches off, as written (pdfmd checks them)
     warnings: tuple[str, ...] = ()
+    format: int = 1
+    kind: str = "template"
+    requires: dict = field(default_factory=dict)
+    provides: dict = field(default_factory=dict)
+    install: dict = field(default_factory=dict)
+    tier: str = ""
 
     def answers_to(self, text) -> bool:
         return normalise(text) == normalise(self.name)
@@ -160,6 +169,33 @@ def _yaml(path: Path):
         raise KitError(f"{path}: not valid YAML ({first})", path) from None
 
 
+def kit_kind(data: dict, problems: list[str]) -> str:
+    """Check a declared kind before any caller can consume the kit's build inputs."""
+    kind = data.get("kind", "template")
+    if not isinstance(kind, str):
+        problems.append("`kind:` must be a string")
+    elif kind in UNSUPPORTED_KINDS:
+        problems.append(f"`kind: {kind}`: this kind is not supported by this pdfmd yet")
+    elif kind not in ("template", "engine"):
+        problems.append(f"`kind:` unknown kind {kind!r}")
+    elif kind == "engine" and data.get("kit-format") != 2:
+        problems.append("`kind: engine` requires `kit-format: 2`")
+    return kind if not problems else "template"
+
+
+def _manifest_fields(data: dict, problems: list[str]) -> dict:
+    fields = {}
+    for key in ("requires", "provides", "install", "tier"):
+        if key in data:
+            value = data[key]
+            expected = str if key == "tier" else dict
+            if isinstance(value, expected):
+                fields[key] = value
+            else:
+                problems.append(f"`{key}:` must be a {'string' if expected is str else 'mapping'}")
+    return fields
+
+
 def load_kit(path: Path, extra_aliases: dict | None = None, *, package_folder: Path | None = None) -> Kit:
     """The kit of the `.kit` file ``path``, checked. ``extra_aliases`` ({mode: [alias, ...]}) are names a user added without
     editing the kit (the config's `kits:` entry). A TeX lookup supplies the style file's folder for the version fallback.
@@ -167,7 +203,7 @@ def load_kit(path: Path, extra_aliases: dict | None = None, *, package_folder: P
     path = Path(path)
     data = _yaml(path)
     if not isinstance(data, dict):
-        raise KitError(f"{path}: a .kit file is a mapping (kit-format: 1, name: ...); this one is not", path)
+        raise KitError(f"{path}: a .kit file is a mapping (kit-format: {FORMAT}, name: ...); this one is not", path)
     problems: list[str] = []
     warnings: list[str] = []
     if "kit-format" not in data:
@@ -178,9 +214,12 @@ def load_kit(path: Path, extra_aliases: dict | None = None, *, package_folder: P
     if declared > FORMAT:
         raise KitError(f"{path}: kit-format {declared} needs a newer pdfmd (this one reads kit-format {FORMAT}); "
                        "pip install --upgrade pdfmd-cli", path)
+    known_keys = TOP_KEYS | RESERVED_KEYS | (FORMAT_TWO_KEYS if declared == 2 else set())
     for key in data:
-        if key not in TOP_KEYS and key not in RESERVED_KEYS:
+        if key not in known_keys:
             warnings.append(f"{path}: unknown key `{key}` (ignored)")
+    kind = kit_kind(data, problems)
+    manifest = _manifest_fields(data, problems) if declared == 2 else {}
     folder = path.parent
     name = data.get("name", folder.name if folder.name else path.stem)
     if not isinstance(name, (str, int, float)) or isinstance(name, bool) or not str(name).strip() or not normalise(name):
@@ -288,7 +327,7 @@ def load_kit(path: Path, extra_aliases: dict | None = None, *, package_folder: P
     return Kit(path=path, folder=folder, name=str(name), version=version, description=description, package=package,
                default_mode=default_mode, modes=modes, latex=latex, lua=lua, defaults=defaults, metadata=metadata,
                helper=helper, carry=tuple(carry), no_auto=tuple(no_auto), markup_off=tuple(markup_off),
-               warnings=tuple(warnings))
+               warnings=tuple(warnings), format=declared, kind=kind, **manifest)
 
 
 def package_file_version(folder: Path, package: str) -> str:

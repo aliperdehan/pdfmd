@@ -239,6 +239,8 @@ def _active_kits(md_path: Path, metadata_files: list[Path] | None, no_auto: list
         try:
             found = find_kit(choice.ref, md_path.parent, no_auto, named_only=choice.layer == "folder")
             kit = load_kit(found.path, found.aliases, package_folder=found.package_folder)
+            if kit.kind != "template":
+                raise KitError(f"{kit.path}: `kit:` selects a template kit. Use `--kits {kit.name}` to describe this engine card.")
             mode = resolve_mode(kit, choice.mode)
         except KitError as error:
             raise SystemExit(f"{md_path.name}: kit `{choice.ref}` (chosen in the {choice.layer}): {error}")

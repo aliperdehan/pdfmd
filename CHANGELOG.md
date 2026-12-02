@@ -1,5 +1,14 @@
 # Changelog — pdfmd.py
 
+## v3.34.200 — 2026-12-02
+
+Pre-edit state: commit `9409506`. [kits] The format-1 reader could not describe an
+engine kit or its requirements. Read format 2 alongside format 1, show the new
+descriptive fields in `--kits` and refuse unsupported kinds before they can
+supply a build input. Keep warning about and ignoring unknown keys. The reader
+and listing regressions failed before the change and pass afterwards, including
+the folded package helper and the format-1 fixture.
+
 ## v3.34.199a — 2026-12-02
 
 Pre-edit state: commit `edf8cd4`. The parallel test runner overwrote the caller's

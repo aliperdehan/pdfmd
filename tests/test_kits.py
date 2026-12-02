@@ -91,6 +91,7 @@ class Format(Scratch):
         self.assertEqual(kit.helper, {"latex-keys": {"experiment": "LabExperiment"}})
         self.assertEqual(kit.carry, ("nulabreport.sty", "assets/"))
         self.assertEqual(kit.warnings, ())                                           # settings, requires: reserved, silent
+        self.assertEqual((kit.kind, kit.requires), ("template", {}))
 
     def test_the_name_defaults_to_the_folder_and_a_number_version_is_text(self):
         kit = load_kit(write(self.root / "thing" / ".kit", "kit-format: 1\nversion: 2\n"))
@@ -114,7 +115,7 @@ class Format(Scratch):
             load_kit(write(self.root / "a" / ".kit", "name: a\n"))
         self.assertIn("kit-format", str(caught.exception))
         with self.assertRaises(KitError) as caught:
-            load_kit(write(self.root / "b" / ".kit", "kit-format: 2\n"))
+            load_kit(write(self.root / "b" / ".kit", "kit-format: 3\n"))
         self.assertIn("needs a newer pdfmd", str(caught.exception))
         for bad in ("kit-format: one\n", "kit-format: 0\n", "kit-format: true\n"):
             with self.assertRaises(KitError):
@@ -132,6 +133,37 @@ class Format(Scratch):
         self.assertEqual(len(kit.warnings), 2)
         self.assertIn("`bogus`", kit.warnings[0])
         self.assertIn("`color` in mode `m`", kit.warnings[1])
+
+    def test_format_two_keeps_template_fields_and_carries_optional_metadata(self):
+        text = ("kit-format: 2\nname: a\nmetadata: {lang: en-GB}\nrequires: {programs: [pandoc]}\n"
+                "provides: {features: [typesetting]}\ninstall: {size: 123}\ntier: local\nfuture-field: 1\n")
+        kit = load_kit(write(self.root / "a" / ".kit", text))
+        self.assertEqual(kit.kind, "template")
+        self.assertEqual(kit.metadata, {"lang": "en-GB"})
+        self.assertEqual(kit.requires, {"programs": ["pandoc"]})
+        self.assertEqual(kit.provides, {"features": ["typesetting"]})
+        self.assertEqual(kit.install, {"size": 123})
+        self.assertEqual(kit.tier, "local")
+        self.assertEqual(len(kit.warnings), 1)
+        self.assertIn("unknown key `future-field` (ignored)", kit.warnings[0])
+
+    def test_kind_names(self):
+        path = self.root / "a" / ".kit"
+        for kind in ("template", "engine"):
+            with self.subTest(kind=kind):
+                self.assertEqual(load_kit(write(path, f"kit-format: 2\nkind: {kind}\n")).kind, kind)
+        for kind in ("code", "filter", "theme", "gui", "other"):
+            for version in (1, 2):
+                expected = "unknown kind" if kind == "other" else "this kind is not supported by this pdfmd yet"
+                with self.subTest(kind=kind, version=version), self.assertRaisesRegex(KitError, expected):
+                    load_kit(write(path, f"kit-format: {version}\nkind: {kind}\n"))
+
+    def test_format_two_rejects_bad_metadata_types(self):
+        text = "kit-format: 2\nkind: false\nrequires: pandoc\nprovides: []\ninstall: 3\ntier: {}\n"
+        with self.assertRaises(KitError) as caught:
+            load_kit(write(self.root / "a" / ".kit", text))
+        for key in ("kind", "requires", "provides", "install", "tier"):
+            self.assertIn(f"`{key}:`", str(caught.exception))
 
     def test_every_fault_is_listed_at_once(self):
         text = ("kit-format: 1\npackage: 'a b'\nlua: [missing.lua]\ndefaults: ../outside.yaml\ncarry: [/etc/passwd]\n"
@@ -436,6 +468,24 @@ class Wiring(Scratch):
         miss = self.run_kits("--kits", "zzz", "--no-auto", "kpsewhich")
         self.assertEqual(miss.returncode, 1)
         self.assertIn("no kit called `zzz`", miss.stderr)
+
+    def test_kits_shows_format_two_metadata(self):
+        path = write(self.root / "kits" / "new" / ".kit",
+                     "kit-format: 2\nkind: template\ntier: local\nrequires: {programs: [pandoc]}\n"
+                     "provides: {features: [tables]}\ninstall: {size: 123}\n")
+        for args in ((), (str(path),)):
+            with self.subTest(args=args):
+                shown = self.run_kits("--kits", *args, "--no-auto", "kpsewhich")
+                self.assertEqual(shown.returncode, 0, shown.stderr)
+                for word in ("kind", "template", "tier", "local", "requires", "pandoc", "provides", "tables", "install", "123"):
+                    self.assertIn(word, shown.stdout)
+
+    def test_refused_kind_cannot_supply_a_package_helper(self):
+        folder = self.root / "package"
+        write(folder / ".kit", "kit-format: 2\nkind: code\npackage: fixture\nlua: [do-not-run.lua]\n")
+        with mock.patch("sys.stderr") as err:
+            self.assertIsNone(pdfmd.read_package_helper(folder, "fixture"))
+        self.assertIn("this kind is not supported by this pdfmd yet", str(err.write.call_args_list))
 
     def test_no_kit_at_all_says_how_to_make_one_known(self):
         empty = self.run_kits("--kits", "--no-auto", "kpsewhich", cwd=self.root)
