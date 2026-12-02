@@ -546,6 +546,30 @@ class Wiring(Scratch):
         self.assertRegex(shown.getvalue(), r"NOTE .*shared\.bib.*first.*second")
         self.assertIn("\nlater\n", shown.getvalue())
 
+    def test_kits_warns_about_a_resource_file_status_error_and_continues(self):
+        import contextlib
+        import io
+
+        folder = self.root / "kits" / "new"
+        manifest = write(folder / ".kit", "kit-format: 2\nresources: [first, second]\n")
+        blocked = write(folder / "first" / "blocked.bib")
+        write(folder / "first" / "shared.bib")
+        write(folder / "second" / "shared.bib")
+        later = write(self.root / "later" / ".kit", "kit-format: 2\n")
+        is_file = Path.is_file
+
+        def check_file(path):
+            if path == blocked:
+                raise PermissionError("test file status cannot be read")
+            return is_file(path)
+
+        with mock.patch.object(Path, "is_file", check_file), contextlib.redirect_stdout(io.StringIO()) as shown, \
+                contextlib.redirect_stderr(io.StringIO()) as errors:
+            self.assertTrue(pdfmd.kits_report([str(manifest), str(later)], ["kpsewhich"]))
+        self.assertIn(f"could not check resource file {pdfmd.display_path(blocked)}", errors.getvalue())
+        self.assertRegex(shown.getvalue(), r"NOTE .*shared\.bib.*first.*second")
+        self.assertIn("\nlater\n", shown.getvalue())
+
     def test_refused_kind_cannot_supply_a_package_helper(self):
         folder = self.root / "package"
         write(folder / ".kit", "kit-format: 2\nkind: code\npackage: fixture\nlua: [do-not-run.lua]\n")

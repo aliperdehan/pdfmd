@@ -2662,7 +2662,7 @@ Those reads follow Pandoc's rules. A renderer-wide containment policy is
 tracked under the future `--security` option (decision D126).
 
 `pdfmd --kits NAME` lists the folders and notes duplicate bare names. It warns
-if it cannot read a resource folder and continues with the other folders.
+if it cannot read a resource folder or check an entry and continues listing.
 `pdfmd --doctor FILE` names the resource folder for files it discovers in kits
 selected during metadata discovery. Its package lookup honours `--no-auto kpsewhich`.
 The resource scan reads generated kit preambles in memory.

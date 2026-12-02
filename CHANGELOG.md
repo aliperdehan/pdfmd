@@ -1,5 +1,12 @@
 # Changelog — pdfmd.py
 
+## v3.34.230 — 2026-12-02
+
+Pre-edit state: commit `3af2c4f`. [kits] An enumerated shelf entry could raise
+an error during its file-status check and abort the listing. Warn about that entry
+and continue. The regression simulates a permission error and checks the duplicate
+file note and the later kit listing.
+
 ## v3.34.229 — 2026-12-02
 
 Pre-edit state: commit `b1f3e60`. [kits] Restore could write names that are unsafe

@@ -155,7 +155,15 @@ def _report_resource_duplicates(kit) -> None:
                  file=sys.stderr)
             continue
         for path in paths:
-            if not contains_path(shelf, path) or not path.is_file():
+            if not contains_path(shelf, path):
+                continue
+            try:
+                if not path.is_file():
+                    continue
+            except OSError as error:
+                emit("warning", None,
+                     f"WARN  kits: could not check resource file {core.display_path(path)} ({error.strerror or error})",
+                     file=sys.stderr)
                 continue
             original = first.setdefault(path.name, shelf)
             if original != shelf:
