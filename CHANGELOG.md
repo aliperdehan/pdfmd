@@ -1,5 +1,12 @@
 # Changelog — pdfmd.py
 
+## v3.34.234c — 2026-12-02
+
+Pre-edit state: commit `ea5249e`. Docs only. The documentation-programme design file records why GitHub's
+Wiki is not the recommended home for the generated reference (not indexed by search engines,
+a soft limit of 5,000 files, a separate repository from the code); Pages stays the recommendation,
+and the choice is still open.
+
 ## v3.34.234b — 2026-12-02
 
 Pre-edit state: commit `7f89c9e`. Docs only. AGENTS.md now says that the commit that changes

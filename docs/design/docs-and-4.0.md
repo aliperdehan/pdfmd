@@ -28,7 +28,7 @@ History: notes entries 3dg (programme), 3di UPDATE 4 and 3dl (the docs wishes an
 8. Colophon: the author's maybe-audience goal goes through a stable Colophon; it is not part of the 4.0 gate unless the author says so.
 
 ## 4. Decisions pending
-1. Hosting and generator of the wiki (GitHub Pages from the repository, built by pdfmd itself; or another static generator): recommendation: GitHub Pages, built by pdfmd, once the generated reference exists; the final product name (colophon.md) first.
+1. Hosting and generator of the wiki (GitHub Pages from the repository, built by pdfmd itself; or another static generator): recommendation: GitHub Pages, built by pdfmd, once the generated reference exists; the final product name (colophon.md) first. GitHub's own Wiki was considered on 2026-12-02 and is NOT recommended: GitHub's documentation says search engines do not index wiki contents and points to Pages for that, a wiki has a soft limit of 5,000 files, and (not re-checked in the docs) it is a separate git repository, so a feature commit could not update its page in the same commit. The author is still thinking about it; nothing is decided.
 2. Which pages need screenshots (needs the GUI and the author's machine) and how they are produced reproducibly.
 3. Whether the examples-as-tests job is gating or non-gating at first (it is heavy: Quarto/R excluded, LaTeX included). Recommendation: non-gating until it is stable.
 4. What "TODO cleared" does to the kit move-outs (D164 #4): each moved feature needs its design file's "moved to kit X" line; decision E.
