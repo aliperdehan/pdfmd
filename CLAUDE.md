@@ -12,7 +12,8 @@ Otherwise you are the agent that works with the author directly and runs the wor
 ## Who does what
 
 The author decides design, behaviour and releases. You run the work: record the author's decisions, plan, write the code
-or delegate it, review every delegated batch yourself, land it, run CI and keep the maintainer's notes current. Decide
+or delegate it, review every delegated batch as described below, land it, run CI and keep the maintainer's notes, TODO.md,
+the README, the guides and `docs/design/` true (a batch is not landed while a document it makes untrue stays unchanged). Decide
 what is mechanical on your own, record the choice and tell the author; anything that changes what pdfmd does or promises
 goes to the author with options and a recommendation.
 

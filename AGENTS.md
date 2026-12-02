@@ -51,7 +51,11 @@ CHANGELOG.md entry and the `PDFMD_VERSION` bump go into one commit; the entry st
 Every new warning, note or other diagnostic carries an id, the name `--mute` accepts (the `id` argument of `emit()`), and the build record (`--json`) reports it. `tests/test_diagnostic_ids.py` fails on a new one without an id; the list of old unnamed ones in `tests/unnamed_diagnostics.txt` may only shrink.
 
 Every code change gets regression coverage in its area's test module, and the docs, `--help` and the guide change with
-the behaviour (tests/test_docs_consistency.py checks drift). A feature is not done when its first example works: try the
+the behaviour (tests/test_docs_consistency.py checks drift). The same commit keeps every document that states the
+behaviour true: the README, `docs/reference.md`, `docs/recipes.md`, the area's file in `docs/design/` and TODO.md (the
+line for a finished item is deleted, one that the change touches is edited). An agent that finds a statement in any of
+them that is no longer true fixes it in the commit it is working on, or adds a TODO line when the fix is larger; it
+never leaves it for the next reader. A feature is not done when its first example works: try the
 natural variants (case, spacing, optional outer bars, valid and repaired input, every writer, lists and parts, the
 setting off) and say which were tried and what is left uncovered.
 

@@ -1,5 +1,13 @@
 # Changelog — pdfmd.py
 
+## v3.34.234b — 2026-12-02
+
+Pre-edit state: commit `7f89c9e`. Docs only. AGENTS.md now says that the commit that changes
+behaviour also keeps the README, the reference, the recipes, the area's design file and TODO.md
+true, and that an agent that finds an untrue statement fixes it or adds a TODO line; CLAUDE.md
+says a batch is not landed while a document it makes untrue stays unchanged, and drops the old
+"review every batch yourself" wording that the review paragraph already replaced.
+
 ## v3.34.234a — 2026-12-02
 
 Pre-edit state: commit `6385181`. Docs only. The themed design documents (tables, flavour,
