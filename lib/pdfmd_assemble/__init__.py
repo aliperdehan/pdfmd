@@ -235,6 +235,7 @@ class EmbedPlan:
         self.bib_prune = False                            # keep only the bibliography entries the text cites
         self.bib_report: list[str] = []                   # "name (kept of total)" for the summary
         self.csl_left: list[str] = []                     # styles the metadata names that were not embedded (the `csl` kind is off)
+        self.resource_data: list[str] | None = None        # attachment only: embedded citation files restored beside the document
         self.kit_none = False                             # a chosen kit's every part is embedded: the source says `kit: none`
 
 
@@ -969,8 +970,10 @@ def embed_into_text(text: str, first: Path, plan: EmbedPlan, partial: bool = Fal
                 return True
             keys = used_citation_keys([body, json.dumps(merged, default=str, ensure_ascii=False)])
             return keys is None or bool(keys)
+        kits = core.deferred("pdfmd_kitset", "resource_kits")(first, plan.metadata_files)
         for key, name in references:
-            if key not in kinds:
+            carry_style = key == "csl" and kits and plan.resource_data is not None
+            if key not in kinds and not carry_style:
                 if key == "csl":
                     plan.csl_left.append(name)            # the manifest says so, and --restore tells what the build needs
                 continue
@@ -981,13 +984,17 @@ def embed_into_text(text: str, first: Path, plan: EmbedPlan, partial: bool = Fal
             names = [reference] + ([Path(name + ".csl")] if key == "csl" and not name.lower().endswith(".csl") else [])
             found = next((candidate for candidate in names if candidate.is_absolute() and candidate.is_file()), None)
             if found is None and not reference.is_absolute():
-                kits = core.deferred("pdfmd_kitset", "resource_kits")(first, plan.metadata_files)
                 if kits:
                     found = core.deferred("pdfmd_kitset", "find_resource")(
                         first, names, plan.metadata_files, kits=kits, fallback=where)
                 else:
                     found = next(((directory / candidate) for candidate in names for directory in where
                                   if (directory / candidate).is_file()), None)
+            shelf = (core.deferred("pdfmd_kitset", "resource_shelf")(found, kits)
+                     if found is not None and kits and plan.resource_data is not None else None)
+            if key not in kinds and shelf is None:
+                plan.csl_left.append(name)
+                continue
             if key == "csl" and not cites_anything():
                 continue            # a style nothing cites with is not worth a warning, nor 2000 lines of the source (the
                                     # global metadata sets one for every document)
@@ -1007,7 +1014,9 @@ def embed_into_text(text: str, first: Path, plan: EmbedPlan, partial: bool = Fal
                 source, kept, total = filter_bibliography(source, cited, "bibliography" in plan.strip_kinds)
                 if cited is not None:
                     plan.bib_report.append(f"{found.name}: {kept} of {total} entries")
-            safe = safe_relative_path(name)
+            safe = found.name if shelf else safe_relative_path(name)
+            if shelf and safe not in plan.resource_data:
+                plan.resource_data.append(safe)
             blocks += "\n" + render_embedded_block("csl" if key == "csl" else "bibliography",
                                                    found.name, source, path=safe)
             bib_embedded.append(name)

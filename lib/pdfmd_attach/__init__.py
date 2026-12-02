@@ -349,8 +349,55 @@ def tex_names(text: str) -> list[tuple[str, tuple[str, ...]]]:
     return found
 
 
+def referenced_kit_resources(document, parts, metadata_files, preambles, header, kits, *, exclude=None):
+    """The resource files named by the source and its literal TeX dependencies."""
+    from pdfmd_images import find_references
+    from pdfmd_tex.references import REFERENCE, markdown_tex
+
+    pending = [(item, False) for item in (document, *parts)] + [(item, True) for item in preambles]
+    names = []
+    seen = set()
+    selected = {}
+
+    def tex_files(text):
+        names.extend(candidates for _, candidates in tex_names(text))
+        names.extend((match["name"].strip(),) for match in REFERENCE.finditer(text)
+                     if match["command"] and match["command"] not in ("input", "InputIfFileExists", "includegraphics",
+                                                                      "includegraphics*"))
+
+    tex_files(core.strip_tex_comments(header))
+    while pending or names:
+        while pending:
+            path, latex = pending.pop()
+            if path in seen or (exclude is not None and exclude(path)):
+                continue
+            seen.add(path)
+            text = core.read_text_best_effort(path)
+            if not latex:
+                names.extend((urllib.parse.unquote(reference.path.split("#", 1)[0].split("?", 1)[0]),)
+                             for reference in find_references(text) if reference.kind == "markdown")
+                names.extend((urllib.parse.unquote(match.group(2).split("#", 1)[0].split("?", 1)[0]),)
+                             for match in core.IMAGE_REF_RE.finditer(core.strip_markdown_comments(text))
+                             if match.group(2))
+            tex_files(core.strip_tex_comments(text) if latex else markdown_tex(text))
+        for variants in dict.fromkeys(names):
+            if not all(len(Path(name).parts) == 1 and not Path(name).is_absolute() and name != ".."
+                       and not name.startswith(("data:", "mailto:")) for name in variants):
+                continue
+            path = core.deferred("pdfmd_kitset", "find_resource")(document, variants, metadata_files, kits=kits)
+            if path is None or (exclude is not None and exclude(path)):
+                continue
+            owner = core.deferred("pdfmd_kitset", "resource_shelf")(path, kits)
+            if owner is not None:
+                selected.setdefault(path, owner[0])
+            if path not in seen and path.suffix.lower() in TEX_SOURCE_SUFFIXES:
+                pending.append((path, True))
+        names.clear()
+    return [(owner, path) for path, owner in selected.items()]
+
+
 def tex_tree_dependencies(sources: list[Path], extra_texts: list[str], base: Path,
-                          include_local: bool = False) -> list[dict]:
+                          include_local: bool = False, *, provided=()) -> list[dict]:
     """The files of the user's own TeX tree that the LaTeX ``sources`` (and ``extra_texts``,
     e.g. a front matter header-includes) pull in, and those they pull in, as
     {name, kind, path, version, sha256}: `name` is the file name a rebuild looks for. ``include_local``: a package or class
@@ -370,6 +417,8 @@ def tex_tree_dependencies(sources: list[Path], extra_texts: list[str], base: Pat
         origin, text = queue.pop(0)
         scanned += 1
         for kind, candidates in tex_names(text):
+            if any(candidate in provided for candidate in candidates):
+                continue
             local = next(((folder / candidate) for candidate in candidates
                           for folder in ([origin.parent] if origin else []) + [base] if (folder / candidate).is_file()), None)
             if local is not None and not (include_local and kind in ("package", "class", "input")):
@@ -542,6 +591,12 @@ def attachment_manifest(md_path: Path, parts: list[Path], plan: "core.EmbedPlan 
                         base: Path | None = None, report: bool = False, excerpt_state=None) -> dict:
     base = base or md_path.parent
     layout: list[dict] = []
+    kits = core.deferred("pdfmd_kitset", "resource_kits")(md_path, plan.metadata_files) if plan else []
+
+    def path_for(item):
+        return (item.name if kits and core.deferred("pdfmd_kitset", "resource_shelf")(item, kits)
+                else layout_path(base, item))
+
     if plan is not None:
         for kind, paths in (("metadata", plan.metadata_files), ("preamble", plan.preamble_files),
                             ("lua", plan.lua_filters)):
@@ -551,7 +606,7 @@ def attachment_manifest(md_path: Path, parts: list[Path], plan: "core.EmbedPlan 
                 # folder it held the user's name: a neutral one now (`..`, so no restore writes it anywhere)
                 layout.extend({"kind": kind, "path": GLOBAL_LAYOUT_PATH, "global": True}
                               if kind == "metadata" and core.is_global_metadata(item)
-                              else {"kind": kind, "path": layout_path(base, item)}
+                              else {"kind": kind, "path": path_for(item)}
                               for item in paths)
         if "hst" in plan.kinds and plan.hst_file is not None:
             layout.append({"kind": "hst", "path": core.relative_posix(base, plan.hst_file)})
@@ -575,7 +630,7 @@ def attachment_manifest(md_path: Path, parts: list[Path], plan: "core.EmbedPlan 
                     from pdfmd_excerpts.detach import rewrite
                     wrapped = "---\n" + text.rstrip("\n") + "\n---\n"
                     text = rewrite(wrapped, md_path, plan.metadata_files, excerpt_state)[0][4:-4]
-                metadata_texts[layout_path(base, item)] = text
+                metadata_texts[path_for(item)] = text
             except (OSError, UnicodeDecodeError):
                 pass
     front_text = None
@@ -596,6 +651,7 @@ def attachment_manifest(md_path: Path, parts: list[Path], plan: "core.EmbedPlan 
             "comments_stripped": sorted(stripped), "no_auto": core.frontmatter_no_auto(md_path), "chunks": chunks,
             "bibliography": list(plan.bib_report) if plan else [],
             **({"csl_left": list(plan.csl_left)} if plan is not None and plan.csl_left else {}),
+            **({"resource_data": plan.resource_data} if plan is not None and plan.resource_data else {}),
             "layout": layout, "data_files": [block["path"] or block["name"] for block in core.parse_embedded_blocks(merged)
                                              if block["type"] in ("bibliography", "csl")],
             "images": images, **({"metadata_texts": metadata_texts} if metadata_texts else {}),
@@ -629,6 +685,7 @@ def attached_source(md_path: Path, parts: list[Path], metadata_files: list[Path]
     plan = core.make_embed_plan(md_path, metadata_files, preamble_files, no_auto,
                            core.EmbedRequest(frozenset(core.EMBED_KINDS + (("csl",) if with_csl else ())), None, False))
     plan.bib_prune = prune_bibliography
+    plan.resource_data = []
     base = base or md_path.parent
     chunks: list[dict] = []
     from pdfmd_excerpts.detach import rewrite
@@ -878,9 +935,15 @@ def source_attachments(md_path: Path, output: Path, parts: list[Path], metadata_
     # folder is bundled: the source holds the LaTeX the kit wrote, and a rebuild with no kit on the machine needs the files.
     kits_here = core.active_kits(md_path, metadata_files, no_auto)
     kit_record: list[dict] = []
+    selected = []
+    header_text = core.header_includes_text(core.front_matter_dict(merged).get("header-includes"))
+    attachment_preambles = core.kit_embedded_preambles(md_path, metadata_files, preamble_files)
     if kits_here:
         limit_mb = core.option_flag_number(core.first_pdfmd_option(md_path, metadata_files, "bundle-max-mb")) or core.BUNDLE_MAX_MB
-        carried, kit_record, kit_notes = core.kit_carried_files(kits_here, base, float(limit_mb) * 1024 * 1024)
+        selected = (referenced_kit_resources(md_path, parts, metadata_files, attachment_preambles, header_text, kits_here,
+                                             exclude=exclude)
+                    if any(item.kit.resources for item in kits_here) else ())
+        carried, kit_record, kit_notes = core.kit_carried_files(kits_here, base, float(limit_mb) * 1024 * 1024, selected)
         for line in kit_notes:
             emit("warning" if line.startswith("WARN") else "note", None, line, file=sys.stderr)
         for name, path in carried.items():
@@ -888,10 +951,10 @@ def source_attachments(md_path: Path, output: Path, parts: list[Path], metadata_
                 extras[name] = path.read_bytes()
                 origins[name] = "kit"
     mode = attached_bundle_mode(md_path, metadata_files, is_pdf)
-    header_text = core.header_includes_text(core.front_matter_dict(merged).get("header-includes"))
     packages = resolve_bundle_packages(md_path, metadata_files)
-    deps = tex_tree_dependencies(core.kit_embedded_preambles(md_path, metadata_files, preamble_files),
-                                 [header_text] if header_text else [], base, packages)
+    deps = tex_tree_dependencies(attachment_preambles,
+                                 [header_text] if header_text else [], base, packages,
+                                 provided={path.name for _, path in selected})
     if mode:
         represented = {Path(os.path.abspath(base / item["path"]))
                        for item in [*manifest["chunks"], *manifest["layout"]]}

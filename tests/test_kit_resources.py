@@ -8,6 +8,9 @@ import shutil
 import subprocess
 import sys
 import unittest
+from importlib.util import find_spec
+
+import isolation_support  # noqa: F401  (use the test run's scratch folders)
 
 from test_kits import ROOT, Scratch, can_symlink, pdfmd, write
 
@@ -27,7 +30,8 @@ class Resources(Scratch):
     def run_pdfmd(self, *args):
         return subprocess.run([sys.executable, str(ROOT / "scripts" / "pdfmd"), self.doc.name,
                                "--kit", "sample", *args], cwd=self.doc.parent,
-                              env={**os.environ, "PDFMD_CONFIG": "off", "PDFMD_NO_PROMPT": "1"},
+                              env={**os.environ, "PDFMD_CONFIG": "off", "PDFMD_NO_PROMPT": "1",
+                                   "TEXMFHOME": str(self.root / "texmf"), "TEXINPUTS": ""},
                               capture_output=True, text=True, encoding="utf-8")
 
     def test_kit_yaml_and_lua_follow_search_order(self):
@@ -103,3 +107,60 @@ class Resources(Scratch):
             return [line for line in (result.stdout + result.stderr).splitlines() if "absent.bib" in line]
         self.assertTrue(errors(before), before.stderr)
         self.assertEqual(errors(after), errors(before))
+
+    @unittest.skipUnless(shutil.which("pandoc"), "Pandoc is needed")
+    def test_restore_returns_only_the_used_shelf_files_beside_the_document(self):
+        self.manifest.write_text("kit-format: 2\nresources: [first, second]\n"
+                                 "latex: ['\\input{chemicals}']\n", encoding="utf-8")
+        chemicals = write(self.first / "chemicals.tex", "% Selected library fragment\n")
+        write(self.second / "chemicals.tex", "% Shadowed library fragment\n")
+        write(self.first / "unused.tex", "% Unused\n")
+        for local in (False, True):
+            with self.subTest(local=local):
+                if local:
+                    write(self.doc.parent / chemicals.name, "% Report library fragment\n")
+                kept = self.run_pdfmd("--to", "md", "--keep-source", "-o", "kept.md")
+                self.assertEqual(kept.returncode, 0, kept.stderr + kept.stdout)
+                target = self.root / ("restored-local" if local else "restored")
+                result = subprocess.run([sys.executable, str(ROOT / "scripts" / "pdfmd"), "--restore",
+                                         "kept.md", "-o", str(target)], cwd=self.doc.parent,
+                                        env={**os.environ, "PDFMD_CONFIG": "off", "PDFMD_NO_PROMPT": "1"},
+                                        capture_output=True, text=True, encoding="utf-8")
+                self.assertEqual(result.returncode, 0, result.stderr + result.stdout)
+                self.assertTrue((target / self.doc.name).is_file())
+                if local:
+                    self.assertFalse((target / chemicals.name).exists())
+                else:
+                    self.assertEqual((target / chemicals.name).read_bytes(), chemicals.read_bytes())
+                self.assertFalse((target / "first").exists())
+                self.assertFalse((target / "unused.tex").exists())
+
+    @unittest.skipUnless(find_spec("pypdf"), "PDF attachments need pypdf")
+    def test_pdf_source_stores_selected_metadata_citations_and_images_flat(self):
+        self.manifest.write_text("kit-format: 2\nresources: [first, second]\ndefaults: style.yaml\n",
+                                 encoding="utf-8")
+        self.doc.write_text("Body [@test].\n\n![A mark][mark]\n\n[mark]: mark.svg\n", encoding="utf-8")
+        write(self.doc.parent / "metadata" / "local.yaml", "title: Report\n")
+        write(self.first / "style.yaml", "bibliography: refs.bib\ncsl: lab-style\n")
+        write(self.first / "refs.bib", "@book{test, title={Kept}}\n@book{other, title={Pruned}}\n")
+        write(self.first / "lab-style.csl", '<style xmlns="http://purl.org/net/xbiblio/csl"/>\n')
+        image = write(self.second / "mark.svg", '<svg xmlns="http://www.w3.org/2000/svg"/>\n')
+        metadata = pdfmd.find_metadata(self.doc.parent, None, document=self.doc)
+        output = self.doc.parent / "out.pdf"
+        writer = pdfmd.pypdf.PdfWriter()
+        writer.add_blank_page(width=100, height=100)
+        writer.write(output)
+        entries, _, manifest = pdfmd.source_attachments(self.doc, output, [], metadata, [], ["lua"])
+        pdfmd.write_pdf_attachments(output, entries)
+        self.assertIn("mark.svg", manifest["kits"][0]["carried"])
+        self.assertEqual(set(manifest["resource_data"]), {"refs.bib", "lab-style.csl"})
+        target = self.root / "restored-pdf"
+        done = subprocess.run([sys.executable, str(ROOT / "scripts" / "pdfmd"), "--restore",
+                               str(output), "-o", str(target)], cwd=self.doc.parent,
+                              env={**os.environ, "PDFMD_CONFIG": "off", "PDFMD_NO_PROMPT": "1"},
+                              capture_output=True, text=True, encoding="utf-8")
+        self.assertEqual(done.returncode, 0, done.stderr + done.stdout)
+        for name in ("style.yaml", "refs.bib", "lab-style.csl", "mark.svg"):
+            self.assertTrue((target / name).is_file(), name)
+        self.assertEqual((target / image.name).read_bytes(), image.read_bytes())
+        self.assertNotIn("Pruned", (target / "refs.bib").read_text(encoding="utf-8"))

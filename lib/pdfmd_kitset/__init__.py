@@ -304,6 +304,19 @@ def resource_roots(document, metadata_files, kits):
         yield from item.kit.resources
 
 
+def resource_shelf(path, kits):
+    """The selected kit and shelf which supplied a file, checked again before it is carried."""
+    from pdfmd_kits.kitfile import contains_path
+
+    for item in kits:
+        for shelf in item.kit.resources:
+            if path.parent == shelf:
+                if not contains_path(item.kit.folder, shelf) or not contains_path(shelf, path):
+                    raise SystemExit(f"{path.name}: resource leaves its search folder {shelf}; refused")
+                return item, shelf
+    return None
+
+
 def find_resource(document, names, metadata_files=(), *, kits=None, fallback=()):
     """Resolve relative names using the selected kits' checked search folders."""
     kits = resource_kits(document, metadata_files) if kits is None else kits

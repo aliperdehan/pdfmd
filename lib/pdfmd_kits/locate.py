@@ -303,7 +303,7 @@ def kit_header_resolve(cmd: list[str], document: Path, metadata_files: list[Path
     cmd[pending + 1] = str(kit_cache_tex(core.KIT_HEADER_PREFIX, body, 16))
 
 
-def kit_carried_files(kits: list, base: Path, limit: float) -> tuple[dict[str, Path], list[dict], list[str]]:
+def kit_carried_files(kits: list, base: Path, limit: float, resources=()) -> tuple[dict[str, Path], list[dict], list[str]]:
     """The files the chosen ``kits`` take along (their `carry:` lists) as {name beside the document: path}, the manifest's record
     of each kit ({name, version, mode, package, carried}) and the notes to print. A named file keeps its path from the kit's
     folder; a named folder is carried by its files, which land beside the document (TeX and Pandoc look there first: a package
@@ -316,6 +316,8 @@ def kit_carried_files(kits: list, base: Path, limit: float) -> tuple[dict[str, P
         mine: dict[str, Path] = {}
         for entry in kit.carry:
             target = kit.folder / entry.rstrip("/")
+            if kit.resources and target.exists() and not contains_path(kit.folder, target):
+                raise SystemExit(f"{target.name}: resource leaves its search folder {kit.folder}; refused")
             if target.is_dir():
                 found = sorted(path for path in target.rglob("*") if path.is_file()
                                and not any(part.startswith(".") or part in core.BUNDLE_SKIP_DIRS
@@ -327,12 +329,17 @@ def kit_carried_files(kits: list, base: Path, limit: float) -> tuple[dict[str, P
                 notes.append(f"NOTE  kit {kit.name}: `carry: {entry}` names nothing in {core.display_path(kit.folder)}; not carried")
                 continue
             for name, path in pairs:
+                if kit.resources and not contains_path(target if target.is_dir() else kit.folder, path):
+                    raise SystemExit(f"{path.name}: resource leaves its search folder {target}; refused")
                 if name in mine:
                     notes.append(f"NOTE  kit {kit.name}: {name} is named twice in `carry:`; the first is carried")
                 elif name in files:
                     notes.append(f"NOTE  kit {kit.name}: {name} is also carried by another kit; the first is kept")
                 elif not (base / name).exists():
                     mine[name] = path
+        for owner, path in resources:
+            if owner is item and path.name not in files and not (base / path.name).exists():
+                mine[path.name] = path
         size = sum(path.stat().st_size for path in mine.values())
         if size > limit:
             notes.append(f"WARN  kit {kit.name}: its {len(mine)} carried files are {size / 1048576:.0f} MB, over the "

@@ -47,7 +47,7 @@ def find_lua_filters(md_path: Path, metadata_files: list[Path], no_auto: list[st
             candidate = core.deferred("pdfmd_kitset", "find_resource")(md_path, (name,), metadata_files, kits=kits)
             if candidate is not None and candidate.resolve() not in seen:
                 seen.add(candidate.resolve())
-                found.append(candidate.resolve())
+                found.append(candidate)
     else:
         for directory in directories:
             for name in wanted:
@@ -56,10 +56,11 @@ def find_lua_filters(md_path: Path, metadata_files: list[Path], no_auto: list[st
                     seen.add(candidate)
                     found.append(candidate)
     for item in kits:                                                    # the Lua filters a chosen kit names
-        for candidate in (path.resolve() for path in item.kit.lua):
+        for path in item.kit.lua:
+            candidate = path.resolve()
             if candidate.is_file() and candidate not in seen:
                 seen.add(candidate)
-                found.append(candidate)
+                found.append(path if item.kit.resources else candidate)
     unpacked = md_path.parent / f"{md_path.stem}{core.UNPACKED_SUFFIX}"
     if unpacked.is_dir():
         for candidate in sorted(unpacked.glob("*.lua"), key=lambda item: core.natural_key(item.name)):

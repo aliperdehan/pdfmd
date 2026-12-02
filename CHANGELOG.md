@@ -1,5 +1,13 @@
 # Changelog — pdfmd.py
 
+## v3.34.221 — 2026-12-02
+
+Pre-edit state: commit `26e5c2c`. [kits] Attached and kept source take the used
+resource files by their bare names. Restore puts them beside the document,
+preserving report-local precedence and bibliography pruning. Regressions cover
+a flat `chemicals.tex` restore, a shadowed and an unused file, and a PDF
+attachment with shelf metadata, image and citation files.
+
 ## v3.34.220 — 2026-12-02
 
 Pre-edit state: commit `bc6434b`. [kits] A build can now find bare names in the

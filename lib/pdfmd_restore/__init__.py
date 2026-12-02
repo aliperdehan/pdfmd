@@ -550,6 +550,8 @@ def layout_from_source(merged: str, manifest: dict, main_name: PurePosixPath,
             match["used"] = True
             where = restore_target_name(match["path"])
             content = original_metadata_text(manifest, match, content, unedited)
+        elif name in (manifest.get("resource_data") or []):
+            where = restore_target_name(name)
         elif name in (manifest.get("data_files") or []):
             # A bibliography or CSL file: the metadata names it, and pdfmd looks for it beside
             # the first metadata file (then the document), so it goes there.

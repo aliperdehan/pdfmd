@@ -67,13 +67,12 @@ def files(document, metadata_files, kind):
             held.extend((owner, name) for name in values)
     resolved = []
     for owner, name in held:
-        path = owner.parent / name
+        path = (owner.parent / name).resolve()
         if kind == 'lua-filter' and len(Path(name).parts) == 1:
             match = core.deferred("pdfmd_kitset", "find_resource")(document, (name,), metadata_files,
                                                                   fallback=(owner.parent,))
             if match is not None:
                 path = match
-        path = path.resolve()
         if not path.is_file():
             if kind == 'lua-filter' and owner == document and core.is_assembled_document(document):
                 # An assembled --lua-mode ref document retains its existing best-effort behaviour.
