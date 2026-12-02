@@ -156,6 +156,38 @@ class Format(Scratch):
                 with self.subTest(kind=kind, version=version), self.assertRaisesRegex(KitError, expected):
                     load_kit(write(path, f"kit-format: {version}\nkind: {kind}\n"))
 
+    def test_resources_are_ordered_folders(self):
+        path = write(self.root / "kit" / ".kit", "kit-format: 2\nresources: [package/library, assets/]\n")
+        folders = (path.parent / "package" / "library", path.parent / "assets")
+        for folder in folders:
+            folder.mkdir(parents=True)
+        kit = load_kit(path)
+        self.assertEqual(kit.resources, folders)
+        self.assertEqual(kit.warnings, ())
+
+    def test_resources_require_a_list_of_contained_directories(self):
+        path = self.root / "kit" / ".kit"
+        write(path.parent / "file")
+        for value in (["../outside"], ["/absolute"], ["C:\\absolute"], [""], ["file"], ["missing"], [1], "file", None):
+            with self.subTest(value=value), self.assertRaisesRegex(KitError, r"\.kit: `resources:`"):
+                load_kit(write(path, f"kit-format: 2\nresources: {json.dumps(value)}\n"))
+
+    @unittest.skipUnless(can_symlink(), "needs symbolic links")
+    def test_resources_reject_a_directory_link_outside_the_kit(self):
+        path = write(self.root / "kit" / ".kit", "kit-format: 2\nresources: [shelf]\n")
+        (path.parent / "shelf").symlink_to(self.root, target_is_directory=True)
+        with self.assertRaisesRegex(KitError, r"\.kit: `resources:`.*shelf.*leaves"):
+            load_kit(path)
+
+    def test_resources_are_unknown_in_format_one_and_engine_cards(self):
+        path = self.root / "kit" / ".kit"
+        for manifest in ("kit-format: 1\n", "kit-format: 2\nkind: engine\nname: fixture\n"
+                         "engine: {program: fixture, takes: docx, gives: pdf, rank: 20, command: ['{in}', '{out}']}\n"):
+            with self.subTest(manifest=manifest):
+                kit = load_kit(write(path, manifest + "resources: [../ignored]\n"))
+                self.assertEqual(kit.resources, ())
+                self.assertIn("unknown key `resources` (ignored)", kit.warnings[0])
+
     def test_format_two_rejects_bad_metadata_types(self):
         text = "kit-format: 2\nkind: false\nrequires: pandoc\nprovides: []\ninstall: 3\ntier: {}\n"
         with self.assertRaises(KitError) as caught:
@@ -477,6 +509,17 @@ class Wiring(Scratch):
                 self.assertEqual(shown.returncode, 0, shown.stderr)
                 for word in ("kind", "template", "tier", "local", "requires", "pandoc", "provides", "tables", "install", "123"):
                     self.assertIn(word, shown.stdout)
+
+    def test_kits_shows_resource_folders_and_duplicate_names(self):
+        folder = self.root / "kits" / "new"
+        write(folder / ".kit", "kit-format: 2\nresources: [first, second]\n")
+        write(folder / "first" / "shared.bib")
+        write(folder / "second" / "shared.bib")
+        shown = self.run_kits("--kits", "new", "--no-auto", "kpsewhich")
+        self.assertEqual(shown.returncode, 0, shown.stderr)
+        self.assertIn("resources first, second", shown.stdout)
+        self.assertRegex(shown.stdout, r"NOTE .*shared\.bib.*first.*second")
+        self.assertNotIn("unknown key `resources`", shown.stderr)
 
     def test_refused_kind_cannot_supply_a_package_helper(self):
         folder = self.root / "package"

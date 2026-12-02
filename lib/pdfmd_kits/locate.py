@@ -22,7 +22,7 @@ from pdfmd_base import UsageError, core
 from pdfmd_log import emit
 
 from .discovery import package_kit_files, package_kit_places
-from .kitfile import HELPER_BLOCKS, kit_kind
+from .kitfile import HELPER_BLOCKS, contains_path, kit_kind
 
 
 def package_places(folder: Path) -> list[Path]:
@@ -125,6 +125,20 @@ def _manifest_lines(kit):
             value = getattr(kit, field)
             if value:
                 yield field, value
+        if kit.resources:
+            yield "resources", ", ".join(path.relative_to(kit.folder).as_posix() for path in kit.resources)
+
+
+def _report_resource_duplicates(kit) -> None:
+    first = {}
+    for shelf in dict.fromkeys(kit.resources):
+        for path in sorted(shelf.iterdir()):
+            if not contains_path(shelf, path) or not path.is_file():
+                continue
+            original = first.setdefault(path.name, shelf)
+            if original != shelf:
+                print(f"  NOTE {path.name} is in {original.relative_to(kit.folder).as_posix()} and "
+                      f"{shelf.relative_to(kit.folder).as_posix()}; the first resource folder wins")
 
 
 def kits_report(names: list[str], no_auto: list[str] | None = None) -> bool:
@@ -148,6 +162,7 @@ def kits_report(names: list[str], no_auto: list[str] | None = None) -> bool:
             print(f"  kit file  {core.display_path(found.path)}  ({found.source}{', cached' if found.cached else ''})")
             for label, value in _manifest_lines(kit):
                 print(f"  {label:<9} {value}")
+            _report_resource_duplicates(kit)
             if found.shadowed:
                 ignored = ", ".join(core.display_path(path) for path in found.shadowed)
                 emit("warning", None, f"WARN  package kit: using {core.display_path(found.path)}; ignoring {ignored}", file=sys.stderr)

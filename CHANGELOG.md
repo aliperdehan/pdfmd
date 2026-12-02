@@ -1,5 +1,13 @@
 # Changelog — pdfmd.py
 
+## v3.34.219 — 2026-12-02
+
+Pre-edit state: commit `1ac64d9`. [kits] Format-2 template kits can declare an ordered
+list of resource folders. The reader rejects invalid paths and folders outside the kit,
+including escaping symlinks. Other supported manifest forms warn about the unknown key.
+`--kits NAME` shows the folders and notes duplicate bare file names. Regression tests
+cover validation, format and kind handling, and listing.
+
 ## v3.34.218 — 2026-12-02
 
 Pre-edit state: commit `eba1d6c`. Warning and degradation rows were keyed

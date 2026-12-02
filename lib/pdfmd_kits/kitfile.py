@@ -31,7 +31,7 @@ file is the data. Every path in it is relative to the kit's folder and stays ins
                                    #   `markup:` of the document, its metadata, a folder or the command line wins; pdfmd warns
                                    #   about a word that is not a kind (it knows the kinds, this file does not)
 
-Format 2 adds `kind` (template by default), `requires`, `provides`, `install` and `tier`.
+Format 2 adds `kind` (template by default), `requires`, `provides`, `install`, `tier` and template `resources`.
 In format 1, `settings`, `requires` and `options` are reserved. Both formats
 warn about unknown keys and ignore them, allowing optional fields to be added.
 """
@@ -117,6 +117,7 @@ class Kit:
     install: dict = field(default_factory=dict)
     tier: str = ""
     engine: EngineCard | None = None
+    resources: tuple[Path, ...] = ()          # folders inside the kit, in search order
 
     def answers_to(self, text) -> bool:
         return normalise(text) == normalise(self.name)
@@ -156,6 +157,33 @@ def _relative(text: str, folder: Path, where: str, problems: list[str], must_exi
 def _files(value, folder: Path, where: str, problems: list[str]) -> tuple[Path, ...]:
     found = [_relative(item, folder, where, problems) for item in _strings(value, where, problems)]
     return tuple(path for path in found if path is not None)
+
+
+def contains_path(folder: Path, path: Path) -> bool:
+    """Check the resolved path, including all symlink targets."""
+    try:
+        return path.resolve().is_relative_to(folder.resolve())
+    except (OSError, RuntimeError, ValueError):
+        return False
+
+
+def _resource_folders(value, folder: Path, problems: list[str]) -> tuple[Path, ...]:
+    where = "`resources:`"
+    if not isinstance(value, list) or not all(isinstance(item, str) for item in value):
+        problems.append(f"{where} must be a list of folder names")
+        return ()
+    found = []
+    for item in value:
+        path = _relative(item, folder, where, problems, must_exist=False)
+        if path is None:
+            continue
+        if not contains_path(folder, path):
+            problems.append(f"{where}: {item!r} leaves the kit's folder")
+        elif not path.is_dir():
+            problems.append(f"{where}: {item!r} is not a folder in the kit")
+        else:
+            found.append(path)
+    return tuple(found)
 
 
 def _yaml(path: Path):
@@ -221,6 +249,9 @@ def load_kit(path: Path, extra_aliases: dict | None = None, *, package_folder: P
                        "pip install --upgrade pdfmd-cli", path)
     kind = kit_kind(data, problems)
     known_keys = TOP_KEYS | RESERVED_KEYS | (FORMAT_TWO_KEYS if declared == 2 else set())
+    resources_allowed = declared == 2 and kind == "template" and not problems
+    if resources_allowed:
+        known_keys |= {"resources"}
     if kind == "engine":
         known_keys |= {"engine"}
     for key in data:
@@ -235,6 +266,7 @@ def load_kit(path: Path, extra_aliases: dict | None = None, *, package_folder: P
         except ValueError as error:
             problems.append(str(error))
     folder = path.parent
+    resources = _resource_folders(data["resources"], folder, problems) if resources_allowed and "resources" in data else ()
     name = data.get("name", folder.name if folder.name else path.stem)
     if not isinstance(name, (str, int, float)) or isinstance(name, bool) or not str(name).strip() or not normalise(name):
         problems.append("`name:` must be a word")
@@ -344,7 +376,7 @@ def load_kit(path: Path, extra_aliases: dict | None = None, *, package_folder: P
     return Kit(path=path, folder=folder, name=str(name), version=version, description=description, package=package,
                default_mode=default_mode, modes=modes, latex=latex, lua=lua, defaults=defaults, metadata=metadata,
                helper=helper, carry=tuple(carry), no_auto=tuple(no_auto), markup_off=tuple(markup_off),
-               warnings=tuple(warnings), format=declared, kind=kind, **manifest)
+               warnings=tuple(warnings), format=declared, kind=kind, resources=resources, **manifest)
 
 
 def package_file_version(folder: Path, package: str) -> str:
