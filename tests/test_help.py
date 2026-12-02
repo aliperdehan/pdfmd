@@ -77,6 +77,10 @@ class TieredHelp(unittest.TestCase):
         for topic in ("output", "all"):
             self.assertIn("pdfmd-options.pandoc-memory", run("--help", topic).stdout)
 
+    def test_kit_listing_help_mentions_template_resource_folders(self):
+        text = " ".join(run("--help", "output").stdout.split())
+        self.assertIn("including template resource folders", text)
+
     def test_presentation_setting_and_override_have_a_help_topic(self):
         text = run("--help", "modes").stdout
         self.assertIn("pdfmd-options.presentation", text)

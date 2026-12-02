@@ -2643,6 +2643,26 @@ and `gui` kinds. Optional `requires:`, `provides:` and `install:` mappings
 and the `tier:` string are descriptive and appear in `--kits`. Unknown keys
 produce a warning and are ignored in both manifest formats.
 
+A format-2 template kit may declare `resources: [package/library, package/metadata, package/assets]`.
+The entries are existing folders relative to the `.kit` file. An empty name, an
+absolute path, a `..` component or a symlink that leaves the kit is an error.
+Only the manifest can add these folders. Format 1 and engine cards treat the
+key as unknown.
+
+For bare names, pdfmd searches the report's folders first, then the kit folder,
+then the resource folders in the order listed. This covers bibliographies, CSL
+styles, named metadata and Lua filters, and package helpers. pdfmd refuses a
+file whose resolved path leaves the folder where it was found. Pandoc also
+gets the folders on its `--resource-path` for its own lookups, including images.
+Those reads follow Pandoc's rules. A renderer-wide containment policy is
+tracked under the future `--security` option (decision D126).
+
+`pdfmd --kits NAME` lists the folders and notes duplicate bare names.
+`pdfmd --doctor FILE` names the resource folder for each file it discovers
+there. Attached and kept source carry selected resource files by their bare
+names, so `--restore` puts them beside the document. Report-local files take
+precedence, and the usual bibliography pruning still applies.
+
 An engine card declares a program on PATH and an argument list with input and
 output path placeholders. The adapter starts it directly. The card's timeout
 is a positive number of seconds. If omitted, the default is 300 seconds.
@@ -2652,7 +2672,8 @@ with `engine-card-timeout` in its options, never raise it above the configured o
 
 For a package found by `kpsewhich`, pdfmd checks beside its `.sty`, then in `pdfmd/`, then in `.pdfmd/`.
 The first folder with a kit wins. Within it, pdfmd uses `.kit` if present, otherwise the first `*.kit` in filename order.
-Paths such as `lua:` and `defaults:` are relative to the folder containing the kit file.
+Paths such as `lua:` and `defaults:` are relative to the folder containing the kit
+file. Bare names in a kit with `resources:` follow the search order above.
 
 For package helpers, pdfmd checks sidecars in order, starting with `<package>-pdfmd.yaml` beside the `.sty`, then
 `pdfmd/<package>-pdfmd.yaml`, `pdfmd/pdfmd.yaml`, `.pdfmd/<package>-pdfmd.yaml`, then `.pdfmd/pdfmd.yaml`.

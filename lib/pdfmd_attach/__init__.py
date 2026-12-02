@@ -686,6 +686,7 @@ def attached_source(md_path: Path, parts: list[Path], metadata_files: list[Path]
                            core.EmbedRequest(frozenset(core.EMBED_KINDS + (("csl",) if with_csl else ())), None, False))
     plan.bib_prune = prune_bibliography
     plan.resource_data = []
+    plan.resource_arguments = pandoc_options
     base = base or md_path.parent
     chunks: list[dict] = []
     from pdfmd_excerpts.detach import rewrite

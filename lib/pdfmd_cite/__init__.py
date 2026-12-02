@@ -116,6 +116,26 @@ def root_csl(sources: list[Path], metadata_files: list[Path]) -> str | None:
     return None
 
 
+def configured_csl(sources, metadata_files, options):
+    """The named style for discovery and source carry, without fetching it."""
+    from pdfmd_args import metadata_command_layers
+    from pdfmd_config.pandoc_defaults import option_values
+    from pdfmd_config.project_styles import defaults_csl
+
+    if option_values(options, "--resource-path"):
+        return None
+    explicit = option_values(options, "--csl")
+    if explicit:
+        return explicit[-1]
+    metadata, _ = metadata_command_layers(options)[0]
+    if "csl" in metadata:
+        return metadata["csl"]
+    try:
+        return defaults_csl(sources[0], metadata_files, options) or document_csl(sources, metadata_files)
+    except (OSError, ValueError, subprocess.SubprocessError):
+        return None
+
+
 def csl_fallback(md_path: Path, metadata_files: list[Path]) -> str:
     """`pdfmd-options.csl-fallback`: default (Pandoc's default style, with a WARN) or error."""
     value = core.first_pdfmd_option(md_path, metadata_files, "csl-fallback")

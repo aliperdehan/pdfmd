@@ -3926,6 +3926,34 @@ markup-off: [landscape]        # kinds of universal markup the kit switches off 
 Every path stays inside the kit's folder. `settings:`, `requires:` and `options:` are reserved for later; any other unknown
 key is a warning, not a stop. Several faults are listed together.
 
+**Resource folders for a template kit.** To organise a kit's library, metadata
+and assets in separate folders, declare them in the format-2 manifest.
+
+```yaml
+kit-format: 2
+kind: template
+resources: [package/library, package/metadata, package/assets]
+defaults: report-defaults.yaml
+```
+
+Create the folders inside the kit. Use paths relative to the `.kit` file,
+without empty names, `..` components or symlinks that leave the kit. Use bare
+file names in `defaults:`, in mode defaults and `lua:`, and for bibliography
+and CSL files. A kit metadata file can name additional YAML using
+`pdfmd-options: {yaml: extra.yaml}`. pdfmd tries the report's folders first,
+then the kit folder, then the listed resource folders in order. Only the
+manifest can declare resource folders. pdfmd checks that each file it resolves
+stays inside the folder where it found it, following symlinks for the check.
+Pandoc receives the folders on `--resource-path` and applies its own rules
+when reading images and other files. The future `--security` policy (D126)
+tracks containment for renderer reads.
+
+`--kits NAME` shows the order and notes duplicate file names across resource
+folders. `--doctor FILE` shows the folder of each resource it discovers.
+Attached or kept source records the selected resources so `--restore` writes
+them beside the document by their bare names. A report-local file of the same
+name takes precedence.
+
 **A kit that sets its own page** (v3.32.8). A class has its own margins, and pdfmd's automatic margin (`geometry:margin=...`) would
 clash with them. `no-auto: [margin]` in the `.kit` switches that default off for documents that use the kit, where a kit
 that only wanted this had to write `geometry: " "` into its metadata. It may name `margin`, `mainfont`, `monofont`, `mathfont`,
@@ -3955,7 +3983,8 @@ checks it. Searching is not selecting: a document that only says `\usepackage{nu
 **A kit in the TeX tree.** For the `NAME.sty` found by `kpsewhich`, pdfmd checks the folder that contains it, then
 `pdfmd/`, then `.pdfmd/`. The first folder with a kit wins. Within that folder, pdfmd takes `.kit` if present,
 otherwise the first `*.kit` in filename order. Paths in the kit such as `lua:` and `defaults:` are relative to the
-kit file's own folder. The cache remembers successful lookups in `kits.json`. A hit checks the remembered kit's
+kit file's own folder, with the resource search above for bare names. The cache remembers successful lookups in
+`kits.json`. A hit checks the remembered kit's
 size and modification time and rechecks the three folders. `pdfmd --kits NAME` shows the kit's file and warns if
 another kit was found in a later folder.
 

@@ -1,5 +1,14 @@
 # Changelog — pdfmd.py
 
+## v3.34.222 — 2026-12-02
+
+Pre-edit state: commit `89772e9`. [kits] Doctor names the folders that supplied
+selected resources in its text and JSON checks. The kit reference, author guide
+and listing help explain the search, restore and Pandoc's own resource lookups.
+Citation discovery and source carry also account for styles and bibliographies
+selected outside document metadata. Tests cover doctor provenance, help and
+attached citation files named on the command line.
+
 ## v3.34.221 — 2026-12-02
 
 Pre-edit state: commit `26e5c2c`. [kits] Attached and kept source take the used

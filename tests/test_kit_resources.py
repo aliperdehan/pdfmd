@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import base64
+import json
 import os
 import re
 import shutil
@@ -164,3 +165,29 @@ class Resources(Scratch):
             self.assertTrue((target / name).is_file(), name)
         self.assertEqual((target / image.name).read_bytes(), image.read_bytes())
         self.assertNotIn("Pruned", (target / "refs.bib").read_text(encoding="utf-8"))
+
+        write(self.second / "command.bib", "@book{test, title={Command}}\n")
+        write(self.second / "other.csl", '<style xmlns="http://purl.org/net/xbiblio/csl"/>\n')
+        _, _, manifest = pdfmd.source_attachments(self.doc, output, [], metadata, [], ["lua"],
+                                                   pandoc_options=("--bibliography", "command.bib", "--csl=other"))
+        self.assertEqual(set(manifest["resource_data"]), {"refs.bib", "command.bib", "other.csl"})
+
+    def test_doctor_shows_only_the_selected_resource_folders(self):
+        self.manifest.write_text("kit-format: 2\nresources: [first, second]\n"
+                                 "defaults: style.yaml\nlua: markup.lua\n", encoding="utf-8")
+        write(self.first / "style.yaml", "bibliography: refs.bib\ncsl: paper\n")
+        write(self.first / "refs.bib")
+        write(self.second / "refs.bib")
+        write(self.second / "paper.csl")
+        write(self.second / "markup.lua", "-- discovered without executing the filter\n")
+        write(self.first / "unused.bib")
+        plain = self.run_pdfmd("--doctor", "-e", "inkmd")
+        self.assertEqual(plain.returncode, 0, plain.stderr + plain.stdout)
+        self.assertRegex(plain.stdout, r"NOTE +bibliography refs\.bib .*resource folder .*first")
+        structured = self.run_pdfmd("--doctor", "--json", "-e", "inkmd")
+        self.assertEqual(structured.returncode, 0, structured.stderr)
+        checks = {check["id"]: check["message"] for check in json.loads(structured.stdout)["checks"]}
+        for kind, name, folder in (("bibliography", "refs.bib", "first"), ("metadata", "style.yaml", "first"),
+                                   ("CSL", "paper.csl", "second"), ("Lua", "markup.lua", "second")):
+            self.assertIn(folder, checks[f"resource:{kind}:{name}"])
+        self.assertNotIn("resource:bibliography:unused.bib", checks)

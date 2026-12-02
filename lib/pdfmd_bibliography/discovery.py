@@ -44,6 +44,7 @@ def candidates(sources, metadata_files):
     if kits:
         folders = [*core.deferred("pdfmd_kitset", "resource_roots")(document, metadata_files, kits), *folders]
     paths = []
+    resolved_paths = set()
     names = set()
     for folder in dict.fromkeys(folders):
         try:
@@ -61,8 +62,10 @@ def candidates(sources, metadata_files):
                     document, (path.name,), metadata_files, kits=kits, fallback=folders)
                 if path is None:
                     continue
-            if path.resolve() not in paths:
-                paths.append(path.resolve())
+            resolved = path.resolve()
+            if resolved not in resolved_paths:
+                resolved_paths.add(resolved)
+                paths.append(path if kits else resolved)
     return paths
 
 
@@ -103,7 +106,7 @@ def discover(sources, metadata_files, layers, read, no_auto):
     added = []
     if missing:
         for path in candidates(sources, metadata_files):
-            if path in named:
+            if path.resolve() in named:
                 continue
             parsed = read(path)
             if parsed is not None and any(key in missing for key, _ in parsed[0]):

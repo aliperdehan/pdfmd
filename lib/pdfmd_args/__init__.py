@@ -1012,7 +1012,7 @@ def build_parser() -> argparse.ArgumentParser:
                              "document (e.g. folder,document); off (default) replaces them all. Also `pdfmd-options: {kit-stack: ...}`")
     parser.add_argument("--kits", nargs="*", default=None, metavar="NAME",
                         help="list template kits and engine cards, or show the named ones (a name or a path) in full and "
-                             "check them (reads .kit formats 1 and 2); where kits are "
+                             "check them (reads .kit formats 1 and 2, including template resource folders); where kits are "
                              "looked for: a kits/ folder above the document, `kits:` in the config, the TeX tree")
     parser.add_argument("--metadata-precedence", choices=core.METADATA_PRECEDENCES, default=None,
                         help="which of two metadata files wins a key both set, pdfmd-options too: later (default, as "

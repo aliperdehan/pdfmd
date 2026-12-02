@@ -159,8 +159,51 @@ def foreign_commands() -> list[tuple[str, str]]:
     return found
 
 
+def document_resources(document, metadata_files, no_auto, arguments):
+    """The selected resources doctor can discover without running a build."""
+    kits = core.deferred("pdfmd_kitset", "resource_kits")(document, metadata_files)
+    if not kits:
+        return
+    from pdfmd_attach import referenced_kit_resources
+    from pdfmd_bibliography.sources import layers, values
+
+    paths = {path: "metadata" for path in metadata_files}
+    if not core.discovery_disabled(no_auto, "lua"):
+        paths.update((path, "Lua") for path in core.find_lua_filters(document, metadata_files, no_auto))
+    if not core.auto_disabled(no_auto, "lua"):
+        paths.update((path, "Lua") for path in core.frontmatter_extra_lua_filters(document, metadata_files))
+    def find_resource(names):
+        return core.deferred("pdfmd_kitset", "find_resource")(document, names, metadata_files, kits=kits)
+
+    for folder, package, _ in core.office_packages(document, metadata_files, no_auto):
+        helper = core.package_helper(folder, package, no_auto, document)
+        if helper is not None:
+            paths.setdefault(helper[1], "package helper")
+    for _, layer in layers([document], metadata_files, arguments):
+        for key in ("bibliography", "bibliography+"):
+            for name in values(layer.get(key)):
+                if isinstance(name, str) and name and "://" not in name:
+                    if path := find_resource((name,)):
+                        paths[path] = "bibliography"
+    style = core.deferred("pdfmd_cite", "configured_csl")([document], metadata_files, arguments)
+    if isinstance(style, str) and style and "://" not in style:
+        names = (style,) if style.lower().endswith(".csl") else (style, style + ".csl")
+        if path := find_resource(names):
+            paths[path] = "CSL"
+    preambles = core.document_preambles(document, list(arguments), no_auto, metadata_files)
+    preambles = core.kit_embedded_preambles(document, metadata_files, preambles)
+    header = "\n".join(core.deferred("pdfmd_kitset", "header_includes_texts")(document, metadata_files))
+    for _, path in referenced_kit_resources(document, (), metadata_files, preambles, header, kits):
+        paths.setdefault(path, "file")
+    for path, kind in paths.items():
+        source = core.deferred("pdfmd_kitset", "resource_shelf")(path, kits)
+        if source is not None:
+            yield kind, path, source[1]
+
+
 def doctor_report(deep: bool = False, *, as_json: bool = False, requested: str | None = None,
-                  presentation: bool = False) -> bool:
+                  presentation: bool = False, document: Path | None = None, metadata_files=(),
+                  no_auto=None, pandoc_options=()) -> bool:
     """`--doctor`: one page on everything pdfmd uses (tools, fonts, PDF reading, config, cache) and
     what to run to fix what is missing. True unless no PDF can be made at all. ``deep`` also builds a small
     page with each engine, to find the one that is installed but cannot make a PDF."""
@@ -403,6 +446,10 @@ def doctor_report(deep: bool = False, *, as_json: bool = False, requested: str |
     if over:
         line("cache-size", None, over)
     line("data", None, f"installed tools and fonts: {core.data_root()}")
+    if document is not None:
+        for kind, path, shelf in document_resources(document, metadata_files, no_auto, pandoc_options):
+            line(f"resource:{kind}:{path.name}", None,
+                 f"{kind} {path.name}  (resource folder {core.display_path(shelf)})")
 
     say()
     if problems:

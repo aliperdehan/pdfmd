@@ -236,6 +236,7 @@ class EmbedPlan:
         self.bib_report: list[str] = []                   # "name (kept of total)" for the summary
         self.csl_left: list[str] = []                     # styles the metadata names that were not embedded (the `csl` kind is off)
         self.resource_data: list[str] | None = None        # attachment only: embedded citation files restored beside the document
+        self.resource_arguments = ()                     # Pandoc options naming citation files for an attachment
         self.kit_none = False                             # a chosen kit's every part is embedded: the source says `kit: none`
 
 
@@ -799,6 +800,36 @@ def apply_lua_filters(front_text: str, body: str, filters: list[Path], first: Pa
         shutil.rmtree(folder, ignore_errors=True)
 
 
+def resource_citation_names(first, plan, merged, owner, kits):
+    """Keep citation files that came from a shelf even when named outside metadata."""
+    from pdfmd_bibliography.sources import command_sources, values
+
+    def from_shelf(names):
+        found = core.deferred("pdfmd_kitset", "find_resource")(first, names, plan.metadata_files, kits=kits)
+        return found is not None and core.deferred("pdfmd_kitset", "resource_shelf")(found, kits)
+
+    command = command_sources(plan.resource_arguments).get("bibliography", ())
+    extra = [name for name in command if isinstance(name, str) and name and "://" not in name and from_shelf((name,))]
+    discovered = core.BUILD.get("bibliography-discovery")
+    if discovered is not None and discovered[0][:2] == (tuple(plan.sources), tuple(plan.metadata_files)):
+        for raw in discovered[1]:
+            path = Path(raw)
+            if core.deferred("pdfmd_kitset", "resource_shelf")(path, kits):
+                extra.append(path.name)
+    if extra:
+        merged["bibliography"] = [*extra, *(name for name in values(merged.get("bibliography")) if name not in extra)]
+        owner.setdefault("bibliography", "document")
+
+    style = core.deferred("pdfmd_cite", "configured_csl")(plan.sources or [first], plan.metadata_files, plan.resource_arguments)
+    if isinstance(style, str) and style and "://" not in style:
+        names = (style,) if style.lower().endswith(".csl") else (style, style + ".csl")
+        if from_shelf(names):
+            merged["csl"] = style
+            owner.setdefault("csl", "document")
+            return style
+    return None
+
+
 def embed_into_text(text: str, first: Path, plan: EmbedPlan, partial: bool = False, excerpt_state=None,
                     *, keep_excerpt_markers=False) -> str:
     """Fold what ``plan`` names into the joined assembled ``text`` (see the
@@ -938,6 +969,10 @@ def embed_into_text(text: str, first: Path, plan: EmbedPlan, partial: bool = Fal
         options[core.METADATA_APPEND_KEY] = []                 # resolved above: the rebuild must not append the document's own value again
         option_owner[core.METADATA_APPEND_KEY] = "document"
     # ---- bibliography and CSL files the metadata names: data, embedded as blocks
+    kits = core.deferred("pdfmd_kitset", "resource_kits")(first, plan.metadata_files)
+    resource_style = None
+    if kits and plan.resource_data is not None:
+        resource_style = resource_citation_names(first, plan, merged, owner, kits)
     references: list[tuple[str, str]] = []
     for key in ("bibliography", "csl"):
         value = merged.get(key)
@@ -970,9 +1005,8 @@ def embed_into_text(text: str, first: Path, plan: EmbedPlan, partial: bool = Fal
                 return True
             keys = used_citation_keys([body, json.dumps(merged, default=str, ensure_ascii=False)])
             return keys is None or bool(keys)
-        kits = core.deferred("pdfmd_kitset", "resource_kits")(first, plan.metadata_files)
         for key, name in references:
-            carry_style = key == "csl" and kits and plan.resource_data is not None
+            carry_style = key == "csl" and name == resource_style
             if key not in kinds and not carry_style:
                 if key == "csl":
                     plan.csl_left.append(name)            # the manifest says so, and --restore tells what the build needs

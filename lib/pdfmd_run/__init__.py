@@ -414,6 +414,7 @@ def _run_main(tools, document_tools, argv, excerpts) -> None:
         engine_package = core.load_package("pdfmd_engines")
         requested = args.engine
         presentation = bool(args.presentation)
+        document, files, no_auto = None, [], None
         if target.is_dir():
             if requested is None:
                 requested = engine_package.configured_engine(target / "document.md")
@@ -424,8 +425,9 @@ def _run_main(tools, document_tools, argv, excerpts) -> None:
             except FileNotFoundError as error:
                 raise UsageError(str(error)) from error
             standalone = document.suffix.lower() in {".qmd", ".pdf", *core.OFFICE_INPUT_EXTENSIONS}
+            no_auto = None if standalone else core.effective_no_auto(document, args.no_auto)
             files = [] if standalone else core.scaffold_metadata_files(
-                document, args.metadata_file, no_auto=core.effective_no_auto(document, args.no_auto))
+                document, args.metadata_file, no_auto=no_auto)
             scope = tool_paths(document, files)
             if requested is None:
                 requested = (engine_package.configured_engine(document) if standalone
@@ -434,9 +436,12 @@ def _run_main(tools, document_tools, argv, excerpts) -> None:
                 from .presentation import source as presentation_source
 
                 presentation = bool(presentation_source(document, files, args.presentation))
+            else:
+                document = None
         with scope:
             raise SystemExit(0 if core.doctor_report(deep=args.deep, as_json=args.json, requested=requested,
-                                                    presentation=presentation) else 1)
+                                                    presentation=presentation, document=document, metadata_files=files,
+                                                    no_auto=no_auto, pandoc_options=pandoc_options) else 1)
     if args.cache_info or isinstance(args.clear_cache, str):
         status = core.cache_command(args)                        # --cache-info, --clear-cache WHAT (pdfmd_cache.manage)
         if status is not None:
