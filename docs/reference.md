@@ -1827,6 +1827,54 @@ globally for 24 hours by default. Set `version-check-cache-hours` to a positive 
 or in `--setup` to change the lifetime. Both `pdfmd-options` keys are read only from the config for this machine.
 If the check fails, `--version` still prints the installed version.
 
+### JSON build result
+
+`pdfmd FILE --json` writes one JSON object on stdout and sends chatter to
+stderr. This also works for one combined report (`--report`). Use separate
+invocations for batch files or unrelated writers. The command needs a file
+destination.
+
+`--json-paths absolute|home|typed` chooses how to write paths in the record.
+Set `pdfmd-options: {json-paths: typed}` in the document or its metadata or
+`options.json-paths` through `--setup`. The usual configuration precedence
+applies, with the command line first. The default, `absolute`, is ready to
+use. With `home`, expand the leading `~/` before opening a path. With
+`typed`, pdfmd preserves the supplied spelling when it identifies the path
+and otherwise writes it relative to the invocation's working folder when
+possible. Resolve any relative path against that folder.
+
+| Field | Meaning |
+| --- | --- |
+| `api` | Schema version, currently `1`. The schema is additive-only. Existing fields retain their names and meaning. Ignore fields added by later versions. |
+| `status` | `ok`, `degraded` or `failed`. The status is `degraded` exactly when the `degraded` list contains an entry. |
+| `paths` | The active path form, `absolute`, `home` or `typed`. |
+| `outputs` | Entries with `path` and `format` for files written, including files retained by `--strict`. A stale destination appears here with a corresponding `stale-output` entry in `degraded`. |
+| `engine` | `requested` is the explicit engine, family or ordered list, or null for automatic selection. `used` is the engine that ran successfully, or null when there is none. |
+| `fallbacks` | Entries with `from`, `to` and `why`. They identify an unavailable (`engine-missing`) or unsuccessful (`engine-failed`) alternative and the final engine. |
+| `found` | Entries with `kind` and `path` for `metadata`, `preamble`, `filter`, `kit` and `csl`. A `parts` entry gives `count` in place of `path`. Kinds may be added in later versions. |
+| `defaults` | Entries with `name` and `value`, such as the default margin or font. Ignore names you do not recognise. |
+| `warnings` | Diagnostic entries with `id`, `message`, `source` and `line`. Unknown IDs, paths and line numbers are null. Warnings are informational in this record. The existing `--strict` option still applies its own failure rules during the build. |
+| `degraded` | Entries with `id` and `message` when pdfmd detected a worse result. Treat a new ID as degradation too. |
+| `error` | Null when the command succeeded. A failure gives `id`, `message` and `fix`. The fix is null when pdfmd has no separate command to suggest. |
+| `timings` | `total_s` is the elapsed command time in seconds. |
+| `record` | Path to the separate text build log. Null when there is no saved log, including on a usage error. |
+
+The degradation IDs describe existing decisions and failures in the build.
+
+- `engine-fallback` means another engine produced the output.
+- `stale-output` means a failed build left an earlier destination unchanged.
+- `font-substituted` means pdfmd detected a replacement font or a glyph it could not draw as requested.
+- `step-failed:<step>` identifies a failed finishing step. The step is `polish`, `shrink`,
+  `attach-source`, `stamp` or `backups`.
+- `feature-lost` means the renderer dropped a feature it identified, currently through the native renderer.
+- `asset-skipped` means pdfmd detected an asset it left out, such as an unavailable remote image.
+- `code-not-run` means pdfmd detected code it could not run, such as a page script left unrun by WeasyPrint.
+- `diagram-failed` means pdfmd detected a diagram it could not draw.
+
+Exit codes stay the same. A completed build can exit 0 with `status: degraded`.
+A failed build exits 1, including when `stale-output` makes its status degraded.
+Usage errors exit 2 and also print a result with `status: failed` and an error.
+
 ### JSON reports
 
 `pdfmd --show-config --json [DOCUMENT]` and `pdfmd --doctor --json` each write

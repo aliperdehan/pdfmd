@@ -26,6 +26,7 @@ Use `[text]{.caps}`, `[text]{.wavy}` and `[text]{.dotted}` for uppercase prose a
 pdfmd report.md                     # Markdown to report.pdf beside it; the closing line names the engine
 pdfmd report.md -o out.pdf          # a name; the suffix picks the format (.docx .odt .epub .html .tex .azw3 ...)
 pdfmd report.md --to docx           # the format by name
+pdfmd report.md --json -o out.pdf   # one result object on stdout
 pdfmd -b a.md notes/                # separate builds from files and folders; each folder supplies *.md
 pdfmd a.md b.md                     # several paths imply -b; -r still merges them
 pdfmd *                            # deduplicate inputs and skip non-inputs and verified outputs from build records
@@ -99,6 +100,24 @@ Use `--page-numbers` when a cropped result should keep them.
   predicts, read these first, or run `--verbose`.
 - Do not parse the text for a version or a path. `pdfmd --version` prints the version; `--full-paths` makes every path
   absolute.
+
+## Reading a build result in code
+
+Use `--json` on one file build or one combined report. Parse stdout as a
+single JSON object and keep stderr for diagnostics. Run batch inputs
+separately. Check the exit code and `status` before using `outputs`. A
+successful command can be `degraded`. A failed command can also report
+`stale-output`, meaning a listed destination belongs to an earlier build.
+
+Start with `status`, `error` and `degraded`. Warnings provide context and
+their IDs may be null. The `record` path points to the full text log when one
+was saved. Paths default to absolute. For `--json-paths home`, expand `~/`.
+For `--json-paths typed`, resolve relative paths against the invocation's
+working folder. The `paths` field tells you which form was used.
+
+`api: 1` is additive-only. Ignore new fields and default names. Treat any
+degradation ID as degradation, including one you have never seen. The field
+list and IDs are in [the reference](reference.md#json-build-result).
 
 ## Running without a person
 

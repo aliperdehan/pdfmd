@@ -63,6 +63,15 @@ class TieredHelp(unittest.TestCase):
         self.assertNotIn("--stamp-mode", tables)
         self.assertLessEqual(len(tables.splitlines()), 78)
 
+    def test_json_build_result_has_help(self):
+        self.assertIn("--json", run("--help").stdout)
+        for topic in ("debug", "all"):
+            with self.subTest(topic=topic):
+                text = run("--help", topic).stdout
+                for word in ("--json-paths", "JSON build result", "additive-only", "total_s",
+                             "engine-fallback", "stale-output", "diagram-failed"):
+                    self.assertIn(word, text)
+
     def test_pandoc_memory_key_has_a_help_topic(self):
         for topic in ("output", "all"):
             self.assertIn("pdfmd-options.pandoc-memory", run("--help", topic).stdout)

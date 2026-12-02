@@ -118,6 +118,15 @@ class AgentGuide(unittest.TestCase):
 
 
 class Reference(unittest.TestCase):
+    def test_the_agent_guide_links_the_json_build_schema(self):
+        guide = (ROOT / "docs" / "agents.md").read_text(encoding="utf-8")
+        reference = (ROOT / "docs" / "reference.md").read_text(encoding="utf-8")
+        self.assertIn("reference.md#json-build-result", guide)
+        section = reference.split("### JSON build result\n", 1)[1].split("\n### ", 1)[0]
+        for field in ("api", "status", "paths", "outputs", "engine", "fallbacks", "found", "defaults",
+                      "warnings", "degraded", "error", "timings", "record"):
+            self.assertIn(f"| `{field}` |", section)
+
     def test_restore_describes_front_matter_normalisation(self):
         text = pdfmd.document_file("reference").read_text(encoding="utf-8")
         restore = text.split("--restore FILE.pdf [-o DIR]", 1)[1].split("(v3.22.6)", 1)[0]

@@ -72,7 +72,7 @@ TOPICS: dict[str, tuple[str, tuple[str, ...]]] = {
         "--mmdc-path", "--poppler-path", "--ghostscript-path", "--mutool-path")),
     "debug": ("seeing what pdfmd decided, and turning decisions off", (
         "-v", "-q", "--no-auto", "--full-paths", "--path-style", "--path-up", "--debug", "--keep-aux", "--strict", "--chatter", "--mute", "--log", "--summary", "--check", "--check-ignore",
-        "--max-asset-mb", "--max-output-mb", "--build-time", "--no-build-time", "--time-format", "--build-log", "--last-build", "--failed")),
+        "--json", "--json-paths", "--max-asset-mb", "--max-output-mb", "--build-time", "--no-build-time", "--time-format", "--build-log", "--last-build", "--failed")),
 }
 
 COMMON = {
@@ -88,6 +88,7 @@ COMMON = {
     "-w": "rebuild whenever the source changes",
     "--open": "open the result when it is done",
     "-v": "show every automatic decision and the commands run",
+    "--json": "one build result on stdout (see --help debug)",
 }
 
 SHORT = """\
@@ -164,6 +165,33 @@ FIGURE_FIT_HELP = ("pdfmd-options.figure-fit: on (default) or off. LaTeX and Typ
 FAILED_BUILD_HELP = ("A failed build exits non-zero. If an earlier output is unchanged, pdfmd keeps it and prints "
                      "its name and modification time on stderr, including with -q.\n")
 
+JSON_BUILD_HELP = """\
+JSON build result
+  pdfmd FILE --json writes one object on stdout. Chatter goes to stderr.
+  Use it for one file or one --report build. Run each batch input separately.
+  --json-paths absolute (default), home (~/ under home), or typed (typed
+  spellings and working-folder-relative paths) overrides pdfmd-options.json-paths
+  and the --setup default.
+
+  api is 1. The schema is additive-only.
+  status is ok, degraded or failed. Read degraded even when the exit code is 0.
+  paths names the path form. outputs lists {path, format}.
+  engine gives {requested, used}. Each fallback gives {from, to, why}.
+  found lists {kind, path} for metadata, preamble, filter, kit and csl, and
+  {kind, count} for parts. defaults lists {name, value} with open names.
+  warnings lists {id, message, source, line}. Unknown IDs or locations may be
+  null. warnings alone never change status.
+  degraded lists {id, message}. IDs include engine-fallback, stale-output,
+  font-substituted, step-failed:polish, step-failed:shrink, step-failed:attach-source,
+  step-failed:stamp, step-failed:backups, feature-lost, asset-skipped, code-not-run
+  and diagram-failed.
+  error is null or {id, message, fix}. Usage errors exit 2 and include error.
+  timings gives {total_s} in seconds. record is the text build log path or null.
+  A stale output is degraded and the failed command still exits non-zero.
+  See pdfmd --doc reference for details.
+
+"""
+
 PROPERTIES_HELP = ("pdfmd-options.properties: show: false (default), true (ordinary non-empty keys), all, "
                    "or a list of keys. hide removes keys, labels renames them, place is top (default) or end, "
                    "and style is table (default), list or inline. Slides use properties only when the document "
@@ -197,7 +225,7 @@ def _full(parser: argparse.ArgumentParser) -> str:
     return parser.format_help() + ("\npdfmd-options.pandoc-memory: heap size (512m, 2g); unset = off.\n"
                                  "pdfmd-options.indent (or indent:): false/unset = writer default; true = the writer's standard indent; lengths: 0.5in, 3em, 1cm.\n"
                                  + FIGURE_FIT_HELP + PRE_CITEPROC_HELP + CITATION_ALIASES_HELP + NUMBERED_REFERENCES_HELP + PROPERTIES_HELP
-                                 + ENGINE_CARD_HELP + FAILED_BUILD_HELP + _check_codes())
+                                 + ENGINE_CARD_HELP + FAILED_BUILD_HELP + "\n" + JSON_BUILD_HELP + _check_codes())
 
 
 ENGINE_CARD_HELP = ("Use -e CARD or pdf-engine to name a registered PDF engine card. --kits shows cards and "
@@ -238,7 +266,7 @@ def _topic(parser: argparse.ArgumentParser, topic: str) -> str:
         if topic == "setup":
             text += ("\nOn macOS, if a downloaded Calibre disk image stays attached, pdfmd prints the manual detach command.\n")
         if topic == "debug":
-            text += "\n" + FAILED_BUILD_HELP + _check_codes()
+            text += "\n" + FAILED_BUILD_HELP + "\n" + JSON_BUILD_HELP + _check_codes()
         return text
     finally:
         parser.description = previous

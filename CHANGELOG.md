@@ -1,5 +1,14 @@
 # Changelog — pdfmd.py
 
+## v3.34.208 — 2026-12-02
+
+Pre-edit state: commit `637929d`. Explain the v1 JSON build record and its path setting in
+the reference, agent guide and command help. Add the record to the debug help and name
+its fields, degradation IDs, exit statuses and additive-only contract.
+
+The help and documentation regressions fail before the new text and pass after it. The
+launcher remains 788 lines.
+
 ## v3.34.207a — 2026-12-02
 
 Pre-edit state: commit `1106f81`. D191 requires new diagnostics to have an ID. A source
