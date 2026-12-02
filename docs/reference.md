@@ -1830,9 +1830,9 @@ If the check fails, `--version` still prints the installed version.
 ### JSON build result
 
 `pdfmd FILE --json` writes one JSON object on stdout and sends chatter to
-stderr. This also works for one combined report (`--report`). Use separate
-invocations for batch files or unrelated writers. The command needs a file
-destination.
+stderr. This also works for one combined report (`--report`) from source
+documents. Use separate invocations for PDF inputs, batch files or unrelated
+writers. The command needs a file destination.
 
 `--json-paths absolute|home|typed` formats the structured path fields
 `outputs[].path`, `found[].path`, `warnings[].source`, `record`, and

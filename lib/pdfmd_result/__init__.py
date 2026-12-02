@@ -130,6 +130,8 @@ class Result:
         self.mode = self.cli_mode or (fallback if fallback in PATH_FORMS else "absolute")
         if args.batch or (not args.report and len(args.path or []) > 1):
             parser.error("--json describes one build. Run each batch input separately or use --report to combine inputs.")
+        if args.report and any(path.suffix.casefold() == ".pdf" for path in args.path or []):
+            parser.error("--json with --report cannot take PDF inputs. Run PDF operations separately.")
         for name in _NON_BUILD:
             if getattr(args, name, None) != parser.get_default(name):
                 parser.error(f"--json for a build cannot be combined with --{name.replace('_', '-')}")

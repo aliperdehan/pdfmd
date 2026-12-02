@@ -1,5 +1,13 @@
 # Changelog — pdfmd.py
 
+## v3.34.213 — 2026-12-02
+
+Pre-edit state: commit `639ecd1`. A JSON report could take PDF inputs and dispatch
+standalone exports before reaching the combined report writer. Refuse PDF inputs
+to a JSON report before either PDF route can run. The regression covers cropping,
+picture output by suffix or format list, PDF reading and mixed inputs. Both
+combined source report routes still write one output.
+
 ## v3.34.212a — 2026-12-02
 
 Pre-edit state: commit `3c42d89`. [kits] Three engine-selection test modules (native, engine

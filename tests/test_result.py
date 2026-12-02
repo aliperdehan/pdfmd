@@ -112,6 +112,35 @@ with patch('pdfmd_batch.prepare_inputs', side_effect=AssertionError('reached bat
                 self.assertIn(message, done.stderr)
                 self.assertEqual(result["outputs"], [])
 
+    def test_report_does_not_dispatch_standalone_pdf_operations(self):
+        self.write("first.pdf", "%PDF-1.4\n")
+        self.write("second.PDF", "%PDF-1.4\n")
+        script = """
+import sys
+from unittest.mock import patch
+sys.path.insert(0, sys.argv.pop(1))
+import pdfmd
+with patch.object(pdfmd, 'picture_command', side_effect=AssertionError('reached PDF export')), \
+     patch.object(pdfmd, 'route_pdf_input', side_effect=AssertionError('reached PDF reader')):
+    pdfmd.main()
+"""
+        cases = [
+            ("first.pdf", "second.PDF", "--crop"),
+            ("first.pdf", "second.PDF", "-o", "images.png"),
+            ("--input", "first.pdf", "--input", "second.PDF", "--to", "png,jpg"),
+            ("first.pdf", "second.PDF"),
+            ("chapter.md", "first.pdf", "--crop"),
+            ("first.pdf", "--crop"),
+        ]
+        for arguments in cases:
+            with self.subTest(arguments=arguments):
+                done = self.run_pdfmd("--report", *arguments, script=script)
+                result = self.record(done, 2, "failed")
+                self.assertEqual(result["error"]["id"], "usage-error")
+                self.assertIn("--report", result["error"]["message"])
+                self.assertIn("PDF inputs", result["error"]["message"])
+                self.assertEqual(result["outputs"], [])
+
     @unittest.skipUnless(PANDOC, "needs Pandoc")
     def test_single_report_and_discoveries(self):
         self.write("metadata.yaml", "title: Discovered\n")

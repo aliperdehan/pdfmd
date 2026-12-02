@@ -103,9 +103,9 @@ Use `--page-numbers` when a cropped result should keep them.
 
 ## Reading a build result in code
 
-Use `--json` on one file build or one combined report. Parse stdout as a
-single JSON object and keep stderr for diagnostics. Run batch inputs
-separately. Check the exit code and `status` before using `outputs`. A
+Use `--json` on one file build or one combined report from source documents.
+Parse stdout as a single JSON object and keep stderr for diagnostics. Run
+PDF inputs and batch inputs separately. Check the exit code and `status` before using `outputs`. A
 successful command can be `degraded`. A failed command can also report
 `stale-output`, meaning a listed destination belongs to an earlier build.
 

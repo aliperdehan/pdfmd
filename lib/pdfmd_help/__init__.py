@@ -168,7 +168,8 @@ FAILED_BUILD_HELP = ("A failed build exits non-zero. If an earlier output is unc
 JSON_BUILD_HELP = """\
 JSON build result
   pdfmd FILE --json writes one object on stdout. Chatter goes to stderr.
-  Use it for one file or one --report build. Run each batch input separately.
+  Use it for one file or one --report build from source documents.
+  Run PDF inputs and batch inputs separately.
   --json-paths formats structured path fields. absolute is the default.
   home uses ~/ under the home folder. typed keeps matched command-line
   spellings and uses working-folder-relative paths where possible.
