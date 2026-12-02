@@ -21,6 +21,13 @@ sys.path.insert(0, str(ROOT))
 import pdfmd  # noqa: E402
 
 
+def setUpModule():
+    """The default chain must not depend on which engine cards' programs happen to be installed."""
+    patcher = mock.patch.object(pdfmd, "registered_cards", lambda: {})
+    patcher.start()
+    unittest.addModuleCleanup(patcher.stop)
+
+
 class Chain(unittest.TestCase):
     def select(self, requested, installed=("pandoc", "lualatex", "xelatex", "typst", "weasyprint"), calibre="/opt/bin/ebook-convert",
                presentation=False, browsers=None):

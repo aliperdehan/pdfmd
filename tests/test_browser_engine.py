@@ -25,6 +25,13 @@ import pdfmd  # noqa: E402
 PANDOC = shutil.which("pandoc")
 
 
+def setUpModule():
+    """The default chain must not depend on which engine cards' programs happen to be installed."""
+    patcher = mock.patch.object(pdfmd, "registered_cards", lambda: {})
+    patcher.start()
+    unittest.addModuleCleanup(patcher.stop)
+
+
 class Selection(unittest.TestCase):
     def test_the_browsers_are_engines_only_when_named_and_have_aliases_and_a_family_word(self):
         self.assertEqual(pdfmd.BROWSER_ENGINES, ("chrome", "chromium", "edge", "brave"))

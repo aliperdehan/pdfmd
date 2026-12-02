@@ -1,5 +1,14 @@
 # Changelog — pdfmd.py
 
+## v3.34.212a — 2026-12-02
+
+Pre-edit state: commit `3c42d89`. [kits] Three engine-selection test modules (native, engine
+chain, browser engine) expected the exact default chain, which now also lists the bundled
+wordcraft-cli card on a machine where that program is installed; the native fallback test
+failed there. Each module now isolates the card registry for its whole run, as the Calibre
+chain test already does, so none depends on what is installed. The failure reproduced with
+wordcraft-cli on the path and the three modules pass with and without it.
+
 ## v3.34.212 — 2026-12-02
 
 Pre-edit state: commit `c1644fb`. Argparse accepts long option prefixes, so adding

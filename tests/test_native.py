@@ -56,6 +56,13 @@ def compile_gfm(name: str) -> bytes:
         return pdfmd_inkmd.compile((FIXTURES / name).read_text(encoding="utf-8"), page_size="a4")
 
 
+def setUpModule():
+    """The default chain must not depend on which engine cards' programs happen to be installed."""
+    patcher = mock.patch.object(pdfmd, "registered_cards", lambda: {})
+    patcher.start()
+    unittest.addModuleCleanup(patcher.stop)
+
+
 class VendoredInkmdTests(unittest.TestCase):
     def test_imports_under_its_own_name(self):
         import pdfmd_inkmd
