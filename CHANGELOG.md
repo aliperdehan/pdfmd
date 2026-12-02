@@ -1,5 +1,12 @@
 # Changelog — pdfmd.py
 
+## v3.34.207a — 2026-12-02
+
+Pre-edit state: commit `1106f81`. D191 requires new diagnostics to have an ID. A source
+test checks named emissions and raw Python and Lua diagnostics against the existing
+unnamed sites. The baseline check fails with an empty allowlist and passes with the
+grandfathered sites. The scanner also tests a new unnamed warning and its named form.
+
 ## v3.34.207 — 2026-12-02
 
 Pre-edit state: commit `74c8060`. Ordinary file and report builds had only human-readable

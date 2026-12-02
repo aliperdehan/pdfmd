@@ -1,0 +1,458 @@
+# Grandfathered unnamed diagnostics. This list may only shrink.
+# Source, fingerprint of the diagnostic, and its first line.
+lib/pdfmd_ansi/cli.py	4e38bbda1535977e	emit("note", None, f"NOTE  ansi: {core.display_path(md_path)}: {skipped} raw piece{'s' if skipped != 1 else ''} (LaTeX, Word XML) "
+lib/pdfmd_ansi/cli.py	4e57f108e48213ce	emit("note", None, f"NOTE  ansi: no Pandoc: {core.display_path(md_path)} was read by the built-in parser (no filters, citations "
+lib/pdfmd_ansi/render.py	5e8ea73e7773275c	return "".join(emit(line, self.color, self.hyperlinks).rstrip(" ") + "\n" if line else "\n" for line in lines)
+lib/pdfmd_args/metadata.py	8e71e05d29f359be	emit("note", None, message)
+lib/pdfmd_args/options.py	8e71e05d29f359be	emit("note", None, message)
+lib/pdfmd_assemble/__init__.py	5f50c4885d9b7ff7	emit("warning", None, f"WARN  a partial build with no front matter cannot record {PARTIAL_KEY}; a filter "
+lib/pdfmd_assemble/__init__.py	6782715e5925950e	emit("warning", None, f"WARN  --slim: pdfmd finds {default_target.name}/ beside the document by itself; "
+lib/pdfmd_assemble/__init__.py	7bc80f966462cca6	emit("warning", None, f"WARN  --lua-mode apply: Pandoc failed ({result.stderr.strip().splitlines()[-1:] or ['?']}); "
+lib/pdfmd_assemble/__init__.py	99738eac2181e5ce	emit("warning", None, f"WARN  {core.display_path(first)}: has no front matter and starts with a bare '# Title'; "
+lib/pdfmd_assemble/__init__.py	a745c7e85f25bf9f	emit("note", None, f"NOTE  {', '.join(away[:3])}{' and %d more' % (len(away) - 3) if len(away) > 3 else ''} "
+lib/pdfmd_assemble/__init__.py	cc33907d4d984262	emit("note", None, "NOTE  not embedded, and not detected: data a macro in the text reads (CSV tables "
+lib/pdfmd_assemble/__init__.py	d42f0060a24ee7aa	emit("warning", None, f"WARN  embed files: {len(found)} files, {sum(item.stat().st_size for item in found) / 1048576:.0f} MB, is "
+lib/pdfmd_assemble/__init__.py	db0237394e5f505c	emit("warning", None, f"WARN  embed files: {name} is outside the document's folder; not embedded", file=sys.stderr)
+lib/pdfmd_assemble/__init__.py	e9eace6f1444658b	emit("warning", None, f"WARN  not embedded: {problem}", file=sys.stderr)
+lib/pdfmd_assemble/__init__.py	ffb3df060e04165b	emit("note", None, "NOTE  not embedded: " + "; ".join(outside) + " -- keep them where the document "
+lib/pdfmd_assemble/embed.py	e9dcded2219a2777	emit("warning", None, f"WARN  {core.display_path(md_path)}: the embedded Lua filter '{label}' was not run: "
+lib/pdfmd_assemble/named.py	07ba7d95d0a8da30	emit("warning", None, f"WARN  {core.display_path(document)}: the Lua filter it names, {name!r}, was not found "
+lib/pdfmd_attach/__init__.py	19164045e22e2e49	emit("note", None, f"NOTE  {'source bundle' if bundled else 'attached source'}: {note}. {records}")
+lib/pdfmd_attach/__init__.py	1deabc95111748bd	emit("note", None, f"NOTE  not stored, outside the document's folder: {', '.join(manifest['outside'])}")
+lib/pdfmd_attach/__init__.py	3f1c944c1ea33c63	emit("warning", None, "WARN  keep-source: needs the pdfmd_flat package (install pdfmd-cli); the source was not kept",
+lib/pdfmd_attach/__init__.py	482bf7a025f87554	emit("warning", None, f"WARN  attach-source: could not attach the source to {core.display_path(pdf_path)} ({error}); "
+lib/pdfmd_attach/__init__.py	6724ad0c67dea7e7	emit("warning", None, f"WARN  bundle: {count} files, {total / 1048576:.0f} MB, is over the "
+lib/pdfmd_attach/__init__.py	6d59cfda8d5f63e2	emit("note", None, "NOTE  " + line[10:])
+lib/pdfmd_attach/__init__.py	8e18d97662eb1136	emit("note", None, "NOTE  keep-source: an ASCII file keeps its source packed (the readable form would be Unicode)",
+lib/pdfmd_attach/__init__.py	a8677e43cd4278ab	emit("warning" if line.startswith("WARN") else "note", None, line, file=sys.stderr)
+lib/pdfmd_attach/__init__.py	b60460d44242955a	emit("warning", None, "WARN  attach-source: pypdf is not installed (pip install pypdf); nothing was attached",
+lib/pdfmd_attach/__init__.py	cb748341269e63d0	emit("warning", None, f"WARN  keep-source: could not keep the source in {core.display_path(output)} ({error}); "
+lib/pdfmd_attach/__init__.py	d8ed1a2c0e364680	emit("note", None, f"NOTE  images the text points at are recorded, not stored (the PDF holds them; "
+lib/pdfmd_attach/__init__.py	fd05d591364cf5c8	emit("warning", None, f"WARN  keep-source: the kept source is {len(trailer) / 1048576:.1f} MB; GitHub and some editors stop "
+lib/pdfmd_batch/__init__.py	92117ec7ec913b78	emit("note", None, note)
+lib/pdfmd_batch/__init__.py	ae3d7d39ed5c6813	emit("note", None, f"NOTE  skipped (same output as {core.display_path(chosen)}): {core.display_path(file)}")
+lib/pdfmd_batch/__init__.py	c29c25f19726fa34	emit("warning", None, "WARN  --open is ignored in batch mode (-b); it would open every converted file "
+lib/pdfmd_batch/__init__.py	d73ecd2a41c2d61b	emit("note", None, "NOTE  skipped built outputs: " + ", ".join(core.display_path(path) for path in outputs))
+lib/pdfmd_bibliography/__init__.py	72f9e5e1e576aa68	emit("warning", None, f"WARN  {core.display_path(source)}: pdfmd-options.{SPACING_KEY} ({mode}) overrides csl.spacing ({alias})",
+lib/pdfmd_bibliography/sources.py	8e71e05d29f359be	emit("warning", None, message, file=sys.stderr)
+lib/pdfmd_bridge/__init__.py	71ef484603de7f0a	emit("note", None, f"NOTE  -e soffice: {goal} is made by LibreOffice from the Word file Pandoc writes; without -e soffice Pandoc "
+lib/pdfmd_bridge/__init__.py	7d3d83f465e9c98a	emit("warning", None, f"WARN  calibre: could not take out Calibre's `Unknown` author ({error})", file=sys.stderr, shown=verbose)
+lib/pdfmd_bridge/goals.py	cd34852fa3298d09	emit("note", None, f"NOTE  -e calibre: {goal} is made by Calibre from an EPUB; without -e calibre Pandoc writes it from the "
+lib/pdfmd_bridge/odt.py	58c26f51cc68b62c	emit("warning", None, f"WARN  odt: {reason}; using Pandoc's OpenDocument writer, which loses raw Word blocks such as a cover or form "
+lib/pdfmd_bridge/odt.py	f0cbdb0e2d192393	emit("note", None, f"NOTE  odt: reference document {core.display_path(chosen)} selects Pandoc's OpenDocument writer",
+lib/pdfmd_build/__init__.py	0ba40c62e9e01795	emit("warning", None, f"WARN  {md_path}: the fonts pdfmd chose for other scripts failed under {engine}; "
+lib/pdfmd_build/__init__.py	0ee1655b7ce6440b	emit("note", None, f"NOTE  calc: {', '.join(taken)} (evaluated, not typeset)")
+lib/pdfmd_build/__init__.py	3c8bf8f246b519dc	emit("error", None, f"ERROR  {core.display_path(md_path)}: {report}", file=sys.stderr)
+lib/pdfmd_build/__init__.py	480b78fdf879f7a9	emit("warning", None, core.retry_font_note(md_path, first_font or PREFERRED_FONT, retry_font,
+lib/pdfmd_build/__init__.py	63d6b2b58e599568	emit("error", None, f"      full record: {core.under_home(where)}", file=sys.stderr, counted=False)
+lib/pdfmd_build/__init__.py	b209e8236ce6b7d3	emit("warning", None, f"WARN  {core.display_path(md_path)}: direct compilation failed ({reason.strip().splitlines()[-1][:160] if reason.strip() else 'no reason given'}); "
+lib/pdfmd_build/__init__.py	e0416115a3e51cc5	emit("note", None, f"NOTE  calc: {core.display_path(export_target)} is not written for a part built alone with no names from the parts "
+lib/pdfmd_build/__init__.py	f50d25d142da5d93	emit("warning", None, f"WARN  calc: could not write {core.display_path(export_target)} ({error})", file=sys.stderr)
+lib/pdfmd_build/__init__.py	ff4a792304ee9e40	emit("warning", None, f"WARN  {md_path}: pdfmd-options.citation-engine: {citation_engine} needs a "
+lib/pdfmd_build/results.py	c2824493a29136f5	emit("warning", None, f"WARN  {core.display_path(md_path)}: {core.display_path(output)} is {size_text(size)}, over the {limit:g} MB output budget "
+lib/pdfmd_buildinfo/build.py	63d6b2b58e599568	emit("error", None, f"      full record: {core.under_home(where)}", file=sys.stderr, counted=False)
+lib/pdfmd_buildinfo/build.py	7df04a9b7f0646e1	emit("error", None, "ERROR  --last-build needs the pdfmd_buildinfo package (a full install of pdfmd-cli).", file=sys.stderr)
+lib/pdfmd_buildinfo/build.py	e7a8fde34aa0cbfa	emit("warning", None, f"WARN  {core.display_path(md_path)}: {problem}; using auto", file=sys.stderr)
+lib/pdfmd_cache/__init__.py	c30bbf50ca828b10	emit("warning", None, f"WARN  {md_path}: {found[1]} {found[0]!r} is not one of {', '.join(core.CACHE_LOCATIONS)}; "
+lib/pdfmd_cache/manage.py	c427e7a2edb4193d	emit("warning", None, f"WARN  {shown(path)} could not be removed whole: {error}", file=sys.stderr)
+lib/pdfmd_cache/settings.py	f99e4dbc82f3eaab	emit("note", None, f"NOTE  {message}", file=sys.stderr)
+lib/pdfmd_chain/__init__.py	3951f4f9f740fbac	emit("warning", None, f"WARN  {core.display_path(md_path)}: pdfmd-options.engine-fallback {value!r} is not one of "
+lib/pdfmd_chain/__init__.py	5a6dd8fea9988f13	emit("note", None, f"NOTE  {label}: engine-fallback {plan.asked}: {engine} counts as unusable here ({why}), not as an error in "
+lib/pdfmd_chain/__init__.py	a5ff2d727ac57b0f	emit("note", None, f"NOTE  {core.display_path(md_path)}: engine-fallback auto: {name} was made by {engine} ({how}), which "
+lib/pdfmd_check/command.py	1bb8bacb7997c7f4	emit("note", None, "NOTE  --check: the names of the calculator are not checked without Pandoc", file=sys.stderr)
+lib/pdfmd_check/command.py	2809fe39ec8375c5	emit("error", None, str(error), file=sys.stderr)
+lib/pdfmd_check/command.py	3802b44235a5baed	emit("note", None, "NOTE  --check: the names of the calculator are not checked (Pandoc could not read the document)", file=sys.stderr)
+lib/pdfmd_check/command.py	586d64ccfd3f4c63	emit("error", None, f"{core.display_path(path)}: cannot read it ({error})", file=sys.stderr)
+lib/pdfmd_check/command.py	ee5bd27cd2458b1b	emit("error", None, f"{core.display_path(document)}: {error}", file=sys.stderr)
+lib/pdfmd_check/command.py	ee5bd27cd2458b1b	emit("error", None, f"{core.display_path(document)}: {error}", file=sys.stderr)
+lib/pdfmd_check/command.py	f0f76fd98b963550	emit(problem.severity, problem.code, f"{place}: {problem.severity}: {problem.message}  [{problem.code}]")
+lib/pdfmd_check/figures.py	32700a89ff376471	emit("note", None, "NOTE  --check: figure heights could not be measured in a temporary build", file=sys.stderr)
+lib/pdfmd_check/figures.py	713f85e0613c87cd	emit("note", None, "NOTE  --check: figure heights require a LaTeX or Typst build", file=sys.stderr)
+lib/pdfmd_check/figures.py	d5019766e6d3db76	emit("note", None, "NOTE  --check: figure heights are not checked without Pandoc", file=sys.stderr)
+lib/pdfmd_cite/__init__.py	74e902624a1a9cfc	emit("warning", None, f"WARN  {core.display_path(md_path)}: {url} could not be fetched ({why}); using Pandoc's own "
+lib/pdfmd_cite/__init__.py	7eb4eb90a5145396	emit("warning", None, f"WARN  {core.display_path(source)}: {key} {value!r} overrides {', '.join(conflicts)}", file=sys.stderr)
+lib/pdfmd_cite/__init__.py	a5c4291886bf5972	emit("warning", None, f"WARN  {core.display_path(md_path)}: {url} could not be fetched ({why}) and Pandoc's csl/ folder has no {name}; "
+lib/pdfmd_cite/__init__.py	ea3feeb136beab97	emit("note", None, f"NOTE  {core.display_path(md_path)}: {url} could not be fetched ({why}); using the copy fetched on {when}")
+lib/pdfmd_cite/aliases.py	5b5e33b64b8a7873	emit("warning", None, text.rstrip(), file=sys.stderr)
+lib/pdfmd_cite/aliases.py	c913d628669b9262	emit("warning", None, f"WARN  {core.display_path(document)}: {KEY} expects a mapping of citation keys; ignoring it", file=sys.stderr)
+lib/pdfmd_cite/numbered.py	5dd532cbf5794dc1	emit("warning", None, f"WARN  {core.display_path(sources[0])}: {issue}", file=sys.stderr)
+lib/pdfmd_compat/__init__.py	3add0ffe2a7aee65	emit("note", None, f"NOTE  md2pdf: pdfmd has no use for {', '.join(ignored)}; left out", file=sys.stderr)
+lib/pdfmd_compat/__init__.py	e55b5ceaa22ad0d4	emit("note", None, f"NOTE  mdpdf: pdfmd has no use for {', '.join(ignored)}; left out", file=sys.stderr)
+lib/pdfmd_config/__init__.py	11d0606fea20bd3b	emit("warning", None, f"WARN  {path}: {outer}.{inner} names code and cannot be set by a folder; ignored", file=sys.stderr)
+lib/pdfmd_config/__init__.py	22fc61bf296021c4	emit("note", None, "NOTE  The user config file is switched off by PDFMD_CONFIG.", file=sys.stderr)
+lib/pdfmd_config/__init__.py	463de535a7ed2c73	emit("warning", None, f"WARN  config {path}: expected a mapping of settings; ignoring it", file=sys.stderr)
+lib/pdfmd_config/__init__.py	795b9f6f8695e884	emit("warning", None, f"WARN  config {path}: unknown setting{'s' if len(unknown) > 1 else ''} "
+lib/pdfmd_config/__init__.py	7a5d7d7e8a7a93d9	emit("warning", None, f"WARN  {path}: expected a mapping of settings; ignoring it", file=sys.stderr)
+lib/pdfmd_config/__init__.py	88d4f39c060119ff	emit("warning", None, f"WARN  {directory / 'config.yaml'}: {', '.join(machine)} {'is' if len(machine) == 1 else 'are'} for this "
+lib/pdfmd_config/__init__.py	ed03e0e7b8411c68	emit("warning", None, f"WARN  config {path}: cannot be read ({error}); ignoring it", file=sys.stderr)
+lib/pdfmd_config/__init__.py	fbc9154105e5f998	emit("warning", None, f"WARN  {path}: belongs to another user; not read", file=sys.stderr)
+lib/pdfmd_config/__init__.py	ffbf0df5bd8a57dc	emit("warning", None, f"WARN  {path}: cannot be read ({error}); ignoring it", file=sys.stderr)
+lib/pdfmd_config/auto.py	8d59a121b21bdead	emit("warning", None, f"WARN  {where}: auto: {kind}: on cannot be set by a folder (it finds code); ignored", file=sys.stderr)
+lib/pdfmd_crop/build.py	632894cb85cad126	emit("note", None, f"NOTE  nothing is drawn on page {', '.join(empty)}: left as it is", file=sys.stderr)
+lib/pdfmd_crop/build.py	aa552b9a5b77fb31	emit("note", None, f"NOTE  {len(made)} pages: one {target} each, {where}", file=sys.stderr)
+lib/pdfmd_css/latex.py	ce62313aeb8bcd91	emit("warning", None, f"WARN  {origin}: the style sheet {name} was not found beside {core.display_path(md_path)}", file=sys.stderr)
+lib/pdfmd_direct/route.py	03518207019952a4	emit("warning", None, f"WARN  {source}: -V and passthrough Pandoc options don't apply to Quarto "
+lib/pdfmd_direct/route.py	319f0bfaf31009c9	emit("warning", None, f"WARN  {core.display_path(source)}: typst failed", file=sys.stderr)
+lib/pdfmd_direct/route.py	93ed3402826511f9	emit("warning", None, f"WARN  {core.display_path(path)}: Typst is not installed, so this goes through Pandoc's Typst "
+lib/pdfmd_direct/route.py	c50c57062fe42eb5	emit("warning", None, f"WARN  {core.display_path(path)}: no HTML engine or browser found for a direct build "
+lib/pdfmd_direct/route.py	f7f1a323f25887b6	emit("warning", None, f"WARN  {scripts}", file=sys.stderr, source=source)
+lib/pdfmd_direct/route.py	fbdc19c18d61eda6	emit("warning", None, f"WARN  {core.display_path(source)}: the page has MathML and WeasyPrint does not draw it, so its formulas "
+lib/pdfmd_docs/reader.py	799deaeebf61bcff	emit("note", None, "NOTE  no Pandoc to make a web page with: showing the Markdown", file=sys.stderr)
+lib/pdfmd_edit/__init__.py	0ba0bffd4f73a3d0	emit("error", None, f"ERROR  cannot read {path}: {error}")
+lib/pdfmd_edit/command.py	0153ba343eb1ad44	emit("error", None, f"ERROR  the last version does not build; {core.display_path(pdf)} is as it was.\n{said[-800:]}",
+lib/pdfmd_edit/command.py	07bc0be2cb528008	emit("error", None, "ERROR  the restored folder has no Markdown file to edit.", file=sys.stderr)
+lib/pdfmd_edit/command.py	2e5f66638bf1a792	emit("error", None, f"ERROR  {lost}; {core.display_path(pdf)} is as it was.", file=sys.stderr)
+lib/pdfmd_edit/command.py	46d90440e18025a5	emit("warning", None, f"WARN  the rebuilt PDF no longer carries {lost[5:].strip()} (nothing in the text points at "
+lib/pdfmd_edit/command.py	52b55440aee1aa7e	emit("error", None, "ERROR  --edit needs prompt_toolkit (pdfmd --install tui), or name an editor: --editor \"code --wait\"",
+lib/pdfmd_edit/command.py	560ad3a00e03fc04	emit("error", None, "ERROR  --edit needs the pdfmd_edit package (a full install of pdfmd-cli).", file=sys.stderr)
+lib/pdfmd_edit/command.py	560ad3a00e03fc04	emit("error", None, "ERROR  --edit needs the pdfmd_edit package (a full install of pdfmd-cli).", file=sys.stderr)
+lib/pdfmd_edit/command.py	60fb20e520357117	emit("note", None, f"NOTE  a report of {len(chapters)} chapters: the built-in editor opens the first, "
+lib/pdfmd_edit/command.py	6a14c45d94002395	emit("note", None, f"NOTE  the source embeds the Lua filter {', '.join(unknown)}, which this machine's pdfmd has not "
+lib/pdfmd_edit/command.py	98975be9dfa64dc7	emit("error", None, "ERROR  --edit needs prompt_toolkit: run `pdfmd --install tui`.", file=sys.stderr)
+lib/pdfmd_edit/command.py	9980c7e660309c04	emit("error", None, "ERROR  --edit opens one file.", file=sys.stderr)
+lib/pdfmd_edit/command.py	aa7f655e42ab2438	emit("error", None, "ERROR  the restored folder has none of the report's chapters.", file=sys.stderr)
+lib/pdfmd_edit/command.py	bd1e31de319ca647	emit("error", None, f"ERROR  {core.display_path(pdf)} carries no pdfmd source, so there is nothing to edit "
+lib/pdfmd_edit/command.py	bea8b056ce636127	emit("error", None, f"ERROR  {error}", file=sys.stderr)
+lib/pdfmd_edit/command.py	cef2cca9c5e41032	emit("error", None, f"ERROR  {core.display_path(pdf)}: not readable as a PDF ({error})", file=sys.stderr)
+lib/pdfmd_edit/command.py	dd807f2d2a227411	emit("error", None, "ERROR  --edit on a PDF needs pypdf (pip install pypdf).", file=sys.stderr)
+lib/pdfmd_edit/command.py	e7c14bd5bb10828d	emit("error", None, f"ERROR  the last build failed; {core.display_path(pdf)} is as it was.", file=sys.stderr)
+lib/pdfmd_edit/command.py	effc3b326eb57726	emit("note", None, f"NOTE  {core.display_path(target)} exists; nothing was written. The tasks to add:\n{VSCODE_TASKS}")
+lib/pdfmd_engines/__init__.py	3b35e0a556142a49	emit("note", None, f"NOTE  {label}: {line}; the next in the list is tried", file=sys.stderr)
+lib/pdfmd_engines/native.py	683e004f69c199a5	emit("warning", None, f"WARN  Pandoc {shown} is older than {'.'.join(map(str, PANDOC_MIN))}, the oldest pdfmd is tested with; "
+lib/pdfmd_engines/native.py	d73e0a7858875f18	emit("note", None, f"NOTE  {reason}: building with {what} ({' / '.join(engines)}). "
+lib/pdfmd_engines/tools.py	383d57f346c74a56	emit("warning", None, f"WARN  config: options.{key} ({named}) holds no {programs[0]}; looking on PATH and in the usual folders",
+lib/pdfmd_engines/tools.py	8394129856ff4d3e	emit("warning", None, f"WARN  {source} ({named}) holds no {programs[0]}; looking on PATH and in the usual folders",
+lib/pdfmd_excerpts/cli.py	50b05a03d95a471e	emit(item['severity'], item['code'], f"{place}: {item['severity']}: {item['message']}  [{item['code']}]")
+lib/pdfmd_excerpts/pagecite.py	48698da899d3e2dc	emit("note", None, "NOTE  pagecite: citation style never prints a locator; dropping page markers", file=sys.stderr)
+lib/pdfmd_excerpts/record.py	f1163f6861672236	emit("warning", None, "WARN  excerpts.json: newer record version; reading only", file=sys.stderr)
+lib/pdfmd_excerpts/resolution.py	b6843511037a382a	emit("warning", None, "WARN  " + message, file=sys.stderr)
+lib/pdfmd_excerpts/skim.py	5f94b6c316a01b52	emit("warning", None, "WARN  excerpts: cannot read the Skim notes archive", file=sys.stderr)
+lib/pdfmd_filters/__init__.py	057ae816083fe545	emit("warning", None, f"WARN  {core.display_path(files[0])}: cover: {value} was not found beside the document; no cover is made", file=sys.stderr)
+lib/pdfmd_filters/__init__.py	06eb570d655b2645	emit("warning", None, f"WARN  {core.display_path(source)}: no network, so remote images ({reference.path} and the "
+lib/pdfmd_filters/__init__.py	0fd62e65dff6987f	emit("note", None, f"NOTE  {files[0]}: \\md is defined by the document itself, so pdfmd does not read Markdown inside it "
+lib/pdfmd_filters/__init__.py	3c9a23a7c7730c77	emit("warning", None, f"WARN  {core.display_path(source)}: {written} is an SVG and {reason}; {why}", file=sys.stderr)
+lib/pdfmd_filters/__init__.py	3dcfcd39a1dacd15	emit("warning", None, f"WARN  linebreak: {', '.join(unknown)} {'is' if len(unknown) == 1 else 'are'} not a line-break family "
+lib/pdfmd_filters/__init__.py	773e657ed38c18c9	emit("warning", None, f"WARN  pagebreak: {', '.join(unknown)} {'is' if len(unknown) == 1 else 'are'} not a page-break family "
+lib/pdfmd_filters/__init__.py	7809700cd6c5a5b7	emit("warning", None, f"WARN  {core.display_path(source)}: {reference.path} could not be fetched ({why})", file=sys.stderr,
+lib/pdfmd_filters/__init__.py	9a630e358a0207d6	emit("note", None, "NOTE  diagram-timeout is not applied: pdfmd_lua/limited_run.py or the Python interpreter was not found",
+lib/pdfmd_filters/__init__.py	b689d12c285003f6	emit("warning", None, f"WARN  image-dpi must be a number above 0; using {default}", file=sys.stderr)
+lib/pdfmd_filters/__init__.py	f94cb489974b14a3	emit("warning", None, f"WARN  raw: {error}; the raw option was ignored", file=sys.stderr)
+lib/pdfmd_filters/hidden.py	9e96872f1e95c24e	emit("warning", None, "WARN  hidden: hidden content travels in the attached source; strip it with "
+lib/pdfmd_filters/hidden.py	a3d00a1ad5529a47	emit("note", None, "NOTE  hidden: the restored source will not define calculator names used outside stripped hidden content: "
+lib/pdfmd_filters/lua.py	66c56757537428fc	emit("warning", None, f"WARN  lua: {what}, so pdfmd's own Lua filters do nothing in this run (tables sized by content, CSV tables, "
+lib/pdfmd_filters/lua.py	b0f40cf71fce189a	emit("note", None, f"NOTE  {core.display_path(md_path)}: the Lua {role} {path.name} {what}; it runs. {advice}")
+lib/pdfmd_filters/lua.py	c0831d5fd1c4bc7f	emit("error", None, f"FAIL  {core.display_path(path)}: {error}", file=sys.stderr)
+lib/pdfmd_filters/lua.py	cc095bc5f179516f	emit("warning", None, f"WARN  {core.display_path(md_path)}: the Lua {role} {path.name} {what} and was not run (--strict). {advice}",
+lib/pdfmd_filters/lua.py	e21fe01cbcbed954	emit("error", None, f"FAIL  {core.display_path(path)}: no such file or folder", file=sys.stderr)
+lib/pdfmd_flat/build.py	34def12250ab2503	emit("warning", None, f"WARN  ascii: {core.display_path(md_path)}: {count} character{'s' if count != 1 else ''} with no ASCII form "
+lib/pdfmd_flavours/markup.py	229aa089e0587da1	emit("warning", None, "WARN  the pdfmd_obsidian package is missing; %%comments%% are left as they are", file=sys.stderr)
+lib/pdfmd_flavours/markup.py	6115f868822c6554	emit("warning", None, f"WARN  markup: {', '.join(unknown)} {'is' if len(unknown) == 1 else 'are'} not a kind of universal markup "
+lib/pdfmd_flavours/markup.py	76928cc22d897f1d	emit("warning", None, f"WARN  {core.display_path(md_path)}, line {line}: a `%%` with no closing `%%`: {what}", file=sys.stderr)
+lib/pdfmd_flavours/markup.py	bcceff52690c00db	emit("warning", None, f"WARN  {message}", file=sys.stderr)
+lib/pdfmd_flavours/markup.py	bd8951444afc47c6	emit("note", None, f"NOTE  unclosed-comment: {name} is not one of {', '.join(UNCLOSED_WORDS)}; using {default}", file=sys.stderr)
+lib/pdfmd_history/backups.py	04fe54e715d0f7b5	emit("error", None, f"ERROR  {core.display_path(document)}: not restored, since the file as it is could not be backed up.",
+lib/pdfmd_history/backups.py	067c52b27bdb01e6	emit("error", None, "ERROR  --history needs the pdfmd_history package (a full install of pdfmd-cli).", file=sys.stderr)
+lib/pdfmd_history/backups.py	1af2a785a7d26fad	emit("error", None, "ERROR  the config file is switched off or PyYAML is missing.", file=sys.stderr)
+lib/pdfmd_history/backups.py	314d222fb7fe75ed	emit("warning", None, f"WARN  {core.display_path(md_path)}: backup failed: {error}", file=sys.stderr, degraded="step-failed:backups")
+lib/pdfmd_history/backups.py	5acda3c2507f00be	emit("error", None, f"ERROR  cannot read {version.label}", file=sys.stderr)
+lib/pdfmd_history/backups.py	81f624b2dc5ac5f1	emit("error", None, "ERROR  the history commands need the pdfmd_history package (a full install of pdfmd-cli).", file=sys.stderr)
+lib/pdfmd_history/backups.py	87b5a85d1d76e800	emit("error", None, f"ERROR  {reference!r} matches several versions: {error}", file=sys.stderr)
+lib/pdfmd_history/backups.py	8828f4234bed1045	emit("error", None, f"ERROR  {core.display_path(document)}: cannot read {version.label}", file=sys.stderr)
+lib/pdfmd_history/backups.py	8bc7ce4663cd6163	emit("error", None, f"ERROR  {core.display_path(document)}: not changed, since its backup could not be made.", file=sys.stderr)
+lib/pdfmd_history/backups.py	8bc7ce4663cd6163	emit("error", None, f"ERROR  {core.display_path(document)}: not changed, since its backup could not be made.", file=sys.stderr)
+lib/pdfmd_history/backups.py	a3c48a76557b862d	emit("error", None, f"ERROR  not a file: {', '.join(missing)}", file=sys.stderr)
+lib/pdfmd_history/backups.py	bea8b056ce636127	emit("error", None, f"ERROR  {error}", file=sys.stderr)
+lib/pdfmd_history/backups.py	f1160889d7a02e53	emit("error", None, f"ERROR  {core.display_path(target)}: not changed, since its backup could not be made.", file=sys.stderr)
+lib/pdfmd_history/backups.py	f1482d369067027d	emit("warning", None, f"WARN  {core.display_path(pdf)}: PDF backup failed: {error}", file=sys.stderr, degraded="step-failed:backups")
+lib/pdfmd_history/backups.py	f4ab919f59b7017a	emit("error", None, f"ERROR  no version of {', '.join(core.display_path(item) for item in documents)} matches {reference!r}"
+lib/pdfmd_history/record.py	1ca91208c6f47e14	emit("note", None, text)
+lib/pdfmd_history/record.py	2da50f602b851d85	emit("warning", None, f"WARN  {core.display_path(md_path)}: cannot write {core.display_path(path)} ({error.strerror or error})",
+lib/pdfmd_history/record.py	314d222fb7fe75ed	emit("warning", None, f"WARN  {core.display_path(md_path)}: backup failed: {error}", file=sys.stderr)
+lib/pdfmd_history/record.py	9384bea0c0e2e056	notice_once("backup-folder", f"NOTE  backups go to {DEFAULT_BACKUP_DIR}/ beside the document by default. It is a "
+lib/pdfmd_history/record.py	9cd85a6f968e4a17	emit("warning", None, f"WARN  {core.display_path(md_path)}: cannot read {core.display_path(path)} ({error.strerror or error})", file=sys.stderr)
+lib/pdfmd_history/record.py	bb08d0d868ce7511	emit("warning", None, f"WARN  {core.display_path(md_path)}: cannot restore {core.display_path(path)} ({error.strerror or error})", file=sys.stderr)
+lib/pdfmd_history/record.py	c38e2b4a5cb642ed	emit("warning", None, warning, file=sys.stderr)
+lib/pdfmd_hybrid/__init__.py	9bc44d20e23dad5d	emit("warning", None, f"WARN  hybrid: could not make an OpenDocument copy of {core.display_path(path)}"
+lib/pdfmd_hybrid/__init__.py	c91e27ad39be6cb7	emit("warning", None, "WARN  hybrid: pypdf is not installed (pip install pypdf); nothing was attached", file=sys.stderr)
+lib/pdfmd_hybrid/__init__.py	f8b76b986e04f30b	emit("warning", None, f"WARN  hybrid: could not attach the OpenDocument copy to {core.display_path(pdf_path)} ({error}); "
+lib/pdfmd_install/__init__.py	14958393ec3fef65	emit("warning", None, f"WARN  {warning}", file=sys.stderr)
+lib/pdfmd_install/__init__.py	335f857a8eb4aa70	emit("note", None, f"SHA-256 verified ({sha256[:12]}..., as listed by GitHub for this release)" if sha256
+lib/pdfmd_install/__init__.py	335f857a8eb4aa70	emit("note", None, f"SHA-256 verified ({sha256[:12]}..., as listed by GitHub for this release)" if sha256
+lib/pdfmd_install/__init__.py	56a5b0f80d82c286	emit("error", None, "ERROR  --install diagram:dot needs the pdfmd_lua package (a full install of pdfmd-cli).", file=sys.stderr)
+lib/pdfmd_install/__init__.py	5bd9eee504117edc	emit("note", None, "NOTE  PyMuPDF (AGPL-3.0) is installed by batchocr as its own package; pdfmd does not bundle it")
+lib/pdfmd_install/__init__.py	747216b819e08454	emit("note", None, f"SHA-256 verified ({sha256[:12]}..., as listed by nodejs.org for this release)" if sha256
+lib/pdfmd_install/__init__.py	96aa6b3497e59bb9	emit("warning", None, f"WARN  Calibre: could not detach {attached_to}. Run hdiutil detach -force "
+lib/pdfmd_install/__init__.py	a1bb3e308419d31e	emit("error", None, "ERROR  PDFMD_CONFIG switches off the user config: there is no config folder to install kits beside", file=sys.stderr)
+lib/pdfmd_install/__init__.py	bea8b056ce636127	emit("error", None, f"ERROR  {error}", file=sys.stderr)
+lib/pdfmd_install/__init__.py	d9ff4769256c442f	emit("note", None, f"NOTE  this Python is managed by the system (PEP 668); installing into pdfmd's own folder {core.display_path(folder)}: "
+lib/pdfmd_install/__init__.py	de258e308a1b464c	emit("warning", None, f"WARN  config: {key} must be a whole number (got {value!r}); using {default}", file=sys.stderr)
+lib/pdfmd_install/__init__.py	e1c17dcb050ad930	emit("note", None, f"NOTE  Graphviz runs with node, which is not on PATH: pdfmd fetches node's own release (a package manager "
+lib/pdfmd_install/__init__.py	e5590129ddea01aa	emit("note", None, f"NOTE  {what} runs with node, which is not on PATH: pdfmd fetches node's own release (a package manager "
+lib/pdfmd_install/__init__.py	e626c3e3509b24f5	emit("note", None, f"NOTE  KaTeX runs with node, which is not on PATH: pdfmd fetches node's own release (a package manager "
+lib/pdfmd_install/__init__.py	f905e0ed60f2d1a4	emit("note", None, "NOTE  " + ", ".join(f"{item.name} ({', '.join(item.lua)})" for item in code) + " ships a Lua filter: pdfmd "
+lib/pdfmd_install/manage.py	1c921d81c2dc44e5	emit("error", None, "ERROR  PDFMD_CONFIG switches off the user config: there is no config folder", file=sys.stderr)
+lib/pdfmd_install/manage.py	bea8b056ce636127	emit("error", None, f"ERROR  {error}", file=sys.stderr)
+lib/pdfmd_install/styles.py	5bbcb911902e1c57	emit("error", None, f"ERROR  --install {kind}: {error}", file=sys.stderr)
+lib/pdfmd_kits/engine.py	4c980d3601149450	emit("note", None, "NOTE  PDF built with wordcraft-cli, an alpha engine.", file=sys.stderr)
+lib/pdfmd_kits/locate.py	14958393ec3fef65	emit("warning", None, f"WARN  {warning}", file=sys.stderr)
+lib/pdfmd_kits/locate.py	14958393ec3fef65	emit("warning", None, f"WARN  {warning}", file=sys.stderr)
+lib/pdfmd_kits/locate.py	44dadd26bf415fe3	emit("warning", None, f"WARN  kits: {core.display_path(path)} (in the config) is not a folder", file=sys.stderr)
+lib/pdfmd_kits/locate.py	4753b086a65a7ca9	emit("warning", None, f"WARN  {kit}: {problems[0]}", file=sys.stderr)
+lib/pdfmd_kits/locate.py	a046510c81bf4e02	emit("warning", None, f"WARN  {event.id}  {event.message}", file=sys.stderr)
+lib/pdfmd_kits/locate.py	bea8b056ce636127	emit("error", None, f"ERROR  {error}", file=sys.stderr)
+lib/pdfmd_kits/locate.py	d333296ee7913f66	emit("warning", None, f"WARN  package kit: using {core.display_path(found.path)}; ignoring {ignored}", file=sys.stderr)
+lib/pdfmd_kits/locate.py	d751413a184df0da	emit("error", None, f"ERROR  {error.problems[0]}", file=sys.stderr)
+lib/pdfmd_kits/markup.py	a8677e43cd4278ab	emit(level, "KIT" if level == "verbose" else None, line, file=stream)
+lib/pdfmd_kitset/__init__.py	14958393ec3fef65	emit("warning", None, f"WARN  {warning}", file=sys.stderr)
+lib/pdfmd_kitset/__init__.py	53d5d659a6e203ed	emit("warning", None, f"WARN  config {config}: an entry of `kits:` is a path (or a mapping with `path:`); skipped", file=sys.stderr)
+lib/pdfmd_kitset/__init__.py	83e642752a1025d5	emit("warning", None, f"WARN  kit {kit.name}: cannot write its default metadata to {path} ({error.strerror or error}); left out", file=sys.stderr)
+lib/pdfmd_kitset/__init__.py	fd60884f7b368912	emit("warning", None, f"WARN  config {config}: `aliases:` of a kits: entry must be a mapping of mode -> names; ignored",
+lib/pdfmd_log/__init__.py	1ca91208c6f47e14	emit("normal" if ok else "error", None, text, counted=False, logged=full_text is None)
+lib/pdfmd_log/__init__.py	76b8c639b924e34a	emit("warning", None, f"WARN  --open: no '{opener or 'file opener'}' found for this platform; "
+lib/pdfmd_log/__init__.py	9820d0a31b7b9f0d	emit("warning", None, f"WARN  --open: could not open {path}: {error}", file=sys.stderr)
+lib/pdfmd_log/__init__.py	9820d0a31b7b9f0d	emit("warning", None, f"WARN  --open: could not open {path}: {error}", file=sys.stderr)
+lib/pdfmd_log/__init__.py	a8677e43cd4278ab	emit("warning", None, line, counted=False, logged=full_text is None)
+lib/pdfmd_log/__init__.py	fb1eaede26a556b3	emit("warning", None, f"WARN  chatter: {given!r} is not one of {', '.join(CHATTER_LEVELS)}; using normal",
+lib/pdfmd_lookup/__init__.py	e36c30e88604ffc2	emit("warning", None, f"WARN  {core.display_path(path)}: priority is set twice ({data['priority']!r} and pdfmd-options "
+lib/pdfmd_lookup/find.py	799aefc0f3ea1037	emit("note", None, f"NOTE  left out (priority: never): {', '.join(core.display_path(file) for file in dropped)}  (--all builds them too)")
+lib/pdfmd_lookup/find.py	7ee7e2e35a165c50	emit("warning", None, f"WARN  '{query}' is not a {subject}; using {shown} ({wording}: {what}). "
+lib/pdfmd_lookup/find.py	813c6bb4962f481b	emit("warning", None, f"WARN  ranking: {error}; every document of {core.display_path(folder_files[0].parent)} is kept", file=sys.stderr)
+lib/pdfmd_lookup/find.py	a8677e43cd4278ab	emit("warning", None, line, file=sys.stderr)
+lib/pdfmd_lua/ascii.lua	4e738f78510a200c	io.stderr:write("WARN  ascii: the transliteration helper did not answer (" .. why .. "); the text is mapped on the written file instead\n")
+lib/pdfmd_lua/calc.lua	0b36261cd8d188d0	warn("a ```{=} block", "its lines could not be found in the source", "write ```{=calc}; the block is kept as text")
+lib/pdfmd_lua/calc.lua	3abb22f653791152	io.stderr:write(string.format("WARN  calc: %s is not evaluated (%s); %s\n", shown, reason, kept))
+lib/pdfmd_lua/calc.lua	3b0a1a2418de388a	if pass == 2 then warn("a hidden calc block", "a line holds formatting, a link or math", "that paragraph is ignored") end
+lib/pdfmd_lua/calc.lua	72e37649ec826269	warn("line `" .. trim(text) .. "`", "a {...} marker is split by formatting", "the line is left as written")
+lib/pdfmd_lua/calc.lua	7c51a08fe6dab644	io.stderr:write(string.format("WARN  calc-table: %s; %s\n", reason, kept))
+lib/pdfmd_lua/calc.lua	8f04731a5fbbfd66	io.stderr:write(string.format("WARN  calc: %d places were not evaluated (each is above); the output shows their code or text where the numbers belong\n", WARNED))
+lib/pdfmd_lua/calc.lua	96d9d9b7c48b930e	warn(shown, "it cannot be typeset: " .. reason_of(pieces), "it is printed as text")
+lib/pdfmd_lua/calc.lua	a87a2321f529d5cd	warn("line `" .. trim(text) .. "`", reason_of(edits), "the line is left as written")
+lib/pdfmd_lua/calc.lua	c00ad669be507432	if pass == 2 then warn("line `" .. trim(text) .. "`", "it holds formatting, a link or math before its last {ans}", "the line is left as written") end
+lib/pdfmd_lua/calc.lua	fcc8a2381b1984ad	warn("`" .. line .. "`", reason_of(result), hidden and "the line is ignored" or "the line is kept")
+lib/pdfmd_lua/calc.lua	ff233a9da2b3acd1	warn("`" .. text .. "`{=" .. (fmt and (fmt.n .. fmt.kind) or "") .. "}", reason_of(result), "the code is kept")
+lib/pdfmd_lua/chem.lua	aa7277d809eaeaee	io.stderr:write("[pdfmd] WARN " .. source:gsub("%s+", " ") .. " cannot be converted (" .. tostring(answer.error)
+lib/pdfmd_lua/chem.lua	c3018c9e5c2b6385	io.stderr:write("[pdfmd] WARN pdfmd_lua/chem_client.lua could not be loaded (" .. tostring(chem) .. ")\n")
+lib/pdfmd_lua/chem_client.lua	1d5253a96d812c06	io.stderr:write("[pdfmd] WARN the converter of \\ce and siunitx (pdfmd_chem) could not run; LaTeX draws them\n")
+lib/pdfmd_lua/citation_aliases.lua	1d01569c32b90005	io.stderr:write("WARN  citation-aliases: '" .. short .. "' targets missing key '" .. target .. "'; keeping the citation as written\n")
+lib/pdfmd_lua/citation_aliases.lua	981c572a930f94de	io.stderr:write("WARN  citation-aliases: '" .. short .. "' is a bibliography key; keeping it\n")
+lib/pdfmd_lua/cover.lua	829273892f0a2a2d	io.stderr:write("NOTE  cover: is not applied to " .. format .. " (LaTeX and HTML-family PDFs, HTML and EPUB have it)\n")
+lib/pdfmd_lua/csv_table.lua	09371ef2484ce5ec	io.stderr:write("WARN  " .. label .. ": showing " .. shown_text .. " -- " .. table.concat(advice, "; ") .. "\n")
+lib/pdfmd_lua/csv_table.lua	5a3ca50b7530996d	io.stderr:write("WARN  " .. label .. ": read with " .. word .. "s as the delimiter (its records all have the same number of fields " ..
+lib/pdfmd_lua/csv_table.lua	5f598f746932d50d	io.stderr:write("WARN  " .. label .. ": note=" .. note_mode .. " is not short, off or full; short is used\n")
+lib/pdfmd_lua/csv_table.lua	762ba859debc7b74	io.stderr:write("WARN  .csv: could not open '" .. path .. "'; leaving it empty\n")
+lib/pdfmd_lua/csv_table.lua	8b7b68134892b2b3	io.stderr:write(string.format("WARN  %s: CSV widths: repaired %d widths for %d columns\n", label, width_words, #header_fields))
+lib/pdfmd_lua/csv_table.lua	ce9edca75f464346	io.stderr:write("WARN  .csv div has neither file= nor data inside it; leaving it empty\n")
+lib/pdfmd_lua/csv_table.lua	e62209491752bc1d	io.stderr:write("WARN  .csv: could not open the converted sheet of '" .. path .. "'; leaving it empty\n")
+lib/pdfmd_lua/csv_table.lua	f5bc549c4f295450	io.stderr:write("WARN  .csv: '" .. path .. "' is a spreadsheet pdfmd did not convert (see the note above); leaving it empty\n")
+lib/pdfmd_lua/diagram.lua	0b8485bab0175f9c	warn("off", "diagrams were left as code: the setting `diagram-timeout` is 0 (never draw them)")
+lib/pdfmd_lua/diagram.lua	0eecf4db78425e03	warn(tool .. block.text, "a " .. tool .. " diagram could not be drawn: `" .. stopped_command .. "` did not finish in " .. limit
+lib/pdfmd_lua/diagram.lua	2486d950dfb04e54	io.stderr:write("WARN  diagram: " .. message .. "\n")
+lib/pdfmd_lua/diagram.lua	71564a6aec97a0d7	io.stderr:write("NOTE  live view: diagram cache " .. cache_dir .. " is outside the project folder; using the per-render folder\n")
+lib/pdfmd_lua/diagram.lua	9d04d5025a56907d	warn(tool .. "skip", "a " .. tool .. " diagram was left as code: " .. tool .. " already ran past the time limit in this build")
+lib/pdfmd_lua/diagram.lua	9d17a37e494f58dd	warn(tool .. block.text, "a " .. tool .. " diagram could not be drawn ("
+lib/pdfmd_lua/diagram.lua	f8b5ee5603feba76	warn(tool, "a " .. tool .. " diagram was left as code: `" .. tool .. "` is not installed (" .. HINT[tool] .. ")")
+lib/pdfmd_lua/ebook.lua	838c216fa5c89b8e	io.stderr:write(string.format("WARN  %s has no math: %d formula%s %s text (the simple ones with their superscripts, "
+lib/pdfmd_lua/excerpts.lua	34fef48b2f2808ed	io.stderr:write("WARN  ", message, "\n")
+lib/pdfmd_lua/excerpts.lua	5a556d78a54fb6d1	warn("the bibliography has a key '" .. key .. "': it is used as a source, not as excerpt " .. id ..
+lib/pdfmd_lua/excerpts.lua	69e3b4f0c1a04c02	warn("@" .. key .. ": excerpt " .. id .. " belongs to " ..
+lib/pdfmd_lua/excerpts.lua	7d9a6dbd933484de	warn(tostring(missing) .. " excerpt marker" .. (missing == 1 and "" or "s") ..
+lib/pdfmd_lua/excerpts.lua	9e8ccf112adc2229	warn("excerpt " .. id .. ": removed a narrative remark marker")
+lib/pdfmd_lua/excerpts.lua	ad7e9be1d09d8ca3	warn("excerpt " .. id .. ": its key " .. record.key .. " is not in the bibliography")
+lib/pdfmd_lua/excerpts.lua	e65dcf391710b181	warn("excerpt " .. id .. " is not in excerpts.json")
+lib/pdfmd_lua/figure_fit.py	69c4ed52e950cb45	emit("warning", None, f"WARN  {core.display_path(source)}: figure {name!r}: {messages[status]}", file=sys.stderr)
+lib/pdfmd_lua/flat.lua	7520edba025366ca	io.stderr:write(string.format("WARN  %s: %d raw %s piece%s (e.g. %s) %s no plain-%s form and %s left out\n",
+lib/pdfmd_lua/flat.lua	9bcb1b2c9f8c5362	io.stderr:write(string.format("NOTE  %s: %d table%s too rich for a Markdown table (spans, several header rows, block cells) "
+lib/pdfmd_lua/fullcite.lua	862bd03a99efe47f	warn(key)
+lib/pdfmd_lua/fullcite.lua	862bd03a99efe47f	warn(key)
+lib/pdfmd_lua/fullcite.lua	ba1de6f297d3ea27	io.stderr:write("WARN  " .. setting("pdfmd-fullcite-doc", "document") .. ": fullcite: no reference for '" .. key .. "'\n")
+lib/pdfmd_lua/header_merge.lua	40b0258a9000d9d5	io.stderr:write("WARN  header files: could not read " .. name .. "\n")
+lib/pdfmd_lua/hidden_mark.lua	741e5f40c7998791	io.stderr:write("WARN  hidden: referenced label(s) " .. table.concat(dangling, ", ")
+lib/pdfmd_lua/indent.lua	23a74e6bcc146e10	io.stderr:write(string.format("NOTE  indent: %d indent setting%s left out: %s has no per-block paragraph indent\n",
+lib/pdfmd_lua/indent.lua	3c0ca53df3277564	io.stderr:write(string.format("WARN  indent: '%s' is not an indent (false, true, or a length such as 2em, 12pt, 5mm); "
+lib/pdfmd_lua/indent.lua	d1126361a4b58735	io.stderr:write(string.format("WARN  indent: '%s' is not an indent div; write ::: {indent=3in} (or ::: noindent)\n", class))
+lib/pdfmd_lua/markup.lua	0a1511ae98a06d3a	io.stderr:write("NOTE  markup: landscape pages are not made in " .. (no_named_pages and "this PDF engine" or format)
+lib/pdfmd_lua/markup.lua	56505d49fb2e1502	io.stderr:write("NOTE  markup: centring is not applied to " .. format .. "; the text is kept as it is\n")
+lib/pdfmd_lua/markup.lua	8adf8890fe262897	io.stderr:write("NOTE  markup: the appendix is lettered in LaTeX and Typst only; " .. format .. " keeps its numbering\n")
+lib/pdfmd_lua/markup.lua	b905e1a73a9bf5de	io.stderr:write("NOTE  markup: highlighting is not applied to " .. format .. "; the text is kept as it is\n")
+lib/pdfmd_lua/markup.lua	d84089577d3f0312	io.stderr:write("NOTE  markup: keeping blocks together is not applied to " .. format .. "; the text is kept as it is\n")
+lib/pdfmd_lua/markup.lua	e2bda809abe57514	io.stderr:write("NOTE  markup: comments are not shown in " .. format .. "\n")
+lib/pdfmd_lua/md_macro.lua	cab13c56fef8c97c	io.stderr:write("WARN  md: " .. text .. "\n")
+lib/pdfmd_lua/pagebreak.lua	dba984bce53b0530	io.stderr:write(string.format("NOTE  pagebreak: %d page break%s left out: slides have no pages to break\n", dropped,
+lib/pdfmd_lua/pagecite.lua	0db640053d4db351	if state.multi then message("[" .. typed .. "] follows several sources, using " .. state.key) end
+lib/pdfmd_lua/pagecite.lua	23617692d55e3d08	message("no citation before [" .. typed .. "]")
+lib/pdfmd_lua/pagecite.lua	a70bddf195c13011	local function message(text) io.stderr:write("WARN  pagecite: " .. text .. "\n") end
+lib/pdfmd_lua/pdf_images.lua	3180a4967f7e035c	io.stderr:write("WARN  pdf image: " .. message .. "\n")
+lib/pdfmd_lua/pdf_images.lua	5f8b33dda1bae084	warn("tool", "no tool to turn a PDF into an SVG (install poppler's pdftocairo, mutool, pdf2svg or inkscape); "
+lib/pdfmd_lua/raw.lua	052717e0c2845eab	io.stderr:write("WARN  raw: " .. message .. "\n")
+lib/pdfmd_lua/raw.lua	101e27e367031dff	warn("svg", "a PDF picture cannot become an SVG for HTML (install poppler's pdftocairo, mutool, pdf2svg or inkscape); " .. what .. " pieces were left out")
+lib/pdfmd_lua/raw.lua	569d746dbb76c150	warn_images(list, "RawBlock")
+lib/pdfmd_lua/raw.lua	5b03c57dbd90f0b8	if not ensure_cache() then warn("cache", "no cache folder, so Typst pieces cannot be drawn") return nil end
+lib/pdfmd_lua/raw.lua	8245704ea2592670	if not ensure_cache() then warn("cache", "no cache folder, so LaTeX pictures cannot be drawn") return nil end
+lib/pdfmd_lua/raw.lua	981a4fc172e5b706	warn("typst" .. key, "a Typst piece could not be drawn (is `typst` installed, and is the piece complete?); it was left out")
+lib/pdfmd_lua/raw.lua	9843c7cfd5f6e733	warn("tex" .. key, "a LaTeX picture could not be drawn" .. (problem and (" (" .. problem .. ")") or "")
+lib/pdfmd_lua/raw.lua	a1afbe62593b3d41	warn("dropped-img", "HTML <img> is dropped by this writer; use --raw or pdfmd-options: {raw: {" ..
+lib/pdfmd_lua/raw.lua	a65630951431ad62	warn_images(list, "RawInline")
+lib/pdfmd_lua/raw.lua	bfd1c1255feb0fe5	warn("text", "a Typst piece is a picture, which a text file cannot show; it was left out")
+lib/pdfmd_lua/smiles.lua	10f071795a426df4	io.stderr:write("WARN  smiles: " .. message .. "\n")
+lib/pdfmd_lua/smiles.lua	6d0c6dde95ad34bf	warn("e" .. counter .. answer.error, answer.error .. "; the block was left as it is")
+lib/pdfmd_lua/smiles.lua	80bb16e01779c925	warn("run", "the drawing step (python3 pdfmd_smiles) could not run; the blocks were left as they are")
+lib/pdfmd_lua/smiles.lua	cf0f99d1b387e7b8	warn("file" .. name, "file=\"" .. name .. "\" was not found (looked for " .. path .. "); the block was left as it is")
+lib/pdfmd_lua/table_caption.lua	24655b7c255afeed	io.stderr:write(string.format(
+lib/pdfmd_lua/title_note.lua	bd6619e09244e62b	io.stderr:write("NOTE  author/date not printed: no title (add `title:`)\n")
+lib/pdfmd_lua/typst.lua	bee3a876c44e9efe	io.stderr:write(string.format("WARN  typst: %d label%s on more than one element (%s%s): only the first keeps it, "
+lib/pdfmd_lua/typst.lua	c8dafb91f44821f7	io.stderr:write(string.format("WARN  typst: %d link%s to anchors that are not in the document (%s%s) %s plain text: "
+lib/pdfmd_lua/weasyprint.lua	09a57c13b757dcd0	io.stderr:write(string.format("WARN  weasyprint: %s could not typeset %d of %d formulas, printed as text; the first: %s\n",
+lib/pdfmd_lua/weasyprint.lua	7dca2f2ab3861a68	io.stderr:write(string.format("NOTE  weasyprint: MathJax could not typeset %d of %d formulas, KaTeX did%s; the first: %s\n",
+lib/pdfmd_lua/weasyprint.lua	b37b2a4e228306a2	io.stderr:write(string.format("WARN  weasyprint: MathJax could not run (%s)%s\n", jax_reason,
+lib/pdfmd_lua/weasyprint.lua	c4e99b4bf7d0ecc1	io.stderr:write(string.format("WARN  weasyprint: KaTeX could not run (%s); %d %s %s printed as text\n",
+lib/pdfmd_lua/weasyprint.lua	e4aab2ffe94131c8	io.stderr:write(string.format("WARN  weasyprint: MathJax could not typeset %d of %d formulas, printed as text; the first: %s\n",
+lib/pdfmd_lua/weasyprint.lua	ed4f4621275ac928	io.stderr:write(string.format("WARN  weasyprint: WeasyPrint does not typeset math; %d formula%s %s printed as text "
+lib/pdfmd_metadata/__init__.py	913cda56e48c91f4	emit("warning", None, f"WARN  {error}", file=sys.stderr)
+lib/pdfmd_native/__init__.py	05c3a3ac5c1d114b	emit("warning", None, f"WARN  native: could not write the PDF title/author ({error})", file=sys.stderr, shown=verbose)
+lib/pdfmd_native/__init__.py	29d4f9807d0411e4	emit("note", None, f"NOTE  native (md2pdf): {core.display_path(md_path)}: md2pdf has no paper '{paper}'; its own default is used",
+lib/pdfmd_native/__init__.py	6ee5e8eb954f7d00	emit("note", None, f"NOTE  native ({engine}): {where}paper '{unknown}' is not a size the built-in renderers know "
+lib/pdfmd_native/__init__.py	a8677e43cd4278ab	emit("warning", None, line, file=sys.stderr)
+lib/pdfmd_native/__init__.py	af54f9557344b5dd	emit("warning", None, f"WARN  {md_path}: author entry {place} has no name: left out", file=sys.stderr)
+lib/pdfmd_obsidian/links.py	e7979c1ed5917371	emit("warning", None, f"WARN  {core.display_path(path)}: wikilink note not found: {name}", file=sys.stderr)
+lib/pdfmd_obsidian/vault.py	012e8d878305cca0	emit("note", None, f"NOTE  {name}: {word} is not one of {', '.join(words)}; using {default}", file=sys.stderr)
+lib/pdfmd_obsidian/vault.py	075ab4e83e71e0b8	emit("note", None, f"NOTE  embed-px-to-pt: {ratio!r} is not a positive number; using 0.75", file=sys.stderr)
+lib/pdfmd_obsidian/vault.py	267c830b43911d0f	emit("warning", None, f"WARN  {core.display_path(md_path)}: ![[{name}]]: no picture of that name was found "
+lib/pdfmd_obsidian/vault.py	55ca54b77c0da0b3	emit("note", None, f"NOTE  single-newline: {name} is not one of {', '.join(NEWLINE_WORDS)}; using {default}", file=sys.stderr)
+lib/pdfmd_obsidian/vault.py	5ec40f2a44e647b8	emit("note", None, f"NOTE  {core.display_path(md_path)}: {len(candidates)} pictures are named {name}; using {core.display_path(candidates[0])}",
+lib/pdfmd_office/build.py	07ea3bbd87604b8c	emit("warning", None, f"WARN  could not finish the markup of {path.name} ({error})", file=sys.stderr)
+lib/pdfmd_office/build.py	0bf04b7086587518	emit("warning", None, "WARN  LaTeX the Word output cannot express is left out: drawing it needs pdftocairo "
+lib/pdfmd_office/build.py	0cc67f2b7f0acb25	emit("warning", None, "WARN  LaTeX the Word output cannot express is left out: there is no LaTeX engine "
+lib/pdfmd_office/build.py	0d69124756ae93b3	emit("warning", None, f"WARN  {md_path}: LaTeX the {name} output could not express: "
+lib/pdfmd_office/build.py	2809fe39ec8375c5	emit("error", None, str(error), file=sys.stderr)
+lib/pdfmd_office/build.py	3980e082c2e524fa	emit("warning", None, "WARN  LaTeX the Word output cannot express is left out: the document's LaTeX preamble "
+lib/pdfmd_office/build.py	4a030c9c8dbc17fb	emit("warning", None, f"WARN  could not centre the tables of {path.name} ({error})", file=sys.stderr)
+lib/pdfmd_office/build.py	4bc27a3c1571bd42	emit("warning", None, f"WARN  {context['md_path']}: could not draw a LaTeX {item['kind']} ({failures[item['id']]}): {excerpt}",
+lib/pdfmd_office/build.py	542d46d832ce4c13	emit("warning", None, f"WARN  could not remove page numbers from {Path(output).name} ({error})", file=sys.stderr)
+lib/pdfmd_office/build.py	59630c1d7a19ed8a	emit("warning", None, f"WARN  could not finish the styles of {path.name} ({error})", file=sys.stderr)
+lib/pdfmd_office/build.py	6ae37b04d708ba03	emit("warning", None, f"WARN  {context['md_path']}: could not finish the pictures in {output.name} ({error})", file=sys.stderr)
+lib/pdfmd_office/build.py	72b277209ae9d4e7	emit("warning", None, f"WARN  {md_path}: the PDF build for reference numbers failed; numbers are counted "
+lib/pdfmd_office/build.py	7c064884a24288e1	emit("warning", None, f"WARN  could not replace the template text of {Path(output).name} ({error})", file=sys.stderr)
+lib/pdfmd_office/build.py	d7058cbd4a849366	emit("warning", None, f"WARN  {md_path}: could not finish the properties of {Path(output).name} ({error})", file=sys.stderr)
+lib/pdfmd_office/office.lua	6552785bed2f3d90	warn = function(message) io.stderr:write("[pdfmd] " .. message .. "\n") end,
+lib/pdfmd_office/office.lua	a317c5f62b3d9796	io.stderr:write("[pdfmd] WARN pdfmd_lua/chem_client.lua could not be loaded (" .. tostring(chem_client)
+lib/pdfmd_office/office.lua	bda7a5d697cd96bd	elseif not ok then io.stderr:write("[pdfmd] the office profile's pandoc hook failed: " .. tostring(result) .. "\n") end
+lib/pdfmd_office/office.lua	e8a898d80648a984	io.stderr:write("[pdfmd] profile command \\" .. name .. " failed: " .. tostring(result) .. "\n")
+lib/pdfmd_office/office.lua	f146bb22dc3eafaa	io.stderr:write("[pdfmd] the office profile " .. path .. " could not be loaded: " .. tostring(loaded) .. "\n")
+lib/pdfmd_office/route.py	adca54267b735cb7	emit("warning", None, f"WARN  {md_path}: office.media {file}: {error}", file=sys.stderr)
+lib/pdfmd_office/route.py	d52b944e2c081803	emit("warning", None, f"WARN  {md_path}: could not prepare the {target} reference document ({error}); "
+lib/pdfmd_output/__init__.py	ce2f04f614594508	emit("warning", None, f"WARN  rewrite-name '{template}' needs {{n}} and no folder; using {REWRITE_NAME}", file=sys.stderr)
+lib/pdfmd_output/stale.py	f99e4dbc82f3eaab	emit("error", None, f"NOTE  {message}", file=sys.stderr, counted=False)
+lib/pdfmd_parts/__init__.py	601ba59324247606	emit("error", None, "FAIL   the parts do NOT read back as the original; do not use this split", file=sys.stderr)
+lib/pdfmd_parts/__init__.py	8cb1386c97416153	emit("note", None, f"NOTE  skipped scaffold candidate {core.display_path(candidate)}: {reason}")
+lib/pdfmd_parts/__init__.py	e4dcf9ed0424b284	emit("warning", None, f"WARN  {core.display_path(scaffold)}: {core.display_path(file)} beside it is not merged into this "
+lib/pdfmd_parts/__init__.py	e63b938873baaf73	emit("note", None, "NOTE   parts mode is off for this document: add `pdfmd-options: {parts: auto}` "
+lib/pdfmd_polish/__init__.py	4d610974f5ac17d5	emit("warning", None, "WARN  header/footer: rotated pages were left without them", file=sys.stderr)
+lib/pdfmd_polish/__init__.py	536c82a66a06b7e5	emit("error", None, f"ERROR {error}", file=sys.stderr, degraded="step-failed:polish")
+lib/pdfmd_polish/__init__.py	b6b1500017ead922	emit("warning", None, f"WARN  not attached (over 25 MB): {core.display_path(target)}", file=sys.stderr)
+lib/pdfmd_polish/__init__.py	c34745f7570d5f4b	emit("warning", None, f"WARN  could not finish the PDF ({type(error).__name__}: {error}); it is left as built",
+lib/pdfmd_ranking/choice.py	216bf9e6ade0a2f4	emit("warning", None, f"WARN  ranking: {where}: {', '.join(ignored)} can be set by a folder or the config, not by a document; ignored",
+lib/pdfmd_ranking/choice.py	a8677e43cd4278ab	emit("warning", None, line, file=sys.stderr)
+lib/pdfmd_ranking/choice.py	dc97bdcc1733a370	emit("note", None, f"NOTE  not candidates (pdfmd's own output): {', '.join(core.display_path(file) for file in files if file not in sources)}")
+lib/pdfmd_reader/__init__.py	2f42dc3cc870e4dc	emit("warning", None, f"WARN  {label}: uses pandoc-crossref syntax, but the installed pandoc-crossref was built for Pandoc "
+lib/pdfmd_reader/__init__.py	52b288083411151f	emit("warning", None, f"WARN  {label}: uses pandoc-crossref syntax (@fig:/@eq:/@tbl:/@sec:/@lst: or a "
+lib/pdfmd_reader/controls.py	acfd1d4753dff1cb	emit("warning", None, f"WARN  {core.display_path(path)}: source control characters: " + "; ".join(details), file=sys.stderr)
+lib/pdfmd_reader/dialect.py	7705ca38abc7d7f1	emit("warning", None, f"WARN  {core.display_path(path)}: TOML front matter is read as text; set dialect-detect: deep to use it",
+lib/pdfmd_reader/dialect.py	c0bb005b6ca56e5e	emit("note", None, f"NOTE  {core.display_path(path)}: TOML front matter needs Python 3.11; the block was dropped",
+lib/pdfmd_report/__init__.py	356c122cc80f5c14	emit("note", None, "NOTE  a report/book build applies no discovered Lua filter, so none is embedded")
+lib/pdfmd_report/__init__.py	667542a9d4fd3e63	emit("result" if result.returncode == 0 and (not report_strict_failed) else "error", None, f"{'OK  ' if result.returncode == 0 and not report_strict_failed else 'FAIL'}  REPORT  {display_path(output)}"
+lib/pdfmd_report/__init__.py	b34df8a0bae23801	emit("verbose" if report_ok else "error", None,
+lib/pdfmd_report/__init__.py	bfcc54b68ded872c	emit("warning", None, f"[WARNING] unnumbered Markdown included: {display_path(file)}")
+lib/pdfmd_report/__init__.py	bfcc54b68ded872c	emit("warning", None, f"[WARNING] unnumbered Markdown included: {display_path(file)}")
+lib/pdfmd_report/__init__.py	df0f412e4d3c2f0b	emit("note", None, f"NOTE  {note}")
+lib/pdfmd_report/__init__.py	fdd927ea4eb52cab	emit("error", None, report_answer, counted=False)
+lib/pdfmd_report/route.py	01062d58cf2caabb	emit("verbose" if ok else "error", None, f"{'      full record: ' if not ok else 'RECORD  '}{core.under_home(built.record_path)}",
+lib/pdfmd_report/route.py	6f0da76c2c6ec843	emit("warning", None, f"[WARNING] unnumbered Markdown included: {core.display_path(file)}")
+lib/pdfmd_report/route.py	b7110f4d128f733f	emit("result" if ok else "error", None, f"{'OK  ' if ok else 'FAIL'}  REPORT  {core.display_path(output)}" + core.time_label(built) + core.engine_label(built))
+lib/pdfmd_report/route.py	df0f412e4d3c2f0b	emit("note", None, f"NOTE  {note}")
+lib/pdfmd_restore/__init__.py	0fc110253a30f315	emit("note", None, f"NOTE  {', '.join(str(key) for key in global_keys)}: from pdfmd's global metadata (pdfmd --setup) on "
+lib/pdfmd_restore/__init__.py	1c6ba0ab3efd8f6a	emit("error", None, f"{'ERROR':<9} {name}  not readable as a PDF ({str(error)[:60]})")
+lib/pdfmd_restore/__init__.py	1d5463707fbec6f5	emit("warning", None, "WARN  the attached source does not match its recorded hash (edited since it was attached)",
+lib/pdfmd_restore/__init__.py	8209feec580a8667	emit("note", None, f"NOTE  {settings} is already in {core.display_path(target)} and is kept as it is; the build also used "
+lib/pdfmd_restore/__init__.py	9d6b43a0ce1008a0	emit("warning", None, f"WARN  {name}: the PDF's picture could not be taken out; put the file back beside the document",
+lib/pdfmd_restore/__init__.py	a3209593acd29bfc	emit("warning", None, f"WARN  {item['path']} does not match its recorded hash (edited since it was attached)",
+lib/pdfmd_restore/__init__.py	a7b0bea43588ae8c	emit("warning", None, "WARN  excerpts.json is missing from the PDF or does not match its recorded hash; skipped", file=sys.stderr)
+lib/pdfmd_restore/__init__.py	b59b6d961183b05d	emit("warning", None, f"WARN  {item['path']}: {'not a path that can be restored' if where is None else 'missing from the PDF'}; skipped",
+lib/pdfmd_restore/__init__.py	c7ba0fae196b4353	emit("warning", None, f"WARN  {core.display_path(path)}: not a PDF or a folder", file=sys.stderr)
+lib/pdfmd_restore/__init__.py	caed09441baf8915	emit("note", None, f"NOTE  this PDF came from a -r/--report build: `pdfmd -r {core.display_path(target)}` builds it again")
+lib/pdfmd_restore/__init__.py	cbadfd1fd9bcc53f	emit("warning", None, f"WARN  {', '.join(moved)}: metadata from outside the document's folder, where no build finds it by "
+lib/pdfmd_restore/__init__.py	d93e8a49fa31cd80	emit("note", None, "NOTE  the Markdown was edited since pdfmd wrote it; the restored source is what it was made from, "
+lib/pdfmd_restore/__init__.py	ed006ea23eb8c075	emit("note", None, f"NOTE  {', '.join(filters)}: a Lua filter is code, and pdfmd runs one that sits beside a "
+lib/pdfmd_restore/__init__.py	fbcc393d6971b6b9	emit("note", None, f"NOTE  the citation style {', '.join(manifest['csl_left'])} is not in the source (--attach-csl carries it): "
+lib/pdfmd_routing/__init__.py	2ae62f652029ca38	emit("note", None, f"NOTE  Tesseract is pinned to {Path(pin).name}, but batchocr {found} only finds a program called "
+lib/pdfmd_routing/__init__.py	3d2bb3626963181a	emit("note", None, f"NOTE  {pdf.name} carries its own source; `pdfmd --restore {pdf.name}` writes it back "
+lib/pdfmd_routing/__init__.py	75db9205bfda8311	emit("note", None, f"NOTE  {' and '.join(missing)} not found; scanned pages need them (pdfmd does not bundle them).")
+lib/pdfmd_routing/__init__.py	8849b706674f475e	emit("note", None, f"NOTE  {' and '.join(missing)} not found; scanned pages need them: {core.tesseract_install_hint()}")
+lib/pdfmd_routing/__init__.py	8849b706674f475e	emit("note", None, f"NOTE  {' and '.join(missing)} not found; scanned pages need them: {core.tesseract_install_hint()}")
+lib/pdfmd_routing/__init__.py	e2a3cb1410e86dbc	emit("note", None, f"NOTE  {pdf.name} carries its own source; restoring it (--extract reads the pages instead)",
+lib/pdfmd_routing/__init__.py	fe6254afc5505ee3	emit("note", None, "NOTE  the Markdown is kept beside the text file: " + ", ".join(path.name for path in produced), file=sys.stderr)
+lib/pdfmd_routing/output.py	c77d95f40510a076	emit("note", None, f"NOTE  writing {core.display_path(output)} to keep {core.display_path(planned)}")
+lib/pdfmd_run/__init__.py	06aeeded37f8f9b7	emit("note", None, "NOTE  section build: references to other sections print as ??, and heading, "
+lib/pdfmd_run/__init__.py	3719a0eb7b5fd988	emit("note", None, "NOTE  partial build: references to parts left out print as ??, and figure/"
+lib/pdfmd_run/__init__.py	41a15895109a7993	emit("note", None, f"NOTE  partial build: numbers of parts left out ({core.LAST_SCANNED} labels) come from a draft "
+lib/pdfmd_run/__init__.py	4d9a6f9761eb70fb	emit("note", None, f"NOTE  section build: references to other sections ({core.LAST_SCANNED} labels) come from a draft "
+lib/pdfmd_run/__init__.py	714215e9253d76ca	emit("note", None, f"NOTE  section build: references to other sections ({core.LAST_SCANNED} labels) are counted "
+lib/pdfmd_run/__init__.py	78123e0a0ce87ecf	emit("warning", None, "WARN  --newest picks among the Markdown files of a folder for a bare `pdfmd` (or `pdfmd '#section'`); "
+lib/pdfmd_run/__init__.py	7bd6a13dcb30ea22	emit("note", None, "NOTE  section build: the whole document was numbered and this section kept, so its "
+lib/pdfmd_run/__init__.py	7d20524988cc02c7	emit("note", None, f"NOTE  {core.LAST_SKIPPED} label{'' if core.LAST_SKIPPED == 1 else 's'} came after a caption in an "
+lib/pdfmd_run/__init__.py	8732bcb62109c76c	emit("note", None, "NOTE  section build: references to other sections come from the last full build "
+lib/pdfmd_run/__init__.py	9fd570f791335f57	emit("note", None, f"NOTE  partial build: numbers of parts left out are counted from the sources "
+lib/pdfmd_run/__init__.py	a51d5aa07637c2a6	emit("warning", None, f"WARN  config {core.config_path()}: disabled: {', '.join(wrong)} "
+lib/pdfmd_run/__init__.py	b446ef00d240968d	emit("warning", None, f"WARN  --engine is ignored for --to {target_format}: Calibre writes it", file=sys.stderr)
+lib/pdfmd_run/__init__.py	d223716812b836d7	emit("warning", None, f"WARN  --engine is ignored for --to {target_format}: LibreOffice writes it", file=sys.stderr)
+lib/pdfmd_run/__init__.py	d4d89d2b9a7360ee	emit("error", None, error, file=sys.stderr, counted=False)
+lib/pdfmd_run/__init__.py	d58187197b9e3765	emit("note", None, "NOTE  a section or element cut out of a part is numbered from its own start, "
+lib/pdfmd_run/__init__.py	d6ad3959853258aa	emit("note", None, "NOTE  partial build: numbers of parts left out come from the last full build "
+lib/pdfmd_run/__init__.py	e1c5dcef2604d387	emit("warning", None, f"WARN  --translit: {problem}", file=sys.stderr)
+lib/pdfmd_run/__init__.py	e1e9c01bf816d6b9	emit("warning", None, "WARN  --engine is ignored for --stop-at markdown: no engine is involved",
+lib/pdfmd_run/__init__.py	e79d6658fb68ce66	emit("warning", None, f"WARN  --engine is ignored for "
+lib/pdfmd_run/__init__.py	ea43added0cf9dea	emit("verbose" if ok else "error", None,
+lib/pdfmd_run/__init__.py	f2cc4a7c28da8f0b	emit("result" if ok else "error", None,
+lib/pdfmd_run/__init__.py	f62ead0c969ee718	emit("note", None, "NOTE  partial build: the whole document was numbered and these parts kept, so their "
+lib/pdfmd_serve/shell.py	0320269ada642634	emit("warning", None, f"WARN  PDFMD_SERVE_PARENT is not a positive process id ({value!r}): the server does not watch a parent", file=sys.stderr)
+lib/pdfmd_setup/command.py	802de174bd7e4f3b	emit("note", None, f"NOTE  your comments are not kept in the rewritten file; the old one is {backup.name}")
+lib/pdfmd_shrink/__init__.py	89505c053deecf5a	emit("note", None, f"NOTE  shrink: `{value}` is not true, fast or false; using true", file=sys.stderr)
+lib/pdfmd_stamp/__init__.py	152812f60adbb891	emit("warning", None, "WARN  --stamp: pdf_metadata is on but pypdf is not installed "
+lib/pdfmd_stamp/__init__.py	2da50f602b851d85	emit("warning", None, f"WARN  {core.display_path(md_path)}: cannot write {core.display_path(path)} ({error.strerror or error})",
+lib/pdfmd_stamp/__init__.py	a6610ecf566463ca	emit("warning", None, f"WARN  --stamp: {name} is loaded but its version could not be "
+lib/pdfmd_stamp/__init__.py	f87b8c8a7ee078cc	emit("warning", None, f"WARN  --stamp: could not write the PDF Info-dictionary stamp "
+lib/pdfmd_stamp/__init__.py	fb9c9a623937e62f	emit("warning", None, f"WARN  {md_path}: {warning}", file=sys.stderr)
+lib/pdfmd_tables/command.py	20b2d9f3630d39de	emit("error", None, "ERROR  --table-names names the tables of one document; this is a document in parts "
+lib/pdfmd_tables/command.py	23587a0b8ca44ff8	emit("warning" if warning else "note", None, f"  {line}", file=sys.stderr if warning else sys.stdout)
+lib/pdfmd_tables/command.py	301b21760c4b2ec1	emit("error", None, f"ERROR  {core.display_path(document)}: {error}", file=sys.stderr)
+lib/pdfmd_tables/command.py	3479146f5242db3c	emit("error", None, "ERROR  --fix-tables takes one file and is a separate command from --extract-tables and --expand-tables.", file=sys.stderr)
+lib/pdfmd_tables/command.py	46060dff27baaa05	emit("error", None, f"ERROR  {core.display_path(document)}: Pandoc would read different tables after the change "
+lib/pdfmd_tables/command.py	7251ebbd564caa06	emit("error", None, "ERROR  --extract-tables and --expand-tables are opposites; pick one.", file=sys.stderr)
+lib/pdfmd_tables/command.py	7e0f8051dcb40642	emit("error", None, "ERROR  --extract-tables needs the pdfmd_tables package (a full install of pdfmd-cli).", file=sys.stderr)
+lib/pdfmd_tables/command.py	7f5cf6a432486f8d	emit("warning", None, f"WARN  {core.display_path(Path(source))}: {name}: {said}", file=sys.stderr)
+lib/pdfmd_tables/command.py	82ddb3b642452df9	emit("error", None, f"ERROR  --fix-tables needs a Markdown file: {core.display_path(document)}", file=sys.stderr)
+lib/pdfmd_tables/command.py	8bc7ce4663cd6163	emit("error", None, f"ERROR  {core.display_path(document)}: not changed, since its backup could not be made.", file=sys.stderr)
+lib/pdfmd_tables/command.py	bea8b056ce636127	emit("error", None, f"ERROR  {error}", file=sys.stderr)
+lib/pdfmd_tables/command.py	eb92f23a3f0b669d	emit("error", None, f"ERROR  --table-numbers: {piece!r} is not a table number (1, 3 or 2-4)", file=sys.stderr)
+lib/pdfmd_tables/measure.py	5d8ddbf2f75a16a5	emit("warning", None, f"WARN  column-estimate: measurement failed ({exc}); using count", file=sys.stderr)
+lib/pdfmd_tables/measure.py	d8925617a0ba0097	emit("note", None, f"NOTE  column-estimate: measure is unavailable for {engine}{' exports' if export else ''}; using count", file=sys.stderr)
+lib/pdfmd_tables/prepass.py	3517c59fc5aebbce	emit("warning", code, f"WARN  table-repair: {label}, line {line}: {reason}", source=source, line=line)
+lib/pdfmd_tables/settings.py	443cbae9b445876d	emit("warning", None, f"WARN  cell-tags: {label}, line {note.line}: {note.message}")
+lib/pdfmd_tables/settings.py	506eeeb629f9e89b	emit("note", None, f"NOTE  cell-tags: {label}: a table has a vertical alignment, a width or a height, which LaTeX draws with its "
+lib/pdfmd_tex/__init__.py	ffb777d972d7bffc	emit("warning", None, f"WARN  {tex_path}: {bib_tool} reported errors; continuing"
+lib/pdfmd_tex/failure.py	3149f48ef6be0de4	emit("warning", None, f"      TeX line {tex_line}, {where}", file=sys.stderr)
+lib/pdfmd_tex/failure.py	60fb26e2a48e207d	emit("warning", None, f"      cause: {known[0]}; {known[1]}", file=sys.stderr)
+lib/pdfmd_tex/failure.py	820830776fd01836	emit("warning", None, f"WARN  {label}: {engine} failed{hint}; trying {remaining[0]}...", file=sys.stderr)
+lib/pdfmd_tex/failure.py	bed1d8ffb239dd5c	emit("warning", None, f"WARN  {label}: {engine} failed{hint}; {stopped}", file=sys.stderr)
+lib/pdfmd_tex/failure.py	e668db476c0acb62	emit("warning", None, f"WARN  {label}: {engine} failed{hint}; no more engines to try. "
+lib/pdfmd_tex/inputs.py	8c0f60c0da123ec2	emit("note", None, f"NOTE  LaTeX fragment and auxiliary files kept in {core.display_path(folder)}")
+lib/pdfmd_tex/inputs.py	b056223d6ef6aa0a	emit("warning", None, "WARN  Multiple preambles discovered; later files may override earlier definitions.",
+lib/pdfmd_tex/references.py	e094cff7f44a452d	emit("warning", None, f"WARN  TeX input path: {core.under_home(local)} and {core.under_home(main)} both exist; "
+lib/pdfmd_tex/repair.py	2e10b1afff4f2c5d	emit("warning", None, f"WARN  {core.display_path(md_path)}: pdfmd-options.tex-repair {value!r} is not one of {', '.join(MODES)}; "
+lib/pdfmd_tex/repair.py	44ff8592c755de8e	emit("warning", None, f"WARN  {STATE['label']}: tex-repair: soul.sty and ulem.sty are not installed, so struck-out text is printed "
+lib/pdfmd_tex/repair.py	a8677e43cd4278ab	emit("note", None, line, file=sys.stderr)
+lib/pdfmd_unicode/download.py	8e71e05d29f359be	emit("warning", None, message)
+lib/pdfmd_unicode/fonts_choice.py	10eca7485804e441	emit("warning", None, f"WARN  {md_paths[0]}: no installed font draws {describe_code_points(undrawn)} "
+lib/pdfmd_unicode/fonts_choice.py	4cc28b14fc022722	emit("warning", None, f"WARN  font: {core.PREFERRED_FONT} is not installed; using {replacement} instead "
+lib/pdfmd_unicode/fonts_choice.py	4dd6635c85c811b2	emit("warning", None, f"WARN  font: {DEFAULT_FONT} is not installed; using {family} for "
+lib/pdfmd_unicode/fonts_choice.py	4f7636df2986728b	emit("warning", None, f"WARN  {md_paths[0]}: the document has emoji and no colour emoji font {engine} can use is "
+lib/pdfmd_unicode/fonts_choice.py	9372a6bf3b1a67d0	emit("warning", None, f"WARN  font: {core.DEFAULT_MONOFONT} is not installed; using {family} for code "
