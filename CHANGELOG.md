@@ -1,5 +1,13 @@
 # Changelog — pdfmd.py
 
+## v3.34.244b — 2026-12-03
+
+Pre-edit state: commit `19ed09a`. Docs only. `docs/design/docs-and-4.0.md` records the answers of
+D200 and D201 that were still listed as open: GitHub Pages as a project site, published by an
+Actions workflow from `main`, sources in `docs/site/`, the site mode built in pdfmd in two
+stages, the generated Markdown committed, `pdfmd --doc` made small with the full documentation
+as an optional pack, and `CHANGELOG.md` becoming a devlog around 4.0. Nothing is built.
+
 ## v3.34.244a — 2026-12-02
 
 Pre-edit state: commit `ea9edc1`. Tests only. `tests/test_wrap_changelog.py` (3.34.243a) did
