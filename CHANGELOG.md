@@ -1,5 +1,14 @@
 # Changelog — pdfmd.py
 
+## v3.34.234 — 2026-12-02
+
+Pre-edit state: commit `b8bd5e5`. [kits] The kit resource diagnostics were written before
+the rule that every new diagnostic carries a `--mute` id, so six had none. Name them:
+`kit-resource-folder`, `kit-resource-file`, `kit-resource-shadow` (the duplicate-name
+note, now sent through the diagnostic writer so `--mute` can hide it), `kit-check`,
+`kit-helper-path` and `restore-resource-data`. The id ratchet failed on the merged
+branches before and passes now; a new test checks that the duplicate-name note can be muted.
+
 ## v3.34.233 — 2026-12-02
 
 Pre-edit state: commit `64615ff`. [kits] Shelf validation and package helper

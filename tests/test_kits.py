@@ -522,6 +522,16 @@ class Wiring(Scratch):
         self.assertRegex(shown.stdout, r"NOTE .*shared\.bib.*first.*second")
         self.assertNotIn("unknown key `resources`", shown.stderr)
 
+    def test_the_duplicate_resource_note_has_a_mute_id(self):
+        folder = self.root / "kits" / "new"
+        write(folder / ".kit", "kit-format: 2\nresources: [first, second]\n")
+        write(folder / "first" / "shared.bib")
+        write(folder / "second" / "shared.bib")
+        shown = self.run_kits("--kits", "new", "--no-auto", "kpsewhich", "--mute", "kit-resource-shadow")
+        self.assertEqual(shown.returncode, 0, shown.stderr)
+        self.assertIn("resources first, second", shown.stdout)
+        self.assertNotIn("shared.bib", shown.stdout.split("resources first, second", 1)[1])
+
     def test_kits_warns_about_an_unreadable_resource_folder_and_continues(self):
         import contextlib
         import io

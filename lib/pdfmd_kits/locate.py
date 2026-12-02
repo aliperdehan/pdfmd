@@ -150,7 +150,7 @@ def _report_resource_duplicates(kit) -> None:
         try:
             paths = sorted(shelf.iterdir())
         except OSError as error:
-            emit("warning", None,
+            emit("warning", "kit-resource-folder",
                  f"WARN  kits: could not read resource folder {core.display_path(shelf)} ({error.strerror or error})",
                  file=sys.stderr)
             continue
@@ -161,19 +161,20 @@ def _report_resource_duplicates(kit) -> None:
                 if not path.is_file():
                     continue
             except OSError as error:
-                emit("warning", None,
+                emit("warning", "kit-resource-file",
                      f"WARN  kits: could not check resource file {core.display_path(path)} ({error.strerror or error})",
                      file=sys.stderr)
                 continue
             original = first.setdefault(path.name, shelf)
             if original != shelf:
-                print(f"  NOTE {path.name} is in {original.relative_to(kit.folder).as_posix()} and "
-                      f"{shelf.relative_to(kit.folder).as_posix()}; the first resource folder wins")
+                emit("note", "kit-resource-shadow",
+                     f"  NOTE {path.name} is in {original.relative_to(kit.folder).as_posix()} and "
+                     f"{shelf.relative_to(kit.folder).as_posix()}; the first resource folder wins")
 
 
 def _warn_kit_check(reference: str, error: OSError) -> None:
     path = f" ({core.display_path(Path(error.filename))})" if error.filename else ""
-    emit("warning", None, f"WARN  kits: could not check {reference}{path}: {error.strerror or error}", file=sys.stderr)
+    emit("warning", "kit-check", f"WARN  kits: could not check {reference}{path}: {error.strerror or error}", file=sys.stderr)
 
 
 def kits_report(names: list[str], no_auto: list[str] | None = None) -> bool:
@@ -223,7 +224,7 @@ def kits_report(names: list[str], no_auto: list[str] | None = None) -> bool:
                 except OSError as error:
                     _warn_kit_check(f"{kit.name} package helper", error)
                 except SystemExit as error:  # the shared helper refuses paths outside a shelved kit
-                    emit("error", None, f"ERROR  {error}", file=sys.stderr)
+                    emit("error", "kit-helper-path", f"ERROR  {error}", file=sys.stderr)
                     ok = False
             elif kit.helper:
                 print(f"  helper    {', '.join(kit.helper)}")

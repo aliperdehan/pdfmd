@@ -226,7 +226,7 @@ def restore_attachments_in_place(pdf_path: Path, attachments: dict[str, bytes], 
                          "upgrade pdfmd to restore it")
     resource_data = manifest.get("resource_data")
     if resource_data and not isinstance(resource_data, dict):
-        emit("error", None, f"ERROR  {core.display_path(pdf_path)}: resource_data must be a mapping of file names; restore refused",
+        emit("error", "restore-resource-data", f"ERROR  {core.display_path(pdf_path)}: resource_data must be a mapping of file names; restore refused",
              file=sys.stderr)
         return 1
     is_pdf = pdf_path.suffix.lower() == ".pdf"
