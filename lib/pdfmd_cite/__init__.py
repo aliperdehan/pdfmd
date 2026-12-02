@@ -13,7 +13,7 @@ import urllib.parse
 from pathlib import Path
 from tempfile import mkstemp
 
-from pdfmd_base import core
+from pdfmd_base import UsageError, core
 
 from pdfmd_base import pandoc_run
 from pdfmd_log import emit
@@ -121,7 +121,7 @@ def csl_fallback(md_path: Path, metadata_files: list[Path]) -> str:
     value = core.first_pdfmd_option(md_path, metadata_files, "csl-fallback")
     mode = str(value).strip().casefold() if value is not None else "default"
     if mode not in CSL_FALLBACKS:
-        raise SystemExit(f"{md_path}: unknown csl-fallback value {value!r}. Valid: {', '.join(CSL_FALLBACKS)}")
+        raise UsageError(f"{md_path}: unknown csl-fallback value {value!r}. Valid: {', '.join(CSL_FALLBACKS)}")
     return mode
 
 

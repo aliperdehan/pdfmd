@@ -183,7 +183,7 @@ def kit_layer_selections(md_path: Path, metadata_files: list[Path]) -> dict[str,
             try:
                 layers[layer] += selection.parse(options["kit"], layer)
             except selection.SelectionError as error:
-                raise SystemExit(f"{where}: kit: {error}")
+                raise UsageError(f"{where}: kit: {error}")
 
     add("global", core.config_options(), "the config file")
     others = [path for path in metadata_files if path not in KIT_METADATA and not core.is_folder_metadata(path)]
@@ -237,7 +237,7 @@ def _active_kits(md_path: Path, metadata_files: list[Path] | None, no_auto: list
             core.KIT_STACK_CLI if core.KIT_STACK_CLI is not None else core.first_pdfmd_option(
                 md_path, [path for path in metadata_files if path not in KIT_METADATA], "kit-stack"))
     except selection.SelectionError as error:
-        raise SystemExit(str(error))
+        raise UsageError(str(error))
     resolved = []
     for choice in selection.combine(layers, core.KIT_CLI, setting):
         try:
@@ -247,7 +247,7 @@ def _active_kits(md_path: Path, metadata_files: list[Path] | None, no_auto: list
                 raise KitError(f"{kit.path}: `kit:` selects a template kit. Use `--kits {kit.name}` to describe this engine card.")
             mode = resolve_mode(kit, choice.mode)
         except KitError as error:
-            raise SystemExit(f"{md_path.name}: kit `{choice.ref}` (chosen in the {choice.layer}): {error}")
+            raise UsageError(f"{md_path.name}: kit `{choice.ref}` (chosen in the {choice.layer}): {error}")
         for warning in kit.warnings:
             emit("warning", None, f"WARN  {warning}", file=sys.stderr)
         resolved.append(ActiveKit(kit, mode, found, choice))

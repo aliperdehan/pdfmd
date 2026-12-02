@@ -36,7 +36,7 @@ try:
 except ImportError:                                # pragma: no cover -- incomplete installation
     yaml = None
 
-from pdfmd_base import core
+from pdfmd_base import UsageError, core
 from pdfmd_base import timed
 from pdfmd_log import emit
 
@@ -621,16 +621,16 @@ def backup_template(value: str) -> str:
     """Resolve a `format:` value to a template, validating a custom one."""
     template = BACKUP_FORMATS.get(value, value)
     if "{name}" not in template and "{stem}" not in template:
-        raise SystemExit(f"pdfmd-options.backup.format {value!r}: needs {{name}} or {{stem}} "
+        raise UsageError(f"pdfmd-options.backup.format {value!r}: needs {{name}} or {{stem}} "
                          f"(or a preset: {', '.join(BACKUP_FORMATS)}), or every file in the "
                          "folder would share one set of snapshot names")
     if "%" not in template:
-        raise SystemExit(f"pdfmd-options.backup.format {value!r}: needs at least one strftime "
+        raise UsageError(f"pdfmd-options.backup.format {value!r}: needs at least one strftime "
                          "code (e.g. %Y%m%d-%H%M%S), or every snapshot gets the same name")
     try:
         template.format(name="x", stem="x", ext="x")
     except (KeyError, IndexError, ValueError) as error:
-        raise SystemExit(f"pdfmd-options.backup.format {value!r}: only {{name}}, {{stem}} and "
+        raise UsageError(f"pdfmd-options.backup.format {value!r}: only {{name}}, {{stem}} and "
                          f"{{ext}} are recognized placeholders ({error})")
     return template
 

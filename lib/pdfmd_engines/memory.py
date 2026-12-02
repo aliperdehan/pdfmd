@@ -9,7 +9,7 @@ import subprocess
 from pathlib import Path
 
 from pdfmd_base import bound
-from pdfmd_base import core
+from pdfmd_base import UsageError, core
 
 ENV = "PDFMD_PANDOC_MEMORY"
 
@@ -49,7 +49,7 @@ def set_limit(source: Path, metadata_files: list[Path]) -> None:
     try:
         size = normalise(value)
     except ValueError as error:
-        raise SystemExit(f"{core.display_path(source)}: pdfmd-options.pandoc-memory must be {error}, not {value!r}") from None
+        raise UsageError(f"{core.display_path(source)}: pdfmd-options.pandoc-memory must be {error}, not {value!r}") from None
     # An empty value explicitly switches off an inherited parent build's cap.
     os.environ[ENV] = size or ""
 
@@ -68,7 +68,7 @@ def heap_command(arguments):
     try:
         size = normalise(value)
     except ValueError as error:
-        raise SystemExit(f"pdfmd-options.pandoc-memory must be {error}, not {value!r}") from None
+        raise UsageError(f"pdfmd-options.pandoc-memory must be {error}, not {value!r}") from None
     return [*arguments, "+RTS", "-M" + size, "-RTS"] if size else arguments
 
 

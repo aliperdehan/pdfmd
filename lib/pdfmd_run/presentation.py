@@ -60,4 +60,4 @@ def engines(document: Path, metadata_files: list[Path], engine: str | None,
     except SystemExit as error:
         if request == "-p/--presentation":
             raise
-        raise SystemExit(f"{request}: {error}") from None
+        raise type(error)(f"{request}: {error}") from None

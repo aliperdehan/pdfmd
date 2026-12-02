@@ -6,7 +6,7 @@ from __future__ import annotations
 import sys
 from pathlib import Path
 
-from pdfmd_base import core
+from pdfmd_base import UsageError, core
 from pdfmd_log import emit
 
 
@@ -145,23 +145,23 @@ def auto_layer(options: dict, where) -> tuple[bool, dict[str, str]]:
         else:
             name, state = item, "off"
         if name not in NO_AUTO_KINDS:
-            raise SystemExit(f"{where}: unknown pdfmd-options.no-auto kind(s): {name}. Valid: {', '.join(sorted(NO_AUTO_KINDS))}")
+            raise UsageError(f"{where}: unknown pdfmd-options.no-auto kind(s): {name}. Valid: {', '.join(sorted(NO_AUTO_KINDS))}")
         if state == "explicit" and name not in EXPLICIT_KINDS:
-            raise SystemExit(f"{where}: {item}: explicit-only is for {', '.join(sorted(EXPLICIT_KINDS))}")
+            raise UsageError(f"{where}: {item}: explicit-only is for {', '.join(sorted(EXPLICIT_KINDS))}")
         for member in auto_expand(name):
             states[member] = state
     mapping = options.get("auto")
     if mapping is not None:
         if not isinstance(mapping, dict):
-            raise SystemExit(f"{where}: pdfmd-options.auto must be a mapping of kinds to on, explicit-only or off, not {mapping!r}")
+            raise UsageError(f"{where}: pdfmd-options.auto must be a mapping of kinds to on, explicit-only or off, not {mapping!r}")
         for kind, value in mapping.items():
             name, state = str(kind), AUTO_STATES.get(str(value).strip().casefold())
             if name not in NO_AUTO_KINDS:
-                raise SystemExit(f"{where}: unknown pdfmd-options.auto kind {name}. Valid: {', '.join(sorted(NO_AUTO_KINDS))}")
+                raise UsageError(f"{where}: unknown pdfmd-options.auto kind {name}. Valid: {', '.join(sorted(NO_AUTO_KINDS))}")
             if state is None:
-                raise SystemExit(f"{where}: pdfmd-options.auto.{name} is {value!r}: on, explicit-only or off")
+                raise UsageError(f"{where}: pdfmd-options.auto.{name} is {value!r}: on, explicit-only or off")
             if state == "explicit" and name not in EXPLICIT_KINDS:
-                raise SystemExit(f"{where}: pdfmd-options.auto.{name}: explicit-only is for {', '.join(sorted(EXPLICIT_KINDS))}: "
+                raise UsageError(f"{where}: pdfmd-options.auto.{name}: explicit-only is for {', '.join(sorted(EXPLICIT_KINDS))}: "
                                  f"{name} has no file a document could name")
             for member in auto_expand(name):
                 states[member] = state

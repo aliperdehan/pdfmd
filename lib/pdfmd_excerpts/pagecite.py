@@ -12,7 +12,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-from pdfmd_base import core
+from pdfmd_base import UsageError, core
 from pdfmd_log import emit
 
 ENV = "PDFMD_PAGECITE"
@@ -26,7 +26,7 @@ def mode_value(value) -> str:
         return "off"
     word = str(value).strip().casefold()
     if word not in MODES:
-        raise SystemExit(f"pagecite must be one of {', '.join(MODES)}, not {value!r}")
+        raise UsageError(f"pagecite must be one of {', '.join(MODES)}, not {value!r}")
     return {"bare": "page", "full": "style"}.get(word, word)
 
 
@@ -45,7 +45,7 @@ def settings(document: Path, metadata: list[Path]) -> tuple[str, list[str]]:
     elif isinstance(terms, str):
         terms = [term.strip() for term in terms.split(",") if term.strip()]
     if not isinstance(terms, list) or not all(isinstance(term, str) and term.strip() for term in terms):
-        raise SystemExit("pagecite-terms must be a list of non-empty terms, such as [p., pp., S.]")
+        raise UsageError("pagecite-terms must be a list of non-empty terms, such as [p., pp., S.]")
     return mode, [term.strip() for term in terms]
 
 
@@ -185,7 +185,7 @@ def excerpt_repeat(sources, metadata, options=(), no_auto=None):
     value = core.first_pdfmd_option(document, metadata, "excerpt-repeat")
     mode = "full" if value is None else str(value).strip().casefold()
     if mode not in ("full", "page"):
-        raise SystemExit("excerpt-repeat must be full or page")
+        raise UsageError("excerpt-repeat must be full or page")
     if mode == "full" or not enabled(document, metadata, no_auto):
         return None
     page_mode, _ = settings(document, metadata)

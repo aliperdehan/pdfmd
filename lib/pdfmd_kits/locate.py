@@ -18,7 +18,7 @@ import hashlib
 import sys
 from pathlib import Path
 
-from pdfmd_base import core
+from pdfmd_base import UsageError, core
 from pdfmd_log import emit
 
 from .discovery import package_kit_files, package_kit_places
@@ -233,7 +233,7 @@ def kit_header_settle(document: Path, kits: list, places: list[tuple[Path, str, 
         try:
             result = preamble.resolve(label, kit.package, own, foreign, preamble.kit_inputs(lines), sources)
         except preamble.PreambleClash as error:
-            raise SystemExit(f"{document.name}: {error}")
+            raise UsageError(f"{document.name}: {error}")
         texts = result.texts
         events += result.events
         blocks.append("\n".join([f"% pdfmd: kit {label}; written by pdfmd, edit the kit, not this file",

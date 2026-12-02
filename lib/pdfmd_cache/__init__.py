@@ -23,7 +23,7 @@ import sys
 from pathlib import Path
 from tempfile import mkdtemp
 
-from pdfmd_base import core
+from pdfmd_base import UsageError, core
 from pdfmd_log import emit
 
 
@@ -142,7 +142,7 @@ def cache_location(md_path: Path, metadata_files: list[Path]) -> str:
     value = found[0]
     text = location_word(value)
     if text not in core.CACHE_LOCATIONS:
-        raise SystemExit(f"{md_path}: cache location {value!r} is not one of {', '.join(core.CACHE_LOCATIONS)}")
+        raise UsageError(f"{md_path}: cache location {value!r} is not one of {', '.join(core.CACHE_LOCATIONS)}")
     return text
 
 

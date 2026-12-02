@@ -25,7 +25,7 @@ import re
 import sys
 from pathlib import Path
 
-from pdfmd_base import core
+from pdfmd_base import UsageError, core
 from pdfmd_log import emit
 
 
@@ -39,7 +39,7 @@ def csv_defaults(md_path: Path | None, metadata_files: list[Path] = ()) -> dict:
     where = core.display_path(md_path) if md_path is not None else "csv"
     if option is not None and not isinstance(option, dict):
         if core.option_flag(option) is None:
-            raise SystemExit(f"{where}: pdfmd-options.csv must be a mapping (rows, cols, header, reader) or on/off, not {option!r}")
+            raise UsageError(f"{where}: pdfmd-options.csv must be a mapping (rows, cols, header, reader) or on/off, not {option!r}")
         option = {"enabled": option}                   # `csv: off`: no caps to read (csv_is_off acts on it)
     option = option or {}
     for key in ("rows", "cols"):
@@ -47,32 +47,32 @@ def csv_defaults(md_path: Path | None, metadata_files: list[Path] = ()) -> dict:
         if value is None and option.get(key) is not None:
             value = option[key]
             if core.csv_count(value) is None:
-                raise SystemExit(f"{where}: pdfmd-options.csv.{key} must be a whole number or all, not {value!r}")
+                raise UsageError(f"{where}: pdfmd-options.csv.{key} must be a whole number or all, not {value!r}")
         if value is not None and core.csv_count(value) is not None:
             chosen[key] = core.csv_count(value)
     if option.get("header") is not None:
         flag = core.option_flag(option["header"])
         if flag is None:
-            raise SystemExit(f"{where}: pdfmd-options.csv.header must be true or false, not {option['header']!r}")
+            raise UsageError(f"{where}: pdfmd-options.csv.header must be true or false, not {option['header']!r}")
         chosen["header"] = flag
     if option.get("reader"):
         chosen["reader"] = str(option["reader"]).strip()
     if option.get("delimiter"):
         text = str(option["delimiter"]).strip()
         if text.casefold() != "auto" and text.casefold() not in core.CSV_DELIMITER_NAMES and len(text) != 1:
-            raise SystemExit(f"{where}: pdfmd-options.csv.delimiter must be auto, a name "
+            raise UsageError(f"{where}: pdfmd-options.csv.delimiter must be auto, a name "
                              f"({', '.join(core.CSV_DELIMITER_NAMES)}) or one character, not {text!r}")
         chosen["delimiter"] = text.casefold() if len(text) > 1 else text
     if option.get("cut"):
         cut = str(option["cut"]).strip().casefold()
         if cut not in CSV_CUTS:
-            raise SystemExit(f"{where}: pdfmd-options.csv.cut must be ends or head, not {option['cut']!r}")
+            raise UsageError(f"{where}: pdfmd-options.csv.cut must be ends or head, not {option['cut']!r}")
         chosen["cut"] = cut
     note = os.environ.get(core.CSV_NOTE_ENV)
     if note is None and option.get("note") is not None:
         note = option["note"]
         if core.csv_note_mode(note) is None:
-            raise SystemExit(f"{where}: pdfmd-options.csv.note must be short, off or full, not {note!r}")
+            raise UsageError(f"{where}: pdfmd-options.csv.note must be short, off or full, not {note!r}")
     if note is not None and core.csv_note_mode(note) is not None:
         chosen["note"] = core.csv_note_mode(note)
     return chosen
@@ -88,7 +88,7 @@ def table_keep_metadata(md_path: Path | None, metadata_files: list[Path] = ()) -
     found = core.table_keep_count(value)
     if found is None:
         where = core.display_path(md_path) if md_path is not None else "table-keep"
-        raise SystemExit(f"{where}: pdfmd-options.table-keep must be a whole number of rows (0 lets every table break), "
+        raise UsageError(f"{where}: pdfmd-options.table-keep must be a whole number of rows (0 lets every table break), "
                          f"not {value!r}")
     return ["-M", f"tablekeep={found}"]
 

@@ -83,7 +83,7 @@ def list_mode(md_path: Path, metadata_files: list[Path]) -> str:
         return "rest"
     word = str(value).strip().casefold()
     if word not in MODES:
-        raise SystemExit(f"{core.display_path(md_path)}: pdfmd-options.{KEY} must be one of {', '.join(MODES)}, not {value!r}")
+        raise UsageError(f"{core.display_path(md_path)}: pdfmd-options.{KEY} must be one of {', '.join(MODES)}, not {value!r}")
     return word
 
 

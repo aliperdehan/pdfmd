@@ -10,7 +10,7 @@ import sys
 from datetime import datetime
 from pathlib import Path
 
-from pdfmd_base import core
+from pdfmd_base import UsageError, core
 from pdfmd_log import emit
 
 
@@ -291,7 +291,7 @@ def backup_count(name: str, given) -> int:
     try:
         return words[word] if word in words else int(given)
     except (TypeError, ValueError):
-        raise SystemExit(f"pdfmd-options.backup.{name} must be a whole number (negative: all, 0: none) or all/none, got {given!r}")
+        raise UsageError(f"pdfmd-options.backup.{name} must be a whole number (negative: all, 0: none) or all/none, got {given!r}")
 
 
 def resolve_backup_options(md_path: Path, metadata_files: list[Path], cli_enabled: bool | None,

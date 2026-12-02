@@ -72,7 +72,7 @@ def paragraph_spacing(md_path: Path, metadata_files: list[Path]) -> str | None:
     try:
         return normalise(value)
     except ValueError:
-        raise SystemExit(f"{core.display_path(md_path)}: pdfmd-options.{KEY} must be {ACCEPTED}, not {value!r}") from None
+        raise UsageError(f"{core.display_path(md_path)}: pdfmd-options.{KEY} must be {ACCEPTED}, not {value!r}") from None
 
 
 def latex_args(sources: Path | list[Path], metadata_files: list[Path]) -> list[str]:

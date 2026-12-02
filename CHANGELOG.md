@@ -1,5 +1,15 @@
 # Changelog — pdfmd.py
 
+## v3.34.217 — 2026-12-02
+
+Pre-edit state: commit `fbddb0b`. Invalid report titles and other rejected
+build settings still fell through as exit 1 in JSON mode. Use the shared
+usage exception for these refusals, preserving it when presenting engine
+selection errors, so the command returns exit 2 and a usage-error record.
+Subprocess tests cover invalid document settings, input selection and
+incompatible build routes. Conversion and unavailable dependency failures
+retain exit 1.
+
 ## v3.34.216 — 2026-12-02
 
 Pre-edit state: commit `d711e2b`. An abbreviated excerpts option let the outer

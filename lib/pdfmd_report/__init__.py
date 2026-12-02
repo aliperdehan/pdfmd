@@ -215,7 +215,7 @@ def _run(core, *, records,
                                               metadata_files=metadata_files, no_auto=report_no_auto,
                                               named_reader=args.from_format)
         if not ok:
-            raise SystemExit(reason)
+            raise UsageError(reason)
         if recorder:
             recorder.finish(attach_time(Built((files[0], True, ""), output=output), files[0], metadata_files))
         result_event("written", output, target_format)

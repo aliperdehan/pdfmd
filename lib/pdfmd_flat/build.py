@@ -40,7 +40,7 @@ def flat_settings(md_path: Path, metadata_files: list[Path], target: str = "gfm"
     try:
         chosen = pdfmd_flat.settings(core.cascaded_option(md_path, metadata_files, target), target=target, **core.GFM_CLI)
     except pdfmd_flat.FlatError as error:
-        raise SystemExit(f"{core.display_path(md_path)}: {error}")
+        raise UsageError(f"{core.display_path(md_path)}: {error}")
     if core.ASCII_CLI["on"] and chosen["scripts"] != "drop":       # --to ascii: H_2O, x^2 (`drop` is a choice of its own)
         chosen["scripts"] = "ascii"
     return chosen
@@ -96,7 +96,7 @@ def ascii_missing(md_path: Path, metadata_files: list[Path]) -> str:
     value = core.ASCII_CLI["missing"] or (option.get("missing") if isinstance(option, dict) else None) or "question"
     value = str(value).strip().casefold()
     if value not in ("question", "escape", "drop", "fail"):
-        raise SystemExit(f"{core.display_path(md_path)}: ascii missing {value!r}: choose one of question, escape, drop, fail")
+        raise UsageError(f"{core.display_path(md_path)}: ascii missing {value!r}: choose one of question, escape, drop, fail")
     return value
 
 

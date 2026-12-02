@@ -16,7 +16,7 @@ import sys
 import tempfile
 from pathlib import Path
 
-from pdfmd_base import core
+from pdfmd_base import UsageError, core
 from pdfmd_log import emit
 
 LATEX = ("pdflatex", "xelatex", "lualatex", "tectonic")
@@ -26,7 +26,7 @@ def requested(sources: list[Path], metadata: list[Path]) -> bool:
     """Cheap gate: no extra Pandoc invocation for the default mode, including a document-level count override."""
     value = core.first_pdfmd_option(sources[0], metadata, "column-estimate")
     if value is not None and str(value).strip().casefold() not in ("count", "measure"):
-        raise SystemExit(f"pdfmd-options column-estimate: {value!r} is not one of count, measure")
+        raise UsageError(f"pdfmd-options column-estimate: {value!r} is not one of count, measure")
     if str(value).strip().casefold() == "measure":
         return True
     pattern = re.compile(r'\bcolumn-estimate\s*=\s*["\']?\s*measure\b', re.IGNORECASE)

@@ -13,7 +13,7 @@ import tempfile
 from dataclasses import dataclass
 from pathlib import Path
 
-from pdfmd_base import core
+from pdfmd_base import UsageError, core
 from pdfmd_base.process import engine_card_path, run_process_tree
 from pdfmd_log import emit
 
@@ -172,7 +172,7 @@ def engine_cards(requested=None):
             kit = load_kit(found.path, found.aliases)
         except KitError as error:
             if requested is not None:
-                raise SystemExit(str(error)) from None
+                raise UsageError(str(error)) from None
             continue
         if kit.engine is not None:
             yield kit

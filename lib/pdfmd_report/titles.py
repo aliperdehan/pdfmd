@@ -21,6 +21,8 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from tempfile import NamedTemporaryFile
 
+from pdfmd_base import UsageError
+
 POLICIES = ("chapters", "first", "last")
 DEFAULT_POLICY = "chapters"
 # front matter keys of a later file that the report uses itself; any other key it sets is the first file's to set
@@ -44,7 +46,7 @@ def resolve_policy(core, first: Path, metadata_files: list[Path]) -> str:
         return DEFAULT_POLICY
     word = str(value).strip().lower()
     if word not in POLICIES:
-        raise SystemExit(f"pdfmd-options: report-titles: {value!r} is not one of {', '.join(POLICIES)}")
+        raise UsageError(f"pdfmd-options: report-titles: {value!r} is not one of {', '.join(POLICIES)}")
     return word
 
 

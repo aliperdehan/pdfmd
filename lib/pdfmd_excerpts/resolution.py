@@ -5,7 +5,7 @@ from dataclasses import dataclass, field
 import re
 import sys
 
-from pdfmd_base import core
+from pdfmd_base import UsageError, core
 from pdfmd_log import emit
 
 from .discovery import discover
@@ -35,7 +35,7 @@ def terms(document, metadata):
     value = core.first_pdfmd_option(document, metadata, "excerpt-page-terms")
     page = ["p.", "pp."] if value is None else term_list(value)
     if len(page) != 2:
-        raise SystemExit("excerpt-page-terms must give a singular and plural term, such as [p., pp.]")
+        raise UsageError("excerpt-page-terms must give a singular and plural term, such as [p., pp.]")
     other = core.first_pdfmd_option(document, metadata, "pagecite-terms")
     return page, tuple(set(CSL_TERMS).union(page, term_list(other) if other is not None else ()))
 
@@ -168,7 +168,7 @@ def prepare(sources, metadata, arguments=(), no_auto=None, *, diagnostics=False,
     except RecordError as error:
         if guard is not None:
             raise
-        raise SystemExit(str(error)) from None
+        raise UsageError(str(error)) from None
     if not enabled(document, metadata, no_auto, named_reader):
         return None
     try:

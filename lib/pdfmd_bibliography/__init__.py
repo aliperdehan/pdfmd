@@ -76,7 +76,7 @@ def setting(md_path: Path, metadata_files: list[Path]) -> str | None:
     try:
         return normalise(value)
     except ValueError:
-        raise SystemExit(f"{core.display_path(md_path)}: pdfmd-options.{KEY} must be {ACCEPTED}, not {value!r}") from None
+        raise UsageError(f"{core.display_path(md_path)}: pdfmd-options.{KEY} must be {ACCEPTED}, not {value!r}") from None
 
 
 def bibliography_indent_args(sources: Path | list[Path], metadata_files: list[Path], cmd: list[str], pandoc_options: list[str],
@@ -119,7 +119,7 @@ def checked_spacing(value, key: str, source: Path) -> str:
     try:
         return normalise_spacing(value)
     except ValueError:
-        raise SystemExit(f"{core.display_path(source)}: pdfmd-options.{key} must be off, style, or a positive number, "
+        raise UsageError(f"{core.display_path(source)}: pdfmd-options.{key} must be off, style, or a positive number, "
                          f"not {value!r}") from None
 
 
@@ -132,15 +132,15 @@ def csl_option(source: Path, metadata_files: list[Path]) -> tuple[str | None, st
     if isinstance(value, dict):
         for key in value:
             if key not in ("file", "spacing"):
-                raise SystemExit(f"{where}: unknown key {key!r}; allowed keys are file and spacing")
+                raise UsageError(f"{where}: unknown key {key!r}; allowed keys are file and spacing")
         path = value.get("file")
         if "file" in value and (not isinstance(path, str) or not path.strip()):
-            raise SystemExit(f"{where}.file must be a CSL file path, not {path!r}")
+            raise UsageError(f"{where}.file must be a CSL file path, not {path!r}")
         spacing = checked_spacing(value["spacing"], "csl.spacing", source) if "spacing" in value else None
         return path.strip() if path is not None else None, spacing
     if isinstance(value, str) and value.strip():
         return value.strip(), None
-    raise SystemExit(f"{where} must be a CSL file path or a mapping with file and spacing, not {value!r}")
+    raise UsageError(f"{where} must be a CSL file path or a mapping with file and spacing, not {value!r}")
 
 
 def bibliography_spacing_args(source: Path, metadata_files: list[Path], command: list[str]) -> list[str]:

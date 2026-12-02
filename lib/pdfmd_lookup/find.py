@@ -8,7 +8,7 @@ import sys
 import unicodedata
 from pathlib import Path
 
-from pdfmd_base import core
+from pdfmd_base import UsageError, core
 from pdfmd_log import emit
 from pdfmd_lookup import LOOKUP_FIELD_WORDS
 
@@ -133,12 +133,12 @@ def choose_markdown(files: list[Path], newest: bool = False, include_never: bool
     try:
         ranking = core.bare_ranking(files)
     except RankingError as error:
-        raise SystemExit(f"ranking: {error}")
+        raise UsageError(f"ranking: {error}")
     choice = choose(candidates, ranking, by=["newest"] if newest else None, show=core.display_path, include_excluded=include_never)
     for line in [f"WARN  ranking: {text}" for text in ranking.warnings] + choice.warnings:
         emit("warning", None, line, file=sys.stderr)
     if choice.error or choice.winner is None:
-        raise SystemExit(choice.error or "No Markdown file could be chosen.")
+        raise UsageError(choice.error or "No Markdown file could be chosen.")
     beaten = choice.beaten(core.display_path)
     emit("normal", "MD", f"AUTO MD    {core.display_path(choice.winner)}" + (f"  (over {beaten})" if beaten else ""))
     return choice.winner

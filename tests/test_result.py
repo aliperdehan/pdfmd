@@ -197,6 +197,197 @@ run(build, [])
         self.assertIn("colourlinks ignored", done.stderr)
 
     @unittest.skipUnless(PANDOC, "needs Pandoc")
+    def test_invalid_document_options_are_usage_errors(self):
+        self.write("excerpts.json", json.dumps({"pdfmd-excerpts": 1, "next-id": 2, "sources": {},
+                                               "excerpts": [{"id": 1, "kind": "remark", "note": "A note", "parts": []}]}))
+        self.write("table.csv", "a,b\n1,2\n")
+        self.write("bad-constant.csv", "constant\n")
+        self.write("bad-digits.csv", "constant,3,many\n")
+        (self.folder / "empty-parts").mkdir()
+        body = ("# Chapter\n\n::: calc\nx = 1\n:::\n\n[@x:1] [p. 5]\n\n"
+                "| a | b |\n|---|---|\n| 1 | 2 |\n\n::: {.csv file=table.csv}\n:::\n\n"
+                "[@key]{.fullcite}\n\n::: smiles\nCC\n:::\n\n# Another chapter\n\nText.\n")
+        cases = [
+            ({key: "sideways"}, ("-t", "html"), key)
+            for key in ("metadata-parents", "no-auto", "auto", "table-colons", "table-repair", "table-captions",
+                        "table-caption-colon-words", "cell-align", "table-tag-brackets", "table-align", "table-ascii",
+                        "column-estimate", "pandoc-memory", "pagecite", "excerpt-repeat", "excerpt-page-terms", "md-macro")
+        ]
+        cases += [
+            ({"metadata-append": {"bad": True}}, ("-t", "html"), "must be a key name"),
+            ({"metadata-append": "header-includes"}, ("-t", "html"), "cannot name `header-includes`"),
+            ({"auto": {"metadata": "sideways"}}, ("-t", "html"), "auto.metadata"),
+            ({"auto": {"sideways": "off"}}, ("-t", "html"), "unknown pdfmd-options.auto kind"),
+            ({"auto": {"parts": "explicit-only"}}, ("-t", "html"), "parts has no file"),
+            ({"no-auto": ["explicit:parts"]}, ("-t", "html"), "explicit-only is for"),
+            ({"pagecite-terms": [1]}, ("-t", "html"), "pagecite-terms"),
+            ({"excerpt-prefix": "bad prefix"}, ("-t", "html"), "excerpt-prefix"),
+            ({"parts": "missing-parts"}, ("-t", "html"), "is not a folder"),
+            ({"parts": "empty-parts"}, ("-t", "html"), "has no Markdown parts"),
+            ({"kit": "missing-kit"}, ("-t", "html"), "no kit called"),
+            ({"kit": {"bad": True}}, ("-t", "html"), "cannot read the settings of kit"),
+            ({"kit": "missing-kit", "kit-stack": "sideways"}, ("-t", "html"), "kit-stack: sideways"),
+            ({"csl": {"oops": "bad"}}, ("-t", "html"), "allowed keys are file and spacing"),
+            ({"csl": {"file": 42}}, ("-t", "html"), "csl.file"),
+            ({"csl": ["bad"]}, ("-t", "html"), "must be a CSL file path or a mapping"),
+            ({"csl": {"spacing": "sideways"}}, ("-t", "html"), "csl.spacing"),
+            ({"typst-line-spacing": "sideways"}, ("-t", "typst"), "typst-line-spacing"),
+            ({"template": "nonexistent.latex"}, ("-t", "latex"), "template 'nonexistent.latex' does not exist"),
+            ({"template": {"bad": 1}}, ("-t", "latex"), "template must be a template path"),
+            ({"backup": {"format": "sideways"}}, ("-t", "html"), "needs {name} or {stem}"),
+            ({"backup": {"format": "{name}"}}, ("-t", "html"), "needs at least one strftime code"),
+            ({"backup": {"format": "{name}{bad}%Y"}}, ("-t", "html"), "only {name}, {stem} and"),
+            ({"backup": {"keep": "sideways"}}, ("-t", "html"), "backup.keep"),
+            ({"stamp": {"mode": "sideways"}}, ("-t", "html"), "unknown --stamp mode"),
+            ({"stamp": {"store": "sideways"}}, ("-t", "html"), "unknown --stamp-store"),
+            ({"stamp": {"scope": "sideways"}}, ("-t", "html"), "unknown --stamp scope"),
+            ({"odt": {"engine": "sideways"}}, ("-t", "odt"), "odt.engine"),
+            ({"office": {"profile": "none.lua"}}, ("-t", "docx"), "office.profile"),
+            ({"office": {"reference-doc": "none.docx"}}, ("-t", "docx"), "office.reference-doc"),
+            ({"gfm": {"math": "sideways"}}, ("-t", "gfm"), "gfm math"),
+            ({"ascii": {"missing": "sideways"}}, ("-t", "ascii"), "ascii missing"),
+            ({"default-output": [42]}, (), "default-output takes format names"),
+            ({"default-output": "ascii"}, (), "default-output cannot be 'ascii'"),
+            ({"default-output": "assembled"}, (), "use --stop-at markdown"),
+            ({"report-titles": "sideways"}, ("-r", "-t", "html"), "report-titles"),
+            ({"calc": {"typeset": True, "typeset-upright": "V_el"}}, ("-t", "latex"), "is not a piece of a name"),
+            ({"calc": {"typeset": True, "typeset-upright": "V", "typeset-italic": "V"}}, ("-t", "latex"), "both list V"),
+            ({"calc": {"constants": "bad-constant.csv"}}, ("-t", "latex"), "a constant needs a name and a value"),
+            ({"calc": {"constants": "bad-digits.csv"}}, ("-t", "latex"), "the digits of constant must be like"),
+            ({"slide-notes": "sideways"}, ("-t", "beamer"), "slide-notes"),
+            ({"fullcite-list": "sideways"}, ("-t", "html"), "fullcite-list"),
+            ({"paragraph-spacing": "sideways"}, ("-t", "latex"), "paragraph-spacing"),
+            ({"bibliography-indent": "sideways"}, ("-t", "latex"), "bibliography-indent"),
+            ({"keep-source": "sideways"}, ("-t", "gfm"), "keep-source"),
+            ({"table-keep": "sideways"}, ("-t", "latex"), "table-keep"),
+            ({"preamble": "missing.tex"}, ("-t", "latex"), "preamble names 'missing.tex'"),
+            ({"lua-filter": "missing.lua"}, ("-t", "html"), "lua-filter names 'missing.lua'"),
+            ({"fallback": "sideways"}, ("-t", "latex"), "fallback 'sideways'"),
+            ({"missing": "sideways"}, ("-t", "latex"), "missing 'sideways'"),
+            ({"smiles": {"engine": "sideways"}}, ("-t", "latex"), "smiles: engine"),
+            ({"seed-labels": "sideways"}, ("-t", "latex", "--section", "chapter"), "seed-labels"),
+            ({"seed-calc": "sideways", "seed-labels": "off"}, ("-t", "latex", "--section", "another-chapter"), "seed-calc"),
+        ]
+        cases += [({"calc": {key: "sideways"}}, ("-t", "latex"), f"calc.{key}")
+                  for key in ("enabled", "round", "subs", "typeset", "noindent", "space", "align", "constants", "digits")]
+        cases += [({"csv": {key: "sideways"}}, ("-t", "latex"), f"csv.{key}")
+                  for key in ("rows", "header", "delimiter", "cut", "note", "enabled")]
+        for options, flags, phrase in cases:
+            with self.subTest(options=options):
+                self.write("chapter.md", f"---\npdfmd-options: {json.dumps(options)}\n---\n\n{body}")
+                done = self.run_pdfmd("chapter.md", *flags)
+                error = self.record(done, 2, "failed")["error"]
+                self.assertEqual(error["id"], "usage-error")
+                self.assertIn(phrase, error["message"])
+                self.assertIn(error["message"], done.stderr)
+
+    @unittest.skipUnless(PANDOC, "needs Pandoc")
+    def test_invalid_metadata_appends_and_build_routes_are_usage_errors(self):
+        for front, flags, phrase in (
+            ("nested+: {one: two}", ("-t", "html"), "holds a mapping"),
+            ("header-includes+: hi", ("-t", "html"), "`header-includes+` is not supported"),
+            ("", ("-t", "odt", "-o", "chapter.md"), "is the source itself"),
+            ("", ("-p", "-e", "native"), "cannot make Beamer slides"),
+            ("", ("-p", "-e", "weasyprint"), "cannot render Beamer slides"),
+            ("", ("-p", "-e", "native,weasyprint"), "none of it can run"),
+            ("pdfmd-options: {presentation: true}", ("-e", "native"), "presentation: true"),
+            ("", ("--assemble-only", "-r", "-o", "chapter.md"), "one of the files being assembled"),
+        ):
+            with self.subTest(front=front, flags=flags):
+                self.write("chapter.md", f"---\n{front or 'title: Chapter'}\n---\n\n# Chapter\n\nText.\n")
+                done = self.run_pdfmd("chapter.md", *flags)
+                error = self.record(done, 2, "failed")["error"]
+                self.assertEqual(error["id"], "usage-error")
+                self.assertIn(phrase, error["message"])
+                self.assertIn(error["message"], done.stderr)
+
+    @unittest.skipUnless(PANDOC, "needs Pandoc")
+    def test_invalid_selection_and_external_tool_settings_are_usage_errors(self):
+        script = """
+import sys
+from unittest.mock import patch
+sys.path.insert(0, sys.argv.pop(1))
+import pdfmd
+with patch.object(pdfmd, 'fetch_csl', return_value=(None, 'offline')), \\
+     patch.object(pdfmd, 'pandoc_user_data_dir', return_value=None), \\
+     patch.object(pdfmd, 'engine_executable', return_value=sys.executable):
+    pdfmd.main()
+"""
+        for front, flags, phrase in (
+            ("csl: https://example.invalid/usage-result.csl\npdfmd-options: {csl-fallback: sideways}",
+             ("-t", "html"), "unknown csl-fallback value"),
+            ("pdfmd-options: {cache: {location: sideways}}", ("--cache", "-e", "lualatex"), "cache location"),
+            ("title: [", ("--assemble-only", "--embed-metadata"), "cannot merge into it"),
+            ("title: Chapter", ("-p", "-e", "html"), "cannot render Beamer slides"),
+        ):
+            with self.subTest(front=front, flags=flags):
+                self.write("chapter.md", f"---\n{front}\n---\n\n# Chapter\n\n[@key]\n")
+                done = self.run_pdfmd("chapter.md", *flags, script=script)
+                error = self.record(done, 2, "failed")["error"]
+                self.assertEqual(error["id"], "usage-error")
+                self.assertIn(phrase, error["message"])
+                self.assertIn(error["message"], done.stderr)
+
+        second = self.write("second.md", "# Second\n")
+        for path in (self.write("chapter.md", "# Chapter\n"), second):
+            os.utime(path, (1_600_000_000, 1_600_000_000))
+        done = self.run_pdfmd("--newest", "-t", "html")
+        self.assertEqual(self.record(done, 2, "failed")["error"]["id"], "usage-error")
+        (self.folder / ".pdfmd").mkdir()
+        self.write(".pdfmd/ranking.yaml", "by: [sideways]\n")
+        done = self.run_pdfmd("--newest", "-t", "html")
+        error = self.record(done, 2, "failed")["error"]
+        self.assertEqual(error["id"], "usage-error")
+        self.assertIn("unknown `by` criterion", error["message"])
+
+    @unittest.skipUnless(PANDOC, "needs Pandoc")
+    def test_ebook_reader_rejects_an_invalid_pandoc_heap_limit(self):
+        self.write("book.epub", "")
+        self.env["PDFMD_PANDOC_MEMORY"] = "sideways"
+        done = self.run_pdfmd("book.epub", "-t", "html")
+        error = self.record(done, 2, "failed")["error"]
+        self.assertEqual(error["id"], "usage-error")
+        self.assertIn("pandoc-memory must be a positive size", error["message"])
+        self.assertIn(error["message"], done.stderr)
+
+    @unittest.skipUnless(PANDOC, "needs Pandoc")
+    def test_invalid_kits_are_usage_errors(self):
+        (self.folder / "kits" / "fixture").mkdir(parents=True)
+        self.env["PDFMD_CONFIG"] = str(self.write("config.yaml", "kits: [kits]\n"))
+        for kind, phrase in (("code", "this kind is not supported"), ("unknown", "unknown kind")):
+            self.write("kits/fixture/.kit", f"kit-format: 2\nname: fixture\nkind: {kind}\n")
+            for args in (("-t", "latex", "--kit", "fixture"), ("-e", "fixture")):
+                with self.subTest(kind=kind, args=args):
+                    done = self.run_pdfmd("chapter.md", *args)
+                    error = self.record(done, 2, "failed")["error"]
+                    self.assertEqual(error["id"], "usage-error")
+                    self.assertIn(phrase, error["message"])
+                    self.assertIn(error["message"], done.stderr)
+
+        self.write("kits/fixture/.kit", "kit-format: 1\nname: fixture\npackage: fixture\n"
+                   "modes:\n  first: {options: [first]}\n  second: {options: [second]}\n")
+        self.write("header.tex", "\\usepackage[second]{fixture}\n")
+        done = self.run_pdfmd("chapter.md", "-t", "latex", "--kit", "fixture:first", "-H", "header.tex")
+        error = self.record(done, 2, "failed")["error"]
+        self.assertEqual(error["id"], "usage-error")
+        self.assertIn("belongs to another mode", error["message"])
+
+        self.write("kits/fixture/.kit", "kit-format: 2\nname: fixture\nkind: engine\n"
+                   "engine: {program: python, command: ['{in}', '{out}'], takes: [docx], gives: [pdf], rank: 1}\n")
+        script = """
+import sys
+from unittest.mock import patch
+sys.path.insert(0, sys.argv.pop(1))
+import pdfmd
+with patch('pdfmd_kits.engine.find_program', return_value=sys.executable):
+    pdfmd.main()
+"""
+        done = self.run_pdfmd("chapter.md", "-p", "-e", "fixture", script=script)
+        error = self.record(done, 2, "failed")["error"]
+        self.assertEqual(error["id"], "usage-error")
+        self.assertIn("fixture, which cannot render Beamer slides", error["message"])
+
+    @unittest.skipUnless(PANDOC, "needs Pandoc")
     def test_pandoc_usage_errors(self):
         for options, message in (
             (("--to", "made-up"), "Unknown output format"),

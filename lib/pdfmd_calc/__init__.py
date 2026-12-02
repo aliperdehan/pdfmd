@@ -9,7 +9,7 @@ import os
 import re
 from pathlib import Path
 
-from pdfmd_base import core
+from pdfmd_base import UsageError, core
 from pdfmd_base import spelling
 
 
@@ -90,7 +90,7 @@ def calc_is_off(md_path: Path, metadata_files: list[Path]) -> bool:
         return False
     flag = core.option_flag(value)
     if flag is None:
-        raise SystemExit(f"{core.display_path(md_path)}: pdfmd-options.calc.enabled must be true or false, not {value!r}")
+        raise UsageError(f"{core.display_path(md_path)}: pdfmd-options.calc.enabled must be true or false, not {value!r}")
     return not flag
 
 
@@ -100,7 +100,7 @@ def calc_round_mode(md_path: Path, metadata_files: list[Path]) -> str:
         value = calc_option(md_path, metadata_files, "round")
     mode = str(value).strip().lower() if value is not None else "even"
     if mode not in CALC_ROUNDS:
-        raise SystemExit(f"{core.display_path(md_path)}: pdfmd-options.calc.round must be even or away, not {value!r}")
+        raise UsageError(f"{core.display_path(md_path)}: pdfmd-options.calc.round must be even or away, not {value!r}")
     return mode
 
 
@@ -113,7 +113,7 @@ def calc_subs_on(md_path: Path, metadata_files: list[Path]) -> bool:
         return False
     flag = core.option_flag(value)
     if flag is None:
-        raise SystemExit(f"{core.display_path(md_path)}: pdfmd-options.calc.subs must be true or false, not {value!r}")
+        raise UsageError(f"{core.display_path(md_path)}: pdfmd-options.calc.subs must be true or false, not {value!r}")
     return flag
 
 
@@ -131,7 +131,7 @@ def calc_typeset_mode(md_path: Path, metadata_files: list[Path]) -> str:
         return word
     flag = core.option_flag(value)
     if flag is None:
-        raise SystemExit(f"{core.display_path(md_path)}: pdfmd-options.calc.typeset must be true, false or display, not {value!r}")
+        raise UsageError(f"{core.display_path(md_path)}: pdfmd-options.calc.typeset must be true, false or display, not {value!r}")
     return "inline" if flag else "off"
 
 
@@ -153,12 +153,12 @@ def calc_typeset_styles(md_path: Path, metadata_files: list[Path]) -> dict[str, 
             pieces = []
         for piece in pieces:
             if not CALC_TYPESET_PIECE_RE.match(piece):
-                raise SystemExit(f"{core.display_path(md_path)}: pdfmd-options.calc.typeset-{style}: {piece!r} is not a piece of a name. "
+                raise UsageError(f"{core.display_path(md_path)}: pdfmd-options.calc.typeset-{style}: {piece!r} is not a piece of a name. "
                                  f"Give the letters of a base or of one word after an underscore (V, el, DNA), not V_el or A260")
         found[style] = list(dict.fromkeys(pieces))
     both = [piece for piece in found["upright"] if piece in found["italic"]]
     if both:
-        raise SystemExit(f"{core.display_path(md_path)}: pdfmd-options.calc.typeset-upright and typeset-italic both list {', '.join(both)}")
+        raise UsageError(f"{core.display_path(md_path)}: pdfmd-options.calc.typeset-upright and typeset-italic both list {', '.join(both)}")
     return found
 
 
@@ -176,7 +176,7 @@ def calc_noindent_mode(md_path: Path, metadata_files: list[Path]) -> str:
         return word
     flag = core.option_flag(value)
     if flag is None:
-        raise SystemExit(f"{core.display_path(md_path)}: pdfmd-options.calc.noindent must be lines, true (all) or false, not {value!r}")
+        raise UsageError(f"{core.display_path(md_path)}: pdfmd-options.calc.noindent must be lines, true (all) or false, not {value!r}")
     return "all" if flag else "off"
 
 
@@ -193,7 +193,7 @@ def calc_space(md_path: Path, metadata_files: list[Path]) -> str | None:
     if text in ("on", "true", "yes"):
         return CALC_SPACE_DEFAULT
     if not CALC_SPACE_RE.match(text):
-        raise SystemExit(f"{core.display_path(md_path)}: pdfmd-options.calc.space must be a length such as 0.75em or 6pt "
+        raise UsageError(f"{core.display_path(md_path)}: pdfmd-options.calc.space must be a length such as 0.75em or 6pt "
                          f"(pt, mm, cm, in, em), or off, not {value!r}")
     return text
 
@@ -205,7 +205,7 @@ def calc_align(md_path: Path, metadata_files: list[Path]) -> str:
         value = calc_option(md_path, metadata_files, "align")
     text = spelling.british(str(value).strip().casefold()) if value is not None else "left"
     if text not in CALC_ALIGNS:
-        raise SystemExit(f"{core.display_path(md_path)}: pdfmd-options.calc.align must be left or centre, not {value!r}")
+        raise UsageError(f"{core.display_path(md_path)}: pdfmd-options.calc.align must be left or centre, not {value!r}")
     return text
 
 
@@ -221,7 +221,7 @@ def calc_constants_file(md_path: Path, metadata_files: list[Path]) -> Path | Non
     for candidate in candidates:
         if candidate.is_file():
             return candidate
-    raise SystemExit(f"{core.display_path(md_path)}: pdfmd-options.calc.constants: no file {str(value)!r} (looked beside the document "
+    raise UsageError(f"{core.display_path(md_path)}: pdfmd-options.calc.constants: no file {str(value)!r} (looked beside the document "
                      f"and its metadata files)")
 
 
@@ -272,12 +272,12 @@ def calc_constants_statements(path: Path) -> list[str]:
         if cells[0].casefold() == "name":
             continue
         if len(cells) < 2 or not cells[0] or not cells[1]:
-            raise SystemExit(f"{core.display_path(path)}: a constant needs a name and a value (name,value[,digits[,note]]): {','.join(cells)!r}")
+            raise UsageError(f"{core.display_path(path)}: a constant needs a name and a value (name,value[,digits[,note]]): {','.join(cells)!r}")
         statement = f"{cells[0]} = {cells[1]}"
         if len(cells) > 2 and cells[2]:
             digits = calc_digits_value(cells[2])
             if digits is None:
-                raise SystemExit(f"{core.display_path(path)}: the digits of {cells[0]} must be like 4sf or 2dp, not {cells[2]!r}")
+                raise UsageError(f"{core.display_path(path)}: the digits of {cells[0]} must be like 4sf or 2dp, not {cells[2]!r}")
             statement += " = {ans:" + digits + "}"
         statements.append(statement)
     return statements
@@ -302,7 +302,7 @@ def calc_digits_mode(md_path: Path, metadata_files: list[Path]) -> str | None:
         return None
     found = calc_digits_value(value)
     if found is None:
-        raise SystemExit(f"{core.display_path(md_path)}: pdfmd-options.calc.digits must be like 4sf (four significant figures) "
+        raise UsageError(f"{core.display_path(md_path)}: pdfmd-options.calc.digits must be like 4sf (four significant figures) "
                          f"or 2dp (two decimal places), not {value!r}")
     return found
 

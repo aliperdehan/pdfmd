@@ -8,7 +8,7 @@ import re
 import sys
 from pathlib import Path
 
-from pdfmd_base import core
+from pdfmd_base import UsageError, core
 from pdfmd_base import result_event
 from pdfmd_log import emit
 
@@ -207,7 +207,7 @@ def select_engines(requested: str | None, presentation: bool, label: str = "--en
                 if not core.which("pandoc"):
                     raise SystemExit(core.PANDOC_MISSING)
                 if presentation:
-                    raise SystemExit(f"{label} requested {kit.name}, which cannot render Beamer slides (-p/--presentation).")
+                    raise UsageError(f"{label} requested {kit.name}, which cannot render Beamer slides (-p/--presentation).")
                 return [word]
         if not core.which("pandoc"):
             raise SystemExit(core.PANDOC_MISSING)
@@ -229,7 +229,7 @@ def select_engines(requested: str | None, presentation: bool, label: str = "--en
             if presentation:
                 candidates = [engine for engine in installed_in_group if engine in LATEX_ENGINES]
                 if not candidates:
-                    raise SystemExit(
+                    raise UsageError(
                         f"{label} restricted to the '{family}' engine family, which cannot "
                         "render Beamer slides (-p/--presentation): Pandoc's Beamer writer "
                         "requires a LaTeX/ConTeXt engine, one of "
@@ -240,7 +240,7 @@ def select_engines(requested: str | None, presentation: bool, label: str = "--en
 
         requested = ENGINE_ALIASES.get(requested.casefold(), requested)
         if presentation and requested not in LATEX_ENGINES:
-            raise SystemExit(
+            raise UsageError(
                 f"{label} requested {requested}, which cannot render Beamer slides "
                 "(-p/--presentation): Pandoc's Beamer writer requires a LaTeX/ConTeXt "
                 "engine, one of " + ", ".join(sorted(LATEX_ENGINES))
@@ -283,31 +283,34 @@ def engine_chain(requested: str, presentation: bool, label: str) -> list[str]:
     a family (tex, html, typst: its installed members in their usual order) or `pandoc` (every engine Pandoc drives).
     Named means named: nothing outside the list is tried. A word whose engine is not installed is passed over with a
     note when another one of the list is; the build stops only when none is."""
-    chain, missing = named_engine_selection(requested, presentation, label, record_missing=True)
+    chain, missing, usage_only = named_engine_selection(requested, presentation, label, record_missing=True)
     if not chain:
-        raise SystemExit(f"{label} names {requested}, and none of it can run:\n  " + "\n  ".join(missing))
+        error = UsageError if usage_only else SystemExit
+        raise error(f"{label} names {requested}, and none of it can run:\n  " + "\n  ".join(missing))
     for line in missing:
         emit("note", None, f"NOTE  {label}: {line}; the next in the list is tried", file=sys.stderr)
     return chain
 
 
 def named_engine_selection(requested: str, presentation: bool, label: str, *,
-                           record_missing: bool = False) -> tuple[list[str], list[str]]:
-    """Resolve the requested words without printing, so doctor can report the same decisions."""
+                           record_missing: bool = False) -> tuple[list[str], list[str], bool]:
+    """Return the resolved engines, rejected choices and whether every rejection is a usage error."""
     chain: list[str] = []
     missing: list[str] = []
+    usage_only = True
     for word in (item.strip() for item in requested.split(",")):
         if not word:
             continue
         try:
             found = select_engines(word, presentation, label)
         except SystemExit as error:
+            usage_only = usage_only and isinstance(error, UsageError)
             missing.append(f"{word}: {str(error).splitlines()[0]}")
             if record_missing:
                 result_event("engine_missing", word, tuple(chain))
             continue
         chain += [engine for engine in found if engine not in chain]
-    return chain, missing
+    return chain, missing, usage_only
 
 
 def resolve_engines(md_path: Path, cli_engine: str | None, engines: list[str],

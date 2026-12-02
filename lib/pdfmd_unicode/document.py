@@ -7,7 +7,7 @@ import re
 import subprocess
 from pathlib import Path
 
-from pdfmd_base import core
+from pdfmd_base import UsageError, core
 
 from pdfmd_base import pandoc_run
 
@@ -219,7 +219,7 @@ def normalise_mode(value, allowed: tuple[str, ...], aliases: dict[str, str], lab
         text = str(value).strip().casefold()
     text = aliases.get(text, text)
     if text not in allowed:
-        raise SystemExit(f"{source}: {label} {value!r} is not one of {', '.join(allowed)}")
+        raise UsageError(f"{source}: {label} {value!r} is not one of {', '.join(allowed)}")
     return text
 
 

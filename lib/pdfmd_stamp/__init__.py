@@ -11,7 +11,7 @@ from pathlib import Path
 from tempfile import NamedTemporaryFile
 from typing import Iterator
 
-from pdfmd_base import core
+from pdfmd_base import UsageError, core
 from pdfmd_base import timed
 from pdfmd_log import emit
 
@@ -136,13 +136,13 @@ def resolve_stamp_options(md_path: Path, metadata_files: list[Path], cli_overrid
     options = frontmatter_stamp(md_path, metadata_files) or dict(DEFAULT_STAMP_OPTIONS)
     options.update(cli_overrides)
     if options["mode"] not in STAMP_MODES:
-        raise SystemExit(f"{md_path}: unknown --stamp mode '{options['mode']}'. "
+        raise UsageError(f"{md_path}: unknown --stamp mode '{options['mode']}'. "
                          f"Valid: {', '.join(sorted(STAMP_MODES))}")
     if options["store"] not in STAMP_STORES:
-        raise SystemExit(f"{md_path}: unknown --stamp-store '{options['store']}'. "
+        raise UsageError(f"{md_path}: unknown --stamp-store '{options['store']}'. "
                          f"Valid: {', '.join(sorted(STAMP_STORES))}")
     if options["scope"] not in STAMP_SCOPES:
-        raise SystemExit(f"{md_path}: unknown --stamp scope '{options['scope']}'. "
+        raise UsageError(f"{md_path}: unknown --stamp scope '{options['scope']}'. "
                          f"Valid: {', '.join(sorted(STAMP_SCOPES))}")
     return options
 

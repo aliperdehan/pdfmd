@@ -33,7 +33,7 @@ try:
 except ImportError:                                # pragma: no cover -- incomplete installation
     yaml = None
 
-from pdfmd_base import core
+from pdfmd_base import UsageError, core
 
 from pdfmd_base import pandoc_run
 from pdfmd_log import emit
@@ -77,7 +77,7 @@ def find_office_profile(md_path: Path, metadata_files: list[Path], options: dict
         path = Path(named).expanduser()
         path = path if path.is_absolute() else md_path.parent / path
         if not path.is_file():
-            raise SystemExit(f"{md_path}: office.profile {named!r} does not exist")
+            raise UsageError(f"{md_path}: office.profile {named!r} does not exist")
         return path.resolve()
     folders = [*core.accessory_directories(md_path.parent, md_path.stem)]
     folders += [path.parent for path in metadata_files if path.parent not in folders]
@@ -102,7 +102,7 @@ def find_reference_doc(md_path: Path, metadata_files: list[Path], target: str, o
         path = Path(named).expanduser()
         path = path if path.is_absolute() else md_path.parent / path
         if not path.is_file():
-            raise SystemExit(f"{md_path}: office.reference-doc {named!r} does not exist")
+            raise UsageError(f"{md_path}: office.reference-doc {named!r} does not exist")
         return path.resolve(), "office: reference-doc"
     folders = [*core.accessory_directories(md_path.parent, md_path.stem)]
     folders += [path.parent for path in metadata_files if path.parent not in folders]

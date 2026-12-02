@@ -5,7 +5,7 @@ from __future__ import annotations
 import re
 from math import gcd
 
-from pdfmd_base import core
+from pdfmd_base import UsageError, core
 from pdfmd_log import emit
 
 from .scan import (CSV_OPEN_RE, DIV_CLOSE_RE, GRID_EDGE_RE, PIPE_SEPARATOR_RE, _caption, _grid_end, caption_parts,
@@ -145,7 +145,7 @@ def table_colons(path, metadata_files) -> str:
     value = core.first_pdfmd_option(path, list(metadata_files), "table-colons")
     mode = "ignore" if value is None else str(value).strip().casefold()
     if mode not in ("ignore", "count"):
-        raise SystemExit(f"pdfmd-options table-colons: {value!r} is not one of ignore, count")
+        raise UsageError(f"pdfmd-options table-colons: {value!r} is not one of ignore, count")
     return mode
 
 
@@ -153,7 +153,7 @@ def table_repair(path, metadata_files) -> str:
     value = core.TABLE_REPAIR_CLI or core.first_pdfmd_option(path, list(metadata_files), "table-repair")
     mode = "pandoc" if value is None else str(value).strip().casefold()
     if mode not in REPAIR_MODES:
-        raise SystemExit(f"pdfmd-options table-repair: {value!r} is not one of {', '.join(REPAIR_MODES)}")
+        raise UsageError(f"pdfmd-options table-repair: {value!r} is not one of {', '.join(REPAIR_MODES)}")
     return mode
 
 

@@ -86,7 +86,7 @@ def parts_directory(scaffold: Path, setting: str) -> Path | None:
         return None
     directory = scaffold.parent / setting
     if not directory.is_dir():
-        raise SystemExit(f"{core.display_path(scaffold)}: pdfmd-options.parts names '{setting}', "
+        raise UsageError(f"{core.display_path(scaffold)}: pdfmd-options.parts names '{setting}', "
                          f"but {core.display_path(directory)} is not a folder")
     return directory.resolve()
 
@@ -374,7 +374,7 @@ def plan_scaffold(source: Path, sections: list[str], cli_no_auto: list[str] | No
     if directory is not None:
         parts = collect_parts(directory)
         if not parts:
-            raise SystemExit(f"{core.display_path(directory)} has no Markdown parts")
+            raise UsageError(f"{core.display_path(directory)} has no Markdown parts")
         selected, cuts = select_parts_and_sections(parts, directory, sections, mfiles) if sections else (None, {})
         if merge and selected is None:
             parts = core.skip_never(parts, include_never)

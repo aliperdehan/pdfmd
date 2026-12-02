@@ -46,7 +46,7 @@ from tempfile import mkdtemp
 
 from .paths import confined_destination
 
-from pdfmd_base import core
+from pdfmd_base import UsageError, core
 from pdfmd_base import timed
 
 from pdfmd_base import pandoc_run
@@ -813,7 +813,7 @@ def embed_into_text(text: str, first: Path, plan: EmbedPlan, partial: bool = Fal
         try:
             loaded = core.yaml.safe_load(front.group("yaml"))
         except core.yaml.YAMLError as error:
-            raise SystemExit(f"{core.display_path(first)}: its front matter does not parse as YAML "
+            raise UsageError(f"{core.display_path(first)}: its front matter does not parse as YAML "
                              f"({str(error).splitlines()[0]}); --embed-metadata cannot merge into it")
         document = loaded if isinstance(loaded, dict) else {}
     to_embed: list[Path] = list(plan.lua_filters) if plan.lua_mode == "embed" else []

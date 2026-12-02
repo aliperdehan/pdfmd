@@ -14,7 +14,7 @@ from contextlib import contextmanager
 from pathlib import Path
 from typing import Iterator
 
-from pdfmd_base import core
+from pdfmd_base import UsageError, core
 from pdfmd_log import emit
 
 
@@ -404,7 +404,7 @@ def csv_is_off(md_path: Path | None, metadata_files: list[Path] = ()) -> bool:
     flag = core.option_flag(value)
     if flag is None:
         where = core.display_path(md_path) if md_path is not None else "csv"
-        raise SystemExit(f"{where}: pdfmd-options.csv.enabled must be true or false, not {value!r}")
+        raise UsageError(f"{where}: pdfmd-options.csv.enabled must be true or false, not {value!r}")
     return not flag
 
 
@@ -443,7 +443,7 @@ def table_caption_settings(md_path: Path, metadata_files: list[Path]) -> dict:
             return default
         word = {True: "on", False: "off"}.get(value, str(value).strip().casefold())
         if word not in choices:
-            raise SystemExit(f"pdfmd-options {name}: {value!r} is not one of {', '.join(choices)}")
+            raise UsageError(f"pdfmd-options {name}: {value!r} is not one of {', '.join(choices)}")
         return word
     mode = switch(core.first_pdfmd_option(md_path, metadata_files, "table-captions"), "table-captions", TABLE_CAPTION_MODES, "note")
     label = switch(core.first_pdfmd_option(md_path, metadata_files, "table-caption-label"), "table-caption-label", TABLE_CAPTION_LABELS, "strip")
@@ -454,7 +454,7 @@ def table_caption_settings(md_path: Path, metadata_files: list[Path]) -> dict:
     except (TypeError, ValueError):
         colon_words = -1
     if colon_words < 0:
-        raise SystemExit(f"pdfmd-options table-caption-colon-words: {colon!r} must be a whole number of words (0 is off)")
+        raise UsageError(f"pdfmd-options table-caption-colon-words: {colon!r} must be a whole number of words (0 is off)")
     extra = core.first_pdfmd_option(md_path, metadata_files, "table-caption-words")
     extra = [part for part in re.split(r"[,;]", extra)] if isinstance(extra, str) else list(extra or [])
     return {"mode": mode, "label": label, "need": need, "colon": colon_words, "extra": [str(word) for word in extra]}
@@ -514,7 +514,7 @@ def cell_align_on(md_path: Path, metadata_files: list[Path]) -> bool:
         return True
     word = {True: "on", False: "off"}.get(value, str(value).strip().casefold())
     if word not in ("on", "off"):
-        raise SystemExit(f"pdfmd-options cell-align: {value!r} is not one of on, off")
+        raise UsageError(f"pdfmd-options cell-align: {value!r} is not one of on, off")
     return word == "on"
 
 
@@ -527,7 +527,7 @@ def cell_tag_kinds(md_path: Path, metadata_files: list[Path]) -> tuple[str, ...]
     kinds = tuple(dict.fromkeys(word.strip().casefold() for word in words if word.strip()))
     for kind in kinds:
         if kind not in CELL_TAG_KINDS:
-            raise SystemExit(f"pdfmd-options table-tag-brackets: {kind!r} is not one of {', '.join(CELL_TAG_KINDS)}")
+            raise UsageError(f"pdfmd-options table-tag-brackets: {kind!r} is not one of {', '.join(CELL_TAG_KINDS)}")
     return kinds
 
 
@@ -548,7 +548,7 @@ def table_defaults(md_path: Path, metadata_files: list[Path]) -> dict[str, str]:
             continue
         word = str(value).strip().casefold()
         if word not in words:
-            raise SystemExit(f"pdfmd-options {option}: {value!r} is not one of {', '.join(sorted(set(words)))}")
+            raise UsageError(f"pdfmd-options {option}: {value!r} is not one of {', '.join(sorted(set(words)))}")
         found[key] = words[word]
     return found
 
@@ -713,7 +713,7 @@ def table_ascii_mode(md_path: Path, metadata_files: list[Path]) -> str:
         return "repair"
     word = {True: "repair", False: "off"}.get(value, str(value).strip().casefold())
     if word not in TABLE_ASCII_MODES:
-        raise SystemExit(f"pdfmd-options table-ascii: {value!r} is not one of {', '.join(TABLE_ASCII_MODES)}")
+        raise UsageError(f"pdfmd-options table-ascii: {value!r} is not one of {', '.join(TABLE_ASCII_MODES)}")
     return word
 
 

@@ -14,7 +14,7 @@ from contextvars import ContextVar
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from pdfmd_base import core
+from pdfmd_base import UsageError, core
 from pdfmd_log import emit
 
 
@@ -273,7 +273,7 @@ def slide_notes_mode(md_path: Path, metadata_files: list[Path]) -> str:
         return word
     if value is True or word in ("on", "yes", "true", "1"):
         return "show"
-    raise SystemExit(f"pdfmd-options slide-notes: {value!r} is not one of off, show, only")
+    raise UsageError(f"pdfmd-options slide-notes: {value!r} is not one of off, show, only")
 
 
 def slide_notes_args(sources: Path | list[Path], metadata_files: list[Path], beamer: bool) -> list[str]:
@@ -462,7 +462,7 @@ def md_macro_on(md_path: Path, metadata_files: list[Path]) -> bool:
         return True
     word = {True: "on", False: "off"}.get(value, str(value).strip().casefold())
     if word not in ("on", "off"):
-        raise SystemExit(f"pdfmd-options md-macro: {value!r} is not one of on, off")
+        raise UsageError(f"pdfmd-options md-macro: {value!r} is not one of on, off")
     return word == "on"
 
 
@@ -758,7 +758,7 @@ def smiles_config(md_path: Path, metadata_files: list[Path]) -> dict:
     try:
         settings = pdfmd_smiles.resolve(core.cascaded_option(md_path, metadata_files, "smiles"))
     except pdfmd_smiles.SmilesError as error:
-        raise SystemExit(f"{core.display_path(md_path)}: {error}")
+        raise UsageError(f"{core.display_path(md_path)}: {error}")
     return {"pdfmd-smiles": {key: str(value) for key, value in settings.items()},
             "pdfmd-smiles-python": literal(Path(sys.executable).as_posix()),
             "pdfmd-smiles-dir": literal(Path(pdfmd_smiles.__file__).resolve().parent.as_posix())}

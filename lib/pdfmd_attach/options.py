@@ -7,7 +7,7 @@ import os
 import re
 from pathlib import Path
 
-from pdfmd_base import core
+from pdfmd_base import UsageError, core
 
 
 ATTACH_FORMAT = 3
@@ -177,5 +177,5 @@ def resolve_keep_source(md_path: Path, metadata_files: list[Path]) -> str | None
     if value is True or name in ("true", "yes", "on", "1"):
         return "packed"
     if name not in ("packed", "readable"):
-        raise SystemExit(f"keep-source {value!r}: choose packed (the default), readable, or false")
+        raise UsageError(f"keep-source {value!r}: choose packed (the default), readable, or false")
     return name

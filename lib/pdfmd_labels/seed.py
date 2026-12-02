@@ -11,7 +11,7 @@ import subprocess
 import time
 from pathlib import Path
 
-from pdfmd_base import core
+from pdfmd_base import UsageError, core
 from pdfmd_base import timed
 
 from pdfmd_base import pandoc_run
@@ -231,7 +231,7 @@ def seed_labels_mode(md_path: Path, metadata_files: list[Path]) -> str:
         return "auto"
     mode = {True: "auto", False: "off"}.get(value) if isinstance(value, bool) else str(value).strip().lower()
     if mode not in pdfmd_labels.MODES:
-        raise SystemExit(f"{md_path}: unknown seed-labels value {value!r}. Valid: {', '.join(pdfmd_labels.MODES)}")
+        raise UsageError(f"{md_path}: unknown seed-labels value {value!r}. Valid: {', '.join(pdfmd_labels.MODES)}")
     return mode
 
 
@@ -247,7 +247,7 @@ def seed_calc_mode(md_path: Path, metadata_files: list[Path]) -> str:
         return "auto"
     mode = {True: "auto", False: "off"}.get(value) if isinstance(value, bool) else str(value).strip().lower()
     if mode not in SEED_CALC_MODES:
-        raise SystemExit(f"{core.display_path(md_path)}: unknown seed-calc value {value!r}. Valid: {', '.join(SEED_CALC_MODES)}")
+        raise UsageError(f"{core.display_path(md_path)}: unknown seed-calc value {value!r}. Valid: {', '.join(SEED_CALC_MODES)}")
     return mode
 
 

@@ -9,7 +9,7 @@ import os
 import sys
 from pathlib import Path
 
-from pdfmd_base import core
+from pdfmd_base import UsageError, core
 from pdfmd_log import emit
 
 
@@ -141,7 +141,7 @@ def native_request(requested: str, presentation: bool, label: str) -> list[str] 
                     else 'install it with `pdfmd --install math` (or pip install "pdfmd-cli[math]")')
             raise SystemExit(f"{label} requested {name}, which is not available: {hint}.")
     if presentation:
-        raise SystemExit(f"{label} requested a native renderer, which cannot make Beamer slides "
+        raise UsageError(f"{label} requested a native renderer, which cannot make Beamer slides "
                          "(-p/--presentation): Pandoc's Beamer writer and a LaTeX engine are required.")
     if not engines:
         raise SystemExit(f"{label} requested the native renderers, but none is available.")

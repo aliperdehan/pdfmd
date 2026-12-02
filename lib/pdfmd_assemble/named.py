@@ -1,7 +1,7 @@
 """Named preambles and Lua filters, with the file that owns each relative path."""
 import sys
 
-from pdfmd_base import core
+from pdfmd_base import UsageError, core
 from pdfmd_log import emit
 from pdfmd_config import global_option_layers
 
@@ -73,7 +73,7 @@ def files(document, metadata_files, kind):
                 emit("warning", None, f"WARN  {core.display_path(document)}: the Lua filter it names, {name!r}, was not found "
                       f"at {path}; building without it", file=sys.stderr)
                 continue
-            raise SystemExit(f"{owner}: pdfmd-options.{kind} names {name!r}, which doesn't exist at {path}")
+            raise UsageError(f"{owner}: pdfmd-options.{kind} names {name!r}, which doesn't exist at {path}")
         if path not in resolved:
             resolved.append(path)
     return resolved

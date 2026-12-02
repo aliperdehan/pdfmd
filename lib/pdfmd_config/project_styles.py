@@ -10,7 +10,7 @@ from functools import cache
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from pdfmd_base import core
+from pdfmd_base import UsageError, core
 from pdfmd_base import result_event
 from .installed_styles import pinned_style
 from .pandoc_defaults import custom_template, defaults_value, template_source
@@ -168,13 +168,13 @@ def template_args(document: Path, metadata_files: list[Path], writer: str, outpu
     named = core.first_pdfmd_option(document, metadata_files, "template")
     if named is not None:
         if not isinstance(named, str) or not named.strip():
-            raise SystemExit(f"{core.display_path(document)}: pdfmd-options.template must be a template path")
+            raise UsageError(f"{core.display_path(document)}: pdfmd-options.template must be a template path")
         name = Path(named.strip()).expanduser()
         path = document.parent / name
         if not path.is_file():
             path = pinned_style("template", named.strip())
             if path is None:
-                raise SystemExit(f"{core.display_path(document)}: template {named!r} does not exist")
+                raise UsageError(f"{core.display_path(document)}: template {named!r} does not exist")
         path = path.resolve()
     elif not core.discovery_disabled(no_auto, "template"):
         names = [f"{stem}.{extension}" for stem in (document.stem, "template") for extension in extensions]

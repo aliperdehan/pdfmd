@@ -12,7 +12,7 @@ import re
 import subprocess
 from pathlib import Path
 
-from pdfmd_base import core
+from pdfmd_base import UsageError, core
 from pdfmd_base import pandoc_run
 from pdfmd_config.pandoc_defaults import custom_template, option_values, template_source
 
@@ -38,7 +38,7 @@ def line_spacing_mode(md_path: Path, metadata_files: list[Path]) -> str:
     value = core.first_pdfmd_option(md_path, metadata_files, "typst-line-spacing")
     mode = "latex" if value is None else str(value).strip().casefold()
     if mode not in ("latex", "pandoc"):
-        raise SystemExit(f"{core.display_path(md_path)}: pdfmd-options.typst-line-spacing must be latex or pandoc, not {value!r}")
+        raise UsageError(f"{core.display_path(md_path)}: pdfmd-options.typst-line-spacing must be latex or pandoc, not {value!r}")
     return mode
 
 

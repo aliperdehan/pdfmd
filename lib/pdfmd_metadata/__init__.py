@@ -42,7 +42,7 @@ def parse_depth(value) -> int | str:
             return int(value)
         except ValueError:
             pass
-    raise SystemExit(f"pdfmd-options: metadata-parents: {value!r}: use a whole number (0 = off), all, or a negative number")
+    raise UsageError(f"pdfmd-options: metadata-parents: {value!r}: use a whole number (0 = off), all, or a negative number")
 
 
 def _resolved(path) -> Path:
@@ -168,10 +168,10 @@ def metadata_append_keys(md_path: Path | None, metadata_files: list[Path]) -> se
         return set()
     where = core.display_path(md_path)
     if not isinstance(value, (str, list, tuple)):
-        raise SystemExit(f"{where}: pdfmd-options.{METADATA_APPEND_KEY} must be a key name or a list of them, not {value!r}")
+        raise UsageError(f"{where}: pdfmd-options.{METADATA_APPEND_KEY} must be a key name or a list of them, not {value!r}")
     keys = {part.strip() for item in ([value] if isinstance(value, str) else value) for part in str(item).split(",") if part.strip()}
     for key in sorted(keys & set(METADATA_APPEND_BLOCKED)):
-        raise SystemExit(f"{where}: pdfmd-options.{METADATA_APPEND_KEY} cannot name `{key}` (pdfmd lifts it into header files itself)")
+        raise UsageError(f"{where}: pdfmd-options.{METADATA_APPEND_KEY} cannot name `{key}` (pdfmd lifts it into header files itself)")
     return keys
 
 
@@ -179,7 +179,7 @@ def metadata_joined(key: str, below, value, where: str) -> list:
     """What ``key`` holds after ``value`` is appended to ``below``: a list (a single value counts as a one-item list)."""
     for part in (below, value):
         if isinstance(part, dict):
-            raise SystemExit(f"{where}: `{key}` holds a mapping, which cannot be appended to (only a value or a list can)")
+            raise UsageError(f"{where}: `{key}` holds a mapping, which cannot be appended to (only a value or a list can)")
     return [*([] if below is None else below if isinstance(below, list) else [below]),
             *([] if value is None else value if isinstance(value, list) else [value])]
 
@@ -203,7 +203,7 @@ def merge_metadata_layers(layers: list[tuple[dict, bool]], append_keys: set[str]
                 continue
             base = key[:-1]
             if base in METADATA_APPEND_BLOCKED:
-                raise SystemExit(f"{where}: `{key}` is not supported (pdfmd lifts `{base}` into header files itself)")
+                raise UsageError(f"{where}: `{key}` is not supported (pdfmd lifts `{base}` into header files itself)")
             held[base] = metadata_joined(base, held.get(base), value, where)
             touched.append(base)
     return {key: held[key] for key in dict.fromkeys(touched)}

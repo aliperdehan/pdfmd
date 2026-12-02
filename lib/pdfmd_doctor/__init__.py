@@ -210,7 +210,7 @@ def doctor_report(deep: bool = False, *, as_json: bool = False, requested: str |
     line("pdf-engines", bool(engines), "PDF engines: " + (", ".join(engines) if engines else "none"),
          "pdfmd --install typst", "a PDF engine (Typst is the quickest)")
     if requested:
-        chosen, skips = engine_package.named_engine_selection(requested, presentation, "-e / pdf-engine")
+        chosen, skips, _ = engine_package.named_engine_selection(requested, presentation, "-e / pdf-engine")
         reasons = dict.fromkeys(chosen, "named by you in -e / pdf-engine")
     else:
         chosen = [engine for engine in engines if engine in core.LATEX_ENGINES] if presentation else (engines or native)

@@ -10,7 +10,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Callable
 
-from pdfmd_base import core
+from pdfmd_base import UsageError, core
 
 
 KATEX_VERSION = "0.18.9"
@@ -273,14 +273,14 @@ def default_output_format(md_path: Path, metadata_files: list[Path]) -> str | No
     formats = []
     for name in names:
         if not isinstance(name, str):
-            raise SystemExit(f"{core.display_path(md_path)}: pdfmd-options.default-output takes format names")
+            raise UsageError(f"{core.display_path(md_path)}: pdfmd-options.default-output takes format names")
         name = name.strip().casefold().lstrip(".")
         name = DEFAULT_OUTPUT_ALIASES.get(name, name)
         if name == "ascii" or name.startswith("ascii:"):
-            raise SystemExit(f"{core.display_path(md_path)}: pdfmd-options.default-output cannot be '{name}'; ASCII output is "
+            raise UsageError(f"{core.display_path(md_path)}: pdfmd-options.default-output cannot be '{name}'; ASCII output is "
                              "asked for on the command line (--to ascii) or by the output's name (-o x.ascii.txt)")
         if name == core.ASSEMBLED_FORMAT:
-            raise SystemExit(f"{core.display_path(md_path)}: pdfmd-options.default-output cannot be "
+            raise UsageError(f"{core.display_path(md_path)}: pdfmd-options.default-output cannot be "
                              f"'{core.ASSEMBLED_FORMAT}'; use --stop-at markdown")
         if name and name not in formats:
             formats.append(name)

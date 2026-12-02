@@ -11,7 +11,7 @@ import sys
 import tempfile
 from pathlib import Path
 
-from pdfmd_base import core
+from pdfmd_base import UsageError, core
 from pdfmd_log import emit
 
 
@@ -25,7 +25,7 @@ def engine(md_path: Path, metadata_files: list[Path]) -> str:
     value = settings.get("engine", "auto") if isinstance(settings, dict) else "auto"
     value = str(value).strip().casefold()
     if value not in ("auto", "soffice", "pandoc"):
-        raise SystemExit(f"{core.display_path(md_path)}: odt.engine must be auto, soffice or pandoc, not {value!r}")
+        raise UsageError(f"{core.display_path(md_path)}: odt.engine must be auto, soffice or pandoc, not {value!r}")
     return value
 
 
@@ -53,7 +53,7 @@ def convert(build, md_path: Path, *args, **kwargs):
     output = given["output_file"] or core.load_package("pdfmd_routing.output").planned(md_path, given["out_dir"], "odt")
     if output.exists() and any(source.exists() and output.samefile(source)
                                for source in [md_path, *(given["extra_inputs"] or [])]):
-        raise SystemExit(f"{core.display_path(output)} is the source itself; the odt output would replace it. "
+        raise UsageError(f"{core.display_path(output)} is the source itself; the odt output would replace it. "
                          "Give another name with -o, or another folder.")
     no_auto = core.effective_no_auto(md_path, given["no_auto"])
     if route == "auto":
