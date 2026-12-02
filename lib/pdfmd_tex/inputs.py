@@ -231,7 +231,7 @@ def pandoc_header_includes(sources: list[Path], metadata_files: list[Path]) -> t
 
 
 def keep_header_includes(cmd: list[str], sources: list[Path], metadata_files: list[Path], pandoc_options: list[str],
-                         header_file: Path | None = None) -> None:
+                         header_file: Path | None = None, *, no_auto: list[str] | None = None) -> None:
     """The finished command's header files: a chosen kit's preamble goes in first (it is a header file, so the document's own
     `header-includes` need giving back too), then `_keep_header_includes`, then what the kit and the user's own LaTeX say
     twice is settled (kit_header_resolve)."""
@@ -239,7 +239,7 @@ def keep_header_includes(cmd: list[str], sources: list[Path], metadata_files: li
     inserted = core.kit_header_insert(cmd, document, metadata_files)
     _keep_header_includes(cmd, sources, metadata_files, pandoc_options, header_file)
     if inserted:
-        core.kit_header_resolve(cmd, document, metadata_files, pandoc_options)
+        core.kit_header_resolve(cmd, document, metadata_files, pandoc_options, no_auto=no_auto)
 
 
 def _keep_header_includes(cmd: list[str], sources: list[Path], metadata_files: list[Path], pandoc_options: list[str],

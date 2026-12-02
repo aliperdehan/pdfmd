@@ -938,7 +938,7 @@ def source_attachments(md_path: Path, output: Path, parts: list[Path], metadata_
     kit_record: list[dict] = []
     selected = []
     header_text = core.header_includes_text(core.front_matter_dict(merged).get("header-includes"))
-    attachment_preambles = core.kit_embedded_preambles(md_path, metadata_files, preamble_files)
+    attachment_preambles = core.kit_embedded_preambles(md_path, metadata_files, preamble_files, no_auto=no_auto)
     if kits_here:
         limit_mb = core.option_flag_number(core.first_pdfmd_option(md_path, metadata_files, "bundle-max-mb")) or core.BUNDLE_MAX_MB
         selected = (referenced_kit_resources(md_path, parts, metadata_files, attachment_preambles, header_text, kits_here,

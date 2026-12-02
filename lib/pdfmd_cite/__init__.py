@@ -518,7 +518,7 @@ def convert_via_native_bibliography(md_path: Path, output: Path, effective_from:
             cmd += core.code_filter_args(no_auto, [md_path, title_source], metadata_files) + core.image_filter_args(no_auto, [md_path, title_source], metadata_files)
             core.hoist_code_header(cmd)
             cmd += core.markup_header_args(md_path, metadata_files, cmd)
-            core.keep_header_includes(cmd, [md_path], metadata_files, pandoc_options, header_file)
+            core.keep_header_includes(cmd, [md_path], metadata_files, pandoc_options, header_file, no_auto=no_auto)
             for lua_filter in lua_filters:
                 cmd += ["--lua-filter", str(lua_filter)]
             cmd += core.deferred("pdfmd_filters.hidden", "finish_args")()

@@ -1,5 +1,13 @@
 # Changelog — pdfmd.py
 
+## v3.34.231 — 2026-12-02
+
+Pre-edit state: commit `32b84a5`. [kits] Kit header settlement and some package
+lookups could reread automatic preambles even after discovery was disabled. Pass the
+resolved discovery settings through doctor, LaTeX builds, and source embedding.
+Regressions check the CLI, document, folder and config layers in doctor and the CLI
+in a LaTeX export, with a shelved kit and a discoverable preamble.
+
 ## v3.34.230 — 2026-12-02
 
 Pre-edit state: commit `3af2c4f`. [kits] An enumerated shelf entry could raise

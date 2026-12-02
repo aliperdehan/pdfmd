@@ -283,6 +283,51 @@ class Resources(Scratch):
         self.assertIn("first", checks["resource:file:snippet.tex"]["message"])
         write_tex.assert_not_called()
 
+    def test_doctor_does_not_discover_disabled_preambles_with_a_shelved_kit(self):
+        self.manifest.write_text("kit-format: 2\nresources: [first, second]\n"
+                                 "latex: ['\\input{snippet}']\n", encoding="utf-8")
+        write(self.first / "snippet.tex", "% Only scanned as text\n")
+        preamble = write(self.doc.parent / "preamble.tex", "% Discoverable preamble\n")
+        with mock.patch.object(pdfmd, "is_latex_preamble", wraps=pdfmd.is_latex_preamble) as read:
+            self.doctor_json("--no-auto", "kpsewhich")
+        read.assert_any_call(preamble)
+
+        folder = self.doc.parent / ".pdfmd" / "config.yaml"
+        config = self.root / "config.yaml"
+        self.addCleanup(pdfmd.folder_walk.cache_clear)
+        self.addCleanup(pdfmd.load_config.cache_clear)
+        setting = "auto: {preamble: off}"
+        for layer in ("CLI", "document", "folder", "config"):
+            with self.subTest(layer=layer):
+                write(self.doc, f"---\npdfmd-options: {{{setting}}}\n---\nBody\n" if layer == "document" else "Body\n")
+                write(folder, f"options: {{{setting}}}\n" if layer == "folder" else "{}\n")
+                write(config, f"options: {{{setting}}}\n" if layer == "config" else "{}\n")
+                pdfmd.folder_walk.cache_clear()
+                pdfmd.load_config.cache_clear()
+                kinds = ["kpsewhich", "preamble"] if layer == "CLI" else ["kpsewhich"]
+                with mock.patch.dict(os.environ, {"PDFMD_CONFIG": str(config)}), \
+                        mock.patch.object(pdfmd, "find_preambles", wraps=pdfmd.find_preambles) as discover, \
+                        mock.patch.object(pdfmd, "is_latex_preamble", wraps=pdfmd.is_latex_preamble) as read:
+                    checks = self.doctor_json("--no-auto", *kinds)
+                discover.assert_not_called()
+                read.assert_not_called()
+                self.assertIn("resource:file:snippet.tex", checks)
+
+    @unittest.skipUnless(shutil.which("pandoc"), "needs pandoc")
+    def test_latex_export_does_not_discover_disabled_preambles_with_a_shelved_kit(self):
+        self.manifest.write_text("kit-format: 2\nresources: [first, second]\n"
+                                 "latex: ['% kit header']\n", encoding="utf-8")
+        write(self.doc.parent / "preamble.tex", "% Discoverable preamble\n")
+        target = self.root / "result.tex"
+        command = ["pdfmd", str(self.doc), "--kit", "sample", "--to", "latex", "-o", str(target),
+                   "--no-backup", "--no-stamp", "--no-auto", "preamble", "kpsewhich"]
+        with mock.patch.object(sys, "argv", command), mock.patch.object(pdfmd, "NO_AUTO_CLI", None), \
+                mock.patch.object(pdfmd, "is_latex_preamble", wraps=pdfmd.is_latex_preamble) as read, \
+                contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+            pdfmd.main()
+        read.assert_not_called()
+        self.assertIn("% kit header", target.read_text(encoding="utf-8"))
+
     def test_doctor_reports_malformed_auto_and_finishes_its_json(self):
         for value in ("invalid", "{kpsewhich: invalid}"):
             with self.subTest(value=value):

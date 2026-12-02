@@ -424,7 +424,7 @@ def _run(core, *, records,
                     cmd += markup_header_args(list(files), metadata_files, cmd)
                     cmd += page_numbers.arguments(target_format, files[0], metadata_files)
                     hoist_code_header(cmd)
-                    keep_header_includes(cmd, list(files), metadata_files, pandoc_options, report_header_file)
+                    keep_header_includes(cmd, list(files), metadata_files, pandoc_options, report_header_file, no_auto=report_no_auto)
                 cmd += core.paragraph_spacing_typst_args(files[0], metadata_files, target_format)
                 cmd += report_office_arguments.filter_arguments
                 cmd += chem_filter_args(list(files), metadata_files,
@@ -596,7 +596,7 @@ def _run(core, *, records,
                         cmd += code_filter_args(report_no_auto, list(files), metadata_files) + image_filter_args(report_no_auto, list(files), metadata_files)
                         cmd += page_numbers.arguments(engine, files[0], metadata_files)
                         hoist_code_header(cmd)
-                        keep_header_includes(cmd, list(files), metadata_files, pandoc_options, report_header_file)
+                        keep_header_includes(cmd, list(files), metadata_files, pandoc_options, report_header_file, no_auto=report_no_auto)
                     # as for one document (v3.28.2): last, after the LaTeX filter (v3.28.11)
                     cmd += core.paragraph_spacing_typst_args(files[0], metadata_files, engine)
                     report_last = core.deferred("pdfmd_filters.hidden", "finish_args")()

@@ -683,7 +683,7 @@ def _convert_one_core(md_path: Path, out_dir: Path | None, presentation: bool, f
                     cmd += core.code_filter_args(no_auto, [md_path, *parts_inputs], metadata_files) + core.image_filter_args(no_auto, [md_path, *parts_inputs], metadata_files)
                     cmd += page_numbers.arguments(target_format, md_path, metadata_files)
                     core.hoist_code_header(cmd)
-                    core.keep_header_includes(cmd, [md_path], metadata_files, pandoc_options, header_file)
+                    core.keep_header_includes(cmd, [md_path], metadata_files, pandoc_options, header_file, no_auto=no_auto)
                 for lua_filter in lua_filters:
                     cmd += ["--lua-filter", str(lua_filter)]
                 cmd += office_arguments.filter_arguments
@@ -1005,7 +1005,7 @@ def _convert_one_core(md_path: Path, out_dir: Path | None, presentation: bool, f
                         cmd += core.code_filter_args(no_auto, [md_path, *parts_inputs], metadata_files) + core.image_filter_args(no_auto, [md_path, *parts_inputs], metadata_files)
                         cmd += page_numbers.arguments(engine, md_path, metadata_files)
                         core.hoist_code_header(cmd)
-                        core.keep_header_includes(cmd, [md_path], metadata_files, pandoc_options, header_file)
+                        core.keep_header_includes(cmd, [md_path], metadata_files, pandoc_options, header_file, no_auto=no_auto)
                     for lua_filter in lua_filters:
                         cmd += ["--lua-filter", str(lua_filter)]
                     # last of all, after the LaTeX filter below too: a reference it makes to a figure Typst has no
@@ -1253,7 +1253,8 @@ def make_embed_plan(md_path: Path, metadata_files: list[Path], preamble_files: l
         for extra_filter in core.frontmatter_extra_lua_filters(md_path, metadata_files, no_auto=no_auto):
             if extra_filter not in discovered_lua:
                 discovered_lua.append(extra_filter)
-    plan = core.EmbedPlan(kinds, lua_mode, list(metadata_files), core.kit_embedded_preambles(md_path, metadata_files, preamble_files),
+    plan = core.EmbedPlan(kinds, lua_mode, list(metadata_files),
+                         core.kit_embedded_preambles(md_path, metadata_files, preamble_files, no_auto=no_auto),
                          discovered_lua, no_auto=no_auto)
     kits_here = core.active_kits(md_path, metadata_files, no_auto)
     # What a kit brought (defaults, preamble, Lua filter) is now in the source: a rebuild must not choose the kit again, where it

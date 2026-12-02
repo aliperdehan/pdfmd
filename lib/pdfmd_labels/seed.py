@@ -91,7 +91,7 @@ def package_draft_skips(md_path: Path, metadata_files: list[Path],
     document loads add in their `<package>-pdfmd.yaml` (`draft-skip:`); names are letters only."""
     commands = list(DRAFT_SKIP_COMMANDS)
     spans = dict(DRAFT_SKIP_SPANS)
-    for folder, package, _ in core.office_packages(md_path, metadata_files, None):
+    for folder, package, _ in core.office_packages(md_path, metadata_files, no_auto):
         helper = core.package_helper(folder, package, no_auto, md_path)
         wanted = helper[0].get("draft-skip") if helper else None
         if not isinstance(wanted, dict):

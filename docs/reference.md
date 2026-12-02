@@ -1928,6 +1928,7 @@ Usage errors use the same `usage-error` record and exit status 2 as builds.
   setting name, `managed` or `bundled`). Unknown or inapplicable fields are
   null. Versions are included for tools the report queries for a version.
   When given a document, `--doctor` honours its metadata discovery settings and `--no-auto metadata`.
+  Its kit resource scan honours the same preamble discovery settings as a build, including `--no-auto preamble`.
   Invalid discovery settings and errors finding named metadata or scanning kit resources
   appear as checks in the report.
   Add `--deep` to include smoke-test checks.

@@ -409,9 +409,11 @@ def header_argument_positions(cmd: list[str]) -> list[tuple[int, bool]]:
 
 
 def kit_explicit_sources(document: Path, paths: list[Path], pandoc_options: list[str],
-                         metadata_files: list[Path] = ()) -> list[bool]:
+                         metadata_files: list[Path] = (), *, no_auto: list[str] | None = None) -> list[bool]:
     """For each of ``paths`` (header files of a build): whether it was asked for (`-H`, a named `preamble:`), not found by
     discovery. A found one yields to the kit where they contradict; an explicit one stops the build."""
+    if core.discovery_disabled(no_auto, "preamble"):
+        return [True] * len(paths)
     auto = {path.resolve() for path in ([] if core.has_header_include_option(pandoc_options) else
                                         core.find_preambles(document.parent, document.stem, []))}
     named = {path.resolve() for path in core.frontmatter_extra_preambles(document, metadata_files)}
@@ -425,7 +427,7 @@ def kit_explicit_sources(document: Path, paths: list[Path], pandoc_options: list
     return flags
 
 
-def settled_embedded_preambles(document: Path, metadata_files: list[Path], files: list[Path], *, kits=None
+def settled_embedded_preambles(document: Path, metadata_files: list[Path], files: list[Path], *, kits=None, no_auto=None
                                ) -> tuple[str, list[str]] | None:
     """The generated kit header and settled text of the other preambles, kept in memory."""
     if any(path.name.startswith(KIT_HEADER_PREFIX) for path in files):
@@ -433,17 +435,18 @@ def settled_embedded_preambles(document: Path, metadata_files: list[Path], files
     kits = kit_preamble_kits(document, metadata_files, kits=kits)
     if not kits:
         return None
-    explicit = kit_explicit_sources(document, files, [], metadata_files)
+    explicit = kit_explicit_sources(document, files, [], metadata_files, no_auto=no_auto)
     body, texts, _ = core.kit_header_settle(document, kits, [(path, core.display_path(path), flag) for path, flag in zip(files, explicit)])
     return body, texts
 
 
-def kit_embedded_preambles(document: Path, metadata_files: list[Path], preamble_files: list[Path] | None) -> list[Path]:
+def kit_embedded_preambles(document: Path, metadata_files: list[Path], preamble_files: list[Path] | None,
+                           *, no_auto: list[str] | None = None) -> list[Path]:
     """The preamble files an assembled or attached source embeds: when a kit writes part of the preamble, the kit's header file
     first and then the found preambles as the build read them (what the kit writes twice settled in them), so a rebuild that
     has no kit gets the same LaTeX in the same order. ``preamble_files`` unchanged when no kit writes a preamble."""
     files = list(preamble_files or [])
-    preambles = settled_embedded_preambles(document, metadata_files, files)
+    preambles = settled_embedded_preambles(document, metadata_files, files, no_auto=no_auto)
     if preambles is None:
         return files
     body, texts = preambles

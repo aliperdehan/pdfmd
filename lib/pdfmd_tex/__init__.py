@@ -133,7 +133,7 @@ def package_latex_keys(md_path: Path, metadata_files: list[Path] | None = None,
     """{front-matter key: macro name} the LaTeX packages of the document's preamble (or its metadata's header-includes)
     ask for in their `<package>-pdfmd.yaml` (`latex-keys:`)."""
     keys: dict[str, str] = {}
-    for folder, package, _ in core.office_packages(md_path, metadata_files or [], None):
+    for folder, package, _ in core.office_packages(md_path, metadata_files or [], no_auto):
         helper = core.package_helper(folder, package, no_auto, md_path)
         wanted = helper[0].get("latex-keys") if helper else None
         if isinstance(wanted, dict):

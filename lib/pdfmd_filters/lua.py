@@ -18,8 +18,7 @@ def package_lua_names(md_path: Path, metadata_files: list[Path], no_auto: list[s
     """The Lua filters a document's LaTeX packages bring: `<package>.lua` for each local package its preamble loads, and what
     the package's `<package>-pdfmd.yaml` lists under `lua:` (v3.28.37; before, one package's name was written in pdfmd)."""
     names: list[str] = []
-    package_no_auto = [kind for kind in ("kit", "kpsewhich") if core.auto_disabled(no_auto, kind)] or None
-    for folder, package, _ in core.office_packages(md_path, metadata_files, package_no_auto):
+    for folder, package, _ in core.office_packages(md_path, metadata_files, no_auto):
         listed = [f"{package}.lua"]
         helper = core.package_helper(folder, package, no_auto, md_path)
         extra = helper[0].get("lua") if helper else None
