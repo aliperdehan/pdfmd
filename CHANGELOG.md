@@ -1,5 +1,13 @@
 # Changelog — pdfmd.py
 
+## v3.34.216 — 2026-12-02
+
+Pre-edit state: commit `d711e2b`. An abbreviated excerpts option let the outer
+command reserve stdout for a build record and send the excerpts answer to stderr.
+Normalise the excerpts spelling and split off its arguments before deciding
+which command owns JSON output. Subprocess tests cover the full spelling and
+all four abbreviations with both positions of the JSON flag.
+
 ## v3.34.215a — 2026-12-02
 
 Pre-edit state: commit `77e39e6`. The shared-core guard in test_split accepted only a

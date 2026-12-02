@@ -82,34 +82,36 @@ def refuse_disabled(args: argparse.Namespace, hidden: list[argparse.Action],
 
 
 def run_main() -> None:
-    argv = sys.argv[1:]
-    for word in argv:
-        if word in ("--", "--excerpts"):
+    argv, excerpts = sys.argv[1:], None
+    want_json = False
+    for index, word in enumerate(argv):
+        if word == "--":
+            break
+        # --exce is the shortest unambiguous prefix (--exc also matches --exclude).
+        # Split the excerpts command before argparse can interpret any of its options.
+        if word.startswith("--exce") and "--excerpts".startswith(word):
+            argv, excerpts = [*argv[:index], "--excerpts"], argv[index + 1:]
             break
         if word.partition("=")[0] in ("--json", "--jso"):
-            result = core.load_package("pdfmd_result")
-            return result.run(_run_command, argv)
-    _run_command()
+            want_json = True
+    if want_json:
+        result = core.load_package("pdfmd_result")
+        return result.run(lambda: _run_command(argv, excerpts), argv)
+    _run_command(argv, excerpts)
 
 
 @chatter_scope(muted=frozenset())
 @transcript.scope(pending=True)
 @summary.scope(display=True)
-def _run_command() -> None:
+def _run_command(argv, excerpts) -> None:
     from pdfmd_output import stale
 
     with stale.track(), ExitStack() as tools, ExitStack() as document_tools:
-        _run_main(tools, document_tools)
+        _run_main(tools, document_tools, argv, excerpts)
 
 
-def _run_main(tools, document_tools) -> None:
+def _run_main(tools, document_tools, argv, excerpts) -> None:
     parser, hidden = command_line_parser()
-    argv, excerpts = sys.argv[1:], None
-    if "--excerpts" in argv and ("--" not in argv or argv.index("--excerpts") < argv.index("--")):
-        # `--excerpts` takes the rest of the line as its own command line. argparse's REMAINDER does not hold on to
-        # it on Python 3.9 and 3.10 (`--page` was read as an ambiguous pdfmd option): split it off before parsing.
-        at = argv.index("--excerpts")
-        argv, excerpts = argv[:at + 1], argv[at + 1:]
     from pdfmd_args import normalise_metadata_options, normalise_style_options
 
     args, pandoc_options = parser.parse_known_args(normalise_metadata_options(normalise_style_options(argv)))

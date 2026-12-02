@@ -82,6 +82,26 @@ class Result(unittest.TestCase):
                 self.assertEqual(done.stdout, "")
                 self.assertIn("expected one argument", done.stderr)
 
+    def test_excerpts_spellings_keep_their_own_json_output(self):
+        added = self.run_pdfmd("--excerpts", "add", "--remark", "A note", "--json", add_json=False)
+        self.assertEqual(added.returncode, 0, added.stderr)
+        ident = json.loads(added.stdout)["id"]
+        for option in ("--exce", "--excer", "--excerp", "--excerpt", "--excerpts"):
+            with self.subTest(option=option):
+                done = self.run_pdfmd(option, "list", "--json", add_json=False)
+                self.assertEqual(done.returncode, 0, done.stderr)
+                records = json.loads(done.stdout)
+                self.assertIsInstance(records, list)
+                self.assertEqual([entry["id"] for entry in records], [ident])
+
+                done = self.run_pdfmd(option, "show", "--json", add_json=False)
+                self.assertEqual(done.returncode, 2, done.stderr)
+                self.assertEqual(set(json.loads(done.stdout)), {"error"})
+
+                outer = self.record(self.run_pdfmd(option, "list", "--json"), 2, "failed")
+                self.assertEqual(outer["error"]["id"], "usage-error")
+                self.assertIn("Put --json after the --excerpts action", outer["error"]["message"])
+
     def test_record_ids_use_the_mute_parser(self):
         script = """
 import sys
