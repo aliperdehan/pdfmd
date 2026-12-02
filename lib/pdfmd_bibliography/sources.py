@@ -67,8 +67,13 @@ def resource_folders(sources, metadata_files):
     return list(dict.fromkeys((cwd if name == "." else Path(name)).resolve() for name in entries))
 
 
-def locate(name, folders):
+def locate(name, folders, document=None, metadata_files=()):
     path = Path(str(name)).expanduser()
+    if document is not None and len(path.parts) == 1 and path.name != ".." and not path.is_absolute():
+        kits = core.deferred("pdfmd_kitset", "resource_kits")(document, metadata_files)
+        if kits:
+            return core.deferred("pdfmd_kitset", "find_resource")(
+                document, (path,), metadata_files, kits=kits, fallback=folders) or path
     return next((folder / path for folder in folders if (folder / path).is_file()), path)
 
 
@@ -189,7 +194,7 @@ def merge_sources(sources, metadata_files, arguments, no_auto=None):
             for name in reversed(values(mapping.get(key))):
                 if not name or isinstance(name, (dict, bool)):
                     continue
-                path = locate(name, folders)
+                path = locate(name, folders, sources[0], metadata_files)
                 identity = path.resolve()
                 if identity in files:
                     continue

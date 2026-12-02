@@ -45,22 +45,25 @@ def kpsewhich_locate(names: list[str], cwd: str | None = None) -> dict[str, Path
     return found
 
 
-def read_package_helper(folder: Path, package: str) -> tuple[dict, Path] | None:
+def read_package_helper(folder: Path, package: str, *, shelves=(), checked=False, folded=True) -> tuple[dict, Path] | None:
     """The first sidecar file, else the helper blocks of the package's kit, as (mapping, path) or None."""
     if core.yaml is None:
         return None
     name = f"{package}-pdfmd.yaml"
-    candidates = [folder / name]
+    candidates = [(folder / name, folder)]
     for place in package_kit_places(folder)[1:]:
-        candidates.extend((place / name, place / "pdfmd.yaml"))
-    for candidate in candidates:
+        candidates.extend(((place / name, folder), (place / "pdfmd.yaml", folder)))
+    candidates.extend((shelf / name, shelf) for shelf in shelves)
+    for candidate, root in candidates:
         if candidate.is_file():
+            if checked and (not contains_path(folder, root) or not contains_path(root, candidate)):
+                raise SystemExit(f"{candidate.name}: resource leaves its search folder {root}; refused")
             try:
                 data = core.yaml.safe_load(candidate.read_text(encoding="utf-8"))
             except (OSError, core.yaml.YAMLError):
                 return None
             return (data, candidate) if isinstance(data, dict) else None
-    return _folded_package_helper(folder, package)
+    return _folded_package_helper(folder, package) if folded else None
 
 
 def _folded_package_helper(folder: Path, package: str) -> tuple[dict, Path] | None:
@@ -84,8 +87,11 @@ def _folded_package_helper(folder: Path, package: str) -> tuple[dict, Path] | No
     return None
 
 
-def _report_package_helper(folder: Path, package: str) -> None:
-    helper = read_package_helper(folder, package)
+def _report_package_helper(kit, folder: Path) -> None:
+    package = kit.package
+    helper = read_package_helper(folder, package, folded=not kit.resources)
+    if helper is None and kit.resources:
+        helper = read_package_helper(kit.folder, package, shelves=kit.resources, checked=True)
     if helper is None:
         return
     data, path = helper
@@ -180,7 +186,7 @@ def kits_report(names: list[str], no_auto: list[str] | None = None) -> bool:
                 if value:
                     print(f"  {label:<9} {', '.join(item.name for item in value)}")
             if kit.package:
-                _report_package_helper(found.package_folder or kit.folder, kit.package)
+                _report_package_helper(kit, found.package_folder or kit.folder)
             elif kit.helper:
                 print(f"  helper    {', '.join(kit.helper)}")
             if kit.carry:

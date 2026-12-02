@@ -51,7 +51,7 @@ def check_bibliography(document: Path, metadata_files: list[Path], variables: li
     missing: list[str] = []
     folders = [*resource_folders([document], metadata_files), *core.accessory_directories(document.parent, document.stem), Path.cwd()]
     for name in names:
-        found = locate(name, folders)
+        found = locate(name, folders, document, metadata_files)
         if not found.is_file():
             missing.append(name)
             continue

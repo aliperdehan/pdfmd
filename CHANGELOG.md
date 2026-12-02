@@ -1,5 +1,14 @@
 # Changelog — pdfmd.py
 
+## v3.34.220 — 2026-12-02
+
+Pre-edit state: commit `bc6434b`. [kits] A build can now find bare names in the
+report's folders, the kit root and the declared resource folders, in that order.
+pdfmd checks the resolved file before reading it. Pandoc gets the same folder
+order on its resource path. The search covers citations, kit YAML and Lua,
+package helpers and literal TeX references. Scratch regressions exercise the
+order, missing files and escaping symlinks with Pandoc 3.1.3 and 3.13.
+
 ## v3.34.219 — 2026-12-02
 
 Pre-edit state: commit `1ac64d9`. [kits] Format-2 template kits can declare an ordered

@@ -66,7 +66,7 @@ def bibliography_keys(sources, metadata, arguments, no_auto, extra_layers=(), in
         for name in ("references", "references+"):
             keys.update(str(item["id"]) for item in values(mapping.get(name)) if isinstance(item, dict) and "id" in item)
         for name in ("bibliography", "bibliography+"):
-            files.update(locate(value, folders) for value in values(mapping.get(name)) if isinstance(value, str))
+            files.update(locate(value, folders, sources[0], metadata) for value in values(mapping.get(name)) if isinstance(value, str))
     if include_candidates and not core.discovery_disabled(no_auto, "bib"):
         files.update(candidates(sources, metadata))
     for path in files:

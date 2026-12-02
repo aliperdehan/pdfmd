@@ -89,7 +89,7 @@ def bibliography(document, metadata, *, guard=None):
             if isinstance(entry, dict) and "id" in entry:
                 result.setdefault(str(entry["id"]), (entry, origin.parent))
         for name in values(mapping.get("bibliography")):
-            path = locate(name, [origin.parent, *folders])
+            path = locate(name, [origin.parent, *folders], document, metadata)
             if guard is not None:
                 if not path.is_file():
                     continue

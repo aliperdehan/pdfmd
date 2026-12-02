@@ -27,7 +27,7 @@ EMBEDDED_RESOURCE_DIRS: list[Path] = []
 
 
 def resource_path_option(document_directory: Path, pandoc_cwd: Path,
-                         metadata_files: list[Path] | None = None) -> list[str]:
+                         metadata_files: list[Path] | None = None, *, document: Path | None = None) -> list[str]:
     """--resource-path to keep image/include lookups anchored to the
     document's own directory even when pandoc_cwd points elsewhere.
 
@@ -52,6 +52,13 @@ def resource_path_option(document_directory: Path, pandoc_cwd: Path,
     decides a lookup that would otherwise fail: anything that resolves
     today still resolves to the same file.
     """
+    if document is not None:
+        kits = core.deferred("pdfmd_kitset", "resource_kits")(document, metadata_files or ())
+        if kits:
+            roots = core.deferred("pdfmd_kitset", "resource_roots")(document, metadata_files or (), kits)
+            entries = ["." if folder == pandoc_cwd else str(folder)
+                       for folder in dict.fromkeys([*roots, *EMBEDDED_RESOURCE_DIRS])]
+            return ["--resource-path", os.pathsep.join(entries)]
     extra: list[Path] = []
     for metadata in metadata_files or []:
         real_directory = metadata.resolve().parent

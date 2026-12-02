@@ -230,7 +230,7 @@ def _run(core, *, records,
             open_file(output)
         return
     pandoc_cwd = pandoc_working_directory(metadata_cwd(metadata_files, files[0].parent))
-    report_resource_path = resource_path_option(files[0].parent, pandoc_cwd, metadata_files)
+    report_resource_path = resource_path_option(files[0].parent, pandoc_cwd, metadata_files, document=files[0])
 
     measurement_state = {}
     from pdfmd_cite import numbered
@@ -620,7 +620,8 @@ def _run(core, *, records,
                     def run_report_pandoc(command: list[str], target: Path):
                         from pdfmd_tex.references import pandoc_sources
 
-                        sources = (pandoc_sources(command, files[0].parent, pandoc_cwd, tex_path_warnings)
+                        sources = (pandoc_sources(command, files[0].parent, pandoc_cwd, tex_path_warnings,
+                                                  kit_document=files[0], metadata=metadata_files)
                                    if engine in LATEX_ENGINES else contextlib.nullcontext(command))
                         with sources as prepared_command:
                             log_cmd(prepared_command, pandoc_cwd, args.verbose)

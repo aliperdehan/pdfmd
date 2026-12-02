@@ -1,5 +1,6 @@
 """Named preambles and Lua filters, with the file that owns each relative path."""
 import sys
+from pathlib import Path
 
 from pdfmd_base import UsageError, core
 from pdfmd_log import emit
@@ -66,7 +67,13 @@ def files(document, metadata_files, kind):
             held.extend((owner, name) for name in values)
     resolved = []
     for owner, name in held:
-        path = (owner.parent / name).resolve()
+        path = owner.parent / name
+        if kind == 'lua-filter' and len(Path(name).parts) == 1:
+            match = core.deferred("pdfmd_kitset", "find_resource")(document, (name,), metadata_files,
+                                                                  fallback=(owner.parent,))
+            if match is not None:
+                path = match
+        path = path.resolve()
         if not path.is_file():
             if kind == 'lua-filter' and owner == document and core.is_assembled_document(document):
                 # An assembled --lua-mode ref document retains its existing best-effort behaviour.

@@ -261,7 +261,7 @@ def csl_args(sources: list[Path], metadata_files: list[Path], pandoc_options: li
             if re.match(r"^https?://", path, re.I):
                 return path
             try:
-                return locate(path, folders).resolve()
+                return locate(path, folders, source, metadata_files).resolve()
             except (OSError, RuntimeError, ValueError):
                 return path
 
@@ -281,6 +281,15 @@ def csl_args(sources: list[Path], metadata_files: list[Path], pandoc_options: li
         forwarded[cli_span] = arguments
         return forwarded
 
+    if citeproc and isinstance(value, str) and value and not re.match(r"^https?://", value, re.I):
+        from pdfmd_config.pandoc_defaults import option_values
+
+        names = (value,) if value.lower().endswith(".csl") else (value, value + ".csl")
+        if not option_values(options, "--resource-path"):
+            local = core.deferred("pdfmd_kitset", "find_resource")(source, names, metadata_files)
+            if local is not None:
+                discovered("CSL", local, core.VERBOSE_OUTPUT)
+                return with_style(local)
     if citeproc and isinstance(value, str) and value and (installed := installed_csl(value, sources, metadata_files, options)):
         discovered("CSL", installed, core.VERBOSE_OUTPUT)
         return with_style(installed)
@@ -432,7 +441,7 @@ def convert_via_native_bibliography(md_path: Path, output: Path, effective_from:
             for metadata in prepared_metadata:
                 cmd += ["--metadata-file", str(metadata)]
             pandoc_cwd = core.pandoc_working_directory(core.metadata_cwd(metadata_files, md_path.parent))
-            cmd += core.resource_path_option(md_path.parent, pandoc_cwd, metadata_files)
+            cmd += core.resource_path_option(md_path.parent, pandoc_cwd, metadata_files, document=md_path)
             template = template_args(md_path, metadata_files, "beamer" if presentation else "latex", output,
                                      pandoc_options, pandoc_cwd, no_auto, verbose)
             if presentation and slide_level is not None:

@@ -39,14 +39,29 @@ def candidates(sources, metadata_files):
 
     folders = [*core.accessory_directories(sources[0].resolve().parent, sources[0].stem),
                *resource_folders(sources, metadata_files)]
+    document = sources[0]
+    kits = core.deferred("pdfmd_kitset", "resource_kits")(document, metadata_files)
+    if kits:
+        folders = [*core.deferred("pdfmd_kitset", "resource_roots")(document, metadata_files, kits), *folders]
     paths = []
+    names = set()
     for folder in dict.fromkeys(folders):
         try:
             found = sorted(folder.iterdir(), key=lambda item: core.natural_key(item.name))
         except OSError:
             continue
         for path in found:
-            if path.suffix.lower() in (".bib", ".bibtex", ".biblatex") and path.is_file() and path.resolve() not in paths:
+            if path.suffix.lower() not in (".bib", ".bibtex", ".biblatex") or not path.is_file():
+                continue
+            if kits:
+                if path.name in names:
+                    continue
+                names.add(path.name)
+                path = core.deferred("pdfmd_kitset", "find_resource")(
+                    document, (path.name,), metadata_files, kits=kits, fallback=folders)
+                if path is None:
+                    continue
+            if path.resolve() not in paths:
                 paths.append(path.resolve())
     return paths
 
@@ -71,7 +86,7 @@ def discover(sources, metadata_files, layers, read, no_auto):
             for name in values(mapping.get(key)):
                 if not name or isinstance(name, (dict, bool)):
                     continue
-                path = locate(name, folders).resolve()
+                path = locate(name, folders, sources[0], metadata_files).resolve()
                 named.add(path)
                 parsed = read(path)
                 if parsed is not None:

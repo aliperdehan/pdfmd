@@ -566,7 +566,7 @@ def _convert_one_core(md_path: Path, out_dir: Path | None, presentation: bool, f
                 from pdfmd_office.route import pinned_reference_options
 
                 pandoc_options = pinned_reference_options(target_format, pandoc_options, pandoc_cwd)
-                cmd += core.resource_path_option(md_path.parent, pandoc_cwd, metadata_files)
+                cmd += core.resource_path_option(md_path.parent, pandoc_cwd, metadata_files, document=md_path)
                 template = template_args(md_path, metadata_files, writer, output, pandoc_options, pandoc_cwd, no_auto, verbose)
                 if is_tex_target:
                     # Only the PDF path's FIRST attempt (PREFERRED_FONT, or an
@@ -892,7 +892,7 @@ def _convert_one_core(md_path: Path, out_dir: Path | None, presentation: bool, f
                         cmd += core.PARTIAL_METADATA
                     cmd += core.table_keep_metadata(md_path, metadata_files)
                     pandoc_cwd = core.pandoc_working_directory(core.metadata_cwd(metadata_files, md_path.parent))
-                    cmd += core.resource_path_option(md_path.parent, pandoc_cwd, metadata_files)
+                    cmd += core.resource_path_option(md_path.parent, pandoc_cwd, metadata_files, document=md_path)
                     template = template_args(md_path, metadata_files, pdf_writer(engine, presentation), output,
                                              pandoc_options, pandoc_cwd, no_auto, verbose)
                     if presentation:
@@ -1052,7 +1052,8 @@ def _convert_one_core(md_path: Path, out_dir: Path | None, presentation: bool, f
                     def run_pandoc(command: list[str], target: Path):
                         from pdfmd_tex.references import pandoc_sources
 
-                        sources = (pandoc_sources(command, md_path.parent, pandoc_cwd, tex_path_warnings)
+                        sources = (pandoc_sources(command, md_path.parent, pandoc_cwd, tex_path_warnings,
+                                                  kit_document=md_path, metadata=metadata_files)
                                    if engine in core.LATEX_ENGINES else contextlib.nullcontext(command))
                         with sources as prepared_command:
                             prepared_command = core.headers_as_metadata(prepared_command)

@@ -47,11 +47,15 @@ def markdown_tex(text: str) -> str:
 
 
 class IncludedPaths:
-    def __init__(self, document: Path, cwd: Path, stack: ExitStack, warned: set):
+    def __init__(self, document: Path, cwd: Path, stack: ExitStack, warned: set, *, kit_document=None, metadata=()):
         self.document = document.resolve()
         self.cwd = cwd.resolve()
         self.stack = stack
         self.warned = warned
+        self.kit_document = kit_document
+        self.metadata = metadata
+        self.resource_kits = (core.deferred("pdfmd_kitset", "resource_kits")(kit_document, metadata)
+                              if kit_document is not None else [])
         self.scratch: Path | None = None
         self.saved = 0
         self.fragments: dict[Path, Path] = {}
@@ -82,6 +86,10 @@ class IncludedPaths:
                 extensions += GRAPHIC_EXTENSIONS
             elif command == "includepdf":
                 extensions += (".pdf",)
+        if self.resource_kits and not absolute and len(Path(name).parts) == 1:
+            return core.deferred("pdfmd_kitset", "find_resource")(
+                self.kit_document, tuple(name + ext for ext in extensions), self.metadata,
+                kits=self.resource_kits, fallback=directories)
         found = {}
         for folder in dict.fromkeys(directories):
             match = next((folder / (name + ext) for ext in extensions if (folder / (name + ext)).is_file()), None)
@@ -100,14 +108,14 @@ class IncludedPaths:
         return next(iter(found.values()), None)
 
     def rewrite(self, text: str, source: Path, *, nested: bool = False, markdown: bool = False) -> str:
-        if not nested and not HAS_INPUT.search(text):
+        if not self.resource_kits and not nested and not HAS_INPUT.search(text):
             return text
         visible = markdown_tex(text) if markdown else text
         result = []
         start = 0
         for match in REFERENCE.finditer(visible):
             command = match["command"]
-            if command is None or (not nested and command not in TEX_COMMANDS):
+            if command is None or (not self.resource_kits and not nested and command not in TEX_COMMANDS):
                 continue
             left, right = match.span("name")
             name = text[left:right].strip()
@@ -116,10 +124,10 @@ class IncludedPaths:
                 continue
             if command in TEX_COMMANDS:
                 updated = self.fragment(path)
-                if not nested and updated == path:
+                if not self.resource_kits and not nested and updated == path:
                     continue
                 path = updated
-            elif not nested:
+            elif not self.resource_kits and not nested:
                 continue
             result.extend((text[start:left], path.as_posix()))
             start = right
@@ -158,10 +166,11 @@ def tex_source(path: Path, document: Path, cwd: Path, warned: set[tuple[Path, Pa
 
 
 @contextmanager
-def pandoc_sources(command: list[str], document: Path, cwd: Path, warned: set[tuple[Path, Path]]):
+def pandoc_sources(command: list[str], document: Path, cwd: Path, warned: set[tuple[Path, Path]], *,
+                   kit_document=None, metadata=()):
     """Prepare only Pandoc's source and header arguments for the duration of a build."""
     with ExitStack() as stack:
-        paths = IncludedPaths(document, cwd, stack, warned)
+        paths = IncludedPaths(document, cwd, stack, warned, kit_document=kit_document, metadata=metadata)
         revised = list(command)
         inputs = {index: "" for index in range(1, command.index("-o"))} if "-o" in command else {}
         for index, word in enumerate(command[:-1]):

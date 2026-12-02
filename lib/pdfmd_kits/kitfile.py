@@ -154,8 +154,25 @@ def _relative(text: str, folder: Path, where: str, problems: list[str], must_exi
     return path
 
 
-def _files(value, folder: Path, where: str, problems: list[str]) -> tuple[Path, ...]:
-    found = [_relative(item, folder, where, problems) for item in _strings(value, where, problems)]
+def _files(value, folder: Path, where: str, problems: list[str], resources=(), report_folders=()) -> tuple[Path, ...]:
+    found = []
+    for item in _strings(value, where, problems):
+        if not resources:
+            found.append(_relative(item, folder, where, problems))
+            continue
+        path = _relative(item, folder, where, problems, must_exist=False)
+        if path is None:
+            continue
+        name = path.relative_to(folder)
+        try:
+            hit = resource_file((name,), (*report_folders, folder, *resources) if bare_name(name) else (folder,))
+        except KitError as error:
+            problems.append(f"{where}: {error}")
+            continue
+        if hit is None:
+            problems.append(f"{where}: {item!r} is not a file in the kit's folder")
+        else:
+            found.append(hit)
     return tuple(path for path in found if path is not None)
 
 
@@ -165,6 +182,22 @@ def contains_path(folder: Path, path: Path) -> bool:
         return path.resolve().is_relative_to(folder.resolve())
     except (OSError, RuntimeError, ValueError):
         return False
+
+
+def bare_name(path: Path) -> bool:
+    return len(path.parts) == 1 and path.name != ".." and not PureWindowsPath(str(path)).drive and "\\" not in str(path)
+
+
+def resource_file(names, folders) -> Path | None:
+    """First file in shelf order, with name variants tried within each shelf."""
+    for folder in dict.fromkeys(folders):
+        for name in names:
+            path = folder / name
+            if path.is_file():
+                if not contains_path(folder, path):
+                    raise KitError(f"{path.name}: resource leaves its search folder {folder}; refused")
+                return path
+    return None
 
 
 def _resource_folders(value, folder: Path, problems: list[str]) -> tuple[Path, ...]:
@@ -229,7 +262,8 @@ def _manifest_fields(data: dict, problems: list[str]) -> dict:
     return fields
 
 
-def load_kit(path: Path, extra_aliases: dict | None = None, *, package_folder: Path | None = None) -> Kit:
+def load_kit(path: Path, extra_aliases: dict | None = None, *, package_folder: Path | None = None,
+             report_folders: tuple[Path, ...] = ()) -> Kit:
     """The kit of the `.kit` file ``path``, checked. ``extra_aliases`` ({mode: [alias, ...]}) are names a user added without
     editing the kit (the config's `kits:` entry). A TeX lookup supplies the style file's folder for the version fallback.
     Raises KitError listing every fault found, not just the first."""
@@ -322,7 +356,8 @@ def load_kit(path: Path, extra_aliases: dict | None = None, *, package_folder: P
                 seen[key] = mode_name
         modes[mode_name] = Mode(
             name=mode_name, aliases=aliases, options=_strings(raw.get("options"), f"{where}: `options:`", problems),
-            defaults=_files(raw.get("defaults"), folder, f"{where}: `defaults:`", problems), metadata=metadata,
+            defaults=_files(raw.get("defaults"), folder, f"{where}: `defaults:`", problems, resources, report_folders),
+            metadata=metadata,
             latex=_strings(raw.get("latex"), f"{where}: `latex:`", problems),
             description=raw.get("description", "") if isinstance(raw.get("description", ""), str) else "")
     default_mode = data.get("default-mode", "")
@@ -367,8 +402,8 @@ def load_kit(path: Path, extra_aliases: dict | None = None, *, package_folder: P
             if word not in markup_off:
                 markup_off.append(word)
     latex = _strings(data.get("latex"), "`latex:`", problems)
-    lua = _files(data.get("lua"), folder, "`lua:`", problems)
-    defaults = _files(data.get("defaults"), folder, "`defaults:`", problems)
+    lua = _files(data.get("lua"), folder, "`lua:`", problems, resources, report_folders)
+    defaults = _files(data.get("defaults"), folder, "`defaults:`", problems, resources, report_folders)
     if problems:
         raise KitError([f"{path}: {problem}" for problem in problems], path)
     if not version and package:

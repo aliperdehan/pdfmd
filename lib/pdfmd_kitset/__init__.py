@@ -242,7 +242,8 @@ def _active_kits(md_path: Path, metadata_files: list[Path] | None, no_auto: list
     for choice in selection.combine(layers, core.KIT_CLI, setting):
         try:
             found = find_kit(choice.ref, md_path.parent, no_auto, named_only=choice.layer == "folder")
-            kit = load_kit(found.path, found.aliases, package_folder=found.package_folder)
+            kit = load_kit(found.path, found.aliases, package_folder=found.package_folder,
+                           report_folders=tuple(report_resource_folders(md_path, metadata_files)))
             if kit.kind != "template":
                 raise KitError(f"{kit.path}: `kit:` selects a template kit. Use `--kits {kit.name}` to describe this engine card.")
             mode = resolve_mode(kit, choice.mode)
@@ -281,7 +282,56 @@ def kit_overlay(kit, label: str, mapping: dict) -> Path | None:
     return path
 
 
-def kit_metadata_files(kits: list) -> list[Path]:
+def report_resource_folders(document: Path, metadata_files) -> list[Path]:
+    """The document's own search folders, including local metadata and its real directory."""
+    folders = core.accessory_directories(document.parent.resolve(), document.stem)
+    for path in metadata_files:
+        if path not in KIT_METADATA:
+            folders.extend((path.parent, path.resolve().parent))
+    return list(dict.fromkeys(folders))
+
+
+def resource_kits(document, metadata_files):
+    """Only a selected manifest with shelves opts the document into the resource search."""
+    kits = core.active_kits(document, metadata_files, None)
+    return kits if any(item.kit.resources for item in kits) else []
+
+
+def resource_roots(document, metadata_files, kits):
+    yield from report_resource_folders(document, metadata_files)
+    for item in kits:
+        yield item.kit.folder
+        yield from item.kit.resources
+
+
+def find_resource(document, names, metadata_files=(), *, kits=None, fallback=()):
+    """Resolve relative names using the selected kits' checked search folders."""
+    kits = resource_kits(document, metadata_files) if kits is None else kits
+    if not kits:
+        return None
+    from pdfmd_kits.kitfile import KitError, bare_name, contains_path, resource_file
+
+    names = tuple(Path(name) for name in names)
+    if any(name.is_absolute() or ".." in name.parts or "\\" in str(name) for name in names):
+        return None
+    roots = list(resource_roots(document, metadata_files, kits))
+    shelves = {folder: item.kit for item in kits for folder in item.kit.resources}
+    try:
+        for folder in dict.fromkeys([*roots, *fallback]):
+            kit = shelves.get(folder)
+            if kit is not None:
+                if not all(bare_name(name) for name in names):
+                    continue
+                if not contains_path(kit.folder, folder):
+                    raise KitError(f"{folder}: resource folder leaves {kit.folder}; refused")
+            if hit := resource_file(names, (folder,)):
+                return hit
+    except KitError as error:
+        raise SystemExit(str(error)) from None
+    return None
+
+
+def kit_metadata_files(kits: list, document: Path | None = None, local_files=()) -> list[Path]:
     """The metadata files the kits supply, lowest first: for each kit its defaults, its inline metadata, its mode's defaults, its
     mode's metadata. Each is remembered in KIT_METADATA with the kit's folder."""
     files: list[Path] = []
@@ -291,8 +341,20 @@ def kit_metadata_files(kits: list) -> list[Path]:
                  *(mode.defaults if mode else ()), kit_overlay(kit, "mode", mode.metadata if mode else {})]
         for path in parts:
             if path is not None and path not in files:
-                KIT_METADATA[path] = kit.folder
-                files.append(path)
+                if not kit.resources or path not in local_files:
+                    KIT_METADATA[path] = kit.folder
+                    files.append(path)
+                if kit.resources and document is not None:
+                    options = core.metadata_file_yaml(path).get("pdfmd-options")
+                    for name in core.option_names(options if isinstance(options, dict) else {}, "yaml"):
+                        candidate = Path(name)
+                        names = (candidate, candidate.with_suffix(".yaml")) if not candidate.suffix else (candidate,)
+                        extra = find_resource(document, names, local_files, kits=[item])
+                        if extra is None:
+                            raise SystemExit(f"{path}: Metadata file not found: {name}")
+                        if extra not in files and extra not in local_files:
+                            KIT_METADATA[extra] = kit.folder
+                            files.append(extra)
     return files
 
 
@@ -364,10 +426,17 @@ def package_helper(folder: Path, package: str, no_auto: list[str] | None = None,
     `latex-keys:` would be lost without a word (v3.31.29): the same file is then looked for beside the `.sty` of a selected
     kit, then of the installed copy kpsewhich finds; the path returned is the one that gave it. `--no-auto kit` and
     `--no-auto kpsewhich` (bare `--no-auto` too) take those places off."""
-    found = core.read_package_helper(folder, package)
+    opted_in = [] if document is None or core.auto_disabled(no_auto, "kit") else resource_kits(document, None)
+    found = (core.read_package_helper(folder, package, checked=True, folded=False)
+             if opted_in else core.read_package_helper(folder, package))
     if found or core.yaml is None:
         return found
     others: list[Path] = [] if core.auto_disabled(no_auto, "kit") else core.kit_package_folders(package, document)
+    for item in opted_in:
+        if item.kit.package and item.kit.package.casefold() == package.casefold() and item.kit.resources:
+            found = core.read_package_helper(item.kit.folder, package, shelves=item.kit.resources, checked=True)
+            if found:
+                return found
     if not core.auto_disabled(no_auto, "kpsewhich"):
         installed = core.installed_package_folder(package)
         if installed:
@@ -377,7 +446,7 @@ def package_helper(folder: Path, package: str, no_auto: list[str] | None = None,
             found = core.read_package_helper(other, package)
             if found:
                 return found
-    return None
+    return core.read_package_helper(folder, package, checked=True) if opted_in else None
 
 
 def header_includes_texts(md_path: Path, metadata_files: list[Path]) -> list[str]:

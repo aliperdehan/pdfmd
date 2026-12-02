@@ -513,7 +513,7 @@ def find_metadata(directory: Path, requested: list[str] | None, report: bool = F
     if kits and document is not None and found is not AUTO_METADATA_DISABLED:
         here = [*(found if isinstance(found, list) else [found] if found is not None else []), *folders,
                 *([extra] if extra is not None else [])]
-        supplied = core.kit_metadata_files(core.active_kits(document, here))
+        supplied = core.kit_metadata_files(core.active_kits(document, here), document, here)
     if (extra is None and not folders and not supplied) or found is AUTO_METADATA_DISABLED:
         return found
     listed = [*(found if isinstance(found, list) else [found] if found is not None else []), *folders, *supplied,
