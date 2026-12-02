@@ -44,7 +44,7 @@ from contextlib import contextmanager
 from pathlib import Path, PurePosixPath
 from tempfile import mkdtemp
 
-from .paths import confined_destination
+from .paths import check_portable_parts, confined_destination
 
 from pdfmd_base import UsageError, core
 from pdfmd_base import timed
@@ -375,7 +375,7 @@ def split_preamble_parts(preamble_text: str, record: list) -> list[tuple[str, st
     return pieces if not any(line.strip() for line in lines) else None
 
 
-def unpack_assembled(path: Path, out_dir: Path | None, slim: bool = False) -> int:
+def unpack_assembled(path: Path, out_dir: Path | None, slim: bool = False, *, portable_names: bool = False) -> int:
     """--unpack: write what an assembled file embeds back out as files, and
     check each embedded filter's hash. Never overwrites. With ``slim`` it
     then rewrites the file itself without what was unpacked -- the original
@@ -403,6 +403,9 @@ def unpack_assembled(path: Path, out_dir: Path | None, slim: bool = False) -> in
         taken.add(candidate)
         return candidate
 
+    def payload_basename(name: str) -> str:
+        return PurePosixPath(name.replace("\\", "/")).name if portable_names else Path(name).name
+
     all_blocks = parse_embedded_blocks(text)
     blocks = [block for block in all_blocks if block["type"] == "lua-filter"]
     data_blocks = [block for block in all_blocks if block["type"] in ("bibliography", "csl")]
@@ -419,7 +422,7 @@ def unpack_assembled(path: Path, out_dir: Path | None, slim: bool = False) -> in
             files[name] = block["bytes"] if block.get("bytes") is not None else block["source"]
             notes.append(f"FILE      {name}  ({state})")
     for block in history_blocks:
-        name = unique(Path(block["name"]).name or f"{path.stem}.hst")
+        name = unique(payload_basename(block["name"]) or f"{path.stem}.hst")
         files[name] = block["source"]
         if block["declared"] == block["sha256"]:
             state = "hash matches what was written"
@@ -438,7 +441,7 @@ def unpack_assembled(path: Path, out_dir: Path | None, slim: bool = False) -> in
         label = "CSL" if block["type"] == "csl" else "BIBLIO"
         notes.append(f"{label:<10}{name}  ({state})")
     for block in blocks:
-        name = unique(Path(block["name"]).name or "filter.lua")
+        name = unique(payload_basename(block["name"]) or "filter.lua")
         files[name] = block["source"]
         if block["declared"] == block["sha256"]:
             state = "hash matches what was written"
@@ -523,6 +526,11 @@ def unpack_assembled(path: Path, out_dir: Path | None, slim: bool = False) -> in
             metadata_unpacked = bool(origin and origin.get("files"))
     # Validate the complete plan before reading existing files, creating folders or slimming the source.
     for name in files:
+        if portable_names:
+            try:
+                check_portable_parts(PurePosixPath(name).parts)
+            except ValueError as error:
+                raise SystemExit(f"cannot restore {name!r} ({error})") from None
         try:
             confined_destination(target, name)
         except (ValueError, OSError, RuntimeError):

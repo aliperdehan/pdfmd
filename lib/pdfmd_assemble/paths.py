@@ -2,7 +2,19 @@
 
 from __future__ import annotations
 
+import re
 from pathlib import Path, PurePosixPath, PureWindowsPath
+
+_WINDOWS_DEVICE = re.compile(r"CON|PRN|AUX|NUL|CONIN\$|CONOUT\$|(?:COM|LPT)[1-9¹²³]")
+_WINDOWS_RESERVED = re.compile(r'[<>:"|?*\x00-\x1f]')
+
+
+def check_portable_parts(parts: tuple[str, ...]) -> None:
+    """Refuse Windows-reserved file and directory names on every host."""
+    for part in parts:
+        stem = part.partition(".")[0].rstrip(" ").upper()
+        if part.endswith((".", " ")) or _WINDOWS_RESERVED.search(part) or _WINDOWS_DEVICE.fullmatch(stem):
+            raise ValueError(f"Windows-reserved path component {part!r}")
 
 
 def relative_parts(name: str) -> tuple[str, ...]:

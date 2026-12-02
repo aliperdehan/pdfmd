@@ -1,5 +1,14 @@
 # Changelog — pdfmd.py
 
+## v3.34.229 — 2026-12-02
+
+Pre-edit state: commit `b1f3e60`. [kits] Restore could write names that are unsafe
+on Windows. Refuse reserved path components on every host, including during scratch
+unpacking, and document that an explicit output-root link chooses the destination.
+The earlier list shape of `resource_data` was never released (the last release was
+3.33.333), so the mapping needs no migration. Regressions exercise device names,
+streams, trailing dots and spaces, and a symlink at the output root.
+
 ## v3.34.228 — 2026-12-02
 
 Pre-edit state: commit `a7a8e82`. [kits] Doctor wrote generated kit preambles to

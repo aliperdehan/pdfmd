@@ -1042,9 +1042,11 @@ build (name#section) or a non-PDF target.
 --restore FILE.pdf [-o DIR] (v3.22.1) writes the layout back into
 FILE.restored/ (or DIR): name.md, metadata/, a preamble, filters, the
 bibliography, parts/ ... -- --unpack --slim does the splitting of what was
-embedded, the manifest the placing. Never overwrites (stops, writing nothing,
-if a file is there), never writes outside the folder (a path with `..`, an
-absolute or a drive path is refused). A restored Lua filter is a file beside the
+embedded, the manifest the placing. Restore stops before writing if the output
+already exists or a path resolves outside the destination. If `-o DIR` is a
+symlink, its target is the destination folder. Restore refuses Windows-reserved
+names on every platform, including device names, colons, and names ending in a
+dot or space. A restored Lua filter is a file beside the
 document like any other, so a build runs it: restore says so and names it
 (building from the attached file itself, `pdfmd-source.md`, still runs an
 embedded filter only if this machine's pdfmd wrote it, as always). Exit status 1 if the attached

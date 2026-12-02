@@ -4,6 +4,7 @@ v3.31.36: format 3 is written only for a source with folder layers (a plain one 
 from __future__ import annotations
 
 import contextlib
+import hashlib
 import io
 import json
 import sys
@@ -77,6 +78,41 @@ class Format(unittest.TestCase):
                 self.assertEqual(self.restore({**manifest, "resource_data": invalid}, out), 1)
                 self.assertIn("resource_data must be a mapping", errors.getvalue())
                 self.assertFalse((self.root / out).exists())
+
+    def test_restore_refuses_windows_reserved_payload_names_on_every_host(self):
+        data = b"Payload\n"
+        digest = hashlib.sha256(data).hexdigest()
+        for index, name in enumerate(("NUL.txt", "nested/con", "prn.md", "AuX.txt", "COM1.log", "com9",
+                     "LPT1", "lpt9.txt", "NUL .txt", "COM\u00b9.txt", "note.txt:stream", "a:stream",
+                     "dir./notes.txt", "notes.txt ", "note?.txt")):
+            with self.subTest(name=name):
+                entry = {"path": name, "size": len(data), "sha256": digest}
+                self.attachments[pdfmd.extra_key(name)] = data
+                manifest = {**self.manifest, "extras": [entry]}
+                out = f"out{index}"
+                with self.assertRaisesRegex(SystemExit, "Windows-reserved") as raised:
+                    self.restore(manifest, out)
+                self.assertIn(repr(name), str(raised.exception))
+                self.assertFalse((self.root / out).exists())
+
+    def test_restore_refuses_an_embedded_windows_device_name_in_scratch(self):
+        source = self.attachments[pdfmd.ATTACH_SOURCE].decode("utf-8")
+        source += "\n" + pdfmd.render_embedded_block("bibliography", "NUL.bib", "@book{test, title={Example}}\n")
+        self.attachments[pdfmd.ATTACH_SOURCE] = source.encode("utf-8")
+        manifest = {**self.manifest, "sha256": pdfmd.sha256_text(source), "resource_data": {"NUL.bib": True}}
+        with self.assertRaisesRegex(SystemExit, r"NUL\.bib.*Windows-reserved"):
+            self.restore(manifest, "out")
+        self.assertFalse((self.root / "out").exists())
+
+    @unittest.skipUnless(can_symlink(), "needs symbolic links")
+    def test_restore_uses_the_target_of_the_requested_root_link(self):
+        root = self.root / "chosen"
+        root.mkdir()
+        out = self.root / "out"
+        out.symlink_to(root, target_is_directory=True)
+        self.assertEqual(self.restore({**self.manifest, "name": "COM10/doc.md"}, out.name), 0)
+        self.assertTrue(out.is_symlink())
+        self.assertIn("Text.", (root / "COM10" / "doc.md").read_text(encoding="utf-8"))
 
     @unittest.skipUnless(can_symlink(), "needs symbolic links")
     def test_restore_refuses_a_destination_link_outside_before_writing(self):

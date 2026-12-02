@@ -503,8 +503,8 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--restore", type=Path, default=None, metavar="FILE",
                         help="write back the folder layout the source a PDF carries (--attach-source), or a Markdown "
                              "file keeps (--keep-source), records (name.md, metadata/, parts/, ...) into "
-                             "FILE's NAME.restored/ folder (or -o DIR). It may normalise front matter and never overwrites. With --list, only show "
-                             "what it carries")
+                             "FILE's NAME.restored/ folder (or -o DIR). It may normalise front matter, refuses Windows-reserved names "
+                             "and never overwrites. With --list, only show what it carries")
     parser.add_argument("--list", dest="list_only", action="store_true",
                         help="with --restore: show what the PDF carries, write nothing")
     parser.add_argument("--self-contained", dest="self_contained", action="store_true", default=None,

@@ -79,15 +79,21 @@ def restore_target_name(name: str) -> PurePosixPath | None:
     if RESTORE_CHAIN:
         joined = posixpath.normpath(posixpath.join(*RESTORE_CHAIN, name.replace("\\", "/")))
         name = joined if not joined.startswith("..") else ""
-    path = PurePosixPath(name.replace("\\", "/"))
-    if not path.parts or path.is_absolute() or ".." in path.parts or re.match(r"^[A-Za-z]:", path.parts[0]):
+    spelling = name.replace("\\", "/")
+    path = PurePosixPath(spelling)
+    if not path.parts or path.is_absolute() or ".." in path.parts or re.match(r"^[A-Za-z]:/", spelling):
         return None
+    try:
+        core.deferred("pdfmd_assemble.paths", "check_portable_parts")(path.parts)
+    except ValueError as error:
+        raise SystemExit(f"cannot restore {name!r} ({error})") from None
     return path
 
 
 def restore_destination(folder: Path, name: str) -> Path:
     """Check the path at the destination, including links already on disk."""
     try:
+        core.deferred("pdfmd_assemble.paths", "check_portable_parts")(PurePosixPath(name).parts)
         return core.deferred("pdfmd_assemble.paths", "confined_destination")(folder, name)
     except (OSError, RuntimeError, ValueError) as error:
         raise SystemExit(f"{core.display_path(folder)}: cannot restore {name!r} ({error})") from None
@@ -505,7 +511,7 @@ def layout_from_source(merged: str, manifest: dict, main_name: PurePosixPath,
         core.write_text_lf(assembled, merged)
         unpacked = work / "x.unpacked"
         with contextlib.redirect_stdout(io.StringIO()):
-            core.unpack_assembled(assembled, unpacked, slim=True)
+            core.unpack_assembled(assembled, unpacked, slim=True, portable_names=True)
         text = assembled.read_text(encoding="utf-8")
         found = {}
         if unpacked.is_dir():
