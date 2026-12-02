@@ -197,7 +197,11 @@ def _full(parser: argparse.ArgumentParser) -> str:
     return parser.format_help() + ("\npdfmd-options.pandoc-memory: heap size (512m, 2g); unset = off.\n"
                                  "pdfmd-options.indent (or indent:): false/unset = writer default; true = the writer's standard indent; lengths: 0.5in, 3em, 1cm.\n"
                                  + FIGURE_FIT_HELP + PRE_CITEPROC_HELP + CITATION_ALIASES_HELP + NUMBERED_REFERENCES_HELP + PROPERTIES_HELP
-                                 + FAILED_BUILD_HELP + _check_codes())
+                                 + ENGINE_CARD_HELP + FAILED_BUILD_HELP + _check_codes())
+
+
+ENGINE_CARD_HELP = ("pdfmd-options.engine-card-timeout sets the time limit for a card without its own timeout "
+                    "(300 seconds by default).\n")
 
 
 def _topic(parser: argparse.ArgumentParser, topic: str) -> str:
@@ -226,7 +230,8 @@ def _topic(parser: argparse.ArgumentParser, topic: str) -> str:
         if topic == "output":
             text += ("\npdfmd-options.pandoc-memory: heap size (512m, 2g); unset = off.\n"
                      "pdfmd-options.indent (or indent:): false/unset = writer default; true = the writer's standard indent; lengths: 0.5in, 3em, 1cm.\n"
-                     + FIGURE_FIT_HELP + PRE_CITEPROC_HELP + CITATION_ALIASES_HELP + NUMBERED_REFERENCES_HELP + PROPERTIES_HELP)
+                     + FIGURE_FIT_HELP + PRE_CITEPROC_HELP + CITATION_ALIASES_HELP + NUMBERED_REFERENCES_HELP + PROPERTIES_HELP
+                     + ENGINE_CARD_HELP)
         if topic == "setup":
             text += ("\nOn macOS, if a downloaded Calibre disk image stays attached, pdfmd prints the manual detach command.\n")
         if topic == "debug":

@@ -72,6 +72,10 @@ class TieredHelp(unittest.TestCase):
         self.assertIn("pdfmd-options.presentation", text)
         self.assertIn("--no-presentation", text)
 
+    def test_engine_card_timeout_has_a_help_topic(self):
+        for topic in ("output", "all"):
+            self.assertIn("pdfmd-options.engine-card-timeout", run("--help", topic).stdout)
+
     def test_document_indent_key_has_a_help_topic(self):
         for topic in ("output", "all"):
             self.assertIn("pdfmd-options.indent", run("--help", topic).stdout)

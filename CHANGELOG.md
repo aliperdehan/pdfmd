@@ -1,5 +1,16 @@
 # Changelog — pdfmd.py
 
+## v3.34.201 — 2026-12-02
+
+Pre-edit state: commit `fd9bd10`. [kits] Engine manifests had a kind but
+no checked command or adapter. Validate executable names, argument lists,
+formats, failure rules and placement. Run the declared program directly,
+publish only a completed output, and share the process-tree timeout with
+LibreOffice. Add the `engine-card-timeout` setting. The schema and adapter
+regressions failed before the change. They now cover missing programs,
+version probes, literal paths, exit and stderr rules, failed output and
+timeouts. The seven LibreOffice timeout tests passed with stand-ins.
+
 ## v3.34.200 — 2026-12-02
 
 Pre-edit state: commit `9409506`. [kits] The format-1 reader could not describe an

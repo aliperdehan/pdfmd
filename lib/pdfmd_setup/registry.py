@@ -66,6 +66,7 @@ UNSET = {
     "options.template": "discover a template for the writer",
     "options.pdf-engine": "first installed: lualatex, xelatex, ...",
     "options.engine-fallback": "auto: the whole chain for a new PDF; for an existing one, its engine first, and an error in the document keeps it",
+    "options.engine-card-timeout": "300 seconds",
     "options.tex-repair": "auto: a broken TeX installation is mended for the run, with a NOTE",
     "options.html.self-contained": "off", "options.html.math": "MathML", "options.css-scope": "html", "options.css": "none",
     "options.odt.engine": "auto",
@@ -147,6 +148,7 @@ FOLDER_OPTIONS = frozenset({
     "options.default-output", "options.crop-pad", "options.crop-ignore-bottom", "options.crop-page",
     "options.image-dpi", "options.image-quality", "options.image-background",
     "options.build-log", "options.build-log-keep", "options.build-log-max-size", "options.soffice-timeout", "options.diagram-timeout",
+    "options.engine-card-timeout",
     "options.no-auto", "options.auto.explicit-only", "options.auto.on", "options.kit", "options.kit-stack", "options.metadata-append", "options.metadata-parents",
     "options.path-style", "options.path-up", "options.ranking.by", "options.ranking.names",
 })
@@ -968,6 +970,9 @@ def _settings(choice, text, no_auto_kinds, setup_ui_choices, on_off) -> list[Set
              "A run that takes longer is stopped, with the process it started, and its file fails with this setting named; the "
              "other files go on. Default 300. 0: LibreOffice is never run (it counts as not installed). A negative number "
              "(-1): no limit. Per document: `soffice-timeout` in `pdfmd-options`.", "Checks and limits", "config", "number"),
+        text("options.engine-card-timeout", "Default time limit of one engine card run (seconds)",
+             "A positive number of seconds, default 300. A card's own timeout takes precedence. "
+             "Per document: engine-card-timeout in pdfmd-options.", "Checks and limits", "config", "number"),
         text("options.image-dpi", "Raster image resolution (pixels per inch)",
              "A number above 0. SVG images and raster diagrams default to 192 (the existing diagram resolution); "
              "exported pages (--to png, jpg, tiff, webp) default to 300. Per run: --image-dpi. "

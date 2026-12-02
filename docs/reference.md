@@ -2570,6 +2570,11 @@ and `gui` kinds. Optional `requires:`, `provides:` and `install:` mappings
 and the `tier:` string are descriptive and appear in `--kits`. Unknown keys
 produce a warning and are ignored in both manifest formats.
 
+An engine card declares a program on PATH and an argument list with input and
+output path placeholders. The adapter starts it directly. The card's timeout
+is a positive number of seconds. If omitted, use `engine-card-timeout` in
+`pdfmd-options` or under `options:` in the config (default 300 seconds).
+
 For a package found by `kpsewhich`, pdfmd checks beside its `.sty`, then in `pdfmd/`, then in `.pdfmd/`.
 The first folder with a kit wins. Within it, pdfmd uses `.kit` if present, otherwise the first `*.kit` in filename order.
 Paths such as `lua:` and `defaults:` are relative to the folder containing the kit file.

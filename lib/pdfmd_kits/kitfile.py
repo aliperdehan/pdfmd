@@ -41,6 +41,10 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass, field
 from pathlib import Path, PurePosixPath, PureWindowsPath
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from .engine import EngineCard
 
 FORMAT = 2
 FILE = ".kit"
@@ -112,6 +116,7 @@ class Kit:
     provides: dict = field(default_factory=dict)
     install: dict = field(default_factory=dict)
     tier: str = ""
+    engine: EngineCard | None = None
 
     def answers_to(self, text) -> bool:
         return normalise(text) == normalise(self.name)
@@ -214,12 +219,21 @@ def load_kit(path: Path, extra_aliases: dict | None = None, *, package_folder: P
     if declared > FORMAT:
         raise KitError(f"{path}: kit-format {declared} needs a newer pdfmd (this one reads kit-format {FORMAT}); "
                        "pip install --upgrade pdfmd-cli", path)
+    kind = kit_kind(data, problems)
     known_keys = TOP_KEYS | RESERVED_KEYS | (FORMAT_TWO_KEYS if declared == 2 else set())
+    if kind == "engine":
+        known_keys |= {"engine"}
     for key in data:
         if key not in known_keys:
             warnings.append(f"{path}: unknown key `{key}` (ignored)")
-    kind = kit_kind(data, problems)
     manifest = _manifest_fields(data, problems) if declared == 2 else {}
+    if kind == "engine":
+        from .engine import read_card
+
+        try:
+            manifest["engine"] = read_card(data.get("engine"))
+        except ValueError as error:
+            problems.append(str(error))
     folder = path.parent
     name = data.get("name", folder.name if folder.name else path.stem)
     if not isinstance(name, (str, int, float)) or isinstance(name, bool) or not str(name).strip() or not normalise(name):

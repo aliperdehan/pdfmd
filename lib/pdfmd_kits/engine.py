@@ -1,0 +1,213 @@
+"""Data-only engine cards. The settings seam reads core.config_options and core.first_pdfmd_option.
+The adapter uses core.log_cmd for the usual verbose output."""
+
+from __future__ import annotations
+
+import math
+import os
+import re
+import shutil
+import subprocess
+import tempfile
+from dataclasses import dataclass
+from pathlib import Path
+
+from pdfmd_base import core
+from pdfmd_base.process import run_process_tree
+
+DEFAULT_TIMEOUT = 300
+PROGRAM_NAME = re.compile(r"[A-Za-z0-9_+][A-Za-z0-9_.+-]*")
+FORMAT_NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9_+-]*")
+PLACEHOLDER = re.compile(r"\{(?:in|out)\}")
+
+
+@dataclass(frozen=True)
+class ErrorRule:
+    action: str
+    exit_status: int | None = None
+    stderr: re.Pattern | None = None
+
+    def matches(self, result: subprocess.CompletedProcess) -> bool:
+        if self.exit_status is not None:
+            return result.returncode == self.exit_status
+        return bool(self.stderr.search(result.stderr))
+
+
+@dataclass(frozen=True)
+class EngineCard:
+    program: str
+    command: tuple[str, ...]
+    takes: tuple[str, ...]
+    gives: tuple[str, ...]
+    rank: float
+    after: str = ""
+    timeout: float | None = None
+    version_probe: tuple[str, ...] = ()
+    version_regex: re.Pattern | None = None
+    errors: tuple[ErrorRule, ...] = ()
+
+
+def _mapping(value, key, fields):
+    if not isinstance(value, dict):
+        raise ValueError(f"`{key}` must be a mapping")
+    for field in value:
+        if field not in fields:
+            raise ValueError(f"unknown key `{key}.{field}`")
+    return value
+
+
+def _arguments(value, key):
+    if not isinstance(value, list) or not all(isinstance(arg, str) and "\0" not in arg for arg in value):
+        raise ValueError(f"`{key}` must be a list of string arguments")
+    return tuple(value)
+
+
+def _pattern(value, key):
+    if not isinstance(value, str) or not value:
+        raise ValueError(f"`{key}` must be a non-empty regular expression")
+    try:
+        return re.compile(value)
+    except (re.error, OverflowError) as error:
+        raise ValueError(f"`{key}` is not a valid regular expression ({error})") from None
+
+
+def _formats(value, key):
+    values = _arguments([value] if isinstance(value, str) else value, key)
+    if not values or not all(FORMAT_NAME.fullmatch(word) for word in values):
+        raise ValueError(f"`{key}` must name at least one format (for example, docx)")
+    return tuple(word.casefold() for word in values)
+
+
+def _finite(value):
+    try:
+        return math.isfinite(value)
+    except (TypeError, OverflowError, ValueError):
+        return False
+
+
+def _error_rules(value):
+    if not isinstance(value, list):
+        raise ValueError("`engine.errors` must be a list of rules")
+    rules = []
+    for index, rule in enumerate(value, 1):
+        key = f"engine.errors[{index}]"
+        rule = _mapping(rule, key, ("exit", "stderr", "action"))
+        if rule.get("action") not in ("stop", "next") or ("exit" in rule) == ("stderr" in rule):
+            raise ValueError(f"`{key}` must give an action (stop or next) and one of exit or stderr")
+        if "exit" in rule:
+            if type(rule["exit"]) is not int or rule["exit"] == 0:
+                raise ValueError(f"`{key}.exit` must be a non-zero integer exit status")
+            rules.append(ErrorRule(rule["action"], exit_status=rule["exit"]))
+        else:
+            rules.append(ErrorRule(rule["action"], stderr=_pattern(rule["stderr"], f"{key}.stderr")))
+    return tuple(rules)
+
+
+def read_card(value) -> EngineCard:
+    """Read the engine mapping. ValueError messages identify the invalid key."""
+    data = _mapping(value, "engine", ("program", "command", "takes", "gives", "errors", "timeout", "rank", "after"))
+    program = data.get("program")
+    program = {"name": program} if isinstance(program, str) else program
+    program = _mapping(program, "engine.program", ("name", "version-probe", "version-regex"))
+    name = program.get("name")
+    if not isinstance(name, str) or not PROGRAM_NAME.fullmatch(name):
+        raise ValueError("`engine.program.name` must be an executable name on PATH")
+    probe, version_regex = (), None
+    if "version-probe" in program or "version-regex" in program:
+        probe = _arguments(program.get("version-probe"), "engine.program.version-probe")
+        version_regex = _pattern(program.get("version-regex"), "engine.program.version-regex")
+
+    command = _arguments(data.get("command"), "engine.command")
+    placeholders = {mark for arg in command for mark in PLACEHOLDER.findall(arg)}
+    if placeholders != {"{in}", "{out}"} or any(re.search(r"[{}]", PLACEHOLDER.sub("", arg)) for arg in command):
+        raise ValueError("`engine.command` needs {in} and {out} placeholders; those are the only placeholders")
+
+    rank = data.get("rank")
+    if type(rank) not in (int, float) or not _finite(rank):
+        raise ValueError("`engine.rank` must be a finite number")
+    after = data.get("after", "")
+    if "after" in data and (not isinstance(after, str) or not PROGRAM_NAME.fullmatch(after)):
+        raise ValueError("`engine.after` must be an engine name")
+    timeout = data.get("timeout")
+    if "timeout" in data and (type(timeout) not in (int, float) or not _finite(timeout) or timeout <= 0):
+        raise ValueError("`engine.timeout` must be a positive number of seconds")
+    return EngineCard(name, command, _formats(data.get("takes"), "engine.takes"),
+                      _formats(data.get("gives"), "engine.gives"), rank, after, timeout,
+                      probe, version_regex, _error_rules(data.get("errors", [])))
+
+
+def find_program(card: EngineCard) -> str | None:
+    """Resolve the declared name on PATH. Windows batch files require a shell."""
+    if os.name == "nt":
+        # Older shutil.which also searches the working directory for bare names.
+        for directory in os.get_exec_path():
+            program = shutil.which(str(Path(directory).absolute() / card.program))
+            if program and Path(program).suffix.casefold() in (".exe", ".com"):
+                return program
+        return None
+    program = shutil.which(card.program)
+    return str(Path(program).absolute()) if program else None
+
+
+def probe_version(card: EngineCard, program: str) -> str | None:
+    """Read a version when the optional probe answers; PATH alone determines availability."""
+    if card.version_regex is None:
+        return None
+    try:
+        with tempfile.TemporaryDirectory(prefix="pdfmd-card-probe-") as scratch:
+            result = run_process_tree([program, *card.version_probe], core.PROBE_TIMEOUT,
+                                      cwd=scratch, stdin=subprocess.DEVNULL)
+    except (OSError, subprocess.TimeoutExpired):
+        return None
+    match = card.version_regex.search(result.stdout + "\n" + result.stderr) if result.returncode == 0 else None
+    return (match.group(1) if match.lastindex else match.group()) if match else None
+
+
+class CardResult(subprocess.CompletedProcess):
+    """The DOCX bridge's result shape with its card's failure action."""
+
+    def __init__(self, args, returncode, stdout="", stderr="", *, action="next"):
+        super().__init__(args, returncode, stdout, stderr)
+        self.action = action
+
+
+def _timeout(card, document, metadata):
+    if card.timeout is not None:
+        return card.timeout, "engine.timeout"
+    value = (core.first_pdfmd_option(document, metadata, "engine-card-timeout") if document is not None
+             else core.config_options().get("engine-card-timeout"))
+    number = core.option_flag_number(value)
+    return (number if _finite(number) and number > 0 else DEFAULT_TIMEOUT), "engine-card-timeout"
+
+
+def run_card(card: EngineCard, source: Path, output: Path, verbose: bool = False, *,
+             document: Path | None = None, metadata=()) -> CardResult:
+    """Run the declared command with two path substitutions and publish only a completed output."""
+    program = find_program(card)
+    if not program:
+        return CardResult([card.program], 1, stderr=f"{card.program} is not installed")
+    limit, setting = _timeout(card, document, metadata)
+    output = output.resolve()
+    args = [program]
+    try:
+        output.parent.mkdir(parents=True, exist_ok=True)
+        with tempfile.TemporaryDirectory(prefix="pdfmd-card-", dir=output.parent) as scratch:
+            produced = Path(scratch) / output.name
+            paths = {"{in}": str(source.absolute()), "{out}": str(produced)}
+            args += [PLACEHOLDER.sub(lambda match: paths[match.group()], arg) for arg in card.command]
+            core.log_cmd(args, Path(scratch), verbose)
+            result = run_process_tree(args, limit, cwd=scratch, stdin=subprocess.DEVNULL)
+            if result.returncode:
+                action = next((rule.action for rule in card.errors if rule.matches(result)), "next")
+                detail = result.stderr.strip() or result.stdout.strip()
+                return CardResult(args, result.returncode, result.stdout,
+                                  f"{card.program} exited with status {result.returncode}" + (f": {detail}" if detail else ""),
+                                  action=action)
+            if not produced.is_file() or produced.stat().st_size == 0:
+                return CardResult(args, 1, stderr=f"{card.program} did not produce {output.name}")
+            os.replace(produced, output)
+            return CardResult(args, 0, result.stdout, result.stderr)
+    except subprocess.TimeoutExpired:
+        return CardResult(args, 124, stderr=f"{card.program} did not finish in {limit:g} s and was stopped (`{setting}`)")
+    except OSError as error:
+        return CardResult(args, 1, stderr=f"{card.program}: {error}")

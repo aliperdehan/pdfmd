@@ -8,7 +8,6 @@ import os
 import platform
 import re
 import shutil
-import signal
 import subprocess
 import sys
 from contextlib import contextmanager
@@ -304,23 +303,14 @@ def run_soffice(command: list[str], **options) -> subprocess.CompletedProcess:
     limit = soffice_limit()
     if limit == 0:
         return subprocess.CompletedProcess(command, 1, "", SOFFICE_DISABLED)
-    flags = {"creationflags": subprocess.CREATE_NEW_PROCESS_GROUP} if os.name == "nt" else {"start_new_session": True}
-    process = subprocess.Popen(command, stdout=subprocess.PIPE, stderr=subprocess.PIPE, encoding="utf-8", errors="replace",
-                               cwd=options.get("cwd"), **flags)
+    from pdfmd_base.process import run_process_tree
+
     try:
-        out, err = process.communicate(timeout=None if limit < 0 else limit)
+        return run_process_tree(command, None if limit < 0 else limit, cwd=options.get("cwd"))
     except subprocess.TimeoutExpired:
-        if os.name == "nt":
-            subprocess.run(["taskkill", "/F", "/T", "/PID", str(process.pid)], capture_output=True)
-        else:
-            try:
-                os.killpg(process.pid, signal.SIGKILL)
-            except OSError:
-                process.kill()
-        process.communicate()
         return subprocess.CompletedProcess(command, 124, "", f"LibreOffice did not finish in {limit:g} s and was stopped "
                                            "(the setting `soffice-timeout`: seconds, 0 = never run it, -1 = no limit)")
-    return subprocess.CompletedProcess(command, process.returncode, out, err)
+
 
 
 def tool_folders_off_path() -> list[tuple[str, str]]:

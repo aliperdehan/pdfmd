@@ -1,0 +1,172 @@
+"""Engine-card validation and the shell-free adapter exercised with a Python stand-in."""
+
+from __future__ import annotations
+
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+from unittest import mock
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import isolation_support  # noqa: E402,F401
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT))
+import pdfmd  # noqa: E402
+from pdfmd_kits import KitError, load_kit  # noqa: E402
+
+CARD = {
+    "program": {"name": "card-stand-in", "version-probe": ["--version"], "version-regex": r"card (\d+\.\d+)"},
+    "command": ["convert", "{in}", "{out}"],
+    "takes": ["docx"],
+    "gives": ["pdf", "odt"],
+    "errors": [{"exit": 3, "action": "stop"}, {"stderr": "^bad glyph", "action": "stop"}],
+    "timeout": 5,
+    "rank": 9,
+    "after": "soffice",
+}
+
+
+class EngineCards(unittest.TestCase):
+    def setUp(self):
+        space = tempfile.TemporaryDirectory()
+        self.addCleanup(space.cleanup)
+        self.folder = Path(space.name).resolve()
+        self.manifest = self.folder / ".kit"
+
+    def load(self, card=CARD):
+        self.manifest.write_text(pdfmd.yaml.safe_dump({"kit-format": 2, "kind": "engine", "engine": card}),
+                                 encoding="utf-8")
+        return load_kit(self.manifest)
+
+    def test_an_engine_card_requires_a_mapping(self):
+        with self.assertRaisesRegex(KitError, r"\.kit:.*engine"):
+            self.load(None)
+
+    def test_an_engine_card_reads_the_command_and_route(self):
+        kit = self.load()
+        self.assertEqual(kit.kind, "engine")
+        card = kit.engine
+        self.assertEqual(card.program, "card-stand-in")
+        self.assertEqual(card.command, ("convert", "{in}", "{out}"))
+        self.assertEqual((card.takes, card.gives), (("docx",), ("pdf", "odt")))
+        self.assertEqual((card.timeout, card.rank, card.after), (5, 9, "soffice"))
+
+    def test_bad_fields_name_the_file_and_key(self):
+        for key, value in (
+            ("program", "../card-stand-in"), ("program", {"name": "test", "version-probe": "--version"}),
+            ("program", {"name": "test", "version-regex": "["}), ("program", {"name": "test", "path": "/tool"}),
+            ("command", "convert {in} {out}"), ("command", ["{in}", "{document}"]), ("command", [3, "{in}", "{out}"]),
+            ("takes", {}), ("gives", [".pdf"]), ("errors", [{"exit": True, "action": "next"}]),
+            ("errors", [{"stderr": "[", "action": "stop"}]), ("errors", [{"exit": 3, "action": "retry"}]),
+            ("errors", [{"exit": 3, "stderr": "x", "action": "stop"}]), ("timeout", float("inf")),
+            ("timeout", False), ("rank", "nine"), ("after", []), ("unexpected", True),
+        ):
+            with self.subTest(key=key, value=value), self.assertRaises(KitError) as caught:
+                self.load({**CARD, key: value})
+            self.assertEqual(caught.exception.path, self.manifest)
+            self.assertIn(f"engine.{key}", str(caught.exception))
+
+    def test_adapter_passes_paths_as_arguments_and_reads_the_version(self):
+        from pdfmd_kits.engine import find_program, probe_version, run_card
+
+        script = self.folder / "fake converter.py"
+        script.write_text(
+            "import pathlib, sys\n"
+            "if sys.argv[1:] == ['--version']:\n"
+            "    print('card 0.19')\n"
+            "else:\n"
+            "    source, output = map(pathlib.Path, sys.argv[1:])\n"
+            "    output.write_bytes(source.read_bytes())\n",
+            encoding="utf-8",
+        )
+        card = self.load({**CARD, "command": [str(script), "{in}", "{out}"],
+                          "program": {**CARD["program"], "version-probe": [str(script), "--version"]}}).engine
+        source = self.folder / "a & b {out}.docx"
+        output = self.folder / "output name.pdf"
+        source.write_bytes(b"test document")
+        with mock.patch("pdfmd_kits.engine.shutil.which", return_value=sys.executable):
+            program = find_program(card)
+            self.assertEqual(probe_version(card, program), "0.19")
+            result = run_card(card, source, output)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(output.read_bytes(), b"test document")
+
+    def test_adapter_reports_missing_program_without_launching(self):
+        from pdfmd_kits.engine import run_card
+
+        card = self.load().engine
+        with mock.patch("pdfmd_kits.engine.shutil.which", return_value=None), mock.patch("subprocess.Popen") as start:
+            result = run_card(card, self.folder / "input.docx", self.folder / "out.pdf")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertEqual(result.action, "next")
+        self.assertIn("not installed", result.stderr)
+        start.assert_not_called()
+
+    def test_adapter_applies_exit_and_stderr_rules_and_preserves_previous_output(self):
+        from pdfmd_kits.engine import run_card
+
+        script = self.folder / "fake.py"
+        script.write_text(
+            "import pathlib, sys\n"
+            "status, message, source, target = sys.argv[1:]\n"
+            "pathlib.Path(target).write_bytes(b'partial')\n"
+            "print(message, file=sys.stderr)\n"
+            "sys.exit(int(status))\n",
+            encoding="utf-8",
+        )
+        output = self.folder / "old.pdf"
+        output.write_bytes(b"previous output")
+        for status, message, action in ((3, "exit rule", "stop"), (2, "bad glyph", "stop"), (2, "other", "next")):
+            with self.subTest(status=status, message=message):
+                card = self.load({**CARD, "command": [str(script), str(status), message, "{in}", "{out}"]}).engine
+                with mock.patch("pdfmd_kits.engine.shutil.which", return_value=sys.executable):
+                    result = run_card(card, self.folder / "input.docx", output)
+                self.assertEqual((result.returncode, result.action), (status, action), result.stderr)
+                self.assertIn(message, result.stderr)
+                self.assertEqual(output.read_bytes(), b"previous output")
+
+    def test_adapter_times_out_with_its_child(self):
+        from pdfmd_kits.engine import run_card
+
+        script = self.folder / "wait.py"
+        script.write_text(
+            "import subprocess, sys, time\n"
+            "subprocess.Popen([sys.executable, '-c', 'import time; time.sleep(20)'])\n"
+            "time.sleep(20)\n",
+            encoding="utf-8",
+        )
+        card = self.load({**CARD, "command": [str(script), "{in}", "{out}"], "timeout": 1}).engine
+        with mock.patch("pdfmd_kits.engine.shutil.which", return_value=sys.executable):
+            result = run_card(card, self.folder / "input.docx", self.folder / "out.pdf")
+        self.assertEqual(result.returncode, 124)
+        self.assertIn("did not finish in 1 s", result.stderr)
+        self.assertIn("engine.timeout", result.stderr)
+
+    def test_adapter_uses_the_document_setting_when_the_card_leaves_it_out(self):
+        from pdfmd_kits.engine import run_card
+
+        card = self.load({key: value for key, value in CARD.items() if key != "timeout"}).engine
+        source = self.folder / "document.md"
+        source.write_text("---\npdfmd-options: {engine-card-timeout: 7.5}\n---\nText.\n", encoding="utf-8")
+        with mock.patch("pdfmd_kits.engine.shutil.which", return_value=sys.executable), \
+                mock.patch("pdfmd_kits.engine.run_process_tree", side_effect=subprocess.TimeoutExpired([], 7.5)) as run:
+            result = run_card(card, self.folder / "input.docx", self.folder / "out.pdf", document=source)
+        self.assertEqual(run.call_args.args[1], 7.5)
+        self.assertIn("engine-card-timeout", result.stderr)
+
+    def test_success_without_a_file_does_not_replace_an_old_output(self):
+        from pdfmd_kits.engine import run_card
+
+        script = self.folder / "no_output.py"
+        script.write_text("print('done')\n", encoding="utf-8")
+        output = self.folder / "existing.pdf"
+        output.write_bytes(b"previous output")
+        card = self.load({**CARD, "command": [str(script), "{in}", "{out}"]}).engine
+        with mock.patch("pdfmd_kits.engine.shutil.which", return_value=sys.executable):
+            result = run_card(card, self.folder / "input.docx", output)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("did not produce existing.pdf", result.stderr)
+        self.assertEqual(output.read_bytes(), b"previous output")

@@ -149,9 +149,7 @@ class Format(Scratch):
 
     def test_kind_names(self):
         path = self.root / "a" / ".kit"
-        for kind in ("template", "engine"):
-            with self.subTest(kind=kind):
-                self.assertEqual(load_kit(write(path, f"kit-format: 2\nkind: {kind}\n")).kind, kind)
+        self.assertEqual(load_kit(write(path, "kit-format: 2\nkind: template\n")).kind, "template")
         for kind in ("code", "filter", "theme", "gui", "other"):
             for version in (1, 2):
                 expected = "unknown kind" if kind == "other" else "this kind is not supported by this pdfmd yet"
