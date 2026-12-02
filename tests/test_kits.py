@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import errno
 import json
 import os
 import shutil
@@ -569,6 +570,55 @@ class Wiring(Scratch):
         self.assertIn(f"could not check resource file {pdfmd.display_path(blocked)}", errors.getvalue())
         self.assertRegex(shown.getvalue(), r"NOTE .*shared\.bib.*first.*second")
         self.assertIn("\nlater\n", shown.getvalue())
+
+    def test_kits_warns_when_shelf_validation_cannot_check_a_folder(self):
+        import contextlib
+        import io
+
+        folder = self.root / "kits"
+        write(folder / "broken" / ".kit", "kit-format: 2\nresources: [shelf]\n")
+        shelf = folder / "broken" / "shelf"
+        shelf.mkdir()
+        write(folder / "healthy" / ".kit", "kit-format: 2\n")
+        is_dir = Path.is_dir
+
+        def check_folder(path):
+            if path == shelf:
+                raise PermissionError(errno.EACCES, "test shelf status cannot be read", str(path))
+            return is_dir(path)
+
+        for names in (["broken", "healthy"], []):
+            with self.subTest(names=names):
+                with mock.patch.object(Path, "cwd", return_value=self.root), mock.patch.object(Path, "is_dir", check_folder), \
+                        contextlib.redirect_stdout(io.StringIO()) as shown, contextlib.redirect_stderr(io.StringIO()) as errors:
+                    self.assertTrue(pdfmd.kits_report(names, ["kpsewhich"]))
+                self.assertRegex(errors.getvalue(), r"WARN .*broken.*shelf.*test shelf status")
+                self.assertRegex(shown.getvalue(), r"(?m)^healthy\b")
+
+    def test_named_kits_warns_when_a_shelved_package_sidecar_status_check_fails(self):
+        import contextlib
+        import io
+
+        folder = self.root / "kits"
+        write(folder / "broken" / ".kit", "kit-format: 2\npackage: fixture\nresources: [shelf]\n")
+        sidecar = write(folder / "broken" / "shelf" / "fixture-pdfmd.yaml", "latex-keys: {test: Fixture}\n")
+        write(folder / "healthy" / ".kit", "kit-format: 2\n")
+        is_file = Path.is_file
+        duplicate_scan_done = False
+
+        def check_file(path):
+            nonlocal duplicate_scan_done
+            if path == sidecar:
+                if duplicate_scan_done:
+                    raise PermissionError(errno.EACCES, "test sidecar status cannot be read", str(path))
+                duplicate_scan_done = True
+            return is_file(path)
+
+        with mock.patch.object(Path, "cwd", return_value=self.root), mock.patch.object(Path, "is_file", check_file), \
+                contextlib.redirect_stdout(io.StringIO()) as shown, contextlib.redirect_stderr(io.StringIO()) as errors:
+            self.assertTrue(pdfmd.kits_report(["broken", "healthy"], ["kpsewhich"]))
+        self.assertRegex(errors.getvalue(), r"WARN .*broken.*package helper.*fixture-pdfmd\.yaml.*test sidecar status")
+        self.assertRegex(shown.getvalue(), r"(?s)^broken\n.*\nhealthy\n")
 
     def test_refused_kind_cannot_supply_a_package_helper(self):
         folder = self.root / "package"

@@ -171,6 +171,11 @@ def _report_resource_duplicates(kit) -> None:
                       f"{shelf.relative_to(kit.folder).as_posix()}; the first resource folder wins")
 
 
+def _warn_kit_check(reference: str, error: OSError) -> None:
+    path = f" ({core.display_path(Path(error.filename))})" if error.filename else ""
+    emit("warning", None, f"WARN  kits: could not check {reference}{path}: {error.strerror or error}", file=sys.stderr)
+
+
 def kits_report(names: list[str], no_auto: list[str] | None = None) -> bool:
     """`--kits [NAME|PATH ...]`: the kits there are (name, version, modes, where), or each named kit in full."""
     from pdfmd_kits import KitError, list_kits, load_kit
@@ -187,6 +192,9 @@ def kits_report(names: list[str], no_auto: list[str] | None = None) -> bool:
             except KitError as error:
                 emit("error", None, f"ERROR  {error}", file=sys.stderr)
                 ok = False
+                continue
+            except OSError as error:
+                _warn_kit_check(reference, error)
                 continue
             print(f"{kit.name} {kit.version}".rstrip() + (f"  {kit.description}" if kit.description else ""))
             print(f"  kit file  {core.display_path(found.path)}  ({found.source}{', cached' if found.cached else ''})")
@@ -210,7 +218,13 @@ def kits_report(names: list[str], no_auto: list[str] | None = None) -> bool:
                 if value:
                     print(f"  {label:<9} {', '.join(item.name for item in value)}")
             if kit.package:
-                _report_package_helper(kit, found.package_folder or kit.folder)
+                try:
+                    _report_package_helper(kit, found.package_folder or kit.folder)
+                except OSError as error:
+                    _warn_kit_check(f"{kit.name} package helper", error)
+                except SystemExit as error:  # the shared helper refuses paths outside a shelved kit
+                    emit("error", None, f"ERROR  {error}", file=sys.stderr)
+                    ok = False
             elif kit.helper:
                 print(f"  helper    {', '.join(kit.helper)}")
             if kit.carry:
@@ -234,6 +248,9 @@ def kits_report(names: list[str], no_auto: list[str] | None = None) -> bool:
         except KitError as error:
             emit("error", None, f"ERROR  {error.problems[0]}", file=sys.stderr)
             ok = False
+            continue
+        except OSError as error:
+            _warn_kit_check(core.display_path(found.path), error)
             continue
         modes = ", ".join(mode.name + (f" ({', '.join(mode.aliases)})" if mode.aliases else "") for mode in kit.modes.values())
         record = kit_install_record(found.folder)

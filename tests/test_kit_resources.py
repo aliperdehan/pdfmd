@@ -76,10 +76,12 @@ class Resources(Scratch):
         self.manifest.write_text("kit-format: 2\nresources: [first, second]\npackage: fixture\n", encoding="utf-8")
         helper = self.kit / "fixture-pdfmd.yaml"
         helper.symlink_to(write(self.root / helper.name, "latex-keys: {name: Escaped}\n"))
-        result = self.run_pdfmd("--kits", str(self.manifest))
+        later = write(self.root / "later" / ".kit", "kit-format: 2\n")
+        result = self.run_pdfmd("--kits", str(self.manifest), str(later))
         self.assertNotEqual(result.returncode, 0)
         self.assertRegex(result.stderr, r"fixture-pdfmd\.yaml.*leaves.*sample.*refused")
         self.assertNotIn("Traceback", result.stderr)
+        self.assertIn("\nlater\n", result.stdout)
 
     @unittest.skipUnless(can_symlink(), "needs symbolic links")
     def test_folded_package_helper_in_a_shelved_kit_is_checked_before_reading(self):

@@ -1,5 +1,13 @@
 # Changelog — pdfmd.py
 
+## v3.34.233 — 2026-12-02
+
+Pre-edit state: commit `64615ff`. [kits] Shelf validation and package helper
+status checks could raise an I/O error and stop the listing before the next kit.
+Warn about the affected kit or helper and continue. A helper path refused for
+leaving the kit still reports an error while allowing later entries to be shown.
+Regressions exercise named and summary listings and late sidecar checks.
+
 ## v3.34.232 — 2026-12-02
 
 Pre-edit state: commit `d744e86`. [kits] Restore resolved the output folder before
