@@ -34,6 +34,10 @@ _WARNING = re.compile(r"^\s*(?:\[pdfmd\]\s*)?(?:WARN\b|\[WARNING\])\s*")
 
 
 def _diagnostic_id(value, fallback=None):
+    try:
+        hash(value)
+    except TypeError:
+        return fallback
     ids = parse_mutes(value)
     return next(iter(ids)) if len(ids) == 1 else fallback
 
@@ -156,7 +160,7 @@ class Result:
             self.error = {"id": ident or "build-failed", "message": text.strip(), "fix": None}
         elif level == "warning":
             message = _WARNING.sub("", text, count=1).strip()
-            key = (ident, message)
+            key = (_diagnostic_id(ident), message)
             if key not in self.warnings or self.warnings[key] == (None, None):
                 self.warnings[key] = source, line
 
@@ -169,7 +173,7 @@ class Result:
                 self.degrade("diagram-failed", _WARNING.sub("", line, count=1))
 
     def degrade(self, ident, message):
-        self.degraded[ident, message] = None
+        self.degraded[_diagnostic_id(ident, "unknown"), message] = None
 
     def stale_output(self, path, message):
         self.stale[path] = message
@@ -231,7 +235,7 @@ class Result:
                     self.degrade("stale-output", message)
         identified = {message for (ident, message), location in self.warnings.items()
                       if ident is not None or location != (None, None)}
-        warnings = [{"id": _diagnostic_id(ident), "message": message, "source": self.path(source), "line": line}
+        warnings = [{"id": ident, "message": message, "source": self.path(source), "line": line}
                     for (ident, message), (source, line) in self.warnings.items()
                     if ident is not None or source is not None or line is not None or message not in identified]
         error = None
@@ -253,7 +257,7 @@ class Result:
             "defaults": [{"name": name, "value": self.path(value) if isinstance(value, Path) else value}
                          for name, value in self.defaults.items()],
             "warnings": warnings,
-            "degraded": [{"id": _diagnostic_id(ident, "unknown"), "message": message} for ident, message in self.degraded],
+            "degraded": [{"id": ident, "message": message} for ident, message in self.degraded],
             "error": {**error, "id": _diagnostic_id(error["id"], "build-failed")} if error else None,
             "timings": {"total_s": round(time.monotonic() - self.started, 3)},
             "record": None if status == 2 else self.path(self.log),

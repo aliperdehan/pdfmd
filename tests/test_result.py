@@ -112,21 +112,60 @@ from pdfmd_result import run
 
 def build():
     result_event('diagnostic', 'warning', '  A-WARNING  ', 'WARN  named', None, None)
+    result_event('diagnostic', 'warning', 'a-warning', 'WARN  named', 'chapter.md', 3)
     result_event('diagnostic', 'warning', 'left,right', 'WARN  ambiguous', None, None)
     if sys.argv[1] == 'failed':
         result_event('diagnostic', 'error', '  BAD Route  ', 'ERROR  rejected', None, None)
         raise SystemExit(1)
     result_event('degrade', '  A-Warning  ', 'degraded')
+    result_event('degrade', 'a-warning', 'degraded')
     result_event('degrade', 'left,right', 'unknown reason')
 
 run(build, [])
 """
         degraded = self.record(self.run_pdfmd("degraded", script=script, add_json=False), status="degraded")
         failed = self.record(self.run_pdfmd("failed", script=script, add_json=False), 1, "failed")
+        with self.subTest(field="degraded"):
+            self.assertEqual([entry["id"] for entry in degraded["degraded"]], ["a-warning", "unknown"])
         for record in (degraded, failed):
             self.assertEqual([entry["id"] for entry in record["warnings"]], ["a-warning", None])
-        self.assertEqual([entry["id"] for entry in degraded["degraded"]], ["a-warning", "unknown"])
+            self.assertEqual(record["warnings"][0], {"id": "a-warning", "message": "named",
+                                                     "source": str(self.folder / "chapter.md"), "line": 3})
         self.assertEqual(failed["error"]["id"], "bad route")
+
+    def test_unhashable_direct_diagnostic_ids_use_fallbacks(self):
+        script = """
+import json
+import sys
+sys.path.insert(0, sys.argv.pop(1))
+import pdfmd
+from pdfmd_base import result_event
+from pdfmd_result import run
+
+def build():
+    level, value = sys.argv[1:]
+    ident = json.loads(value)
+    if level == 'degrade':
+        result_event('degrade', ident, 'degraded')
+    else:
+        result_event('diagnostic', level, ident, 'ERROR or warning', None, None)
+        if level == 'error':
+            raise SystemExit(1)
+
+run(build, [])
+"""
+        for value in (["single"], {"single": 1}):
+            for level, code, status, field, fallback in (
+                ("warning", 0, "ok", "warnings", None),
+                ("degrade", 0, "degraded", "degraded", "unknown"),
+                ("error", 1, "failed", "error", "build-failed"),
+            ):
+                with self.subTest(value=value, level=level):
+                    done = self.run_pdfmd(level, json.dumps(value), script=script, add_json=False)
+                    entries = self.record(done, code, status)[field]
+                    entry = entries if level == "error" else entries[0]
+                    self.assertEqual(entry["id"], fallback)
+                    self.assertEqual(entry["message"], "degraded" if level == "degrade" else "ERROR or warning")
 
     def test_usage_errors_after_parsing_and_at_early_exits(self):
         (self.folder / "empty").mkdir()

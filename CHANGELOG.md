@@ -1,5 +1,13 @@
 # Changelog — pdfmd.py
 
+## v3.34.218 — 2026-12-02
+
+Pre-edit state: commit `eba1d6c`. Warning and degradation rows were keyed
+by raw IDs, so differently spelled IDs could produce identical rows and
+unhashable IDs could abort a build. Canonicalise the keys before deduplication
+and use the documented fallback for unhashable values in all diagnostic fields.
+Regressions cover duplicate IDs, warning locations and direct list and mapping IDs.
+
 ## v3.34.217 — 2026-12-02
 
 Pre-edit state: commit `fbddb0b`. Invalid report titles and other rejected
