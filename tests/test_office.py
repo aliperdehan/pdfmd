@@ -90,6 +90,23 @@ class Units(unittest.TestCase):
         self.assertEqual(spec_from_metadata({"papersize": "a4"}, {"papersize": "letter"}).paper, (12240, 15840))
 
 
+class ReplacementXML(unittest.TestCase):
+    def test_metadata_is_safe_in_both_attribute_quote_styles(self):
+        from pdfmd_office.replacements import finish_replacements
+
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "document.docx"
+            with zipfile.ZipFile(path, "w") as archive:
+                archive.writestr("word/header1.xml", '<root><old/></root>')
+            value = "Arts \"A\" & 'Design' <B>"
+            replacement = "<new double=\"$course$\" single='$course$'/>"
+            self.assertTrue(finish_replacements(path, {"<old/>": replacement},
+                                                {"course": value}, writer="docx"))
+            with zipfile.ZipFile(path) as archive:
+                node = ElementTree.fromstring(archive.read("word/header1.xml"))[0]
+            self.assertEqual(node.attrib, {"double": value, "single": value})
+
+
 @unittest.skipUnless(PANDOC, "needs Pandoc")
 class Patching(unittest.TestCase):
     def parts(self, data: bytes) -> dict[str, str]:

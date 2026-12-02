@@ -26,7 +26,7 @@ def replacement_text(value: str, metadata: dict, xml: bool = False) -> str:
             return "$"
         item = metadata.get(found.group(1))
         text = "" if item is None else str(item)
-        return escape(text) if xml else text
+        return escape(text, {'"': '&quot;', "'": '&apos;'}) if xml else text
 
     return re.sub(r"[ \t\r\n]+", " ", TOKEN.sub(token, value)).strip()
 

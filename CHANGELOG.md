@@ -1,5 +1,14 @@
 # Changelog — pdfmd.py
 
+## v3.34.235 — 2026-12-02
+
+Pre-edit state: commit `0fe82a3`. Metadata interpolated into XML-valued Office replacements
+escaped markup but not quotes, so either style of quoted attribute could become invalid XML.
+Escape both quote characters as well; literal replacement markup is unchanged. The regression
+parses a finished Word archive with both attribute styles and checks the decoded values. The
+Office tests passed with both supported Pandoc versions (LibreOffice rendering was skipped); the
+six shared test modules and ruff passed.
+
 ## v3.34.234e — 2026-12-02
 
 Pre-edit state: commit `6dd1413`. Docs only. Corrects 3.34.234d: only the kind of Pages site (a
