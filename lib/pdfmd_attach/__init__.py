@@ -651,7 +651,7 @@ def attachment_manifest(md_path: Path, parts: list[Path], plan: "core.EmbedPlan 
             "comments_stripped": sorted(stripped), "no_auto": core.frontmatter_no_auto(md_path), "chunks": chunks,
             "bibliography": list(plan.bib_report) if plan else [],
             **({"csl_left": list(plan.csl_left)} if plan is not None and plan.csl_left else {}),
-            **({"resource_data": plan.resource_data} if plan is not None and plan.resource_data else {}),
+            **({"resource_data": dict.fromkeys(plan.resource_data, True)} if plan is not None and plan.resource_data else {}),
             "layout": layout, "data_files": [block["path"] or block["name"] for block in core.parse_embedded_blocks(merged)
                                              if block["type"] in ("bibliography", "csl")],
             "images": images, **({"metadata_texts": metadata_texts} if metadata_texts else {}),

@@ -2665,6 +2665,7 @@ selected during metadata discovery. Its package lookup honours `--no-auto kpsewh
 Attached and kept source carry selected resource files by their bare
 names, so `--restore` puts them beside the document. Report-local files take
 precedence, and the usual bibliography pruning still applies.
+`--restore` refuses a file path that resolves outside the destination folder.
 
 An engine card declares a program on PATH and an argument list with input and
 output path placeholders. The adapter starts it directly. The card's timeout

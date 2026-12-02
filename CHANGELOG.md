@@ -1,5 +1,13 @@
 # Changelog — pdfmd.py
 
+## v3.34.226 — 2026-12-02
+
+Pre-edit state: commit `0309353`. [kits] Restore only checked the spelling
+of output names, so a destination directory link could redirect a write. Check
+resolved destinations before writing. Store `resource_data` as a mapping keyed by
+file name and refuse non-empty scalars and lists with a plain error. Regressions
+cover links at the destination and its parent, malformed manifests and PDF carry.
+
 ## v3.34.225 — 2026-12-02
 
 Pre-edit state: commit `6a2ead5`. [kits] Doctor's package scan bypassed the

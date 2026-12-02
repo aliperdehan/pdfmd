@@ -189,7 +189,7 @@ class Resources(Scratch):
         entries, _, manifest = pdfmd.source_attachments(self.doc, output, [], metadata, [], ["lua"])
         pdfmd.write_pdf_attachments(output, entries)
         self.assertIn("mark.svg", manifest["kits"][0]["carried"])
-        self.assertEqual(set(manifest["resource_data"]), {"refs.bib", "lab-style.csl"})
+        self.assertEqual(manifest["resource_data"], {"refs.bib": True, "lab-style.csl": True})
         target = self.root / "restored-pdf"
         done = subprocess.run([sys.executable, str(ROOT / "scripts" / "pdfmd"), "--restore",
                                str(output), "-o", str(target)], cwd=self.doc.parent,
@@ -205,7 +205,7 @@ class Resources(Scratch):
         write(self.second / "other.csl", '<style xmlns="http://purl.org/net/xbiblio/csl"/>\n')
         _, _, manifest = pdfmd.source_attachments(self.doc, output, [], metadata, [], ["lua"],
                                                    pandoc_options=("--bibliography", "command.bib", "--csl=other"))
-        self.assertEqual(set(manifest["resource_data"]), {"refs.bib", "command.bib", "other.csl"})
+        self.assertEqual(manifest["resource_data"], {"refs.bib": True, "command.bib": True, "other.csl": True})
 
     def test_doctor_shows_only_the_selected_resource_folders(self):
         self.manifest.write_text("kit-format: 2\nresources: [first, second]\n"

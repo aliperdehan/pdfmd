@@ -85,6 +85,14 @@ def restore_target_name(name: str) -> PurePosixPath | None:
     return path
 
 
+def restore_destination(folder: Path, name: str) -> Path:
+    """Check the path at the destination, including links already on disk."""
+    try:
+        return core.deferred("pdfmd_assemble.paths", "confined_destination")(folder, name)
+    except (OSError, RuntimeError, ValueError) as error:
+        raise SystemExit(f"{core.display_path(folder)}: cannot restore {name!r} ({error})") from None
+
+
 def check_source_command(paths: list[Path], recursive: bool = False) -> bool:
     """`--check-source [PDF or FOLDER ...]` (v3.28.22): which PDFs carry their source, read from the attachment list alone,
     without building anything. A folder means the PDFs in it (all below it with --recursive); no argument, the working
@@ -169,6 +177,7 @@ def restore_from_pdf(pdf_path: Path, out_dir: Path | None, list_only: bool = Fal
             print(f"ODF       {odf_name}  ({len(attachments[odf_name])} bytes; LibreOffice opens this PDF as it)")
             if list_only:
                 return 0
+            destination = restore_destination(target, destination.name)
             if destination.exists():
                 raise SystemExit(f"{core.display_path(destination)} already exists; nothing was written "
                                  "(remove it, or give another -o folder)")
@@ -199,6 +208,11 @@ def restore_attachments_in_place(pdf_path: Path, attachments: dict[str, bytes], 
         raise SystemExit(f"{core.display_path(pdf_path)} was made by a newer pdfmd (pdfmd {manifest.get('pdfmd', '?')}, attachment "
                          f"format {manifest.get('format')}; this pdfmd {core.PDFMD_VERSION} reads up to {core.ATTACH_FORMAT}); "
                          "upgrade pdfmd to restore it")
+    resource_data = manifest.get("resource_data")
+    if resource_data and not isinstance(resource_data, dict):
+        emit("error", None, f"ERROR  {core.display_path(pdf_path)}: resource_data must be a mapping of file names; restore refused",
+             file=sys.stderr)
+        return 1
     is_pdf = pdf_path.suffix.lower() == ".pdf"
     merged = attachments.get(manifest.get("source", core.ATTACH_SOURCE), b"").decode("utf-8")
     status = 0
@@ -323,12 +337,12 @@ def restore_attachments_in_place(pdf_path: Path, attachments: dict[str, bytes], 
             files[settings] = ("# written by pdfmd --restore: the folder settings (the options of the .pdfmd/config.yaml files above\n"
                                "# the report, nearest first) the PDF was built with\n"
                                + yaml.safe_dump({"options": layers}, allow_unicode=True, sort_keys=False))
-    clashes = [item for item in files if (target / item).exists()]
+    clashes = [item for item in files if restore_destination(target, item).exists()]
     if clashes:
         raise SystemExit(f"{core.display_path(target)} already holds {', '.join(clashes)}; nothing was written "
                          "(remove them, or give another -o folder)")
     for item, content in files.items():
-        destination = target / item
+        destination = restore_destination(target, item)
         destination.parent.mkdir(parents=True, exist_ok=True)
         if isinstance(content, bytes):
             core.atomic_write_bytes(destination, content)
@@ -550,7 +564,7 @@ def layout_from_source(merged: str, manifest: dict, main_name: PurePosixPath,
             match["used"] = True
             where = restore_target_name(match["path"])
             content = original_metadata_text(manifest, match, content, unedited)
-        elif name in (manifest.get("resource_data") or []):
+        elif name in (manifest.get("resource_data") or {}):
             where = restore_target_name(name)
         elif name in (manifest.get("data_files") or []):
             # A bibliography or CSL file: the metadata names it, and pdfmd looks for it beside

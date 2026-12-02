@@ -18,6 +18,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
 import pdfmd  # noqa: E402
+from env_support import can_symlink  # noqa: E402
 
 try:
     import pypdf
@@ -64,6 +65,42 @@ class Format(unittest.TestCase):
         for word in ("newer pdfmd", "pdfmd 9.9.9", "format 4", f"reads up to {pdfmd.ATTACH_FORMAT}", "upgrade pdfmd"):
             self.assertIn(word, text)
         self.assertFalse((self.root / "out4").exists())
+
+    def test_truthy_resource_data_must_be_a_mapping(self):
+        source = self.attachments[pdfmd.ATTACH_SOURCE].decode("utf-8")
+        source += "\n" + pdfmd.render_embedded_block("bibliography", "refs.bib", "@book{test, title={Example}}\n")
+        self.attachments[pdfmd.ATTACH_SOURCE] = source.encode("utf-8")
+        manifest = {**self.manifest, "sha256": pdfmd.sha256_text(source)}
+        for i, invalid in enumerate((7, True, "refs.bib", ["refs.bib"])):
+            with self.subTest(invalid=invalid), contextlib.redirect_stderr(io.StringIO()) as errors:
+                out = f"out{i}"
+                self.assertEqual(self.restore({**manifest, "resource_data": invalid}, out), 1)
+                self.assertIn("resource_data must be a mapping", errors.getvalue())
+                self.assertFalse((self.root / out).exists())
+
+    @unittest.skipUnless(can_symlink(), "needs symbolic links")
+    def test_restore_refuses_a_destination_link_outside_before_writing(self):
+        outside = self.root / "outside"
+        outside.mkdir()
+        out = self.root / "out"
+        out.mkdir()
+        (out / "doc.md").symlink_to(outside / "doc.md")
+        with self.assertRaisesRegex(SystemExit, r"doc\.md.*outside"):
+            self.restore(self.manifest, "out")
+        self.assertTrue((out / "doc.md").is_symlink())
+        self.assertFalse((outside / "doc.md").exists())
+
+    @unittest.skipUnless(can_symlink(), "needs symbolic links")
+    def test_restore_refuses_a_destination_parent_link_outside(self):
+        outside = self.root / "outside"
+        outside.mkdir()
+        out = self.root / "out"
+        out.mkdir()
+        (out / "nested").symlink_to(outside, target_is_directory=True)
+        manifest = {**self.manifest, "name": "nested/doc.md"}
+        with self.assertRaisesRegex(SystemExit, r"doc\.md.*outside"):
+            self.restore(manifest, "out")
+        self.assertFalse((outside / "doc.md").exists())
 
 
 if __name__ == "__main__":
