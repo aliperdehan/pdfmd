@@ -58,6 +58,7 @@ class Choosing(unittest.TestCase):
         with mock.patch.object(pdfmd, "which", lambda name: f"/opt/bin/{name}" if name in installed else None), \
                 mock.patch.object(pdfmd, "resolve_calibre", lambda: calibre), \
                 mock.patch.object(pdfmd, "resolve_soffice", lambda: None), \
+                mock.patch.object(pdfmd, "registered_cards", lambda: {}), \
                 mock.patch("pdfmd_direct.find_browser", lambda name, which=None: None):
             return pdfmd.select_engines(requested, presentation)
 

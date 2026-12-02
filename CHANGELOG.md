@@ -1,5 +1,13 @@
 # Changelog — pdfmd.py
 
+## v3.34.205a — 2026-12-02
+
+Pre-edit state: commit `88b7b06`. [kits] The Calibre chain test expected the exact
+default chain, which now also lists the bundled wordcraft-cli card on a machine where
+that program is installed. The test now isolates the card registry, as it already
+isolates Calibre, LibreOffice and the browsers, so it no longer depends on what is
+installed. It failed on a machine with wordcraft-cli and passes with and without it.
+
 ## v3.34.205 — 2026-12-02
 
 Pre-edit state: commit `4ee0d0e`. [kits] The author guide and command help now
