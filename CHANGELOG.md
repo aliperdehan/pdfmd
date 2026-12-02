@@ -1,5 +1,13 @@
 # Changelog — pdfmd.py
 
+## v3.34.210a — 2026-12-02
+
+Pre-edit state: commit `9aaae18`. The diagnostic ratchet accepted IDs that `--mute` changes and
+silently kept duplicate and unused exemptions. Use the mute parser to check each
+ID. Record identical sites as one row with an occurrence count, and require every
+count to be used. The padded, upper-case and comma-separated ID checks and the
+stale and duplicate row checks failed before the fix.
+
 ## v3.34.210 — 2026-12-02
 
 Pre-edit state: commit `c145691`. An attached value such as `--json=true` failed in argparse before

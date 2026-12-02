@@ -1,4 +1,7 @@
-"""New diagnostics need IDs accepted by --mute (D191)."""
+"""New diagnostics need IDs accepted by --mute (D191).
+
+Growth of the allowlist is visible in review.
+"""
 
 from __future__ import annotations
 
@@ -7,13 +10,15 @@ import hashlib
 import re
 import sys
 import unittest
-from collections import Counter
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import isolation_support  # noqa: E402,F401
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "lib"))
+from pdfmd_log import MUTED, is_muted, parse_mutes  # noqa: E402
+
 ALLOWLIST = Path(__file__).with_name("unnamed_diagnostics.txt")
 
 BASELINE_COUNT = 456
@@ -59,7 +64,8 @@ def python_diagnostics(text):
         if name == "emit" and (message := argument(node, 2, "text")) is not None:
             level = choices(argument(node, 0, "level"))
             ident = choices(argument(node, 1, "id"))
-            if (level & LEVELS or None in level) and not all(isinstance(word, str) and word.strip() for word in ident):
+            if (level & LEVELS or None in level) and not all(
+                    isinstance(word, str) and parse_mutes(word) == {word} for word in ident):
                 yield ast.dump(message), node.lineno
         elif name in ("print", "write", "vprint", "record_note", "notice_once", "note_place_once"):
             position = 1 if name in ("vprint", "notice_once", "note_place_once") else 0
@@ -119,21 +125,58 @@ def unnamed_diagnostics():
 
 class DiagnosticIds(unittest.TestCase):
     def test_all_unnamed_diagnostics_are_grandfathered(self):
-        allowed = Counter(
-            tuple(line.split("\t", 2)[:2])
-            for line in ALLOWLIST.read_text(encoding="utf-8").splitlines()
-            if line and not line.startswith("#")
-        )
+        self.assert_grandfathered(ALLOWLIST.read_text(encoding="utf-8"), unnamed_diagnostics())
+
+    def assert_grandfathered(self, entries, diagnostics):
+        allowed = {}
+        for row in entries.splitlines():
+            if not row or row.startswith("#"):
+                continue
+            location, digest, _, *count = row.split("\t")
+            key = location, digest
+            self.assertNotIn(key, allowed, f"Duplicate allowlist entry: {location} {digest}")
+            self.assertLessEqual(len(count), 1, f"Invalid allowlist row: {row}")
+            allowed[key] = int(count[0]) if count else 1
+            self.assertGreater(allowed[key], 0, f"Invalid occurrence count: {row}")
         self.assertLessEqual(sum(allowed.values()), BASELINE_COUNT, "The allowlist may only shrink")
         new = []
-        for key, line, excerpt in unnamed_diagnostics():
-            allowed[key] -= 1
-            if allowed[key] < 0:
+        for key, line, excerpt in diagnostics:
+            if allowed.get(key, 0):
+                allowed[key] -= 1
+            else:
                 new.append(f"{key[0]}:{line}: {excerpt}")
         self.assertFalse(new, "Give each new diagnostic a --mute ID.\n" + "\n".join(new))
+        unused = [f"{location} {digest} ({count})" for (location, digest), count in allowed.items() if count]
+        self.assertFalse(unused, "Remove unused allowlist occurrences.\n" + "\n".join(unused))
 
     def test_new_warnings_require_an_id(self):
         self.assertEqual(len(list(python_diagnostics('emit("warning", None, "a warning")'))), 1)
-        self.assertEqual(list(python_diagnostics('emit("warning", "a-warning", "a warning")')), [])
+        ident = "a-warning"
+        self.assertEqual(list(python_diagnostics(f'emit("warning", {ident!r}, "a warning")')), [])
+        token = MUTED.set(parse_mutes(ident))
+        try:
+            self.assertTrue(is_muted(ident))
+        finally:
+            MUTED.reset(token)
         self.assertEqual(len(list(python_diagnostics('print("NOTE  a note")'))), 1)
         self.assertEqual(len(list(lua_diagnostics('io.stderr:write("WARN  a warning")'))), 1)
+
+    def test_noncanonical_ids_require_correction(self):
+        for ident in ("", " a-warning", "a-warning ", "A-Warning", "a-warning,other"):
+            with self.subTest(ident=ident):
+                self.assertEqual(len(list(python_diagnostics(f'emit("warning", {ident!r}, "text")'))), 1)
+
+    def test_allowlist_rejects_a_stale_row_or_occurrence(self):
+        key = ("source.py", "1234567890123456")
+        row = "\t".join((*key, "diagnostic"))
+        cases = [(row, []), (row + "\t2", [(key, 1, "diagnostic")])]
+        for content, diagnostics in cases:
+            with self.subTest(content=content), self.assertRaisesRegex(AssertionError, "Remove unused allowlist"):
+                self.assert_grandfathered(content, diagnostics)
+
+    def test_allowlist_rejects_duplicate_rows(self):
+        key = ("source.py", "1234567890123456")
+        row = "\t".join((*key, "diagnostic"))
+        diagnostics = [(key, 1, "diagnostic"), (key, 2, "diagnostic")]
+        with self.assertRaisesRegex(AssertionError, "Duplicate allowlist entry"):
+            self.assert_grandfathered("\n".join((row, row)), diagnostics)
