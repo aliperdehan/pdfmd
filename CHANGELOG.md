@@ -1,5 +1,13 @@
 # Changelog — pdfmd.py
 
+## v3.34.201a — 2026-12-02
+
+Pre-edit state: commit `0664c31`. [kits] Add an engine card authoring
+section to the kit reference. Validate its example and each checked-in kit
+under lib and tests, including executable detection on an empty PATH. The
+example test failed before the section was added. Both tests passed afterwards,
+and the checkout's `--doc reference` printed the section.
+
 ## v3.34.201 — 2026-12-02
 
 Pre-edit state: commit `fd9bd10`. [kits] Engine manifests had a kind but

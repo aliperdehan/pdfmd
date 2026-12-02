@@ -2606,6 +2606,54 @@ to the current working folder, `~`, and environment
 variables work as in the config. Ebook input uses its source folder's pins during unpacking
 and conversion. `pdfmd --doctor FILE` shows the source of an effective pin.
 
+### Engine card authoring
+
+Give the card a folder with a `.kit` manifest in format 2 and set `kind: engine`.
+Use `name` to identify it. The optional `version`, `description` and `tier`
+describe the kit. The `requires`, `provides` and `install` mappings are
+descriptive and visible in `--kits`.
+
+```yaml
+kit-format: 2
+kind: engine
+name: example-convert
+description: A sample DOCX-to-PDF converter
+tier: local
+engine:
+  program:
+    name: example-convert
+    version-probe: [--version]
+    version-regex: 'example-convert ([0-9.]+)'
+  command: [convert, '{in}', '{out}']
+  takes: [docx]
+  gives: [pdf]
+  errors:
+    - exit: 3
+      action: stop
+    - stderr: '^Cannot open'
+      action: next
+  timeout: 60
+  rank: 20
+  after: soffice
+```
+
+- `program` can be the executable name on PATH or a mapping like the example.
+  If you supply a version probe, give its argument list and a regular expression.
+  The adapter reads the first capture group, or the full match if there are no
+  groups. “Not installed” means the executable could not be found on PATH.
+- `command` is a list of arguments after the executable. Use `{in}` and
+  `{out}` for the two file paths. The adapter passes the arguments directly
+  to the program and never runs a shell. `takes` and `gives` each accept a
+  format name or a list of names.
+- `errors` is optional. On a non-zero exit, the first rule that matches an
+  exact exit status or a regular expression on stderr supplies the action.
+  Unmatched failures use `next`.
+- `timeout` is optional. Use positive seconds, or omit it to use the
+  `engine-card-timeout` setting. `rank` supplies a numeric placement and
+  optional `after` records a preferred predecessor.
+
+Run `pdfmd --kits ./example-convert/.kit` to validate the manifest.
+
 ## Licence
 
 pdfmd is available under your choice of the MIT License or the Apache License 2.0. The licence texts are in
