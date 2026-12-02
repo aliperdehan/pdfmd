@@ -268,11 +268,25 @@ class Settings(unittest.TestCase):
             self.addCleanup(pdfmd.set_kit_cli, None, None)
             with self.assertRaisesRegex(SystemExit, r"paper\.csl.*leaves.*styles.*refused"):
                 pagecite.style_settings("auto", [document], [], ["--csl", link.name])
+            nested = shelf / "nested"
+            nested.mkdir()
+            (nested / link.name).symlink_to(outside)
+            alias = root / "kit-link"
+            alias.symlink_to(kit, target_is_directory=True)
+            for args in (["--csl", str(nested / link.name)],
+                         ["--resource-path", str(nested), "--csl", link.name],
+                         ["--resource-path", str(alias / "styles" / "nested"),
+                          "--csl", link.name]):
+                with self.subTest(args=args), self.assertRaisesRegex(SystemExit, r"paper\.csl.*leaves.*styles.*refused"):
+                    pagecite.style_settings("auto", [document], [], args)
             link.unlink()
             contained = shelf / "contained.csl"
             contained.write_text(csl("author-date"), encoding="utf-8")
             link.symlink_to(contained)
             self.assertEqual(pagecite.style_settings("auto", [document], [], ["--csl", link.stem])[0], "page")
+            (nested / link.name).unlink()
+            (nested / link.name).symlink_to(contained)
+            self.assertEqual(pagecite.style_settings("auto", [document], [], ["--csl", str(nested / link.name)])[0], "page")
 
     def test_cli_terms_and_csl_fallbacks(self):
         package = pdfmd.load_package("pdfmd_excerpts.pagecite")

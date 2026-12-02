@@ -188,14 +188,19 @@ def bare_name(path: Path) -> bool:
     return len(path.parts) == 1 and path.name != ".." and not PureWindowsPath(str(path)).drive and "\\" not in str(path)
 
 
+def check_resource_path(folder: Path, path: Path, *, within: Path | None = None) -> None:
+    """Check a resource against its search folder and, if given, the folder's owner."""
+    if (within is not None and not contains_path(within, folder)) or not contains_path(folder, path):
+        raise KitError(f"{path.name}: resource leaves its search folder {folder}; refused")
+
+
 def resource_file(names, folders) -> Path | None:
     """First file in shelf order, with name variants tried within each shelf."""
     for folder in dict.fromkeys(folders):
         for name in names:
             path = folder / name
             if path.is_file():
-                if not contains_path(folder, path):
-                    raise KitError(f"{path.name}: resource leaves its search folder {folder}; refused")
+                check_resource_path(folder, path)
                 return path
     return None
 

@@ -152,10 +152,10 @@ def style_settings(mode: str, sources: list[Path], metadata: list[Path], options
         if path is None:
             value = installed_csl(str(value), sources, metadata, options) or value
             path = next((folder / value for folder in folders if (folder / value).is_file()), None)
+            if kits and path is not None:
+                core.deferred("pdfmd_kitset", "resource_shelf")(path.absolute(), kits, nested=True)
         if path is None:
             raise OSError(value)
-        if kits:
-            core.deferred("pdfmd_kitset", "resource_shelf")(path.absolute(), kits)
         root = ET.parse(path).getroot()
     except (OSError, ET.ParseError, ValueError):
         return ("style" if mode == "auto" else mode), "(", ")", False

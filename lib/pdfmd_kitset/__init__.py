@@ -309,17 +309,25 @@ def resource_roots(document, metadata_files, kits):
         yield from item.kit.resources
 
 
-def resource_shelf(path, kits):
-    """The selected kit and shelf which supplied a file, checked again before it is carried."""
-    from pdfmd_kits.kitfile import contains_path
+def resource_shelf(path, kits, *, nested=False):
+    """Check the shelf that supplied a file. Explicit paths can pass through nested shelves or aliases."""
+    from pdfmd_kits.kitfile import KitError, check_resource_path, contains_path
 
+    owner = None
     for item in kits:
         for shelf in item.kit.resources:
-            if path.parent == shelf:
-                if not contains_path(item.kit.folder, shelf) or not contains_path(shelf, path):
-                    raise SystemExit(f"{path.name}: resource leaves its search folder {shelf}; refused")
+            if path.parent != shelf and not (nested and (
+                    path.is_relative_to(shelf) or any(contains_path(shelf, parent) for parent in path.parents))):
+                continue
+            try:
+                check_resource_path(shelf, path, within=item.kit.folder)
+            except KitError as error:
+                raise SystemExit(str(error)) from None
+            if not nested:
                 return item, shelf
-    return None
+            if owner is None:
+                owner = item, shelf
+    return owner
 
 
 def find_resource(document, names, metadata_files=(), *, kits=None, fallback=(), no_auto=None):
@@ -463,7 +471,8 @@ def package_helper(folder: Path, package: str, no_auto: list[str] | None = None,
             others.append(installed)
     for other in others:
         if other != folder.resolve():
-            found = core.read_package_helper(other, package)
+            found = (core.read_package_helper(other, package, checked=True)
+                     if opted_in else core.read_package_helper(other, package))
             if found:
                 return found
     return core.read_package_helper(folder, package, checked=True) if opted_in else None

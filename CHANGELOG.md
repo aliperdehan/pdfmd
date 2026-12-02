@@ -1,5 +1,13 @@
 # Changelog — pdfmd.py
 
+## v3.34.227 — 2026-12-02
+
+Pre-edit state: commit `8fe9dba`. [kits] Pagecite's explicit CSL fallback missed nested
+resource paths, and folded package helpers could read linked kit files outside their
+search folder. Apply the same resolved path check to both, including CSL paths through
+directory aliases. Regressions cover rejected and contained links and confirm that
+`--no-auto kpsewhich` already skips both package probes.
+
 ## v3.34.226 — 2026-12-02
 
 Pre-edit state: commit `0309353`. [kits] Restore only checked the spelling

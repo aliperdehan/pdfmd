@@ -81,6 +81,19 @@ class Resources(Scratch):
         self.assertRegex(result.stderr, r"fixture-pdfmd\.yaml.*leaves.*sample.*refused")
         self.assertNotIn("Traceback", result.stderr)
 
+    @unittest.skipUnless(can_symlink(), "needs symbolic links")
+    def test_folded_package_helper_in_a_shelved_kit_is_checked_before_reading(self):
+        named = self.manifest.rename(self.kit / "sample.kit")
+        named.write_text("kit-format: 2\nresources: [first, second]\npackage: fixture\n", encoding="utf-8")
+        self.manifest.symlink_to(write(self.root / "outside.kit", "package: fixture\nlatex-keys: {name: Escaped}\n"))
+        with self.assertRaisesRegex(SystemExit, r"\.kit.*leaves.*sample.*refused"):
+            pdfmd.read_package_helper(self.kit, "fixture", checked=True)
+        write(self.kit / "fixture-pdfmd.yaml", "latex-keys: {name: Local}\n")
+        result = self.run_pdfmd("--kits", str(named))
+        self.assertNotEqual(result.returncode, 0)
+        self.assertRegex(result.stderr, r"\.kit.*leaves.*sample.*refused")
+        self.assertNotIn("Traceback", result.stderr)
+
     def test_resource_lookup_keeps_the_kit_search_opt_out(self):
         self.manifest.write_text("kit-format: 2\nresources: [first, second]\npackage: fixture\n", encoding="utf-8")
         helper = write(self.first / "fixture-pdfmd.yaml", "latex-keys: {name: ShelfMacro}\n")
@@ -236,6 +249,18 @@ class Resources(Scratch):
             checks = self.doctor_json("--no-auto", "kpsewhich")
         probe.assert_not_called()
         self.assertIn(str(helper.parent.name), checks[f"resource:package helper:{helper.name}"]["message"])
+
+    def test_kpsewhich_opt_out_also_skips_the_installed_helper_probe(self):
+        self.doc.write_text("---\nheader-includes: ['\\usepackage{fixture}']\n---\nBody\n", encoding="utf-8")
+        write(self.doc.parent / "fixture.sty", "% Only located by this test\n")
+        with mock.patch.object(pdfmd, "kpsewhich_locate", return_value={}) as locate, \
+                mock.patch.object(pdfmd, "installed_package_folder", return_value=None) as installed:
+            self.doctor_json("--no-auto", "kpsewhich")
+            locate.assert_not_called()
+            installed.assert_not_called()
+            self.doctor_json()
+            locate.assert_any_call(["fixture.sty"])
+            installed.assert_any_call("fixture")
 
     def test_doctor_adds_no_probes_or_cache_writes_for_a_kit_without_shelves(self):
         kit = self.root / "installed"

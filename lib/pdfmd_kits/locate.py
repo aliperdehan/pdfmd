@@ -22,7 +22,7 @@ from pdfmd_base import UsageError, core
 from pdfmd_log import emit
 
 from .discovery import package_kit_files, package_kit_places
-from .kitfile import HELPER_BLOCKS, contains_path, kit_kind
+from .kitfile import HELPER_BLOCKS, KitError, check_resource_path, contains_path, kit_kind
 
 
 def package_places(folder: Path) -> list[Path]:
@@ -45,6 +45,13 @@ def kpsewhich_locate(names: list[str], cwd: str | None = None) -> dict[str, Path
     return found
 
 
+def _check_helper_path(folder: Path, root: Path, path: Path) -> None:
+    try:
+        check_resource_path(root, path, within=folder)
+    except KitError as error:
+        raise SystemExit(str(error)) from None
+
+
 def read_package_helper(folder: Path, package: str, *, shelves=(), checked=False, folded=True) -> tuple[dict, Path] | None:
     """The first sidecar file, else the helper blocks of the package's kit, as (mapping, path) or None."""
     if core.yaml is None:
@@ -56,21 +63,23 @@ def read_package_helper(folder: Path, package: str, *, shelves=(), checked=False
     candidates.extend((shelf / name, shelf) for shelf in shelves)
     for candidate, root in candidates:
         if candidate.is_file():
-            if checked and (not contains_path(folder, root) or not contains_path(root, candidate)):
-                raise SystemExit(f"{candidate.name}: resource leaves its search folder {root}; refused")
+            if checked:
+                _check_helper_path(folder, root, candidate)
             try:
                 data = core.yaml.safe_load(candidate.read_text(encoding="utf-8"))
             except (OSError, core.yaml.YAMLError):
                 return None
             return (data, candidate) if isinstance(data, dict) else None
-    return _folded_package_helper(folder, package) if folded else None
+    return _folded_package_helper(folder, package, checked=checked) if folded else None
 
 
-def _folded_package_helper(folder: Path, package: str) -> tuple[dict, Path] | None:
+def _folded_package_helper(folder: Path, package: str, *, checked=False) -> tuple[dict, Path] | None:
     files = package_kit_files(folder)
     if not files:
         return None
     kit = files[0]
+    if checked:
+        _check_helper_path(folder, kit.parent, kit)
     try:
         data = core.yaml.safe_load(kit.read_text(encoding="utf-8-sig"))
     except (OSError, core.yaml.YAMLError):
@@ -97,7 +106,7 @@ def _report_package_helper(kit, folder: Path) -> None:
     data, path = helper
     if path.suffix == ".yaml":
         print(f"  helper    {core.display_path(path)} (sidecar)")
-        folded = _folded_package_helper(folder, package)
+        folded = _folded_package_helper(folder, package, checked=bool(kit.resources))
         if folded and folded[0]:
             print(f"  ignored   helper blocks in {core.display_path(folded[1])}")
     elif data:
