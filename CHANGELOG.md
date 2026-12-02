@@ -1,5 +1,13 @@
 # Changelog — pdfmd.py
 
+## v3.34.240 — 2026-12-02
+
+Pre-edit state: commit `8002012`. [tables] The unparsed-table check bypassed inline ignore directives,
+so a suppressed warning still failed a strict check. Add the finding through the existing
+directive-aware collector. The regression checks both a matching and an unrelated ignore.
+The table and checker modules and six shared modules passed (230 tests, one skipped); the
+table module also passed with Pandoc 3.1.3. Ruff passed.
+
 ## v3.34.239 — 2026-12-02
 
 Pre-edit state: commit `4e1dd37`. An interrupted template or CSL response could raise an

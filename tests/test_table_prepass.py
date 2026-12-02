@@ -68,6 +68,19 @@ class Source(unittest.TestCase):
             self.assertEqual(ignored.returncode, 0, ignored.stderr)
             self.assertNotIn("[table-unparsed]", ignored.stdout)
 
+    def test_inline_ignore_applies_to_unparsed_tables(self):
+        with tempfile.TemporaryDirectory() as name:
+            root = Path(name)
+            source = root / "doc.md"
+            command = [sys.executable, str(ROOT / "scripts" / "pdfmd"), "--check", "--strict", "doc.md"]
+            table = "| A | B |\n| 1 | 2 |\n"
+            for directive, expected in (("table-unparsed", 0), ("heading-jump", 1)):
+                with self.subTest(directive=directive):
+                    source.write_text(f"<!-- pdfmd-check: ignore {directive} -->\n" + table, encoding="utf-8")
+                    done = subprocess.run(command, cwd=root, capture_output=True, encoding="utf-8")
+                    self.assertEqual(done.returncode, expected, done.stdout + done.stderr)
+                    self.assertEqual("[table-unparsed]" in done.stdout, expected == 1)
+
     def test_fix_tables_previews_backs_up_and_preserves_line_endings(self):
         with tempfile.TemporaryDirectory() as name:
             root = Path(name)
