@@ -147,6 +147,26 @@ class Crop(unittest.TestCase):
             pdfmd_crop.crop_pdf(self.source, target, pad=0, ignore_bottom=15, page=1)
         self.assertEqual(media(target), [50.0, 30.0, 110.0, 50.0])
 
+    @unittest.skipUnless(shutil.which("pdftocairo") and shutil.which("pdftoppm"),
+                         "needs both Poppler renderers")
+    def test_cairo_decode_failure_falls_back_to_pdftoppm(self):
+        from pdfmd_crop import measure
+        from pypdf.errors import PyPdfError
+        from pypdf.filters import FlateDecode
+
+        available = {name: shutil.which(name) for name in ("pdftocairo", "pdftoppm")}
+        decode = FlateDecode.decode
+
+        def limited(data, params=None, *args):
+            if params and params.get("/Predictor") == 15:
+                raise PyPdfError("decode limit")
+            return decode(data, params, *args)
+
+        with (mock.patch.object(measure.tools, "find", side_effect=available.get),
+              mock.patch.object(FlateDecode, "decode", side_effect=limited)):
+            boxes = measure.measure(self.source, 1, None, page=2)
+        self.assertEqual(boxes, [(50.0, 30.0, 110.0, 50.0)])
+
     def test_a_page_that_draws_nothing_is_left_alone(self):
         blank = self.dir / "blank.pdf"
         draw(blank, "showpage")

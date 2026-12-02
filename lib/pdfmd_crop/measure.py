@@ -46,6 +46,7 @@ def mu_boxes(mupdf, pdf, page):
 
 def png_alpha(path: Path) -> tuple[int, int, bytes]:
     """Read the 8-bit RGBA PNG that pdftocairo writes with -transp."""
+    from pypdf.errors import PyPdfError
     from pypdf.filters import FlateDecode
     from pypdf.generic import DictionaryObject, NameObject, NumberObject
 
@@ -61,7 +62,10 @@ def png_alpha(path: Path) -> tuple[int, int, bytes]:
         offset += size + 12
     parameters = DictionaryObject({NameObject("/" + name): NumberObject(value) for name, value in
                                    (("Predictor", 15), ("Columns", width), ("Colors", 4), ("BitsPerComponent", 8))})
-    pixels = FlateDecode.decode(b"".join(chunks), parameters)
+    try:
+        pixels = FlateDecode.decode(b"".join(chunks), parameters)
+    except PyPdfError as error:
+        raise CropError(f"pdftocairo PNG decode failed: {error}") from error
     if len(pixels) != width * height * 4:
         raise CropError("pdftocairo wrote an incomplete RGBA image")
     return width, height, pixels[3::4]

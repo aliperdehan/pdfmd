@@ -1,5 +1,13 @@
 # Changelog — pdfmd.py
 
+## v3.34.236 — 2026-12-02
+
+Pre-edit state: commit `75031ac`. A pypdf PNG decoding limit could abort crop before
+pdftoppm was tried. Treat a decoder error as a failed raster renderer so the existing
+fallback chain can continue. A regression forces the decoder failure and measures the
+page with pdftoppm. Of 228 crop and shared tests, four crop summary assertions fail
+because the required PDFMD_CONFIG=off adds a note; one shared test was skipped. Ruff passed.
+
 ## v3.34.235 — 2026-12-02
 
 Pre-edit state: commit `0fe82a3`. Metadata interpolated into XML-valued Office replacements
