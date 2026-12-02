@@ -274,6 +274,25 @@ class Resources(Scratch):
             self.doctor_json()
             self.assertEqual((probe.call_count, write_kit.call_count, write_tex.call_count), (1, 1, 0))
 
+    def test_doctor_scans_inline_latex_without_caching_a_preamble(self):
+        self.manifest.write_text("kit-format: 2\nresources: [first, second]\n"
+                                 "latex: ['\\input{snippet}']\n", encoding="utf-8")
+        write(self.first / "snippet.tex", "% Only scanned as text\n")
+        with mock.patch.object(pdfmd, "kit_cache_tex", wraps=pdfmd.kit_cache_tex) as write_tex:
+            checks = self.doctor_json("--no-auto", "kpsewhich")
+        self.assertIn("first", checks["resource:file:snippet.tex"]["message"])
+        write_tex.assert_not_called()
+
+    def test_doctor_reports_malformed_auto_and_finishes_its_json(self):
+        for value in ("invalid", "{kpsewhich: invalid}"):
+            with self.subTest(value=value):
+                self.doc.write_text(f"---\npdfmd-options: {{auto: {value}}}\n---\nBody\n", encoding="utf-8")
+                result = self.run_pdfmd("--doctor", "--json", "-e", "inkmd")
+                self.assertEqual(result.returncode, 0, result.stderr)
+                checks = {check["id"]: check for check in json.loads(result.stdout)["checks"]}
+                self.assertEqual(checks["document-metadata"]["status"], "warn")
+                self.assertIn("pdfmd-options.auto", checks["document-metadata"]["message"])
+
     @unittest.skipUnless(can_symlink(), "needs symbolic links")
     def test_doctor_reports_resource_refusals_from_metadata_and_from_the_scan(self):
         (self.first / "base.yaml").symlink_to(write(self.root / "base.yaml", "title: Outside\n"))

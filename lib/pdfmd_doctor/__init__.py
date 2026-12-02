@@ -192,8 +192,13 @@ def document_resources(document, metadata_files, no_auto, arguments):
         if path := find_resource(names):
             paths[path] = "CSL"
     preambles = core.document_preambles(document, list(arguments), no_auto, metadata_files)
-    preambles = core.kit_embedded_preambles(document, metadata_files, preambles)
-    header = "\n".join(core.deferred("pdfmd_kitset", "header_includes_texts")(document, metadata_files))
+    header_texts = core.deferred("pdfmd_kitset", "header_includes_texts")(document, metadata_files)
+    settled = core.deferred("pdfmd_kitset", "settled_embedded_preambles")(document, metadata_files, preambles, kits=kits)
+    if settled is not None:
+        body, texts = settled
+        header_texts.extend((body, *texts))
+        preambles = []
+    header = "\n".join(header_texts)
     for _, path in referenced_kit_resources(document, (), metadata_files, preambles, header, kits):
         paths.setdefault(path, "file")
     for path, kind in paths.items():

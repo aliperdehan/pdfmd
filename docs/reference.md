@@ -1926,7 +1926,8 @@ Usage errors use the same `usage-error` record and exit status 2 as builds.
   setting name, `managed` or `bundled`). Unknown or inapplicable fields are
   null. Versions are included for tools the report queries for a version.
   When given a document, `--doctor` honours its metadata discovery settings and `--no-auto metadata`.
-  Errors finding named metadata or scanning kit resources appear as checks in the report.
+  Invalid discovery settings and errors finding named metadata or scanning kit resources
+  appear as checks in the report.
   Add `--deep` to include smoke-test checks.
 
 ## The cache (`pdfmd-options: {cache: {aux: true}}`, or --cache)
@@ -2662,6 +2663,7 @@ tracked under the future `--security` option (decision D126).
 if it cannot read a resource folder and continues with the other folders.
 `pdfmd --doctor FILE` names the resource folder for files it discovers in kits
 selected during metadata discovery. Its package lookup honours `--no-auto kpsewhich`.
+The resource scan reads generated kit preambles in memory.
 Attached and kept source carry selected resource files by their bare
 names, so `--restore` puts them beside the document. Report-local files take
 precedence, and the usual bibliography pruning still applies.

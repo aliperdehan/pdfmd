@@ -1,5 +1,14 @@
 # Changelog — pdfmd.py
 
+## v3.34.228 — 2026-12-02
+
+Pre-edit state: commit `a7a8e82`. [kits] Doctor wrote generated kit preambles to
+the cache while scanning shelves, and malformed `auto` aborted metadata discovery
+before JSON could be printed. Scan the settled preamble text in memory and turn
+invalid discovery settings into a report finding. Regressions check that an inline
+LaTeX reference is still found without a cache write and that invalid `auto` values
+produce a complete JSON report.
+
 ## v3.34.227 — 2026-12-02
 
 Pre-edit state: commit `8fe9dba`. [kits] Pagecite's explicit CSL fallback missed nested

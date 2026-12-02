@@ -387,8 +387,9 @@ def kit_metadata_files(kits: list, document: Path | None = None, local_files=())
 KIT_HEADER_PREFIX = "pdfmd-kit-"
 
 
-def kit_preamble_kits(document: Path | None, metadata_files: list[Path] | None) -> list:
-    return [item for item in active_kits(document, metadata_files, None)
+def kit_preamble_kits(document: Path | None, metadata_files: list[Path] | None, *, kits=None) -> list:
+    kits = active_kits(document, metadata_files, None) if kits is None else kits
+    return [item for item in kits
             if item.kit.package or item.kit.latex or (item.mode is not None and item.mode.latex)]
 
 
@@ -424,18 +425,28 @@ def kit_explicit_sources(document: Path, paths: list[Path], pandoc_options: list
     return flags
 
 
+def settled_embedded_preambles(document: Path, metadata_files: list[Path], files: list[Path], *, kits=None
+                               ) -> tuple[str, list[str]] | None:
+    """The generated kit header and settled text of the other preambles, kept in memory."""
+    if any(path.name.startswith(KIT_HEADER_PREFIX) for path in files):
+        return None
+    kits = kit_preamble_kits(document, metadata_files, kits=kits)
+    if not kits:
+        return None
+    explicit = kit_explicit_sources(document, files, [], metadata_files)
+    body, texts, _ = core.kit_header_settle(document, kits, [(path, core.display_path(path), flag) for path, flag in zip(files, explicit)])
+    return body, texts
+
+
 def kit_embedded_preambles(document: Path, metadata_files: list[Path], preamble_files: list[Path] | None) -> list[Path]:
     """The preamble files an assembled or attached source embeds: when a kit writes part of the preamble, the kit's header file
     first and then the found preambles as the build read them (what the kit writes twice settled in them), so a rebuild that
     has no kit gets the same LaTeX in the same order. ``preamble_files`` unchanged when no kit writes a preamble."""
     files = list(preamble_files or [])
-    if any(path.name.startswith(KIT_HEADER_PREFIX) for path in files):
+    preambles = settled_embedded_preambles(document, metadata_files, files)
+    if preambles is None:
         return files
-    kits = kit_preamble_kits(document, metadata_files)
-    if not kits:
-        return files
-    explicit = kit_explicit_sources(document, files, [], metadata_files)
-    body, texts, _ = core.kit_header_settle(document, kits, [(path, core.display_path(path), flag) for path, flag in zip(files, explicit)])
+    body, texts = preambles
     settled = [core.kit_cache_tex(f"kit-{path.stem}-", text, 12) if text != core.read_text_best_effort(path) else path
                for path, text in zip(files, texts)]
     return [core.kit_cache_tex(KIT_HEADER_PREFIX, body, 16), *settled]

@@ -425,9 +425,9 @@ def _run_main(tools, document_tools, argv, excerpts) -> None:
             except FileNotFoundError as error:
                 raise UsageError(str(error)) from error
             standalone = document.suffix.lower() in {".qmd", ".pdf", *core.OFFICE_INPUT_EXTENSIONS}
-            no_auto = None if standalone else core.effective_no_auto(document, args.no_auto)
             if not standalone:
                 try:
+                    no_auto = core.effective_no_auto(document, args.no_auto)
                     files = core.scaffold_metadata_files(document, args.metadata_file, no_auto=no_auto, raise_errors=True)
                 except (SystemExit, OSError, ValueError) as error:
                     metadata_error = str(error)
