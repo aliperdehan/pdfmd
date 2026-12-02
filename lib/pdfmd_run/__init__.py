@@ -380,18 +380,32 @@ def _run_main(tools, document_tools) -> None:
         if len(args.path or []) > 1:
             raise SystemExit("--doctor accepts one document or folder")
         target = (args.path or [Path.cwd()])[0]
+        engine_package = core.load_package("pdfmd_engines")
+        requested = args.engine
+        presentation = bool(args.presentation)
         if target.is_dir():
+            if requested is None:
+                requested = engine_package.configured_engine(target / "document.md")
             scope = tool_paths(directory=target)
         else:
             try:
                 document = core.find_markdown(target)
             except FileNotFoundError as error:
                 raise SystemExit(str(error))
-            files = [] if document.suffix.lower() in (".qmd", ".pdf") else core.scaffold_metadata_files(
+            standalone = document.suffix.lower() in {".qmd", ".pdf", *core.OFFICE_INPUT_EXTENSIONS}
+            files = [] if standalone else core.scaffold_metadata_files(
                 document, args.metadata_file, no_auto=core.effective_no_auto(document, args.no_auto))
             scope = tool_paths(document, files)
+            if requested is None:
+                requested = (engine_package.configured_engine(document) if standalone
+                             else core.frontmatter_engine(document, files))
+            if not standalone:
+                from .presentation import source as presentation_source
+
+                presentation = bool(presentation_source(document, files, args.presentation))
         with scope:
-            raise SystemExit(0 if core.doctor_report(deep=args.deep, as_json=args.json) else 1)
+            raise SystemExit(0 if core.doctor_report(deep=args.deep, as_json=args.json, requested=requested,
+                                                    presentation=presentation) else 1)
     if args.cache_info or isinstance(args.clear_cache, str):
         status = core.cache_command(args)                        # --cache-info, --clear-cache WHAT (pdfmd_cache.manage)
         if status is not None:

@@ -19,18 +19,19 @@ import isolation_support  # noqa: E402,F401  (the run's own cache, config and da
 ROOT = Path(__file__).resolve().parent.parent
 
 
-def doctor(path: str, home: str, *extra: str) -> subprocess.CompletedProcess:
+def doctor(path: str, home: str, *extra: str, kits=()) -> subprocess.CompletedProcess:
     # The tools under test may all be absent; fontconfig still avoids a slow scan of macOS font collections.
     if sys.platform == "darwin" and (fontconfig := shutil.which("fc-list")) and not shutil.which("fc-list", path=path):
         fonts = Path(home) / "font-tools"
         fonts.mkdir(exist_ok=True)
-        (fonts / "fc-list").symlink_to(fontconfig)
+        if not (fonts / "fc-list").is_file():
+            (fonts / "fc-list").symlink_to(fontconfig)
         path = os.pathsep.join((path, str(fonts)))
     config = Path(home) / "config.yaml"
-    config.write_text("options: {soffice-timeout: 0}\n")
+    config.write_text(f"options: {{soffice-timeout: 0}}\nkits: {json.dumps(list(kits))}\n", encoding="utf-8")
     environment = {**os.environ, "PATH": path, "PDFMD_NO_PROMPT": "1", "PDFMD_CONFIG": str(config),
                    "XDG_CONFIG_HOME": home, "XDG_CACHE_HOME": home, "XDG_DATA_HOME": home,
-                   "LOCALAPPDATA": home, "APPDATA": home, "PDFMD_NO_APP_PATHS": "1",
+                   "LOCALAPPDATA": home, "APPDATA": home, "PDFMD_NO_APP_PATHS": "1", "PDFMD_CALIBRE": "",
                    "ProgramFiles": home, "ProgramW6432": home, "ProgramFiles(x86)": home}      # no tool turns up in a Windows install folder
     return subprocess.run([sys.executable, str(ROOT / "pdfmd.py"), "--doctor", *extra], env=environment,
                           capture_output=True, text=True)
@@ -55,6 +56,27 @@ class DoctorTests(unittest.TestCase):
         for name in ("ghostscript", "mutool", "pdftocairo", "pdftoppm", "sips", "pypdfium2", "Pillow"):
             self.assertIn(name, tools)
         self.assertIn("pdf-ink-chain", checks)
+
+    def test_text_and_json_explain_the_named_chain_and_missing_converter(self):
+        with tempfile.TemporaryDirectory() as directory:
+            config_card = Path(directory) / "configured"
+            config_card.mkdir()
+            (config_card / ".kit").write_text(
+                "kit-format: 2\nkind: engine\nname: to-odt\n"
+                "engine:\n  program: docx-to-odt\n  command: [convert, '{in}', '{out}']\n"
+                "  takes: docx\n  gives: odt\n  rank: 20\n", encoding="utf-8")
+            args = ("-e", "inkmd")
+            text = doctor(directory, directory, *args, kits=[str(config_card)])
+            structured = doctor(directory, directory, *args, "--json", kits=[str(config_card)])
+        self.assertEqual(text.returncode, 0, text.stderr)
+        self.assertEqual(structured.returncode, 0, structured.stderr)
+        checks = {row["id"]: row["message"] for row in json.loads(structured.stdout)["checks"]}
+        for name, expected in (
+            ("pdf-engine-position:inkmd", "1. inkmd (named by you in -e / pdf-engine)"),
+            ("engine-card:to-odt", "to-odt: converter card (docx to odt), docx-to-odt is not installed"),
+        ):
+            self.assertIn(expected, text.stdout)
+            self.assertIn(expected, checks[name])
 
     def test_with_nothing_on_path_it_names_what_to_install(self):
         with tempfile.TemporaryDirectory() as directory:

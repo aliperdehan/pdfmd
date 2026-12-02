@@ -1,5 +1,13 @@
 # Changelog — pdfmd.py
 
+## v3.34.203 — 2026-12-02
+
+Pre-edit state: commit `b046b06`. [kits] The automatic chain now places PDF engine
+cards by rank and predecessor, keeping the built-in order. Doctor explains each
+position and any skipped request, and shows card roles and whether their programs
+are installed. Text and JSON use the same resolved order. The order regression
+failed before the change. Engine, doctor and tool-probe tests passed afterwards.
+
 ## v3.34.202 — 2026-12-02
 
 Pre-edit state: commit `8e3596e`. [kits] Engine cards could run through the adapter but

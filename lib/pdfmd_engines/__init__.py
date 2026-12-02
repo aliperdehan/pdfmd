@@ -112,17 +112,45 @@ def installed_engines() -> list[str]:
     return [engine for engine in PDF_ENGINES if core.engine_executable(engine)]
 
 
+def default_engine_order(cards: dict) -> dict[str, str]:
+    """Rank all PDF candidates before filtering by availability, so missing tools keep their places as anchors."""
+    builtins = (*PDF_ENGINES[:-1], *BROWSER_ENGINES, "calibre", PDF_ENGINES[-1])
+    ranks = {name: index for index, name in enumerate(builtins, 1)}
+    ranks.update({name: kit.engine.rank for name, kit in cards.items()
+                  if "pdf" in kit.engine.gives and "docx" in kit.engine.takes})
+    after = {name: ENGINE_ALIASES.get(kit.engine.after.casefold(), kit.engine.after.casefold())
+             for name, kit in cards.items() if name in ranks and kit.engine.after}
+
+    def placement(name):
+        path = [name]
+        while (anchor := after.get(path[-1])) in ranks:
+            if anchor in path:
+                return ranks[name], 0, " (circular after ignored)"
+            path.append(anchor)
+        detail = f" (unknown predecessor {anchor})" if anchor else ""
+        return max(ranks[item] for item in path), len(path) - 1, detail
+
+    places = {name: placement(name) for name in ranks}
+    order = sorted(ranks, key=lambda name: (*places[name][:2], name in cards, name))
+    reasons = {}
+    for name in order:
+        if name not in cards:
+            reasons[name] = "default order"
+            continue
+        card = cards[name].engine
+        hint = f", after {card.after}" if card.after else ""
+        reasons[name] = f"card rank {card.rank:g}{hint}{places[name][2]}"
+    return reasons
+
+
 def automatic_engines() -> list[str]:
-    """The chain of a build that names no engine (v3.29.1): the installed numbered engines in their order, and where those
-    all failed or are missing, the browsers (headless Chrome, Chromium, Edge, Brave) and Calibre, ahead of LibreOffice, whose
-    page is the least like the document's. They are last resorts: LaTeX, Typst and WeasyPrint still go first. `-e pandoc`
-    is every engine Pandoc drives and never these (a list of your own names them)."""
-    engines = core.installed_engines()
-    extras = [engine for engine in (*BROWSER_ENGINES, "calibre") if core.engine_executable(engine)]
-    if "soffice" in engines:
-        position = engines.index("soffice")
-        return [*engines[:position], *extras, *engines[position:]]
-    return [*engines, *extras]
+    """The installed engines in default order, with cards placed by rank and predecessor."""
+    installed = set(core.installed_engines())
+    installed.update(engine for engine in (*BROWSER_ENGINES, "calibre") if core.engine_executable(engine))
+    cards = core.registered_cards()
+    adapter = core.load_package("pdfmd_kits.engine")
+    installed.update(name for name, kit in cards.items() if not adapter.unavailable(kit))
+    return [name for name in default_engine_order(cards) if name in installed]
 
 
 def registered_cards() -> dict:
@@ -254,6 +282,16 @@ def engine_chain(requested: str, presentation: bool, label: str) -> list[str]:
     a family (tex, html, typst: its installed members in their usual order) or `pandoc` (every engine Pandoc drives).
     Named means named: nothing outside the list is tried. A word whose engine is not installed is passed over with a
     note when another one of the list is; the build stops only when none is."""
+    chain, missing = named_engine_selection(requested, presentation, label)
+    if not chain:
+        raise SystemExit(f"{label} names {requested}, and none of it can run:\n  " + "\n  ".join(missing))
+    for line in missing:
+        emit("note", None, f"NOTE  {label}: {line}; the next in the list is tried", file=sys.stderr)
+    return chain
+
+
+def named_engine_selection(requested: str, presentation: bool, label: str) -> tuple[list[str], list[str]]:
+    """Resolve the requested words without printing, so doctor can report the same decisions."""
     chain: list[str] = []
     missing: list[str] = []
     for word in (item.strip() for item in requested.split(",")):
@@ -265,11 +303,7 @@ def engine_chain(requested: str, presentation: bool, label: str) -> list[str]:
             missing.append(f"{word}: {str(error).splitlines()[0]}")
             continue
         chain += [engine for engine in found if engine not in chain]
-    if not chain:
-        raise SystemExit(f"{label} names {requested}, and none of it can run:\n  " + "\n  ".join(missing))
-    for line in missing:
-        emit("note", None, f"NOTE  {label}: {line}; the next in the list is tried", file=sys.stderr)
-    return chain
+    return chain, missing
 
 
 def resolve_engines(md_path: Path, cli_engine: str | None, engines: list[str],
@@ -401,13 +435,10 @@ def frontmatter_engine(md_path: Path, metadata_files: list[Path] = ()) -> str | 
     decides whether metadata auto-discovery runs at all, so it cannot also
     depend on the metadata file that discovery itself would find.
     """
-    def words(value) -> str:
-        return ",".join(str(item) for item in value) if isinstance(value, (list, tuple)) else str(value)
-
     options = core.frontmatter_pdfmd_options(md_path)
     value = options.get("pdf-engine") or options.get("engine")
     if value is not None:
-        return words(value)
+        return engine_words(value)
     own = core.load_package("pdfmd_args.options").legacy_engine(md_path, options)
     if own is not None:
         return own.strip("[]")
@@ -417,9 +448,17 @@ def frontmatter_engine(md_path: Path, metadata_files: list[Path] = ()) -> str | 
         value = (options.get("pdf-engine") or options.get("engine")) if isinstance(options, dict) else None
         if value is None:
             top = core.load_package("pdfmd_args.options").legacy_engine(data, options or {})
-            value = words(top) if top is not None else None
+            value = engine_words(top) if top is not None else None
         if value is not None:
-            return words(value)
-    configured = core.config_options(md_path)
-    value = configured.get("pdf-engine") or configured.get("engine")
-    return words(value) if value is not None else None
+            return engine_words(value)
+    return configured_engine(md_path)
+
+
+def engine_words(value) -> str:
+    return ",".join(str(item) for item in value) if isinstance(value, (list, tuple)) else str(value)
+
+
+def configured_engine(document: Path | None = None) -> str | None:
+    options = core.config_options(document)
+    value = options.get("pdf-engine") or options.get("engine")
+    return engine_words(value) if value is not None else None

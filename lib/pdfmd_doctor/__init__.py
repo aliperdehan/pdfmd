@@ -159,7 +159,8 @@ def foreign_commands() -> list[tuple[str, str]]:
     return found
 
 
-def doctor_report(deep: bool = False, *, as_json: bool = False) -> bool:
+def doctor_report(deep: bool = False, *, as_json: bool = False, requested: str | None = None,
+                  presentation: bool = False) -> bool:
     """`--doctor`: one page on everything pdfmd uses (tools, fonts, PDF reading, config, cache) and
     what to run to fix what is missing. True unless no PDF can be made at all. ``deep`` also builds a small
     page with each engine, to find the one that is installed but cannot make a PDF."""
@@ -196,22 +197,43 @@ def doctor_report(deep: bool = False, *, as_json: bool = False) -> bool:
     if pandoc:
         for index, limit in enumerate(pandoc_limits(core.pandoc_version())):
             line(f"pandoc-limit:{index}", None, f"with Pandoc {version}, not available: {limit}")
-    engines = core.installed_engines()
+    engine_package = core.load_package("pdfmd_engines")
+    adapter = core.load_package("pdfmd_kits.engine")
+    cards = core.registered_cards()
+    engines = core.automatic_engines() if pandoc else []
+    if "typst" in engines and core.load_package("pdfmd_install").typst_too_old():
+        engines.remove("typst")
+    native = core.available_native_engines()
     if core.TEX_FOUND_AT is not None:
         line("tex-location", None, f"TeX found at {core.TEX_FOUND_AT}, which is not on PATH; pdfmd uses it for its own runs "
                    "(add the folder to PATH to use it elsewhere, or set PDFMD_TEX_BIN for another place)")
     line("pdf-engines", bool(engines), "PDF engines: " + (", ".join(engines) if engines else "none"),
          "pdfmd --install typst", "a PDF engine (Typst is the quickest)")
-    if engines:
-        say(f"      used first: {engines[0]}" + ("" if any(e in core.LATEX_ENGINES for e in engines)
-                                               else "  (no TeX: LaTeX packages and some math will not work)"))
-        last = [engine for engine in core.automatic_engines() if engine in (*core.BROWSER_ENGINES, "calibre")]
-        if last:
-            say(f"      last resorts, after those: {', '.join(last)}")
+    if requested:
+        chosen, skips = engine_package.named_engine_selection(requested, presentation, "-e / pdf-engine")
+        reasons = dict.fromkeys(chosen, "named by you in -e / pdf-engine")
+    else:
+        chosen = [engine for engine in engines if engine in core.LATEX_ENGINES] if presentation else (engines or native)
+        reasons = engine_package.default_engine_order(cards)
+        skips = []
+    say("    Resolved PDF engine order:")
+    if not chosen:
+        line("pdf-engine-chain", False, "no matching engine can run")
+    for position, name in enumerate(chosen, 1):
+        line(f"pdf-engine-position:{name}", None, f"{position}. {name} ({reasons.get(name, 'default order')})")
+    for index, reason in enumerate(skips, 1):
+        line(f"pdf-engine-skip:{index}", False, reason)
+    for name, kit in cards.items():
+        card = kit.engine
+        role = "PDF engine card" if "pdf" in card.gives else "converter card"
+        program = adapter.find_program(card)
+        card_version = adapter.probe_version(card, program) if program else None
+        availability = (f"{card.program}" + (f" {card_version}" if card_version else "") + f" ({program})"
+                        if program else f"{card.program} is not installed")
+        line(f"engine-card:{name}", bool(program), f"{kit.name}: {role} ({adapter.route_label(card)}), {availability}")
     if not deep:
         say("NOTE  Run pdfmd --doctor --deep to test-compile a page with each engine.")
-    if not pandoc or not engines:
-        native = core.available_native_engines()
+    if not engines:
         line("native-renderer", bool(native), "built-in renderer: " + (", ".join(native) if native else "none"), required=True)
     for name in ("typst", "chrome"):
         if tool_note(name):
@@ -349,11 +371,9 @@ def doctor_report(deep: bool = False, *, as_json: bool = False) -> bool:
 
     if deep:
         say("\nSmoke test (a small page with maths, code and a table, built with each engine):")
-        candidates = [*engines, *(core.available_native_engines() if not (pandoc and engines) else [])]
-        if pandoc:           # the last resorts (v3.29.5): each browser and Calibre print the page, and Calibre writes an ebook
-            candidates += [engine for engine in core.automatic_engines() if engine in (*core.BROWSER_ENGINES, "calibre")]
-            if core.resolve_calibre():
-                candidates.append("calibre:azw3")
+        candidates = list(chosen)
+        if not requested and pandoc and "calibre" in candidates:
+            candidates.append("calibre:azw3")
         if not candidates:
             line("smoke-test", False, "nothing to try: no engine is installed", "pdfmd --install typst", "a PDF engine", required=True)
         for name, built, detail in deep_checks(candidates):
@@ -403,7 +423,7 @@ def doctor_report(deep: bool = False, *, as_json: bool = False) -> bool:
 
         print(json.dumps({"format": "pdfmd-doctor", "version": 1, "pdfmd": core.PDFMD_VERSION, "checks": checks,
                           "tools": tool_reports(pandoc, version, quarto, soffice, calibre, reader, reader_version, shrinkers)}))
-    return bool(pandoc and engines) or bool(core.available_native_engines())
+    return bool(engines or native)
 
 
 def completion_options() -> list[dict]:
