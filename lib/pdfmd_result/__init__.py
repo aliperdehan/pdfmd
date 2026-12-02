@@ -131,7 +131,7 @@ class Result:
         fallback = str(core.config_options().get("json-paths", "absolute")).strip().casefold()
         self.mode = self.cli_mode or (fallback if fallback in PATH_FORMS else "absolute")
         if args.batch or (not args.report and len(args.path or []) > 1):
-            parser.error("--json accepts one build, so it cannot be used with a batch")
+            parser.error("--json describes one build. Run each batch input separately or use --report to combine inputs.")
         for name in _NON_BUILD:
             if getattr(args, name, None) != parser.get_default(name):
                 parser.error(f"--json for a build cannot be combined with --{name.replace('_', '-')}")

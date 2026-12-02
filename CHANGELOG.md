@@ -1,5 +1,13 @@
 # Changelog — pdfmd.py
 
+## v3.34.209 — 2026-12-02
+
+Pre-edit state: commit `4f61e33`. The JSON guard counted inputs before `--bopen` put
+its folder back among them, and before the PDF reader parsed the original arguments
+again. Check both parsed forms before dispatch and explain that JSON describes one
+build. The CLI regression failed before the fix and now covers the folder spelling,
+`--input` aliases and style option values exposed by the PDF reader's second parse.
+
 ## v3.34.208 — 2026-12-02
 
 Pre-edit state: commit `637929d`. Explain the v1 JSON build record and its path setting in

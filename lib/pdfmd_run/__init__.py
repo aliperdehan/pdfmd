@@ -111,17 +111,7 @@ def _run_main(tools, document_tools) -> None:
     from pdfmd_args import normalise_metadata_options, normalise_style_options
 
     args, pandoc_options = parser.parse_known_args(normalise_metadata_options(normalise_style_options(argv)))
-    if args.json and not (args.show_config or args.doctor) and excerpts is None:
-        result_event("arguments", args, parser)
-    refuse_disabled(args, hidden, parser)
-    if args.upgrade:
-        from pdfmd_install.provenance import upgrade_command
-
-        upgrade_command()
-        raise SystemExit(0)
-    if args.excerpts is not None:
-        raise SystemExit(core.load_package("pdfmd_excerpts.cli").command(list(args.excerpts if excerpts is None else excerpts)))
-    if args.bopen is not None:
+    if args.bopen is not None and not (args.upgrade or args.excerpts is not None):
         try:
             core.parse_bopen(args.bopen)
         except SystemExit:
@@ -131,6 +121,17 @@ def _run_main(tools, document_tools) -> None:
             args.bopen = "all"
         if not args.batch:
             args.open = True
+    json_build = args.json and not (args.show_config or args.doctor) and excerpts is None
+    if json_build:
+        result_event("arguments", args, parser)
+    refuse_disabled(args, hidden, parser)
+    if args.upgrade:
+        from pdfmd_install.provenance import upgrade_command
+
+        upgrade_command()
+        raise SystemExit(0)
+    if args.excerpts is not None:
+        raise SystemExit(core.load_package("pdfmd_excerpts.cli").command(list(args.excerpts if excerpts is None else excerpts)))
     if hidden or args.disabled:
         os.environ[DISABLED_OK_ENV] = "1"          # pdfmd's own child processes are not refused again
     if args.ascii_stdio:       # pdfmd_lua/ascii.lua's helper: text in, ASCII text out (see pdfmd_flat/asciify.py)
@@ -151,6 +152,8 @@ def _run_main(tools, document_tools) -> None:
         for flag in [flag for flag in reader_parser._option_string_actions if len(flag) > 2 and flag[1] != "-"]:
             del reader_parser._option_string_actions[flag]     # `-cwd`: older argparse still abbreviates it
         args, pandoc_options = reader_parser.parse_known_args()
+        if json_build:
+            result_event("arguments", args, reader_parser)
     core.CHATTER_CLI = args.chatter or (None, "warnings", "result", "off")[args.quiet]
     if core.CHATTER_CLI is None:
         core.CHATTER_CLI = "debug" if args.debug else "verbose" if args.verbose else None

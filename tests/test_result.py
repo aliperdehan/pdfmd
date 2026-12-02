@@ -56,6 +56,36 @@ class Result(unittest.TestCase):
                 self.assertIn(phrase, result["error"]["message"])
                 self.assertEqual(result["outputs"], [])
 
+    def test_one_build_guard_uses_normalised_inputs(self):
+        (self.folder / "notes").mkdir()
+        self.write("one.pdf", "")
+        script = """
+import sys
+from unittest.mock import patch
+sys.path.insert(0, sys.argv.pop(1))
+import pdfmd
+with patch('pdfmd_batch.prepare_inputs', side_effect=AssertionError('reached batch dispatch')), \
+     patch.object(pdfmd, 'route_pdf_input', side_effect=AssertionError('reached PDF dispatch')):
+    pdfmd.main()
+"""
+        cases = [
+            ("--bopen", "notes", "chapter.md"),
+            ("--bopen=notes", "--input", "chapter.md"),
+            ("chapter.md", "--input", "second.md"),
+            ("--input", "chapter.md", "--input", "second.md"),
+            ("--template", "chapter.md", "one.pdf"),
+            ("--csl", "chapter.md", "one.pdf"),
+            ("--defaults", "chapter.md", "one.pdf"),
+        ]
+        for arguments in cases:
+            with self.subTest(arguments=arguments):
+                done = self.run_pdfmd(*arguments, script=script)
+                result = self.record(done, 2, "failed")
+                message = "--json describes one build"
+                self.assertIn(message, result["error"]["message"])
+                self.assertIn(message, done.stderr)
+                self.assertEqual(result["outputs"], [])
+
     @unittest.skipUnless(PANDOC, "needs Pandoc")
     def test_single_report_and_discoveries(self):
         self.write("metadata.yaml", "title: Discovered\n")
