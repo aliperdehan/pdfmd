@@ -5,11 +5,11 @@ import signal
 import subprocess
 
 
-def run_process_tree(command, timeout, *, cwd=None, stdin=None):
+def run_process_tree(command, timeout, *, cwd=None, stdin=None, env=None):
     """Capture UTF-8 output. On timeout, stop the process tree before raising TimeoutExpired."""
     flags = {"creationflags": subprocess.CREATE_NEW_PROCESS_GROUP} if os.name == "nt" else {"start_new_session": True}
     process = subprocess.Popen(command, stdout=subprocess.PIPE, stderr=subprocess.PIPE, encoding="utf-8",
-                               errors="replace", cwd=cwd, stdin=stdin, **flags)
+                               errors="replace", cwd=cwd, stdin=stdin, env=env, **flags)
     try:
         out, err = process.communicate(timeout=timeout)
     except subprocess.TimeoutExpired:

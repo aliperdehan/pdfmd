@@ -1,5 +1,15 @@
 # Changelog — pdfmd.py
 
+## v3.34.202 — 2026-12-02
+
+Pre-edit state: commit `8e3596e`. [kits] Engine cards could run through the adapter but
+could not be named in pdfmd's PDF engine list. Resolve card names from the bundled and
+user-configured places. Use the LibreOffice bridge's intermediate DOCX and honour each
+card's failure rules. Report unavailable cards, converter roles and failed attempts.
+Document tool paths cannot supply a card's executable, and document timeouts can only
+tighten the configured or default limit. The tests cover selection, legacy messages,
+DOCX hand-off, fall-through and stopping, with Pandoc 3.13 and 3.1.3.
+
 ## v3.34.201a — 2026-12-02
 
 Pre-edit state: commit `0664c31`. [kits] Add an engine card authoring

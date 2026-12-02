@@ -241,8 +241,11 @@ def _convert_one_core(md_path: Path, out_dir: Path | None, presentation: bool, f
     if (target_format == "pdf" and engines and md_path.suffix.lower() not in core.OFFICE_INPUT_EXTENSIONS
             and not all(core.is_native_engine(engine) for engine in engines)):
         engines = core.chain_plan_build(md_path, metadata_files, engines, output, verbose)     # engine-fallback (v3.33.71)
+    cards = ({name: kit for name, kit in core.registered_cards().items() if name in engines}
+             if target_format == "pdf" and engines else {})
     native_engines = [engine for engine in engines if core.is_native_engine(engine)]
-    if target_format == "pdf" and native_engines:
+
+    def render_native(choices):
         # The native tier (see the section after dependency_report()): no
         # Pandoc, no engine, none of the discovery below applies to it.
         native_source, temporaries = md_path, []
@@ -267,10 +270,14 @@ def _convert_one_core(md_path: Path, out_dir: Path | None, presentation: bool, f
                 note("PARTS", f"{md_path}: {len(parts_inputs)} part{'s' if len(parts_inputs) != 1 else ''} "
                               f"joined after it" + (" (partial build)" if partial else ""))
         try:
-            ok, reason = core.convert_native(native_source, output, native_engines, metadata_files, from_format, verbose, debug)
+            ok, reason = core.convert_native(native_source, output, choices, metadata_files, from_format, verbose, debug)
         finally:
             for temporary in temporaries:
                 temporary.unlink(missing_ok=True)
+        return ok, reason
+
+    if target_format == "pdf" and native_engines and not cards:
+        ok, reason = render_native(native_engines)
         if ok:
             core.stamp_build(partial, skip_stamp, md_path, metadata_files, preamble_files or [],
                                  stamp_overrides, output, verbose)
@@ -792,33 +799,58 @@ def _convert_one_core(md_path: Path, out_dir: Path | None, presentation: bool, f
         failed_families: set[str] = set()
         failed_engines: list[str] = []
         error_sources = [md_path, *(chosen if partial else parts_inputs)]
+        outcomes = dict.fromkeys(engines, "not reached because an earlier engine stopped the build") if cards else {}
+
+        def record_failure(engine, result):
+            if cards:
+                outcomes[engine] = core.engine_failure_reason(result.stderr) or f"exited with status {result.returncode}"
+
         for engine_index, engine in enumerate(engines):
             family = core.ENGINE_FAMILY.get(engine, engine)
             if family in failed_families:
+                if cards:
+                    outcomes[engine] = f"skipped because it shares the {family} engine with an earlier failure"
                 emit("normal", None, f"SKIP  {md_path}: {engine} shares the {family} engine with an earlier "
                       f"failure; skipping", file=sys.stderr)
                 continue
             if engine == "typst" and pdfmd_install.typst_too_old():         # an automatic chain gets here (v3.33.62)
+                if cards:
+                    outcomes[engine] = pdfmd_install.typst_too_old()
                 emit("normal", None, f"SKIP  {md_path}: {pdfmd_install.typst_too_old()}", file=sys.stderr)
                 continue
-            if engine == "soffice":
+            if engine == "soffice" or engine in cards or engine in native_engines:
+                converter = {}
+                if engine in cards:
+                    adapter = core.load_package("pdfmd_kits.engine")
+                    converter["converter"] = adapter.run_bridge(cards[engine], md_path, metadata_files)
                 core.BUILD.pop("project-template", None)
                 # Not a real Pandoc --pdf-engine -- see convert_via_soffice_bridge's
                 # own docstring for why this is special-cased here instead.
-                result = core.convert_via_soffice_bridge(
-                    md_path, output, effective_from, metadata_files, variables, pandoc_options, lua_filters,
-                    csv_filter, no_auto, verbose, labels="auto" if engines == ["soffice"] else "off",
-                    title_source=title_source, part_files=part_files, partial=partial, selection=selection,
-                    named_reader=from_format, before_citeproc=before_citeproc, reference_args=reference_args)
+                if engine in native_engines:
+                    ok, reason = render_native([engine])
+                    result = subprocess.CompletedProcess([engine], 0 if ok else 1, "", reason)
+                else:
+                    result = core.convert_via_soffice_bridge(
+                        md_path, output, effective_from, metadata_files, variables, pandoc_options, lua_filters,
+                        csv_filter, no_auto, verbose, labels="auto" if engines == ["soffice"] else "off",
+                        title_source=title_source, part_files=part_files, partial=partial, selection=selection,
+                        named_reader=from_format, before_citeproc=before_citeproc, reference_args=reference_args, **converter)
                 if result.returncode == 0:
-                    emit("verbose", "SOFFICE", f"AUTO SOFFICE  {md_path}: rendered via Pandoc -> .docx -> soffice "
-                          "(last-resort fallback)", shown=verbose)
+                    if engine == "soffice":
+                        emit("verbose", "SOFFICE", f"AUTO SOFFICE  {md_path}: rendered via Pandoc -> .docx -> soffice "
+                             "(last-resort fallback)", shown=verbose)
                     core.record_engine(engine, failed_engines)
                     break
                 failed_families.add(family)
                 failed_engines.append(engine)
+                record_failure(engine, result)
                 remaining = [e for e in engines[engine_index + 1:] if core.ENGINE_FAMILY.get(e, e) not in failed_families
                              and not (e == "typst" and pdfmd_install.typst_too_old())]
+                if engine != "soffice":
+                    if core.chain_engine_failed(str(md_path), engine, result, remaining, debug,
+                                                sources=error_sources, metadata=metadata_files):
+                        break
+                    continue
                 from pdfmd_chain import stop_on_pandoc_error
 
                 if stop_on_pandoc_error(result, remaining, error_sources, metadata_files):
@@ -1065,6 +1097,7 @@ def _convert_one_core(md_path: Path, out_dir: Path | None, presentation: bool, f
                 break
             failed_families.add(family)
             failed_engines.append(engine)
+            record_failure(engine, result)
             if core.pandoc_refused_command(result):      # an option Pandoc does not take: every engine would fail on it (v3.33.44)
                 break
             remaining = [e for e in engines[engine_index + 1:] if core.ENGINE_FAMILY.get(e, e) not in failed_families
@@ -1079,7 +1112,13 @@ def _convert_one_core(md_path: Path, out_dir: Path | None, presentation: bool, f
         if result.returncode == 0:
             core.stamp_build(partial, skip_stamp, md_path, metadata_files, preamble_files or [], stamp_overrides, output, verbose)
         flush_summary()
-        return md_path, result.returncode == 0, result.stderr[-3000:]
+        reason = result.stderr[-3000:]
+        if result.returncode and cards:
+            attempts = "\n".join(f"  {engine}: {outcome}" for engine, outcome in outcomes.items())
+            report = f"PDF engines:\n{attempts}"
+            emit("error", None, f"ERROR  {core.display_path(md_path)}: {report}", file=sys.stderr)
+            reason = f"{reason}\n{report}".lstrip()
+        return md_path, result.returncode == 0, reason
 
 
 def finish_build(result, seen: list[str], md_path: Path, metadata_files: list[Path]) -> "Built":  # noqa: F821 -- quoted, never evaluated: pdfmd.py's Built

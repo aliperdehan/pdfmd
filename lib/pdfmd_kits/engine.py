@@ -1,5 +1,5 @@
-"""Data-only engine cards. The settings seam reads core.config_options and core.first_pdfmd_option.
-The adapter uses core.log_cmd for the usual verbose output."""
+"""Data-only engine cards. The seam uses core.configured_kits, core.config_path, core.config_options,
+core.first_pdfmd_option, core.option_flag_number, core.load_package and core.log_cmd."""
 
 from __future__ import annotations
 
@@ -136,16 +136,82 @@ def read_card(value) -> EngineCard:
                       probe, version_regex, _error_rules(data.get("errors", [])))
 
 
+def card_locations():
+    """Only the bundled manifests and the global config's kit locations can register engines."""
+    from .discovery import Location
+
+    places = [Location("kits: in the config", path, aliases) for path, aliases in core.configured_kits()]
+    if config := core.config_path():
+        places.append(Location("the kits/ folder beside the config file", config.parent / "kits"))
+    places.append(Location("bundled with pdfmd", Path(__file__).parent / "cards"))
+    return places
+
+
+def engine_cards(requested=None):
+    """Yield the configured cards, or look up one engine word with its manifest error if invalid."""
+    from .discovery import list_kits
+    from .kitfile import KitError, _yaml, load_kit
+
+    for found in list_kits(card_locations()):
+        try:
+            data = _yaml(found.path)
+        except KitError:
+            continue
+        if not isinstance(data, dict) or data.get("kind", "template") == "template":
+            continue
+        name = str(data.get("name", found.folder.name)).casefold()
+        if requested is not None and name != requested.casefold():
+            continue
+        try:
+            kit = load_kit(found.path, found.aliases)
+        except KitError as error:
+            if requested is not None:
+                raise SystemExit(str(error)) from None
+            continue
+        if kit.engine is not None:
+            yield kit
+
+
+def route_label(card):
+    return f"{', '.join(card.takes)} to {', '.join(card.gives)}"
+
+
+def run_bridge(kit, document, metadata):
+    """Bind the registered card to the shared DOCX bridge's converter callback."""
+    from functools import partial
+
+    return partial(run_card, kit.engine, document=document, metadata=metadata)
+
+
+def unavailable(kit):
+    """Why the Markdown-to-PDF route cannot use this card, or an empty string."""
+    card = kit.engine
+    if "pdf" not in card.gives:
+        return f"{kit.name} converts {route_label(card)}; it is not a PDF engine"
+    if "docx" not in card.takes:
+        return f"{kit.name} needs {', '.join(card.takes)} input; pdfmd's engine-card bridge supplies DOCX"
+    if not find_program(card):
+        fix = kit.install.get("hint")
+        return f"{kit.name}: {card.program} is not installed. " + (
+            fix if isinstance(fix, str) and fix.strip() else f"Install {card.program} and put it on PATH.")
+    return ""
+
+
+def _program_path() -> str:
+    return core.load_package("pdfmd_engines.tools").engine_card_path()
+
+
 def find_program(card: EngineCard) -> str | None:
     """Resolve the declared name on PATH. Windows batch files require a shell."""
+    search_path = _program_path()
     if os.name == "nt":
         # Older shutil.which also searches the working directory for bare names.
-        for directory in os.get_exec_path():
+        for directory in search_path.split(os.pathsep):
             program = shutil.which(str(Path(directory).absolute() / card.program))
             if program and Path(program).suffix.casefold() in (".exe", ".com"):
                 return program
         return None
-    program = shutil.which(card.program)
+    program = shutil.which(card.program, path=search_path)
     return str(Path(program).absolute()) if program else None
 
 
@@ -156,7 +222,8 @@ def probe_version(card: EngineCard, program: str) -> str | None:
     try:
         with tempfile.TemporaryDirectory(prefix="pdfmd-card-probe-") as scratch:
             result = run_process_tree([program, *card.version_probe], core.PROBE_TIMEOUT,
-                                      cwd=scratch, stdin=subprocess.DEVNULL)
+                                      cwd=scratch, stdin=subprocess.DEVNULL,
+                                      env={**os.environ, "PATH": _program_path()})
     except (OSError, subprocess.TimeoutExpired):
         return None
     match = card.version_regex.search(result.stdout + "\n" + result.stderr) if result.returncode == 0 else None
@@ -174,10 +241,17 @@ class CardResult(subprocess.CompletedProcess):
 def _timeout(card, document, metadata):
     if card.timeout is not None:
         return card.timeout, "engine.timeout"
-    value = (core.first_pdfmd_option(document, metadata, "engine-card-timeout") if document is not None
-             else core.config_options().get("engine-card-timeout"))
-    number = core.option_flag_number(value)
-    return (number if _finite(number) and number > 0 else DEFAULT_TIMEOUT), "engine-card-timeout"
+    key = "engine-card-timeout"
+    number = core.option_flag_number(core.config_options().get(key))
+    limit = number if _finite(number) and number > 0 else DEFAULT_TIMEOUT
+    if document is not None:
+        value = core.first_pdfmd_option(document, metadata, key, with_config=False)
+        if value is None:
+            value = core.config_options(document).get(key)
+        number = core.option_flag_number(value)
+        if _finite(number) and 0 < number < limit:
+            limit = number
+    return limit, key
 
 
 def run_card(card: EngineCard, source: Path, output: Path, verbose: bool = False, *,
@@ -196,7 +270,8 @@ def run_card(card: EngineCard, source: Path, output: Path, verbose: bool = False
             paths = {"{in}": str(source.absolute()), "{out}": str(produced)}
             args += [PLACEHOLDER.sub(lambda match: paths[match.group()], arg) for arg in card.command]
             core.log_cmd(args, Path(scratch), verbose)
-            result = run_process_tree(args, limit, cwd=scratch, stdin=subprocess.DEVNULL)
+            result = run_process_tree(args, limit, cwd=scratch, stdin=subprocess.DEVNULL,
+                                      env={**os.environ, "PATH": _program_path()})
             if result.returncode:
                 action = next((rule.action for rule in card.errors if rule.matches(result)), "next")
                 detail = result.stderr.strip() or result.stdout.strip()

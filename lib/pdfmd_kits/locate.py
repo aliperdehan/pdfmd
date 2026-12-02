@@ -116,6 +116,11 @@ def kit_install_record(folder: Path) -> dict | None:
 def _manifest_lines(kit):
     if kit.format == 2:
         yield "kind", kit.kind
+        if kit.engine is not None:
+            from .engine import route_label
+
+            role = "PDF engine" if "pdf" in kit.engine.gives else "converter card"
+            yield "role", f"{role} ({route_label(kit.engine)})"
         for field in ("requires", "provides", "install", "tier"):
             value = getattr(kit, field)
             if value:

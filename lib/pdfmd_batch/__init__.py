@@ -132,11 +132,13 @@ def convert_logged(log_path, positional, options, outputs, chatter):
     return built
 
 
-def start_worker(state, sources):
+def start_worker(state, sources, card_path):
     from pdfmd_config.project_styles import SELECTED_INPUTS
+    from pdfmd_engines.tools import CARD_PATH
 
     bound_core.restore_worker_state(state)
     SELECTED_INPUTS.set(sources)
+    CARD_PATH.set(card_path)
 
 
 def run(core, *,
@@ -149,7 +151,7 @@ def run(core, *,
     from pdfmd_config.project_styles import input_scope
     from pdfmd_crop.build import CROPPED_OFFICE, build_target, crop_requested, pdf_formats
     from pdfmd_crop.targets import build_batch_writers
-    from pdfmd_engines.tools import tool_paths
+    from pdfmd_engines.tools import engine_card_path, tool_paths
     from pdfmd_output import reservation_key
     from pdfmd_routing import output as routing
     from pdfmd_run import presentation as slides
@@ -390,7 +392,7 @@ def run(core, *,
     with input_scope(sources):
         if jobs > 1:
             with ProcessPoolExecutor(max_workers=jobs, initializer=start_worker,
-                                     initargs=({**worker_state(), "DISPLAY_ALIAS": core.DISPLAY_ALIAS}, sources)) as executor:
+                                     initargs=({**worker_state(), "DISPLAY_ALIAS": core.DISPLAY_ALIAS}, sources, engine_card_path())) as executor:
                 # Submitting the first job starts workers, so leave the document tool scope first.
                 futures = [executor.submit(work(file, parallel=True)) for file in files]
                 results = []

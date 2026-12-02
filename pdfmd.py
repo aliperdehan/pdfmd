@@ -47,7 +47,7 @@ from __future__ import annotations
 # (2026-09-16, the author's call) as an honest baseline: this is where real
 # changelog tracking begins, not a claim about how many changes preceded it.
 
-PDFMD_VERSION = "3.34.201"
+PDFMD_VERSION = "3.34.202"
 import importlib.util
 import json  # noqa: F401 -- retained for the unchanged start-up module set (phase 2 move 17)
 import platform  # noqa: F401 -- preserve startup and the public module attribute
@@ -385,7 +385,7 @@ names("pdfmd_assemble.embed", "_EmbedDumper strip_embedded_preamble ASSEMBLED_KE
                               "header_includes_text mask_embedded_blocks")
 names("pdfmd_engines", "PDF_ENGINES ENGINE_ALIASES BROWSER_ENGINES LATEX_ENGINES PREAMBLE_FILENAMES "
                        "TEX_STANDALONE_FORMATS ENGINE_FAMILY ENGINE_GROUPS automatic_engines select_engines "
-                       "resolve_engines dependency_report frontmatter_engine installed_engines")
+                       "resolve_engines dependency_report frontmatter_engine installed_engines registered_cards")
 names("pdfmd_engines.native", "INSTALL_KINDS INSTALL_SIZES PANDOC_MIN warn_old_pandoc PANDOC_MISSING inkmd_vendored "
                               "md2pdf_available matplotlib_available inkmd_emoji_font is_native_engine "
                               "native_available available_native_engines native_request native_possible "

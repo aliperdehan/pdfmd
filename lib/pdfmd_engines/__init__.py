@@ -125,6 +125,20 @@ def automatic_engines() -> list[str]:
     return [*engines, *extras]
 
 
+def registered_cards() -> dict:
+    """Engine words claimed by cards. Existing engine words keep their meanings."""
+    from .native import NATIVE_ALIASES, NATIVE_ENGINES
+
+    reserved = {*PDF_ENGINES, *BROWSER_ENGINES, *ENGINE_ALIASES, *ENGINE_GROUPS, *NATIVE_ENGINES, *NATIVE_ALIASES,
+                "pandoc", "native"}
+    cards = {}
+    for kit in core.load_package("pdfmd_kits.engine").engine_cards():
+        word = kit.name.casefold()
+        if word not in reserved:
+            cards.setdefault(word, kit)
+    return cards
+
+
 def select_engines(requested: str | None, presentation: bool, label: str = "--engine") -> list[str]:
     """Select installed engines in fallback order, or explain what is missing.
 
@@ -155,6 +169,17 @@ def select_engines(requested: str | None, presentation: bool, label: str = "--en
         native = core.native_request(requested, presentation, label)
         if native is not None:
             return native
+        word = requested.casefold()
+        if word not in (*PDF_ENGINES, *BROWSER_ENGINES, *ENGINE_ALIASES, *ENGINE_GROUPS, "calibre"):
+            adapter = core.load_package("pdfmd_kits.engine")
+            if kit := next(adapter.engine_cards(word), None):
+                if why := adapter.unavailable(kit):
+                    raise SystemExit(why)
+                if not core.which("pandoc"):
+                    raise SystemExit(core.PANDOC_MISSING)
+                if presentation:
+                    raise SystemExit(f"{label} requested {kit.name}, which cannot render Beamer slides (-p/--presentation).")
+                return [word]
         if not core.which("pandoc"):
             raise SystemExit(core.PANDOC_MISSING)
         group = ENGINE_GROUPS.get(requested.casefold())

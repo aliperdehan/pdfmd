@@ -345,6 +345,12 @@ def engine_failed(label: str, engine: str, result, remaining: list[str], debug: 
     if stop_on_pandoc_error(result, remaining, sources, metadata):
         return True
     plan = core.BUILD.get("chain")
+    if getattr(result, "action", None) == "stop":
+        reason = f"{engine}'s engine card stopped the build"
+        core.report_engine_failure(label, engine, result, [], debug, stopped=reason, sources=sources)
+        if plan is not None:
+            plan.stopped = reason
+        return True
     if plan is None or plan.mode == "on":
         core.report_engine_failure(label, engine, result, remaining, debug, sources=sources)
         return False

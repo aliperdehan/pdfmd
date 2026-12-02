@@ -59,8 +59,13 @@ class Chain(unittest.TestCase):
         shown = io.StringIO()
         with contextlib.redirect_stderr(shown):
             self.assertEqual(self.select("calibre,lualatex", calibre=None), ["lualatex"])
-        self.assertIn("calibre", shown.getvalue())
-        self.assertIn("the next in the list is tried", shown.getvalue())
+        self.assertEqual(
+            shown.getvalue(),
+            "NOTE  --engine: calibre: --engine requested Calibre, but its ebook-convert was not found (on PATH, in "
+            "calibre.app or in Calibre2 under Program Files). Install Calibre: `pdfmd --install calibre`, "
+            "`brew install --cask calibre`, `winget install calibre.calibre`, your package manager, or calibre-ebook.com.; "
+            "the next in the list is tried\n",
+        )
         with self.assertRaises(SystemExit) as raised:
             self.select("calibre,prince", calibre=None)
         self.assertIn("none of it can run", str(raised.exception))

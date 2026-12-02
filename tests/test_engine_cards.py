@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import os
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -170,3 +172,196 @@ class EngineCards(unittest.TestCase):
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("did not produce existing.pdf", result.stderr)
         self.assertEqual(output.read_bytes(), b"previous output")
+
+
+class CardSelection(unittest.TestCase):
+    def setUp(self):
+        scratch = tempfile.TemporaryDirectory()
+        self.addCleanup(scratch.cleanup)
+        self.folder = Path(scratch.name).resolve()
+        self.cards = self.folder / "configured"
+        self.cards.mkdir()
+        for patch in (
+            mock.patch.object(pdfmd, "configured_kits", return_value=[(self.cards, {})]),
+            mock.patch.object(pdfmd, "config_path", return_value=None),
+            mock.patch.object(pdfmd, "which", return_value="/tools/pandoc"),
+            mock.patch.object(pdfmd, "engine_executable",
+                              side_effect=lambda name: "/tools/lualatex" if name == "lualatex" else None),
+        ):
+            patch.start()
+            self.addCleanup(patch.stop)
+
+    def write_card(self, name, **fields):
+        manifest = self.cards / name
+        manifest.mkdir()
+        (manifest / ".kit").write_text(pdfmd.yaml.safe_dump({
+            "kit-format": 2, "kind": "engine", "name": name,
+            "install": {"hint": "Install the card tool from your package manager."},
+            "engine": {**CARD, **fields},
+        }), encoding="utf-8")
+
+    def test_selects_a_named_card_in_order_and_reports_unavailable_programs(self):
+        import contextlib
+        import io
+
+        self.write_card("paper-pdf")
+        self.write_card("missing-pdf", program="absent-engine")
+        shown = io.StringIO()
+        with mock.patch("pdfmd_kits.engine.shutil.which",
+                        side_effect=lambda program, **_: sys.executable if Path(program).name == "card-stand-in" else None), \
+                contextlib.redirect_stderr(shown):
+            self.assertEqual(pdfmd.select_engines("missing-pdf, PAPER-PDF, lualatex, paper-pdf", False),
+                             ["paper-pdf", "lualatex"])
+            with self.assertRaisesRegex(SystemExit, "absent-engine is not installed.*package manager"):
+                pdfmd.select_engines("missing-pdf", False)
+            with self.assertRaisesRegex(SystemExit, r"(?s)none of it can run:.*absent-engine.*unavailable"):
+                pdfmd.select_engines("missing-pdf,unavailable", False)
+        self.assertIn("NOTE  --engine: missing-pdf:", shown.getvalue())
+        self.assertIn("absent-engine is not installed", shown.getvalue())
+
+    def test_reports_converter_and_refuses_to_use_it_as_a_pdf_engine(self):
+        import contextlib
+        import io
+
+        self.write_card("to-odt", gives="odt")
+        with self.assertRaisesRegex(SystemExit, "to-odt converts docx to odt; it is not a PDF engine"):
+            pdfmd.select_engines("to-odt", False)
+        from pdfmd_kits import Location
+        with mock.patch.object(pdfmd, "kit_locations", return_value=[Location("config", self.cards)]), \
+                contextlib.redirect_stdout(io.StringIO()) as shown:
+            pdfmd.kits_report([], ["kit"])
+        self.assertIn("converter card (docx to odt)", shown.getvalue())
+
+    def test_unsupported_kinds_cannot_register_a_program(self):
+        for kind in ("code", "unexpected"):
+            name = f"{kind}-kit"
+            folder = self.cards / name
+            folder.mkdir()
+            (folder / ".kit").write_text(pdfmd.yaml.safe_dump({
+                "kit-format": 2, "name": name, "kind": kind, "engine": CARD,
+            }), encoding="utf-8")
+            with self.subTest(kind=kind), mock.patch("pdfmd_kits.engine.find_program") as find:
+                with self.assertRaisesRegex(SystemExit, "kind"):
+                    pdfmd.select_engines(name, False)
+                find.assert_not_called()
+
+    def test_document_local_card_is_not_an_engine(self):
+        self.write_card("local-pdf")
+        self.cards.rename(self.folder / "kits")
+        document = self.folder / "document.md"
+        document.write_text("---\nengine: local-pdf\n---\nText.\n", encoding="utf-8")
+        with mock.patch.object(pdfmd, "configured_kits", return_value=[]), \
+                mock.patch.object(pdfmd, "kit_locations", side_effect=AssertionError("project kit search")):
+            with self.assertRaisesRegex(SystemExit, "Requested PDF engine 'local-pdf' was not found"):
+                pdfmd.resolve_engines(document, None, [], False, "pdf")
+
+    def test_document_cannot_raise_the_configured_or_default_timeout(self):
+        from pdfmd_kits.engine import DEFAULT_TIMEOUT, _timeout
+
+        self.write_card("paper-pdf", timeout=4)
+        card = load_kit(self.cards / "paper-pdf" / ".kit").engine
+        from dataclasses import replace
+        card = replace(card, timeout=None)
+        document = self.folder / "document.md"
+        for configured, requested, expected in [(60, 90, 60), (60, 25, 25), (None, 600, DEFAULT_TIMEOUT)]:
+            document.write_text(f"---\npdfmd-options: {{engine-card-timeout: {requested}}}\n---\nText.\n", encoding="utf-8")
+            with self.subTest(configured=configured, requested=requested), \
+                    mock.patch.object(pdfmd, "config_options", return_value={"engine-card-timeout": configured}):
+                self.assertEqual(_timeout(card, document, [])[0], expected)
+
+
+@unittest.skipUnless(os.name != "nt" and shutil.which("pandoc") and " " not in sys.executable,
+                     "needs Pandoc and a POSIX executable Python stand-in")
+class CardBuild(unittest.TestCase):
+    def setUp(self):
+        space = tempfile.TemporaryDirectory()
+        self.addCleanup(space.cleanup)
+        self.root = Path(space.name).resolve()
+        self.bin = self.root / "bin"
+        self.bin.mkdir()
+        (self.bin / "pandoc").symlink_to(shutil.which("pandoc"))
+        self.cards = self.root / "configured"
+        self.cards.mkdir()
+        self.config = self.root / "config" / "pdfmd.yaml"
+        self.config.parent.mkdir()
+        self.settings()
+        self.source = self.root / "document.md"
+        self.source.write_text("Text passed through DOCX.\n", encoding="utf-8")
+        self.env = {**os.environ, "PATH": str(self.bin), "PDFMD_CONFIG": str(self.config), "PDFMD_CALIBRE": ""}
+
+    def settings(self, **options):
+        self.config.write_text(pdfmd.yaml.safe_dump({
+            "kits": [str(self.cards)], "options": {"soffice-timeout": 0, **options},
+        }), encoding="utf-8")
+
+    def stand_in(self, name, status=0, *, bin_dir=None):
+        script = (bin_dir or self.bin) / f"{name}-tool"
+        script.write_text(
+            f"#!{sys.executable}\n"
+            "import sys, zipfile\n"
+            "from pathlib import Path\n"
+            "with zipfile.ZipFile(sys.argv[2]) as doc:\n"
+            "    assert b'Text passed through DOCX.' in doc.read('word/document.xml')\n"
+            "Path(sys.argv[3]).write_bytes(b'%PDF-1.4\\n')\n"
+            f"sys.exit({status})\n", encoding="utf-8")
+        script.chmod(0o755)
+        folder = self.cards / name
+        folder.mkdir()
+        card = {**CARD, "program": script.name}
+        (folder / ".kit").write_text(pdfmd.yaml.safe_dump({
+            "kit-format": 2, "kind": "engine", "name": name, "engine": card,
+        }), encoding="utf-8")
+
+    def build(self, *args):
+        return subprocess.run([sys.executable, str(ROOT / "scripts" / "pdfmd"),
+                               str(self.source), "--no-stamp", "--no-shrink", *args],
+                              cwd=self.root, env=self.env, capture_output=True, encoding="utf-8", timeout=60)
+
+    def test_named_card_receives_the_docx_and_next_can_try_another_card(self):
+        self.stand_in("first-pdf", 2)
+        self.stand_in("second-pdf")
+        result = self.build("-e", "first-pdf,second-pdf")
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn("first-pdf-tool exited with status 2", result.stderr)
+        self.assertIn("trying second-pdf", result.stderr)
+        self.assertTrue(self.source.with_suffix(".pdf").read_bytes().startswith(b"%PDF"))
+
+    def test_document_and_metadata_and_config_can_name_the_card(self):
+        self.stand_in("paper-pdf")
+        self.source.write_text("---\nengine: PAPER-PDF\n---\nText passed through DOCX.\n", encoding="utf-8")
+        result = self.build()
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.source.write_text("Text passed through DOCX.\n", encoding="utf-8")
+        metadata = self.root / "settings.yaml"
+        metadata.write_text("pdfmd-options: {pdf-engine: [paper-pdf]}\n", encoding="utf-8")
+        result = self.build("-y", str(metadata))
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        metadata.unlink()
+        self.settings(**{"pdf-engine": ["paper-pdf"]})
+        result = self.build()
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
+    def test_stop_keeps_previous_output_and_explains_the_untried_engine(self):
+        self.stand_in("first-pdf", 3)
+        self.stand_in("second-pdf")
+        output = self.source.with_suffix(".pdf")
+        output.write_bytes(b"Previous output")
+        result = self.build("-e", "first-pdf,second-pdf", "--engine-fallback", "on")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("first-pdf-tool exited with status 3", result.stderr)
+        self.assertIn("second-pdf: not reached because an earlier engine stopped the build", result.stderr)
+        self.assertEqual(output.read_bytes(), b"Previous output")
+
+    def test_document_tool_path_cannot_supply_a_cards_program(self):
+        project_bin = self.root / "project-bin"
+        project_bin.mkdir()
+        (project_bin / "pandoc").symlink_to(shutil.which("pandoc"))
+        self.stand_in("paper-pdf", bin_dir=project_bin)
+        front = pdfmd.yaml.safe_dump({
+            "pdfmd-options": {"pandoc-path": str(project_bin / "pandoc"), "pdf-engine": "paper-pdf"},
+        })
+        self.source.write_text(f"---\n{front}---\nText passed through DOCX.\n", encoding="utf-8")
+        result = self.build()
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("paper-pdf-tool is not installed", result.stdout + result.stderr)
+        self.assertFalse(self.source.with_suffix(".pdf").exists())

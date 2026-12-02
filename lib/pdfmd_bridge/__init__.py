@@ -90,7 +90,8 @@ def convert_via_soffice_bridge(md_path: Path, output: Path, effective_from: str 
                                csv_filter: Path, no_auto: list[str] | None,
                                verbose: bool, labels: str = "off", title_source: Path | None = None,
                                part_files: list[Path] | tuple = (), partial: bool = False,
-                               selection=None, named_reader=None, before_citeproc=(), reference_args=()) -> subprocess.CompletedProcess:
+                               selection=None, named_reader=None, before_citeproc=(), reference_args=(),
+                               converter=None) -> subprocess.CompletedProcess:
     """The "soffice" PDF-engine fallback: Pandoc -> .docx -> headless
     LibreOffice -> PDF (the same Word file `-o x.docx` writes: template, native equations and tables, pictures
     for what LaTeX alone can draw; `labels` says where reference numbers come from, see office_label_data). Deliberately skips every LaTeX-only concern
@@ -99,6 +100,7 @@ def convert_via_soffice_bridge(md_path: Path, output: Path, effective_from: str 
     it means anything for an ODT target. Citeproc and a document's own
     auto-discovered Lua filters still apply, same as every other engine.
 
+    An engine card can supply its own converter for the same DOCX.
     The input is what every other engine gets: `title_source` (the document with its title promoted, or cut
     down to the sections asked for), `part_files` (the parts of a split document, joined after it) and
     `partial` (a build of some parts only), so parts mode and `doc#section` work here as everywhere else.
@@ -161,6 +163,12 @@ def convert_via_soffice_bridge(md_path: Path, output: Path, effective_from: str 
         if result.returncode:
             result.stderr = result.stderr.strip() or "pandoc failed to produce an intermediate .docx"
             return result
+        if converter is not None:
+            if not odt.is_file():
+                result.returncode = 1
+                result.stderr = "pandoc failed to produce an intermediate .docx"
+                return result
+            return converter(odt, output, verbose)
         ok, reason = run_soffice_convert(odt, output, verbose) if odt.exists() else (
             False, "pandoc failed to produce an intermediate .docx")
         return subprocess.CompletedProcess(["soffice"], 0 if ok else 1, "", "" if ok else reason)

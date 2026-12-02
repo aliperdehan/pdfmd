@@ -53,6 +53,13 @@ TOOL_WARNED: set[str] = set()
 
 TOOL_KEYS = tuple(item[0] for item in FOUND_TOOLS.values() if item[0])
 TOOL_PINS = ContextVar("tool_pins", default={})
+CARD_PATH = ContextVar("engine_card_path", default=None)
+
+
+def engine_card_path() -> str:
+    """PATH before a document's tool settings can prepend directories."""
+    path = CARD_PATH.get()
+    return os.environ.get("PATH", os.defpath) if path is None else path
 
 
 def pinned_program(program: str) -> str | None:
@@ -148,12 +155,14 @@ def tool_paths(document: Path | None = None, metadata_files=(), *, directory: Pa
             setattr(core, key, None)
         extensions = core._PANDOC_EXTENSIONS.copy()
         core._PANDOC_EXTENSIONS.clear()
+    path_token = CARD_PATH.set(engine_card_path())
     token = TOOL_PINS.set(pins)
     try:
         os.environ.update(updates)
         yield
     finally:
         TOOL_PINS.reset(token)
+        CARD_PATH.reset(path_token)
         for key, value in previous.items():
             if value is None:
                 os.environ.pop(key, None)
