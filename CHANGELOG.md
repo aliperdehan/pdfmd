@@ -1,5 +1,18 @@
 # Changelog — pdfmd.py
 
+## v3.34.244 — 2026-12-02
+
+Pre-edit state: commit `f595b27`. `tests/test_doc.py`
+(`test_every_flag_the_agent_guide_names_exists`) had failed since 3.34.119, which reworded
+the `--help` sentence on `pdfmd-options.csl` from "`--csl` wins for the file" to "explicit
+Pandoc CSL options and defaults win", so the literal `--csl` left `--help all` while
+`docs/agents.md` still named it. The help sentence now names the option ("explicit Pandoc
+CSL options (--csl) and defaults win for the file") and the agent guide says what 3.34.119
+made true: an explicit Pandoc CSL option or a Pandoc defaults file wins over the alias.
+Behaviour is unchanged. The test passes again. It was not caught earlier because batches
+were gated on the modules they touched, not on the whole suite. Not verified: the rest of
+the suite, which is running separately.
+
 ## v3.34.243a — 2026-12-02
 
 Pre-edit state: commit `abd3bfb`. Tests, a maintainer script and docs only: no shipped code

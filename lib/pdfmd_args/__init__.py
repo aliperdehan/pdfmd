@@ -469,7 +469,7 @@ def build_parser() -> argparse.ArgumentParser:
                              "`pdfmd-options: {bibliography-indent: 0.5in}`, or --setup. "
                              "bibliography-line-spacing in pdfmd-options or --setup sets the pitch in LaTeX, Typst, Word and HTML: "
                              "off (default, writer spacing), style (CSL line-spacing), or a positive number (1 for single spacing). "
-                             "pdfmd-options.csl takes a CSL file path or {file: FILE, spacing: VALUE}; explicit Pandoc CSL options and defaults win for the file")
+                             "pdfmd-options.csl takes a CSL file path or {file: FILE, spacing: VALUE}; explicit Pandoc CSL options (--csl) and defaults win for the file")
     parser.add_argument("--bibliography", action=PassThrough, dest="pandoc_bibliography", metavar="FILE", default=argparse.SUPPRESS,
                         help="Pandoc's own option, passed to it as written (both `--bibliography FILE` and `--bibliography=FILE`); "
                              "pdfmd names it so that it is never read as a shortened --bibliography-indent")

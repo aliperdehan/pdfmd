@@ -340,7 +340,7 @@ Document `indent:` (front matter or pdfmd-options) accepts lengths such as 0.5in
 `pdfmd-options.bibliography-line-spacing` (also in `--setup`) defaults to `off`, keeping each writer's spacing,
 including native Word spacing and HTML's `data-line-spacing`. Use `style` to apply CSL line spacing to the reference list,
 or a positive factor (`1` for single spacing) to override it in LaTeX, Typst, Word and HTML.
-`pdfmd-options.csl` takes a path or `{file: apa.csl, spacing: style}`. For the file, `--csl` wins over the alias,
+`pdfmd-options.csl` takes a path or `{file: apa.csl, spacing: style}`. For the file, an explicit Pandoc CSL option (`--csl`) or a Pandoc defaults file wins over the alias,
 then root `csl:`. For spacing, `bibliography-line-spacing` wins over `csl.spacing`. Conflicting values produce a WARN.
 
 The default LaTeX table-width count estimates the line capacity from the paper, margins and type size.
