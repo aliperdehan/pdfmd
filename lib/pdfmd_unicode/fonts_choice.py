@@ -32,6 +32,7 @@ from tempfile import NamedTemporaryFile
 from typing import Iterator
 
 from pdfmd_base import core
+from pdfmd_base import result_event
 
 from pdfmd_base import pandoc_run
 from pdfmd_log import emit
@@ -104,7 +105,7 @@ def default_monofont() -> str:
         if not font_missing(family):
             if family != core.DEFAULT_MONOFONT:
                 emit("warning", None, f"WARN  font: {core.DEFAULT_MONOFONT} is not installed; using {family} for code "
-                      "(install it, or set monofont:, to change this)", file=sys.stderr)
+                      "(install it, or set monofont:, to change this)", file=sys.stderr, degraded="font-substituted")
             return family
     return core.DEFAULT_MONOFONT
 
@@ -134,7 +135,7 @@ def preferred_font() -> str:
         replacement = fallback_font()
         if replacement != core.PREFERRED_FONT:
             emit("warning", None, f"WARN  font: {core.PREFERRED_FONT} is not installed; using {replacement} instead "
-                  "(install it, or set mainfont:/-f, to change this)", file=sys.stderr)
+                  "(install it, or set mainfont:/-f, to change this)", file=sys.stderr, degraded="font-substituted")
             return replacement
     return core.PREFERRED_FONT
 
@@ -407,7 +408,9 @@ def script_fallback(md_paths: list[Path], metadata_files: list[Path], variables:
         elif missing_mode == "box":
             plan.boxes = set(plan.uncovered)
             plan.code_boxes = code_uncovered
-            note("UNICODE", f"{md_paths[0]}: {len(undrawn)} character(s) no font draws are set as black boxes")
+            message = f"{md_paths[0]}: {len(undrawn)} character(s) no font draws are set as black boxes"
+            result_event("degrade", "font-substituted", message)
+            note("UNICODE", message)
         else:
             from pdfmd_unicode import install as installer
             wanted = installer.packages_for(undrawn, language)
@@ -416,7 +419,7 @@ def script_fallback(md_paths: list[Path], metadata_files: list[Path], variables:
                           if engine in ("xelatex", "tectonic") and (plan.emoji | code_emoji) & undrawn.keys() else "")
             emit("warning", None, f"WARN  {md_paths[0]}: no installed font draws {describe_code_points(undrawn)} "
                   f"({hint}, or name a font that does; pdfmd-options: {{missing: box}} marks them{emoji_hint})",
-                  file=sys.stderr)
+                  file=sys.stderr, source=md_paths[0], degraded="font-substituted")
     if not plan:
         yield None, None
         return

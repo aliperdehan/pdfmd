@@ -569,7 +569,7 @@ def prepared_title_source(md_path: Path, metadata_files: list[Path] = (),
         from pdfmd_tables.prepass import table_colons, table_repair, table_source
 
         text = table_source(text, core.display_path(md_path), colons=table_colons(md_path, metadata_files), reader=reader,
-                            repair=table_repair(md_path, metadata_files))
+                            repair=table_repair(md_path, metadata_files), source=md_path)
         text = dialect.prepare(text, md_path, metadata_files, relax)
         if transform is not None:
             text = transform(text, md_path)
@@ -578,7 +578,7 @@ def prepared_title_source(md_path: Path, metadata_files: list[Path] = (),
         if override is None and not disabled:
             text, shifted = promote_bare_title(text, has_external_metadata=bool(metadata_files))
         text = core.repair_ascii_text(text, core.table_ascii_mode(md_path, list(metadata_files)), core.display_path(md_path),
-                                      reader=reader)
+                                      reader=reader, source=md_path)
         text = core.cell_tags_text(text, md_path, metadata_files, core.display_path(md_path))
     chapter = (core.REPORT_BUILD.get("chapters") or {}).get(md_path) if override is None else None
     if chapter is not None:

@@ -1064,7 +1064,7 @@ def attach_source_after_success(md_path: Path, pdf_path: Path, parts: list[Path]
         return
     if core.pypdf is None:
         emit("warning", None, "WARN  attach-source: pypdf is not installed (pip install pypdf); nothing was attached",
-              file=sys.stderr)
+              file=sys.stderr, source=md_path, degraded="step-failed:attach-source")
         return
     base = Path(os.path.abspath(base or md_path.parent))
     try:
@@ -1073,7 +1073,7 @@ def attach_source_after_success(md_path: Path, pdf_path: Path, parts: list[Path]
         write_pdf_attachments(pdf_path, attachments)
     except Exception as error:  # noqa: BLE001 -- the PDF itself is fine; say so and carry on
         emit("warning", None, f"WARN  attach-source: could not attach the source to {core.display_path(pdf_path)} ({error}); "
-              "the PDF itself was built", file=sys.stderr)
+              "the PDF itself was built", file=sys.stderr, source=md_path, degraded="step-failed:attach-source")
         return
     core.deferred("pdfmd_filters.hidden", "attachment_warning")([md_path, *parts], metadata_files,
                                                                 manifest["comments_stripped"])

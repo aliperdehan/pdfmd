@@ -14,6 +14,7 @@ from contextvars import ContextVar
 from pathlib import Path
 
 from pdfmd_base import core
+from pdfmd_base import result_event
 
 from . import summary, transcript
 
@@ -32,8 +33,12 @@ def visible(level: str) -> bool:
     return CHATTER_LEVELS.index(current) >= CHATTER_LEVELS.index(_MINIMUM[level])
 
 
-def emit(level: str, id: str | None, text: str, *, file=None, end="\n", flush=False, shown=True, counted=True, logged=True) -> None:
+def emit(level: str, id: str | None, text: str, *, file=None, end="\n", flush=False, shown=True, counted=True, logged=True,
+         source=None, line=None, degraded=None) -> None:
     """Send a diagnostic to the console at the selected level and keep it in the build record."""
+    result_event("diagnostic", level, id, text, source, line)
+    if degraded:
+        result_event("degrade", degraded, text)
     muted = level not in ("error", "result") and is_muted(id)
     if logged:
         transcript.record(text, muted=muted)
@@ -310,11 +315,19 @@ class AutoLog:
                short: str | None = None) -> None:
         """One decision: printed at once with ``verbose``, else kept for ``flush``."""
         emit("verbose", kind, f"AUTO {kind}  {detail}", shown=verbose)
-        if is_muted(kind) or ((verbose or not visible("normal")) and not transcript.recording()):
-            return
         if heading is None:
             found = self.classify(kind, detail)
             heading, short = found if found else (None, None)
+        if kind == "PARTS" and heading == "FOUND":
+            result_event("discovery", "parts", int(short.split()[0]))
+        elif kind == "LUA":
+            result_event("discovery", "filter", Path(detail))
+        elif heading == "DEFAULTS":
+            value = short.removeprefix({"MARGIN": "margin ", "MAINFONT": "font ", "MATHFONT": "math in ",
+                                        "MONOFONT": "code in ", "TEXPACKAGES": "packages "}.get(kind, ""))
+            result_event("default", kind.lower(), value)
+        if is_muted(kind) or ((verbose or not visible("normal")) and not transcript.recording()):
+            return
         if heading is None:
             if kind not in self.other:
                 self.other.append(kind)
@@ -334,6 +347,10 @@ class AutoLog:
         """A file pdfmd picked up (AUTO YAML / AUTO TEX): FOUND, but the global metadata is a default."""
         line = self.file_line(kind, path)
         emit("verbose", kind, line, shown=verbose)
+        if kind == "YAML" and core.is_global_metadata(path):
+            result_event("default", "global-metadata", path)
+        elif kind in ("YAML", "TEX"):
+            result_event("discovery", {"YAML": "metadata", "TEX": "preamble"}[kind], path)
         if is_muted(kind) or ((verbose or not visible("normal")) and not transcript.recording()):
             return
         if kind == "YAML" and core.is_global_metadata(path):

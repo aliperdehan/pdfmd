@@ -50,6 +50,7 @@ from pathlib import Path
 from tempfile import mkdtemp
 
 from pdfmd_base import core
+from pdfmd_base import result_event
 from pdfmd_log import emit
 
 
@@ -1505,7 +1506,7 @@ def convert_native(md_path: Path, output: Path, engines: list[str], metadata_fil
     from pdfmd_tables.prepass import table_colons, table_repair, table_source
 
     text = table_source(md_path.read_text(encoding="utf-8-sig"), core.display_path(md_path),
-                        colons=table_colons(md_path, metadata_files), reader="gfm", repair=table_repair(md_path, metadata_files))
+                        colons=table_colons(md_path, metadata_files), reader="gfm", repair=table_repair(md_path, metadata_files), source=md_path)
     text = numbered.native_text_for(text, md_path, metadata_files, from_format)
     text = core.obsidian_source(text, md_path, metadata_files)
     if core.flavour_of(md_path, metadata_files) == "obsidian":
@@ -1547,9 +1548,15 @@ def convert_native(md_path: Path, output: Path, engines: list[str], metadata_fil
         core.record_engine(engine, [attempt.split(":", 1)[0] for attempt in attempts])
         emit("normal", None, f"NATIVE  {core.display_path(md_path)} via {engine}")
         report_messages(engine, messages, md_path)
+        before = dict(core.NATIVE_LOST)
         describe_native_changes(engine, md_path, source, counts)
         if source.dropped_markup:
             core.deferred("pdfmd_engines.native", "report_native_markup")(engine, md_path, source.dropped_markup)
+        losses = {kind: count - before.get(kind, 0) for kind, count in core.NATIVE_LOST.items()
+                  if count > before.get(kind, 0)}
+        if losses:
+            missing = ", ".join(f"{kind} ({count})" for kind, count in sorted(losses.items()))
+            result_event("degrade", "feature-lost", f"{engine} left out {missing}.")
         return True, ""
     return False, "native renderers failed:\n  " + "\n  ".join(attempts)
 

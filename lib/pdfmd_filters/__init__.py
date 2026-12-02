@@ -156,10 +156,12 @@ def image_filter_args(no_auto: list[str] | None, sources: list[Path], metadata_f
                     if down:
                         offline = True
                         emit("warning", None, f"WARN  {core.display_path(source)}: no network, so remote images ({reference.path} and the "
-                              "others) cannot be fetched; leaving their descriptions instead", file=sys.stderr)
+                              "others) cannot be fetched; leaving their descriptions instead", file=sys.stderr,
+                              source=source, degraded="asset-skipped")
                     elif reference.path not in SVG_WARNED:
                         SVG_WARNED.add(reference.path)
-                        emit("warning", None, f"WARN  {core.display_path(source)}: {reference.path} could not be fetched ({why})", file=sys.stderr)
+                        emit("warning", None, f"WARN  {core.display_path(source)}: {reference.path} could not be fetched ({why})", file=sys.stderr,
+                              source=source, degraded="asset-skipped")
                     continue
                 if local.suffix == ".svg":
                     converted = convert(local, source, reference.path)

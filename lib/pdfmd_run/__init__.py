@@ -21,6 +21,7 @@ import sys
 from pathlib import Path
 
 from pdfmd_base import core
+from pdfmd_base import result_event
 from pdfmd_log import (CHATTER, chatter_scope, document_chatter, emit, emit_outcome, parse_mutes,
                        select_chatter, summary, transcript, visible, verbose_output)
 
@@ -80,10 +81,19 @@ def refuse_disabled(args: argparse.Namespace, hidden: list[argparse.Action],
                              f"`pdfmd --disabled {name} ...`, or switch them back on.")
 
 
+def run_main() -> None:
+    argv = sys.argv[1:]
+    if any(word in ("--json", "--jso") for word in argv):
+        result = core.load_package("pdfmd_result")
+        if result.requested(argv):
+            return result.run(_run_command, argv)
+    _run_command()
+
+
 @chatter_scope(muted=frozenset())
 @transcript.scope(pending=True)
 @summary.scope(display=True)
-def run_main() -> None:
+def _run_command() -> None:
     from pdfmd_output import stale
 
     with stale.track(), ExitStack() as tools, ExitStack() as document_tools:
@@ -101,6 +111,8 @@ def _run_main(tools, document_tools) -> None:
     from pdfmd_args import normalise_metadata_options, normalise_style_options
 
     args, pandoc_options = parser.parse_known_args(normalise_metadata_options(normalise_style_options(argv)))
+    if args.json and not (args.show_config or args.doctor) and excerpts is None:
+        result_event("arguments", args, parser)
     refuse_disabled(args, hidden, parser)
     if args.upgrade:
         from pdfmd_install.provenance import upgrade_command
@@ -155,8 +167,8 @@ def _run_main(tools, document_tools) -> None:
         from pdfmd_args.paths import invocation_paths
         pandoc_options = invocation_paths(pandoc_options, Path.cwd())
     core.provide_writable_places()
-    if args.json:
-        if args.show_config == args.doctor or args.init_config:
+    if args.json and (args.show_config or args.doctor):
+        if (args.show_config and args.doctor) or args.init_config:
             raise SystemExit("--json goes with either --show-config or --doctor")
         if args.deep and not args.doctor:
             raise SystemExit("--deep goes with --doctor: pdfmd --doctor --deep")
@@ -936,6 +948,7 @@ def _run_main(tools, document_tools) -> None:
             output_stem = section_plan.output_stem
         source_metadata = core.scaffold_metadata_files(
             source, args.metadata_file, no_auto=core.effective_no_auto(source, args.no_auto))
+        result_event("source", source, source_metadata)
         chosen = default_target(source, source_metadata)
         cropped = crop_requested(source, source_metadata) if set(chosen.split(",")) & set(CROPPED_OFFICE) else False
         if "," in chosen and any(name not in pdf_formats(cropped) for name in chosen.split(",")):
@@ -1099,6 +1112,7 @@ def _run_main(tools, document_tools) -> None:
     failures = [result for result in results if not result[1]]
     for result in results:
         summary.collect(result)
+        result_event("build", result, output_kind if not args.batch and convert_job is None else None)
         source, ok, error = result
         with chatter_scope(getattr(result, "chatter", CHATTER.get())), transcript.result_scope(args.batch, result):
             emit("result" if ok else "error", None,

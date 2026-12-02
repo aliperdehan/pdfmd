@@ -717,7 +717,7 @@ def table_ascii_mode(md_path: Path, metadata_files: list[Path]) -> str:
     return word
 
 
-def repair_ascii_text(text: str, mode: str, label: str, *, reader: str | None = None) -> str:
+def repair_ascii_text(text: str, mode: str, label: str, *, reader: str | None = None, source=None) -> str:
     """``text`` with its ASCII tables turned into pipe tables (mode `repair`), or unchanged with a NOTE for each (`note`);
     ``label`` names the file in the messages. Nothing to say, and nothing done, when there is no such table."""
     if mode == "off":
@@ -731,7 +731,7 @@ def repair_ascii_text(text: str, mode: str, label: str, *, reader: str | None = 
         if repair.kind == "extras":          # a pipe table that was fine: only the `#+` lines around it were dealt with
             if mode != "note":
                 for problem in repair.problems:
-                    emit("warning", "table-ascii", f"WARN  table-ascii: {label}, line {repair.line}: {problem}")
+                    emit("warning", "table-ascii", f"WARN  table-ascii: {label}, line {repair.line}: {problem}", source=source, line=repair.line)
             continue
         shape = f"{repair.columns} columns, {repair.rows} row{'s' if repair.rows != 1 else ''}"
         if mode == "note":
@@ -739,7 +739,7 @@ def repair_ascii_text(text: str, mode: str, label: str, *, reader: str | None = 
                   "table; pdfmd-options: table-ascii: repair rewrites it as a pipe table, off ends this note")
             continue
         emit("warning", "table-ascii", f"WARN  table-ascii: {label}, line {repair.line}: {repair.what} was read as a pipe table ({shape}); "
-              "pdfmd-options: table-ascii: off keeps it as written")
+              "pdfmd-options: table-ascii: off keeps it as written", source=source, line=repair.line)
         for problem in repair.problems:
-            emit("warning", "table-ascii", f"WARN  table-ascii: {label}, line {repair.line}: {problem}")
+            emit("warning", "table-ascii", f"WARN  table-ascii: {label}, line {repair.line}: {problem}", source=source, line=repair.line)
     return text if mode == "note" else fixed

@@ -10,6 +10,7 @@ from pathlib import Path
 from stat import S_ISREG
 
 from pdfmd_base import core
+from pdfmd_base import result_event
 from pdfmd_log import emit
 
 
@@ -41,8 +42,10 @@ class Outputs:
                     continue
             else:
                 written = datetime.fromtimestamp(before[0] // 10**9).strftime("%Y-%m-%d %H:%M")
-                emit("error", None, f"NOTE  {core.display_path(path)} is from an earlier build (written {written}) "
-                     "and is out of date: this build failed", file=sys.stderr, counted=False)
+                message = (f"{core.display_path(path)} is from an earlier build (written {written}) "
+                           "and is out of date: this build failed")
+                result_event("stale_output", path, message)
+                emit("error", None, f"NOTE  {message}", file=sys.stderr, counted=False)
 
 
 CURRENT = ContextVar("stale_outputs", default=None)

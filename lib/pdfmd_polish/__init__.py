@@ -321,9 +321,9 @@ def polish_pdf(pdf_path: Path, sources: list[Path], verbose: bool = False) -> No
         if done:
             emit("normal", None, f"PDF   {core.display_path(pdf_path)}: " + ", ".join(done))
     except ValueError as error:
-        emit("error", None, f"ERROR {error}", file=sys.stderr)
+        emit("error", None, f"ERROR {error}", file=sys.stderr, degraded="step-failed:polish")
     except Exception as error:  # noqa: BLE001 -- the PDF itself is already fine
         emit("warning", None, f"WARN  could not finish the PDF ({type(error).__name__}: {error}); it is left as built",
-              file=sys.stderr)
+              file=sys.stderr, degraded="step-failed:polish")
     finally:
         pypdf_logger.setLevel(previous_level)

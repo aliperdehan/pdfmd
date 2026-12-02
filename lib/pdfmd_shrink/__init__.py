@@ -40,6 +40,7 @@ from pathlib import Path
 from typing import NamedTuple
 
 from pdfmd_base import core
+from pdfmd_base import result_event
 from pdfmd_base import atomic_file, timed
 from pdfmd_log import emit
 
@@ -316,5 +317,7 @@ def shrink_output(output: Path | None, md_path: Path, metadata_files: list[Path]
             _SAID.add("none")
             core.vprint(verbose, f"SHRINK  none of qpdf, pikepdf or mutool is installed; the PDF is left as built ({install_hint()})")
     elif outcome.status != "off":
+        if outcome.status == "failed":
+            result_event("degrade", "step-failed:shrink", f"{name}: left as built ({outcome.provider}: {outcome.why})")
         core.vprint(verbose, f"SHRINK  {name}: left as built ({outcome.provider}: {outcome.why})")
     return outcome

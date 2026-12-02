@@ -26,6 +26,7 @@ from collections.abc import Callable
 from typing import Iterator
 from pathlib import Path
 from contextlib import contextmanager
+from contextvars import ContextVar
 import functools
 import hashlib
 import os
@@ -99,6 +100,15 @@ class _Core:
 
 
 core = _Core()
+
+
+RESULT_LISTENER = ContextVar("build_result", default=None)
+
+
+def result_event(event, *args):
+    listener = RESULT_LISTENER.get()
+    if listener is not None:
+        listener(event, *args)
 
 
 def write_text_lf(path: Path, text: str) -> None:

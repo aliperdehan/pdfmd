@@ -11,6 +11,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 from pdfmd_base import core
+from pdfmd_base import result_event
 from .installed_styles import pinned_style
 from .pandoc_defaults import custom_template, defaults_value, template_source
 
@@ -103,7 +104,10 @@ def local_csl(document: Path, no_auto: list[str] | None) -> Path | None:
     return None
 
 
-def discovered(kind: str, value: str | Path, verbose: bool) -> None:
+def discovered(kind: str, value: str | Path, verbose: bool, *, folder: Path | None = None) -> None:
+    if kind == "CSL":
+        result_event("discovery", "csl", value if isinstance(value, Path) or value.startswith(("http://", "https://"))
+                     else (folder or Path.cwd()) / value)
     detail = core.display_path(value) if isinstance(value, Path) else value
     core.AUTO_LOG.record(kind, detail, verbose, heading="FOUND", short=detail)
 

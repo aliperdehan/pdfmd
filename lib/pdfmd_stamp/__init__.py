@@ -401,7 +401,8 @@ def record_partial_history(md_path: Path, metadata_files: list[Path], preamble_f
     try:
         history.add_entry(path, entry, md_path.name)
     except OSError as error:
-        emit("warning", None, f"WARN  {core.display_path(md_path)}: cannot write {core.display_path(path)} ({error.strerror or error})", file=sys.stderr)
+        emit("warning", None, f"WARN  {core.display_path(md_path)}: cannot write {core.display_path(path)} ({error.strerror or error})",
+             file=sys.stderr, source=md_path, degraded="step-failed:stamp")
         return
     emit("verbose", "HISTORY", f"AUTO HISTORY  {core.display_path(path)}: {entry.when} partial ({shown})", shown=verbose)
 
@@ -531,7 +532,7 @@ def stamp_pdf_metadata_posthoc(pdf_path: Path, options: dict, texts: list[str], 
     if core.pypdf is None:
         emit("warning", None, "WARN  --stamp: pdf_metadata is on but pypdf is not installed "
               "(pip install pypdf) -- skipping the PDF Info-dictionary stamp",
-              file=sys.stderr, shown=verbose)
+              file=sys.stderr, shown=verbose, degraded="step-failed:stamp")
         return
     summary = core.stamp_summary(options, texts, verbose)
     timestamp = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
@@ -575,7 +576,7 @@ def stamp_pdf_metadata_posthoc(pdf_path: Path, options: dict, texts: list[str], 
     except Exception as error:  # noqa: BLE001 -- best-effort, like package_version()
         emit("warning", None, f"WARN  --stamp: could not write the PDF Info-dictionary stamp "
               f"into {pdf_path} ({error}) -- the compile itself still succeeded",
-              file=sys.stderr)
+              file=sys.stderr, degraded="step-failed:stamp")
 
 
 @contextmanager

@@ -1,0 +1,144 @@
+"""The single-object CLI build result (D191)."""
+
+from __future__ import annotations
+
+import json
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import isolation_support  # noqa: E402,F401
+
+ROOT = Path(__file__).resolve().parents[1]
+PANDOC = shutil.which("pandoc")
+FIELDS = {"api", "status", "paths", "outputs", "engine", "fallbacks", "found", "defaults",
+          "warnings", "degraded", "error", "timings", "record"}
+
+
+class Result(unittest.TestCase):
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory(prefix="pdfmd-result-")
+        self.addCleanup(folder.cleanup)
+        self.folder = Path(folder.name).resolve()
+        self.write("chapter.md", "# Chapter\n\nHello.\n")
+        self.env = {**os.environ, "PDFMD_CONFIG": "off", "PDFMD_NO_PROMPT": "1", "PDFMD_NO_SOFFICE": "1"}
+
+    def write(self, name, text):
+        path = self.folder / name
+        path.write_text(text, encoding="utf-8")
+        return path
+
+    def run_pdfmd(self, *args, script=None):
+        command = [str(ROOT / "scripts" / "pdfmd")] if script is None else ["-c", script, str(ROOT)]
+        return subprocess.run([sys.executable, *command, "--json", *args], cwd=self.folder, env=self.env,
+                              capture_output=True, stdin=subprocess.DEVNULL, encoding="utf-8", timeout=90)
+
+    def record(self, done, code=0, status="ok"):
+        self.assertEqual(done.returncode, code, done.stdout + done.stderr)
+        record = json.loads(done.stdout)
+        self.assertEqual(set(record), FIELDS)
+        self.assertEqual(record["api"], 1)
+        self.assertEqual(record["status"], status)
+        self.assertEqual(bool(record["degraded"]), status == "degraded")
+        self.assertGreaterEqual(record["timings"]["total_s"], 0)
+        return record
+
+    def test_usage_and_batch(self):
+        for arguments, phrase in ((("--font",), "expected one argument"), (("-b",), "batch"),
+                                  (("--dry-run",), "--dry-run")):
+            with self.subTest(arguments=arguments):
+                result = self.record(self.run_pdfmd(*arguments), 2, "failed")
+                self.assertIn(phrase, result["error"]["message"])
+                self.assertEqual(result["outputs"], [])
+
+    @unittest.skipUnless(PANDOC, "needs Pandoc")
+    def test_single_report_and_discoveries(self):
+        self.write("metadata.yaml", "title: Discovered\n")
+        result = self.record(self.run_pdfmd("chapter.md", "-t", "latex", "--summary", "--verbose", "--build-log", "on"))
+        self.assertEqual(result["outputs"], [{"path": str(self.folder / "chapter.tex"), "format": "latex"}])
+        self.assertIn({"kind": "metadata", "path": str(self.folder / "metadata.yaml")}, result["found"])
+        self.assertTrue(any(item["name"] == "margin" for item in result["defaults"]), result)
+        self.assertTrue(Path(result["record"]).is_file())
+        self.write("second.md", "# Second\n\nAnother chapter.\n")
+        for mode in ("route", "patch"):
+            with self.subTest(mode=mode):
+                self.write("metadata.yaml", f"pdfmd-options: {{report-build: {mode}}}\n")
+                report = self.record(self.run_pdfmd("-r", "chapter.md", "second.md", "-o", "report.html"))
+                self.assertEqual(report["outputs"], [{"path": str(self.folder / "report.html"), "format": "html"}])
+
+    @unittest.skipUnless(PANDOC, "needs Pandoc")
+    def test_failed_and_stale_output(self):
+        self.write("chapter.md", "---\ntitle: [\n---\n\nBody.\n")
+        result = self.record(self.run_pdfmd("chapter.md", "-o", "target.html"), 1, "failed")
+        self.assertTrue(result["error"]["message"])
+        self.assertEqual(result["outputs"], [])
+        old = self.write("target.html", "earlier file")
+        result = self.record(self.run_pdfmd("chapter.md", "-o", "target.html"), 1, "degraded")
+        self.assertEqual([item["id"] for item in result["degraded"]], ["stale-output"])
+        self.assertEqual(old.read_text(encoding="utf-8"), "earlier file")
+
+    @unittest.skipUnless(PANDOC, "needs Pandoc")
+    def test_warning_id_and_unnamed_warning(self):
+        self.write("image.png", "data")
+        self.write("chapter.md", "![Caption](image.png)\n")
+        result = self.record(self.run_pdfmd("chapter.md", "-o", "target.html", "--max-asset-mb", "0.000001",
+                                            "--max-output-mb", "0.000001", "-qqq"))
+        self.assertTrue(any(item["id"] == "asset-large" and item["source"] == str(self.folder / "chapter.md")
+                            for item in result["warnings"]), result)
+        self.assertTrue(any(item["id"] is None and "output budget" in item["message"]
+                            for item in result["warnings"]), result)
+
+    @unittest.skipUnless(PANDOC, "needs Pandoc")
+    def test_path_forms_and_precedence(self):
+        self.write("metadata.yaml", "pdfmd-options: {json-paths: typed}\n")
+        output = self.folder / "out.html"
+        typed = self.record(self.run_pdfmd("chapter.md", "-o", "./out.html", "--build-log", "off"))
+        self.assertEqual((typed["paths"], typed["outputs"][0]["path"], typed["record"]), ("typed", "./out.html", None))
+        absolute = self.record(self.run_pdfmd("chapter.md", "-o", "out.html", "--json-paths", "absolute"))
+        self.assertEqual((absolute["paths"], absolute["outputs"][0]["path"]), ("absolute", str(output)))
+        script = """
+import sys
+from pathlib import Path
+from unittest.mock import patch
+sys.path.insert(0, sys.argv.pop(1))
+import pdfmd
+with patch.object(Path, 'home', return_value=Path.cwd()):
+    pdfmd.main()
+"""
+        home = self.record(self.run_pdfmd("chapter.md", "-o", "out.html", "--json-paths=home", script=script))
+        self.assertEqual((home["paths"], home["outputs"][0]["path"]), ("home", "~/out.html"))
+
+    @unittest.skipUnless(PANDOC, "needs Pandoc")
+    def test_engine_fallback(self):
+        script = """
+import subprocess
+import sys
+from pathlib import Path
+from unittest.mock import patch
+sys.path.insert(0, sys.argv.pop(1))
+import pdfmd
+import pdfmd_build
+
+def render(command, engine, output, *args, **kwargs):
+    subprocess.run([sys.executable, '-c', 'print(12345)'], check=True)
+    if engine == 'lualatex':
+        return subprocess.CompletedProcess(command, 1, '', 'stand-in engine failed')
+    Path(output).write_bytes(b'%PDF-1.4 stand-in')
+    return subprocess.CompletedProcess(command, 0, '', '')
+
+with patch.object(pdfmd, 'engine_executable', return_value=sys.executable), \\
+     patch.object(pdfmd_build.pdfmd_install, 'typst_too_old', return_value=None), \\
+     patch.object(pdfmd_build, 'run_engine_command', side_effect=render):
+    pdfmd.main()
+"""
+        result = self.record(self.run_pdfmd("chapter.md", "-e", "lualatex,typst", "--engine-fallback", "on",
+                                           "--no-cache", "--no-shrink", "--no-backup", "--no-stamp-pdf-metadata",
+                                           "--no-auto", "mainfont", "unicode", "texpackages", script=script),
+                             status="degraded")
+        self.assertEqual(result["engine"], {"requested": "lualatex,typst", "used": "typst"})
+        self.assertEqual(result["fallbacks"], [{"from": "lualatex", "to": "typst", "why": "engine-failed"}])

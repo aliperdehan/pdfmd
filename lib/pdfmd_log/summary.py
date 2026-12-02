@@ -95,6 +95,10 @@ def count(level: str) -> None:
 
 def returned_diagnostics(text, previously_seen=()) -> None:
     """Count warnings and notes returned by an engine, including those a strict failure will quote."""
+    if isinstance(text, str):
+        from pdfmd_base import result_event
+
+        result_event("writer", text)
     if CURRENT.get() is None or not isinstance(text, str):
         return
     known = {line.strip() for line in previously_seen}

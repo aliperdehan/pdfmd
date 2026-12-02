@@ -286,7 +286,7 @@ def csl_args(sources: list[Path], metadata_files: list[Path], pandoc_options: li
         return with_style(installed)
     if from_command or explicit:
         if isinstance(value, str) and value:
-            discovered("CSL", value, core.VERBOSE_OUTPUT)
+            discovered("CSL", value, core.VERBOSE_OUTPUT, folder=core.metadata_cwd(metadata_files, source.parent))
         return pandoc_options
     if value:
         if citeproc and re.match(r"^https?://", value, re.I) and not core.auto_disabled(no_auto, "remotecsl"):
@@ -294,7 +294,7 @@ def csl_args(sources: list[Path], metadata_files: list[Path], pandoc_options: li
             if local is not None:
                 discovered("CSL", local, core.VERBOSE_OUTPUT)
                 return with_style(local)
-        discovered("CSL", value, core.VERBOSE_OUTPUT)
+        discovered("CSL", value, core.VERBOSE_OUTPUT, folder=core.metadata_cwd(metadata_files, source.parent))
         return with_style(alias) if alias is not None else pandoc_options
     if citeproc and (local := local_csl(source, no_auto)):
         discovered("CSL", local, core.VERBOSE_OUTPUT)

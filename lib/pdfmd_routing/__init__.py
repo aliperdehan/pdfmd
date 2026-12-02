@@ -29,6 +29,7 @@ from pathlib import Path
 from tempfile import mkdtemp
 
 from pdfmd_base import core
+from pdfmd_base import result_event
 
 from pdfmd_base import pandoc_run
 from pdfmd_log import emit
@@ -311,6 +312,10 @@ def route_pdf_input(args, extra: list[str]) -> int | None:
     emit("normal", None, f"ROUTE  {', '.join(pdf.name for pdf in rest)} -> batchocr"
           + (f" {'.'.join(map(str, version))}" if version else "") + f" ({fmt})", file=sys.stderr)
     code = subprocess.run(call, env=tessdata_environment(extra)).returncode
+    if code == 0 and not to_stdout:
+        for path in produced:
+            if path.is_file():
+                result_event("written", path, "markdown" if fmt == "md" else "plain")
     if code == 0 and args.open and produced and produced[0].is_file():
         core.open_file(produced[0])
     return max(status, code)
@@ -375,6 +380,8 @@ def route_text_input(args, extra: list[str]) -> int | None:
             return code or 1
         produced.append(target)
     if only_markdown:
+        for path in produced:
+            result_event("written", path, "markdown")
         return 0
     emit("note", None, "NOTE  the Markdown is kept beside the text file: " + ", ".join(path.name for path in produced), file=sys.stderr)
     args.path = produced

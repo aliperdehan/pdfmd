@@ -13,6 +13,7 @@ from pathlib import Path
 from typing import Iterator
 
 from pdfmd_base import core
+from pdfmd_base import result_event
 from pdfmd_base import timed
 
 from pdfmd_base import pandoc_run
@@ -38,6 +39,7 @@ def time_label(result) -> str:
 def record_engine(engine: str, failed: list[str] | tuple[str, ...] = ()) -> None:
     """Note the engine that succeeded and the engines that were tried and failed before it."""
     core.BUILD["engine"], core.BUILD["failed"] = engine, [name for name in failed if name != engine]
+    result_event("use_engine", engine, core.BUILD["failed"])
 
 
 class Built(tuple):
@@ -158,7 +160,7 @@ def check_asset_budget(sources: list[Path], md_path: Path, metadata_files: list[
                 continue
             if size > limit * 1048576:
                 emit("warning", "asset-large", f"WARN  {core.display_path(md_path)}: {core.display_path(image)} is {size_text(size)}, over the "
-                      f"{limit:g} MB asset budget (--max-asset-mb, pdfmd-options.max-asset-mb)", file=sys.stderr)
+                      f"{limit:g} MB asset budget (--max-asset-mb, pdfmd-options.max-asset-mb)", file=sys.stderr, source=md_path)
 
 
 NONMATH_DOLLAR_RE = re.compile(r"(?<![\\$])\$(?=[^\s$])([^$]*?)(?<=\S)\$(?=\d)(\d+(?:[.,]\d+)?)")
@@ -272,7 +274,7 @@ def check_nonmath_dollars(sources: list[Path], cli_from: str | None, metadata_fi
         reader = cli_from if fixed_reader else core.resolve_from_format(source, cli_from, metadata_files)[0]   # --no-auto reader: no pick of pdfmd's
         for line, written, instead in nonmath_dollars(source, reader):
             emit("warning", "math-digit", f"WARN  {core.display_path(source)}:{line}: `{written}` is not math (Pandoc needs the closing $ not "
-                  f"followed by a digit); write {instead}", file=sys.stderr)
+                  f"followed by a digit); write {instead}", file=sys.stderr, source=source, line=line)
 
 
 @timed("size budget")
@@ -299,7 +301,7 @@ def check_output_budget(output: Path | None, sources: list[Path], md_path: Path,
         if biggest and biggest[0][1] > 1048576 else ""
     emit("warning", None, f"WARN  {core.display_path(md_path)}: {core.display_path(output)} is {size_text(size)}, over the {limit:g} MB output budget "
           f"(--max-output-mb, pdfmd-options.max-output-mb){behind}"
-          + (core.load_package("pdfmd_shrink").budget_hint(md_path, metadata_files) if output.suffix.lower() == ".pdf" else ""), file=sys.stderr)
+          + (core.load_package("pdfmd_shrink").budget_hint(md_path, metadata_files) if output.suffix.lower() == ".pdf" else ""), file=sys.stderr, source=md_path)
 
 
 def strict_message(lines: list[str]) -> str:

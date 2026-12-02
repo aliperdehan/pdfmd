@@ -11,6 +11,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 from pdfmd_base import core
+from pdfmd_base import RESULT_LISTENER, result_event
 from pdfmd_crop import CropError, crop_pdf
 from pdfmd_crop.build import CROPPED_OFFICE, Export, crop_settings, draw_targets, pdf_formats
 from pdfmd_log import document_chatter, emit, summary
@@ -64,6 +65,7 @@ def picture_command(args) -> int:
             outputs = None
             try:
                 metadata = standalone_metadata(source, args)
+                result_event("source", source, metadata)
                 diagnostics.enter_context(document_chatter(source, metadata))
                 outputs = diagnostics.enter_context(stale.track())
                 crop = crop_settings(source, metadata, "pdf")
@@ -99,6 +101,7 @@ def picture_command(args) -> int:
                             shutil.copyfile(pdf, part)
                             part.replace(cropped_destination)
                             written.append(cropped_destination)
+                            result_event("written", cropped_destination, "pdf")
                     if pictures:
                         written += draw_targets(pdf, destination, pictures, source, metadata, exact=len(pictures) == 1)
                 for path in written:
@@ -173,6 +176,11 @@ def multi_target_command(args, *, formats=None, source=None, batch_file=False, o
     """Build unrelated writer targets separately. Pin a resolved default to its input."""
     from pdfmd_config.project_styles import writer_environment
 
+    if RESULT_LISTENER.get() is not None:
+        message = "--json accepts one build; run separate commands for unrelated writers"
+        result_event("usage", message)
+        print(message, file=sys.stderr)
+        return 2
     formats = list(formats or args.to_many)
     supported = pdf_formats(cropped)
     pdf_targets = [name for name in formats if name in supported]

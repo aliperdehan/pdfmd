@@ -101,7 +101,8 @@ def write_history(path, entry, md_path, metadata_files, verbose) -> bool:
         else:
             history.add_entry(path, entry, md_path.name)
     except OSError as error:
-        emit("warning", None, f"WARN  {core.display_path(md_path)}: cannot write {core.display_path(path)} ({error.strerror or error})", file=sys.stderr)
+        emit("warning", None, f"WARN  {core.display_path(md_path)}: cannot write {core.display_path(path)} ({error.strerror or error})",
+             file=sys.stderr, source=md_path, degraded="step-failed:stamp")
         return False
     backup_notice(path.parent, core.resolve_backup_options(md_path, list(metadata_files), None))
     emit("verbose", "HISTORY", f"AUTO HISTORY  {core.display_path(path)}: {entry.when} compiled", shown=verbose)

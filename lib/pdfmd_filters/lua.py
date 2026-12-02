@@ -128,7 +128,7 @@ def check_lua_filters(md_path: Path, filters: list[Path], strict: bool, *, role:
                   "`pdfmd --trust DIR` to stop this note")
         if strict:
             emit("warning", None, f"WARN  {core.display_path(md_path)}: the Lua {role} {path.name} {what} and was not run (--strict). {advice}",
-                  file=sys.stderr)
+                  file=sys.stderr, source=md_path, degraded="code-not-run")
             continue
         emit("note", None, f"NOTE  {core.display_path(md_path)}: the Lua {role} {path.name} {what}; it runs. {advice}")
         keep.append(path)
@@ -184,7 +184,7 @@ def pdfmd_lua_missing(name: str = "") -> None:
             else "the pdfmd_lua package is not installed beside pdfmd.py")
     emit("warning", None, f"WARN  lua: {what}, so pdfmd's own Lua filters do nothing in this run (tables sized by content, CSV tables, "
           "calculations, indents, page breaks, markup ...). Install pdfmd-cli (`pipx install pdfmd-cli`) or keep the pdfmd_* "
-          "folders of the repository beside pdfmd.py", file=sys.stderr)
+          "folders of the repository beside pdfmd.py", file=sys.stderr, degraded="code-not-run")
 
 
 class _NoFigureFit:

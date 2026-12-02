@@ -13,6 +13,7 @@ import tempfile
 from pathlib import Path
 
 from pdfmd_base import core
+from pdfmd_base import result_event
 from pdfmd_log import emit
 
 
@@ -250,6 +251,7 @@ def _active_kits(md_path: Path, metadata_files: list[Path] | None, no_auto: list
         for warning in kit.warnings:
             emit("warning", None, f"WARN  {warning}", file=sys.stderr)
         resolved.append(ActiveKit(kit, mode, found, choice))
+        result_event("discovery", "kit", kit.path)
         if core.VERBOSE_OUTPUT and choice.layer == "command line":        # a KIT line with its file and how to read about it (v3.33.72)
             line = selection.command_line_line(resolved[-1].describe(), kit.name, core.display_path(kit.path))
             if line:

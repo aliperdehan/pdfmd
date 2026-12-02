@@ -18,6 +18,7 @@ from pathlib import Path
 from tempfile import NamedTemporaryFile
 
 from pdfmd_base import core
+from pdfmd_base import result_event
 from pdfmd_log import emit
 
 
@@ -116,14 +117,19 @@ def _convert_direct(kind: str, source: Path, built: Path, output: Path, engine_r
     browser = any(name in dict(order) for name in direct.BROWSER_NAMES)
     advice = (" (a browser would: -e chrome, edge or chromium)" if browser
               else "; no browser was found (Chrome, Chromium, Edge, Brave)")
+    scripts = None
     if order and order[0][0] == "weasyprint" and direct.has_scripts(text):
-        emit("warning", None, f"WARN  {core.display_path(source)}: the page has scripts and WeasyPrint does not run them, so what they draw "
-              "is missing" + advice, file=sys.stderr)
+        scripts = (f"{core.display_path(source)}: the page has scripts and WeasyPrint does not run them, so what they draw "
+                   "is missing" + advice)
+        emit("warning", None, f"WARN  {scripts}", file=sys.stderr, source=source)
     if order and order[0][0] == "weasyprint" and direct.has_mathml(text):
         emit("warning", None, f"WARN  {core.display_path(source)}: the page has MathML and WeasyPrint does not draw it, so its formulas "
               "print as flat text" + advice, file=sys.stderr)
 
+    failures = []
+
     def failed(name: str, reason: str, remaining: list[str]) -> None:
+        failures.append(name)
         fake = subprocess.CompletedProcess(args=[name], returncode=1, stdout="", stderr=reason)
         core.report_engine_failure(core.display_path(source), name, fake, remaining, debug)
 
@@ -131,6 +137,9 @@ def _convert_direct(kind: str, source: Path, built: Path, output: Path, engine_r
                                           on_failure=failed, log=lambda command, cwd: core.log_cmd(command, cwd, verbose))
     if ok and used:
         core.record_engine(str(used))
+        result_event("use_engine", str(used), failures)
+        if used == "weasyprint" and scripts:
+            result_event("degrade", "code-not-run", scripts)
     if ok:
         emit("verbose", "HTMLDIRECT", f"AUTO HTMLDIRECT  {core.display_path(source)}: {used} (no Pandoc)", shown=verbose)
     return source, ok, reason

@@ -27,6 +27,7 @@ import sys
 from pathlib import Path
 
 from pdfmd_base import core
+from pdfmd_base import result_event
 from pdfmd_base import spelling
 
 
@@ -68,6 +69,10 @@ class HelpFormatter(argparse.HelpFormatter):
 
 class Parser(argparse.ArgumentParser):
     """pdfmd's parser: the unknown options it returns (Pandoc's) include the `PASS_THROUGH` ones it registers."""
+
+    def error(self, message):
+        result_event("usage", message)
+        super().error(message)
 
     def _get_option_tuples(self, option_string):
         matches = super()._get_option_tuples(option_string)
@@ -626,8 +631,9 @@ def build_parser() -> argparse.ArgumentParser:
                         help="say which fonts a document would be set in, which characters need a fallback "
                              "font and which no installed font draws (and what to install), without building")
     parser.add_argument("--json", action="store_true",
-                        help="with --show-config or --doctor, write one versioned JSON object. "
-                             "--show-config reports configured values and their sources, before resolving a build")
+                        help="write one versioned JSON object for a file build, --show-config or --doctor")
+    parser.add_argument("--json-paths", choices=("absolute", "home", "typed"),
+                        help="paths in a JSON build result. Default: absolute. Also pdfmd-options.json-paths")
     parser.add_argument("--show-config", action="store_true",
                         help="show the global config files, their settings and the sources of trusted folders. "
                              "PDFMD_CONFIG names another user file, or switches it off with off or none. Empty uses the usual file")

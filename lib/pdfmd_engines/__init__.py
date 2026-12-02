@@ -9,6 +9,7 @@ import sys
 from pathlib import Path
 
 from pdfmd_base import core
+from pdfmd_base import result_event
 from pdfmd_log import emit
 
 
@@ -282,7 +283,7 @@ def engine_chain(requested: str, presentation: bool, label: str) -> list[str]:
     a family (tex, html, typst: its installed members in their usual order) or `pandoc` (every engine Pandoc drives).
     Named means named: nothing outside the list is tried. A word whose engine is not installed is passed over with a
     note when another one of the list is; the build stops only when none is."""
-    chain, missing = named_engine_selection(requested, presentation, label)
+    chain, missing = named_engine_selection(requested, presentation, label, record_missing=True)
     if not chain:
         raise SystemExit(f"{label} names {requested}, and none of it can run:\n  " + "\n  ".join(missing))
     for line in missing:
@@ -290,7 +291,8 @@ def engine_chain(requested: str, presentation: bool, label: str) -> list[str]:
     return chain
 
 
-def named_engine_selection(requested: str, presentation: bool, label: str) -> tuple[list[str], list[str]]:
+def named_engine_selection(requested: str, presentation: bool, label: str, *,
+                           record_missing: bool = False) -> tuple[list[str], list[str]]:
     """Resolve the requested words without printing, so doctor can report the same decisions."""
     chain: list[str] = []
     missing: list[str] = []
@@ -301,6 +303,8 @@ def named_engine_selection(requested: str, presentation: bool, label: str) -> tu
             found = select_engines(word, presentation, label)
         except SystemExit as error:
             missing.append(f"{word}: {str(error).splitlines()[0]}")
+            if record_missing:
+                result_event("engine_missing", word, tuple(chain))
             continue
         chain += [engine for engine in found if engine not in chain]
     return chain, missing
@@ -339,6 +343,7 @@ def resolve_engines(md_path: Path, cli_engine: str | None, engines: list[str],
     requested = frontmatter_engine(md_path, metadata_files)
     if not requested:
         return engines
+    result_event("requested_by_document", requested)
     resolved = select_engines(requested, presentation,
                               label=f"pdf-engine setting for {md_path.name}")
     core.vprint(verbose, f"ENGINE  {md_path}: " + " -> ".join(resolved))

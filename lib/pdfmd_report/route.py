@@ -13,6 +13,8 @@ lines that say which files went in.
 from __future__ import annotations
 
 from pathlib import Path
+
+from pdfmd_base import result_event
 from pdfmd_log import emit, emit_outcome, transcript
 
 BUILDS = ("route", "patch")
@@ -80,6 +82,7 @@ def build(core, *, args, files: list[Path], excluded: list[Path], metadata, meta
                                  self_contained=args.self_contained, output_resolved=True, export=export)
     finally:
         core.REPORT_BUILD.clear()
+    result_event("build", built, None if export else target_format)
     ok = bool(built[1])
     for file in files:
         if not core.has_chapter_field(file):

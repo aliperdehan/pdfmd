@@ -1,5 +1,18 @@
 # Changelog — pdfmd.py
 
+## v3.34.207 — 2026-12-02
+
+Pre-edit state: commit `74c8060`. Ordinary file and report builds had only human-readable
+results. `--json` now writes one D191 v1 record on stdout, with build facts, warnings,
+detected degradation and errors, including usage errors. `--json-paths` and the
+`json-paths` setup setting choose the path form. A batch or a list of unrelated writers
+requires separate invocations because each record describes one build.
+
+The CLI regressions cover both report routes, discovery and defaults, path precedence,
+warning IDs and stdout isolation, a stand-in engine fallback, failures and an unchanged
+output from an earlier build. The existing config and doctor JSON reports retain their
+formats. The launcher remains 788 lines and loads no additional module for `--version`.
+
 ## v3.34.206 — 2026-12-02
 
 Pre-edit state: commit `6c7301f`. [kits] A second read-only review of 3.34.202 and

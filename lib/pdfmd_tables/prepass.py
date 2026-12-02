@@ -259,17 +259,18 @@ def repair_pipe_tables(text: str, mode: str, *, reader: str | None = None) -> tu
 
 
 def table_source(text: str, label: str, *, colons: str | None = "ignore", reader: str | None = None,
-                 repair: str = "pandoc") -> str:
+                 repair: str = "pandoc", source=None) -> str:
     if reader_family(reader) not in MARKDOWN_READERS or "|" not in text:
         return text
     for line, reason in unparsed_tables(text, reader):
-        emit("warning", "table-unparsed", f"WARN  table-unparsed: {label}, line {line}: {reason}")
+        emit("warning", "table-unparsed", f"WARN  table-unparsed: {label}, line {line}: {reason}", source=source, line=line)
     fixed, changes = normalise_separators(text, reader=reader)
     for line in changes:
-        emit("warning", "table-separator", f"WARN  table-separator: {label}, line {line}: normalised the pipe-table separator")
+        emit("warning", "table-separator", f"WARN  table-separator: {label}, line {line}: normalised the pipe-table separator",
+             source=source, line=line)
     fixed, notices = repair_pipe_tables(fixed, repair, reader=reader)
     for line, code, reason in notices:
-        emit("warning", code, f"WARN  table-repair: {label}, line {line}: {reason}")
+        emit("warning", code, f"WARN  table-repair: {label}, line {line}: {reason}", source=source, line=line)
     if colons is not None and ":" in fixed:
         fixed, _ = normalise_separators(fixed, colons=colons, reader=reader)
     return fixed

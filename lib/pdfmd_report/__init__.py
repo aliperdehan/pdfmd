@@ -11,6 +11,8 @@ import re
 import sys
 from pathlib import Path
 
+from pdfmd_base import result_event
+
 from pdfmd_report import route, titles
 
 from pdfmd_base import pandoc_run
@@ -122,6 +124,7 @@ def _run(core, *, records,
         raise SystemExit(str(error))
     metadata_files = ([] if metadata is AUTO_METADATA_DISABLED else
                       (metadata if isinstance(metadata, list) else ([metadata] if metadata else [])))
+    result_event("source", files[0], metadata_files)
     from pdfmd_engines.tools import tool_paths
     records.enter_context(tool_paths(files[0], metadata_files))
     args.verbose = select_chatter(files[0], metadata_files)
@@ -211,6 +214,7 @@ def _run(core, *, records,
             raise SystemExit(reason)
         if recorder:
             recorder.finish(attach_time(Built((files[0], True, ""), output=output), files[0], metadata_files))
+        result_event("written", output, target_format)
         for file in files:
             if not has_chapter_field(file):
                 emit("warning", None, f"[WARNING] unnumbered Markdown included: {display_path(file)}")
@@ -664,6 +668,8 @@ def _run(core, *, records,
         check_output_budget(output, list(files), files[0], metadata_files)
     report_capture.__exit__(None, None, None)
     report_problems = list(report_seen)
+    for line in report_seen:
+        result_event("writer", line)
     summary.returned_diagnostics(result.stderr, report_problems)
     if result.returncode == 0:             # what Pandoc and its filters wrote (a filter's WARN lines too), once each
         known = {line.strip() for line in report_problems}
@@ -711,6 +717,8 @@ def _run(core, *, records,
     report_built = attach_time(Built((files[0], report_ok, report_answer), BUILD["engine"], BUILD["failed"],
                                     output if result.returncode == 0 else None), files[0], metadata_files)
     report_built.stopped = core.chain_stopped()
+    report_built.wrote_output = result.returncode == 0
+    result_event("build", report_built, None if export else target_format)
     emit("result" if result.returncode == 0 and (not report_strict_failed) else "error", None, f"{'OK  ' if result.returncode == 0 and not report_strict_failed else 'FAIL'}  REPORT  {display_path(output)}"
           + time_label(report_built) + engine_label(report_built))
     if args.verbose:

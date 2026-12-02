@@ -32,6 +32,7 @@ from pathlib import Path
 from tempfile import mkdtemp, NamedTemporaryFile
 
 from pdfmd_base import core
+from pdfmd_base import result_event
 from pdfmd_base import noted, timed
 
 from pdfmd_base import pandoc_run
@@ -431,7 +432,7 @@ def _convert_one_core(md_path: Path, out_dir: Path | None, presentation: bool, f
                             numbered.part_transform(references, transform_part),
                             metadata_files=metadata_files,
                             prepare_part=lambda text, part: table_source(text, core.display_path(part), colons=colons,
-                                                                         reader=effective_from, repair=repair)) as scaffold_files, \
+                                                                         reader=effective_from, repair=repair, source=part)) as scaffold_files, \
             linked_inputs([title_source, *scaffold_files[1:]], [md_path, *parts_inputs], effective_from, metadata_files,
                           "pdf" if link_output else target_format, link_output or output,
                           not core.auto_disabled(no_auto, "title")) as (linked, effective_from):
@@ -1078,11 +1079,13 @@ def _convert_one_core(md_path: Path, out_dir: Path | None, presentation: bool, f
                 # directly: a document with mainfont: set of its own crashed
                 # lualatex on this line's old `fallback=document_font` even
                 # though nothing was actually missing a glyph yet.
+                replaced_font = None
                 result = run(first_font, fallback=False)
                 if result.returncode != 0 and "pdfmdf" in result.stdout + result.stderr:
                     # a font pdfmd picked for another script would not load: build without them
                     emit("warning", None, f"WARN  {md_path}: the fonts pdfmd chose for other scripts failed under {engine}; "
                           "building without them (--verbose shows which)", file=sys.stderr)
+                    replaced_font = "Built without the chosen fonts for other scripts."
                     result = run(first_font, fallback=False, plain=True)
                 combined_output = figure_fit.without_diagnostics(result.stdout + "\n" + result.stderr)
                 if (mainfont_auto and not explicit_font and result.returncode == 0
@@ -1090,7 +1093,13 @@ def _convert_one_core(md_path: Path, out_dir: Path | None, presentation: bool, f
                     retry_font = font or core.fallback_font()
                     emit("warning", None, core.retry_font_note(md_path, first_font or PREFERRED_FONT, retry_font,
                                           core.missing_glyph_codes(combined_output)), file=sys.stderr)
+                    replaced_font = f"Used {retry_font} after the first font had missing glyphs."
                     result = run(retry_font)
+                if result.returncode == 0:
+                    if replaced_font:
+                        result_event("degrade", "font-substituted", replaced_font)
+                    if core.missing_glyph_warning(result.stdout + "\n" + result.stderr):
+                        result_event("degrade", "font-substituted", f"{engine} reported missing glyphs.")
             if result.returncode == 0:
                 figure_fit.diagnostics(result.stdout + "\n" + result.stderr, md_path)
                 result.stderr = figure_fit.without_diagnostics(result.stderr)
@@ -1113,6 +1122,7 @@ def _convert_one_core(md_path: Path, out_dir: Path | None, presentation: bool, f
         if result.returncode == 0:
             core.stamp_build(partial, skip_stamp, md_path, metadata_files, preamble_files or [], stamp_overrides, output, verbose)
         flush_summary()
+        result_event("writer", result.stderr)
         reason = result.stderr[-3000:]
         if result.returncode and cards:
             attempts = "\n".join(f"  {engine}: {outcome}" for engine, outcome in outcomes.items())
@@ -1125,6 +1135,9 @@ def _convert_one_core(md_path: Path, out_dir: Path | None, presentation: bool, f
 def finish_build(result, seen: list[str], md_path: Path, metadata_files: list[Path]) -> "Built":  # noqa: F821 -- quoted, never evaluated: pdfmd.py's Built
     """Attach the engine that built the file and apply --strict: a build that printed a warning (or about which Pandoc
     warned) fails, its output kept."""
+    wrote_output = result[1]
+    for line in seen:
+        result_event("writer", line)
     # a repair is a warning too (lib/pdfmd_tex/repair.py); the run's TeX cache counts only for a build that TeX made
     run_wide = core.BUILD["repaired_run"] if core.BUILD["engine"] in core.LATEX_ENGINES else []
     problems = [*seen, *run_wide, *core.BUILD["repaired"]]
@@ -1143,6 +1156,7 @@ def finish_build(result, seen: list[str], md_path: Path, metadata_files: list[Pa
         result = (result[0], result[1], full_text[-3000:])
     built = core.Built(result, core.BUILD["engine"], core.BUILD["failed"], core.BUILD["output"])
     built.diagnostics = full_text
+    built.wrote_output = wrote_output
     built.stopped = core.chain_stopped()
     return core.attach_time(built, md_path, metadata_files)
 

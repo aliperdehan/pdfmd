@@ -763,7 +763,7 @@ def backup_after_success(md_path: Path, metadata_files: list[Path], cli_enabled:
                 old.unlink()
                 emit("verbose", "BACKUP", f"AUTO BACKUP  pruned {core.display_path(old)} (keep: {options['keep']})", shown=verbose)
     except OSError as error:
-        emit("warning", None, f"WARN  {core.display_path(md_path)}: backup failed: {error}", file=sys.stderr)
+        emit("warning", None, f"WARN  {core.display_path(md_path)}: backup failed: {error}", file=sys.stderr, degraded="step-failed:backups")
 
 
 def backup_pdf_pattern(pdf: Path) -> re.Pattern:
@@ -807,7 +807,7 @@ def backup_pdf_after_success(md_path: Path, pdf: Path, metadata_files: list[Path
                 emit("verbose", "BACKUP", f"AUTO BACKUP  pruned {core.display_path(old)} (pdfs: {keep})", shown=verbose)
         return target
     except OSError as error:
-        emit("warning", None, f"WARN  {core.display_path(pdf)}: PDF backup failed: {error}", file=sys.stderr)
+        emit("warning", None, f"WARN  {core.display_path(pdf)}: PDF backup failed: {error}", file=sys.stderr, degraded="step-failed:backups")
         return None
 
 

@@ -28,6 +28,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 from pdfmd_base import core
+from pdfmd_base import result_event
 from pdfmd_log import emit
 
 
@@ -329,7 +330,9 @@ class BuildRecorder:
                                 if answer else [])])
             folder = self.build_folder()
             core.prepare_cache_root(folder.parent.parent)
-            return record.write(folder, text, ok, self.keep, self.kilobytes * 1024)
+            where = record.write(folder, text, ok, self.keep, self.kilobytes * 1024)
+            result_event("log_file", where)
+            return where
         except Exception:
             return None
 

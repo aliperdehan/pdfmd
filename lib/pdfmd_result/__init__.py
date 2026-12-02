@@ -1,0 +1,277 @@
+"""Version 1 of the CLI build result.
+
+The build sends facts through pdfmd_base.result_event. The core seam reads
+config_options, first_pdfmd_option and format_from_output.
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import re
+import sys
+import time
+from contextlib import contextmanager, redirect_stdout
+from pathlib import Path
+
+from pdfmd_base import core
+from pdfmd_base import RESULT_LISTENER
+
+PATH_FORMS = ("absolute", "home", "typed")
+
+_NON_BUILD = (
+    "api", "serve", "upgrade", "trust", "untrust", "trust_lua", "ascii_stdio", "view",
+    "restore", "init_reference", "completion", "user_path", "add_to_path", "remove_from_path",
+    "show_user_path", "cache_info", "clear_cache", "check_docx", "init", "check", "check_dependencies",
+    "extract_tables", "expand_tables", "extract_inline_csv", "fix_tables", "last_build", "history",
+    "history_diff", "history_restore", "init_backups", "history_to_file", "history_to_notes",
+    "merge_history", "check_fonts", "edit", "init_vscode", "init_config", "presets", "kits",
+    "which", "check_source", "doc", "setup", "install", "uninstall", "unpack", "split",
+    "list_parts", "watch", "dry_run",
+)
+_WARNING = re.compile(r"^\s*(?:\[pdfmd\]\s*)?(?:WARN\b|\[WARNING\])\s*")
+
+
+def requested(argv):
+    build_json = False
+    other = ("--show-config", "--doctor", "--help", "--version", "--excerpts")
+    for word in argv:
+        if word == "--":
+            break
+        option = word.partition("=")[0]
+        if option == "-h" or option in other or (
+                option.startswith("--") and len(option) >= len("--doct")
+                and any(name.startswith(option) for name in other)):
+            return False
+        if option in ("--json", "--jso"):
+            build_json = True
+    return build_json
+
+
+@contextmanager
+def chatter_to_stderr():
+    """Route Python chatter and inherited subprocess stdout to stderr during the build."""
+    out, err = sys.stdout, sys.stderr
+    try:
+        out_fd, err_fd = out.fileno(), err.fileno()
+    except (AttributeError, OSError, ValueError):
+        out_fd = err_fd = None
+    if out_fd is None or out_fd == err_fd:
+        with redirect_stdout(err):
+            yield
+        return
+    out.flush()
+    saved = os.dup(out_fd)
+    try:
+        os.dup2(err_fd, out_fd)
+        with redirect_stdout(err):
+            yield
+    finally:
+        try:
+            err.flush()
+        finally:
+            os.dup2(saved, out_fd)
+            os.close(saved)
+
+
+class Result:
+    def __init__(self, argv):
+        self.started = time.monotonic()
+        self.cwd = Path.cwd()
+        self.mode = "absolute"
+        self.cli_mode = None
+        self.requested_engine = None
+        self.typed = {}
+        # Keep spelling lost when argparse turns e.g. ./out.html into a Path.
+        for word in argv:
+            word = word.split("=", 1)[1] if word.startswith(("--out=", "--output=")) else word
+            word = word[2:] if word.startswith("-o") and len(word) > 2 else word
+            if word and not word.startswith("-") and "\0" not in word:
+                self.typed.setdefault(self.absolute(word), word)
+        self.outputs = {}
+        self.found = {}
+        self.defaults = {}
+        self.warnings = {}
+        self.degraded = {}
+        self.stale = {}
+        self.missing_engines = {}
+        self.failed_engines = []
+        self.engine = None
+        self.log = None
+        self.error = None
+
+    def absolute(self, path):
+        return Path(os.path.abspath(self.cwd / path))
+
+    def path(self, path):
+        if path is None:
+            return None
+        if str(path).startswith(("http://", "https://")):
+            return str(path)
+        absolute = self.absolute(path)
+        if self.mode == "typed":
+            if absolute in self.typed:
+                return self.typed[absolute]
+            try:
+                return os.path.relpath(absolute, self.cwd)
+            except ValueError:  # another Windows drive
+                pass
+        if self.mode == "home":
+            try:
+                relative = absolute.relative_to(Path.home())
+                return "~/" if not relative.parts else "~/" + relative.as_posix()
+            except ValueError:
+                pass
+        return str(absolute)
+
+    def arguments(self, args, parser):
+        self.cli_mode = args.json_paths
+        self.requested_engine = args.engine or None
+        # Early errors and stdin have no document layer.
+        fallback = str(core.config_options().get("json-paths", "absolute")).strip().casefold()
+        self.mode = self.cli_mode or (fallback if fallback in PATH_FORMS else "absolute")
+        if args.batch or (not args.report and len(args.path or []) > 1):
+            parser.error("--json accepts one build, so it cannot be used with a batch")
+        for name in _NON_BUILD:
+            if getattr(args, name, None) != parser.get_default(name):
+                parser.error(f"--json for a build cannot be combined with --{name.replace('_', '-')}")
+        if args.out is not None and str(args.out) == "-":
+            parser.error("--json needs a file destination; -o - writes the document to stdout")
+
+    def source(self, document, metadata):
+        value = self.cli_mode
+        if value is None:
+            value = (core.first_pdfmd_option(document, metadata, "json-paths") if document is not None
+                     else core.config_options().get("json-paths"))
+        mode = "absolute" if value is None else str(value).strip().casefold()
+        if mode not in PATH_FORMS:
+            raise SystemExit(f"json-paths: {value!r} must be absolute, home or typed")
+        self.mode = mode
+
+    def diagnostic(self, level, ident, text, source, line):
+        if level == "error" and self.error is None and (ident or text.startswith("ERROR")):
+            self.error = {"id": ident or "build-failed", "message": text.strip(), "fix": None}
+        elif level == "warning":
+            message = _WARNING.sub("", text, count=1).strip()
+            key = (ident, message)
+            if key not in self.warnings or self.warnings[key] == (None, None):
+                self.warnings[key] = source, line
+
+    def writer(self, text):
+        for line in (text or "").splitlines():
+            if not _WARNING.match(line):
+                continue
+            self.diagnostic("warning", None, line, None, None)
+            if line.startswith("WARN  diagram: ") and "the setting `diagram-timeout` is 0" not in line:
+                self.degrade("diagram-failed", _WARNING.sub("", line, count=1))
+
+    def degrade(self, ident, message):
+        self.degraded[ident, message] = None
+
+    def stale_output(self, path, message):
+        self.stale[path] = message
+
+    def discovery(self, kind, value):
+        self.found[kind, value] = None
+
+    def default(self, name, value):
+        self.defaults[name] = value
+
+    def requested_by_document(self, engine):
+        if self.requested_engine is None:
+            self.requested_engine = engine
+
+    def engine_missing(self, name, earlier):
+        self.missing_engines[name] = earlier
+
+    def use_engine(self, engine, failed):
+        self.engine, self.failed_engines = engine, list(failed)
+
+    def written(self, path, format_name=None):
+        self.outputs[self.absolute(path)] = "markdown" if format_name == "assembled" else format_name
+
+    def build(self, built, format_name):
+        if built.engine and self.engine != built.engine:
+            self.use_engine(built.engine, built.failed)
+        path = built.output
+        if path is not None and (built[1] or getattr(built, "wrote_output", False)) and Path(path).is_file():
+            self.written(path, format_name)
+        if not built[1] and built[2]:
+            self.error = {"id": "build-failed", "message": str(built[2]).strip(), "fix": None}
+
+    def log_file(self, path):
+        self.log = path
+
+    def usage(self, message):
+        self.error = {"id": "usage", "message": message, "fix": "pdfmd --help"}
+
+    def event(self, event, *args):
+        getattr(self, event)(*args)
+
+    def record(self, status, detail=None):
+        ok = status in (0, None)
+        fallbacks = []
+        if ok and self.engine:
+            fallbacks = [{"from": name, "to": self.engine, "why": "engine-missing"}
+                         for name, earlier in self.missing_engines.items() if self.engine not in earlier]
+            fallbacks += [{"from": name, "to": self.engine, "why": "engine-failed"} for name in self.failed_engines]
+            for item in fallbacks:
+                self.degrade("engine-fallback", f"{item['to']} used after {item['from']} ({item['why']}).")
+        if not ok:
+            self.degraded.clear()
+            for path, message in self.stale.items():
+                self.written(path)
+                self.degrade("stale-output", message)
+        identified = {message for (ident, message), location in self.warnings.items()
+                      if ident is not None or location != (None, None)}
+        warnings = [{"id": ident, "message": message, "source": self.path(source), "line": line}
+                    for (ident, message), (source, line) in self.warnings.items()
+                    if ident is not None or source is not None or line is not None or message not in identified]
+        error = None
+        if not ok:
+            error = self.error if detail is None else None
+            if error is None:
+                error = {"id": "usage" if status == 2 else "build-failed",
+                         "message": detail or "pdfmd could not finish the build.",
+                         "fix": "pdfmd --help" if status == 2 else None}
+        return {
+            "api": 1,
+            "status": "degraded" if self.degraded else "ok" if ok else "failed",
+            "paths": self.mode,
+            "outputs": [{"path": self.path(path), "format": kind or core.format_from_output(path) or path.suffix.lstrip(".")}
+                        for path, kind in self.outputs.items()],
+            "engine": {"requested": self.requested_engine, "used": self.engine},
+            "fallbacks": fallbacks,
+            "found": [{"kind": kind, "count": value} if kind == "parts" else {"kind": kind, "path": self.path(value)}
+                      for kind, value in self.found],
+            "defaults": [{"name": name, "value": self.path(value) if isinstance(value, Path) else value}
+                         for name, value in self.defaults.items()],
+            "warnings": warnings,
+            "degraded": [{"id": ident, "message": message} for ident, message in self.degraded],
+            "error": error,
+            "timings": {"total_s": round(time.monotonic() - self.started, 3)},
+            "record": self.path(self.log),
+        }
+
+
+def run(build, argv):
+    """Print the result after the diagnostic scopes and D171 tracking finish."""
+    result = Result(argv)
+    token = RESULT_LISTENER.set(result.event)
+    status, detail = 0, None
+    try:
+        with chatter_to_stderr():
+            build()
+    except SystemExit as error:
+        status = error.code
+        detail = status if isinstance(status, str) else None
+        raise
+    except KeyboardInterrupt:
+        status, detail = 130, "Interrupted"
+        raise
+    except Exception as error:
+        status, detail = 1, str(error)
+        raise
+    finally:
+        RESULT_LISTENER.reset(token)
+        print(json.dumps(result.record(status, detail)))

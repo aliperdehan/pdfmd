@@ -12,6 +12,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 from pdfmd_base import core
+from pdfmd_base import result_event
 from pdfmd_log import emit
 from pdfmd_crop import DEFAULT_PAD, CropError, crop_pdf
 
@@ -137,6 +138,8 @@ def draw_targets(pdf, destination, formats, document, metadata, *, exact=False, 
             where = "beside it" if made[0].parent == target_path.parent else f"in {core.display_path(made[0].parent)}/"
             emit("note", None, f"NOTE  {len(made)} pages: one {target} each, {where}", file=sys.stderr)
         written.extend(made)
+        for path in made:
+            result_event("written", path, target)
     if office:
         from pdfmd_office.cropped import write
 
@@ -144,6 +147,8 @@ def draw_targets(pdf, destination, formats, document, metadata, *, exact=False, 
         if recorder is not None:
             recorder.written.extend(made)
         written.extend(made)
+        for path in made:
+            result_event("written", path)
     return written
 
 
