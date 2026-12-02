@@ -120,18 +120,26 @@ def style_settings(mode: str, sources: list[Path], metadata: list[Path], options
         return ("page" if mode == "auto" else mode), "(", ")", False
     from pdfmd_cite import installed_csl
 
-    value = installed_csl(str(value), sources, metadata, options) or value
     # These are the same local search folders passed to Pandoc. An unreadable style falls back to a real citation.
-    cwd = core.pandoc_working_directory(core.metadata_cwd(metadata, sources[0].parent))
-    folders = [sources[0].parent, cwd]
-    resources = core.resource_path_option(sources[0].parent, cwd, metadata, document=sources[0])
+    document = sources[0]
+    cwd = core.pandoc_working_directory(core.metadata_cwd(metadata, document.parent))
+    folders = [document.parent, cwd]
+    resources = core.resource_path_option(document.parent, cwd, metadata)
     if resources:
         folders += [Path(item) if item != "." else cwd for item in resources[1].split(os.pathsep)]
+    explicit_path = False
     for index, word in enumerate(options):
         resource = options[index + 1] if word == "--resource-path" and index + 1 < len(options) else (
             word.split("=", 1)[1] if word.startswith("--resource-path=") else None)
         if resource is not None:
             folders = [cwd / item for item in resource.split(os.pathsep)]
+            explicit_path = True
+    kits = core.deferred("pdfmd_kitset", "resource_kits")(document, metadata, no_auto)
+    path = None
+    if kits and not explicit_path:
+        name = str(value)
+        names = (name,) if name.lower().endswith(".csl") else (name, name + ".csl")
+        path = core.deferred("pdfmd_kitset", "find_resource")(document, names, metadata, kits=kits)
     data_dir = core.pandoc_user_data_dir()
     for index, word in enumerate(options):
         if word == "--data-dir" and index + 1 < len(options):
@@ -141,9 +149,13 @@ def style_settings(mode: str, sources: list[Path], metadata: list[Path], options
     if data_dir is not None:
         folders += [data_dir / "csl", data_dir]
     try:
-        path = next((folder / value for folder in folders if (folder / value).is_file()), None)
+        if path is None:
+            value = installed_csl(str(value), sources, metadata, options) or value
+            path = next((folder / value for folder in folders if (folder / value).is_file()), None)
         if path is None:
             raise OSError(value)
+        if kits:
+            core.deferred("pdfmd_kitset", "resource_shelf")(path.absolute(), kits)
         root = ET.parse(path).getroot()
     except (OSError, ET.ParseError, ValueError):
         return ("style" if mode == "auto" else mode), "(", ")", False

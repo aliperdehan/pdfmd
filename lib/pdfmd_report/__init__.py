@@ -123,7 +123,8 @@ def _run(core, *, records,
             metadata_request = option_names(frontmatter_pdfmd_options(files[0]), "yaml") or None
         metadata = find_metadata(metadata_directory.resolve(), metadata_request, report=True,
                                  document_class=document_class, document_stem=files[0].stem, document=files[0],
-                                 discover=not (metadata_request is None and discovery_disabled(report_no_auto, "metadata")))
+                                 discover=not (metadata_request is None and discovery_disabled(report_no_auto, "metadata")),
+                                 no_auto=report_no_auto)
     except (FileNotFoundError, ValueError) as error:
         raise UsageError(str(error))
     metadata_files = ([] if metadata is AUTO_METADATA_DISABLED else
@@ -207,7 +208,7 @@ def _run(core, *, records,
             report_plan = EmbedPlan(
                 kinds, lua_mode, list(metadata_files),
                 ([] if "preamble" not in kinds else document_preambles(files[0], pandoc_options, report_no_auto, metadata_files)),
-                [])  # a report build applies no discovered Lua filter
+                [], no_auto=report_no_auto)  # a report build applies no discovered Lua filter
             if "lua" in kinds:
                 emit("note", None, "NOTE  a report/book build applies no discovered Lua filter, so none is embedded")
         ok, reason = write_assembled_markdown(files, output, False, report_plan,
@@ -230,7 +231,8 @@ def _run(core, *, records,
             open_file(output)
         return
     pandoc_cwd = pandoc_working_directory(metadata_cwd(metadata_files, files[0].parent))
-    report_resource_path = resource_path_option(files[0].parent, pandoc_cwd, metadata_files, document=files[0])
+    report_resource_path = resource_path_option(files[0].parent, pandoc_cwd, metadata_files, document=files[0],
+                                                no_auto=report_no_auto)
 
     measurement_state = {}
     from pdfmd_cite import numbered
@@ -621,7 +623,7 @@ def _run(core, *, records,
                         from pdfmd_tex.references import pandoc_sources
 
                         sources = (pandoc_sources(command, files[0].parent, pandoc_cwd, tex_path_warnings,
-                                                  kit_document=files[0], metadata=metadata_files)
+                                                  kit_document=files[0], metadata=metadata_files, no_auto=report_no_auto)
                                    if engine in LATEX_ENGINES else contextlib.nullcontext(command))
                         with sources as prepared_command:
                             log_cmd(prepared_command, pandoc_cwd, args.verbose)

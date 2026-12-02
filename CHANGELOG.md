@@ -1,5 +1,13 @@
 # Changelog — pdfmd.py
 
+## v3.34.224 — 2026-12-02
+
+Pre-edit state: commit `26e85d5`. [kits] Pagecite read CSL through Pandoc's
+expanded search path, and named kit listings read their first package sidecar
+without checking containment. Use checked lookup and keep the effective discovery
+options when reselecting kits. Regressions cover escaping CSL and sidecar links,
+a contained CSL link and the `kpsewhich` opt-out.
+
 ## v3.34.223 — 2026-12-02
 
 Pre-edit state: commit `e9630a4`. [kits] Listing a named kit aborted when a resource

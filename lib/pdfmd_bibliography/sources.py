@@ -67,10 +67,10 @@ def resource_folders(sources, metadata_files):
     return list(dict.fromkeys((cwd if name == "." else Path(name)).resolve() for name in entries))
 
 
-def locate(name, folders, document=None, metadata_files=()):
+def locate(name, folders, document=None, metadata_files=(), *, no_auto=None):
     path = Path(str(name)).expanduser()
     if document is not None and len(path.parts) == 1 and path.name != ".." and not path.is_absolute():
-        kits = core.deferred("pdfmd_kitset", "resource_kits")(document, metadata_files)
+        kits = core.deferred("pdfmd_kitset", "resource_kits")(document, metadata_files, no_auto)
         if kits:
             return core.deferred("pdfmd_kitset", "find_resource")(
                 document, (path,), metadata_files, kits=kits, fallback=folders) or path
@@ -171,7 +171,7 @@ def merge_sources(sources, metadata_files, arguments, no_auto=None):
     ordered = layers(sources, metadata_files, arguments)
     from .discovery import discover
     if no_auto is None:
-        no_auto = core.effective_no_auto(sources[0], None)
+        no_auto = core.effective_no_auto(sources[0], core.NO_AUTO_CLI)
     automatic = discover(sources, metadata_files, ordered, read, no_auto)
     if automatic:
         ordered.append(("automatic bibliography", {"bibliography": automatic}))
@@ -194,7 +194,7 @@ def merge_sources(sources, metadata_files, arguments, no_auto=None):
             for name in reversed(values(mapping.get(key))):
                 if not name or isinstance(name, (dict, bool)):
                     continue
-                path = locate(name, folders, sources[0], metadata_files)
+                path = locate(name, folders, sources[0], metadata_files, no_auto=no_auto)
                 identity = path.resolve()
                 if identity in files:
                     continue

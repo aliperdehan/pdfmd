@@ -123,7 +123,7 @@ def convert_via_soffice_bridge(md_path: Path, output: Path, effective_from: str 
             if partial:
                 cmd += core.PARTIAL_METADATA
             cmd += core.table_keep_metadata(md_path, metadata_files)
-            cmd += core.resource_path_option(md_path.parent, pandoc_cwd, metadata_files, document=md_path)
+            cmd += core.resource_path_option(md_path.parent, pandoc_cwd, metadata_files, document=md_path, no_auto=no_auto)
             for variable in variables:
                 cmd += ["-V", variable]
             sources = [md_path, *part_files]

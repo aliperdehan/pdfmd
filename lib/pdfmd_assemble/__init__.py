@@ -222,12 +222,13 @@ class EmbedPlan:
     """What --embed-metadata folds into one assembled file."""
 
     def __init__(self, kinds: frozenset[str], lua_mode: str, metadata_files: list[Path],
-                 preamble_files: list[Path], lua_filters: list[Path]):
+                 preamble_files: list[Path], lua_filters: list[Path], *, no_auto=None):
         self.kinds = kinds
         self.lua_mode = lua_mode
         self.metadata_files = metadata_files
         self.preamble_files = preamble_files
         self.lua_filters = lua_filters
+        self.no_auto = no_auto
         self.output: Path | None = None
         self.hst_file: Path | None = None                 # the document's NAME.hst, when it has one
         self.sources: list[Path] = []                     # the files assembled (the `files` kind looks for what they point at)
@@ -969,7 +970,7 @@ def embed_into_text(text: str, first: Path, plan: EmbedPlan, partial: bool = Fal
         options[core.METADATA_APPEND_KEY] = []                 # resolved above: the rebuild must not append the document's own value again
         option_owner[core.METADATA_APPEND_KEY] = "document"
     # ---- bibliography and CSL files the metadata names: data, embedded as blocks
-    kits = core.deferred("pdfmd_kitset", "resource_kits")(first, plan.metadata_files)
+    kits = core.deferred("pdfmd_kitset", "resource_kits")(first, plan.metadata_files, plan.no_auto)
     resource_style = None
     if kits and plan.resource_data is not None:
         resource_style = resource_citation_names(first, plan, merged, owner, kits)

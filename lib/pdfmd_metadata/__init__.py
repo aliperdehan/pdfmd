@@ -498,7 +498,7 @@ def metadata_files_by_priority(metadata_files) -> list[Path]:
 def find_metadata(directory: Path, requested: list[str] | None, report: bool = False,
                   document_class: str | None = None,
                   document_stem: str | None = None, document: Path | None = None,
-                  discover: bool = True, kits: bool = True) -> Path | list[Path] | object | None:
+                  discover: bool = True, kits: bool = True, *, no_auto=None) -> Path | list[Path] | object | None:
     """Choose metadata files (see find_local_metadata), with the folders' and the global metadata file last when the files were
     found automatically (not named with -y). The global one is the lowest in priority: pandoc_metadata_order gives it to Pandoc
     first. ``discover=False`` (explicit-only) looks for no file beside the document but keeps the folders' and the global ones.
@@ -513,7 +513,7 @@ def find_metadata(directory: Path, requested: list[str] | None, report: bool = F
     if kits and document is not None and found is not AUTO_METADATA_DISABLED:
         here = [*(found if isinstance(found, list) else [found] if found is not None else []), *folders,
                 *([extra] if extra is not None else [])]
-        supplied = core.kit_metadata_files(core.active_kits(document, here), document, here)
+        supplied = core.kit_metadata_files(core.active_kits(document, here, no_auto), document, here)
     if (extra is None and not folders and not supplied) or found is AUTO_METADATA_DISABLED:
         return found
     listed = [*(found if isinstance(found, list) else [found] if found is not None else []), *folders, *supplied,

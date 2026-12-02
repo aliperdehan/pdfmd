@@ -382,11 +382,11 @@ def frontmatter_extra_preambles(md_path: Path, metadata_files: list[Path] = ()) 
     return core.deferred("pdfmd_assemble.named", "files")(md_path, metadata_files, "preamble")
 
 
-def frontmatter_extra_lua_filters(md_path: Path, metadata_files: list[Path] = ()) -> list[Path]:
+def frontmatter_extra_lua_filters(md_path: Path, metadata_files: list[Path] = (), *, no_auto=None) -> list[Path]:
     """Named Lua filters through every option layer; --no-auto lua suppresses them.
     The build applies check_lua_filters to these together with discovered filters.
     """
-    return core.deferred("pdfmd_assemble.named", "files")(md_path, metadata_files, "lua-filter")
+    return core.deferred("pdfmd_assemble.named", "files")(md_path, metadata_files, "lua-filter", no_auto=no_auto)
 
 
 def option_flag(value) -> bool | None:

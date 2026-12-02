@@ -89,7 +89,7 @@ def _folded_package_helper(folder: Path, package: str) -> tuple[dict, Path] | No
 
 def _report_package_helper(kit, folder: Path) -> None:
     package = kit.package
-    helper = read_package_helper(folder, package, folded=not kit.resources)
+    helper = read_package_helper(folder, package, checked=bool(kit.resources), folded=not kit.resources)
     if helper is None and kit.resources:
         helper = read_package_helper(kit.folder, package, shelves=kit.resources, checked=True)
     if helper is None:
@@ -104,9 +104,9 @@ def _report_package_helper(kit, folder: Path) -> None:
         print(f"  helper    {core.display_path(path)} (kit blocks: {', '.join(data)})")
 
 
-def kit_package_folders(package: str, document: Path | None = None) -> list[Path]:
+def kit_package_folders(package: str, document: Path | None = None, no_auto=None) -> list[Path]:
     """The folders of the kits chosen for ``document`` that ship `<package>.sty` (the kit names its package)."""
-    chosen = [item for item in core.active_kits(document) if item.kit.package]
+    chosen = [item for item in core.active_kits(document, no_auto=no_auto) if item.kit.package]
     if not chosen:
         return []
     from pdfmd_kits import normalise

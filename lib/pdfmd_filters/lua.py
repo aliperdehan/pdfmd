@@ -18,7 +18,8 @@ def package_lua_names(md_path: Path, metadata_files: list[Path], no_auto: list[s
     """The Lua filters a document's LaTeX packages bring: `<package>.lua` for each local package its preamble loads, and what
     the package's `<package>-pdfmd.yaml` lists under `lua:` (v3.28.37; before, one package's name was written in pdfmd)."""
     names: list[str] = []
-    for folder, package, _ in core.office_packages(md_path, metadata_files, None):
+    package_no_auto = [kind for kind in ("kit", "kpsewhich") if core.auto_disabled(no_auto, kind)] or None
+    for folder, package, _ in core.office_packages(md_path, metadata_files, package_no_auto):
         listed = [f"{package}.lua"]
         helper = core.package_helper(folder, package, no_auto, md_path)
         extra = helper[0].get("lua") if helper else None
@@ -41,7 +42,7 @@ def find_lua_filters(md_path: Path, metadata_files: list[Path], no_auto: list[st
     wanted = (f"{md_path.stem}.lua", *package_lua_names(md_path, metadata_files, no_auto))
     found: list[Path] = []
     seen: set[Path] = set()
-    kits = core.active_kits(md_path, metadata_files, None)
+    kits = core.active_kits(md_path, metadata_files, no_auto)
     if any(item.kit.resources for item in kits):
         for name in wanted:
             candidate = core.deferred("pdfmd_kitset", "find_resource")(md_path, (name,), metadata_files, kits=kits)

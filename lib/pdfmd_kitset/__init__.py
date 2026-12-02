@@ -207,6 +207,8 @@ def active_kits(md_path: Path | None, metadata_files: list[Path] | None = None, 
     a document that merely loads a kit's package gets none. Costs nothing for a document no layer gives a `kit:`."""
     if md_path is None or core.yaml is None:
         return []
+    if no_auto is None:
+        no_auto = core.effective_no_auto(md_path, core.NO_AUTO_CLI)
     # of --no-auto only the searching of kits matters here (find_kit): a kit's own `no-auto:` changes the list a build uses
     # afterwards, and must not make the same choice be made, and warned about, twice
     key = (str(md_path.resolve()), (core.auto_disabled(no_auto, "kit"), core.auto_disabled(no_auto, "kpsewhich")),
@@ -224,7 +226,9 @@ def active_kits(md_path: Path | None, metadata_files: list[Path] | None = None, 
 def _active_kits(md_path: Path, metadata_files: list[Path] | None, no_auto: list[str] | None, key: tuple) -> list:
     if metadata_files is None:
         try:
-            found = core.find_metadata(md_path.parent, None, document_stem=md_path.stem, document=md_path, kits=False)
+            requested = [] if core.auto_disabled(no_auto, "metadata") else None
+            found = core.find_metadata(md_path.parent, requested, document_stem=md_path.stem, document=md_path,
+                                       discover=not core.discovery_disabled(no_auto, "metadata"), kits=False)
         except (OSError, ValueError, SystemExit):
             found = None
         metadata_files = [] if found is None or found is core.AUTO_METADATA_DISABLED else (found if isinstance(found, list) else [found])
@@ -291,9 +295,9 @@ def report_resource_folders(document: Path, metadata_files) -> list[Path]:
     return list(dict.fromkeys(folders))
 
 
-def resource_kits(document, metadata_files):
+def resource_kits(document, metadata_files, no_auto=None):
     """Only a selected manifest with shelves opts the document into the resource search."""
-    kits = core.active_kits(document, metadata_files, None)
+    kits = core.active_kits(document, metadata_files, no_auto)
     return kits if any(item.kit.resources for item in kits) else []
 
 
@@ -317,9 +321,9 @@ def resource_shelf(path, kits):
     return None
 
 
-def find_resource(document, names, metadata_files=(), *, kits=None, fallback=()):
+def find_resource(document, names, metadata_files=(), *, kits=None, fallback=(), no_auto=None):
     """Resolve relative names using the selected kits' checked search folders."""
-    kits = resource_kits(document, metadata_files) if kits is None else kits
+    kits = resource_kits(document, metadata_files, no_auto) if kits is None else kits
     if not kits:
         return None
     from pdfmd_kits.kitfile import KitError, bare_name, contains_path, resource_file
@@ -439,12 +443,14 @@ def package_helper(folder: Path, package: str, no_auto: list[str] | None = None,
     `latex-keys:` would be lost without a word (v3.31.29): the same file is then looked for beside the `.sty` of a selected
     kit, then of the installed copy kpsewhich finds; the path returned is the one that gave it. `--no-auto kit` and
     `--no-auto kpsewhich` (bare `--no-auto` too) take those places off."""
-    opted_in = [] if document is None or core.auto_disabled(no_auto, "kit") else resource_kits(document, None)
+    if no_auto is None and document is not None:
+        no_auto = core.effective_no_auto(document, core.NO_AUTO_CLI)
+    opted_in = [] if document is None or core.auto_disabled(no_auto, "kit") else resource_kits(document, None, no_auto)
     found = (core.read_package_helper(folder, package, checked=True, folded=False)
              if opted_in else core.read_package_helper(folder, package))
     if found or core.yaml is None:
         return found
-    others: list[Path] = [] if core.auto_disabled(no_auto, "kit") else core.kit_package_folders(package, document)
+    others: list[Path] = [] if core.auto_disabled(no_auto, "kit") else core.kit_package_folders(package, document, no_auto)
     for item in opted_in:
         if item.kit.package and item.kit.package.casefold() == package.casefold() and item.kit.resources:
             found = core.read_package_helper(item.kit.folder, package, shelves=item.kit.resources, checked=True)
@@ -491,7 +497,7 @@ def office_packages(md_path: Path, metadata_files: list[Path], no_auto: list[str
     distribution: a package may ship its Word support beside its .sty (`<name>-office.lua`,
     `<name>-office.yaml`, `<name>-reference.dotx`), found here."""
     chosen = [(item.package_folder, item.kit.package, list(item.mode.options) if item.mode else [])
-              for item in active_kits(md_path, metadata_files, None) if item.kit.package]
+              for item in active_kits(md_path, metadata_files, no_auto) if item.kit.package]
     if core.discovery_disabled(no_auto, "preamble"):
         return chosen
     texts = []

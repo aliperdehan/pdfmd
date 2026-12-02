@@ -969,7 +969,8 @@ def scaffold_metadata_files(document: Path, requested: list[str] | None, *, no_a
         requested = core.option_names(core.frontmatter_pdfmd_options(document), "yaml") or None
     try:
         found = core.find_metadata(document.parent.resolve(), requested, document_stem=document.stem, document=document,
-                                   discover=requested is not None or not core.discovery_disabled(no_auto, "metadata"))
+                                   discover=requested is not None or not core.discovery_disabled(no_auto, "metadata"),
+                                   no_auto=no_auto)
     except (FileNotFoundError, ValueError):
         return []
     if found is None or found is core.AUTO_METADATA_DISABLED:

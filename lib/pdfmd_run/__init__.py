@@ -720,7 +720,8 @@ def _run_main(tools, document_tools, argv, excerpts) -> None:
             metadata_by_dir[cache_key] = core.find_metadata(directory, requested,
                                                         document_class=document_class,
                                                         document_stem=file.stem, document=file,
-                                                        discover=not (requested is None and core.discovery_disabled(file_no_auto, "metadata")))
+                                                        discover=not (requested is None and core.discovery_disabled(file_no_auto, "metadata")),
+                                                        no_auto=file_no_auto)
         if announce and cache_key not in metadata_announced:
             metadata_announced.add(cache_key)
             discovered = metadata_by_dir[cache_key]

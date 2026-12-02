@@ -17,6 +17,7 @@ import isolation_support  # noqa: E402,F401
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 import pdfmd  # noqa: E402
+from env_support import can_symlink  # noqa: E402
 
 PANDOC = shutil.which("pandoc")
 BIB = """@book{alpha, author={Alpha, Ada}, title={Invented Glass}, year={2001}}
@@ -246,6 +247,33 @@ code \[p. 14]
 
 
 class Settings(unittest.TestCase):
+    @unittest.skipUnless(can_symlink(), "needs symbolic links")
+    def test_pagecite_refuses_csl_links_that_leave_their_resource_folder(self):
+        from pdfmd_excerpts import pagecite
+
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder).resolve()
+            document = root / "doc.md"
+            document.write_text("Body\n", encoding="utf-8")
+            kit = root / "kit"
+            shelf = kit / "styles"
+            shelf.mkdir(parents=True)
+            manifest = kit / ".kit"
+            manifest.write_text("kit-format: 2\nresources: [styles]\n", encoding="utf-8")
+            outside = root / "outside.csl"
+            outside.write_text(csl("note"), encoding="utf-8")
+            link = shelf / "paper.csl"
+            link.symlink_to(outside)
+            pdfmd.set_kit_cli([str(manifest)], None)
+            self.addCleanup(pdfmd.set_kit_cli, None, None)
+            with self.assertRaisesRegex(SystemExit, r"paper\.csl.*leaves.*styles.*refused"):
+                pagecite.style_settings("auto", [document], [], ["--csl", link.name])
+            link.unlink()
+            contained = shelf / "contained.csl"
+            contained.write_text(csl("author-date"), encoding="utf-8")
+            link.symlink_to(contained)
+            self.assertEqual(pagecite.style_settings("auto", [document], [], ["--csl", link.stem])[0], "page")
+
     def test_cli_terms_and_csl_fallbacks(self):
         package = pdfmd.load_package("pdfmd_excerpts.pagecite")
         self.assertEqual(package.mode_value(" FULL "), "style")

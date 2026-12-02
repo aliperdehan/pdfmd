@@ -351,7 +351,7 @@ def _convert_one_core(md_path: Path, out_dir: Path | None, presentation: bool, f
         note("READER", reader_reason)
     lua_filters = [] if core.discovery_disabled(no_auto, "lua") else core.find_lua_filters(md_path, metadata_files, no_auto)
     if not core.auto_disabled(no_auto, "lua"):
-        for extra_filter in core.frontmatter_extra_lua_filters(md_path, metadata_files):
+        for extra_filter in core.frontmatter_extra_lua_filters(md_path, metadata_files, no_auto=no_auto):
             if extra_filter not in lua_filters:
                 lua_filters.append(extra_filter)
     lua_filters = core.check_lua_filters(md_path, lua_filters, core.resolve_strict(md_path, metadata_files))
@@ -566,7 +566,7 @@ def _convert_one_core(md_path: Path, out_dir: Path | None, presentation: bool, f
                 from pdfmd_office.route import pinned_reference_options
 
                 pandoc_options = pinned_reference_options(target_format, pandoc_options, pandoc_cwd)
-                cmd += core.resource_path_option(md_path.parent, pandoc_cwd, metadata_files, document=md_path)
+                cmd += core.resource_path_option(md_path.parent, pandoc_cwd, metadata_files, document=md_path, no_auto=no_auto)
                 template = template_args(md_path, metadata_files, writer, output, pandoc_options, pandoc_cwd, no_auto, verbose)
                 if is_tex_target:
                     # Only the PDF path's FIRST attempt (PREFERRED_FONT, or an
@@ -892,7 +892,7 @@ def _convert_one_core(md_path: Path, out_dir: Path | None, presentation: bool, f
                         cmd += core.PARTIAL_METADATA
                     cmd += core.table_keep_metadata(md_path, metadata_files)
                     pandoc_cwd = core.pandoc_working_directory(core.metadata_cwd(metadata_files, md_path.parent))
-                    cmd += core.resource_path_option(md_path.parent, pandoc_cwd, metadata_files, document=md_path)
+                    cmd += core.resource_path_option(md_path.parent, pandoc_cwd, metadata_files, document=md_path, no_auto=no_auto)
                     template = template_args(md_path, metadata_files, pdf_writer(engine, presentation), output,
                                              pandoc_options, pandoc_cwd, no_auto, verbose)
                     if presentation:
@@ -1053,7 +1053,7 @@ def _convert_one_core(md_path: Path, out_dir: Path | None, presentation: bool, f
                         from pdfmd_tex.references import pandoc_sources
 
                         sources = (pandoc_sources(command, md_path.parent, pandoc_cwd, tex_path_warnings,
-                                                  kit_document=md_path, metadata=metadata_files)
+                                                  kit_document=md_path, metadata=metadata_files, no_auto=no_auto)
                                    if engine in core.LATEX_ENGINES else contextlib.nullcontext(command))
                         with sources as prepared_command:
                             prepared_command = core.headers_as_metadata(prepared_command)
@@ -1250,10 +1250,11 @@ def make_embed_plan(md_path: Path, metadata_files: list[Path], preamble_files: l
     discovered_lua = ([] if (core.discovery_disabled(no_auto, "lua") or "lua" not in kinds)
                       else core.find_lua_filters(md_path, metadata_files, no_auto))
     if not core.auto_disabled(no_auto, "lua") and "lua" in kinds:
-        for extra_filter in core.frontmatter_extra_lua_filters(md_path, metadata_files):
+        for extra_filter in core.frontmatter_extra_lua_filters(md_path, metadata_files, no_auto=no_auto):
             if extra_filter not in discovered_lua:
                 discovered_lua.append(extra_filter)
-    plan = core.EmbedPlan(kinds, lua_mode, list(metadata_files), core.kit_embedded_preambles(md_path, metadata_files, preamble_files), discovered_lua)
+    plan = core.EmbedPlan(kinds, lua_mode, list(metadata_files), core.kit_embedded_preambles(md_path, metadata_files, preamble_files),
+                         discovered_lua, no_auto=no_auto)
     kits_here = core.active_kits(md_path, metadata_files, no_auto)
     # What a kit brought (defaults, preamble, Lua filter) is now in the source: a rebuild must not choose the kit again, where it
     # would be found twice over (the stored copies and the kit's), or not found at all. `kit: none` in the source's own

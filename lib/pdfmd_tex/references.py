@@ -47,14 +47,14 @@ def markdown_tex(text: str) -> str:
 
 
 class IncludedPaths:
-    def __init__(self, document: Path, cwd: Path, stack: ExitStack, warned: set, *, kit_document=None, metadata=()):
+    def __init__(self, document: Path, cwd: Path, stack: ExitStack, warned: set, *, kit_document=None, metadata=(), no_auto=None):
         self.document = document.resolve()
         self.cwd = cwd.resolve()
         self.stack = stack
         self.warned = warned
         self.kit_document = kit_document
         self.metadata = metadata
-        self.resource_kits = (core.deferred("pdfmd_kitset", "resource_kits")(kit_document, metadata)
+        self.resource_kits = (core.deferred("pdfmd_kitset", "resource_kits")(kit_document, metadata, no_auto)
                               if kit_document is not None else [])
         self.scratch: Path | None = None
         self.saved = 0
@@ -167,10 +167,10 @@ def tex_source(path: Path, document: Path, cwd: Path, warned: set[tuple[Path, Pa
 
 @contextmanager
 def pandoc_sources(command: list[str], document: Path, cwd: Path, warned: set[tuple[Path, Path]], *,
-                   kit_document=None, metadata=()):
+                   kit_document=None, metadata=(), no_auto=None):
     """Prepare only Pandoc's source and header arguments for the duration of a build."""
     with ExitStack() as stack:
-        paths = IncludedPaths(document, cwd, stack, warned, kit_document=kit_document, metadata=metadata)
+        paths = IncludedPaths(document, cwd, stack, warned, kit_document=kit_document, metadata=metadata, no_auto=no_auto)
         revised = list(command)
         inputs = {index: "" for index in range(1, command.index("-o"))} if "-o" in command else {}
         for index, word in enumerate(command[:-1]):

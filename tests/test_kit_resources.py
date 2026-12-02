@@ -10,6 +10,7 @@ import subprocess
 import sys
 import unittest
 from importlib.util import find_spec
+from unittest import mock
 
 import isolation_support  # noqa: F401  (use the test run's scratch folders)
 
@@ -59,6 +60,30 @@ class Resources(Scratch):
         helper = write(self.first / "fixture-pdfmd.yaml", "latex-keys: {name: ShelfMacro}\n")
         self.assertEqual(pdfmd.package_helper(self.doc.parent, "fixture", document=self.doc),
                          ({"latex-keys": {"name": "ShelfMacro"}}, helper))
+
+    @unittest.skipUnless(can_symlink(), "needs symbolic links")
+    def test_named_kit_listing_refuses_an_escaping_package_sidecar(self):
+        self.manifest.write_text("kit-format: 2\nresources: [first, second]\npackage: fixture\n", encoding="utf-8")
+        helper = self.kit / "fixture-pdfmd.yaml"
+        helper.symlink_to(write(self.root / helper.name, "latex-keys: {name: Escaped}\n"))
+        result = self.run_pdfmd("--kits", str(self.manifest))
+        self.assertNotEqual(result.returncode, 0)
+        self.assertRegex(result.stderr, r"fixture-pdfmd\.yaml.*leaves.*sample.*refused")
+        self.assertNotIn("Traceback", result.stderr)
+
+    def test_resource_lookup_keeps_the_kit_search_opt_out(self):
+        self.manifest.write_text("kit-format: 2\nresources: [first, second]\npackage: fixture\n", encoding="utf-8")
+        helper = write(self.first / "fixture-pdfmd.yaml", "latex-keys: {name: ShelfMacro}\n")
+        style = write(self.first / "sample.csl")
+        lua = write(self.second / "doc.lua", "-- discovered without executing the filter\n")
+        off = ["kpsewhich"]
+        with mock.patch("pdfmd_kitset.kit_cache") as cache:
+            self.assertEqual(pdfmd.csl_args([self.doc], [], ["--csl", style.name], off), ["--csl", str(style)])
+            self.assertIn(str(self.first), pdfmd.resource_path_option(
+                self.doc.parent, self.doc.parent, [], document=self.doc, no_auto=off)[1].split(os.pathsep))
+            self.assertEqual(pdfmd.find_lua_filters(self.doc, [], off), [lua])
+            self.assertEqual(pdfmd.package_helper(self.doc.parent, "fixture", off, self.doc)[1], helper)
+            cache.assert_not_called()
 
     @unittest.skipUnless(can_symlink(), "needs symbolic links")
     def test_a_bibliography_link_in_a_report_cannot_leave_its_folder(self):

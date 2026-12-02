@@ -33,14 +33,14 @@ def cited_keys(sources, layers):
     return keys
 
 
-def candidates(sources, metadata_files):
+def candidates(sources, metadata_files, no_auto=None):
     """A finite, deterministic list: document/accessory folders, then the existing resource folders; no recursive search."""
     from .sources import resource_folders
 
     folders = [*core.accessory_directories(sources[0].resolve().parent, sources[0].stem),
                *resource_folders(sources, metadata_files)]
     document = sources[0]
-    kits = core.deferred("pdfmd_kitset", "resource_kits")(document, metadata_files)
+    kits = core.deferred("pdfmd_kitset", "resource_kits")(document, metadata_files, no_auto)
     if kits:
         folders = [*core.deferred("pdfmd_kitset", "resource_roots")(document, metadata_files, kits), *folders]
     paths = []
@@ -89,7 +89,7 @@ def discover(sources, metadata_files, layers, read, no_auto):
             for name in values(mapping.get(key)):
                 if not name or isinstance(name, (dict, bool)):
                     continue
-                path = locate(name, folders, sources[0], metadata_files).resolve()
+                path = locate(name, folders, sources[0], metadata_files, no_auto=no_auto).resolve()
                 named.add(path)
                 parsed = read(path)
                 if parsed is not None:
@@ -105,7 +105,7 @@ def discover(sources, metadata_files, layers, read, no_auto):
             missing.update(aliases[key] for key in aliases.keys() & missing if aliases[key] not in known)
     added = []
     if missing:
-        for path in candidates(sources, metadata_files):
+        for path in candidates(sources, metadata_files, no_auto):
             if path.resolve() in named:
                 continue
             parsed = read(path)

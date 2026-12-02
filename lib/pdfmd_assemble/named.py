@@ -55,7 +55,7 @@ def names(options, kind, suffix=''):
     return present, found
 
 
-def files(document, metadata_files, kind):
+def files(document, metadata_files, kind, *, no_auto=None):
     """Nearest lists replace, key+: (or key+=:) appends; resolve only the effective names."""
     held = []
     for owner, options in reversed(list(sources(document, metadata_files))):
@@ -70,7 +70,7 @@ def files(document, metadata_files, kind):
         path = (owner.parent / name).resolve()
         if kind == 'lua-filter' and len(Path(name).parts) == 1:
             match = core.deferred("pdfmd_kitset", "find_resource")(document, (name,), metadata_files,
-                                                                  fallback=(owner.parent,))
+                                                                  fallback=(owner.parent,), no_auto=no_auto)
             if match is not None:
                 path = match
         if not path.is_file():

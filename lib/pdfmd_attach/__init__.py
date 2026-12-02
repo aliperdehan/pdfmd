@@ -591,7 +591,7 @@ def attachment_manifest(md_path: Path, parts: list[Path], plan: "core.EmbedPlan 
                         base: Path | None = None, report: bool = False, excerpt_state=None) -> dict:
     base = base or md_path.parent
     layout: list[dict] = []
-    kits = core.deferred("pdfmd_kitset", "resource_kits")(md_path, plan.metadata_files) if plan else []
+    kits = core.deferred("pdfmd_kitset", "resource_kits")(md_path, plan.metadata_files, plan.no_auto) if plan else []
 
     def path_for(item):
         return (item.name if kits and core.deferred("pdfmd_kitset", "resource_shelf")(item, kits)
