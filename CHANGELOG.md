@@ -1,5 +1,13 @@
 # Changelog — pdfmd.py
 
+## v3.34.244a — 2026-12-02
+
+Pre-edit state: commit `ea9edc1`. Tests only. `tests/test_wrap_changelog.py` (3.34.243a) did
+not import `isolation_support` before anything else, which `tests/test_isolation.py`
+requires of every test module; the full suite found it (4,314 tests in 253 modules: this
+one and the `--csl` guide check fixed in 3.34.244 were the only failures). The module now
+puts `tests/` on the path and imports the helper first, like the others.
+
 ## v3.34.244 — 2026-12-02
 
 Pre-edit state: commit `f595b27`. `tests/test_doc.py`
