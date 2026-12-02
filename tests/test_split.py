@@ -213,7 +213,7 @@ class SharedCore(unittest.TestCase):
             for node in ast.parse(path.read_text(encoding="utf-8")).body:
                 if "core" in top_level_bindings([node]) and not (
                         isinstance(node, ast.ImportFrom) and node.module == "pdfmd_base"
-                        and [(alias.name, alias.asname) for alias in node.names] == [("core", None)]):
+                        and ("core", None) in [(alias.name, alias.asname) for alias in node.names]):
                     own.append(f"{path.relative_to(ROOT).as_posix()}:{node.lineno}")
         self.assertEqual(own, [], "a `core` of its own: `from pdfmd_base import core` instead")
 

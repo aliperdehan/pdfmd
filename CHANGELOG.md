@@ -1,5 +1,12 @@
 # Changelog — pdfmd.py
 
+## v3.34.215a — 2026-12-02
+
+Pre-edit state: commit `77e39e6`. The shared-core guard in test_split accepted only a
+bare `from pdfmd_base import core`, so modules that also import `UsageError` from
+pdfmd_base failed it. Accept `core` among the names imported from pdfmd_base; a
+module that binds its own `core` still fails.
+
 ## v3.34.215 — 2026-12-02
 
 Pre-edit state: commit `0abc110`. IDs sent directly to the JSON result could
