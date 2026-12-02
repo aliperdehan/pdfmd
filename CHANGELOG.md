@@ -1,5 +1,12 @@
 # Changelog — pdfmd.py
 
+## v3.34.234d — 2026-12-02
+
+Pre-edit state: commit `07f1011`. Docs only. The documentation-programme design file records the
+author's choice of GitHub Pages as a project site (`OWNER.github.io/pdfmd`) over the GitHub Wiki
+and over a user site: links must be relative or carry the `/pdfmd/` prefix, and the site is
+published from the folder pdfmd generates, not from `docs/`, so the design files are not exposed.
+
 ## v3.34.234c — 2026-12-02
 
 Pre-edit state: commit `ea5249e`. Docs only. The documentation-programme design file records why GitHub's
