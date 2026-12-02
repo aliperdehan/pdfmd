@@ -1,5 +1,15 @@
 # Changelog — pdfmd.py
 
+## v3.34.205 — 2026-12-02
+
+Pre-edit state: commit `4ee0d0e`. [kits] The author guide and command help now
+describe how to register and name engine cards, how rank and after place them, and
+how doctor shows missing programs and converter cards. Setup help explains that a
+document can only shorten the configured timeout. The help and reference tests
+failed before the change and pass afterwards. The compile-each-kit tests also
+validate the bundled wordcraft-cli route and stop rule explicitly, and cover older
+Windows executable lookup, where a qualified PATH candidate needs its extension.
+
 ## v3.34.204 — 2026-12-02
 
 Pre-edit state: commit `2ab762a`. [kits] Bundle the wordcraft-cli pilot card in the

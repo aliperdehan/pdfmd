@@ -550,7 +550,8 @@ def build_parser() -> argparse.ArgumentParser:
                              "fallback chain applies by default. A comma list is an ordered chain, tried in "
                              "the order written and nothing else (-e typst,calibre,lualatex; a family word or "
                              "`pandoc`, every engine Pandoc drives, expands in place); a pdf-engine: setting "
-                             "takes the same list")
+                             "takes the same list. Use a registered PDF engine card's name in either list; --doctor "
+                             "explains the resolved order and --kits shows card roles")
     parser.add_argument("--engine-fallback", choices=("auto", "on", "missing", "off"), default=None, metavar="MODE",
                         help="what a PDF engine's failure does: on (try the next engine), missing (only "
                              "an engine that cannot run here falls through; an error in the document stops the build and "
@@ -961,7 +962,8 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--doctor", action="store_true",
                         help="one report on everything pdfmd uses (Pandoc and engines, fonts, emoji, PDF "
                              "reading, OCR, diagram SVG converters, config, cache) and the command that fixes each missing piece; "
-                             "name a document to see its effective tool paths")
+                             "includes the PDF engine order and registered engine cards; name a document to see its effective "
+                             "engine choices and tool paths")
     parser.add_argument("--deep", action="store_true",
                         help="with --doctor: also build a small page with each installed engine (a few seconds "
                              "each), to find one that is installed but cannot make a PDF")

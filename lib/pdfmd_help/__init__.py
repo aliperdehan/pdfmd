@@ -200,8 +200,10 @@ def _full(parser: argparse.ArgumentParser) -> str:
                                  + ENGINE_CARD_HELP + FAILED_BUILD_HELP + _check_codes())
 
 
-ENGINE_CARD_HELP = ("pdfmd-options.engine-card-timeout sets the time limit for a card without its own timeout "
-                    "(300 seconds by default).\n")
+ENGINE_CARD_HELP = ("Use -e CARD or pdf-engine to name a registered PDF engine card. --kits shows cards and "
+                    "--doctor explains the order and missing programs. A converter card gives another format and is refused in the PDF list.\n"
+                    "pdfmd-options.engine-card-timeout can only shorten the configured limit for a card without its own "
+                    "timeout (300 seconds by default).\n")
 
 
 def _topic(parser: argparse.ArgumentParser, topic: str) -> str:

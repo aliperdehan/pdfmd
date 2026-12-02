@@ -211,11 +211,15 @@ def find_program(card: EngineCard) -> str | None:
     """Resolve the declared name on PATH. Windows batch files require a shell."""
     search_path = engine_card_path()
     if os.name == "nt":
-        # Older shutil.which also searches the working directory for bare names.
-        for directory in search_path.split(os.pathsep):
-            program = shutil.which(str(Path(directory).absolute() / card.program))
-            if program and Path(program).suffix.casefold() in (".exe", ".com"):
-                return program
+        suffixes = (".exe", ".com")
+        names = ((card.program,) if Path(card.program).suffix.casefold() in suffixes
+                 else tuple(card.program + suffix for suffix in suffixes))
+        for directory in filter(None, search_path.split(os.pathsep)):
+            for name in names:
+                # Older Windows shutil.which needs the extension with a qualified path.
+                program = shutil.which(str(Path(directory).absolute() / name))
+                if program and Path(program).suffix.casefold() in suffixes:
+                    return program
         return None
     program = shutil.which(card.program, path=search_path)
     return str(Path(program).absolute()) if program else None

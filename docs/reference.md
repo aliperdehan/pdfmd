@@ -2572,8 +2572,10 @@ produce a warning and are ignored in both manifest formats.
 
 An engine card declares a program on PATH and an argument list with input and
 output path placeholders. The adapter starts it directly. The card's timeout
-is a positive number of seconds. If omitted, use `engine-card-timeout` in
-`pdfmd-options` or under `options:` in the config (default 300 seconds).
+is a positive number of seconds. If omitted, the default is 300 seconds.
+Set `engine-card-timeout` under `options:` in the global config to change
+that default. A document, its metadata or a folder can shorten that limit
+with `engine-card-timeout` in its options.
 
 For a package found by `kpsewhich`, pdfmd checks beside its `.sty`, then in `pdfmd/`, then in `.pdfmd/`.
 The first folder with a kit wins. Within it, pdfmd uses `.kit` if present, otherwise the first `*.kit` in filename order.
@@ -2609,9 +2611,23 @@ and conversion. `pdfmd --doctor FILE` shows the source of an effective pin.
 ### Engine card authoring
 
 Give the card a folder with a `.kit` manifest in format 2 and set `kind: engine`.
-Use `name` to identify it. The optional `version`, `description` and `tier`
-describe the kit. The `requires`, `provides` and `install` mappings are
-descriptive and visible in `--kits`.
+Use a single engine word for `name`. Register the folder in the global
+config's `kits:` list or put it inside the `kits/` folder beside that
+config. pdfmd also registers its bundled cards. A document or folder may
+select a registered engine. A kit discovered beside a document cannot
+register an engine.
+
+Use the name in the existing PDF engine list, for example
+`pdfmd report.md -e example-convert` or `-e typst,example-convert`.
+`pdf-engine` or `engine` in front matter, a metadata file or the config
+accepts the same names. A named list tries its entries in order. An
+unavailable entry gives a note when another can run, or an error if none
+can. A card whose program is missing from PATH is “not installed”.
+
+The optional `version`, `description` and `tier` describe the kit.
+`--kits` shows the `requires`, `provides` and `install` mappings.
+Set `install.hint` to one line of instructions to show when a named card's
+program is missing.
 
 ```yaml
 kit-format: 2
@@ -2630,6 +2646,7 @@ engine:
   errors:
     - exit: 3
       action: stop
+      message: a character or picture could not be drawn
     - stderr: '^Cannot open'
       action: next
   timeout: 60
@@ -2640,19 +2657,32 @@ engine:
 - `program` can be the executable name on PATH or a mapping like the example.
   If you supply a version probe, give its argument list and a regular expression.
   The adapter reads the first capture group, or the full match if there are no
-  groups. “Not installed” means the executable could not be found on PATH.
+  groups. The executable must be on PATH even when no probe is supplied.
 - `command` is a list of arguments after the executable. Use `{in}` and
   `{out}` for the two file paths. The adapter passes the arguments directly
   to the program and never runs a shell. `takes` and `gives` each accept a
-  format name or a list of names.
+  format name or a list of names. A PDF engine card takes `docx` from the
+  Pandoc bridge and gives `pdf`. If `gives` omits `pdf`, `--kits` and
+  `--doctor` show a converter card. The PDF engine list refuses its name
+  and says which formats it converts.
 - `errors` is optional. On a non-zero exit, the first rule that matches an
   exact exit status or a regular expression on stderr supplies the action.
-  Unmatched failures use `next`.
+  A rule can include a one-line `message` to explain the error. Unmatched
+  failures use `next`.
 - `timeout` is optional. Use positive seconds, or omit it to use the
-  `engine-card-timeout` setting. `rank` supplies a numeric placement and
-  optional `after` records a preferred predecessor.
+  `engine-card-timeout` setting.
+- `rank` places the card in the automatic chain. Lower ranks go first.
+  Built-in positions count from 1 in their default order, including the
+  browsers and Calibre before LibreOffice. A known `after` predecessor
+  sets the earliest position the card can take, even if that program is
+  missing. A missing predecessor name or a circular chain of predecessors
+  falls back to the rank. `--doctor` and `--doctor --json` explain the
+  resolved order and list unavailable card programs.
 
-Run `pdfmd --kits ./example-convert/.kit` to validate the manifest.
+Run `pdfmd --kits ./example-convert/.kit` to validate the manifest. The
+bundled `wordcraft-cli` card uses the DOCX bridge after LibreOffice in the
+automatic order. A build that uses it prints a note identifying it as an
+alpha engine.
 
 ## Licence
 

@@ -89,7 +89,9 @@ Use `--page-numbers` when a cropped result should keep them.
   build whose PDF already exists at an error in the document (exit `1`, the existing PDF left as it was; the closing line says
   `engine-fallback auto stopped the build`) and goes on only past an engine that cannot run here; a new PDF gets the whole
   chain. `--engine-fallback on` tries the next engine after an engine failure. Confirmed Pandoc input errors,
-  including a missing Pandoc header or body include, stop the build in every mode.
+  including a missing Pandoc header or body include, stop the build in every mode. Registered PDF engine cards
+  also take names in `-e` and `pdf-engine`. `--doctor` and `--doctor --json` show the resolved order, why each
+  engine is there, and which card programs are missing.
 - A LaTeX error can show the TeX line alongside a Markdown file and line. The Markdown location appears when the
   error context identifies it uniquely, including in a parts build or report.
 - `FOUND` lists the files pdfmd picked up beside the document (a metadata file, a preamble, a Lua filter, the folder

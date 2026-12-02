@@ -208,7 +208,7 @@ class CardSelection(unittest.TestCase):
         self.write_card("missing-pdf", program="absent-engine")
         shown = io.StringIO()
         with mock.patch("pdfmd_kits.engine.shutil.which",
-                        side_effect=lambda program, **_: sys.executable if Path(program).name == "card-stand-in" else None), \
+                        side_effect=lambda program, **_: sys.executable if Path(program).stem == "card-stand-in" else None), \
                 contextlib.redirect_stderr(shown):
             self.assertEqual(pdfmd.select_engines("missing-pdf, PAPER-PDF, lualatex, paper-pdf", False),
                              ["paper-pdf", "lualatex"])
@@ -239,7 +239,7 @@ class CardSelection(unittest.TestCase):
         self.write_card("missing-pdf", rank=-1, program="absent-tool")
         self.write_card("to-odt", rank=-1, gives="odt")
         with mock.patch("pdfmd_kits.engine.shutil.which",
-                        side_effect=lambda program, **_: sys.executable if Path(program).name in {"card-stand-in", "first-tool"} else None):
+                        side_effect=lambda program, **_: sys.executable if Path(program).stem in {"card-stand-in", "first-tool"} else None):
             self.assertEqual(pdfmd.select_engines(None, False), ["first-pdf", "lualatex", "early-pdf", "last-pdf"])
 
     def test_unsupported_kinds_cannot_register_a_program(self):
