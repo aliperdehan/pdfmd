@@ -486,9 +486,26 @@ class Wiring(Scratch):
         self.assertIn("this kind is not supported by this pdfmd yet", str(err.write.call_args_list))
 
     def test_no_kit_at_all_says_how_to_make_one_known(self):
-        empty = self.run_kits("--kits", "--no-auto", "kpsewhich", cwd=self.root)
-        self.assertEqual(empty.returncode, 0)
-        self.assertIn("No kit found", empty.stdout)
+        import contextlib
+        import io
+        from pdfmd_kits import Location
+
+        empty = self.root / "empty"
+        with mock.patch.object(pdfmd, "kit_locations", return_value=[]), \
+                mock.patch("pdfmd_kits.discovery.bundled_card_location", return_value=Location("bundled", empty)), \
+                contextlib.redirect_stdout(io.StringIO()) as shown:
+            self.assertTrue(pdfmd.kits_report([], ["kpsewhich"]))
+        self.assertIn("No kit found", shown.getvalue())
+        self.assertIn("list its folder under `kits:` in the config file", shown.getvalue())
+
+    def test_kits_lists_and_shows_the_bundled_pilot(self):
+        for names in ((), ("wordcraft-cli",)):
+            with self.subTest(names=names):
+                result = self.run_kits("--kits", *names, "--no-auto", "kpsewhich")
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertIn("wordcraft-cli", result.stdout)
+                self.assertIn("bundled with pdfmd", result.stdout)
+                self.assertIn("PDF engine (docx to pdf)", result.stdout)
 
     def test_a_build_that_selects_no_kit_never_loads_the_kit_code(self):
         probe = ("import sys; sys.path.insert(0, %r); import pdfmd; "

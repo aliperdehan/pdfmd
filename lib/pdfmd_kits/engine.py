@@ -1,5 +1,5 @@
 """Data-only engine cards. The seam uses core.configured_kits, core.config_path, core.config_options,
-core.first_pdfmd_option, core.option_flag_number, core.load_package and core.log_cmd."""
+core.first_pdfmd_option, core.option_flag_number and core.log_cmd."""
 
 from __future__ import annotations
 
@@ -8,12 +8,14 @@ import os
 import re
 import shutil
 import subprocess
+import sys
 import tempfile
 from dataclasses import dataclass
 from pathlib import Path
 
 from pdfmd_base import core
-from pdfmd_base.process import run_process_tree
+from pdfmd_base.process import engine_card_path, run_process_tree
+from pdfmd_log import emit
 
 DEFAULT_TIMEOUT = 300
 PROGRAM_NAME = re.compile(r"[A-Za-z0-9_+][A-Za-z0-9_.+-]*")
@@ -26,6 +28,7 @@ class ErrorRule:
     action: str
     exit_status: int | None = None
     stderr: re.Pattern | None = None
+    message: str = ""
 
     def matches(self, result: subprocess.CompletedProcess) -> bool:
         if self.exit_status is not None:
@@ -91,15 +94,18 @@ def _error_rules(value):
     rules = []
     for index, rule in enumerate(value, 1):
         key = f"engine.errors[{index}]"
-        rule = _mapping(rule, key, ("exit", "stderr", "action"))
+        rule = _mapping(rule, key, ("exit", "stderr", "action", "message"))
         if rule.get("action") not in ("stop", "next") or ("exit" in rule) == ("stderr" in rule):
             raise ValueError(f"`{key}` must give an action (stop or next) and one of exit or stderr")
+        message = rule.get("message", "")
+        if not isinstance(message, str) or ("message" in rule and not message.strip()) or len(message.splitlines()) > 1:
+            raise ValueError(f"`{key}.message` must be a non-empty line of text")
         if "exit" in rule:
             if type(rule["exit"]) is not int or rule["exit"] == 0:
                 raise ValueError(f"`{key}.exit` must be a non-zero integer exit status")
-            rules.append(ErrorRule(rule["action"], exit_status=rule["exit"]))
+            rules.append(ErrorRule(rule["action"], exit_status=rule["exit"], message=message))
         else:
-            rules.append(ErrorRule(rule["action"], stderr=_pattern(rule["stderr"], f"{key}.stderr")))
+            rules.append(ErrorRule(rule["action"], stderr=_pattern(rule["stderr"], f"{key}.stderr"), message=message))
     return tuple(rules)
 
 
@@ -138,12 +144,12 @@ def read_card(value) -> EngineCard:
 
 def card_locations():
     """Only the bundled manifests and the global config's kit locations can register engines."""
-    from .discovery import Location
+    from .discovery import Location, bundled_card_location
 
     places = [Location("kits: in the config", path, aliases) for path, aliases in core.configured_kits()]
     if config := core.config_path():
         places.append(Location("the kits/ folder beside the config file", config.parent / "kits"))
-    places.append(Location("bundled with pdfmd", Path(__file__).parent / "cards"))
+    places.append(bundled_card_location())
     return places
 
 
@@ -178,9 +184,13 @@ def route_label(card):
 
 def run_bridge(kit, document, metadata):
     """Bind the registered card to the shared DOCX bridge's converter callback."""
-    from functools import partial
+    def convert(source, output, verbose):
+        result = run_card(kit.engine, source, output, verbose, document=document, metadata=metadata)
+        if result.returncode == 0 and kit.name.casefold() == "wordcraft-cli":
+            emit("note", None, "NOTE  PDF built with wordcraft-cli, an alpha engine.", file=sys.stderr)
+        return result
 
-    return partial(run_card, kit.engine, document=document, metadata=metadata)
+    return convert
 
 
 def unavailable(kit):
@@ -197,13 +207,9 @@ def unavailable(kit):
     return ""
 
 
-def _program_path() -> str:
-    return core.load_package("pdfmd_engines.tools").engine_card_path()
-
-
 def find_program(card: EngineCard) -> str | None:
     """Resolve the declared name on PATH. Windows batch files require a shell."""
-    search_path = _program_path()
+    search_path = engine_card_path()
     if os.name == "nt":
         # Older shutil.which also searches the working directory for bare names.
         for directory in search_path.split(os.pathsep):
@@ -223,7 +229,7 @@ def probe_version(card: EngineCard, program: str) -> str | None:
         with tempfile.TemporaryDirectory(prefix="pdfmd-card-probe-") as scratch:
             result = run_process_tree([program, *card.version_probe], core.PROBE_TIMEOUT,
                                       cwd=scratch, stdin=subprocess.DEVNULL,
-                                      env={**os.environ, "PATH": _program_path()})
+                                      env={**os.environ, "PATH": engine_card_path()})
     except (OSError, subprocess.TimeoutExpired):
         return None
     match = card.version_regex.search(result.stdout + "\n" + result.stderr) if result.returncode == 0 else None
@@ -233,9 +239,10 @@ def probe_version(card: EngineCard, program: str) -> str | None:
 class CardResult(subprocess.CompletedProcess):
     """The DOCX bridge's result shape with its card's failure action."""
 
-    def __init__(self, args, returncode, stdout="", stderr="", *, action="next"):
+    def __init__(self, args, returncode, stdout="", stderr="", *, action="next", reason=""):
         super().__init__(args, returncode, stdout, stderr)
         self.action = action
+        self.reason = reason
 
 
 def _timeout(card, document, metadata):
@@ -271,13 +278,18 @@ def run_card(card: EngineCard, source: Path, output: Path, verbose: bool = False
             args += [PLACEHOLDER.sub(lambda match: paths[match.group()], arg) for arg in card.command]
             core.log_cmd(args, Path(scratch), verbose)
             result = run_process_tree(args, limit, cwd=scratch, stdin=subprocess.DEVNULL,
-                                      env={**os.environ, "PATH": _program_path()})
+                                      env={**os.environ, "PATH": engine_card_path()})
             if result.returncode:
-                action = next((rule.action for rule in card.errors if rule.matches(result)), "next")
+                rule = next((rule for rule in card.errors if rule.matches(result)), None)
                 detail = result.stderr.strip() or result.stdout.strip()
-                return CardResult(args, result.returncode, result.stdout,
-                                  f"{card.program} exited with status {result.returncode}" + (f": {detail}" if detail else ""),
-                                  action=action)
+                headline = f"{card.program} exited with status {result.returncode}"
+                if rule and rule.message:
+                    headline += f": {rule.message}"
+                reason = headline if rule and rule.message else ""
+                if detail:
+                    headline += ("\n" if reason else ": ") + detail
+                return CardResult(args, result.returncode, result.stdout, headline,
+                                  action=rule.action if rule else "next", reason=reason)
             if not produced.is_file() or produced.stat().st_size == 0:
                 return CardResult(args, 1, stderr=f"{card.program} did not produce {output.name}")
             os.replace(produced, output)

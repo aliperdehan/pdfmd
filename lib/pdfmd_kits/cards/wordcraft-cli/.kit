@@ -1,0 +1,19 @@
+kit-format: 2
+kind: engine
+name: wordcraft-cli
+description: Alpha Word-to-PDF engine for the Pandoc DOCX bridge
+tier: bundled
+engine:
+  program:
+    name: wordcraft-cli
+    version-probe: [--version]
+    version-regex: 'wordcraft-cli ([0-9.]+)'
+  command: [convert, '{in}', '{out}']
+  takes: docx
+  gives: pdf
+  rank: 20
+  after: soffice
+  errors:
+    - exit: 3
+      action: stop
+      message: a character or picture could not be drawn

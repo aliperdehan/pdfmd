@@ -3,6 +3,16 @@
 import os
 import signal
 import subprocess
+from contextvars import ContextVar
+
+
+CARD_PATH = ContextVar("engine_card_path", default=None)
+
+
+def engine_card_path() -> str:
+    """PATH before a document's tool settings can prepend directories."""
+    path = CARD_PATH.get()
+    return os.environ.get("PATH", os.defpath) if path is None else path
 
 
 def run_process_tree(command, timeout, *, cwd=None, stdin=None, env=None):

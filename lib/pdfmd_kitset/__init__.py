@@ -82,11 +82,12 @@ def kit_path_like(text: str) -> bool:
     return "/" in text or "\\" in text or text.startswith(("~", "."))
 
 
-def find_kit(reference: str, base: Path | None = None, no_auto: list[str] | None = None, named_only: bool = False):
+def find_kit(reference: str, base: Path | None = None, no_auto: list[str] | None = None, named_only: bool = False, *,
+             include_bundled: bool = False):
     """pdfmd_kits.Found for a kit named by ``reference`` (a name, or a path to its folder or `.kit` file); raises
     pdfmd_kits.KitError when there is none, naming where it looked and the nearest names."""
     from pdfmd_kits import Found, KitError, find, list_kits
-    from pdfmd_kits.discovery import kit_files
+    from pdfmd_kits.discovery import bundled_card_location, kit_files
     base = (base or Path.cwd()).resolve()
     reference = str(reference).strip()
     if named_only and kit_path_like(reference):
@@ -104,6 +105,8 @@ def find_kit(reference: str, base: Path | None = None, no_auto: list[str] | None
         searching = not core.auto_disabled(no_auto, "kit")
         lookup = core.installed_package_folder if searching and not core.auto_disabled(no_auto, "kpsewhich") else None
         locations = kit_locations(base, no_auto, project=not named_only)
+        if include_bundled:
+            locations.append(bundled_card_location())
         found = find(reference, locations, lookup, kit_cache() if lookup else None)
         if found is None:
             from difflib import get_close_matches

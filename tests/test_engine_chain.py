@@ -28,7 +28,8 @@ class Chain(unittest.TestCase):
         with mock.patch.object(pdfmd, "which", lambda name: f"/opt/bin/{name}" if name in installed else None), \
                 mock.patch.object(pdfmd, "resolve_calibre", lambda: calibre), \
                 mock.patch.object(pdfmd, "resolve_soffice", lambda: None), \
-                mock.patch("pdfmd_direct.find_browser", lambda name, which=None: browsers.get(name)):
+                mock.patch("pdfmd_direct.find_browser", lambda name, which=None: browsers.get(name)), \
+                mock.patch("pdfmd_kits.engine.find_program", return_value=None):
             return pdfmd.select_engines(requested, presentation)
 
     def test_the_order_written_is_the_order_tried(self):
@@ -163,7 +164,8 @@ class Automatic(unittest.TestCase):
         with mock.patch.object(pdfmd, "which", lambda name: f"/opt/bin/{name}" if name in installed else None), \
                 mock.patch.object(pdfmd, "resolve_calibre", lambda: calibre), \
                 mock.patch.object(pdfmd, "resolve_soffice", lambda: soffice), \
-                mock.patch("pdfmd_direct.find_browser", lambda name, which=None: (browsers or {}).get(name)):
+                mock.patch("pdfmd_direct.find_browser", lambda name, which=None: (browsers or {}).get(name)), \
+                mock.patch("pdfmd_kits.engine.find_program", return_value=None):
             return pdfmd.select_engines(None, False)
 
     def test_they_come_after_the_numbered_engines_and_before_libreoffice(self):

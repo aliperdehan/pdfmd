@@ -31,6 +31,10 @@ class Location:
     aliases: dict = field(default_factory=dict, hash=False, compare=False)   # {mode: [alias, ...]} a `kits:` entry added
 
 
+def bundled_card_location() -> Location:
+    return Location("bundled with pdfmd", Path(__file__).with_name("cards"))
+
+
 @dataclass(frozen=True)
 class Found:
     path: Path                   # the `.kit` file

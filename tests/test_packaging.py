@@ -181,6 +181,23 @@ class PyprojectTests(unittest.TestCase):
             self.assertIn(f'\n{name} = "lib/{name}"\n', text, name)
         self.assertEqual([path.name for path in ROOT.glob("pdfmd_*") if (path / "__init__.py").is_file()], [])
 
+    def test_bundled_engine_cards_are_shipped_in_both_bundles(self):
+        import importlib.util
+        import io
+        import zipfile
+
+        spec = importlib.util.spec_from_file_location("build_zipapp", ROOT / "scripts" / "build_zipapp.py")
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        self.assertIn("cards/*/.kit", self.setuptools["package-data"]["pdfmd_kits"])
+        self.assertIn("pdfmd_kits", module.PACKAGES)
+        card = "pdfmd_kits/cards/wordcraft-cli/.kit"
+        archive = io.BytesIO()
+        with zipfile.ZipFile(archive, "w") as bundle:
+            module.add_tree(bundle, ROOT / "lib" / "pdfmd_kits", ROOT / "lib")
+        with zipfile.ZipFile(archive) as bundle:
+            self.assertEqual(bundle.read(card), (ROOT / "lib" / card).read_bytes())
+
     def test_the_zipapp_copies_the_documents_the_wheel_does(self):
         import ast
         import importlib.util

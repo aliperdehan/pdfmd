@@ -803,7 +803,8 @@ def _convert_one_core(md_path: Path, out_dir: Path | None, presentation: bool, f
 
         def record_failure(engine, result):
             if cards:
-                outcomes[engine] = core.engine_failure_reason(result.stderr) or f"exited with status {result.returncode}"
+                outcomes[engine] = (getattr(result, "reason", "") or core.engine_failure_reason(result.stderr)
+                                    or f"exited with status {result.returncode}")
 
         for engine_index, engine in enumerate(engines):
             family = core.ENGINE_FAMILY.get(engine, engine)

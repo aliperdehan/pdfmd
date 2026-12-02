@@ -239,7 +239,7 @@ class CardSelection(unittest.TestCase):
         self.write_card("missing-pdf", rank=-1, program="absent-tool")
         self.write_card("to-odt", rank=-1, gives="odt")
         with mock.patch("pdfmd_kits.engine.shutil.which",
-                        side_effect=lambda program, **_: None if Path(program).name == "absent-tool" else sys.executable):
+                        side_effect=lambda program, **_: sys.executable if Path(program).name in {"card-stand-in", "first-tool"} else None):
             self.assertEqual(pdfmd.select_engines(None, False), ["first-pdf", "lualatex", "early-pdf", "last-pdf"])
 
     def test_unsupported_kinds_cannot_register_a_program(self):
@@ -304,17 +304,24 @@ class CardBuild(unittest.TestCase):
             "kits": [str(self.cards)], "options": {"soffice-timeout": 0, **options},
         }), encoding="utf-8")
 
-    def stand_in(self, name, status=0, *, bin_dir=None):
-        script = (bin_dir or self.bin) / f"{name}-tool"
+    def stand_in(self, name, status=0, *, bin_dir=None, register=True):
+        script = (bin_dir or self.bin) / (f"{name}-tool" if register else name)
         script.write_text(
             f"#!{sys.executable}\n"
             "import sys, zipfile\n"
             "from pathlib import Path\n"
+            "if sys.argv[1:] == ['--version']:\n"
+            f"    print('{script.name} 0.19.1')\n"
+            "    sys.exit(0)\n"
             "with zipfile.ZipFile(sys.argv[2]) as doc:\n"
             "    assert b'Text passed through DOCX.' in doc.read('word/document.xml')\n"
             "Path(sys.argv[3]).write_bytes(b'%PDF-1.4\\n')\n"
+            f"if {status}:\n"
+            "    print('Error: conversion failed', file=sys.stderr)\n"
             f"sys.exit({status})\n", encoding="utf-8")
         script.chmod(0o755)
+        if not register:
+            return
         folder = self.cards / name
         folder.mkdir()
         card = {**CARD, "program": script.name}
@@ -324,7 +331,7 @@ class CardBuild(unittest.TestCase):
 
     def build(self, *args):
         return subprocess.run([sys.executable, str(ROOT / "scripts" / "pdfmd"),
-                               str(self.source), "--no-stamp", "--no-shrink", *args],
+                               str(self.source), "--no-stamp", "--no-stamp-pdf-metadata", "--no-shrink", *args],
                               cwd=self.root, env=self.env, capture_output=True, encoding="utf-8", timeout=60)
 
     def test_named_card_receives_the_docx_and_next_can_try_another_card(self):
@@ -362,6 +369,21 @@ class CardBuild(unittest.TestCase):
         self.assertIn("second-pdf: not reached because an earlier engine stopped the build", result.stderr)
         self.assertEqual(output.read_bytes(), b"Previous output")
 
+    def test_bundled_wordcraft_reuses_docx_and_notes_its_alpha_status_once(self):
+        self.stand_in("wordcraft-cli", register=False)
+        result = self.build("-e", "wordcraft-cli", "--strict")
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertEqual((result.stdout + result.stderr).count("PDF built with wordcraft-cli, an alpha engine"), 1)
+        self.assertTrue(self.source.with_suffix(".pdf").is_file())
+
+    def test_wordcraft_stop_rule_explains_the_drawing_failure(self):
+        self.stand_in("wordcraft-cli", status=3, register=False)
+        self.stand_in("other-pdf")
+        result = self.build("-e", "wordcraft-cli,other-pdf")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("a character or picture could not be drawn", result.stdout + result.stderr)
+        self.assertFalse(self.source.with_suffix(".pdf").exists())
+
     def test_document_tool_path_cannot_supply_a_cards_program(self):
         project_bin = self.root / "project-bin"
         project_bin.mkdir()
@@ -375,3 +397,23 @@ class CardBuild(unittest.TestCase):
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("paper-pdf-tool is not installed", result.stdout + result.stderr)
         self.assertFalse(self.source.with_suffix(".pdf").exists())
+
+
+@unittest.skipUnless(shutil.which("pandoc") and shutil.which("wordcraft-cli"), "needs Pandoc and real wordcraft-cli")
+class RealWordcraft(unittest.TestCase):
+    def test_the_bundled_card_writes_a_real_pdf(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder).resolve()
+            source = root / "hello.md"
+            source.write_text("# Wordcraft test\n\nA short paragraph.\n\n- An item\n- Another item\n", encoding="utf-8")
+            config = root / "pdfmd.yaml"
+            config.write_text("options: {soffice-timeout: 0}\n", encoding="utf-8")
+            result = subprocess.run(
+                [sys.executable, str(ROOT / "scripts" / "pdfmd"), str(source), "-e", "wordcraft-cli",
+                 "--no-stamp", "--no-shrink", "--strict"],
+                cwd=root, env={**os.environ, "PDFMD_CONFIG": str(config), "PDFMD_CALIBRE": ""},
+                capture_output=True, encoding="utf-8", timeout=60,
+            )
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+            pdf = source.with_suffix(".pdf").read_bytes()
+            self.assertTrue(pdf.startswith(b"%PDF") and pdf.rstrip().endswith(b"%%EOF"))

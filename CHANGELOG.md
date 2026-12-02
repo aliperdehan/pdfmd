@@ -1,5 +1,14 @@
 # Changelog — pdfmd.py
 
+## v3.34.204 — 2026-12-02
+
+Pre-edit state: commit `2ab762a`. [kits] Bundle the wordcraft-cli pilot card in the
+wheel and zipapp. It uses Pandoc's DOCX bridge, follows LibreOffice by default, and
+notes its alpha status when it builds a PDF. Exit 3 stops the chain with a plain
+explanation. The pilot and packaging tests failed without the bundled card. The
+tests cover an absent program in doctor, the packaged manifest, Python stand-ins,
+and PDF output from the installed wordcraft-cli.
+
 ## v3.34.203 — 2026-12-02
 
 Pre-edit state: commit `b046b06`. [kits] The automatic chain now places PDF engine

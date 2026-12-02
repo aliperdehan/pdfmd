@@ -56,6 +56,8 @@ class DoctorTests(unittest.TestCase):
         for name in ("ghostscript", "mutool", "pdftocairo", "pdftoppm", "sips", "pypdfium2", "Pillow"):
             self.assertIn(name, tools)
         self.assertIn("pdf-ink-chain", checks)
+        self.assertEqual(checks["engine-card:wordcraft-cli"]["status"], "warn")
+        self.assertIn("wordcraft-cli is not installed", checks["engine-card:wordcraft-cli"]["message"])
 
     def test_text_and_json_explain_the_named_chain_and_missing_converter(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -88,6 +90,7 @@ class DoctorTests(unittest.TestCase):
             self.assertIn("SVG images and diagrams to PDF/PNG:", text)
             self.assertIn("pdfmd --install diagram:resvg", text)
             self.assertIn("MISS  pandoc", text)
+            self.assertIn("wordcraft-cli is not installed", text)
             self.assertIn("pdfmd --install pandoc", text)
             self.assertIn("MISS  tesseract", text)
             self.assertIn("thing(s) to fix", text)

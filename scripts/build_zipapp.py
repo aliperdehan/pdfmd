@@ -67,6 +67,7 @@ pdfmd.main()
 
 def add_tree(bundle: zipfile.ZipFile, source: Path, root: Path) -> int:
     count = 0
+    # Path.rglob includes the .kit manifests in pdfmd_kits/cards, including literal dotfiles.
     for path in sorted(source.rglob("*")):
         if path.is_dir() or any(part in SKIP_DIRS for part in path.relative_to(root).parts):
             continue

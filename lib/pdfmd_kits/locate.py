@@ -130,12 +130,15 @@ def _manifest_lines(kit):
 def kits_report(names: list[str], no_auto: list[str] | None = None) -> bool:
     """`--kits [NAME|PATH ...]`: the kits there are (name, version, modes, where), or each named kit in full."""
     from pdfmd_kits import KitError, list_kits, load_kit
+
+    from .discovery import bundled_card_location
+
     base = Path.cwd().resolve()
     ok = True
     if names:
         for reference in names:
             try:
-                found = core.find_kit(reference, base, no_auto)
+                found = core.find_kit(reference, base, no_auto, include_bundled=True)
                 kit = load_kit(found.path, found.aliases, package_folder=found.package_folder)
             except KitError as error:
                 emit("error", None, f"ERROR  {error}", file=sys.stderr)
@@ -174,7 +177,7 @@ def kits_report(names: list[str], no_auto: list[str] | None = None) -> bool:
             for warning in kit.warnings:
                 emit("warning", None, f"WARN  {warning}", file=sys.stderr)
         return ok
-    locations = core.kit_locations(base, no_auto)
+    locations = [*core.kit_locations(base, no_auto), bundled_card_location()]
     cache = core.kit_cache() if not (core.auto_disabled(no_auto, "kit") or core.auto_disabled(no_auto, "kpsewhich")) else None
     rows = list_kits(locations, cache)
     for path, _ in core.configured_kits():

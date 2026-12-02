@@ -53,13 +53,6 @@ TOOL_WARNED: set[str] = set()
 
 TOOL_KEYS = tuple(item[0] for item in FOUND_TOOLS.values() if item[0])
 TOOL_PINS = ContextVar("tool_pins", default={})
-CARD_PATH = ContextVar("engine_card_path", default=None)
-
-
-def engine_card_path() -> str:
-    """PATH before a document's tool settings can prepend directories."""
-    path = CARD_PATH.get()
-    return os.environ.get("PATH", os.defpath) if path is None else path
 
 
 def pinned_program(program: str) -> str | None:
@@ -91,6 +84,8 @@ def named_program(place: Path, programs: tuple[str, ...], name: str) -> Path | N
 @contextmanager
 def tool_paths(document: Path | None = None, metadata_files=(), *, directory: Path | None = None):
     """Scope executable pins like soffice-timeout, with the command line above the option layers."""
+    from pdfmd_base.process import CARD_PATH, engine_card_path
+
     cli = getattr(core, "TOOL_PATHS_CLI", {})
     layers = None
     if document is not None:
