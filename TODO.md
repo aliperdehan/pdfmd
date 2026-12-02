@@ -10,8 +10,8 @@ wait for an answer before any code.
 
 ## The queue, paused after the 3.33.191 release (2026-11-12): resume in this order
 
-- [ ] 5b. After wave 5: excerpts (source tracking: `[@key#N]` markers, `excerpts.json`, pagecite), pdfmd first, then Colophon's Source pane; spec approved [3fq 3fr 3fs D79 D80 Q74]
-- [ ] 5c. Then the Obsidian flavour and its community plugins (the sections below), before Colophon: plugin support may be wanted before committing fully to it [3ee 3er D85]
+- [ ] 5b. After wave 5: Colophon's Source pane for excerpts [3fq 3fr 3fs D79 D80 Q74]
+- [ ] 5c. Then the remaining Obsidian flavour and community plugins, before Colophon; the Obsidian plugin may be wanted before committing fully to it [3ee 3er D85]
 - [ ] 6. Colophon by hand (`--smoke-web`, Cmd-Q with an unsaved tab, `gui.yml` on main), the review's list below in its order, then the GUI decisions and build [D59 D60 D81]
 - [ ] Colophon on Windows: finish the trial shell of PR #38 on a Windows machine with a stronger model; fix the trailers of its last two commits (Beam 1.0) before landing [D119]
 
@@ -29,21 +29,31 @@ wait for an answer before any code.
 - [ ] Hiding, properly: definitions inside a `hide` block keep working (TeX macros and other uses, as calc lines do), Quarto's `.hidden` macros handled, and possibly `hide` and `hidden` unified again [D98]
 - [ ] Calculator: `.qmd` spellings and the `all` mode, native tier, constants file included from the body, check mode, significant-figure tracking [3bw, 3cu]
 - [ ] Calculator typeset styling: Greek names (upright/italic) and styling one occurrence of a piece in a line (the in-name `V_[x]s`) [3cw]
+- [ ] Calculator: `calc-each` over CSV, name-family aggregates, and constant assignments printed as written [3da]
 - [ ] `--to ansi`: stacked math (levels b and c) [3ci]
-- [ ] `table-keep` limits: grid tables, height-based rule, the Pandoc floor for caption attributes [3cf]
+- [ ] `table-keep` limits: grid tables, a height-based rule and orphan control, and the Pandoc floor for caption attributes; height is postponed [3cf 3dl D84]
 - [ ] Quarto islands and streams, the trust model, `pdfmd --install quarto`, then the tiers [3bs, 3bt, 3bn]
 - [ ] Agent-friendly pdfmd, low priority (when there is spare time): stale PDF after a failed build, `--explain CODE`, `--help agent`, a `--json` result shared with `--api` and `--doctor --json`, `--profile agent` (no guessing, no fallback, per-code `--strict`, tiny output), `--fix`, raw TeX and front matter under `--security`, a tool schema or MCP front-end last; exit code 3 for "degraded" is the author's call [3ff, 3fk]
+- [ ] After a failed build, keep the old PDF and warn that it is out of date [3ff D171]
+- [ ] Result record v1 and its JSON, agent, explanation, fix and opt-in degraded-exit surfaces [D170 D191]
+- [ ] Name every diagnostic, then forbid `id: null` in the result record; require ids for new diagnostics [D191]
 - [ ] Pandoc-gap audit: the user guide's "does not" sentences and closed won't-fix requests, each marked done / worth doing / refused; before the Eisvogel line [3dk]
 - [ ] Eisvogel LaTeX template: a bundled pinned copy with its licence, `--install eisvogel` for the latest, a `template` key; LaTeX only [3dk]
-- [ ] `table-keep` by height: keep a short table whole when it is under `table-keep-height` of a page (default 25%), plus orphan control; mechanics unspiked [3dl]
 - [ ] Term-paper gaps: decide the backend and dictionary for opt-in en-GB/en-US spelling [N123]
+- [ ] Strict-flavour `numbered-references`, check codes, parts warnings, error reporting and `--restore` front matter [N123]
+- [ ] Per-document and command-line tool-path keys to pin tool versions [3dt]
+- [ ] Record what pdfmd wrote instead of guessing output paths [D33 D84]
+- [ ] Target PDF version and truthful header after shrinking; a metadata-file Lua filter in `pdfmd-options` [D51]
+- [ ] Verify `lof` and `lot` through pdfmd and write a recipe [3en]
+- [ ] Route stdin and HTTP(S) URLs to batchocr [N164]
+- [ ] Opt-in local assistant after the documentation programme and a stable API: fine-tuned model, public weights and training data [D158 N156]
 
 ## Tables line, one feature line (3.31.0, full suite) [3dj]
 
 - [ ] Absolute widths (`3cm`) from the attribute line in Typst, HTML, Word and ODT [3fa]
 - [ ] Cell tags: vertical alignment and heights in Typst, Word and ODT; an exact row height (tabularray's `ht` is a minimum); `j` (justify) [3fa]
 - [ ] Cell tags: a table rebuilt as `longtblr` is raw LaTeX to later filters (`table-keep`, `labtabular`, Beamer untested); the native tier and grid tables read no tags [3fa]
-- [ ] Revise the thin features of this line (line breaks, table captions, `<c>` cells, Org extras) against unusual input users will try, while the documentation programme writes them up [3el, 3dg]
+- [ ] Revise the thin features of this line against unusual input and close the tables documentation-coverage gaps [3el 3dg]
 - [ ] Row legibility for long-cell tables: decide the `table-style` spellings for rules and zebra
 - [ ] Width modes beyond auto/keep/force: combinations, more per-table spellings (per-column widths are in the attribute line, 3.32.33) [3dl]
 - [ ] Measured column widths beyond LaTeX and Typst (`column-estimate: measure`, 3.33.332-333): Word/ODT through LibreOffice, then measure as the default (4.0 at the earliest) and the raw-TeX kludge (`column-count-raw-tex`) retired [3dl 3ge]
@@ -52,6 +62,12 @@ wait for an answer before any code.
 
 - [ ] Kits, later: `settings:` and a kit `options:` list; a Pandoc-template kit after the 3dk spike; a first-use trust prompt for fetched kits; `requires:` for a clear missing-package error; Typst, HTML, Word parts (kits 0.2); `--kit new|check|pack` [3du, 3dg, 3et]
 - [ ] Kits as the plugin/extension model: kinds (template, code-running with a flag and stricter trust), the mechanism for code, and what moves out of the core before 4.0 [D151]
+- [ ] Kit tiers, themes as data and CONTRIBUTING policy [D161 D162]
+- [ ] Fetch kit dependencies [D135]
+- [ ] Kit container: chemistry, engine bridges, Quarto and GUI kits, presets, first-run offer and installer design [D174 D175 D176 D180 D182 N165 N166 N167]
+- [ ] Move the native renderer to an opt-in kit at the 4.0 checkpoint [D183]
+- [ ] Design a reader/converter role list for engines [D189]
+- [ ] wordcraft-cli: direct-Markdown fallback with a warning when Pandoc is missing; consider other formats as conversion engines [D172]
 
 ## Pictures and crop, carried inside 3.31 [3dv]
 
@@ -65,7 +81,7 @@ wait for an answer before any code.
 
 ## Distribution inside this repository, carried inside 3.31 [3ed]
 
-- [ ] Obsidian plugin (plain JS, `manifest.json` at the root, bare-version release from publish.yml, `pdfmd --install obsidian`); VS Code extension published from publish.yml if a token exists [3ed]
+- [ ] Obsidian plugin (plain JS, `manifest.json` at the root, `pdfmd --install obsidian`); VS Code extension published from publish.yml if a token exists [3ed D128]
 
 ## Making the main `pdfmd.py` main code more manageable [3fi]
 
@@ -74,12 +90,14 @@ wait for an answer before any code.
 
 ## Obsidian flavour, 3.32.x patches (no minor bump yet) [3ee]
 
-- [ ] The rest of Obsidian's syntax: note embeds (`![[note#Heading]]`, `#^block`), links between notes, tags, block ids, properties, foldable and custom callouts, extra task statuses [3ee]
-- [ ] Let users define their own named flavour presets [3ex N144]
-- [ ] Other flavours as `flavour` values, one at a time after Obsidian: MyST, MkDocs/pymdown, CriticMarkup, Logseq/Roam, Quarto extras, MultiMarkdown, Djot [3eo]
+- [ ] The rest of Obsidian's syntax: note embeds, links between notes and properties [3ee]
+- [ ] Let users define their own named flavour presets; per-feature overrides already exist [3ex N144]
+- [ ] Other flavours as `flavour` values, one at a time after Obsidian: MyST, MkDocs/pymdown, CriticMarkup, Logseq/Roam, Quarto extras, MultiMarkdown, Djot; each syntax starts opt-in with a collision rule and probe corpus [3eo D167]
 - [ ] Double and dashed underline spans, then the shorthand (`++x++`, `!!x!!`, `??x??`) as opt-in `markup` kinds; CriticMarkup and abbreviations later [3eq]
 - [ ] Typst route: inline-maths WARNs on a source that the LaTeX engines build (seen with the control-character note) [3es D85]
 - [ ] Community plugins: a vault report from `.obsidian/community-plugins.json`, adapters for plain-text plugin formats, rendering through Obsidian for the rest (never headless: the CLI needs the running app); unknown stays as code with one note; the other tiers settled when built [3er D85]
+- [ ] Opt-in `&command&` and `&& wrapped &&` syntax with kit commands and R-style masking; collision rule and probe corpus [N146 D167]
+- [ ] The `! ` attention bullet in the pdfmd flavour [N143 D167]
 
 ## Other tools' command lines
 
@@ -88,7 +106,7 @@ what pdfmd lacks. Plain `pdfmd` keeps its own meanings (`-p` is slides, `-s`, `-
 batchocr's, so what is listed for it lands in batchocr. Never delegate to a copy of another tool. The quick ones first; the rest
 is low priority. [3di]
 
-- [ ] `--security`: one common policy that every renderer enforces (HTML, remote files, scripts, raw TeX), default today's behaviour; a wkhtmltopdf / untrusted-input warning in the docs and `--doctor` [D126 3di 3en]
+- [ ] `--security basic|default|strict`: one policy enforced by every renderer, including raw TeX and front-matter `pdfmd-options`; renderer table and first-use prompts [D126 3di 3en D173]
 - [ ] Take over, each checked first: Jinja context from the front matter for `.md.j2` (jmaupetit), `.page-break` and a custom page-break marker (`md-to-pdf`, mdPDFinator `-n`), `--document-title` and `--body-class` for the HTML route, emoji shortcodes (`:thumbsup:`), theme files and `--dump-theme` (Go `mdpdf`), `[TOC]` and `!!!` admonitions (markdown-convert)
 
 ## Before 4.0
@@ -146,7 +164,14 @@ is low priority. [3di]
 - [ ] reveal.js route, pptx slides, Quarto's slide formats [3bu, 3bv]
 - [ ] docx output and raw LaTeX multicols: nulabreport 1.29.1 writes tables between a raw `\begin{multicols}` and `\end{multicols}` as plain `tabular`; check what the docx (office) path does with those raw fences and the tables inside, since it parses raw LaTeX too
 - [ ] Features that may leave pdfmd for their own repositories (rebuilding a docx source from a PDF, `html2qmd`) [3dg, 3bn]
-- [ ] Investigate headless wordcraft/gridcraft/deckcraft beside or instead of LibreOffice; if wordcraft converts headlessly, an engine in the fallback chain [N123]
+- [ ] Colophon: a backward-compatible JSON API for agent parity and documentation search; design report first [D155]
+- [ ] Colophon: opt-in in-app Claude panel using the user's credentials; consider an MCP route [N157]
+- [ ] Test the Colophon web studio on WebKit, Chromium and Gecko [D160]
+- [ ] Colophon: file-type icons and CotEditor syntax/theme compatibility [N163 I3]
+- [ ] Colophon: a Convert view for installed Pandoc with pdfmd features [N140]
+- [ ] MDZip interchange bundle and history/builds archive shape [N141]
+- [ ] Decide whether the three GUI plans share a server/UI codebase, and decide the Colophon name [3do D155 irspec]
+- [ ] Re-wrap old one-line changelog entries if the author wants it [D170]
 
 ## In other repositories
 
