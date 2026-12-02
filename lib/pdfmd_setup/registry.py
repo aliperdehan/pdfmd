@@ -896,6 +896,7 @@ def _settings(choice, text, no_auto_kinds, setup_ui_choices, on_off) -> list[Set
         choice("options.json-paths", "Paths in the JSON build result",
                (("absolute", "absolute paths"), ("home", "use ~/ under the home folder"),
                 ("typed", "as typed, or relative to the working folder")), "absolute",
+               "Applies to structured path fields. Diagnostic text may contain absolute paths. "
                "Per run: --json-paths.", "Messages"),
         choice("options.found-style", "How the FOUND line lists the files it picked up",
                (("group", "files of one folder together: metadata: metadata.yaml + preamble.tex"),

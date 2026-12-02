@@ -169,9 +169,13 @@ JSON_BUILD_HELP = """\
 JSON build result
   pdfmd FILE --json writes one object on stdout. Chatter goes to stderr.
   Use it for one file or one --report build. Run each batch input separately.
-  --json-paths absolute (default), home (~/ under home), or typed (typed
-  spellings and working-folder-relative paths) overrides pdfmd-options.json-paths
-  and the --setup default.
+  --json-paths formats structured path fields. absolute is the default.
+  home uses ~/ under the home folder. typed keeps matched command-line
+  spellings and uses working-folder-relative paths where possible.
+  Diagnostic messages may still contain absolute paths.
+  For PDF OCR and standalone text-to-Markdown, the command line or the
+  per-install and user config selects the form. Builds also apply document,
+  metadata and folder settings when there is no command-line choice.
 
   api is 1. The schema is additive-only.
   status is ok, degraded or failed. Read degraded even when the exit code is 0.

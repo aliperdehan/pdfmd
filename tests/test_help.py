@@ -69,7 +69,8 @@ class TieredHelp(unittest.TestCase):
             with self.subTest(topic=topic):
                 text = run("--help", topic).stdout
                 for word in ("--json-paths", "JSON build result", "additive-only", "total_s",
-                             "engine-fallback", "stale-output", "diagram-failed"):
+                             "engine-fallback", "stale-output", "diagram-failed", "structured path fields",
+                             "may still contain absolute paths", "PDF OCR", "text-to-Markdown"):
                     self.assertIn(word, text)
 
     def test_pandoc_memory_key_has_a_help_topic(self):

@@ -111,9 +111,18 @@ successful command can be `degraded`. A failed command can also report
 
 Start with `status`, `error` and `degraded`. Warnings provide context and
 their IDs may be null. The `record` path points to the full text log when one
-was saved. Paths default to absolute. For `--json-paths home`, expand `~/`.
-For `--json-paths typed`, resolve relative paths against the invocation's
-working folder. The `paths` field tells you which form was used.
+was saved. The `paths` field tells you how to read `outputs[].path`,
+`found[].path`, `warnings[].source`, `record` and any path-valued
+`defaults[].value`. The default is absolute. With `home`, expand `~/` on
+paths under the home folder. With `typed`, pdfmd keeps matched command-line
+spellings and makes other paths relative to the invocation's working folder
+where possible. Resolve relative paths against that folder. Diagnostic
+messages keep their text and may still contain absolute paths.
+
+For PDF OCR and standalone text-to-Markdown, the path form comes from the
+command line or the per-install and user config. When text-to-Markdown feeds
+a build, the build also applies the usual document, metadata and folder
+settings.
 
 `api: 1` is additive-only. Ignore new fields and default names. Treat any
 degradation ID as degradation, including one you have never seen. The field

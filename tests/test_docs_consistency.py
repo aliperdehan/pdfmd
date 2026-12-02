@@ -127,6 +127,18 @@ class Reference(unittest.TestCase):
                       "warnings", "degraded", "error", "timings", "record"):
             self.assertIn(f"| `{field}` |", section)
 
+    def test_json_path_documentation_includes_its_scope(self):
+        reference = (ROOT / "docs" / "reference.md").read_text(encoding="utf-8")
+        reference = reference.split("### JSON build result\n", 1)[1].split("\n### ", 1)[0]
+        guide = (ROOT / "docs" / "agents.md").read_text(encoding="utf-8")
+        guide = guide.split("## Reading a build result in code\n", 1)[1].split("\n## ", 1)[0]
+        for text in (reference, guide):
+            with self.subTest(document=text[:80].strip()):
+                text = " ".join(text.split())
+                for term in ("outputs[].path", "found[].path", "defaults[].value", "warnings[].source",
+                             "PDF OCR", "text-to-Markdown", "may still contain absolute paths"):
+                    self.assertIn(term, text)
+
     def test_restore_describes_front_matter_normalisation(self):
         text = pdfmd.document_file("reference").read_text(encoding="utf-8")
         restore = text.split("--restore FILE.pdf [-o DIR]", 1)[1].split("(v3.22.6)", 1)[0]

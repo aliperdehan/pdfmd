@@ -1834,14 +1834,30 @@ stderr. This also works for one combined report (`--report`). Use separate
 invocations for batch files or unrelated writers. The command needs a file
 destination.
 
-`--json-paths absolute|home|typed` chooses how to write paths in the record.
-Set `pdfmd-options: {json-paths: typed}` in the document or its metadata or
-`options.json-paths` through `--setup`. The usual configuration precedence
-applies, with the command line first. The default, `absolute`, is ready to
-use. With `home`, expand the leading `~/` before opening a path. With
-`typed`, pdfmd preserves the supplied spelling when it identifies the path
-and otherwise writes it relative to the invocation's working folder when
-possible. Resolve any relative path against that folder.
+`--json-paths absolute|home|typed` formats the structured path fields
+`outputs[].path`, `found[].path`, `warnings[].source`, `record`, and
+`defaults[].value` when the default is a path. URLs keep their spelling.
+Warning, degradation and error messages keep their text and may still contain
+absolute paths.
+
+- `absolute` (default) uses absolute file paths.
+- `home` uses `~/` for paths under the home folder and absolute paths elsewhere.
+  Expand the leading `~/` before opening a path.
+- `typed` keeps the command-line spelling for paths it can match. It writes
+  other paths relative to the invocation's working folder where possible, or
+  as absolute paths, for example on another Windows drive. Resolve relative
+  paths against that working folder.
+
+For a build, the command line wins over the usual settings cascade.
+Set `pdfmd-options: {json-paths: typed}` in the document or its metadata, or
+`options.json-paths` in folder settings or through `--setup`. Combined reports
+resolve the setting from the first source and the report metadata.
+PDF OCR and standalone text-to-Markdown (for example,
+`pdfmd notes.txt --text-to-markdown -o notes.md --json`) finish before
+document, metadata and folder settings for this key are applied. Those
+routes use the command line, then the per-install and user configuration,
+then the default. If text-to-Markdown feeds a build, the generated Markdown
+and the build's metadata and folder settings enter the usual cascade.
 
 | Field | Meaning |
 | --- | --- |

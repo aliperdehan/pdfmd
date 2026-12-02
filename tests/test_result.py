@@ -152,8 +152,11 @@ with patch('pdfmd_batch.prepare_inputs', side_effect=AssertionError('reached bat
     @unittest.skipUnless(PANDOC, "needs Pandoc")
     def test_path_forms_and_precedence(self):
         self.write("metadata.yaml", "pdfmd-options: {json-paths: typed}\n")
+        self.write("image.png", "data")
+        self.write("chapter.md", "![Caption](image.png)\n")
         output = self.folder / "out.html"
-        typed = self.record(self.run_pdfmd("chapter.md", "-o", "./out.html", "--build-log", "off"))
+        options = ("--full-paths", "--max-asset-mb", "0.000001")
+        typed = self.record(self.run_pdfmd("chapter.md", "-o", "./out.html", "--build-log", "off", *options))
         self.assertEqual((typed["paths"], typed["outputs"][0]["path"], typed["record"]), ("typed", "./out.html", None))
         absolute = self.record(self.run_pdfmd("chapter.md", "-o", "out.html", "--json-paths", "absolute"))
         self.assertEqual((absolute["paths"], absolute["outputs"][0]["path"]), ("absolute", str(output)))
@@ -166,8 +169,39 @@ import pdfmd
 with patch.object(Path, 'home', return_value=Path.cwd()):
     pdfmd.main()
 """
-        home = self.record(self.run_pdfmd("chapter.md", "-o", "out.html", "--json-paths=home", script=script))
+        home = self.record(self.run_pdfmd("chapter.md", "-o", "out.html", "--json-paths=home", *options, script=script))
         self.assertEqual((home["paths"], home["outputs"][0]["path"]), ("home", "~/out.html"))
+        for result, source in ((typed, "chapter.md"), (home, "~/chapter.md")):
+            with self.subTest(mode=result["paths"]):
+                warning = next(item for item in result["warnings"] if item["id"] == "asset-large")
+                self.assertEqual(warning["source"], source)
+                self.assertIn(str(self.folder / "chapter.md"), warning["message"])
+
+    def test_standalone_ocr_and_text_read_use_config_and_cli_path_forms(self):
+        self.write("scan.pdf", "")
+        self.write("notes.txt", "Words\n")
+        self.write("metadata.yaml", "pdfmd-options: {json-paths: home}\n")
+        (self.folder / ".pdfmd").mkdir()
+        self.write(".pdfmd/config.yaml", "options: {json-paths: home}\n")
+        self.env["PDFMD_CONFIG"] = str(self.write("user.yaml", "options: {json-paths: typed}\n"))
+        script = """
+import sys
+from unittest.mock import patch
+sys.path.insert(0, sys.argv.pop(1))
+import pdfmd
+writer = "import sys; from pathlib import Path; Path(sys.argv[sys.argv.index('-o')+1]).write_text('Words', encoding='utf-8')"
+with patch("pdfmd_routing.find_batchocr", return_value=[sys.executable, "-c", writer]), \\
+     patch.object(pdfmd, "batchocr_version", return_value=None), patch.object(pdfmd, "pypdf", None):
+    pdfmd.main()
+"""
+        for input_args in (("scan.pdf",), ("notes.txt", "--text-to-markdown=auto")):
+            with self.subTest(input=input_args[0]):
+                args = (*input_args, "-o", "./out.md")
+                typed = self.record(self.run_pdfmd(*args, script=script))
+                self.assertEqual((typed["paths"], typed["outputs"][0]["path"]), ("typed", "./out.md"))
+                absolute = self.record(self.run_pdfmd(*args, "--json-paths=absolute", script=script))
+                self.assertEqual((absolute["paths"], absolute["outputs"][0]["path"]),
+                                 ("absolute", str(self.folder / "out.md")))
 
     @unittest.skipUnless(PANDOC, "needs Pandoc")
     def test_engine_fallback(self):

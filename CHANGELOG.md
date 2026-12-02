@@ -1,5 +1,14 @@
 # Changelog — pdfmd.py
 
+## v3.34.211 — 2026-12-02
+
+Pre-edit state: commit `3064647`. The JSON path documentation implied a wider scope than the
+formatter has. Name the fields it formats, explain where diagnostic text can
+still contain absolute paths and describe the configuration used by PDF OCR and
+standalone text-to-Markdown. The reference and help checks failed before this
+clarification. CLI checks cover warning text and the early routes with a Python
+stand-in for batchocr.
+
 ## v3.34.210a — 2026-12-02
 
 Pre-edit state: commit `9aaae18`. The diagnostic ratchet accepted IDs that `--mute` changes and
