@@ -11,7 +11,8 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Callable
 
-from pdfmd_base.markdown import FENCE_RE, PARAGRAPH_BOUNDARY_RE, LIST_MARKER_RE, continue_containers, open_containers
+from pdfmd_base.markdown import (DISPLAY_MATH, FENCE_RE, LIST_MARKER_RE, PARAGRAPH_BOUNDARY_RE,
+                                 continue_containers, escaped_opener, open_containers)
 
 try:
     from pdfmd_yaml_support import yaml
@@ -112,7 +113,7 @@ FRONT_RE = re.compile(r"\A\ufeff?---[ \t]*\n(?P<yaml>.*?)\n(?:---|\.\.\.)[ \t]*(
 HTML_DIV_RE = re.compile(r"^ {0,3}</?div(?=[ \t\r]|/?>|$)", re.I)
 PRE_BLOCK_RE = re.compile(r"(?ims)^ {0,3}<pre(?=[\s>])[^>]*>.*?</pre\s*>")
 INLINE_TOKEN_RE = re.compile(r"<!--|(`+)")
-DISPLAY_MATH_RE = re.compile(r"\$\$.*?\$\$", re.DOTALL)
+DISPLAY_MATH_RE = re.compile(DISPLAY_MATH, re.DOTALL)
 INLINE_MATH_RE = re.compile(r"(?<![\\$\w])\$(?![\s$])(?:[^$\n\\]|\\.)+?(?<![\s\\])\$(?!\d)")
 # what is left of a `$...$` once the real math is blanked: no space before the closing $, a digit after it (Pandoc then reads
 # text, as it does for "costs $5 and $10"); only text that looks like math counts: a TeX command, ^, _, a brace or one letter
@@ -181,13 +182,6 @@ def blank(text: str) -> str:
 
 def blank_matches(pattern: re.Pattern, text: str) -> str:
     return pattern.sub(lambda found: blank(found.group(0)), text)
-
-
-def escaped_opener(text: str, start: int) -> bool:
-    back = start
-    while back and text[back - 1] == "\\":
-        back -= 1
-    return (start - back) % 2 == 1
 
 
 def mask_inline(text: str, in_comment: bool, *, keep_comment_openers=False) -> tuple[str, bool, int | None]:
@@ -502,6 +496,7 @@ class Analysis:
                 lines[index] = blank(line)
             offset += len(line) + 1
         masked, _ = mask_code("\n".join(lines), container_fences=True, pre_blocks=[], keep_comment_openers=True)
+        masked = blank_matches(DISPLAY_MATH_RE, masked)
         for found in chain((first,), matches):
             if escaped_opener(text, found.start()) or not masked.startswith("<!--", found.start() - self.front_end):
                 continue

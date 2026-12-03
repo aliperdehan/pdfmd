@@ -356,6 +356,16 @@ class CommandLine(unittest.TestCase):
                     self.assertIn("doc.md:7: warning:", done.stdout)
                     self.assertEqual("doc.md:3: warning:" in done.stdout, not ignored, done.stdout)
 
+    def test_display_maths_directive_does_not_suppress_a_table_finding(self):
+        for prefix in ("", "> "):
+            with self.subTest(prefix=prefix):
+                lines = ("$$<!-- pdfmd-check: ignore table-unparsed -->$$",
+                         "| A | B | C |", "|---|---|", "| 1 | 2 | 3 |")
+                self.write("doc.md", "".join(prefix + line + "\n" for line in lines))
+                done = self.run_pdfmd("doc.md", "--check", "--from", "markdown", "--strict")
+                self.assertEqual(done.returncode, 1, done.stdout + done.stderr)
+                self.assertIn("[table-unparsed]", done.stdout)
+
     def test_markdown_escaped_openers_do_not_ignore_a_finding(self):
         for slashes, ignored in ((1, False), (2, True), (3, False)):
             with self.subTest(slashes=slashes):

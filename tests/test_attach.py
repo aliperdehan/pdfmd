@@ -49,6 +49,14 @@ def stored_files(attached) -> set[str]:
 
 
 class StripComments(unittest.TestCase):
+    def test_escaped_openers_and_pdfmd_markers_stay(self):
+        for count in (1, 2, 3):
+            with self.subTest(count=count):
+                slashes = "\\" * count
+                source = slashes + "<!-- PUBLIC -->\n<!-- private -->\n<!-- pdfmd-assembled: true -->\n"
+                expected = slashes + ("<!-- PUBLIC -->" if count % 2 else "") + "\n<!-- pdfmd-assembled: true -->\n"
+                self.assertEqual(strip(source), expected)
+
     def test_inline_and_standalone(self):
         text = "A <!-- one --> b.\n\n<!-- alone -->\n\nC.\n"
         self.assertEqual(strip(text), "A b.\n\nC.\n")

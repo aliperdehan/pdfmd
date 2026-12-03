@@ -1,5 +1,5 @@
 # Design: flavours and extra syntax (draft 1, public-safe body)
-True as of pdfmd 3.34.418 (2026-12-03; Keep quoted fences out of table and dialect scans).
+True as of pdfmd 3.34.419 (2026-12-03; Respect literal comment delimiters in source scans).
 True as of pdfmd 3.34.354 (2026-12-03; deep dialect fence masking).
 True as of pdfmd 3.34.352 (2026-12-03; Obsidian code after fences).
 True as of pdfmd 3.34.351 (2026-12-03; unclosed quoted hides).
@@ -57,6 +57,7 @@ Patch report history records the reader on the final Pandoc command, including c
 
 Four spaces of indentation after the quote prefix protect literal hide div markers and spans.
 Deep dialect detection treats an escaped display-maths delimiter as literal, so it can still see a subsequent quoted fence.
+Source stripping preserves an escaped HTML comment opener and keeps pdfmd's structural markers.
 
 ## 4. The Obsidian layer (lib/pdfmd_obsidian: comments, embeds, wikilinks, links, properties, markup, vault) [exists]
 Built, with the version that brought it:

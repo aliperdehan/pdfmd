@@ -13,6 +13,13 @@ THEMATIC_BREAK_RE = re.compile(r"^(?:(?:- *){3,}|(?:\* *){3,}|(?:_ *){3,})$")
 PARAGRAPH_BOUNDARY_RE = re.compile(r"(?:#{1,6}(?: |$)|(?:=+|-+) *$|" + THEMATIC_BREAK_RE.pattern[1:] + ")")
 
 
+def escaped_opener(text: str, start: int) -> bool:
+    back = start
+    while back and text[back - 1] == "\\":
+        back -= 1
+    return (start - back) % 2 == 1
+
+
 def continue_containers(line: str, containers: list[int | None]) -> tuple[str, int]:
     """Consume the quote markers and list indentation continued from the preceding line."""
     for index, width in enumerate(containers):

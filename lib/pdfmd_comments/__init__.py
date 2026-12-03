@@ -11,6 +11,7 @@ from __future__ import annotations
 import re
 
 from pdfmd_base import core
+from pdfmd_base.markdown import escaped_opener
 
 
 # -- Stripping HTML comments (v3.22.0) -----------------------------------------
@@ -43,7 +44,7 @@ def scan_comment_line(line: str, carried: str = "") -> tuple[str, bool, str | No
             end = position + len(run) if close == -1 else close + len(run)
             kept.append(line[position:end])
             position = end
-        elif line.startswith("<!--", position):
+        elif line.startswith("<!--", position) and not escaped_opener(line, position):
             end = line.find("-->", position + 4)
             if end == -1:
                 return "".join(kept), removed, line[position:]

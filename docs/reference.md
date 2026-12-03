@@ -1055,7 +1055,7 @@ comes back as the files it was made from (`01-metadata.yaml`, ...).
 the next releases, from the source attached to a PDF), for notes to oneself
 that should not travel: reviewer remarks, drafts, the BUILD NOTES block. A
 comment inside a fenced or indented code block or an inline code span is
-text and stays, YAML front matter is not touched, and pdfmd's own markers
+text and stays, as does an escaped opener. YAML front matter and pdfmd's own markers
 stay (`<!-- pdfmd-... -->`, `<!-- pagebreak -->`, `<!-- toc -->`, `<!-- appendix -->`). A comment alone on its
 line takes the line (and a blank line it leaves doubled) with it; one in a
 sentence takes one of the spaces around it. The command line wins over the
@@ -2224,7 +2224,7 @@ a missing image or csv file, a link or #anchor to nowhere, a duplicate {#id}, an
 never closed, front matter that does not parse. The reading is in the pdfmd_check package; the exit code is 1 on an
 error (a warning too with `--strict`); `--check-ignore`, `pdfmd-options.check-ignore` and
 `<!-- pdfmd-check: ignore CODE -->` turn checks off. An escaped opener is literal. Code spans and fenced or indented code blocks
-keep directives literal.
+keep directives literal, as does display maths between dollar delimiters.
 A `<!-- pdfmd-check: ignore table-unparsed -->` directly above a pipe-table header covers its separator too.
 
 Citation checks use the build's local bibliography discovery and resolve

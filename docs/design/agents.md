@@ -1,5 +1,5 @@
 # Design: pdfmd for agents and the one result format (draft 1, public-safe body)
-True as of pdfmd 3.34.415 (2026-12-03; Validate agent inputs before streaming and PDF export).
+True as of pdfmd 3.34.419 (2026-12-03; Respect literal comment delimiters in source scans).
 Marks: [exists] found in the checkout by that script; [docs] documented (docs/agents.md, README, docs/reference.md, `--help`, the `--setup` registry); [entry] only in an old entry, never re-checked.
 History: notes entries 3ff (two reviews by an outside agent), 3fk (a second hands-on review), 3dn (build time and record), 3dj item 5 + N146 (the chatter ladder), 3bh (`--show-config`/`--doctor --json`), 3do S3 (`--serve`/`--api`), 3dg (agent surfaces), D155/N157 (the Colophon API and plug-ins), D158 (assistant), N156.
 
@@ -21,7 +21,7 @@ Citation validation in `--check` follows the build's bounded bibliography
 search and uses the resolved targets of citation aliases.
 The table, figure and main lint checks share the source analysis. A directive above a pipe-table
 header also covers a `table-unparsed` warning on its separator. Code examples
-keep the directive literal.
+and dollar-delimited display maths keep the directive literal.
 The temporary figure-height build receives the command-line kit and
 kit-stack selections and explicit tool paths.
 

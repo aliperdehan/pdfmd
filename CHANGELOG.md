@@ -1,5 +1,17 @@
 # Changelog — pdfmd.py
 
+## v3.34.419 — 2026-12-03
+
+Pre-edit state: commit `f35aba71`.
+
+A directive inside dollar-delimited display maths could suppress
+the next table finding. Mask display maths before accepting directive
+openers. The source stripper now shares the escape check and keeps
+backslash-escaped HTML openers. It still preserves structural pdfmd
+markers, which are consumed by later build steps. Tests cover quoted
+and unquoted maths, ordinary directives, escape parity and marker
+preservation.
+
 ## v3.34.418 — 2026-12-03
 
 Pre-edit state: commit `884b5398`.
