@@ -1,5 +1,13 @@
 # Changelog — pdfmd.py
 
+## v3.34.264 — 2026-12-03
+
+Pre-edit state: commit `26056ad`. Argparse closed the positional run at `--input`, leaving
+later filenames among the arguments for Pandoc. On commands that use `--input`, recover
+unclaimed positional runs in command-line order, preserving Pandoc's forwarded arguments
+and treating words after `--` as literal paths. Parser regressions failed before the fix.
+They and the three-file HTML batch pass with Pandoc 3.13 and 3.1.3.
+
 ## v3.34.263 — 2026-12-03
 
 Pre-edit state: commit `fb0d309`. Top-level option promotion compared literal keys, so a

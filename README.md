@@ -2026,6 +2026,7 @@ installed too, whichever was installed last owns the command name; both accept t
 original's keys.
 
 Plain `pdfmd` also takes `--input FILE`, `--workers N`, and `--as-html` (HTML output).
+Repeat `--input` or mix it with positional files and folders in command-line order.
 `--stylesheet FILE`, `--style FILE`, and `--css-file FILE` add a style sheet and
 select an HTML PDF engine when you leave the engine unspecified.
 `--format SIZE` and `--page-size SIZE` are paper sizes. `--orientation portrait|landscape`

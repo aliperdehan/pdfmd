@@ -67,6 +67,10 @@ class HelpFormatter(argparse.HelpFormatter):
         return " ".join(super()._format_actions_usage(actions, groups).split())
 
 
+class _ArgumentToken(str):
+    """Give each argument its own identity, even when two have the same text."""
+
+
 class Parser(argparse.ArgumentParser):
     """pdfmd's parser: the unknown options it returns (Pandoc's) include the `PASS_THROUGH` ones it registers."""
 
@@ -82,16 +86,38 @@ class Parser(argparse.ArgumentParser):
         return [match for match in matches if match[1][2:] == spelling.british(match[1][2:])
                 or (match[0], "--" + spelling.british(match[1][2:])) not in canonical]
 
+    def _get_value(self, action, arg_string):
+        if isinstance(arg_string, _ArgumentToken):
+            arg_string = str(arg_string)
+        return super()._get_value(action, arg_string)
+
     def parse_known_args(self, args=None, namespace=None):
         arguments = sys.argv[1:] if args is None else list(args)
         parsed = arguments.copy()
+        input_action = self._option_string_actions["--input"]
+        has_named_input = False
         for index, token in enumerate(arguments):
             if token in ("--", "--excerpts"):
                 break
+            flag = token.partition("=")[0]
+            if flag.startswith("--") and "--input".startswith(flag):
+                has_named_input |= self._option_string_actions.get(flag, input_action) is input_action
             if token in ("--attach-source", "--embed-source") and arguments[index + 1:index + 2] != ["private"]:
                 # The original switch can come immediately before a positional file.
                 parsed[index] += "=true"
-        named, extras = super().parse_known_args(parsed, namespace)
+        if has_named_input:
+            parsed = [_ArgumentToken(token) for token in parsed]
+            # A reparse must start with the same caller-supplied defaults.
+            initial_namespace = None if namespace is None else argparse.Namespace(**vars(namespace))
+            named, extras = super().parse_known_args(parsed, initial_namespace)
+            if (mixed := self._mixed_inputs(parsed, extras)) is not None:
+                named, extras = super().parse_known_args(mixed, namespace)
+            elif namespace is not None:
+                vars(namespace).update(vars(named))
+                named = namespace
+            extras = list(map(str, extras))
+        else:
+            named, extras = super().parse_known_args(parsed, namespace)
         if named.quiet:
             if named.quiet > 3:
                 self.error("-q can be given at most three times")
@@ -107,6 +133,34 @@ class Parser(argparse.ArgumentParser):
                     token == "--pdf-engine" or token.startswith("--pdf-engine=") for token in extras):
                 named.engine = "html"
         return named, with_pass_through(arguments, extras)
+
+    def _mixed_inputs(self, arguments, extras):
+        """Return a parse with unclaimed positional runs treated as inputs.
+
+        Preserve the arguments already forwarded with unknown Pandoc options.
+        Use identity to distinguish them from equal tokens consumed by pdfmd.
+        """
+        extra_ids = {id(token) for token in extras}
+        if not extra_ids or extra_ids - {id(token) for token in arguments}:
+            return None
+        mixed = []
+        forwarding = changed = False
+        for index, token in enumerate(arguments):
+            is_extra = id(token) in extra_ids
+            if token == "--":
+                tail = arguments[index + 1:]
+                mixed.extend(["--input=" + path for path in tail] if is_extra else [token, *tail])
+                changed |= is_extra
+                break
+            if not is_extra:
+                forwarding = False
+            elif self._parse_optional(token) is not None:
+                forwarding = True
+            elif not forwarding:
+                token = "--input=" + token
+                changed = True
+            mixed.append(token)
+        return mixed if changed else None
 
 
 class PersonaStylesheet(argparse.Action):
@@ -142,7 +196,7 @@ def add_persona_aliases(parser: argparse.ArgumentParser) -> None:
 
     group = parser.add_argument_group(PERSONA_ALIASES)
     group.add_argument("--input", dest="path", default=argparse.SUPPRESS, action="append", type=Path, metavar="FILE",
-                       help="name an input file or folder, as a positional argument does (repeat for additional inputs)")
+                       help="name an input file or folder (repeat it or mix it with positional inputs in command-line order)")
     group.add_argument("--stylesheet", "--style", "--css-file", dest="css", default=argparse.SUPPRESS,
                        action=PersonaStylesheet, metavar="FILE",
                        help="add a style sheet (like --css) and select an HTML PDF engine unless an engine is named")

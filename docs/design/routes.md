@@ -1,4 +1,5 @@
 # Design: output routes, engines and pictures (draft 1, public-safe body)
+Updated for pdfmd 3.34.264 (2026-12-03; fact-parity audit at 3.34.195). Re-check: names, files and versions against the checkout (the maintainer's script).
 Updated for pdfmd 3.34.262 (2026-12-03; fact-parity audit at 3.34.195). Re-check: names, files and versions against the checkout (the maintainer's script).
 True as of pdfmd 3.34.260 (2026-12-03; strict TeX repairs checked).
 Marks: [exists] found in the checkout by that script; [docs] documented (README, docs/reference.md, `--help`, the `--setup` registry); [entry] only in an old entry, never re-checked.
@@ -9,6 +10,7 @@ History: notes entries 3ac-3bg (3.28-3.29 releases), D15/D25/D27 (Typst parity, 
 - PDF engines: the TeX family (lualatex, xelatex, pdflatex, latexmk, tectonic), Typst, HTML engines (WeasyPrint, wkhtmltopdf, Prince, pagedjs-cli, browsers: Chrome/Chromium/Edge/Brave), LibreOffice, Calibre, ConTeXt, groff/pdfroff, the built-in inkmd (no Pandoc needed: the native tier) and the optional md2pdf library. `pdf-engine` takes an ORDERED list; the first that works wins; every failure is noted; `engine-fallback`, `fallback`, `missing` choose what happens next. [exists: registry] A named engine means that engine only.
 - The `OK` line names the engine and any fallback; `--strict` fails on WARNs; `--keep-aux`, `--dry-run`, `--verbose` (the exact Pandoc/engine command). [docs]
 - Assembled Markdown with embedded metadata resolves Pandoc key aliases in each layer before merging (D78). For `--unpack`, `pdfmd-options.origin` records where the winning canonical key came from. [docs]
+- The CLI accepts named `--input` and positional files and folders together in command-line order. A later positional run must reach the batch planner as inputs while preserving arguments already forwarded with Pandoc options. [docs]
 - Typst vs LaTeX parity is a standing goal: Typst takes LaTeX's line pitch by default (3.33.73; `typst-line-spacing: latex|pandoc`, default latex); tables, indent, page numbers, margins and metadata are mirrored where possible. [exists]
 - Pictures: `--crop` and `--to png|svg|jpg|tiff|eps|ps` (several formats in one run `--to png,pdf`), cropped to the page ink (Ghostscript bbox + pypdf boxes; the PDF stays vector), a folder `NAME/001.png` for several pages (`page-folder`), `image-dpi`, `image-quality` (1–100 in both setup editors), `image-background`. [exists: lib/pdfmd_crop; docs]
 

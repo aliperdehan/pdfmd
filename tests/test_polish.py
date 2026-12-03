@@ -216,6 +216,37 @@ class Md2pdfKeys(unittest.TestCase):
 
 
 class PlainCompatibility(unittest.TestCase):
+    def test_mixed_named_and_positional_inputs_keep_their_order(self):
+        parser = pdfmd.build_parser()
+        for arguments, expected, extra in (
+            (["a.md", "--input", "b.md", "c.md", "--to", "html"], ["a.md", "b.md", "c.md"], []),
+            (["a.md", "--input=b.md", "--to=html", "c.md", "--input=d.md"], ["a.md", "b.md", "c.md", "d.md"], []),
+            (["a.md", "--input=b.md", "c.md", "--lua-filter", "f.lua"], ["a.md", "b.md", "c.md"], ["--lua-filter", "f.lua"]),
+            (["same.md", "--input=b.md", "--lua-filter", "same.md", "--to=html", "c.md"],
+             ["same.md", "b.md", "c.md"], ["--lua-filter", "same.md"]),
+            (["a.md", "--input=b.md", "--", "--input=c.md", "d.md"], ["a.md", "b.md", "--input=c.md", "d.md"], []),
+        ):
+            with self.subTest(arguments=arguments):
+                args, extras = parser.parse_known_args(["-b", *arguments])
+                self.assertEqual(args.path, list(map(Path, expected)))
+                self.assertEqual(extras, extra)
+
+    @unittest.skipUnless(shutil.which("pandoc"), "needs Pandoc")
+    def test_mixed_inputs_all_reach_the_batch_planner(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            for name in ("a", "b", "c"):
+                (root / (name + ".md")).write_text(f"Text from {name}.\n", encoding="utf-8")
+            done = subprocess.run(
+                [sys.executable, str(ROOT / "scripts/pdfmd"), "-b", "-j", "1", "a.md", "--input", "b.md", "c.md",
+                 "--to", "html", "--no-backup", "--no-stamp"],
+                cwd=root, env={**os.environ, "PDFMD_CONFIG": "off", "PDFMD_NO_PROMPT": "1"},
+                capture_output=True, text=True, encoding="utf-8",
+            )
+            self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+            for name in ("a", "b", "c"):
+                self.assertIn(f"Text from {name}.", (root / (name + ".html")).read_text(encoding="utf-8"))
+
     def test_aliases_share_pdfmd_settings_without_persona_defaults(self):
         parser = pdfmd.build_parser()
         args, extra = parser.parse_known_args([

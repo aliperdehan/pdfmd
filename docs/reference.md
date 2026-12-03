@@ -1179,8 +1179,9 @@ and no -o is given). Their page-size default is pdfmd's own, not Letter. `batchm
 is `pdfmd -b` on one folder, the current one when none is named.
 
 Plain `pdfmd` accepts these long compatibility aliases. `--input FILE` names
-an input and can be repeated, `--workers N` means `--jobs N`, and `--as-html`
-means `--to html`. `--stylesheet FILE`, `--style FILE` and `--css-file FILE` add to
+an input. Repeat it or mix it with positional files and folders in command-line
+order. `--workers N` means `--jobs N`, and `--as-html` means `--to html`.
+`--stylesheet FILE`, `--style FILE` and `--css-file FILE` add to
 the style sheets in command-line order and select an HTML PDF engine if no
 engine was named. `--format SIZE` and `--page-size SIZE` mean `--paper SIZE`.
 `--orientation portrait|landscape` sets that paper's orientation.
