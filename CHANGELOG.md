@@ -1,5 +1,16 @@
 # Changelog — pdfmd.py
 
+## v3.34.420 — 2026-12-03
+
+Pre-edit state: commit `2548154c`.
+
+[kits] A failed file probe in the advisory scan could escape
+as an exception and stop the build. Report the failed probe with the
+existing scan note and keep going. When one report path links to
+another named hider, the advice lists the real target to change.
+Tests cover an unreadable later entry, independent files, and the
+kit copy becoming visible after moving only the symlink target.
+
 ## v3.34.419 — 2026-12-03
 
 Pre-edit state: commit `f35aba71`.

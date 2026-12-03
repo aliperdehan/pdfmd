@@ -351,10 +351,25 @@ def resource_shadow_notes(document, metadata_files, no_auto):
         winner = core.display_path(local or kit_files[name])
         copies = ", ".join(core.display_path(path) for path in paths)
         if local is not None:
-            hiders = [folder / name for folder in folders if folder / name != local
-                      and contains_path(folder, folder / name) and (folder / name).is_file()]
+            report_files = {}
+            for folder in folders:
+                candidate = folder / name
+                try:
+                    if contains_path(folder, candidate) and candidate.is_file():
+                        report_files[candidate.absolute()] = candidate.resolve()
+                except (OSError, RuntimeError) as error:
+                    yield ("kit-resource-scan", name, f"Cannot check {core.display_path(candidate)} ({error}). "
+                           "Restore read access or keep the resource inside its search folder.")
+            hiders = [path for path in report_files if path != local.absolute()]
+            aliases = {path: target for path, target in report_files.items()
+                       if target != path and target in report_files}
             message = f"{winner} is the report's own file and takes precedence over {copies}."
-            if hiders:
+            if aliases:
+                links = ", ".join(f"{core.display_path(path)} points to {core.display_path(target)}"
+                                  for path, target in aliases.items())
+                remove = ", ".join(core.display_path(path) for path in report_files if path not in aliases)
+                message += f" {links}. Remove or rename {remove} to use the kit resource."
+            elif hiders:
                 others = ", ".join(core.display_path(path) for path in hiders)
                 message += (f" Other report files also hide the kit resource: {others}. "
                             "Remove or rename all report files to use it.")

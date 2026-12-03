@@ -284,6 +284,44 @@ class Resources(Scratch):
             self.assertIn(str(path), note)
         self.assertIn("Remove or rename all report files", note)
 
+    @unittest.skipUnless(can_symlink(), "needs symbolic links")
+    def test_shadow_note_distinguishes_a_report_alias_from_its_target(self):
+        target = write(self.doc.parent / "metadata" / "refs.bib")
+        alias = self.doc.parent / target.name
+        alias.symlink_to(target.relative_to(alias.parent))
+        shelf = write(self.first / target.name)
+        flags = ("--doctor", "-e", "inkmd", "--path-style", "full")
+        done = self.run_pdfmd(*flags)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        note, = [line for line in done.stdout.splitlines() if line.startswith("NOTE  kit-resource-hidden:")]
+        for path in (alias, target, shelf):
+            self.assertIn(str(path), note)
+        self.assertIn(f"Remove or rename {target} to use the kit resource.", note)
+        target.rename(target.with_suffix(".saved"))
+        done = self.run_pdfmd(*flags)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertNotIn("kit-resource-hidden:", done.stdout)
+
+    def test_shadow_note_survives_a_failed_check_of_a_later_report_file(self):
+        from pdfmd_kitset import resource_shadow_notes
+
+        write(self.doc.parent / "refs.bib")
+        failing = write(self.doc.parent / "metadata" / "refs.bib")
+        write(self.first / "refs.bib")
+        original_is_file = Path.is_file
+
+        def is_file(path):
+            if path == failing:
+                raise PermissionError("fixture denies checking this report file")
+            return original_is_file(path)
+
+        pdfmd.find_metadata(self.doc.parent, None, document=self.doc)
+        with mock.patch.object(Path, "is_file", is_file):
+            notes = list(resource_shadow_notes(self.doc, [], None))
+        self.assertIn("kit-resource-hidden", [code for code, _, _ in notes])
+        self.assertTrue(any(code == "kit-resource-scan" and str(failing) in message
+                            for code, _, message in notes), notes)
+
     @unittest.skipUnless(shutil.which("pandoc"), "needs Pandoc")
     def test_build_reports_local_resource_precedence_only_in_verbose_and_the_record(self):
         # Windows CI puts temporary files beneath the user profile.
