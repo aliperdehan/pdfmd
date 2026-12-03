@@ -79,6 +79,34 @@ class Commands(CommandFixture, unittest.TestCase):
         self.command("remove", "1", "--force")
         self.assertEqual(metadata.read_bytes(), originals[metadata])
 
+    def test_remove_detach_rolls_back_if_a_write_fails(self):
+        from pdfmd_excerpts.cli import remove_record
+
+        first = self.write("a.md", "").resolve()
+        first.write_bytes(b"First [@x:1].\r\n")
+        second = self.write("b.md", "Second [@x:1].\n").resolve()
+        self.command("add", "--key", "glass", "--page", "41")
+        record = (self.root / "excerpts.json").resolve()
+        originals = {path: path.read_bytes() for path in (first, second, record)}
+
+        def fail_at(write, failure):
+            def write_checked(destination, *args, **kwargs):
+                if destination == failure:
+                    raise OSError("synthetic write failure")
+                return write(destination, *args, **kwargs)
+            return write_checked
+
+        for failure in (second, record):
+            with self.subTest(failure=failure.name):
+                for path, original in originals.items():
+                    path.write_bytes(original)
+                with mock.patch.object(pdfmd, "atomic_write_text", fail_at(pdfmd.atomic_write_text, failure)), \
+                     mock.patch.object(pdfmd, "atomic_write_bytes", fail_at(pdfmd.atomic_write_bytes, failure)):
+                    with self.assertRaisesRegex(OSError, "synthetic write failure"):
+                        remove_record(record, 1, self.root, {}, detach=True)
+                for path, original in originals.items():
+                    self.assertEqual(path.read_bytes(), original, path.name)
+
     def test_renumber_rewrites_unambiguous_markers_after_a_merge(self):
         record = self.write("excerpts.json", json.dumps({
             "pdfmd-excerpts": 1, "next-id": 3, "sources": {}, "excerpts": [

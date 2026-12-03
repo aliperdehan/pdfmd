@@ -1,5 +1,5 @@
 # Design: citations, bibliographies and excerpts (draft 1, public-safe body)
-True as of pdfmd 3.34.308 (2026-12-03).
+True as of pdfmd 3.34.309 (2026-12-03).
 Marks: [exists] found in the checkout by that script; [docs] documented (README, docs/reference.md, the `--setup` registry); [entry] only in an old entry, never re-checked.
 History: notes entries 3bo, 3fq, 3fr, 3fs, 3fp, D52/D53, D60-D61, D79-D83, D103, D107 (not re-read), Q74-Q75, Q82, N123 #3. The approved excerpts SPEC is queue/specs/3fq-excerpts.md in the notes (not re-read for this file).
 
@@ -37,6 +37,8 @@ Purpose: bind a passage or a box in a source PDF to a place in a Markdown draft,
 - Commands: `pdfmd --excerpts ACTION` (a flag, like `--serve`): `add`, `list`, `show`, `check`, `export` (review sheet), `detach` (markers -> plain citations; also what `--merge` and the attached source use), `import FILE.pdf --key KEY` (highlights saved in a PDF; Skim notes: `skim.py`). Deleting a cited record asks: detach / delete / cancel.
   Location and removal scans include discovered metadata. Detachment during removal requires
   the author to edit external metadata citations first, since those files can be shared.
+  Removal with detachment saves the record last under the record lock and restores any
+  Markdown replacements if a write fails.
 - Attach/bundle: an explicit PDF bundle keeps markers and stores `excerpts.json` separately; `--attach-source private` or `--keep-comments-in excerpts` lets passages travel (a NOTE says so); `--strip-comments` strips them. Stripped bundles identify inactive records by
   their JSON format marker regardless of the filename, and omit private record files and PDFs
   that carry them from assembled Markdown's embedded file blocks. Restore redirects an explicit folder

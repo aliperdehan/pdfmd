@@ -1,5 +1,13 @@
 # Changelog — pdfmd.py
 
+## v3.34.309 — 2026-12-03
+
+Pre-edit state: commit `6abbcb2`. Detach during removal replaced Markdown before saving
+the excerpt record, so a failed write left changed drafts behind. Prepare the edits
+first and reuse the repair transaction under the record lock. Regression tests inject
+failures at the second draft and at the record, and confirm byte-for-byte rollback,
+including CRLF. Existing repair rollback and successful detachment tests also pass.
+
 ## v3.34.308 — 2026-12-03
 
 Pre-edit state: commit `566c6d9`. Removing an excerpt missed citations in discovered

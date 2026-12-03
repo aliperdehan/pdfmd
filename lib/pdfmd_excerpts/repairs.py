@@ -7,7 +7,7 @@ from pdfmd_base import core
 
 from .discovery import bibliography
 from .markers import CITATION, canonical as marker_text, citation_mask, marker, prefix_setting, project_contexts, project_root
-from .record import RecordError, canonical, locked, read, validate
+from .record import RecordError, canonical, locked, read, validate, write_edits
 
 
 def marker_edits(place, path, replacement):
@@ -63,20 +63,7 @@ def edit_source(file, document, metadata, keys, prefix, replacement, is_metadata
 def write_repair(target, data, edits):
     validate(data)
     payload = canonical(data).encode("utf-8")
-    for path, original, _, _ in edits:
-        if path.read_bytes() != original:
-            raise RecordError(f"{core.display_path(path)} changed during the excerpt repair")
-    done = []
-    try:
-        for path, original, edited, _ in edits:
-            core.atomic_write_bytes(path, edited)
-            done.append((path, original))
-        core.atomic_write_bytes(target, payload)
-    except (OSError, KeyboardInterrupt):
-        for path, original in reversed(done):
-            core.atomic_write_bytes(path, original)
-        raise
-    return [{"file": core.display_path(path), "markers": count} for path, _, _, count in edits]
+    return write_edits(edits, lambda: core.atomic_write_bytes(target, payload))
 
 
 def rekey(place, path, old, new):

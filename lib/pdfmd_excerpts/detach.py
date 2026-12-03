@@ -12,7 +12,7 @@ from .markers import CITATION, REFERENCE_PREFIXES, citation_mask, marker
 from .pagecite import excerpt_repeat
 from .pages import roman, roman_number
 from .resolution import prepare
-from .record import RecordError, read
+from .record import RecordError, read, write_edits
 
 
 def citation_name(key):
@@ -328,8 +328,8 @@ def metadata_values(mapping, document, metadata, state):
     return {key: value if key in structural else replace(value) for key, value in mapping.items()}
 
 
-def files(paths, ids=None, *, selected_path=None, data=None, guard=None):
-    """Detach files atomically, after reading and validating every requested file."""
+def file_edits(paths, ids=None, *, selected_path=None, data=None, guard=None):
+    """Prepare detachment after reading and validating every requested file."""
     from .discovery import context, discover
 
     changes = []
@@ -345,14 +345,17 @@ def files(paths, ids=None, *, selected_path=None, data=None, guard=None):
         records = read(record) if data is None else data
         if ids and not ids.issubset({item["id"] for item in records["excerpts"]}):
             raise RecordError("a selected id is not in excerpts.json")
-        original = path.read_bytes().decode("utf-8")
-        newline = "\r\n" if core.is_crlf_text(original.encode("utf-8")) else "\n"
-        text = original.replace("\r\n", "\n")
+        original = path.read_bytes()
+        text = original.decode("utf-8").replace("\r\n", "\n")
         state = prepare([document], metadata, no_auto=core.effective_no_auto(document, None),
                         diagnostics=True, text=text, data=records, guard=guard)
         new, count = rewrite(text, document, metadata, state, ids, diagnostics=True)
         if count:
-            changes.append((path, new, newline, count))
-    for path, new, newline, _ in changes:
-        core.atomic_write_text(path, new, newline=newline)
-    return [{"file": core.display_path(path), "markers": count} for path, _, _, count in changes]
+            if core.is_crlf_text(original):
+                new = new.replace("\n", "\r\n")
+            changes.append((path, original, new.encode("utf-8"), count))
+    return changes
+
+
+def files(paths, ids=None, *, selected_path=None):
+    return write_edits(file_edits(paths, ids, selected_path=selected_path))

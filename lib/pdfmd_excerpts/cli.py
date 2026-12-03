@@ -211,8 +211,10 @@ def add_source(path, key, file, mapping, *, guard=None):
 
 
 def remove_record(path, ident, place, entries, *, force=False, detach=False, guard=None):
+    edits = []
+
     def remove(current):
-        from .detach import files
+        from .detach import file_edits
         record = find(current, ident)
         # Re-scan inside the record lock, so concurrent record writers cannot race this decision.
         if not force:
@@ -224,10 +226,10 @@ def remove_record(path, ident, place, entries, *, force=False, detach=False, gua
                 raise RecordConflict(f"excerpt {ident} is cited in external metadata; edit it first or use --force")
             documents = [Path(item["file"]) for item, _ in cited]
             if documents:
-                files(documents, {ident}, selected_path=path, data=current, guard=guard)
+                edits.extend(file_edits(documents, {ident}, selected_path=path, data=current, guard=guard))
         current["excerpts"].remove(record)
         return {"removed": ident}
-    return update(path, remove, guard=guard)
+    return update(path, remove, guard=guard, edits=edits)
 
 
 def problem_answers(problems):

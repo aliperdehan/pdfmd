@@ -223,7 +223,26 @@ def locked(path):
                 fcntl.flock(handle.fileno(), fcntl.LOCK_UN)
 
 
-def update(path, change, *, guard=None):
+def write_edits(edits, complete=None):
+    """Replace prepared files and restore completed replacements if a write fails."""
+    for path, original, _, _ in edits:
+        if path.read_bytes() != original:
+            raise RecordError(f"{core.display_path(path)} changed during the excerpt edit")
+    done = []
+    try:
+        for path, original, edited, _ in edits:
+            core.atomic_write_bytes(path, edited)
+            done.append((path, original))
+        if complete is not None:
+            complete()
+    except (OSError, KeyboardInterrupt):
+        for path, original in reversed(done):
+            core.atomic_write_bytes(path, original)
+        raise
+    return [{"file": core.display_path(path), "markers": count} for path, _, _, count in edits]
+
+
+def update(path, change, *, guard=None, edits=()):
     with locked(path) as target:
         if guard is not None:
             guard(target)
@@ -234,5 +253,6 @@ def update(path, change, *, guard=None):
             raise RecordError("newer record version cannot be written")
         result = change(data)
         validate(data)
-        core.atomic_write_text(target, canonical(data), newline="\n")
+        payload = canonical(data)
+        write_edits(edits, lambda: core.atomic_write_text(target, payload, newline="\n"))
         return result
