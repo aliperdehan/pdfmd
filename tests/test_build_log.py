@@ -438,7 +438,9 @@ class SizeLimit(LimitProject):
     def test_build_enforces_the_limit(self):
         self.configure("{build-log-max-size: 2}")
         self.put("{build-log-max-size: 20}")
-        self.assert_clamped_build("build-log-max-size", "--verbose", "--build-log", "on")
+        # The logged command alone exceeds the limit, even with short CI paths.
+        title = "record-padding-" * 200
+        self.assert_clamped_build("build-log-max-size", "--verbose", "--build-log", "on", f"--metadata=title:{title}")
         done = self.command(self.source, "--last-build")
         self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
         self.assertIn("bytes cut out of the middle (build-log-max-size)", done.stdout)

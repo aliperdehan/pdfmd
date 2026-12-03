@@ -1,5 +1,13 @@
 # Changelog — pdfmd.py
 
+## v3.34.409e — 2026-12-03
+
+Pre-edit state: commit `330b7b19`. The test relied on a verbose record exceeding 2 KB,
+which depends on host paths and discoveries. Give the Pandoc command a title longer than
+the ceiling and keep the checks for both the clamped setting and the saved record marker.
+The original misses the marker in Linux CI and passes on the Mac. The revised test passes
+locally with Pandoc 3.1.3 and 3.13.
+
 ## v3.34.409d — 2026-12-03
 
 Pre-edit state: commit `c452b172`. The fixture put the user config beside the project
