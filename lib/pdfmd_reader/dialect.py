@@ -52,6 +52,15 @@ def _gfm_body(text: str, path: Path, metadata_files):
         blank = spaces(match[0])
         return blank.replace(" ", "x", 1) if match.lastgroup == "code" else blank
 
+    if ">" in text and ("```" in text or "~~~" in text):
+        from pdfmd_check.lint import mask_code
+
+        # The opener's container determines the fence extent. Extra quote
+        # markers in the fenced content are literal.
+        fenced_lines = set()
+        mask_code(text, container_fences=True, fenced_lines=fenced_lines)
+        text = "\n".join(spaces(line) if number in fenced_lines else line
+                         for number, line in enumerate(text.split("\n"), 1))
     visible = _PROSE.sub(mask, text)
     if "%%" in visible:
         preset = core.effective_preset(path, metadata_files)

@@ -224,6 +224,19 @@ class CommandLine(unittest.TestCase):
                 self.assertIn(quoted + "<p>Quoted prose</p>\n<table>", html)
                 self.assertIn("at lines 6; using relaxed Markdown", done.stdout)
 
+    def test_deep_preserves_fenced_code_when_quote_depth_changes(self):
+        literal = "~~~\n>>\nExample\nName | Value\n--- | ---\nA | B\n~~~"
+        for prefix in ("> ", "> > "):
+            with self.subTest(prefix=prefix):
+                quoted = "\n".join(prefix + line for line in literal.splitlines())
+                self.write("a.md", "---\npdfmd-options: {dialect-detect: deep}\n---\n\n"
+                           + quoted + "\n\nProse.\nName | Value\n--- | ---\nC | D\n")
+                done = self.run_pdfmd("a.md", "-t", "html", "-v")
+                self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+                html = (self.directory / "a.html").read_text(encoding="utf-8")
+                self.assertIn("<pre><code>&gt;&gt;\nExample\nName | Value\n--- | ---\nA | B", html)
+                self.assertEqual(html.count("<table>"), 1)
+
     def test_basic_keeps_its_body_and_hints_at_deep(self):
         self.write("a.md", "---\ntitle: Sample\n---\n\nProse.\n- entry\n")
         done = self.run_pdfmd("a.md", "-t", "html", "-v")

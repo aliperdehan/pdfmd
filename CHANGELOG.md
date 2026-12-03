@@ -1,5 +1,13 @@
 # Changelog — pdfmd.py
 
+## v3.34.354 — 2026-12-03
+
+Pre-edit state: commit `1bb6ee6`. Deep detection split the quoted fence mask on a literal
+quote marker and inserted a blank into the code. Mask fences using their opening
+containers before grouping by quote depth. The single- and nested-quote HTML regressions
+fail before and pass after with Pandoc 3.13 and 3.1.3. Adjacent prose tables still render
+under both versions.
+
 ## v3.34.353 — 2026-12-03
 
 Pre-edit state: commit `0f5afb0`. [tables] Pipe scans used the document margin to

@@ -217,6 +217,7 @@ def mask_inline(text: str, in_comment: bool) -> tuple[str, bool, int | None]:
 def mask_code(body: str, *, list_fences: bool = False, container_fences: bool = False,
               raw_divs: bool = False, loose_fences: bool = False,
               pre_blocks: list[tuple[int, str]] | None = None,
+              fenced_lines: set[int] | None = None,
               expose_fences: tuple[str, ...] = ()) -> tuple[str, list[tuple[int, str]]]:
     """``body`` with its fenced code, inline code (across a line break too) and comments blanked, and the
     (line, code) of what is never closed. The table pre-pass also follows list-relative fences
@@ -224,6 +225,7 @@ def mask_code(body: str, *, list_fences: bool = False, container_fences: bool = 
     ASCII table repair treats fences conservatively:
     with loose_fences it accepts any indentation and protects outdented lines until the closing fence.
     For the checks, pre_blocks collects closed HTML pre blocks and their offsets as they are masked.
+    If given, fenced_lines collects the one-based line numbers of fence markers and their contents.
     Leave the contents of closed fences with matching info strings visible to a caller that reads them."""
     lines = body.split("\n")
     out: list[str] = []
@@ -264,6 +266,8 @@ def mask_code(body: str, *, list_fences: bool = False, container_fences: bool = 
             character, length, opener, margin = fence
             within_fence = continued == len(containers) if container_fences else not nonblank or indent >= margin
             if loose_fences or within_fence:
+                if fenced_lines is not None:
+                    fenced_lines.add(number)
                 fence_line = line.lstrip(" \t") if loose_fences else expanded[margin:] if margin else relative
                 closing = FENCE_RE.match(fence_line)
                 if closing and closing.group(2)[0] == character and len(closing.group(2)) >= length \
@@ -336,6 +340,8 @@ def mask_code(body: str, *, list_fences: bool = False, container_fences: bool = 
                 container_paragraph = False
                 fence = (opening.group(2)[0], len(opening.group(2)), number, margin)
                 expose_fence = opening.group(3).strip() in expose_fences
+                if fenced_lines is not None:
+                    fenced_lines.add(number)
                 out.append(blank(line))
                 continue
         if not line.strip() and not in_comment:

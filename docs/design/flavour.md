@@ -1,4 +1,5 @@
 # Design: flavours and extra syntax (draft 1, public-safe body)
+True as of pdfmd 3.34.354 (2026-12-03; deep dialect fence masking).
 True as of pdfmd 3.34.352 (2026-12-03; Obsidian code after fences).
 True as of pdfmd 3.34.351 (2026-12-03; unclosed quoted hides).
 True as of pdfmd 3.34.346 (2026-12-03; deep blockquote detection).
@@ -36,7 +37,7 @@ The CLI's `md` alias expands a complete Markdown reader specification such as `m
 3. Syntax that gfm cannot read switches the whole file to Pandoc's Markdown: citations (`@key`), inline notes `^[…]`, raw LaTeX (`\cmd{`), grid/simple/multiline tables, example lists `(@)`, org captions, `\md{}`, a title block. The `AUTO READER` line (`--verbose`) names the syntax that decided.
    Cost accepted: Pandoc's Markdown sizes pipe-table columns differently from gfm (see the tables design file).
 4. `dialect-detect: basic|deep` (default `basic`): `deep` reads a front-matter document whose body uses GFM-style adjacency (a list, heading or table right after a text line, including within a blockquote) with the matching extensions, and reads a leading `+++` TOML block as metadata (Python 3.11+; older: a NOTE and the block dropped); `basic` WARNs about a leading TOML block. [docs]
-   A blank quoted line already separates blocks. Adjacent pipe tables get a blank line in the build copy at the same quote depth as the table (3.34.346).
+   A blank quoted line already separates blocks. Adjacent pipe tables get a blank line in the build copy at the same quote depth as the table (3.34.346). Fenced code stays masked when a literal quote marker changes the apparent depth.
 5. Both adaptive presets add `+smart+implicit_figures` to the gfm path and `+autolink_bare_uris+emoji` to the Pandoc path (3.32.23; before that a file without front matter lost curly quotes and figure captions).
 6. REJECTED and measured: `lists_without_preceding_blankline` as a default: it turns "J. Smith in" + "2020. It was good:" into an ordered list starting at 2020. `hard_line_breaks` only through the Obsidian rule; `short_subsuperscripts` clashes with snake_case words; wikilinks as links are not a default (a dead link in a PDF).
 
