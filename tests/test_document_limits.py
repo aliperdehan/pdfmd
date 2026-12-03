@@ -109,6 +109,15 @@ class Mechanism(LimitProject):
             self.configure("{diagram-timeout: 8, allow-document-diagram-timeout: true}")
             self.assertEqual(resolve(self.source, [], "diagram-timeout", 120, float), 10)
 
+    def test_nan_cannot_replace_the_ceiling(self):
+        from pdfmd_config.limits import resolve
+
+        self.configure("{diagram-timeout: 8}")
+        self.put("{diagram-timeout: .nan}")
+        with mock.patch.dict(os.environ, self.env), contextlib.redirect_stderr(io.StringIO()) as errors:
+            self.assertEqual(resolve(self.source, [], "diagram-timeout", 120, float), 8)
+            self.assertIn("diagram-timeout cannot exceed the user limit", errors.getvalue())
+
     def test_trust_is_per_source_and_resolved(self):
         from pdfmd_config.limits import resolve
         self.configure("{diagram-timeout: 8}")

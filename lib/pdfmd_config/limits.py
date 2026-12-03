@@ -4,6 +4,7 @@ state and display paths. Each consumer parses its own numbers and unlimited valu
 from __future__ import annotations
 
 import argparse
+import math
 import os
 import shlex
 import subprocess
@@ -101,18 +102,22 @@ def resolve(document: Path, metadata, name: str, default, parse, *, rank=lambda 
     from . import option_layers, global_config_layers
     from .trust import FOLDERS, trusted_folder_entries
 
+    def valid(candidate):
+        # YAML accepts NaN, which compares neither above nor below the ceiling.
+        return default if isinstance(candidate, float) and math.isnan(candidate) else candidate
+
     layers = option_layers(document, metadata, include_metadata=include_metadata)
     user = next((data.get("options") for kind, _, data in global_config_layers() if kind == "user"), {})
     allowed = (any(name in group for group in core.ALLOW_DOCUMENT_LIMITS_CLI)
                or core.option_flag(option_value(user, permission(name))) is True)
-    baseline = cli
+    baseline = valid(cli)
     if baseline is MISSING:
         baseline = next((given for _, _, options, global_layer in layers if global_layer
                          and (given := value(options, name)) is not MISSING), MISSING)
-        baseline = default if baseline is MISSING else parse(baseline)
-    projects = [(path, parse(given)) for _, path, options, global_layer in layers if not global_layer
+        baseline = default if baseline is MISSING else valid(parse(baseline))
+    projects = [(path, valid(parse(given))) for _, path, options, global_layer in layers if not global_layer
                 if (given := value(options, name)) is not MISSING]
-    projects = [(path, parse(given)) for path, given in extra] + projects
+    projects = [(path, valid(parse(given))) for path, given in extra] + projects
     if not projects:
         return baseline
     if allowed:

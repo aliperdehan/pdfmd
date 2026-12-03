@@ -1,5 +1,12 @@
 # Changelog — pdfmd.py
 
+## v3.34.372 — 2026-12-03
+
+Pre-edit state: commit `16b80ac`. YAML NaN values compare neither higher nor lower than a
+finite ceiling. Fall back to the reader's default before comparing such a value, so it
+cannot replace a tighter configured value. The regression uses a YAML NaN in project
+front matter.
+
 ## v3.34.371 — 2026-12-03
 
 Pre-edit state: commit `fb323e0`. A project could raise an explicit PDF backup count or
