@@ -62,7 +62,7 @@ def output_path(core, args, target_format: str, export=None) -> Path:
 def build(core, *, args, files: list[Path], excluded: list[Path], metadata, metadata_files: list[Path], target_format: str,
           engines: list[str], variables: list[str], pandoc_options: list[str], stamp_overrides: dict, embed_request,
           no_auto: list[str] | None, chapters: dict, notes: list[str], output: Path, log_path: Path | None, export=None) -> None:
-    transcript.CURRENT.get().start(log_path, files[0], output)
+    transcript.CURRENT.get().start(log_path, files[0], output, metadata_files)
     preambles: list[Path] = []
     if target_format in {"pdf", *core.TEX_STANDALONE_FORMATS}:
         preambles = core.document_preambles(files[0], pandoc_options, no_auto, metadata_files)

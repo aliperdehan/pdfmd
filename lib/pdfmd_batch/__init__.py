@@ -371,7 +371,7 @@ def run(core, *,
                     if run_log is not None and log_path not in initial_logs:
                         log.pending[:0] = run_log.pending or []
                         initial_logs.add(log_path)
-                log.start(log_path, file, output_file)
+                log.start(log_path, file, output_file, metadata_files)
                 presentation, metadata, file_engines = file_build(file)
                 preambles = preamble_for(file, metadata)
                 verbose = verbose_output(args.verbose)

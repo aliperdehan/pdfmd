@@ -1027,7 +1027,7 @@ def _run_main(tools, document_tools, argv, excerpts) -> None:
         stale.remember_build(logged_output, export, sources=scaffold_plan.files if scaffold_plan else (source,))
         if direct_kind is None and not presentation:
             need_engines(target_format)
-        transcript.CURRENT.get().start(transcript.destination(args.log, source, log_metadata), source, logged_output)
+        transcript.CURRENT.get().start(transcript.destination(args.log, source, log_metadata), source, logged_output, log_metadata)
         if source.suffix.lower() == ".qmd" or direct_kind is not None:
             from pdfmd_direct.route import build_standalone
             kind, crop_metadata = (("quarto", []) if source.suffix.lower() == ".qmd" else (direct_kind, source_metadata))

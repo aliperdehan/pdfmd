@@ -1,5 +1,13 @@
 # Changelog — pdfmd.py
 
+## v3.34.252 — 2026-12-03
+
+Pre-edit state: commit `64eea9f`. The transcript collision check omitted the
+selected YAML files, so the header could damage metadata before Pandoc read it. Include
+resolved metadata in the existing path and file identity checks before opening a log.
+Regressions fail before on single, batch and both report routes, and on a hard link
+to discovered YAML. They pass with Pandoc 3.13 and 3.1.3.
+
 ## v3.34.251 — 2026-12-03
 
 Pre-edit state: commit `2e04ad3`. The shared bibliography merge still opened

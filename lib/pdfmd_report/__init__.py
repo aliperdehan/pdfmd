@@ -174,7 +174,7 @@ def _run(core, *, records,
                     stamp_overrides=stamp_overrides, embed_request=embed_request, no_auto=report_no_auto,
                     chapters=report_chapters, notes=title_notes, output=output, log_path=log_path, export=export)
         return
-    transcript.CURRENT.get().start(log_path, files[0], output)
+    transcript.CURRENT.get().start(log_path, files[0], output, metadata_files)
     from pdfmd_config.project_styles import pdf_writer, template_args
 
     BUILD.update(engine=None, failed=[], tried=[], chain=None, repaired=[], output=None)

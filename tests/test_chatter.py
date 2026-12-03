@@ -219,6 +219,32 @@ class Chatter(unittest.TestCase):
         self.assertIn("is the build input or output", done.stderr)
         self.assertNotEqual(done.returncode, 0, done.stdout + done.stderr)
 
+    def test_log_cannot_append_to_selected_yaml(self):
+        self.write("b.md")
+        metadata = self.folder / "style.yaml"
+        original = b"title: Sample\n"
+        for names, route in ((("a.md",), "route"), (("-b", "a.md", "b.md"), "route"),
+                             (("-r", "a.md", "b.md"), "route"), (("-r", "a.md", "b.md"), "patch")):
+            with self.subTest(names=names, route=route):
+                self.settings(f"  report-build: {route}\n")
+                metadata.write_bytes(original)
+                done = self.run_pdfmd(*names, "--to", "html", "-y", "style.yaml", "--log", "style.yaml")
+                self.assertEqual(metadata.read_bytes(), original)
+                self.assertIn("is the build input or output", done.stderr)
+                self.assertNotEqual(done.returncode, 0)
+
+    def test_log_cannot_append_to_a_hard_link_to_discovered_yaml(self):
+        metadata = self.folder / "metadata.yaml"
+        original = metadata.read_bytes()
+        try:
+            os.link(metadata, self.folder / "build.log")
+        except OSError as error:
+            self.skipTest(f"hard links unavailable: {error}")
+        done = self.run_pdfmd("a.md", "--to", "html", "--log", "build.log")
+        self.assertEqual(metadata.read_bytes(), original)
+        self.assertIn("is the build input or output", done.stderr)
+        self.assertNotEqual(done.returncode, 0)
+
     def test_summary_follows_the_result_and_counts_hidden_warnings(self):
         done = self.run_pdfmd("a.md", "-qq", "--summary")
         self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
