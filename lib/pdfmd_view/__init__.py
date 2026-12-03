@@ -145,8 +145,8 @@ def view_sources(args, scratch: Path, made: list[Path]) -> list[Path]:
 
 def stdin_build(args) -> None:
     """`pdfmd -`: Markdown read from standard input is built like a file. It sits in the current folder for the length of the
-    run (a relative picture or include resolves there) and is shown as `stdin.md`; the result is `stdin.pdf` (or `stdin.<ext>`
-    for `--to`) unless `-o` names it. `-o -` and `--view` read standard input in terminal_view()."""
+    run (a relative picture or include resolves there) and is shown as `stdin.md`. Build planning uses the `stdin` stem
+    for the selected formats. `-o -` and `--view` read standard input in terminal_view()."""
     if sys.stdin.isatty():
         print("reading Markdown from the terminal, Ctrl-D to finish", file=sys.stderr)
     text = sys.stdin.buffer.read()
@@ -160,9 +160,6 @@ def stdin_build(args) -> None:
     core.DISPLAY_ALIAS[source] = core.DISPLAY_ALIAS[source.resolve()] = source.with_name("stdin.md")
     args.path = [source]
     args.stdin_source = source.resolve()
-    if args.out is None and len(args.to_many or ()) <= 1:
-        target = args.to or "pdf"
-        args.out = Path.cwd() / ("stdin" + core.FORMAT_EXTENSION.get(target, "." + target))
 
 
 def view_wants_pager(args, first: Path) -> bool:

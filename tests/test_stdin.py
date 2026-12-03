@@ -53,6 +53,20 @@ class Stdin(unittest.TestCase):
             self.assertTrue((Path(directory) / "named.pdf").is_file())
             self.assertFalse((Path(directory) / "stdin.pdf").exists())
 
+    @unittest.skipUnless(shutil.which("gs") and importlib.util.find_spec("pypdf"),
+                         "needs Ghostscript and pypdf")
+    def test_default_output_list_uses_the_stdin_basename(self):
+        source = "---\npdfmd-options: {default-output: [pdf, png]}\n---\n\nA page.\n"
+        for flags, pdf, png in (((), "stdin.pdf", True),
+                                (("-o", "named.pdf"), "named.pdf", False),
+                                (("--to", "pdf"), "stdin.pdf", False)):
+            with self.subTest(flags=flags), tempfile.TemporaryDirectory() as directory:
+                done = run(directory, source, "-e", "inkmd", "--no-stamp", *flags, bare=False)
+                self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+                self.assertTrue((Path(directory) / pdf).is_file())
+                self.assertEqual((Path(directory) / "stdin.png").is_file(), png)
+                self.assertEqual(list(Path(directory).glob(".pdfmd-stdin-*")), [])
+
     @unittest.skipUnless(shutil.which("pandoc"), "needs Pandoc")
     def test_unwritable_current_directory_keeps_scratch_source_until_build_finishes(self):
         with tempfile.TemporaryDirectory() as directory:

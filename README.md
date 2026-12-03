@@ -1442,7 +1442,8 @@ gave `--verbose`; everything else a build prints goes to standard error, so stan
 else. `--view -o x.ansi` saves the file and shows nothing; `--view` with another `--to` is refused.
 
 `pdfmd -` is the same idea for an ordinary build: the Markdown on standard input is built like a file, and the result is
-`stdin.pdf` (`stdin.html`, `stdin.docx` ... with `--to`) in the current folder, or the name `-o` gives it. The text sits in a
+`stdin.pdf` in the current folder by default. Other formats selected by `--to` or `pdfmd-options.default-output`
+use the same `stdin` basename unless `-o` gives a name. The text sits in a
 hidden file in the folder while the build runs, so a relative picture or include resolves there, and the OK line calls it
 `stdin.md`. Plain `pdfmd` never reads standard input, a pipe included (a script's inherited pipe looks the same, so it builds the Markdown files of the folder, or says there are none and names `pdfmd -`); name the `-` when the pipe is the document.
 

@@ -783,6 +783,7 @@ global configuration (including `--setup`). It is read per document in
 `-b` batch mode and from the first file in `-r` report mode. Use a YAML list
 such as `[pdf, png, html]` or a quoted comma-separated string. The PDF and
 its pictures share one build. Other formats each use their own writer.
+For input from `pdfmd -`, the selected formats use the `stdin` basename.
 A missing PDF engine matters only for formats that use the PDF build.
 
 `pdfmd-options: {html: {...}}` shapes an HTML build; without a full

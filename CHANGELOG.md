@@ -1,5 +1,12 @@
 # Changelog — pdfmd.py
 
+## v3.34.276 — 2026-12-03
+
+Pre-edit state: commit `fc913df`. The standard-input helper inserted an output filename
+before format selection, making PDF look explicit. Let build planning choose the formats
+and apply the stdin basename. The standard-input module passes with Pandoc 3.13 and 3.1.3,
+including PDF and PNG defaults, explicit overrides and mixed writers.
+
 ## v3.34.275 — 2026-12-03
 
 Pre-edit state: commit `4156ef8`. [tables] The width filter treated global metadata as
