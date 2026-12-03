@@ -21,7 +21,7 @@ from pdfmd_base.markdown import FENCE_RE, PARAGRAPH_BOUNDARY_RE, continue_contai
 _PROTECTED = (
     r"(?P<front>\A(?:[ \t]*\r?\n)*---[ \t]*\r?\n(?=[ \t]*\S).*?^(?:---|\.\.\.)[ \t]*\r?$)"
     r"|(?P<fence>^[ \t]{0,3}(?P<mark>`{3,}|~{3,})[^\n]*\n.*?(?:^[ \t]{0,3}(?P=mark)[`~]*[ \t]*\r?$|\Z))"
-    r"|(?P<html><!--.*?-->)"
+    r"|(?P<html>(?<!\\)(?:\\\\)*<!--.*?-->)"
     r"|(?P<display>\$\$.*?\$\$)"
     r"|(?P<code>(?<!`)(?P<ticks>`+)(?!`)(?:(?!\n[ \t]*\r?\n).)*?(?<!`)(?P=ticks)(?!`))"
     r"|(?P<math>(?<![\\$])\$(?!\s)[^$\n]*?(?<!\s)\$(?!\d))"
@@ -35,8 +35,8 @@ class Comments(NamedTuple):
     unclosed: list[int]             # the lines (from 1) of a `%%` with no closing `%%` (its comment runs to the end)
 
 
-def _indented_code(text: str):
-    """Offsets of code lines, measuring indentation inside all enclosing containers."""
+def _indented_code(text: str, *, container_fences=False):
+    """Offsets of indented code lines and optionally fences inside containers."""
     containers = []
     boundary, in_code = True, False
     fence = ""
@@ -53,6 +53,8 @@ def _indented_code(text: str):
         left_container = continued < len(containers)
         if fence:
             if not left_container:
+                if container_fences and containers:
+                    yield start, end
                 closing = FENCE_RE.match(relative)
                 if closing and closing[2].startswith(fence) and not closing[3].strip():
                     fence = ""
@@ -74,18 +76,20 @@ def _indented_code(text: str):
                 opening = None if in_html else FENCE_RE.match(relative)
                 if opening and (opening[2][0] == "~" or "`" not in opening[3]):
                     fence = opening[2]
+                    if container_fences and containers:
+                        yield start, end
                 boundary = bool(fence or PARAGRAPH_BOUNDARY_RE.match(body.rstrip("\r")))
 
 
 def _marks(text: str) -> list[int]:
-    if "    " not in text and "\t" not in text:
+    if "    " not in text and "\t" not in text and ">" not in text:
         return [match.start() for match in _SCAN.finditer(text) if match.lastgroup == "percent"]
-    spans = iter(_indented_code(text))
+    spans = iter(_indented_code(text, container_fences=True))
     span = next(spans, None)
     marks = []
     cursor = 0
     while match := _SCAN.search(text, cursor):
-        while span and span[0] < cursor:
+        while span and span[1] <= match.start():
             span = next(spans, None)
         if span and span[0] <= match.start():
             cursor = span[1]

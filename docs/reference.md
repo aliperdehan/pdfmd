@@ -1629,7 +1629,8 @@ to keep the original callout and task syntax.
 
 The Obsidian and pdfmd flavours hide `%%comments%%` in single documents, report and book chapters, and split-document
 parts. `--show-comments` displays them as HTML comments or as the writer's comment boxes. Heading listings, section
-selection and citation detection ignore their contents. Percent delimiters in indented and fenced code stay literal.
+selection and citation detection ignore their contents. Percent delimiters in indented and fenced code stay literal,
+including inside a quote. An escaped HTML comment opener leaves subsequent percent comments active.
 For comments and excerpt scans, a bullet or an ordered list starting at 1 can interrupt a paragraph.
 An ordered marker such as `20.` immediately after paragraph text stays in the prose.
 

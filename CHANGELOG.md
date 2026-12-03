@@ -1,5 +1,15 @@
 # Changelog — pdfmd.py
 
+## v3.34.417 — 2026-12-03
+
+Pre-edit state: commit `a8c830f4`.
+
+The percent comment scan took escaped HTML openers as real comments
+and scanned the body of a fence inside a quote. Require an unescaped
+HTML opener and follow the fence within its original container. Unit
+tests cover one, two and three escapes and both fence characters,
+with an extra quote marker inside and a real comment after the fence.
+
 ## v3.34.416 — 2026-12-03
 
 Pre-edit state: commit `cd35fb8e`.

@@ -1,5 +1,5 @@
 # Design: flavours and extra syntax (draft 1, public-safe body)
-True as of pdfmd 3.34.416 (2026-12-03; Preserve hide markers in quoted indented code).
+True as of pdfmd 3.34.417 (2026-12-03; Protect Obsidian comments in quoted fences).
 True as of pdfmd 3.34.354 (2026-12-03; deep dialect fence masking).
 True as of pdfmd 3.34.352 (2026-12-03; Obsidian code after fences).
 True as of pdfmd 3.34.351 (2026-12-03; unclosed quoted hides).
@@ -61,6 +61,8 @@ Four spaces of indentation after the quote prefix protect literal hide div marke
 Built, with the version that brought it:
 - `%%comments%%` (3.32.20-21): hidden in every output; a `%%` on its own line opens a multi-line comment; literal in code, math, front matter and HTML comments; a later `%%` closes; an unclosed `%%`: hides to the end of the note in a vault (verified in the app), kept as text with a WARN in `pdfmd` (`unclosed-comment: hide|keep`); `show-comments` draws them as a labelled box. Fence spellings inside HTML comments do not affect following indented code. Six interleavings with HTML comments were checked against the app and agree.
   Indented code stays literal inside lists and block quotes. Only an ordered list starting at 1 can interrupt a paragraph. A fenced block ends the paragraph, so a later ordered item can start indented code immediately after the closing fence.
+  Fences inside quote and list containers protect percent delimiters even when a code line starts with an extra quote marker.
+  An odd run of backslashes escapes an HTML opener and leaves subsequent percent comments active.
 - Image embeds `![[img.png|300]]` / `|300x200` (3.32.25): found by name (relative path, the document's folder, below it (unique name wins, nearest if several, WARN), in a vault the vault root plus `attachmentFolderPath`); a missing file gives a WARN and a placeholder box; `|N` is CSS pixels, 1 px = 0.75 pt (`embed-px-to-pt`), capped at the text width (`embed-fit: text-width|none`), `embed-search`. Works in the `pdfmd` flavour too (pdfmd's own image-embed syntax).
 - Wikilinks as text (3.32.26): `[[A|alias]]` -> alias, `[[A#H]]` -> "A > H", `[[#H]]` -> H; `![[x]]`, `[[_TOC_]]`, `[[fullcite:key]]`, `[[1]](url)` untouched. Resolution to real links of the same document or build (3.34.25, links.py) is gated by the flavour name.
   A target with an empty filename, such as `[[.]]`, follows the missing-note fallback.

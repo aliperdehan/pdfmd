@@ -29,6 +29,21 @@ from pdfmd_obsidian import hide_comments  # noqa: E402
 
 
 class HideComments(unittest.TestCase):
+    def test_escaped_html_openers_do_not_mask_percent_comments(self):
+        for count in (1, 2, 3):
+            with self.subTest(count=count):
+                opener = "\\" * count + "<!--"
+                text = f"{opener}\n%%HIDDEN%%\n-->\n"
+                expected = f"{opener}\n-->\n" if count % 2 else text
+                self.assertEqual(hide_comments(text).text, expected)
+
+    def test_quoted_fences_keep_percent_comments_even_with_literal_quote_markers(self):
+        for fence in ("~~~", "```"):
+            with self.subTest(fence=fence):
+                quoted = f"> {fence}markdown\n> > %%PUBLIC%%\n> {fence}\n"
+                text = quoted + "\n%%HIDDEN%%\n"
+                self.assertEqual(hide_comments(text).text, quoted + "\n")
+
     def hidden(self, text):
         return hide_comments(text).text
 
