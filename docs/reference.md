@@ -1942,7 +1942,9 @@ participate in citation resolution.
 ### Document limits
 
 For a limit covered by this policy, the user config, global metadata and any
-corresponding command-line value set the ceiling. Front matter, project metadata
+corresponding command-line value set the ceiling. Store lasting ceilings in the
+user config or per-install config. A project can omit or replace global metadata.
+Front matter, project metadata
 and folder settings can tighten it. An ignored increase emits
 `document-limit-clamped`. In the user's config under `options:`, turn on
 `allow-document-NAME` for the individual limit, or use

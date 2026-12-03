@@ -1,5 +1,12 @@
 # Changelog — pdfmd.py
 
+## v3.34.392 — 2026-12-03
+
+Pre-edit state: commit `b0675fd7`. A ceiling in global metadata applies only
+when the build selects that metadata. Document user and per-install config as
+the place for persistent ceilings in the reference, design and setup. The
+regression contrasts included and omitted metadata and checks the setup guidance.
+
 ## v3.34.391a — 2026-12-03
 
 Pre-edit state: commit `67d85279`. A repeated PDF skips the copy and leaves

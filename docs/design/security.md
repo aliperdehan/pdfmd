@@ -26,7 +26,8 @@ History: notes entries 3bt/3bu (Quarto trust model), 3du point 8 and 18 (kit tru
 
 Each adopting reader retains its numeric syntax and supplies an ordering for
 unlimited values. The user's ceiling applies by default, and the tightest
-project value wins. Each limit has an independent `allow-document-NAME` user
+project value wins. Lasting ceilings belong in the user or per-install config.
+Project metadata discovery can omit or replace the global metadata. Each limit has an independent `allow-document-NAME` user
 setup switch, default off. `--allow-document-limits NAME[,NAME]` applies for
 one invocation. An explicit `--trust DIR` permits increases from files inside
 that resolved tree for documents inside it. The legacy Lua-only list still

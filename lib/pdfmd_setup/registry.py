@@ -965,7 +965,8 @@ def _settings(choice, text, no_auto_kinds, setup_ui_choices, on_off) -> list[Set
              "Transparent uses the format's default. Per run: --image-background.", "Output"),
         # -- checks and limits
         *(choice(f"options.{permission(name)}", f"Let project files raise {name}", on_off, "",
-                 "User config only. For just one run, use --allow-document-limits.",
+                 "Permission is user config only. Set lasting ceilings in the user or per-install config. "
+                 "Projects can omit global metadata. For one run, use --allow-document-limits.",
                  "Checks and limits") for name in LIMITS),
         choice("options.allow-document-tool-paths", "Let project files pin executable and Lua reader paths", on_off, "",
                "User config only. For one run, use --allow-document-limits tool-paths.", "Checks and limits"),

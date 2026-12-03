@@ -85,6 +85,23 @@ class Mechanism(LimitProject):
         self.assertEqual(bad.returncode, 2)
         self.assertIn("bogus", bad.stderr)
 
+    def test_setup_explains_which_ceiling_survives_omitted_global_metadata(self):
+        from pdfmd_config.limits import resolve
+        from pdfmd_setup.registry import settings_for
+
+        shared = self.root / "metadata.yaml"
+        shared.write_text("pdfmd-options: {diagram-timeout: 8}\n", encoding="utf-8")
+        self.configure("{}")
+        self.put("{diagram-timeout: 10}")
+        with mock.patch.dict(os.environ, self.env), contextlib.redirect_stderr(io.StringIO()):
+            self.assertEqual(resolve(self.source, [shared], "diagram-timeout", 120, float), 8)
+            self.assertEqual(resolve(self.source, [], "diagram-timeout", 120, float), 10)
+            self.configure("{diagram-timeout: 8}")
+            self.assertEqual(resolve(self.source, [], "diagram-timeout", 120, float), 8)
+        row = next(setting for setting in settings_for(()) if setting.key == "options.allow-document-diagram-timeout")
+        self.assertIn("per-install config", row.help)
+        self.assertIn("omit global metadata", row.help)
+
     def test_resolution_and_permissions(self):
         from pdfmd_config.limits import resolve, scope
         self.configure("{diagram-timeout: 8}")
