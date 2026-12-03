@@ -75,8 +75,9 @@ def check_pandoc_defaults(options, directory):
     defaults = core.load_package("pdfmd_config.pandoc_defaults")
     try:
         defaults.defaults_value("metadata", options, directory, inspect=inspect)
-    except (FileNotFoundError, ValueError):
-        pass  # Pandoc reports a missing or malformed defaults file.
+    except (OSError, ValueError, RuntimeError, OverflowError) as error:
+        reject(f"{error}. Name defaults inside the invocation folder, adjust --agent-defaults-max-kib, "
+               "or use --profile off.")
 
 
 def require_engine(args, pandoc_options):

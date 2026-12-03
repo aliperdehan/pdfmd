@@ -1910,6 +1910,10 @@ or `-o -`. Stdin, directory input, existing-PDF exports, batch, report, watch
 and documents in parts need `--profile off`. The build uses built-in defaults, the named
 document, explicit `-y FILE` metadata and Pandoc `--defaults FILE`. It skips user and
 per-install config defaults, folder settings and automatic metadata selection.
+Named and nested Pandoc defaults must resolve inside the invocation folder.
+Each defaults file is capped at 1024 KiB. Set a different positive cap for the
+run with `--agent-defaults-max-kib KIB`. Local defaults can use an implicit
+`.yaml` suffix. A missing, invalid or oversized defaults file is a usage error.
 `--config` is another spelling of `--setup`.
 Document and metadata tool location pins are ignored with `document-tool-path`,
 including bare executable names. Use the command-line tool flags. A document

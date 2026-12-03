@@ -1,5 +1,5 @@
 # Design: pdfmd for agents and the one result format (draft 1, public-safe body)
-True as of pdfmd 3.34.426 (2026-12-03; Warn only for recognised profile names in metadata).
+True as of pdfmd 3.34.427 (2026-12-03; Confine and bound agent Pandoc defaults).
 Marks: [exists] found in the checkout by that script; [docs] documented (docs/agents.md, README, docs/reference.md, `--help`, the `--setup` registry); [entry] only in an old entry, never re-checked.
 History: notes entries 3ff (two reviews by an outside agent), 3fk (a second hands-on review), 3dn (build time and record), 3dj item 5 + N146 (the chatter ladder), 3bh (`--show-config`/`--doctor --json`), 3do S3 (`--serve`/`--api`), 3dg (agent surfaces), D155/N157 (the Colophon API and plug-ins), D158 (assistant), N156.
 
@@ -99,7 +99,10 @@ routing, including streaming and existing-PDF export. Streaming a named Markdown
 file keeps its purpose in the profile. Configuration is isolated after profile selection, including per-install
 and folder defaults. `--config` is a setup alias, so named settings come through
 the document, `-y FILE` and Pandoc `--defaults FILE`. A defaults file cannot add an
-input or change the destination or engine via Pandoc. Disk build records are
+input or change the destination or engine via Pandoc. Named and nested defaults
+must resolve within the invocation folder and fit the per-file byte cap.
+`--agent-defaults-max-kib` changes the 1024 KiB default for one run.
+Disk build records are
 off unless `--build-log` asks for them, and transcripts require `--log FILE`.
 `--json` writes to stdout. Stamps, backups, history and the remembered Lua notice
 are suppressed. The output follows normal build chatter.

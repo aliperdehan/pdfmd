@@ -1,5 +1,18 @@
 # Changelog — pdfmd.py
 
+## v3.34.427 — 2026-12-03
+
+Pre-edit state: commit `cf5ed51b`.
+
+The agent check could read an outside or unbounded defaults file,
+and deferred read failures to Pandoc. Require every named and nested
+file to resolve inside the invocation folder. Read at most the configured
+byte cap plus one byte, using a default of 1024 KiB per file. The caller
+sets the cap with --agent-defaults-max-kib. Use bounded resolution for
+later defaults scans in the same run. Regression tests cover absolute,
+parent-relative and linked escapes, nested suffix lookup, a multibyte
+boundary, an alternate cap and rejection of extra input files.
+
 ## v3.34.426 — 2026-12-03
 
 Pre-edit state: commit `f33d68b4`.

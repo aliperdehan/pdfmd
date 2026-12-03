@@ -314,6 +314,57 @@ with patch.object(pdfmd, "doctor_report", side_effect=doctor):
         self.assertIn("sets input-files", done.stderr)
         self.assertFalse(self.source.with_suffix(".html").exists())
 
+    @unittest.skipUnless(shutil.which("pandoc"), "Pandoc is needed for defaults files")
+    def test_profile_defaults_stay_inside_the_invocation_folder(self):
+        project = self.root / "project"
+        project.mkdir()
+        outside = self.root / "outside.yaml"
+        outside.write_text("metadata: {pagetitle: Outside}\n", encoding="utf-8")
+        cases = [outside, "../outside.yaml"]
+        linked = project / "linked.yaml"
+        try:
+            linked.symlink_to(outside)
+        except (OSError, NotImplementedError):
+            pass
+        else:
+            cases.append(linked)
+        base = project / "base.yaml"
+        base.write_text("defaults: ../outside.yaml\n", encoding="utf-8")
+        cases.append(base)
+        env = {**self.env, "PDFMD_NO_PROMPT": "1"}
+        for defaults in cases:
+            with self.subTest(defaults=defaults):
+                done = subprocess.run(
+                    [sys.executable, str(CLI), "--profile", "agent", str(self.source), "-t", "html",
+                     "--defaults", str(defaults)], cwd=project, env=env, input="", capture_output=True,
+                    encoding="utf-8", timeout=30,
+                )
+                self.assertEqual(done.returncode, 2, done.stderr)
+                self.assertIn("outside the invocation folder", done.stderr)
+        self.assertFalse(self.source.with_suffix(".html").exists())
+
+    @unittest.skipUnless(shutil.which("pandoc"), "Pandoc is needed for defaults files")
+    def test_profile_bounds_each_named_and_nested_defaults_file(self):
+        nested = self.root / "nested.yaml"
+        nested.write_text("#" + "a" * (1024 * 1024) + "\nmetadata: {pagetitle: Nested}\n", encoding="utf-8")
+        base = self.root / "base.yaml"
+        base.write_text("defaults: nested\n", encoding="utf-8")
+        for defaults in (base, nested):
+            with self.subTest(defaults=defaults):
+                done = self.call("--profile", "agent", self.source, "-t", "html", "--defaults", defaults)
+                self.assertEqual(done.returncode, 2, done.stderr)
+                self.assertIn("exceeds 1024 KiB", done.stderr)
+                self.assertIn(nested.name, done.stderr)
+        nested.write_text("metadata: {pagetitle: Nested}\n#" + "é" * 620 + "\n", encoding="utf-8")
+        args = ("--profile", "agent", self.source, "-t", "html", "--standalone", "--defaults", base,
+                "--agent-defaults-max-kib")
+        refused = self.call(*args, 1)
+        self.assertEqual(refused.returncode, 2, refused.stderr)
+        self.assertIn("exceeds 1 KiB", refused.stderr)
+        accepted = self.call(*args, 2)
+        self.assertEqual(accepted.returncode, 0, accepted.stderr)
+        self.assertIn("<title>Nested</title>", self.source.with_suffix(".html").read_text(encoding="utf-8"))
+
     @unittest.skipUnless(shutil.which("pandoc"), "Pandoc is needed for defaults and metadata files")
     def test_profile_warning_requires_a_known_profile_name(self):
         metadata = self.root / "named.yaml"

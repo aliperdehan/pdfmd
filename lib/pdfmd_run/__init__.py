@@ -129,6 +129,10 @@ def _run_main(tools, document_tools, argv, excerpts) -> None:
     agent = profile == "agent"
     if agent and args.setup is None:
         tools.callback(config.ISOLATED.reset, config.ISOLATED.set(True))
+        if args.agent_defaults_max_kib < 1:
+            profiles.reject("--agent-defaults-max-kib needs a positive integer.")
+        defaults = core.load_package("pdfmd_config.pandoc_defaults")
+        tools.enter_context(defaults.bounded(Path.cwd(), args.agent_defaults_max_kib))
     else:
         refuse_disabled(args, hidden, parser)
     if agent and (args.watch or args.batch or args.report):

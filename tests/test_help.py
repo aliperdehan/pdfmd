@@ -116,6 +116,10 @@ class TieredHelp(unittest.TestCase):
         for topic in ("output", "all"):
             self.assertIn("options.engine-error-scan-kib", run("--help", topic).stdout)
 
+    def test_profile_defaults_limit_has_a_help_topic(self):
+        for topic in ("setup", "all"):
+            self.assertIn("--agent-defaults-max-kib", run("--help", topic).stdout)
+
     def test_the_output_help_names_registered_engine_cards(self):
         text = run("--help", "output").stdout
         for phrase in ("-e CARD", "converter card", "--doctor", "lower, never raise"):

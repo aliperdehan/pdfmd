@@ -730,6 +730,9 @@ def build_parser() -> argparse.ArgumentParser:
                              "an existing -o file, including in Python API extra_args. "
                              "Document tool pins are ignored and document limits can only tighten. "
                              "Use --log FILE or --build-log MODE to request a saved diagnostic record")
+    parser.add_argument("--agent-defaults-max-kib", type=int, default=1024, metavar="KIB",
+                        help="under the agent profile, cap each named or nested Pandoc defaults file at KIB "
+                             "(positive integer, default 1024). Defaults must resolve inside the invocation folder")
     parser.add_argument("--setup", "--config", nargs="?", const="", metavar="SCREEN",
                         help="change pdfmd's global defaults from a menu (a numbered list; `--setup fancy` is the optional "
                              "full-screen one, installed by `pdfmd --install tui`) instead of editing the config file. "

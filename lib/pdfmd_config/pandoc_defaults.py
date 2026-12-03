@@ -2,10 +2,44 @@
 from __future__ import annotations
 
 import os
+from contextlib import contextmanager
+from contextvars import ContextVar
 from pathlib import Path
 
 from pdfmd_base import core
 from pdfmd_base import pandoc_run
+
+
+_BOUNDED = ContextVar("bounded_pandoc_defaults", default=None)
+
+
+@contextmanager
+def bounded(root: Path, kib: int):
+    token = _BOUNDED.set((root.resolve(), kib))
+    try:
+        yield
+    finally:
+        _BOUNDED.reset(token)
+
+
+def _local_defaults(name: str, directory: Path, root: Path, kib: int) -> tuple[str, Path]:
+    """Read only checked local files, including Pandoc's implicit .yaml suffix."""
+    if "${" in name:
+        raise ValueError(f"{name}: variable names in defaults paths are refused")
+    path = directory / name
+    candidates = (path,) if path.suffix else (path, path.with_name(path.name + ".yaml"))
+    for candidate in candidates:
+        resolved = candidate.resolve()
+        if not resolved.is_relative_to(root):
+            raise ValueError(f"{candidate}: defaults file is outside the invocation folder")
+        if not resolved.is_file():
+            continue
+        with resolved.open("rb") as stream:
+            raw = stream.read(kib * 1024 + 1)
+        if len(raw) > kib * 1024:
+            raise ValueError(f"{candidate.name}: defaults file exceeds {kib} KiB")
+        return raw.decode("utf-8-sig"), candidate
+    raise FileNotFoundError(f"{path}: no local defaults file found")
 
 
 def option_values(command: list[str], long: str, short: str = "") -> list[str]:
@@ -64,11 +98,15 @@ def _merge_default(key: str, earlier, later):
 def defaults_option(name: str, directory: Path, command: list[str], seen: set[Path], key: str, inspect=None):
     """An option selected by a local defaults file (including its nested defaults)."""
     def visit(default):
-        text, path = template_source(default, directory, command, ".yaml", "defaults")
-        path = path.resolve()
-        if path in seen:
+        boundary = _BOUNDED.get()
+        if boundary is None:
+            text, path = template_source(default, directory, command, ".yaml", "defaults")
+        else:
+            text, path = _local_defaults(default, directory, *boundary)
+        resolved = path.resolve()
+        if resolved in seen:
             return iter(()), {}
-        seen.add(path)
+        seen.add(resolved)
         try:
             data = core.yaml.safe_load(text) if core.yaml is not None else {}
         except core.yaml.YAMLError as error:
