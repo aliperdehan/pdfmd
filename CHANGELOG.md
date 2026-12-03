@@ -1,5 +1,12 @@
 # Changelog — pdfmd.py
 
+## v3.34.275 — 2026-12-03
+
+Pre-edit state: commit `4156ef8`. [tables] The width filter treated global metadata as
+document metadata for row styling and fallback width. Resolve table-style, table-row-
+spacing and table-chars through the complete option cascade before passing them to Lua.
+LaTeX export regressions confirm all three values with Pandoc 3.13 and 3.1.3.
+
 ## v3.34.274 — 2026-12-03
 
 Pre-edit state: commit `8775683`. The batch cache folded source names to lowercase,

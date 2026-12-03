@@ -133,8 +133,8 @@ def width_filter_args(width_filter: Path, *, command: list[str] | None = None, c
     if re.fullmatch(r"[0-9]+(?:\.[0-9]*)?", spacing):
         args += ["-M", f"pdfmd-table-row-spacing={spacing}"]
     if document is not None:
-        # Use the regular metadata readers for the per-layer top-level option rule.
-        layers = core.option_sources(document, metadata_files or [], with_config=False)
+        # Resolve these settings before Pandoc merges the metadata mappings.
+        layers = core.option_sources(document, metadata_files or [])
         for key in ("table-chars", "table-style", "table-row-spacing"):
             for _, layer in layers:
                 if key in layer:

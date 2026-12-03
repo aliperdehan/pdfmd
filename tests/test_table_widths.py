@@ -422,6 +422,26 @@ class RowSpacing(unittest.TestCase):
                 self.assertNotIn(self.ADJUST, export_table(self, self.LONG_TABLE, disabled, files=files)[0])
                 self.assertNotIn(self.ADJUST, export_table(self, self.LONG_TABLE)[0])
 
+    def test_folder_table_settings_outrank_global_metadata(self):
+        with tempfile.TemporaryDirectory() as name:
+            config = Path(name) / "config.yaml"
+            config.write_text("options: {}\n", encoding="utf-8")
+            config.with_name("metadata.yaml").write_text(
+                "pdfmd-options: {table-style: spaced, table-row-spacing: 2, table-chars: 60}\n", encoding="utf-8")
+            with patch.dict(os.environ, PDFMD_CONFIG=str(config)):
+                for setting, sample, expected, excluded in (
+                    ("table-style: off", self.LONG_TABLE, "", self.ADJUST),
+                    ("table-style: spaced, table-row-spacing: 1.6", self.LONG_TABLE,
+                     self.ADJUST + "{1.6}", self.ADJUST + "{2}"),
+                    ("table-chars: 120", CharacterBudget.TEXT, "", r"\real{"),
+                ):
+                    with self.subTest(setting=setting):
+                        files = {".pdfmd/config.yaml": "options: {" + setting + "}\n"}
+                        tex, _ = export_table(self, sample, "", "--no-auto", "margin", files=files)
+                        if expected:
+                            self.assertIn(expected, tex)
+                        self.assertNotIn(excluded, tex)
+
     def test_top_level_row_style_follows_metadata_precedence(self):
         spaced = "table-style: ' Spaced '\ntable-row-spacing: 1.6"
         disabled = "pdfmd-options: {table-style: off}"
