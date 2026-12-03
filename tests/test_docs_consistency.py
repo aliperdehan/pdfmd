@@ -63,6 +63,10 @@ class Readme(unittest.TestCase):
     def setUp(self):
         self.text = (ROOT / "README.md").read_text(encoding="utf-8")
 
+    def test_diagram_svg_conversion_has_its_own_timeout(self):
+        line = next(line for line in self.text.splitlines() if "LibreOffice diagram converter" in line)
+        self.assertIn("`diagram-timeout`", line)
+
     def test_the_contents_list_every_section_with_its_anchor(self):
         block = re.search(r"<!-- contents -->\n(.*?)<!-- /contents -->", self.text, re.S)
         self.assertIsNotNone(block, "the list of sections at the top of the README")

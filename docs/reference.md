@@ -2275,7 +2275,7 @@ the choices; an installed converter’s failure is reported separately. `--docto
 converters found. Existing rsvg-convert/Inkscape output is unchanged at the default resolution.
 Each warning uses that diagram's own error, never another tool's success message. A tool run may take
 `diagram-timeout` seconds (v3.32.1; default 120, 0 = draw nothing, negative = no limit): pdfmd_lua/limited_run.py stops a
-run that takes longer with the processes it started, and the diagram stays as code with a warning.
+run that takes longer with the processes it started, and the diagram stays as code with a warning. The LibreOffice SVG adapter for diagrams uses the diagram timeout.
 
 `pdfmd-options: {slide-notes: off | show | only}` (v3.32.2) makes a deck in presentation mode show its `::: notes` blocks (Beamer's
 `show notes` / `show only notes`, as a header, so the deck's own `classoption` is kept; `off` is the default).

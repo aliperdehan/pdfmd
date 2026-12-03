@@ -1,5 +1,12 @@
 # Changelog — pdfmd.py
 
+## v3.34.392a — 2026-12-03
+
+Pre-edit state: commit `48c9261d`. The README assigned every LibreOffice
+conversion the Office timeout. The diagram SVG adapter is run by the diagram
+filter under its own budget. Correct the README, reference and route design,
+with a documentation regression. LibreOffice itself was not started.
+
 ## v3.34.392 — 2026-12-03
 
 Pre-edit state: commit `b0675fd7`. A ceiling in global metadata applies only
