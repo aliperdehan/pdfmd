@@ -15,9 +15,10 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import isolation_support  # noqa: E402,F401
 
 ROOT = Path(__file__).resolve().parent.parent
+PANDOC = shutil.which("pandoc")
 
 
-@unittest.skipUnless(shutil.which("pandoc"), "needs Pandoc")
+@unittest.skipUnless(PANDOC, "needs Pandoc")
 class PartsFilters(unittest.TestCase):
     def test_table_repair_preserves_selected_section_boundaries(self):
         with tempfile.TemporaryDirectory() as scratch:
@@ -120,8 +121,13 @@ class PartsFilters(unittest.TestCase):
             with zipfile.ZipFile(build("docx", True)) as archive:
                 self.assertTrue(any(archive.read(name) == pixel for name in archive.namelist() if name.startswith("word/media/")))
             disabled = build("html", False).read_text(encoding="utf-8")
-            self.assertIn("[[Note|Alias]]", disabled)
-            self.assertIn("![[Photo.PNG|an image]]", disabled)
+            # Pandoc 3.1.3 drops the exclamation mark before brackets that are not an image.
+            plain = subprocess.run([PANDOC, "-f", "markdown", "-t", "html"],
+                                   input="See [[Note|Alias]].\n\n![[Photo.PNG|an image]]\n",
+                                   cwd=folder, capture_output=True, encoding="utf-8", timeout=60, check=True)
+            self.assertEqual(disabled, "<p>Introduction.</p>\n" + plain.stdout)
+            self.assertNotIn("<img", disabled)
+            self.assertNotIn("<a ", disabled)
 
     def test_parts_receive_caption_and_linebreak_filters_with_scaffold_settings(self):
         for enabled in (True, False):

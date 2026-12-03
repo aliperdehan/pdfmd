@@ -1,5 +1,13 @@
 # Changelog — pdfmd.py
 
+## v3.34.409h — 2026-12-03
+
+Pre-edit state: commit `b167b563`. The Pandoc flavour delegates disabled embed syntax to
+Pandoc. Its 3.1.3 Markdown reader drops the exclamation mark before literal brackets,
+while 3.13 keeps it. Check the disabled parts against the active reader’s exact HTML and
+still require plain text with no active image or link. Enabled HTML and DOCX checks are
+unchanged. The original fails with 3.1.3 and the revised test passes on both versions.
+
 ## v3.34.409g — 2026-12-03
 
 Pre-edit state: commit `324a01ba`. The test hid soul.sty but relied on the host to provide
