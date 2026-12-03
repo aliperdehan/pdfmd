@@ -1892,7 +1892,8 @@ and errors use `build-failed`.
 The degradation IDs describe existing decisions and failures in the build.
 
 - `engine-fallback` means another engine produced the output.
-- `stale-output` means a failed build left an earlier destination unchanged.
+- `stale-output` means a failed build left an earlier destination unchanged. This includes
+  exact-name picture destinations and numbered pages once their output paths are known.
 - `font-substituted` means pdfmd detected a replacement font or a glyph it could not draw as requested.
 - `step-failed:<step>` identifies a failed finishing step. The step is `polish`, `shrink`,
   `attach-source`, `stamp` or `backups`.

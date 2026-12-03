@@ -1,5 +1,14 @@
 # Changelog — pdfmd.py
 
+## v3.34.257 — 2026-12-03
+
+Pre-edit state: commit `5907f5b`. A failed PDF stage could leave an earlier
+single-page export on disk without a stale-output notice. Snapshot all exact companion
+names when planning the build, alongside the renderer's existing snapshots of the
+actual page files once their paths are known. Failed PNG-only and PDF-plus-SVG builds
+now report the old pictures without modifying them. The invalid-reader regression
+failed before the fix and passes with Pandoc 3.13 and 3.1.3.
+
 ## v3.34.256 — 2026-12-03
 
 Pre-edit state: commit `685db32`. The report transcript guard checked its primary

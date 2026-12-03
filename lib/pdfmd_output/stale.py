@@ -81,9 +81,6 @@ def remember_build(path: Path, export=None, *, sources=()):
     if export is None or export.keep_pdf:
         remember(path, sources=sources)
     if export is not None:
-        from pdfmd_crop.images import ONE_FILE
-
-        # Other picture destinations depend on the page count of the new PDF.
-        for target, destination in export.destinations(path).items():
-            if target in ONE_FILE:
-                remember(destination, sources=sources)
+        # The renderer also remembers the actual page filenames once the count is known.
+        for destination in export.destinations(path).values():
+            remember(destination, sources=sources)

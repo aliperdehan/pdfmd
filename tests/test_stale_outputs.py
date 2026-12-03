@@ -117,6 +117,18 @@ with patch.object(pdfmd, "resolve_soffice", return_value=sys.executable), \
                           "--include-in-header=missing-header.html")
         self.assert_stale(done, output, before)
 
+    @unittest.skipUnless(shutil.which("pandoc") and shutil.which("lualatex"), "needs Pandoc and LuaLaTeX")
+    def test_failed_pdf_stage_names_the_previous_picture(self):
+        source = self.write("report.md")
+        for mode, formats, picture in (((), "png", "report.png"), (("-b",), "pdf,svg", "report.svg")):
+            with self.subTest(mode=mode, formats=formats):
+                output = self.earlier(picture)
+                before = output.stat()
+                done = self.build(*mode, source.name, "--to", formats, "-e", "lualatex",
+                                  "--from", "not_a_pandoc_reader")
+                self.assertIn("not_a_pandoc_reader", done.stdout + done.stderr)
+                self.assert_stale(done, output, before)
+
     @unittest.skipUnless(shutil.which("pandoc"), "needs Pandoc")
     def test_batch_only_names_the_failed_files_output(self):
         self.write("good.md")
