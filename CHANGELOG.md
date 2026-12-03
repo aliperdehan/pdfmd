@@ -1,5 +1,12 @@
 # Changelog — pdfmd.py
 
+## v3.34.373 — 2026-12-03
+
+Pre-edit state: commit `b1761dc`. The warning deduplication helper passed an ID as a
+variable to emit, which the diagnostic guard could not verify. Keep deduplication and
+emit both warnings with their literal IDs. The unchanged diagnostic guard and the
+document-limit mechanism tests pass.
+
 ## v3.34.372 — 2026-12-03
 
 Pre-edit state: commit `16b80ac`. YAML NaN values compare neither higher nor lower than a

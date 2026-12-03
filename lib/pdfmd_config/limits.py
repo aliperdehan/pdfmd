@@ -49,14 +49,15 @@ def scope():
             _REPORTED.reset(token)
 
 
-def _warn(path: Path, id: str, name: str, message: str) -> None:
+def _first_report(path: Path, kind: str, name: str) -> bool:
     reports = _REPORTED.get()
-    key = (path.resolve(), id, name)
-    if reports is not None and key in reports:
-        return
-    if reports is not None:
-        reports.add(key)
-    emit("warning", id, message, file=sys.stderr, source=path)
+    if reports is None:
+        return True
+    key = (path.resolve(), kind, name)
+    if key in reports:
+        return False
+    reports.add(key)
+    return True
 
 
 def project_options(path: Path, options: dict) -> dict:
@@ -65,9 +66,10 @@ def project_options(path: Path, options: dict) -> dict:
     if not denied:
         return options
     keys = ", ".join(sorted(denied))
-    _warn(path, "document-limit-permission", keys,
-          f"WARN  {core.display_path(path)}: {keys} cannot grant permission here; "
-          "use the user config or --allow-document-limits for this run")
+    if _first_report(path, "permission", keys):
+        emit("warning", "document-limit-permission",
+             f"WARN  {core.display_path(path)}: {keys} cannot grant permission here; "
+             "use the user config or --allow-document-limits for this run", file=sys.stderr, source=path)
     return {key: value for key, value in options.items() if key not in denied}
 
 
@@ -129,7 +131,7 @@ def resolve(document: Path, metadata, name: str, default, parse, *, rank=lambda 
         (permitted if any(_in_folder(path, root) for root in roots) else restricted).append((path, candidate))
     limit = permitted[0][1] if permitted else baseline
     raised_at = next((path for path, candidate in restricted if rank(candidate) > rank(baseline)), None)
-    if raised_at is not None:
+    if raised_at is not None and _first_report(document, "clamped", name):
         quote = subprocess.list2cmdline if os.name == "nt" else shlex.join
         once = quote(["pdfmd", "--allow-document-limits", name, str(document.resolve())])
         folder = raised_at.resolve().parent
@@ -141,8 +143,9 @@ def resolve(document: Path, metadata, name: str, default, parse, *, rank=lambda 
             trust = "`pdfmd --trust DIR` when the document and its metadata share a folder"
         else:
             trust = f"`{quote(['pdfmd', '--trust', common])}`"
-        _warn(document, "document-limit-clamped", name,
-              f"WARN  {core.display_path(raised_at)}: {name} cannot exceed the user limit ({baseline!s}); "
-              f"using the tighter limit. Allow this time with `{once}`, "
-              f"raise {name} or set {permission(name)} in the user config, or use {trust}.")
+        emit("warning", "document-limit-clamped",
+             f"WARN  {core.display_path(raised_at)}: {name} cannot exceed the user limit ({baseline!s}); "
+             f"using the tighter limit. Allow this time with `{once}`, "
+             f"raise {name} or set {permission(name)} in the user config, or use {trust}.",
+             file=sys.stderr, source=document)
     return min([*(candidate for _, candidate in restricted), limit], key=rank)
