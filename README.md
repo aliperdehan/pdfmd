@@ -827,15 +827,15 @@ pdfmd report --check --check-ignore heading-jump,link-missing
 | `anchor-missing` | `[x](#methods)` with no heading or `{#id}` of that name (the ids Pandoc and GitHub make from a heading count) |
 | `id-duplicate`, `crossref-missing`, `ref-missing` | the same `{#id}` twice; a `@fig:x`, `@tbl:x`, `@eq:x`, `@sec:x`, `@lst:x` or `\ref{x}` nothing defines |
 | `cite-missing`, `cite-no-bibliography`, `bibliography-missing` | a `@key` the `.bib`, CSL JSON or `references:` lacks (with a "did you mean"), citations with no bibliography set, a bibliography file that is missing |
-| `citation-unused` | a note listing uncited keys in the declared bibliography, allowing entries requested with `nocite` |
+| `bib-uncited` | a note listing uncited keys in the declared bibliography, allowing entries requested with `nocite` (`citation-unused` is an ignore alias) |
 | `excerpt-unknown`, `excerpt-key-mismatch`, `excerpt-file` | an unknown excerpt ID, a long marker that names a different source, or an unreadable or invalid record file |
 | `excerpt-bib`, `excerpt-locator-differs`, `excerpt-quote`, `excerpt-overlap`, `excerpt-remark-narrative` | problems with an excerpt's bibliography key, locator, use in prose or narrative remark marker |
 | `math-digit` | `$\geq$3`, `$\pm$10`: Pandoc reads `$...$` as math only when the closing `$` is not followed by a digit, so this is text with the dollars printed (a build says the same as a WARN, and a `\geq` left in text mode rebuilds the document in another font); write `$\geq 3$` |
 | `footnote-missing`, `footnote-unused` | `[^1]` with no text, a `[^1]:` nobody uses |
 | `numbered-references-off` | the markers match a trailing numbered source list and numbered reference conversion is off |
 | `heading-jump`, `heading-space`, `heading-empty` | `#` then `###`; `#Heading` (a paragraph); a heading with no text |
-| `heading-repeated` | a note listing the IDs of repeated heading text at the same level, across parts too |
-| `section-empty` | a heading with no body before the next heading at the same or a higher level, or a part with only a heading |
+| `duplicate-heading` | a note for each repeat of heading text at the same level, across parts too, with both heading IDs (`heading-repeated` is an ignore alias) |
+| `heading-only` | a warning when a heading has no body before the next heading at the same or a higher level, or a part has only a heading (`section-empty` is an ignore alias) |
 | `fence-open`, `comment-open`, `div-open`, `div-stray`, `math-open` | a code fence, `<!--`, `:::` div or `$$` that is never closed, or a stray `:::` |
 | `table-unparsed` | a pipe or grid table the selected reader cannot read as written |
 | `attr-stray` | an attribute block alone at the start of the body or after a blank line, which prints as text |
@@ -1054,8 +1054,9 @@ pdfmd report --to gfm -o README.md
 pdfmd report --to gfm+raw            # Pandoc's own gfm writer, with its HTML, as it was
 ```
 
-`--to gfm` writes Markdown that any viewer shows as it is (GitHub, VS Code, Obsidian, a chat window): no HTML, no
-`{#id .class}` braces, no Pandoc-only syntax. pdfmd runs everything it runs for any other target first (includes, parts,
+`--to gfm` writes Markdown for viewers such as GitHub, VS Code and Obsidian. It strips `{#id .class}` braces and
+flattens Pandoc-only syntax, using HTML for tables that Markdown cannot represent. pdfmd runs everything it runs
+for any other target first (includes, parts,
 `::: {.csv}` tables, pandoc-crossref, citations, your filters), then flattens what is left:
 
 - the title block is written (`# Title`, an `*Author, Author — date*` line, the abstract), since the front matter is not;
@@ -1070,7 +1071,7 @@ pdfmd report --to gfm+raw            # Pandoc's own gfm writer, with its HTML, a
   picture (`tikzpicture`, `\chemfig`, drawn with your preamble), a PDF image and an `<img src="x.pdf">` become SVG files in
   `<name>_files/` beside the output, linked relatively;
 - definition lists become a bold term and a paragraph; a table Markdown cannot hold (spans, several header rows, block
-  cells) is written as an HTML table, the one piece of HTML that stays, and counted in a `NOTE`;
+  cells) is written as an HTML table and counted in a `NOTE`;
 - what no Markdown can carry (Word XML, a LaTeX macro nothing read) is left out, and a `WARN` counts it and shows the
   first.
 

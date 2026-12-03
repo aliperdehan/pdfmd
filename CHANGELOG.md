@@ -1,5 +1,11 @@
 # Changelog — pdfmd.py
 
+## v3.34.336b — 2026-12-03
+
+Pre-edit state: commit `6197459`. List the emitted bib-uncited, duplicate-heading and
+heading-only codes and their ignore aliases. Explain when flat Markdown keeps an HTML
+table. The documentation-consistency and changelog-wrap tests pass.
+
 ## v3.34.336a — 2026-12-03
 
 Pre-edit state: commit `0ff8e8e`. Correct the README's bare-file selection, auto engine
