@@ -1,5 +1,12 @@
 # Changelog — pdfmd.py
 
+## v3.34.370 — 2026-12-03
+
+Pre-edit state: commit `af63806`. The one-run permission state was created only after
+parsing a command. Declare its empty default so a fresh instance and worker-state
+snapshot have the same shape. The regression checks the worker snapshot before a command
+runs. The core gains one line of shared state.
+
 ## v3.34.369 — 2026-12-03
 
 Pre-edit state: commit `1846d9a`. The limit policy loaded for --version, and a warning

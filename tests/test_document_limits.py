@@ -137,6 +137,9 @@ class Mechanism(LimitProject):
         with mock.patch.dict(os.environ, self.env):
             self.assertEqual(resolve(self.source, [outside], "diagram-timeout", 120, float), 10)
 
+    def test_worker_state_has_an_empty_default_permission(self):
+        self.assertEqual(pdfmd.worker_state()["ALLOW_DOCUMENT_LIMITS_CLI"], ())
+
     def test_scope_does_not_load_for_version(self):
         code = ("import sys; import pdfmd; sys.argv = ['pdfmd', '--version']; "
                 "pdfmd.main()")

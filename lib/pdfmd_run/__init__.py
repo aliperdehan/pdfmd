@@ -167,9 +167,9 @@ def _run_main(tools, document_tools, argv, excerpts) -> None:
     core.CHATTER_CLI = args.chatter or (None, "warnings", "result", "off")[args.quiet]
     if core.CHATTER_CLI is None:
         core.CHATTER_CLI = "debug" if args.debug else "verbose" if args.verbose else None
-    previous_permissions = getattr(core, "ALLOW_DOCUMENT_LIMITS_CLI", ())
+    previous_permissions = core.ALLOW_DOCUMENT_LIMITS_CLI
     tools.callback(setattr, core, "ALLOW_DOCUMENT_LIMITS_CLI", previous_permissions)
-    core.ALLOW_DOCUMENT_LIMITS_CLI = args.allow_document_limits or ()
+    core.ALLOW_DOCUMENT_LIMITS_CLI = tuple(args.allow_document_limits or ())
     core.MUTE_CLI = parse_mutes(args.mute) if args.mute is not None else None
     if core.MUTE_CLI is not None:
         MUTED.set(core.MUTE_CLI)

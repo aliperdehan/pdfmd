@@ -103,7 +103,7 @@ def resolve(document: Path, metadata, name: str, default, parse, *, rank=lambda 
 
     layers = option_layers(document, metadata, include_metadata=include_metadata)
     user = next((data.get("options") for kind, _, data in global_config_layers() if kind == "user"), {})
-    allowed = (any(name in group for group in getattr(core, "ALLOW_DOCUMENT_LIMITS_CLI", ()))
+    allowed = (any(name in group for group in core.ALLOW_DOCUMENT_LIMITS_CLI)
                or core.option_flag(option_value(user, permission(name))) is True)
     baseline = cli
     if baseline is MISSING:
