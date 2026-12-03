@@ -75,6 +75,15 @@ local function cell_length(cell, count_raw)
 end
 
 
+local function each_row(tbl, add)
+  for _, row in ipairs(tbl.head.rows) do add(row) end
+  for _, body in ipairs(tbl.bodies) do
+    for _, row in ipairs(body.head) do add(row) end
+    for _, row in ipairs(body.body) do add(row) end
+  end
+  for _, row in ipairs(tbl.foot.rows) do add(row) end
+end
+
 -- Where a table's text goes: for every column, the length of each row's cell, so that the height a row
 -- takes at a given column width can be worked out (a row is as tall as its tallest cell).
 local function collect(tbl, count_raw)
@@ -100,12 +109,7 @@ local function collect(tbl, count_raw)
     end
     rows[#rows + 1] = lengths
   end
-  for _, row in ipairs(tbl.head.rows) do add(row) end
-  for _, body in ipairs(tbl.bodies) do
-    for _, row in ipairs(body.head) do add(row) end
-    for _, row in ipairs(body.body) do add(row) end
-  end
-  for _, row in ipairs(tbl.foot.rows) do add(row) end
+  each_row(tbl, add)
   return rows, longest, word
 end
 
@@ -144,12 +148,7 @@ local function dimensions(tbl, o)
     rows[#rows + 1] = lengths
     char_rows[row_number] = counts
   end
-  for _, row in ipairs(tbl.head.rows) do add(row) end
-  for _, body in ipairs(tbl.bodies) do
-    for _, row in ipairs(body.head) do add(row) end
-    for _, row in ipairs(body.body) do add(row) end
-  end
-  for _, row in ipairs(tbl.foot.rows) do add(row) end
+  each_row(tbl, add)
   local scale = {}
   for c = 1, #tbl.colspecs do scale[c] = point_totals[c] / math.max(1, char_totals[c]) end
   return rows, longest, word, data.line - #tbl.colspecs * data.sep, char_rows, scale
@@ -302,6 +301,16 @@ local function report(kind)
 end
 
 local cache_dir, cache_layout
+
+-- Only the filter can compare the cached ordinal cells with the final table.
+local function matching_shape(tbl, data)
+  local index, valid = 0, true
+  each_row(tbl, function(row)
+    index = index + 1
+    if not data.cells[index] or #data.cells[index] ~= #row.cells then valid = false end
+  end)
+  return valid and index == #data.cells
+end
 
 local function cache_path(tbl, options)
   if not cache_dir then return nil end
@@ -653,6 +662,11 @@ local function format_table(tbl)
   local spaced = style == "spaced" and (FORMAT == "latex" or FORMAT == "beamer")
   if fixed and not spaced then return nil end
   local o = table_options(attributes)
+  local data = o.estimate == "measure" and measurements and measurements.tables[tostring(tables_seen)]
+  if data and not matching_shape(tbl, data) then
+    o.estimate = "count"
+    report("m")
+  end
   local balanced
   if not fixed then balanced = rebalance(tbl, o) end        -- widths= on a .csv div
   local result = balanced or tbl

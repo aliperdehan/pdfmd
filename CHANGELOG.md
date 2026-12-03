@@ -1,5 +1,12 @@
 # Changelog — pdfmd.py
 
+## v3.34.326 — 2026-12-03
+
+Pre-edit state: commit `0d9d6be`. [tables] An incomplete measurement row could pass the cache validation and cause Lua to
+index a missing cell. Compare ordinal row and cell counts against the final table and
+note the count fallback for that table. The regression fails before and now passes with
+both Pandocs, alongside the row-span and column-span tests.
+
 ## v3.34.325 — 2026-12-03
 
 Pre-edit state: commit `c7747c1`. Source checks applied aliases for explicit citeproc, but the earlier bibliography search

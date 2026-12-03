@@ -246,6 +246,21 @@ class MeasuredAlgorithm(unittest.TestCase):
                 result = self.apply(head + body, data)
                 self.assertGreater(result[2], 0.6, result)
 
+    def test_short_nonempty_measurement_row_falls_back_for_only_that_table(self):
+        from tests.test_table_widths import widths
+        text = "| A | B | C |\n|---|---|---|\n| alpha | beta | gamma |\n"
+        small = {"width": 5, "word": 5}
+        large = {"width": 150, "word": 20}
+        good = {"line": 100, "sep": 2, "cells": [[small] * 3, [small, small, large]]}
+        for rows in ([[small] * 3, [small, large]], [[small] * 3]):
+            with self.subTest(rows=rows), tempfile.TemporaryDirectory() as name:
+                path = Path(name) / "widths.json"
+                path.write_text(json.dumps({"tables": {"1": {**good, "cells": rows}, "2": good}}), encoding="utf-8")
+                measured = widths(text + "\n" + text, "-M", "pdfmd-column-estimate=measure",
+                                  "-M", "pdfmd-column-measurements=" + str(path))
+                self.assertEqual(measured[0], widths(text)[0])
+                self.assertGreater(measured[1][2], 0.6)
+
     def test_latex_word_dump_respects_the_writer_syntax(self):
         from tests.test_table_widths import FILTER
         text = "| Plain | Language |\n|---|---|\n| `word  word` | `word word`{.python} |\n"

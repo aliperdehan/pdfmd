@@ -703,6 +703,10 @@ def tablewidth_note(md_path, note) -> None:
     count = sum(1 for mark in seen if mark.isdigit())
     widened = sum(1 for mark in seen if "w" in mark)
     narrowed = sum(1 for mark in seen if "c" in mark)
+    mismatched = sum(1 for mark in seen if mark.endswith("m"))
+    if mismatched:
+        emit("note", "table-measure-shape",
+             f"NOTE  column-estimate: measurement shape did not match {mismatched} table(s); using count for them")
     if count:
         note("TABLEWIDTH", f"{md_path}: {count} wide table{'s' if count != 1 else ''} had no column widths (or "
                            "`column-widths: force` is set); pdfmd balanced the columns (--no-auto tablewidth stops it)")
