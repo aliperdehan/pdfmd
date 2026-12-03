@@ -141,24 +141,28 @@ def word_heights(table, heights):
 
 
 def finish_word_tables(xml):
-    if not any(marker in xml for marker in (WIDTH_MARKER, HEIGHT_MARKER, VALIGN_MARKER)):
+    if not any("<!--" + marker in xml for marker in (WIDTH_MARKER, HEIGHT_MARKER, VALIGN_MARKER)):
         return xml
     document = minidom.parseString(xml)
+    changed = False
     for marker, data in take_markers(document, WIDTH_MARKER):
+        changed = True
         width, _, columns = data.partition(":")
         table = ancestor(marker, "w:tbl")
         if table is not None:
             word_widths(table, width, columns.split(",") if columns else [])
     for marker, data in take_markers(document, HEIGHT_MARKER):
+        changed = True
         table = ancestor(marker, "w:tbl")
         if table is not None:
             word_heights(table, data.split(","))
     for marker, data in take_markers(document, VALIGN_MARKER):
+        changed = True
         cell = ancestor(marker, "w:tc")
         if cell is not None and data in ALIGNMENT:
             props = set_word_property(cell, "tcPr", {}, first=True)
             set_word_property(props, "vAlign", {"val": "center" if data == "m" else ALIGNMENT[data]})
-    return document.toxml()
+    return document.toxml() if changed else xml
 
 
 def odf_length(word, twips):
@@ -216,7 +220,7 @@ def odf_rows(table):
 
 
 def finish_odf_tables(xml, references):
-    if not any(marker in xml for marker in (WIDTH_MARKER, HEIGHT_MARKER, VALIGN_MARKER)):
+    if not any("<!--" + marker in xml for marker in (WIDTH_MARKER, HEIGHT_MARKER, VALIGN_MARKER)):
         return xml
     document = minidom.parseString(xml)
     automatic = document.getElementsByTagName("office:automatic-styles")[0]
@@ -248,13 +252,18 @@ def finish_odf_tables(xml, references):
             variants[key] = name
         node.setAttribute("table:style-name", variants[key])
 
-    page_width = odf_text_width(references) if WIDTH_MARKER in xml else None
+    changed = False
+    page_width = None
     for marker, data in take_markers(document, WIDTH_MARKER):
+        if not changed:
+            page_width = odf_text_width(references)
+        changed = True
         width, _, columns = data.partition(":")
         table = ancestor(marker, "table:table")
         if table is not None:
             odf_widths(table, width, columns.split(",") if columns else [], styles, page_width)
     for marker, data in take_markers(document, HEIGHT_MARKER):
+        changed = True
         table = ancestor(marker, "table:table")
         if table is not None:
             for row, height in zip(odf_rows(table), data.split(",")):
@@ -262,7 +271,8 @@ def finish_odf_tables(xml, references):
                 if minimum is not None:
                     decorate(row, "table-row", "min-row-height", odf_length(height, minimum))
     for marker, data in take_markers(document, VALIGN_MARKER):
+        changed = True
         cell = ancestor(marker, "table:table-cell")
         if cell is not None and data in ALIGNMENT:
             decorate(cell, "table-cell", "vertical-align", ALIGNMENT[data])
-    return document.toxml()
+    return document.toxml() if changed else xml

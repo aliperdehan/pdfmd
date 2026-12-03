@@ -1,5 +1,12 @@
 # Changelog — pdfmd.py
 
+## v3.34.404 — 2026-12-03
+
+Pre-edit state: commit `e088da82`. [tables] Office XML containing marker
+text could be reserialised even when no layout comment was consumed. Return the
+original XML unless a marker comment was found. Plain text and CDATA fixtures
+failed before and passed afterwards, and normal writer layout still applies.
+
 ## v3.34.403 — 2026-12-03
 
 Pre-edit state: commit `f6d92c4d`. [tables] Prose and fenced examples could

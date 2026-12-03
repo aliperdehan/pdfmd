@@ -514,6 +514,17 @@ class AttributeLine(unittest.TestCase):
         self.assertEqual(odf_length("boguscm", 1440), "1.000000in")
         self.assertEqual(odf_length("3cm", 1701), "3cm")
 
+    def test_office_xml_with_literal_marker_text_is_byte_for_byte_unchanged(self):
+        from pdfmd_office.table_layout import finish_odf_tables, finish_word_tables
+
+        for literal in ("pdfmd-table-width:", "<![CDATA[<!--pdfmd-table-width:]]>"):
+            with self.subTest(literal=literal):
+                word = f"<document><paragraph>{literal}</paragraph></document>"
+                odf = (f'<office:document-content xmlns:office="urn:office"><office:automatic-styles/>'
+                       f"<paragraph>{literal}</paragraph></office:document-content>")
+                self.assertEqual(finish_word_tables(word), word)
+                self.assertEqual(finish_odf_tables(odf, "<styles/>"), odf)
+
     def test_a_note_names_the_line_of_the_attribute_line(self):
         result = normalise("text\n\n| a | b |\n|--|--|\n| 1 | 2 |\n\n{bogus=1}\n")
         self.assertEqual([note.line for note in result.notes], [7])

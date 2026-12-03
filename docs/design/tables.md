@@ -112,7 +112,7 @@ their table styles and report one note per build when a requested style is skipp
 - Absolute widths (3.34.374, D207): HTML uses a table width and scoped CSS on Pandoc's colgroup. CSS supplies the
   flexible columns in a mixed table. Typst uses a scoped table show rule and a block width, with `1fr` and `auto`
   tracks. The Table remains in the AST for later filters. Word and ODT finish the native table properties and columns
-  using a private comment in the first cell. Word updates the grid and cell widths using the sum of the physical
+  using a private comment in the first cell. Literal marker text leaves the Office XML unchanged. Word updates the grid and cell widths using the sum of the physical
   columns a cell spans. ODT writes column styles. Office treats percentages as shares of the chosen table width or
   of the available width and starts automatic columns from Pandoc's proportions.
 - Vertical alignment and minimum heights (3.34.375, D207): Typst combines horizontal and vertical alignment on
