@@ -1,5 +1,5 @@
 # Design: citations, bibliographies and excerpts (draft 1, public-safe body)
-True as of pdfmd 3.34.312 (2026-12-03).
+True as of pdfmd 3.34.313 (2026-12-03).
 Marks: [exists] found in the checkout by that script; [docs] documented (README, docs/reference.md, the `--setup` registry); [entry] only in an old entry, never re-checked.
 History: notes entries 3bo, 3fq, 3fr, 3fs, 3fp, D52/D53, D60-D61, D79-D83, D103, D107 (not re-read), Q74-Q75, Q82, N123 #3. The approved excerpts SPEC is queue/specs/3fq-excerpts.md in the notes (not re-read for this file).
 
@@ -27,6 +27,7 @@ History: notes entries 3bo, 3fq, 3fr, 3fs, 3fp, D52/D53, D60-D61, D79-D83, D103,
   In the HTML family, the citation anchor stays with a retained list entry or moves to the first placed copy
   in document order. [3.34.294]
 - `pagecite`: a bare `[p. 569]` / `[pp. 567, 569--570]` after a citation in the same paragraph stands for that source. DEFAULT OFF (a default that rewrites existing "[p. 12]" text would be a silent behaviour change, D80 R2). Modes `auto | style | page | drop | off`: `auto` picks by the CSL's citation-format (author-date: page only "(p. 569)"; note styles: a real citation, `ibid`; numeric: a real citation with its locator per claim, "[1, p. 569]"); `drop` removes the markers for styles that print no pages. The collapsed numeric form (one citation moved to the end of a run) is NOT built (opt-in `pagecite-merge` idea). Runs before citeproc. [docs; tests/test_pagecite.py]
+  Escape protection leaves link and image destinations for the reader to parse.
 
 ## 4. Excerpts (lib/pdfmd_excerpts; tests/test_excerpts.py) [exists; behaviour: docs/entries]
 Purpose: bind a passage or a box in a source PDF to a place in a Markdown draft, print the locator as a normal citation, and check the prose against the record.

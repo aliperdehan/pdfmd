@@ -62,6 +62,22 @@ def has_markers(text: str, terms: list[str]) -> bool:
     return any(re.search(r"[0-9]|\b[ivxlcdm]+\b", match[1], re.I) for match in marker_pattern(terms).finditer(text))
 
 
+def _link_end(text: str, start: int) -> int | None:
+    """Find the end of an inline link tail, including balanced parentheses in its URL."""
+    tokens = re.compile(r"""\\[^\n]|<[^<>\r\n]*>|"[^"\r\n]*"|'[^'\r\n]*'|[()\n]""")
+    depth = 1
+    for token in tokens.finditer(text, start):
+        if token[0] == "\n":
+            return None
+        if token[0] == "(":
+            depth += 1
+        elif token[0] == ")":
+            depth -= 1
+            if depth == 0:
+                return token.end()
+    return None
+
+
 def protect_escapes(text: str, document: Path, metadata: list[Path]) -> str:
     """Preserve escaped open brackets, which Pandoc otherwise makes indistinguishable from markers.
 
@@ -71,18 +87,31 @@ def protect_escapes(text: str, document: Path, metadata: list[Path]) -> str:
     if "\\[" not in text or not enabled(document, metadata, core.effective_no_auto(document, core.NO_AUTO_CLI)):
         return text
     from pdfmd_obsidian.comments import _PROTECTED
-    scan = re.compile(_PROTECTED + r"|(?P<texmath>\\\[.*?\\\]|\\\(.*?\\\))" + r"|(?P<open>(?<!\\)(?:\\\\)*\\\[)", re.S | re.M)
+    scan = re.compile(_PROTECTED + r"|(?P<texmath>\\\[.*?\\\]|\\\(.*?\\\))"
+                      r"|(?P<reference>^[ \t]{0,3}\[(?!\^)(?:\\[^\n]|[^\]\\\n])+\]:[ \t]*(?:\r?\n[ \t]*)?[^\n]+)"
+                      r"|(?P<link>(?<!\\)(?:\\\\)*\]\()|(?P<open>(?<!\\)(?:\\\\)*\\\[)"
+                      r"|(?P<bracket>(?<!\\)(?:\\\\)*[\[\]])|(?P<paragraph>\n[ \t]*\r?\n)", re.S | re.M)
     terms = settings(document, metadata)[1]
     pattern = marker_pattern(terms)
 
-    def protect(match: re.Match) -> str:
-        if match.lastgroup == "open":
+    parts = []
+    cursor = unchanged = brackets = 0
+    while match := scan.search(text, cursor):
+        cursor = match.end()
+        if match.lastgroup == "link" and brackets:
+            cursor = _link_end(text, cursor) or cursor
+            brackets -= 1
+        elif match.lastgroup == "bracket":
+            brackets = brackets + 1 if match[0].endswith("[") else max(0, brackets - 1)
+        elif match.lastgroup == "paragraph":
+            brackets = 0
+        elif match.lastgroup == "open":
             candidate = pattern.match(text, match.end() - 1)
             if candidate and has_markers(candidate[0], terms):
-                return match[0][:-2] + ESCAPED_OPEN
-        return match[0]
-
-    return scan.sub(protect, text)
+                parts.extend((text[unchanged:match.end() - 2], ESCAPED_OPEN))
+                unchanged = match.end()
+    parts.append(text[unchanged:])
+    return "".join(parts)
 
 
 def csl_choice(sources: list[Path], metadata: list[Path], options: list[str]) -> str | None:

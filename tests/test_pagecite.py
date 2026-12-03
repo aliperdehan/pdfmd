@@ -141,6 +141,22 @@ code \[p. 14]
         self.assertIn(r"code \[p. 14]", text)
         self.assertNotIn("pdfmd-pagecite", text)
 
+    def test_pagecite_preserves_escaped_brackets_in_link_and_image_targets(self):
+        body = r"""[manual](guide/\[p.5]) ![diagram](<guide/\[p.6]>) [deep](guide/(a(b))/\[p.7]) [reference][ref].
+
+[ref]: guide/\[p.8]
+
+Claim [@alpha]. Literal \[p. 9]. Follow [p. 10]. Unmatched](\[p.11]).
+"""
+        disabled, _ = self.build(body, "off", to="html")
+        enabled, _ = self.build(body, "page", to="html")
+        for attribute in ('href="guide/%5Bp.5%5D"', 'src="guide/%5Bp.6%5D"',
+                          'href="guide/(a(b))/%5Bp.7%5D"', 'href="guide/%5Bp.8%5D"'):
+            self.assertIn(attribute, disabled)
+            self.assertIn(attribute, enabled)
+        self.assertIn("Literal [p. 9]. Follow (p. 10).", enabled.replace("\xa0", " "))
+        self.assertIn("Unmatched]([p.11]).", enabled)
+
     def test_terms_roman_numbers_lists_cells_and_inline_wrappers(self):
         body = """- *Claim [@alpha]* then [S. iv]. [p. 5].
 

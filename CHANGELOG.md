@@ -1,5 +1,13 @@
 # Changelog — pdfmd.py
 
+## v3.34.313 — 2026-12-03
+
+Pre-edit state: commit `3d3ecb4`. Pagecite protected escaped opening brackets in link
+destinations with a placeholder that leaked into the output URL. Skip inline link and
+image tails and reference definitions when protecting escapes. HTML regressions compare
+mode off with mode page for four destinations and exercise nearby escaped and active
+page markers. The tests pass with Pandoc 3.13 and 3.1.3.
+
 ## v3.34.312 — 2026-12-03
 
 Pre-edit state: commit `c31bf0b`. Excerpt discovery compared document ancestors with the
