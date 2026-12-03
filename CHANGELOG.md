@@ -1,5 +1,17 @@
 # Changelog — pdfmd.py
 
+## v3.34.437 — 2026-12-03
+
+Pre-edit state: commit `2f286853`.
+
+Shipped filters now include their identity on named warnings. The Pandoc stderr bridge
+checks that identity, removes the internal marker, and records the same mute ID. An output
+argument whose filename ends like a Lua filter no longer attributes an unrelated warning.
+
+The regression reproduced the false attribution with both text and byte stderr. The
+diagnostic IDs suite passed after the change. The earlier DPI warning now has a named
+diagnostic, so its old allowlist entry was removed.
+
 ## v3.34.436 — 2026-12-03
 
 Pre-edit state: commit `c532568b`.

@@ -128,7 +128,6 @@ lib/pdfmd_filters/__init__.py	3dcfcd39a1dacd15	emit("warning", None, f"WARN  lin
 lib/pdfmd_filters/__init__.py	773e657ed38c18c9	emit("warning", None, f"WARN  pagebreak: {', '.join(unknown)} {'is' if len(unknown) == 1 else 'are'} not a page-break family "
 lib/pdfmd_filters/__init__.py	7809700cd6c5a5b7	emit("warning", None, f"WARN  {core.display_path(source)}: {reference.path} could not be fetched ({why})", file=sys.stderr,
 lib/pdfmd_filters/__init__.py	9a630e358a0207d6	emit("note", None, "NOTE  diagram-timeout is not applied: pdfmd_lua/limited_run.py or the Python interpreter was not found",
-lib/pdfmd_filters/__init__.py	b689d12c285003f6	emit("warning", None, f"WARN  image-dpi must be a number above 0; using {default}", file=sys.stderr)
 lib/pdfmd_filters/__init__.py	f94cb489974b14a3	emit("warning", None, f"WARN  raw: {error}; the raw option was ignored", file=sys.stderr)
 lib/pdfmd_filters/hidden.py	9e96872f1e95c24e	emit("warning", None, "WARN  hidden: hidden content travels in the attached source; strip it with "
 lib/pdfmd_filters/hidden.py	a3d00a1ad5529a47	emit("note", None, "NOTE  hidden: the restored source will not define calculator names used outside stripped hidden content: "

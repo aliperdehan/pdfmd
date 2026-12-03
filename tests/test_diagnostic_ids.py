@@ -8,9 +8,11 @@ from __future__ import annotations
 import ast
 import hashlib
 import re
+import subprocess
 import sys
 import unittest
 from pathlib import Path
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import isolation_support  # noqa: E402,F401
@@ -115,8 +117,8 @@ def lua_diagnostics(text, filename=None):
                 break
         call = words[start:end + 1]
         if call[:6] == ["io", ".", "stderr", ":", "write", "("]:
-            literal = re.match(r"""["']WARN  ([a-z0-9-]+): """, call[6])
-            if literal and LUA_WARNING_FILTERS.get(literal[1]) == filename and filename is not None:
+            literal = re.match(r"""["']WARN  ([a-z0-9-]+): \[pdfmd-lua:([a-z0-9_]+\.lua)\] """, call[6])
+            if literal and LUA_WARNING_FILTERS.get(literal[1]) == literal[2] == filename:
                 continue  # The Pandoc stderr bridge records this literal ID for that filter.
         if word != "print" or any(LABEL.match(piece[1:]) for piece in call if piece.startswith(('"', "'"))):
             yield " ".join(call), text.count("\n", 0, tokens[start][1]) + 1
@@ -139,6 +141,22 @@ def unnamed_diagnostics():
 
 
 class DiagnosticIds(unittest.TestCase):
+    def test_a_writer_output_name_does_not_attribute_a_lua_warning(self):
+        from pdfmd_base import pandoc_run
+
+        argv = ["pandoc", "-o", "output-cellalign.lua"]
+        plain = "WARN  cell-tag-length: a warning from a different source\n"
+        marked = "WARN  cell-tag-length: [pdfmd-lua:cellalign.lua] a table warning\n"
+        for binary in (False, True):
+            with self.subTest(binary=binary), mock.patch("pdfmd_log.emit") as emit, \
+                    mock.patch("pdfmd_engines.memory.run") as run:
+                stderr = plain + marked
+                run.return_value = subprocess.CompletedProcess(argv, 0, stderr=stderr.encode() if binary else stderr)
+                result = pandoc_run(argv)
+                self.assertEqual(result.stderr, plain.encode() if binary else plain)
+                emit.assert_called_once_with("warning", "cell-tag-length", "WARN  cell-tag-length: a table warning",
+                                             file=sys.stderr)
+
     def test_all_unnamed_diagnostics_are_grandfathered(self):
         self.assert_grandfathered(ALLOWLIST.read_text(encoding="utf-8"), unnamed_diagnostics())
 
@@ -181,7 +199,7 @@ class DiagnosticIds(unittest.TestCase):
             MUTED.reset(token)
         self.assertEqual(len(list(python_diagnostics('print("NOTE  a note")'))), 1)
         self.assertEqual(len(list(lua_diagnostics('io.stderr:write("WARN  a warning")'))), 1)
-        named = 'io.stderr:write("WARN  internal-key-ignored: a warning")'
+        named = 'io.stderr:write("WARN  internal-key-ignored: [pdfmd-lua:internal_metadata.lua] a warning")'
         self.assertEqual(list(lua_diagnostics(named, "internal_metadata.lua")), [])
         self.assertEqual(len(list(lua_diagnostics(named, "some_other_filter.lua"))), 1)
         self.assertEqual(len(list(lua_diagnostics(named.replace("internal-key-ignored", "unknown"), "internal_metadata.lua"))), 1)

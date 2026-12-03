@@ -151,7 +151,7 @@ local function take_settings(tbl)
         spec.words[#spec.words + 1] = word
         if key == "w" or key == "ht" or key == "v" then spec.needs = true end
       else
-        io.stderr:write("WARN  cell-tag-length: ignored an invalid table carrier setting (" .. key .. ")\n")
+        io.stderr:write("WARN  cell-tag-length: [pdfmd-lua:cellalign.lua] ignored an invalid table carrier setting (" .. key .. ")\n")
       end
     end
   end

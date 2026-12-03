@@ -59,6 +59,8 @@ embedded binary file sizes before decoding them.
 The table measurement reader checks the same confined regular-file rule in
 Python and in the Lua filter's readback. Invalid entries fall back to character
 counts. Table dimensions are bounded in points after relative lengths resolve.
+The stderr bridge checks the filter identity carried by its named Lua warning,
+so an argument such as an output filename cannot attribute the warning.
 
 PDF backup retention prunes only when writing a distinct copy. A zero cap
 turns off new copies and leaves existing backups in place.

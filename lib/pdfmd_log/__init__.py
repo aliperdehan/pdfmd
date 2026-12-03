@@ -63,22 +63,21 @@ def emit(level: str, id: str | None, text: str, *, file=None, end="\n", flush=Fa
 LUA_WARNING_FILTERS = {"internal-key-ignored": "internal_metadata.lua", "cell-tag-length": "cellalign.lua"}
 
 
-def lua_warnings(result, command) -> None:
-    """Record named warnings from active shipped filters and retain other writer output."""
-    active = {name for name, script in LUA_WARNING_FILTERS.items()
-              if any(str(arg).endswith(script) for arg in command)}
-    if not active:
-        return
+def lua_warnings(result) -> None:
+    """Record warnings carrying a shipped filter's identity and retain other writer output."""
     binary = isinstance(result.stderr, bytes)
     pending = []
     for line in result.stderr.splitlines(keepends=True):
         text = line.decode("utf-8", errors="replace") if binary else line
-        name, separator, _ = text.removeprefix("WARN  ").partition(": ")
-        if text.startswith("WARN  ") and separator and name in active:
+        name, separator, message = text.removeprefix("WARN  ").partition(": ")
+        script = LUA_WARNING_FILTERS.get(name)
+        marker = f"[pdfmd-lua:{script}] "
+        if text.startswith("WARN  ") and separator and script and message.startswith(marker):
+            clean = f"WARN  {name}: {message[len(marker):].rstrip()}"
             if name == "internal-key-ignored":
-                emit("warning", "internal-key-ignored", text.rstrip(), file=sys.stderr)
+                emit("warning", "internal-key-ignored", clean, file=sys.stderr)
             elif name == "cell-tag-length":
-                emit("warning", "cell-tag-length", text.rstrip(), file=sys.stderr)
+                emit("warning", "cell-tag-length", clean, file=sys.stderr)
         else:
             pending.append(line)
     result.stderr = result.stderr[:0].join(pending)
