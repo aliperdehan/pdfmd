@@ -1,4 +1,5 @@
 # Design: output routes, engines and pictures (draft 1, public-safe body)
+True as of pdfmd 3.34.302 (2026-12-03; DOCX bridge citation order checked).
 True as of pdfmd 3.34.300 (2026-12-03; roff template discovery checked).
 True as of pdfmd 3.34.298 (2026-12-03; strict TeX repairs checked).
 True as of pdfmd 3.34.277 (2026-12-01; fact-parity audit that day). Re-check: names, files and versions against the checkout (the maintainer's script).
@@ -49,6 +50,8 @@ History: notes entries 3ac-3bg (3.28-3.29 releases), D15/D25/D27 (Typst parity, 
   preserved, so case-distinct files can select different presentation styles.
 - Archive finishing runs after a successful writer. A failing Pandoc filter leaves an earlier Office archive alone.
 - Office (docx/odt/pptx through Pandoc, with reference documents discovered or named; LibreOffice for PDFs and conversions): `soffice-timeout` (300 s; 0 = never run soffice; negative = no limit), `soffice-path`, `odt.engine`; LibreOffice crashes under the Codex sandbox, so pdfmd treats it as not installed there (the test/night config). A Word running head from metadata (D59/D100) is built; metadata interpolated into XML replacements escapes both attribute quote characters as well as XML markup. Real LibreOffice checks are gate-only (outside the sandbox).
+- The DOCX-to-PDF bridge forwards Pandoc options to its DOCX writer. Explicit citeproc runs between
+  the citation filters, at the same point as automatically selected citeproc.
 - Calibre (`-e calibre`, e-book targets azw3/mobi/kepub/…): Pandoc stays the Markdown reader (math, citations, filters) and writes EPUB/HTML; Calibre makes what Pandoc cannot; Calibre reads `.md` itself only when there is no Pandoc (no math). fb2 stays Pandoc. `--install calibre` (system package manager default, else a checked download). A Calibre 9.16 outline fix and its CI workflow exist. [entry]
 - Slides: `-p` = Beamer; `slide-notes: off|show|only` (maps to Beamer's `notes=` through a header, NEVER `-V classoption=notes=`, which REPLACES a deck's own classoption); reveal.js route, pptx slides and Quarto's slide formats are a LOW-PRIORITY INVESTIGATE-FIRST group (spike with measured facts, then the author decides). reveal.js would be an alternative writer for the same Markdown (`--to revealjs`, `--install revealjs`, PDF via a browser's print route). [entry]
 

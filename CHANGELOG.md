@@ -1,5 +1,14 @@
 # Changelog — pdfmd.py
 
+## v3.34.302 — 2026-12-03
+
+Pre-edit state: commit `2106167`. The DOCX bridge already
+forwarded options such as --toc, but an explicit --citeproc arrived with those
+options after the post-citation filters. Move that flag to the automatic citeproc
+slot and keep forwarding the other options. A regression inspects real Pandoc DOCX
+with a converter stand-in, checks the TOC and detects the duplicate full reference
+before the fix. It passes with Pandoc 3.13 and 3.1.3. LibreOffice was not run.
+
 ## v3.34.301 — 2026-12-03
 
 Pre-edit state: commit `ada46a5`. [kits] The executable suffix was stripped

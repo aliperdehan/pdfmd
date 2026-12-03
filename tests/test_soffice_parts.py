@@ -8,6 +8,8 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest import mock
+from zipfile import ZipFile
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # tests/, for isolation_support
@@ -52,6 +54,44 @@ class SofficeParts(unittest.TestCase):
         text = self.build("report#sampling", "heading.pdf")
         self.assertIn("Sampling words.", text)
         self.assertNotIn("Method words.", text)
+
+
+@unittest.skipUnless(shutil.which("pandoc"), "needs Pandoc")
+class BridgeDocument(unittest.TestCase):
+    def setUp(self):
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        self.root = Path(directory.name).resolve()
+
+    def docx(self, source, options, parts=()):
+        import pdfmd
+
+        with mock.patch.object(pdfmd, "pandoc_working_directory", return_value=self.root), \
+                mock.patch.object(pdfmd, "CITEPROC_DISABLED", False):
+            captured = {}
+
+            def inspect_docx(intermediate, output, verbose):
+                with ZipFile(intermediate) as archive:
+                    captured["document"] = archive.read("word/document.xml").decode("utf-8")
+                return subprocess.CompletedProcess([], 0, "", "")
+
+            result = pdfmd.convert_via_soffice_bridge(
+                source, self.root / "out.pdf", "markdown", [], [], options, [],
+                ROOT / "lib" / "pdfmd_lua" / "csv.lua", None, False, part_files=parts, converter=inspect_docx)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        return captured["document"]
+
+    def test_explicit_citeproc_runs_before_the_fullcite_filter_and_toc_is_forwarded(self):
+        source = self.root / "report.md"
+        source.write_text("---\nreferences:\n- {id: book, type: book, title: The Full Title}\n---\n"
+                          "\n# Report\n\nBefore [@book]{.fullcite} after.\n", encoding="utf-8")
+        for options in (["--toc"], ["--toc", "--citeproc"]):
+            with self.subTest(options=options):
+                xml = self.docx(source, options)
+                self.assertIn("TOC ", xml)
+                self.assertLess(xml.index("Before"), xml.index("The Full Title"))
+                self.assertLess(xml.index("The Full Title"), xml.index("after."))
+                self.assertEqual(xml.count("The Full Title"), 1)
 
 
 @unittest.skipUnless(shutil.which("pdftotext"), "needs pdftotext")
