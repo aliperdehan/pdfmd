@@ -1,5 +1,13 @@
 # Changelog — pdfmd.py
 
+## v3.34.285 — 2026-12-03
+
+Pre-edit state: commit `edf0a54`. [tables] The measurement runner pinned tools but
+bypassed the shared Pandoc heap cap. Use the same subprocess runner as other Pandoc
+passes, preserving the cap and its overflow diagnostic. The recorded argument regression
+fails before and passes afterwards. The 14 measurement-fallback and heap tests pass,
+including real Pandoc heap overflow on 3.13 and 3.1.3.
+
 ## v3.34.284 — 2026-12-03
 
 Pre-edit state: commit `fe2677f`. [tables] The pipe scanner treated quote markers as data

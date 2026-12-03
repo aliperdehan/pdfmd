@@ -2295,7 +2295,7 @@ lists or columns, font metrics and adjustments made by TeX can differ from the e
 
 Opt in to `measure` for PDF builds with pdflatex, xelatex, lualatex, tectonic or Typst, globally in the config or
 `--setup`, in the document, or per table with `{column-estimate=measure}` after its caption (Pandoc 3.8.2+).
-An extra Pandoc pass uses the build's template, fonts, headers, preambles and filters. For LaTeX, the selected engine
+An extra Pandoc pass uses the build's template, fonts, headers, preambles, filters and `pandoc-memory` cap. For LaTeX, the selected engine
 measures each formatted cell, its unbreakable words, the line width and twice `\tabcolsep` per column.
 Probes keep their list, blockquote and landscape layout so the engine sees the local line width.
 Typst uses contextual `measure` calls and labelled metadata read by `typst query`, with the same template,

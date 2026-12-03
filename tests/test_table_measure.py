@@ -142,6 +142,23 @@ class Fallbacks(unittest.TestCase):
             self.assertEqual(out.getvalue().count("WARN  column-estimate"), 1)
             self.assertIn("measurement typst: error: font unavailable", out.getvalue())
 
+    def test_measurement_pandoc_receives_the_resolved_heap_cap(self):
+        from pdfmd_engines import memory
+        from pdfmd_tables.measure import prepare
+
+        with tempfile.TemporaryDirectory(prefix="pdfmd-measure-heap-") as folder:
+            root = Path(folder)
+            source = root / "doc.md"
+            source.write_text(TEXT.replace("  stamp: off", "  pandoc-memory: 128m"), encoding="utf-8")
+            command = ["pandoc", str(source)]
+            failed = subprocess.CompletedProcess(command, 1, "", "pandoc: heap overflow")
+            with memory.scope(), mock.patch.object(pdfmd, "which", return_value=sys.executable), mock.patch.object(
+                    pdfmd, "cache_root", return_value=root), mock.patch.object(subprocess, "run", return_value=failed) as run:
+                memory.set_limit(source, [])
+                self.assertEqual(prepare(command, "xelatex", [source], [], root), command)
+            invoked = next(call.args[0] for call in run.call_args_list if "pdfmd-measure-role=dump" in call.args[0])
+            self.assertEqual(invoked[-3:], ["+RTS", "-M128m", "-RTS"])
+
     def test_dump_preserves_filter_order_and_engine_options_are_separate(self):
         from pdfmd_tables.measure import dump_command, engine_options
         width = Path("width.lua")
