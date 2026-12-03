@@ -1,5 +1,12 @@
 # Changelog — pdfmd.py
 
+## v3.34.365 — 2026-12-03
+
+Pre-edit state: commit `e9264e4`. [kits] Attachments, carried kit resources and assembled
+files all read bundle-max-mb. Use the same user ceiling in each path, keeping the
+established zero fallback of 100 MB. Tests check all permission sources and verify that
+an over-budget resource is omitted from an assembled document.
+
 ## v3.34.364 — 2026-12-03
 
 Pre-edit state: commit `477f8b9`. Project settings could override or remove the output

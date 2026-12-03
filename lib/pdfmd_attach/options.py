@@ -40,6 +40,13 @@ IMAGE_REF_RE = re.compile(
     re.IGNORECASE)
 
 
+def bundle_limit_bytes(md_path: Path, metadata_files: list[Path]) -> float:
+    from pdfmd_config.limits import resolve
+
+    return resolve(md_path, metadata_files, "bundle-max-mb", BUNDLE_MAX_MB,
+                   lambda value: core.option_flag_number(value) or BUNDLE_MAX_MB) * 1048576
+
+
 def resolve_attach(md_path: Path, metadata_files: list[Path]) -> bool:
     """Whether the PDF built from ``md_path`` carries its source: the command
     line, else `pdfmd-options.attach-source` (or `embed-source`)."""

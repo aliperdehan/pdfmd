@@ -1,5 +1,5 @@
 # Design: kits, templates and themes (draft 1, public-safe body)
-True as of pdfmd 3.34.357 (2026-12-03; report-local resource precedence diagnostics).
+True as of pdfmd 3.34.365 (2026-12-03; bundle cap).
 Marks: [exists] found in the checkout by that script; [docs] documented (README "Kits", docs/reference.md "Kits (--kit, --kits, --install kit:SOURCE)", the `--setup` registry); [entry] only in an old entry, never re-checked.
 History: notes entries 3du (design and build log C1-C4), 3et (kits repository, Tectonic), 3dw (three levels), 3dk (Eisvogel), 3dl (template files), D151, D153 #4, D161, D162 and the repository `~/dev/tex/kits` (published as pdfmd-kits).
 
@@ -28,7 +28,7 @@ History: notes entries 3du (design and build log C1-C4), 3et (kits repository, T
 - NOT built: Eisvogel (bundled pinned copy + licence, `pdfmd --install eisvogel` fetching the latest; BSD-3-Clause; needs many TeX packages; README of Eisvogel uses `--syntax-highlighting idiomatic`, CI Pandoc 3.1.3 needs the old spelling); (BUILT, audit 2026-12-01: `--install template:SOURCE` and `--install csl:SOURCE` take an index ID, a GitHub `owner/repo` or a direct link, and show source, revision and licence before accepting; docs/reference.md; what is still missing is the first-use CONFIRMATION of the trust model, below).
 
 ## 4. The `.pdfmd/` course layer and appending metadata [docs]
-`.pdfmd/metadata.yaml` (Pandoc metadata) and `.pdfmd/config.yaml` (`options:`) in the document's folder or ANY folder above it, nearest first; `inherit: false` ends the walk. Winning order for metadata, lowest to highest: global, folder layers (farthest first), the document's `metadata/` or beside-document files, front matter; lists REPLACE. `key+:` appends (`author+: [B, C]` = inherited, then B, C) and `metadata-append: [author]` makes a key append by default. A `kit:` in a layer is by name. Carrying the layers in attach-source/bundle: `layers: {options}` in the manifest, restored into `.pdfmd/config.yaml` (an existing file is kept, a NOTE lists differences).
+`.pdfmd/metadata.yaml` (Pandoc metadata) and `.pdfmd/config.yaml` (`options:`) in the document's folder or ANY folder above it, nearest first; `inherit: false` ends the walk. Winning order for metadata, lowest to highest: global, folder layers (farthest first), the document's `metadata/` or beside-document files, front matter; lists REPLACE. `key+:` appends (`author+: [B, C]` = inherited, then B, C) and `metadata-append: [author]` makes a key append by default. A `kit:` in a layer is by name. Carrying the layers in attach-source/bundle: `layers: {options}` in the manifest, restored into `.pdfmd/config.yaml` (an existing file is kept, a NOTE lists differences). Project `bundle-max-mb` also caps carried kit resources and follows the user ceiling.
 KNOWN: pdfmd RESOLVES symlinked document paths, so a build in a symlinked `done/LR*` folder does not see the parent's `.pdfmd/` (observed; unresolved) [entry].
 
 ## 5. Direction for kits (decided as DIRECTION, nothing built)

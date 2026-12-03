@@ -19,6 +19,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
 import pdfmd  # noqa: E402
+from test_document_limits import LimitProject  # noqa: E402
 
 try:
     import pypdf
@@ -413,6 +414,25 @@ class UnpackPaths(Env):
                 self.assertIn("nothing was written", done.stdout + done.stderr)
                 self.assertNotIn("Traceback", done.stdout + done.stderr)
                 self.assertFalse(target.exists())
+
+
+class BundleLimit(LimitProject):
+    def test_bundle_limit_uses_the_user_ceiling(self):
+        self.assert_policy("bundle-max-mb", "{bundle-max-mb: 2}", "{bundle-max-mb: 1}",
+                           "{bundle-max-mb: 20}", (2, 1, 20),
+                           lambda: pdfmd.bundle_limit_bytes(self.source, []) / 1048576)
+
+    @unittest.skipUnless(PANDOC, "needs Pandoc")
+    def test_assembly_clamps_the_limit_before_embedding(self):
+        self.configure("{bundle-max-mb: 0.0001}")
+        self.put("{bundle-max-mb: 20}")
+        with self.source.open("a", encoding="utf-8") as stream:
+            stream.write("\n```{=latex}\n\\input{test.tex}\n```\n")
+        (self.project / "test.tex").write_text("content " * 100, encoding="utf-8")
+        done = self.command(self.source, "--assemble-only", "--embed-metadata", "files", "-o", "one.md")
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.assertIn("bundle-max-mb cannot exceed the user limit", done.stderr)
+        self.assertNotIn("type: file", (self.project / "one.md").read_text(encoding="utf-8"))
 
 
 if __name__ == "__main__":

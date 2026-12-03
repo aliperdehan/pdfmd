@@ -1084,8 +1084,7 @@ def embed_into_text(text: str, first: Path, plan: EmbedPlan, partial: bool = Fal
                                             plan.output or (base / "_assembled.md"), [], base, metadata_files=plan.metadata_files)
         core.add_calc_constants(first, plan.metadata_files, base, represented, found, outside_files)
         core.drop_calc_export(first, list(plan.sources), plan.metadata_files, found, outside_files)
-        limit = float(core.option_flag_number(core.first_pdfmd_option(first, plan.metadata_files, "bundle-max-mb"))
-                      or core.BUNDLE_MAX_MB) * 1024 * 1024
+        limit = core.bundle_limit_bytes(first, plan.metadata_files)
         if sum(item.stat().st_size for item in found) > limit:
             emit("warning", None, f"WARN  embed files: {len(found)} files, {sum(item.stat().st_size for item in found) / 1048576:.0f} MB, is "
                   f"over the {limit / 1048576:.0f} MB limit (pdfmd-options.bundle-max-mb); none was embedded", file=sys.stderr)

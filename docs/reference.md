@@ -1898,6 +1898,7 @@ folder for its documents. The older Lua-only trust list still applies to Lua.
 - `soffice-timeout` counts seconds. Zero disables LibreOffice and a negative value requests an unlimited run.
 - `max-asset-mb` limits the size of an image or data file before a warning. Explicit CLI zero turns the budget off.
 - `max-output-mb` limits output size before a warning. Explicit CLI zero turns the budget off.
+- `bundle-max-mb` caps attached resources, including during assembly. Zero requests the default of 100 MB.
 
 ### Installation source and updates
 

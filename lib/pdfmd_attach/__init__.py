@@ -15,7 +15,7 @@ Moved out of `pdfmd.py` unchanged (v3.33.37, SPLIT.md), with the constants only 
 `PACKAGE_RE`, `CLASS_RE`, `TEX_INPUT_RE`, `PROVIDES_RE`, `GRAPHIC_SUFFIXES`, `BUNDLE_IMAGE_SUFFIXES`, `TEX_SOURCE_SUFFIXES`,
 `TEX_TREE_SCAN_LIMIT`, `GRAPHIC_ARGUMENT_RE`, `MACRO_VALUE_RE`, `FONT_KEYS` and the three `INLINE_*`). `core` is the `pdfmd`
 module, bound by `pdfmd.py` when it loads (the first binding wins); the pdfmd names the code uses are read as `core.X` when it
-runs: `ACCESSORY_DIRNAME`, `ATTACH_FORMAT`, `ATTACH_MANIFEST`, `ATTACH_SOURCE`, `BIB_ATTACH_CLI`, `BUNDLE_CLI`, `BUNDLE_MAX_MB`,
+runs: `ACCESSORY_DIRNAME`, `ATTACH_FORMAT`, `ATTACH_MANIFEST`, `ATTACH_SOURCE`, `BIB_ATTACH_CLI`, `BUNDLE_CLI`, `bundle_limit_bytes`,
 `BUNDLE_PACKAGES_CLI`, `BUNDLE_SKIP_DIRS`, `CSL_ATTACH_CLI`, `EMBED_BLOCK_RE`, `EMBED_KINDS`, `EmbedRequest`, `GRAPHIC_RE`,
 `IMAGE_REF_RE`, `PDFMD_VERSION`, `RESTORED_SUFFIX`, `UNPACKED_SUFFIX`, `active_kits`, `add_calc_constants`,
 `assemble_markdown_text`, `atomic_write_bytes`, `atomic_write_pdf`, `comments_note`, `display_path`, `document_preambles`, `drop_calc_export`,
@@ -941,11 +941,10 @@ def source_attachments(md_path: Path, output: Path, parts: list[Path], metadata_
     header_text = core.header_includes_text(core.front_matter_dict(merged).get("header-includes"))
     attachment_preambles = core.kit_embedded_preambles(md_path, metadata_files, preamble_files, no_auto=no_auto)
     if kits_here:
-        limit_mb = core.option_flag_number(core.first_pdfmd_option(md_path, metadata_files, "bundle-max-mb")) or core.BUNDLE_MAX_MB
         selected = (referenced_kit_resources(md_path, parts, metadata_files, attachment_preambles, header_text, kits_here,
                                              exclude=exclude)
                     if any(item.kit.resources for item in kits_here) else ())
-        carried, kit_record, kit_notes = core.kit_carried_files(kits_here, base, float(limit_mb) * 1024 * 1024, selected)
+        carried, kit_record, kit_notes = core.kit_carried_files(kits_here, base, core.bundle_limit_bytes(md_path, metadata_files), selected)
         for line in kit_notes:
             emit("warning" if line.startswith("WARN") else "note", None, line, file=sys.stderr)
         for name, path in carried.items():
@@ -986,8 +985,7 @@ def source_attachments(md_path: Path, output: Path, parts: list[Path], metadata_
         if packages:
             from_tree += [dep for dep in package_companions(from_tree, base)
                           if (dep.get("local") or not (base / dep["name"]).exists()) and not private.contains(dep["path"])]
-        limit = float(core.option_flag_number(core.first_pdfmd_option(md_path, metadata_files, "bundle-max-mb"))
-                      or core.BUNDLE_MAX_MB) * 1024 * 1024
+        limit = core.bundle_limit_bytes(md_path, metadata_files)
         total = sum(item.stat().st_size for item in found) + sum(dep["path"].stat().st_size for dep in from_tree)
         count = len(found) + len(from_tree)
         if attach_template:

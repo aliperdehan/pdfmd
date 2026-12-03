@@ -47,7 +47,7 @@ from __future__ import annotations
 # (2026-09-16, the author's call) as an honest baseline: this is where real
 # changelog tracking begins, not a claim about how many changes preceded it.
 
-PDFMD_VERSION = "3.34.364"
+PDFMD_VERSION = "3.34.365"
 import importlib.util
 import json  # noqa: F401 -- retained for the unchanged start-up module set (phase 2 move 17)
 import platform  # noqa: F401 -- preserve startup and the public module attribute
@@ -342,7 +342,7 @@ names("pdfmd_history.record", "history_module note_entry compile_entry history_f
 names("pdfmd_attach.options", "ATTACH_FORMAT ATTACH_MANIFEST ATTACH_SOURCE BUNDLE_MAX_MB EXTRA_PREFIX RESTORED_SUFFIX "
                               "BUNDLE_SKIP_DIRS IMAGE_REF_RE resolve_attach resolve_bundle extra_key relative_posix "
                               "GRAPHIC_RE drop_calc_export add_calc_constants comments_note requirement_lines "
-                              "MARKDOWN_TARGETS resolve_keep_source")
+                              "MARKDOWN_TARGETS resolve_keep_source bundle_limit_bytes")
 names("pdfmd_tables.settings", "width_filter_args csv_table_filter CSV_DIV_RE contains_csv_table CSV_DEFAULTS CSV_ENV "
                                "CSV_NOTE_ENV csv_note_mode csv_count CSV_ENABLED_ENV csv_is_off TABLE_KEEP_ENV "
                                "table_keep_count table_caption_args tabularray_available TABLAY_NOTED cellalign_args "
