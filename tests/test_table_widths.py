@@ -542,6 +542,17 @@ class RowStyles(unittest.TestCase):
         "html": ("background-color: lightgray", "border-bottom: thin solid currentColor"),
     }
 
+    def test_style_spellings_in_prose_and_code_do_not_enable_the_header_merger(self):
+        for text in ("This text says table-style=zebra.\n",
+                     "~~~markdown\n| A | B |\n|---|---|\n| X | Y |\n\n"
+                     "Table: Example {table-style=rules}\n~~~\n"):
+            with self.subTest(text=text):
+                tex, log = export_table(self, self.TABLE + "\n" + text, "",
+                                        "--include-in-header", "real.tex", files={"real.tex": "% REAL HEADER\n"})
+                self.assertIn("% REAL HEADER", tex)
+                self.assertNotIn("header_merge.lua", log)
+                self.assertNotIn("pdfmd-table-style-header=true", log)
+
     def test_zebra_rules_and_off_in_three_writers(self):
         for writer, (zebra, rules) in self.MARKS.items():
             for style, marker, absent in (("' ZeBrA '", zebra, rules), ("rules", rules, zebra), ("off", "", zebra)):

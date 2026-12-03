@@ -1,5 +1,12 @@
 # Changelog — pdfmd.py
 
+## v3.34.403 — 2026-12-03
+
+Pre-edit state: commit `f6d92c4d`. [tables] Prose and fenced examples could
+enable the LaTeX header merger through a style spelling. Check parsed table
+caption and CSV attributes in visible source only. Both false-positive cases
+failed before and passed with both Pandocs. The styled CSV test still passes.
+
 ## v3.34.402 — 2026-12-03
 
 Pre-edit state: commit `0519b84e`. [tables] A raw cell-tag carrier could

@@ -89,14 +89,35 @@ TABLE_WIDTH_LUA_FILTER = "table_width"   # pdfmd_lua/table_width.lua
 # produce, and this filter is explicitly meant to stay simple.
 CSV_TABLE_LUA_FILTER = "csv_table"   # pdfmd_lua/csv_table.lua
 TABLE_STYLES = ("off", "spaced", "zebra", "rules")
-STYLED_TABLE = re.compile(r"""\btable-style\s*=\s*["']?\s*(?:zebra|rules)\b""", re.IGNORECASE)
 
 
 def has_styled_table(source: Path) -> bool:
     try:
-        return bool(STYLED_TABLE.search(source.read_text(encoding="utf-8-sig")))
+        text = source.read_text(encoding="utf-8-sig")
     except (OSError, UnicodeError):
         return False
+    if "table-style" not in text:
+        return False
+    from pdfmd_base.markdown import PARAGRAPH_BOUNDARY_RE, continue_containers, open_containers
+    from pdfmd_check.lint import blank_matches, mask_code
+    from .prepass import FRONT
+    from .scan import caption_parts, find_csv_blocks, find_tables, parse_attributes
+
+    visible, _ = mask_code(blank_matches(FRONT, text), container_fences=True)
+    containers = []
+    paragraph_open = False
+    lines = []
+    for line in visible.split("\n"):
+        relative, continued = continue_containers(line.expandtabs(4), containers)
+        same_container = continued == len(containers)
+        del containers[continued:]
+        line = open_containers(relative, containers, paragraph_open=paragraph_open and same_container)
+        lines.append(line)
+        paragraph_open = bool(line.strip() and not PARAGRAPH_BOUNDARY_RE.match(line.lstrip()))
+    prose = "\n".join(lines)
+    attributes = [block.attributes for block in find_csv_blocks(prose)]
+    attributes.extend(parse_attributes(caption_parts(table.caption)[2])[2] for table in find_tables(prose) if table.caption)
+    return any(table_setting_text("table-style", attrs.get("table-style")) in ("zebra", "rules") for attrs in attributes)
 
 
 def table_setting_text(key, value):
