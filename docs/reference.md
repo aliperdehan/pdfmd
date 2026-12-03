@@ -2036,7 +2036,10 @@ The degradation IDs describe existing decisions and failures in the build.
 - `code-not-run` means pdfmd detected code it could not run, such as a page script left unrun by WeasyPrint.
 - `diagram-failed` means pdfmd detected a diagram it could not draw.
 
-Exit codes stay the same. A completed build can exit 0 with `status: degraded`.
+A completed build can exit 0 with `status: degraded`. With `--exit-degraded` or
+`pdfmd-options: {exit-degraded: true}`, exit 3 marks a successful build that used
+a fallback engine or substituted a font. The result still reports the successful
+output and uses null for `error`.
 A failed build exits 1, including when `stale-output` makes its status degraded.
 Usage errors exit 2 and print a result with `status: failed`. Its error has
 ID `usage-error`, the message printed on stderr, and `pdfmd --help` as the fix.
@@ -2118,6 +2121,10 @@ The closing line names the engine that made a PDF (v3.26.10): `OK    report.md  
 `(typst; lualatex, xelatex failed)` when the build fell back. `--strict` (or `pdfmd-options: {strict: true}`;
 `--no-strict` overrides) turns a build that printed a WARN line, or about which Pandoc warned (a missing image or
 citation, a LaTeX undefined reference), into a failed file: the output is kept, the exit code is 1.
+`--exit-degraded` and the `exit-degraded` row in `--setup` opt in to exit 3 for a successful engine
+fallback or font substitution. The document or its metadata can set `pdfmd-options: {exit-degraded: true}`.
+`--no-exit-degraded` overrides that setting. With a batch, failures take precedence over degraded successes.
+The agent profile leaves the choice to the caller.
 When a build exits with a failure and its destination still has the same modification time and size
 as before the build, pdfmd leaves the earlier file in place. A `NOTE` on stderr names the file,
 gives its modification time in local time, and says it is out of date. This also appears with `-q`.

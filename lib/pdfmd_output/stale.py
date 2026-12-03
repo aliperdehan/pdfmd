@@ -58,7 +58,7 @@ def track(outputs=None):
     try:
         yield outputs
     except SystemExit as error:
-        outputs.failed = error.code not in (0, None)
+        outputs.failed = error.code not in (0, 3, None)
         raise
     except BaseException:
         outputs.failed = True

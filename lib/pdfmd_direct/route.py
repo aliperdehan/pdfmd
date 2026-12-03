@@ -243,14 +243,17 @@ def build_standalone(kind, source, output, metadata_files, target_format, args, 
 
     core.BUILD.update(engine=None, failed=[], tried=[], chain=None, repaired=[], output=None)
     core.begin_timer()
-    with build_record(source, metadata_files) as recorder:
+    with (core.load_package("pdfmd_profile.degraded").observe(source, metadata_files) as degraded,
+          build_record(source, metadata_files) as recorder):
         with core.warning_capture() as seen:
             result = finish_direct(source, output, metadata_files, target_format, args.verbose, export, build, recorder=recorder)
         built = core.finish_build(result, seen, source, [])
+        degraded_success = degraded is not None and degraded(built)
         if built[1] and (export is None or export.keep_pdf):
             core.backup_after_success(source, [], args.backup, args.verbose, args.backup_format)
         if convert_job is not None:
             built = core.finish_convert_job(convert_job, [built], args.verbose)[0]
+        built.degraded_success = built[1] and degraded_success
         if recorder:
             built.record_path = recorder.finish(built, wrote_output=convert_job is None and result[1])
         return built

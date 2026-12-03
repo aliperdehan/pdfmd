@@ -1110,6 +1110,8 @@ def _convert_one_core(md_path: Path, out_dir: Path | None, presentation: bool, f
                                           core.missing_glyph_codes(combined_output)), file=sys.stderr)
                     replaced_font = f"Used {retry_font} after the first font had missing glyphs."
                     result = run(retry_font)
+                    if result.returncode == 0 and retry_font != first_font:
+                        core.load_package("pdfmd_profile.degraded").font_substituted()
                 if result.returncode == 0:
                     if replaced_font:
                         result_event("degrade", "font-substituted", replaced_font)
@@ -1211,6 +1213,7 @@ def convert_one(md_path: Path, *args, export=None, convert_job=None, **kwargs) -
             from pdfmd_config.project_styles import input_scope
 
             stack.enter_context(input_scope(parts))
+        degraded = stack.enter_context(core.load_package("pdfmd_profile.degraded").observe(md_path, metadata_files))
         bound["verbose"] = verbose_output(bound.get("verbose", False))
         core.deferred("pdfmd_engines.memory", "set_limit")(md_path, metadata_files)
         stack.callback(setattr, core, "SOFFICE_TIMEOUT_NOW", core.SOFFICE_TIMEOUT_NOW)
@@ -1248,8 +1251,10 @@ def convert_one(md_path: Path, *args, export=None, convert_job=None, **kwargs) -
             if export is not None:
                 built.picture_export = True
             history_record.finish_history(built[1])
+            degraded_success = degraded is not None and degraded(built, bound["engines"])
             if convert_job is not None:
                 built = core.finish_convert_job(convert_job, [built], bound["verbose"])[0]
+            built.degraded_success = built[1] and degraded_success
         except BaseException as error:
             history_record.finish_history(False)
             where = recorder.finish(None, core.failure_text(error)) if recorder else None

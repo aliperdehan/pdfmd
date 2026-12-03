@@ -53,7 +53,7 @@ FLAGS: dict[str, str | Omitted] = {
     "quiet": "options.chatter",
     "log": "options.log",
     "summary": "options.summary",
-    "chatter": "options.chatter", "mute": "options.mute", "strict": "options.strict", "build_time": "options.build-time", "build_log": "options.build-log", "last_build": CMD, "failed": RUN, "time_format": "options.time-format", "max_asset_mb": "options.max-asset-mb", "max_output_mb": "options.max-output-mb",
+    "chatter": "options.chatter", "mute": "options.mute", "strict": "options.strict", "exit_degraded": "options.exit-degraded", "build_time": "options.build-time", "build_log": "options.build-log", "last_build": CMD, "failed": RUN, "time_format": "options.time-format", "max_asset_mb": "options.max-asset-mb", "max_output_mb": "options.max-output-mb",
     "stop_at": RUN, "assemble_only": RUN, "merge": RUN,
     "embed_metadata": Omitted("document", "per document: pdfmd-options.embed"),
     "no_embed_metadata": RUN,
@@ -152,6 +152,7 @@ FLAGS: dict[str, str | Omitted] = {
 # both ways.
 OPTIONS: dict[str, str | Omitted] = {
     "version-check": "options.version-check", "version-check-cache-hours": "options.version-check-cache-hours",
+    "exit-degraded": "options.exit-degraded",
     "profile": Omitted("run", "only the user config's top-level profile: can select a profile"),
     "alias": Omitted("document", "other names one document answers to (pdfmd NAME)"),
     "priority": Omitted("document", "one document's rank when bare pdfmd must choose: a number or a word (draft, final, never)"),

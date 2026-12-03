@@ -330,6 +330,7 @@ def _run_main(tools, document_tools, argv, excerpts) -> None:
     core.FUZZY_LOOKUP = not agent and not core.auto_disabled(args.no_auto, "lookup")
     core.NO_AUTO_CLI = args.no_auto
     core.FALLBACK_CLI, core.MISSING_CLI, core.STRICT_CLI = args.fallback, args.missing, args.strict
+    core.EXIT_DEGRADED_CLI = args.exit_degraded
     core.ENGINE_CLI, core.ENGINE_FALLBACK_CLI = args.engine, "off" if agent else args.engine_fallback
     core.CONVERTER_CLI = (core.load_package("pdfmd_bridge.converters").cli_options(args.converter)
                           if args.converter else {})
@@ -922,10 +923,12 @@ def _run_main(tools, document_tools, argv, excerpts) -> None:
         core.native_run_note(engines)
 
     def need_engines(format_name: str) -> None:
+        nonlocal engines
         if format_name == "pdf" and engines_error is not None:
             raise engines_error
         if format_name == "pdf" and not engines:
-            engines[:] = core.select_engines(args.engine, False)
+            # Keep the selection's record of unavailable earlier choices.
+            engines = core.select_engines(args.engine, False)
         if format_name in CROPPED_OFFICE and not core.which("pandoc"):
             raise SystemExit(core.PANDOC_MISSING)
 
@@ -1251,3 +1254,5 @@ def _run_main(tools, document_tools, argv, excerpts) -> None:
         core.maybe_hint_setup()
     if failures:
         raise SystemExit(1)
+    if any(getattr(result, "degraded_success", False) for result in results):
+        raise SystemExit(core.load_package("pdfmd_profile.degraded").EXIT_CODE)

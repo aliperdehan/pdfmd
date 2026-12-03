@@ -175,6 +175,10 @@ class Result:
     def degrade(self, ident, message):
         self.degraded[_diagnostic_id(ident, "unknown"), message] = None
 
+    def font_substitution(self):
+        if all(ident != "font-substituted" for ident, _ in self.degraded):
+            self.degrade("font-substituted", "The build used a substitute font.")
+
     def stale_output(self, path, message):
         self.stale[path] = message
 
@@ -219,7 +223,7 @@ class Result:
         getattr(self, event)(*args)
 
     def record(self, status, detail=None):
-        ok = status in (0, None)
+        ok = status in (0, 3, None)
         fallbacks = []
         if ok and self.engine:
             fallbacks = [{"from": name, "to": self.engine, "why": "engine-missing"}

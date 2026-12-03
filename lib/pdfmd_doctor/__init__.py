@@ -103,6 +103,9 @@ def deep_checks(engines: list[str], timeout: int = 180) -> list[tuple[str, bool,
     """--doctor --deep: build a small page with each engine by running pdfmd itself (the way a user would), in a
     scratch folder. [(engine, built, seconds or the reason it failed)]; an engine that hangs is stopped."""
     from pdfmd_engines.tools import pinned_flags
+    from pdfmd_config import ISOLATED
+
+    profile = ["--profile", "agent"] if ISOLATED.get() else []
     results: list[tuple[str, bool, str]] = []
     with tempfile.TemporaryDirectory(prefix="pdfmd-deep-") as scratch:
         folder = Path(scratch)
@@ -115,7 +118,8 @@ def deep_checks(engines: list[str], timeout: int = 180) -> list[tuple[str, bool,
             started = time.monotonic()
             try:
                 done = subprocess.run([sys.executable, str(Path(core.__file__).resolve()), "sample.md", "-e", engine,
-                                       "-o", output.name, "--no-backup", "--no-stamp", *pinned_flags()],
+                                       "-o", output.name, "--no-backup", "--no-stamp", "--no-exit-degraded",
+                                       *profile, *pinned_flags()],
                                       capture_output=True, encoding="utf-8", errors="replace", cwd=folder, env=environment, timeout=timeout)
             except subprocess.TimeoutExpired:
                 results.append((entry, False, f"no answer after {timeout} s"))

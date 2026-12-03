@@ -3451,8 +3451,8 @@ second, `12.4 s` under a minute, `3:07`, `1:02:03` and from a day `1 d 02:03:04`
 `pdfmd-options` keys, `--setup` rows and flags (`--build-time` / `--no-build-time`, `--time-format STYLE`); the history file
 (`NAME.hst`) records each build's seconds as `took=`.
 
-**The record of a build.** Whatever the console showed, every build writes what happened to a plain-text file, so the one who
-debugs reads it instead of building again. It holds the command line, the versions of pdfmd, Pandoc and the engines, every command
+**The record of a build.** By default, pdfmd writes what happened to a plain-text file.
+An agent-profile build saves a record only when asked with `--build-log on|failed`. It holds the command line, the versions of pdfmd, Pandoc and the engines, every command
 that ran, everything pdfmd printed (also the lines only `-v` shows on the console), what each engine answered, the steps
 and their times. A build that failed ends with `full record: ~/.cache/pdfmd/builds/paper-1a2b3c4d/20261029-140533-failed.log`;
 `pdfmd --last-build paper.md` prints the newest record of a document and `--last-build --failed paper.md` the newest failed one
@@ -3491,6 +3491,12 @@ one `WARN` names the anchors.
 warning, an error for scripts and CI: a file whose build printed a `WARN` line, or about which Pandoc warned (an image
 or citation it could not find, a LaTeX reference left undefined), is reported `FAIL` with the first warnings listed and
 the exit code is 1. The output file is kept. In a batch only that file fails.
+
+Use `--profile agent` for an isolated build of one Markdown file by path. Give one `-e ENGINE`
+for PDF and add `--rewrite` to replace an existing explicit destination. See `pdfmd --doc agents`
+for the selection layers and diagnostics. Independently, `--exit-degraded` or
+`pdfmd-options: {exit-degraded: true}` makes an otherwise successful build exit 3 if it used a
+fallback engine or substituted a font.
 
 ### Other scripts
 

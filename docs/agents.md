@@ -34,8 +34,11 @@ settings instead of discovering user, folder or nearby metadata defaults.
 Use one `-e ENGINE` for PDF. HTML and other engine-free exports can omit it.
 An engine failure exits 1 without trying another engine. For an existing
 `-o` destination, add `--rewrite` to allow replacement. Refused requests exit 2
-and a successful build exits 0. Use `--profile off` for the regular build modes.
-Use `--log FILE`, `--build-log on|failed` or `--json` to request diagnostics.
+and a successful build exits 0 by default. Use `--profile off` for the regular
+build modes. Use `--log FILE`, `--build-log on|failed` or `--json` to request
+diagnostics. Add `--exit-degraded` or `pdfmd-options: {exit-degraded: true}` to
+get exit 3 after a successful build that used a fallback engine or substitute
+font. The setting is independent of the profile.
 
 ## The commands that matter
 
@@ -96,7 +99,8 @@ Use `--page-numbers` when a cropped result should keep them.
 - Every line begins with a word: `OK`, `FAIL`, `WARN`, `NOTE`, `NATIVE`, `FOUND`, `DEFAULTS`, `AUTO`. A document built is
   `OK    report.md > report.pdf  (lualatex)`; the engine that made it is in the brackets, and engines that failed
   first are named after it (`(typst; lualatex failed)`).
-- The exit code is `0` when every file was built and `1` when any failed (the others in a batch are still built). With
+- The default exit code is `0` when every file was built and `1` when any failed (the others in a batch are still built).
+  `--exit-degraded` can return `3` if every build succeeded and one used a fallback engine or substitute font. With
   `--strict` a build that printed a warning (an engine that failed and was replaced, a missing glyph, a Pandoc
   `[WARNING]`) counts as failed too: the output is kept, the exit code is `1`. `--check` exits `1` on an error.
   A failed build can leave an earlier output in place. If its modification time and size stay the same,

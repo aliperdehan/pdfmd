@@ -109,3 +109,5 @@ def build(core, *, args, files: list[Path], excluded: list[Path], metadata, meta
         raise SystemExit(1)
     if args.open:
         core.open_file(output)
+    if getattr(built, "degraded_success", False):
+        raise SystemExit(core.load_package("pdfmd_profile.degraded").EXIT_CODE)

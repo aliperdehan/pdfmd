@@ -1,5 +1,16 @@
 # Changelog — pdfmd.py
 
+## v3.34.382 — 2026-12-03
+
+Pre-edit state: commit `b2719c48`. Add `--exit-degraded` and its setup and metadata
+setting. Exit 3 marks a successful build with an engine fallback or a font
+substitution when requested. Failed builds, strict builds that fail and ordinary
+successes keep their exit codes. The JSON result continues to describe the output
+as successful. The launcher gains one line for the CLI override transferred to
+batch workers. Stand-in engines demonstrate the before-and-after exits, including
+a missing engine, a failed engine and a substitute font. The agent profile itself
+does not enable exit 3.
+
 ## v3.34.381 — 2026-12-03
 
 Pre-edit state: commit `a6260b6b`. Make agent builds use one named Markdown file,

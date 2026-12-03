@@ -304,10 +304,18 @@ def engine_chain(requested: str, presentation: bool, label: str) -> list[str]:
     return chain
 
 
+class EngineChoices(list):
+    """An explicit chain, including the available choices before each missing one."""
+
+    def __init__(self):
+        super().__init__()
+        self.earlier_at_missing = []
+
+
 def named_engine_selection(requested: str, presentation: bool, label: str, *,
                            record_missing: bool = False) -> tuple[list[str], list[str], bool]:
     """Return the resolved engines, rejected choices and whether every rejection is a usage error."""
-    chain: list[str] = []
+    chain = EngineChoices()
     missing: list[str] = []
     usage_only = True
     for word in (item.strip() for item in requested.split(",")):
@@ -319,6 +327,7 @@ def named_engine_selection(requested: str, presentation: bool, label: str, *,
             usage_only = usage_only and isinstance(error, UsageError)
             missing.append(f"{word}: {str(error).splitlines()[0]}")
             if record_missing:
+                chain.earlier_at_missing.append(tuple(chain))
                 result_event("engine_missing", word, tuple(chain))
             continue
         chain += [engine for engine in found if engine not in chain]

@@ -201,6 +201,7 @@ def multi_target_command(args, *, formats=None, source=None, batch_file=False, o
         if batch_file:
             removed.update({"-b": 0, "--batch": 0, "--recursive": 0, "--jobs": 1, "-j": 1})
     status = 0
+    degraded = False
     stdin_source = getattr(args, "stdin_source", None)
     with writer_environment() as environment:
         for targets in [[name] for name in others] + ([pdf_targets] if pdf_targets else []):
@@ -218,13 +219,18 @@ def multi_target_command(args, *, formats=None, source=None, batch_file=False, o
             sys.stdout.flush()
             # Each writer needs the whole input, starting at byte zero.
             with stdin_source.open("rb") if stdin_source else nullcontext() as stream:
-                status = max(status, subprocess.run(command, env=writer_env, stdin=stream).returncode)
-    return status
+                code = subprocess.run(command, env=writer_env, stdin=stream).returncode
+                if code == 3:
+                    degraded = True
+                else:
+                    status = max(status, code)
+    return status or (3 if degraded else 0)
 
 
 def build_batch_writers(args, source, formats, cropped, original=None, *, chatter=None, output_overrides=None):
     status = multi_target_command(args, formats=formats, source=source, batch_file=True, original=original,
                                   cropped=cropped, output_overrides=output_overrides)
-    built = core.Built((source, status == 0, ""))
+    built = core.Built((source, status in (0, 3), ""))
+    built.degraded_success = status == 3
     built.chatter = chatter
     return built

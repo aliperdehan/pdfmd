@@ -68,6 +68,12 @@ class TieredHelp(unittest.TestCase):
         for word in ("--profile NAME", "PDFMD_PROFILE", "user config"):
             self.assertIn(word, text)
 
+    def test_degraded_exit_is_in_debug_help(self):
+        text = " ".join(run("--help", "debug").stdout.split())
+        for phrase in ("--exit-degraded", "pdfmd-options.exit-degraded: true", "substituted a font",
+                       "Off by default, including under --profile agent"):
+            self.assertIn(phrase, text)
+
     def test_json_build_result_has_help(self):
         self.assertIn("--json", run("--help").stdout)
         for topic in ("debug", "all"):

@@ -73,7 +73,7 @@ TOPICS: dict[str, tuple[str, tuple[str, ...]]] = {
         "--pandoc-path", "--typst-path", "--chrome-path", "--tesseract-path", "--soffice-path", "--dot-path",
         "--mmdc-path", "--poppler-path", "--ghostscript-path", "--mutool-path")),
     "debug": ("seeing what pdfmd decided, and turning decisions off. Project diagram-timeout values only tighten by default", (
-        "-v", "-q", "--no-auto", "--full-paths", "--path-style", "--path-up", "--debug", "--keep-aux", "--strict", "--chatter", "--mute", "--log", "--summary", "--check", "--check-ignore",
+        "-v", "-q", "--no-auto", "--full-paths", "--path-style", "--path-up", "--debug", "--keep-aux", "--strict", "--exit-degraded", "--chatter", "--mute", "--log", "--summary", "--check", "--check-ignore",
         "--json", "--json-paths", "--max-asset-mb", "--max-output-mb", "--build-time", "--no-build-time", "--time-format", "--build-log", "--last-build", "--failed")),
 }
 

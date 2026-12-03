@@ -216,3 +216,79 @@ with patch.object(pdfmd, "engine_executable", return_value=sys.executable), \
         self.assertEqual(done.returncode, 2, done.stderr)
         self.assertIn("sets input-files", done.stderr)
         self.assertFalse(self.source.with_suffix(".html").exists())
+
+
+DEGRADED_ENGINE = """
+import subprocess
+import sys
+from pathlib import Path
+from unittest.mock import patch
+from contextlib import ExitStack
+sys.path.insert(0, sys.argv.pop(1))
+mode = sys.argv.pop(1)
+import pdfmd
+import pdfmd_build
+from pdfmd_base import result_event
+from pdfmd_unicode import fonts_choice
+
+def render(command, engine, output, *args, **kwargs):
+    if mode == "fail" or mode == "fallback" and engine == "lualatex":
+        return subprocess.run([sys.executable, "-c",
+                               "import sys; print('stand-in engine failed', file=sys.stderr); sys.exit(1)"],
+                               capture_output=True, text=True)
+    if mode == "font":
+        fonts_choice.preferred_font()
+    if mode == "other":
+        result_event("degrade", "feature-lost", "stand-in dropped a feature")
+    Path(output).write_bytes(b"%PDF-1.4 stand-in")
+    return subprocess.CompletedProcess(command, 0, "", "")
+
+def executable(name):
+    return None if mode == "missing" and name == "lualatex" else sys.executable
+
+with ExitStack() as stack:
+    stack.enter_context(patch.object(pdfmd, "engine_executable", side_effect=executable))
+    stack.enter_context(patch.object(pdfmd_build.pdfmd_install, "typst_too_old", return_value=None))
+    stack.enter_context(patch.object(pdfmd_build, "run_engine_command", side_effect=render))
+    stack.enter_context(patch.object(fonts_choice, "font_missing", side_effect=lambda name: name == pdfmd.PREFERRED_FONT))
+    pdfmd.main()
+"""
+
+
+@unittest.skipUnless(shutil.which("pandoc"), "Pandoc is needed to reach the PDF engine")
+class ExitDegraded(unittest.TestCase):
+    setUp = AgentProfile.setUp
+    call = AgentProfile.call
+
+    def build(self, mode, *args, engine="typst"):
+        return self.call(mode, self.source, "-e", engine, "--engine-fallback", "on", "--build-log", "off",
+                         "--no-shrink", "--no-stamp-pdf-metadata", "--no-auto", "mainfont", "unicode", "texpackages",
+                         *args, script=DEGRADED_ENGINE)
+
+    def test_engine_fallback_is_opt_in(self):
+        for mode in ("fallback", "missing"):
+            with self.subTest(mode=mode):
+                engine = "lualatex,typst"
+                self.assertEqual(self.build(mode, engine=engine).returncode, 0)
+                done = self.build(mode, "--exit-degraded", "--json", engine=engine)
+                self.assertEqual(done.returncode, 3, done.stderr)
+                result = json.loads(done.stdout)
+                self.assertEqual(result["status"], "degraded")
+                self.assertIsNone(result["error"])
+                self.assertEqual(result["engine"]["used"], "typst")
+
+    def test_font_substitution_and_document_key(self):
+        self.source.write_text("---\npdfmd-options: {exit-degraded: true}\n---\nText\n", encoding="utf-8")
+        done = self.build("font")
+        self.assertEqual(done.returncode, 3, done.stderr)
+        self.assertIn("OK", done.stdout)
+        self.assertEqual(self.build("font", "--no-exit-degraded").returncode, 0)
+        self.assertEqual(self.build("font", "--strict").returncode, 1)
+        self.assertEqual(self.build("fail").returncode, 1)
+        self.assertEqual(self.build("other").returncode, 0)
+
+    def test_profile_does_not_opt_in(self):
+        standard = self.build("font", "--profile", "agent")
+        self.assertEqual(standard.returncode, 0, standard.stderr)
+        enabled = self.build("font", "--profile", "agent", "--exit-degraded")
+        self.assertEqual(enabled.returncode, 3, enabled.stderr)

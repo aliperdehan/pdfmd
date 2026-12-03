@@ -98,9 +98,16 @@ def system_font_missing(family: str) -> bool:
     return "Cannot find" in (result.stdout or "") + (result.stderr or "")
 
 
-@lru_cache(maxsize=None)
 def default_monofont() -> str:
     """DEFAULT_MONOFONT, or the first installed MONOFONT_STAND_INS entry."""
+    family = _default_monofont()
+    if family != core.DEFAULT_MONOFONT:
+        core.load_package("pdfmd_profile.degraded").font_substituted()
+    return family
+
+
+@lru_cache(maxsize=None)
+def _default_monofont() -> str:
     for family in (core.DEFAULT_MONOFONT, *MONOFONT_STAND_INS):
         if not font_missing(family):
             if family != core.DEFAULT_MONOFONT:
@@ -128,9 +135,16 @@ def fallback_font() -> str:
     return core.PREFERRED_FONT
 
 
-@lru_cache(maxsize=None)
 def preferred_font() -> str:
     """PREFERRED_FONT, or the fallback font when it isn't installed."""
+    family = _preferred_font()
+    if family != core.PREFERRED_FONT:
+        core.load_package("pdfmd_profile.degraded").font_substituted()
+    return family
+
+
+@lru_cache(maxsize=None)
+def _preferred_font() -> str:
     if font_missing(core.PREFERRED_FONT):
         replacement = fallback_font()
         if replacement != core.PREFERRED_FONT:

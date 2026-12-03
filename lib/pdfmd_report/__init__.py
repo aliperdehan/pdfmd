@@ -185,6 +185,9 @@ def _run(core, *, records,
         return
     from pdfmd_config.project_styles import pdf_writer, template_args
 
+    degraded_module = core.load_package("pdfmd_profile.degraded")
+    degraded = records.enter_context(degraded_module.observe(files[0], metadata_files))
+    requested_engines = engines
     BUILD.update(engine=None, failed=[], tried=[], chain=None, repaired=[], output=None)
     BUILD.pop("project-template", None)
     history_record = core.load_package("pdfmd_history.record")
@@ -758,4 +761,6 @@ def _run(core, *, records,
         raise SystemExit(1)
     if args.open:
         open_file(output)
+    if degraded is not None and degraded(report_built, requested_engines):
+        raise SystemExit(degraded_module.EXIT_CODE)
     return

@@ -1030,6 +1030,7 @@ Each call runs the command-line tool, so a document builds exactly as `pdfmd` wo
 9. **Which engine built it?** The closing line names it: `OK    doc.md  (typst; lualatex failed)` means LaTeX failed
    and Typst made the file. `pdfmd doc --strict` turns that, and any other warning (an image or citation that was not
    found, an undefined reference), into a failed build with exit code 1, for a script or CI; the output is kept.
+   Use `--exit-degraded` for exit 3 when the build succeeded using a fallback engine or substitute font.
 10. **A build changed after an update?** `pdfmd --history doc.md` and `--history-diff` compare the source; the
    CHANGELOG lists what each version changed.
 
