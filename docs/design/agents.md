@@ -1,5 +1,5 @@
 # Design: pdfmd for agents and the one result format (draft 1, public-safe body)
-True as of pdfmd 3.34.272 (2026-12-01; fact-parity audit that day). Re-check: names, files and versions against the checkout (the maintainer's script).
+True as of pdfmd 3.34.278 (2026-12-01; fact-parity audit that day). Re-check: names, files and versions against the checkout (the maintainer's script).
 Marks: [exists] found in the checkout by that script; [docs] documented (docs/agents.md, README, docs/reference.md, `--help`, the `--setup` registry); [entry] only in an old entry, never re-checked.
 History: notes entries 3ff (two reviews by an outside agent), 3fk (a second hands-on review), 3dn (build time and record), 3dj item 5 + N146 (the chatter ladder), 3bh (`--show-config`/`--doctor --json`), 3do S3 (`--serve`/`--api`), 3dg (agent surfaces), D155/N157 (the Colophon API and plug-ins), D158 (assistant), N156.
 
@@ -13,6 +13,9 @@ History: notes entries 3ff (two reviews by an outside agent), 3fk (a second hand
 ## 2. The proposal that six entries share (decision A of the roadmap)
 The existing text report from `--show-config DOCUMENT` lists explicitly
 selected metadata files even when the document disables automatic metadata discovery.
+
+Citation validation in `--check` follows the build's bounded bibliography
+search and uses the resolved targets of citation aliases.
 
 ONE structured RESULT RECORD per run, versioned and additive-only (never remove or change the meaning of a field), from which the human line and every other view are RENDERED. Today about 215 print sites write their own sentences, so each feature re-invents the wording (the drift the author noticed). The same record would serve: `--json` for a build, `--api` build results (Colophon S3), `--doctor --json`, `--check --json`, `--explain CODE`, the build record, an MCP/tool-schema front-end (N157), the assistant's tools (D158) and irspec's `--json` (its schema doc says `kind` from the start).
 Proposed fields (not decided): `status` (ok | degraded | failed), `output` paths, `engine_requested`/`engine_used`, `fallbacks`, `pages`, `fonts`, `warnings` with stable codes and source line, `record` path, timings, `api` version. `--json` prints ONE object on stdout and nothing else; chatter goes to stderr.

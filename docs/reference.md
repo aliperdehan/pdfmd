@@ -2084,6 +2084,10 @@ never closed, front matter that does not parse. The reading is in the pdfmd_chec
 error (a warning too with `--strict`); `--check-ignore`, `pdfmd-options.check-ignore` and
 `<!-- pdfmd-check: ignore CODE -->` turn checks off.
 
+Citation checks use the build's local bibliography discovery and resolve
+citation aliases when citeproc is enabled. `--no-auto bib` limits the
+check to declared citation sources.
+
 `attr-stray` warns when an attribute block such as `{.class}`, `{#id}` or `{key="value"}` is alone after a blank
 line or at the start of the body and would print as text. `pdfmd --help debug` lists the check codes and severities.
 `emphasis-empty` warns about empty emphasis markers such as `****`, `__` or `**  **` in prose. The check skips

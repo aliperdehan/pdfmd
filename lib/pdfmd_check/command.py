@@ -32,16 +32,29 @@ def bibliography_names(value) -> list[str]:
     return [str(item) for item in (value if isinstance(value, list) else [value]) if item and not isinstance(item, (dict, bool))]
 
 
-def check_bibliography(document: Path, metadata_files: list[Path], variables: list[str], pandoc_options: list[str]):
-    """(Declared bibliography and its keys, names of missing bibliography files)."""
+def check_bibliography(files: list[Path], metadata_files: list[Path], variables: list[str], pandoc_options: list[str], no_auto):
+    """(Bibliography including build discovery and aliases, names of missing declared files)."""
     import pdfmd_check as check
     from pdfmd_args import metadata_command_layers
+    from pdfmd_bibliography.discovery import discover
     from pdfmd_bibliography.sources import layers, locate, read_entries, resource_folders, values
     from pdfmd_check.lint import CITE_RE
+    from pdfmd_cite.aliases import KEY, valid_mapping
 
+    document = files[0]
     metadata = core.effective_metadata(document, metadata_files, variables)
     cli_metadata = metadata_command_layers(pandoc_options)[0][0]
-    ordered = [metadata, *(mapping for _, mapping in layers([document], metadata_files, pandoc_options))]
+    build_layers = layers([document], metadata_files, pandoc_options)
+    parsed_files = {}
+
+    def read(path):
+        path = path.resolve()
+        if path not in parsed_files:
+            parsed_files[path] = read_entries(path)
+        return parsed_files[path]
+
+    automatic = discover(files, metadata_files, build_layers, read, no_auto)
+    ordered = [metadata, *(mapping for _, mapping in build_layers), {"bibliography": automatic}]
     names = list(dict.fromkeys(name for layer in ordered for key in ("bibliography", "bibliography+")
                                for name in bibliography_names(layer.get(key))))
     references = [item for layer in ordered for key in ("references", "references+")
@@ -51,11 +64,11 @@ def check_bibliography(document: Path, metadata_files: list[Path], variables: li
     missing: list[str] = []
     folders = [*resource_folders([document], metadata_files), *core.accessory_directories(document.parent, document.stem), Path.cwd()]
     for name in names:
-        found = locate(name, folders, document, metadata_files)
+        found = locate(name, folders, document, metadata_files, no_auto=no_auto)
         if not found.is_file():
             missing.append(name)
             continue
-        parsed = read_entries(found)
+        parsed = read(found)
         if parsed is None:
             complete = False                       # a kind of file pdfmd cannot list: report no key as missing
         else:
@@ -66,13 +79,19 @@ def check_bibliography(document: Path, metadata_files: list[Path], variables: li
                          or core.find_lua_filters(document, metadata_files)           # a filter may do the citing
                          or core.first_pdfmd_option(document, metadata_files, "citation-engine") is not None):
         return None, missing
+    aliases = {}
+    if not core.CITEPROC_DISABLED or any(option in pandoc_options for option in ("--citeproc", "-C")):
+        configured = core.first_pdfmd_option(document, metadata_files, KEY)
+        if valid_mapping(configured):
+            aliases = {alias: key for alias, key in configured.items() if alias not in keys and key in keys}
     nocite = " ".join(str(value) for value in values(cli_metadata.get("nocite", metadata.get("nocite"))))
-    exempt = {(found[1] or found[2]).strip().casefold() for found in CITE_RE.finditer(nocite)}
+    included = [(found[1] or found[2]).strip() for found in CITE_RE.finditer(nocite)]
+    exempt = {aliases.get(key, key).casefold() for key in included}
     full = cli_metadata.get("full-bibliography", metadata.get("full-bibliography"))
     if re.search(r"(?<![\w@\\])@\*", nocite) or full is True or full == "true":
         exempt.add("*")
     return check.Bibliography(declared, frozenset(key.casefold() for key in keys), complete and not missing,
-                              frozenset(keys), frozenset(exempt), has_files=bool(names)), missing
+                              frozenset(keys), frozenset(exempt), has_files=bool(names), aliases=aliases), missing
 
 
 def calc_check_records(files: list[Path], metadata_files: list[Path]) -> "tuple[list, list] | None":
@@ -182,7 +201,11 @@ def check_command(args, pandoc_options: list[str]) -> int:
                 emit("error", None, f"{core.display_path(document)}: {error}", file=sys.stderr)
                 status = 1
                 continue
-            bibliography, missing = check_bibliography(document, metadata_files, args.variable or [], pandoc_options)
+            no_auto = core.effective_no_auto(document, args.no_auto)
+            kit_kinds = core.kit_no_auto_kinds(document, metadata_files, no_auto)
+            bibliography, missing = check_bibliography(
+                files, metadata_files, args.variable or [], pandoc_options,
+                core.effective_no_auto(document, args.no_auto, kit_kinds) if kit_kinds else no_auto)
             inputs = []
             for path in files:
                 try:

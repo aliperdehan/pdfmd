@@ -1,5 +1,13 @@
 # Changelog — pdfmd.py
 
+## v3.34.278 — 2026-12-03
+
+Pre-edit state: commit `da49b3e`. Source checks missed citations that builds resolved from
+neighbouring bibliographies or through configured aliases. Reuse the build's bounded
+discovery and count a valid alias as a use of its target. The check regressions cover
+discovery and citeproc switches, unused keys and nocite with either supported Pandoc on
+PATH.
+
 ## v3.34.277 — 2026-12-03
 
 Pre-edit state: commit `e40b67a`. CSS translation found the Pandoc defaults file in

@@ -371,6 +371,21 @@ class CommandLine(unittest.TestCase):
         self.write("inline.md", "---\ntitle: T\nreferences:\n- id: k1\n  title: x\n---\n\n# A\n\n[@k1; @k2]\n")
         self.assertIn("@k2 is not in", self.run_pdfmd("inline.md", "--check").stdout)
 
+    def test_citation_checks_use_discovered_bibliographies_and_aliases(self):
+        self.write("main.bib", "@book{main, title={Main Book}}\n")
+        self.write("extra.bib", "@book{extra, title={Extra Book}}\n")
+        self.write("doc.md", "---\nbibliography: main.bib\n"
+                   "pdfmd-options: {citation-aliases: {short: extra}}\n---\n\n[@main; @extra; @short]\n")
+        for flags, missing in (((), []), (("--no-auto", "bib"), ["extra", "short"]),
+                               (("--no-citeproc",), ["short"])):
+            with self.subTest(flags=flags):
+                done = self.run_pdfmd("doc.md", "--check", *flags)
+                self.assertEqual(done.returncode, int(bool(missing)), done.stdout + done.stderr)
+                self.assertEqual(done.stdout.count("[cite-missing]"), len(missing), done.stdout)
+                for key in missing:
+                    self.assertIn(f"@{key} is not in the bibliography", done.stdout)
+                self.assertNotIn("[bib-uncited]", done.stdout)
+
     def test_unused_bibliography_keys_include_declared_layers_and_respect_nocite(self):
         self.write("cli.bib", "@article{Cli, title={One}}\n@misc{Unused-Z, title={Two}}\n")
         self.write("meta.yaml", "references: [{id: Unused-A, title: Three}, {id: Include, title: Four}]\n")

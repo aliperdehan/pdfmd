@@ -756,6 +756,7 @@ def build_parser() -> argparse.ArgumentParser:
                              "{#id}, a @fig:x or \\ref{x} nothing defines, a citation the bibliography lacks, a "
                              "footnote with no text, a skipped heading level, a code fence or <!-- never closed, front "
                              "matter that does not parse, or excerpt markers, locators and quotation problems. "
+                             "Citation checks use local bibliography discovery and citation aliases. "
                              "A temporary LaTeX or Typst build can report figures that are too "
                              "tall (figure-too-tall). Exit 1 on an error (also on a warning with --strict)")
     parser.add_argument("--check-ignore", action="append", metavar="CODE[,CODE]",

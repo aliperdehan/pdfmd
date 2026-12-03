@@ -101,6 +101,7 @@ class Bibliography:
     original_keys: frozenset[str] = frozenset()       # retain the spelling for an unused key's message
     nocite: frozenset[str] = frozenset()              # explicitly included keys, or '*' for the whole bibliography
     has_files: bool = False                         # a bibliography file was declared
+    aliases: dict[str, str] = field(default_factory=dict)
 
 
 # --- Reading the text ------------------------------------------------------------------------------------------
@@ -827,6 +828,7 @@ def citations(analyses: list[Analysis], findings: Findings, bibliography: Biblio
                 continue                                                  # a cross-reference, or `@*`
             key = citation_key(key) if citation_key else key
             if key is not None:
+                key = bibliography.aliases.get(key, key)
                 uses.setdefault(key, []).append((analysis, analysis.line(found.start())))
         if bibliography.declared:
             for found in LATEX_CITE_RE.finditer(analysis.masked):
