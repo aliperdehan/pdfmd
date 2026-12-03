@@ -3000,7 +3000,8 @@ when a selected location holds no usable tool.
 Give the card a folder with a `.kit` manifest in format 2 and set `kind: engine`.
 Use a single engine word for `name`. Register the folder in the global
 config's `kits:` list or put it inside the `kits/` folder beside that
-config. pdfmd also registers its bundled cards. A document or folder may
+config. During card discovery, a linked manifest must resolve within its
+card folder. pdfmd also registers its bundled cards. A document or folder may
 select a registered engine. A kit discovered beside a document cannot
 register an engine.
 

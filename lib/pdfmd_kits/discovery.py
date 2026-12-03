@@ -19,7 +19,7 @@ import tempfile
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from .kitfile import FILE, SUFFIX, KitError, normalise
+from .kitfile import FILE, SUFFIX, KitError, contains_path, normalise
 
 CACHE_FORMAT = 1
 
@@ -212,12 +212,14 @@ def find(name: str, locations: list[Location], lookup=None, cache: Cache | None 
     return None
 
 
-def list_kits(locations: list[Location], cache: Cache | None = None) -> list[Found]:
+def list_kits(locations: list[Location], cache: Cache | None = None, *, contained=False) -> list[Found]:
     """Every kit the locations hold, in order, then the ones the cache remembers that they do not (each once)."""
     found: list[Found] = []
     seen: set[Path] = set()
 
     def add(item: Found) -> None:
+        if contained and not contains_path(item.folder, item.path):
+            return
         try:
             key = item.path.resolve()
         except OSError:

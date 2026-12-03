@@ -1,5 +1,15 @@
 # Changelog — pdfmd.py
 
+## v3.34.422 — 2026-12-03
+
+Pre-edit state: commit `3fdce350`.
+
+[kits] Card discovery could read a manifest through a link to a
+file outside the card folder. Check containment before deduplicating
+or parsing the candidate. Registration and direct lookup both ignore
+the escaping link and accept a link to a manifest inside the card
+folder. The regression verifies both forms.
+
 ## v3.34.421 — 2026-12-03
 
 Pre-edit state: commit `3ac63198`.

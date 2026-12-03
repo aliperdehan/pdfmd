@@ -164,7 +164,7 @@ def engine_cards(requested=None):
 
     if requested is not None and core.reserved_engine_word(requested):
         return
-    for found in list_kits(card_locations()):
+    for found in list_kits(card_locations(), contained=True):
         try:
             data = _yaml(found.path)
         except KitError:

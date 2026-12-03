@@ -249,6 +249,27 @@ class CardSelection(unittest.TestCase):
             self.assertEqual(pdfmd.select_engines("other-pdf.exe", False), ["other-pdf"])
             self.assertNotIn("lualatex.exe", pdfmd.registered_cards())
 
+    def test_discovery_does_not_read_card_manifests_linked_outside_their_folder(self):
+        from pdfmd_kits.engine import engine_cards
+
+        for name in ("external", "contained"):
+            self.write_card(name)
+        outside = self.folder / "outside.kit"
+        escaping = self.cards / "external" / ".kit"
+        escaping.rename(outside)
+        inside = self.cards / "contained" / "manifest.yaml"
+        contained = inside.with_name(".kit")
+        contained.rename(inside)
+        try:
+            escaping.symlink_to(outside)
+            contained.symlink_to(inside.name)
+        except (OSError, NotImplementedError):
+            self.skipTest("needs symbolic links")
+        self.assertNotIn("external", pdfmd.registered_cards())
+        self.assertEqual(list(engine_cards("external")), [])
+        self.assertIn("contained", pdfmd.registered_cards())
+        self.assertEqual([kit.name for kit in engine_cards("contained")], ["contained"])
+
     def test_reports_converter_and_refuses_to_use_it_as_a_pdf_engine(self):
         import contextlib
         import io
