@@ -162,8 +162,10 @@ class FolderCommands(LuaCLI):
 
         trust = pdfmd.load_package("pdfmd_config.trust")
         said = StringIO()
-        with mock.patch.object(os, "getcwd", return_value=str(self.directory)), \
-                mock.patch.object(pdfmd, "config_root", return_value=self.config), \
+        # Python 3.10's pathlib saves its own reference to os.getcwd.
+        self.addCleanup(os.chdir, os.getcwd())
+        os.chdir(self.directory)
+        with mock.patch.object(pdfmd, "config_root", return_value=self.config), \
                 mock.patch.object(type(missing), "resolve", legacy_resolve), redirect_stdout(said):
             self.assertEqual(trust.folder_command(None, missing.name, remove=True), 0)
         self.assertIn("Removed trust", said.getvalue())

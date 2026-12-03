@@ -1,5 +1,13 @@
 # Changelog — pdfmd.py
 
+## v3.34.413e — 2026-12-03
+
+Pre-edit state: commit `f73ddb58`. Python 3.10's pathlib accessor keeps its own reference
+to os.getcwd, so the test's mock pointed the command at the checkout instead of the
+fixture. Change into the fixture and restore the previous directory during cleanup. The
+legacy resolver simulation and the trust-list assertions stay in place. The old test
+fails on Python 3.10.17 and all 13 Lua trust tests pass after the change.
+
 ## v3.34.413d — 2026-12-03
 
 Pre-edit state: commit `77eaf6e0`. The full suite on 3.34.413 found two modules that pin a
