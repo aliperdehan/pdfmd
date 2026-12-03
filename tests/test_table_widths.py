@@ -247,6 +247,15 @@ class CharacterBudget(unittest.TestCase):
                 cols = widths(self.TEXT, "-M", f"pdfmd-table-chars-fallback={text}")[0]
                 self.assertEqual(cols[0] is not None, wraps)
 
+    def test_yaml_hex_scalar_is_decoded_before_fallback_budget_validation(self):
+        linked = "pdfmd-options: {table-chars: 60}"
+        for value, budget in (("0x78", 120), ("'0x78'", 60)):
+            with self.subTest(value=value):
+                front = f"pdfmd-options: {{table-chars: {value}}}"
+                tex, log = self.build(front, "--no-auto", "margin", linked=linked)
+                self.assertIn(f"pdfmd-document-table-chars={budget}", log)
+                self.assertEqual(r"\real{" in tex, budget == 60)
+
     def test_a_template_in_pandoc_defaults_uses_the_fallback_budget(self):
         files = {"layout/writer.yaml": "template: narrow.latex\n", "narrow.latex": "CUSTOM\n$body$\n",
                  "layout/plain.yaml": "standalone: true\n"}

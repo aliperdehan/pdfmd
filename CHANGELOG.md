@@ -1,5 +1,12 @@
 # Changelog — pdfmd.py
 
+## v3.34.356a — 2026-12-03
+
+Pre-edit state: commit `fc50123`. [tables] Pin unquoted YAML 0x78 as 120 and the quoted
+string as invalid, leaving the linked budget of 60 in effect. Both the resolved metadata
+and the rendered LaTeX agree with Pandoc 3.13 and 3.1.3. Document that the decimal-digit
+check follows YAML decoding.
+
 ## v3.34.356 — 2026-12-03
 
 Pre-edit state: commit `21616d9`. [tables] The width filter could index a missing tables

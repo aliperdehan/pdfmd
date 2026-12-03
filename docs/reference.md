@@ -2326,7 +2326,9 @@ line from the resolved paper and orientation, horizontal margins and font size. 
 width by 0.45 times the font size, rounding down. This assumes an average character width of 0.45 em.
 If pdfmd cannot resolve a width or a font size, it uses 95 characters. Set a different positive whole-number
 fallback with `table-chars` in `pdfmd-options`, the config or `--setup`. Write the value in
-decimal digits, for example `120` or `"120"`. For one table, put
+decimal digits, for example `120` or `"120"`. Validation follows YAML decoding. YAML decodes
+unquoted `0x78` to 120, so pdfmd accepts it. A quoted `"0x78"` is a string and is skipped.
+For one table, put
 `{table-chars=120}` after the caption (Pandoc 3.8.2 or newer) or use `table-chars=120` on its `.csv` div.
 Custom templates (including those selected by Pandoc defaults) and horizontal geometry that pdfmd cannot resolve use
 the fallback. Local widths inside
