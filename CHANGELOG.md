@@ -1,5 +1,13 @@
 # Changelog — pdfmd.py
 
+## v3.34.306 — 2026-12-03
+
+Pre-edit state: commit `71fe163`. The PNG fallback path rewrote its
+sidecar even when no new converter had been tried. Skip unchanged records and
+treat sidecar updates as best effort. The regression simulates a read-only cache
+with no new converter, then repeats with a newly available converter that fails.
+Both cases reuse the existing PNG.
+
 ## v3.34.305 — 2026-12-03
 
 Pre-edit state: commit `c960276`. Direct Typst, HTML and Quarto PDFs bypassed the

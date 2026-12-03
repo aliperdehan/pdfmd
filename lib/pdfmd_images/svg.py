@@ -75,7 +75,12 @@ def convert_svg(svg: Path, cache: Path, which: Callable[[str], str | None] = shu
     available = set(converters) - {"resvg"}
 
     def record_fallback():
-        write_cached(record, json.dumps({"available": sorted(seen | available)}).encode("utf-8"))
+        if cached_fallback and available <= seen:
+            return
+        try:
+            write_cached(record, json.dumps({"available": sorted(seen | available)}).encode("utf-8"))
+        except OSError:
+            pass  # A sidecar is optional once the PNG is available.
 
     if cached_fallback:
         converters = [name for name in converters if name != "resvg" and name not in seen]

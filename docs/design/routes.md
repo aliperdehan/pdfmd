@@ -1,4 +1,5 @@
 # Design: output routes, engines and pictures (draft 1, public-safe body)
+True as of pdfmd 3.34.306 (2026-12-03; cached SVG fallbacks checked).
 True as of pdfmd 3.34.305 (2026-12-03; direct PDF finishing checked).
 True as of pdfmd 3.34.303 (2026-12-03; pikepdf timeout checked).
 True as of pdfmd 3.34.302 (2026-12-03; DOCX bridge citation order checked).
@@ -60,6 +61,7 @@ History: notes entries 3ac-3bg (3.28-3.29 releases), D15/D25/D27 (Typst parity, 
 ## 4. Diagrams, SVG, images
 - Diagram fences (mermaid, d2, dot, graphviz, plus `smiles` blocks) are drawn by the tool that reads the language; tools run under `diagram-timeout` (120 s default; 0 draws nothing; negative = no limit; a stopped tool leaves the fence as code with a WARN naming the setting and is not tried again in the build; the Word/ODT route runs Pandoc twice, so a hung tool costs the limit twice). PlantUML: NOT now (a second Java). [exists; entry 3en]
 - ONE SVG chain for diagrams and SVG images (D101): the existing converters first (rsvg-convert, inkscape, cairosvg), then Typst (vector PDF for LaTeX, PNG for Word), then resvg (fetched by `pdfmd --install diagram:resvg`, SHA-256 checked); `--doctor` lists the chain and a WARN names what would draw a diagram when nothing can. [entry]
+  A cached PNG remains usable when its sidecar cannot be updated.
 - Chemistry pictures: SMILES blocks (RDKit engine built; chemfig/mol2chemfig and Indigo engines NOT built; `cache.smiles` off by default; palette colour|bw). See the roadmap decision "built, moved or kept" (D151 lists chemistry as a move-out candidate).
 - Terminal view (`--view`, `--to ansi`): a pager and ANSI writer with linear maths; limits: spanning table cells, stacked maths (levels b/c), code highlighting, the vendored inkmd parser's quote-after-list bug (fix upstream then re-vendor; never edit `lib/pdfmd_inkmd` by hand). Images in the terminal via the kitty graphics protocol: decided "yes, after the queue", but FIRST a spike of Unicode placeholders in Ghostty (they survive a pager); if they fail, no pager for documents with drawn images. [entry 3dm/D84]
 
