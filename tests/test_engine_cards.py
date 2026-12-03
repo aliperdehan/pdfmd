@@ -410,10 +410,12 @@ class CardBuild(unittest.TestCase):
             "pdfmd-options": {"pandoc-path": str(project_bin / "pandoc"), "pdf-engine": "paper-pdf"},
         })
         self.source.write_text(f"---\n{front}---\nText passed through DOCX.\n", encoding="utf-8")
-        result = self.build()
-        self.assertNotEqual(result.returncode, 0)
-        self.assertIn("paper-pdf-tool is not installed", result.stdout + result.stderr)
-        self.assertFalse(self.source.with_suffix(".pdf").exists())
+        for options in ((), ("-b", "-j", "2", "--to", "pdf,html"), ("-b", "-j", "1", "--to", "pdf,html")):
+            with self.subTest(options=options):
+                result = self.build("-e", "paper-pdf", *options)
+                self.assertNotEqual(result.returncode, 0, result.stdout + result.stderr)
+                self.assertIn("paper-pdf-tool is not installed", result.stdout + result.stderr)
+                self.assertFalse(self.source.with_suffix(".pdf").exists())
 
 
 @unittest.skipUnless(shutil.which("pandoc") and shutil.which("wordcraft-cli"), "needs Pandoc and real wordcraft-cli")

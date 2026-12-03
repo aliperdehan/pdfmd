@@ -2683,7 +2683,9 @@ precedence, and the usual bibliography pruning still applies.
 `--restore` refuses a file path that resolves outside the destination folder.
 
 An engine card declares a program on PATH and an argument list with input and
-output path placeholders. The adapter starts it directly. The card's timeout
+output path placeholders. The adapter starts it directly. Separate writers and
+batch workers use the same card search path as the main process, before document
+tool pins add directories. The card's timeout
 is a positive number of seconds. If omitted, the default is 300 seconds.
 Set `engine-card-timeout` under `options:` in the global config to change
 that default. A document, its metadata or a folder can lower that limit

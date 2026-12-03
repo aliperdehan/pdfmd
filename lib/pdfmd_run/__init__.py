@@ -170,7 +170,11 @@ def _run_main(tools, document_tools, argv, excerpts) -> None:
     # Build routes resolve the summary setting after path formatting and metadata discovery.
     summary.CURRENT.get().requested = args.summary
     core.use_managed_tools()
+    from pdfmd_base.process import CARD_PATH, WRITER_CARD_PATH
     from pdfmd_engines.tools import TOOL_KEYS, tool_paths
+
+    if (card_path := os.environ.pop(WRITER_CARD_PATH, None)) is not None:
+        tools.callback(CARD_PATH.reset, CARD_PATH.set(card_path))
     core.TOOL_PATHS_CLI = {key: value for key in TOOL_KEYS if (value := getattr(args, key.replace("-", "_"))) is not None}
     tools.enter_context(tool_paths())
     if not (args.path and all(path.suffix.lower() == ".pdf" for path in args.path)):

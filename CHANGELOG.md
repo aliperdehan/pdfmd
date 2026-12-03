@@ -1,5 +1,15 @@
 # Changelog — pdfmd.py
 
+## v3.34.258 — 2026-12-03
+
+Pre-edit state: commit `7d32b6a`. [kits] In serial batches, a separate writer inherited
+PATH after document tool pins had prepended directories, and took it as the search
+path for engine cards. Pass the original card search path to the writer separately,
+as for batch workers, while preserving the environment for ordinary tool lookup.
+The stand-in regression allowed the document's program in a serial multi-writer
+build before the fix. Single, serial and parallel cases now refuse that program
+with Pandoc 3.13 and 3.1.3.
+
 ## v3.34.257 — 2026-12-03
 
 Pre-edit state: commit `5907f5b`. A failed PDF stage could leave an earlier

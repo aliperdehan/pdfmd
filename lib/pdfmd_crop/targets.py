@@ -205,8 +205,7 @@ def multi_target_command(args, *, formats=None, source=None, batch_file=False, o
                        *kept_arguments(sys.argv[1:] if original is None else original, options, paths)]
             writer_env = environment
             if destination is not None:
-                writer_env = {**(environment if environment is not None else os.environ),
-                              _WRITER_DESTINATION: str(destination)}
+                writer_env = {**environment, _WRITER_DESTINATION: str(destination)}
             if source is not None:
                 command.extend(("--", str(source)))
             sys.stdout.flush()

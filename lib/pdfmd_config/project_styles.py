@@ -50,16 +50,19 @@ def selected_inputs() -> frozenset[Path]:
 
 @contextmanager
 def writer_environment():
-    """Carry enclosing inputs to separate writers through a scratch file of any size."""
+    """Carry the card search path and enclosing inputs to a separate writer."""
+    from pdfmd_base.process import WRITER_CARD_PATH, engine_card_path
+
+    environment = {**os.environ, WRITER_CARD_PATH: engine_card_path()}
     selected = SELECTED_INPUTS.get()
     if not selected:
-        yield None
+        yield environment
         return
     selected = selected_inputs()
     with TemporaryDirectory(prefix="pdfmd-writer-inputs-") as folder:
         path = Path(folder) / "inputs.json"
         path.write_text(json.dumps(sorted(map(str, selected))), encoding="utf-8")
-        yield {**os.environ, _INPUTS_FILE: str(path)}
+        yield {**environment, _INPUTS_FILE: str(path)}
 
 
 def style_folders(document: Path, accessories: bool):

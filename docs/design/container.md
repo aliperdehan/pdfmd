@@ -1,8 +1,10 @@
 # Design: the kit container (decision C): kinds, engine kits, the chemistry kit, GUI kits, presets and the first-run setup (draft 1, public-safe body)
-True as of pdfmd 3.34.195 (2026-12-01). Re-check: names, files and versions against the checkout (the maintainer's script).
+True as of pdfmd 3.34.258 (2026-12-03; engine card lookup checked).
 Marks: [exists] found in the checkout (by that script, or measured by hand on 2026-12-01 and stated with its number); [docs] documented in the repository; [entry] only in an old entry, never re-checked.
 History: notes entries D151 (kits as the extension model), D161 (tiers), D162 (themes as data), D164 #4 (built, moved to a kit, or kept as is), D171-D175 (stale PDF, wordcraft-cli, decisions B and E), D173 (trust), N165 (engines as kits), N166 (Colophon as kits), N167 (setup window and presets); kits.md (what a kit is today), routes.md (engines), install.md (`--install`).
 This file is the PLAN for the container that every moved feature needs. The author's words of 2026-12-01: "everything we want needs a container regardless, we need to build kits anyway".
+
+Engine card lookup uses the original search path in the main process, batch workers and separate writer processes. Document tool pins do not add directories to that lookup.
 
 ## 1. Current truth (one screen; no proposals)
 - A kit is a folder with a `.kit` file (YAML, `kit-format: 1`): TeX package or class, modes, default metadata, a Lua filter, a citation style, carried files. Nothing in a kit is RUN by pdfmd except its Lua filter under the trust rules. A kit that runs a program or Python does not exist. Tiers (bundled, official, local, community) and themes as data are decided as direction (D161, D162), not built. [docs; see kits.md]

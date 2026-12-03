@@ -7,6 +7,7 @@ from contextvars import ContextVar
 
 
 CARD_PATH = ContextVar("engine_card_path", default=None)
+WRITER_CARD_PATH = "PDFMD_WRITER_CARD_PATH"
 
 
 def engine_card_path() -> str:
