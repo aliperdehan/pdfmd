@@ -1,5 +1,14 @@
 # Changelog — pdfmd.py
 
+## v3.34.413h — 2026-12-03
+
+Pre-edit state: commit `2e6eb0cc`. Since 3.34.410, Pandoc 3.1.3 produces the named wavy and
+dotted underline styles through pdfmd, but the test still expected them to be absent.
+Require the style definitions and their use on both versions, and keep the checks of
+the text and its emphasis. Correct the reference while retaining the separate version
+requirement for highlighting. The old test fails on 3.1.3 and the revised DOCX and ODT
+checks pass on 3.1.3 and 3.13.
+
 ## v3.34.413g — 2026-12-03
 
 Pre-edit state: commit `a174b713`. The fixture put project metadata.yaml
