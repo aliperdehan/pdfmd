@@ -258,6 +258,9 @@ class Resources(Scratch):
         for path in (local, first, second):
             self.assertIn(str(path), notes[0])
         self.assertNotIn("kit-only.bib", notes[0])
+        self.assertIn("the report's own file", notes[0])
+        self.assertIn("Remove or rename the report file to use the kit resource.", notes[0])
+        self.assertIn("--mute kit-resource-hidden", notes[0])
 
         structured = self.run_pdfmd(*flags, "--json")
         self.assertEqual(structured.returncode, 0, structured.stderr)
@@ -289,6 +292,8 @@ class Resources(Scratch):
         notes = [line for line in loud.stdout.splitlines() if line.startswith("NOTE  kit-resource-hidden:")]
         self.assertEqual(len(notes), 1, loud.stdout)
         self.assertEqual(record.stdout.splitlines().count(notes[0]), 1)
+        self.assertIn("Remove or rename the report file to use the kit resource.", notes[0])
+        self.assertIn("--mute kit-resource-hidden", notes[0])
         for path in (local, hidden):
             self.assertIn(str(path), notes[0])
 

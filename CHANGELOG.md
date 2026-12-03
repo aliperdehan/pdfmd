@@ -1,5 +1,13 @@
 # Changelog — pdfmd.py
 
+## v3.34.357 — 2026-12-03
+
+Pre-edit state: commit `b41d3c7`. [kits] The kit-resource-hidden note named the report
+file and shelf copies but gave no remedy. The shared note now names the report file as
+the winner and tells readers how to use the kit copy or mute the note. The doctor
+regression fails before and passes after. Verbose builds and build records pass with
+Pandoc 3.13 and 3.1.3, including console muting.
+
 ## v3.34.356a — 2026-12-03
 
 Pre-edit state: commit `fc50123`. [tables] Pin unquoted YAML 0x78 as 120 and the quoted

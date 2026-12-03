@@ -2767,6 +2767,7 @@ if it cannot read a resource folder or check an entry and continues listing.
 selected during metadata discovery. Its package lookup honours `--no-auto kpsewhich`.
 Doctor and verbose builds report one `kit-resource-hidden` note per bare name when a report-local
 file takes precedence over a kit resource. The note names the report file and the hidden copies.
+Remove or rename the report file to use the kit resource.
 Normal builds keep the note in the build record. `--mute kit-resource-hidden` hides it from the console.
 The resource scan reads generated kit preambles in memory.
 Attached and kept source carry selected resource files by their bare

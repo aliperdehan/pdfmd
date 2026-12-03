@@ -3991,7 +3991,8 @@ tracks containment for renderer reads.
 folders. `--doctor FILE` shows the folder of each resource it discovers.
 Attached or kept source records the selected resources so `--restore` writes
 them beside the document by their bare names. A report-local file of the same
-name takes precedence.
+name takes precedence. Doctor and verbose builds name both copies. Remove or rename
+the report file to use the kit resource. Use `--mute kit-resource-hidden` to hide the note.
 
 **A kit that sets its own page** (v3.32.8). A class has its own margins, and pdfmd's automatic margin (`geometry:margin=...`) would
 clash with them. `no-auto: [margin]` in the `.kit` switches that default off for documents that use the kit, where a kit

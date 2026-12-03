@@ -341,7 +341,9 @@ def resource_shadow_notes(document, metadata_files, no_auto):
     for name, paths in sorted(hidden.items()):
         winner = core.display_path(local_files[name])
         copies = ", ".join(core.display_path(path) for path in paths)
-        yield name, f"{winner} takes precedence over {copies}"
+        yield name, (f"{winner} is the report's own file and takes precedence over {copies}. "
+                     "Remove or rename the report file to use the kit resource. "
+                     "Mute this note with --mute kit-resource-hidden.")
 
 
 def note_resource_shadows(document, metadata_files, no_auto, verbose):
