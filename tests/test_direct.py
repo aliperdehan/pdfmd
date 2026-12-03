@@ -197,6 +197,14 @@ class TypstEndToEnd(unittest.TestCase):
             info = subprocess.run(["pdfinfo", str(self.directory / "d.pdf")], capture_output=True, text=True, encoding="utf-8", errors="replace").stdout
             self.assertIn("340.157 x 170.079", info)                      # 12 cm x 6 cm
 
+    def test_direct_pdf_runs_the_shrink_step_unless_switched_off(self):
+        for flag in ("--shrink", "--no-shrink"):
+            with self.subTest(flag=flag):
+                done = self.run_pdfmd("d.typ", flag, "--verbose")
+                self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+                self.assertIn("TYPSTDIRECT", done.stdout)
+                self.assertEqual("SHRINK  " in done.stdout, flag == "--shrink", done.stdout)
+
     def test_no_pandoc_is_needed(self):
         bin_dir = self.directory / "bin"
         bin_dir.mkdir()

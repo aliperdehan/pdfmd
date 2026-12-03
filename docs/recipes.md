@@ -655,7 +655,7 @@ pdfmd notes.rst                 # anything Pandoc reads (give the extension)
 pdfmd notes.txt                 # plain text; --text-to-markdown guesses headings, lists and tables
 ```
 
-A finished `.typ` or `.html` is not rewritten through Pandoc, so it gets none of pdfmd's defaults;
+A finished `.typ` or `.html` keeps its own typesetting settings. The resulting PDF is shrunk unless disabled.
 `pdfmd page.html --apply-defaults` gives it the title, author, language, font, paper and margins of its `metadata.yaml`
 ahead of its own settings (also in `--setup`). `--no-auto typstdirect htmldirect` is the old route through Pandoc.
 

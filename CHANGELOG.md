@@ -1,5 +1,13 @@
 # Changelog — pdfmd.py
 
+## v3.34.305 — 2026-12-03
+
+Pre-edit state: commit `c960276`. Direct Typst, HTML and Quarto PDFs bypassed the
+shared finishing step. Run lossless shrinking after cropping and before exporting
+or recording the output. A direct Typst build previously ignored --shrink and now
+runs it. The same test checks --no-shrink. Quarto shares the finishing path and was
+not run.
+
 ## v3.34.304 — 2026-12-03
 
 Pre-edit state: commit `b0c67a3`. The bridge marked full

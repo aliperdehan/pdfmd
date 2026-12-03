@@ -167,6 +167,8 @@ def finish_direct(document, destination, metadata, target, verbose, export, buil
             core.BUILD["output"] = output
         if result[1] and crop is not None and (problem := crop()):
             return document, False, problem
+        if result[1] and target in ("pdf", "beamer"):
+            core.load_package("pdfmd_shrink").shrink_output(output, document, metadata, verbose)
         if result[1] and export:
             try:
                 core.BUILD["output"] = export.finish(output, destination, document, metadata, recorder=recorder)

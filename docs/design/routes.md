@@ -1,4 +1,5 @@
 # Design: output routes, engines and pictures (draft 1, public-safe body)
+True as of pdfmd 3.34.305 (2026-12-03; direct PDF finishing checked).
 True as of pdfmd 3.34.303 (2026-12-03; pikepdf timeout checked).
 True as of pdfmd 3.34.302 (2026-12-03; DOCX bridge citation order checked).
 True as of pdfmd 3.34.300 (2026-12-03; roff template discovery checked).
@@ -63,6 +64,7 @@ History: notes entries 3ac-3bg (3.28-3.29 releases), D15/D25/D27 (Typst parity, 
 - Terminal view (`--view`, `--to ansi`): a pager and ANSI writer with linear maths; limits: spanning table cells, stacked maths (levels b/c), code highlighting, the vendored inkmd parser's quote-after-list bug (fix upstream then re-vendor; never edit `lib/pdfmd_inkmd` by hand). Images in the terminal via the kitty graphics protocol: decided "yes, after the queue", but FIRST a spike of Unicode placeholders in Ghostty (they survive a pager); if they fail, no pager for documents with drawn images. [entry 3dm/D84]
 
 ## 5. Pictures and the derivatives step (3dv)
+- Direct Typst, HTML and Quarto PDFs use the shared shrink step after any crop and before export.
 - `--as-html` and `--to` select the same setting. The last switch decides the targets, and each writer subprocess receives its assigned target. [docs]
 - When keeping the PDF, `--no-rewrite` chooses a stem free of existing PDF and same-stem companion names.
 - Both report routes check the PDF and its same-stem companions before opening a transcript.
