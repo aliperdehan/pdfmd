@@ -2111,7 +2111,8 @@ a missing image or csv file, a link or #anchor to nowhere, a duplicate {#id}, an
 \ref, a citation the bibliography lacks, a footnote without text, a skipped heading level, a fence or comment
 never closed, front matter that does not parse. The reading is in the pdfmd_check package; the exit code is 1 on an
 error (a warning too with `--strict`); `--check-ignore`, `pdfmd-options.check-ignore` and
-`<!-- pdfmd-check: ignore CODE -->` turn checks off.
+`<!-- pdfmd-check: ignore CODE -->` turn checks off. Code spans and fenced or indented code blocks
+keep directives literal.
 A `<!-- pdfmd-check: ignore table-unparsed -->` directly above a pipe-table header covers its separator too.
 
 Citation checks use the build's local bibliography discovery and resolve

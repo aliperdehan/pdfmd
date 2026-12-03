@@ -183,7 +183,7 @@ def blank_matches(pattern: re.Pattern, text: str) -> str:
     return pattern.sub(lambda found: blank(found.group(0)), text)
 
 
-def mask_inline(text: str, in_comment: bool) -> tuple[str, bool, int | None]:
+def mask_inline(text: str, in_comment: bool, *, keep_comment_openers=False) -> tuple[str, bool, int | None]:
     """``text`` (a paragraph, newlines kept) with inline code and HTML comments blanked; whether a comment is open at
     its end and the offset where one opened last."""
     pieces: list[str] = []
@@ -193,7 +193,10 @@ def mask_inline(text: str, in_comment: bool) -> tuple[str, bool, int | None]:
         if in_comment:
             end = text.find("-->", position)
             stop = len(text) if end < 0 else end + 3
-            pieces.append(blank(text[position:stop]))
+            if keep_comment_openers and position == opened:
+                pieces.append("<!--" + blank(text[position + 4:stop]))
+            else:
+                pieces.append(blank(text[position:stop]))
             position, in_comment = stop, end < 0
             continue
         found = INLINE_TOKEN_RE.search(text, position)
@@ -218,6 +221,7 @@ def mask_code(body: str, *, list_fences: bool = False, container_fences: bool = 
               raw_divs: bool = False, loose_fences: bool = False,
               pre_blocks: list[tuple[int, str]] | None = None,
               fenced_lines: set[int] | None = None,
+              keep_comment_openers: bool = False,
               expose_fences: tuple[str, ...] = ()) -> tuple[str, list[tuple[int, str]]]:
     """``body`` with its fenced code, inline code (across a line break too) and comments blanked, and the
     (line, code) of what is never closed. The table pre-pass also follows list-relative fences
@@ -226,6 +230,7 @@ def mask_code(body: str, *, list_fences: bool = False, container_fences: bool = 
     with loose_fences it accepts any indentation and protects outdented lines until the closing fence.
     For the checks, pre_blocks collects closed HTML pre blocks and their offsets as they are masked.
     If given, fenced_lines collects the one-based line numbers of fence markers and their contents.
+    keep_comment_openers leaves the opening delimiter of real HTML comments visible.
     Leave the contents of closed fences with matching info strings visible to a caller that reads them."""
     lines = body.split("\n")
     out: list[str] = []
@@ -245,7 +250,8 @@ def mask_code(body: str, *, list_fences: bool = False, container_fences: bool = 
         nonlocal in_comment, comment_line
         if not paragraph:
             return
-        masked, in_comment, opened = mask_inline("\n".join(paragraph), in_comment)
+        masked, in_comment, opened = mask_inline("\n".join(paragraph), in_comment,
+                                                  keep_comment_openers=keep_comment_openers)
         if opened is not None:
             comment_line = first_of_paragraph + "\n".join(paragraph)[:opened].count("\n")
         out.extend(masked.split("\n"))
@@ -455,7 +461,28 @@ class Analysis:
     def directives(self, text: str) -> dict[int, frozenset | None]:
         """line -> the codes a `<!-- pdfmd-check: ignore CODE -->` on that line or the one above turns off (None = all)."""
         ignored: dict[int, frozenset | None] = {}
-        for found in DIRECTIVE_RE.finditer(text):
+        matches = DIRECTIVE_RE.finditer(text, self.front_end)
+        first = next(matches, None)
+        if first is None:
+            return ignored
+
+        from itertools import chain
+        from pdfmd_obsidian.comments import _indented_code
+
+        body = text[self.front_end:]
+        # Protect indented code relative to list and quote markers before
+        # locating real comment openers with the usual inline and fence mask.
+        lines = body.split("\n")
+        code_starts = {start for start, _ in _indented_code(body)}
+        offset = 0
+        for index, line in enumerate(lines):
+            if offset in code_starts:
+                lines[index] = blank(line)
+            offset += len(line) + 1
+        masked, _ = mask_code("\n".join(lines), container_fences=True, pre_blocks=[], keep_comment_openers=True)
+        for found in chain((first,), matches):
+            if not masked.startswith("<!--", found.start() - self.front_end):
+                continue
             line = self.line(found.start())
             words = (item.casefold() for item in re.split(r"[,\s]+", found.group(1) or "") if item)
             codes = frozenset(CODE_ALIASES.get(word, word) for word in words)

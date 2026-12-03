@@ -1,5 +1,13 @@
 # Changelog — pdfmd.py
 
+## v3.34.355 — 2026-12-03
+
+Pre-edit state: commit `11fe6ca`. [tables] The raw directive scan silenced strict table
+warnings when the example was inline or indented code. Recognise directives only at real
+HTML comment openers using the source mask, with indentation relative to containers. Four
+cases fail before and all six pass after with Pandoc 3.13 and 3.1.3 on PATH. Real
+directives still cover a pipe table's separator.
+
 ## v3.34.354 — 2026-12-03
 
 Pre-edit state: commit `1bb6ee6`. Deep detection split the quoted fence mask on a literal

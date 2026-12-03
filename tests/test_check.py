@@ -356,6 +356,25 @@ class CommandLine(unittest.TestCase):
                     self.assertIn("doc.md:7: warning:", done.stdout)
                     self.assertEqual("doc.md:3: warning:" in done.stdout, not ignored, done.stdout)
 
+    def test_literal_examples_do_not_ignore_table_warnings_in_strict_check(self):
+        directive = "<!-- pdfmd-check: ignore table-unparsed -->"
+        table = "| A | B | C |\n|---|---|\n| 1 | 2 | 3 |\n"
+        cases = (
+            ("`" + directive + "`\n" + table, 3),
+            ("Use ``example\n" + directive + " ```example``` ``\n" + table, 4),
+            ("    " + directive + "\n" + table, 3),
+            ("~~~\n" + directive + "\n~~~\n" + table, 5),
+            (">     " + directive + "\n" + table, 3),
+            ("> ~~~\n> " + directive + "\n> ~~~\n" + table, 5),
+        )
+        for text, line in cases:
+            with self.subTest(text=text):
+                self.write("doc.md", text)
+                done = self.run_pdfmd("doc.md", "--check", "--strict", "--from", "gfm")
+                self.assertEqual(done.returncode, 1, done.stdout + done.stderr)
+                self.assertIn(f"doc.md:{line}: warning:", done.stdout)
+                self.assertIn("[table-unparsed]", done.stdout)
+
     def test_check_reuses_the_source_analysis_for_tables_and_figures(self):
         import pdfmd
         from pdfmd_check.command import check_command

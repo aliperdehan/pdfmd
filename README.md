@@ -857,7 +857,8 @@ a document with a Lua filter or `citation-engine` (something else may do the cit
 see the other parts' labels, so check the scaffold, not a part, to judge links across parts.
 Leave a check out for the project with `pdfmd-options: {check-ignore: [heading-jump]}` (a document, a metadata file or
 the config), or on one line with `<!-- pdfmd-check: ignore image-missing -->` on it or on the line above.
-Above a pipe-table header, `<!-- pdfmd-check: ignore table-unparsed -->` also covers the separator. `pdfmd --check`
+A directive inside a code example is literal. Above a pipe-table header,
+`<!-- pdfmd-check: ignore table-unparsed -->` also covers the separator. `pdfmd --check`
 is for Markdown; the build's own `WARN` and `--strict` still catch what only a build can see.
 
 ### Crop a PDF to what it draws
