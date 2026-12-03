@@ -1,5 +1,12 @@
 # Changelog — pdfmd.py
 
+## v3.34.364 — 2026-12-03
+
+Pre-edit state: commit `477f8b9`. Project settings could override or remove the output
+warning budget. Use the user ceiling, with explicit CLI zero still disabling budget
+diagnostics. Tests cover all three permissions and a CLI build that requests a larger
+budget in front matter.
+
 ## v3.34.363 — 2026-12-03
 
 Pre-edit state: commit `e5d4da0`. Project metadata could enlarge or disable the asset

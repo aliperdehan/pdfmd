@@ -373,7 +373,7 @@ def build_parser() -> argparse.ArgumentParser:
                              "a document's budget off on the CLI. Project values only tighten by default")
     parser.add_argument("--max-output-mb", type=float, metavar="MB",
                         help="a size budget for the file that is made: the build warns when it is over, and names the "
-                             "largest images behind it. Also `pdfmd-options: {max-output-mb: 20}`; 0 turns it off")
+                             "largest images behind it. Also `pdfmd-options: {max-output-mb: 20}`; 0 turns it off on the CLI. Project values only tighten by default")
     parser.add_argument("--stop-at", choices=STOP_STAGES, default=None, metavar="STAGE",
                         help="stop the build early, after STAGE: 'markdown' -- the assembled Markdown "
                              "(the parts joined into one file, NAME.assembled.md); 'tex' -- the "

@@ -168,5 +168,16 @@ class AssetLimit(LimitProject):
         self.assert_clamped_build("max-asset-mb", "--max-asset-mb", "2")
 
 
+class OutputLimit(LimitProject):
+    def test_authorisation_is_required_to_remove_the_budget(self):
+        self.assert_policy("max-output-mb", "{max-output-mb: 2}", "{max-output-mb: 1}",
+                           "{max-output-mb: 0}", (2, 1, None),
+                           lambda: pdfmd.resolve_budget(self.source, [])[1])
+
+    def test_build_keeps_the_cli_ceiling(self):
+        self.put("{max-output-mb: 20}")
+        self.assert_clamped_build("max-output-mb", "--max-output-mb", "2")
+
+
 if __name__ == "__main__":
     unittest.main()

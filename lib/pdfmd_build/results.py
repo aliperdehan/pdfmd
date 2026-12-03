@@ -131,10 +131,8 @@ def resolve_strict(md_path: Path, metadata_files: list[Path]) -> bool:
 def resolve_budget(md_path: Path, metadata_files: list[Path]) -> tuple[float | None, float | None]:
     """(MB for one image or data file, MB for the output), None for no budget; 0 on the command line turns it off."""
     asset = _budget(md_path, metadata_files, "PDFMD_MAX_ASSET_MB", "max-asset-mb")
-    value = core.option_flag_number(os.environ.get("PDFMD_MAX_OUTPUT_MB"))
-    if value is None and md_path.suffix.lower() in (".md", ".markdown"):
-        value = core.option_flag_number(core.first_pdfmd_option(md_path, metadata_files, "max-output-mb"))
-    return asset, value if value and value > 0 else None
+    output = _budget(md_path, metadata_files, "PDFMD_MAX_OUTPUT_MB", "max-output-mb")
+    return asset, output
 
 
 def _budget(md_path, metadata_files, variable, key):
