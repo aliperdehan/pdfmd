@@ -166,6 +166,7 @@ OPTIONS: dict[str, str | Omitted] = {
     "attach-bibliography": "options.attach-bibliography", "attach-bib": "options.attach-bibliography",
     "attach-csl": "options.attach-csl", "attach-template": "options.attach-template",
     "template": "options.template",
+    "project-template-symlink": "options.project-template-symlink",
     "css": "options.css", "css-scope": "options.css-scope",
     "typst-line-spacing": "options.typst-line-spacing",
     "figure-fit": "options.figure-fit",

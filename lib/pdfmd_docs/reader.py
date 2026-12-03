@@ -26,6 +26,7 @@ DOCUMENTS = {
     "agents": ("agents.md", "docs/agents.md", "a short guide for a program or an AI assistant that runs pdfmd"),
     "changelog": ("CHANGELOG.md", "CHANGELOG.md", "what changed in every version"),
     "reference": ("reference.md", "docs/reference.md", "the full reference for formats, settings and rendering"),
+    "templates": ("templates.md", "docs/templates.md", "sharing and installing Pandoc templates"),
     "windows": ("windows.md", "docs/windows.md", "troubleshooting pdfmd on Windows"),
 }
 

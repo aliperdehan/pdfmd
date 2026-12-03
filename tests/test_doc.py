@@ -29,7 +29,7 @@ class Command(unittest.TestCase):
     def test_the_list_names_each_document_with_its_size(self):
         done = run("--doc")
         self.assertEqual(done.returncode, 0, done.stderr)
-        for name in ("readme", "recipes", "agents", "changelog", "reference", "windows"):
+        for name in ("readme", "recipes", "agents", "changelog", "reference", "templates", "windows"):
             self.assertRegex(done.stdout, rf"(?m)^\s+{name}\s+\d+ KB")
         self.assertIn(pdfmd.PDFMD_VERSION, done.stdout)
 
@@ -53,6 +53,13 @@ class Command(unittest.TestCase):
         done = run("--doc", "recipes", "--path")
         self.assertEqual(Path(done.stdout.strip()).name, "recipes.md")
         self.assertTrue(Path(done.stdout.strip()).is_file())
+
+    def test_the_template_guide_is_listed_and_can_be_printed(self):
+        printed = run("--doc", "templates", "--print")
+        self.assertEqual(printed.returncode, 0, printed.stderr)
+        self.assertIn("project-template-symlink: refuse", printed.stdout)
+        self.assertIn("--install template:SOURCE", printed.stdout)
+        self.assertEqual(printed.stdout, (ROOT / "docs/templates.md").read_text(encoding="utf-8"))
 
     def test_windows_guide_can_be_printed_located_and_searched(self):
         source = ROOT / "docs" / "windows.md"
@@ -182,7 +189,7 @@ class Bundling(unittest.TestCase):
             done = subprocess.run([sys.executable, "setup.py", "-q", "egg_info", "--egg-base", folder, "build_py", "--build-lib", folder], cwd=ROOT,
                                   capture_output=True, text=True)
             self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
-            for name in ("README.md", "CHANGELOG.md", "recipes.md", "agents.md", "reference.md", "windows.md"):
+            for name in ("README.md", "CHANGELOG.md", "recipes.md", "agents.md", "reference.md", "templates.md", "windows.md"):
                 self.assertTrue((Path(folder) / "pdfmd_docs" / name).is_file(), name)
             self.assertEqual((Path(folder) / "pdfmd_docs" / "agents.md").read_text(encoding="utf-8"),
                              (ROOT / "docs" / "agents.md").read_text(encoding="utf-8"))

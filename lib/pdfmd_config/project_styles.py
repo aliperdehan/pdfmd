@@ -4,6 +4,7 @@ from __future__ import annotations
 import json
 import os
 import subprocess
+import sys
 from contextlib import contextmanager
 from contextvars import ContextVar
 from functools import cache
@@ -12,6 +13,8 @@ from tempfile import TemporaryDirectory
 
 from pdfmd_base import UsageError, core
 from pdfmd_base import result_event
+from pdfmd_log import emit
+from .limits import user_option
 from .installed_styles import pinned_style
 from .pandoc_defaults import custom_template, defaults_value, template_source
 
@@ -77,28 +80,29 @@ def style_folders(document: Path, accessories: bool):
         yield from core.accessory_directories(root, document.stem)[1:]
 
 
-def find_style(document: Path, filenames, *, excludes=(), accessories: bool = False) -> Path | None:
+def find_style(document: Path, filenames, *, excludes=(), accessories: bool = False, eligible=None) -> Path | None:
     """First matching file, with the names ranked independently in each location."""
     folders = list(style_folders(document, accessories))
     candidates = automatic_styles((folder / name for folder in folders for name in filenames), folders,
-                                  excludes=(document, *excludes))
-    return candidates[0] if candidates else None
+                                  excludes=(document, *excludes), keep_spelling=eligible is not None)
+    return next((path.resolve() for path in candidates if eligible is None or eligible(path)), None)
 
 
-def automatic_styles(paths, folders, *, excludes=()) -> list[Path]:
+def automatic_styles(paths, folders, *, excludes=(), keep_spelling=False) -> list[Path]:
     """Keep the discovery order while dropping inputs and recorded outputs."""
     excluded = selected_inputs()
     excluded |= frozenset(path.resolve() for path in excludes)
-    candidates = [path for candidate in paths if candidate.is_file() and (path := candidate.resolve()) not in excluded]
+    candidates = [(candidate, path) for candidate in paths
+                  if candidate.is_file() and (path := candidate.resolve()) not in excluded]
     if not candidates:
         return []
     from pdfmd_buildinfo.record import matching_outputs
 
     roots = {core.cache_root() / "builds",
              *(folder.resolve() / core.LOCAL_CACHE_DIRNAME / "builds"
-               for folder in (Path.cwd(), *folders, *(path.parent for path in candidates)))}
-    written = matching_outputs(candidates, roots)
-    return [path for path in candidates if path not in written]
+               for folder in (Path.cwd(), *folders, *(path.parent for _, path in candidates)))}
+    written = matching_outputs([path for _, path in candidates], roots)
+    return [candidate if keep_spelling else path for candidate, path in candidates if path not in written]
 
 
 def local_csl(document: Path, no_auto: list[str] | None) -> Path | None:
@@ -144,6 +148,31 @@ def defaults_csl(document: Path, metadata: list[Path], options) -> str | None:
     return value if isinstance(value, str) and value else None
 
 
+def template_path_allowed(document: Path, candidate: Path, *, explicit=False) -> bool:
+    """A single link policy for named and discovered templates of any writer."""
+    key = "project-template-symlink"
+    policy = str(user_option(key, "allow")).strip().casefold()
+    if policy == "allow":
+        return True
+    if policy != "refuse":
+        raise UsageError(f"options.{key} in the user config must be allow or refuse")
+    origin = Path(os.path.abspath(candidate))
+    project = document.parent.resolve()
+    if (not origin.is_relative_to(document.parent.absolute()) and not origin.is_relative_to(project)
+            or candidate.resolve().is_relative_to(project)):
+        return True
+    message = (f"{core.display_path(candidate)}: template symlink leaves the project; refused. "
+               f"Set {key}: allow under options in the user config, or use a template kit or --install template:SOURCE.")
+    if explicit:
+        emit("error", "project-template-symlink", f"ERROR  {message}", file=sys.stderr, source=candidate)
+        raise UsageError(message)
+    seen = core.BUILD.setdefault("refused-template-links", set())
+    if origin not in seen:
+        seen.add(origin)
+        emit("warning", "project-template-symlink", f"WARN  {message}", file=sys.stderr, source=candidate)
+    return False
+
+
 def template_args(document: Path, metadata_files: list[Path], writer: str, output: Path,
                   options: list[str], cwd: Path, no_auto: list[str] | None, verbose: bool) -> list[str]:
     """Select the template for this attempt and remember the local file for source attachment."""
@@ -159,7 +188,8 @@ def template_args(document: Path, metadata_files: list[Path], writer: str, outpu
         return []
     if explicit is not None:
         try:
-            _, path = template_source(explicit, cwd, options, "." + extensions[0], local_only=True)
+            _, path = template_source(explicit, cwd, options, "." + extensions[0], local_only=True,
+                                      check_path=lambda path: template_path_allowed(document, path, explicit=True))
         except (OSError, ValueError):
             if path := pinned_style("template", explicit):
                 core.BUILD["project-template"] = path
@@ -180,10 +210,11 @@ def template_args(document: Path, metadata_files: list[Path], writer: str, outpu
             path = pinned_style("template", named.strip())
             if path is None:
                 raise UsageError(f"{core.display_path(document)}: template {named!r} does not exist")
+        template_path_allowed(document, path, explicit=True)
         path = path.resolve()
     elif not core.discovery_disabled(no_auto, "template"):
         names = [f"{stem}.{extension}" for stem in (document.stem, "template") for extension in extensions]
-        path = find_style(document, names, excludes=(output,))
+        path = find_style(document, names, excludes=(output,), eligible=lambda path: template_path_allowed(document, path))
         if path is None:
             return []
     else:

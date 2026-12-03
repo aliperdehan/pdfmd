@@ -1,5 +1,5 @@
 # Design: trust and security (draft 1, public-safe body)
-True as of pdfmd 3.34.385 (2026-12-03; LaTeX export cache).
+True as of pdfmd 3.34.386 (2026-12-03; project template links).
 Marks: [exists] found in the checkout by that script; [docs] documented (README, docs/reference.md, `--help`, the `--setup` registry); [entry] only in an old entry, never re-checked.
 History: notes entries 3bt/3bu (Quarto trust model), 3du point 8 and 18 (kit trust, folder options), D126 + 3di + 3en (`--security`), 3ff + 3fk (untrusted documents for agents), D151 (code-running kits), 3dl (fetched templates), the audit reports R-series (security findings: fixed by lane f).
 
@@ -56,6 +56,14 @@ skips outside bibliography sources, with a warning naming the setting.
 copies and graphics a stable directory that TeX can read. A configured directory must
 be absolute and writable, and its resolved path must avoid TeX-special
 characters such as percent and hash. When unset the usual cache is used.
+
+### Project template links (D207 #7, D208 #7)
+
+One helper applies `project-template-symlink: allow|refuse` to project
+templates for all writers. The user config defaults to `allow`. A refused link
+in automatic discovery yields to the next candidate. A refused explicit
+selection stops with the setting named. The offline templates guide describes
+sharing a template through a kit or a pinned installation.
 
 ## 4. Gaps, known and measured
 - SURVEY 2026-12-02 (Terra, read-only; notes/design/audit/reports-2026-12-02/security-survey.md): a PARTIAL per-route inventory; most engine cells are STILL UNKNOWN, so a `strict` level cannot yet be promised per route. Verified gaps: the native renderer's local image loader joins relative paths to the base folder without a containment check (an image `../outside.png` is read); direct `.tex` and direct Office routes skip the Pandoc Lua checks; the whole-file `.qmd` route runs Quarto with none of pdfmd's trust machinery; diagram timeouts apply only when the runner and Python are found. Suggested design starting point: refuse a route when pdfmd cannot VERIFY the requested restriction, naming the fix.

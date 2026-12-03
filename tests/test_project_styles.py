@@ -97,6 +97,61 @@ class ProjectStyles(unittest.TestCase):
                 self.assertIn(f"Fixture {writer}", output)
                 self.assertIn(f"template.{writer}", log)
 
+    def test_outside_project_links_use_one_policy_for_each_writer(self):
+        self.write("project/sample.md", "Sample body.\n")
+        config = self.write("user.yaml", "options: {}\n")
+        self.env["PDFMD_CONFIG"] = str(config)
+        root = self.root
+        for writer, suffix in (("latex", "latex"), ("typst", "typst"), ("html", "html5"),
+                               ("context", "context"), ("ms", "ms")):
+            with self.subTest(writer=writer):
+                outside = self.write(f"shared/source.{suffix}", "Shared marker\n$body$\n")
+                link = root / "project" / f"sample.{suffix}"
+                try:
+                    link.symlink_to(outside)
+                except OSError as error:
+                    self.skipTest(f"cannot create a symlink: {error}")
+                self.write(f"project/template.{suffix}", "Local marker\n$body$\n")
+                with mock.patch.object(self, "root", root / "project"):
+                    config.write_text("options: {}\n", encoding="utf-8")
+                    self.assertIn("Shared marker", self.build(writer)[0])
+                    config.write_text("options: {project-template-symlink: refuse}\n", encoding="utf-8")
+                    output, log = self.build(writer)
+                    self.assertIn("Local marker", output)
+                    self.assertIn("project-template-symlink: allow", log)
+                    self.assertNotIn("Shared marker", output)
+                    config.write_text("options: {project-template-symlink: allow}\n", encoding="utf-8")
+                    self.assertIn("Shared marker", self.build(writer)[0])
+
+    def test_explicit_template_symlinks_from_metadata_cli_and_defaults_are_refused(self):
+        project = self.root / "project"
+        document = self.write("project/sample.md", "Sample body.\n")
+        external = self.write("shared/report.html5", "<main>Shared $body$</main>\n")
+        config = self.write("user.yaml", "options: {project-template-symlink: refuse}\n")
+        self.env["PDFMD_CONFIG"] = str(config)
+        link = project / "chosen.html5"
+        try:
+            link.symlink_to(external)
+        except OSError as error:
+            self.skipTest(f"cannot create a symlink: {error}")
+        self.write("project/defaults.yaml", "template: chosen.html5\n")
+        for explicit in (("--template=chosen.html5",), ("--defaults=defaults.yaml",), ()):
+            with self.subTest(explicit=explicit):
+                options = "pdfmd-options: {template: chosen.html5, project-template-symlink: allow}" if not explicit else ""
+                document.write_text(f"---\n{options}\n---\n\nSample body.\n", encoding="utf-8")
+                done = subprocess.run([sys.executable, str(ROOT / "scripts/pdfmd"), document, "-t", "html",
+                                       "--no-stamp", "--no-backup", *explicit], cwd=project, env=self.env,
+                                      capture_output=True, encoding="utf-8")
+                self.assertNotEqual(done.returncode, 0, done.stdout + done.stderr)
+                self.assertIn("project-template-symlink: allow", done.stderr)
+        document.write_text("Sample body.\n", encoding="utf-8")
+        with mock.patch.object(self, "root", project):
+            self.assertIn("<main>Shared ", self.build("html", "--template", str(external))[0])
+            local = self.write("local.html5", "<main>Inside $body$</main>\n")
+            link.unlink()
+            link.symlink_to(local)
+            self.assertIn("<main>Inside ", self.build("html", "--template=chosen.html5")[0])
+
     def test_explicit_template_and_opt_out(self):
         self.write("template.html5", "<main>Automatic $body$</main>\n")
         self.write("chosen.html", "<main>Explicit $body$</main>\n")

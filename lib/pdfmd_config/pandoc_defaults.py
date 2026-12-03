@@ -25,7 +25,7 @@ def option_values(command: list[str], long: str, short: str = "") -> list[str]:
 
 
 def template_source(name: str, directory: Path, command: list[str], suffix: str = ".typst",
-                    kind: str = "templates", *, local_only: bool = False) -> tuple[str, Path]:
+                    kind: str = "templates", *, local_only: bool = False, check_path=None) -> tuple[str, Path]:
     """Read a template/partial using its original base and Pandoc's data-file fallback."""
     names = [Path(name)]
     if not Path(name).suffix:
@@ -40,6 +40,8 @@ def template_source(name: str, directory: Path, command: list[str], suffix: str 
         for item in names:
             path = location / item
             if path.is_file():
+                if check_path is not None:
+                    check_path(path)
                 return path.read_text(encoding="utf-8"), path.resolve()
     if local_only:
         raise FileNotFoundError(name)

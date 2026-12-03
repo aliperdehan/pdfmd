@@ -1,5 +1,5 @@
 # Design: kits, templates and themes (draft 1, public-safe body)
-True as of pdfmd 3.34.379 (2026-12-03; opt-in engine cards).
+True as of pdfmd 3.34.386 (2026-12-03; project template links).
 Marks: [exists] found in the checkout by that script; [docs] documented (README "Kits", docs/reference.md "Kits (--kit, --kits, --install kit:SOURCE)", the `--setup` registry); [entry] only in an old entry, never re-checked.
 History: notes entries 3du (design and build log C1-C4), 3et (kits repository, Tectonic), 3dw (three levels), 3dk (Eisvogel), 3dl (template files), D151, D153 #4, D161, D162 and the repository `~/dev/tex/kits` (published as pdfmd-kits).
 
@@ -63,3 +63,6 @@ Kits get no minor version of their own (3.31.x patches, then D153: no versioning
 
 ## 9. Documentation coverage (2026-11-30)
 README "Kits" and reference.md "Kits (--kit, --kits, --install kit:SOURCE; v3.31.34 on)" both exist; the guide for kit authors is a docs-programme item; recipes.md and agents.md do not mention kits. Not compared line by line for `markup-off`, `no-auto:` and the layer-carrying keys.
+
+The user may refuse project template symlinks that leave the document directory.
+The offline templates guide shows reuse through a kit or a pinned installation.

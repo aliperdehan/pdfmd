@@ -1,5 +1,15 @@
 # Changelog — pdfmd.py
 
+## v3.34.386 — 2026-12-03
+
+Pre-edit state: commit `554a5af0`. Every Pandoc writer followed project symlinks
+to outside templates. The user may keep that default or set
+`project-template-symlink: refuse`. Automatic discovery reports the link and continues;
+an explicit selection stops with the same setting named. The offline templates guide
+describes reuse through a kit or a pinned installation. Regressions covered LaTeX, Typst,
+HTML5, ConTeXt and ms exports, plus explicit selection through metadata, defaults and the
+command line. Before the fix all eight refusal cases followed the link.
+
 ## v3.34.385 — 2026-12-03
 
 Pre-edit state: commit `cf9f8401`. A cache path containing percent and hash left

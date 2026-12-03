@@ -37,6 +37,7 @@ ON_OFF = (("on", "yes"), ("off", "no"))
 UNSET = {
     **{f"options.{permission(name)}": "off: project files may only tighten this limit" for name in LIMITS},
     "options.allow-document-tool-paths": "off: project files may name tools by name only",
+    "options.project-template-symlink": "allow links to templates outside the project",
     "options.tex-safe-cache-dir": "use the usual cache",
     "options.outside-project-bibliography": "allow outside files and warn about raw TeX",
     "options.version-check": "off", "options.version-check-cache-hours": "24 hours",
@@ -121,7 +122,8 @@ UNSET = {
 
 # Settings that belong to this computer, not to a folder: a folder's setup (pdfmd --setup DIR) cannot set them.
 MACHINE = frozenset({*(f"options.{permission(name)}" for name in PERMISSIONS),"setup-ui", "translit", "disabled", "user-path", "kits", "options.cache.max-mb",
-                     "options.version-check", "options.version-check-cache-hours", "options.outside-project-bibliography", "options.tex-safe-cache-dir"})
+                     "options.version-check", "options.version-check-cache-hours", "options.outside-project-bibliography",
+                     "options.tex-safe-cache-dir", "options.project-template-symlink"})
 
 # What `pdfmd --setup DIR` offers (v3.29.29), by the key of the row: the `options:` a document's build reads through its folder
 # layers (first_pdfmd_option / option_sources, or config_options(document)), and the metadata rows below. A row that is not here
@@ -970,6 +972,9 @@ def _settings(choice, text, no_auto_kinds, setup_ui_choices, on_off) -> list[Set
         choice("options.outside-project-bibliography", "Bibliographies outside the document's folder",
                (("allow", "allow outside files and warn about raw TeX"), ("refuse", "refuse all outside bibliographies")),
                "", "User config only. The file's resolved path determines whether it is outside.", "Checks and limits"),
+        choice("options.project-template-symlink", "Project template links that point outside the project",
+               (("allow", "allow the link"), ("refuse", "refuse the link for every writer")),
+               "", "User config only. See --doc templates for ways to share a template.", "Checks and limits"),
         choice("options.chatter", "How much a build says",
                (("off", "errors on stderr"), ("result", "the final OK line"), ("warnings", "results, warnings and errors"),
                 ("normal", "usual build output"), ("verbose", "discovery and commands"), ("debug", "engine diagnostics too")),

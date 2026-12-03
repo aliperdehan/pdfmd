@@ -287,6 +287,8 @@ def _topic(parser: argparse.ArgumentParser, topic: str) -> str:
         if topic == "setup":
             text += ("\noptions.outside-project-bibliography (user config): allow (default) or refuse. "
                      "Allowed outside BibTeX files with @preamble warn about raw TeX.\n")
+            text += ("\noptions.project-template-symlink (user config): allow (default) or refuse template links "
+                     "leaving the project, for every writer. See --doc templates.\n")
             text += ("\nOn macOS, if a downloaded Calibre disk image stays attached, pdfmd prints the manual detach command.\n")
         if topic == "debug":
             text += "\n" + FAILED_BUILD_HELP + "\n" + JSON_BUILD_HELP + _check_codes()

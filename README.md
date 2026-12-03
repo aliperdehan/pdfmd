@@ -3631,6 +3631,10 @@ Output paths (`--extract-media`, `--log`) count from the start folder, like `-o`
 `--log` is a pdfmd log error. Bare data-file and built-in style names keep
 Pandoc's lookup; paths written inside front matter, metadata or defaults files keep their existing rules.
 
+Set `options.project-template-symlink: refuse` in the user config to refuse
+template links leaving the project. The default is `allow`. The same setting
+applies to every writer. Use `pdfmd --doc templates` for sharing or installing a template.
+
 ### Settings inside the document
 
 Put settings in the document itself, so nobody has to remember the flag. The recommended form is an explicit

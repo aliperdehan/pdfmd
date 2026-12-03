@@ -2536,6 +2536,13 @@ Use `--no-auto template`, `--no-auto csl` or `--no-auto css` to disable the
 corresponding search. The same kinds are available in `--setup` and
 `pdfmd-options.auto`.
 
+The user config setting `options.project-template-symlink` is `allow` by
+default. Set it to `refuse` to reject a template reached through a project
+link whose target is outside the document directory, for every writer.
+Automatic discovery reports the refusal and continues. An explicit selection
+through metadata, `--template` or Pandoc defaults stops the build.
+See `pdfmd --doc templates` for sharing a template with a kit or `--install`.
+
 When attaching source to a PDF, add `--attach-template` or
 `pdfmd-options: {attach-template: true}` to include the local template the
 build used. The default is off, including when bundling the source.
