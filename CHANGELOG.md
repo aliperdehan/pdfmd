@@ -1,5 +1,14 @@
 # Changelog — pdfmd.py
 
+## v3.34.348 — 2026-12-03
+
+Pre-edit state: commit `55586e6`. [kits] A report file could take precedence
+over kit resources with the same bare name without a diagnostic. Doctor and verbose
+builds now name the report file and the hidden copies in one `kit-resource-hidden` note
+per name. Normal builds record it without console output. Search order and path checks
+are unchanged. The before/after tests with Pandoc 3.13 and 3.1.3 cover both paths,
+multiple shelves, doctor JSON, the build record and muting.
+
 ## v3.34.347a — 2026-12-03
 
 Pre-edit state: commit `96c7cfe`. Document the scope of defaults path

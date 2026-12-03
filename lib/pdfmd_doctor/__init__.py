@@ -25,7 +25,7 @@ import time
 from pathlib import Path
 
 from pdfmd_base import core, emit_json_report
-from pdfmd_log import emit
+from pdfmd_log import document_chatter, emit, is_muted
 
 
 def tool_note(name: str) -> str:
@@ -457,6 +457,15 @@ def doctor_report(deep: bool = False, *, as_json: bool = False, requested: str |
         line("document-metadata", False, metadata_error)
     elif document is not None:
         try:
+            notes = list(core.deferred("pdfmd_kitset", "resource_shadow_notes")(document, metadata_files, no_auto))
+            if notes:
+                with document_chatter(document, metadata_files):
+                    for name, message in notes:
+                        if as_json:
+                            if not is_muted("kit-resource-hidden"):
+                                line(f"kit-resource-hidden:{name}", None, message)
+                        else:
+                            emit("note", "kit-resource-hidden", f"NOTE  kit-resource-hidden: {message}", source=document)
             for kind, path, shelf in document_resources(document, metadata_files, no_auto, pandoc_options):
                 line(f"resource:{kind}:{path.name}", None,
                      f"{kind} {path.name}  (resource folder {core.display_path(shelf)})")

@@ -230,6 +230,7 @@ def _run(core, *, records,
         if args.open:
             open_file(output)
         return
+    core.deferred("pdfmd_kitset", "note_resource_shadows")(files[0], metadata_files, report_no_auto, args.verbose)
     pandoc_cwd = pandoc_working_directory(metadata_cwd(metadata_files, files[0].parent))
     report_resource_path = resource_path_option(files[0].parent, pandoc_cwd, metadata_files, document=files[0],
                                                 no_auto=report_no_auto)

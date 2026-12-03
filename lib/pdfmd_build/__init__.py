@@ -1318,6 +1318,9 @@ def _convert_one_recorded(md_path: Path, out_dir: Path | None, presentation: boo
     """
     core.LAST_SCANNED, core.LAST_EXACT, core.LAST_WHOLE, core.LAST_SKIPPED = 0, False, False, 0
     metadata_list = metadata_file if isinstance(metadata_file, list) else ([metadata_file] if metadata_file else [])
+    if md_path.suffix.lower() in core.MARKDOWN_LIKE_SUFFIXES:
+        core.deferred("pdfmd_kitset", "note_resource_shadows")(
+            md_path, metadata_list, core.effective_no_auto(md_path, no_auto), verbose)
     scratch = None
     label_scan = None
     selection = None

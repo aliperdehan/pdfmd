@@ -1,5 +1,5 @@
 # Design: kits, templates and themes (draft 1, public-safe body)
-True as of pdfmd 3.34.195 (2026-12-01; fact-parity audit that day). Re-check: names, files and versions against the checkout (the maintainer's script).
+True as of pdfmd 3.34.348 (2026-12-03; report-local resource precedence diagnostics).
 Marks: [exists] found in the checkout by that script; [docs] documented (README "Kits", docs/reference.md "Kits (--kit, --kits, --install kit:SOURCE)", the `--setup` registry); [entry] only in an old entry, never re-checked.
 History: notes entries 3du (design and build log C1-C4), 3et (kits repository, Tectonic), 3dw (three levels), 3dk (Eisvogel), 3dl (template files), D151, D153 #4, D161, D162 and the repository `~/dev/tex/kits` (published as pdfmd-kits).
 
@@ -20,6 +20,7 @@ History: notes entries 3du (design and build log C1-C4), 3et (kits repository, T
 - `no-auto:` in a `.kit` lets a kit take over pdfmd's automatic margin/mainfont/monofont/mathfont/font/tablewidth defaults (3.32.8; only kinds decided after kit selection; a document's `auto: {margin: on}` still beats the kit). `markup-off:` (3.33.68) switches markup kinds off for a kit.
 - `package:` is optional (a class kit uses `documentclass:` in its defaults); a kit with a `package:` and no `version:` takes the version from the package's `\ProvidesPackage` line, so it cannot go stale.
 - Trust: a kit named by a path, found in the search places or listed in `kits:` is trusted (no prompt: the exposure equals Lua filters pdfmd already includes from a document's folder). A first-use prompt for FETCHED kits is reserved and NOT built (a NOTE exists).
+- Format-2 template resource folders (D193) follow the report's own folders in the bare-name search. Doctor and verbose builds show one `kit-resource-hidden` note per name when a report file wins, naming the winner and all hidden shelf copies. The diagnostic inspects immediate entries in selected, contained folders and records its note in the build log.
 
 ## 3. Templates (Pandoc template files) [exists: registry `template`, `attach-template`; behaviour: docs]
 - A Pandoc TEMPLATE is a whole-document skeleton named by the output format's extension (`default.latex`, `.beamer`, `.html5`, `.typst`, `.epub` …); pdfmd's `template` key discovers one beside the document, in the project root, its `templates/` folder and the config folder, for the output writer (project root first, then `templates/`). Discovery excludes build inputs and pdfmd-written files (3.34.107). `attach-template` is an attach-source kind, off by default.

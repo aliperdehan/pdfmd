@@ -2756,6 +2756,9 @@ tracked under the future `--security` option (decision D126).
 if it cannot read a resource folder or check an entry and continues listing.
 `pdfmd --doctor FILE` names the resource folder for files it discovers in kits
 selected during metadata discovery. Its package lookup honours `--no-auto kpsewhich`.
+Doctor and verbose builds report one `kit-resource-hidden` note per bare name when a report-local
+file takes precedence over a kit resource. The note names the report file and the hidden copies.
+Normal builds keep the note in the build record. `--mute kit-resource-hidden` hides it from the console.
 The resource scan reads generated kit preambles in memory.
 Attached and kept source carry selected resource files by their bare
 names, so `--restore` puts them beside the document. Report-local files take

@@ -242,6 +242,60 @@ class Resources(Scratch):
             self.assertIn(folder, checks[f"resource:{kind}:{name}"])
         self.assertNotIn("resource:bibliography:unused.bib", checks)
 
+    def test_doctor_reports_one_note_per_name_hidden_by_the_report(self):
+        local = write(self.doc.parent / "refs.bib")
+        first = write(self.first / local.name)
+        second = write(self.second / local.name)
+        write(self.second / "kit-only.bib")
+        if can_symlink():
+            outside = write(self.doc.parent / "outside.bib")
+            (self.first / outside.name).symlink_to(outside)
+        flags = ("--doctor", "-e", "inkmd", "--path-style", "full")
+        done = self.run_pdfmd(*flags)
+        self.assertEqual(done.returncode, 0, done.stderr + done.stdout)
+        notes = [line for line in done.stdout.splitlines() if line.startswith("NOTE  kit-resource-hidden:")]
+        self.assertEqual(len(notes), 1, done.stdout)
+        for path in (local, first, second):
+            self.assertIn(str(path), notes[0])
+        self.assertNotIn("kit-only.bib", notes[0])
+
+        structured = self.run_pdfmd(*flags, "--json")
+        self.assertEqual(structured.returncode, 0, structured.stderr)
+        self.assertIn({"id": "kit-resource-hidden:refs.bib", "status": "info",
+                       "message": notes[0].removeprefix("NOTE  kit-resource-hidden: ")},
+                      json.loads(structured.stdout)["checks"])
+        for extra in ((), ("--json",)):
+            muted = self.run_pdfmd(*flags, *extra, "--mute", "kit-resource-hidden")
+            self.assertEqual(muted.returncode, 0, muted.stderr)
+            self.assertNotIn("kit-resource-hidden", muted.stdout)
+
+    @unittest.skipUnless(shutil.which("pandoc"), "needs Pandoc")
+    def test_build_reports_local_resource_precedence_only_in_verbose_and_the_record(self):
+        self.doc.write_text("---\nbibliography: refs.bib\n---\nBody [@key].\n", encoding="utf-8")
+        local = write(self.doc.parent / "refs.bib", "@book{key, title={Report title}, author={Local}, year=2026}\n")
+        hidden = write(self.first / local.name, "@book{key, title={Kit title}, author={Shelf}, year=2020}\n")
+        flags = ("--to", "html", "-o", "out.html", "--build-log", "on", "--path-style", "full")
+        normal = self.run_pdfmd(*flags)
+        self.assertEqual(normal.returncode, 0, normal.stderr + normal.stdout)
+        self.assertNotIn("kit-resource-hidden", normal.stdout + normal.stderr)
+        html = (self.doc.parent / "out.html").read_text(encoding="utf-8")
+        self.assertIn("report title", html.casefold())
+        self.assertNotIn("kit title", html.casefold())
+        record = self.run_pdfmd("--last-build")
+        self.assertEqual(record.returncode, 0, record.stderr + record.stdout)
+
+        loud = self.run_pdfmd(*flags, "--verbose")
+        self.assertEqual(loud.returncode, 0, loud.stderr + loud.stdout)
+        notes = [line for line in loud.stdout.splitlines() if line.startswith("NOTE  kit-resource-hidden:")]
+        self.assertEqual(len(notes), 1, loud.stdout)
+        self.assertEqual(record.stdout.splitlines().count(notes[0]), 1)
+        for path in (local, hidden):
+            self.assertIn(str(path), notes[0])
+
+        muted = self.run_pdfmd(*flags, "--verbose", "--mute", "kit-resource-hidden")
+        self.assertEqual(muted.returncode, 0, muted.stderr + muted.stdout)
+        self.assertNotIn("NOTE  kit-resource-hidden:", muted.stdout + muted.stderr)
+
     def test_doctor_honours_kpsewhich_opt_out_and_still_finds_a_local_helper(self):
         self.doc.write_text("---\nheader-includes: ['\\usepackage{fixture}']\n---\nBody\n", encoding="utf-8")
         write(self.doc.parent / "fixture.sty", "% Only located by this test\n")

@@ -309,6 +309,46 @@ def resource_roots(document, metadata_files, kits):
         yield from item.kit.resources
 
 
+def resource_shadow_notes(document, metadata_files, no_auto):
+    """Report bare-name collisions in already selected shelves, without opening any files."""
+    kits = resource_kits(document, metadata_files, no_auto, cached_only=True)
+    if not kits:
+        return
+    from pdfmd_kits.kitfile import KitError, bare_name, contains_path, resource_file
+
+    folders = report_resource_folders(document, metadata_files)
+    shelves = {folder: item.kit for item in kits for folder in item.kit.resources}
+    local_files = {}
+    hidden = {}
+    for shelf, kit in shelves.items():
+        if not contains_path(kit.folder, shelf):
+            continue
+        try:
+            entries = list(shelf.iterdir())
+        except OSError:
+            continue
+        for path in entries:
+            name = path.name
+            try:
+                if name not in local_files:
+                    candidate = Path(name)
+                    local_files[name] = resource_file((candidate,), folders) if bare_name(candidate) else None
+                winner = local_files[name]
+                if winner is not None and contains_path(shelf, path) and path.is_file() and winner.resolve() != path.resolve():
+                    hidden.setdefault(name, []).append(path)
+            except (KitError, OSError, RuntimeError):
+                continue
+    for name, paths in sorted(hidden.items()):
+        winner = core.display_path(local_files[name])
+        copies = ", ".join(core.display_path(path) for path in paths)
+        yield name, f"{winner} takes precedence over {copies}"
+
+
+def note_resource_shadows(document, metadata_files, no_auto, verbose):
+    for _, message in resource_shadow_notes(document, metadata_files, no_auto):
+        emit("note", "kit-resource-hidden", f"NOTE  kit-resource-hidden: {message}", shown=verbose, source=document)
+
+
 def resource_shelf(path, kits, *, nested=False):
     """Check the shelf that supplied a file. Explicit paths can pass through nested shelves or aliases."""
     from pdfmd_kits.kitfile import KitError, check_resource_path, contains_path
