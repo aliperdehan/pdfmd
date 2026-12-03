@@ -1,5 +1,5 @@
 # Design: the kit container (decision C): kinds, engine kits, the chemistry kit, GUI kits, presets and the first-run setup (draft 1, public-safe body)
-True as of pdfmd 3.34.301 (2026-12-03; engine card names checked).
+True as of pdfmd 3.34.348 (2026-12-03; non-PDF routes checked).
 Marks: [exists] found in the checkout (by that script, or measured by hand on 2026-12-01 and stated with its number); [docs] documented in the repository; [entry] only in an old entry, never re-checked.
 History: notes entries D151 (kits as the extension model), D161 (tiers), D162 (themes as data), D164 #4 (built, moved to a kit, or kept as is), D171-D175 (stale PDF, wordcraft-cli, decisions B and E), D173 (trust), N165 (engines as kits), N166 (Colophon as kits), N167 (setup window and presets); kits.md (what a kit is today), routes.md (engines), install.md (`--install`).
 This file is the PLAN for the container that every moved feature needs. The author's words of 2026-12-01: "everything we want needs a container regardless, we need to build kits anyway".
@@ -7,7 +7,7 @@ This file is the PLAN for the container that every moved feature needs. The auth
 Engine card lookup uses the original search path in the main process, batch workers and separate writer processes. Document tool pins do not add directories to that lookup.
 
 ## 1. Current truth (one screen; no proposals)
-- A kit is a folder with a `.kit` file (YAML, `kit-format: 1`): TeX package or class, modes, default metadata, a Lua filter, a citation style, carried files. Nothing in a kit is RUN by pdfmd except its Lua filter under the trust rules. A kit that runs a program or Python does not exist. Tiers (bundled, official, local, community) and themes as data are decided as direction (D161, D162), not built. [docs; see kits.md]
+- A kit is a folder with a YAML `.kit` file. Template kits can carry a TeX package or class, modes, metadata, a Lua filter, a citation style and files. Format 2 also supports data-only engine cards, whose adapter runs the declared program. The `code` kind and unknown kinds are refused. [docs; see kits.md]
 - `pdfmd --install KIND` installs optional pieces from one table with the columns kind, size, source, target and removal: template, csl, kit, tui, translit, ocr, fonts, emoji, math (about 150 MB), pandoc (about 35 MB), typst (about 15 MB) and others; pip extras `math`, `emoji`, `translit`, `pandoc`, `tui`, `yaml` exist; `pdfmd --setup` is the settings TUI. [exists: lib/pdfmd_install, pyproject.toml]
 - The fallback chain: `PDF_ENGINES` holds 14 names (lualatex, xelatex, pdflatex, latexmk, tectonic, typst, weasyprint, wkhtmltopdf, pagedjs-cli, prince, context, groff, pdfroff, soffice); Calibre is the ebook bridge; direct routes (Typst, HTML, Office) exist; a built-in native renderer works without Pandoc or any engine. Hand-written lines on 2026-12-01: lib/pdfmd_engines 1,332, pdfmd_chain 372, pdfmd_bridge 780, pdfmd_direct 676, pdfmd_office 3,400, pdfmd_native 1,934, plus the GENERATED vendored lib/pdfmd_inkmd 18,891. [exists, measured]
   Card names ending in `.exe` can be selected literally. Built-in words and their executable spellings are reserved.
@@ -52,10 +52,63 @@ ALL EIGHT QUESTIONS ARE ANSWERED (D176, D178-D184, 2026-12-02): decision C is CL
 Nothing moves before the container; a move is a copy and a loader; the JSON core stays in the core; the manifest is additive-only; a kit never runs code without the trust of D173 (refuse with the fix when nobody can answer); "Everything at once" stays one click or one command; the TeX and Typst glue stays in the core.
 
 ## 7. Open work
-BUILT 2026-12-02 (pdfmd 3.34.200-206; D186, D188, D189): `kit-format: 2` with `kind`, `requires`, `provides`, `install` and `tier`; the data-only engine card and its shell-free adapter (lib/pdfmd_kits/engine.py); a card is an engine NAME in the existing `-e`/`pdf-engine:` list (there is NO `engine-order` key, D189), with a default place by `rank`/`after` and the reason shown by `--doctor`; the bundled wordcraft-cli pilot card (after soffice); the compile-each-kit test (tests/test_kit_cards.py). IN PROGRESS: the kit `resources:` key (D193): kit-relative folders searched after the report's own, restored flat; it lets nulabreport v2 keep `library/`, `metadata/` and `assets/` without links. STILL OPEN (the rest of this list): The manifest and the engine adapter; the compile-each-kit test (D153 #4); wordcraft-cli as the pilot; the chemistry kit; the engine kits; `--security` and `--trust` (decision B); presets and the first-run offer; the studio and native kits; the installer design; the chain-order doctor output; a kit guide for authors.
+BUILT 2026-12-02 (pdfmd 3.34.200-206; D186, D188, D189): `kit-format: 2` with `kind`, `requires`, `provides`, `install` and `tier`; the data-only engine card and its shell-free adapter; card names in `-e`/`pdf-engine:`; the bundled wordcraft-cli pilot after soffice; and the compile-each-kit test. Engine-card authoring is documented in the reference. Format-2 `resources:` is built (D193; see kits.md).
 
-## 8. Documentation coverage (2026-12-01)
-Nothing here is documented for users yet, because nothing is built. kits.md and install.md hold what exists.
+Open: the chemistry kit, engine bridge moves, `--security` and `--trust`, presets and the first-run offer, studio and native kits, and the installer design.
+
+## Engine roles and converter lists
+
+### Current routes (checked at 3.34.348)
+
+PDF printing uses the existing `-e`/`pdf-engine:` list. A non-PDF card appears as a
+converter card in `--doctor` and `--kits`. Naming it in the PDF list is refused.
+
+| Output | Default | Other existing route |
+| --- | --- | --- |
+| DOCX and FB2 | Pandoc | `-e calibre`, from an EPUB |
+| ODT | LibreOffice from Pandoc's DOCX, falling back to Pandoc's OpenDocument writer | An ODT/OTT reference selects Pandoc in auto, or set `odt.engine` |
+| RTF, plain text and EPUB | Pandoc | `-e soffice` from DOCX or `-e calibre` from EPUB |
+| DOC | LibreOffice from DOCX | |
+| AZW3 and the other Calibre-only formats | Calibre from Pandoc's EPUB | |
+| HTML | Pandoc | No separate HTML writer in the ordinary Pandoc route |
+
+Pandoc 3.13 and 3.1.3 built DOCX, ODT, RTF, EPUB and HTML from the same small Markdown
+file. With LibreOffice disabled, both used Pandoc for ODT. With Calibre explicitly
+unavailable, AZW3 and explicitly requested Calibre DOCX both gave the missing-tool fix.
+LibreOffice and Calibre were not run.
+
+### Settled rules (D189 point 4 and D207 answers 20–22)
+
+- The role is PDF printer, reader or converter. Lists are per output format. The
+  reader and intermediate requirements still determine whether a converter can run.
+- A newly available card is opt-in by name. It is shown at the end for each output
+  and leaves the existing automatic chain in place. Doctor announces it once. The
+  existing first-run notices use marker files under pdfmd's configuration root.
+- A list advances for a missing tool or a failure the converter declares retryable.
+  A genuine failure stops with its message. A named converter stays in the user's
+  list. A missing sole choice is an error with a fix. Passing over one choice in an
+  ordered list produces a note.
+
+### Proposed, nothing released
+
+Use `options: {converters: {docx: [pandoc, calibre]}}` in config and the same
+`converters:` mapping in `pdfmd-options:` in front matter or linked metadata.
+Use a repeatable `--converter FORMAT=NAME[,NAME...]` on the command line. The format
+on the flag also works for builds with several outputs. Like `pdf-engine:`, each
+value is an ordered list of names. A mapping fits the existing per-kind settings
+and lets the usual option layers override a format at a time. An alternative is a
+separate scalar key and flag for each format, such as `converter-docx:`.
+
+The user's list replaces the default for that output. Unselected cards follow it in
+the listing, ordered by card rank. The existing defaults retain their built-in order.
+Doctor and the unqualified kit listing show the resolved lists and identify cards
+that require naming. A named kit still shows its declared inputs and outputs.
+The existing PDF list stays the way to name a PDF printer. The bundled wordcraft-cli
+pilot keeps its existing PDF role.
+
+For cards, propose `engine.retryable: [EXIT, ...]` in format 2. The existing
+`engine.errors` patterns can already declare `action: next` or `action: stop`.
+
 
 ## 9. Entries behind this file
 D151, D161, D162, D164 #4, D170-D184, D186 (the first build), D188-D189 (the engine list: no `engine-order`), D193 (`resources:`), N165-N167, 3du, 3et.

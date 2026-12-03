@@ -1,5 +1,13 @@
 # Changelog — pdfmd.py
 
+## v3.34.376d — 2026-12-03
+
+Pre-edit state: commit `548f0b50`. [kits] Record the existing PDF and non-PDF engine
+roles, the decisions on per-output lists, explicit selection and retry, and the
+proposed settings and reports. Small DOCX, ODT, RTF, EPUB and HTML builds worked with
+Pandoc 3.13 and 3.1.3. Both reported missing Calibre for AZW3 and named Calibre DOCX.
+LibreOffice and Calibre were not run.
+
 ## v3.34.376c — 2026-12-03
 
 Pre-edit state: commit `14ca77df`. The ODT launcher test
