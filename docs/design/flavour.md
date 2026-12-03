@@ -1,4 +1,5 @@
 # Design: flavours and extra syntax (draft 1, public-safe body)
+True as of pdfmd 3.34.410 (2026-12-03; named underline spans in Pandoc 3.1.3 ODT).
 True as of pdfmd 3.34.354 (2026-12-03; deep dialect fence masking).
 True as of pdfmd 3.34.352 (2026-12-03; Obsidian code after fences).
 True as of pdfmd 3.34.351 (2026-12-03; unclosed quoted hides).
@@ -46,6 +47,8 @@ Patch report history records the reader on the final Pandoc command, including c
 ## 3. pdfmd's own syntax: inventory (the `pdfmd` and `obsidian` presets turn these on) [exists; behaviour: docs]
 - `markup` kinds on by default: `callouts toc centre highlight underline spans keep landscape appendix fullcite pagecite excerpts` (`OWN_SYNTAX`). `space` stays OFF (a lone `<br>` is often just a blank line). `pagecite`'s shorthand needs `pagecite: auto` or a mode (default off, D80). `raw`, document-wide `linebreak` and `table-caption-colon-words` are separate settings, off by default.
   Spellings: `> [!note]` callouts, `[TOC]`/`[[_TOC_]]`/`<!-- toc -->`, `<center>`, `==x==`, `<u>x</u>`, `[x]{.wavy}` spans, `::: keep`, `::: landscape`, `\appendix`, `[@key]{.fullcite}`.
+- The markup filter writes named span wrappers for wavy and dotted underlines in ODT, including on
+  Pandoc 3.1.3. The ODT finisher supplies their style definitions.
 - `pagebreak`: every family (comment, tex, html, div, typst, word) is recognised, with one normaliser for all writers.
 - LaTeX and Beamer reject document-level percentage indents, including `0%`. HTML accepts them. [docs; 3.34.335]
 - `numbered-references`: `[1]` / `[1]: URL` style numbered sources read as references (3.34.30); default ON in `pdfmd`/`obsidian`; an explicit strict flavour (`pandoc`, `gfm`, `commonmark`) leaves the lists alone and the key cannot yet turn it on there (open, section 7).

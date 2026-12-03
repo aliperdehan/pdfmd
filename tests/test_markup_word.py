@@ -162,6 +162,7 @@ class Build(unittest.TestCase):
             ("docx", "[word]{.wavy}", "word/styles.xml", b'w:val="wave"'),
             ("odt", "::: center\nCentred line.\n:::", "styles.xml", b'fo:text-align="center"'),
             ("odt", "[word]{.wavy}", "styles.xml", b'style:text-underline-style="wave"'),
+            ("odt", "[*word*]{.dotted}", "styles.xml", b'style:text-underline-style="dotted"'),
         )
         for extension, body, entry, style in cases:
             with self.subTest(extension=extension, body=body), tempfile.TemporaryDirectory() as folder:
@@ -179,6 +180,10 @@ class Build(unittest.TestCase):
                 self.assertEqual(sibling.read_bytes(), b"independent file")
                 with zipfile.ZipFile(output) as archive:
                     self.assertIn(style, archive.read(entry))
+                    if body == "[*word*]{.dotted}":
+                        content = archive.read("content.xml")
+                        self.assertRegex(content, rb'<text:span text:style-name="PdfmdDotted">'
+                                                   rb'<text:span text:style-name="[^"]+">word</text:span></text:span>')
 
     @unittest.skipUnless(SOFFICE, "needs LibreOffice to draw the pages")
     @unittest.skipIf(os.environ.get("CODEX_SANDBOX"), "LibreOffice crashes under the Codex sandbox")

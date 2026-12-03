@@ -195,8 +195,15 @@ local function decorated_span(span, tex_styles)
     local existing = (span.attributes.style or ""):gsub("[;%s]+$", "")
     span.attributes.style = (existing == "" and "" or existing .. "; ")
       .. "text-decoration: underline; text-decoration-style: " .. decoration
-  elseif format == "docx" or format == "odt" then
+  elseif format == "docx" then
     span.content = {pandoc.Span(span.content, pandoc.Attr("", {}, {["custom-style"] = SPAN_STYLES[decoration]}))}
+  elseif format == "odt" then
+    -- Pandoc 3.1.3 ignores custom-style on ODT spans. The finisher supplies the named style.
+    local open = '<text:span text:style-name="' .. SPAN_STYLES[decoration] .. '">'
+    local content = pandoc.Inlines({pandoc.RawInline("opendocument", open)})
+    content:extend(span.content)
+    content:insert(pandoc.RawInline("opendocument", "</text:span>"))
+    span.content = content
   elseif (tex_styles and (format == "latex" or format == "beamer")) or (format == "typst" and decoration == "dotted") then
     local tex = format ~= "typst"
     local open = tex and ("\\pdfmd" .. decoration .. "{") or '#underline(stroke: (dash: "dotted"))['

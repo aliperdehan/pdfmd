@@ -1,5 +1,13 @@
 # Changelog — pdfmd.py
 
+## v3.34.410 — 2026-12-03
+
+Pre-edit state: commit `3f5a742c`. The ODT writer in Pandoc 3.1.3 ignores the custom-style
+attribute on inline spans. Emit ODT span boundaries around the original inlines so the
+existing finisher can supply the wavy and dotted styles. The wavy span and an emphasised
+dotted span fail before and pass after on 3.1.3. Both also pass on 3.13 alongside the
+centred ODT and wavy DOCX cases and the unrelated output sibling check.
+
 ## v3.34.409h — 2026-12-03
 
 Pre-edit state: commit `b167b563`. The Pandoc flavour delegates disabled embed syntax to
