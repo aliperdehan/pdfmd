@@ -351,6 +351,19 @@ class TexFallback(unittest.TestCase):
                                capture_output=True, text=True, env=env)
         self.assertNotIn("direct compilation failed", again.stderr)
 
+    def test_fragment_with_missing_explicit_header_reports_failure(self):
+        with tempfile.TemporaryDirectory(prefix="pdfmd-tex-fragment-") as folder:
+            root = Path(folder)
+            (root / "fragment.tex").write_text(r"\textbf{Hello}" + "\n", encoding="utf-8")
+            engine = next(name for name in ("pdflatex", "xelatex", "lualatex") if shutil.which(name))
+            done = subprocess.run([sys.executable, str(ROOT / "scripts/pdfmd"), "fragment.tex", "-e", engine,
+                                   "-H", "missing.tex"], cwd=root, env={**os.environ, "PDFMD_CONFIG": "off",
+                                   "PDFMD_NO_PROMPT": "1"}, capture_output=True, encoding="utf-8")
+            self.assertNotEqual(done.returncode, 0)
+            self.assertIn("Cannot read LaTeX fragment header", done.stdout + done.stderr)
+            self.assertIn("missing.tex", done.stdout + done.stderr)
+            self.assertNotIn("Traceback", done.stdout + done.stderr)
+
     def test_fragment_is_compiled_with_its_project_preamble(self):
         with tempfile.TemporaryDirectory(prefix="pdfmd-tex-fragment-") as folder:
             root = Path(folder)

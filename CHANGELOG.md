@@ -1,5 +1,13 @@
 # Changelog — pdfmd.py
 
+## v3.34.290 — 2026-12-03
+
+Pre-edit state: commit `7aa7f9b`. A missing or
+unreadable header on a direct TeX fragment raised a traceback while reading the preamble.
+Return a build failure naming the header instead, without falling back to a different route.
+The direct-route regression exercises a missing explicit header; the batch report records
+checks and sandbox limits. No setting or document access changes.
+
 ## v3.34.289 — 2026-12-03
 
 Pre-edit state: commit `506de9a`. A partial build could

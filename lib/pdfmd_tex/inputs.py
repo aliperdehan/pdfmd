@@ -537,8 +537,12 @@ def compile_tex_source(source: Path, output: Path, engines: list[str], keep_aux:
             elif arg.startswith("-H") and len(arg) > 2:
                 explicit.append(arg[2:])
         cwd = core.metadata_cwd(metadata_files, source.parent)
-        headers = [path.read_text(encoding="utf-8-sig") for path in preambles]
-        headers += [(cwd / name).read_text(encoding="utf-8-sig") for name in explicit]
+        headers = []
+        for path in [*preambles, *(cwd / name for name in explicit)]:
+            try:
+                headers.append(path.read_text(encoding="utf-8-sig"))
+            except (OSError, UnicodeError) as error:
+                return False, f"Cannot read LaTeX fragment header {core.display_path(path)}: {error}", True
         if headers:
             def compile_wrapped(folder: Path) -> tuple[bool, str, bool]:
                 wrapper = folder / source.name

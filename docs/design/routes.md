@@ -93,4 +93,5 @@ Routes are spread over README (install, engines, Office, Calibre), reference.md 
 
 <!-- proposed: html-kind no-execute parts-formats -->
 
+A direct TeX fragment reports an unreadable project or explicit header as a build failure.
 Watch pins a chosen document for section selectors without rewriting option values.
