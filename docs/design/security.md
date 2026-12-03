@@ -1,4 +1,5 @@
 # Design: trust and security (draft 1, public-safe body)
+True as of pdfmd 3.34.413 (2026-12-03; untrust resolves missing relative folders from the working directory).
 True as of pdfmd 3.34.412 (2026-12-03; restore confinement checks the atomic writer's link target).
 True as of pdfmd 3.34.371 (2026-12-03; backup.pdfs ceiling).
 Marks: [exists] found in the checkout by that script; [docs] documented (README, docs/reference.md, `--help`, the `--setup` registry); [entry] only in an old entry, never re-checked.

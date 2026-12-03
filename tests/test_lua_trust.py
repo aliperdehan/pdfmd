@@ -148,6 +148,27 @@ class FolderCommands(LuaCLI):
         self.assertEqual(repeat.returncode, 0, repeat.stdout + repeat.stderr)
         self.assertIn("was not listed", repeat.stdout)
 
+    def test_untrust_absolutises_a_missing_relative_folder_before_resolving(self):
+        self.config.mkdir(parents=True)
+        missing = self.directory / "removed folder"
+        listing = self.config / "trusted-folders.txt"
+        listing.write_text(f"{missing}\n", encoding="utf-8")
+        resolve = type(missing).resolve
+
+        def legacy_resolve(path, *args, **kwargs):
+            if path == Path(missing.name):
+                return path  # Windows Python 3.9 can return a missing relative name as given.
+            return resolve(path, *args, **kwargs)
+
+        trust = pdfmd.load_package("pdfmd_config.trust")
+        said = StringIO()
+        with mock.patch.object(os, "getcwd", return_value=str(self.directory)), \
+                mock.patch.object(pdfmd, "config_root", return_value=self.config), \
+                mock.patch.object(type(missing), "resolve", legacy_resolve), redirect_stdout(said):
+            self.assertEqual(trust.folder_command(None, missing.name, remove=True), 0)
+        self.assertIn("Removed trust", said.getvalue())
+        self.assertEqual(listing.read_text(encoding="utf-8"), "")
+
     def test_trust_rejects_missing_and_non_folder_arguments(self):
         for arguments in ((), ("absent",), ("doc.md",), ("",)):
             with self.subTest(arguments=arguments):

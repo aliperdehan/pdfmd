@@ -1,5 +1,14 @@
 # Changelog — pdfmd.py
 
+## v3.34.413 — 2026-12-03
+
+Pre-edit state: commit `8b8805f4`. Windows Python 3.9 can leave a removed relative folder
+unresolved, so untrust compares it to absolute entries and reports that the folder was not
+listed. Make the spelling absolute before resolving it. The regression reproduces the
+missing entry with a simulated legacy resolver and passes after the fix. The CLI trust,
+deduplication and removal test passes with only Python on PATH. Windows itself was
+unavailable.
+
 ## v3.34.412 — 2026-12-03
 
 Pre-edit state: commit `876f1b3f`. Windows Python 3.9 reported success for a restore

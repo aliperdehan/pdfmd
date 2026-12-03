@@ -111,7 +111,8 @@ def untrust_folder(folder: Path) -> bool:
 def folder_command(parser, argument: str, *, remove: bool) -> int:
     flag = "--untrust" if remove else "--trust"
     try:
-        folder = Path(argument).expanduser().resolve()
+        # A missing relative folder can stay relative after resolve() on older Windows.
+        folder = Path(argument).expanduser().absolute().resolve()
         if not argument or "\n" in str(folder) or "\r" in str(folder):
             parser.error(f"{flag} requires a folder path on one line")
         if not remove and not folder.is_dir():
