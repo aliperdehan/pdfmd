@@ -1,5 +1,14 @@
 # Changelog — pdfmd.py
 
+## v3.34.307 — 2026-12-03
+
+Pre-edit state: commit `9c3dc64`. Patch reports saved the
+adaptive reader before numbered references could change it. Record the reader
+used by the Pandoc command in both writer branches and give the reason when
+numbered references change it. Two consecutive HTML builds reproduce the stale
+GFM entry before the fix and record Markdown with a change warning afterwards on
+Pandoc 3.13 and 3.1.3.
+
 ## v3.34.306 — 2026-12-03
 
 Pre-edit state: commit `71fe163`. The PNG fallback path rewrote its

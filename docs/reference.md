@@ -1551,7 +1551,8 @@ An explicit reader still controls reader selection.
 
 With file history enabled (`--stamp --stamp-store file`, or `both`), each successful full build records its effective
 Pandoc reader as the optional `reader=` field in NAME.hst. If it differs from the latest compiled entry's reader,
-one WARN names both readers and the reason when known (for example, YAML front matter selects Pandoc's Markdown).
+one WARN names both readers and the reason when known. In a patch report, numbered references can select Pandoc's
+Markdown even when the chapters have no YAML front matter.
 The rendered output is unchanged. First builds and old entries without a reader are silent; failed builds, including
 `--strict` failures, and partial builds do not update the reader baseline. With history off there is no warning.
 An explicit `--from`, `pdfmd-options: {reader: ...}` or fixed flavour, or `--no-auto reader`, also suppresses it.

@@ -192,8 +192,6 @@ def _run(core, *, records,
         (args.from_format, None) if auto_disabled(report_no_auto, "reader")
         else resolve_from_format(files[0], args.from_format, metadata_files)
     )
-    history_record.set_reader(files[0], report_from, args.from_format, metadata_files,
-                              report_no_auto, report_reader_reason)
     if report_reader_reason:
         report_note("READER", report_reader_reason)
     destination = output
@@ -253,7 +251,10 @@ def _run(core, *, records,
     numbered_source = numbered_citations and target_format == "markdown"
     transform = references.rewrite if references else None
     if numbered_citations:
-        report_from = numbered.reader_for(report_from)
+        numbered_reader = numbered.reader_for(report_from)
+        if numbered_reader != report_from:
+            report_from = numbered_reader
+            report_reader_reason = "numbered references select Pandoc's Markdown"
     any_citations = any_citations or bool(before_citeproc) or numbered_citations
     html_family = (target_format in HTML_TARGETS or target_format.startswith("epub")
                    or (target_format == "pdf" and any(item in ENGINE_GROUPS["html"] or item == "calibre"
@@ -343,6 +344,8 @@ def _run(core, *, records,
                     cmd.append("--standalone")
                 if linked_reader:
                     cmd += ["-f", linked_reader]
+                history_record.set_reader(files[0], linked_reader, args.from_format, metadata_files,
+                                          report_no_auto, report_reader_reason)
                 if metadata is not AUTO_METADATA_DISABLED:
                     for metadata_file in prepared_metadata:
                         cmd += ["--metadata-file", str(metadata_file)]
@@ -528,6 +531,8 @@ def _run(core, *, records,
                         cmd += core.prince_author_options(files[0], metadata_files, variables)
                     if linked_reader:
                         cmd += ["-f", linked_reader]
+                    history_record.set_reader(files[0], linked_reader, args.from_format, metadata_files,
+                                              report_no_auto, report_reader_reason)
                     if metadata is not AUTO_METADATA_DISABLED:
                         for metadata_file in prepared_metadata:
                             cmd += ["--metadata-file", str(metadata_file)]

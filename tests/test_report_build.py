@@ -133,6 +133,33 @@ class Builds(unittest.TestCase):
             self.assertRegex(tex, r"\\chapter\{Alpha heading\}", policy)             # no heading was moved
             self.assertNotRegex(tex, r"\\chapter\{(Alpha|Beta)\}", policy)
 
+    def test_patch_history_records_the_reader_after_numbered_reference_detection(self):
+        import pdfmd_history
+
+        self.write("a.md", "First chapter.\n")
+        self.write("b.md", "Second chapter.\n")
+        config = self.write("settings/pdfmd.yaml", "options: {report-build: patch}\n")
+        command = [sys.executable, str(ROOT / "scripts" / "pdfmd"), "-r", "a.md", "b.md",
+                   "--to", "html", "-o", "report.html", "--stamp", "--stamp-store", "file",
+                   "--no-backup", "--verbose"]
+
+        def build():
+            done = subprocess.run(command, cwd=self.root, env={**self.env, "PDFMD_CONFIG": str(config)},
+                                  capture_output=True, encoding="utf-8")
+            said = done.stdout + done.stderr
+            self.assertEqual(done.returncode, 0, said)
+            entries, _ = pdfmd_history.read_file(self.root / ".backups" / "a.hst")
+            return entries[0].meta_dict()["reader"], said
+
+        old_reader, _ = build()
+        self.assertTrue(old_reader.startswith("gfm"), old_reader)
+        self.write("b.md", "Second chapter. Claim [1].\n\n1. https://example.invalid/\n")
+        new_reader, said = build()
+        self.assertTrue(new_reader.startswith("markdown"), new_reader)
+        self.assertIn(f"-f {new_reader} ", said)
+        self.assertIn(f"reader changed from {old_reader} to {new_reader}", said)
+        self.assertIn("numbered references select Pandoc's Markdown", said)
+
     def test_the_patch_build_makes_the_same_chapters(self):
         done, tex = self.report(options="report-build: patch")
         self.assertEqual(done.returncode, 0, done.stderr)

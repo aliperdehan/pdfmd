@@ -1,4 +1,5 @@
 # Design: flavours and extra syntax (draft 1, public-safe body)
+True as of pdfmd 3.34.307 (2026-12-03; patch report reader history checked). Re-check before trusting: the maintainer's check script tests names, files and the version; it does NOT test behaviour.
 Updated for pdfmd 3.34.267 (2026-12-03; fact-parity audit at 3.34.195). Re-check before trusting: the maintainer's check script tests names, files and the version; it does NOT test behaviour.
 Updated for pdfmd 3.34.263 (2026-12-03; fact-parity audit at 3.34.195). Re-check before trusting: the maintainer's check script tests names, files and the version; it does NOT test behaviour.
 True as of pdfmd 3.34.249 (2026-12-03; hiding and source stripping updated). Re-check before trusting: the maintainer's check script tests names, files and the version; it does NOT test behaviour.
@@ -26,6 +27,8 @@ The CLI's `md` alias expands a complete Markdown reader specification such as `m
 4. `dialect-detect: basic|deep` (default `basic`): `deep` reads a front-matter document whose body uses GFM-style adjacency (a list, heading or table right after a text line, including within a blockquote) with the matching extensions, and reads a leading `+++` TOML block as metadata (Python 3.11+; older: a NOTE and the block dropped); `basic` WARNs about a leading TOML block. [docs]
 5. Both adaptive presets add `+smart+implicit_figures` to the gfm path and `+autolink_bare_uris+emoji` to the Pandoc path (3.32.23; before that a file without front matter lost curly quotes and figure captions).
 6. REJECTED and measured: `lists_without_preceding_blankline` as a default: it turns "J. Smith in" + "2020. It was good:" into an ordered list starting at 2020. `hard_line_breaks` only through the Obsidian rule; `short_subsuperscripts` clashes with snake_case words; wikilinks as links are not a default (a dead link in a PDF).
+
+Patch report history records the reader on the final Pandoc command, including changes for numbered references.
 
 ## 3. pdfmd's own syntax: inventory (the `pdfmd` and `obsidian` presets turn these on) [exists; behaviour: docs]
 - `markup` kinds on by default: `callouts toc centre highlight underline spans keep landscape appendix fullcite pagecite excerpts` (`OWN_SYNTAX`). `space` stays OFF (a lone `<br>` is often just a blank line). `pagecite`'s shorthand needs `pagecite: auto` or a mode (default off, D80). `raw`, document-wide `linebreak` and `table-caption-colon-words` are separate settings, off by default.
