@@ -1,5 +1,18 @@
 # Changelog — pdfmd.py
 
+## v3.34.435 — 2026-12-03
+
+Pre-edit state: commit `7290af88`.
+
+Check embedded binary file blocks against the bundle budget before decoding them for
+attachment. Manifest-only reads skip file blocks. The reference and help describe the cap
+as file payload and identify the source, manifest, excerpt records and base64 overhead it
+excludes.
+
+The oversized binary regression previously reached the decoder and now omits the block
+before that call. The bundle-limit and file-block tests passed on Pandoc 3.1.3 and 3.13;
+ordinary unpacking has its own path.
+
 ## v3.34.434 — 2026-12-03
 
 Pre-edit state: commit `cc6f6fc3`.

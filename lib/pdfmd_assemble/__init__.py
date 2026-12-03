@@ -289,7 +289,8 @@ def safe_relative_path(name: str) -> str:
     return str(path)
 
 
-def parse_embedded_blocks(text: str) -> list[dict]:
+def parse_embedded_blocks(text: str, *, kinds=None, file_budget=None) -> list[dict]:
+    """Read the requested kinds. In a bundle, leave an oversized binary payload encoded."""
     blocks = []
     for match in core.EMBED_BLOCK_RE.finditer(text):
         head, separator, rest = match.group("body").partition("\n\n")
@@ -302,25 +303,40 @@ def parse_embedded_blocks(text: str) -> list[dict]:
             fields[key.strip()] = value.strip()
             if key.strip() == "also" and value.strip():
                 also.append(value.strip())
+        kind = fields.get("type", "")
+        if kinds is not None and kind not in kinds:
+            continue
+        block = {"type": kind, "name": fields.get("name") or "filter.lua", "path": fields.get("path"),
+                 "also": also, "declared": fields.get("sha256")}
+        binary = fields.get("encoding") == "base64"
+        if binary and kind == "file" and file_budget is not None:
+            # b64decode ignores non-alphabet characters. Two or three alphabet characters
+            # in the final group encode one or two bytes respectively.
+            size = sum(len(chunk[0]) for chunk in re.finditer(r"[A-Za-z0-9+/]+", rest)) * 3 // 4
+            if size > file_budget:
+                blocks.append({**block, "skipped_size": size})
+                file_budget = 0
+                continue
         source = rest + "\n"
         data = None
-        digest = core.sha256_text(source)
-        if fields.get("encoding") == "base64":
+        if binary:
             try:
                 data = base64.b64decode("".join(rest.split()))
                 digest = hashlib.sha256(data).hexdigest()
                 source = ""
             except (ValueError, binascii.Error):
                 data = b""
-        elif fields.get("type") == "file":
+                digest = core.sha256_text(source)
+        elif kind == "file":
             data = source.rstrip("\n").encode("utf-8") + (b"\n" if rest.strip() else b"")
             if fields.get("eol") == "crlf":
                 data = data.replace(b"\n", b"\r\n")
             digest = hashlib.sha256(data).hexdigest()
-        blocks.append({"type": fields.get("type", ""), "name": fields.get("name") or "filter.lua",
-                       "path": fields.get("path"), "also": also,
-                       "declared": fields.get("sha256"), "source": source, "bytes": data,
-                       "sha256": digest})
+        else:
+            digest = core.sha256_text(source)
+        if kind == "file" and file_budget is not None:
+            file_budget -= len(data)
+        blocks.append({**block, "source": source, "bytes": data, "sha256": digest})
     return blocks
 
 

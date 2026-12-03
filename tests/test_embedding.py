@@ -417,6 +417,20 @@ class UnpackPaths(Env):
 
 
 class BundleLimit(LimitProject):
+    def test_bundle_preflights_embedded_binary_before_decoding(self):
+        from unittest import mock
+        from pdfmd_attach import source_attachments
+
+        self.configure("{bundle-max-mb: 0.0001}")
+        self.put("{}")
+        with self.source.open("a", encoding="utf-8") as stream:
+            stream.write("\n" + pdfmd.render_embedded_file("binary.bin", "binary.bin", b"\x00" * 200))
+        with mock.patch.dict(os.environ, self.env), \
+                mock.patch("pdfmd_assemble.base64.b64decode", side_effect=AssertionError("decoded oversized payload")):
+            _, merged, manifest = source_attachments(self.source, self.project / "out.html", [], [], None, [])
+        self.assertNotIn("type: file", merged)
+        self.assertNotIn("extras", manifest)
+
     def test_bundle_limit_uses_the_user_ceiling(self):
         self.assert_policy("bundle-max-mb", "{bundle-max-mb: 2}", "{bundle-max-mb: 1}",
                            "{bundle-max-mb: 20}", (2, 1, 20),

@@ -52,6 +52,9 @@ shrink timeouts are bounded by one year to keep them in range for process
 waits. Oversized YAML integers reach the limits resolver without discarding
 neighbouring settings. Standalone soffice timeout and image DPI validation
 use the same diagnostic and try lower settings layers.
+The bundle cap measures selected file payload. Source text, manifest, excerpt
+records and base64 overhead are outside it. The attachment pass checks
+embedded binary file sizes before decoding them.
 
 PDF backup retention prunes only when writing a distinct copy. A zero cap
 turns off new copies and leaves existing backups in place.

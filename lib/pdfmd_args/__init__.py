@@ -501,7 +501,9 @@ def build_parser() -> argparse.ArgumentParser:
                              "backups). The template used by the PDF needs --attach-template. A PDF bundle keeps comments and excerpt records by default. "
                              "Implies --attach-source. --restore puts the files back. A document sets it "
                              "with pdfmd-options.bundle (sources | true | all | false); pdfmd-options.bundle-max-mb (default "
-                             f"{core.BUNDLE_MAX_MB}) caps the size including an attached template; project values only tighten by default")
+                             f"{core.BUNDLE_MAX_MB}) caps the file payload including an attached template; "
+                             "source text, manifest, excerpt records and base64 overhead are excluded. "
+                             "Project values only tighten by default")
     parser.add_argument("--bundle-packages", dest="bundle_packages", action="store_true", default=None,
                         help="with --bundle, also store the LaTeX packages and classes of your own TeX tree "
                              "that a preamble loads (a house style installed in texmf-home), so a machine "

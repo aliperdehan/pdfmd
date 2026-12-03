@@ -1170,9 +1170,12 @@ excerpt records by default. It prints a NOTE naming what travels. A
 `--bundle all` includes earlier PDFs carrying excerpt records when excerpts are kept.
 A file outside the document's folder is named in a note and
 not stored, except for a template explicitly included with `--attach-template`.
-`pdfmd-options.bundle-max-mb` (default 100) caps the combined bundle, including kit files,
-embedded file blocks and the template. Kit files are counted before project bundle files.
-Over the cap only the source is attached, with a warning. --restore writes the files
+`pdfmd-options.bundle-max-mb` (default 100) caps the selected file payload,
+including kit files, embedded file blocks and the attached template. It excludes
+the source text, manifest, excerpt records and base64 overhead. Kit files are
+counted before project bundle files. Oversized embedded binary payloads are
+checked before decoding for attachment. Over the cap bundle files are omitted
+with a warning. --restore writes the files
 back, never over an existing one, checking each hash. With it a restored
 folder builds the same PDF text as the original (checked on a parts report).
 (v3.22.5) A stored text file is read in turn for the files it points at (a

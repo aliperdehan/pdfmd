@@ -652,8 +652,8 @@ def attachment_manifest(md_path: Path, parts: list[Path], plan: "core.EmbedPlan 
             "bibliography": list(plan.bib_report) if plan else [],
             **({"csl_left": list(plan.csl_left)} if plan is not None and plan.csl_left else {}),
             **({"resource_data": dict.fromkeys(plan.resource_data, True)} if plan is not None and plan.resource_data else {}),
-            "layout": layout, "data_files": [block["path"] or block["name"] for block in core.parse_embedded_blocks(merged)
-                                             if block["type"] in ("bibliography", "csl")],
+            "layout": layout, "data_files": [block["path"] or block["name"] for block in
+                                             core.parse_embedded_blocks(merged, kinds={"bibliography", "csl"})],
             "images": images, **({"metadata_texts": metadata_texts} if metadata_texts else {}),
             **({"front_matter_text": front_text} if front_text else {})}
 
@@ -666,7 +666,7 @@ def held_comments_note(manifest: dict, merged: str) -> str:
     if not isinstance(stripped, list):
         return core.comments_note(manifest)
     layout = {item.get("kind") for item in manifest.get("layout") or []}
-    blocks = {block["type"] for block in core.parse_embedded_blocks(merged)}
+    blocks = {block["type"] for block in core.parse_embedded_blocks(merged, kinds={"bibliography", "csl"})}
     held = {"markdown", *(kind for kind in ("bibliography", "csl") if kind in blocks)}
     if "metadata" in layout or any(chunk.get("front_matter") for chunk in manifest.get("chunks") or []):
         held.add("metadata")
@@ -1031,20 +1031,23 @@ def source_attachments(md_path: Path, output: Path, parts: list[Path], metadata_
     # A source that was edited as one file (--edit) already holds its files as blocks, and its embedded data again: a file
     # found now replaces its block, one not found now (no copy beside the document) is carried on as the block it is
     private_blocks: set[str] = set()
-    for block in core.parse_embedded_blocks(merged):
-        if block["type"] == "file":
-            places = block_places(block)
-            data = block["bytes"]
-            if strip_bundle_excerpts and (
-                any(PurePosixPath(place).name in private.names for place in places)
-                or is_record(data)
-                or (data.startswith(b"%PDF-") and pdf_carries_excerpts(io.BytesIO(data)))
-            ):
-                private_blocks.add(places[0])
-                continue
-            for place in places:
-                if place not in extras and place in inline_candidates({place: data}):
-                    extras[place] = data
+    file_blocks = core.parse_embedded_blocks(merged, kinds={"file"}, file_budget=limit)
+    oversized = any("skipped_size" in block for block in file_blocks)
+    for block in file_blocks:
+        if "skipped_size" in block:
+            continue
+        places = block_places(block)
+        data = block["bytes"]
+        if strip_bundle_excerpts and (
+            any(PurePosixPath(place).name in private.names for place in places)
+            or is_record(data)
+            or (data.startswith(b"%PDF-") and pdf_carries_excerpts(io.BytesIO(data)))
+        ):
+            private_blocks.add(places[0])
+            continue
+        for place in places:
+            if place not in extras and place in inline_candidates({place: data}):
+                extras[place] = data
     if template is not None:
         resolved_base = base.resolve()
         if template.is_relative_to(resolved_base):
@@ -1084,12 +1087,12 @@ def source_attachments(md_path: Path, output: Path, parts: list[Path], metadata_
                     pass
     inline = inline_candidates(extras)
     replaced = inline.keys() | private_blocks
-    existing = [(block_places(block)[0], len(block["bytes"])) for block in core.parse_embedded_blocks(merged)
-                if block["type"] == "file" and block_places(block)[0] not in replaced]
+    existing = [(block_places(block)[0], block["skipped_size"] if "skipped_size" in block else len(block["bytes"]))
+                for block in file_blocks if block_places(block)[0] not in replaced]
     total = sum(len(data) for data in extras.values()) + sum(size for _, size in existing)
-    if total > limit:
-        emit("warning", "bundle-size", f"WARN  bundle: {total / 1048576:g} MB including embedded files is over the "
-             f"{limit / 1048576:g} MB limit (pdfmd-options.bundle-max-mb); only the source was attached", file=sys.stderr)
+    if oversized or total > limit:
+        emit("warning", "bundle-size", f"WARN  bundle: file payload including embedded files is over the "
+             f"{limit / 1048576:g} MB limit (pdfmd-options.bundle-max-mb); bundle files were omitted", file=sys.stderr)
         replaced |= {name for name, _ in existing}
         extras.clear()
         inline.clear()
