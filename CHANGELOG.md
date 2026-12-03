@@ -1,5 +1,12 @@
 # Changelog — pdfmd.py
 
+## v3.34.343 — 2026-12-03
+
+Pre-edit state: commit `7bb193d`. [tables] A heading containing a pipe could be
+scanned as an ASCII or pipe-table row and disappear from a selected part. End the
+table at the heading so the section survives repair. The psql scanner and selected
+HTML and LaTeX exports failed before and pass on Pandoc 3.13 and 3.1.3.
+
 ## v3.34.342 — 2026-12-03
 
 Pre-edit state: commit `4d5cc58`. The excerpt and Obsidian scanners mistook

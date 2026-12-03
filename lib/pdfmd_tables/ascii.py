@@ -41,6 +41,8 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass
 
+from pdfmd_base.markdown import ATX_START_RE
+
 # a border: one rule, no inner `+` (a real grid table has one at every column boundary); `=` marks the header rule
 BORDER = re.compile(r"^ {0,3}\+([-=]+)\+[ \t]*$")
 GRID_RULE = re.compile(r"^ {0,3}\+[-=]+(?:\+[-=]+)+\+[ \t]*$")           # a real grid rule (inner `+`): MySQL's shape only
@@ -320,15 +322,16 @@ def tblfm_lines(lines: list[str], end: int) -> list[str]:
 
 def pipe_table_end(lines: list[str], index: int) -> int | None:
     """The end (exclusive) of a pipe table that Pandoc reads as one, a header line and a separator row (``:-|:-:|-:``) and its
-    rows up to a blank line or a ``#+`` line, when it starts at ``lines[index]``; else None."""
-    if index + 1 >= len(lines) or not BAR.search(lines[index]) or lines[index].startswith(("    ", "\t")):
+    rows up to a blank line, heading or a ``#+`` line, when it starts at ``lines[index]``; else None."""
+    if index + 1 >= len(lines) or not BAR.search(lines[index]) or lines[index].startswith(("    ", "\t")) \
+            or ATX_START_RE.match(lines[index]):
         return None
     separator = lines[index + 1]
     if not BAR.search(separator) or not all(SEPARATOR_CELL.match(cell) for cell in split_cells(separator)):
         return None
     end = index + 2
     while end < len(lines) and lines[end].strip() and not ORG_KEYWORD.match(lines[end].rstrip("\r")) \
-            and not FENCE.match(lines[end]):
+            and not FENCE.match(lines[end]) and not ATX_START_RE.match(lines[end]):
         end += 1
     return end
 
@@ -385,7 +388,8 @@ def repair_ascii_tables(text: str, *, reader: str | None = None,
             pass
         elif BORDER.match(bare):                                       # ASCII, the lazy forms included
             end = index
-            while end < len(lines) and (BORDER.match(lines[end].rstrip("\r")) or BAR.search(lines[end])):
+            while end < len(lines) and not ATX_START_RE.match(lines[end]) \
+                    and (BORDER.match(lines[end].rstrip("\r")) or BAR.search(lines[end])):
                 end += 1
             while end > index and not BORDER.match(lines[end - 1].rstrip("\r")):     # it must close with a border
                 end -= 1
@@ -463,10 +467,10 @@ def repair_ascii_tables(text: str, *, reader: str | None = None,
             end += len(formulas)
         elif PSQL_RULE.match(bare) and out and out[-1].strip() and not out[-1].lstrip().startswith("|"):
             plus = bare.count("+")
-            if len(BAR.findall(out[-1])) == plus:
+            if len(BAR.findall(out[-1])) == plus and not ATX_START_RE.match(out[-1]):
                 end = index + 1
                 body: list[list[str]] = []
-                while end < len(lines) and lines[end].strip() and len(BAR.findall(lines[end])) == plus:
+                while end < len(lines) and not ATX_START_RE.match(lines[end]) and len(BAR.findall(lines[end])) == plus:
                     body.append(psql_cells(lines[end]))
                     end += 1
                 if body:

@@ -61,25 +61,35 @@ class PartsFilters(unittest.TestCase):
                 "---\ntitle: Report\npdfmd-options: {parts: auto}\n---\n", encoding="utf-8")
             ascii_table = ("+----------------+\n| Name | Origin |\n+----------------+\n"
                            "| Model | Africa |\n|       | continuation |\n+----------------+\n")
-            part = "# Results\n\n" + ascii_table + "\n## Sampling\n\nSelected prose.\n\n"
-            part += "| In | Section |\n| e | f |\n\n## Analysis\n\nLater prose.\n"
-            (folder / "parts" / "10-results.md").write_text(part, encoding="utf-8")
-            for writer, extension in (("html", "html"), ("latex", "tex")):
-                with self.subTest(writer=writer):
-                    output = folder / f"out.{extension}"
-                    done = subprocess.run([sys.executable, str(ROOT / "scripts/pdfmd"),
-                                           "report##sampling", "--from", "markdown", "--table-repair", "header",
-                                           "--to", writer, "-o", str(output), "--no-stamp", "--no-backup",
-                                           "--no-auto", "crossref"], cwd=folder, capture_output=True,
-                                          encoding="utf-8", timeout=60)
-                    self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
-                    self.assertIn("table-ascii", done.stdout + done.stderr)
-                    result = output.read_text(encoding="utf-8")
-                    for expected in ("Sampling", "Selected prose.", "<td>e</td>" if writer == "html" else "e & f"):
-                        self.assertIn(expected, result)
-                    self.assertNotIn("Analysis", result)
-                    self.assertNotIn("Later prose.", result)
-                    self.assertNotIn("continuation", result)
+            psql_table = " Name | Origin\n------+-------\n Model | Africa\n"
+            for table, heading, selector, title in (
+                (ascii_table + "\n", "## Sampling", "report##sampling", "Sampling"),
+                (psql_table, "## A | B", "report##a-b", "A"),
+            ):
+                part = f"# Results\n\n{table}{heading}\n\nSelected prose.\n\n"
+                part += "| In | Section |\n| e | f |\n\n## Analysis\n\nLater prose.\n"
+                (folder / "parts" / "10-results.md").write_text(part, encoding="utf-8")
+                for writer, extension in (("html", "html"), ("latex", "tex")):
+                    with self.subTest(writer=writer, selector=selector):
+                        output = folder / f"out.{extension}"
+                        done = subprocess.run([sys.executable, str(ROOT / "scripts/pdfmd"),
+                                               selector, "--from", "markdown", "--table-repair", "header",
+                                               "--to", writer, "-o", str(output), "--no-stamp", "--no-backup",
+                                               "--no-auto", "crossref"], cwd=folder, capture_output=True,
+                                              encoding="utf-8", timeout=60)
+                        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+                        self.assertIn("table-ascii" if table == ascii_table + "\n" else "table-separator",
+                                      done.stdout + done.stderr)
+                        result = output.read_text(encoding="utf-8")
+                        for expected in (title, "Selected prose.", "<td>e</td>" if writer == "html" else "e & f"):
+                            self.assertIn(expected, result)
+                        if selector == "report##a-b":
+                            heading_start = '<h2 id="a-b">A | B</h2>' if writer == "html" else r"\subsection{A"
+                            self.assertIn(heading_start, result)
+                        self.assertNotIn("Analysis", result)
+                        self.assertNotIn("Later prose.", result)
+                        self.assertNotIn("continuation", result)
+                        self.assertNotIn("Africa", result)
 
     def test_parts_apply_enabled_embeds_and_non_obsidian_wikilinks(self):
         with tempfile.TemporaryDirectory() as scratch:

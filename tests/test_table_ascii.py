@@ -150,6 +150,15 @@ class Forms(unittest.TestCase):
         self.assertEqual(lines, ["before", "", "| id | name |", "| --- | --- |", "| 1 | a |", "| 2 |  |", "", "after"])
         self.assertEqual((repairs[0].kind, repairs[0].line), ("psql", 2))
 
+    def test_atx_heading_with_a_pipe_ends_psql_rows(self):
+        for heading in ("## A | B", "  ###\tA | B"):
+            with self.subTest(heading=heading):
+                text = f" id | name\n----+------\n  1 | a\n{heading}\n\nProse.\n"
+                lines, repairs = self.table(text)
+                self.assertEqual(lines, ["| id | name |", "| --- | --- |", "| 1 | a |",
+                                         "", heading, "", "Prose."])
+                self.assertEqual(repairs[0].rows, 1)
+
     def test_mysql_output_has_a_header_and_a_row_for_each_line(self):
         text = "+----+------+\n| id | name |\n+----+------+\n|  1 | a    |\n|  2 | b    |\n+----+------+\n"
         lines, repairs = self.table(text)

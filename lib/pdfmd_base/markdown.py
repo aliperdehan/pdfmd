@@ -6,6 +6,7 @@ import re
 
 LIST_MARKER_RE = re.compile(r"^ {0,3}(?:[-+*]|([0-9]+)[.)]) +")
 QUOTE_MARKER_RE = re.compile(r"^ {0,3}> ?")
+ATX_START_RE = re.compile(r"^ {0,3}#{1,6}(?:[ \t]|$)")
 THEMATIC_BREAK_RE = re.compile(r"^(?:(?:- *){3,}|(?:\* *){3,}|(?:_ *){3,})$")
 PARAGRAPH_BOUNDARY_RE = re.compile(r"(?:#{1,6}(?: |$)|(?:=+|-+) *$|" + THEMATIC_BREAK_RE.pattern[1:] + ")")
 

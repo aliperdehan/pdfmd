@@ -8,6 +8,7 @@ from itertools import groupby
 from math import gcd
 
 from pdfmd_base import UsageError, core
+from pdfmd_base.markdown import ATX_START_RE
 from pdfmd_log import emit
 
 from .scan import (CSV_OPEN_RE, DIV_CLOSE_RE, GRID_EDGE_RE, PANDOC_COLUMNS, PIPE_SEPARATOR_RE, _caption, _grid_end, caption_parts,
@@ -70,7 +71,7 @@ def pipe_contexts(text: str, reader: str | None):
 
 
 def pipe_row(line: str) -> bool:
-    if "|" not in line:
+    if "|" not in line or ATX_START_RE.match(line):
         return False
     bare = line.strip()
     return bool(bare and (bare.startswith("|") or (bare.endswith("|") and not bare.endswith(r"\|"))
