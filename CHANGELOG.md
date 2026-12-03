@@ -1,5 +1,11 @@
 # Changelog — pdfmd.py
 
+## v3.34.397a — 2026-12-03
+
+Pre-edit state: commit `4da1a217`. [tables] Set the regression's import path and
+pair the heading with a prose line containing a pipe. The previous pre-pass
+rewrites both fixtures and the current pre-pass leaves both unchanged.
+
 ## v3.34.397 — 2026-12-03
 
 Pre-edit state: commit `f400da6f`. [tables] Headings inside blockquotes in
