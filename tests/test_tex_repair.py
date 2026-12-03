@@ -347,12 +347,16 @@ class SoulMissing(FakeTeX):
         import pdfmd
         repair = pdfmd.load_package("pdfmd_tex.repair")
         document = self.write("e.md", STRUCK)
-        with unittest.mock.patch.dict(os.environ, {"PATH": f"{self.bin}{os.pathsep}{os.environ['PATH']}", "FAKE_KPSE_HIDE": "soul.sty"}):
-            repair.PROBED.clear()
-            repair.NOTED.clear()
-            with contextlib.redirect_stderr(io.StringIO()):
-                chain = repair.plan(document, [], ["xelatex", "pdflatex", "lualatex"], reorder=True)
-        self.assertEqual(chain, ["lualatex", "xelatex", "pdflatex"])
+        installed = {"luaotfload-main.lua": True, "lmodern.sty": True, "soul.sty": False,
+                     "ulem.sty": True, "lua-ul.sty": True, "luacolor.sty": True}
+        original = ["xelatex", "pdflatex", "lualatex"]
+        for absent in (None, "lua-ul.sty", "luacolor.sty"):
+            with self.subTest(absent=absent):
+                probed = installed if absent is None else {**installed, absent: False}
+                with unittest.mock.patch.dict(repair.PROBED, probed, clear=True), contextlib.redirect_stderr(io.StringIO()):
+                    chain = repair.plan(document, [], original, reorder=True)
+                expected = ["lualatex", "xelatex", "pdflatex"] if absent is None else original
+                self.assertEqual(chain, expected)
 
     def test_a_pinned_or_mirrored_chain_keeps_its_order(self):
         import pdfmd

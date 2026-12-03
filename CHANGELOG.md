@@ -1,5 +1,13 @@
 # Changelog — pdfmd.py
 
+## v3.34.409g — 2026-12-03
+
+Pre-edit state: commit `324a01ba`. The test hid soul.sty but relied on the host to provide
+lua-ul and luacolor. LuaLaTeX correctly keeps its place if either is missing. Provide
+explicit package probe results and check both the promotion and the two missing-package
+cases. Hiding luacolor from the original probe reproduces the CI order locally. The
+corrected test passes under the same simulation.
+
 ## v3.34.409f — 2026-12-03
 
 Pre-edit state: commit `e63a2f84`. The result test expected ok even when the default main
