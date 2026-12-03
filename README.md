@@ -107,8 +107,9 @@ config or in a folder's settings (`--setup`, under Messages); `--full-paths` is 
 (unless `--path-style` is given).
 
 In a folder with a single Markdown file you do not even need the name: `cd` into the folder and run `pdfmd`. It finds
-the file, its metadata, preamble and filters, and writes the PDF beside it (with several Markdown files it asks for
-one, or for `-b` to convert all of them or `-r` to join them). `pdfmd --help` is one short page; `pdfmd --help all`
+the file, its metadata, preamble and filters, and writes the PDF beside it. With several Markdown files, pdfmd ranks
+them by document priority and filename. It normally breaks a tie by choosing the newest and warns which files tied.
+Use `-b` to convert the folder's documents separately or `-r` to join them. `pdfmd --help` is one short page; `pdfmd --help all`
 is the complete option list and `pdfmd --help tables` (or `source`, `history`, `output` ...) one subject at a time.
 
 <p align="center">
@@ -137,8 +138,9 @@ copied from an old shell history, or a Makefile in every folder. `pdfmd` turns t
 - **It finds your project files.** A `metadata.yaml`, `preamble.tex` or `<name>.lua` beside the document (or in a
   `metadata/` folder next to it) is used without a flag. It also finds a shared `metadata/` one parent folder above
   the document (or its parts scaffold), controlled by [`metadata-parents`](#project-files).
-- **It does not give up on the first engine.** If `lualatex` fails or is missing it tries the next one, and says why
-  each failed.
+- **It can try another engine.** By default it tries the next engine if one cannot run. If it knows which engine
+  made the existing PDF, or you selected the engine explicitly, a document error stops the build and keeps that PDF.
+  `--engine-fallback on` allows another engine after an engine failure.
 - **It writes real Word files** that follow the page setup, fonts and LaTeX of the PDF (see [Word and OpenDocument
   output](#word-and-opendocument-output)), and EPUB, HTML, Typst, e-book and plain-text files.
 - **It handles every script and emoji**, installs missing fonts without admin rights (see [Other scripts](#other-scripts)),
@@ -296,10 +298,10 @@ py -m pip install --user pipx; py -m pipx ensurepath          # Windows
 winget install --id JohnMacFarlane.Pandoc; winget install --id Typst.Typst
 ```
 
-Every push is tested on Windows, macOS and Linux (Pandoc + Typst: single
-files, CSV tables, a book, HTML output); see the
+Pushes to `main` run tests on Windows, macOS and Linux through the
 [Test and publish workflow](https://github.com/aliperdehan/pdfmd/actions/workflows/publish.yml).
-LaTeX engines aren't part of that automated test on Windows yet.
+The test workflow also runs on pull requests and can be started manually. The Windows MiKTeX job runs the
+suite with LaTeX, and its result does not gate release.
 
 Optional extras: [Quarto](https://quarto.org) for `.qmd` files,
 `pandoc-crossref` for `@fig:`/`@tbl:` references, and LibreOffice for
@@ -576,9 +578,10 @@ pip install --no-index --find-links wheelhouse pdfmd-cli
 
 ### No Pandoc? The built-in fallback
 
-On a machine with no Pandoc, or Pandoc but no PDF engine, `pdfmd` does not
-stop: it builds a plain PDF with a pure-Python renderer that `pip` installed
-with it, and says so.
+For a plain Markdown-to-PDF build without Pandoc, pdfmd tries Calibre's Markdown reader first if Calibre is
+available. Otherwise it can build a plain PDF with `md2pdf` or the bundled `inkmd`. Those Python renderers
+are also available when Pandoc is installed but no PDF engine is available. Slides, report builds and watch
+mode require Pandoc.
 
 ```console
 $ pdfmd notes.md

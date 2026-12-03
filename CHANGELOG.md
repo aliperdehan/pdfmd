@@ -1,5 +1,11 @@
 # Changelog — pdfmd.py
 
+## v3.34.336a — 2026-12-03
+
+Pre-edit state: commit `0ff8e8e`. Correct the README's bare-file selection, auto engine
+fallback, workflow triggers, non-gating Windows MiKTeX job and Pandoc-less renderer
+order. The documentation-consistency and changelog-wrap tests pass.
+
 ## v3.34.336 — 2026-12-03
 
 Pre-edit state: commit `fedd626`.
