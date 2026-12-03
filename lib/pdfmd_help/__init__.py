@@ -230,7 +230,7 @@ def _check_codes() -> str:
 
 
 def _full(parser: argparse.ArgumentParser) -> str:
-    return parser.format_help() + ("\npdfmd-options.pandoc-memory: heap size (512m, 2g); unset = off.\n"
+    return parser.format_help() + ("\npdfmd-options.pandoc-memory: heap size (512m, 2g); unset = off. Project values can only tighten it by default.\n"
                                  "pdfmd-options.indent (or indent:): false/unset = writer default; true = the writer's standard indent; lengths: 0.5in, 3em, 1cm. LaTeX and Beamer reject percentages, including 0%.\n"
                                  + FIGURE_FIT_HELP + PRE_CITEPROC_HELP + CITATION_ALIASES_HELP + NUMBERED_REFERENCES_HELP + PROPERTIES_HELP
                                  + ENGINE_CARD_HELP + FAILED_BUILD_HELP + "\n" + JSON_BUILD_HELP + _check_codes())
@@ -271,7 +271,7 @@ def _topic(parser: argparse.ArgumentParser, topic: str) -> str:
     try:
         text = parser.format_help()
         if topic == "output":
-            text += ("\npdfmd-options.pandoc-memory: heap size (512m, 2g); unset = off.\n"
+            text += ("\npdfmd-options.pandoc-memory: heap size (512m, 2g); unset = off. Project values can only tighten it by default.\n"
                      "pdfmd-options.indent (or indent:): false/unset = writer default; true = the writer's standard indent; lengths: 0.5in, 3em, 1cm. LaTeX and Beamer reject percentages, including 0%.\n"
                      + FIGURE_FIT_HELP + PRE_CITEPROC_HELP + CITATION_ALIASES_HELP + NUMBERED_REFERENCES_HELP + PROPERTIES_HELP
                      + ENGINE_CARD_HELP)

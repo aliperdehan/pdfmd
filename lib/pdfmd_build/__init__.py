@@ -1200,8 +1200,9 @@ def convert_one(md_path: Path, *args, export=None, convert_job=None, **kwargs) -
     bound = inspect.signature(_convert_one_recorded).bind(md_path, *args, **kwargs).arguments
     given = bound.get("metadata_file")
     metadata_files = given if isinstance(given, list) else ([given] if given else [])
+    from pdfmd_config.limits import scope
     from pdfmd_engines.tools import tool_paths
-    with document_chatter(md_path, metadata_files), tool_paths(md_path, metadata_files), contextlib.ExitStack() as stack:
+    with scope(), document_chatter(md_path, metadata_files), tool_paths(md_path, metadata_files), contextlib.ExitStack() as stack:
         if parts := bound.get("extra_inputs"):
             from pdfmd_config.project_styles import input_scope
 

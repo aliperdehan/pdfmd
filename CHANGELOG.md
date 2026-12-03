@@ -1,5 +1,12 @@
 # Changelog — pdfmd.py
 
+## v3.34.359 — 2026-12-03
+
+Pre-edit state: commit `15a32f7`. Front matter or metadata could raise or unset the
+configured GHC heap cap. Resolve heap sizes by byte count and keep the user ceiling
+except where permission was granted. Tests compare units, cover all permission sources,
+and verify the actual Pandoc command for a clamped build and a one-run override.
+
 ## v3.34.358 — 2026-12-03
 
 Pre-edit state: commit `6cd06c8`. Documents and folder files could replace a user's

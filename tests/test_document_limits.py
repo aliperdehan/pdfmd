@@ -49,6 +49,34 @@ class LimitProject(unittest.TestCase):
         done = self.command("--trust", folder or self.project)
         self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
 
+    def assert_policy(self, name, config, lower, higher, expected, read):
+        """Check effective values with all three sources of user permission."""
+        baseline, tightened, raised = expected
+        with mock.patch.dict(os.environ, self.env), contextlib.redirect_stderr(io.StringIO()) as errors:
+            self.configure(config)
+            self.put(higher)
+            self.assertEqual(read(), baseline)
+            self.assertIn(f"{name} cannot exceed the user limit", errors.getvalue())
+            self.put(lower)
+            self.assertEqual(read(), tightened)
+            self.put(higher)
+            self.configure(config[:-1] + f", allow-document-{name.replace('.', '-')}: true}}")
+            self.assertEqual(read(), raised)
+            self.configure(config)
+            with mock.patch.object(pdfmd, "ALLOW_DOCUMENT_LIMITS_CLI", ((name,),), create=True):
+                self.assertEqual(read(), raised)
+            self.trust()
+            self.assertEqual(read(), raised)
+
+    def assert_clamped_build(self, name, *args):
+        if shutil.which("pandoc") is None:
+            self.skipTest("needs Pandoc")
+        done = self.command(self.source, "-t", "html", "--no-stamp", *args)
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        text = done.stdout + done.stderr
+        self.assertEqual(text.count(f"{name} cannot exceed the user limit"), 1, text)
+        return text
+
 
 class Mechanism(LimitProject):
     def test_permission_flag_accepts_named_limits_only(self):

@@ -45,11 +45,18 @@ def scoped(function):
 
 
 def set_limit(source: Path, metadata_files: list[Path]) -> None:
-    value = core.first_pdfmd_option(source, metadata_files, "pandoc-memory")
-    try:
-        size = normalise(value)
-    except ValueError as error:
-        raise UsageError(f"{core.display_path(source)}: pdfmd-options.pandoc-memory must be {error}, not {value!r}") from None
+    from pdfmd_config.limits import resolve
+
+    def parse(value):
+        try:
+            return normalise(value)
+        except ValueError as error:
+            raise UsageError(f"{core.display_path(source)}: pdfmd-options.pandoc-memory must be {error}, not {value!r}") from None
+
+    def bytes_or_unlimited(size):
+        return int(size[:-1]) * 1024 ** ("kmg".index(size[-1]) + 1) if size else float("inf")
+
+    size = resolve(source, metadata_files, "pandoc-memory", None, parse, rank=bytes_or_unlimited)
     # An empty value explicitly switches off an inherited parent build's cap.
     os.environ[ENV] = size or ""
 
@@ -85,7 +92,7 @@ def heap_note(error, arguments):
     text = error.decode("utf-8", errors="replace") if isinstance(error, bytes) else error or ""
     capped = "+RTS" in arguments and any(str(word).startswith("-M") for word in arguments[arguments.index("+RTS") + 1:])
     if capped and "heap" in text.lower() and ("overflow" in text.lower() or "exhausted" in text.lower()):
-        note = "\nPandoc reached its heap cap; raise or unset pdfmd-options.pandoc-memory.\n"
+        note = "\nPandoc reached its heap cap; raise or unset pandoc-memory in the user config, or lower the build's memory use (pdfmd-options.pandoc-memory).\n"
         return error + (note.encode("utf-8") if isinstance(error, bytes) else note)
     return error
 

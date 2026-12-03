@@ -15,6 +15,7 @@ import isolation_support  # noqa: E402,F401
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 import pdfmd  # noqa: E402
+from test_document_limits import LimitProject  # noqa: E402
 
 
 class Values(unittest.TestCase):
@@ -77,6 +78,29 @@ class Builds(unittest.TestCase):
         self.assertNotEqual(done.returncode, 0, done.stdout + done.stderr)
         self.assertIn("heap", (done.stdout + done.stderr).lower())
         self.assertIn("pdfmd-options.pandoc-memory", done.stdout + done.stderr)
+
+
+class Limits(LimitProject):
+    def test_heap_units_and_removing_the_cap(self):
+        from pdfmd_engines import memory
+
+        def read():
+            with memory.scope():
+                memory.set_limit(self.source, [])
+                return os.environ[memory.ENV]
+
+        self.assert_policy("pandoc-memory", "{pandoc-memory: 512m}", "{pandoc-memory: 256m}",
+                           "{pandoc-memory: null}", ("512m", "256m", ""), read)
+
+    def test_build_uses_the_clamped_heap_cap(self):
+        self.configure("{pandoc-memory: 512m}")
+        self.put("{pandoc-memory: 1g}")
+        output = self.assert_clamped_build("pandoc-memory", "--verbose")
+        self.assertIn("-M512m", output)
+        self.assertNotIn("-M1g", output)
+        allowed = self.command(self.source, "-t", "html", "--verbose", "--allow-document-limits", "pandoc-memory")
+        self.assertEqual(allowed.returncode, 0, allowed.stdout + allowed.stderr)
+        self.assertIn("-M1g", allowed.stdout + allowed.stderr)
 
 
 if __name__ == "__main__":
