@@ -151,7 +151,7 @@ def convert_via_soffice_bridge(md_path: Path, output: Path, effective_from: str 
                                   labels=labels, force_filter=True) as office_arguments:
                 cmd += office_arguments
                 cmd += core.csl_args(
-                    sources, metadata_files, pandoc_options, no_auto, citeproc="--citeproc" in cmd)
+                    sources, metadata_files, pandoc_options, no_auto, citeproc="--citeproc" in cmd, command=cmd)
                 apply_citation_aliases(cmd, md_path, metadata_files)
                 cmd += core.bibliography_spacing_args(md_path, metadata_files, cmd)
                 for lua_filter in lua_filters:

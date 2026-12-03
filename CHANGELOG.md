@@ -1,5 +1,15 @@
 # Changelog — pdfmd.py
 
+## v3.34.411 — 2026-12-03
+
+Pre-edit state: commit `d432cec3`. Pandoc 3.1.3 ignored an explicit --csl when a defaults
+file named a top-level CSL or rejected it when the defaults metadata named a style. When
+both sources are present in a citeproc build, pass the resolved command-line style through
+an internal pre-citeproc metadata filter. The configured pin remains below defaults. Both
+defaults forms failed before on 3.1.3 and now pass on 3.1.3 and 3.13, with a URL pin and
+an explicit local path. Route and patch reports also use the explicit style on both
+Pandocs.
+
 ## v3.34.410 — 2026-12-03
 
 Pre-edit state: commit `3f5a742c`. The ODT writer in Pandoc 3.1.3 ignores the custom-style

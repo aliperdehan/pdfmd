@@ -274,6 +274,8 @@ class InstalledStyles(unittest.TestCase):
         config.write_text(f"options: {{csl: {selector}}}\n", encoding="utf-8")
         self.environment["PDFMD_CONFIG"] = str(config)
         (self.root / "chosen.csl").write_text(CSL.replace("FIXTURE", "CHOSEN"), encoding="utf-8")
+        local = self.root / "explicit style (local).csl"
+        local.write_text(CSL.replace("FIXTURE", "LOCAL"), encoding="utf-8")
         defaults = self.root / "defaults.yaml"
         document = "---\nreferences:\n- {id: book, type: book, title: A Book}\n---\n\nSee [@book].\n"
         self.assertIn("FIXTURE A Book", " ".join(self.build(document)[0].split()))
@@ -284,3 +286,5 @@ class InstalledStyles(unittest.TestCase):
                 self.assertIn("CHOSEN A Book", " ".join(output.split()))
                 output, _ = self.build(document, f"--defaults={defaults.name}", f"--csl={selector}")
                 self.assertIn("FIXTURE A Book", " ".join(output.split()))
+                output, _ = self.build(document, "-d", defaults.name, "--csl", local.name, "--citeproc")
+                self.assertIn("LOCAL A Book", " ".join(output.split()))

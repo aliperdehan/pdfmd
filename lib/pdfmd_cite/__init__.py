@@ -234,8 +234,8 @@ def installed_csl(name: str, sources: list[Path], metadata_files: list[Path], op
 
 
 def csl_args(sources: list[Path], metadata_files: list[Path], pandoc_options: list[str],
-             no_auto: list[str] | None, *, citeproc: bool = True) -> list[str]:
-    """Forward the Pandoc options with the selected CSL style."""
+             no_auto: list[str] | None, *, citeproc: bool = True, command: list[str] | None = None) -> list[str]:
+    """Forward the selected CSL and insert its defaults override filter where needed."""
     from pdfmd_args import metadata_command_layers
     from pdfmd_bibliography import csl_option
     from pdfmd_config.project_styles import defaults_csl, discovered, local_csl
@@ -262,12 +262,14 @@ def csl_args(sources: list[Path], metadata_files: list[Path], pandoc_options: li
     root = root_csl(sources, metadata_files)
     command_style = cli if cli is not None else cli_metadata
     from_command = cli is not None or "csl" in metadata
-    explicit = None
-    if not from_command:
+    default_style = None
+    if not from_command or (citeproc and cli and command is not None):
         try:
-            explicit = defaults_csl(source, metadata_files, options)
+            default_style = defaults_csl(source, metadata_files, options)
         except (OSError, ValueError, subprocess.SubprocessError):
-            return pandoc_options  # Pandoc diagnoses unreadable defaults.
+            if not from_command:
+                return pandoc_options  # Pandoc diagnoses unreadable defaults.
+    explicit = None if from_command else default_style
     choices = [(key, value) for key, value in (("--csl", cli), ("command-line csl metadata", cli_metadata),
                                                ("Pandoc defaults csl", explicit),
                                                ("pdfmd-options.csl", alias), ("root csl", root))
@@ -295,6 +297,19 @@ def csl_args(sources: list[Path], metadata_files: list[Path], pandoc_options: li
 
     def with_style(style: str | Path) -> list[str]:
         arguments = ["--csl", str(style)]
+        if command is not None and cli_span is not None and default_style:
+            # Older Pandoc can ignore the CLI style or reject two styles before running filters.
+            # Set it in the AST before citeproc, even when citeproc is named in the defaults.
+            try:
+                from pdfmd_lua import path
+            except ImportError:
+                pass
+            else:
+                if (override := path("csl_override")) is not None:
+                    encoded = str(style).encode("utf-8").hex()
+                    arguments = ["--metadata", f"pdfmd-csl-override={encoded}"]
+                    before = command.index("--citeproc") if "--citeproc" in command else len(command)
+                    command[before:before] = ["--lua-filter", str(override)]
         if cli_span is None:
             return [*pandoc_options, *arguments]
         forwarded = pandoc_options.copy()
@@ -316,6 +331,8 @@ def csl_args(sources: list[Path], metadata_files: list[Path], pandoc_options: li
     if from_command or explicit:
         if isinstance(value, str) and value:
             discovered("CSL", value, core.VERBOSE_OUTPUT, folder=core.metadata_cwd(metadata_files, source.parent))
+            if cli and default_style:
+                return with_style(cli)
         return pandoc_options
     if value:
         if citeproc and re.match(r"^https?://", value, re.I) and not core.auto_disabled(no_auto, "remotecsl"):

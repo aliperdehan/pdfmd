@@ -662,7 +662,8 @@ def _convert_one_core(md_path: Path, out_dir: Path | None, presentation: bool, f
                     cmd += core.html_pandoc_args(md_path, metadata_files, pandoc_options, self_contained, note)
                 cmd += office_arguments
                 cmd += core.csl_args(
-                    [md_path], metadata_files, pandoc_options, no_auto, citeproc="--citeproc" in cmd or "--citeproc" in pandoc_options)
+                    [md_path], metadata_files, pandoc_options, no_auto, command=cmd,
+                    citeproc="--citeproc" in cmd or "--citeproc" in pandoc_options)
                 cmd += template
                 apply_citation_aliases(cmd, md_path, metadata_files)
                 cmd += core.bibliography_spacing_args(md_path, metadata_files, cmd)
@@ -982,7 +983,8 @@ def _convert_one_core(md_path: Path, out_dir: Path | None, presentation: bool, f
                     # on the actual pandoc command line. Confirmed via
                     # --verbose CMD output before this fix.)
                     cmd += core.csl_args(
-                        [md_path], metadata_files, pandoc_options, no_auto, citeproc="--citeproc" in cmd or "--citeproc" in pandoc_options)
+                        [md_path], metadata_files, pandoc_options, no_auto, command=cmd,
+                        citeproc="--citeproc" in cmd or "--citeproc" in pandoc_options)
                     cmd += template
                     apply_citation_aliases(cmd, md_path, metadata_files)
                     cmd += core.bibliography_spacing_args(md_path, metadata_files, cmd)

@@ -2595,6 +2595,8 @@ or `csl: SOURCE`. For a pinned Office reference document, use `--reference-doc S
 with the matching writer. You can also pass the local file reported by the installer. The
 normal build reads the pinned file without contacting the source. Repeat
 `--install` to request a refresh. Existing local paths take precedence.
+In citeproc builds, an explicit `--csl` overrides a style supplied by a Pandoc defaults file,
+including a style under its `metadata` key.
 Templates are kept in the config's `templates/installed/` folder.
 CSL pins share the `csl/` cache directory and are removed by `--clear-cache`.
 A `csl:` URL used without an explicit install keeps the regular 30-day

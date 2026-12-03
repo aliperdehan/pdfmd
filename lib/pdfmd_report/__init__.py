@@ -417,7 +417,8 @@ def _run(core, *, records,
                 # matching comment.
                 cmd += report_office_arguments
                 cmd += csl_args(
-                    list(files), metadata_files, pandoc_options, report_no_auto, citeproc="--citeproc" in cmd or "--citeproc" in pandoc_options)
+                    list(files), metadata_files, pandoc_options, report_no_auto, command=cmd,
+                    citeproc="--citeproc" in cmd or "--citeproc" in pandoc_options)
                 cmd += template
                 apply_citation_aliases(cmd, files[0], metadata_files)
                 cmd += core.bibliography_spacing_args(files[0], metadata_files, cmd)
@@ -587,7 +588,8 @@ def _run(core, *, records,
                     # pandoc_options after --citeproc: see convert_one's
                     # matching comment.
                     cmd += csl_args(
-                        list(files), metadata_files, pandoc_options, report_no_auto, citeproc="--citeproc" in cmd or "--citeproc" in pandoc_options)
+                        list(files), metadata_files, pandoc_options, report_no_auto, command=cmd,
+                        citeproc="--citeproc" in cmd or "--citeproc" in pandoc_options)
                     cmd += template
                     apply_citation_aliases(cmd, files[0], metadata_files)
                     cmd += core.bibliography_spacing_args(files[0], metadata_files, cmd)
