@@ -108,14 +108,18 @@ def mark_args(inputs, metadata_files):
     return ["-M", "pdfmd-show-hidden=" + str(shown).lower(), "--lua-filter", str(path)] if path else []
 
 
-def finish_args():
+def filter_args(name):
     try:
         import pdfmd_lua
     except ImportError:
         return []
 
-    path = pdfmd_lua.path("hidden")
+    path = pdfmd_lua.path(name)
     return ["--lua-filter", str(path)] if path else []
+
+
+def finish_args():
+    return filter_args("hidden")
 
 
 def attachment_warning(files, metadata_files, stripped):

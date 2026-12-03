@@ -57,6 +57,28 @@ class Hidden(unittest.TestCase):
                 self.assertNotIn("undefined", done.stderr)
 
     @unittest.skipUnless(shutil.which("pandoc"), "needs Pandoc")
+    def test_hidden_material_does_not_feed_html_contents_citations_or_folded_titles(self):
+        (self.folder / "refs.bib").write_text(
+            "@book{open, title={Publicreference}, author={Open, A}, year={2026}}\n"
+            "@book{closed, title={Privatereference}, author={Closed, A}, year={2026}}\n",
+            encoding="utf-8")
+        body = ("---\ntitle: T\nbibliography: refs.bib\n---\n\n[TOC]\n\n"
+                "# Publicheading\n\nPublic [@open].\n\n"
+                "::: hide\n\n## Privateheading\n\n[@closed]\n\n:::\n\n"
+                "> [!note]- Publictitle [Privatetitle]{.hide}\n> Publicbody.\n")
+        for shown in (False, True):
+            with self.subTest(shown=shown):
+                flags = ("--show-hidden",) if shown else ()
+                html, _ = self.build("html", body, "--flavour", "obsidian", *flags)
+                self.assertIn('href="#publicheading"', html)
+                self.assertIn("Publicreference", html)
+                self.assertIn("<summary><strong>Publictitle", html)
+                self.assertIn("Publicbody", html)
+                for text in ("Privateheading", "Privatereference", "Privatetitle"):
+                    with self.subTest(text=text):
+                        self.assertEqual(text in html, shown)
+
+    @unittest.skipUnless(shutil.which("pandoc"), "needs Pandoc")
     def test_show_hidden_from_flag_and_metadata_keeps_calc_hide_silent(self):
         body = ("::: {.hide}\nAnswerkey\n:::\n\n[Spankey]{.hide}\n\n"
                 "::: {.calc .hide}\nx = 42\n:::\n\nValue `x`{=}.\n")

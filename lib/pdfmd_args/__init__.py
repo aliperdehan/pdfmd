@@ -787,7 +787,8 @@ def build_parser() -> argparse.ArgumentParser:
                              "{.appendix}) letters the sections after it; pagecite ([p. 5]) uses the previous citation (requires --pagecite MODE); excerpts ([@x:1]) resolves local excerpt records; space (\\vspace{1cm}, \\bigskip, <br>) is vertical space; bare: all kinds. On, except space, in the pdfmd and obsidian flavours (off with flavour: pandoc); also "
                              "pdfmd-options.markup (true, false or a list) and pdfmd --setup")
     parser.add_argument("--show-hidden", action="store_true", default=None,
-                        help="print plain hide blocks and spans (off by default); calc hide stays silent. "
+                        help="print plain hide blocks and spans (off by default). This includes hidden headings in contents, "
+                             "hidden citations in the bibliography and hidden spans in folded HTML callout titles. Calc hide stays silent. "
                              "Also pdfmd-options.show-hidden and pdfmd --setup")
     parser.add_argument("--show-comments", action="store_true", default=None,
                         help="show HTML comments and the active flavour's %%%%comments%%%% in documents, chapters and parts: a box labelled "

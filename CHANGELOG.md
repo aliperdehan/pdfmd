@@ -1,5 +1,13 @@
 # Changelog — pdfmd.py
 
+## v3.34.245 — 2026-12-03
+
+Pre-edit state: commit `0bcf90b`. The contents collector copied hidden headings, citeproc collected
+hidden citations and folded callouts serialised their titles before the hide pass. Skip
+marked headings and hide citation nodes from citeproc. Leave folded titles as inlines so
+the final pass drops hidden spans. The HTML regression reproduced all three leaks and
+passes with Pandoc 3.13 and 3.1.3, including the explicit show-hidden case.
+
 ## v3.34.244b — 2026-12-03
 
 Pre-edit state: commit `19ed09a`. Docs only. `docs/design/docs-and-4.0.md` records the answers of

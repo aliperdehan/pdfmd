@@ -140,9 +140,11 @@ local function make_callout(kind, title, body, fold)
     out[#out + 1] = pandoc.RawBlock("typst", "]")
   elseif format:match("^html") and fold then
     local open = fold == "open" and " open" or ""
-    out[#out + 1] = pandoc.RawBlock("html",
-      '<details class="callout callout-' .. kind .. '"' .. open .. '>\n<summary>'
-      .. write_inlines(heading.content, format) .. '</summary>')
+    out[#out + 1] = pandoc.Plain({
+      pandoc.RawInline("html", '<details class="callout callout-' .. kind .. '"' .. open .. '>\n<summary>'),
+      heading.content[1],
+      pandoc.RawInline("html", "</summary>"),
+    })
     out:extend(body)
     out[#out + 1] = pandoc.RawBlock("html", "</details>")
   elseif format:match("^html") or format:match("^epub") then
@@ -896,11 +898,17 @@ function Pandoc(doc)
   end
   if on("toc") then
     local headers = {}
-    walked:walk({Header = function(header)
-      if header.level <= TOC_DEPTH and header.identifier ~= "" then
-        headers[#headers + 1] = {level = header.level, id = header.identifier, inlines = header.content}
-      end
-    end})
+    walked:walk({
+      traverse = "topdown",
+      Div = function(div)
+        if div.classes:includes("pdfmd-hidden-content") then return div, false end
+      end,
+      Header = function(header)
+        if header.level <= TOC_DEPTH and header.identifier ~= "" then
+          headers[#headers + 1] = {level = header.level, id = header.identifier, inlines = header.content}
+        end
+      end,
+    })
     local blocks = pandoc.Blocks({})
     for _, block in ipairs(walked.blocks) do
       if is_toc_marker(block) and not (block.t == "RawBlock" and (FORMAT or ""):match("^latex") and block.format:match("tex")) then
