@@ -33,6 +33,7 @@ from __future__ import annotations
 import functools
 import importlib.util
 import json
+import math
 import os
 import re
 import subprocess
@@ -110,9 +111,19 @@ def resolve_mode(md_path: Path, metadata_files: list[Path]) -> str:
 
 def timeout_for(md_path: Path, metadata_files: list[Path]) -> float | None:
     """Seconds one run of the tool may take (`shrink-timeout`); None for no limit (0 or a negative number)."""
-    number = core.option_flag_number(_setting(md_path, metadata_files, "shrink-timeout"))
-    seconds = SHRINK_TIMEOUT if number is None else number
-    return seconds if seconds > 0 else None
+    value = _setting(md_path, metadata_files, "shrink-timeout")
+    try:
+        number = core.option_flag_number(value)
+    except OverflowError:
+        number = None
+    if number is not None and math.isfinite(number):
+        return number if number > 0 else None
+    if value is not None and "timeout" not in _SAID:
+        _SAID.add("timeout")
+        emit("note", "shrink-timeout-invalid",
+             f"NOTE  shrink: shrink-timeout must be a finite number; using {SHRINK_TIMEOUT:g} seconds",
+             file=sys.stderr)
+    return SHRINK_TIMEOUT
 
 
 # -- What is installed --------------------------------------------------------------------------------------------------
@@ -257,7 +268,7 @@ def _with_pikepdf(source: Path, target: Path, mode: str, pdfa1: bool, timeout: f
         "import json, sys\n"
         "sys.path[:] = json.loads(sys.argv[1])\n"
         "from pdfmd_shrink import _pikepdf_save\n"
-        "print(*_pikepdf_save(*sys.argv[2:5], sys.argv[5] == '1'))\n"
+        "print('pdfmd-page-counts:', *_pikepdf_save(*sys.argv[2:5], sys.argv[5] == '1'))\n"
     )
     command = [sys.executable, "-I", "-B", "-c", worker, json.dumps(sys.path),
                str(source), str(target), mode, "1" if pdfa1 else "0"]
@@ -265,8 +276,12 @@ def _with_pikepdf(source: Path, target: Path, mode: str, pdfa1: bool, timeout: f
     if done.returncode:
         errors = done.stderr.strip().splitlines()
         return "failed", None, None, errors[-1] if errors else f"pikepdf exit {done.returncode}"
-    before, after = map(int, done.stdout.split())
-    return "ok", before, after, ""
+    for line in reversed(done.stdout.splitlines()):
+        counts = re.fullmatch(r"pdfmd-page-counts: ([0-9]+) ([0-9]+)", line)
+        if counts:
+            before, after = map(int, counts.groups())
+            return "ok", before, after, ""
+    return "failed", None, None, "pikepdf did not report page counts"
 
 
 def _pikepdf_save(source: str, target: str, mode: str, pdfa1: bool) -> tuple[int, int]:

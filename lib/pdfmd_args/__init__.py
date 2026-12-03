@@ -1028,7 +1028,8 @@ def build_parser() -> argparse.ArgumentParser:
                         help="the last step on every PDF: rewrite it losslessly, smaller (object streams and Flate streams "
                              "deflated again), through qpdf, pikepdf or mutool, whichever is installed first. On by default; "
                              "--no-shrink leaves the PDF as the engine and pdfmd wrote it. `pdfmd-options: {shrink: true | fast "
-                             "| false}` (fast: object streams only), or --setup, sets it for a document or every document")
+                             "| false}` (fast: object streams only), or --setup, sets it for a document or every document. "
+                             "shrink-timeout takes finite seconds and defaults to 120")
     parser.add_argument("--doctor", action="store_true",
                         help="one report on everything pdfmd uses (Pandoc and engines, fonts, emoji, PDF "
                              "reading, OCR, diagram SVG converters, config, cache) and the command that fixes each missing piece; "

@@ -994,7 +994,7 @@ rewrites it with pypdf, which cannot write them. The last step of a build rewrit
 smaller on a LaTeX report, a fifth on a small Typst one, in a fraction of a second. It is lossless: no image is resampled, no
 font touched; the page count, the text, the Info dictionary, the XMP and the attachments are those the build wrote, and the
 file is replaced only when the tool succeeded, the page count is the same and the file is smaller (any other outcome leaves
-it as built, and the build still succeeds). `shrink-timeout` applies to every provider. Direct Typst, HTML and Quarto PDFs also use this step.
+it as built, and the build still succeeds). `shrink-timeout` applies to every provider. Invalid or non-finite values use the 120-second default. Direct Typst, HTML and Quarto PDFs also use this step.
 The file becomes PDF 1.5, which every reader since 2003 opens; a PDF/A-1 file
 (PDF 1.4) gets no object streams, only the recompression. Without any of the three tools nothing happens, and `--verbose`,
 `--check-dependencies` and `--doctor` say so. `--max-output-mb` judges the size after the shrink. `pdfmd --setup` has the rows.

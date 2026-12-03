@@ -641,8 +641,8 @@ def _settings(choice, text, no_auto_kinds, setup_ui_choices, on_off) -> list[Set
                "is touched, and the file is replaced only when it is valid, has the same pages and is smaller. Without one of "
                "the tools nothing happens. Per run: --shrink / --no-shrink.", "PDF finishing"),
         text("options.shrink-timeout", "Time limit of one shrink run (seconds)",
-             "A run that takes longer is stopped and the PDF stays as it was built. Default 120. 0 or a negative number: no "
-             "limit.", "PDF finishing", "config", "number"),
+             "A run that takes longer is stopped and the PDF stays as it was built. Invalid or non-finite values use 120. "
+             "A finite value of 0 or less removes the limit.", "PDF finishing", "config", "number"),
         # -- build history
         choice("options.stamp.enabled", "A \"Compiled with...\" line in the source", on_off, "",
                "Written into the document's BUILD NOTES after each build. Off unless set.", "Build history"),

@@ -115,6 +115,19 @@ class Setting(unittest.TestCase):
             self.assertIsNone(shrink.timeout_for(document, []))
 
 
+    def test_nonfinite_timeout_is_rejected_like_other_invalid_values(self):
+        from contextlib import redirect_stderr
+
+        with tempfile.TemporaryDirectory() as scratch:
+            document = Path(scratch) / "d.md"
+            for value in ("nan", "inf", "-inf", ".nan", ".inf", "-.inf", "invalid"):
+                with self.subTest(value=value), mock.patch.object(shrink, "_SAID", set()), redirect_stderr(io.StringIO()) as err:
+                    document.write_text(
+                        f"---\npdfmd-options: {{shrink-timeout: {value}}}\n---\n\nText\n", encoding="utf-8")
+                    self.assertEqual(shrink.timeout_for(document, []), shrink.SHRINK_TIMEOUT)
+                    self.assertIn("shrink-timeout must be a finite number; using 120 seconds", err.getvalue())
+
+
 class Providers(unittest.TestCase):
     """Each installed provider shrinks the file and keeps everything: the same checks, one subtest per provider and mode."""
 
@@ -277,6 +290,7 @@ class Providers(unittest.TestCase):
             "from pathlib import Path\n"
             "from types import SimpleNamespace\n"
             "__version__ = 'stand-in'\n"
+            "print('pikepdf provider started')\n"
             "ObjectStreamMode = SimpleNamespace(disable=None, generate=None)\n"
             "class PDF:\n"
             "    pages = [None]\n"

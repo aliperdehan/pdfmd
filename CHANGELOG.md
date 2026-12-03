@@ -1,5 +1,13 @@
 # Changelog — pdfmd.py
 
+## v3.34.341 — 2026-12-03
+
+Pre-edit state: commit `d3e4f80`. Non-finite shrink timeouts could disable the
+deadline or reach the provider unchecked. Use the existing 120-second default for
+invalid values and report the same note for each. Mark the worker's page counts so
+provider startup text does not abort a successful shrink. Both regressions failed
+before the fix. All 17 setting and provider tests pass.
+
 ## v3.34.340 — 2026-12-03
 
 Pre-edit state: commit `120385a`. [tables] A metadata-supplied measurement record

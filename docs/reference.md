@@ -158,7 +158,8 @@ WeasyPrint, or a browser (Chrome, Chromium, Edge, Brave: headless, printing the 
 or WeasyPrint fails, then wkhtmltopdf, Prince, pagedjs-cli and LibreOffice. Pandoc would read them into its own
 model and write them out again, losing the page size, the styles and the scripts on the way. Like an office
 file, such a document gets none of pdfmd's typesetting defaults (metadata.yaml, fonts, margins, the stamp).
-The PDF still goes through lossless shrinking unless disabled.
+The PDF still goes through lossless shrinking unless disabled. Set `shrink-timeout` in seconds.
+Invalid or non-finite values use the 120-second default. A finite value of zero or less removes the limit.
 `--apply-defaults` (or `pdfmd-options: {apply-defaults: true}` in the config, or --setup) gives it the title,
 author, date, language, main font, font size, paper and margin of its metadata files -- ahead of its own
 settings, so those win -- without Pandoc. `-e` naming an engine of another kind (`-e lualatex`), `--from`,
