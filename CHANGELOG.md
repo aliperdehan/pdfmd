@@ -1,5 +1,13 @@
 # Changelog — pdfmd.py
 
+## v3.34.310 — 2026-12-03
+
+Pre-edit state: commit `d8cc799`. The excerpt text scanner mistook markers in quote- and
+list-relative code fences for citations. Follow those Markdown containers while masking
+the original lines so locations keep their offsets. The CLI regression exercises where,
+rekey and detach. Pandoc 3.13 and 3.1.3 both parse all four nested examples as code and
+the following prose as a citation.
+
 ## v3.34.309 — 2026-12-03
 
 Pre-edit state: commit `6abbcb2`. Detach during removal replaced Markdown before saving

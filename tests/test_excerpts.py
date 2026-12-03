@@ -331,6 +331,22 @@ pdfmd-options: {excerpt-prefix: Ex_1-local}
         self.write("draft.md", "---\npdfmd-options:\n  flavour: obsidian\n---\n\n@x:1\n%% @x:1\n")
         self.assertEqual([item["line"] for item in self.command("where", "1")], [6])
 
+    def test_nested_fences_keep_literal_markers_during_detach_and_repair(self):
+        self.command("add", "--key", "glass", "--page", "41")
+        code = (
+            "> > ~~~\n> > [@glass#1]\n> > ~~~\n\n"
+            "20. A list item\n\n    ```\n    [@glass#1]\n    ```\n\n"
+            "> - ~~~\n>   [@glass#1]\n>   ~~~\n\n"
+            "- > ~~~\n  > [@glass#1]\n  > ~~~\n\n"
+        )
+        draft = self.write("draft.md", code + "Cite [@glass#1].\n")
+        self.assertEqual([item["line"] for item in self.command("where", "1")],
+                         [code.count("\n") + 1])
+        self.command("rekey", "glass", "glasswork")
+        self.assertEqual(draft.read_text(encoding="utf-8"), code + "Cite [@glasswork#1].\n")
+        self.command("detach", "--all", "draft.md")
+        self.assertEqual(draft.read_text(encoding="utf-8"), code + "Cite [@glasswork, p. 41].\n")
+
     def test_answers_are_utf8_whatever_the_pipe_encoding(self):
         # a pipe on Windows has the ANSI code page: a passage in Cyrillic could not be written at all, and `—` came out
         # as a byte no UTF-8 reader takes (the branch CI's Windows jobs, v3.34.1)

@@ -109,6 +109,7 @@ class Bibliography:
 FRONT_RE = re.compile(r"\A\ufeff?---[ \t]*\n(?P<yaml>.*?)\n(?:---|\.\.\.)[ \t]*(?:\n|$)", re.DOTALL)
 FENCE_RE = re.compile(r"^( {0,3})(`{3,}|~{3,})(.*)$")
 LIST_MARKER_RE = re.compile(r"^ {0,3}(?:[-+*]|[0-9]+[.)]) +")
+QUOTE_MARKER_RE = re.compile(r"^ {0,3}> ?")
 HTML_DIV_RE = re.compile(r"^ {0,3}</?div(?=[ \t\r]|/?>|$)", re.I)
 PRE_BLOCK_RE = re.compile(r"(?ims)^ {0,3}<pre(?=[\s>])[^>]*>.*?</pre\s*>")
 INLINE_TOKEN_RE = re.compile(r"<!--|(`+)")
@@ -214,12 +215,45 @@ def mask_inline(text: str, in_comment: bool) -> tuple[str, bool, int | None]:
     return "".join(pieces), in_comment, opened
 
 
-def mask_code(body: str, *, list_fences: bool = False, raw_divs: bool = False, loose_fences: bool = False,
+def continue_containers(line, containers):
+    """Consume the quote markers and list indentation continued from the preceding line."""
+    for index, width in enumerate(containers):
+        if width is None:
+            quote = QUOTE_MARKER_RE.match(line)
+            if quote is None:
+                return line, index
+            line = line[quote.end():]
+        elif line.startswith(" " * width) or not line.strip():
+            line = line[width:]
+        else:
+            return line, index
+    return line, len(containers)
+
+
+def open_containers(line, containers):
+    """Follow new quote and list markers to the line's content."""
+    while line:
+        if quote := QUOTE_MARKER_RE.match(line):
+            containers.append(None)
+            line = line[quote.end():]
+        elif item := LIST_MARKER_RE.match(line):
+            padding = item.end() - len(item[0].rstrip(" "))
+            width = item.end() - (padding - 1 if padding > 4 else 0)
+            containers.append(width)
+            line = line[width:]
+        else:
+            break
+    return line
+
+
+def mask_code(body: str, *, list_fences: bool = False, container_fences: bool = False,
+              raw_divs: bool = False, loose_fences: bool = False,
               pre_blocks: list[tuple[int, str]] | None = None,
               expose_fences: tuple[str, ...] = ()) -> tuple[str, list[tuple[int, str]]]:
     """``body`` with its fenced code, inline code (across a line break too) and comments blanked, and the
     (line, code) of what is never closed. The table pre-pass also follows list-relative fences
-    and, for GFM, the raw HTML div blocks that end at a blank line. ASCII table repair treats fences conservatively:
+    and, for GFM, the raw HTML div blocks that end at a blank line. Citation scans follow quote and list containers.
+    ASCII table repair treats fences conservatively:
     with loose_fences it accepts any indentation and protects outdented lines until the closing fence.
     For the checks, pre_blocks collects closed HTML pre blocks and their offsets as they are masked.
     Leave the contents of closed fences with matching info strings visible to a caller that reads them."""
@@ -232,6 +266,7 @@ def mask_code(body: str, *, list_fences: bool = False, raw_divs: bool = False, l
     first_of_paragraph = 1
     indented_code = False
     list_indents: list[int] = []
+    containers: list[int | None] = []
     raw_div_margin: int | None = None
     offset = pre_end = 0
 
@@ -250,6 +285,7 @@ def mask_code(body: str, *, list_fences: bool = False, raw_divs: bool = False, l
         expanded = line.expandtabs(4)
         indent = len(expanded) - len(expanded.lstrip(" "))
         nonblank = bool(line.strip())
+        relative, continued = continue_containers(expanded, containers) if container_fences else (line, 0)
         if raw_div_margin is not None:
             if nonblank and indent >= raw_div_margin:
                 out.append(blank(line))
@@ -257,8 +293,9 @@ def mask_code(body: str, *, list_fences: bool = False, raw_divs: bool = False, l
             raw_div_margin = None
         if fence is not None:
             character, length, opener, margin = fence
-            if loose_fences or not nonblank or indent >= margin:
-                fence_line = line.lstrip(" \t") if loose_fences else expanded[margin:] if margin else line
+            within_fence = continued == len(containers) if container_fences else not nonblank or indent >= margin
+            if loose_fences or within_fence:
+                fence_line = line.lstrip(" \t") if loose_fences else expanded[margin:] if margin else relative
                 closing = FENCE_RE.match(fence_line)
                 if closing and closing.group(2)[0] == character and len(closing.group(2)) >= length \
                         and not closing.group(3).strip():
@@ -290,18 +327,22 @@ def mask_code(body: str, *, list_fences: bool = False, raw_divs: bool = False, l
                 continue
             if indented_code and indent < 4:
                 indented_code = False
-            while nonblank and list_indents and indent < list_indents[-1]:
-                list_indents.pop()
-            if list_fences and list_indents:
-                margin = list_indents[-1]
-            if marker := LIST_MARKER_RE.match(expanded[margin:]):
-                if not list_fences:
-                    list_indents.clear()
-                list_indents.append(margin + marker.end())
-                if list_fences:
+            if container_fences:
+                del containers[continued:]
+                content = open_containers(relative, containers)
+            else:
+                while nonblank and list_indents and indent < list_indents[-1]:
+                    list_indents.pop()
+                if list_fences and list_indents:
                     margin = list_indents[-1]
-            if margin:
-                content = expanded[margin:]
+                if marker := LIST_MARKER_RE.match(expanded[margin:]):
+                    if not list_fences:
+                        list_indents.clear()
+                    list_indents.append(margin + marker.end())
+                    if list_fences:
+                        margin = list_indents[-1]
+                if margin:
+                    content = expanded[margin:]
             if raw_divs and HTML_DIV_RE.match(content):
                 flush()
                 if not in_comment:
@@ -309,7 +350,7 @@ def mask_code(body: str, *, list_fences: bool = False, raw_divs: bool = False, l
                     out.append(blank(line))
                     continue
             after_blank = number == 1 or not lines[number - 2].strip()
-            if (indented_code or (after_blank and indent >= 4 and not list_indents)) and nonblank:
+            if (indented_code or (after_blank and indent >= 4 and not (list_indents or containers))) and nonblank:
                 flush()
                 indented_code = True
                 out.append(blank(line))
@@ -398,7 +439,7 @@ def local_target(target: str) -> str | None:
 # --- The analysis of one source ----------------------------------------------------------------------------------
 
 class Analysis:
-    def __init__(self, source: Source):
+    def __init__(self, source: Source, *, container_fences=False):
         self.source = source
         text = source.text
         self.starts = [0] + [found.end() for found in re.finditer("\n", text)]
@@ -408,7 +449,8 @@ class Analysis:
         self.front_start_line = 2
         body_first_line = text.count("\n", 0, self.front_end) + 1
         self.pre_blocks = []
-        masked_body, self.open_things = mask_code(text[self.front_end:], pre_blocks=self.pre_blocks)
+        masked_body, self.open_things = mask_code(text[self.front_end:], pre_blocks=self.pre_blocks,
+                                                  container_fences=container_fences)
         self.after_pre = {}
         for offset, block in self.pre_blocks:
             end = self.front_end + offset + len(block)
