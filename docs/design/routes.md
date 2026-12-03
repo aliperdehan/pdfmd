@@ -97,6 +97,8 @@ A direct TeX fragment reports an unreadable project or explicit header as a buil
 Nested TeX references prefer the included file's folder, then the document and build folders. Under a path
 containing `%`, the resolver keeps a working relative lookup or stages the selected project-local file
 The natbib and biblatex PDF route uses the same resolved page-number policy as other LaTeX builds
+The nested TeX resolver recognises closed Markdown raw TeX fences with a matching delimiter at least
+as long as the opening fence. Ordinary code and unclosed fences stay masked. [3.34.297]
 when writing its intermediate source. [3.34.296]
 under a temporary TeX-safe path when it must rewrite the reference. [3.34.295]
 Watch pins a chosen document for section selectors without rewriting option values.

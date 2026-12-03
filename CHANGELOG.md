@@ -1,5 +1,14 @@
 # Changelog — pdfmd.py
 
+## v3.34.297 — 2026-12-03
+
+Pre-edit state: commit `2a481c1`.
+The nested TeX resolver exposed raw fences only when the delimiters had equal length.
+Reuse the code masker's rule for closed fences so a longer matching delimiter still
+exposes TeX. Ordinary code, unclosed fences and other raw formats stay masked. The
+resolver regression failed before the change. LaTeX PDF builds through Pandoc 3.13 and
+3.1.3 choose the fragment-local input with both backtick and tilde fences.
+
 ## v3.34.296 — 2026-12-03
 
 Pre-edit state: commit `e891c5e`.

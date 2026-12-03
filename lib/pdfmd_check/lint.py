@@ -215,16 +215,19 @@ def mask_inline(text: str, in_comment: bool) -> tuple[str, bool, int | None]:
 
 
 def mask_code(body: str, *, list_fences: bool = False, raw_divs: bool = False, loose_fences: bool = False,
-              pre_blocks: list[tuple[int, str]] | None = None) -> tuple[str, list[tuple[int, str]]]:
+              pre_blocks: list[tuple[int, str]] | None = None,
+              expose_fences: tuple[str, ...] = ()) -> tuple[str, list[tuple[int, str]]]:
     """``body`` with its fenced code, inline code (across a line break too) and comments blanked, and the
     (line, code) of what is never closed. The table pre-pass also follows list-relative fences
     and, for GFM, the raw HTML div blocks that end at a blank line. ASCII table repair treats fences conservatively:
     with loose_fences it accepts any indentation and protects outdented lines until the closing fence.
-    For the checks, pre_blocks collects closed HTML pre blocks and their offsets as they are masked."""
+    For the checks, pre_blocks collects closed HTML pre blocks and their offsets as they are masked.
+    Leave the contents of closed fences with matching info strings visible to a caller that reads them."""
     lines = body.split("\n")
     out: list[str] = []
     paragraph: list[str] = []
     fence: tuple[str, int, int, int] | None = None
+    expose_fence = False
     in_comment, comment_line = False, 0
     first_of_paragraph = 1
     indented_code = False
@@ -253,12 +256,14 @@ def mask_code(body: str, *, list_fences: bool = False, raw_divs: bool = False, l
                 continue
             raw_div_margin = None
         if fence is not None:
-            character, length, _, margin = fence
+            character, length, opener, margin = fence
             if loose_fences or not nonblank or indent >= margin:
                 fence_line = line.lstrip(" \t") if loose_fences else expanded[margin:] if margin else line
                 closing = FENCE_RE.match(fence_line)
                 if closing and closing.group(2)[0] == character and len(closing.group(2)) >= length \
                         and not closing.group(3).strip():
+                    if expose_fence:
+                        out[opener:number - 1] = lines[opener:number - 1]
                     fence = None
                 out.append(blank(line))
                 continue
@@ -313,6 +318,7 @@ def mask_code(body: str, *, list_fences: bool = False, raw_divs: bool = False, l
         if opening and not (opening.group(2)[0] == "`" and "`" in opening.group(3)):
             flush()
             fence = (opening.group(2)[0], len(opening.group(2)), number, margin)
+            expose_fence = opening.group(3).strip() in expose_fences
             out.append(blank(line))
             continue
         if not line.strip() and not in_comment:

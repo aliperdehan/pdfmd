@@ -391,6 +391,24 @@ TEST_TEX = next((name for name in ("lualatex", "xelatex", "pdflatex") if shutil.
 
 
 class IncludedTexResolution(unittest.TestCase):
+    def test_raw_tex_fences_accept_longer_closers_and_keep_code_masked(self):
+        from pdfmd_tex.references import markdown_tex
+
+        source = (
+            "````text\n```{=latex}\n\\input{example}\n`````\n\n"
+            "```{=html}\n\\input{html}\n````\n\n"
+            "```{=latex}\n\\input{backticks}\n````\n\n"
+            "~~~ {=tex}\n\\input{tildes}\n~~~~~  \n\n"
+            "~~~~{=latex}\n\\input{unclosed}\n~~~\n"
+        )
+        visible = markdown_tex(source)
+        self.assertEqual(len(visible), len(source))
+        for name in ("backticks", "tildes"):
+            text = r"\input{" + name + "}"
+            self.assertEqual(visible.index(text), source.index(text))
+        for name in ("example", "html", "unclosed"):
+            self.assertNotIn(r"\input{" + name + "}", visible)
+
     def test_percent_in_project_path_keeps_root_lookup_and_rewrites_local_lookup(self):
         from pdfmd_tex.references import tex_source
 

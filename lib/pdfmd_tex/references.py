@@ -32,19 +32,14 @@ SOURCE_EXTENSIONS = (".md", ".markdown", ".mdown", ".mkd", ".qmd", ".txt", ".tex
 def markdown_tex(text: str) -> str:
     """Mask ordinary code while exposing the contents of explicit raw TeX."""
     from pdfmd_check.lint import blank, mask_code
-    from pdfmd_tex.inputs import RAW_FENCE_RE, RAW_INLINE_RE
-
-    def expose(found, group, format_group):
-        if found[format_group] not in ("tex", "latex"):
-            return found[0]
-        return (blank(text[found.start():found.start(group)]) + found[group]
-                + blank(text[found.end(group):found.end()]))
+    from pdfmd_tex.inputs import RAW_INLINE_RE
 
     pieces = list(text)
-    for pattern, group, format_group in ((RAW_FENCE_RE, 3, 2), (RAW_INLINE_RE, 1, 2)):
-        for found in pattern.finditer(text):
-            pieces[found.start():found.end()] = expose(found, group, format_group)
-    return mask_code("".join(pieces))[0]
+    for found in RAW_INLINE_RE.finditer(text):
+        if found[2] in ("tex", "latex"):
+            pieces[found.start():found.end()] = (blank(text[found.start():found.start(1)]) + found[1]
+                                                + blank(text[found.end(1):found.end()]))
+    return mask_code("".join(pieces), expose_fences=("{=tex}", "{=latex}"))[0]
 
 
 class IncludedPaths:
