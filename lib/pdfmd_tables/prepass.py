@@ -3,13 +3,14 @@
 from __future__ import annotations
 
 import re
+import subprocess
 from itertools import groupby
 from math import gcd
 
 from pdfmd_base import UsageError, core
 from pdfmd_log import emit
 
-from .scan import (CSV_OPEN_RE, DIV_CLOSE_RE, GRID_EDGE_RE, PIPE_SEPARATOR_RE, _caption, _grid_end, caption_parts,
+from .scan import (CSV_OPEN_RE, DIV_CLOSE_RE, GRID_EDGE_RE, PANDOC_COLUMNS, PIPE_SEPARATOR_RE, _caption, _grid_end, caption_parts,
                    parse_attributes, split_row)
 
 
@@ -203,7 +204,20 @@ def ignore_colons(separator: str) -> str:
     return re.sub(r":?-+:?", lambda _: next(encoded), separator)
 
 
-def normalise_separators(text: str, *, colons: str | None = None, reader: str | None = None) -> tuple[str, list[int]]:
+def pandoc_column_limit(options, cwd) -> int:
+    """Use the reader's column limit, including explicit Pandoc defaults."""
+    from pdfmd_config.pandoc_defaults import defaults_value, option_values
+
+    explicit = option_values(options, "--columns")
+    try:
+        value = explicit[-1] if explicit else defaults_value("columns", options, cwd)
+        return int(value) if value is not None else PANDOC_COLUMNS
+    except (OSError, ValueError, TypeError, subprocess.SubprocessError):
+        return PANDOC_COLUMNS  # Pandoc reports invalid arguments itself.
+
+
+def normalise_separators(text: str, *, colons: str | None = None, reader: str | None = None,
+                         columns: int = PANDOC_COLUMNS) -> tuple[str, list[int]]:
     """Return the prepared text and the one-based lines of changed separators."""
     if not SUSPECT.search(text):
         return text, []
@@ -217,7 +231,9 @@ def normalise_separators(text: str, *, colons: str | None = None, reader: str | 
                 changed.append(offset + index + 1)
             if colons is not None and ":" in fixed:
                 if caption_options(lines, start, end).get("table-colons", colons).strip().casefold() == "ignore":
-                    fixed = ignore_colons(fixed)
+                    encoded = ignore_colons(fixed)
+                    if len(encoded.rstrip()) <= columns or any(len(row.rstrip()) > columns for row in lines[start:end]):
+                        fixed = encoded
             rewritten[offset + index] = prefixes[index] + fixed
     return "\n".join(rewritten), changed
 
@@ -276,7 +292,7 @@ def repair_pipe_tables(text: str, mode: str, *, reader: str | None = None) -> tu
 
 
 def table_source(text: str, label: str, *, colons: str | None = "ignore", reader: str | None = None,
-                 repair: str = "pandoc", source=None) -> str:
+                 repair: str = "pandoc", source=None, columns: int = PANDOC_COLUMNS) -> str:
     if reader_family(reader) not in MARKDOWN_READERS or "|" not in text:
         return text
     for line, reason in unparsed_tables(text, reader):
@@ -289,5 +305,5 @@ def table_source(text: str, label: str, *, colons: str | None = "ignore", reader
     for line, code, reason in notices:
         emit("warning", code, f"WARN  table-repair: {label}, line {line}: {reason}", source=source, line=line)
     if colons is not None and ":" in fixed:
-        fixed, _ = normalise_separators(fixed, colons=colons, reader=reader)
+        fixed, _ = normalise_separators(fixed, colons=colons, reader=reader, columns=columns)
     return fixed

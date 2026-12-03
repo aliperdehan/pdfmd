@@ -545,7 +545,7 @@ def prepared_title_source(md_path: Path, metadata_files: list[Path] = (),
                           disabled: bool = False,
                           override: tuple[str, bool] | None = None,
                           reader: str | None = None, keep_wikilinks: bool = False,
-                          transform=None) -> Iterator[tuple[Path, bool]]:
+                          transform=None, table_columns: int | None = None) -> Iterator[tuple[Path, bool]]:
     """Yield the prepared text source and whether its title was promoted.
 
     Keep the original path when the text needs no changes. ``disabled``
@@ -567,10 +567,11 @@ def prepared_title_source(md_path: Path, metadata_files: list[Path] = (),
         text, shifted = override
         text = repair_controls(text)
     if md_path.suffix.lower() in MARKDOWN_LIKE_SUFFIXES:
-        from pdfmd_tables.prepass import table_colons, table_repair, table_source
+        from pdfmd_tables.prepass import PANDOC_COLUMNS, table_colons, table_repair, table_source
 
         text = table_source(text, core.display_path(md_path), colons=table_colons(md_path, metadata_files), reader=reader,
-                            repair=table_repair(md_path, metadata_files), source=md_path)
+                            repair=table_repair(md_path, metadata_files), source=md_path,
+                            columns=PANDOC_COLUMNS if table_columns is None else table_columns)
         text = dialect.prepare(text, md_path, metadata_files, relax)
         if transform is not None:
             text = transform(text, md_path)

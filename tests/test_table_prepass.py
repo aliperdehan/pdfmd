@@ -226,6 +226,16 @@ class Writers(unittest.TestCase):
                         expected = [[str(value) for value in columns] for columns in shares]
                     self.assertEqual(widths, expected)
 
+    def test_colon_normalisation_keeps_short_tables_at_natural_width(self):
+        text = "| A | B |\n|:-:|" + "-" * 28 + "|\n| a | b |\n"
+        for extra in ((), ("--columns=40",)):
+            with self.subTest(extra=extra):
+                _, html = self.build(text, "markdown", "html", *extra)
+                self.assertEqual(self.proportions(html, "html"), [[]])
+                self.assertIn('style="text-align: center;"', html)
+        _, html = self.build(text, "markdown", "html", "--columns=30")
+        self.assertEqual(self.proportions(html, "html"), [["3", "96"]])
+
     def test_caption_overrides_table_colons(self):
         first = f"| A | B |\n|:---:|---|\n| {PROSE} | {PROSE} |\n"
         second = first + "\n: Caption {table-colons=count}\n"

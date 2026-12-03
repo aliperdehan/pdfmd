@@ -1,5 +1,5 @@
 # Design: tables (PILOT, third version)
-True as of pdfmd 3.34.286 (2026-12-03; table delta review).
+True as of pdfmd 3.34.287 (2026-12-03; table delta review).
 Marks: [exists] = the named setting/file/test was found in the checkout by that script (says nothing about behaviour); [docs] = behaviour stated in README / docs/reference.md / the `--setup` registry; [entry] = only in an old entry, never re-checked (may be stale). An unmarked statement is from entries.
 
 What this file is: the DESIGN of how pdfmd treats tables: the decisions, the reasons, the traps, what was measured and what was refused. It is NOT the user
@@ -22,6 +22,7 @@ Rule: state what is true NOW. When tables change, update this file in the same c
 All work on an in-memory COPY of the assembled text, never the file; they skip code fences, indented code, comments, YAML, raw blocks, math and `.csv` div data; warnings cite the source line.
 - Colons: `table-colons: ignore|count` (default `ignore`; built 3.34.58). Pandoc counts every dash AND colon in a separator cell (`:-`=`--`=2). The usual `|:---|:---:|---:|` therefore counts 4:5:4 and would be read
   as a deliberate unequal choice (kept as 31/38/31 %) instead of "equal, balance me": TRAP. Under `ignore` the pre-pass rewrites the separator so only dashes decide, alignment kept. Per table `{table-colons=count}`.
+  Encoding does not grow a naturally sized table past the reader's column limit (3.34.287).
 - Dash look-alikes in the pipe table's header separator (3.34.283; body cells retain their spelling) become what autocorrect made them from: en dash `--`, em dash `---`, U+2212/2010-2012 `-`, `===` `---` (count kept), `+` in a separator line `|`, `: - :` `:-:`.
   NOT when a `+---+` border sits above (that is a real grid table).
 - Row-length mismatch: `table-repair: pandoc|header|widest` (built 3.34.60; default `pandoc` = Pandoc's silent drop/pad, byte for byte; `header` = the header's column count is truth; `widest` = the highest count wins, no data lost). EVERY repair WARNs. `--table-repair MODE` for one run. [docs: reference.md, pipe-table column widths]

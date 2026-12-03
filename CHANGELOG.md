@@ -1,5 +1,13 @@
 # Changelog — pdfmd.py
 
+## v3.34.287 — 2026-12-03
+
+Pre-edit state: commit `f597792`. [tables] Encoding dash-only proportions could lengthen a
+short table separator past Pandoc’s reader column limit. Skip that encoding when it would
+force widths, preserving alignment and the dash proportions of tables already over the
+limit. The HTML regression fails before and passes with Pandoc 3.13 and 3.1.3 at the
+default and explicit column limits.
+
 ## v3.34.286 — 2026-12-03
 
 Pre-edit state: commit `137fecf`. [tables] Spreadsheet expansion used the ambient timeout
