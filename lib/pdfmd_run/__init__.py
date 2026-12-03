@@ -105,9 +105,8 @@ def run_main() -> None:
 @summary.scope(display=True)
 def _run_command(argv, excerpts) -> None:
     from pdfmd_output import stale
-    from pdfmd_config.limits import scope
 
-    with scope(), stale.track(), ExitStack() as tools, ExitStack() as document_tools:
+    with stale.track(), ExitStack() as tools, ExitStack() as document_tools:
         _run_main(tools, document_tools, argv, excerpts)
 
 
@@ -116,6 +115,9 @@ def _run_main(tools, document_tools, argv, excerpts) -> None:
     from pdfmd_args import normalise_metadata_options, normalise_style_options
 
     args, pandoc_options = parser.parse_known_args(normalise_metadata_options(normalise_style_options(argv)))
+    from pdfmd_config.limits import scope
+
+    tools.enter_context(scope())
     refuse_disabled(args, hidden, parser)
     if args.bopen is not None and not (args.upgrade or args.excerpts is not None):
         try:

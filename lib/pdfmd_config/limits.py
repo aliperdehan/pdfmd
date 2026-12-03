@@ -16,8 +16,8 @@ from pdfmd_base import core, spelling
 from pdfmd_log import emit
 
 LIMITS = (
-    "backup.keep", "backup.pdfs", "build-log-keep", "build-log-max-size", "bundle-max-mb",
-    "csv.rows", "csv.cols", "diagram-timeout", "max-asset-mb", "max-output-mb",
+    "backup.keep", "build-log-keep", "build-log-max-size", "bundle-max-mb",
+    "diagram-timeout", "max-asset-mb", "max-output-mb",
     "pandoc-memory", "shrink-timeout", "soffice-timeout",
 )
 PREFIX = "allow-document-"
@@ -123,16 +123,21 @@ def resolve(document: Path, metadata, name: str, default, parse, *, rank=lambda 
     for path, candidate in projects:
         (permitted if any(_in_folder(path, root) for root in roots) else restricted).append((path, candidate))
     limit = permitted[0][1] if permitted else baseline
-    if any(rank(candidate) > rank(baseline) for _, candidate in restricted):
-        raised_at = next(path for path, candidate in restricted if rank(candidate) > rank(baseline))
+    raised_at = next((path for path, candidate in restricted if rank(candidate) > rank(baseline)), None)
+    if raised_at is not None:
+        quote = subprocess.list2cmdline if os.name == "nt" else shlex.join
+        once = quote(["pdfmd", "--allow-document-limits", name, str(document.resolve())])
         folder = raised_at.resolve().parent
         if folder.name == ".pdfmd":
             folder = folder.parent
-        quote = subprocess.list2cmdline if os.name == "nt" else shlex.join
-        once = quote(["pdfmd", "--allow-document-limits", name, str(document.resolve())])
-        trust = quote(["pdfmd", "--trust", str(folder)])
+        try:
+            common = os.path.commonpath([document.resolve().parent, folder])
+        except ValueError:       # different Windows drives
+            trust = "`pdfmd --trust DIR` when the document and its metadata share a folder"
+        else:
+            trust = f"`{quote(['pdfmd', '--trust', common])}`"
         _warn(document, "document-limit-clamped", name,
               f"WARN  {core.display_path(raised_at)}: {name} cannot exceed the user limit ({baseline!s}); "
               f"using the tighter limit. Allow this time with `{once}`, "
-              f"raise {name} or set {permission(name)} in the user config, or use `{trust}`.")
+              f"raise {name} or set {permission(name)} in the user config, or use {trust}.")
     return min([*(candidate for _, candidate in restricted), limit], key=rank)

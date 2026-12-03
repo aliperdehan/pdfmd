@@ -121,6 +121,32 @@ class Mechanism(LimitProject):
             self.put("{diagram-timeout: 10}")
             self.assertEqual(resolve(self.source, [], "diagram-timeout", 120, float), 10)
 
+    def test_warning_trust_command_covers_external_metadata_and_document(self):
+        from pdfmd_config.limits import resolve
+        self.configure("{diagram-timeout: 8}")
+        self.put("{}")
+        outside = self.root / "metadata" / "outside.yaml"
+        outside.parent.mkdir()
+        outside.write_text("pdfmd-options: {diagram-timeout: 10}\n", encoding="utf-8")
+        token = str(self.root)
+        with mock.patch.dict(os.environ, self.env), contextlib.redirect_stderr(io.StringIO()) as errors:
+            self.assertEqual(resolve(self.source, [outside], "diagram-timeout", 120, float), 8)
+            self.assertIn(token, errors.getvalue())
+            self.assertNotIn(str(outside.parent), errors.getvalue().split("--trust")[-1])
+        self.trust(self.root)
+        with mock.patch.dict(os.environ, self.env):
+            self.assertEqual(resolve(self.source, [outside], "diagram-timeout", 120, float), 10)
+
+    def test_scope_does_not_load_for_version(self):
+        code = ("import sys; import pdfmd; sys.argv = ['pdfmd', '--version']; "
+                "pdfmd.main()")
+        # The main entry catches SystemExit only at the caller, so print the module state there.
+        code = "try:\n    " + code + "\nexcept SystemExit:\n    print('pdfmd_config.limits' in sys.modules)"
+        done = subprocess.run([sys.executable, "-c", code], cwd=ROOT, env=self.env,
+                              capture_output=True, text=True, encoding="utf-8")
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.assertEqual(done.stdout.splitlines()[-1], "False")
+
     @unittest.skipUnless(shutil.which("pandoc"), "needs Pandoc")
     def test_project_permission_is_ignored_and_mute_works(self):
         self.put("{allow-document-diagram-timeout: true}")

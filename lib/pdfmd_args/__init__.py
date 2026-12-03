@@ -581,9 +581,8 @@ def build_parser() -> argparse.ArgumentParser:
                         help="run Lua filters embedded in a document even if this pdfmd did not "
                              "write them (a filter can run any command; by default only ones this "
                              "machine's pdfmd embedded itself run)")
-    from pdfmd_config.limits import cli_names
-
-    parser.add_argument("--allow-document-limits", type=cli_names, action="append", metavar="NAME[,NAME]",
+    parser.add_argument("--allow-document-limits", type=core.deferred("pdfmd_config.limits", "cli_names"),
+                        action="append", metavar="NAME[,NAME]",
                         help="allow these named document limits to be raised for this run. For future builds, "
                              "set each allow-document-NAME in the user config or use --trust DIR")
     trust = parser.add_mutually_exclusive_group()

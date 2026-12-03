@@ -1890,6 +1890,7 @@ files that try to set a permission emit `document-limit-permission`.
 
 An explicit entry in `trusted-folders.txt` permits increases from files in that
 folder for its documents. The older Lua-only trust list still applies to Lua.
+
 - `pandoc-memory` compares heap sizes across k, m and g units. An empty
   document value can only remove a finite cap with permission.
 - `diagram-timeout` counts seconds, with zero disabling drawing and a negative

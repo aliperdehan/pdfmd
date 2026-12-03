@@ -1,5 +1,13 @@
 # Changelog — pdfmd.py
 
+## v3.34.369 — 2026-12-03
+
+Pre-edit state: commit `1846d9a`. The limit policy loaded for --version, and a warning
+for external metadata could suggest a trust directory that did not cover the document.
+Load the policy on demand, suggest the common folder, and keep ordinary folder option
+precedence. Only limits with an active resolver appear in setup and in the one-run flag.
+Tests cover startup, the trust remedy, and permission warnings.
+
 ## v3.34.368 — 2026-12-03
 
 Pre-edit state: commit `e1692eb`. A project could extend source backup retention above

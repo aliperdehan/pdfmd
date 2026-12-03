@@ -494,13 +494,21 @@ def is_setup_layer(where: str) -> bool:
     return where in ("config", "per-install") or where.startswith("folder ")
 
 
-def folder_layers(md_path: Path) -> list[tuple[str, dict]]:
-    """The folder layers of a document as (where, options) for option_sources, nearest first."""
+def _folder_options(md_path: Path):
+    from .limits import project_options
+
     try:
         start = str(md_path.resolve().parent)
     except OSError:
-        return []
-    return [(f"folder {core.display_path(Path(path))}", options) for path, options in folder_layer_files(start)]
+        return
+    for path, options in folder_layer_files(start):
+        origin = Path(path)
+        yield f"folder {core.display_path(origin)}", origin, project_options(origin, options)
+
+
+def folder_layers(md_path: Path) -> list[tuple[str, dict]]:
+    """The folder layers of a document as (where, options), nearest first."""
+    return [(where, options) for where, _, options in _folder_options(md_path)]
 
 
 def option_sources(md_path: Path, metadata_files: list[Path], with_config: bool = True, *,
@@ -535,10 +543,7 @@ def option_layers(md_path, metadata_files, *, with_config=True, folder_document=
                            global_layer))
     if not with_config:
         return sources + global_metadata
-    folder = str((folder_document or md_path).resolve().parent)
-    for path, options in folder_layer_files(folder):
-        origin = Path(path)
-        sources.append((f"folder {core.display_path(origin)}", origin, folder_options_safe(path, options), False))
+    sources.extend((where, path, options, False) for where, path, options in _folder_options(folder_document or md_path))
     global_options = global_option_layers()
     if global_options and global_options[0][0] == "per-install":
         sources.append(("per-install", global_options[0][1], global_options[0][2], True))
