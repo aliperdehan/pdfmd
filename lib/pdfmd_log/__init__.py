@@ -60,19 +60,28 @@ def emit(level: str, id: str | None, text: str, *, file=None, end="\n", flush=Fa
         core.record_note(text)
 
 
-def lua_warning(result, name: str) -> None:
-    """Record a shipped Lua filter's named warning even on a successful Pandoc run."""
-    prefix = f"WARN  {name}: "
+LUA_WARNING_FILTERS = {"internal-key-ignored": "internal_metadata.lua", "cell-tag-length": "cellalign.lua"}
+
+
+def lua_warnings(result, command) -> None:
+    """Record named warnings from active shipped filters and retain other writer output."""
+    active = {name for name, script in LUA_WARNING_FILTERS.items()
+              if any(str(arg).endswith(script) for arg in command)}
+    if not active:
+        return
     binary = isinstance(result.stderr, bytes)
-    marker = prefix.encode("utf-8") if binary else prefix
     pending = []
     for line in result.stderr.splitlines(keepends=True):
-        if line.startswith(marker):
-            text = line.decode("utf-8", errors="replace") if binary else line
-            emit("warning", name, text.rstrip(), file=sys.stderr)
+        text = line.decode("utf-8", errors="replace") if binary else line
+        name, separator, _ = text.removeprefix("WARN  ").partition(": ")
+        if text.startswith("WARN  ") and separator and name in active:
+            if name == "internal-key-ignored":
+                emit("warning", "internal-key-ignored", text.rstrip(), file=sys.stderr)
+            elif name == "cell-tag-length":
+                emit("warning", "cell-tag-length", text.rstrip(), file=sys.stderr)
         else:
             pending.append(line)
-    result.stderr = marker[:0].join(pending)
+    result.stderr = result.stderr[:0].join(pending)
 
 
 def output_setting(key: str, document: Path | None, metadata):

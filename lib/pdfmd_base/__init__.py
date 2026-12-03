@@ -312,10 +312,8 @@ def pandoc_run(command, **kwargs):
             message = message.decode("utf-8", errors="replace")
         raise UsageError((message or "").strip() or "Pandoc rejected the conversion options.")
     if result.stderr:
-        from pdfmd_log import lua_warning
-        for script, warning in (("internal_metadata.lua", "internal-key-ignored"), ("cellalign.lua", "cell-tag-length")):
-            if any(str(arg).endswith(script) for arg in command):
-                lua_warning(result, warning)
+        from pdfmd_log import lua_warnings
+        lua_warnings(result, command)
     if result.stderr and any(isinstance(arg, str) and arg.startswith("pdfmd-citation-aliases=") for arg in command):
         from pdfmd_cite.aliases import show_warnings
         show_warnings(result)

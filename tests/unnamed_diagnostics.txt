@@ -21,7 +21,6 @@ lib/pdfmd_attach/__init__.py	19164045e22e2e49	emit("note", None, f"NOTE  {'sourc
 lib/pdfmd_attach/__init__.py	1deabc95111748bd	emit("note", None, f"NOTE  not stored, outside the document's folder: {', '.join(manifest['outside'])}")
 lib/pdfmd_attach/__init__.py	3f1c944c1ea33c63	emit("warning", None, "WARN  keep-source: needs the pdfmd_flat package (install pdfmd-cli); the source was not kept",
 lib/pdfmd_attach/__init__.py	482bf7a025f87554	emit("warning", None, f"WARN  attach-source: could not attach the source to {core.display_path(pdf_path)} ({error}); "
-lib/pdfmd_attach/__init__.py	6724ad0c67dea7e7	emit("warning", None, f"WARN  bundle: {count} files, {total / 1048576:.0f} MB, is over the "
 lib/pdfmd_attach/__init__.py	6d59cfda8d5f63e2	emit("note", None, "NOTE  " + line[10:])
 lib/pdfmd_attach/__init__.py	8e18d97662eb1136	emit("note", None, "NOTE  keep-source: an ASCII file keeps its source packed (the readable form would be Unicode)",
 lib/pdfmd_attach/__init__.py	a8677e43cd4278ab	emit("warning" if line.startswith("WARN") else "note", None, line, file=sys.stderr)
@@ -420,10 +419,8 @@ lib/pdfmd_tables/command.py	82ddb3b642452df9	emit("error", None, f"ERROR  --fix-
 lib/pdfmd_tables/command.py	8bc7ce4663cd6163	emit("error", None, f"ERROR  {core.display_path(document)}: not changed, since its backup could not be made.", file=sys.stderr)
 lib/pdfmd_tables/command.py	bea8b056ce636127	emit("error", None, f"ERROR  {error}", file=sys.stderr)
 lib/pdfmd_tables/command.py	eb92f23a3f0b669d	emit("error", None, f"ERROR  --table-numbers: {piece!r} is not a table number (1, 3 or 2-4)", file=sys.stderr)
-lib/pdfmd_tables/measure.py	5d8ddbf2f75a16a5	emit("warning", None, f"WARN  column-estimate: measurement failed ({exc}); using count", file=sys.stderr)
 lib/pdfmd_tables/measure.py	d8925617a0ba0097	emit("note", None, f"NOTE  column-estimate: measure is unavailable for {engine}{' exports' if export else ''}; using count", file=sys.stderr)
 lib/pdfmd_tables/prepass.py	3517c59fc5aebbce	emit("warning", code, f"WARN  table-repair: {label}, line {line}: {reason}", source=source, line=line)
-lib/pdfmd_tables/settings.py	443cbae9b445876d	emit("warning", None, f"WARN  cell-tags: {label}, line {note.line}: {note.message}")
 lib/pdfmd_tables/settings.py	506eeeb629f9e89b	emit("note", None, f"NOTE  cell-tags: {label}: a table has a vertical alignment, a width or a height, which LaTeX draws with its "
 lib/pdfmd_tex/__init__.py	ffb777d972d7bffc	emit("warning", None, f"WARN  {tex_path}: {bib_tool} reported errors; continuing"
 lib/pdfmd_tex/failure.py	3149f48ef6be0de4	emit("warning", None, f"      TeX line {tex_line}, {where}", file=sys.stderr)

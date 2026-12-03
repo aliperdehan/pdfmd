@@ -1,5 +1,13 @@
 # Changelog — pdfmd.py
 
+## v3.34.406 — 2026-12-03
+
+Pre-edit state: commit `c7e0086d`. The named diagram and table-carrier warnings
+were reported as unnamed by the diagnostic gate. Dispatch literal IDs and
+recognise the named stderr format only for the registered filter. Remove four
+allowlist entries for diagnostics now named. The gate still flags unknown IDs
+and matches from other filters. The JSON checks and diagnostic tests pass.
+
 ## v3.34.405a — 2026-12-03
 
 Pre-edit state: commit `08f2517f`. [tables] The full width suite found one

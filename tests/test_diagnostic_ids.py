@@ -17,7 +17,7 @@ import isolation_support  # noqa: E402,F401
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "lib"))
-from pdfmd_log import MUTED, is_muted, parse_mutes  # noqa: E402
+from pdfmd_log import LUA_WARNING_FILTERS, MUTED, is_muted, parse_mutes  # noqa: E402
 
 ALLOWLIST = Path(__file__).with_name("unnamed_diagnostics.txt")
 
@@ -83,7 +83,7 @@ _LUA_TOKEN = re.compile(
 )
 
 
-def lua_diagnostics(text):
+def lua_diagnostics(text, filename=None):
     tokens = [(match[0], match.start()) for match in _LUA_TOKEN.finditer(text) if not match[0].startswith("--")]
     words = [word for word, _ in tokens]
     for index, word in enumerate(words):
@@ -103,6 +103,10 @@ def lua_diagnostics(text):
             if depth == 0:
                 break
         call = words[start:end + 1]
+        if call[:6] == ["io", ".", "stderr", ":", "write", "("]:
+            literal = re.match(r"""["']WARN  ([a-z0-9-]+): """, call[6])
+            if literal and LUA_WARNING_FILTERS.get(literal[1]) == filename and filename is not None:
+                continue  # The Pandoc stderr bridge records this literal ID for that filter.
         if word != "print" or any(LABEL.match(piece[1:]) for piece in call if piece.startswith(('"', "'"))):
             yield " ".join(call), text.count("\n", 0, tokens[start][1]) + 1
 
@@ -115,9 +119,9 @@ def unnamed_diagnostics():
         if generated.intersection(path.parents):
             continue
         text = path.read_text(encoding="utf-8")
-        scanner = lua_diagnostics if path.suffix == ".lua" else python_diagnostics
+        diagnostics = lua_diagnostics(text, path.name) if path.suffix == ".lua" else python_diagnostics(text)
         lines = text.splitlines()
-        for signature, line in scanner(text):
+        for signature, line in diagnostics:
             digest = hashlib.sha256(signature.encode("utf-8")).hexdigest()[:16]
             location = path.relative_to(ROOT).as_posix()
             yield (location, digest), line, lines[line - 1].strip().replace("\t", " ")
@@ -160,6 +164,11 @@ class DiagnosticIds(unittest.TestCase):
             MUTED.reset(token)
         self.assertEqual(len(list(python_diagnostics('print("NOTE  a note")'))), 1)
         self.assertEqual(len(list(lua_diagnostics('io.stderr:write("WARN  a warning")'))), 1)
+        named = 'io.stderr:write("WARN  internal-key-ignored: a warning")'
+        self.assertEqual(list(lua_diagnostics(named, "internal_metadata.lua")), [])
+        self.assertEqual(len(list(lua_diagnostics(named, "some_other_filter.lua"))), 1)
+        self.assertEqual(len(list(lua_diagnostics(named.replace("internal-key-ignored", "unknown"), "internal_metadata.lua"))), 1)
+
 
     def test_noncanonical_ids_require_correction(self):
         for ident in ("", " a-warning", "a-warning ", "A-Warning", "a-warning,other"):
