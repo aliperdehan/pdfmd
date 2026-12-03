@@ -515,6 +515,7 @@ local landscape_told = false
 local LANDSCAPE_CSS = "<style>\n@page landscape { size: landscape; }\n@page pdfmd-normal { }\nbody { page: pdfmd-normal; }\n"
   .. ".pdfmd-landscape { page: landscape; }\n</style>"
 local landscape_used = false
+local measure_layout = false
 local no_named_pages = false          -- set by pdfmd for an engine whose pages cannot be named (Calibre)
 
 local function is_landscape_div(div)
@@ -527,7 +528,9 @@ end
 local function make_landscape(blocks)
   local format = FORMAT or ""
   local out = pandoc.Blocks({})
-  if format:match("^latex") then
+  if measure_layout and (format == "latex" or format == "typst") then
+    return pandoc.Blocks({pandoc.Div(blocks, pandoc.Attr("", {"pdfmd-measure-landscape"}))})
+  elseif format:match("^latex") then
     out[#out + 1] = pandoc.RawBlock("latex", "\\begin{landscape}")
     out:extend(blocks)
     out[#out + 1] = pandoc.RawBlock("latex", "\\end{landscape}")
@@ -824,6 +827,7 @@ local function space_pass(blocks)
 end
 
 function Pandoc(doc)
+  measure_layout = pandoc.utils.stringify(doc.meta["pdfmd-measure-role"] or "") == "dump"
   no_named_pages = doc.meta["pdfmd-no-named-pages"] ~= nil
   local enabled_list = doc.meta["pdfmd-markup"]
   if enabled_list ~= nil then

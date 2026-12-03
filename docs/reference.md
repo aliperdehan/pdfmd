@@ -2296,6 +2296,7 @@ Opt in to `measure` for PDF builds with pdflatex, xelatex, lualatex, tectonic or
 `--setup`, in the document, or per table with `{column-estimate=measure}` after its caption (Pandoc 3.8.2+).
 An extra Pandoc pass uses the build's template, fonts, headers, preambles and filters. For LaTeX, the selected engine
 measures each formatted cell, its unbreakable words, the line width and twice `\tabcolsep` per column.
+Probes keep their list, blockquote and landscape layout so the engine sees the local line width.
 Typst uses contextual `measure` calls and labelled metadata read by `typst query`, with the same template,
 fonts and page setup. It measures the table's inset and column gutter; column percentages include their inset
 and leave the measured gutters free. Relative cell images use content-addressed copies in the measurement cache.

@@ -361,6 +361,17 @@ class InlineCodeLatex(Build):
 
 @unittest.skipUnless(shutil.which("pandoc") and shutil.which("xelatex"), "needs Pandoc and XeLaTeX")
 class Latex(Build):
+    def test_landscape_table_uses_its_local_line_width(self):
+        front, table = TEXT.split("---\n", 2)[1:]
+        text = "---\n" + front + "---\n" + table + "\n::: landscape\n" + table + "\n:::\n"
+        text += "\n" + table
+        done, _ = self.build(text, "--no-cache", "--verbose")
+        records = list((self.folder / "cache").rglob("column-measure/*.json"))
+        self.assertEqual(len(records), 1, done.stderr)
+        widths = json.loads(records[0].read_text(encoding="utf-8"))["tables"]
+        self.assertGreater(widths["2"]["line"], widths["1"]["line"], done.stderr)
+        self.assertEqual(widths["3"]["line"], widths["1"]["line"], done.stderr)
+
     def test_a_temporary_folder_with_a_tilde_is_measured(self):
         # Windows' short folder names (C:\\Users\\RUNNER~1\\...) put `~` in the temporary folder. The engine was given the
         # measuring file's absolute path, which TeX reads with `~` active: "I can't find file", and the build fell back
@@ -405,6 +416,7 @@ class Typst(Build):
         text = text.replace("`\\rule{20pt}{1pt}`{=latex}", "`#box(width:20pt,height:1pt)`{=typst}")
         return super().build(text, *args)
 
+    test_landscape_table_uses_its_local_line_width = Latex.test_landscape_table_uses_its_local_line_width
     test_printed_widths_and_linewidth_are_cached = Latex.test_printed_widths_and_linewidth_are_cached
     test_inline_code_measures_the_full_phrase_and_each_word = (
         InlineCodeLatex.test_inline_code_measures_the_full_phrase_and_each_word)

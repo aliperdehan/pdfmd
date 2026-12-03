@@ -103,8 +103,7 @@ function M.dump(doc, options)
   local typst = FORMAT:match("typst") ~= nil
   local format = typst and "typst" or "latex"
   local inset = typst and typst_inset()
-  local blocks = pandoc.List()
-  if not typst then blocks:insert(pandoc.RawBlock("latex", HEADER)) end
+  local probes = {}
   local assets = doc.meta["pdfmd-measure-assets"]
   local image = measurement_image(assets and pandoc.utils.stringify(assets))
   local latex_probe_options
@@ -123,7 +122,8 @@ function M.dump(doc, options)
   local function table_dump(tbl)
     number = number + 1
     local o = options(tbl.attr.attributes)
-    if o.estimate ~= "measure" or o.mode == "keep" or tbl.attr.attributes["data-pdfmd-widths"] == "fixed" then return end
+    if o.estimate ~= "measure" or o.mode == "keep" or tbl.attr.attributes["data-pdfmd-widths"] == "fixed" then return {} end
+    local blocks = pandoc.Blocks({})
     if typst then
       local n = #tbl.colspecs
       local cells = string.rep("[],", n)
@@ -177,8 +177,57 @@ function M.dump(doc, options)
     end
     for _, row in ipairs(tbl.foot.rows) do row_dump(row) end
     if typst then blocks:insert(pandoc.RawBlock("typst", "])")) end
+    probes[tostring(number)] = blocks
+    return pandoc.RawBlock("pdfmd-measure-probe", tostring(number))
   end
-  doc.blocks:walk({Table = table_dump})
+
+  -- Retain the containers that determine the available width. Drop other body
+  -- content, including raw commands, before the measuring engine runs.
+  local function prune(blocks)
+    local out = pandoc.Blocks({})
+    for _, block in ipairs(blocks) do
+      if block.t == "RawBlock" and block.format == "pdfmd-measure-probe" then
+        local measured = probes[block.text]
+        if measured then
+          out:extend(measured)
+          probes[block.text] = nil
+        end
+      elseif block.t == "BlockQuote" or block.t == "Div" then
+        local content = prune(block.content)
+        if #content > 0 then
+          if block.t == "BlockQuote" then
+            out:insert(pandoc.BlockQuote(content))
+          elseif block.classes:includes("pdfmd-measure-landscape") then
+            out:insert(pandoc.RawBlock(format, typst and "#page(flipped: true)[" or "\\begin{landscape}"))
+            out:extend(content)
+            out:insert(pandoc.RawBlock(format, typst and "]" or "\\end{landscape}"))
+          else
+            out:extend(content)
+          end
+        end
+      elseif block.t == "BulletList" or block.t == "OrderedList" then
+        local items = pandoc.List()
+        for _, item in ipairs(block.content) do
+          local content = prune(item)
+          if #content > 0 then items:insert(content) end
+        end
+        if #items > 0 then
+          block.content = items
+          out:insert(block)
+        end
+      end
+    end
+    return out
+  end
+
+  local blocks = prune(doc.blocks:walk({Table = table_dump}))
+  -- Tables in other containers (such as notes or cells) still get a probe,
+  -- using the outer page width as before.
+  for index = 1, number do
+    local measured = probes[tostring(index)]
+    if measured then blocks:extend(measured) end
+  end
+  if not typst then blocks:insert(1, pandoc.RawBlock("latex", HEADER)) end
   return pandoc.Pandoc(blocks, doc.meta)
 end
 

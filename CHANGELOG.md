@@ -1,5 +1,13 @@
 # Changelog — pdfmd.py
 
+## v3.34.280 — 2026-12-03
+
+Pre-edit state: commit `37eae06`. [tables] The measurement source hoisted every probe to
+the top-level page width. Keep probes in lists, blockquotes and pdfmd landscape blocks,
+while omitting unrelated body text and raw commands. The landscape regression reproduced
+identical portrait and landscape widths and passes with XeLaTeX and Typst on Pandoc 3.13
+and 3.1.3.
+
 ## v3.34.279 — 2026-12-03
 
 Pre-edit state: commit `0992f32`. The figure measurement child received the chosen engine
