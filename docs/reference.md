@@ -1955,6 +1955,8 @@ An out-of-range or non-finite limit emits `document-limit-invalid` and yields
 to a valid lower layer or the setting default.
 
 An explicit entry in `trusted-folders.txt` permits increases from files in that
+folder for its documents. Review the narrowest shared folder before trusting
+it. The older Lua-only trust list still applies to Lua.
 folder for its documents. The older Lua-only trust list still applies to Lua.
 The same permissions handle executable and Lua reader paths. Use
 `--allow-document-limits tool-paths` or `options.allow-document-tool-paths`;

@@ -1,5 +1,12 @@
 # Changelog — pdfmd.py
 
+## v3.34.393 — 2026-12-03
+
+Pre-edit state: commit `83185930`. The limit warning suggested trusting an
+ancestor without saying how widely that applies. Use the narrowest resolved
+folder containing both sources and ask the user to review before trusting.
+The external-metadata trust warning regression failed before and passed after.
+
 ## v3.34.392a — 2026-12-03
 
 Pre-edit state: commit `48c9261d`. The README assigned every LibreOffice

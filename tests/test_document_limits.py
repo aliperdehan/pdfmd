@@ -183,6 +183,8 @@ class Mechanism(LimitProject):
         with mock.patch.dict(os.environ, self.env), contextlib.redirect_stderr(io.StringIO()) as errors:
             self.assertEqual(resolve(self.source, [outside], "diagram-timeout", 120, float), 8)
             self.assertIn(token, errors.getvalue())
+            self.assertIn("review before trusting", errors.getvalue())
+            self.assertIn("narrowest shared folder", errors.getvalue())
             self.assertNotIn(str(outside.parent), errors.getvalue().split("--trust")[-1])
         self.trust(self.root)
         with mock.patch.dict(os.environ, self.env):

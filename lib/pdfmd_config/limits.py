@@ -150,9 +150,9 @@ def permission_advice(document: Path, source: Path, name: str, *, setting: str =
     try:
         common = os.path.commonpath([document.resolve().parent, folder])
     except ValueError:       # different Windows drives
-        trust = "`pdfmd --trust DIR` when the document and its metadata share a folder"
+        trust = "`pdfmd --trust DIR` once the document and its metadata share a folder, review before trusting it"
     else:
-        trust = f"`{quote(['pdfmd', '--trust', common])}`"
+        trust = f"`{quote(['pdfmd', '--trust', common])}` (narrowest shared folder; review before trusting)"
     return (f"Allow this time with `{once}`, {setting}set {permission(name)} in the user config, "
             f"or use {trust}.")
 

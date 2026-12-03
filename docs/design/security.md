@@ -30,7 +30,8 @@ project value wins. Lasting ceilings belong in the user or per-install config.
 Project metadata discovery can omit or replace the global metadata. Each limit has an independent `allow-document-NAME` user
 setup switch, default off. `--allow-document-limits NAME[,NAME]` applies for
 one invocation. An explicit `--trust DIR` permits increases from files inside
-that resolved tree for documents inside it. The legacy Lua-only list still
+that resolved tree for documents inside it. The clamp warning names the
+narrowest shared folder and asks the user to review before trusting it. The legacy Lua-only list still
 applies to Lua. Project attempts to grant permission or exceed the ceiling
 have their own mute IDs.
 An out-of-range or non-finite limit emits `document-limit-invalid` and yields
