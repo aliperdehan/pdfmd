@@ -9,6 +9,7 @@ the case is about and asks the real one for everything else. The builds go throu
 from __future__ import annotations
 
 import contextlib
+import importlib.util
 import io
 import json
 import os
@@ -148,12 +149,12 @@ class FakeTeX(unittest.TestCase):
         path.write_text(text, encoding="utf-8")
         return path
 
-    def pdfmd(self, *args: str, env: dict | None = None) -> tuple[int, str]:
+    def pdfmd(self, *args: str, env: dict | None = None, launcher: Path | None = None) -> tuple[int, str]:
         spec_file = self.folder / "spec.json"
         spec_file.write_text(json.dumps(self.spec), encoding="utf-8")
         environment = {**os.environ, "PDFMD_NO_PROMPT": "1", "PATH": f"{self.bin}{os.pathsep}{os.environ.get('PATH', '')}",
                        "FAKE_TEX_SPEC": str(spec_file), "FAKE_KPSE_HIDE": ",".join(self.hide), **self.environment, **(env or {})}
-        done = subprocess.run([sys.executable, str(ROOT / "scripts" / "pdfmd"), *args, "--no-backup", "--no-stamp"],
+        done = subprocess.run([sys.executable, str(launcher or ROOT / "scripts" / "pdfmd"), *args, "--no-backup", "--no-stamp"],
                               capture_output=True, text=True, cwd=self.work, env=environment, stdin=subprocess.DEVNULL)
         return done.returncode, done.stdout + done.stderr
 
@@ -492,6 +493,35 @@ class CacheUnwritable(FakeTeX):
                                 env={"TEXMFVAR": str(self.var), "TEXMFCACHE": str(self.blocked / "cache")})
         self.assertEqual(code, 1, said)
         self.assert_strict_counts_the_repair(said)
+
+    @needs_tex()
+    @unittest.skipUnless(importlib.util.find_spec("pypdf"), "the stand-in uses pypdf")
+    def test_strict_counts_the_startup_repair_in_spawned_workers_and_patch_reports(self):
+        blocked = str(self.blocked / "cache")
+        environment = {"TEXMFVAR": str(self.var), "TEXMFCACHE": blocked}
+        self.engine("lualatex", "cache-unwritable.txt", ok_if={"env_not": ["TEXMFCACHE", blocked]})
+        self.write("a.md", "---\nchapter: 1\npdfmd-options: {report-build: patch}\n---\n\nFirst.\n")
+        self.write("b.md", "---\nchapter: 2\n---\n\nSecond.\n")
+        spawn = self.folder / "spawn_pdfmd.py"
+        spawn.write_text(
+            "import multiprocessing, sys\n"
+            f"sys.path.insert(0, {str(ROOT)!r})\n"
+            "import pdfmd\n"
+            "if __name__ == '__main__':\n"
+            "    multiprocessing.set_start_method('spawn')\n"
+            "    pdfmd.main()\n", encoding="utf-8")
+        for mode, launcher, outputs in (
+            (("-b", "-j", "2"), spawn, ("a.pdf", "b.pdf")),
+            (("-r",), None, ("book.pdf",)),
+        ):
+            with self.subTest(mode=mode):
+                code, said = self.pdfmd(*mode, "a.md", "b.md", "-e", "lualatex", "--strict",
+                                        env=environment, launcher=launcher)
+                self.assertEqual(code, 1, said)
+                self.assert_strict_counts_the_repair(said)
+                self.assertEqual(said.count("--strict: the build printed"), len(outputs), said)
+                for output in outputs:
+                    self.assertTrue((self.work / output).is_file(), said)
 
     @needs_tex()
     def test_strict_does_not_count_it_for_a_build_that_tex_did_not_make(self):

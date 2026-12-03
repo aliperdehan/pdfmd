@@ -1,5 +1,14 @@
 # Changelog — pdfmd.py
 
+## v3.34.260 — 2026-12-03
+
+Pre-edit state: commit `b0611c9`. Spawned batch workers inherited the redirected
+TeX cache environment but lost its repair record, and the patch report checked only
+its ordinary warnings. Transfer the startup record to workers and use the same repair
+warning list in both build paths. With both Pandoc versions the spawned batch and
+patch report now fail strict mode after a repair and retain their PDFs. A strict HTML
+build continues to succeed when the redirected TeX cache was unused.
+
 ## v3.34.259 — 2026-12-03
 
 Pre-edit state: commit `d4b1ad8`. The cached name typst could describe a different

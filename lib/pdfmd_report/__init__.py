@@ -18,7 +18,7 @@ from pdfmd_report import route, titles
 from pdfmd_base import pandoc_run
 from pdfmd_log import emit, emit_outcome, select_chatter, summary, transcript
 from pdfmd_cite.aliases import apply as apply_citation_aliases
-from pdfmd_build import page_numbers
+from pdfmd_build import page_numbers, repair_warnings
 from pdfmd_engines.memory import scoped
 
 
@@ -676,7 +676,7 @@ def _run(core, *, records,
         check_asset_budget(list(files), files[0], metadata_files)
         check_output_budget(output, list(files), files[0], metadata_files)
     report_capture.__exit__(None, None, None)
-    report_problems = list(report_seen)
+    report_problems = [*report_seen, *repair_warnings()]
     for line in report_seen:
         result_event("writer", line)
     summary.returned_diagnostics(result.stderr, report_problems)

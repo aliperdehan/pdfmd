@@ -392,7 +392,7 @@ default). A sandbox, a container or a fresh server often has a TeX Live that lac
 back. Under `auto` pdfmd works around each one **for this run only**: it skips an engine, puts a stand-in `.sty` on the
 engine's search path, or gives it a scratch cache folder, and prints one `NOTE` that names what it did and why. The TeX
 installation, the user's TeX caches and every file outside the run's own temporary folders are never changed, and `--strict`
-counts a repaired build as a warning. `off` keeps the old behaviour: the engine fails and pdfmd names the cause. The
+counts a repaired build as a warning, including in parallel batches and reports. `off` keeps the old behaviour: the engine fails and pdfmd names the cause. The
 setting is read per document (its `pdfmd-options`, its metadata files, its folders, then the config). What is missing is asked
 of `kpsewhich` once per run; when it cannot answer (not installed, MiKTeX, which installs a package when it is needed) pdfmd
 assumes the file is there and mends nothing. The cases, one by one as they were added:

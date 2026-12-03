@@ -1133,15 +1133,19 @@ def _convert_one_core(md_path: Path, out_dir: Path | None, presentation: bool, f
         return md_path, result.returncode == 0, reason
 
 
+def repair_warnings() -> list[str]:
+    """A startup TeX cache repair counts only for a build that TeX made."""
+    run_wide = core.BUILD["repaired_run"] if core.BUILD["engine"] in core.LATEX_ENGINES else []
+    return [*run_wide, *core.BUILD["repaired"]]
+
+
 def finish_build(result, seen: list[str], md_path: Path, metadata_files: list[Path]) -> "Built":  # noqa: F821 -- quoted, never evaluated: pdfmd.py's Built
     """Attach the engine that built the file and apply --strict: a build that printed a warning (or about which Pandoc
     warned) fails, its output kept."""
     wrote_output = result[1]
     for line in seen:
         result_event("writer", line)
-    # a repair is a warning too (lib/pdfmd_tex/repair.py); the run's TeX cache counts only for a build that TeX made
-    run_wide = core.BUILD["repaired_run"] if core.BUILD["engine"] in core.LATEX_ENGINES else []
-    problems = [*seen, *run_wide, *core.BUILD["repaired"]]
+    problems = [*seen, *repair_warnings()]
     if len(result) > 2:
         summary.returned_diagnostics(result[2], problems)
     if result[1] and len(result) > 2 and isinstance(result[2], str):

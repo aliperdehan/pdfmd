@@ -1559,6 +1559,8 @@ Before Pandoc reads a text source, pdfmd repairs characters U+0000–U+001F in i
 line endings, turns vertical tabs and form feeds into newlines, removes ANSI colour sequences whole, and drops the
 other controls. One warning per affected source lists its original line numbers, code points and repairs.
 `--strict` reports the build as failed. The repair leaves the source file untouched.
+TeX repairs also count under `--strict`, including in parallel batches and reports. A
+startup TeX cache repair counts for builds made with a LaTeX-family engine.
 
 ### Flavour preset overrides
 

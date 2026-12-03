@@ -270,7 +270,7 @@ def build_parser() -> argparse.ArgumentParser:
                              "unless chatter is off for every document. Also `pdfmd-options: {summary: true}` and `--setup`")
     parser.add_argument("--strict", action=argparse.BooleanOptionalAction, default=None,
                         help="a build that printed a warning (an engine that failed and was replaced, a missing glyph, "
-                             "repaired source control characters, a Pandoc [WARNING]...) counts as failed: "
+                             "TeX repairs, repaired source control characters, a Pandoc [WARNING]...) counts as failed: "
                              "the output is kept, the exit code is 1 "
                              "(also `pdfmd-options: {strict: true}`); --no-strict overrides the document")
     parser.add_argument("--build-time", action=argparse.BooleanOptionalAction, default=None,
