@@ -177,6 +177,37 @@ class Helper(unittest.TestCase):
                 self.assertEqual(pdfmd.pandoc_user_data_dir(), default_data)
                 self.assertEqual(probe.call_args_list, [mock.call(command), mock.call(command)])
 
+    @unittest.skipIf(os.name == "nt" or " " in sys.executable, "uses POSIX Python launchers")
+    def test_typst_version_follows_the_executable_when_a_document_prepends_path(self):
+        from pdfmd_engines.tools import tool_paths
+
+        pdfmd.engine_version_line.cache_clear()
+        self.addCleanup(pdfmd.engine_version_line.cache_clear)
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            outer, inner = root / "outer", root / "inner"
+            for folder, version in ((outer, "0.11.1"), (inner, "0.13.0")):
+                folder.mkdir()
+                launcher = folder / "typst"
+                launcher.write_text(f"#!{sys.executable}\nprint('typst {version}')\n", encoding="utf-8")
+                launcher.chmod(0o755)
+            pandoc = inner / "pandoc"
+            pandoc.write_text(f"#!{sys.executable}\n", encoding="utf-8")
+            pandoc.chmod(0o755)
+            document = root / "doc.md"
+            front = pdfmd.yaml.safe_dump({"pdfmd-options": {"pandoc-path": str(pandoc)}})
+            document.write_text(f"---\n{front}---\nText.\n", encoding="utf-8")
+            with mock.patch.dict(os.environ, {"PATH": str(outer)}), \
+                    mock.patch.object(pdfmd, "run_probe", wraps=pdfmd.run_probe) as probe:
+                self.assertEqual(pdfmd.typst_version(), (0, 11, 1))
+                with tool_paths(document):
+                    self.assertEqual(pdfmd.typst_version(), (0, 13, 0))
+                self.assertEqual(pdfmd.typst_version(), (0, 11, 1))
+                self.assertEqual(probe.call_args_list, [
+                    mock.call([str(outer / "typst"), "--version"]),
+                    mock.call([str(inner / "typst"), "--version"]),
+                ])
+
 
 class SofficeVersion(unittest.TestCase):
     """soffice.exe, LibreOffice's window launcher on Windows, does not answer --version and leaves soffice.bin running after the

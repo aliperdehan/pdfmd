@@ -557,6 +557,9 @@ def _engine_version_line(program: str) -> str:
 
 
 def engine_version_line(engine: str) -> str:
+    if engine == "typst":
+        program = core.which(engine)
+        return _engine_version_line(os.path.abspath(program)) if program else ""
     if engine != "soffice":
         return _engine_version_line(pinned_program(engine) or engine)
     if soffice_limit() == 0:
@@ -572,6 +575,6 @@ engine_version_line.cache_clear = _engine_version_line.cache_clear
 
 
 def typst_version() -> tuple[int, ...]:
-    """The version of the `typst` on PATH, (0,) when there is none or it says something else."""
+    """The active Typst executable's version, (0,) when none is found or it says something else."""
     found = re.search(r"(\d+(?:\.\d+)+)", engine_version_line("typst"))
     return tuple(int(part) for part in found.group(1).split(".")) if found else (0,)

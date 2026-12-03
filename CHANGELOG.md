@@ -1,5 +1,13 @@
 # Changelog — pdfmd.py
 
+## v3.34.259 — 2026-12-03
+
+Pre-edit state: commit `d4b1ad8`. The cached name typst could describe a different
+executable after a document changed PATH. Resolve Typst before probing and cache the
+answer by its absolute path. A Python stand-in test reproduced a stale 0.11.1 answer
+for a 0.13.0 executable and now checks both the changed version and reuse after
+restoring the first PATH. The test needs no Pandoc.
+
 ## v3.34.258 — 2026-12-03
 
 Pre-edit state: commit `7d32b6a`. [kits] In serial batches, a separate writer inherited
