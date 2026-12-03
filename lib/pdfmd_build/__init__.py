@@ -636,7 +636,9 @@ def _convert_one_core(md_path: Path, out_dir: Path | None, presentation: bool, f
                                             flat_pictures=output.parent / f"{output.stem}_files" if flat_markdown else None,
                                             preamble=list(preamble_files or []) if flat_markdown else None,
                                             flat_text=target_format == "txt",
-                                            citation_engine=citation_engine if is_tex_target else None,
+                                            citation_engine=(next((item[2:] for item in pandoc_options
+                                                                   if item in ("--natbib", "--biblatex")), citation_engine)
+                                                             if is_tex_target else None),
                                             named_reader=from_format)
                 cmd += before_citeproc + core.select_filter_args(selection)
                 if any_citations and not numbered_source and "--citeproc" not in pandoc_options and not core.CITEPROC_DISABLED:

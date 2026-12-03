@@ -31,7 +31,13 @@ function Meta(meta)
   local resources = {}
   for _, value in ipairs(names) do
     local name = pandoc.utils.stringify(value)
-    resources[#resources + 1] = pandoc.MetaInlines({pandoc.RawInline(typst and "typst" or "latex", typst and typst_name(name) or name)})
+    if not typst and name:find("[\\{}%%#~^]") then
+      -- An unresolved path or a cache path that cannot be written literally. Retain Pandoc's escaping.
+      resources[#resources + 1] = pandoc.MetaInlines({pandoc.Str(name)})
+    else
+      resources[#resources + 1] = pandoc.MetaInlines({pandoc.RawInline(
+        typst and "typst" or "latex", typst and typst_name(name) or name)})
+    end
   end
   meta.bibliography = pandoc.MetaList(resources)
   if typst and meta.csl then

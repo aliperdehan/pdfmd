@@ -140,6 +140,21 @@ def cached(text, suffix):
     return target
 
 
+def native_name(name: str, path: Path) -> str:
+    """Give a bibliography that TeX cannot name literally a stable cache name."""
+    if not any(char in name for char in "\\{}%#~^"):
+        return name
+    try:
+        data = path.read_bytes()
+        target = core.cache_root() / "bibliography" / (hashlib.sha256(data).hexdigest() + ".bib")
+        if not target.is_file():
+            target.parent.mkdir(parents=True, exist_ok=True)
+            core.atomic_write_bytes(target, data)
+    except OSError:
+        return name
+    return target.resolve().as_posix()
+
+
 def native_references(references):
     """BibTeX/Biber read files, not Pandoc's inline reference metadata. Let Pandoc translate CSL fields losslessly."""
 
@@ -151,7 +166,7 @@ def native_references(references):
     return cached(done.stdout, ".bib")
 
 
-def merge_sources(sources, metadata_files, arguments, no_auto=None):
+def merge_sources(sources, metadata_files, arguments, no_auto=None, *, native_latex=False):
     """Accumulated citation metadata, with at most one warning per clashing key per build."""
     folders = resource_folders(sources, metadata_files)
     guard = LIVE_CITATION_PATH.get()
@@ -215,7 +230,8 @@ def merge_sources(sources, metadata_files, arguments, no_auto=None):
                 if not path.is_file():
                     bibliographies.append(literal(name))
                 else:
-                    bibliographies.append(literal(path.resolve().as_posix() if rewritten else written_name(name, path, folders)))
+                    filename = path.resolve().as_posix() if rewritten else written_name(name, path, folders)
+                    bibliographies.append(literal(native_name(filename, path) if native_latex else filename))
     seen = core.BUILD.setdefault("bibliography-warnings", set())
     for key, origins in clashes.items():
         message = f"WARN  bibliography key {key}: {origins[0]} wins; ignored in {', '.join(origins[1:])}"

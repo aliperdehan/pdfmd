@@ -2468,7 +2468,9 @@ The last one routes a LaTeX-family PDF target's (or `--to latex`/
 own tooling, using the document's existing `bibliography:` field --
 instead of `--citeproc` (which renders citations directly into the
 LaTeX Pandoc generates, via a CSL style, without touching biber/bibtex
-at all). For a PDF target specifically, this compiles by generating a
+at all). A local bibliography whose path contains TeX syntax such as
+`%` is passed to the LaTeX writer through a copy in pdfmd's bibliography
+cache. For a PDF target specifically, this compiles by generating a
 complete standalone `.tex` via Pandoc first, then handing it to the
 same direct-compile engine+rerun+bibtex/biber loop `.tex` input uses
 above (`compile_tex_direct()`) -- necessary because confirmed

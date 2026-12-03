@@ -1,5 +1,15 @@
 # Changelog — pdfmd.py
 
+## v3.34.292 — 2026-12-03
+
+Pre-edit state: commit `2b25ddc`.
+Native LaTeX writers could emit a percent sign as part of a raw bibliography path,
+commenting out the closing brace. Use a stable copy of the already resolved bibliography
+when its name contains TeX syntax. Keep ordinary paths, including underscores, literal,
+and let Pandoc escape names that cannot be represented by a safe copy. The new export test
+failed for natbib and biblatex on Pandoc 3.13 and 3.1.3. A Pandoc 3.13 build also resolved
+the percent-named source to the expected bibliography text through both BibTeX and Biber.
+
 ## v3.34.291 — 2026-12-03
 
 Pre-edit state: commit `811cd5d`.

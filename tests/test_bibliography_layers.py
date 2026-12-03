@@ -282,6 +282,19 @@ class Layers(Tree):
     def test_biblatex_pdf(self):
         self.pdf_build("biblatex")
 
+    def test_native_bibliography_with_percent_in_the_filename(self):
+        original = self.bib("refs_%2024.bib", "book", "Percent Path Book")
+        for method in ("natbib", "biblatex"):
+            with self.subTest(method=method):
+                self.write("d.md", "---\nbibliography: refs_%2024.bib\n"
+                           f"pdfmd-options: {{citation-engine: {method}}}\n---\n[@book]\n")
+                tex = self.output(self.run_pdfmd(target="tex"), "tex")
+                self.assertNotIn("refs_%2024.bib}", tex)
+                aliases = list((self.root / "cache").rglob("*.bib"))
+                self.assertEqual(len(aliases), 1)
+                self.assertIn(aliases[0].resolve().as_posix(), tex)
+                self.assertEqual(aliases[0].read_bytes(), original.read_bytes())
+
 
 @unittest.skipUnless(shutil.which("pandoc"), "needs Pandoc")
 class Literal(Tree):

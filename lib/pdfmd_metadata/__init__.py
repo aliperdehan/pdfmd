@@ -222,7 +222,8 @@ def metadata_layers(sources: list[Path], metadata_files: list[Path]) -> list[tup
     return layers
 
 
-def metadata_append_args(sources: Path | list[Path], metadata_files: list[Path], pandoc_options=(), no_auto=None) -> list[str]:
+def metadata_append_args(sources: Path | list[Path], metadata_files: list[Path], pandoc_options=(), no_auto=None,
+                         *, native_latex: bool = False) -> list[str]:
     """The metadata file with the finished values and ``--lua-filter metadata_append.lua``, only when some key appends; [] otherwise
     (every other build is untouched). Goes before every other filter."""
     files = sources if isinstance(sources, list) else [sources]
@@ -231,7 +232,8 @@ def metadata_append_args(sources: Path | list[Path], metadata_files: list[Path],
     append = metadata_append_keys(files[0], metadata_files)
     layers = metadata_layers(files, metadata_files)
     merged = core.load_package("pdfmd_args").merged_cli_metadata(core, layers, append, core.display_path(files[0]), pandoc_options)
-    merged.update(core.deferred("pdfmd_bibliography.sources", "merge_sources")(files, metadata_files, pandoc_options, no_auto))
+    merged.update(core.deferred("pdfmd_bibliography.sources", "merge_sources")(
+        files, metadata_files, pandoc_options, no_auto, native_latex=native_latex))
     if not merged:
         return []
     try:

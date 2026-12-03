@@ -719,7 +719,8 @@ def document_filter_args(inputs: Path | list[Path], md_path: Path | list[Path], 
     document itself (a report's files, for report mode); `cellalign_early` puts the cell filter here (the office route), where the
     others put it after the writer's own. `label` names the document in a message (report mode: `REPORT`); `md_path` by default."""
     citation_auto = [*(no_auto or []), "excerpts"] if named_reader and no_auto != [] else no_auto
-    args = core.metadata_append_args(inputs, metadata_files, pandoc_options, citation_auto)
+    args = core.metadata_append_args(inputs, metadata_files, pandoc_options, citation_auto,
+                                     native_latex=citation_engine in ("natbib", "biblatex"))
     args += md_macro_args(inputs, metadata_files)
     args += core.deferred("pdfmd_filters.hidden", "mark_args")(inputs, metadata_files)
     args += core.calc_filter_args(inputs, metadata_files)
