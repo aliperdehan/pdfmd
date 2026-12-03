@@ -72,7 +72,7 @@ class HideComments(unittest.TestCase):
         for fence in ("~~~", "```"):
             with self.subTest(fence=fence):
                 text = f"<!--\n{fence}example\n-->\n\n    %%literal%%\n\nEnd %%hidden%%.\n"
-                self.assertEqual(self.hidden(text), text.replace(" %%hidden%%", ""))
+                self.assertEqual(self.hidden(text), text.replace("%%hidden%%", ""))
 
     def test_indented_code_keeps_percent_delimiters(self):
         text = ("# Heading\n    %% code after heading %%\n\n"

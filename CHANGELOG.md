@@ -1,5 +1,11 @@
 # Changelog — pdfmd.py
 
+## v3.34.396a — 2026-12-03
+
+Pre-edit state: commit `1c076ab4`. The new Obsidian comment fixture expected
+space before punctuation to be removed. The comment rule keeps that space, so
+correct the expected output. The comment unit tests pass.
+
 ## v3.34.396 — 2026-12-03
 
 Pre-edit state: commit `14b521aa`. A fence spelling inside an HTML comment
