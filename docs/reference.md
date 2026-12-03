@@ -2336,6 +2336,18 @@ or a fraction from 0 to 1. `0`, `off` or `column-word-ceil: off` disables the ce
 `{column-ceil-margin=40%}` after a table's caption (Pandoc 3.8.2 or newer) to override it for that table.
 A cell more than `column-outlier` (2) times longer than the next one in its column, at least 30 characters, in a
 column of four rows or more, does not size its column: it wraps and the others keep their room (0 switches it off).
+The three width modes stay: `auto`, `keep` and `force`. Set `column-widths` in `pdfmd-options`,
+the config or `--setup`. The older name `table-widths` is also accepted.
+- `auto` (default) preserves deliberate unequal dash widths, subject to the width guards where pdfmd
+  balances columns. Equal dashes leave sizing to pdfmd or the writer.
+- `keep` preserves the widths Pandoc read and skips the width guards.
+- `force` balances columns regardless of the dashes in LaTeX and when measured balancing is active
+  in Typst. In the other writer paths it uses the same width handling as `auto`.
+Pandoc 3.8.2 and newer can read a mode override such as `{widths=keep}` after a caption. Set explicit
+column sizes with a separate attribute line below the pipe table or its caption. Use `col2.width=3cm`
+for one column or `widths="25% 3cm * auto"` for a list inside the braces. This also works with older
+Pandoc. The width filter ignores a non-mapping `pdfmd-options` block and uses the remaining width
+settings. `--no-auto tablewidth` switches the filter off.
 `pdfmd-options: {column-widths: keep}` preserves the widths Pandoc read. The same setting works in the config
 or `--setup`. The older name is `table-widths`. With LaTeX balancing, `force` ignores the dashes and balances every
 table. A table's own `{widths=keep}` or `{widths=force word-floor=off}` after its caption wins.

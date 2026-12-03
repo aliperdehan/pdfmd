@@ -52,7 +52,6 @@ wait for an answer before any code.
 
 - [ ] Cell tags: decide exact row heights and `j` (justify) [3fa]
 - [ ] Revise the thin features of this line against unusual input and close the tables documentation-coverage gaps [3el 3dg]
-- [ ] Width modes beyond auto/keep/force: combinations, more per-table spellings (per-column widths are in the attribute line, 3.32.33) [3dl]
 - [ ] Measured column widths beyond LaTeX and Typst (`column-estimate: measure`, 3.33.332-333): Word/ODT through LibreOffice, then measure as the default (4.0 at the earliest) and the raw-TeX kludge (`column-count-raw-tex`) retired [3dl 3ge]
 
 ## Kits, carried inside 3.31 (no minor of its own); a report without a `metadata/` folder; started [3du]

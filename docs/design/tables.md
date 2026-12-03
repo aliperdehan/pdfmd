@@ -1,5 +1,5 @@
 # Design: tables (PILOT, third version)
-True as of pdfmd 3.34.376 (2026-12-03, zebra and rules row styles; tag compatibility checked in 3.34.375a).
+True as of pdfmd 3.34.376 (2026-12-03, width modes documented in the lettered entry).
 Marks: [exists] = the named setting/file/test was found in the checkout by that script (says nothing about behaviour); [docs] = behaviour stated in README / docs/reference.md / the `--setup` registry; [entry] = only in an old entry, never re-checked (may be stale). An unmarked statement is from entries.
 
 What this file is: the DESIGN of how pdfmd treats tables: the decisions, the reasons, the traps, what was measured and what was refused. It is NOT the user
@@ -11,7 +11,10 @@ Rule: state what is true NOW. When tables change, update this file in the same c
 ## 1. Current truth (stop here if you only need the picture)
 - A table passes five stages: (1) TEXT PRE-PASSES that repair the Markdown source in memory (never the file); (2) Pandoc READS it (the reader changes what the dashes mean);
   (3) LUA FILTERS decide widths and cell layout; (4) the WRITER draws it; (5) optionally, for LaTeX and Typst, an engine MEASURING run replaces character counts by real widths.
-- Column widths: a `---|---` separator says nothing; unequal dashes are a deliberate choice (kept). `column-widths: auto|keep|force` (old name `table-widths`, kept for ever).
+- The three width modes stay (D207): `auto`, `keep` and `force` on `column-widths` (old name `table-widths`).
+  Equal dashes leave a width to pdfmd or the writer. Unequal dashes express a deliberate choice. For explicit column
+  sizes, use the attribute line, for example `col2.width=3cm` or `widths="25% 3cm * auto"` inside braces.
+  A caption attribute such as `{widths=force}` selects a mode on Pandoc 3.8.2 or newer.
   Guards around a chosen width: word floor (never narrower than the longest word), word ceiling (never much wider than the content), outlier rule (one long cell does not size its column).
 - Cell tags (`&mc&`, spans, vertical alignment, an attribute line) are a separate system layered on top; for some settings the table is then rebuilt as tabularray `longtblr`.
 - The width filter works in CHARACTERS unless `column-estimate: measure` is set. Characters per line are COMPUTED from paper, margins and font (0.45 em per character); 95 is only the fallback (`table-chars`).
@@ -145,15 +148,15 @@ even without an attribute line.
 ## 8. Open items (TODO.md "Tables line" and related; nothing is promised)
 1. True width estimator (kills the constants and the kludge): measure mode covers LaTeX/Typst; the count mode keeps its guesses on purpose as "fast, imperfect, good enough" (author, D103).
 2. Exact row heights, justification and source-writing tools for cell tags (section 6).
-4. `table-keep` tiers (section 7), N144 #10-13 (table-keep / width-mode questions never answered).
-5. `measure` for Word/ODT, then as default at 4.0; combinations of width modes, more per-table spellings.
+4. `table-keep` tiers (section 7, N144).
+5. `measure` for Word/ODT, then as default at 4.0.
 6. Re-try the thin features against unusual input when the documentation programme writes them up (TODO "Revise the thin features", 3el/3dg).
 
 ## 8b. Decisions pending (format: question / options / recommendation / what it blocks). Never mixed into "Current truth".
 1. Tier A orphan/widow control for every table (LaTeX): default on or off? Options: on (never strand one body row; breaks nothing but changes page breaks of existing documents), opt-in. Recommendation: opt-in until 4.0's defaults list. Blocks: `table-keep` redesign.
 2. Tier B keep-whole by height: the default share of a page (the author said 35-40 % is a lot; Claude's pick 25 %) and whether to build it in the core at all (D84 #4 "not now"). Blocks: nothing urgent.
 4. `column-estimate: measure` as the DEFAULT at 4.0 and deleting the kludge: needs the 4.0 defaults list (decision G). Blocks: the true-estimator line.
-5. N144 #10-13 (table-keep, width modes: never answered); and the shipped-but-unconfirmed choices of section 6.
+5. The remaining table-keep questions (N144) and the shipped-but-unconfirmed choices of section 6.
 
 ## 9. Rules and answers not to re-ask
 - The `column-` family is the naming scheme; a whole-table width would be a separate future key `table-width`. `table-widths` stays accepted for ever (shipped in 3.25.0).
@@ -164,7 +167,7 @@ even without an attribute line.
 
 ## 10. Entries behind this file (history; read only for the story)
 3dj (plan 2026-10-26: 9 decisions), 3dl (word floor/ceiling/outlier, nine additions, raw-TeX kludge), 3cf (table-keep), 3ge (measure design, mechanical choices of 2026-11-17), 3el (ASCII repair), 3fa and 3ez (cell tags, prototype answers), 3dc (`\md{}` inside cells: Markdown in a raw TeX wrapper is parsed),
-D207, v3.34.349 (absolute widths) and v3.34.350 (vertical layout), v3.34.350a (tag compatibility), v3.34.351 (zebra and rules), N145 (measured widths took a multiword inline-code cell as one word: fixed 3.34.54), N144 #10-13, D84 #4, D103 #5 (measure as opt-in, kludge kept as fast mode), D106 #1 (built overnight).
+D207, v3.34.349 (absolute widths) and v3.34.350 (vertical layout), v3.34.350a (tag compatibility), v3.34.351 (zebra and rules), v3.34.351a (width modes), N145 (measured widths took a multiword inline-code cell as one word: fixed 3.34.54), N144 #10-13, D84 #4, D103 #5 (measure as opt-in, kludge kept as fast mode), D106 #1 (built overnight).
 
 ## 11. Documentation coverage check, 2026-11-30 (input for the documentation programme; the three sources compared)
 - No VALUE contradiction found between README, reference.md and the registry for the settings that two of them mention (`column-outlier` 2/4/30, `column-word-floor-limit` 16, `table-chars` 95, `table-colons` ignore, `column-ceil-margin` 25 %, `table-row-spacing` 1.4, `table-style` off). This was a sample check, not exhaustive.

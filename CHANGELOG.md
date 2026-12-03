@@ -1,5 +1,13 @@
 # Changelog — pdfmd.py
 
+## v3.34.376a — 2026-12-03
+
+Pre-edit state: commit `40d453ed`. [tables] Document the author's decision to keep
+the three width modes. The reference and design now distinguish selecting a mode
+from setting explicit widths on the pipe-table attribute line. The documentation
+check failed before and passed after. The existing writer and width-mode tests
+exercise the same spellings. The broader unusual-input audit stays open.
+
 ## v3.34.376 — 2026-12-03
 
 Pre-edit state: commit `729dd4f6`. [tables] The `table-style` selector accepts
