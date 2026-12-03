@@ -290,6 +290,7 @@ jobs:
           brew install --cask basictex
           brew install poppler
           texbin=/Library/TeX/texbin
+          sudo "$texbin/tlmgr" update --self
           sudo "$texbin/tlmgr" install collection-latexrecommended luaotfload bookmark fvextra
           printf '%s\n' "$texbin" >> "$GITHUB_PATH"
       - run: python -m pip install .

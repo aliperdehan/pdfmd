@@ -1,5 +1,15 @@
 # Changelog — pdfmd.py
 
+## v3.34.431a — 2026-12-04
+
+Pre-edit state: commit `ea3ce992`. The macOS LaTeX job installs BasicTeX and then its
+packages with `tlmgr`. The BasicTeX cask is older than the TeX Live package repository,
+and `tlmgr` then stops with "tlmgr itself needs to be updated" before it installs
+anything, so the job failed in its install step on every run (it was cancelled in the
+first CI run of the 3.34 line and failed in the next two). The step now runs
+`tlmgr update --self` first. No shipped code changes; the next CI run shows whether the
+job gets as far as the tests.
+
 ## v3.34.431 — 2026-12-03
 
 Pre-edit state: commit `9230d8f4`.
