@@ -1,5 +1,13 @@
 # Changelog — pdfmd.py
 
+## v3.34.376b — 2026-12-03
+
+Pre-edit state: commit `ecb5997c`. The caption opt-out test (3.34.376) expected the bare
+opening tag `<table id="tbl:tagged">`, but Pandoc 3.13 also writes the caption's own
+`table-style=off` as a `data-table-style` attribute, so the test failed on that Pandoc and
+passed on 3.1.3. The test now accepts the attribute and asserts that the opted-out table
+carries no zebra class. Tests only; no shipped code changed.
+
 ## v3.34.376a — 2026-12-03
 
 Pre-edit state: commit `40d453ed`. [tables] Document the author's decision to keep

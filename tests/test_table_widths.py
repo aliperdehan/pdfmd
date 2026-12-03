@@ -592,7 +592,9 @@ class RowStyles(unittest.TestCase):
     def test_a_caption_overrides_zebra_for_one_table_without_losing_the_label(self):
         body = self.TABLE + "\nTable: Tagged {#tbl:tagged table-style=off}\n\n" + self.TABLE
         html, _ = export_table(self, body, "pdfmd-options: {table-style: zebra}", writer="html")
-        self.assertRegex(html, r'<table id="tbl:tagged">')
+        # Pandoc 3.13 keeps the caption's own `table-style` as a data attribute on the table: harmless, and the label stays
+        self.assertRegex(html, r'<table id="tbl:tagged"(?: data-table-style="off")?>')
+        self.assertNotIn("pdfmd-table-zebra", html.split("</table>")[0])
         self.assertEqual(html.count('class="pdfmd-table-zebra"'), 1)
 
     def test_office_skips_styles_with_one_muteable_note(self):
