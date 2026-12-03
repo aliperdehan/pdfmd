@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import contextlib
+import functools
 import io
 import json
 import shutil
@@ -154,6 +155,52 @@ class ConverterLists(unittest.TestCase):
         self.assertEqual(status, 0, stdout + stderr)
         self.assertIn("### Engine card authoring", stdout)
         self.assertIn("`retryable`", stdout)
+
+    def test_reference_documents_default_odt_failure_and_list_length(self):
+        status, stdout, stderr = self.run_pdfmd("--doc", "reference")
+        self.assertEqual(status, 0, stderr)
+        reference = " ".join(stdout.split())
+        self.assertIn("A failed DOCX build or LibreOffice conversion stops the build.", reference)
+        self.assertIn("Converter lists have no entry count cap.", reference)
+
+    @unittest.skipUnless(shutil.which("pandoc"), "needs Pandoc")
+    def test_default_odt_stops_after_a_writer_or_conversion_failure(self):
+        output = self.folder / "output.odt"
+        build = pdfmd._convert_one_core
+        for failure in ("docx", "soffice"):
+            targets = []
+
+            @functools.wraps(build)
+            def writer(*args, **kwargs):
+                targets.append(kwargs["target_format"])
+                if failure == "docx":
+                    return self.source, False, "DOCX fixture failed"
+                return build(*args, **kwargs)
+
+            with self.subTest(failure=failure), mock.patch.object(pdfmd, "_convert_one_core", writer), \
+                    mock.patch.object(pdfmd, "resolve_soffice", return_value=sys.executable), \
+                    mock.patch.object(pdfmd, "run_soffice_convert", return_value=(False, "soffice fixture failed")) as run:
+                output.write_bytes(b"previous output")
+                status, stdout, stderr = self.run_pdfmd(self.source, "-o", output)
+                self.assertEqual(status, 1, stdout + stderr)
+                self.assertEqual(targets, ["docx"])
+                self.assertEqual(run.call_count, int(failure == "soffice"))
+                self.assertEqual(output.read_bytes(), b"previous output")
+
+    def test_plain_doctor_starts_only_the_unnamed_cards_version_probe(self):
+        marker = self.folder / "probe.log"
+        probe = self.folder / "probe.py"
+        probe.write_text("from pathlib import Path\nimport sys\n"
+                         "with Path(sys.argv[1]).open('a', encoding='utf-8') as log:\n"
+                         "    log.write(sys.argv[2] + '\\n')\n"
+                         "print('stand-in 1.2')\n", encoding="utf-8")
+        self.write_card("unnamed", program={"name": "stand-in",
+                        "version-probe": [str(probe), str(marker), "probe"], "version-regex": r"stand-in (\d+\.\d+)"},
+                        command=[str(probe), str(marker), "convert", "{in}", "{out}"])
+        status, stdout, stderr = self.run_pdfmd("--doctor")
+        self.assertEqual(status, 0, stdout + stderr)
+        self.assertIn("stand-in 1.2", stdout)
+        self.assertEqual(marker.read_text(encoding="utf-8"), "probe\n")
 
     def test_doctor_and_kits_show_order_and_do_not_start_a_converter(self):
         self.write_card("later", rank=8)

@@ -1,5 +1,5 @@
 # Design: the kit container (decision C): kinds, engine kits, the chemistry kit, GUI kits, presets and the first-run setup (draft 1, public-safe body)
-True as of pdfmd 3.34.423 (2026-12-03; Bound engine card stderr regex matching).
+True as of pdfmd 3.34.423a (2026-12-03; Document and verify the ODT stop rule and doctor probe).
 Marks: [exists] found in the checkout (by that script, or measured by hand on 2026-12-01 and stated with its number); [docs] documented in the repository; [entry] only in an old entry, never re-checked.
 History: notes entries D151 (kits as the extension model), D161 (tiers), D162 (themes as data), D164 #4 (built, moved to a kit, or kept as is), D171-D175 (stale PDF, wordcraft-cli, decisions B and E), D173 (trust), N165 (engines as kits), N166 (Colophon as kits), N167 (setup window and presets); kits.md (what a kit is today), routes.md (engines), install.md (`--install`).
 This file is the PLAN for the container that every moved feature needs. The author's words of 2026-12-01: "everything we want needs a container regardless, we need to build kits anyway".
@@ -66,7 +66,7 @@ converter card in `--doctor` and `--kits`. Naming it in the PDF list is refused.
 | Output | Default | Other existing route |
 | --- | --- | --- |
 | DOCX and FB2 | Pandoc | `-e calibre`, from an EPUB |
-| ODT | LibreOffice from Pandoc's DOCX, falling back to Pandoc's OpenDocument writer | An ODT/OTT reference selects Pandoc in auto, or set `odt.engine` |
+| ODT | LibreOffice from Pandoc's DOCX. If LibreOffice is missing, use Pandoc's OpenDocument writer | An ODT/OTT reference selects Pandoc in auto, or set `odt.engine` |
 | RTF, plain text and EPUB | Pandoc | `-e soffice` from DOCX or `-e calibre` from EPUB |
 | DOC | LibreOffice from DOCX | |
 | AZW3 and the other Calibre-only formats | Calibre from Pandoc's EPUB | |
@@ -88,6 +88,8 @@ LibreOffice and Calibre were not run.
   A genuine failure stops with its message. A named converter stays in the user's
   list. A missing sole choice is an error with a fix. Passing over one choice in an
   ordered list produces a note.
+  Lists have no entry count cap. In the default ODT route, an attempted DOCX
+  build or conversion that fails stops the build.
 
 ### Built in 3.34.377
 

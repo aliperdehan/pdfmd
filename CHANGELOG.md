@@ -1,5 +1,17 @@
 # Changelog — pdfmd.py
 
+## v3.34.423a — 2026-12-03
+
+Pre-edit state: commit `24df00bc`.
+
+[kits] The default ODT route already stopped on a failed DOCX build
+or LibreOffice conversion. Document that missing LibreOffice is the
+condition that advances to Pandoc, and state that lists have no entry
+count cap. The reference assertions failed before the update. Behaviour
+tests pass before and after: a Python card records just the version
+probe, and stand-ins exercise both ODT failures and preserve the old
+output. LibreOffice was not run.
+
 ## v3.34.423 — 2026-12-03
 
 Pre-edit state: commit `b8a20268`.

@@ -642,6 +642,8 @@ Calibre as a writer (v3.29.0): `-o book.azw3` / `--to azw3` (azw3, mobi, kepub, 
 txtz: the twelve only Calibre writes) has Pandoc write an EPUB 3 in a scratch folder and `ebook-convert` make the ebook
 from it; epub, docx, rtf, txt and fb2 go the same way only with `-e calibre` on the command line. One document at a
 time. LibreOffice writes `.doc` and, by default, `.odt` (rtf, txt, epub with `-e soffice` first) from Pandoc's Word file.
+In the default ODT route, a missing LibreOffice advances to Pandoc's OpenDocument writer.
+A failed DOCX build or LibreOffice conversion stops the build.
 For a named non-PDF writer list, use `--converter docx=pandoc,calibre`.
 The flag can be repeated for different formats. Put the same lists under
 `options.converters` in the config file or under `pdfmd-options.converters`
@@ -666,6 +668,7 @@ The list advances when a converter's program is missing or the converter
 declares that failure retryable. A note names a choice passed over. A missing
 sole choice reports an error and an installation hint. Other failures stop
 with the converter's own message.
+Converter lists have no entry count cap.
 
 A browser is an engine too (v3.29.0): `-e edge|chrome|chromium|brave|browser` has it print the HTML page headless.
 The math: a target that can show pictures gets each formula drawn by LaTeX (the Word route's `latex: images`; the
