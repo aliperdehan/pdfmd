@@ -1,5 +1,5 @@
 # Design: tables (PILOT, third version)
-True as of pdfmd 3.34.375 (2026-12-03, vertical alignment and minimum heights across writers).
+True as of pdfmd 3.34.375 (2026-12-03, tag compatibility checked in the lettered entry).
 Marks: [exists] = the named setting/file/test was found in the checkout by that script (says nothing about behaviour); [docs] = behaviour stated in README / docs/reference.md / the `--setup` registry; [entry] = only in an old entry, never re-checked (may be stale). An unmarked statement is from entries.
 
 What this file is: the DESIGN of how pdfmd treats tables: the decisions, the reasons, the traps, what was measured and what was refused. It is NOT the user
@@ -101,8 +101,26 @@ Why LaTeX-only and why characters: nothing about the printed width is known befo
   The older Pandoc Typst writer generates placeholder cells at spanned positions. Word uses `w:vAlign` and
   `w:trHeight w:hRule="atLeast"`. ODT clones styles for the affected cells and rows, setting `style:vertical-align`
   and `style:min-row-height`. A row's height overrides the table height, which supplies the default minimum for each row.
-- Not built: exact row height; `j`; the native (no-Pandoc) tier reads no tags; `table-keep` and nulabreport's `labtabular` with a longtblr table untested; grid tables get no valign/sizes; a tool that writes tags into the source.
+- Open: exact row height, `j`, and a tool that writes tags into the source.
 - nulabreport side (owed in ITS repo): `nulabreport.lua` `render_row` ignores `row_span` and forces `\multicolumn{n}{c}`: plan `\multirow` in all three writers + a smoke case. Because pdfmd's cell filter runs BEFORE `nulabreport.lua`, a valign/height table is a raw longtblr that nulabreport never styles: pdfmd draws hlines/vlines itself under `tablestyle: grid`.
+
+### What tags promise
+
+The source pre-pass recognises pipe tables. Grid tables use Pandoc's own syntax and span model, and the native
+tier reads the pipe-table tags and the attribute line as ordinary source text. A pipe table with tags for
+horizontal alignment and spans reaches later Lua filters as a Pandoc table with the spans already in its cells.
+Per-cell horizontal alignment is also expressed in raw LaTeX where Pandoc's LaTeX writer needs it.
+
+A pipe table rebuilt as tabularray `longtblr` reaches later filters as a raw LaTeX block. Beamer's writer
+places the block inside its frame. A downstream `Table` handler, including the route that makes
+nulabreport's `labtabular`, skips the block. pdfmd still forwards `tablekeep` metadata. The later filter
+cannot apply it through a `Table` handler to that block. pdfmd draws the rebuilt table's rules itself when
+`tablestyle: grid` is set. The `row_span` handling in nulabreport's own writers belongs in its repository.
+The regression uses project-filter stand-ins to check the hand-off on both Pandoc versions.
+
+Pandoc 3.1.3's Typst writer flattens spans. The newer writer can emit invalid Typst when a span covers an
+entire row. Pandoc 3.13 was checked with a header span covering the next row, which emitted a stray comma
+even without an attribute line.
 
 ## 7. Keeping a table on one page (`table-keep`, 3.30.2; tests/test_table_keep.py) and CSV tables
 - `--table-keep N` / `table-keep` is ONLY a pass-through (`-M tablekeep=N`) to nulabreport's Lua filter (default 10 rows there; 0 = let every table break; per table `{.keep}`/`{.nokeep}`/`{keep=N}`). For any other document it does nothing.
@@ -113,7 +131,7 @@ Why LaTeX-only and why characters: nothing about the printed width is known befo
 
 ## 8. Open items (TODO.md "Tables line" and related; nothing is promised)
 1. True width estimator (kills the constants and the kludge): measure mode covers LaTeX/Typst; the count mode keeps its guesses on purpose as "fast, imperfect, good enough" (author, D103).
-2. Cell tags beyond LaTeX (see section 6 "Not built"); `longtblr` tables as raw LaTeX to later filters.
+2. Exact row heights, justification and source-writing tools for cell tags (section 6).
 3. Row legibility beyond `spaced` (zebra, rules): the `table-style` spellings undecided.
 4. `table-keep` tiers (section 7), N144 #10-13 (table-keep / width-mode questions never answered).
 5. `measure` for Word/ODT, then as default at 4.0; combinations of width modes, more per-table spellings.
@@ -135,7 +153,7 @@ Why LaTeX-only and why characters: nothing about the printed width is known befo
 
 ## 10. Entries behind this file (history; read only for the story)
 3dj (plan 2026-10-26: 9 decisions), 3dl (word floor/ceiling/outlier, nine additions, raw-TeX kludge), 3cf (table-keep), 3ge (measure design, mechanical choices of 2026-11-17), 3el (ASCII repair), 3fa and 3ez (cell tags, prototype answers), 3dc (`\md{}` inside cells: Markdown in a raw TeX wrapper is parsed),
-D207, v3.34.349 (absolute widths) and v3.34.350 (vertical layout), N145 (measured widths took a multiword inline-code cell as one word: fixed 3.34.54), N144 #10-13, D84 #4, D103 #5 (measure as opt-in, kludge kept as fast mode), D106 #1 (built overnight).
+D207, v3.34.349 (absolute widths) and v3.34.350 (vertical layout), v3.34.350a (tag compatibility), N145 (measured widths took a multiword inline-code cell as one word: fixed 3.34.54), N144 #10-13, D84 #4, D103 #5 (measure as opt-in, kludge kept as fast mode), D106 #1 (built overnight).
 
 ## 11. Documentation coverage check, 2026-11-30 (input for the documentation programme; the three sources compared)
 - No VALUE contradiction found between README, reference.md and the registry for the settings that two of them mention (`column-outlier` 2/4/30, `column-word-floor-limit` 16, `table-chars` 95, `table-colons` ignore, `column-ceil-margin` 25 %, `table-row-spacing` 1.4, `table-style` off). This was a sample check, not exhaustive.

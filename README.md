@@ -2509,7 +2509,9 @@ start at the top of their row, so `m` and `b` mean the middle and the bottom of 
 ordinary Pandoc table. HTML gets a `vertical-align` style. Typst combines vertical alignment with the cell's horizontal
 alignment. Word and ODT store the alignment in the cell properties. Without `tabularray` (`kpsewhich` cannot find it)
 the vertical letters are ignored in a LaTeX build, with one NOTE. A table drawn this way is raw LaTeX to every filter
-that runs after pdfmd's cell filter (your own Lua filters, `table-keep`), so such a filter does not see it as a table; Beamer is untested.
+that runs after pdfmd's cell filter. A later filter's table handler sees a pipe table with spans and horizontal alignment,
+but receives no table node for a `longtblr`. This also applies to nulabreport's `labtabular` and `table-keep`.
+Beamer exports the rebuilt table as `longtblr` inside its frame.
 Cross-references (`@tbl:id`) and citations in the caption are resolved before the table is rebuilt, so they work.
 
 With `tablestyle: grid` in the metadata (the key nulabreport and its kits use) a rebuilt table has every rule drawn (`hlines`, `vlines`)

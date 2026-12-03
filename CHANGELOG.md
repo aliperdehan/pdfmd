@@ -1,5 +1,16 @@
 # Changelog — pdfmd.py
 
+## v3.34.375a — 2026-12-03
+
+Pre-edit state: commit `c23af692`. [tables] Specify the pipe-table tag hand-off:
+a table with horizontal alignment and spans remains a table to later filters;
+a rebuilt tabularray table is raw LaTeX. Regressions for a project filter,
+labtabular and table-keep stand-ins, Beamer source, the native tier and grid
+input passed against the existing behaviour with Pandoc 3.13 and 3.1.3. A Beamer
+PDF built with Pandoc 3.13 and LuaLaTeX. Pandoc 3.13's existing Typst source
+error for a fully covered row is recorded. The external nulabreport filter
+was not run.
+
 ## v3.34.375 — 2026-12-03
 
 Pre-edit state: commit `039c17f4`. [tables] Typst, Word and ODT exports now apply

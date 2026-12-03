@@ -514,13 +514,13 @@ class Sizes(unittest.TestCase):
         self.addCleanup(self.temporary.cleanup)
         self.root = Path(self.temporary.name).resolve()
 
-    def build(self, body: str, to: str = "tex", options: str = "") -> tuple[subprocess.CompletedProcess, str]:
+    def build(self, body: str, to: str = "tex", options: str = "", *extra: str) -> tuple[subprocess.CompletedProcess, str]:
         front = f"pdfmd-options: {{{options}}}\n" if options else ""
         (self.root / "d.md").write_text(f"---\ntitle: T\n{front}---\n\n{body}", encoding="utf-8")
-        out = self.root / f"out.{to}"
+        out = self.root / ("out.tex" if to == "beamer" else f"out.{to}")
         out.unlink(missing_ok=True)
         done = subprocess.run([sys.executable, str(ROOT / "scripts" / "pdfmd"), "d.md", "--to", to, "-o", out.name, "--no-stamp",
-                               "--no-backup", "--no-auto", "crossref"], cwd=self.root, capture_output=True, text=True,
+                               "--no-backup", "--no-auto", "crossref", *extra], cwd=self.root, capture_output=True, text=True,
                               env={**os.environ, "PDFMD_CONFIG": "off", "PDFMD_BUILD_LOG": "off",
                                    "XDG_CACHE_HOME": str(self.root / "cache"), "PDFMD_NO_SOFFICE": "1"})
         if to in ("docx", "odt") and out.exists():
@@ -708,6 +708,85 @@ class Sizes(unittest.TestCase):
         self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
         self.assertIn("WARN  cell-tags", done.stdout)
         self.assertIn("col9.width", done.stdout)
+
+
+class TagCompatibility(unittest.TestCase):
+    PIPE = "| Name | Score | Extra |\n|---|---|---|\n| &c& Joined | << | Last |\n"
+    GRID = ("+-----------+-------+\n| Name      | Score |\n+===========+=======+\n"
+            "| &c& Token | 2     |\n+-----------+-------+\n\n{width=3cm}\n")
+
+    setUp = Sizes.setUp
+    build = Sizes.build
+
+    def probe(self):
+        (self.root / "d.lua").write_text(r"""
+function Pandoc(doc)
+  local blocks = doc.blocks:walk({
+    Table = function(tbl)
+      local cell = tbl.bodies[1].body[1].cells[1]
+      local info = string.format("%% table seen with colspan %d and %s", cell.col_span, cell.alignment)
+      return {pandoc.RawBlock("latex", info), tbl}
+    end,
+  })
+  local keep = doc.meta.tablekeep
+  if keep then blocks:insert(1, pandoc.RawBlock("latex", "% tablekeep " .. pandoc.utils.stringify(keep))) end
+  return pandoc.Pandoc(blocks, doc.meta)
+end
+""", encoding="utf-8")
+
+    @unittest.skipUnless(shutil.which("pandoc"), "needs Pandoc")
+    def test_pipe_table_tags_remain_visible_to_project_filters(self):
+        self.probe()
+        done, tex = self.build(self.PIPE)
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.assertIn("% table seen with colspan 2 and AlignCenter", tex)
+        self.assertIn(r"\begin{longtable}", tex)
+
+    @unittest.skipUnless(shutil.which("pandoc") and TABULARRAY, "needs Pandoc and tabularray")
+    def test_a_rebuilt_table_bypasses_the_table_handler_used_by_labtabular(self):
+        (self.root / "d.lua").write_text(r"""
+function Table(tbl)
+  return pandoc.RawBlock("latex", "\\begin{labtabular}{}{}\n\\end{labtabular}")
+end
+""", encoding="utf-8")
+        done, tex = self.build(self.PIPE + "\n" + self.PIPE + "\n{height=1cm}\n")
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.assertEqual(tex.count(r"\begin{labtabular}"), 1)
+        self.assertEqual(tex.count(r"\begin{longtblr}"), 1)
+
+    @unittest.skipUnless(shutil.which("pandoc") and TABULARRAY, "needs Pandoc and tabularray")
+    def test_table_keep_forwards_metadata_even_when_the_table_is_raw_latex(self):
+        self.probe()
+        done, tex = self.build(self.PIPE + "\n{height=1cm}\n", "tex", "", "--table-keep", "3")
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.assertIn("% tablekeep 3", tex)
+        self.assertIn(r"\begin{longtblr}", tex)
+        self.assertNotIn("% table seen", tex)
+
+    @unittest.skipUnless(shutil.which("pandoc") and TABULARRAY, "needs Pandoc and tabularray")
+    def test_beamer_export_uses_longtblr_inside_the_frame(self):
+        text = "## Slide\n\n" + self.PIPE + "\n{height=1cm}\n"
+        done, tex = self.build(text, "beamer")
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        frame = tex.split(r"\begin{frame}", 1)[1].split(r"\end{frame}", 1)[0]
+        self.assertIn(r"\begin{longtblr}", frame)
+        self.assertIn("row{2}={ht=1cm}", frame)
+        self.assertIn("cell{2}{1}={c=2}{halign=c}", frame)
+
+    def test_native_prepass_leaves_tags_and_attribute_line_as_text(self):
+        source, _ = pdfmd.normalise_gfm(self.PIPE + "\n{width=3cm}\n", "inkmd")
+        self.assertIn("&c& Joined | <<", source.text)
+        self.assertIn("{width=3cm}", source.text)
+        self.assertNotIn("<pc", source.text)
+
+    @unittest.skipUnless(shutil.which("pandoc"), "needs Pandoc")
+    def test_grid_table_does_not_read_pipe_table_tags_or_attributes(self):
+        done, html = self.build(self.GRID, "html")
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.assertIn("<table", html)
+        self.assertIn("&amp;c&amp; Token", html)
+        self.assertIn("{width=3cm}", html)
+        self.assertNotIn("width: 3cm", html)
 
 
 if __name__ == "__main__":
