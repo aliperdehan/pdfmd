@@ -1,5 +1,17 @@
 # Changelog — pdfmd.py
 
+## v3.34.441a — 2026-12-03
+
+Pre-edit state: commit `dc54e391`.
+
+Pandoc 3.1.3 can keep a defaults file’s CSL style when the defaults are the only source of
+citeproc. Document the scope of the override and the explicit citeproc flag that selects
+the command-line style. The named ODT underline styles work on Pandoc 3.1.3.
+
+A defaults-only citeproc build used the defaults style with Pandoc 3.1.3 and the
+command-line style with 3.13. Adding an explicit citeproc flag selected the command-line
+style on 3.1.3. No shipped code changes.
+
 ## v3.34.441 — 2026-12-03
 
 Pre-edit state: commit `5fe94f38`.

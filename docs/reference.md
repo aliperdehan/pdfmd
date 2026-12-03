@@ -234,6 +234,9 @@ A part's own leading front matter remains discarded.
 Word carries `::: keep` (also `nobreak`, `keep-together`, a div with
 `break-inside: avoid`, or `\begin{samepage}`) using Word's keep-lines and
 keep-with-next properties within the block. Pandoc's OpenDocument writer
+applies `PdfmdCenter` to centred paragraphs. `PdfmdHighlight` needs Pandoc 3.2
+or later for OpenDocument. The named underline character styles work with
+Pandoc 3.1.3 and later. OpenDocument starts landscape
 applies `PdfmdCenter` to centred paragraphs. OpenDocument supports the named
 underline character styles from Pandoc 3.1.3. `PdfmdHighlight` needs Pandoc 3.2
 or later. Earlier versions keep the highlighted text and its emphasis.
@@ -349,7 +352,10 @@ The setting affects the combined reference list from citeproc. CSL `entry-spacin
 `pdfmd-options.csl` accepts a path or a mapping such as `{file: apa.csl, spacing: style}`. Relative paths use the same
 lookup as root `csl:`. The style comes from `--csl` or command-line `csl` metadata, then Pandoc defaults,
 then `pdfmd-options.csl`, then root `csl:`. A second defaults file can add metadata without replacing
-a CSL entry in the first. When files differ,
+a CSL entry in the first. On Pandoc 3.1.3, if only the defaults enable
+`citeproc: true`, Pandoc can keep their CSL style despite an explicit `--csl`.
+Pass `--citeproc` alongside `--csl` to select the explicit style in that case.
+When files differ,
 one WARN names the choices. If `bibliography-line-spacing` and `csl.spacing` differ, one WARN names both and
 `bibliography-line-spacing` wins.
 For its own defaults lookup, pdfmd expands `${.}` to the defaults file's directory in top-level scalar paths such
