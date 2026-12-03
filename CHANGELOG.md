@@ -1,5 +1,12 @@
 # Changelog — pdfmd.py
 
+## v3.34.361 — 2026-12-03
+
+Pre-edit state: commit `f2ca7b7`. Project settings could remove or raise the timeout for
+PDF shrinking. Keep its existing zero and negative unlimited syntax, with an unlimited
+project request now subject to the user ceiling. Tests cover all permission sources,
+invalid values, and a PDF build through the InkMD route.
+
 ## v3.34.360 — 2026-12-03
 
 Pre-edit state: commit `f77ef62`. A document could extend diagram runs or remove their

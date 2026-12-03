@@ -1894,6 +1894,7 @@ folder for its documents. The older Lua-only trust list still applies to Lua.
   document value can only remove a finite cap with permission.
 - `diagram-timeout` counts seconds, with zero disabling drawing and a negative
   value requesting an unlimited run.
+- `shrink-timeout` counts seconds. Zero and negative values request an unlimited shrink run.
 
 ### Installation source and updates
 

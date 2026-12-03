@@ -18,6 +18,7 @@ import isolation_support  # noqa: E402,F401
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 import pdfmd  # noqa: E402
+from test_document_limits import LimitProject  # noqa: E402
 
 import pypdf  # noqa: E402
 
@@ -112,7 +113,8 @@ class Setting(unittest.TestCase):
             document.write_text("---\ntitle: T\npdfmd-options:\n  shrink-timeout: 7\n---\n\nText\n", encoding="utf-8")
             self.assertEqual(shrink.timeout_for(document, []), 7)
             document.write_text("---\ntitle: T\npdfmd-options:\n  shrink-timeout: 0\n---\n\nText\n", encoding="utf-8")
-            self.assertIsNone(shrink.timeout_for(document, []))
+            with mock.patch.object(pdfmd, "ALLOW_DOCUMENT_LIMITS_CLI", (("shrink-timeout",),), create=True):
+                self.assertIsNone(shrink.timeout_for(document, []))
 
 
     def test_nonfinite_timeout_is_rejected_like_other_invalid_values(self):
@@ -126,6 +128,18 @@ class Setting(unittest.TestCase):
                         f"---\npdfmd-options: {{shrink-timeout: {value}}}\n---\n\nText\n", encoding="utf-8")
                     self.assertEqual(shrink.timeout_for(document, []), shrink.SHRINK_TIMEOUT)
                     self.assertIn("shrink-timeout must be a finite number; using 120 seconds", err.getvalue())
+
+
+class Limits(LimitProject):
+    def test_shrink_timeout_cannot_be_removed_without_permission(self):
+        self.assert_policy("shrink-timeout", "{shrink-timeout: 80}", "{shrink-timeout: 1}",
+                           "{shrink-timeout: 0}", (80, 1, None),
+                           lambda: shrink.timeout_for(self.source, []))
+
+    def test_pdf_build_clamps_shrink_timeout(self):
+        self.configure("{shrink-timeout: 80}")
+        self.put("{shrink-timeout: 0}")
+        self.assert_clamped_build("shrink-timeout", "-t", "pdf", "-e", "inkmd")
 
 
 class Providers(unittest.TestCase):

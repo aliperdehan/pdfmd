@@ -110,20 +110,26 @@ def resolve_mode(md_path: Path, metadata_files: list[Path]) -> str:
 
 
 def timeout_for(md_path: Path, metadata_files: list[Path]) -> float | None:
-    """Seconds one run of the tool may take (`shrink-timeout`); None for no limit (0 or a negative number)."""
-    value = _setting(md_path, metadata_files, "shrink-timeout")
-    try:
-        number = core.option_flag_number(value)
-    except OverflowError:
-        number = None
-    if number is not None and math.isfinite(number):
-        return number if number > 0 else None
-    if value is not None and "timeout" not in _SAID:
-        _SAID.add("timeout")
-        emit("note", "shrink-timeout-invalid",
-             f"NOTE  shrink: shrink-timeout must be a finite number; using {SHRINK_TIMEOUT:g} seconds",
-             file=sys.stderr)
-    return SHRINK_TIMEOUT
+    """Seconds one run of the tool may take, or None for no limit."""
+    from pdfmd_config.limits import resolve
+
+    def parse(value):
+        try:
+            number = core.option_flag_number(value)
+        except OverflowError:
+            number = None
+        if number is not None and math.isfinite(number):
+            return number if number > 0 else None
+        if value is not None and "timeout" not in _SAID:
+            _SAID.add("timeout")
+            emit("note", "shrink-timeout-invalid",
+                 f"NOTE  shrink: shrink-timeout must be a finite number; using {SHRINK_TIMEOUT:g} seconds",
+                 file=sys.stderr)
+        return SHRINK_TIMEOUT
+
+    return resolve(md_path, metadata_files, "shrink-timeout", SHRINK_TIMEOUT, parse,
+                   rank=lambda value: float("inf") if value is None else value,
+                   include_metadata=md_path.suffix.lower() in (".md", ".markdown"))
 
 
 # -- What is installed --------------------------------------------------------------------------------------------------
