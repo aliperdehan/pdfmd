@@ -1,5 +1,12 @@
 # Changelog — pdfmd.py
 
+## v3.34.401 — 2026-12-03
+
+Pre-edit state: commit `f91231c6`. [kits] The resource note could name a report
+file whose removal only exposed another local copy. Keep the real winner first
+and list the remaining contained report copies. The two-folder regression failed
+before and passed after, alongside the existing one-folder and mute checks.
+
 ## v3.34.400 — 2026-12-03
 
 Pre-edit state: commit `aad13e78`. [tables] Raw metadata could select a file

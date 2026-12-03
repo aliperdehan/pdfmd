@@ -273,6 +273,17 @@ class Resources(Scratch):
             self.assertEqual(muted.returncode, 0, muted.stderr)
             self.assertNotIn("kit-resource-hidden", muted.stdout)
 
+    def test_doctor_names_every_report_file_hiding_the_kit(self):
+        first = write(self.doc.parent / "refs.bib")
+        second = write(self.doc.parent / "metadata" / first.name)
+        shelf = write(self.first / first.name)
+        done = self.run_pdfmd("--doctor", "-e", "inkmd", "--path-style", "full")
+        self.assertEqual(done.returncode, 0, done.stderr + done.stdout)
+        note, = [line for line in done.stdout.splitlines() if line.startswith("NOTE  kit-resource-hidden:")]
+        for path in (first, second, shelf):
+            self.assertIn(str(path), note)
+        self.assertIn("Remove or rename all report files", note)
+
     @unittest.skipUnless(shutil.which("pandoc"), "needs Pandoc")
     def test_build_reports_local_resource_precedence_only_in_verbose_and_the_record(self):
         self.doc.write_text("---\nbibliography: refs.bib\n---\nBody [@key].\n", encoding="utf-8")
