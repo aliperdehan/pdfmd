@@ -60,6 +60,14 @@ def with_pass_through(arguments: list[str], extras: list[str]) -> list[str]:
     return out + extras[rest:]
 
 
+class EngineRequest(argparse.Action):
+    """Keep the last engine as usual and count explicit occurrences for profiles."""
+
+    def __call__(self, parser, namespace, values, option_string=None):
+        namespace.engine_occurrences = getattr(namespace, "engine_occurrences", 0) + 1
+        setattr(namespace, self.dest, values)
+
+
 class HelpFormatter(argparse.HelpFormatter):
     def _format_actions_usage(self, actions, groups):
         # Python 3.9/3.10 leave spaces behind when a whole group is hidden,
@@ -596,7 +604,7 @@ def build_parser() -> argparse.ArgumentParser:
                         dest="destination_cwd",
                         help="save PDFs in the current working directory")
     parser.add_argument("-f", "--font", default=None, help="font to use if glyph fallback is needed")
-    parser.add_argument("-e", "--engine", nargs="?", const="", default=None,
+    parser.add_argument("-e", "--engine", action=EngineRequest, nargs="?", const="", default=None,
                         help="PDF engine, family (tex/html/typst/office), numeric shortcut, or alias; run "
                              "--check-dependencies to see engine choices. 'soffice' (family 'office') is "
                              "a last-resort fallback for Markdown/Pandoc input -- Pandoc -> .docx -> "
@@ -710,7 +718,10 @@ def build_parser() -> argparse.ArgumentParser:
                              "auto (default; a garbled text gets paragraphs only), force, or paragraphs (no structure). Writes "
                              "notes.md beside the text; with -o x.md that is all it does. Off unless asked")
     parser.add_argument("--profile", metavar="NAME",
-                        help="select a run profile (agent or off); overrides PDFMD_PROFILE and profile: in the user config")
+                        help="select a run profile (agent or off); overrides PDFMD_PROFILE and profile: in the user config. "
+                             "Agent builds one named Markdown file with isolated defaults and no engine fallback. "
+                             "Give one -e ENGINE for PDF and --rewrite to replace an existing -o file. "
+                             "Use --log FILE or --build-log MODE to request a saved diagnostic record")
     parser.add_argument("--setup", "--config", nargs="?", const="", metavar="SCREEN",
                         help="change pdfmd's global defaults from a menu (a numbered list; `--setup fancy` is the optional "
                              "full-screen one, installed by `pdfmd --install tui`) instead of editing the config file. "

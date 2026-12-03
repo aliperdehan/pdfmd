@@ -102,7 +102,7 @@ def known_lua() -> dict[str, str]:
 
 
 def remember_lua(entries: list[tuple[str, str]]) -> None:
-    if not entries:
+    if not entries or core.load_package("pdfmd_config").ISOLATED.get():
         return
     try:
         lua_known_path().parent.mkdir(parents=True, exist_ok=True)

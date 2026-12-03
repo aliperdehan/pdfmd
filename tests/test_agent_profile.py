@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import json
 import os
+import shutil
 from pathlib import Path
 import subprocess
 import sys
@@ -27,9 +29,10 @@ class AgentProfile(unittest.TestCase):
         self.env = {**os.environ, "PDFMD_CONFIG": str(self.config), "PDFMD_NO_PROMPT": "1",
                     "PDFMD_NO_SOFFICE": "1", "PDFMD_PROFILE": ""}
 
-    def call(self, *args, env=None):
+    def call(self, *args, env=None, script=None):
+        command = [str(CLI)] if script is None else ["-c", script, str(ROOT)]
         return subprocess.run(
-            [sys.executable, str(CLI), *map(str, args)], cwd=self.root,
+            [sys.executable, *command, *map(str, args)], cwd=self.root,
             env={**self.env, **(env or {})}, input="", capture_output=True,
             encoding="utf-8", errors="replace", timeout=30,
         )
@@ -76,3 +79,140 @@ class AgentProfile(unittest.TestCase):
         self.assertEqual(len(warnings), 2, done.stderr)
         self.assertTrue(any(self.source.name in line for line in warnings), warnings)
         self.assertTrue(any("config.yaml" in line for line in warnings), warnings)
+
+
+    def test_profile_requires_one_named_markdown_file(self):
+        qmd = self.source.with_suffix(".qmd")
+        rst = self.source.with_suffix(".rst")
+        pdf = self.source.with_suffix(".pdf")
+        for path in (qmd, rst, pdf):
+            path.write_text("Other input", encoding="utf-8")
+        for args in ((), (self.root,), (self.source, self.source), (qmd,), (rst,), (pdf,), ("-",),
+                     ("-b", self.source), ("--watch", self.source), ("-r", self.source),
+                     (self.source, "--from", "rst")):
+            with self.subTest(args=args):
+                done = self.call("--profile", "agent", *args, "-e", "inkmd")
+                self.assertEqual(done.returncode, 2, done.stderr)
+                self.assertIn("--profile off", done.stderr)
+
+    def test_pdf_requires_one_explicit_engine(self):
+        for args in ((), ("-e",), ("-e", "inkmd", "--engine=inkmd"),
+                     ("-e", "inkmd,typst"), ("-e", "native"), ("-e", "tex")):
+            with self.subTest(args=args):
+                done = self.call("--profile", "agent", self.source, *args)
+                self.assertEqual(done.returncode, 2, done.stderr)
+                self.assertIn("-e ENGINE", done.stderr)
+
+    def test_explicit_output_requires_rewrite(self):
+        output = self.root / "dest.pdf"
+        output.write_bytes(b"old output")
+        self.source.write_text("---\npdfmd-options: {rewrite: true}\n---\nText\n", encoding="utf-8")
+        args = ("--profile", "agent", self.source, "-e", "inkmd", "-o", output)
+        for flags in ((), ("--no-rewrite",)):
+            done = self.call(*args, *flags)
+            self.assertEqual(done.returncode, 2, done.stderr)
+            self.assertIn("--rewrite", done.stderr)
+            self.assertEqual(output.read_bytes(), b"old output")
+        done = self.call(*args, "--rewrite")
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertTrue(output.read_bytes().startswith(b"%PDF"))
+
+    def test_failed_engine_selection_keeps_the_public_output(self):
+        output = self.root / "dest.pdf"
+        output.write_bytes(b"old output")
+        done = self.call("--profile", "agent", self.source, "-e", "no-such-pdfmd-engine",
+                         "--rewrite", "-o", output)
+        self.assertEqual(done.returncode, 1, done.stderr)
+        self.assertIn("is out of date: this build failed", done.stderr)
+        self.assertEqual(output.read_bytes(), b"old output")
+        self.assertNotIn("OK    article.md >", done.stdout)
+
+
+
+    @unittest.skipUnless(shutil.which("pandoc"), "Pandoc is needed to reach the PDF engine")
+    def test_failed_engine_does_not_try_the_document_chain(self):
+        self.source.write_text("---\npdf-engine: lualatex,typst\n---\nText\n", encoding="utf-8")
+        script = '''
+import subprocess
+import sys
+from unittest.mock import patch
+sys.path.insert(0, sys.argv.pop(1))
+import pdfmd
+import pdfmd_build
+
+def render(command, engine, *args, **kwargs):
+    return subprocess.run([sys.executable, "-c",
+                           "import sys; print('engine tried: ' + sys.argv[1], file=sys.stderr); sys.exit(1)",
+                           engine], capture_output=True, text=True)
+
+with patch.object(pdfmd, "engine_executable", return_value=sys.executable), \
+     patch.object(pdfmd_build, "run_engine_command", side_effect=render):
+    pdfmd.main()
+'''
+        done = self.call("--profile", "agent", self.source, "-e", "lualatex", "--engine-fallback", "on",
+                         "--json", "--no-auto", "mainfont", "unicode", "texpackages", script=script)
+        self.assertEqual(done.returncode, 1, done.stderr)
+        self.assertIn("engine tried: lualatex", done.stderr)
+        self.assertNotIn("engine tried: typst", done.stderr)
+        self.assertEqual(json.loads(done.stdout)["fallbacks"], [])
+
+    @unittest.skipUnless(shutil.which("pandoc"), "Pandoc is needed for HTML output")
+    def test_isolation_keeps_only_named_settings_and_engine_free_output(self):
+        project = self.root / ".pdfmd"
+        project.mkdir()
+        self.config.write_text("options: {ok-delimiter: MACHINE}\n", encoding="utf-8")
+        (project / "config.yaml").write_text("options: {path-style: full}\n", encoding="utf-8")
+        (project / "metadata.yaml").write_text("title: Folder title\n", encoding="utf-8")
+        (self.root / "metadata.yaml").write_text("title: Discovered title\n", encoding="utf-8")
+        explicit = self.root / "named.yaml"
+        explicit.write_text("title: Explicit title\n", encoding="utf-8")
+        defaults = self.root / "settings.yml"
+        defaults.write_text("metadata: {author: Defaults author}\n", encoding="utf-8")
+        output = self.root / "dest.html"
+        base = (self.source, "-o", output, "--standalone")
+        standard = self.call(*base)
+        self.assertEqual(standard.returncode, 0, standard.stderr)
+        self.assertIn("MACHINE", standard.stdout)
+        self.assertIn("Discovered title", output.read_text(encoding="utf-8"))
+        isolated = self.call("--profile", "agent", *base, "--rewrite", "-y", explicit, "--defaults", defaults)
+        self.assertEqual(isolated.returncode, 0, isolated.stderr)
+        self.assertNotIn("MACHINE", isolated.stdout)
+        rendered = output.read_text(encoding="utf-8")
+        self.assertIn("Explicit title", rendered)
+        self.assertIn("Defaults author", rendered)
+        self.assertNotIn("Folder title", rendered)
+        isolated = self.call("--profile", "agent", *base, "--rewrite")
+        self.assertEqual(isolated.returncode, 0, isolated.stderr)
+        self.assertNotIn("Discovered title", output.read_text(encoding="utf-8"))
+
+    def test_explicit_diagnostic_destinations(self):
+        self.source.write_text("---\npdfmd-options: {history: {store: file}, build-log: on, log: implicit.log}\n---\nText\n",
+                               encoding="utf-8")
+        cache = self.root / "cache"
+        env = {"XDG_CACHE_HOME": str(cache), "LOCALAPPDATA": str(cache), "PDFMD_BUILD_LOG": "on"}
+        base = ("--profile", "agent", self.source, "-e", "inkmd")
+        builds = cache / "pdfmd" / "builds"
+        done = self.call(*base, env=env)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertFalse(builds.exists())
+        self.assertFalse((self.root / "implicit.log").exists())
+        self.assertFalse(self.source.with_suffix(".hst").exists())
+        self.assertNotIn("BUILD NOTES", self.source.read_text(encoding="utf-8"))
+        log = self.root / "diagnostics.log"
+        done = self.call(*base, "--log", log, "--json", "--build-log", "on", env=env)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertTrue(builds.is_dir())
+        self.assertIn("OK", log.read_text(encoding="utf-8"))
+        self.assertIsNotNone(json.loads(done.stdout)["record"])
+
+
+    @unittest.skipUnless(shutil.which("pandoc"), "Pandoc is needed for defaults files")
+    def test_defaults_cannot_add_input_files(self):
+        extra = self.root / "second.md"
+        extra.write_text("Extra input\n", encoding="utf-8")
+        defaults = self.root / "settings.yml"
+        defaults.write_text("input-files: [second.md]\n", encoding="utf-8")
+        done = self.call("--profile", "agent", self.source, "--to", "html", "--defaults", defaults)
+        self.assertEqual(done.returncode, 2, done.stderr)
+        self.assertIn("sets input-files", done.stderr)
+        self.assertFalse(self.source.with_suffix(".html").exists())

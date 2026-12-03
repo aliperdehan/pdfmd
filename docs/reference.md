@@ -1897,6 +1897,22 @@ An unknown profile name exits 2 and lists the known names. `--setup` and the tex
 form of `--doctor` show where the active profile was selected. Document front matter,
 folder settings, kits and Pandoc defaults cannot select a profile.
 
+The profile builds one existing Markdown file by path. Batch, report, watch and
+documents in parts need `--profile off`. The build uses built-in defaults, the named
+document, explicit `-y FILE` metadata and Pandoc `--defaults FILE`. It skips user and
+per-install config defaults, folder settings and automatic metadata selection.
+`--config` is another spelling of `--setup`.
+
+A PDF needs one explicit `-e ENGINE`, for example `-e inkmd`. An engine failure
+ends the build. Writers such as HTML and DOCX that need no engine can omit `-e`.
+An existing explicit `-o` destination requires `--rewrite`, including when the
+document already asks for rewriting. A refused request exits 2. When a failed
+build preserves an older output, pdfmd identifies it in the diagnostics.
+
+Use `--log FILE` for a transcript, `--build-log on|failed` for a cached build
+record, or `--json` for a result on stdout. Builds in the profile skip history,
+stamps and backups.
+
 ### Trusted folders
 
 `pdfmd --trust DIR` records the existing directory's resolved absolute path
@@ -2149,7 +2165,7 @@ a file that failed. `--verbose` adds a TIME line for every step. `build-time: on
 and `time-format: auto|clock|seconds|words|TEMPLATE` (`--time-format`; tokens {d} {h} {hh} {m} {mm} {s} {ss} {s1} {s2}
 {ms}) are `pdfmd-options` keys and `--setup` rows; the history file records the seconds as `took=`.
 
-Every build leaves a record (v3.31.5): a plain-text file in the cache (`cache: location`: ~/.cache/pdfmd/builds/, or
+By default, builds outside the agent profile leave a record (v3.31.5): a plain-text file in the cache (`cache: location`: ~/.cache/pdfmd/builds/, or
 .cache/pdfmd/builds/ beside the document) with the command line, the settings and versions, every command run, what pdfmd
 printed whatever --verbose said, what the engines answered, the steps and their times. A build that failed prints
 `full record: PATH`; `pdfmd --last-build FILE [--failed]` shows the newest. `build-log: on|failed|off` (--build-log MODE),

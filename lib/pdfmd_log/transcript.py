@@ -139,6 +139,8 @@ def result_scope(batch: bool, result):
 def destination(cli: Path | None, document: Path, metadata=()) -> Path | None:
     from pdfmd_log import output_setting
 
+    if cli is None and core.load_package("pdfmd_config").ISOLATED.get():
+        return None
     value = cli if cli is not None else output_setting("log", document, metadata)
     if value is None or value is False or value == "":
         return None

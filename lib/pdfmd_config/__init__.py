@@ -3,6 +3,7 @@
 from __future__ import annotations
 from pathlib import Path
 from functools import lru_cache
+from contextvars import ContextVar
 import os
 import re
 import sys
@@ -91,6 +92,7 @@ def data_root() -> Path:
 
 
 CONFIG_FILENAME = "config.yaml"
+ISOLATED = ContextVar("pdfmd_config_isolated", default=False)
 
 
 CONFIG_KEYS = ("translit", "options", "setup-ui", "disabled", "kits", "profile")
@@ -134,6 +136,8 @@ def config_root() -> Path:
 
 
 def config_path() -> Path | None:
+    if ISOLATED.get():
+        return None
     override = os.environ.get("PDFMD_CONFIG")
     if override:
         if override.strip().casefold() in {"", "off", "none"}:
@@ -193,12 +197,12 @@ def _global_config() -> tuple[list[tuple[str, Path, dict]], dict]:
 
 def global_config_layers() -> list[tuple[str, Path, dict]]:
     """The global configuration files, strongest first, with their unmixed settings."""
-    return _global_config()[0]
+    return [] if ISOLATED.get() else _global_config()[0]
 
 
 def load_config() -> dict:
     """The effective global config, with per-install settings winning over the user file."""
-    return _global_config()[1]
+    return {} if ISOLATED.get() else _global_config()[1]
 
 
 load_config.cache_clear = _global_config.cache_clear
@@ -444,8 +448,12 @@ def folder_file_data(path: Path):
     return data
 
 
+def folder_walk(folder: str):
+    return () if ISOLATED.get() else _folder_walk(folder)
+
+
 @lru_cache(maxsize=None)
-def folder_walk(folder: str) -> tuple[tuple[Path, dict | None, Path | None], ...]:
+def _folder_walk(folder: str) -> tuple[tuple[Path, dict | None, Path | None], ...]:
     """((the .pdfmd folder, the mapping of its config.yaml or None, its metadata.yaml or None) ...) from `folder` up, nearest
     first, for each folder that has one of the two files; a config that says `inherit: false` ends the walk (v3.29.29: the
     metadata.yaml of a folder is a layer too)."""
@@ -480,6 +488,9 @@ def folder_walk(folder: str) -> tuple[tuple[Path, dict | None, Path | None], ...
         if data is not None and str(data.get("inherit", True)).strip().casefold() in ("false", "no", "off", "0"):
             break
     return tuple(found)
+
+
+folder_walk.cache_clear = _folder_walk.cache_clear
 
 
 def folder_layer_files(folder: str) -> tuple[tuple[str, dict], ...]:

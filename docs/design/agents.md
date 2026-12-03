@@ -1,5 +1,5 @@
 # Design: pdfmd for agents and the one result format (draft 1, public-safe body)
-True as of pdfmd 3.34.380 (2026-12-03; profile selection).
+True as of pdfmd 3.34.381 (2026-12-03; isolated agent builds).
 Marks: [exists] found in the checkout by that script; [docs] documented (docs/agents.md, README, docs/reference.md, `--help`, the `--setup` registry); [entry] only in an old entry, never re-checked.
 History: notes entries 3ff (two reviews by an outside agent), 3fk (a second hands-on review), 3dn (build time and record), 3dj item 5 + N146 (the chatter ladder), 3bh (`--show-config`/`--doctor --json`), 3do S3 (`--serve`/`--api`), 3dg (agent surfaces), D155/N157 (the Colophon API and plug-ins), D158 (assistant), N156.
 
@@ -40,7 +40,7 @@ Context cost measured (bytes, stdout/stderr): `--version` 13/0; a successful bui
 - N157 (in-app Claude panel, opt-in, the user's own credentials; sign-in method unverified) and an MCP server over the same API: N157 records the author's 2026-11-29 decision that the in-app Claude panel is the one wanted (direction; nothing built; sign-in method unverified); D158 (a LoRA fine-tuned small model as an opt-in assistant: the author's YES of 2026-11-29, after the documentation programme; D158 DECIDED: opt-in, weights AND training data published on Hugging Face, after the documentation programme, the API backward compatible; Claude's CONDITIONS, still to be agreed: compare retrieval + tool calls first, never train on private notes, check the base model's licence) and a hosted assistant through a vendor API (opt-in, the user's key, say that text leaves the machine) are IDEAS on top of it; the in-app panel and D158 are decided directions, not ideas.
 
 ## 6. Open work
-The result record and `--json` for builds; `--explain CODE`; `--help agent` (40 lines) and help topics sized for small contexts; agent profile build rules (D207); a stale-output fix; per-code `--strict`; `--doctor --json` exists (versioned JSON reports); open is its `{missing:[{need, why, cmd}]}` shape and `--fix`; `--dry-run --json`; `--verify` (reopen the PDF: pages, extractable text, fonts embedded); hosted `llms.txt` and an agent page; (package versions and the TeX year, and the .qmd/direct/report builds, ARE in the build record already: README, CHANGELOG 3.33.x; audit 2026-12-01); the event log behind it all (`emit`: the print sites move, a static test asserts no raw `print(f"WARN` is left: built? partly, see below); an `--api` build-result shape shared with `--json`.
+The result record and `--json` for builds; `--explain CODE`; `--help agent` (40 lines) and help topics sized for small contexts; a stale-output fix; per-code `--strict`; `--doctor --json` exists (versioned JSON reports); open is its `{missing:[{need, why, cmd}]}` shape and `--fix`; `--dry-run --json`; `--verify` (reopen the PDF: pages, extractable text, fonts embedded); hosted `llms.txt` and an agent page; (package versions and the TeX year, and the .qmd/direct/report builds, ARE in the build record already: README, CHANGELOG 3.33.x; audit 2026-12-01); the event log behind it all (`emit`: the print sites move, a static test asserts no raw `print(f"WARN` is left: built? partly, see below); an `--api` build-result shape shared with `--json`.
 `emit` status: the chatter ladder, `--log`, `--summary` and `--mute` are built (3.34.x); the remaining direct prints and the "early-return routes" (standalone PDF export, split, check, watch, Word checks, PDF reading) are listed in TODO "Before 4.0" [entry].
 
 ## 7. Decisions pending
@@ -88,5 +88,19 @@ Selection is opt-in via `--profile agent`, then `PDFMD_PROFILE=agent`, then top-
 The profile table lives in `lib/pdfmd_profile`. Setup and text-mode doctor show the
 origin. A document or settings layer encountered during a build cannot select a
 profile. A declaration in document metadata or a folder config produces
-`profile-ignored-in-document`. The build rules and exit-3 switch are still open in
-this version.
+`profile-ignored-in-document`.
+
+D207 #11–15 are built. One named Markdown file is checked before conversion
+routing. Configuration is isolated after profile selection, including per-install
+and folder defaults. `--config` is a setup alias, so named settings come through
+the document, `-y FILE` and Pandoc `--defaults FILE`. A defaults file cannot add an
+input or change the destination or engine via Pandoc. Disk build records are
+off unless `--build-log` asks for them, and transcripts require `--log FILE`.
+`--json` writes to stdout. Stamps, backups, history and the remembered Lua notice
+are suppressed. The output follows normal build chatter.
+
+An engine-backed build needs one explicit `-e` and has engine fallback off. The
+existing `--rewrite` switch authorises replacing an existing explicit `-o`.
+The atomic-write change in v3.30.18 protects completed outputs during
+replacement. The existing stale-output report identifies a preserved previous
+file after failure. The exit-3 switch is still open in this version.

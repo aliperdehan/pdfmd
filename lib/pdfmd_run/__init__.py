@@ -118,7 +118,6 @@ def _run_main(tools, document_tools, argv, excerpts) -> None:
     from pdfmd_config.limits import scope
 
     tools.enter_context(scope())
-    refuse_disabled(args, hidden, parser)
     config = core.load_package("pdfmd_config")
     profiles = core.load_package("pdfmd_profile")
     user_profile = next((data.get("profile") for layer, _, data in config.global_config_layers()
@@ -127,6 +126,13 @@ def _run_main(tools, document_tools, argv, excerpts) -> None:
         profile, profile_origin = profiles.select(args.profile, user_profile)
     except ValueError as error:
         parser.error(str(error))
+    agent = profile == "agent"
+    if agent and args.setup is None:
+        tools.callback(config.ISOLATED.reset, config.ISOLATED.set(True))
+    else:
+        refuse_disabled(args, hidden, parser)
+    if agent and (args.watch or args.batch or args.report):
+        profiles.reject("build one Markdown file per invocation. Use --profile off for batch, report or watch.")
     if args.bopen is not None and not (args.upgrade or args.excerpts is not None):
         try:
             core.parse_bopen(args.bopen)
@@ -213,8 +219,8 @@ def _run_main(tools, document_tools, argv, excerpts) -> None:
         args.assemble_only = True
         if args.embed_metadata is None:
             args.embed_metadata = ["all"]
-    if args.verbose and core.config_path() is None:
-        core.load_package("pdfmd_config").note_config_off()
+    if args.verbose and not agent and core.config_path() is None:
+        config.note_config_off()
     args.to_many = None
     args.original_source_paths = tuple(str(path) for path in args.path or [])
     if args.to and "," in args.to:
@@ -253,6 +259,8 @@ def _run_main(tools, document_tools, argv, excerpts) -> None:
         raise SystemExit(core.terminal_view(args))
     args.stdin_source = None
     if args.path and [str(path) for path in args.path] == ["-"]:
+        if agent:
+            profiles.require_markdown(args.path)
         core.stdin_build(args)
     core.set_kit_cli(args.kit, args.kit_stack)
     core.REWRITE_CLI = True if args.watch else args.rewrite       # a watch rebuilds the same file on every save
@@ -319,17 +327,18 @@ def _run_main(tools, document_tools, argv, excerpts) -> None:
     core.PAGE_NUMBERS_CLI = args.page_numbers
     # A CLI switch only: the document's own `pdfmd-options: no-auto` cannot
     # turn off the lookup that is still busy finding that document.
-    core.FUZZY_LOOKUP = not core.auto_disabled(args.no_auto, "lookup")
+    core.FUZZY_LOOKUP = not agent and not core.auto_disabled(args.no_auto, "lookup")
     core.NO_AUTO_CLI = args.no_auto
     core.FALLBACK_CLI, core.MISSING_CLI, core.STRICT_CLI = args.fallback, args.missing, args.strict
-    core.ENGINE_CLI, core.ENGINE_FALLBACK_CLI = args.engine, args.engine_fallback
+    core.ENGINE_CLI, core.ENGINE_FALLBACK_CLI = args.engine, "off" if agent else args.engine_fallback
     core.CONVERTER_CLI = (core.load_package("pdfmd_bridge.converters").cli_options(args.converter)
                           if args.converter else {})
     if args.strict is not None:
         os.environ["PDFMD_STRICT"] = "1" if args.strict else "0"
     if args.shrink is not None:
         os.environ["PDFMD_SHRINK"] = "true" if args.shrink else "false"      # a -j worker is a fresh process: it reads this
-    core.BUILD_TIME_CLI, core.TIME_FORMAT_CLI, core.BUILD_LOG_CLI = args.build_time, args.time_format, args.build_log
+    core.BUILD_TIME_CLI, core.TIME_FORMAT_CLI = args.build_time, args.time_format
+    core.BUILD_LOG_CLI = (args.build_log or "off") if agent else args.build_log
     if args.build_log:
         os.environ["PDFMD_BUILD_LOG"] = args.build_log
     os.environ.setdefault("PDFMD_COMMAND_LINE", shlex.join(sys.argv[1:]))
@@ -566,6 +575,11 @@ def _run_main(tools, document_tools, argv, excerpts) -> None:
         if args.uninstall.startswith("ocr"):
             raise SystemExit(0 if core.install_ocr_languages(args.uninstall.partition(":")[2], remove=True) else 1)
         raise SystemExit(0 if core.uninstall_fonts(args.uninstall.partition(":")[2]) else 1)
+    if agent:
+        profiles.require_markdown(args.path or [], args.from_format)
+        if args.out is not None and not args.out.is_dir():
+            typed_destination = Path.cwd() / args.out.name if args.destination_cwd else args.out
+            profiles.check_destination(typed_destination, args.rewrite)
     if args.batch or (not args.report and len(args.path or []) > 1):
         from pdfmd_batch import prepare_inputs
         prepare_inputs(core, args)
@@ -622,7 +636,7 @@ def _run_main(tools, document_tools, argv, excerpts) -> None:
     stamp_overrides: dict = {}
     if args.stamp:
         stamp_overrides["enabled"] = True
-    if args.no_stamp:
+    if args.no_stamp or agent:
         stamp_overrides["enabled"] = False
     if args.stamp_mode:
         stamp_overrides["mode"] = args.stamp_mode
@@ -745,6 +759,10 @@ def _run_main(tools, document_tools, argv, excerpts) -> None:
             requested = ([] if args.metadata_file is None
                         and core.auto_disabled(file_no_auto, "metadata")
                         else args.metadata_file)
+            if agent and requested is None:
+                requested = []
+            if agent and requested == ["all"]:
+                profiles.reject("name each metadata file with -y, or use --profile off.")
             if requested is None:
                 # pdfmd-options.yaml / .metadata: the document names its own
                 # metadata files (like -y, but written in the document).
@@ -859,11 +877,19 @@ def _run_main(tools, document_tools, argv, excerpts) -> None:
                 return target_format, None
         goal = core.calibre_goal(args.engine, target_format)
         if goal:
+            if agent:
+                profiles.require_engine(args, pandoc_options)
+                if not core.calibre_asked_first(args.engine):
+                    profiles.reject("this output requires -e calibre, or use --profile off.")
             if args.engine is not None and not core.calibre_asked_first(args.engine):
                 emit("warning", None, f"WARN  --engine is ignored for --to {target_format}: Calibre writes it", file=sys.stderr)
             return "epub", core.start_calibre_job(args, goal, target_format, pandoc_options)
         goal = core.soffice_goal(args.engine, target_format)
         if goal:
+            if agent:
+                profiles.require_engine(args, pandoc_options)
+                if not core.soffice_asked_first(args.engine):
+                    profiles.reject("this output requires -e soffice, or use --profile off.")
             if args.engine is not None and not core.soffice_asked_first(args.engine):
                 emit("warning", None, f"WARN  --engine is ignored for --to {target_format}: LibreOffice writes it", file=sys.stderr)
             return "docx", core.start_soffice_job(args, goal, target_format)
@@ -884,7 +910,7 @@ def _run_main(tools, document_tools, argv, excerpts) -> None:
                        or bool(core.format_from_output(args.out) if args.out and not args.batch else None))
     engines: list[str] = []
     engines_error: SystemExit | None = None
-    if target_format == "pdf" and not presentation:
+    if target_format == "pdf" and not presentation and not agent:
         try:
             engines = core.select_engines(args.engine, False)
         except SystemExit as error:
@@ -920,7 +946,7 @@ def _run_main(tools, document_tools, argv, excerpts) -> None:
     scaffold_plan = None
     section_plan = None
     single_document = single_input and not presentation
-    if single_document:
+    if single_document and not agent:
         scaffold_plan = core.plan_scaffold(plan_source, section_requests, args.no_auto, args.metadata_file,
                                           merge=args.merge, include_never=args.include_never)
     if scaffold_plan is None and (section_requests or args.list_parts):
@@ -1014,6 +1040,12 @@ def _run_main(tools, document_tools, argv, excerpts) -> None:
             given = metadata_for(source, announce=False)
             source_metadata = given if isinstance(given, list) else [given] if given else []
         result_event("source", source, source_metadata)
+        if agent:
+            if core.parts_setting(source, source_metadata):
+                profiles.reject("a document in parts needs more than one input. Use --profile off.")
+            reader, _ = core.resolve_from_format(source, args.from_format, source_metadata)
+            profiles.require_markdown_reader(reader)
+            profiles.check_pandoc_defaults(pandoc_options, core.metadata_cwd(source_metadata, source.parent))
         chosen = default_target(source, source_metadata)
         cropped = crop_requested(source, source_metadata) if set(chosen.split(",")) & set(CROPPED_OFFICE) else False
         if "," in chosen and any(name not in pdf_formats(cropped) for name in chosen.split(",")):
@@ -1053,6 +1085,10 @@ def _run_main(tools, document_tools, argv, excerpts) -> None:
         from pdfmd_crop.targets import writer_destination
 
         reserved_output = writer_destination()
+        if agent and args.out:
+            final = (core.load_package("pdfmd_routing.output").job_target(convert_job["final"], source, convert_job["goal"])
+                     if convert_job is not None else output)
+            profiles.check_destination(final, args.rewrite)
         if reserved_output is not None or export is None or export.keep_pdf:
             output = core.load_package("pdfmd_routing.output").single(
                 source, output, convert_job, target_format, metadata_for, reserved_output=reserved_output, export=export)
@@ -1061,6 +1097,8 @@ def _run_main(tools, document_tools, argv, excerpts) -> None:
         log_metadata = log_metadata if isinstance(log_metadata, list) else [log_metadata] if log_metadata else []
         logged_output = convert_job.get("resolved_final", convert_job["final"]) if convert_job else output
         stale.remember_build(logged_output, export, sources=scaffold_plan.files if scaffold_plan else (source,))
+        if agent and target_format == "pdf":
+            profiles.require_engine(args, pandoc_options)
         if direct_kind is None and not presentation:
             need_engines(target_format)
         transcript.CURRENT.get().start(transcript.destination(args.log, source, log_metadata), source, logged_output, log_metadata)
@@ -1108,10 +1146,10 @@ def _run_main(tools, document_tools, argv, excerpts) -> None:
             file_engines = (slides.engines(source, engine_metadata_files, args.engine, presentation_request, target_format, args.verbose)
                             if presentation else core.resolve_engines(source, args.engine, engines, False,
                                                                      target_format, engine_metadata_files, args.verbose))
-            results = [core.convert_one(source, out_dir, presentation, args.font, file_engines, variables, args.slide_level, pandoc_options, metadata, output_file, preambles, target_format=target_format, from_format=args.from_format, no_auto=args.no_auto, verbose=args.verbose, debug=args.debug, stamp_overrides=stamp_overrides, keep_aux=args.keep_aux, backup=args.backup, backup_format=args.backup_format,
+            results = [core.convert_one(source, out_dir, presentation, args.font, file_engines, variables, args.slide_level, pandoc_options, metadata, output_file, preambles, target_format=target_format, from_format=args.from_format, no_auto=args.no_auto, verbose=args.verbose, debug=args.debug, stamp_overrides=stamp_overrides, keep_aux=args.keep_aux, backup=False if agent else args.backup, backup_format=args.backup_format,
                                    extra_inputs=(scaffold_plan.files[1:] if scaffold_plan is not None else None),
                                    all_parts=(scaffold_plan.parts if scaffold_plan is not None else None),
-                                   cache_cli=args.cache, embed=embed_request, trust_embedded=args.trust_embedded,
+                                   cache_cli=False if agent else args.cache, embed=embed_request, trust_embedded=args.trust_embedded,
                                    self_contained=args.self_contained,
                                    parts_root=(scaffold_plan.directory if scaffold_plan is not None else None),
                                    partial=((scaffold_plan is not None and scaffold_plan.selected is not None)
@@ -1209,7 +1247,7 @@ def _run_main(tools, document_tools, argv, excerpts) -> None:
                   + (f", +{len(picked) - 6} more" if len(picked) > 6 else ""))
     if native_auto and not failures and visible("normal"):
         core.offer_native_upgrade()
-    if not failures and visible("normal"):
+    if not agent and not failures and visible("normal"):
         core.maybe_hint_setup()
     if failures:
         raise SystemExit(1)

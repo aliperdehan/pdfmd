@@ -59,7 +59,7 @@ def _merge_default(key: str, earlier, later):
     return later
 
 
-def defaults_option(name: str, directory: Path, command: list[str], seen: set[Path], key: str):
+def defaults_option(name: str, directory: Path, command: list[str], seen: set[Path], key: str, inspect=None):
     """An option selected by a local defaults file (including its nested defaults)."""
     def visit(default):
         text, path = template_source(default, directory, command, ".yaml", "defaults")
@@ -77,6 +77,8 @@ def defaults_option(name: str, directory: Path, command: list[str], seen: set[Pa
         if ("profile" in data or isinstance(metadata, dict) and "profile" in metadata
                 or isinstance(options, dict) and "profile" in options):
             core.load_package("pdfmd_profile").ignore(path)
+        if inspect is not None:
+            inspect(path, data)
         parents = data.get("defaults", [])
         base = str(path.parent)
         if isinstance(data.get(key), str):
@@ -103,10 +105,10 @@ def defaults_option(name: str, directory: Path, command: list[str], seen: set[Pa
             chosen = _merge_default(key, chosen, value)
 
 
-def defaults_value(key: str, options: list[str], cwd: Path):
+def defaults_value(key: str, options: list[str], cwd: Path, *, inspect=None):
     chosen = None
     for default in option_values(options, "--defaults", "-d"):
-        value = defaults_option(default, cwd, options, set(), key)
+        value = defaults_option(default, cwd, options, set(), key, inspect)
         if value is not None:
             chosen = _merge_default(key, chosen, value)
     return chosen

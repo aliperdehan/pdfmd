@@ -1,14 +1,13 @@
-"""Opt-in CLI profiles. The diagnostic seam reads core.MUTE_CLI."""
+"""Opt-in CLI profiles. The seam reads core.MUTE_CLI, core.ENGINE_GROUPS and core.load_package."""
 
 import os
 import sys
 from pathlib import Path
 
-from pdfmd_base import core
+from pdfmd_base import core, result_event
 from pdfmd_log import CHATTER, chatter_scope, emit
 
 PROFILES = {"agent": "The agent profile"}
-IGNORED_ID = "profile-ignored-in-document"
 _ignored_sources = set()
 
 
@@ -34,5 +33,60 @@ def ignore(source):
         return
     _ignored_sources.add(path)
     with chatter_scope(CHATTER.get(), core.MUTE_CLI):
-        emit("warning", IGNORED_ID, f"WARN  [{IGNORED_ID}] {source}: profile is selected only by --profile, "
+        emit("warning", "profile-ignored-in-document",
+             f"WARN  [profile-ignored-in-document] {source}: profile is selected only by --profile, "
              "PDFMD_PROFILE or the user config; ignoring it here.", file=sys.stderr, source=path)
+
+
+MARKDOWN_SUFFIXES = frozenset({".md", ".markdown", ".mdown", ".mkd"})
+MARKDOWN_READERS = frozenset({"md", "markdown", "markdown_strict", "markdown_phpextra",
+                              "markdown_mmd", "github", "gfm", "commonmark", "commonmark_x"})
+
+
+def reject(message):
+    message = f"Agent profile: {message}"
+    result_event("usage", message)
+    emit("error", "agent-profile-usage", f"ERROR  {message}", file=sys.stderr)
+    raise SystemExit(2)
+
+
+def require_markdown(paths, reader=None):
+    if (len(paths) != 1 or not paths[0].is_file()
+            or paths[0].suffix.casefold() not in MARKDOWN_SUFFIXES
+            or paths[0].resolve().suffix.casefold() not in MARKDOWN_SUFFIXES):
+        reject("name one Markdown file by its path, or use --profile off.")
+    require_markdown_reader(reader)
+
+
+def require_markdown_reader(reader):
+    if reader and str(reader).split("+", 1)[0].split("-", 1)[0].casefold() not in MARKDOWN_READERS:
+        reject("use a Markdown reader, or use --profile off.")
+
+
+def check_pandoc_defaults(options, directory):
+    def inspect(path, settings):
+        for key in ("input-files", "output-file", "pdf-engine"):
+            if settings.get(key):
+                reject(f"{path.name} sets {key}. Name the input, -o or -e on the command line, or use --profile off.")
+        require_markdown_reader(settings.get("from") or settings.get("reader"))
+
+    defaults = core.load_package("pdfmd_config.pandoc_defaults")
+    try:
+        defaults.defaults_value("metadata", options, directory, inspect=inspect)
+    except (FileNotFoundError, ValueError):
+        pass  # Pandoc reports a missing or malformed defaults file.
+
+
+def require_engine(args, pandoc_options):
+    engine = (args.engine or "").strip().casefold().removesuffix(".exe")
+    if (getattr(args, "engine_occurrences", 0) != 1 or not engine or "," in engine
+            or engine in {"pandoc", "native"}
+            or len(core.ENGINE_GROUPS.get(engine, ())) > 1
+            or any(option.partition("=")[0] == "--pdf-engine" for option in pandoc_options)):
+        reject("this output needs exactly one -e ENGINE, for example -e inkmd for PDF. "
+               "For an engine chain use --profile off.")
+
+
+def check_destination(path, rewrite):
+    if path is not None and rewrite is not True and os.path.lexists(path):
+        reject(f"{path} already exists. Use --rewrite to replace it or choose another -o path.")

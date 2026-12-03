@@ -1,5 +1,18 @@
 # Changelog — pdfmd.py
 
+## v3.34.381 — 2026-12-03
+
+Pre-edit state: commit `a6260b6b`. Make agent builds use one named Markdown file,
+isolated configuration and caller-named settings. Require one engine for PDF and
+stop on its failure. Refuse an existing explicit destination without `--rewrite`.
+History and automatic diagnostic files are off. The existing stale-output note
+identifies an earlier file preserved by a failed build. Fix the profile warning's
+literal diagnostic ID for the static inventory check.
+
+The replacement check failed before the change. Profile tests cover input refusals,
+engine failure, explicit diagnostics, named defaults and metadata, and the same
+HTML invocation outside the profile. LibreOffice and Calibre were not run.
+
 ## v3.34.380 — 2026-12-03
 
 Pre-edit state: commit `ceed8567`. Add opt-in profile selection before the agent build

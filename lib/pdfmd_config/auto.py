@@ -105,6 +105,8 @@ def discovery_disabled(no_auto: list[str] | None, kind: str) -> bool:
     asked of auto_disabled alone."""
     if auto_disabled(no_auto, kind):
         return True
+    if kind in EXPLICIT_KINDS and core.load_package("pdfmd_config").ISOLATED.get():
+        return True
     for item in no_auto or ():
         if item.startswith(EXPLICIT_PREFIX) and kind in auto_expand(item[len(EXPLICIT_PREFIX):]):
             return True

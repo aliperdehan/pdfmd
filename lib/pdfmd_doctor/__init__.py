@@ -445,13 +445,14 @@ def doctor_report(deep: bool = False, *, as_json: bool = False, requested: str |
                  f"{engine_name} is installed but cannot build a page", required=True)
 
     say("\nSettings and cache:")
-    from pdfmd_config import global_config_layers
+    from pdfmd_config import ISOLATED, global_config_layers
 
     for layer, path, _ in global_config_layers():
         if layer == "per-install":
             line("per-install-config", None, f"per-install config file: {path}")
     config = core.config_path()
-    line("user-config", None, "config file: " + ("switched off by PDFMD_CONFIG" if config is None else
+    line("user-config", None, "config file: " + ("isolated by the agent profile" if ISOLATED.get() else
+                                  "switched off by PDFMD_CONFIG" if config is None else
                                   f"{config} ({'present' if config.is_file() else 'none; pdfmd --init-config writes one'})"))
     setup = core.setup_module()
     screens = "numbered list" + (", full screen too" if setup is not None and setup.fancy.available()
