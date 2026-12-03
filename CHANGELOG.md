@@ -1,5 +1,12 @@
 # Changelog — pdfmd.py
 
+## v3.34.396 — 2026-12-03
+
+Pre-edit state: commit `14b521aa`. A fence spelling inside an HTML comment
+could leave the Obsidian scanner in fence state while finding later indented
+code. Exclude HTML-comment lines from opening that fence. The regression failed
+before and passed after for tildes and backticks, with all comment unit tests.
+
 ## v3.34.395 — 2026-12-03
 
 Pre-edit state: commit `fa003050`. Quoted tilde fences could expose hidden

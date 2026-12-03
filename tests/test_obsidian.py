@@ -68,6 +68,12 @@ class HideComments(unittest.TestCase):
         unclosed_fence = "```\n%% never closed\n"
         self.assertEqual(self.hidden(unclosed_fence), unclosed_fence)
 
+    def test_fence_spelling_in_html_comment_keeps_indented_examples(self):
+        for fence in ("~~~", "```"):
+            with self.subTest(fence=fence):
+                text = f"<!--\n{fence}example\n-->\n\n    %%literal%%\n\nEnd %%hidden%%.\n"
+                self.assertEqual(self.hidden(text), text.replace(" %%hidden%%", ""))
+
     def test_indented_code_keeps_percent_delimiters(self):
         text = ("# Heading\n    %% code after heading %%\n\n"
                 "Paragraph\n    continuation %%prose%%\n\n"

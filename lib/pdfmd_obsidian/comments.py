@@ -40,10 +40,15 @@ def _indented_code(text: str):
     containers = []
     boundary, in_code = True, False
     fence = ""
+    html = (match for match in _SCAN.finditer(text) if match.lastgroup == "html")
+    comment = next(html, None)
     end = 0
     for line in text.split("\n"):
         start = end
         end = start + len(line) + 1
+        while comment is not None and comment.end() <= start:
+            comment = next(html, None)
+        in_html = comment is not None and comment.start() < start
         relative, continued = continue_containers(line.expandtabs(4), containers)
         left_container = continued < len(containers)
         if fence:
@@ -66,7 +71,7 @@ def _indented_code(text: str):
             if in_code:
                 yield start, end
             else:
-                opening = FENCE_RE.match(relative)
+                opening = None if in_html else FENCE_RE.match(relative)
                 if opening and (opening[2][0] == "~" or "`" not in opening[3]):
                     fence = opening[2]
                 boundary = bool(fence or PARAGRAPH_BOUNDARY_RE.match(body.rstrip("\r")))
