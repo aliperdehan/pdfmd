@@ -15,7 +15,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from pdfmd_base import spelling
-from pdfmd_config.limits import LIMITS, permission
+from pdfmd_config.limits import PERMISSIONS, permission
 
 
 @dataclass(frozen=True)
@@ -186,7 +186,7 @@ OPTIONS: dict[str, str | Omitted] = {
     "backup.enabled": "options.backup.enabled", "backup.dir": "options.backup.dir",
     "backup.format": "options.backup.format", "backup.keep": "options.backup.keep", "backup.pdfs": "options.backup.pdfs",
     "bookmarks": "options.bookmarks",
-    **{permission(name): f"options.{permission(name)}" for name in LIMITS},
+    **{permission(name): f"options.{permission(name)}" for name in PERMISSIONS},
     "bundle": "options.bundle", "bundle-max-mb": "options.bundle-max-mb", "bundle-packages": "options.bundle-packages",
     "cache.aux": "options.cache.aux", "cache.plots": "options.cache.plots", "cache.location": "options.cache.location",
     "cache.max-mb": "options.cache.max-mb",

@@ -88,6 +88,7 @@ def named_program(place: Path, programs: tuple[str, ...], name: str) -> Path | N
 def tool_paths(document: Path | None = None, metadata_files=(), *, directory: Path | None = None):
     """Scope executable pins like soffice-timeout, with the command line above the option layers."""
     from pdfmd_base.process import CARD_PATH, engine_card_path
+    from pdfmd_config.tool_paths import has_directory
 
     cli = getattr(core, "TOOL_PATHS_CLI", {})
     layers = None
@@ -109,15 +110,25 @@ def tool_paths(document: Path | None = None, metadata_files=(), *, directory: Pa
         if key is None:
             continue
         if key in cli:
-            named, source = cli[key], "--" + key
+            named, label, source = cli[key], "config", "--" + key
         else:
-            named, source = next(((values[alias], f"options.{key}" if label == "config" else f"{label} ({key})")
+            named, label, source = next(((values[alias], label, f"options.{key}" if label == "config" else f"{label} ({key})")
                                   for label, values in layers for alias in spelling.spellings(key) if alias in values),
-                                 (None, ""))
+                                 (None, "", ""))
         if not isinstance(named, str) or not named.strip():
             continue
-        place = Path(os.path.expandvars(named.strip())).expanduser().absolute()
-        file = named_program(place, programs, name)
+        expanded = os.path.expanduser(os.path.expandvars(named.strip()))
+        place = Path(expanded).absolute()
+        from_path = not has_directory(named)
+        file = named_program(place, programs, name) if label in ("config", "per-install") or not from_path else None
+        if from_path and file is None:
+            # Search explicit PATH entries so a Windows current-directory lookup cannot
+            # turn a bare name from a document into a project executable.
+            found = next((result for folder in os.get_exec_path() if folder
+                          and (result := shutil.which(str(Path(folder).absolute() / expanded)))), None)
+            if found:
+                file = Path(found)
+                place = file.parent if name == "poppler" else file
         if file is None:
             if (warning := f"{key}:{named}") not in core.TOOL_WARNED:
                 core.TOOL_WARNED.add(warning)

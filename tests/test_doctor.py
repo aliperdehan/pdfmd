@@ -114,7 +114,8 @@ class DoctorTests(unittest.TestCase):
             metadata.write_text(f"pdfmd-options: {{pandoc-path: {json.dumps(pandoc.as_posix())}}}\n", encoding="utf-8")
 
             def pandoc_check(*extra):
-                result = doctor(os.environ.get("PATH", ""), directory, "--json", str(source), *extra)
+                result = doctor(os.environ.get("PATH", ""), directory, "--json", str(source),
+                                "--allow-document-limits", "tool-paths", *extra)
                 self.assertEqual(result.returncode, 0, result.stderr)
                 checks = json.loads(result.stdout)["checks"]
                 return next(check["message"] for check in checks if check["id"] == "pandoc")

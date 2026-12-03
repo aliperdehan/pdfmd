@@ -1,5 +1,14 @@
 # Changelog — pdfmd.py
 
+## v3.34.383 — 2026-12-03
+
+Pre-edit state: commit `55e21f16`. Project settings could pin a program by path,
+including a Pandoc executable. Keep bare names and use the existing document permission
+and folder trust for paths. The warning names the one-run grant, the user setting and
+the trust command. Engine lists keep their bare entries, and Lua readers keep their
+separate trust check. The Pandoc stand-in ran without permission before the change.
+The executable and option-layer regressions pass with Pandoc 3.13 and 3.1.3.
+
 ## v3.34.382a — 2026-12-03
 
 Pre-edit state: commit `f2af4b01`. Two tests of `--doc` failed after the agent profile

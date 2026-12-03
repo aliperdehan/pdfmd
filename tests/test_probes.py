@@ -128,7 +128,7 @@ class Helper(unittest.TestCase):
             dot.write_text(f"#!{sys.executable}\n", encoding="utf-8")
             dot.chmod(0o755)
             (root / ".pdfmd").mkdir()
-            (root / ".pdfmd" / "config.yaml").write_text("options: {dot-path: inner}\n", encoding="utf-8")
+            (root / ".pdfmd" / "config.yaml").write_text("options: {dot-path: ./inner}\n", encoding="utf-8")
             (root / "doc.md").write_text("Example.\n", encoding="utf-8")
             code = dedent("""
                 import sys
@@ -146,7 +146,8 @@ class Helper(unittest.TestCase):
                 finally:
                     report()
             """)
-            result = subprocess.run([sys.executable, "-c", code, str(ROOT), "--doctor", "doc.md"], cwd=root,
+            result = subprocess.run([sys.executable, "-c", code, str(ROOT), "--doctor", "doc.md",
+                                     "--allow-document-limits", "tool-paths"], cwd=root,
                                     env={**os.environ, "PATH": str(root / "outer")}, capture_output=True, encoding="utf-8")
             self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
             self.assertEqual(result.stdout.splitlines(), ["(3, 13) outer", "(3, 1, 3) inner", "(3, 13) outer"])
@@ -198,7 +199,8 @@ class Helper(unittest.TestCase):
             front = pdfmd.yaml.safe_dump({"pdfmd-options": {"pandoc-path": str(pandoc)}})
             document.write_text(f"---\n{front}---\nText.\n", encoding="utf-8")
             with mock.patch.dict(os.environ, {"PATH": str(outer)}), \
-                    mock.patch.object(pdfmd, "run_probe", wraps=pdfmd.run_probe) as probe:
+                    mock.patch.object(pdfmd, "run_probe", wraps=pdfmd.run_probe) as probe, \
+                    mock.patch.object(pdfmd, "ALLOW_DOCUMENT_LIMITS_CLI", (("tool-paths",),)):
                 self.assertEqual(pdfmd.typst_version(), (0, 11, 1))
                 with tool_paths(document):
                     self.assertEqual(pdfmd.typst_version(), (0, 13, 0))

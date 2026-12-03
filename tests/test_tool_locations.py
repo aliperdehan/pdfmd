@@ -48,11 +48,66 @@ class DocumentPins(unittest.TestCase):
             for name in ("ordinary", "alternate"):
                 self.assertFalse((root / (name + ".used")).exists())
             done = subprocess.run([*cli, "ordinary.md", "alternate.md", "--jobs", "2", "--to", "html",
+                                   "--allow-document-limits", "tool-paths",
                                    "--no-stamp", "--no-backup"], cwd=root, capture_output=True, encoding="utf-8")
             self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
             self.assertTrue((root / "ordinary.used").exists())
             self.assertTrue((root / "alternate.used").exists())
 
+
+    def test_only_user_permissions_allow_document_pandoc_paths(self):
+        pandoc = shutil.which("pandoc")
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder).resolve()
+            project = root / "project"
+            project.mkdir()
+            bin_dir = root / "bin"
+            bin_dir.mkdir()
+            marker = project / "used"
+            program = bin_dir / "custom-pandoc"
+            program.write_text(f"#!{sys.executable}\n"
+                               "from pathlib import Path\n"
+                               "import subprocess, sys\n"
+                               f"Path({str(marker)!r}).touch()\n"
+                               f"sys.exit(subprocess.call([{pandoc!r}, *sys.argv[1:]]))\n", encoding="utf-8")
+            program.chmod(0o755)
+            config = root / "config.yaml"
+            env = {**os.environ, "PDFMD_CONFIG": str(config), "XDG_CONFIG_HOME": str(root / "config"),
+                   "PATH": str(bin_dir) + os.pathsep + os.environ["PATH"]}
+            source = project / "input.md"
+
+            def build(value, *flags):
+                marker.unlink(missing_ok=True)
+                options = pdfmd.yaml.safe_dump({"pdfmd-options": {"pandoc-path": value} if value is not None else {}})
+                source.write_text(f"---\n{options}---\n\nExample.\n", encoding="utf-8")
+                done = subprocess.run([sys.executable, str(ROOT / "scripts/pdfmd"), source, "-t", "html",
+                                       "--no-stamp", "--no-backup", *flags], cwd=project, env=env,
+                                      capture_output=True, encoding="utf-8")
+                self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+                return done.stderr
+
+            denied = build(str(program))
+            self.assertFalse(marker.exists())
+            for advice in ("--allow-document-limits tool-paths", "allow-document-tool-paths", "--trust"):
+                self.assertIn(advice, denied)
+            build(program.name)
+            self.assertTrue(marker.exists())
+            build(str(program), "--allow-document-limits", "tool-paths")
+            self.assertTrue(marker.exists())
+            build("pandoc", "--pandoc-path", str(program))
+            self.assertTrue(marker.exists())
+            config.write_text(pdfmd.yaml.safe_dump({"options": {"pandoc-path": str(program)}}), encoding="utf-8")
+            build(None)
+            self.assertTrue(marker.exists())
+            config.write_text("options: {allow-document-tool-paths: true}\n", encoding="utf-8")
+            build(str(program))
+            self.assertTrue(marker.exists())
+            config.unlink()
+            done = subprocess.run([sys.executable, str(ROOT / "scripts/pdfmd"), "--trust", project],
+                                  cwd=project, env=env, capture_output=True, encoding="utf-8")
+            self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+            build(str(program))
+            self.assertTrue(marker.exists())
 
     def test_pandoc_runs_the_renamed_typst_pin(self):
         with tempfile.TemporaryDirectory() as folder:
@@ -109,7 +164,7 @@ class DocumentPins(unittest.TestCase):
             for jobs, writer in (("1", "html"), ("2", "html"), ("2", "html,plain")):
                 with self.subTest(jobs=jobs, writer=writer):
                     marker.unlink(missing_ok=True)
-                    done = subprocess.run([*cli, "--jobs", jobs, "--to", writer],
+                    done = subprocess.run([*cli, "--jobs", jobs, "--to", writer, "--allow-document-limits", "tool-paths"],
                                           cwd=root, capture_output=True, encoding="utf-8")
                     self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
                     self.assertFalse(marker.exists(), done.stdout + done.stderr)
@@ -136,6 +191,25 @@ class ToolLocations(unittest.TestCase):
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_bytes(b"")
         return path
+
+    def test_folder_and_metadata_path_options_yield_to_usable_names(self):
+        from pdfmd_config import option_sources
+
+        doc = self.make("project", "doc.md")
+        meta = self.make("project", "metadata.yaml")
+        folder = self.make("project", ".pdfmd", "config.yaml")
+        doc.write_text("---\npdfmd-options: {pdf-engine: ['./custom', typst], "
+                       "reader: 'readers/custom.lua+smart'}\n---\n", encoding="utf-8")
+        meta.write_text("pdfmd-options: {pandoc-path: '../bin/pandoc', flavour: markdown}\n", encoding="utf-8")
+        folder.write_text("options: {soffice-path: './bin', "
+                          "flavour-overrides: {reader: './reader.lua', comments: true}}\n", encoding="utf-8")
+        with redirect_stderr(io.StringIO()) as errors:
+            layers = [options for _, options in option_sources(doc, [meta])]
+        self.assertEqual(layers[0], {"pdf-engine": ["typst"]})
+        self.assertEqual(layers[1], {"flavour": "markdown"})
+        self.assertEqual(layers[2], {"flavour-overrides": {"comments": True}})
+        for key in ("pdf-engine", "reader", "pandoc-path", "soffice-path", "flavour-overrides.reader"):
+            self.assertIn(f"{key} can name a tool only by name", errors.getvalue())
 
     def test_each_tool_is_found_in_its_install_folder(self):
         wanted = {"tesseract": self.make("pf", "Tesseract-OCR", "tesseract.exe"),

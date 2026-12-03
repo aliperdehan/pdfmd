@@ -1940,6 +1940,9 @@ files that try to set a permission emit `document-limit-permission`.
 
 An explicit entry in `trusted-folders.txt` permits increases from files in that
 folder for its documents. The older Lua-only trust list still applies to Lua.
+The same permissions handle executable and Lua reader paths. Use
+`--allow-document-limits tool-paths` or `options.allow-document-tool-paths`;
+project files can use bare names by default.
 
 - `pandoc-memory` compares heap sizes across k, m and g units. An empty
   document value can only remove a finite cap with permission.
@@ -2921,14 +2924,17 @@ a page with each engine and check whether the installed engines can actually bui
 
 The Tool locations section of `--setup` also works for a folder. The keys `pandoc-path`, `typst-path`, `chrome-path`,
 `tesseract-path`, `soffice-path`, `dot-path`, `mmdc-path`, `poppler-path`, `ghostscript-path` and `mutool-path`
-are also `pdfmd-options` keys and flags (for example `--pandoc-path PATH`). They follow the `soffice-timeout` layers,
-with flags first, then document, metadata, folder, per-install and user defaults. Supply a program file or its
-directory, or the directory holding the Poppler programs (`pdftotext`, `pdftoppm`, `pdftocairo`). On POSIX, a pin
-must name a file pdfmd can execute. Paths relative
-to the current working folder, `~`, and environment
-variables work as in the config. Ebook input uses its source folder's pins during unpacking
-and conversion. A Typst pin can name the executable even if it has been renamed.
-`pdfmd --doctor FILE` shows the source of an effective pin.
+are also `pdfmd-options` keys and flags (for example `--pandoc-path PATH`). Flags have priority over document, metadata,
+folder, per-install and user defaults. In project files, use a bare program name from PATH. An engine selection or Lua
+reader selected through settings may likewise use a name, including a bare Lua filename subject to the Lua trust checks.
+
+To use a path, put it in the user config or pass it on the command line. A path may name a program file or its directory
+(the directory holding the Poppler programs for `poppler-path`). Relative paths, `~` and environment variables work.
+An ignored project path emits `document-tool-path`. Permit project paths with
+`--allow-document-limits tool-paths` for one run, set `allow-document-tool-paths: true` under `options:` in the user
+config, or use `pdfmd --trust DIR` for the resolved folder holding the document and its settings. The permission is off
+by default. Ebook input uses its source folder's pins during unpacking and conversion. A Typst pin can name a renamed
+executable. `pdfmd --doctor FILE` shows the source of an effective pin.
 
 ### Engine card authoring
 

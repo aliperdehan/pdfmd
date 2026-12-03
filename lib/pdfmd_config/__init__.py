@@ -248,8 +248,10 @@ def config_options(md_path: Path | None = None) -> dict:
         layers = folder_layer_files(str(Path(md_path).resolve().parent))
     except OSError:
         return options
+    from .tool_paths import project_pins
+
     for path, folder_options in reversed(layers):
-        options = merge_options(options, folder_options_safe(path, folder_options))
+        options = merge_options(options, project_pins(md_path, Path(path), folder_options_safe(path, folder_options)))
     return options
 
 
@@ -520,6 +522,7 @@ def is_setup_layer(where: str) -> bool:
 
 def _folder_options(md_path: Path):
     from .limits import project_options
+    from .tool_paths import project_pins
 
     try:
         start = str(md_path.resolve().parent)
@@ -527,7 +530,7 @@ def _folder_options(md_path: Path):
         return
     for path, options in folder_layer_files(start):
         origin = Path(path)
-        yield f"folder {core.display_path(origin)}", origin, project_options(origin, options)
+        yield f"folder {core.display_path(origin)}", origin, project_pins(md_path, origin, project_options(origin, options))
 
 
 def folder_layers(md_path: Path) -> list[tuple[str, dict]]:
@@ -548,12 +551,14 @@ def option_layers(md_path, metadata_files, *, with_config=True, folder_document=
                   metadata_options=None, include_metadata=True):
     """The ordinary option cascade, retaining file paths and the user/project boundary."""
     from .limits import project_options
+    from .tool_paths import project_pins
 
     sources, global_metadata = [], []
     if include_metadata:
         document_options = core.frontmatter_pdfmd_options(md_path)
-        sources.append(("document", md_path,
-                        metadata_options(md_path, document_options) if metadata_options else document_options, False))
+        if metadata_options:
+            document_options = metadata_options(md_path, document_options)
+        sources.append(("document", md_path, project_pins(md_path, md_path, document_options), False))
         for metadata_file in core.metadata_files_by_priority(metadata_files):
             data = metadata_file_yaml(metadata_file)
             found = data.get("pdfmd-options")
@@ -563,8 +568,10 @@ def option_layers(md_path, metadata_files, *, with_config=True, folder_document=
                 project_options(metadata_file, data)
                 options = project_options(metadata_file, options)
             layers = global_metadata if global_layer else sources
-            layers.append((metadata_file.name, metadata_file, metadata_options(data, options) if metadata_options else options,
-                           global_layer))
+            if metadata_options:
+                options = metadata_options(data, options)
+            options = project_pins(md_path, metadata_file, options)
+            layers.append((metadata_file.name, metadata_file, options, global_layer))
     if not with_config:
         return sources + global_metadata
     sources.extend((where, path, options, False) for where, path, options in _folder_options(folder_document or md_path))

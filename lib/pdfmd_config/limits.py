@@ -21,6 +21,8 @@ LIMITS = (
     "diagram-timeout", "max-asset-mb", "max-output-mb",
     "pandoc-memory", "shrink-timeout", "soffice-timeout",
 )
+TOOL_PATHS = "tool-paths"
+PERMISSIONS = (*LIMITS, TOOL_PATHS)
 PREFIX = "allow-document-"
 MISSING = object()
 _REPORTED: ContextVar[set | None] = ContextVar("document_limit_warnings", default=None)
@@ -32,9 +34,9 @@ def permission(name: str) -> str:
 
 def cli_names(text: str) -> tuple[str, ...]:
     names = tuple(word.strip() for word in text.split(","))
-    unknown = [name for name in names if name not in LIMITS]
+    unknown = [name for name in names if name not in PERMISSIONS]
     if unknown:
-        raise argparse.ArgumentTypeError(f"unknown document limit {unknown[0]!r}; choose from {', '.join(LIMITS)}")
+        raise argparse.ArgumentTypeError(f"unknown document limit {unknown[0]!r}; choose from {', '.join(PERMISSIONS)}")
     return names
 
 
@@ -88,6 +90,41 @@ def _in_folder(path: Path, folder: Path) -> bool:
         return False
 
 
+def granted(name: str) -> bool:
+    from . import global_config_layers
+
+    user = next((data.get("options") for kind, _, data in global_config_layers() if kind == "user"), {})
+    return (any(name in group for group in core.ALLOW_DOCUMENT_LIMITS_CLI)
+            or core.option_flag(option_value(user, permission(name))) is True)
+
+
+def trusted_roots(document: Path):
+    from .trust import FOLDERS, trusted_folder_entries
+
+    return [folder for folder, store in trusted_folder_entries()
+            if store.name == FOLDERS and _in_folder(document, folder)]
+
+
+def trusted_source(path: Path, roots) -> bool:
+    return any(_in_folder(path, root) for root in roots)
+
+
+def permission_advice(document: Path, source: Path, name: str, *, setting: str = "") -> str:
+    quote = subprocess.list2cmdline if os.name == "nt" else shlex.join
+    once = quote(["pdfmd", "--allow-document-limits", name, str(document.resolve())])
+    folder = source.resolve().parent
+    if folder.name == ".pdfmd":
+        folder = folder.parent
+    try:
+        common = os.path.commonpath([document.resolve().parent, folder])
+    except ValueError:       # different Windows drives
+        trust = "`pdfmd --trust DIR` when the document and its metadata share a folder"
+    else:
+        trust = f"`{quote(['pdfmd', '--trust', common])}`"
+    return (f"Allow this time with `{once}`, {setting}set {permission(name)} in the user config, "
+            f"or use {trust}.")
+
+
 def timeout_rank(seconds):
     """A negative timeout removes the limit; zero can be the strictest value."""
     return float("inf") if seconds < 0 else seconds
@@ -101,17 +138,13 @@ def resolve(document: Path, metadata, name: str, default, parse, *, rank=lambda 
     tighten that result. The parser distinguishes an explicit unlimited value
     from the absence of a setting. Rank puts unlimited above any finite cap.
     """
-    from . import option_layers, global_config_layers
-    from .trust import FOLDERS, trusted_folder_entries
+    from . import option_layers
 
     def valid(candidate):
         # YAML accepts NaN, which compares neither above nor below the ceiling.
         return default if isinstance(candidate, float) and math.isnan(candidate) else candidate
 
     layers = option_layers(document, metadata, include_metadata=include_metadata)
-    user = next((data.get("options") for kind, _, data in global_config_layers() if kind == "user"), {})
-    allowed = (any(name in group for group in core.ALLOW_DOCUMENT_LIMITS_CLI)
-               or core.option_flag(option_value(user, permission(name))) is True)
     baseline = valid(cli)
     if baseline is MISSING:
         baseline = next((given for _, _, options, global_layer in layers if global_layer
@@ -122,30 +155,17 @@ def resolve(document: Path, metadata, name: str, default, parse, *, rank=lambda 
     projects = [(path, valid(parse(given))) for path, given in extra] + projects
     if not projects:
         return baseline
-    if allowed:
+    if granted(name):
         return projects[0][1]
-    roots = [folder for folder, store in trusted_folder_entries()
-             if store.name == FOLDERS and _in_folder(document, folder)]
+    roots = trusted_roots(document)
     permitted, restricted = [], []
     for path, candidate in projects:
-        (permitted if any(_in_folder(path, root) for root in roots) else restricted).append((path, candidate))
+        (permitted if trusted_source(path, roots) else restricted).append((path, candidate))
     limit = permitted[0][1] if permitted else baseline
     raised_at = next((path for path, candidate in restricted if rank(candidate) > rank(baseline)), None)
     if raised_at is not None and _first_report(document, "clamped", name):
-        quote = subprocess.list2cmdline if os.name == "nt" else shlex.join
-        once = quote(["pdfmd", "--allow-document-limits", name, str(document.resolve())])
-        folder = raised_at.resolve().parent
-        if folder.name == ".pdfmd":
-            folder = folder.parent
-        try:
-            common = os.path.commonpath([document.resolve().parent, folder])
-        except ValueError:       # different Windows drives
-            trust = "`pdfmd --trust DIR` when the document and its metadata share a folder"
-        else:
-            trust = f"`{quote(['pdfmd', '--trust', common])}`"
         emit("warning", "document-limit-clamped",
              f"WARN  {core.display_path(raised_at)}: {name} cannot exceed the user limit ({baseline!s}); "
-             f"using the tighter limit. Allow this time with `{once}`, "
-             f"raise {name} or set {permission(name)} in the user config, or use {trust}.",
+             "using the tighter limit. " + permission_advice(document, raised_at, name, setting=f"raise {name} or "),
              file=sys.stderr, source=document)
     return min([*(candidate for _, candidate in restricted), limit], key=rank)
