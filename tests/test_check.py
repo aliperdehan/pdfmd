@@ -356,6 +356,15 @@ class CommandLine(unittest.TestCase):
                     self.assertIn("doc.md:7: warning:", done.stdout)
                     self.assertEqual("doc.md:3: warning:" in done.stdout, not ignored, done.stdout)
 
+    def test_markdown_escaped_openers_do_not_ignore_a_finding(self):
+        for slashes, ignored in ((1, False), (2, True), (3, False)):
+            with self.subTest(slashes=slashes):
+                self.write("doc.md", "\\" * slashes + "<!-- pdfmd-check: ignore table-unparsed -->\n"
+                           "| A | B | C |\n|---|---|\n| 1 | 2 | 3 |\n")
+                done = self.run_pdfmd("doc.md", "--check", "--strict", "--from", "gfm")
+                self.assertEqual(done.returncode, 0 if ignored else 1, done.stdout + done.stderr)
+                self.assertEqual("[table-unparsed]" in done.stdout, not ignored, done.stdout)
+
     def test_literal_examples_do_not_ignore_table_warnings_in_strict_check(self):
         directive = "<!-- pdfmd-check: ignore table-unparsed -->"
         table = "| A | B | C |\n|---|---|\n| 1 | 2 | 3 |\n"

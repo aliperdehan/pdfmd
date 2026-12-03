@@ -183,6 +183,13 @@ def blank_matches(pattern: re.Pattern, text: str) -> str:
     return pattern.sub(lambda found: blank(found.group(0)), text)
 
 
+def escaped_opener(text: str, start: int) -> bool:
+    back = start
+    while back and text[back - 1] == "\\":
+        back -= 1
+    return (start - back) % 2 == 1
+
+
 def mask_inline(text: str, in_comment: bool, *, keep_comment_openers=False) -> tuple[str, bool, int | None]:
     """``text`` (a paragraph, newlines kept) with inline code and HTML comments blanked; whether a comment is open at
     its end and the offset where one opened last."""
@@ -203,6 +210,10 @@ def mask_inline(text: str, in_comment: bool, *, keep_comment_openers=False) -> t
         if found is None:
             break
         if found.group(1) is None:                                       # <!--
+            if escaped_opener(text, found.start()):
+                pieces.append(text[position:found.end()])
+                position = found.end()
+                continue
             pieces.append(text[position:found.start()])
             position, in_comment, opened = found.start(), True, found.start()
             continue
@@ -491,7 +502,7 @@ class Analysis:
             offset += len(line) + 1
         masked, _ = mask_code("\n".join(lines), container_fences=True, pre_blocks=[], keep_comment_openers=True)
         for found in chain((first,), matches):
-            if not masked.startswith("<!--", found.start() - self.front_end):
+            if escaped_opener(text, found.start()) or not masked.startswith("<!--", found.start() - self.front_end):
                 continue
             line = self.line(found.start())
             words = (item.casefold() for item in re.split(r"[,\s]+", found.group(1) or "") if item)

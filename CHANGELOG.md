@@ -1,5 +1,12 @@
 # Changelog — pdfmd.py
 
+## v3.34.399 — 2026-12-03
+
+Pre-edit state: commit `9179b23a`. A backslash-escaped HTML comment opener
+could suppress a check finding. Parse backslash parity in the opener scan and
+verify it when claiming a directive. One and three backslashes failed before
+and now keep the warning, while two still allow the directive.
+
 ## v3.34.398 — 2026-12-03
 
 Pre-edit state: commit `e529462f`. The deep dialect fence scan could read a
