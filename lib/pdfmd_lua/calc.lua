@@ -2261,7 +2261,7 @@ return {{Pandoc = function(doc)
   local constants = doc.meta["pdfmd-calc-constants"]
   local constant_lines = constants and block_lines(pandoc.utils.stringify(constants)) or {}
   local seed = PANDOC_WRITER_OPTIONS.variables["pdfmd-calc-seed"]
-  seed = seed and pandoc.utils.stringify(seed) or nil
+  seed = seed and tostring(seed) or nil
   if seed and seed:match("%.json$") then
     local file = io.open(seed, "r")
     if file then CONTEXTS = pandoc.json.decode(file:read("a")); file:close() end

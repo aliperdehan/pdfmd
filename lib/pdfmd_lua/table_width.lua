@@ -789,7 +789,7 @@ function Pandoc(doc)
   local variables = PANDOC_WRITER_OPTIONS.variables
   local directory, layout = variables["pdfmd-width-cache-dir"], variables["pdfmd-width-cache-layout"]
   if directory and layout then
-    cache_dir = pandoc.utils.stringify(directory)
+    cache_dir = tostring(directory)
     local metadata = {}
     for _, key in ipairs({"paper", "papersize", "geometry", "margin", "margin-left", "margin-right", "margin-top",
                           "margin-bottom", "mainfont", "mainfontoptions", "monofont", "monofontoptions", "mathfont",
@@ -797,7 +797,7 @@ function Pandoc(doc)
                           "documentclass", "classoption", "header-includes", "include-before"}) do
       metadata[key] = doc.meta[key]
     end
-    cache_layout = pandoc.utils.stringify(layout) .. pandoc.write(pandoc.Pandoc({}, metadata), "json")
+    cache_layout = tostring(layout) .. pandoc.write(pandoc.Pandoc({}, metadata), "json")
   end
   GLOBAL.chars = char_budget(pandoc.utils.stringify(doc.meta["pdfmd-table-chars"] or ""))
   GLOBAL.fallback_chars = char_budget(setting(doc.meta, "table-chars", "table-chars-fallback"))

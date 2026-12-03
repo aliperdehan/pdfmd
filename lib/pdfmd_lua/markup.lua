@@ -834,7 +834,7 @@ local function space_pass(blocks)
 end
 
 function Pandoc(doc)
-  measure_layout = pandoc.utils.stringify(PANDOC_WRITER_OPTIONS.variables["pdfmd-measure-role"] or "") == "dump"
+  measure_layout = tostring(PANDOC_WRITER_OPTIONS.variables["pdfmd-measure-role"] or "") == "dump"
   no_named_pages = doc.meta["pdfmd-no-named-pages"] ~= nil
   local enabled_list = doc.meta["pdfmd-markup"]
   if enabled_list ~= nil then

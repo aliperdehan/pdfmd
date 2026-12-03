@@ -115,7 +115,7 @@ end
 return {{Pandoc = function(doc)
   local path = PANDOC_WRITER_OPTIONS.variables["pdfmd-pagecite-config"]
   if not path then return doc end
-  local file = assert(io.open(pandoc.utils.stringify(path), "rb"))
+  local file = assert(io.open(tostring(path), "rb"))
   config = pandoc.json.decode(file:read("*a"))["pdfmd-pagecite"]
   file:close()
   doc = doc:walk({Para = function(el) el.content = process(el.content, {}); return el end,

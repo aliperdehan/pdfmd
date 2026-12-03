@@ -20,8 +20,8 @@ local python, preamble_file, header = nil, nil, ""
 
 local function Meta(meta)
   local variables = PANDOC_WRITER_OPTIONS.variables
-  if variables["pdfmd-chem-python"] then python = pandoc.utils.stringify(variables["pdfmd-chem-python"]) end
-  if variables["pdfmd-chem-preamble"] then preamble_file = pandoc.utils.stringify(variables["pdfmd-chem-preamble"]) end
+  if variables["pdfmd-chem-python"] then python = tostring(variables["pdfmd-chem-python"]) end
+  if variables["pdfmd-chem-preamble"] then preamble_file = tostring(variables["pdfmd-chem-preamble"]) end
   if meta["header-includes"] ~= nil then header = chem.latex_of(meta["header-includes"]) end
   return meta
 end

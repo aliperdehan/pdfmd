@@ -1,5 +1,17 @@
 # Changelog — pdfmd.py
 
+## v3.34.434 — 2026-12-03
+
+Pre-edit state: commit `cc6f6fc3`.
+
+The private settings transport passed Pandoc writer variables through a metadata
+stringifier at several consumer sites. Pandoc represents a variable as a Doc, which raised
+table expected, got Doc. Read those values with tostring, as the diagram configuration
+does.
+
+The calculator seed round trip and multiline LaTeX export pass on Pandoc 3.1.3 and 3.13.
+The metadata-font setup regression passed on 3.13.
+
 ## v3.34.433 — 2026-12-03
 
 Pre-edit state: commit `932b1569`.

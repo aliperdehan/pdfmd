@@ -105,7 +105,7 @@ function M.dump(doc, options)
   local inset = typst and typst_inset()
   local probes = {}
   local assets = PANDOC_WRITER_OPTIONS.variables["pdfmd-measure-assets"]
-  local image = measurement_image(assets and pandoc.utils.stringify(assets))
+  local image = measurement_image(assets and tostring(assets))
   local latex_probe_options
   local function code_breaks(inline)
     if typst then return true end -- Typst's inline raw text wraps at spaces.
