@@ -1,5 +1,12 @@
 # Changelog — pdfmd.py
 
+## v3.34.445a — 2026-12-04
+
+Pre-edit state: commit `6b0452cd`. The tables help test looked for `table-row-spacing` in
+the raw help text. The wording added in 3.34.436 moved the line wrap, which now splits
+that name at its hyphen, so the plain substring check failed although the text was
+there. The test rejoins a hyphen wrap before it looks. No shipped code changes.
+
 ## v3.34.445 — 2026-12-04
 
 Pre-edit state: commit `99ea9512`. The table measurement module imported its bounded cache

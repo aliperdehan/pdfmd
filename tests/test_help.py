@@ -227,8 +227,10 @@ class TieredHelp(unittest.TestCase):
         self.assertIn("table-style", text)
         self.assertIn("zebra", text)
         self.assertIn("rules", text)
-        self.assertIn("table-row-spacing", text)
-        self.assertIn("default sizing in Typst, HTML, EPUB, Word and ODT", " ".join(text.split()))
+        flat = " ".join(text.split())
+        # the help wraps at a hyphen ("table-row-" then "spacing"): rejoin what the wrapper split
+        self.assertIn("table-row-spacing", flat.replace("- ", "-"))
+        self.assertIn("default sizing in Typst, HTML, EPUB, Word and ODT", flat)
 
     def test_every_topic_prints(self):
         for topic in [*pdfmd_help.TOPICS, "other"]:
