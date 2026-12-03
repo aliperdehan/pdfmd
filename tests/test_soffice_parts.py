@@ -77,7 +77,7 @@ class BridgeDocument(unittest.TestCase):
 
             result = pdfmd.convert_via_soffice_bridge(
                 source, self.root / "out.pdf", "markdown", [], [], options, [],
-                ROOT / "lib" / "pdfmd_lua" / "csv.lua", None, False, part_files=parts, converter=inspect_docx)
+                ROOT / "lib" / "pdfmd_lua" / "csv_table.lua", None, False, part_files=parts, converter=inspect_docx)
         self.assertEqual(result.returncode, 0, result.stderr)
         return captured["document"]
 
@@ -92,6 +92,17 @@ class BridgeDocument(unittest.TestCase):
                 self.assertLess(xml.index("Before"), xml.index("The Full Title"))
                 self.assertLess(xml.index("The Full Title"), xml.index("after."))
                 self.assertEqual(xml.count("The Full Title"), 1)
+
+    def test_places_full_references_from_parts(self):
+        source = self.root / "report.md"
+        source.write_text("---\nreferences:\n- {id: book, type: book, title: The Part Title}\n---\n"
+                          "\nScaffold.\n", encoding="utf-8")
+        part = self.root / "10-first.md"
+        part.write_text("In the part [@book]{.fullcite} followed by text.\n", encoding="utf-8")
+        xml = self.docx(source, [], [part])
+        self.assertEqual(xml.count("The Part Title"), 1)
+        self.assertLess(xml.index("In the part"), xml.index("The Part Title"))
+        self.assertLess(xml.index("The Part Title"), xml.index("followed by text."))
 
 
 @unittest.skipUnless(shutil.which("pdftotext"), "needs pdftotext")

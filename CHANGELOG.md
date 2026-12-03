@@ -1,5 +1,14 @@
 # Changelog — pdfmd.py
 
+## v3.34.304 — 2026-12-03
+
+Pre-edit state: commit `b0c67a3`. The bridge marked full
+references in both the scaffold and its parts, but searched only the scaffold
+when inserting the formatted references. Give both stages the same sources.
+A part-only full reference previously appeared twice in the DOCX and now appears
+once, in place. The two DOCX bridge regressions pass on Pandoc 3.13 and 3.1.3
+with a converter stand-in. LibreOffice was not run.
+
 ## v3.34.303 — 2026-12-03
 
 Pre-edit state: commit `d4b8c15`. pikepdf ran its open, save and page-count

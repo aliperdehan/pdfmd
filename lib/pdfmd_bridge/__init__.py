@@ -140,7 +140,7 @@ def convert_via_soffice_bridge(md_path: Path, output: Path, effective_from: str 
                 pandoc_options = [option for option in pandoc_options if option != "--citeproc"]
             elif (any_citations or before_citeproc or reference_args) and not core.CITEPROC_DISABLED:
                 cmd.append("--citeproc")
-            cmd += core.fullcite_post_args(md_path, metadata_files, cmd, pandoc_options)      # after citeproc
+            cmd += core.fullcite_post_args(sources, metadata_files, cmd, pandoc_options)      # after citeproc
             cmd += core.bibliography_indent_args(md_path, metadata_files, cmd, pandoc_options, "docx")
             # pandoc_options after --citeproc: any --lua-filter/--filter a caller
             # passes through needs resolved citations already in the AST, same
