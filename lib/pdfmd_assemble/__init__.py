@@ -549,8 +549,8 @@ def unpack_assembled(path: Path, out_dir: Path | None, slim: bool = False, *, po
                 raise SystemExit(f"cannot restore {name!r} ({error})") from None
         try:
             confined_destination(target, name)
-        except (ValueError, OSError, RuntimeError):
-            raise SystemExit(f"unpack entry {name!r} leaves {core.display_path(target)}: refused; nothing was written") from None
+        except (ValueError, OSError, RuntimeError) as error:
+            raise SystemExit(f"unpack entry {name!r} at {core.display_path(target)}: refused ({error}); nothing was written") from None
     if not files and not global_keys:
         print(f"NOTHING   {core.display_path(path)} embeds nothing to unpack")
         return 1
@@ -573,10 +573,16 @@ def unpack_assembled(path: Path, out_dir: Path | None, slim: bool = False, *, po
     fresh = [name for name in files if not (target / name).exists()]
     for name in fresh:
         (target / name).parent.mkdir(parents=True, exist_ok=True)
+        try:
+            destination = confined_destination(target, name)
+        except (ValueError, OSError, RuntimeError) as error:
+            raise SystemExit(f"unpack entry {name!r} changed before writing: refused ({error})") from None
+        if os.path.lexists(destination):
+            raise SystemExit(f"unpack entry {name!r} appeared before writing: refused")
         if isinstance(files[name], bytes):
-            core.atomic_write_bytes(target / name, files[name])
+            core.atomic_write_bytes(destination, files[name])
         else:
-            core.write_text_lf((target / name), files[name])
+            core.write_text_lf(destination, files[name])
     # Each file on its own line with --verbose; otherwise counted by kind, and only what needs a look
     # (an edited file, a filter this machine does not know, the global metadata) in full (v3.28.15)
     kinds: dict[str, int] = {}

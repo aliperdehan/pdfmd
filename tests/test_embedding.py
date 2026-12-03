@@ -61,6 +61,20 @@ class Env(unittest.TestCase):
 
 @unittest.skipUnless(pypdf, "needs pypdf")
 class HybridStructure(Env):
+    @unittest.skipIf(os.name == "nt", "symbolic links can require Windows developer mode")
+    def test_restore_refuses_a_dangling_inside_link_for_an_odf_attachment(self):
+        archive = self.directory / "report.pdf"
+        blank_pdf(archive)
+        pdfmd.attach_hybrid(archive, b"PK-fake", "odt")
+        target = self.directory / "report.restored"
+        target.mkdir()
+        absent = target / "absent.odt"
+        (target / "report.odt").symlink_to(absent)
+        done = self.run_pdfmd("--restore", archive.name)
+        self.assertNotEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.assertIn("dangling link", done.stderr)
+        self.assertFalse(absent.exists())
+
     def test_the_attachment_is_what_libreoffice_writes(self):
         pdf = self.directory / "a.pdf"
         blank_pdf(pdf)
@@ -349,6 +363,20 @@ class FilesEndToEnd(Env):
 
 
 class UnpackPaths(Env):
+    @unittest.skipIf(os.name == "nt", "symbolic links can require Windows developer mode")
+    def test_a_dangling_link_inside_the_unpack_directory_is_refused(self):
+        source = self.directory / "assembled.md"
+        source.write_text("---\npdfmd-assembled: true\n---\n\n" +
+                          pdfmd.render_embedded_file("attached.txt", "attached.txt", b"contents\n"), encoding="utf-8")
+        target = self.directory / "out"
+        target.mkdir()
+        referent = target / "absent.txt"
+        (target / "attached.txt").symlink_to(referent)
+        done = self.run_pdfmd("--unpack", source.name, "-o", target.name)
+        self.assertNotEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.assertIn("dangling", done.stderr)
+        self.assertFalse(referent.exists())
+
     """Origin names and every final destination are untrusted, including preamble pieces."""
 
     def document(self, name: str, preamble: bool = False) -> Path:

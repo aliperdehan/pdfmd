@@ -574,7 +574,7 @@ def build_parser() -> argparse.ArgumentParser:
                         help="write back the folder layout the source a PDF carries (--attach-source), or a Markdown "
                              "file keeps (--keep-source), records (name.md, metadata/, parts/, ...) into "
                              "FILE's NAME.restored/ folder (or -o DIR). It refuses a symbolic link as the destination folder, "
-                             "refuses Windows-reserved names and never overwrites. It may normalise front matter. "
+                             "refuses dangling output links and Windows-reserved names, and never overwrites. It may normalise front matter. "
                              "With --list, only show what it carries")
     parser.add_argument("--list", dest="list_only", action="store_true",
                         help="with --restore: show what the PDF carries, write nothing")

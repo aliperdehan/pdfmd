@@ -1112,7 +1112,9 @@ build (name#section) or a non-PDF target.
 FILE.restored/ (or DIR): name.md, metadata/, a preamble, filters, the
 bibliography, parts/ ... -- --unpack --slim does the splitting of what was
 embedded, the manifest the placing. Restore stops before writing if the output
-already exists or a path resolves outside the destination. The destination
+already exists, is a dangling link or resolves outside the destination. Restore
+and unpack recheck links before each write. Keep the destination under your
+control while writing because a concurrent link change can race the check. The destination
 folder itself must be a directory or a new path, and cannot be a symbolic link,
 whether it is `FILE.restored` or supplied with `-o`. Restore refuses Windows-reserved
 names on every platform, including device names, colons, and names ending in a

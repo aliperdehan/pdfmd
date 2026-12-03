@@ -11,6 +11,7 @@ import contextlib
 import hashlib
 import io
 import json
+import os
 import posixpath
 import re
 import shutil
@@ -110,6 +111,14 @@ def restore_destination(folder: Path, name: str) -> Path:
         raise SystemExit(f"{core.display_path(folder)}: cannot restore {name!r} ({error})") from None
 
 
+def fresh_destination(folder: Path, name: str) -> Path:
+    """Check again once parent folders are present and the caller is ready to write."""
+    destination = restore_destination(folder, name)
+    if os.path.lexists(destination):
+        raise SystemExit(f"{core.display_path(destination)} already exists; choose another output folder")
+    return destination
+
+
 def check_source_command(paths: list[Path], recursive: bool = False) -> bool:
     """`--check-source [PDF or FOLDER ...]` (v3.28.22): which PDFs carry their source, read from the attachment list alone,
     without building anything. A folder means the PDFs in it (all below it with --recursive); no argument, the working
@@ -198,6 +207,7 @@ def restore_from_pdf(pdf_path: Path, out_dir: Path | None, list_only: bool = Fal
                 raise SystemExit(f"{core.display_path(destination)} already exists; nothing was written "
                                  "(remove it, or give another -o folder)")
             destination.parent.mkdir(parents=True, exist_ok=True)
+            destination = fresh_destination(target, f"{pdf_path.stem}.{odf_name[9:]}")
             core.atomic_write_bytes(destination, attachments[odf_name])
             print(f"RESTORED  {destination.name}  (the OpenDocument file the PDF carries)")
             return 0
@@ -369,6 +379,7 @@ def restore_attachments_in_place(pdf_path: Path, attachments: dict[str, bytes], 
     for item, content in files.items():
         destination = restore_destination(target, item)
         destination.parent.mkdir(parents=True, exist_ok=True)
+        destination = fresh_destination(target, item)
         if isinstance(content, bytes):
             core.atomic_write_bytes(destination, content)
         else:

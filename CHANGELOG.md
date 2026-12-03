@@ -1,5 +1,17 @@
 # Changelog — pdfmd.py
 
+## v3.34.441 — 2026-12-03
+
+Pre-edit state: commit `5fe94f38`.
+
+[kits] Restore, unpack and kit extraction recheck the shared confined path after setting
+up its parent folders. A dangling destination link is refused even when its referent is
+inside. The reference explains that checking and writing are separate operations.
+
+Unpack and kit extraction reproduced the unwanted referent creation before the fix. Their
+regressions and the ODF attachment restore regression passed afterwards. This is a
+write-time recheck; a race within the write remains possible.
+
 ## v3.34.440 — 2026-12-03
 
 Pre-edit state: commit `a5954430`.

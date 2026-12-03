@@ -278,6 +278,17 @@ class Safety(Base):
             kits_install.safe_extract(archive, destination, MB, 100)
         self.assertEqual(victim.read_text(), "keep\n")
 
+    @unittest.skipIf(os.name == "nt", "symbolic links can require Windows developer mode")
+    def test_extraction_refuses_a_dangling_link_inside_the_destination(self):
+        destination = self.tmp / "out"
+        destination.mkdir()
+        referent = destination / "absent"
+        (destination / "entry").symlink_to(referent)
+        archive = self.archive([(self.info("entry"), b"x")])
+        with self.assertRaisesRegex(InstallError, "refused"):
+            kits_install.safe_extract(archive, destination, MB, 100)
+        self.assertFalse(referent.exists())
+
     def test_cli_refuses_windows_archive_names_without_network(self):
         archive = self.archive([(self.info(r"repo/..\..\escape.txt"), b"lost")])
         hook = self.tmp / "hook"

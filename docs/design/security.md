@@ -62,6 +62,10 @@ counts. Table dimensions are bounded in points after relative lengths resolve.
 The stderr bridge checks the filter identity carried by its named Lua warning,
 so an argument such as an output filename cannot attribute the warning.
 
+Restore, unpack and kit extraction recheck destination links after creating
+parent folders, before writing. Dangling final links are refused even when
+their referent would be inside. This check and the write are separate operations.
+
 PDF backup retention prunes only when writing a distinct copy. A zero cap
 turns off new copies and leaves existing backups in place.
 ### Executable pins (D207 #4)

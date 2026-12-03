@@ -155,6 +155,10 @@ def safe_extract(archive: Path, destination: Path, max_bytes: int, max_files: in
                 raise InstallError(f"the archive holds more than {max_bytes // 1048576} MB (kit-install-max-mb): refused")
             target.parent.mkdir(parents=True, exist_ok=True)
             data = bundle.extractfile(member)
+            try:
+                target = confined_destination(destination, name)
+            except (ValueError, OSError, RuntimeError) as error:
+                raise InstallError(f"the archive entry {name!r} changed before writing: refused ({error})") from None
             with target.open("wb") as handle:
                 shutil.copyfileobj(data, handle)
             target.chmod(0o755 if member.mode & stat.S_IXUSR else 0o644)

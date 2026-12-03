@@ -39,4 +39,6 @@ def confined_destination(folder: Path, name: str) -> Path:
     if not resolved.is_relative_to(base) or (
             target.is_symlink() and not Path(os.path.realpath(target)).is_relative_to(base)):
         raise ValueError(f"{name!r} resolves outside its folder")
+    if target.is_symlink() and not target.exists():
+        raise ValueError(f"{name!r} is a dangling link")
     return target
