@@ -325,9 +325,9 @@ class Settings(unittest.TestCase):
             self.assertEqual(package.style_settings("auto", [document], [], ["--biblatex"])[0], "style")
             document.write_text("Claim.", encoding="utf-8")
             with mock.patch.object(pdfmd, "config_options", return_value={"pagecite": "page"}), \
-                    mock.patch.object(pdfmd.load_package("pdfmd_config"), "folder_layers", return_value=[]):
+                    mock.patch.object(pdfmd.load_package("pdfmd_config"), "folder_layer_files", return_value=()):
                 self.assertEqual(package.settings(document, [])[0], "page")
-                with mock.patch.object(pdfmd.load_package("pdfmd_config"), "folder_layers", return_value=[("folder project", {"pagecite": "drop"})]):
+                with mock.patch.object(pdfmd.load_package("pdfmd_config"), "folder_layer_files", return_value=(("folder project", {"pagecite": "drop"}),)):
                     self.assertEqual(package.settings(document, [])[0], "drop")
                     self.assertEqual(package.settings(document, [metadata])[0], "drop")
 

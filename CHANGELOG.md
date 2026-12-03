@@ -1,5 +1,13 @@
 # Changelog — pdfmd.py
 
+## v3.34.373a — 2026-12-03
+
+Pre-edit state: commit `dc7b077`. The pagecite settings test replaced the config package's
+`folder_layers` to inject a folder layer, but the option cascade (3.34.358) now reads the
+folder files through `folder_layer_files`, so the injected layer never arrived and the
+test failed with `page` instead of `drop`. The test now replaces `folder_layer_files`.
+No shipped code changed; the four Settings tests pass.
+
 ## v3.34.373 — 2026-12-03
 
 Pre-edit state: commit `b1761dc`. The warning deduplication helper passed an ID as a
