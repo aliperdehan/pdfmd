@@ -24,22 +24,33 @@ def bounded(root: Path, kib: int):
 
 def _local_defaults(name: str, directory: Path, root: Path, kib: int) -> tuple[str, Path]:
     """Read only checked local files, including Pandoc's implicit .yaml suffix."""
-    if "${" in name:
-        raise ValueError(f"{name}: variable names in defaults paths are refused")
+    if "${" in name or name.startswith("~"):
+        raise ValueError(f"{name}: use a literal defaults path")
     path = directory / name
-    candidates = (path,) if path.suffix else (path, path.with_name(path.name + ".yaml"))
-    for candidate in candidates:
+
+    def contained(candidate):
         resolved = candidate.resolve()
         if not resolved.is_relative_to(root):
             raise ValueError(f"{candidate}: defaults file is outside the invocation folder")
-        if not resolved.is_file():
-            continue
-        with resolved.open("rb") as stream:
-            raw = stream.read(kib * 1024 + 1)
-        if len(raw) > kib * 1024:
-            raise ValueError(f"{candidate.name}: defaults file exceeds {kib} KiB")
-        return raw.decode("utf-8-sig"), candidate
-    raise FileNotFoundError(f"{path}: no local defaults file found")
+        return resolved
+
+    resolved = contained(path)
+    if not path.suffix:
+        # Pandoc 3.1.3 appends .yaml even when an extensionless file exists.
+        if resolved.is_file():
+            raise ValueError(f"{path}: name defaults with an explicit file suffix")
+        path = path.with_name(path.name + ".yaml")
+        resolved = contained(path)
+    if not resolved.is_file():
+        raise FileNotFoundError(f"{path}: no local defaults file found")
+    with resolved.open("rb") as stream:
+        size = os.fstat(stream.fileno()).st_size
+        if size > kib * 1024:
+            raise ValueError(f"{path.name}: defaults file exceeds {kib} KiB")
+        raw = stream.read(size + 1)
+    if len(raw) != size:
+        raise ValueError(f"{path.name}: defaults file changed while reading")
+    return raw.decode("utf-8-sig"), path
 
 
 def option_values(command: list[str], long: str, short: str = "") -> list[str]:
@@ -125,7 +136,7 @@ def defaults_option(name: str, directory: Path, command: list[str], seen: set[Pa
         base = str(path.parent)
         if isinstance(data.get(key), str):
             data[key] = data[key].replace("${.}", base)
-        return (str(parent).replace("${.}", base)
+        return (str(parent) if boundary else str(parent).replace("${.}", base)
                 for parent in (parents if isinstance(parents, list) else [parents])), data
 
     # Each file overrides its inherited value after all its parents have been read.

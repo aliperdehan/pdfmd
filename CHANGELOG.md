@@ -1,5 +1,17 @@
 # Changelog — pdfmd.py
 
+## v3.34.429 — 2026-12-03
+
+Pre-edit state: commit `aad35e6f`.
+
+Pandoc 3.1.3 and 3.13 choose different files when an extensionless file
+and its .yaml sibling coexist. They also handle a nested variable
+differently. Require an explicit suffix for an extensionless collision
+and literal nested names, so the checked path is the one Pandoc reads.
+Check size before reading and reject a file that changes size during
+the read. Tests cover named and nested collisions, variable syntax
+and explicitly suffixed files.
+
 ## v3.34.428 — 2026-12-03
 
 Pre-edit state: commit `5dba6fb8`.

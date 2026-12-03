@@ -1,5 +1,5 @@
 # Design: pdfmd for agents and the one result format (draft 1, public-safe body)
-True as of pdfmd 3.34.428 (2026-12-03; Keep profile state temporary and require a record location).
+True as of pdfmd 3.34.429 (2026-12-03; Require defaults names that resolve consistently across Pandoc versions).
 Marks: [exists] found in the checkout by that script; [docs] documented (docs/agents.md, README, docs/reference.md, `--help`, the `--setup` registry); [entry] only in an old entry, never re-checked.
 History: notes entries 3ff (two reviews by an outside agent), 3fk (a second hands-on review), 3dn (build time and record), 3dj item 5 + N146 (the chatter ladder), 3bh (`--show-config`/`--doctor --json`), 3do S3 (`--serve`/`--api`), 3dg (agent surfaces), D155/N157 (the Colophon API and plug-ins), D158 (assistant), N156.
 
@@ -102,6 +102,8 @@ the document, `-y FILE` and Pandoc `--defaults FILE`. A defaults file cannot add
 input or change the destination or engine via Pandoc. Named and nested defaults
 must resolve within the invocation folder and fit the per-file byte cap.
 `--agent-defaults-max-kib` changes the 1024 KiB default for one run.
+The validation accepts a suffixless name for a matching `.yaml` file when
+there is no extensionless file of that name. Nested filenames are literal.
 Disk build records require both `--build-log on|failed` and an explicit
 `--cache-location`. Transcripts require `--log FILE`. `--json` writes to
 stdout. Stamps, including the PDF Info provenance fields, backups, history

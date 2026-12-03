@@ -469,6 +469,26 @@ with patch.object(pdfmd, "doctor_report", side_effect=doctor):
         self.assertEqual(accepted.returncode, 0, accepted.stderr)
         self.assertIn("<title>Nested</title>", self.source.with_suffix(".html").read_text(encoding="utf-8"))
 
+    @unittest.skipUnless(shutil.which("pandoc"), "Pandoc is needed for defaults files")
+    def test_profile_refuses_defaults_paths_that_pandoc_versions_resolve_differently(self):
+        plain = self.root / "common"
+        plain.write_text("metadata: {pagetitle: Extensionless}\n", encoding="utf-8")
+        suffixed = plain.with_suffix(".yaml")
+        suffixed.write_text("metadata: {pagetitle: YAML}\n", encoding="utf-8")
+        nested = self.root / "base.yaml"
+        common = ("--profile", "agent", self.source, "-t", "html", "--standalone", "--defaults")
+        for inherited in ("common", "${.}/common.yaml"):
+            with self.subTest(inherited=inherited):
+                nested.write_text(f"defaults: {inherited}\n", encoding="utf-8")
+                done = self.call(*common, nested)
+                self.assertEqual(done.returncode, 2, done.stderr)
+                self.assertIn("defaults", done.stderr)
+        refused = self.call(*common, plain)
+        self.assertEqual(refused.returncode, 2, refused.stderr)
+        accepted = self.call(*common, suffixed)
+        self.assertEqual(accepted.returncode, 0, accepted.stderr)
+        self.assertIn("<title>YAML</title>", self.source.with_suffix(".html").read_text(encoding="utf-8"))
+
     @unittest.skipUnless(shutil.which("pandoc"), "Pandoc is needed for defaults and metadata files")
     def test_profile_warning_requires_a_known_profile_name(self):
         metadata = self.root / "named.yaml"
