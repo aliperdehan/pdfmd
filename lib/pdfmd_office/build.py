@@ -254,14 +254,36 @@ def build_office_pandoc(cmd: list[str], output: Path, arguments, pandoc_cwd: Pat
     """Run the Pandoc command of a docx/odt build. With the LaTeX filter on it runs twice: once to list the
     fragments LaTeX must draw (compiled in the document's own preamble, cached), once to put their
     pictures in; a `.docx` is then finished (SVG beside the PNG, baselines, widths)."""
+    context = getattr(arguments, "context", {})
+    archive = context.get("target") in ("docx", "odt")
+
+    def output_state(path):
+        try:
+            info = path.stat()
+        except OSError:
+            return None
+        return info.st_dev, info.st_ino, info.st_size, info.st_mtime_ns, info.st_ctime_ns
+
+    def incomplete(result, diagnostic, message):
+        emit("error", diagnostic, f"ERROR  {message}", file=sys.stderr)
+        return subprocess.CompletedProcess(result.args, 1, result.stdout, result.stderr)
+
     def run(command: list[str], *, final: bool = True):
         if final and prepare_command is not None:
             command = prepare_command(command)
+        destination = None
+        if final and archive and "-o" in command and command[command.index("-o") + 1] != "-":
+            destination = pandoc_cwd / command[command.index("-o") + 1]
+        before = output_state(destination) if destination is not None else None
         core.log_cmd(command, pandoc_cwd, verbose)    # each run, the plain one too (v3.33.60: --verbose missed it)
-        return pandoc_run(command, capture_output=True, encoding="utf-8", errors="replace", cwd=pandoc_cwd)
+        result = pandoc_run(command, capture_output=True, encoding="utf-8", errors="replace", cwd=pandoc_cwd)
+        if result.returncode == 0 and destination is not None:
+            after = output_state(destination)
+            if after is None or before == after:
+                return incomplete(result, "office-writer-missing", "Office writer did not write an archive")
+        return result
 
     module = core.office_module()
-    context = arguments.context if hasattr(arguments, "context") else {}
     if module is None or not arguments.filter_arguments or not context or "-o" not in cmd:
         return run(cmd)
     scratch = arguments.scratch
@@ -285,8 +307,10 @@ def build_office_pandoc(cmd: list[str], output: Path, arguments, pandoc_cwd: Pat
     wanted_path = scratch / "wanted.json"
     first += ["-M", "pdfmd-office-mode=collect", "-M", f"pdfmd-office-wanted={wanted_path}"]
     result = run(first, final=False)
-    if result.returncode != 0 or not wanted_path.is_file():
+    if result.returncode != 0:
         return result
+    if not wanted_path.is_file():
+        return incomplete(result, "office-collect-missing", "Office collect pass did not write its report")
     try:
         items = json.loads(wanted_path.read_text(encoding="utf-8"))
     except (OSError, ValueError):

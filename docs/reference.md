@@ -611,7 +611,8 @@ This includes LaTeX PDF builds with natbib or biblatex.
 Word and OpenDocument output omit page-number fields, keeping the rest of their headers and footers. The built-in
 inkmd renderer already has no page numbers. The default keeps the writer's numbering. Set this in front matter,
 a metadata file or `--setup`. Use `--no-page-numbers` or `--page-numbers` to override the setting for one run.
-Office archive finishing, including page-number suppression and metadata replacements, follows a successful writer run.
+Office archive finishing, including page-number suppression and metadata replacements, follows a successful
+writer run that produced the archive. An incomplete collection or write reports a build error.
 LaTeX and Typst keep the document's `header-includes`. Custom Typst templates can set their own page style.
 
 `--crop` of a Markdown source suppresses page numbers for the intermediate build; `--page-numbers` keeps the

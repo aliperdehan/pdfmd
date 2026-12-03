@@ -1,5 +1,12 @@
 # Changelog — pdfmd.py
 
+## v3.34.330 — 2026-12-03
+
+Pre-edit state: commit `3876c87`. The collection pass could exit zero without its report, letting archive finishing edit
+the previous Word file. Treat a missing collection report or a zero exit that leaves
+the final archive unwritten as a failed build. The Word CLI tests fail before the fix
+and pass with Pandoc 3.13 and 3.1.3. LibreOffice was not run.
+
 ## v3.34.329 — 2026-12-03
 
 Pre-edit state: commit `3975b97`. The existing folder config was preserved, but its old record remained active for the

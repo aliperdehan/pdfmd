@@ -271,6 +271,28 @@ class Discovery(unittest.TestCase):
         with zipfile.ZipFile(output) as archive:
             self.assertNotIn(b'w:instr="PAGE"', archive.read("word/footer1.xml"))
 
+    def test_zero_exit_without_a_completed_word_writer_keeps_the_archive(self):
+        self.replacement_reference()
+        output = self.root / "doc.docx"
+        result = self.build("-o", output.name)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        previous = output.read_bytes()
+        with zipfile.ZipFile(output) as archive:
+            self.assertIn(b'w:instr="PAGE"', archive.read("word/footer1.xml"))
+        for stop in ("collect", "final"):
+            with self.subTest(stop=stop):
+                output.write_bytes(previous)
+                (self.root / "early.lua").write_text(
+                    'function Pandoc(doc)\n'
+                    '  local mode = pandoc.utils.stringify(doc.meta["pdfmd-office-mode"] or "")\n'
+                    f'  if (mode == "collect") == {str(stop == "collect").lower()} then os.exit(0) end\n'
+                    'end\n', encoding="utf-8")
+                result = self.build("-o", output.name, "--rewrite", "--no-page-numbers", "--lua-filter=early.lua")
+                self.assertTrue(output.read_bytes() == previous, "an unfinished writer modified the previous archive")
+                self.assertNotEqual(result.returncode, 0, result.stdout + result.stderr)
+                diagnostic = "Office collect pass did not write its report" if stop == "collect" else "Office writer did not write an archive"
+                self.assertIn(diagnostic, result.stderr)
+
     def test_header_replacements_use_built_metadata_and_keep_literal_values(self):
         self.replacement_reference()
         for origin in ("front", "file", "profile", "off"):
