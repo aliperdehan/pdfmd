@@ -462,6 +462,7 @@ def _run(core, *, records,
                 from pdfmd_tables.measure import prepare
                 cmd = prepare(cmd, target_format, list(files), metadata_files, pandoc_cwd, args.verbose,
                               enabled=not auto_disabled(report_no_auto, "tablewidth"), export=True, state=measurement_state)
+                cmd = core.headers_as_metadata(cmd, extras_only=True)
                 if report_office_arguments.filter_arguments or target_format in ("docx", "odt"):
                     result = run_office_pandoc(cmd, output, report_office_arguments, pandoc_cwd,
                                                args.verbose, args.debug)
@@ -648,6 +649,7 @@ def _run(core, *, records,
                                                   kit_document=files[0], metadata=metadata_files, no_auto=report_no_auto)
                                    if engine in LATEX_ENGINES else contextlib.nullcontext(command))
                         with sources as prepared_command:
+                            prepared_command = core.headers_as_metadata(prepared_command, extras_only=True)
                             log_cmd(prepared_command, pandoc_cwd, args.verbose)
                             return pandoc_run(prepared_command, capture_output=True, encoding="utf-8", errors="replace",
                                               cwd=pandoc_cwd, env=tex_search_env(files[0].parent, pandoc_cwd, files[0]))

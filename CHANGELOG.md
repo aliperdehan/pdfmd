@@ -1,5 +1,18 @@
 # Changelog — pdfmd.py
 
+## v3.34.442 — 2026-12-03
+
+Pre-edit state: commit `b31a2dda`.
+
+LaTeX documents may name numbered extra headers. Resolve those paths at the primary
+document, reject parent components and outside links without the tool-path permission, and
+give the same approval hints as tool pins. The merger reads approved paths through a
+writer variable rather than numbered AST metadata.
+
+The regression covers an inside header, relative and absolute escapes, a symlink, and both
+the one-run and trusted-folder grants. The header filter tests passed on Pandoc 3.1.3 and
+3.13, including a real header alongside another filter’s addition.
+
 ## v3.34.441a — 2026-12-03
 
 Pre-edit state: commit `dc54e391`.

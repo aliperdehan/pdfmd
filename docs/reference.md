@@ -199,6 +199,14 @@ else the last metadata file's in Pandoc's order, as a header file of its own. A 
 the code-wrapping header), where a shared preamble goes; the document's own last but for the packages header. An
 --include-in-header or `-M header-includes` of your own replaces them, as in Pandoc.
 
+Use `pdfmd-header-file-1`, `pdfmd-header-file-2` and further numbered keys in
+front matter or linked metadata to add LaTeX headers. Relative paths start
+beside the primary document. Project paths must resolve inside that folder
+and cannot contain `..` or follow a link outside it. A refusal gives the
+permission hint. The user config, `--allow-document-limits tool-paths` and
+`pdfmd --trust DIR` use the same permissions as document tool paths. You can
+also provide numbered headers directly with Pandoc's `-M` option.
+
 ## Inline calculator (v3.30.4, names and `::: calc` v3.30.6, {subs} v3.30.8)
 
 inline code followed at once by a bare `{=}` becomes its value: `2026 - 2006`{=} is 20; `C = n / V = {ans:4sf}` inside

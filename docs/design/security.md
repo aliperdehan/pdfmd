@@ -79,6 +79,13 @@ and explicit folder trust for the document and settings file.
 The agent profile ignores project tool pins even if they name a bare
 executable or the project would otherwise have permission. CLI pins remain available.
 
+### Numbered LaTeX headers (D210 #1)
+
+Project metadata can supply `pdfmd-header-file-N`. pdfmd resolves and checks
+paths beside the primary document. Without the tool-path permission, relative
+parent components and paths resolving outside that folder are refused. The
+header merger reads only paths approved by pdfmd, passed in a writer variable.
+
 ### Outside-project bibliographies (D207 #5)
 
 The bibliography merge resolves paths before comparing them to the primary

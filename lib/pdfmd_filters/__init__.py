@@ -732,6 +732,10 @@ def document_filter_args(inputs: Path | list[Path], md_path: Path | list[Path], 
         guard = shipped_filter("internal_metadata")
     if guard is not None:
         args += ["--lua-filter", str(guard)]
+    header_sources = md_path if isinstance(md_path, list) else [md_path]
+    headers = core.load_package("pdfmd_tex.inputs").document_header_paths(header_sources[0], header_sources, metadata_files)
+    if headers:
+        args += ["-V", "pdfmd-document-headers=" + json.dumps(headers)]
     args += md_macro_args(inputs, metadata_files)
     args += core.deferred("pdfmd_filters.hidden", "mark_args")(inputs, metadata_files)
     args += core.calc_filter_args(inputs, metadata_files)

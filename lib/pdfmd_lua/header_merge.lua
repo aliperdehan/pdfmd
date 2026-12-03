@@ -1,5 +1,5 @@
 -- Second of the two (see header_snap.lua), the last filter of the build: `header-includes` becomes the header files
--- pdfmd passed as -M pdfmd-header-file-1, -2 ... (in that order), with whatever the other filters added to it
+-- pdfmd approved and passed in the writer variable, with whatever the other filters added to it
 -- put in front of the packages header (packages-*.tex, which must see everything) or else at the end.
 local utils = pandoc.utils
 
@@ -22,8 +22,13 @@ local function items_of(value)
 end
 
 function Meta(meta)
+  local encoded = PANDOC_WRITER_OPTIONS.variables["pdfmd-header-files"]
+  if not encoded then return nil end
+  local config = pandoc.json.decode(tostring(encoded))
   local base = {}
-  for _, item in ipairs(items_of(meta["pdfmd-header-base"])) do base[key(item)] = true end
+  if not config.keep_metadata then
+    for _, item in ipairs(items_of(meta["pdfmd-header-base"])) do base[key(item)] = true end
+  end
   local added = {}
   for _, item in ipairs(items_of(meta["header-includes"])) do
     if not base[key(item)] then added[#added + 1] = item end
@@ -34,10 +39,7 @@ function Meta(meta)
     placed = true
     for _, item in ipairs(added) do merged[#merged + 1] = item end
   end
-  local index = 1
-  while meta["pdfmd-header-file-" .. index] ~= nil do
-    local name = utils.stringify(meta["pdfmd-header-file-" .. index])
-    meta["pdfmd-header-file-" .. index] = nil
+  for _, name in ipairs(config.files) do
     if name:match("^packages%-[^/\\]*$") or name:match("[/\\]packages%-[^/\\]*$") then put_added() end
     local handle = io.open(name, "rb")
     if handle then
@@ -45,9 +47,11 @@ function Meta(meta)
       handle:close()
       merged[#merged + 1] = pandoc.MetaBlocks({ pandoc.RawBlock("latex", text) })
     else
-      io.stderr:write("WARN  header files: could not read " .. name .. "\n")
+      io.stderr:write("WARN  header-file-unreadable: [pdfmd-lua:header_merge.lua] could not read " .. name .. "\n")
     end
-    index = index + 1
+  end
+  for name in pairs(meta) do
+    if name:match("^pdfmd%-header%-file%-%d+$") then meta[name] = nil end
   end
   put_added()
   meta["header-includes"] = merged

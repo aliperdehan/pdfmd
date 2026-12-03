@@ -1,10 +1,11 @@
 """A kit's front matter survives pdfmd's header files (v3.32.30, `headers_as_metadata`). Pandoc puts --include-in-header
 files and `header-includes` in one template variable and the files win, so a LaTeX build with any header file of pdfmd's
 lost what a Lua filter had put into `header-includes` (apa7's \\authorsnames: \\maketitle stopped in a partial build).
-The files now go in as `-M pdfmd-header-file-N` and two filters merge them with whatever the other filters added."""
+The approved paths go in a writer variable and two filters merge their contents with whatever the other filters added."""
 
 from __future__ import annotations
 
+import json
 import os
 import shutil
 import subprocess
@@ -33,14 +34,17 @@ FILTER = 'function Meta(m)\n  local h = m["header-includes"] or pandoc.MetaList(
 
 
 class Command(unittest.TestCase):
+    def header_files(self, command):
+        arg = next(word for word in command if word.startswith("pdfmd-header-files="))
+        return json.loads(arg.split("=", 1)[1])["files"]
+
     def test_header_files_become_metadata(self):
         cmd = ["pandoc", "a.md", "--pdf-engine=lualatex", "--include-in-header", "one.tex", "--lua-filter", "/kit/kit.lua",
                "--include-in-header=two.tex", "-o", "a.pdf"]
         out = pdfmd.headers_as_metadata(cmd)
         self.assertNotIn("--include-in-header", out)
         self.assertFalse([item for item in out if item.startswith("--include-in-header")])
-        self.assertIn("pdfmd-header-file-1=one.tex", out)
-        self.assertIn("pdfmd-header-file-2=two.tex", out)
+        self.assertEqual(self.header_files(out), ["one.tex", "two.tex"])
         self.assertEqual(out[out.index("--lua-filter") + 1], str(OWN / "header_snap.lua"))     # before the kit's filter
         self.assertEqual(out[-2:], ["--lua-filter", str(OWN / "header_merge.lua")])             # after everything
         self.assertEqual(cmd[3], "--include-in-header")                                         # the caller's list is untouched
@@ -60,11 +64,48 @@ class Command(unittest.TestCase):
     def test_latex_targets(self):
         for target in (["-t", "latex"], ["--to=beamer"], ["--pdf-engine=xelatex"]):
             out = pdfmd.headers_as_metadata(["pandoc", "a.md", *target, "-H", "x.tex", "--lua-filter", "/kit/kit.lua"])
-            self.assertIn("pdfmd-header-file-1=x.tex", out, target)
+            self.assertEqual(self.header_files(out), ["x.tex"], target)
 
 
 @unittest.skipUnless(shutil.which("pandoc"), "Pandoc is not installed")
 class Pandoc(unittest.TestCase):
+    def test_document_header_paths_respect_the_tool_path_permission(self):
+        with tempfile.TemporaryDirectory(prefix="pdfmd-header-policy-") as folder:
+            root = Path(folder).resolve()
+            project = root / "project"
+            project.mkdir()
+            outside = root / "outside.tex"
+            outside.write_text("% OUTSIDE HEADER\n", encoding="utf-8")
+            (project / "local.tex").write_text("% LOCAL HEADER\n", encoding="utf-8")
+            paths = ["../outside.tex", outside.as_posix()]
+            if os.name != "nt":
+                (project / "link.tex").symlink_to(outside)
+                paths.append("link.tex")
+            config = root / "config"
+            env = {**os.environ, "PDFMD_CONFIG": "off", "XDG_CONFIG_HOME": str(config), "APPDATA": str(config)}
+            script = [sys.executable, str(ROOT / "scripts" / "pdfmd")]
+
+            def build(value, *extra):
+                (project / "a.md").write_text(f"---\npdfmd-header-file-1: {value!r}\n---\n\nText.\n", encoding="utf-8")
+                done = subprocess.run([*script, "a.md", "--to", "latex", "-o", "a.tex", "--json", *extra],
+                                      cwd=project, env=env, capture_output=True, encoding="utf-8")
+                self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+                return done, (project / "a.tex").read_text(encoding="utf-8")
+
+            self.assertIn("% LOCAL HEADER", build("local.tex")[1])
+            for path in paths:
+                with self.subTest(path=path):
+                    done, tex = build(path)
+                    self.assertNotIn("% OUTSIDE HEADER", tex)
+                    self.assertIn("document-header-path", done.stdout)
+                    for hint in ("allow-document-tool-paths", "--allow-document-limits tool-paths", "--trust"):
+                        self.assertIn(hint, done.stderr)
+            self.assertIn("% OUTSIDE HEADER", build("../outside.tex", "--allow-document-limits", "tool-paths")[1])
+            done = subprocess.run([*script, "--trust", str(project)], cwd=project, env=env,
+                                  capture_output=True, encoding="utf-8")
+            self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+            self.assertIn("% OUTSIDE HEADER", build("../outside.tex")[1])
+
     def build(self, transform: bool) -> str:
         with tempfile.TemporaryDirectory(prefix="pdfmd-header-filters-") as folder:
             root = Path(folder)

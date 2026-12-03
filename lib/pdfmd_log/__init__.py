@@ -60,7 +60,8 @@ def emit(level: str, id: str | None, text: str, *, file=None, end="\n", flush=Fa
         core.record_note(text)
 
 
-LUA_WARNING_FILTERS = {"internal-key-ignored": "internal_metadata.lua", "cell-tag-length": "cellalign.lua"}
+LUA_WARNING_FILTERS = {"internal-key-ignored": "internal_metadata.lua", "cell-tag-length": "cellalign.lua",
+                       "header-file-unreadable": "header_merge.lua"}
 
 
 def lua_warnings(result) -> None:
@@ -78,6 +79,8 @@ def lua_warnings(result) -> None:
                 emit("warning", "internal-key-ignored", clean, file=sys.stderr)
             elif name == "cell-tag-length":
                 emit("warning", "cell-tag-length", clean, file=sys.stderr)
+            elif name == "header-file-unreadable":
+                emit("warning", "header-file-unreadable", clean, file=sys.stderr)
         else:
             pending.append(line)
     result.stderr = result.stderr[:0].join(pending)

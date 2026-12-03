@@ -252,7 +252,6 @@ lib/pdfmd_lua/flat.lua	7520edba025366ca	io.stderr:write(string.format("WARN  %s:
 lib/pdfmd_lua/flat.lua	9bcb1b2c9f8c5362	io.stderr:write(string.format("NOTE  %s: %d table%s too rich for a Markdown table (spans, several header rows, block cells) "
 lib/pdfmd_lua/fullcite.lua	862bd03a99efe47f	warn(key)	2
 lib/pdfmd_lua/fullcite.lua	ba1de6f297d3ea27	io.stderr:write("WARN  " .. setting("pdfmd-fullcite-doc", "document") .. ": fullcite: no reference for '" .. key .. "'\n")
-lib/pdfmd_lua/header_merge.lua	40b0258a9000d9d5	io.stderr:write("WARN  header files: could not read " .. name .. "\n")
 lib/pdfmd_lua/hidden_mark.lua	741e5f40c7998791	io.stderr:write("WARN  hidden: referenced label(s) " .. table.concat(dangling, ", ")
 lib/pdfmd_lua/indent.lua	23a74e6bcc146e10	io.stderr:write(string.format("NOTE  indent: %d indent setting%s left out: %s has no per-block paragraph indent\n",
 lib/pdfmd_lua/indent.lua	3c0ca53df3277564	io.stderr:write(string.format("WARN  indent: '%s' is not an indent (false, true, or a length such as 2em, 12pt, 5mm); "

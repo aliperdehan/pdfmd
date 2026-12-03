@@ -8,7 +8,7 @@ import os
 import re
 import sys
 from contextlib import contextmanager
-from pathlib import Path
+from pathlib import Path, PureWindowsPath
 from tempfile import NamedTemporaryFile, TemporaryDirectory, mkdtemp
 from textwrap import dedent
 from typing import Iterator
@@ -284,6 +284,51 @@ def _keep_header_includes(cmd: list[str], sources: list[Path], metadata_files: l
 
 
 HEADER_FILTER_OPTIONS = ("--lua-filter", "--filter", "-L", "--citeproc", "-C")      # where the first filter runs
+HEADER_FILE_KEY = re.compile(r"pdfmd-header-file-([1-9][0-9]*)")
+
+
+def numbered_headers(mapping):
+    """Numbered headers in numeric order, also accepting gaps between keys."""
+    files = ((key, value) for key, value in mapping.items() if isinstance(key, str) and HEADER_FILE_KEY.fullmatch(key))
+    return sorted(files, key=lambda entry: (len(entry[0]), entry[0]))
+
+
+def document_header_paths(document: Path, sources: list[Path], metadata_files: list[Path]) -> list[str]:
+    """Resolve the extra LaTeX headers in their originating settings layers."""
+    from pdfmd_config.limits import TOOL_PATHS, _first_report, granted, permission_advice, trusted_roots, trusted_source
+
+    selected = {key: (None, value) for key, value in numbered_headers(core.config_options())}
+    for source in reversed(core.metadata_files_by_priority(metadata_files)):
+        origin = None if core.is_global_metadata(source) else source
+        selected.update({key: (origin, value) for key, value in numbered_headers(core.metadata_file_yaml(source))})
+    for source in dict.fromkeys([document, *sources]):
+        data = core.front_matter_dict(core.read_text_best_effort(source))
+        selected.update({key: (source, value) for key, value in numbered_headers(data)})
+    if not selected:
+        return []
+    allow = granted(TOOL_PATHS)
+    roots = trusted_roots(document) if not allow else ()
+    base = document.resolve().parent
+    paths = []
+    for key, (source, value) in numbered_headers(selected):
+        permitted = source is None or allow or trusted_source(source, roots)
+        path = None
+        if isinstance(value, str) and value.strip() and "\x00" not in value:
+            try:
+                typed = Path(value).expanduser()
+                if permitted or ".." not in PureWindowsPath(value).parts:
+                    resolved = (base / typed).resolve()
+                    if permitted or resolved.is_relative_to(base):
+                        path = resolved
+            except (OSError, RuntimeError, ValueError):
+                pass
+        if path is not None:
+            paths.append(path.as_posix())
+        elif source is not None and _first_report(source, "header-path", key):
+            emit("warning", "document-header-path", f"WARN  {core.display_path(source)}: {key} needs a valid header "
+                 "within the document folder, without a parent path or outside link. "
+                 + permission_advice(document, source, TOOL_PATHS), file=sys.stderr, source=source)
+    return paths
 
 
 def build_is_latex(cmd: list[str]) -> bool:
@@ -309,7 +354,7 @@ def pandoc_filter_paths(cmd: list[str]) -> list[str]:
     return found
 
 
-def headers_as_metadata(cmd: list[str]) -> list[str]:
+def headers_as_metadata(cmd: list[str], *, extras_only: bool = False) -> list[str]:
     """``cmd`` with its --include-in-header files given to Pandoc as `header-includes` instead (v3.32.30), or ``cmd`` itself.
     Pandoc puts the files and `header-includes` in one template variable and the files win, so a LaTeX build with any
     header file of pdfmd's lost what a Lua filter had put into `header-includes`: a kit's front-matter commands
@@ -317,9 +362,19 @@ def headers_as_metadata(cmd: list[str]) -> list[str]:
     header files; the same would have happened to a document with code). Only for a LaTeX build that has a filter of
     somebody else's (a kit's, the document's own), or when the table filter can add colortbl.
     header_snap.lua records `header-includes` before the filters,
-    header_merge.lua, last, makes it the files (-M pdfmd-header-file-N=PATH, in order) plus whatever the filters added."""
+    header_merge.lua, last, reads the approved file paths from a writer variable and adds the filters' headers."""
+    import json
+    from pdfmd_args import metadata_command_layers
+    from pdfmd_config.pandoc_defaults import option_values
+
+    if not build_is_latex(cmd):
+        return cmd
+    extras = next((json.loads(arg.split("=", 1)[1]) for arg in reversed(option_values(cmd, "--variable", "-V"))
+                   if arg.startswith("pdfmd-document-headers=")), [])
+    cli = metadata_command_layers(cmd)[0][0]
+    extras.extend(value for _, value in numbered_headers(cli) if isinstance(value, str))
     positions = core.header_argument_positions(cmd)
-    if not positions or not build_is_latex(cmd):
+    if not extras and (not positions or extras_only):
         return cmd
     try:
         import pdfmd_lua
@@ -331,7 +386,7 @@ def headers_as_metadata(cmd: list[str]) -> list[str]:
     own = pdfmd_lua.FILTERS.resolve()
     foreign = any(Path(name).resolve().parent != own for name in pandoc_filter_paths(cmd))
     table_style_header = "pdfmd-table-style-header=true" in cmd
-    if not foreign and not table_style_header:
+    if not foreign and not table_style_header and not extras:
         return cmd
     files: list[str] = []
     drop: set[int] = set()
@@ -342,8 +397,8 @@ def headers_as_metadata(cmd: list[str]) -> list[str]:
     first = next((index for index, item in enumerate(rest)
                   if item in HEADER_FILTER_OPTIONS or item.startswith(("--lua-filter=", "--filter="))), len(rest))
     result = [*rest[:first], "--lua-filter", str(snap), *rest[first:]]
-    for number, name in enumerate(files, 1):
-        result += ["-M", f"pdfmd-header-file-{number}={name}"]
+    payload = {"files": files + extras, "keep_metadata": not positions}
+    result += ["-V", "pdfmd-header-files=" + json.dumps(payload)]
     return [*result, "--lua-filter", str(merge)]
 
 
