@@ -1,5 +1,14 @@
 # Changelog — pdfmd.py
 
+## v3.34.293 — 2026-12-03
+
+Pre-edit state: commit `bc2eec1`.
+The document indent parser accepted percentages and the LaTeX and Beamer writers
+emitted them as raw dimensions, where a percent sign commented out the closing brace.
+Validate the unit before writing LaTeX and use the existing invalid-length error.
+HTML keeps its percentage indents. Four regression cases failed on each Pandoc before
+the change and all pass on both afterwards, including the HTML controls.
+
 ## v3.34.292 — 2026-12-03
 
 Pre-edit state: commit `2b25ddc`.

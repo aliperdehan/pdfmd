@@ -148,6 +148,7 @@ with a NOTE. The document's own indent is Pandoc's
 `indent: true` in the front matter (none is the default; a length such as `indent: 0.5in` or `pdfmd-options: {indent: 0.5in}` also works in LaTeX, Typst, Word and HTML): LaTeX indents the first line of each paragraph, and since 3.33.42
 Typst does too (1.5em; Pandoc's Typst template has no such variable, so pdfmd sets it). LaTeX then drops the space between
 paragraphs too, and since 3.33.58 so does Typst (its paragraph spacing is its line spacing).
+HTML accepts a percentage for the document indent. Use an explicit length such as `1cm` for LaTeX and Beamer.
 
 The line spacing is LaTeX's in Typst as well (3.33.73): `linestretch` x the class's line distance for the `fontsize` (12, 13.6
 and 14.5 pt at 10, 11 and 12 pt, 1.2 x another size; Pandoc's Typst template's 11 pt when none is set), whatever the font.
