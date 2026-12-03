@@ -42,13 +42,16 @@ def command_sources(arguments):
     return {"bibliography": result} if result else {}
 
 
-def layers(sources, metadata_files, arguments):
+def layers(sources, metadata_files, arguments, *, front=None):
     """Highest first: CLI, explicit -y, documents, then the existing metadata order, references before files in each layer."""
     ordered = core.metadata_files_by_priority(metadata_files)
     named = [path for path in ordered if path in core.EXPLICIT_METADATA_CLI]
+    documents = ([(core.display_path(sources[0]), front)] if front is not None else
+                 [(core.display_path(path), core.front_matter_dict(core.read_text_best_effort(path)))
+                  for path in reversed(sources)])
     return [("command line", command_sources(arguments)),
             *((core.display_path(path), core.metadata_file_yaml(path)) for path in named),
-            *((core.display_path(path), core.front_matter_dict(core.read_text_best_effort(path))) for path in reversed(sources)),
+            *documents,
             *((core.display_path(path), core.metadata_file_yaml(path)) for path in ordered if path not in named)]
 
 
@@ -166,11 +169,49 @@ def native_references(references):
     return cached(done.stdout, ".bib")
 
 
+class CitationKeys:
+    def __init__(self):
+        self.winners = {}
+        self.clashes = {}
+
+    def accept(self, key, label):
+        if key not in self.winners:
+            self.winners[key] = label
+            return True
+        self.clashes.setdefault(key, [self.winners[key]]).append(label)
+        return False
+
+    def inline(self, label, mapping):
+        # Inside a layer keep Pandoc's last-entry-wins order, including key+ after the plain key.
+        for key in ("references+", "references"):
+            for item in reversed(values(mapping.get(key))):
+                if isinstance(item, dict) and "id" in item and self.accept(str(item["id"]), label + " references"):
+                    yield item
+
+    def report_clashes(self):
+        seen = core.BUILD.setdefault("bibliography-warnings", set())
+        for key, origins in self.clashes.items():
+            message = f"WARN  bibliography key {key}: {origins[0]} wins; ignored in {', '.join(origins[1:])}"
+            if message not in seen:
+                seen.add(message)
+                emit("warning", None, message, file=sys.stderr)
+
+
+def merge_inline_references(document, metadata_files, front):
+    """Accumulate already selected inline entries for assembly without looking for bibliography files."""
+    keys = CitationKeys()
+    references = [entry for label, mapping in layers([document], metadata_files, (), front=front)
+                  for entry in keys.inline(label, mapping)]
+    keys.report_clashes()
+    return references
+
+
 def merge_sources(sources, metadata_files, arguments, no_auto=None, *, native_latex=False):
     """Accumulated citation metadata, with at most one warning per clashing key per build."""
     folders = resource_folders(sources, metadata_files)
     guard = LIVE_CITATION_PATH.get()
-    winners, clashes, references, bibliographies, files = {}, {}, [], [], set()
+    keys = CitationKeys()
+    references, bibliographies, files = [], [], set()
     declared = False
     parsed_files = {}
 
@@ -194,20 +235,9 @@ def merge_sources(sources, metadata_files, arguments, no_auto=None, *, native_la
     if automatic:
         ordered.append(("automatic bibliography", {"bibliography": automatic}))
 
-    def accept(key, label):
-        if key not in winners:
-            winners[key] = label
-            return True
-        clashes.setdefault(key, [winners[key]]).append(label)
-        return False
-
     for label, mapping in ordered:
         declared |= any(key in mapping for key in ("bibliography", "bibliography+", "references", "references+"))
-        # Inside a layer keep Pandoc's existing last-entry-wins rule, including key+ after the plain key.
-        for key in ("references+", "references"):
-            for item in reversed(values(mapping.get(key))):
-                if isinstance(item, dict) and "id" in item and accept(str(item["id"]), label + " references"):
-                    references.append(item)
+        references.extend(keys.inline(label, mapping))
         for key in ("bibliography+", "bibliography"):
             for name in reversed(values(mapping.get(key))):
                 if not name or isinstance(name, (dict, bool)):
@@ -224,7 +254,7 @@ def merge_sources(sources, metadata_files, arguments, no_auto=None, *, native_la
                 rewritten = False
                 if parsed is not None:
                     entries, render = parsed
-                    kept = {id(item) for citation, item in reversed(entries) if accept(citation, core.display_path(path))}
+                    kept = {id(item) for citation, item in reversed(entries) if keys.accept(citation, core.display_path(path))}
                     if len(kept) != len(entries):
                         path, rewritten = cached(render(kept), path.suffix), True
                 if not path.is_file():
@@ -232,12 +262,7 @@ def merge_sources(sources, metadata_files, arguments, no_auto=None, *, native_la
                 else:
                     filename = path.resolve().as_posix() if rewritten else written_name(name, path, folders)
                     bibliographies.append(literal(native_name(filename, path) if native_latex else filename))
-    seen = core.BUILD.setdefault("bibliography-warnings", set())
-    for key, origins in clashes.items():
-        message = f"WARN  bibliography key {key}: {origins[0]} wins; ignored in {', '.join(origins[1:])}"
-        if message not in seen:
-            seen.add(message)
-            emit("warning", None, message, file=sys.stderr)
+    keys.report_clashes()
     if not declared:
         return {}
     method = core.first_pdfmd_option(sources[0], metadata_files, "citation-engine")

@@ -1,5 +1,13 @@
 # Changelog — pdfmd.py
 
+## v3.34.314 — 2026-12-03
+
+Pre-edit state: commit `3a5a8ed`. Assembly replaced inherited inline references with the
+document's list. Use the build's layer order and duplicate-key selection to accumulate
+the inline entries after assembly's resource collection. This also covers attached
+source through the same code path. The standalone rebuild regression keeps both distinct
+citations and the winning duplicate with Pandoc 3.13 and 3.1.3.
+
 ## v3.34.313 — 2026-12-03
 
 Pre-edit state: commit `3d3ecb4`. Pagecite protected escaped opening brackets in link

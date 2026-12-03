@@ -392,7 +392,7 @@ def build_parser() -> argparse.ArgumentParser:
                         help="with --stop-at markdown: fold what pdfmd discovers beside the document "
                              "into the assembled file, so it builds the same without them. KIND is "
                              "metadata (the YAML files, merged with the front matter after resolving Pandoc key aliases "
-                             "in each layer), preamble (the "
+                             "in each layer, including inherited inline references), preamble (the "
                              "LaTeX preamble, into header-includes), lua (the Lua filters, see "
                              "--lua-mode) or bibliography (the bibliography and CSL files the metadata "
                              "names; the style itself only with `csl`), hst (the NAME.hst history file), csl (the "

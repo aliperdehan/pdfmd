@@ -1107,6 +1107,13 @@ def embed_into_text(text: str, first: Path, plan: EmbedPlan, partial: bool = Fal
             merged[key] = renamed.get(value, value)
         elif renamed and isinstance(value, list):
             merged[key] = [renamed.get(str(item), item) for item in value]
+    if "metadata" in kinds and file_layers:
+        from pdfmd_bibliography.sources import merge_inline_references
+
+        inline = merge_inline_references(first, plan.metadata_files, document)
+        if inline:
+            merged["references"] = inline
+            owner.setdefault("references", "document")
     strip_embedded_option_names(options, kinds, plan.lua_mode)
     if lua_refs:
         options["lua-filter"] = lua_refs

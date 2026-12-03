@@ -1624,7 +1624,8 @@ The assembled file holds just the document text (and is marked
 By default it holds just the text. `--embed-metadata` also folds in what pdfmd
 finds beside the document (metadata, preamble, Lua filters, and the
 bibliography and CSL files the metadata names), so the file no longer needs
-them beside it. What the text points at otherwise (images, files a preamble
+them beside it. Inline `references` from the document and its folded metadata
+accumulate in the build's citation precedence order. What the text points at otherwise (images, files a preamble
 `\input`s) is not embedded: keep it where the document finds it, relative to
 the assembled file.
 

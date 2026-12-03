@@ -213,6 +213,28 @@ class AssembledBibliography(Env):
         self.assertIn("1984", page)
         self.assertNotIn("Lamport", page)
 
+    def test_merge_keeps_inherited_inline_references(self):
+        metadata = self.directory / "metadata.yaml"
+        metadata.write_text("references:\n- {id: shared, type: book, title: Shared Entry}\n"
+                            "- {id: clash, type: book, title: Lower Entry}\n", encoding="utf-8")
+        self.document.write_text("---\nreferences:\n- {id: local, type: book, title: Local Entry}\n"
+                                 "- {id: clash, type: book, title: Winning Entry}\n"
+                                 "---\n\nCite [@shared; @local; @clash].\n", encoding="utf-8")
+        normal = self.run_pdfmd("doc.md", "--to", "html", "-o", "normal.html")
+        self.assertEqual(normal.returncode, 0, normal.stdout + normal.stderr)
+        away = self.directory / "away"
+        away.mkdir()
+        done = self.run_pdfmd("doc.md", "--merge", "-o", str(away / "combined.md"))
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        metadata.unlink()
+        rebuilt = self.run_pdfmd("combined.md", "--to", "html", "-o", "out.html", cwd=away)
+        self.assertEqual(rebuilt.returncode, 0, rebuilt.stdout + rebuilt.stderr)
+        for page in (self.directory / "normal.html", away / "out.html"):
+            html = page.read_text(encoding="utf-8")
+            for title in ("Shared Entry", "Local Entry", "Winning Entry"):
+                self.assertIn(title, html)
+            self.assertNotIn("Lower Entry", html)
+
 
 class FilesEndToEnd(Env):
     def make_source(self):

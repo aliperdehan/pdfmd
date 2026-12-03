@@ -869,6 +869,7 @@ included when that kind is off; keep them where the document finds them,
 relative to the assembled file's folder): `metadata` (the metadata YAML files, merged the way Pandoc
 merges them -- a later file over an earlier one, the document over both,
 per top-level key -- with the document's front matter, into one block;
+inline `references` accumulate in the build's citation precedence order;
 British aliases for Pandoc keys are resolved within each layer before merging,
 and the record for `--unpack` attributes the canonical key to its winning layer;
 `pdfmd-options` merged by pdfmd's own cascade, a file's `no-auto`/
