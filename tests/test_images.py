@@ -438,6 +438,17 @@ class RefusedReplace(unittest.TestCase):
 
 
 class Arguments(unittest.TestCase):
+    def test_oversized_dpi_warns_and_uses_the_lower_layer(self):
+        from pdfmd_filters import image_dpi_for
+
+        with tempfile.TemporaryDirectory() as directory, redirect_stderr(io.StringIO()) as errors:
+            document = Path(directory) / "d.md"
+            document.write_text("---\npdfmd-options: {image-dpi: " + "9" * 400 + "}\n---\n\nText.\n",
+                                encoding="utf-8")
+            with mock.patch.object(pdfmd, "config_options", return_value={"image-dpi": 144}):
+                self.assertEqual(image_dpi_for(document), 144)
+            self.assertIn("image-dpi must be finite and in range", errors.getvalue())
+
     def setUp(self):
         self.directory = Path(tempfile.mkdtemp(prefix="pdfmd-images-args-"))
         self.addCleanup(shutil.rmtree, self.directory, True)

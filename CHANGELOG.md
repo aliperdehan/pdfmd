@@ -1,5 +1,19 @@
 # Changelog — pdfmd.py
 
+## v3.34.433 — 2026-12-03
+
+Pre-edit state: commit `932b1569`.
+
+Reject bundle sizes that overflow during conversion to bytes and shrink timeouts longer
+than one year. Keep other YAML settings when an integer exceeds Python’s digit limit. The
+standalone LibreOffice timeout and image DPI readers now report invalid limits and try
+lower settings layers.
+
+Five regressions reproduced the missing checks and passed after the change. They include
+an invalid per-install ceiling above a valid user ceiling, an unquoted 5,000-digit integer
+and a syntactically finite but impractically long process timeout. LibreOffice was not
+launched.
+
 ## v3.34.432 — 2026-12-03
 
 Pre-edit state: commit `1abf4c23`.

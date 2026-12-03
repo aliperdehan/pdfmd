@@ -2002,11 +2002,13 @@ or the user config.
 - `diagram-timeout` counts seconds, with zero disabling drawing and a negative
   value requesting an unlimited run.
   Set the limit through `pdfmd-options.diagram-timeout`.
-- `shrink-timeout` counts seconds. Zero and negative values request an unlimited shrink run.
+- `shrink-timeout` counts seconds, up to one year (31,536,000 seconds).
+  Zero and negative values request an unlimited shrink run.
 - `soffice-timeout` counts seconds. Zero disables LibreOffice and a negative value requests an unlimited run.
 - `max-asset-mb` limits the size of an image or data file before a warning. Explicit CLI zero turns the budget off.
 - `max-output-mb` limits output size before a warning. Explicit CLI zero turns the budget off.
-- `bundle-max-mb` caps attached resources, including during assembly. Zero requests the default of 100 MB.
+- `bundle-max-mb` caps attached resources, including during assembly. It must fit
+  in a finite number of bytes. Zero requests the default of 100 MB.
 - `build-log-keep` caps the number of ordinary build records retained per document.
 - `build-log-max-size` caps individual build records in KiB, including the cut marker. The minimum is 1 KiB.
 - `backup.keep` caps source snapshots. Negative values and `all` request unlimited retention.

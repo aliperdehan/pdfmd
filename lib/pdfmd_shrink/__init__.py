@@ -111,7 +111,7 @@ def resolve_mode(md_path: Path, metadata_files: list[Path]) -> str:
 
 def timeout_for(md_path: Path, metadata_files: list[Path]) -> float | None:
     """Seconds one run of the tool may take, or None for no limit."""
-    from pdfmd_config.limits import MISSING, resolve
+    from pdfmd_config.limits import MISSING, LimitValueError, resolve
 
     def parse(value):
         try:
@@ -119,6 +119,9 @@ def timeout_for(md_path: Path, metadata_files: list[Path]) -> float | None:
         except OverflowError:
             number = None
         if number is not None and math.isfinite(number):
+            # A bound for the process timeout, even when the user grants a project override.
+            if number > 365 * 24 * 60 * 60:
+                raise LimitValueError("cannot be longer than one year")
             return number if number > 0 else None
         if value is not None and "timeout" not in _SAID:
             _SAID.add("timeout")

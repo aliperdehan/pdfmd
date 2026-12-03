@@ -47,6 +47,12 @@ configuration and calculator seed paths travel through Pandoc writer variables
 set by pdfmd. Reserved keys in a document or linked metadata emit
 `internal-key-ignored` and are removed.
 
+The bundle budget must remain finite after conversion to bytes, and positive
+shrink timeouts are bounded by one year to keep them in range for process
+waits. Oversized YAML integers reach the limits resolver without discarding
+neighbouring settings. Standalone soffice timeout and image DPI validation
+use the same diagnostic and try lower settings layers.
+
 PDF backup retention prunes only when writing a distinct copy. A zero cap
 turns off new copies and leaves existing backups in place.
 ### Executable pins (D207 #4)

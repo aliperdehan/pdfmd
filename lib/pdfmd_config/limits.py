@@ -162,6 +162,38 @@ def timeout_rank(seconds):
     return float("inf") if seconds < 0 else seconds
 
 
+def checked_number(path, given, name, default, parse, *, check_number=True):
+    try:
+        if check_number and isinstance(given, (int, float, str)):
+            try:
+                number = float(given)
+            except ValueError:
+                pass  # Units and words are interpreted by the individual reader.
+            else:
+                if not math.isfinite(number):
+                    raise OverflowError
+        return parse(given)
+    except (OverflowError, LimitValueError) as error:
+        path = path or core.config_path() or Path.cwd()
+        reason = str(error) if isinstance(error, LimitValueError) else "must be finite and in range"
+        if _first_report(path, "invalid", name):
+            emit("warning", "document-limit-invalid",
+                 f"WARN  {core.display_path(path)}: {name} {reason}; "
+                 f"ignoring it (default: {default if default is not None else 'unset'})",
+                 file=sys.stderr, source=path)
+        return MISSING
+
+def first_number(layers, name, default, parse):
+    """Read the first valid value with ordinary layer precedence."""
+    for _, path, options, _ in layers:
+        given = option_value(options, name)
+        if given is not MISSING:
+            value = checked_number(path, given, name, default, parse)
+            if value is not MISSING:
+                return value
+    return default
+
+
 def resolve(document: Path, metadata, name: str, default, parse, *, rank=lambda value: value,
             cli=MISSING, include_metadata=True, value=option_value, extra=(), check_number=True):
     """Apply the user ceiling, then any tighter project layers.
@@ -174,25 +206,8 @@ def resolve(document: Path, metadata, name: str, default, parse, *, rank=lambda 
     from . import ISOLATED, option_layers
 
     def checked(path, given):
-        try:
-            if check_number and isinstance(given, (int, float, str)):
-                try:
-                    number = float(given)
-                except ValueError:
-                    pass  # Units and words are interpreted by the individual reader.
-                else:
-                    if not math.isfinite(number):
-                        raise OverflowError
-            return parse(given)
-        except (OverflowError, LimitValueError) as error:
-            path = path or core.config_path() or document
-            reason = str(error) if isinstance(error, LimitValueError) else "must be finite and in range"
-            if _first_report(path, "invalid", name):
-                emit("warning", "document-limit-invalid",
-                     f"WARN  {core.display_path(path)}: {name} {reason}; "
-                     f"ignoring it (default: {default if default is not None else 'unset'})",
-                     file=sys.stderr, source=path)
-            return MISSING
+        return checked_number(path or core.config_path() or document, given, name, default, parse,
+                              check_number=check_number)
 
     layers = option_layers(document, metadata, include_metadata=include_metadata)
     baseline = cli

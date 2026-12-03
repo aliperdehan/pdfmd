@@ -10,6 +10,7 @@ import sys
 from pdfmd_base import core
 from pdfmd_base import spelling
 from pdfmd_log import emit
+from pdfmd_yaml_support import safe_load_settings
 
 
 def frontmatter_no_auto(md_path: Path) -> list[str] | None:
@@ -76,7 +77,7 @@ def split_front_matter(text: str) -> tuple[dict, str]:
     if core.yaml is None:
         return {}, body
     try:
-        data = core.yaml.safe_load(match.group(1))
+        data = safe_load_settings(core.yaml, match.group(1))
     except core.yaml.YAMLError:
         return {}, body
     return (data if isinstance(data, dict) else {}), body
@@ -159,7 +160,7 @@ def read_config(path: Path | None) -> dict:
     if path is None or core.yaml is None or not path.is_file():
         return {}
     try:
-        data = core.yaml.safe_load(path.read_text(encoding="utf-8-sig"))
+        data = safe_load_settings(core.yaml, path.read_text(encoding="utf-8-sig"))
     except (OSError, UnicodeDecodeError, core.yaml.YAMLError) as error:
         emit("warning", None, f"WARN  config {path}: cannot be read ({error}); ignoring it", file=sys.stderr)
         return {}
@@ -351,7 +352,7 @@ def metadata_file_yaml(path: Path) -> dict:
         return {}
     try:
         text = path.read_text(encoding="utf-8-sig")
-        data = front_matter_dict(text) if LEADING_FRONT_MATTER_RE.match(text) else core.yaml.safe_load(text)
+        data = front_matter_dict(text) if LEADING_FRONT_MATTER_RE.match(text) else safe_load_settings(core.yaml, text)
     except (core.yaml.YAMLError, OSError):
         return {}
     return core.load_package("pdfmd_args.options").metadata_mapping(data, path)
@@ -439,7 +440,7 @@ def folder_file_data(path: Path):
                 FOLDER_WARNED.add(str(path))
                 emit("warning", None, f"WARN  {path}: belongs to another user; not read", file=sys.stderr)
             return None
-        data = core.yaml.safe_load(path.read_text(encoding="utf-8-sig"))
+        data = safe_load_settings(core.yaml, path.read_text(encoding="utf-8-sig"))
     except (OSError, UnicodeDecodeError, core.yaml.YAMLError) as error:
         emit("warning", None, f"WARN  {path}: cannot be read ({error}); ignoring it", file=sys.stderr)
         return None
@@ -639,7 +640,7 @@ def front_matter_dict(text: str) -> dict:
     if not front or core.yaml is None:
         return {}
     try:
-        loaded = core.yaml.safe_load(front.group("yaml"))
+        loaded = safe_load_settings(core.yaml, front.group("yaml"))
     except core.yaml.YAMLError:
         return {}
     return loaded if isinstance(loaded, dict) else {}

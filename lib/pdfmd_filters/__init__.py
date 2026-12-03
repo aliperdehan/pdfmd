@@ -86,20 +86,25 @@ def code_filter_args(no_auto: list[str] | None, sources: list[Path], metadata_fi
 
 def image_dpi_for(source: Path, metadata_files=(), default=192):
     """Reuse image-dpi for embedded raster SVGs (legacy diagrams: 192; exported pages: 300)."""
-    value = core.IMAGE_DPI_CLI
-    if value is None:
-        value = (core.first_pdfmd_option(source, metadata_files, "image-dpi") if source.suffix.lower() in (".md", ".markdown")
-                 else core.config_options().get("image-dpi"))
-    if value is None:
-        return default
-    try:
-        dpi = float(value)
-        if 0 < dpi < float("inf"):
-            return dpi
-    except (TypeError, ValueError):
-        pass
-    emit("warning", None, f"WARN  image-dpi must be a number above 0; using {default}", file=sys.stderr)
-    return default
+    from pdfmd_config import global_option_layers, option_layers
+    from pdfmd_config.limits import LimitValueError, first_number
+
+    def parse(value):
+        dpi = core.option_flag_number(value)
+        if dpi is None or dpi <= 0:
+            raise LimitValueError("must be a number above 0")
+        return dpi
+
+    if source.suffix.lower() in (".md", ".markdown"):
+        layers = option_layers(source, metadata_files)
+    else:
+        layers = [(kind, path, options, True) for kind, path, options in global_option_layers()]
+        if not layers:
+            layers.append(("config", None, core.config_options(), True))
+    if core.IMAGE_DPI_CLI is not None:
+        layers.insert(0, ("command line", source, {"image-dpi": core.IMAGE_DPI_CLI}, True))
+    return first_number(layers, "image-dpi", default, parse)
+
 
 
 SVG_WARNED: set[str] = set()

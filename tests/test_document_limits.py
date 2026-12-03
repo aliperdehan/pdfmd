@@ -79,6 +79,25 @@ class LimitProject(unittest.TestCase):
 
 
 class Mechanism(LimitProject):
+    def test_large_yaml_integer_preserves_the_other_settings(self):
+        self.put("{diagram-timeout: " + "9" * 5000 + ", max-asset-mb: 2}")
+        self.configure("{diagram-timeout: 8}")
+        with mock.patch.dict(os.environ, self.env), contextlib.redirect_stderr(io.StringIO()) as errors:
+            self.assertEqual(pdfmd.diagram_timeout_for(self.source, []), 8)
+            self.assertEqual(pdfmd.frontmatter_pdfmd_options(self.source)["max-asset-mb"], 2)
+        self.assertIn("diagram-timeout must be finite and in range", errors.getvalue())
+
+    def test_invalid_per_install_bundle_ceiling_keeps_valid_user_ceiling(self):
+        install = self.root / "install.yaml"
+        install.write_text("options: {bundle-max-mb: 1.0e+308}\n", encoding="utf-8")
+        self.configure("{bundle-max-mb: 4}")
+        self.put("{bundle-max-mb: 10}")
+        with mock.patch("pdfmd_config.install_config_path", return_value=install), \
+                mock.patch.dict(os.environ, self.env), contextlib.redirect_stderr(io.StringIO()) as errors:
+            self.assertEqual(pdfmd.bundle_limit_bytes(self.source, []), 4 * 1048576)
+        self.assertIn("bundle-max-mb must be finite and in range", errors.getvalue())
+        self.assertIn(install.name, errors.getvalue())
+
     def test_permission_flag_accepts_named_limits_only(self):
         self.assertEqual(self.command("--allow-document-limits", "diagram-timeout,pandoc-memory", "--version").returncode, 0)
         bad = self.command("--allow-document-limits", "bogus", "--version")

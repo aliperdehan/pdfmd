@@ -15,6 +15,7 @@ from typing import Iterator
 
 from pdfmd_base import core
 from pdfmd_log import emit
+from pdfmd_yaml_support import safe_load_settings
 from pdfmd_reader.controls import repair_controls
 
 
@@ -186,7 +187,7 @@ def frontmatter_pdfmd_options(md_path: Path) -> dict:
     if not front_matter:
         return {}
     try:
-        data = core.yaml.safe_load(front_matter.group(1))
+        data = safe_load_settings(core.yaml, front_matter.group(1))
     except core.yaml.YAMLError:
         return {}
     if not isinstance(data, dict):
@@ -696,7 +697,7 @@ def document_header_includes(text: str) -> str | None:
         loose_front_matter = re.match(r"^---\s*\n(.*?)\n(?:---|\.\.\.)\s*(?:\n|$)", text, re.DOTALL)
         if loose_front_matter:
             try:
-                data = core.yaml.safe_load(loose_front_matter.group(1))
+                data = safe_load_settings(core.yaml, loose_front_matter.group(1))
             except core.yaml.YAMLError:
                 data = None
             if isinstance(data, dict):

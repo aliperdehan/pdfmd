@@ -345,7 +345,22 @@ def soffice_limit() -> float:
     (any non-empty value) means 0 whatever the settings say: an agent's sandbox crashes LibreOffice and leaves a crash dialog."""
     if os.environ.get("PDFMD_NO_SOFFICE"):
         return 0
-    return core.SOFFICE_TIMEOUT_NOW if core.SOFFICE_TIMEOUT_NOW is not None else soffice_timeout_from(core.config_options().get("soffice-timeout"))
+    if core.SOFFICE_TIMEOUT_NOW is not None:
+        return core.SOFFICE_TIMEOUT_NOW
+
+    from pdfmd_config import global_option_layers
+    from pdfmd_config.limits import LimitValueError, first_number
+
+    def parse(value):
+        number = core.option_flag_number(value)
+        if number is None and value is not None:
+            raise LimitValueError("must be a number")
+        return SOFFICE_TIMEOUT if number is None else number
+
+    layers = [(kind, path, options, True) for kind, path, options in global_option_layers()]
+    if not layers:
+        layers.append(("config", None, core.config_options(), True))
+    return first_number(layers, "soffice-timeout", SOFFICE_TIMEOUT, parse)
 
 
 def run_soffice(command: list[str], **options) -> subprocess.CompletedProcess:

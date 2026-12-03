@@ -3,6 +3,8 @@ LibreOffice off, a negative number removes the limit; a document's `pdfmd-option
 
 from __future__ import annotations
 
+import contextlib
+import io
 import os
 import sys
 import tempfile
@@ -120,6 +122,17 @@ class Limit(unittest.TestCase):
 
 
 class Limits(LimitProject):
+    def test_standalone_invalid_timeout_keeps_user_value(self):
+        install = self.root / "install.yaml"
+        install.write_text("options: {soffice-timeout: .inf}\n", encoding="utf-8")
+        self.configure("{soffice-timeout: 7}")
+        with mock.patch("pdfmd_config.install_config_path", return_value=install), \
+                mock.patch.object(pdfmd, "SOFFICE_TIMEOUT_NOW", None), \
+                mock.patch.dict(os.environ, {**self.env, "PDFMD_NO_SOFFICE": ""}), \
+                contextlib.redirect_stderr(io.StringIO()) as errors:
+            self.assertEqual(pdfmd.soffice_limit(), 7)
+        self.assertIn("soffice-timeout must be finite and in range", errors.getvalue())
+
     def test_user_timeout_applies_even_when_the_document_requests_unlimited(self):
         self.addCleanup(setattr, pdfmd, "SOFFICE_TIMEOUT_NOW", None)
 

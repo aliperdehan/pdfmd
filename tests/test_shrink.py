@@ -132,6 +132,14 @@ class Setting(unittest.TestCase):
 
 
 class Limits(LimitProject):
+    def test_positive_timeout_above_one_year_is_invalid(self):
+        self.configure("{shrink-timeout: 1e300}")
+        self.put("{}")
+        with mock.patch.dict(os.environ, self.env), contextlib.redirect_stderr(io.StringIO()) as errors:
+            self.assertEqual(shrink.timeout_for(self.source, []), shrink.SHRINK_TIMEOUT)
+        self.assertIn("shrink-timeout", errors.getvalue())
+        self.assertIn("one year", errors.getvalue())
+
     def test_nonfinite_project_timeout_keeps_the_user_ceiling_with_one_warning(self):
         self.configure("{shrink-timeout: 7}")
         self.put("{shrink-timeout: .inf}")
