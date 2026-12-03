@@ -284,7 +284,7 @@ class Discovery(unittest.TestCase):
                 output.write_bytes(previous)
                 (self.root / "early.lua").write_text(
                     'function Pandoc(doc)\n'
-                    '  local mode = pandoc.utils.stringify(doc.meta["pdfmd-office-mode"] or "")\n'
+                    '  local mode = tostring(PANDOC_WRITER_OPTIONS.variables["pdfmd-office-mode"] or "")\n'
                     f'  if (mode == "collect") == {str(stop == "collect").lower()} then os.exit(0) end\n'
                     'end\n', encoding="utf-8")
                 result = self.build("-o", output.name, "--rewrite", "--no-page-numbers", "--lua-filter=early.lua")

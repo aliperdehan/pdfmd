@@ -1,5 +1,13 @@
 # Changelog — pdfmd.py
 
+## v3.34.445d — 2026-12-04
+
+Pre-edit state: commit `7350478f`. The test of an unfinished Word writer used a small Lua
+filter that read the Office pass (`collect` or the final one) from document metadata. Since
+3.34.432 the pass is a writer variable, so the filter saw an empty value, stopped in the
+wrong pass and the diagnostic the test expects was not printed. The filter now reads the
+variable. No shipped code changes.
+
 ## v3.34.445c — 2026-12-04
 
 Pre-edit state: commit `201faebb`. Since 3.34.432 the Office filter reads
