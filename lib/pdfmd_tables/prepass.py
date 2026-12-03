@@ -8,7 +8,7 @@ from itertools import groupby
 from math import gcd
 
 from pdfmd_base import UsageError, core
-from pdfmd_base.markdown import ATX_START_RE
+from pdfmd_base.markdown import ATX_START_RE, PARAGRAPH_BOUNDARY_RE, continue_containers, open_containers
 from pdfmd_log import emit
 
 from .scan import (CSV_OPEN_RE, DIV_CLOSE_RE, GRID_EDGE_RE, PANDOC_COLUMNS, PIPE_SEPARATOR_RE, _caption, _grid_end, caption_parts,
@@ -66,6 +66,17 @@ def pipe_contexts(text: str, reader: str | None):
             # again inside a quote, where fences and raw blocks start after >.
             masked = [quoted if outer.strip() else "" for quoted, outer in
                       zip(visible_lines("\n".join(lines), reader), masked)]
+        containers = []
+        paragraph_open = False
+        for index, line in enumerate(masked):
+            relative, continued = continue_containers(line.expandtabs(4), containers)
+            same_container = continued == len(containers)
+            del containers[continued:]
+            if continued and ATX_START_RE.match(relative.rstrip("\r")):
+                masked[index] = ""
+            content = open_containers(relative, containers, paragraph_open=paragraph_open and same_container)
+            content = content.strip()
+            paragraph_open = bool(content and not PARAGRAPH_BOUNDARY_RE.match(content))
         yield offset, lines, masked, quotes
         offset = end
 

@@ -88,6 +88,28 @@ class Source(unittest.TestCase):
             repaired = ">> | C | D |  |\r\n> > |---|---|---|\r\n>>| c | d | e |\r\n"
             self.assertEqual(source.read_bytes(), (quoted + "\r\n" + repaired + "\r\n" + literal).encode("utf-8"))
 
+    def test_fix_tables_preserves_headings_in_list_continuations(self):
+        with tempfile.TemporaryDirectory() as name:
+            root = Path(name)
+            source = root / "doc.md"
+            for item, indent, quote in (("100.", "     ", ""), ("10.", "    ", ""),
+                                        ("10.", "    ", "> ")):
+                for heading in ("## A | B", "######\tA | B | C"):
+                    with self.subTest(item=item, quote=quote, heading=heading):
+                        text = "\n".join(
+                            quote + line if line else quote.rstrip()
+                            for line in (f"{item} List", "", indent + "| A | B |",
+                                         indent + "|---|---|", indent + "| a | b |",
+                                         indent + heading, "", "")
+                        )
+                        source.write_text(text, encoding="utf-8")
+                        done = subprocess.run([sys.executable, str(ROOT / "scripts" / "pdfmd"),
+                                               "--fix-tables", "doc.md", "--from", "gfm",
+                                               "--table-repair", "widest"],
+                                              cwd=root, capture_output=True, encoding="utf-8")
+                        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+                        self.assertEqual(source.read_text(encoding="utf-8"), text)
+
     def test_skips_grid_tables_and_literal_blocks(self):
         sys.path.insert(0, str(ROOT / "lib"))
         self.addCleanup(sys.path.pop, 0)

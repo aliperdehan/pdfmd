@@ -1,5 +1,13 @@
 # Changelog — pdfmd.py
 
+## v3.34.353 — 2026-12-03
+
+Pre-edit state: commit `0f5afb0`. [tables] Pipe scans used the document margin to
+recognise ATX headings. A heading at the list indent could become a table row and widen
+the whole table. Recognise it at the continuation margin while preserving the source
+indentation. Six fix-tables cases failed before and pass with Pandoc 3.13 and 3.1.3 on
+PATH. The source repair leaves block parsing to the selected reader.
+
 ## v3.34.352 — 2026-12-03
 
 Pre-edit state: commit `7e2a6e0`. The Obsidian indentation scan treated a fenced block
