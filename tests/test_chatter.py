@@ -207,6 +207,20 @@ class Chatter(unittest.TestCase):
                 self.assertIn("is the build input or output", done.stderr)
                 self.assertNotEqual(done.returncode, 0, done.stdout + done.stderr)
 
+    def test_log_cannot_append_to_a_report_picture(self):
+        self.write("a.md", body="First.\n")
+        self.write("b.md", body="Second.\n")
+        picture = self.folder / "book.svg"
+        previous = b'<svg xmlns="http://www.w3.org/2000/svg"/>\n'
+        for mode in ("route", "patch"):
+            with self.subTest(mode=mode):
+                self.settings(f"  report-build: {mode}\n")
+                picture.write_bytes(previous)
+                done = self.run_pdfmd("-r", "a.md", "b.md", "--to", "pdf,svg", "-e", "inkmd", "--log", picture.name)
+                self.assertTrue(picture.read_bytes() == previous, "the report modified its previous SVG")
+                self.assertIn("is the build input or output", done.stderr)
+                self.assertNotEqual(done.returncode, 0, done.stdout + done.stderr)
+
     def test_log_cannot_append_through_a_hard_link_to_the_input(self):
         source = self.folder / "a.md"
         before = source.read_bytes()

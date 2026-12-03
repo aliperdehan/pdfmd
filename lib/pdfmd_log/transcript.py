@@ -65,12 +65,12 @@ class Transcript:
         except OSError as error:
             raise SystemExit(f"ERROR  --log: {path}: {error.strerror or error}") from None
 
-    def start(self, path: Path | None, source: Path, output: Path, metadata=()) -> None:
+    def start(self, path: Path | None, source: Path, output: Path, metadata=(), *, companions=()) -> None:
         if path is not None:
             from datetime import datetime
             from pdfmd_config.project_styles import selected_inputs
 
-            inputs = selected_inputs() | {source, core.DISPLAY_ALIAS.get(source, source), output, *metadata}
+            inputs = selected_inputs() | {source, core.DISPLAY_ALIAS.get(source, source), output, *metadata, *companions}
             resolved = path.resolve()
             if any(resolved == item.resolve() or same_file(resolved, item) for item in inputs):
                 raise UsageError(f"ERROR  --log: {path} is the build input or output")

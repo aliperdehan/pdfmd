@@ -1,5 +1,14 @@
 # Changelog — pdfmd.py
 
+## v3.34.256 — 2026-12-03
+
+Pre-edit state: commit `685db32`. The report transcript guard checked its primary
+output alone, allowing a transcript to replace or add text to a same-stem SVG export.
+Both report routes now check the primary and companion paths, including aliases, before
+opening the log. The regression preserves an earlier SVG, and the ordinary report
+transcript still records one header and the result, with Pandoc 3.13 and 3.1.3.
+Numbered page names are determined only after rendering.
+
 ## v3.34.255 — 2026-12-03
 
 Pre-edit state: commit `274f118`. Numbering had checked only the PDF on disk.

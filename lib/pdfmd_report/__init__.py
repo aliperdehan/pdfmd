@@ -169,13 +169,14 @@ def _run(core, *, records,
         title_notes = [*title_notes, *([class_note] if class_note else [])]
     for note in (title_notes if report_build == "patch" else []):
         emit("note", None, f"NOTE  {note}")
+    companions = export.destinations(output).values() if export else ()
+    transcript.CURRENT.get().start(log_path, files[0], output, metadata_files, companions=companions)
     if report_build == "route" and target_format != ASSEMBLED_FORMAT:
         route.build(core, args=args, files=files, excluded=excluded, metadata=metadata, metadata_files=metadata_files,
                     target_format=target_format, engines=engines, variables=variables, pandoc_options=pandoc_options,
                     stamp_overrides=stamp_overrides, embed_request=embed_request, no_auto=report_no_auto,
-                    chapters=report_chapters, notes=title_notes, output=output, log_path=log_path, export=export)
+                    chapters=report_chapters, notes=title_notes, output=output, export=export)
         return
-    transcript.CURRENT.get().start(log_path, files[0], output, metadata_files)
     from pdfmd_config.project_styles import pdf_writer, template_args
 
     BUILD.update(engine=None, failed=[], tried=[], chain=None, repaired=[], output=None)
