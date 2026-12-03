@@ -867,8 +867,9 @@ pdfmd --install emoji               # colour emoji pictures where no system font
 ```
 
 Set `lang: ja` (or `zh`, `ko`) so Han characters get the right flavour. Choose what happens to a character the main
-font lacks: `--fallback char` (default: just those characters in another font), `word`, `document` (the font that draws
-most of the document becomes the main font), `box`, `off`, `error`; `--missing warn|box|error` for characters no font draws.
+font lacks. `--fallback word` (the default) sets the whole word in another font. Choose `char` for just those
+characters, `document` to use the font that draws most of the document as the main font, or `box`, `off` or
+`error`. Use `--missing warn|box|error` for characters no font draws.
 Per document: `pdfmd-options: {fallback: word}`.
 
 ### 10.2 Choose fonts
@@ -974,7 +975,7 @@ pdfmd --completion zsh > ~/.zfunc/_pdfmd        # bash and fish too; generated f
 ```sh
 pdfmd --doctor                       # one report: tools, fonts, OCR, config, cache, and the command that fixes each gap
 pdfmd --install full                 # Pandoc, Typst and the default fonts, no admin rights
-pdfmd --install pandoc|typst|math|emoji|fonts|translit|ocr|batchocr|tui
+pdfmd --install pandoc               # choose one target, e.g. pandoc, typst, math, emoji, fonts, translit, ocr, batchocr or tui
 pdfmd --uninstall fonts:NAME         # or ocr:LANG
 ```
 
@@ -1039,11 +1040,11 @@ Each call runs the command-line tool, so a document builds exactly as `pdfmd` wo
 | `??` in a part built alone | a label the scan cannot count (the document's own macro), `\pageref`, or `--seed-labels off` | `--cache`, then one full build; `--seed-labels draft` |
 | `--extract-tables` refuses | Pandoc would read the tables differently after the change | read the reason it prints; `<!-- pdfmd: ignore -->` that table |
 | boxes instead of letters | no installed font draws them | `pdfmd --check-fonts doc.md`, `pdfmd --install fonts` |
-| `H~2~O` or `x^2^` printed as typed | the file has no front matter, so it is read as gfm (a `NOTE` says so) | add a front-matter block, `--from markdown`, or `pdfmd-options: {reader: markdown}` |
+| `H~2~O` or `x^2^` printed as typed | the chosen reader may lack the subscript or superscript extension. A plain file can use GFM, but features such as citations can select Pandoc Markdown and explicit reader settings override detection | check the reader with `--verbose`, or select Pandoc Markdown with `--from markdown` or `pdfmd-options: {reader: markdown}` |
 | `! Undefined control sequence` and a LaTeX line number nobody has | LaTeX numbers its own generated file | the warning under it says `near line N of doc.md` |
 | a figure, link or citation is missing in the PDF | the file name, `#anchor` or key does not match | `pdfmd doc --check` names the line |
-| LaTeX fails, Typst output differs | an engine failed and the chain went on (the closing line names it); since 3.33.71 only when the PDF did not exist yet, or `engine-fallback` is `on` | `-v`, `--debug`, `--strict`, `--engine-fallback missing`, or pin the engine |
-| LaTeX fails and the build stops, the old PDF kept | `engine-fallback` (default `auto`): an error in the document stops a build whose PDF exists | fix the line it names, or `--engine-fallback on` for the degraded output |
+| LaTeX fails, Typst output differs | the engine chain continued (the closing line names the failure). With `auto`, a failure classed as an engine problem can fall through. An unpinned build with no PDF yet or no known previous engine can also fall through after a document error | `-v`, `--debug`, `--strict`, `--engine-fallback missing`, or pin the engine |
+| LaTeX fails and the build stops, the old PDF kept | With `engine-fallback auto`, an existing PDF and a known previous engine or pinned engine make a recognised document error stop the chain | fix the line it names, or use `--engine-fallback on` to allow another engine |
 
 ---
 

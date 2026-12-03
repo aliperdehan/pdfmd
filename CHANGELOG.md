@@ -1,5 +1,11 @@
 # Changelog — pdfmd.py
 
+## v3.34.336h — 2026-12-03
+
+Pre-edit state: commit `c42fe94`. Name word as the font fallback default, give a runnable
+single-target install example, and explain how the reader and engine chain are selected.
+The documentation-consistency and changelog-wrap tests pass.
+
 ## v3.34.336g — 2026-12-03
 
 Pre-edit state: commit `c4e5abb`. Describe the inputs carried by a plain source attachment,
