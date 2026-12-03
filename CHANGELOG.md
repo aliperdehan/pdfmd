@@ -1,5 +1,17 @@
 # Changelog — pdfmd.py
 
+## v3.34.382a — 2026-12-03
+
+Pre-edit state: commit `f2af4b01`. Two tests of `--doc` failed after the agent profile
+landed (3.34.380): `test_a_section_by_number_and_by_word` asked for section 1 of the agent
+guide and expected "The commands that matter", but the new "Agent profile" section is now
+number 1; `test_every_flag_the_agent_guide_names_exists` found `--defaults`, which the guide
+names for the profile and which is Pandoc's own option that pdfmd passes through, so it is
+not in `--help all`. The first test now asks for section 2; the second lists `--defaults`
+as a known pass-through option. The landing check of that batch ran only the modules its
+commits touched; the full suite will see these. Tests only; no shipped code changed.
+`test_doc` failed before (2 failures) and passes after.
+
 ## v3.34.382 — 2026-12-03
 
 Pre-edit state: commit `b2719c48`. Add `--exit-degraded` and its setup and metadata

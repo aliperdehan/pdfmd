@@ -66,7 +66,7 @@ class Command(unittest.TestCase):
         self.assertRegex(run("--doc", "search", "WinError 1314").stdout, r"(?m)^windows: ")
 
     def test_a_section_by_number_and_by_word(self):
-        by_number = run("--doc", "agents", "1").stdout
+        by_number = run("--doc", "agents", "2").stdout          # section 1 is the agent profile (3.34.380)
         self.assertTrue(by_number.startswith("## The commands that matter"), by_number[:60])
         self.assertNotIn("## Reading what pdfmd says", by_number)            # it ends at the next heading of its level
         by_word = run("--doc", "agents", "running", "without").stdout
@@ -128,6 +128,7 @@ class Contents(unittest.TestCase):
         flags = set(re.findall(r"(?<![\w-])(--[a-z][a-z0-9-]*)", guide))
         known = set(re.findall(r"(--[a-z][a-z0-9-]*)", run("--help", "all").stdout))
         known |= set(re.findall(r"(--[a-z][a-z0-9-]*)", run("--excerpts", "--help").stdout))    # its actions' own options
+        known |= {"--defaults"}                      # Pandoc's own option, passed through (the guide names it for the agent profile)
         self.assertTrue(flags)
         self.assertEqual(sorted(flags - known), [])
 
