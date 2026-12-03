@@ -90,6 +90,27 @@ local function take_tag(inlines)
   return tag, after_first(inlines)
 end
 
+-- Absolute units use TeX's dimension range in points. Relative units use
+-- the same bound on the multiplier, and percentages must fit a width fraction.
+local POINTS = {cm = 72.27 / 2.54, mm = 72.27 / 25.4, ["in"] = 72.27, pt = 1, em = 1, ex = 1}
+
+local function valid_length(word, key)
+  if key == "w" and (word == "auto" or word == "*") then return true end
+  local number, unit = word:match("^(%d+)([a-z%%]+)$")
+  if not number then number, unit = word:match("^(%d+%.%d+)([a-z%%]+)$") end
+  local amount = tonumber(number)
+  if not amount then return false end
+  if unit == "%" then return key == "w" and amount <= 100 end
+  return POINTS[unit] and amount * POINTS[unit] <= 16383
+end
+
+local function carrier_setting(key, value)
+  if key == "w" or key == "ht" then return valid_length(value, key) end
+  if key == "h" then return value:match("^[lcr]$") end
+  if key == "v" then return value:match("^[tmb]$") end
+  return false
+end
+
 -- the table's settings from the `<pt ...>` carrier in its first header cell (which is cut out), or nil
 local function take_settings(tbl)
   local row = tbl.head.rows[1]
@@ -101,22 +122,32 @@ local function take_settings(tbl)
   local body = first.text:match("^<pt ([^>]*)>$")
   if not body then return nil end
   local spec = {table = {}, cols = {}, rows = {}, needs = false, words = {}, natural = false}
+  local rows = #tbl.head.rows + #tbl.foot.rows
+  for _, section in ipairs(tbl.bodies) do rows = rows + #section.head + #section.body end
   for word in body:gmatch("%S+") do
-    spec.words[#spec.words + 1] = word
     if word == "nw" then spec.natural = true end
     local scope, key, value = word:match("^([cr]?%d*)(%a+)=(.+)$")
     if key then
-      local target = spec.table
-      local number = tonumber(scope:sub(2))
-      if scope:sub(1, 1) == "c" and number then
-        spec.cols[number] = spec.cols[number] or {}
-        target = spec.cols[number]
-      elseif scope:sub(1, 1) == "r" and number then
-        spec.rows[number] = spec.rows[number] or {}
-        target = spec.rows[number]
+      local valid = carrier_setting(key, value)
+      local targets, number, limit
+      if scope ~= "" then
+        number = tonumber(scope:sub(2))
+        if scope:sub(1, 1) == "c" then targets, limit = spec.cols, #tbl.colspecs
+        elseif scope:sub(1, 1) == "r" then targets, limit = spec.rows, rows end
+        valid = valid and number and limit and number >= 1 and number <= limit
       end
-      target[key] = value
-      if key == "w" or key == "ht" or key == "v" then spec.needs = true end
+      if valid then
+        local target = spec.table
+        if targets then
+          targets[number] = targets[number] or {}
+          target = targets[number]
+        end
+        target[key] = value
+        spec.words[#spec.words + 1] = word
+        if key == "w" or key == "ht" or key == "v" then spec.needs = true end
+      else
+        io.stderr:write("WARN  cell-tag-length: ignored an invalid table carrier setting (" .. key .. ")\n")
+      end
     end
   end
   block.content = after_first(block.content)

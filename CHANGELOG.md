@@ -1,5 +1,14 @@
 # Changelog — pdfmd.py
 
+## v3.34.402 — 2026-12-03
+
+Pre-edit state: commit `0519b84e`. [tables] A raw cell-tag carrier could
+bypass length validation, and oversized indices could crash the source reader.
+Validate lengths before any writer uses them, bound dimensions by TeX's range
+and width percentages by their fraction, and compare indices against the table.
+ODT no longer reuses malformed unit strings. Invalid dimensions and oversized
+indices failed before. Checked HTML, Typst, Word, ODT and LaTeX with both Pandocs.
+
 ## v3.34.401 — 2026-12-03
 
 Pre-edit state: commit `f91231c6`. [kits] The resource note could name a report

@@ -6,6 +6,7 @@ table, caption, bookmarks and merged cells still come from Pandoc.
 
 from __future__ import annotations
 
+import re
 from xml.dom import Node, minidom
 
 from .units import TWIPS_PER_INCH, length_to_twips
@@ -161,7 +162,7 @@ def finish_word_tables(xml):
 
 
 def odf_length(word, twips):
-    if word.endswith(("cm", "mm", "in", "pt")):
+    if re.fullmatch(r"\d+(?:\.\d+)?(?:cm|mm|in|pt)", word):
         return word
     return f"{twips / TWIPS_PER_INCH:.6f}in"
 

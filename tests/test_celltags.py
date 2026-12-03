@@ -502,6 +502,18 @@ class AttributeLine(unittest.TestCase):
         long_already = self.NEAR.replace("red fruit that is sold", "red fruit that is sold " * 3)
         self.assertNotIn("nw", normalise(long_already + "\n{valign=m}\n").text)    # it was a fixed-width table before the tags
 
+    def test_oversized_column_index_is_diagnosed_without_integer_conversion(self):
+        key = "col" + "9" * 5000 + ".width"
+        words, notes = parse_attribute_line(key + "=2cm", 2)
+        self.assertEqual(words, [])
+        self.assertIn("the table has 2 columns", notes[0])
+
+    def test_odf_never_reuses_a_malformed_length_spelling(self):
+        from pdfmd_office.table_layout import odf_length
+
+        self.assertEqual(odf_length("boguscm", 1440), "1.000000in")
+        self.assertEqual(odf_length("3cm", 1701), "3cm")
+
     def test_a_note_names_the_line_of_the_attribute_line(self):
         result = normalise("text\n\n| a | b |\n|--|--|\n| 1 | 2 |\n\n{bogus=1}\n")
         self.assertEqual([note.line for note in result.notes], [7])
@@ -532,6 +544,26 @@ class Sizes(unittest.TestCase):
     MIXED = ("A | B | C | D\n--- | --- | --- | ---\nJoined | << | Y | Z\n\n"
              "{Width = 12cm col1.width=25% col2.width=3CM col3.width=* col4.width=auto}\n\n"
              "Table: Mixed dimensions {#tbl:mixed}\n\nSee [the table](#tbl:mixed).\n")
+
+    def test_raw_carrier_dimensions_are_validated_in_each_table_path(self):
+        text = "| <pt w=boguscm c1w=12..cm c2w=3cm ht=boguspt> A | B |\n|---|---|\n| X | Y |\n"
+        for writer in ("html", "typst", "docx", "odt", "latex"):
+            with self.subTest(writer=writer):
+                done, output = self.build(text, writer, "odt: {engine: pandoc}, table-align: left", "--json")
+                self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+                self.assertIn("cell-tag-length", done.stdout)
+                for invalid in ("boguscm", "12..cm", "boguspt"):
+                    self.assertNotIn(invalid, output)
+                self.assertIn("A", output)
+
+    def test_oversized_dimensions_leave_the_table_buildable(self):
+        text = ("| A | B |\n|---|---|\n| X | Y |\n\n"
+                "{width=9000000pt col2.width=10000cm height=10000000em}\n")
+        done, output = self.build(text, "html", "", "--json")
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.assertIn("cell-tags", done.stdout)
+        for invalid in ("9000000pt", "10000cm", "10000000em"):
+            self.assertNotIn(invalid, output)
 
     def test_mixed_widths_in_four_writers(self):
         for writer in ("html", "typst", "docx", "odt"):

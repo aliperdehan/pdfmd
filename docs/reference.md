@@ -2424,6 +2424,9 @@ or a fraction from 0 to 1. `0`, `off` or `column-word-ceil: off` disables the ce
 `{column-ceil-margin=40%}` after a table's caption (Pandoc 3.8.2 or newer) to override it for that table.
 A cell more than `column-outlier` (2) times longer than the next one in its column, at least 30 characters, in a
 column of four rows or more, does not size its column: it wraps and the others keep their room (0 switches it off).
+Explicit widths and heights must fit the writer's range. Absolute sizes are capped
+at 16383 pt, relative length multipliers at 16383 and percentage widths at 100%.
+
 The three width modes stay: `auto`, `keep` and `force`. Set `column-widths` in `pdfmd-options`,
 the config or `--setup`. The older name `table-widths` is also accepted.
 - `auto` (default) preserves deliberate unequal dash widths, subject to the width guards where pdfmd

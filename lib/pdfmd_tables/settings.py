@@ -635,7 +635,7 @@ def cell_tags_text(text: str, md_path: Path, metadata_files: list[Path], label: 
         return text
     result = normalise(text, cell_tag_kinds(md_path, list(metadata_files)))
     for note in result.notes:
-        emit("warning", None, f"WARN  cell-tags: {label}, line {note.line}: {note.message}")
+        emit("warning", "cell-tags", f"WARN  cell-tags: {label}, line {note.line}: {note.message}")
     return result.text
 
 

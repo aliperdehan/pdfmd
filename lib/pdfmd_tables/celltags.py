@@ -308,8 +308,10 @@ def _canon(spec: Spec | None, colspan: int = 1, rowspan: int = 1, covered: str =
     return f"<{TAG}{' ' if words else ''}{' '.join(words)}>"
 
 
-_LENGTH = re.compile(r"\d+(?:\.\d+)?(?:cm|mm|in|pt|em|ex)")
-_PERCENT = re.compile(r"\d+(?:\.\d+)?%")
+_LENGTH = re.compile(r"(\d+(?:\.\d+)?)(cm|mm|in|pt|em|ex)")
+_PERCENT = re.compile(r"(\d+(?:\.\d+)?)%")
+# TeX's absolute dimension range, in points. Relative units have the same multiplier bound.
+_POINTS = {"cm": 72.27 / 2.54, "mm": 72.27 / 25.4, "in": 72.27, "pt": 1, "em": 1, "ex": 1}
 _ATTR_ITEM = re.compile(r"""([A-Za-z][A-Za-z0-9.\-_]*)\s*=\s*("[^"]*"|'[^']*'|[^\s"']+)""")
 _ATTR_LINE = re.compile(r"^\s{0,3}\{(.*)\}\s*$")
 _ATTR_NAMES = {"width": "w", "widths": "ws", "height": "ht", "align": "h", "valign": "v"}
@@ -324,13 +326,18 @@ PANDOC_COLUMNS = 72
 def _word(value: str, kind: str, notes: list[str]) -> str | None:
     """One width, height or alignment value as the carrier's short word, or None (with a note)."""
     low = value.strip().casefold()
-    if kind == "w":
-        if low in ("*", "auto") or _LENGTH.fullmatch(low) or _PERCENT.fullmatch(low):
+    if kind == "w" and low in ("*", "auto"):
+        return low
+    length = _LENGTH.fullmatch(low)
+    percent = _PERCENT.fullmatch(low) if kind == "w" else None
+    if length or percent:
+        if ((length and float(length[1]) * _POINTS[length[2]] <= 16383)
+                or (percent and float(percent[1]) <= 100)):
             return low
+        notes.append(f"`{value}` exceeds the table dimension range")
+    elif kind == "w":
         notes.append(f"`{value}` is not a width (3cm, 12mm, 2in, 40pt, 10em, 30%, * or auto)")
-    elif kind == "ht":
-        if _LENGTH.fullmatch(low):
-            return low
+    else:
         notes.append(f"`{value}` is not a height (3cm, 12mm, 2in, 40pt or 10em)")
     return None
 
@@ -348,9 +355,12 @@ def parse_attribute_line(content: str, columns: int) -> tuple[list[str], list[st
         scoped = re.fullmatch(r"(?:col|column|c)(\d+)\.(\w+)|(?:row|r)(\d+)\.(\w+)", key)
         if scoped:
             scope, key = (f"c{scoped.group(1)}", scoped.group(2)) if scoped.group(1) else (f"r{scoped.group(3)}", scoped.group(4))
-            if scope[0] == "c" and not 1 <= int(scope[1:]) <= columns:
+            digits = scope[1:].lstrip("0")
+            maximum = str(columns)
+            if scope[0] == "c" and (not digits or (len(digits), digits) > (len(maximum), maximum)):
                 notes.append(f"`{match.group(1)}`: the table has {columns} columns")
                 continue
+            scope = scope[0] + digits if digits else scope
         if key not in _ATTR_NAMES:
             notes.append(f"`{match.group(1)}` is not a table setting (width, widths, height, align, valign)")
             continue

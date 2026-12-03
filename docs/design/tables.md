@@ -120,6 +120,7 @@ their table styles and report one note per build when a requested style is skipp
   The older Pandoc Typst writer generates placeholder cells at spanned positions. Word uses `w:vAlign` and
   `w:trHeight w:hRule="atLeast"`. ODT clones styles for the affected cells and rows, setting `style:vertical-align`
   and `style:min-row-height`. A row's height overrides the table height, which supplies the default minimum for each row.
+- The source and carrier readers validate each dimension and scope. Absolute lengths fit TeX's 16383 pt range. The relative multiplier is at most 16383, and a width percentage is at most 100%.
 - Open: exact row height, `j`, and a tool that writes tags into the source.
 - nulabreport side (owed in ITS repo): `nulabreport.lua` `render_row` ignores `row_span` and forces `\multicolumn{n}{c}`: plan `\multirow` in all three writers + a smoke case. Because pdfmd's cell filter runs BEFORE `nulabreport.lua`, a valign/height table is a raw longtblr that nulabreport never styles: pdfmd draws hlines/vlines itself under `tablestyle: grid`.
 
