@@ -73,6 +73,12 @@ class TieredHelp(unittest.TestCase):
                              "may still contain absolute paths", "PDF OCR", "text-to-Markdown"):
                     self.assertIn(word, text)
 
+    def test_font_fallback_help_names_word_as_the_default(self):
+        for topic in ("fonts", "all"):
+            with self.subTest(topic=topic):
+                text = " ".join(run("--help", topic).stdout.split())
+                self.assertIn("word (the default, using another font for the whole word)", text)
+
     def test_pandoc_memory_key_has_a_help_topic(self):
         for topic in ("output", "all"):
             self.assertIn("pdfmd-options.pandoc-memory", run("--help", topic).stdout)

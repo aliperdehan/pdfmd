@@ -1,5 +1,11 @@
 # Changelog — pdfmd.py
 
+## v3.34.337 — 2026-12-03
+
+Pre-edit state: commit `cfcf923`. The font fallback help named char as the default.
+It now names word, matching the runtime, reference and setup registry. The regression
+fails before the correction in both fonts and full help and passes after it.
+
 ## v3.34.336h — 2026-12-03
 
 Pre-edit state: commit `c42fe94`. Name word as the font fallback default, give a runnable

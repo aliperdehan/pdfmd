@@ -678,7 +678,7 @@ def build_parser() -> argparse.ArgumentParser:
                              "Cyrillic (Russian, Kazakh, Ukrainian, Belarusian) is always on. Also PDFMD_TRANSLIT")
     parser.add_argument("--fallback", metavar="MODE",
                         help="what to do about characters the main font cannot draw: char (just those "
-                             "characters in another installed font; the default), word (the whole word), "
+                             "characters in another installed font), word (the default, using another font for the whole word), "
                              "document (the one installed font that draws most of the document is the main "
                              "font), off (nothing), box (black boxes) or error (stop). `pdfmd-options: "
                              "{fallback: MODE}` or the config file's `options:` set it per document or "
