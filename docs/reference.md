@@ -2882,7 +2882,8 @@ The built PDF is kept too (v3.32.42): a rebuilt source cannot give an old PDF ba
 have changed since. After each successful PDF build the file is copied into the same folder as `report_20260924-091500.pdf`
 (the stamp of the source copy of that run, so the two pair up; a collision gets `-2`), unless the newest copy is the very
 same file. `pdfs: N` sets how many: the newest N; `0` none (the default: off unless asked for); a negative number every
-one. (`keep:` counts the source copies the same way; before v3.32.43 its 0 meant all.) A partial build's PDF
+one. Existing PDF copies are pruned only after a distinct copy is written. Zero skips writing
+and leaves existing copies in place. (`keep:` counts the source copies the same way; before v3.32.43 its 0 meant all.) A partial build's PDF
 (`report.results.pdf`) is kept under its own name. A PDF with another name (`report_submitted_...pdf`) is a milestone: never
 counted, never removed. `--setup` has the row ("Built PDFs kept per document").
 

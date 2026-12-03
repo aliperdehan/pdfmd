@@ -1,5 +1,12 @@
 # Changelog — pdfmd.py
 
+## v3.34.391a — 2026-12-03
+
+Pre-edit state: commit `67d85279`. A repeated PDF skips the copy and leaves
+older backups in place. Document when the count takes effect and that zero
+leaves existing copies alone. The regression reproduces a lower count on a
+duplicate and checks both the documented rule and pruning on the next new copy.
+
 ## v3.34.391 — 2026-12-03
 
 Pre-edit state: commit `c7dc67f0`. A fractional KiB truncated to zero and

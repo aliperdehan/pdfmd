@@ -75,6 +75,18 @@ class Pdfs(unittest.TestCase):
             self.build(f"%PDF {minute}".encode(), datetime(2026, 11, 5, 10, minute, 0))
         self.assertEqual(self.copies(), ["report_20261105-100200.pdf", "report_20261105-100300.pdf"])
 
+    def test_lower_cap_takes_effect_when_a_distinct_copy_is_written(self):
+        self.document("{enabled: true, pdfs: -1}")
+        self.build(b"%PDF old", datetime(2026, 11, 5, 10, 0))
+        self.build(b"%PDF newer", datetime(2026, 11, 5, 10, 1))
+        self.document("{enabled: true, pdfs: 1}")
+        self.assertIsNone(self.build(b"%PDF newer", datetime(2026, 11, 5, 10, 2)))
+        self.assertEqual(len(self.copies()), 2)
+        self.build(b"%PDF newest", datetime(2026, 11, 5, 10, 3))
+        self.assertEqual(len(self.copies()), 1)
+        reference = (ROOT / "docs" / "reference.md").read_text(encoding="utf-8")
+        self.assertIn("pruned only after a distinct copy is written", reference)
+
     def test_zero_and_none_keep_none(self):
         for word in ("0", "none"):
             with self.subTest(word=word):

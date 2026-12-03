@@ -39,6 +39,8 @@ reference under Document limits. Diagram limits and runner paths travel in a
 Pandoc writer variable set by pdfmd. Reserved diagram metadata in a document
 or linked metadata emits `internal-key-ignored` and is removed.
 
+PDF backup retention prunes only when writing a distinct copy. A zero cap
+turns off new copies and leaves existing backups in place.
 ### Executable pins (D207 #4)
 
 Tool location keys, engine selections and Lua reader settings in project layers
