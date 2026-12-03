@@ -1,5 +1,18 @@
 # Changelog — pdfmd.py
 
+## v3.34.436 — 2026-12-03
+
+Pre-edit state: commit `c532568b`.
+
+[tables] Use a shared regular-file and containment check before the Lua table filter reads
+a measurement. Bound font-relative lengths in points and check again against the actual
+TeX font. Reject column heights in Lua and preserve ODT content whose marker text is
+inside CDATA without automatic styles.
+
+The unsafe cache link, relative height, column height and ODT regressions passed on Pandoc
+3.1.3 and 3.13. A small relative-width and height table built through pdfmd with pdfLaTeX.
+A top-level zebra style already preserved the explicit header with shipped filters.
+
 ## v3.34.435 — 2026-12-03
 
 Pre-edit state: commit `7290af88`.

@@ -576,6 +576,20 @@ class Sizes(unittest.TestCase):
         for invalid in ("9000000pt", "10000cm", "10000000em"):
             self.assertNotIn(invalid, output)
 
+    def test_relative_dimensions_resolve_within_range_and_column_heights_are_rejected(self):
+        for word in ("ht=2000em", "c1ht=2cm"):
+            with self.subTest(word=word):
+                text = f"| <pt {word}> A | B |\n|---|---|\n| X | Y |\n"
+                done, output = self.build(text, "latex", "table-align: left", "--json")
+                self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+                self.assertIn("cell-tag-length", done.stdout)
+                self.assertNotIn(word, output)
+
+    def test_odt_literal_marker_does_not_require_automatic_styles(self):
+        from pdfmd_office.table_layout import finish_odf_tables
+        value = '<office:document-content xmlns:office="urn:office"><p><![CDATA[<!--pdfmd-table-height:1cm-->]]></p></office:document-content>'
+        self.assertEqual(finish_odf_tables(value, "<styles/>"), value)
+
     def test_mixed_widths_in_four_writers(self):
         for writer in ("html", "typst", "docx", "odt"):
             with self.subTest(writer=writer):

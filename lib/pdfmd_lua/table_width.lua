@@ -302,9 +302,10 @@ end
 
 local cache_dir, cache_layout
 
--- Keep the same fixed bound as pdfmd_tables.measure.CACHE_BYTES.
 local function load_measurements(name)
   if #name ~= 69 or not name:match("^[0-9a-f]+%.json$") then return false end
+  local python = PANDOC_WRITER_OPTIONS.variables["pdfmd-measure-python"]
+  if not python then return false end
   local windows = package.config:sub(1, 1) == "\\"
   local root = os.getenv(windows and "LOCALAPPDATA" or "XDG_CACHE_HOME")
   if not root or root == "" then
@@ -312,13 +313,9 @@ local function load_measurements(name)
     if not home then return false end
     root = pandoc.path.join({home, windows and "AppData/Local" or ".cache"})
   end
-  local path = pandoc.path.join({root, "pdfmd", "column-measure", name})
-  local handle = io.open(path, "rb")
-  if not handle then return false end
-  local maximum = 16 * 1024 * 1024
-  local content = handle:read(maximum + 1)
-  handle:close()
-  if not content or #content > maximum then return false end
+  local here = PANDOC_SCRIPT_FILE:match("^(.*[/\\])")
+  local ok, content = pcall(pandoc.pipe, tostring(python), {here .. "read_measurement.py", root, name}, "")
+  if not ok then return false end
   local decoded, data = pcall(pandoc.json.decode, content)
   return decoded and type(data) == "table" and type(data.tables) == "table" and data or false
 end

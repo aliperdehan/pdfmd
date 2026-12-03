@@ -90,9 +90,11 @@ local function take_tag(inlines)
   return tag, after_first(inlines)
 end
 
--- Absolute units use TeX's dimension range in points. Relative units use
--- the same bound on the multiplier, and percentages must fit a width fraction.
-local POINTS = {cm = 72.27 / 2.54, mm = 72.27 / 25.4, ["in"] = 72.27, pt = 1, em = 1, ex = 1}
+-- TeX's dimension range is in points. Use the document text size to check
+-- relative dimensions here, then the actual font metrics at the TeX use site.
+local MAX_POINTS = 16383
+local POINTS = {cm = 72.27 / 2.54, mm = 72.27 / 25.4, ["in"] = 72.27, pt = 1}
+local font_points
 
 local function valid_length(word, key)
   if key == "w" and (word == "auto" or word == "*") then return true end
@@ -101,7 +103,8 @@ local function valid_length(word, key)
   local amount = tonumber(number)
   if not amount then return false end
   if unit == "%" then return key == "w" and amount <= 100 end
-  return POINTS[unit] and amount * POINTS[unit] <= 16383
+  local points = POINTS[unit] or (unit == "em" and font_points) or (unit == "ex" and font_points / 2)
+  return points and amount * points <= MAX_POINTS
 end
 
 local function carrier_setting(key, value)
@@ -132,7 +135,9 @@ local function take_settings(tbl)
       local targets, number, limit
       if scope ~= "" then
         number = tonumber(scope:sub(2))
-        if scope:sub(1, 1) == "c" then targets, limit = spec.cols, #tbl.colspecs
+        if scope:sub(1, 1) == "c" then
+          targets, limit = spec.cols, #tbl.colspecs
+          valid = valid and key ~= "ht"
         elseif scope:sub(1, 1) == "r" then targets, limit = spec.rows, rows end
         valid = valid and number and limit and number >= 1 and number <= limit
       end
@@ -360,10 +365,17 @@ local function latex_of(blocks)
   return text
 end
 
--- a width word of the pre-pass as tabularray's: `3cm`, `30%` (of the text width), `*` (a share of what is left), `auto`
-local function tblr_width(word)
+-- Resolve a relative length in floating point before TeX scans a dimension.
+-- If a different font makes it too large here, use the natural size.
+local function tblr_length(word)
   local percent = word:match("^([%d.]+)%%$")
   if percent then return string.format("%.4f\\linewidth", tonumber(percent) / 100) end
+  local number, unit = word:match("^([%d.]+)(e[mx])$")
+  if number then
+    local metric = unit == "em" and 6 or 5
+    local points = number .. "*(\\number\\fontdimen" .. metric .. "\\font/65536)"
+    return "{\\fpeval{" .. points .. " <= " .. MAX_POINTS .. " ? " .. points .. " : 0}pt}"
+  end
   return word
 end
 
@@ -387,7 +399,7 @@ local function to_tblr(tbl, spec)
     if explicit then
       if word == "*" or not word then columns[index] = "X[1," .. letter .. "]"; free = true
       elseif word == "auto" then columns[index] = "Q[" .. letter .. "]"
-      else columns[index] = "Q[" .. letter .. ",wd=" .. tblr_width(word) .. "]" end
+      else columns[index] = "Q[" .. letter .. ",wd=" .. tblr_length(word) .. "]" end
     elseif any_width then
       columns[index] = string.format("X[%.4f,%s]", (colspec[2] and colspec[2] > 0) and colspec[2] or 0.05, letter)
     else
@@ -402,7 +414,7 @@ local function to_tblr(tbl, spec)
     for _, row in ipairs(rows) do
       rownumber = rownumber + 1
       local height = spec and ((spec.rows[rownumber] and spec.rows[rownumber].ht) or spec.table.ht)
-      if height then heights[#heights + 1] = string.format("row{%d}={ht=%s}", rownumber, height) end
+      if height then heights[#heights + 1] = string.format("row{%d}={ht=%s}", rownumber, tblr_length(height)) end
       if row_style == "zebra" and rownumber > #tbl.head.rows and (rownumber - #tbl.head.rows) % 2 == 1 then
         heights[#heights + 1] = string.format("row{%d}={bg=lightgray}", rownumber)
       end
@@ -465,7 +477,7 @@ local function to_tblr(tbl, spec)
   local inner = {"colspec={" .. edge .. table.concat(columns) .. edge .. "}"}
   local table_width = spec and spec.table.w
   if table_width and table_width ~= "*" and table_width ~= "auto" then
-    inner[#inner + 1] = "width=" .. tblr_width(table_width)
+    inner[#inner + 1] = "width=" .. tblr_length(table_width)
   elseif free then
     inner[#inner + 1] = "width=\\linewidth"
   elseif any_width and not explicit then
@@ -763,6 +775,11 @@ return {
         return value and pandoc.utils.stringify(value) or nil
       end
       GRID = (setting("tablestyle") or ""):lower() == "grid"
+      local size = PANDOC_WRITER_OPTIONS.variables.fontsize
+      size = size and tostring(size) or setting("fontsize") or ""
+      -- Standard LaTeX text defaults to 10 pt, beamer to 11 pt. Office uses 12 pt for ems.
+      font_points = tonumber(size:match("^%s*([%d.]+)pt%s*$"))
+        or (OFFICE[BASE] and 12) or (BASE == "beamer" and 11) or 10
       if setting("pdfmd-tblr") == "off" then USE_TBLR = false end
       local h, v = setting("pdfmd-table-align"), setting("pdfmd-table-valign")
       DEFAULTS.h = h and h:sub(1, 1):lower() or nil

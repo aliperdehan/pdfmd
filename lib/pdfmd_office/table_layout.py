@@ -223,7 +223,9 @@ def finish_odf_tables(xml, references):
     if not any("<!--" + marker in xml for marker in (WIDTH_MARKER, HEIGHT_MARKER, VALIGN_MARKER)):
         return xml
     document = minidom.parseString(xml)
-    automatic = document.getElementsByTagName("office:automatic-styles")[0]
+    automatic = next(iter(document.getElementsByTagName("office:automatic-styles")), None)
+    if automatic is None:
+        return xml
     styles = {style.getAttribute("style:name"): style for style in children(automatic, "style:style")}
     variants = {}
 

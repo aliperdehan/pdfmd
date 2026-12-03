@@ -34,6 +34,7 @@ local protected = {
   {"pdfmd-chem-python", "pdfmd prepares the Office conversion"},
   {"pdfmd-chem-preamble", "pdfmd prepares the Office conversion"},
   {"pdfmd-measure-assets", "pdfmd manages table measurement"},
+  {"pdfmd-measure-python", "pdfmd manages table measurement"},
   {"pdfmd-measure-role", "pdfmd manages table measurement"},
   {"pdfmd-width-cache-dir", "pdfmd manages table measurement"},
   {"pdfmd-width-cache-layout", "pdfmd manages table measurement"},

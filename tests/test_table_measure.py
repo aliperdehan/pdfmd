@@ -217,13 +217,18 @@ class Fallbacks(unittest.TestCase):
 class MeasuredAlgorithm(unittest.TestCase):
     @staticmethod
     @contextlib.contextmanager
-    def measurement_file(folder, payload):
+    def measurement_file(folder, payload, *, linked=False):
         cache = Path(folder) / "pdfmd" / "column-measure"
         cache.mkdir(parents=True)
         path = cache / ("0" * 64 + ".json")
-        path.write_text(payload, encoding="utf-8")
+        if linked:
+            outside = Path(folder) / "outside.json"
+            outside.write_text(payload, encoding="utf-8")
+            path.symlink_to(outside)
+        else:
+            path.write_text(payload, encoding="utf-8")
         with mock.patch.dict(os.environ, {"XDG_CACHE_HOME": str(folder), "LOCALAPPDATA": str(folder)}):
-            yield "-V", "pdfmd-column-measurements=" + path.name
+            yield "-V", "pdfmd-column-measurements=" + path.name, "-V", f"pdfmd-measure-python={sys.executable}"
 
     @staticmethod
     def apply(text, table, *args):
@@ -240,6 +245,16 @@ class MeasuredAlgorithm(unittest.TestCase):
         self.assertGreater(measured[1], measured[0])
         self.assertAlmostEqual(sum(measured), 1)
         self.assertEqual(self.apply("---\npdfmd-options: {column-estimate: count}\n---\n" + text, data), [None, None])
+
+    @unittest.skipIf(os.name == "nt", "symbolic links can require Windows developer mode")
+    def test_link_outside_the_measurement_cache_falls_back_to_count(self):
+        from tests.test_table_widths import widths
+        text = "| A | B |\n|---|---|\n| iii iii iii | WWW WWW WWW |\n"
+        data = {"line": 100, "sep": 10, "cells": [[{"width": 5, "word": 5}] * 2,
+                [{"width": 50, "word": 10}, {"width": 150, "word": 30}]]}
+        with tempfile.TemporaryDirectory() as folder, self.measurement_file(
+                folder, json.dumps({"tables": {"1": data}}), linked=True) as cache:
+            self.assertEqual(widths(text, "-M", "pdfmd-column-estimate=measure", *cache), widths(text))
 
     def test_measurements_follow_physical_columns_after_spans(self):
         head = "+---+---+---+\n| A | B | C |\n+===+===+===+\n"

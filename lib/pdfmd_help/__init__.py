@@ -267,7 +267,7 @@ def _topic(parser: argparse.ArgumentParser, topic: str) -> str:
     previous = parser.description
     parser.description = f"{topic}: {summary}"
     if topic == "tables":
-        parser.description += (". column-estimate: count (default) | measure (LaTeX/Typst PDF). "
+        parser.description += (". column-estimate: count (default) | measure (LaTeX/Typst PDF, with confined cache entries). "
                                "--verbose reports measured/cached widths. table-chars: 95 (LaTeX fallback). "
                                "table-style: off (default) | spaced (LaTeX) | zebra | rules (LaTeX, Typst, HTML). "
                                "table-row-spacing: 1.4. "

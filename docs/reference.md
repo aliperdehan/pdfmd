@@ -2465,7 +2465,9 @@ or a fraction from 0 to 1. `0`, `off` or `column-word-ceil: off` disables the ce
 A cell more than `column-outlier` (2) times longer than the next one in its column, at least 30 characters, in a
 column of four rows or more, does not size its column: it wraps and the others keep their room (0 switches it off).
 Explicit widths and heights must fit the writer's range. Absolute sizes are capped
-at 16383 pt, relative length multipliers at 16383 and percentage widths at 100%.
+at 16383 pt after resolving relative lengths, and percentage widths at 100%.
+The table filter checks relative lengths against the document font size. In
+LaTeX the final dimension also has to fit at the point where it is used.
 
 The three width modes stay: `auto`, `keep` and `force`. Set `column-widths` in `pdfmd-options`,
 the config or `--setup`. The older name `table-widths` is also accepted.

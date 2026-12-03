@@ -1,5 +1,5 @@
 # Design: tables (PILOT, third version)
-True as of pdfmd 3.34.418 (2026-12-03; Keep quoted fences out of table and dialect scans).
+True as of pdfmd 3.34.436 (2026-12-03; confined measurements and resolved table dimensions).
 Marks: [exists] = the named setting/file/test was found in the checkout by that script (says nothing about behaviour); [docs] = behaviour stated in README / docs/reference.md / the `--setup` registry; [entry] = only in an old entry, never re-checked (may be stale). An unmarked statement is from entries.
 
 What this file is: the DESIGN of how pdfmd treats tables: the decisions, the reasons, the traps, what was measured and what was refused. It is NOT the user
@@ -17,6 +17,10 @@ Rule: state what is true NOW. When tables change, update this file in the same c
   A caption attribute such as `{widths=force}` selects a mode on Pandoc 3.8.2 or newer.
   Guards around a chosen width: word floor (never narrower than the longest word), word ceiling (never much wider than the content), outlier rule (one long cell does not size its column).
 - Cell tags (`&mc&`, spans, vertical alignment, an attribute line) are a separate system layered on top; for some settings the table is then rebuilt as tabularray `longtblr`.
+  The Lua carrier follows the source parser's row-only and table-wide height rules.
+  The TeX dimension ceiling applies after resolving font-relative lengths.
+- A saved engine measurement must be a regular file in the measurement cache.
+  A link outside the cache falls back to character counts.
 - The width filter works in CHARACTERS unless `column-estimate: measure` is set. Characters per line are COMPUTED from paper, margins and font (0.45 em per character); 95 is only the fallback (`table-chars`).
 - Remaining hardcoded guesses in `table_width.lua` (declared exception of the author; grep 2026-11-30 found FALLBACK_BUDGET 95 (= the `table-chars` default), PER_COLUMN_OVERHEAD 3, MATH_LENGTH_DIVISOR 3, SAMPLE 200; the search step sizes {1, 2, 4, 8} are in `table_width.lua`, in the width search), and the raw-TeX count kludge `column-count-raw-tex`. A true width estimator (now partly = measure mode) would replace them.
 - Every behaviour number is a setting (rule of the author); a constant that stays must be told to the author.

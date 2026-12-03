@@ -19,8 +19,7 @@ from pathlib import Path
 from pdfmd_base import UsageError, core
 from pdfmd_log import emit
 
-# Bound the internal cache format before allocating storage for its decoded cells.
-CACHE_BYTES = 16 * 1024 * 1024
+from pdfmd_lua.read_measurement import CACHE_BYTES, read as read_measurement
 
 LATEX = ("pdflatex", "xelatex", "lualatex", "tectonic")
 
@@ -213,13 +212,7 @@ def prepare(command: list[str], engine: str, sources: list[Path], metadata: list
                 raise ValueError("measurement cache path leaves its own folder")
             data = None
             try:
-                if not cache.is_file():
-                    raise ValueError("no measurement cache file")
-                with cache.open("rb") as handle:
-                    payload = handle.read(CACHE_BYTES + 1)
-                if len(payload) > CACHE_BYTES:
-                    raise ValueError("measurement cache file exceeds its byte ceiling")
-                data = json.loads(payload)
+                data = json.loads(read_measurement(folder, cache.name))
                 validate(data)
             except (OSError, ValueError, KeyError, TypeError, AttributeError, OverflowError, RecursionError):
                 data = None
@@ -262,7 +255,8 @@ def prepare(command: list[str], engine: str, sources: list[Path], metadata: list
             for number, table in data["tables"].items():
                 core.vprint(verbose, f"      table {number}: line {table['line']:.2f} pt, "
                             f"padding/gaps {table['sep']:.2f} pt per column", file=sys.stderr)
-            return [*command, "-V", "pdfmd-column-measurements=" + cache.name]
+            return [*command, "-V", "pdfmd-column-measurements=" + cache.name,
+                    "-V", f"pdfmd-measure-python={sys.executable}"]
     except (OSError, ValueError, KeyError, TypeError, AttributeError, RuntimeError, subprocess.SubprocessError) as exc:
         state["failed"] = True
         emit("warning", "column-measure-failed", f"WARN  column-estimate: measurement failed ({exc}); using count", file=sys.stderr)
