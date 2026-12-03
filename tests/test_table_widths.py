@@ -334,6 +334,17 @@ class WriterWidths(unittest.TestCase):
                     html, _ = export_table(self, self.TABLE, front, *self.MARKDOWN, writer="html", linked=linked)
                     self.assertEqual(html, expected)
 
+    def test_front_matter_scalar_replaces_linked_width_options_map(self):
+        linked = "pdfmd-options: {column-widths: keep}"
+        auto, _ = export_table(self, self.TABLE, "", *self.MARKDOWN, writer="html")
+        keep, _ = export_table(self, self.TABLE, "", *self.MARKDOWN, writer="html", linked=linked)
+        mixed, _ = export_table(self, self.TABLE, "pdfmd-options: false", *self.MARKDOWN,
+                                writer="html", linked=linked)
+        self.assertIn("<table>", auto)
+        self.assertNotIn("<colgroup>", auto)
+        self.assertIn("<colgroup>", keep)
+        self.assertEqual(mixed, auto)
+
     def test_equal_dashes_leave_widths_to_each_writer(self):
         with self.subTest(writer="html"):
             html, _ = export_table(self, self.TABLE, "", *self.MARKDOWN, writer="html")

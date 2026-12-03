@@ -2311,7 +2311,9 @@ column of four rows or more, does not size its column: it wraps and the others k
 `pdfmd-options: {column-widths: keep}` preserves the widths Pandoc read. The same setting works in the config
 or `--setup`. The older name is `table-widths`. With LaTeX balancing, `force` ignores the dashes and balances every
 table. A table's own `{widths=keep}` or `{widths=force word-floor=off}` after its caption wins.
-The width filter ignores a non-mapping `pdfmd-options` block and uses the remaining width settings.
+The width filter ignores a non-mapping `pdfmd-options` value and uses the remaining width settings.
+Pandoc merges metadata first, so front matter with `pdfmd-options: false` replaces the
+`pdfmd-options` map from linked metadata, including any `column-widths: keep` in that map.
 `--no-auto tablewidth` switches the filter off.
 
 Typst, HTML, EPUB, Word and ODT use their default sizing when Pandoc's Markdown reader gives a pipe table equal

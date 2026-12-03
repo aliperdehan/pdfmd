@@ -1,5 +1,13 @@
 # Changelog — pdfmd.py
 
+## v3.34.355a — 2026-12-03
+
+Pre-edit state: commit `2b29153`. [tables] Pandoc replaces a linked options map when
+front matter supplies pdfmd-options: false. Pin the default HTML widths in that case and
+check that the linked map alone preserves the original column widths. The test passes on
+the existing behaviour with Pandoc 3.13 and 3.1.3. Document which settings remain visible
+to the width filter.
+
 ## v3.34.355 — 2026-12-03
 
 Pre-edit state: commit `11fe6ca`. [tables] The raw directive scan silenced strict table
