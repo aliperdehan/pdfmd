@@ -1,5 +1,11 @@
 # Changelog — pdfmd.py
 
+## v3.34.336d — 2026-12-03
+
+Pre-edit state: commit `45b3a3b`. Describe the binary excerpt PDF API response, Obsidian
+HTML callout folds, excerpt-marker resolution in Pandoc builds, and the word-level font
+fallback default. The documentation-consistency and changelog-wrap tests pass.
+
 ## v3.34.336c — 2026-12-03
 
 Pre-edit state: commit `fcecbad`. Qualify LaTeX code block wrapping with fvextra, document

@@ -1974,10 +1974,11 @@ pdfmd --api PUT /api/file '{"path": "report.md", "text": "...", "mtime": "..."}'
 pdfmd --api POST /api/file '{"path": "notes.md", "text": ""}'      # a new file; never overwrites
 pdfmd --api GET '/api/outline?path=report.md'     # the headings
 pdfmd --api POST /api/render '{"path": "report.md", "text": "# Hi"}'   # Pandoc's HTML with source positions
-# GET /api/raw?path=photos/a.png    a picture or a PDF of the folder, as it is (the one answer that is not JSON; over --serve only)
+pdfmd --api GET '/api/source?key=glass'                # the excerpt source PDF, as bytes on stdout
+# GET /api/raw?path=photos/a.png                       # a picture or PDF as bytes over --serve only
 ```
 
-Every answer carries `"api": 1` (an addition keeps the number), and an error is `{"api": 1, "error": ..., "code": ...}` with an HTTP-like
+`GET /api/source?key=KEY` also serves the source PDF over HTTP. Every answer carries an API version when it is JSON (`"api": 1`; additions keep the number). An error is `{"api": 1, "error": ..., "code": ...}` with an HTTP-like
 status. A save sends the `mtime` it read and gets **409** when the file changed on disk meanwhile, so an editor and a build never overwrite
 each other; it keeps the file's line endings (CRLF or LF) and byte-order mark. The live view's render runs the same filters a build does on pdfmd's own syntax (CSV tables, calc, callouts, page breaks and
 the rest: one list in `lib/pdfmd_filters/__init__.py`, `document_filter_args`, used by every writer and by this), so a `::: {.csv file=...}` block is a table there
@@ -2902,8 +2903,9 @@ A fenced div takes `note`, `tip`, `important`, `warning` or `caution` as its cla
 
 The five kinds are GitHub's (`note`, `tip`, `important`, `warning`, `caution`); Obsidian's others map to them (`info`, `todo`,
 `example`, `abstract` to note; `success`, `check`, `hint` to tip; `question`, `help`, `faq` to important; `failure`, `danger`,
-`error`, `bug` to caution; `attention` to warning), and an unknown name is a note titled with it. A fold marker (`[!tip]-`) is
-dropped. On, every kind but `space`, in the `pdfmd` and `obsidian` flavours (v3.32.24; before, off unless asked), and off with `flavour: pandoc`,
+`error`, `bug` to caution; `attention` to warning), and an unknown name is a note titled with it. In the Obsidian
+flavour, HTML callouts with `[!tip]-` start folded and those with `[!tip]+` start open. Other outputs and flavours
+drop the fold marker. On, every kind but `space`, in the `pdfmd` and `obsidian` flavours (v3.32.24; before, off unless asked), and off with `flavour: pandoc`,
 `gfm` or `commonmark`; `markup:` in the document, a metadata file, or `pdfmd --setup` under *Universal markup* names the kinds (or
 `false`) instead; `--markup [KIND ...]` and `--no-markup` decide for one run. The built-in renderer
 keeps the callout as a plain quote, including inline code in its title. Word uses its block quote style.
@@ -2989,8 +2991,8 @@ off in `pandoc`, `gfm` and `commonmark`, and `markup: [callouts]` or `--no-marku
 
 **Local excerpt records** (`--excerpts`, P1b). Keep source passages, page pointers,
 area selections and private notes in one `excerpts.json` per project. These commands
-work without Pandoc or Colophon. This phase only manages records: builds do not
-read the file or resolve its markers yet. Source PDFs are never written.
+work without Pandoc or Colophon. Since v3.34.7, Pandoc builds use the records
+to resolve excerpt markers before citation processing. Source PDFs are never written.
 
 ```sh
 pdfmd --excerpts add --key glass --page 41 --text "An invented passage."
@@ -3369,7 +3371,7 @@ Most of these print an `AUTO` line, and each can be switched off individually.
 | `READER` | a Markdown file with no YAML front matter (and no `metadata.yaml` beside it; the global metadata of `--setup` does not count) | reads the file as GitHub-flavoured Markdown (content-sized table columns, relaxed blank-line rules). What gfm can take as an extension is added to it when the file uses it (`+subscript` for `H~2~O`, `+superscript`, `+attributes` and `+bracketed_spans` for `{#id .class}`, `+fenced_divs`, `+definition_lists`, `+fancy_lists` for `a.` `b.` lists, `+raw_attribute`). What gfm cannot read at all (`^[inline footnotes]`, raw LaTeX such as `\textbf{..}` or `\begin{..}`, grid and simple tables, `(@)` example lists, `@citations`) switches the file to Pandoc's Markdown. Code blocks, inline code, math and HTML comments are not looked at, so an example of the syntax in one changes nothing. `--verbose` says which syntax decided; `--from markdown`, a front-matter block, or `flavour:` (alias `reader:`) below changes it |
 | `TITLE` | a Markdown file with no front matter, first line is `# Title` | that heading becomes the document title, and the remaining headings move up one level |
 | `MARGIN` | no margin or geometry set anywhere | 1-inch margins instead of LaTeX's wide defaults |
-| `MAINFONT` | no `mainfont:` and no `-f` | STIX Two Text (Times New Roman if it isn't installed), or a serif that has the letters when the document is mostly in a script STIX Two Text lacks (Kazakh Cyrillic, say); rebuilt as a whole in DejaVu Serif if a glyph is still missing, with a WARN that names the font, the code points and the new font (`STIX Two Text lacks U+2265; rebuilt in DejaVu Serif`). A font you name is never changed except by `fallback: document` |
+| `MAINFONT` | no `mainfont:` and no `-f` | STIX Two Text (Times New Roman if it isn't installed), or a serif that has the letters when the document is mostly in a script STIX Two Text lacks (Kazakh Cyrillic, say). If the main font lacks a character, `fallback: word` sets the affected word in a font that can draw it. `fallback: document` can replace the main font for the whole document, including a font you named |
 | `MATHFONT` | pdfmd chose the main font itself (no `-f`, no `mainfont:`/`mathfont:` in the document or its metadata), the engine is LuaLaTeX, XeLaTeX, Tectonic or Typst (Pandoc 3.12+), and the companion is installed | the math font that goes with the text font: STIX Two Math for STIX Two Text, DejaVu Math TeX Gyre for DejaVu Serif, Libertinus Math, New Computer Modern Math, TeX Gyre Termes/Pagella Math; without it formulas are set in Latin Modern Math (Typst: New Computer Modern Math). `--no-auto mathfont` (or `font`) stops it |
 | `UNICODE` | text the main font cannot draw (Arabic, Han, Greek with accents, rare symbols...) | sets each run in an installed font for its script (see *Other scripts*), instead of printing boxes |
 | `MONOFONT` | the document contains code | JetBrains Mono for code (Menlo or another installed monospace font if it isn't installed) |
