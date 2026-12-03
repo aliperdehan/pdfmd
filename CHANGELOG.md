@@ -1,5 +1,16 @@
 # Changelog — pdfmd.py
 
+## v3.34.443a — 2026-12-03
+
+Pre-edit state: commit `b28e4802`.
+
+The previous test expected no named OpenDocument underline styles before Pandoc 3.2. They
+are produced on the supported floor since 3.34.383. Assert the style records and their use
+in the output on every supported Pandoc.
+
+The stale assertion failed on 3.1.3. All ten named-span tests passed on 3.1.3 and 3.13
+with the corrected expectation.
+
 ## v3.34.443 — 2026-12-03
 
 Pre-edit state: commit `efa98cc6`.
