@@ -339,6 +339,39 @@ class Layers(Tree):
     def test_biblatex_pdf(self):
         self.pdf_build("biblatex")
 
+    def test_tex_safe_cache_keeps_standalone_bibliographies_reusable(self):
+        original = self.bib("refs%2024.bib", "book", "Reusable Book")
+        self.write("d.md", "---\nbibliography: refs%2024.bib\n"
+                   "pdfmd-options: {citation-engine: natbib}\n---\n[@book]\n")
+        hostile = self.root / "100% complete #1"
+        safe = self.root / "tex-cache"
+        self.env.update(XDG_CACHE_HOME=str(hostile), LOCALAPPDATA=str(hostile))
+        config = self.write("../../user.yaml",
+                            "options: {tex-safe-cache-dir: " + json.dumps(safe.as_posix()) + "}\n")
+        self.env["PDFMD_CONFIG"] = str(config)
+        tex = self.output(self.run_pdfmd(target="tex"), "tex")
+        self.assertIn(r"\bibliography{", tex)
+        self.assertNotIn(r"100\% complete", tex)
+        aliases = list(safe.rglob("*.bib"))
+        self.assertEqual(len(aliases), 1)
+        self.assertIn(aliases[0].resolve().as_posix(), tex)
+        self.assertEqual(aliases[0].read_bytes(), original.read_bytes())
+
+        if all(shutil.which(tool) for tool in ("pdflatex", "bibtex", "pdftotext")):
+            done = subprocess.run([sys.executable, str(ROOT / "scripts/pdfmd"), "out.tex", "-e", "pdflatex",
+                                   "--no-stamp", "--no-backup", "--no-shrink"], cwd=self.doc, env=self.env,
+                                  capture_output=True, text=True, encoding="utf-8")
+            self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+            text = subprocess.run(["pdftotext", "out.pdf", "-"], cwd=self.doc, env=self.env,
+                                  capture_output=True, text=True, encoding="utf-8", check=True).stdout
+            self.assertIn("Reusable Book", text)
+
+        config.write_text("options: {tex-safe-cache-dir: " + json.dumps(hostile.as_posix()) + "}\n",
+                          encoding="utf-8")
+        invalid = self.run_pdfmd(target="tex")
+        self.assertNotEqual(invalid.returncode, 0)
+        self.assertIn("options.tex-safe-cache-dir must name an absolute, writable folder", invalid.stderr)
+
     def test_native_bibliography_with_percent_in_the_filename(self):
         original = self.bib("refs_%2024.bib", "book", "Percent Path Book")
         for method in ("natbib", "biblatex"):

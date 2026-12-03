@@ -281,6 +281,9 @@ def _topic(parser: argparse.ArgumentParser, topic: str) -> str:
                      "pdfmd-options.indent (or indent:): false/unset = writer default; true = the writer's standard indent; lengths: 0.5in, 3em, 1cm. LaTeX and Beamer reject percentages, including 0%.\n"
                      + FIGURE_FIT_HELP + PRE_CITEPROC_HELP + CITATION_ALIASES_HELP + NUMBERED_REFERENCES_HELP + PROPERTIES_HELP
                      + ENGINE_CARD_HELP)
+        if topic == "cache":
+            text += ("\noptions.tex-safe-cache-dir (user config): absolute writable folder for reusable LaTeX "
+                     "assets. Avoid characters such as % and #. Unset uses the usual cache.\n")
         if topic == "setup":
             text += ("\noptions.outside-project-bibliography (user config): allow (default) or refuse. "
                      "Allowed outside BibTeX files with @preamble warn about raw TeX.\n")

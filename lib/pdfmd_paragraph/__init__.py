@@ -83,7 +83,7 @@ def latex_args(sources: Path | list[Path], metadata_files: list[Path]) -> list[s
         return []
     text = (f"% pdfmd: the space between paragraphs (paragraph-spacing: {value}), after the template's own\n"
             f"\\setlength{{\\parskip}}{{{value}}}\n")
-    path = core.cache_root() / "tex" / f"parskip-{hashlib.sha1(text.encode('utf-8')).hexdigest()[:16]}.tex"
+    path = core.tex_export_cache() / "tex" / f"parskip-{hashlib.sha1(text.encode('utf-8')).hexdigest()[:16]}.tex"
     try:
         if not path.is_file():
             path.parent.mkdir(parents=True, exist_ok=True)

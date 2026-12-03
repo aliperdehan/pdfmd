@@ -286,7 +286,7 @@ def kit_header_insert(cmd: list[str], document: Path | None, metadata_files: lis
         return False
     positions = [index for index, item in enumerate(cmd[:-1]) if item == "--include-in-header"]
     at = next((index for index in positions if not cmd[index + 1].endswith("code_wrap.tex")), len(cmd))
-    cmd[at:at] = ["--include-in-header", str(core.cache_root() / "tex" / (core.KIT_HEADER_PREFIX + "pending.tex"))]
+    cmd[at:at] = ["--include-in-header", str(core.tex_export_cache() / "tex" / (core.KIT_HEADER_PREFIX + "pending.tex"))]
     return True
 
 
@@ -318,7 +318,7 @@ def kit_header_settle(document: Path, kits: list, places: list[tuple[Path, str, 
 def kit_cache_tex(prefix: str, text: str, digits: int) -> Path:
     """``text`` as a file of the cache folder named ``prefix`` and its content's hash (written once); SystemExit when the folder
     cannot be written."""
-    path = core.cache_root() / "tex" / f"{prefix}{hashlib.sha1(text.encode('utf-8')).hexdigest()[:digits]}.tex"
+    path = core.tex_export_cache() / "tex" / f"{prefix}{hashlib.sha1(text.encode('utf-8')).hexdigest()[:digits]}.tex"
     try:
         path.parent.mkdir(parents=True, exist_ok=True)
         if not path.is_file():

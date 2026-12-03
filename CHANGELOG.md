@@ -1,5 +1,15 @@
 # Changelog — pdfmd.py
 
+## v3.34.385 — 2026-12-03
+
+Pre-edit state: commit `cf9f8401`. A cache path containing percent and hash left
+a natbib reference unresolved after LaTeX compilation. Pandoc 3.1.3 stopped earlier
+because it treated the hash in a generated header path as a fragment. The
+`tex-safe-cache-dir` user setting gives generated headers, bibliography copies and
+converted or downloaded graphics a reusable location. Leaving it unset uses the usual
+cache. The regression checks the copied bibliography, compiles the standalone export
+with pdfLaTeX and BibTeX, and checks that the reference appears in the PDF.
+
 ## v3.34.384 — 2026-12-03
 
 Pre-edit state: commit `27b6fc31`. A shared bibliography could contain a BibTeX

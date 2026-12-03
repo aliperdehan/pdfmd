@@ -1,5 +1,5 @@
 # Design: citations, bibliographies and excerpts (draft 1, public-safe body)
-True as of pdfmd 3.34.384 (2026-12-03; outside-project bibliography policy checked with Pandoc 3.13 and 3.1.3).
+True as of pdfmd 3.34.385 (2026-12-03; TeX export cache).
 True as of pdfmd 3.34.336 (2026-12-03).
 True as of pdfmd 3.34.278 (2026-12-01; fact-parity audit that day). Re-check: names, files and versions against the checkout (the maintainer's script).
 Marks: [exists] found in the checkout by that script; [docs] documented (README, docs/reference.md, the `--setup` registry); [entry] only in an old entry, never re-checked.
@@ -24,7 +24,8 @@ History: notes entries 3bo, 3fq, 3fr, 3fs, 3fp, D52/D53, D60-D61, D79-D83, D103,
   The default allows them and warns about raw TeX in outside BibTeX preambles. [D207 #5]
 - Native LaTeX bibliography paths keep literal underscores. A resolved path containing TeX syntax such as `%`
   is represented by a byte-for-byte copy in the bibliography cache, which survives a standalone LaTeX export.
-  Unresolved names retain Pandoc's escaping. [docs; 3.34.292]
+  Unresolved names retain Pandoc's escaping. The user can set `tex-safe-cache-dir` for these cached copies.
+  [docs; 3.34.292, 3.34.385]
 - `--bibliography` and other Pandoc long options that are a unique prefix of one of pdfmd's own flags are registered as exact pass-throughs (D82: keeps argparse abbreviations, forwards to Pandoc); a guard test fails when a new pdfmd flag swallows a Pandoc option. `--bibliography-indent` returned after this. [entry]
 - CSL: remote styles are cached (30-day refresh); a pinned/attached style travels with `attach-csl`; the CSL `line-spacing` can be applied to the bibliography in LaTeX, Typst, Word and HTML (built 3.33.327, then the DEFAULT was reversed to `off`; `bibliography-line-spacing: style` opts in). [docs]
 - Builds and source checks discover bibliographies for alias targets when citeproc is explicitly requested, even with automatic citeproc off.

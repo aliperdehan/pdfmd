@@ -2300,6 +2300,13 @@ HTML output has no cache: a bad location warns even when `--cache` or metadata r
 The same location words work in metadata, config and `--cache-location`: global (also root, user, home, central),
 document (also local, folder, here, doc, self-contained). Case and surrounding spaces are ignored.
 
+Set `options.tex-safe-cache-dir` in the user config to an absolute writable
+directory for generated LaTeX headers, cached bibliography copies and converted
+or downloaded graphics that LaTeX exports reference. Choose a path without characters such as `%` or
+`#`. Keep the directory available while reusing an export. Leaving the setting
+unset uses the usual cache. The dedicated directory sits outside the cache
+managed by `--cache-info` and `--clear-cache`.
+
 `pdfmd --cache-info` (v3.33.74, lib/pdfmd_cache/manage.py) shows each part's size and the stale part (a
 document cache or build records whose recorded document is gone); `--clear-cache builds|documents|stale|all`
 clears one part, never following a link; `--doctor` notes a cache over `cache.max-mb` (config, default 1000).

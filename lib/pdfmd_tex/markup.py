@@ -85,11 +85,11 @@ def pdfmds_own_header(path: Path) -> bool:
     (`.NAME.pdfmd-header-*.tex`, beside it) is the user's LaTeX, and so is every other file."""
     try:
         where = path.resolve()
-        cache = core.cache_root().resolve()
+        caches = {core.cache_root().resolve(), core.tex_export_cache().resolve()}
         temporary = Path(tempfile.gettempdir()).resolve()
     except OSError:
         return False
-    return cache in where.parents or (where.parent == temporary and where.name.startswith("pdfmd-"))
+    return any(cache in where.parents for cache in caches) or (where.parent == temporary and where.name.startswith("pdfmd-"))
 
 
 def foreign_latex_before(md_path: Path, metadata_files: list[Path], before: list[str]) -> bool:

@@ -47,7 +47,7 @@ from __future__ import annotations
 # (2026-09-16, the author's call) as an honest baseline: this is where real
 # changelog tracking begins, not a claim about how many changes preceded it.
 
-PDFMD_VERSION = "3.34.384"
+PDFMD_VERSION = "3.34.385"
 import importlib.util
 import json  # noqa: F401 -- retained for the unchanged start-up module set (phase 2 move 17)
 import platform  # noqa: F401 -- preserve startup and the public module attribute
@@ -212,7 +212,7 @@ names("pdfmd_parts", "ATX_HEADING_RE Heading NoPartMatches ScaffoldPlan SectionP
                      "strip_part_front_matter print_parts DIV_FENCE_RE print_headings")
 names("pdfmd_doctor", "DEEP_SAMPLE PANDOC_FEATURES completion_options completion_script deep_checks doctor_report "
                       "foreign_commands pandoc_limits tool_note")
-names("pdfmd_cache", "TEMPORARY_PLACES adopt_moved_cache cache_directory cache_location cache_root document_cache_root "
+names("pdfmd_cache", "TEMPORARY_PLACES adopt_moved_cache cache_directory cache_location cache_root tex_export_cache document_cache_root "
                      "folder_is_writable source_fingerprint temporary_place")
 names("pdfmd_install", "GRAPHVIZ_COMMANDS GRAPHVIZ_SHA256 GRAPHVIZ_VERSION INSTALL_SPECS MATHJAX_FONT_SIZES "
                        "MATHJAX_SOURCE_SHA256 TECTONIC_REPOSITORY calibre_asset_pattern calibre_package_manager "

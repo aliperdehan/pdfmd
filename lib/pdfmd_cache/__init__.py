@@ -75,6 +75,25 @@ def cache_root() -> Path:
     return base / "pdfmd"
 
 
+def tex_export_cache() -> Path:
+    """Stable paths for cached assets named by a standalone LaTeX export."""
+    key = "tex-safe-cache-dir"
+    value = core.deferred("pdfmd_config.limits", "user_option")(key)
+    if value is None or value == "":
+        return core.cache_root()
+    path = Path(os.path.expandvars(value)).expanduser() if isinstance(value, str) else None
+    if path is not None and path.is_absolute():
+        path = path.resolve()
+        # The consumers take underscores literally (including natbib's aux file).
+        if (not any(char in path.as_posix() for char in "\\%#{}$&~^\n\r")
+                and (not path.exists() or path.is_dir()) and folder_is_writable(path)):
+            return path
+    message = (f"options.{key} must name an absolute, writable folder with no TeX-special characters "
+               "such as % or #. Set it in the user config.")
+    emit("error", "tex-cache-directory", f"ERROR  {message}", file=sys.stderr)
+    raise UsageError(message)
+
+
 TEMPORARY_PLACES: dict[str, Path] = {}
 
 

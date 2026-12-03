@@ -2282,6 +2282,10 @@ local/folder/here/doc/self-contained for document, ignoring case and surrounding
 LaTeX uses are in the same cache.) A word other than `global` or `document` stops a build
 that uses the cache; with the cache off it is a warning. HTML output has no cache, so a bad location warns even with `--cache`.
 
+When the usual cache path contains TeX-special characters, set
+`options.tex-safe-cache-dir` in the user config to an absolute writable directory
+for generated headers, bibliography copies and converted or downloaded graphics used by LaTeX exports.
+
 `pdfmd --cache-info` shows the cache folder and the size of each part: the documents' own caches (`<hash>-<name>/`), the
 build records (`builds/`), the folders every document shares (`tex/`, `office/`, `images/`, ...) and the loose files, and how
 much is stale: a document cache or a document's build records whose document is gone (each records its document: the cache

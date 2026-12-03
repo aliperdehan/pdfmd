@@ -675,7 +675,7 @@ def tblr_header_args(sources: Path | list[Path], metadata_files: list[Path]) -> 
             "% a long table repeats its header on every page, as Pandoc's own tables do, without tabularray's continuation texts\n"
             "\\DeclareTblrTemplate{contfoot-text}{pdfmd}{}\n\\SetTblrTemplate{contfoot-text}{pdfmd}\n"
             "\\DeclareTblrTemplate{conthead-text}{pdfmd}{}\n\\SetTblrTemplate{conthead-text}{pdfmd}\n")
-    header = core.cache_root() / "tex" / f"packages-tblr-{hashlib.sha1(text.encode('utf-8')).hexdigest()[:16]}.tex"
+    header = core.tex_export_cache() / "tex" / f"packages-tblr-{hashlib.sha1(text.encode('utf-8')).hexdigest()[:16]}.tex"
     try:
         if not header.is_file():
             header.parent.mkdir(parents=True, exist_ok=True)

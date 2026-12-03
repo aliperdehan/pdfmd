@@ -191,6 +191,7 @@ OPTIONS: dict[str, str | Omitted] = {
     "bundle": "options.bundle", "bundle-max-mb": "options.bundle-max-mb", "bundle-packages": "options.bundle-packages",
     "cache.aux": "options.cache.aux", "cache.plots": "options.cache.plots", "cache.location": "options.cache.location",
     "cache.max-mb": "options.cache.max-mb",
+    "tex-safe-cache-dir": "options.tex-safe-cache-dir",
     "cache-location": "options.cache.location",
     "check-ignore": "options.check-ignore", "kit": "options.kit", "kit-stack": "options.kit-stack",
     "citation-engine": "options.citation-engine",

@@ -37,6 +37,7 @@ ON_OFF = (("on", "yes"), ("off", "no"))
 UNSET = {
     **{f"options.{permission(name)}": "off: project files may only tighten this limit" for name in LIMITS},
     "options.allow-document-tool-paths": "off: project files may name tools by name only",
+    "options.tex-safe-cache-dir": "use the usual cache",
     "options.outside-project-bibliography": "allow outside files and warn about raw TeX",
     "options.version-check": "off", "options.version-check-cache-hours": "24 hours",
     "author": "none", "lang": "none",
@@ -120,7 +121,7 @@ UNSET = {
 
 # Settings that belong to this computer, not to a folder: a folder's setup (pdfmd --setup DIR) cannot set them.
 MACHINE = frozenset({*(f"options.{permission(name)}" for name in PERMISSIONS),"setup-ui", "translit", "disabled", "user-path", "kits", "options.cache.max-mb",
-                     "options.version-check", "options.version-check-cache-hours", "options.outside-project-bibliography"})
+                     "options.version-check", "options.version-check-cache-hours", "options.outside-project-bibliography", "options.tex-safe-cache-dir"})
 
 # What `pdfmd --setup DIR` offers (v3.29.29), by the key of the row: the `options:` a document's build reads through its folder
 # layers (first_pdfmd_option / option_sources, or config_options(document)), and the metadata rows below. A row that is not here
@@ -731,6 +732,9 @@ def _settings(choice, text, no_auto_kinds, setup_ui_choices, on_off) -> list[Set
                 ("off", "none: a name defined in a part left out is undefined")), "auto", "", "Cache"),
         choice("options.cache.location", "Where the cache lives",
                (("global", "~/.cache/pdfmd"), ("document", ".cache/pdfmd beside the document")), "global", "", "Cache"),
+        text("options.tex-safe-cache-dir", "Cache for assets named in LaTeX exports",
+             "An absolute writable folder with no TeX-special characters such as % or #. "
+             "User config only. Leave unset to use the usual cache.", "Cache"),
         text("options.cache.max-mb", "Cache size --doctor notes (MB)",
              "pdfmd --doctor says so (a NOTE) when ~/.cache/pdfmd is larger. Default 1000 (1 GB); 0: never. "
              "pdfmd --cache-info shows the parts, pdfmd --clear-cache WHAT clears one.", "Cache", "config", "number"),

@@ -258,7 +258,7 @@ def css_heading_args(sources: Path | list[Path], metadata_files: list[Path], var
     if not lines:
         return []
     text = "% pdfmd: the headings of the style sheet (css-scope: all)\n" + "\n".join(lines) + "\n"
-    path = core.cache_root() / "tex" / f"packages-css-{hashlib.sha1(text.encode('utf-8')).hexdigest()[:16]}.tex"
+    path = core.tex_export_cache() / "tex" / f"packages-css-{hashlib.sha1(text.encode('utf-8')).hexdigest()[:16]}.tex"
     try:
         if not path.is_file():
             path.parent.mkdir(parents=True, exist_ok=True)

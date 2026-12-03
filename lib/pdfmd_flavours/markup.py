@@ -322,7 +322,7 @@ def markup_header_args(sources: Path | list[Path], metadata_files: list[Path], b
     if not pieces:
         return []
     text = "\n".join(pieces)
-    header = core.cache_root() / "tex" / f"packages-markup-{hashlib.sha1(text.encode('utf-8')).hexdigest()[:16]}.tex"
+    header = core.tex_export_cache() / "tex" / f"packages-markup-{hashlib.sha1(text.encode('utf-8')).hexdigest()[:16]}.tex"
     try:
         if not header.is_file():
             header.parent.mkdir(parents=True, exist_ok=True)

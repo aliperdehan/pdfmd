@@ -141,8 +141,9 @@ def written_name(name, path, folders):
     return path.resolve().as_posix()
 
 
-def cached(text, suffix):
-    target = core.cache_root() / "bibliography" / (hashlib.sha256(text.encode("utf-8")).hexdigest() + suffix)
+def cached(text, suffix, *, native_latex=False):
+    root = core.tex_export_cache() if native_latex else core.cache_root()
+    target = root / "bibliography" / (hashlib.sha256(text.encode("utf-8")).hexdigest() + suffix)
     if not target.is_file():
         target.parent.mkdir(parents=True, exist_ok=True)
         core.atomic_write_text(target, text)
@@ -153,13 +154,16 @@ def native_name(name: str, path: Path) -> str:
     """Give a bibliography that TeX cannot name literally a stable cache name."""
     if not any(char in name for char in "\\{}%#~^"):
         return name
+    root = core.tex_export_cache()
     try:
         data = path.read_bytes()
-        target = core.cache_root() / "bibliography" / (hashlib.sha256(data).hexdigest() + ".bib")
+        target = root / "bibliography" / (hashlib.sha256(data).hexdigest() + ".bib")
         if not target.is_file():
             target.parent.mkdir(parents=True, exist_ok=True)
             core.atomic_write_bytes(target, data)
     except OSError:
+        if root != core.cache_root():
+            raise
         return name
     return target.resolve().as_posix()
 
@@ -172,7 +176,7 @@ def native_references(references):
                           encoding="utf-8", errors="replace")
     if done.returncode:
         raise SystemExit("Cannot prepare inline bibliography references: " + done.stderr)
-    return cached(done.stdout, ".bib")
+    return cached(done.stdout, ".bib", native_latex=True)
 
 
 class CitationKeys:
@@ -287,7 +291,7 @@ def merge_sources(sources, metadata_files, arguments, no_auto=None, *, native_la
                     entries, render = parsed
                     kept = {id(item) for citation, item in reversed(entries) if keys.accept(citation, core.display_path(path))}
                     if len(kept) != len(entries):
-                        path, rewritten = cached(render(kept), path.suffix), True
+                        path, rewritten = cached(render(kept), path.suffix, native_latex=native_latex), True
                 if not path.is_file():
                     bibliographies.append(literal(name))
                 else:

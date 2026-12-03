@@ -24,7 +24,7 @@ LIMITS = (
 TOOL_PATHS = "tool-paths"
 PERMISSIONS = (*LIMITS, TOOL_PATHS)
 PREFIX = "allow-document-"
-USER_ONLY = ("outside-project-bibliography",)
+USER_ONLY = ("outside-project-bibliography", "tex-safe-cache-dir")
 MISSING = object()
 _REPORTED: ContextVar[set | None] = ContextVar("document_limit_warnings", default=None)
 
