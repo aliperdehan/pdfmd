@@ -17,6 +17,28 @@ ROOT = Path(__file__).resolve().parent.parent
 
 @unittest.skipUnless(all(shutil.which(x) for x in ("pandoc", "pdflatex", "pdftotext")), "needs Pandoc, pdfLaTeX and pdftotext")
 class NativeBibliographyMarkup(unittest.TestCase):
+    @unittest.skipUnless(shutil.which("biber"), "needs Biber")
+    def test_native_biblatex_respects_the_page_number_override(self):
+        with tempfile.TemporaryDirectory() as scratch:
+            folder = Path(scratch)
+            (folder / "references.bib").write_text(
+                "@book{r, author={Example, A.}, title={Example Study}, year={2020}}\n", encoding="utf-8")
+            (folder / "paper.md").write_text(
+                "---\nbibliography: references.bib\npdfmd-options: {citation-engine: biblatex, page-numbers: off}\n"
+                "---\n\nCiting [@r].\n", encoding="utf-8")
+            for numbered in (False, True):
+                with self.subTest(numbered=numbered):
+                    args = ["--page-numbers"] if numbered else ["--no-page-numbers"]
+                    done = subprocess.run([sys.executable, str(ROOT / "scripts" / "pdfmd"), "paper.md",
+                                           "-e", "pdflatex", "--engine-fallback", "off", "--no-cache",
+                                           "--no-stamp", "--no-backup", *args], cwd=folder,
+                                           stdin=subprocess.DEVNULL, capture_output=True, encoding="utf-8")
+                    self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+                    text = subprocess.run(["pdftotext", str(folder / "paper.pdf"), "-"], check=True,
+                                          capture_output=True, encoding="utf-8").stdout
+                    self.assertIn("Example Study", text)
+                    self.assertEqual("1" in {line.strip() for line in text.splitlines()}, numbered)
+
     def test_natbib_and_biblatex_define_callouts_and_highlights(self):
         for engine, tool in (("natbib", "bibtex"), ("biblatex", "biber")):
             with self.subTest(engine=engine), tempfile.TemporaryDirectory() as scratch:

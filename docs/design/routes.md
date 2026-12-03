@@ -96,5 +96,7 @@ Routes are spread over README (install, engines, Office, Calibre), reference.md 
 A direct TeX fragment reports an unreadable project or explicit header as a build failure.
 Nested TeX references prefer the included file's folder, then the document and build folders. Under a path
 containing `%`, the resolver keeps a working relative lookup or stages the selected project-local file
+The natbib and biblatex PDF route uses the same resolved page-number policy as other LaTeX builds
+when writing its intermediate source. [3.34.296]
 under a temporary TeX-safe path when it must rewrite the reference. [3.34.295]
 Watch pins a chosen document for section selectors without rewriting option values.

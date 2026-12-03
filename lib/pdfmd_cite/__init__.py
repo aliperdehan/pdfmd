@@ -387,7 +387,8 @@ def convert_via_native_bibliography(md_path: Path, output: Path, effective_from:
                                     geometry_needed: bool, monofont_needed: bool,
                                     tablewidth_auto: bool, width_filter: Path, csv_filter: Path,
                                     no_auto: list[str] | None, engines: list[str], keep_aux: bool,
-                                    verbose: bool, debug: bool, named_reader=None, before_citeproc=()) -> tuple[bool, str]:
+                                    verbose: bool, debug: bool, named_reader=None, before_citeproc=(),
+                                    page_number_args=()) -> tuple[bool, str]:
     """Route a PDF compile's bibliography through Pandoc's own --natbib/
     --biblatex instead of --citeproc, for pdfmd-options.citation-engine.
 
@@ -518,6 +519,7 @@ def convert_via_native_bibliography(md_path: Path, output: Path, effective_from:
             cmd += core.code_filter_args(no_auto, [md_path, title_source], metadata_files) + core.image_filter_args(no_auto, [md_path, title_source], metadata_files)
             core.hoist_code_header(cmd)
             cmd += core.markup_header_args(md_path, metadata_files, cmd)
+            cmd += page_number_args
             core.keep_header_includes(cmd, [md_path], metadata_files, pandoc_options, header_file, no_auto=no_auto)
             for lua_filter in lua_filters:
                 cmd += ["--lua-filter", str(lua_filter)]

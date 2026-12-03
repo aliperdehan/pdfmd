@@ -1,5 +1,15 @@
 # Changelog — pdfmd.py
 
+## v3.34.296 — 2026-12-03
+
+Pre-edit state: commit `e891c5e`.
+The native bibliography PDF route returned before the normal LaTeX command applied
+page-number suppression. Pass the resolved header arguments to the intermediate
+Pandoc command at the same point as for other LaTeX builds. With native biblatex,
+the suppression regression found a printed page number on both Pandoc versions
+before the fix. The PDF checks cover suppression and the CLI override that keeps it,
+along with the existing natbib and biblatex markup builds.
+
 ## v3.34.295 — 2026-12-03
 
 Pre-edit state: commit `3d552f8`.

@@ -603,6 +603,7 @@ The build returns the Pandoc error and keeps an existing PDF. When LaTeX's error
 location, pdfmd prints the TeX line alongside the original Markdown file and line, including in a parts build or report.
 
 **Page numbers.** `pdfmd-options: {page-numbers: off}` suppresses running page numbers in LaTeX, Pandoc's Typst template and Calibre.
+This includes LaTeX PDF builds with natbib or biblatex.
 Word and OpenDocument output omit page-number fields, keeping the rest of their headers and footers. The built-in
 inkmd renderer already has no page numbers. The default keeps the writer's numbering. Set this in front matter,
 a metadata file or `--setup`. Use `--no-page-numbers` or `--page-numbers` to override the setting for one run.

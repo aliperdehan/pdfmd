@@ -794,7 +794,8 @@ def _convert_one_core(md_path: Path, out_dir: Path | None, presentation: bool, f
                     citation_engine, presentation, slide_level, shift_heading, font, document_font,
                     mainfont_auto, geometry_needed, monofont_needed, tablewidth_auto, width_filter,
                     csv_filter, no_auto, engines, keep_aux, verbose, debug, named_reader=from_format,
-                    before_citeproc=before_citeproc)
+                    before_citeproc=before_citeproc,
+                    page_number_args=page_numbers.arguments("beamer" if presentation else "latex", md_path, metadata_files))
                 # Pre-existing gap, closed here rather than left (2026-09-21):
                 # this branch never called stamp_after_success at all, so a
                 # citation-engine: natbib/biblatex document got neither the
