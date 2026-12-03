@@ -463,6 +463,22 @@ class PdfmdWithoutPandocTests(unittest.TestCase):
             self.assertIn(b" re f", content)         # the underline and the highlight are painted rectangles
             self.assertGreaterEqual(content.count(b" re f"), 2)
 
+    @unittest.skipIf(pypdf is None, "needs pypdf")
+    def test_native_callout_titles_keep_leading_inline_code(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "doc.md").write_text(
+                "> [!NOTE] `Run it`\n> Follow-up.\n\n"
+                "> [!TIP]-  `Inspect it` first\n> Then continue.\n", encoding="utf-8")
+            result = self.run_pdfmd("doc.md", "-e", "inkmd", cwd=root)
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+            page = pypdf.PdfReader(root / "doc.pdf").pages[0]
+            extracted = page.extract_text()
+            for expected in ("Run it", "Follow-up.", "Inspect it", "first", "Then continue."):
+                self.assertIn(expected, extracted)
+            self.assertNotIn("[!NOTE]", extracted)
+            self.assertNotIn("[!TIP]", extracted)
+
     def test_universal_markup_can_be_switched_off_in_the_native_tier(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)

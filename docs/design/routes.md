@@ -1,4 +1,5 @@
 # Design: output routes, engines and pictures (draft 1, public-safe body)
+True as of pdfmd 3.34.318 (2026-12-03).
 True as of pdfmd 3.34.306 (2026-12-03; cached SVG fallbacks checked).
 True as of pdfmd 3.34.305 (2026-12-03; direct PDF finishing checked).
 True as of pdfmd 3.34.303 (2026-12-03; pikepdf timeout checked).
@@ -41,6 +42,8 @@ History: notes entries 3ac-3bg (3.28-3.29 releases), D15/D25/D27 (Typst parity, 
 - Engine selection treats a non-mapping `pdfmd-options` value in linked metadata as empty. A legacy top-level engine key or a lower layer still supplies its usual default. [docs]
 - TeX repairs count under `--strict` in both report routes and in batch workers. A startup cache repair counts only for output made by a LaTeX-family engine.
 - Typst version probes are cached by the absolute path of the active executable, including when a document's tool paths change which one is found.
+- The native Markdown renderer removes the callout marker and keeps the
+  title as quote text, including leading inline code.
 - Default order and mirroring: the chain mirrors an earlier successful engine recorded in the build record or in the PDF's Producer/Creator; document errors are classed by TeX cause (missing package, unusable TeX, file-line error, Typst source error); an engine-independent error (missing bibliography, bad YAML, unknown CSL) should stop the chain at once instead of trying eight engines (N123: owed). `engine-fallback on|missing|off|auto` (default auto). A `.tex` build that stops no longer retries through Pandoc. Five choices of the fallback agent were approved as built (D25): mirroring moves the engine to the front; an unrecognised failure counts as the engine's and falls through; all matching records failed -> nothing mirrored; under `off` a too-old Typst is still skipped; no mtime check on a stale record.
 - An unrecognisable HTML saved from a website renders badly in WeasyPrint WITHOUT failing, so no fallback happens; proposed (not built): more signals that pick a browser first (a saved-page signature, remote stylesheets, CSS grid/custom properties, fixed/sticky, `@media screen` only), each a setting, plus `--html-kind document|site|auto`. [entry 3do]
 - Slow-engine facts (measured): XeLaTeX built one chemistry document about 4.7 times faster than LuaLaTeX in an outside review, but a first LuaLaTeX run builds the font cache (measure warm first). TODO "Engine speed": measure warm, decide on numbers. Skipping engines that would fail for the same cause saves whole passes (needs the cause classifier: built 3.30.31).

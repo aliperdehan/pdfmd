@@ -106,9 +106,11 @@ def lower(body: str, kinds: set[str], engine: str, marker: str, pagecite: bool) 
             _, kind, start, inner = wrappers.pop()
             close(kind, start, index, inner)
             continue
-        if "callouts" in kinds and (callout := CALLOUT.match(line)):
-            lose("callouts")
-            lines[index] = line[:callout.end(1)] + lines[index][callout.end():]
+        if "callouts" in kinds and CALLOUT.match(line):
+            original = lines[index]
+            if callout := CALLOUT.match(original):
+                lose("callouts")
+                lines[index] = original[:callout.end(1)] + original[callout.end():]
         if "toc" in kinds and TOC.fullmatch(plain):
             lose("toc")
             lines[index] = ""

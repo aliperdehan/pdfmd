@@ -2899,7 +2899,8 @@ The five kinds are GitHub's (`note`, `tip`, `important`, `warning`, `caution`); 
 `error`, `bug` to caution; `attention` to warning), and an unknown name is a note titled with it. A fold marker (`[!tip]-`) is
 dropped. On, every kind but `space`, in the `pdfmd` and `obsidian` flavours (v3.32.24; before, off unless asked), and off with `flavour: pandoc`,
 `gfm` or `commonmark`; `markup:` in the document, a metadata file, or `pdfmd --setup` under *Universal markup* names the kinds (or
-`false`) instead; `--markup [KIND ...]` and `--no-markup` decide for one run. The built-in renderer (no Pandoc) does not read it yet, and there is no Word shaded box yet.
+`false`) instead; `--markup [KIND ...]` and `--no-markup` decide for one run. The built-in renderer
+keeps the callout as a plain quote, including inline code in its title. Word uses its block quote style.
 
 **A table of contents where you put it** (v3.29, `markup: toc`). `[TOC]`, `[[_TOC_]]` and `<!-- toc -->` alone in a paragraph, or
 a raw `\tableofcontents` for a writer that is not LaTeX, become the contents at that place: LaTeX's `\tableofcontents` (filled in

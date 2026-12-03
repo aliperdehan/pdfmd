@@ -492,7 +492,8 @@ kind, title/author/date become a title block and the PDF's own metadata,
 other front-matter keys are listed as unused. Not available there: filters,
 preambles, citations, slides, parts/report mode, non-Markdown input.
 The built-in inkmd renderer applies universal markup for centring, highlighting
-and underlining. It keeps the text when it drops other universal styling and
+and underlining. It keeps callout titles, including inline code, as plain quote
+content. It keeps the text when it drops other universal styling and
 lists the affected kinds in one warning. `--no-markup` switches off these
 interpretations.
 See normalise_gfm() in lib/pdfmd_native and the native renderer in lib/pdfmd_engines/native.py.

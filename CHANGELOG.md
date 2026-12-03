@@ -1,5 +1,13 @@
 # Changelog — pdfmd.py
 
+## v3.34.318 — 2026-12-03
+
+Pre-edit state: commit `94712eb`. The native callout pass took the title's start offset
+from a code mask, so it cut leading code from the title. Detect the marker in the mask
+and find its end in the original line. The native PDF regression extracts titles
+starting with inline code, with and without following title text. Existing native markup
+and no-markup builds also pass.
+
 ## v3.34.317 — 2026-12-03
 
 Pre-edit state: commit `c89b4de`. A dot-only Obsidian wikilink resolved to a path with
