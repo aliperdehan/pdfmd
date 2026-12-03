@@ -1,5 +1,12 @@
 # Changelog — pdfmd.py
 
+## v3.34.368 — 2026-12-03
+
+Pre-edit state: commit `e1692eb`. A project could extend source backup retention above
+the user's count, including by using the backups alias or asking to keep every copy.
+Clamp the count with equivalent unlimited spellings preserved. Tests cover all permission
+sources and a build that writes a source backup.
+
 ## v3.34.367 — 2026-12-03
 
 Pre-edit state: commit `2c2ab43`. A project could store a larger build record than the

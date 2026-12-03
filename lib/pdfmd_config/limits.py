@@ -135,4 +135,4 @@ def resolve(document: Path, metadata, name: str, default, parse, *, rank=lambda 
               f"WARN  {core.display_path(raised_at)}: {name} cannot exceed the user limit ({baseline!s}); "
               f"using the tighter limit. Allow this time with `{once}`, "
               f"raise {name} or set {permission(name)} in the user config, or use `{trust}`.")
-    return min([limit, *(candidate for _, candidate in restricted)], key=rank)
+    return min([*(candidate for _, candidate in restricted), limit], key=rank)

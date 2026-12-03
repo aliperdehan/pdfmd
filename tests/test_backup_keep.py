@@ -24,6 +24,7 @@ os.environ["XDG_CONFIG_HOME"] = tempfile.mkdtemp(prefix="pdfmd-test-config-")
 os.environ["APPDATA"] = os.environ["XDG_CONFIG_HOME"]
 
 import pdfmd  # noqa: E402
+from test_document_limits import LimitProject  # noqa: E402
 
 
 class Keep(unittest.TestCase):
@@ -99,6 +100,19 @@ class Keep(unittest.TestCase):
         self.md.write_text("---\ntitle: T\npdfmd-options:\n  backup: {keep: 2}\n  backups: {keep: 9, pdfs: 4}\n---\n\ntext\n", encoding="utf-8")
         options = self.options()
         self.assertEqual((options["keep"], options["pdfs"]), (2, 4), "field by field, `backup` first")
+
+
+class KeepLimit(LimitProject):
+    def test_project_cannot_keep_unlimited_source_copies(self):
+        self.assert_policy("backup.keep", "{backup: {keep: 2}}", "{backup: {keep: 0}}",
+                           "{backups: {keep: all}}", (2, 0, -1),
+                           lambda: pdfmd.resolve_backup_options(self.source, [], None)["keep"])
+
+    def test_build_clamps_source_backup_retention(self):
+        self.configure("{backup: {keep: 2}}")
+        self.put("{backup: {keep: 20}}")
+        self.assert_clamped_build("backup.keep", "--backup")
+        self.assertTrue((self.project / ".backups").is_dir())
 
 
 if __name__ == "__main__":
