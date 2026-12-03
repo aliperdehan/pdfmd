@@ -1,5 +1,12 @@
 # Changelog — pdfmd.py
 
+## v3.34.336f — 2026-12-03
+
+Pre-edit state: commit `18a32ce`. Distinguish standard names from the YAML discovery
+fallbacks, complete the seed-labels sentence, and explain that calculator definitions
+in omitted parts and sections replay in document order. The documentation-consistency
+and changelog-wrap tests pass.
+
 ## v3.34.336e — 2026-12-03
 
 Pre-edit state: commit `58de61b`. Explain descriptive format-2 requires metadata and the

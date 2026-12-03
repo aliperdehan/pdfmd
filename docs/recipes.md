@@ -248,17 +248,18 @@ gives "Since 20 years have passed, the angle is 0.5.", the two lines with 20.60 
 
 ## 2. A project with a house style
 
-pdfmd looks beside the document, and in a `metadata/` folder beside it, for **only** these names:
+pdfmd looks beside the document and in a `metadata/` folder beside it. These are the standard project file names:
 
 | File | Used as |
 |---|---|
 | `metadata.yaml` | shared Pandoc metadata (fonts, bibliography, CSL ...) |
-| `<name>.yaml` | per-document metadata, on top of `metadata.yaml` |
+| `<name>.yaml`, `<name>.yml` | per-document metadata, on top of `metadata.yaml` |
 | `report.yaml`, `book.yaml` | metadata of `-r` builds |
 | `preamble.tex`, `latex-preamble.tex`, `<name>-preamble.tex`, `preamble-*.tex` | LaTeX added to the header |
 | `<name>.lua` | a Pandoc Lua filter for that document |
 
-An unrelated `.tex` or `.lua` lying in the folder never changes a render. `-v` says which files were taken;
+If no standard metadata name matches, pdfmd can use a uniquely matching document-class YAML file or the sole
+eligible YAML file. An unrelated `.tex` or `.lua` lying in the folder never changes a render. `-v` says which files were taken;
 `-y FILE` names a metadata file explicitly (a bare `-y` turns discovery off).
 
 A Lua filter can run any command, so the first build with a `<name>.lua` pdfmd has not run before, and the first build
@@ -398,18 +399,17 @@ captions, equations and labels it holds, and LaTeX replays them at the start of 
 section, figure, table or equation (`\ref`, `\cref`, `[@fig:a]`) prints its number in the document's own style and the
 part's own numbers continue from the parts before it. It is approximate for whatever the document defines itself (a
 macro that opens a figure): that label stays `??`, and the build says so. The cache's `.aux` from the last full build is
-exact and wins when there is one ([12.1](#121-faster-rebuilds)). `--seed-labels auto|aux|scan|draft|off` or
+exact and wins when there is one ([12.1](#121-faster-rebuilds)). Choose `auto`, `aux`, `scan`, `draft` or `off`
+with `--seed-labels MODE` or `pdfmd-options: {seed-labels: MODE}`.
 For HTML, EPUB, Word, OpenDocument, Typst and PDF through a non-LaTeX engine the whole document is numbered by
 pandoc-crossref and only the part you asked for is kept, so its numbers are the whole document's and `[@sec:x]` to the
-rest resolves (raw LaTeX `\ref` does not outside LaTeX). `pdfmd-options: {seed-labels: scan}` picks the source; `draft` runs LaTeX once over the whole document without output
+rest resolves (raw LaTeX `\ref` does not outside LaTeX). For LaTeX, `draft` runs LaTeX once over the whole document without output
 (exact, about half a compile's cost each time); `off` gives the `??` back. The calculator's names (`` `mean_A`{=2dp} `` defined in
 part 50, used in part 60, or used in part 20 and defined in part 50) are taken the same way, in document order: pdfmd evaluates the whole
 document, nothing typeset, and says `NOTE  calc: 128 names taken from parts 10-50, 3 from parts 70-90 (defined below)`
 (`--seed-calc off` gives it up, [1.11](#111-compute-the-numbers-of-a-calculation)).
-A selection with gaps (`report#20+40`) warns once if a skipped part inside a gap defines calc names: the shared seed can make
-those definitions visible too early, so selected parts may print different values from a full build. The warning names the
-gaps and definitions, including unused names conservatively; `--strict` fails the build. Section selections follow the same
-rule. Build the whole document or adjacent parts for full-build values until seeds have a separate slot per gap.
+In a selection with gaps (`report#20+40`), pdfmd evaluates the skipped calculator definitions at their original
+positions without printing them. Selected parts and sections see the values they would in the full build.
 
 ### 3.3 Cut a single file into parts, or join parts back
 
