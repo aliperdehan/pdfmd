@@ -405,6 +405,50 @@ class InlineCodeLatex(Build):
             self.assertLessEqual(measured, 1.10 * counted, (measured, counted))
 
 
+@unittest.skipUnless(shutil.which("pandoc"), "needs Pandoc")
+@unittest.skipIf(os.name == "nt", "the engine stand-ins use POSIX shebangs")
+class CachedFallback(Build):
+    engine = "xelatex,lualatex"
+
+    def test_aux_cache_remeasures_with_the_fallback_pdf_engine(self):
+        from pypdf import PdfWriter
+
+        sample_pdf = self.folder / "sample.pdf"
+        writer = PdfWriter()
+        writer.add_blank_page(width=100, height=100)
+        writer.write(sample_pdf)
+        for engine, padding in (("xelatex", 12), ("lualatex", 24)):
+            program = self.folder / engine
+            program.write_text(
+                f"#!{sys.executable}\n"
+                "import shutil, sys\n"
+                "from pathlib import Path\n"
+                "tex = Path(sys.argv[-1])\n"
+                "if tex.name == 'measure.tex':\n"
+                f"    rows = ['T 1 400 {padding}']\n"
+                "    rows.extend(f'C 1 {row} {col} 10' for row in range(1, 4) for col in range(1, 3))\n"
+                "    tex.with_suffix('.pdfmdwidths').write_text('\\n'.join(rows), encoding='utf-8')\n"
+                "    sys.exit(0)\n"
+                f"if {engine!r} == 'xelatex':\n"
+                "    print('! Intentional XeLaTeX test failure', file=sys.stderr)\n"
+                "    sys.exit(1)\n"
+                "out = Path(next(arg.split('=', 1)[1] for arg in sys.argv if arg.startswith('-output-directory=')))\n"
+                f"shutil.copyfile({str(sample_pdf)!r}, out / (tex.stem + '.pdf'))\n",
+                encoding="utf-8")
+            program.chmod(0o755)
+        text = TEXT.replace("  stamp: off", "  stamp: off\n  tex-repair: off")
+        path = str(self.folder) + os.pathsep + os.environ.get("PATH", "")
+        with mock.patch.dict(os.environ, PATH=path):
+            done, output = self.build(text, "--cache", "--engine-fallback", "on", "--verbose", "--no-auto", "mainfont")
+        self.assertTrue(output.startswith(b"%PDF"))
+        self.assertIn("MEASURE  xelatex: measured widths for 1 table(s)", done.stderr)
+        self.assertIn("MEASURE  lualatex: measured widths for 1 table(s)", done.stderr)
+        self.assertIn("compiled with lualatex", done.stdout + done.stderr)
+        records = (self.folder / "cache").rglob("column-measure/*.json")
+        padding = {json.loads(path.read_text(encoding="utf-8"))["tables"]["1"]["sep"] for path in records}
+        self.assertEqual(padding, {12, 24})
+
+
 @unittest.skipUnless(shutil.which("pandoc") and shutil.which("xelatex"), "needs Pandoc and XeLaTeX")
 class Latex(Build):
     def test_landscape_table_uses_its_local_line_width(self):

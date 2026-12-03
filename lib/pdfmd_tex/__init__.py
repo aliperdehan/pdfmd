@@ -601,7 +601,7 @@ def compile_tex_direct(tex_path: Path, output: Path, engines: list[str],
                        keep_aux: bool, verbose: bool, debug: bool,
                        aux_dir: Path | None = None, cwd: Path | None = None,
                        env: dict | None = None, document_directory: Path | None = None, *,
-                       sources=()) -> tuple[bool, str]:
+                       sources=(), prepare_fallback=None) -> tuple[bool, str]:
     """Compile a standalone .tex document directly, without Pandoc.
 
     See the module-level comment above for why, and this file's docstring
@@ -631,6 +631,10 @@ def compile_tex_direct(tex_path: Path, output: Path, engines: list[str],
             emit("normal", None, f"SKIP  {tex_path}: {engine} shares the {family} engine with an earlier "
                   f"failure; skipping", file=sys.stderr)
             continue
+        if engine_index and prepare_fallback is not None:
+            preparation_error = prepare_fallback(engine)
+            if preparation_error is not None:
+                return False, preparation_error
         # aux_dir: a persistent directory (the cache route) -- LaTeX's own
         # .aux/.toc/.out survive between builds, so an unchanged document
         # settles in one pass instead of two or three. Never discarded here.

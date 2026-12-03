@@ -1556,24 +1556,30 @@ def convert_via_cache(md_path: Path, out_dir: Path | None, font: str, engines: l
             note("LABELS", f"{md_path}: {label_scan.labels} labels counted from the sources fill in what the "
                            f"{'last full build does not know' if seeded else 'references to parts left out need'} "
                            "(approximate: a macro the document defines itself is not counted)")
-    try:
+    def export_tex(engine):
         stage_build = (core.BUILD["output"], list(core.BUILD["sources"]))      # the PDF this build is for (v3.30.1)
-        built = _convert_one(md_path, out_dir, False, font, engines, variables, slide_level,
-                             pandoc_options, metadata_file, tex_path, headers, target_format="latex",
-                             from_format=from_format, no_auto=no_auto, verbose=verbose, debug=debug,
-                             stamp_overrides=stamp_overrides, keep_aux=keep_aux,
-                             extra_inputs=parts_inputs, partial=partial, cache_cli=False,
-                             skip_stamp=True, parts_root=parts_root,
-                             part_markers=bool((persistent or (label_scan is not None and label_scan.markers))
-                                               and parts_inputs),
-                             trust_embedded=trust_embedded, source_override=source_override, link_output=output,
-                             cache_engine=engines[0])
-        core.BUILD["output"], core.BUILD["sources"] = stage_build[0], stage_build[1]   # the .tex stage recorded its own file
+        try:
+            return _convert_one(md_path, out_dir, False, font, engines, variables, slide_level,
+                                  pandoc_options, metadata_file, tex_path, headers, target_format="latex",
+                                  from_format=from_format, no_auto=no_auto, verbose=verbose, debug=debug,
+                                  stamp_overrides=stamp_overrides, keep_aux=keep_aux,
+                                  extra_inputs=parts_inputs, partial=partial, cache_cli=False,
+                                  skip_stamp=True, parts_root=parts_root,
+                                  part_markers=bool((persistent or (label_scan is not None and label_scan.markers))
+                                                    and parts_inputs),
+                                  trust_embedded=trust_embedded, source_override=source_override, link_output=output,
+                                  cache_engine=engine)
+        finally:
+            core.BUILD["output"], core.BUILD["sources"] = stage_build
+
+    try:
+        built = export_tex(engines[0])
         if not built[1]:
             return built
         pandoc_cwd = core.pandoc_working_directory(core.metadata_cwd(metadata_files, md_path.parent))
         tex_env = core.tex_search_env(md_path.parent, pandoc_cwd, md_path)
         plot_dir = None
+        plot_prefix = ""
         aliases: dict[str, list[str]] = {}
         preamble_text = ""
         if plots:
@@ -1602,13 +1608,30 @@ def convert_via_cache(md_path: Path, out_dir: Path | None, font: str, engines: l
                 os.utime(plot_dir)
                 core.prune_plot_directories(plot_dir)
                 core.validate_plot_entries(plot_dir, verbose, roots)
-                tex_path.write_text("\\def\\pdfmdCacheDir{%s/}\\def\\pdfmdCacheVersion{3}\n" % plot_dir.as_posix()
-                                    + "".join("\\def\\%s{%s/}\n" % (name, plot_dir.as_posix())
-                                              for name in aliases.get("dir", [])) + tex_text,
-                                    encoding="utf-8")
+                plot_prefix = ("\\def\\pdfmdCacheDir{%s/}\\def\\pdfmdCacheVersion{3}\n" % plot_dir.as_posix()
+                               + "".join("\\def\\%s{%s/}\n" % (name, plot_dir.as_posix())
+                                         for name in aliases.get("dir", [])))
+                tex_path.write_text(plot_prefix + tex_text, encoding="utf-8")
+
+        def prepare_fallback(engine):
+            from pdfmd_tables.measure import requested
+
+            effective = core.effective_no_auto(md_path, no_auto)
+            kit_kinds = core.kit_no_auto_kinds(md_path, metadata_files, effective)
+            if kit_kinds:
+                effective = core.effective_no_auto(md_path, no_auto, kit_kinds)
+            if core.auto_disabled(effective, "tablewidth") or not requested([md_path, *parts_inputs], metadata_files):
+                return None
+            _, ok, reason = export_tex(engine)
+            if not ok:
+                return reason
+            if plot_prefix:
+                tex_path.write_text(plot_prefix + tex_path.read_text(encoding="utf-8"), encoding="utf-8")
+            return None
+
         ok, reason = core.compile_tex_direct(tex_path, output, engines, keep_aux, verbose, debug,
                                         aux_dir=base, cwd=pandoc_cwd, env=tex_env, document_directory=md_path.parent,
-                                        sources=[md_path, *parts_inputs])
+                                        sources=[md_path, *parts_inputs], prepare_fallback=prepare_fallback)
         if ok and plot_dir is not None:
             requests = {}
             for suffix in (*aliases.get("requests", []), ".pdfmdreq"):

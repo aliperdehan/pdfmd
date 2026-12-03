@@ -1,5 +1,12 @@
 # Changelog — pdfmd.py
 
+## v3.34.327 — 2026-12-03
+
+Pre-edit state: commit `9379f01`. [tables] The cached writer could carry XeLaTeX measurements into a LuaLaTeX fallback.
+Regenerate the measured LaTeX when the direct compiler advances the engine chain.
+The CLI regression uses XeLaTeX and LuaLaTeX stand-ins with distinct measurement records
+and passes with Pandoc 3.13 and 3.1.3. Real-engine fallback was not verified.
+
 ## v3.34.326 — 2026-12-03
 
 Pre-edit state: commit `0d9d6be`. [tables] An incomplete measurement row could pass the cache validation and cause Lua to
