@@ -2787,7 +2787,9 @@ Use the name in the existing PDF engine list, for example
 `pdf-engine` or `engine` in front matter, a metadata file or the config
 accepts the same names. A named list tries its entries in order. An
 unavailable entry gives a note when another can run, or an error if none
-can. A card whose program is missing from PATH is “not installed”.
+can. Names ending in `.exe` are matched literally when a card has that name.
+Built-in engine words and their `.exe` spellings are reserved.
+A card whose program is missing from PATH is “not installed”.
 
 The optional `version`, `description` and `tier` describe the kit.
 `--kits` shows the `requires`, `provides` and `install` mappings.

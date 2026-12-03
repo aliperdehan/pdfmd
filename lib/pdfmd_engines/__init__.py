@@ -154,16 +154,20 @@ def automatic_engines() -> list[str]:
     return [name for name in default_engine_order(cards) if name in installed]
 
 
-def registered_cards() -> dict:
-    """Engine words claimed by cards. Existing engine words keep their meanings."""
+def _reserved_engine_words() -> set[str]:
     from .native import NATIVE_ALIASES, NATIVE_ENGINES
 
-    reserved = {*PDF_ENGINES, *BROWSER_ENGINES, *EXPLICIT_ENGINES, *ENGINE_ALIASES, *ENGINE_GROUPS, *NATIVE_ENGINES,
-                *NATIVE_ALIASES, "pandoc", "native"}
+    return {*PDF_ENGINES, *BROWSER_ENGINES, *EXPLICIT_ENGINES, *ENGINE_ALIASES, *ENGINE_GROUPS, *NATIVE_ENGINES,
+            *NATIVE_ALIASES, "pandoc", "native"}
+
+
+def registered_cards() -> dict:
+    """Engine words claimed by cards. Existing engine words keep their meanings."""
+    reserved = _reserved_engine_words()
     cards = {}
     for kit in core.load_package("pdfmd_kits.engine").engine_cards():
         word = kit.name.casefold()
-        if word not in reserved:
+        if word.removesuffix(".exe") not in reserved:
             cards.setdefault(word, kit)
     return cards
 
@@ -184,8 +188,13 @@ def select_engines(requested: str | None, presentation: bool, label: str = "--en
     """
     if requested and "," in requested:
         return engine_chain(requested, presentation, label)
+    card = None
     if requested and not re.search(r"[\\/]", requested) and requested.casefold().endswith(".exe"):
-        requested = requested[:-4]          # `-e lualatex.exe`: the name Windows shows for the engine
+        word = requested.casefold()
+        if word[:-4] not in _reserved_engine_words():
+            card = next(core.load_package("pdfmd_kits.engine").engine_cards(word), None)
+        if card is None:
+            requested = requested[:-4]  # Keep the executable shorthand when there is no literal card.
     if requested and requested.casefold() == "pandoc":
         candidates = core.installed_engines() if core.which("pandoc") else []
         if presentation:
@@ -201,7 +210,7 @@ def select_engines(requested: str | None, presentation: bool, label: str = "--en
         word = requested.casefold()
         if word not in (*PDF_ENGINES, *BROWSER_ENGINES, *ENGINE_ALIASES, *ENGINE_GROUPS, "calibre"):
             adapter = core.load_package("pdfmd_kits.engine")
-            if kit := next(adapter.engine_cards(word), None):
+            if kit := card or next(adapter.engine_cards(word), None):
                 if why := adapter.unavailable(kit):
                     raise SystemExit(why)
                 if not core.which("pandoc"):

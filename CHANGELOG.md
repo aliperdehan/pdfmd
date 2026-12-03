@@ -1,5 +1,14 @@
 # Changelog — pdfmd.py
 
+## v3.34.301 — 2026-12-03
+
+Pre-edit state: commit `ada46a5`. [kits] The executable suffix was stripped
+before looking up a registered card, so a card such as paper-pdf.exe appeared in
+the automatic chain but could not be selected directly. Look up literal names
+before applying the suffix shorthand. Keep built-in words and their executable
+spellings reserved. The selection regression covers mixed case, an ordered list,
+a reserved name and the existing suffix shorthand for a card without that suffix.
+
 ## v3.34.300 — 2026-12-03
 
 Pre-edit state: commit `dd956ba`. PDF builds with groff and

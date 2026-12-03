@@ -236,6 +236,17 @@ class CardSelection(unittest.TestCase):
         self.assertIn("NOTE  --engine: missing-pdf:", shown.getvalue())
         self.assertIn("absent-engine is not installed", shown.getvalue())
 
+    def test_selects_literal_exe_names_and_keeps_builtin_shorthand(self):
+        self.write_card("paper-pdf.exe")
+        self.write_card("lualatex.exe")
+        self.write_card("other-pdf")
+        with mock.patch("pdfmd_kits.engine.shutil.which", return_value=sys.executable):
+            self.assertIn("paper-pdf.exe", pdfmd.registered_cards())
+            self.assertEqual(pdfmd.select_engines("PAPER-PDF.EXE", False), ["paper-pdf.exe"])
+            self.assertEqual(pdfmd.select_engines("lualatex.EXE,paper-pdf.exe", False), ["lualatex", "paper-pdf.exe"])
+            self.assertEqual(pdfmd.select_engines("other-pdf.exe", False), ["other-pdf"])
+            self.assertNotIn("lualatex.exe", pdfmd.registered_cards())
+
     def test_reports_converter_and_refuses_to_use_it_as_a_pdf_engine(self):
         import contextlib
         import io
