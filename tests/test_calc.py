@@ -1542,6 +1542,18 @@ class NamesBelow(unittest.TestCase):
         self.assertIn("Now x=3.0 and y=4.0.", self.tex())
         self.assertNotIn("WARN  calc", done.stdout + done.stderr)
 
+    def test_scaffold_prose_without_final_newline_preserves_prior_definitions(self):
+        scaffold = self.directory / "report.md"
+        scaffold.write_text(scaffold.read_text(encoding="utf-8").rstrip("\n"), encoding="utf-8")
+        (self.directory / "parts/20-procedure.md").write_text("# Procedure\n\n`x = 2`{=}\n", encoding="utf-8")
+        (self.directory / "parts/30-calculations.md").write_text("# Calculations\n\nValue: `x`{=}.\n", encoding="utf-8")
+        (self.directory / "parts/40-discussion.md").write_text("# Discussion\n\n`x = 3`{=}\n", encoding="utf-8")
+        for selection in ("", "#30"):
+            with self.subTest(selection=selection):
+                done = self.build(selection)
+                self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+                self.assertIn("Value: 2.0.", self.tex())
+
     def test_scaffold_definitions_are_not_replayed_after_the_selected_part(self):
         source = self.directory / "report.md"
         source.write_text(source.read_text() + "\n`start = 7`{=}\n")

@@ -1,5 +1,13 @@
 # Changelog — pdfmd.py
 
+## v3.34.289 — 2026-12-03
+
+Pre-edit state: commit `506de9a`. A partial build could
+use a later calculator value when scaffold prose had no final newline: the closing scan
+marker joined the paragraph and hid earlier definitions. Separate the marker with a blank
+line. A regression compares the whole and partial builds; the batch report records checks
+and sandbox limits. No setting or document access changes.
+
 ## v3.34.288 — 2026-12-03
 
 Pre-edit state: commit `c3549a2`. [tables] Part selections held pre-edit offsets, so

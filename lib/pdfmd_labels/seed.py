@@ -326,7 +326,7 @@ def calc_marked_inputs(scaffold: Path, parts: list[Path], built: list[Path], scr
     front = core.LEADING_FRONT_MATTER_RE.match(text)
     end = front.end() if front else 0
     base = scratch / "scaffold.md"
-    base.write_text(text[:end] + "\npdfmd-calc-mark-base\n\n" + text[end:] + "\npdfmd-calc-mark-out\n", encoding="utf-8")
+    base.write_text(text[:end] + "\npdfmd-calc-mark-base\n\n" + text[end:] + "\n\npdfmd-calc-mark-out\n", encoding="utf-8")
     inputs = [base]
     for part in parts:
         inputs += [mark_in, part, mark_out] if part in built else [part]
