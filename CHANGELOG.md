@@ -1,5 +1,13 @@
 # Changelog — pdfmd.py
 
+## v3.34.334 — 2026-12-03
+
+Pre-edit state: commit `4dbc379`.
+A timeout during the optional Pandoc data-file probe escaped the properties header
+check and aborted the build. Treat it like a read failure and let Pandoc handle
+the original defaults. The stub reproduced TimeoutExpired before the fix. It and
+the writer header tests passed with Pandoc 3.13 and 3.1.3 on PATH.
+
 ## v3.34.333 — 2026-12-03
 
 Pre-edit state: commit `5cde219`.

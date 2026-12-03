@@ -10,6 +10,7 @@ import tempfile
 import unittest
 import zipfile
 from pathlib import Path
+from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import isolation_support  # noqa: E402,F401
@@ -29,6 +30,23 @@ empty: ""
 cssclasses: example-css
 lang: en
 """
+
+
+class PropertiesHeaderProbe(unittest.TestCase):
+    def test_typst_defers_defaults_to_pandoc_if_the_probe_times_out(self):
+        import pdfmd
+        from pdfmd_filters.properties import prepare_headers
+
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            command = ["pandoc", "--defaults", str(root / "missing.yaml")]
+            with patch("pdfmd_config.pandoc_defaults.pandoc_run",
+                       side_effect=subprocess.TimeoutExpired("pandoc", pdfmd.PROBE_TIMEOUT)) as probe:
+                self.assertEqual(prepare_headers(command, "typst", root, ["-M", str(root / "properties.json")]),
+                                 command)
+            probe.assert_called_once()
+            self.assertIn("--print-default-data-file", probe.call_args.args[0])
+            self.assertFalse((root / "properties.typ").exists())
 
 
 @unittest.skipUnless(PANDOC, "needs Pandoc")

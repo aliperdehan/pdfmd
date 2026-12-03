@@ -1,4 +1,5 @@
 # Design: flavours and extra syntax (draft 1, public-safe body)
+True as of pdfmd 3.34.334 (2026-12-03).
 Updated for pdfmd 3.34.321 (2026-12-03; fact-parity audit at 3.34.195). Re-check before trusting: the maintainer's check script tests names, files and the version; it does NOT test behaviour.
 Updated for pdfmd 3.34.320 (2026-12-03; fact-parity audit at 3.34.195). Re-check before trusting: the maintainer's check script tests names, files and the version; it does NOT test behaviour.
 True as of pdfmd 3.34.317 (2026-12-03).
@@ -60,7 +61,8 @@ NOT built: note embeds `![[note#Heading]]` / `#^block` (transclusion, cycles; `!
 
 The opt-in `pdfmd-options.properties` display block is separate from Obsidian's property semantics. Its Typst
 fallback precedes header files so a header or a template can redefine `pdfmd-properties(body)`. LaTeX's guarded
-`pdfmdproperties` environment leaves an existing definition in place. [docs; 3.34.291]
+`pdfmdproperties` environment leaves an existing definition in place. If the Typst defaults
+probe fails or times out, pdfmd leaves the defaults to Pandoc. [docs; 3.34.334]
 Obsidian has no headless mode: its CLI needs the running app; so "render through Obsidian" would always be opt-in and never in CI.
 
 ## 5. Dialects and ideas that exist only as proposals (nothing here is built unless marked)

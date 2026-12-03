@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from pathlib import Path
+from subprocess import TimeoutExpired
 
 from pdfmd_base import core
 
@@ -55,8 +56,8 @@ def prepare_headers(command: list[str], writer: str, cwd: Path, properties: list
             return command
         try:
             headers = defaults_value("include-in-header", command, cwd)
-        except (OSError, ValueError):
-            return command  # Pandoc reports unreadable or invalid defaults
+        except (OSError, ValueError, TimeoutExpired):
+            return command  # Defer to Pandoc when header discovery fails.
         if not headers:
             return command
     header = Path(properties[-1]).with_suffix(".typ" if typst else ".tex")
