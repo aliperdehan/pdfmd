@@ -1,5 +1,14 @@
 # Changelog — pdfmd.py
 
+## v3.34.409a — 2026-12-03
+
+Pre-edit state: commit `c0620438`. The native-only CI jobs fail before dispatching the
+synthetic Office converter because the native renderers cannot read DOCX. Require Pandoc
+to reach this route. The stand-in times out through the patched runner, whose limit is set
+directly, so document limit clamping does not affect this test. The original failure
+reproduces with Python alone on PATH. The test now skips there and passes with Pandoc
+3.1.3 and 3.13.
+
 ## v3.34.409 — 2026-12-03
 
 Pre-edit state: commit `4128b15c`. The shared limit reader intercepted invalid

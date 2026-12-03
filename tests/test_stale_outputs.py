@@ -59,6 +59,7 @@ class StaleOutputs(unittest.TestCase):
             "and is out of date: this build failed"
         ], done.stderr)
 
+    @unittest.skipUnless(shutil.which("pandoc"), "needs Pandoc to reach the Office route")
     def test_office_timeout_uses_the_single_build_failure_path(self):
         self.write("report.docx", "synthetic office input")
         output = self.earlier("chosen.pdf")
