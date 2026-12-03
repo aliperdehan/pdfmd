@@ -33,6 +33,20 @@ def permission(name: str) -> str:
     return PREFIX + name.replace(".", "-")
 
 
+def budget_number(text: str) -> float:
+    number = float(text)
+    if not math.isfinite(number * 1048576):
+        raise OverflowError
+    return number
+
+
+def cli_budget(text: str) -> float:
+    try:
+        return budget_number(text)
+    except (ValueError, OverflowError):
+        raise argparse.ArgumentTypeError("expected a finite size in MB that can be converted to bytes") from None
+
+
 def cli_names(text: str) -> tuple[str, ...]:
     names = tuple(word.strip() for word in text.split(","))
     unknown = [name for name in names if name not in PERMISSIONS]
@@ -154,19 +168,35 @@ def resolve(document: Path, metadata, name: str, default, parse, *, rank=lambda 
     """
     from . import option_layers
 
-    def valid(candidate):
-        # YAML accepts NaN, which compares neither above nor below the ceiling.
-        return default if isinstance(candidate, float) and math.isnan(candidate) else candidate
+    def checked(path, given):
+        try:
+            if isinstance(given, (int, float, str)):
+                try:
+                    number = float(given)
+                except ValueError:
+                    pass  # Units and words are interpreted by the individual reader.
+                else:
+                    if not math.isfinite(number):
+                        raise OverflowError
+            return parse(given)
+        except OverflowError:
+            if _first_report(path, "invalid", name):
+                emit("warning", "document-limit-invalid",
+                     f"WARN  {core.display_path(path)}: {name} must be finite and in range; "
+                     f"ignoring it (default: {default if default is not None else 'unset'})",
+                     file=sys.stderr, source=path)
+            return MISSING
 
     layers = option_layers(document, metadata, include_metadata=include_metadata)
-    baseline = valid(cli)
+    baseline = cli
     if baseline is MISSING:
-        baseline = next((given for _, _, options, global_layer in layers if global_layer
-                         and (given := value(options, name)) is not MISSING), MISSING)
-        baseline = default if baseline is MISSING else valid(parse(baseline))
-    projects = [(path, valid(parse(given))) for _, path, options, global_layer in layers if not global_layer
-                if (given := value(options, name)) is not MISSING]
-    projects = [(path, valid(parse(given))) for path, given in extra] + projects
+        baseline = next((candidate for _, path, options, global_layer in layers if global_layer
+                         and (given := value(options, name)) is not MISSING
+                         and (candidate := checked(path, given)) is not MISSING), default)
+    requests = [*extra, *((path, given) for _, path, options, global_layer in layers if not global_layer
+                         and (given := value(options, name)) is not MISSING)]
+    projects = [(path, candidate) for path, given in requests
+                if (candidate := checked(path, given)) is not MISSING]
     if not projects:
         return baseline
     if granted(name):

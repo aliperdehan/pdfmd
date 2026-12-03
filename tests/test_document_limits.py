@@ -109,6 +109,31 @@ class Mechanism(LimitProject):
             self.configure("{diagram-timeout: 8, allow-document-diagram-timeout: true}")
             self.assertEqual(resolve(self.source, [], "diagram-timeout", 120, float), 10)
 
+    def test_nonfinite_cli_budgets_are_usage_errors(self):
+        self.put("{}")
+        for key, value, extra in (("max-asset-mb", "inf", ("--check",)),
+                                  ("max-output-mb", "nan", ("-t", "html")),
+                                  ("max-asset-mb", "1e308", ("--check",))):
+            with self.subTest(key=key, value=value):
+                done = self.command(self.source, f"--{key}", value, *extra)
+                self.assertEqual(done.returncode, 2, done.stdout + done.stderr)
+                self.assertIn("finite", done.stderr)
+                self.assertNotIn("Traceback", done.stderr)
+
+    def test_oversized_document_limits_use_defaults(self):
+        from pdfmd_engines import memory
+
+        huge = "9" * 400
+        self.put("{diagram-timeout: " + huge + ", backup: {pdfs: .inf}, pandoc-memory: " + huge + "m}")
+        with mock.patch.dict(os.environ, self.env), contextlib.redirect_stderr(io.StringIO()) as errors:
+            self.assertEqual(pdfmd.diagram_timeout_for(self.source, []), pdfmd.DIAGRAM_TIMEOUT)
+            self.assertEqual(pdfmd.resolve_backup_options(self.source, [], None)["pdfs"], 0)
+            with memory.scope():
+                memory.set_limit(self.source, [])
+                self.assertEqual(os.environ[memory.ENV], "")
+        for key in ("diagram-timeout", "backup.pdfs", "pandoc-memory"):
+            self.assertEqual(errors.getvalue().count(key), 1, errors.getvalue())
+
     def test_nan_cannot_replace_the_ceiling(self):
         from pdfmd_config.limits import resolve
 
@@ -116,7 +141,7 @@ class Mechanism(LimitProject):
         self.put("{diagram-timeout: .nan}")
         with mock.patch.dict(os.environ, self.env), contextlib.redirect_stderr(io.StringIO()) as errors:
             self.assertEqual(resolve(self.source, [], "diagram-timeout", 120, float), 8)
-            self.assertIn("diagram-timeout cannot exceed the user limit", errors.getvalue())
+            self.assertIn("diagram-timeout must be finite and in range", errors.getvalue())
 
     def test_trust_is_per_source_and_resolved(self):
         from pdfmd_config.limits import resolve

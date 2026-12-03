@@ -1,5 +1,14 @@
 # Changelog — pdfmd.py
 
+## v3.34.389 — 2026-12-03
+
+Pre-edit state: commit `c845c536`. Non-finite CLI size budgets reached byte
+conversion, and oversized numeric document limits could raise OverflowError.
+Reject invalid CLI sizes during parsing and diagnose out-of-range layer values
+before comparing ceilings. Check the heap size against the process address range
+before converting its digits. The new limit checks failed before and passed after,
+along with the document-limit and Pandoc heap modules.
+
 ## v3.34.388 — 2026-12-03
 
 Pre-edit state: commit `ff956842`. Pandoc front matter took precedence over the diagram

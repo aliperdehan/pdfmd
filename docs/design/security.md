@@ -31,7 +31,9 @@ setup switch, default off. `--allow-document-limits NAME[,NAME]` applies for
 one invocation. An explicit `--trust DIR` permits increases from files inside
 that resolved tree for documents inside it. The legacy Lua-only list still
 applies to Lua. Project attempts to grant permission or exceed the ceiling
-have their own mute IDs. Individual adopting readers are listed in the
+have their own mute IDs.
+An out-of-range or non-finite limit emits `document-limit-invalid` and yields
+to a valid lower layer or the setting default. Individual adopting readers are listed in the
 reference under Document limits.
 reference under Document limits. Diagram limits and runner paths travel in a
 Pandoc writer variable set by pdfmd. Reserved diagram metadata in a document

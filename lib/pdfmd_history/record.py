@@ -261,7 +261,7 @@ def backup_sort_key(path: Path) -> tuple:
 def backup_fields(value, implied_on: bool = True) -> dict:
     """The fields a pdfmd-options.backup value sets: a bare bool, a directory name
     (shorthand for enabling it with that directory), or a full dict of
-    {enabled, dir, keep, format}. A dict with no explicit ``enabled`` counts
+    {enabled, dir, format} (the shared limit reader handles counts). A dict with no explicit ``enabled`` counts
     as on, same as stamp_fields' rule, except in the config file (``implied_on`` False).
     """
     options: dict = {}
@@ -277,9 +277,6 @@ def backup_fields(value, implied_on: bool = True) -> dict:
             options["dir"] = str(value["dir"])
         if value.get("format"):
             options["format"] = str(value["format"])
-        for name in ("keep", "pdfs"):
-            if value.get(name) is not None:                      # an empty `keep:` is no setting (it was "all" before v3.32.43, too)
-                options[name] = backup_count(name, value[name])
     return options
 
 

@@ -379,11 +379,11 @@ def build_parser() -> argparse.ArgumentParser:
                         help="how a time is written: auto (0.42 s, 12.4 s, 3:07, 1:02:03, 1 d 02:03:04), clock (03:07), "
                              "seconds (12.4 s), words (3 min 7 s), or a template with {d} {h} {hh} {m} {mm} {s} {ss} {s1} "
                              "{s2} {ms}, e.g. '{h}:{mm}:{ss}'. Also `pdfmd-options: {time-format: clock}`")
-    parser.add_argument("--max-asset-mb", type=float, metavar="MB",
+    parser.add_argument("--max-asset-mb", type=core.deferred("pdfmd_config.limits", "cli_budget"), metavar="MB",
                         help="a size budget for one image or data file: the build warns about each one over it before it "
                              "starts, --check reports it (asset-large). Also `pdfmd-options: {max-asset-mb: 5}`; 0 turns "
                              "a document's budget off on the CLI. Project values only tighten by default")
-    parser.add_argument("--max-output-mb", type=float, metavar="MB",
+    parser.add_argument("--max-output-mb", type=core.deferred("pdfmd_config.limits", "cli_budget"), metavar="MB",
                         help="a size budget for the file that is made: the build warns when it is over, and names the "
                              "largest images behind it. Also `pdfmd-options: {max-output-mb: 20}`; 0 turns it off on the CLI. Project values only tighten by default")
     parser.add_argument("--stop-at", choices=STOP_STAGES, default=None, metavar="STAGE",

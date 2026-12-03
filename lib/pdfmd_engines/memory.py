@@ -6,6 +6,7 @@ import functools
 import os
 import re
 import subprocess
+import sys
 from pathlib import Path
 
 from pdfmd_base import bound
@@ -20,6 +21,12 @@ def normalise(value) -> str | None:
     text = str(value).strip().lower()
     if not re.fullmatch(r"[1-9][0-9]*[kmg]", text):
         raise ValueError("a positive size such as 512m or 2g (whole k, m or g units)")
+    # A heap cannot address more bytes than the running process. Compare digits
+    # before int() so the check works with or without Python's digit limit.
+    maximum = str(sys.maxsize // (1024 ** ("kmg".index(text[-1]) + 1)))
+    digits = text[:-1]
+    if (len(digits), digits) > (len(maximum), maximum):
+        raise OverflowError
     return text
 
 
@@ -74,6 +81,8 @@ def heap_command(arguments):
         value = core.config_options().get("pandoc-memory")
     try:
         size = normalise(value)
+    except OverflowError:
+        raise UsageError("pdfmd-options.pandoc-memory exceeds the process address range") from None
     except ValueError as error:
         raise UsageError(f"pdfmd-options.pandoc-memory must be {error}, not {value!r}") from None
     return [*arguments, "+RTS", "-M" + size, "-RTS"] if size else arguments

@@ -136,13 +136,16 @@ def resolve_budget(md_path: Path, metadata_files: list[Path]) -> tuple[float | N
 
 
 def _budget(md_path, metadata_files, variable, key):
-    from pdfmd_config.limits import MISSING, resolve
+    from pdfmd_config.limits import MISSING, budget_number, resolve
 
     def parse(value):
         number = core.option_flag_number(value)
-        return number if number is not None and number > 0 else None
+        return budget_number(number) if number is not None and number > 0 else None
 
-    cli = core.option_flag_number(os.environ.get(variable))
+    try:
+        cli = budget_number(os.environ.get(variable, ""))
+    except (ValueError, OverflowError):
+        cli = None
     if cli is not None and cli <= 0:
         return None                         # explicit user request to suppress budget diagnostics
     if md_path.suffix.lower() not in (".md", ".markdown"):

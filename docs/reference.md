@@ -1948,6 +1948,8 @@ and folder settings can tighten it. An ignored increase emits
 `--allow-document-limits NAME[,NAME]` for the current command. Replace dots in
 setup permission names with hyphens. Each permission defaults to off. Project
 files that try to set a permission emit `document-limit-permission`.
+An out-of-range or non-finite limit emits `document-limit-invalid` and yields
+to a valid lower layer or the setting default.
 
 An explicit entry in `trusted-folders.txt` permits increases from files in that
 folder for its documents. The older Lua-only trust list still applies to Lua.
