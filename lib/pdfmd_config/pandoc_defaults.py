@@ -72,6 +72,11 @@ def defaults_option(name: str, directory: Path, command: list[str], seen: set[Pa
         except core.yaml.YAMLError as error:
             raise ValueError(f"invalid Pandoc defaults: {path}") from error
         data = data if isinstance(data, dict) else {}
+        metadata = data.get("metadata")
+        options = metadata.get("pdfmd-options") if isinstance(metadata, dict) else None
+        if ("profile" in data or isinstance(metadata, dict) and "profile" in metadata
+                or isinstance(options, dict) and "profile" in options):
+            core.load_package("pdfmd_profile").ignore(path)
         parents = data.get("defaults", [])
         base = str(path.parent)
         if isinstance(data.get(key), str):

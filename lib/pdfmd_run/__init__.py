@@ -119,6 +119,14 @@ def _run_main(tools, document_tools, argv, excerpts) -> None:
 
     tools.enter_context(scope())
     refuse_disabled(args, hidden, parser)
+    config = core.load_package("pdfmd_config")
+    profiles = core.load_package("pdfmd_profile")
+    user_profile = next((data.get("profile") for layer, _, data in config.global_config_layers()
+                         if layer == "user"), None)
+    try:
+        profile, profile_origin = profiles.select(args.profile, user_profile)
+    except ValueError as error:
+        parser.error(str(error))
     if args.bopen is not None and not (args.upgrade or args.excerpts is not None):
         try:
             core.parse_bopen(args.bopen)
@@ -424,6 +432,8 @@ def _run_main(tools, document_tools, argv, excerpts) -> None:
     if args.deep and not args.doctor:
         raise UsageError("--deep goes with --doctor: pdfmd --doctor --deep")
     if args.doctor:
+        if profile and not args.json:
+            emit("result", "profile-active", f"Profile: {profile} ({profile_origin})")
         if len(args.path or []) > 1:
             raise UsageError("--doctor accepts one document or folder")
         target = (args.path or [Path.cwd()])[0]
@@ -545,6 +555,8 @@ def _run_main(tools, document_tools, argv, excerpts) -> None:
     if args.doc_print or args.doc_path:
         raise UsageError("--print and --path go with --doc: pdfmd --doc readme --print")
     if args.setup is not None:
+        if profile:
+            emit("result", "profile-active", f"Profile: {profile} ({profile_origin})")
         raise SystemExit(0 if core.setup_command(args.setup) else 1)
     if args.install is not None:
         raise SystemExit(0 if core.install_extra(args.install, bool(getattr(args, "yes", False))) else 1)

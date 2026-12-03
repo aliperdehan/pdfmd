@@ -32,6 +32,9 @@ def from_mapping(data, source):
         return {}
     explicit = data.get("pdfmd-options")
     options = dict(explicit) if isinstance(explicit, dict) else {}
+    if "profile" in data or "profile" in options:
+        core.load_package("pdfmd_profile").ignore(source)
+        options.pop("profile", None)
     keys = key_data()
     clashes = set(keys["template_keys"]) | set(keys["documented_keys"])
     if source.suffix.lower() in (".qmd", ".rmd"):
@@ -39,7 +42,7 @@ def from_mapping(data, source):
             return options
         clashes.update(keys["quarto_keys"])
     explicit_keys = {spelling.british(key) for key in options}
-    for key in sorted(data.keys() & known_keys() - clashes):
+    for key in sorted(data.keys() & known_keys() - clashes - {"profile"}):
         if spelling.british(key) in explicit_keys:
             continue
         options[key] = data[key]
@@ -58,7 +61,10 @@ def metadata_mapping(data, source):
     if not isinstance(data, dict):
         return {}
     options = from_mapping(data, source)
-    return {**data, "pdfmd-options": options} if options else data
+    explicit = data.get("pdfmd-options")
+    if options or isinstance(explicit, dict) and "profile" in explicit:
+        return {**data, "pdfmd-options": options}
+    return data
 
 
 def legacy_engine(source, options):

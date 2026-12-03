@@ -63,6 +63,11 @@ class TieredHelp(unittest.TestCase):
         self.assertNotIn("--stamp-mode", tables)
         self.assertLessEqual(len(tables.splitlines()), 78)
 
+    def test_profile_is_in_setup_help(self):
+        text = run("--help", "setup").stdout
+        for word in ("--profile NAME", "PDFMD_PROFILE", "user config"):
+            self.assertIn(word, text)
+
     def test_json_build_result_has_help(self):
         self.assertIn("--json", run("--help").stdout)
         for topic in ("debug", "all"):

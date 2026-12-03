@@ -87,6 +87,7 @@ FLAGS: dict[str, str | Omitted] = {
     "engine": "options.pdf-engine", "engine_fallback": "options.engine-fallback", "to": "options.default-output", "from_format": "options.flavour",
     "install": CMD, "kits": "kits", "kit": "options.kit", "kit_stack": "options.kit-stack", "translit": "translit", "fallback": "options.fallback", "missing": "options.missing",
     "check_fonts": CMD, "show_config": CMD, "json": CMD, "json_paths": "options.json-paths", "text_to_markdown": "options.text-to-markdown",
+    "profile": Omitted("run", "selects a run profile; set profile: at the top level of the user config for every run"),
     "setup": CMD, "disabled": Omitted("run", "uses switched-off features for one run"), "init_config": CMD, "uninstall": CMD, "init_reference": CMD, "completion": CMD, "init": CMD,
     "user_path": "user-path", "add_to_path": "user-path", "remove_from_path": "user-path", "show_user_path": "user-path",
     "yes": Omitted("run", "approves the current --user-path or --install request"),
@@ -151,6 +152,7 @@ FLAGS: dict[str, str | Omitted] = {
 # both ways.
 OPTIONS: dict[str, str | Omitted] = {
     "version-check": "options.version-check", "version-check-cache-hours": "options.version-check-cache-hours",
+    "profile": Omitted("run", "only the user config's top-level profile: can select a profile"),
     "alias": Omitted("document", "other names one document answers to (pdfmd NAME)"),
     "priority": Omitted("document", "one document's rank when bare pdfmd must choose: a number or a word (draft, final, never)"),
     "presentation": "options.presentation",

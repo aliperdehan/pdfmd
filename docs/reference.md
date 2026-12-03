@@ -1888,6 +1888,15 @@ refused on the command line unless --disabled is given.
 What pdfmd itself remembers (trusted-filters.txt, the dismissed native-renderer
 offer) lives beside it, not in the cache that --clear-cache empties.
 
+### Agent profile
+
+Select the opt-in profile with `--profile agent`, `PDFMD_PROFILE=agent`, or top-level
+`profile: agent` in the user config. The command line wins over the environment, which wins
+over the user config. Use `--profile off` to override both lower layers for one run.
+An unknown profile name exits 2 and lists the known names. `--setup` and the text
+form of `--doctor` show where the active profile was selected. Document front matter,
+folder settings, kits and Pandoc defaults cannot select a profile.
+
 ### Trusted folders
 
 `pdfmd --trust DIR` records the existing directory's resolved absolute path

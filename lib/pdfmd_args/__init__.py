@@ -709,6 +709,8 @@ def build_parser() -> argparse.ArgumentParser:
                              "is typed, the words never changing (needs batchocr 1.2.5: pdfmd --install batchocr). MODE: "
                              "auto (default; a garbled text gets paragraphs only), force, or paragraphs (no structure). Writes "
                              "notes.md beside the text; with -o x.md that is all it does. Off unless asked")
+    parser.add_argument("--profile", metavar="NAME",
+                        help="select a run profile (agent or off); overrides PDFMD_PROFILE and profile: in the user config")
     parser.add_argument("--setup", "--config", nargs="?", const="", metavar="SCREEN",
                         help="change pdfmd's global defaults from a menu (a numbered list; `--setup fancy` is the optional "
                              "full-screen one, installed by `pdfmd --install tui`) instead of editing the config file. "

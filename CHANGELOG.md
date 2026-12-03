@@ -1,5 +1,15 @@
 # Changelog — pdfmd.py
 
+## v3.34.380 — 2026-12-03
+
+Pre-edit state: commit `ceed8567`. Add opt-in profile selection before the agent build
+rules. The command line overrides the environment and the user config, and setup and
+text-mode doctor report the active source. Unknown names are usage errors. Documents
+and folder settings cannot choose a profile and their declarations get a named warning.
+The selection tests failed before the change and pass afterwards, including disagreements
+between sources and an explicit opt-out. No Pandoc document rendering is needed to
+check selection.
+
 ## v3.34.379 — 2026-12-03
 
 Pre-edit state: commit `ebe9de79`. [kits] New converter and PDF cards stay

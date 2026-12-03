@@ -278,6 +278,11 @@ def load_kit(path: Path, extra_aliases: dict | None = None, *, package_folder: P
         raise KitError(f"{path}: a .kit file is a mapping (kit-format: {FORMAT}, name: ...); this one is not", path)
     problems: list[str] = []
     warnings: list[str] = []
+    if "profile" in data:
+        from pdfmd_base import core
+
+        core.load_package("pdfmd_profile").ignore(path)
+        data.pop("profile")
     if "kit-format" not in data:
         raise KitError(f"{path}: no `kit-format:`; write `kit-format: {FORMAT}` as the first line", path)
     declared = data["kit-format"]

@@ -93,11 +93,14 @@ def data_root() -> Path:
 CONFIG_FILENAME = "config.yaml"
 
 
-CONFIG_KEYS = ("translit", "options", "setup-ui", "disabled", "kits")
+CONFIG_KEYS = ("translit", "options", "setup-ui", "disabled", "kits", "profile")
 
 
 CONFIG_TEMPLATE = """# pdfmd's global config. Everything is optional; delete a line to get the built-in default back.
 # Precedence: command line > document > metadata files > folder settings > per-install config > user config.
+
+# Optional machine-wide opt-in for agent runs. Override with PDFMD_PROFILE or --profile.
+# profile: agent
 
 # Romanization packs for finding a document by a name typed in Latin letters
 # (greek armenian georgian hebrew arabic hangul kana han other; Cyrillic is always on).
@@ -175,7 +178,11 @@ def _global_config() -> tuple[list[tuple[str, Path, dict]], dict]:
     install = install_config_path()
     user = core.config_path()
     if install.is_file():
-        layers.append(("per-install", install, read_config(install)))
+        data = read_config(install)
+        if "profile" in data:
+            core.load_package("pdfmd_profile").ignore(install)
+            data.pop("profile")
+        layers.append(("per-install", install, data))
     if user is not None and not (layers and install == user):
         layers.append(("user", user, read_config(user)))
     merged = {}
@@ -458,6 +465,12 @@ def folder_walk(folder: str) -> tuple[tuple[Path, dict | None, Path | None], ...
             from .limits import project_options
 
             project_options(directory / "config.yaml", data)
+            options = data.get("options")
+            if "profile" in data or isinstance(options, dict) and "profile" in options:
+                core.load_package("pdfmd_profile").ignore(directory / "config.yaml")
+                data.pop("profile", None)
+                if isinstance(options, dict):
+                    options.pop("profile", None)
             machine = sorted(str(key) for key in data if key in MACHINE_KEYS)
             if machine and str(directory / "config.yaml") not in FOLDER_WARNED:
                 FOLDER_WARNED.add(str(directory / "config.yaml"))

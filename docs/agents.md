@@ -20,6 +20,12 @@ Use `--summary` to count unmuted warnings, notes and errors after the last build
 Use `pdfmd-options.flavour-overrides` to adjust a named flavour. For example, `{comments: false}` keeps `%%` comments in the text.
 Use `[text]{.caps}`, `[text]{.wavy}` and `[text]{.dotted}` for uppercase prose and styled underlines. The `spans` markup kind enables them.
 
+## Agent profile
+
+Select it with `--profile agent`, `PDFMD_PROFILE=agent` or top-level `profile: agent`
+in the user config, in that order of precedence. Use `--profile off` to leave the
+profile for one run. `--setup` and text-mode `--doctor` show its source.
+
 ## The commands that matter
 
 ```sh
