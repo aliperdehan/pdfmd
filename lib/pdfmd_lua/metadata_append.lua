@@ -2,13 +2,20 @@
 --
 -- pdfmd merges the layers itself (global metadata, a folder's .pdfmd/metadata.yaml, metadata/, the document's own front
 -- matter: `author+: [B]` adds to what the layers below hold, and `pdfmd-options: {metadata-append: [author]}` makes the
--- document's own `author:` add to it too) and hands the finished values over in a metadata file under `pdfmd-merged`.
+-- document's own `author:` add to it too). A writer variable names the YAML file with the finished values.
 -- Pandoc cannot do this part: the document's front matter beats every metadata file, so a file could never replace the
 -- value the document itself sets. This filter runs FIRST, so every other filter and the template see the finished value,
 -- and it removes the `key+` keys, which no template knows.
 
 function Meta(meta)
-  local merged = meta["pdfmd-merged"]
+  local path = PANDOC_WRITER_OPTIONS.variables["pdfmd-merged-file"]
+  local merged
+  if path then
+    local file = assert(io.open(tostring(path), "rb"))
+    local yaml = file:read("a")
+    file:close()
+    merged = pandoc.read("---\n" .. yaml .. "---\n", "markdown").meta["pdfmd-merged"]
+  end
   if merged ~= nil then
     for _, key in ipairs(merged["pdfmd-remove-keys"] or {}) do
       meta[pandoc.utils.stringify(key)] = nil
@@ -17,7 +24,6 @@ function Meta(meta)
     local keys = {}
     for key in pairs(merged) do keys[#keys + 1] = key end
     for _, key in ipairs(keys) do meta[key] = merged[key] end
-    meta["pdfmd-merged"] = nil
   end
   local plus = {}
   for key in pairs(meta) do

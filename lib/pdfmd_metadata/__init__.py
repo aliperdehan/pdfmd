@@ -252,7 +252,7 @@ def metadata_append_args(sources: Path | list[Path], metadata_files: list[Path],
             core.atomic_write_text(target, text)
     except OSError:
         return []
-    return ["--metadata-file", str(target), "--lua-filter", str(shipped)]
+    return ["-V", "pdfmd-merged-file=" + target.as_posix(), "--lua-filter", str(shipped)]
 
 
 def calc_filter_args(sources: Path | list[Path], metadata_files: list[Path]) -> list[str]:

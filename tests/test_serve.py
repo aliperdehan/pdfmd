@@ -506,8 +506,8 @@ class Render(Folder):
         argv = render.call_args.args[0]
         metadata = [Path(argv[index + 1]) for index, item in enumerate(argv) if item == "--metadata-file"]
         self.assertIn(folder_meta.resolve(), [path.resolve() for path in metadata])
-        generated = [_pdfmd.yaml.safe_load(path.read_text(encoding="utf-8"))["pdfmd-merged"]
-                     for path in metadata if path.resolve() != folder_meta.resolve()]
+        generated = [_pdfmd.yaml.safe_load(Path(item.partition("=")[2]).read_text(encoding="utf-8"))["pdfmd-merged"]
+                     for item in argv if item.startswith("pdfmd-merged-file=")]
         self.assertEqual(len(generated), 1)
         self.assertEqual(len(generated[0]["bibliography"]), 1)
         self.assertEqual(generated[0]["bibliography"], [r"refs\.bib"])

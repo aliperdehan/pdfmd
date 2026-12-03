@@ -47,7 +47,7 @@ class Publication(unittest.TestCase):
                 if path.parent == cache / "metadata" and not observations:
                     observations.append(path)
                     args = pdfmd.metadata_append_args(second, [metadata], no_auto=["bib"])
-                    self.assertEqual(Path(args[1]), path)
+                    self.assertEqual(Path(args[1].partition("=")[2]), path)
                     observations.append(path.read_text(encoding="utf-8"))
 
             def direct_write(path, text, **kwargs):
@@ -65,7 +65,7 @@ class Publication(unittest.TestCase):
                     mock.patch.object(os, "replace", atomic_publish):
                 args = pdfmd.metadata_append_args(first, [metadata], no_auto=["bib"])
 
-            target = Path(args[1])
+            target = Path(args[1].partition("=")[2])
             complete = target.read_text(encoding="utf-8")
             self.assertEqual(observations, [target, complete])
             merged = pdfmd.yaml.safe_load(complete)["pdfmd-merged"]
@@ -99,6 +99,11 @@ class Layers(unittest.TestCase):
         found = re.search(r"\\author\{(.*?)\}\n", tex, re.DOTALL)
         self.assertTrue(found, tex[:600])
         return [part.strip() for part in found.group(1).split("\\and")]
+
+    def test_document_metadata_cannot_replace_the_generated_merge(self):
+        done = self.build("author+: Document author\npdfmd-merged: {author: Raw replacement}\n")
+        self.assertEqual(self.authors(done), ["Course A", "Course B", "Document author"])
+        self.assertIn("internal-key-ignored: pdfmd-merged is internal", done.stderr)
 
     def test_command_line_append_is_the_top_layer(self):
         write(self.folder / "d.md", "---\nauthor+: Doc\n---\n\nText.\n")

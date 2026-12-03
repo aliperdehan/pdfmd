@@ -1,5 +1,5 @@
 # Design: trust and security (draft 1, public-safe body)
-True as of pdfmd 3.34.443 (2026-12-03; raw internal metadata, file boundaries and Lua reader permissions).
+True as of pdfmd 3.34.444 (2026-12-03; raw internal metadata, file boundaries and Lua reader permissions).
 True as of pdfmd 3.34.412 (2026-12-03; restore confinement checks the atomic writer's link target).
 True as of pdfmd 3.34.371 (2026-12-03; backup.pdfs ceiling).
 Marks: [exists] found in the checkout by that script; [docs] documented (README, docs/reference.md, `--help`, the `--setup` registry); [entry] only in an old entry, never re-checked.
@@ -46,6 +46,8 @@ settings, Office inputs and outputs, table-cache controls, page citation
 configuration and calculator seed paths travel through Pandoc writer variables
 set by pdfmd. Reserved keys in a document or linked metadata emit
 `internal-key-ignored` and are removed.
+The generated metadata merge also uses a writer variable to select its YAML
+file, so document metadata cannot substitute a different merge.
 
 The bundle budget must remain finite after conversion to bytes, and positive
 shrink timeouts are bounded by one year to keep them in range for process

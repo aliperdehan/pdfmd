@@ -3,6 +3,8 @@ local protected = {
   {"pdfmd-column-measurements", "set pdfmd-options.column-estimate"},
   {"pdfmd-document-headers", "name extra headers with pdfmd-header-file-N"},
   {"pdfmd-header-files", "name extra headers with pdfmd-header-file-N"},
+  {"pdfmd-merged", "pdfmd merges the metadata layers"},
+  {"pdfmd-merged-file", "pdfmd merges the metadata layers"},
   {"pdfmd-diagram-timeout", "set pdfmd-options.diagram-timeout"},
   {"pdfmd-diagram-python", "set pdfmd-options.diagram-timeout"},
   {"pdfmd-diagram-runner", "set pdfmd-options.diagram-timeout"},

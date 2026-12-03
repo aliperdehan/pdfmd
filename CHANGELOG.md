@@ -1,5 +1,18 @@
 # Changelog — pdfmd.py
 
+## v3.34.444 — 2026-12-03
+
+Pre-edit state: commit `11b8a2df`.
+
+The raw metadata audit also found that a document could replace the generated merge map.
+That would let it supply values after pdfmd’s own checks. The merge filter now reads the
+prepared YAML through a writer variable and the guard removes raw merge keys.
+
+The regression previously replaced the three merged authors with a raw metadata value. All
+fourteen metadata append tests passed on Pandoc 3.1.3 and 3.13, and the live bibliography
+case passed on 3.13. The SMILES, PDF image and profiled DOCX outputs continued to match
+the original bytes on both Pandocs.
+
 ## v3.34.443b — 2026-12-03
 
 Pre-edit state: commit `bb7f35ed`.
