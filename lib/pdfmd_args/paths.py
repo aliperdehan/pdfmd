@@ -29,11 +29,13 @@ SHORT = {"-L": "--lua-filter", "-F": "--filter", "-H": "--include-in-header", "-
          "-A": "--include-after-body"}
 
 
-def _found(origin: Path, value: Path) -> bool:
-    """Whether an input path (or a glob of them) names something from the invocation folder."""
-    if any(char in str(value) for char in "*?["):
+def _found(origin: Path, value: Path, option: str) -> bool:
+    """Check the literal input path first. Only EPUB font options accept a pattern."""
+    if (origin / value).exists():
+        return True
+    if option == "--epub-embed-font" and any(char in str(value) for char in "*?["):
         return bool(glob.glob(os.path.join(glob.escape(str(origin)), str(value))))
-    return (origin / value).exists()
+    return False
 
 
 def invocation_paths(arguments: list[str], origin: Path) -> list[str]:
@@ -54,7 +56,7 @@ def invocation_paths(arguments: list[str], origin: Path) -> list[str]:
             return value                         # executable names are found on PATH
         if option in FILES and not explicit and not (origin / expanded).is_file():
             return value                         # built-in style or a Pandoc user-data file
-        if option not in OUTPUTS and not _found(origin, expanded):
+        if option not in OUTPUTS and not _found(origin, expanded, option):
             return value                         # absent here: the build's working folder, as before 3.33.217
         if option in ("--highlight-style", "--syntax-highlighting") and not explicit:
             # Pandoc gives built-in names precedence over a same-named local file.

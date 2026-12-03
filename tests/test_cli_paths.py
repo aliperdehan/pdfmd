@@ -61,6 +61,15 @@ class Tokens(unittest.TestCase):
                  "--epub-embed-font", str(origin / "fonts/*.ttf"),
                  "--resource-path", os.pathsep.join([".", "missing", str(origin / "here")])])
 
+    def test_literal_paths_do_not_use_glob_matches_in_the_start_folder(self):
+        with tempfile.TemporaryDirectory(prefix="pdfmd-cli-tokens-") as scratch:
+            origin = Path(scratch)
+            (origin / "fix d.lua").write_text("", encoding="utf-8")
+            (origin / "here [draft]").mkdir()
+            arguments = ["--lua-filter", "fix [draft].lua", "--resource-path", "here [draft]"]
+            self.assertEqual(invocation_paths(arguments, origin),
+                             ["--lua-filter", "fix [draft].lua", "--resource-path", str(origin / "here [draft]")])
+
     def test_metadata_variables_and_tokens_after_the_separator_are_literal(self):
         with tempfile.TemporaryDirectory(prefix="pdfmd-cli-tokens-") as scratch:
             arguments = ["-M", "--lua-filter=literal", "-V", "--template=literal", "--metadata=csl:relative.csl",
@@ -108,6 +117,13 @@ class Builds(unittest.TestCase):
             for metadata in ((), ("-y", "doc/metadata/metadata.yaml")):
                 with self.subTest(spelling=spelling, metadata=metadata):
                     self.assertIn("Passed.", self.build(*spelling, *metadata))
+
+    def test_cli_lua_filter_with_literal_brackets_uses_the_start_folder(self):
+        self.write("filters/fix [draft].lua",
+                   'function Str(s) if s.text == "Hello." then return pandoc.Str("Passed.") end end\n')
+        for spelling in (("--lua-filter", "filters/fix [draft].lua"), ("-Lfilters/fix [draft].lua",)):
+            with self.subTest(spelling=spelling):
+                self.assertIn("Passed.", self.build(*spelling))
 
     def test_a_path_relative_to_the_build_folder_still_works_when_absent_from_the_start_folder(self):
         # 3.33.217 first broke these: the build's working folder is the metadata folder, else the document's folder.

@@ -1,5 +1,13 @@
 # Changelog — pdfmd.py
 
+## v3.34.268 — 2026-12-03
+
+Pre-edit state: commit `6f76e3c`. A relative CLI filter path containing literal brackets
+was tested as a glob and could lose its invocation folder. Look for the literal
+path first, and check patterns only for `--epub-embed-font`. The failing tests now
+pass with Pandoc 3.13 and 3.1.3. They cover long and short Lua filter options, a
+literal resource directory, a misleading glob match and the supported font glob.
+
 ## v3.34.267 — 2026-12-03
 
 Pre-edit state: commit `0b73086`. The `md` reader alias rewrote the start of custom Lua

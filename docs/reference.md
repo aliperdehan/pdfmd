@@ -34,6 +34,12 @@ Use `--from md` (short for `--from markdown`) to read Markdown with any
 extension, for example `pdfmd notes.tex --from md`.
 The alias accepts Pandoc extension modifiers such as `md+smart`. A custom
 Lua reader may have a filename such as `md-reader.lua`.
+
+Relative CLI paths passed to Pandoc, such as `--lua-filter "filters/fix [draft].lua"`,
+are based at the starting folder when the literal path exists there.
+`--epub-embed-font` also accepts a matching pattern. An absent input path
+keeps its meaning relative to the build's working folder.
+
 .qmd (Quarto) is a special case: it's handed off to the `quarto` CLI
 instead of Pandoc, since Pandoc can't execute Quarto's R/Python/Julia
 code chunks and would silently drop figures and computed output.
