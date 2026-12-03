@@ -275,11 +275,13 @@ class DocumentIndent(unittest.TestCase):
     def test_document_percentages_are_rejected_in_latex_and_beamer(self):
         for options in (False, True):
             self.assertIn("body { text-indent: 10%; }", self.text('" 10 % "', "html", options))
+            self.assertNotIn("body { text-indent:", self.text("0%", "html", options))
             for writer in ("latex", "beamer"):
-                with self.subTest(options=options, writer=writer):
-                    done, _ = self.build('" 10 % "', writer, options)
-                    self.assertNotEqual(done.returncode, 0)
-                    self.assertIn("indent must be", done.stdout + done.stderr)
+                for value in ('" 10 % "', "0%"):
+                    with self.subTest(options=options, writer=writer, value=value):
+                        done, _ = self.build(value, writer, options)
+                        self.assertNotEqual(done.returncode, 0)
+                        self.assertIn("indent must be", done.stdout + done.stderr)
 
 
 NAMES = ("Alpha", "Bravo", "Charlie", "Delta", "Echo", "Foxtrot")

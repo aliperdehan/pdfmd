@@ -15,8 +15,8 @@ function Meta(meta)
     meta.indent = pandoc.MetaBool(true)
     return meta
   end
-  local value = lengths.length(pandoc.utils.stringify(given))
-  if value == nil or ((target == "latex" or target == "beamer") and value:sub(-1) == "%") then
+  local value = lengths.length(text)
+  if value == nil or ((target == "latex" or target == "beamer") and text:match("%%%s*$")) then
     error("indent must be false, true, or a length such as 0.5in, 3em, 1cm")
   end
   -- False and unset retain the writer's defaults.

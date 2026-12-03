@@ -1,5 +1,13 @@
 # Changelog — pdfmd.py
 
+## v3.34.335 — 2026-12-03
+
+Pre-edit state: commit `0c318b3`.
+The indent parser normalised zero lengths to 0pt before the writer checked the
+unit. Check the original percentage suffix for LaTeX and Beamer. The regression
+failed in both writers for both metadata spellings before the fix. The same cases
+passed with Pandoc 3.13 and 3.1.3, alongside HTML's zero and nonzero percentages.
+
 ## v3.34.334 — 2026-12-03
 
 Pre-edit state: commit `4dbc379`.
