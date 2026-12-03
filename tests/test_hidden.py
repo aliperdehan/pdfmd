@@ -137,6 +137,19 @@ class Hidden(unittest.TestCase):
         self.assertIn("Visible", text)
         self.assertEqual((done.stdout + done.stderr).count("WARN  hidden:"), 1, done.stdout + done.stderr)
 
+    def test_unclosed_quoted_hide_stops_at_its_quote_boundary(self):
+        from pdfmd_filters.hidden import strip_hidden
+
+        for text, expected in (
+            ("> ::: hide :::\n> Secret\nLazy secret\n\nPublic\n", "\nPublic\n"),
+            ("> > ::: {.hide} :::\n> > Secret\n>\n> Outer\n\nPublic\n",
+             ">\n> Outer\n\nPublic\n"),
+            ("> ::: hide :::\n> Secret\n\n::: note\nPublic\n:::\n",
+             "\n::: note\nPublic\n:::\n"),
+        ):
+            with self.subTest(text=text):
+                self.assertEqual(strip_hidden(text), expected)
+
     def test_source_ranges_preserve_calc_hide_code_and_other_attributes(self):
         from pdfmd_filters.hidden import strip_hidden
         text = ("::: {.calc .hide}\nx = 2\n:::\n\n::: hide\nAnswer\n:::\n\n"

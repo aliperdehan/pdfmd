@@ -1,5 +1,12 @@
 # Changelog — pdfmd.py
 
+## v3.34.320 — 2026-12-03
+
+Pre-edit state: commit `2f7c47c`. An open hide div in a blockquote could strip the source after the quote. Track the quote
+depth of each opener and close it at the quote boundary while retaining lazy continuation
+lines. The source regression lost public paragraphs before the fix and now passes with
+the existing source-strip and native-rendering cases.
+
 ## v3.34.319 — 2026-12-03
 
 Pre-edit state: commit `b959c92`. [tables] A non-integer or non-finite defaults value could

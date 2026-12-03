@@ -9,7 +9,8 @@ from pdfmd_base import pandoc_run
 from pdfmd_log import emit
 
 
-DIV = re.compile(r"(?m)^[ \t]*(?:(?:>[ \t]*)+)?(:{3,})[ \t]*(.*?)[ \t]*$")
+QUOTE = re.compile(r"^[ \t]*(?:>[ \t]*)*")
+DIV = re.compile(r"(:{3,})[ \t]*(.*?)[ \t]*$")
 CLASSES = re.compile(r"(?<!\S)\.(hide|calc)(?![\w-])")
 
 
@@ -32,24 +33,40 @@ def ranges(text):
     offset = len(text) - len(body)
     masked, _ = mask_code(body)
     found, stack = [], []
-    for match in DIV.finditer(masked):
+    line_start = offset
+    depth = 0
+    for raw, line in zip(body.split("\n"), masked.split("\n")):
+        start = line_start
+        line_start += len(raw) + 1
+        prefix = QUOTE.match(raw)
+        markers = prefix[0].count(">")
+        # An unmarked nonblank line can be a lazy continuation of the quote.
+        depth = max(depth, markers) if raw[prefix.end():].strip() else markers
+        while stack and stack[-1][2] > depth:
+            opening, hidden, _ = stack.pop()
+            if hidden:
+                found.append((opening, start))
+        if markers != depth or line[:prefix.end()] != raw[:prefix.end()]:
+            continue
+        match = DIV.fullmatch(line[prefix.end():].rstrip("\r"))
+        if not match:
+            continue
         attrs = match[2].strip()
         if not attrs:
-            if stack:
-                start, hidden = stack.pop()
+            if stack and stack[-1][2] == depth:
+                opening, hidden, _ = stack.pop()
                 if hidden:
-                    end = match.end() + (masked[match.end():match.end() + 1] == "\n")
-                    found.append((offset + start, offset + end))
+                    found.append((opening, min(line_start, len(text))))
             continue
         # Pandoc allows a decorative colon run after the attributes. A bare
         # class needs a separating space, otherwise the colons are in its name.
         attrs = re.sub(r"(?<=})[ \t]*:+$|[ \t]+:+$", "", attrs)
         classes = set(CLASSES.findall(attrs.strip("{} ")))
         plain = attrs == "hide" or "hide" in classes and "calc" not in classes
-        stack.append((match.start(), plain))
-    for start, hidden in stack:  # Pandoc closes an unclosed fenced div at EOF
+        stack.append((start, plain, depth))
+    for start, hidden, _ in stack:  # Pandoc closes an unclosed fenced div at EOF
         if hidden:
-            found.append((offset + start, len(text)))
+            found.append((start, len(text)))
     found.extend((offset + start, offset + end) for start, close, end in spans(masked))
     merged = []
     for start, end in sorted(found):
