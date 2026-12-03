@@ -1155,6 +1155,18 @@ class HiddenSource(unittest.TestCase):
                 self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
                 self.assertNotIn("Secret", (out / "doc.md").read_text())
 
+    def test_named_hidden_strips_divs_with_trailing_opening_fences(self):
+        pdfmd.STRIP_KINDS_CLI = pdfmd.comment_kind_set("hidden")
+        body = ("::: hide :::\n\nSecretones\n\n:::\n\n"
+                ":::: {.hide}::\n\n::: note :::\n\nSecrettwos\n\n:::\n\n::::\n\n"
+                "::: {.calc .hide} :::\n\nz = 3\n\n:::\n\n"
+                "::: hide:::\n\nDifferentclass\n\n:::\n\nVisible.\n")
+        text, manifest, _ = self.attach(body=body)
+        self.assertNotIn("Secret", text)
+        for kept in ("z = 3", "Differentclass", "Visible."):
+            self.assertIn(kept, text)
+        self.assertIn("hidden", manifest["comments_stripped"])
+
     def test_true_keeps_hidden_and_show_hidden_suppresses_the_warning(self):
         text, manifest, said = self.attach("pdfmd-options: {strip-comments: true}\n")
         self.assertIn("Secret", text)

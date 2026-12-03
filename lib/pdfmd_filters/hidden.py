@@ -41,6 +41,9 @@ def ranges(text):
                     end = match.end() + (masked[match.end():match.end() + 1] == "\n")
                     found.append((offset + start, offset + end))
             continue
+        # Pandoc allows a decorative colon run after the attributes. A bare
+        # class needs a separating space, otherwise the colons are in its name.
+        attrs = re.sub(r"(?<=})[ \t]*:+$|[ \t]+:+$", "", attrs)
         classes = set(CLASSES.findall(attrs.strip("{} ")))
         plain = attrs == "hide" or "hide" in classes and "calc" not in classes
         stack.append((match.start(), plain))
