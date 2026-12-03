@@ -112,6 +112,10 @@ class TieredHelp(unittest.TestCase):
         for topic in ("output", "all"):
             self.assertIn("pdfmd-options.engine-card-timeout", run("--help", topic).stdout)
 
+    def test_engine_error_scan_limit_has_a_help_topic(self):
+        for topic in ("output", "all"):
+            self.assertIn("options.engine-error-scan-kib", run("--help", topic).stdout)
+
     def test_the_output_help_names_registered_engine_cards(self):
         text = run("--help", "output").stdout
         for phrase in ("-e CARD", "converter card", "--doctor", "lower, never raise"):

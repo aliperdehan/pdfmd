@@ -73,6 +73,7 @@ UNSET = {
     "options.pdf-engine": "first installed: lualatex, xelatex, ...",
     "options.engine-fallback": "auto: the whole chain for a new PDF; for an existing one, its engine first, and an error in the document keeps it",
     "options.engine-card-timeout": "300 seconds",
+    "options.engine-error-scan-kib": "64 KiB at each end",
     "options.tex-repair": "auto: a broken TeX installation is mended for the run, with a NOTE",
     "options.html.self-contained": "off", "options.html.math": "MathML", "options.css-scope": "html", "options.css": "none",
     "options.odt.engine": "auto",
@@ -123,7 +124,7 @@ UNSET = {
 # Settings that belong to this computer, not to a folder: a folder's setup (pdfmd --setup DIR) cannot set them.
 MACHINE = frozenset({*(f"options.{permission(name)}" for name in PERMISSIONS),"setup-ui", "translit", "disabled", "user-path", "kits", "options.cache.max-mb",
                      "options.version-check", "options.version-check-cache-hours", "options.outside-project-bibliography",
-                     "options.tex-safe-cache-dir", "options.project-template-symlink"})
+                     "options.tex-safe-cache-dir", "options.project-template-symlink", "options.engine-error-scan-kib"})
 
 # What `pdfmd --setup DIR` offers (v3.29.29), by the key of the row: the `options:` a document's build reads through its folder
 # layers (first_pdfmd_option / option_sources, or config_options(document)), and the metadata rows below. A row that is not here
@@ -1007,6 +1008,9 @@ def _settings(choice, text, no_auto_kinds, setup_ui_choices, on_off) -> list[Set
         text("options.engine-card-timeout", "Default time limit of one engine card run (seconds)",
              "A positive number of seconds, default 300. A card's own timeout takes precedence. "
              "A document can lower the limit with engine-card-timeout in pdfmd-options, never raise it above this one.", "Checks and limits", "config", "number"),
+        text("options.engine-error-scan-kib", "Engine card stderr scan limit per end (KiB)",
+             "A positive integer, default 64. Regex rules match the first and last parts of long stderr separately. "
+             "The whole stderr remains available for diagnostics.", "Checks and limits", "config", "number"),
         text("options.image-dpi", "Raster image resolution (pixels per inch)",
              "A number above 0. SVG images and raster diagrams default to 192 (the existing diagram resolution); "
              "exported pages (--to png, jpg, tiff, webp) default to 300. Per run: --image-dpi. "

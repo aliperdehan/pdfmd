@@ -3059,6 +3059,10 @@ engine:
   and says which formats it converts.
 - `errors` is optional. On a non-zero exit, the first rule that matches an
   exact exit status or a regular expression on stderr supplies the action.
+  Long stderr is matched in two separate excerpts, the first and last 64 KiB
+  each. Shorter stderr is matched in full. Set a positive integer in the user
+  config's `options.engine-error-scan-kib` or in `--setup` to change each
+  excerpt's size. The full text remains available for diagnostics.
   A rule can include a one-line `message` to explain the error. Rules are
   tested in order. The first matching rule takes precedence over `retryable`.
 - `retryable` is optional and takes a list of non-zero integer exit statuses.

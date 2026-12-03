@@ -166,6 +166,32 @@ class EngineCards(unittest.TestCase):
         self.assertIn("did not finish in 1 s", result.stderr)
         self.assertIn("engine.timeout", result.stderr)
 
+    def test_adapter_matches_only_the_configured_stderr_ends(self):
+        from pdfmd_kits.engine import run_card
+
+        for kib in (None, 1):
+            maximum = (kib or 64) * 1024
+            padding = "é" * maximum
+            settings = {} if kib is None else {"engine-error-scan-kib": kib}
+            card = self.load({**CARD, "retryable": [7], "errors": [
+                {"stderr": "bad glyph", "action": "stop"}, {"exit": 3, "action": "next"},
+            ]}).engine
+            for status, stderr, action in (
+                (7, "bad glyph" + padding, "stop"),
+                (7, padding + "bad glyph", "stop"),
+                (7, padding + "bad glyph" + padding, "next"),
+                (3, padding + "bad glyph" + padding, "next"),
+                (7, "prefix bad glyph suffix", "stop"),
+            ):
+                with self.subTest(kib=kib, status=status, action=action), \
+                        mock.patch("pdfmd_kits.engine.find_program", return_value=sys.executable), \
+                        mock.patch("pdfmd_kits.engine.run_process_tree",
+                                   return_value=subprocess.CompletedProcess([], status, "", stderr)), \
+                        mock.patch.object(pdfmd, "config_options", return_value=settings):
+                    result = run_card(card, self.folder / "input.docx", self.folder / "out.pdf")
+                    self.assertEqual(result.action, action)
+                    self.assertIn(stderr, result.stderr)
+
     def test_adapter_uses_the_document_setting_when_the_card_leaves_it_out(self):
         from pdfmd_kits.engine import run_card
 

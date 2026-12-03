@@ -18,6 +18,7 @@ from pdfmd_base.process import engine_card_path, run_process_tree
 from pdfmd_log import emit
 
 DEFAULT_TIMEOUT = 300
+DEFAULT_ERROR_SCAN_KIB = 64
 PROGRAM_NAME = re.compile(r"[A-Za-z0-9_+][A-Za-z0-9_.+-]*")
 FORMAT_NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9_+-]*")
 PLACEHOLDER = re.compile(r"\{(?:in|out)\}")
@@ -30,10 +31,10 @@ class ErrorRule:
     stderr: re.Pattern | None = None
     message: str = ""
 
-    def matches(self, result: subprocess.CompletedProcess) -> bool:
+    def matches(self, status: int, excerpts: tuple[str, ...]) -> bool:
         if self.exit_status is not None:
-            return result.returncode == self.exit_status
-        return bool(self.stderr.search(result.stderr))
+            return status == self.exit_status
+        return any(self.stderr.search(excerpt) for excerpt in excerpts)
 
 
 @dataclass(frozen=True)
@@ -312,6 +313,19 @@ def _timeout(card, document, metadata):
     return limit, key
 
 
+def _stderr_excerpts(stderr: str) -> tuple[str, ...]:
+    value = core.config_options().get("engine-error-scan-kib")
+    try:
+        kib = int(str(value))
+    except ValueError:
+        kib = DEFAULT_ERROR_SCAN_KIB
+    limit = (kib if kib > 0 else DEFAULT_ERROR_SCAN_KIB) * 1024
+    encoded = stderr.encode("utf-8")
+    if len(encoded) <= 2 * limit:
+        return (stderr,)
+    return tuple(part.decode("utf-8", errors="ignore") for part in (encoded[:limit], encoded[-limit:]))
+
+
 def run_card(card: EngineCard, source: Path, output: Path, verbose: bool = False, *,
              document: Path | None = None, metadata=()) -> CardResult:
     """Run the declared command with two path substitutions and publish only a completed output."""
@@ -331,7 +345,8 @@ def run_card(card: EngineCard, source: Path, output: Path, verbose: bool = False
             result = run_process_tree(args, limit, cwd=scratch, stdin=subprocess.DEVNULL,
                                       env={**os.environ, "PATH": engine_card_path()})
             if result.returncode:
-                rule = next((rule for rule in card.errors if rule.matches(result)), None)
+                excerpts = _stderr_excerpts(result.stderr) if any(rule.stderr is not None for rule in card.errors) else ()
+                rule = next((rule for rule in card.errors if rule.matches(result.returncode, excerpts)), None)
                 detail = result.stderr.strip() or result.stdout.strip()
                 headline = f"{card.program} exited with status {result.returncode}"
                 if rule and rule.message:

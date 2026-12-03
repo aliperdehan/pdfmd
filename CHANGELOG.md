@@ -1,5 +1,16 @@
 # Changelog — pdfmd.py
 
+## v3.34.423 — 2026-12-03
+
+Pre-edit state: commit `b8a20268`.
+
+[kits] Card regex rules previously scanned all captured stderr.
+Match long stderr in separate beginning and ending excerpts. The
+machine setting engine-error-scan-kib defaults to 64 KiB per end.
+The full diagnostic text and the order of exit and regex rules are
+preserved. Tests cover multibyte stderr, both ends, an ignored middle,
+short stderr, and exit-rule precedence.
+
 ## v3.34.422 — 2026-12-03
 
 Pre-edit state: commit `3fdce350`.

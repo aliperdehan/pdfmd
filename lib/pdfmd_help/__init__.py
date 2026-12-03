@@ -247,7 +247,8 @@ ENGINE_CARD_HELP = ("Use -e CARD or pdf-engine to name a registered PDF engine c
                     "See --doc kits for engine.retryable.\n"
                     "pdfmd-options.engine-card-timeout can lower, never raise, the configured limit (300 seconds by default) "
                     "for a card without its own timeout; a nearer folder's lower value can be replaced by the document's, "
-                    "but never above that configured limit.\n")
+                    "but never above that configured limit. Set options.engine-error-scan-kib in the user config "
+                    "to limit regex matching to the first and last parts of long stderr (default 64 KiB each).\n")
 
 
 def _topic(parser: argparse.ArgumentParser, topic: str) -> str:
