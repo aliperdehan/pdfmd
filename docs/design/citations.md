@@ -1,5 +1,5 @@
 # Design: citations, bibliographies and excerpts (draft 1, public-safe body)
-True as of pdfmd 3.34.336 (2026-12-03).
+True as of pdfmd 3.34.342 (2026-12-03).
 True as of pdfmd 3.34.278 (2026-12-01; fact-parity audit that day). Re-check: names, files and versions against the checkout (the maintainer's script).
 Marks: [exists] found in the checkout by that script; [docs] documented (README, docs/reference.md, the `--setup` registry); [entry] only in an old entry, never re-checked.
 History: notes entries 3bo, 3fq, 3fr, 3fs, 3fp, D52/D53, D60-D61, D79-D83, D103, D107 (not re-read), Q74-Q75, Q82, N123 #3. The approved excerpts SPEC is queue/specs/3fq-excerpts.md in the notes (not re-read for this file).
@@ -46,7 +46,7 @@ Purpose: bind a passage or a box in a source PDF to a place in a Markdown draft,
   Removal with detachment saves the record last under the record lock and restores any
   Markdown replacements if a write fails.
   The text scanner protects fenced code inside block quotes and list items during
-  location scans, repairs and detachment.
+  location scans, repairs and detachment. An ordered list must start at 1 to interrupt a paragraph.
   Detachment quotes changed front-matter scalars as YAML and keeps surrounding
   comments, anchors and structural metadata.
 - Attach/bundle: an explicit PDF bundle keeps markers and stores `excerpts.json` separately; `--attach-source private` or `--keep-comments-in excerpts` lets passages travel (a NOTE says so); `--strip-comments` strips them. Stripped bundles identify inactive records by

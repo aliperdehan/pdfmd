@@ -1597,6 +1597,8 @@ to keep the original callout and task syntax.
 The Obsidian and pdfmd flavours hide `%%comments%%` in single documents, report and book chapters, and split-document
 parts. `--show-comments` displays them as HTML comments or as the writer's comment boxes. Heading listings, section
 selection and citation detection ignore their contents. Percent delimiters in indented and fenced code stay literal.
+For comments and excerpt scans, a bullet or an ordered list starting at 1 can interrupt a paragraph.
+An ordered marker such as `20.` immediately after paragraph text stays in the prose.
 
 Before Pandoc reads a text source, pdfmd repairs characters U+0000–U+001F in its working text. It keeps tabs and
 line endings, turns vertical tabs and form feeds into newlines, removes ANSI colour sequences whole, and drops the

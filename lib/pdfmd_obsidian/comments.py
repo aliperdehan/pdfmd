@@ -14,7 +14,7 @@ from __future__ import annotations
 import re
 from typing import NamedTuple
 
-from pdfmd_base.markdown import continue_containers, open_containers
+from pdfmd_base.markdown import PARAGRAPH_BOUNDARY_RE, continue_containers, open_containers
 
 # What a `%%` is not looked for in, leftmost match first: front matter, fenced code (an unclosed fence runs to the end, as in
 # CommonMark), an HTML comment, display math, inline code, inline math.
@@ -27,7 +27,6 @@ _PROTECTED = (
     r"|(?P<math>(?<![\\$])\$(?!\s)[^$\n]*?(?<!\s)\$(?!\d))"
 )
 _SCAN = re.compile(_PROTECTED + r"|(?P<percent>%%)", re.DOTALL | re.MULTILINE)
-_HEADING = re.compile(r"(?:#{1,6}(?: |$)|(?:=+|-+) *$)")
 
 
 class Comments(NamedTuple):
@@ -46,7 +45,7 @@ def _indented_code(text: str):
         relative, continued = continue_containers(line.expandtabs(4), containers)
         left_container = continued < len(containers)
         del containers[continued:]
-        relative = open_containers(relative, containers)
+        relative = open_containers(relative, containers, paragraph_open=not (boundary or in_code or left_container))
         if left_container or continued < len(containers):
             in_code = False
         boundary = boundary or continued < len(containers)
@@ -58,7 +57,7 @@ def _indented_code(text: str):
             if in_code:
                 yield start, end
             else:
-                boundary = bool(_HEADING.match(body.rstrip("\r")))
+                boundary = bool(PARAGRAPH_BOUNDARY_RE.match(body.rstrip("\r")))
         start = end
 
 

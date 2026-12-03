@@ -11,7 +11,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Callable
 
-from pdfmd_base.markdown import LIST_MARKER_RE, continue_containers, open_containers
+from pdfmd_base.markdown import PARAGRAPH_BOUNDARY_RE, LIST_MARKER_RE, continue_containers, open_containers
 
 try:
     from pdfmd_yaml_support import yaml
@@ -233,6 +233,7 @@ def mask_code(body: str, *, list_fences: bool = False, container_fences: bool = 
     expose_fence = False
     in_comment, comment_line = False, 0
     first_of_paragraph = 1
+    container_paragraph = False
     indented_code = False
     list_indents: list[int] = []
     containers: list[int | None] = []
@@ -281,6 +282,7 @@ def mask_code(body: str, *, list_fences: bool = False, container_fences: bool = 
                     pre_end = block.end()
                     pre_blocks.append((line_start, blank_matches(HTML_COMMENT_RE, block[0])))
             if line_start < pre_end:
+                container_paragraph = False
                 masked = pre_end - line_start
                 if masked >= len(line):
                     out.append(blank(line))
@@ -297,8 +299,11 @@ def mask_code(body: str, *, list_fences: bool = False, container_fences: bool = 
             if indented_code and indent < 4:
                 indented_code = False
             if container_fences:
+                same_container = continued == len(containers)
                 del containers[continued:]
-                content = open_containers(relative, containers)
+                content = open_containers(relative, containers, paragraph_open=container_paragraph and same_container)
+                trimmed = content.strip()
+                container_paragraph = bool(trimmed and not PARAGRAPH_BOUNDARY_RE.match(trimmed))
             else:
                 while nonblank and list_indents and indent < list_indents[-1]:
                     list_indents.pop()
@@ -322,12 +327,14 @@ def mask_code(body: str, *, list_fences: bool = False, container_fences: bool = 
             if (indented_code or (after_blank and indent >= 4 and not (list_indents or containers))) and nonblank:
                 flush()
                 indented_code = True
+                container_paragraph = False
                 out.append(blank(line))
                 continue
         opening = None if in_comment else FENCE_RE.match(content.lstrip(" \t") if loose_fences else content)
         if opening and not (opening.group(2)[0] == "`" and "`" in opening.group(3)):
             flush()
             if not in_comment:
+                container_paragraph = False
                 fence = (opening.group(2)[0], len(opening.group(2)), number, margin)
                 expose_fence = opening.group(3).strip() in expose_fences
                 out.append(blank(line))

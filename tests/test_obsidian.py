@@ -79,13 +79,21 @@ class HideComments(unittest.TestCase):
 
     def test_container_indented_code_cannot_open_or_close_a_comment(self):
         for code in (">     %% quoted code", "-     %% list code", "20.     %% ordered code",
-                     "> -     %% mixed code", "- >     %% mixed code",
+                     "> -     %% mixed code", "- >     %% mixed code", "# Heading\n20.     %% code",
+                     "* * *\n20.     %% code",
                      "> Item\n>\n>     %% continued code", "- Item\n\n      %% continued code"):
             with self.subTest(code=code):
                 text = code + "\n\nStill visible %%hidden%%.\n"
                 result = hide_comments(text)
                 self.assertEqual(result.text, code + "\n\nStill visible .\n")
                 self.assertEqual((result.count, result.unclosed), (1, []))
+
+    def test_only_list_markers_that_interrupt_a_paragraph_protect_comments(self):
+        for marker in ("20.", "20)", "1.", "1)", "-"):
+            with self.subTest(marker=marker):
+                text = f"Paragraph\n{marker}     %%note%%\n"
+                expected = f"Paragraph\n{marker}\n" if marker.startswith("20") else text
+                self.assertEqual(self.hidden(text), expected)
 
     def test_a_percent_pair_with_no_mate_hides_the_rest_as_obsidian_does(self):
         # checked in Obsidian's reading view: the rest of the note is the comment, and a later `%%` closes an earlier one

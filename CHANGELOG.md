@@ -1,5 +1,13 @@
 # Changelog — pdfmd.py
 
+## v3.34.342 — 2026-12-03
+
+Pre-edit state: commit `4d5cc58`. The excerpt and Obsidian scanners mistook
+non-interrupting ordered markers for list items and hid citations or exposed comments
+as code. Require an ordered list to start at 1 to interrupt a paragraph. The excerpt
+location, rekey and detach regression and the comment cases failed before and now
+pass. Pandoc 3.13 and 3.1.3 agree on the prose and code boundaries.
+
 ## v3.34.341 — 2026-12-03
 
 Pre-edit state: commit `d3e4f80`. Non-finite shrink timeouts could disable the

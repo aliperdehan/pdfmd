@@ -347,6 +347,21 @@ pdfmd-options: {excerpt-prefix: Ex_1-local}
         self.command("detach", "--all", "draft.md")
         self.assertEqual(draft.read_text(encoding="utf-8"), code + "Cite [@glasswork, p. 41].\n")
 
+    def test_only_list_markers_that_interrupt_a_paragraph_protect_citations(self):
+        self.command("add", "--key", "glass", "--page", "41")
+        code = (
+            "Paragraph\n1. ~~~\n   [@glass#1]\n   ~~~\n\n"
+            "Paragraph\n- ~~~\n  [@glass#1]\n  ~~~\n\n"
+        )
+        prose = "Paragraph\n20. ~~~\n    [@glass#1]\n"
+        draft = self.write("draft.md", code + prose)
+        self.assertEqual([item["line"] for item in self.command("where", "1")],
+                         [code.count("\n") + 3])
+        self.command("rekey", "glass", "glasswork")
+        self.assertEqual(draft.read_text(encoding="utf-8"), code + prose.replace("glass", "glasswork"))
+        self.command("detach", "--all", "draft.md")
+        self.assertEqual(draft.read_text(encoding="utf-8"), code + prose.replace("glass#1", "glasswork, p. 41"))
+
     def test_answers_are_utf8_whatever_the_pipe_encoding(self):
         # a pipe on Windows has the ANSI code page: a passage in Cyrillic could not be written at all, and `—` came out
         # as a byte no UTF-8 reader takes (the branch CI's Windows jobs, v3.34.1)
