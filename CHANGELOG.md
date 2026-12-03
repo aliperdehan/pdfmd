@@ -1,5 +1,12 @@
 # Changelog — pdfmd.py
 
+## v3.34.343a — 2026-12-03
+
+Pre-edit state: commit `7fa0af5`. Pin an existing scalar CSL selection through
+a defaults parent in a subdirectory. The HTML test checks that the parent's `${.}`
+resolves to its own directory and its style takes priority over discovery. It passes
+on Pandoc 3.13 and 3.1.3 without a runtime change.
+
 ## v3.34.343 — 2026-12-03
 
 Pre-edit state: commit `7bb193d`. [tables] A heading containing a pipe could be

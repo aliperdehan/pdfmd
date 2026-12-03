@@ -276,6 +276,20 @@ class ProjectStyles(unittest.TestCase):
                 self.assertIn(f"{expected} A Book", " ".join(output.split()))
 
 
+    def test_nested_defaults_parent_resolves_scalar_csl_from_its_directory(self):
+        self.write("sample.md", "---\nreferences:\n- {id: book, type: book, title: A Book}\n---\n\nSee [@book].\n")
+        style = ('<style xmlns="http://purl.org/net/xbiblio/csl" version="1.0" class="in-text">'
+                 '<citation><layout prefix="MARKER "><text variable="title"/></layout></citation></style>')
+        self.write("shared/style.csl", style.replace("MARKER", "PARENT STYLE"))
+        self.write("sample.csl", style.replace("MARKER", "DISCOVERED STYLE"))
+        self.write("shared/parent.yaml", 'csl: "${.}/style.csl"\n')
+        self.write("child.yaml", "defaults: shared/parent.yaml\nmetadata: {author: Example}\n")
+        output, log = self.build("html", "-y", "--defaults=child.yaml")
+        self.assertIn("PARENT STYLE A Book", " ".join(output.split()))
+        self.assertNotIn("DISCOVERED STYLE", output)
+        self.assertRegex(log.replace("\\", "/"), r"AUTO CSL[^\n]*shared/style\.csl")
+
+
 class TemplateAttachment(unittest.TestCase):
     def test_roff_pdf_engines_discover_ms_templates(self):
         import pdfmd
