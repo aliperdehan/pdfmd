@@ -1,5 +1,12 @@
 # Changelog — pdfmd.py
 
+## v3.34.366 — 2026-12-03
+
+Pre-edit state: commit `8f17b83`. A project could keep more build records than the user
+configured. Apply the user ceiling to build-log-keep while keeping its existing default
+of five. Tests cover all permission sources and a real HTML build with a project
+increase.
+
 ## v3.34.365 — 2026-12-03
 
 Pre-edit state: commit `e9264e4`. [kits] Attachments, carried kit resources and assembled

@@ -204,10 +204,16 @@ def resolve_build_log(md_path: Path, metadata_files: list[Path]) -> tuple[str, i
         return core.config_options().get(key)
 
     mode = build_log_mode_word(core.BUILD_LOG_CLI or os.environ.get("PDFMD_BUILD_LOG")) or build_log_mode_word(option("build-log")) or "on"
-    keep = core.option_flag_number(option("build-log-keep"))
+    from pdfmd_config.limits import resolve
+
+    def retention(value):
+        count = core.option_flag_number(value)
+        return int(count) if count and 1 <= count < float("inf") else BUILD_LOG_KEEP
+
+    keep = resolve(md_path, metadata_files, "build-log-keep", BUILD_LOG_KEEP, retention,
+                   include_metadata=md_path.suffix.lower() in (".md", ".markdown", ".qmd"))
     kilobytes = core.option_flag_number(option("build-log-max-size"))
-    return (mode, int(keep) if keep and keep >= 1 else BUILD_LOG_KEEP,
-            int(kilobytes) if kilobytes and kilobytes > 0 else BUILD_LOG_KILOBYTES)
+    return mode, keep, int(kilobytes) if kilobytes and kilobytes > 0 else BUILD_LOG_KILOBYTES
 
 
 def build_record_folders(md_path: Path, metadata_files: list[Path] | None = None) -> list[Path]:

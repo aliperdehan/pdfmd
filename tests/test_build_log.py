@@ -23,7 +23,8 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
 import pdfmd  # noqa: E402,F401
-from pdfmd_buildinfo import record  # noqa: E402
+from test_document_limits import LimitProject  # noqa: E402
+from pdfmd_buildinfo import build, record  # noqa: E402
 from pdfmd_cache.manage import recorded_path  # noqa: E402
 
 
@@ -385,6 +386,18 @@ class Builds(unittest.TestCase):
         done = self.run_pdfmd()
         self.assertEqual(done.returncode, 0, done.stderr)
         self.assertTrue((self.path / "d.html").is_file())
+
+
+class KeepLimit(LimitProject):
+    def test_user_ceiling_for_build_records(self):
+        self.assert_policy("build-log-keep", "{build-log-keep: 2}", "{build-log-keep: 1}",
+                           "{build-log-keep: 20}", (2, 1, 20),
+                           lambda: build.resolve_build_log(self.source, [])[1])
+
+    def test_build_enforces_the_limit(self):
+        self.configure("{build-log-keep: 2}")
+        self.put("{build-log-keep: 20}")
+        self.assert_clamped_build("build-log-keep")
 
 
 if __name__ == "__main__":
