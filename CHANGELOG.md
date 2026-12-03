@@ -1,5 +1,14 @@
 # Changelog — pdfmd.py
 
+## v3.34.409b — 2026-12-03
+
+Pre-edit state: commit `fedf6766`. Python versions differ in how ast.dump serialises empty
+fields such as the keyword list of a call. This gave old diagnostics new fingerprints.
+Serialise AST fields directly, excluding absent optional fields and empty lists while
+retaining literal None. The allowlist and occurrence checks are unchanged. The original
+guard fails with legacy-style dumps and the revised guard and fingerprint regression pass
+with them.
+
 ## v3.34.409a — 2026-12-03
 
 Pre-edit state: commit `c0620438`. The native-only CI jobs fail before dispatching the

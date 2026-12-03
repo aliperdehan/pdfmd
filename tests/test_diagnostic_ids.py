@@ -56,6 +56,17 @@ def argument(call, index, name):
     return next((item.value for item in call.keywords if item.arg == name), None)
 
 
+def fingerprint(node):
+    """Serialise AST fields without ast.dump's version-dependent empty fields."""
+    if isinstance(node, ast.AST):
+        fields = [f"{name}={fingerprint(value)}" for name, value in ast.iter_fields(node)
+                  if value != [] and (value is not None or name == "value" and isinstance(node, ast.Constant))]
+        return f"{type(node).__name__}({', '.join(fields)})"
+    if isinstance(node, list):
+        return f"[{', '.join(map(fingerprint, node))}]"
+    return repr(node)
+
+
 def python_diagnostics(text):
     for node in ast.walk(ast.parse(text)):
         if not isinstance(node, ast.Call):
@@ -66,14 +77,14 @@ def python_diagnostics(text):
             ident = choices(argument(node, 1, "id"))
             if (level & LEVELS or None in level) and not all(
                     isinstance(word, str) and parse_mutes(word) == {word} for word in ident):
-                yield ast.dump(message), node.lineno
+                yield fingerprint(message), node.lineno
         elif name in ("print", "write", "vprint", "record_note", "notice_once", "note_place_once"):
             position = 1 if name in ("vprint", "notice_once", "note_place_once") else 0
             strings = node.args[position:]
             if any(LABEL.match(prefix(value)) for value in strings):
-                yield ast.dump(ast.Tuple(elts=strings, ctx=ast.Load())), node.lineno
+                yield fingerprint(ast.Tuple(elts=strings, ctx=ast.Load())), node.lineno
         elif name in ("warn", "warning") and isinstance(node.func, ast.Attribute):
-            yield ast.dump(node), node.lineno
+            yield fingerprint(node), node.lineno
 
 
 _LUA_TOKEN = re.compile(
@@ -130,6 +141,12 @@ def unnamed_diagnostics():
 class DiagnosticIds(unittest.TestCase):
     def test_all_unnamed_diagnostics_are_grandfathered(self):
         self.assert_grandfathered(ALLOWLIST.read_text(encoding="utf-8"), unnamed_diagnostics())
+
+    def test_fingerprints_omit_optional_empty_fields(self):
+        self.assertEqual(list(python_diagnostics("logger.warning(None, arguments())")), [
+            ("Call(func=Attribute(value=Name(id='logger', ctx=Load()), attr='warning', ctx=Load()), "
+             "args=[Constant(value=None), Call(func=Name(id='arguments', ctx=Load()))])", 1)
+        ])
 
     def assert_grandfathered(self, entries, diagnostics):
         allowed = {}
