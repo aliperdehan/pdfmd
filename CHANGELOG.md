@@ -1,5 +1,12 @@
 # Changelog — pdfmd.py
 
+## v3.34.325 — 2026-12-03
+
+Pre-edit state: commit `c7747c1`. Source checks applied aliases for explicit citeproc, but the earlier bibliography search
+still used the automatic citeproc switch. Share the decision with discovery, including
+normal builds. The alias-only regression fails before and passes after for --citeproc
+and -C. This check reads the sources directly and needs no Pandoc conversion.
+
 ## v3.34.324 — 2026-12-03
 
 Pre-edit state: commit `6f54e22`. [tables] An invalid value in a higher layer masked an inherited valid table style,

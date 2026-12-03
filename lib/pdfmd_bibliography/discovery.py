@@ -69,13 +69,18 @@ def candidates(sources, metadata_files, no_auto=None):
     return paths
 
 
-def discover(sources, metadata_files, layers, read, no_auto):
+def citeproc_enabled(arguments):
+    return not core.CITEPROC_DISABLED or any(option in arguments for option in ("--citeproc", "-C"))
+
+
+def discover(sources, metadata_files, layers, read, no_auto, arguments=()):
     """All candidate files holding at least one initially missing key, cached across engine retries (including no matches)."""
     from .sources import values, locate, resource_folders
 
     if core.discovery_disabled(no_auto, "bib"):
         return []
-    scope = (tuple(sources), tuple(metadata_files), core.BUILD.get("output"))
+    aliases_enabled = citeproc_enabled(arguments)
+    scope = (tuple(sources), tuple(metadata_files), core.BUILD.get("output"), aliases_enabled)
     live = LIVE_CITATION_PATH.get() is not None
     held = None if live else core.BUILD.get("bibliography-discovery")
     if held is not None and held[0] == scope:
@@ -98,7 +103,7 @@ def discover(sources, metadata_files, layers, read, no_auto):
     wanted = core.deferred("pdfmd_excerpts.resolution", "candidate_keys")(
         sources, metadata_files, wanted, known, no_auto, layers)
     missing = wanted - known
-    if missing and not core.CITEPROC_DISABLED:
+    if missing and aliases_enabled:
         from pdfmd_cite.aliases import KEY, valid_mapping
 
         aliases = core.first_pdfmd_option(sources[0], metadata_files, KEY)

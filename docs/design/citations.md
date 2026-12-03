@@ -1,5 +1,5 @@
 # Design: citations, bibliographies and excerpts (draft 1, public-safe body)
-True as of pdfmd 3.34.323 (2026-12-01; fact-parity audit that day). Re-check: names, files and versions against the checkout (the maintainer's script).
+True as of pdfmd 3.34.325 (2026-12-01; fact-parity audit that day). Re-check: names, files and versions against the checkout (the maintainer's script).
 Marks: [exists] found in the checkout by that script; [docs] documented (README, docs/reference.md, the `--setup` registry); [entry] only in an old entry, never re-checked.
 History: notes entries 3bo, 3fq, 3fr, 3fs, 3fp, D52/D53, D60-D61, D79-D83, D103, D107 (not re-read), Q74-Q75, Q82, N123 #3. The approved excerpts SPEC is queue/specs/3fq-excerpts.md in the notes (not re-read for this file).
 
@@ -22,6 +22,7 @@ History: notes entries 3bo, 3fq, 3fr, 3fs, 3fp, D52/D53, D60-D61, D79-D83, D103,
   Unresolved names retain Pandoc's escaping. [docs; 3.34.292]
 - `--bibliography` and other Pandoc long options that are a unique prefix of one of pdfmd's own flags are registered as exact pass-throughs (D82: keeps argparse abbreviations, forwards to Pandoc); a guard test fails when a new pdfmd flag swallows a Pandoc option. `--bibliography-indent` returned after this. [entry]
 - CSL: remote styles are cached (30-day refresh); a pinned/attached style travels with `attach-csl`; the CSL `line-spacing` can be applied to the bibliography in LaTeX, Typst, Word and HTML (built 3.33.327, then the DEFAULT was reversed to `off`; `bibliography-line-spacing: style` opts in). [docs]
+- Builds and source checks discover bibliographies for alias targets when citeproc is explicitly requested, even with automatic citeproc off.
 
 ## 3. fullcite and pagecite
 - `fullcite`: `[@KEY]{.fullcite}` / `::: fullcite` places one formatted reference from citeproc's refs div; the old `[[fullcite:KEY]]` stays accepted (reserved by the wikilink pass). `fullcite-list: rest` (default: placed entries leave the list) | `all` (keep the true References section) | `none` (the old filter behaviour). Hanging indent via `bibliography-indent`. An annotated-bibliography use case drove it. [docs; built 3.33.228-229]

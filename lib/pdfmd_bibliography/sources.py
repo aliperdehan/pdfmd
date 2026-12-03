@@ -233,7 +233,7 @@ def merge_sources(sources, metadata_files, arguments, no_auto=None, *, native_la
     from .discovery import discover
     if no_auto is None:
         no_auto = core.effective_no_auto(sources[0], core.NO_AUTO_CLI)
-    automatic = discover(sources, metadata_files, ordered, read, no_auto)
+    automatic = discover(sources, metadata_files, ordered, read, no_auto, arguments)
     if automatic:
         ordered.append(("automatic bibliography", {"bibliography": automatic}))
 

@@ -36,7 +36,7 @@ def check_bibliography(files: list[Path], metadata_files: list[Path], variables:
     """(Bibliography including build discovery and aliases, names of missing declared files)."""
     import pdfmd_check as check
     from pdfmd_args import metadata_command_layers
-    from pdfmd_bibliography.discovery import discover
+    from pdfmd_bibliography.discovery import citeproc_enabled, discover
     from pdfmd_bibliography.sources import layers, locate, read_entries, resource_folders, values
     from pdfmd_check.lint import CITE_RE
     from pdfmd_cite.aliases import KEY, valid_mapping
@@ -53,7 +53,7 @@ def check_bibliography(files: list[Path], metadata_files: list[Path], variables:
             parsed_files[path] = read_entries(path)
         return parsed_files[path]
 
-    automatic = discover(files, metadata_files, build_layers, read, no_auto)
+    automatic = discover(files, metadata_files, build_layers, read, no_auto, pandoc_options)
     ordered = [metadata, *(mapping for _, mapping in build_layers), {"bibliography": automatic}]
     names = list(dict.fromkeys(name for layer in ordered for key in ("bibliography", "bibliography+")
                                for name in bibliography_names(layer.get(key))))
@@ -80,7 +80,7 @@ def check_bibliography(files: list[Path], metadata_files: list[Path], variables:
                          or core.first_pdfmd_option(document, metadata_files, "citation-engine") is not None):
         return None, missing
     aliases = {}
-    if not core.CITEPROC_DISABLED or any(option in pandoc_options for option in ("--citeproc", "-C")):
+    if citeproc_enabled(pandoc_options):
         configured = core.first_pdfmd_option(document, metadata_files, KEY)
         if valid_mapping(configured):
             aliases = {alias: key for alias, key in configured.items() if alias not in keys and key in keys}

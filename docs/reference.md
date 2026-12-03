@@ -2103,8 +2103,8 @@ error (a warning too with `--strict`); `--check-ignore`, `pdfmd-options.check-ig
 `<!-- pdfmd-check: ignore CODE -->` turn checks off.
 
 Citation checks use the build's local bibliography discovery and resolve
-citation aliases when citeproc is enabled. `--no-auto bib` limits the
-check to declared citation sources.
+citation aliases when citeproc is enabled, including with an explicit `--citeproc` alongside
+`--no-citeproc`. `--no-auto bib` limits the check to declared citation sources.
 
 `attr-stray` warns when an attribute block such as `{.class}`, `{#id}` or `{key="value"}` is alone after a blank
 line or at the start of the body and would print as text. `pdfmd --help debug` lists the check codes and severities.

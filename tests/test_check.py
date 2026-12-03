@@ -387,6 +387,18 @@ class CommandLine(unittest.TestCase):
                     self.assertIn(f"@{key} is not in the bibliography", done.stdout)
                 self.assertNotIn("[bib-uncited]", done.stdout)
 
+    def test_explicit_citeproc_discovers_a_key_cited_only_by_alias(self):
+        self.write("main.bib", "@book{main, title={Main Book}}\n")
+        self.write("extra.bib", "@book{extra, title={Extra Book}}\n")
+        self.write("doc.md", "---\nbibliography: main.bib\n"
+                   "pdfmd-options: {citation-aliases: {short: extra}}\n---\n\n[@short]\n")
+        for extra in ((), ("--citeproc",), ("-C",)):
+            with self.subTest(extra=extra):
+                done = self.run_pdfmd("doc.md", "--check", "--no-citeproc", *extra)
+                self.assertEqual(done.returncode, 0 if extra else 1, done.stdout + done.stderr)
+                self.assertEqual("[cite-missing]" in done.stdout, not extra)
+                self.assertNotIn("@extra  [bib-uncited]", done.stdout)
+
     def test_unused_bibliography_keys_include_declared_layers_and_respect_nocite(self):
         self.write("cli.bib", "@article{Cli, title={One}}\n@misc{Unused-Z, title={Two}}\n")
         self.write("meta.yaml", "references: [{id: Unused-A, title: Three}, {id: Include, title: Four}]\n")
