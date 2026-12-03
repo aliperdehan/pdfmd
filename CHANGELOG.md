@@ -1,5 +1,12 @@
 # Changelog — pdfmd.py
 
+## v3.34.269 — 2026-12-03
+
+Pre-edit state: commit `20e78a8`. An unresolved home expansion raised a RuntimeError while
+normalising CLI paths. Pass the original token to Pandoc so its usual path lookup
+can diagnose it. Token and checkout tests failed before the fix and pass with
+Pandoc 3.13 and 3.1.3. They cover a Lua filter diagnostic and an output log token.
+
 ## v3.34.268 — 2026-12-03
 
 Pre-edit state: commit `6f76e3c`. A relative CLI filter path containing literal brackets

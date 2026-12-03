@@ -48,7 +48,10 @@ def invocation_paths(arguments: list[str], origin: Path) -> list[str]:
             return value
         if Path(value).is_absolute() or re.match(r"^[A-Za-z][A-Za-z0-9+.-]*:", value):
             return value
-        expanded = Path(value).expanduser()
+        try:
+            expanded = Path(value).expanduser()
+        except RuntimeError:
+            return value                         # unknown home: leave the path for Pandoc's usual lookup
         if expanded.is_absolute():
             return str(expanded)
         explicit = bool(os.path.dirname(value)) or any(char in value for char in "*?[")

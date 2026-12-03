@@ -9,6 +9,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import isolation_support  # noqa: E402,F401
@@ -70,6 +71,12 @@ class Tokens(unittest.TestCase):
             self.assertEqual(invocation_paths(arguments, origin),
                              ["--lua-filter", "fix [draft].lua", "--resource-path", str(origin / "here [draft]")])
 
+    def test_an_unresolved_home_is_left_for_the_normal_path_lookup(self):
+        arguments = ["--lua-filter", "~pdfmd-no-such-user/filter.lua", "--log=~pdfmd-no-such-user/report.log"]
+        with tempfile.TemporaryDirectory(prefix="pdfmd-cli-tokens-") as scratch:
+            with mock.patch.object(Path, "expanduser", side_effect=RuntimeError("Could not determine home directory.")):
+                self.assertEqual(invocation_paths(arguments, Path(scratch)), arguments)
+
     def test_metadata_variables_and_tokens_after_the_separator_are_literal(self):
         with tempfile.TemporaryDirectory(prefix="pdfmd-cli-tokens-") as scratch:
             arguments = ["-M", "--lua-filter=literal", "-V", "--template=literal", "--metadata=csl:relative.csl",
@@ -124,6 +131,19 @@ class Builds(unittest.TestCase):
         for spelling in (("--lua-filter", "filters/fix [draft].lua"), ("-Lfilters/fix [draft].lua",)):
             with self.subTest(spelling=spelling):
                 self.assertIn("Passed.", self.build(*spelling))
+
+    def test_an_unresolved_home_reports_a_missing_filter(self):
+        path = "~pdfmd-no-such-user/filter.lua"
+        done = subprocess.run(
+            [sys.executable, str(ROOT / "scripts/pdfmd"), "doc/c.md", "--to", "html", "--lua-filter", path,
+             "--no-backup", "--no-stamp", "--verbose"],
+            cwd=self.base, env=self.env, stdin=subprocess.DEVNULL, capture_output=True, text=True,
+        )
+        log = done.stdout + done.stderr
+        self.assertNotEqual(done.returncode, 0)
+        self.assertIn(path, log)
+        self.assertIn("cannot open", log)
+        self.assertNotIn("Traceback", log)
 
     def test_a_path_relative_to_the_build_folder_still_works_when_absent_from_the_start_folder(self):
         # 3.33.217 first broke these: the build's working folder is the metadata folder, else the document's folder.
