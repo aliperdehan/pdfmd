@@ -1709,8 +1709,9 @@ pdfmd-options:
 ```
 
 OpenDocument output uses `pdfmd-options: {odt: {engine: auto}}` by default: the same complete Word build as `.docx`, then
-LibreOffice converts it to `.odt`. If LibreOffice is missing or conversion fails, Pandoc writes the `.odt` with one warning:
+LibreOffice converts it to `.odt`. If LibreOffice is missing, Pandoc writes the `.odt` with one warning:
 raw Word blocks such as a cover or form and the Word route's extras are lost; install LibreOffice to keep them.
+If LibreOffice reports a conversion error, the build stops.
 `odt.engine: soffice` requires LibreOffice and errors on failure; `odt.engine: pandoc` uses Pandoc silently.
 `-e soffice` / `-e pandoc` on the command line wins over the key. In auto, an `.odt`/`.ott` reference document, named or
 discovered beside the source, selects Pandoc's styling with a NOTE. `--setup` offers the same OpenDocument writer choice.

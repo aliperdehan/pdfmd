@@ -1,5 +1,5 @@
 # Design: the kit container (decision C): kinds, engine kits, the chemistry kit, GUI kits, presets and the first-run setup (draft 1, public-safe body)
-True as of pdfmd 3.34.377 (2026-12-03; converter lists).
+True as of pdfmd 3.34.378 (2026-12-03; converter failure policy).
 Marks: [exists] found in the checkout (by that script, or measured by hand on 2026-12-01 and stated with its number); [docs] documented in the repository; [entry] only in an old entry, never re-checked.
 History: notes entries D151 (kits as the extension model), D161 (tiers), D162 (themes as data), D164 #4 (built, moved to a kit, or kept as is), D171-D175 (stale PDF, wordcraft-cli, decisions B and E), D173 (trust), N165 (engines as kits), N166 (Colophon as kits), N167 (setup window and presets); kits.md (what a kit is today), routes.md (engines), install.md (`--install`).
 This file is the PLAN for the container that every moved feature needs. The author's words of 2026-12-01: "everything we want needs a container regardless, we need to build kits anyway".
@@ -113,8 +113,11 @@ that require naming. A named kit still shows its declared inputs and outputs.
 The existing PDF list stays the way to name a PDF printer. The bundled wordcraft-cli
 pilot keeps its existing PDF role.
 
-Proposed, nothing released for failure declarations. Cards would take `engine.retryable: [EXIT, ...]` in format 2. The existing
-`engine.errors` patterns can already declare `action: next` or `action: stop`.
+Built in 3.34.378. Format 2 declares retryable exit statuses with
+`engine.retryable: [EXIT, ...]`. The first matching `engine.errors` rule still
+controls its matching failures. A missing program or declared retryable failure
+advances the list. An undeclared failure stops with the converter's message.
+ODT's default uses Pandoc after missing LibreOffice and stops on a real error.
 
 
 ## 9. Entries behind this file

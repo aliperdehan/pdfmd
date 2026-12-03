@@ -48,6 +48,7 @@ class EngineCard:
     version_probe: tuple[str, ...] = ()
     version_regex: re.Pattern | None = None
     errors: tuple[ErrorRule, ...] = ()
+    retryable: tuple[int, ...] = ()
 
 
 def _mapping(value, key, fields):
@@ -111,7 +112,7 @@ def _error_rules(value):
 
 def read_card(value) -> EngineCard:
     """Read the engine mapping. ValueError messages identify the invalid key."""
-    data = _mapping(value, "engine", ("program", "command", "takes", "gives", "errors", "timeout", "rank", "after"))
+    data = _mapping(value, "engine", ("program", "command", "takes", "gives", "errors", "retryable", "timeout", "rank", "after"))
     program = data.get("program")
     program = {"name": program} if isinstance(program, str) else program
     program = _mapping(program, "engine.program", ("name", "version-probe", "version-regex"))
@@ -137,9 +138,12 @@ def read_card(value) -> EngineCard:
     timeout = data.get("timeout")
     if "timeout" in data and (type(timeout) not in (int, float) or not _finite(timeout) or timeout <= 0):
         raise ValueError("`engine.timeout` must be a positive number of seconds")
+    retryable = data.get("retryable", [])
+    if not isinstance(retryable, list) or any(type(status) is not int or status == 0 for status in retryable):
+        raise ValueError("`engine.retryable` must be a list of non-zero integer exit statuses")
     return EngineCard(name, command, _formats(data.get("takes"), "engine.takes"),
                       _formats(data.get("gives"), "engine.gives"), rank, after, timeout,
-                      probe, version_regex, _error_rules(data.get("errors", [])))
+                      probe, version_regex, _error_rules(data.get("errors", [])), tuple(retryable))
 
 
 def card_locations():
@@ -248,7 +252,7 @@ def probe_version(card: EngineCard, program: str) -> str | None:
 class CardResult(subprocess.CompletedProcess):
     """The DOCX bridge's result shape with its card's failure action."""
 
-    def __init__(self, args, returncode, stdout="", stderr="", *, action="next", reason=""):
+    def __init__(self, args, returncode, stdout="", stderr="", *, action="stop", reason=""):
         super().__init__(args, returncode, stdout, stderr)
         self.action = action
         self.reason = reason
@@ -275,7 +279,7 @@ def run_card(card: EngineCard, source: Path, output: Path, verbose: bool = False
     """Run the declared command with two path substitutions and publish only a completed output."""
     program = find_program(card)
     if not program:
-        return CardResult([card.program], 1, stderr=f"{card.program} is not installed")
+        return CardResult([card.program], 1, stderr=f"{card.program} is not installed", action="next")
     limit, setting = _timeout(card, document, metadata)
     output = output.resolve()
     args = [program]
@@ -297,8 +301,9 @@ def run_card(card: EngineCard, source: Path, output: Path, verbose: bool = False
                 reason = headline if rule and rule.message else ""
                 if detail:
                     headline += ("\n" if reason else ": ") + detail
+                action = "next" if result.returncode in card.retryable else "stop"
                 return CardResult(args, result.returncode, result.stdout, headline,
-                                  action=rule.action if rule else "next", reason=reason)
+                                  action=rule.action if rule else action, reason=reason)
             if not produced.is_file() or produced.stat().st_size == 0:
                 return CardResult(args, 1, stderr=f"{card.program} did not produce {output.name}")
             os.replace(produced, output)

@@ -63,16 +63,21 @@ class Route(unittest.TestCase):
         self.assertEqual(pdfmd.BUILD["output"], self.output)
         self.assertNotIn("WARN", said)
 
-    def test_auto_missing_or_failed_warns_once_and_uses_pandoc(self):
-        for engine, fail in ((None, False), ("soffice", True)):
-            with self.subTest(engine=engine, fail=fail):
-                result, writer, convert, said = self.build(engine=engine, fail=fail)
-                self.assertTrue(result[1])
-                self.assertEqual(writer.call_args.kwargs["target_format"], "odt")
-                self.assertEqual(said.count("WARN"), 1)
-                for words in ("raw Word blocks", "cover", "form", "Word route's extras", "install LibreOffice"):
-                    self.assertIn(words, said)
-                self.assertEqual(convert.call_count, int(engine is not None))
+    def test_auto_missing_warns_once_and_uses_pandoc(self):
+        result, writer, convert, said = self.build()
+        self.assertTrue(result[1])
+        self.assertEqual(writer.call_args.kwargs["target_format"], "odt")
+        self.assertEqual(said.count("WARN  odt: LibreOffice was not found"), 1)
+        for words in ("raw Word blocks", "cover", "form", "Word route's extras", "install LibreOffice"):
+            self.assertIn(words, said)
+        convert.assert_not_called()
+
+    def test_auto_real_failure_stops_with_the_converters_message(self):
+        result, writer, convert, said = self.build(engine="soffice", fail=True)
+        self.assertEqual(result, (self.doc, False, "conversion failed"))
+        self.assertEqual([call.kwargs["target_format"] for call in writer.call_args_list], ["docx"])
+        convert.assert_called_once()
+        self.assertNotIn("using Pandoc's OpenDocument writer", said)
 
     def test_explicit_pandoc_is_silent_and_soffice_missing_is_an_error(self):
         self.doc.write_text("---\npdfmd-options: {odt: {engine: pandoc}}\n---\nText.\n")
@@ -144,7 +149,20 @@ class Launcher(unittest.TestCase):
             "```{=openxml}\n<w:p><w:r><w:t>RAW COVER</w:t></w:r></w:p>\n```\n", encoding="utf-8")
 
     def run_pdfmd(self, *args):
-        return subprocess.run([sys.executable, str(ROOT / "scripts/pdfmd"), "doc.md", "-o", "doc.odt",
+        stand_in = self.folder / "soffice"
+        launcher = [str(ROOT / "scripts/pdfmd")]
+        if stand_in.is_file():
+            # Pin discovery to the scratch stand-in while keeping the sandbox's real-tool opt-out.
+            code = (
+                "import subprocess, sys; "
+                "root, stand_in = sys.argv[1:3]; del sys.argv[1:3]; sys.path.insert(0, root); import pdfmd; "
+                "pdfmd.resolve_soffice = lambda: stand_in; "
+                "pdfmd.run_soffice = lambda command, **kwargs: subprocess.run("
+                "[sys.executable, stand_in, *command[1:]], capture_output=True, text=True, **kwargs); "
+                "pdfmd.main()"
+            )
+            launcher = ["-c", code, str(ROOT), str(stand_in)]
+        return subprocess.run([sys.executable, *launcher, "doc.md", "-o", "doc.odt",
                                *([] if "--stamp" in args else ["--no-stamp"]),
                                *(["--allow-document-limits", "soffice-timeout"] if self.raised else []),
                                "--no-backup", "--no-auto", "font", *args],
@@ -212,7 +230,7 @@ class Launcher(unittest.TestCase):
         self.assertNotIn("WARN", done.stderr)
 
     @unittest.skipIf(os.name == "nt", "POSIX stand-in for LibreOffice")
-    def test_auto_with_soffice_uses_word_and_failed_conversion_falls_back(self):
+    def test_auto_with_soffice_uses_word_and_failed_conversion_stops(self):
         binary = self.folder / "soffice"
         log = self.folder / "word.json"
         binary.write_text("#!" + sys.executable + "\n" +
@@ -236,9 +254,11 @@ class Launcher(unittest.TestCase):
         self.assertIn("RAW COVER", json.loads(log.read_text()))
         self.write(timeout=-1)
         binary.write_text("#!" + sys.executable + "\nraise SystemExit(1)\n")
-        done = self.run_pdfmd()
-        self.check_odt(done)
-        self.assertEqual(done.stderr.count("WARN"), 1, done.stderr)
+        previous = (self.folder / "doc.odt").read_bytes()
+        done = self.run_pdfmd("--rewrite")
+        self.assertNotEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.assertIn("soffice failed to produce", done.stdout + done.stderr)
+        self.assertEqual((self.folder / "doc.odt").read_bytes(), previous)
 
     @unittest.skipIf(os.name == "nt", "POSIX stand-in for LibreOffice")
     def test_stamp_and_history_wait_for_successful_odt_conversion(self):
@@ -267,7 +287,7 @@ class Launcher(unittest.TestCase):
                 self.env["PDFMD_TEST_FAIL_ODT"] = "1" if fail else ""
                 done = self.run_pdfmd("--stamp", "--stamp-store", "both", "--stamp-output")
                 self.assertEqual(json.loads(observed.read_text()), [before, False])
-                if route == "soffice" and fail:
+                if fail:
                     self.assertNotEqual(done.returncode, 0, done.stdout + done.stderr)
                     self.assertEqual((self.folder / "doc.md").read_text(), before)
                     self.assertFalse(history.exists())
@@ -282,9 +302,8 @@ class Launcher(unittest.TestCase):
                     entries, _ = pdfmd.history_module().read_file(history)
                     self.assertEqual(len(entries), 1)
 
+    @unittest.skipIf(os.environ.get("CODEX_SANDBOX"), "LibreOffice crashes under the Codex sandbox")
     def test_real_libreoffice_preserves_raw_word_blocks(self):
-        if os.environ.get("CODEX_SANDBOX"):
-            self.skipTest("LibreOffice cannot start in the Codex sandbox; run outside it")
         binary = pdfmd.resolve_soffice()
         if not binary:
             self.skipTest("needs LibreOffice")

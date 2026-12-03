@@ -430,8 +430,9 @@ def _settings(choice, text, no_auto_kinds, setup_ui_choices, on_off) -> list[Set
         choice("options.odt.engine", "OpenDocument writer",
                (("auto", "LibreOffice from Word; Pandoc if unavailable or an OpenDocument reference is chosen"),
                 ("soffice", "LibreOffice from Word (required)"), ("pandoc", "Pandoc's OpenDocument writer")),
-               "", "Auto keeps raw Word blocks (a cover or form) and the Word route's extras; a failed conversion falls "
-               "back to Pandoc with a warning. An .odt/.ott reference selects Pandoc in auto. Per document: odt.engine; "
+               "", "Auto keeps raw Word blocks (a cover or form) and the Word route's extras. Missing LibreOffice "
+               "falls back to Pandoc with a warning. A conversion error stops the build. An .odt/.ott reference selects "
+               "Pandoc in auto. Per document: odt.engine; "
                "-e soffice / -e pandoc wins.", "Output"),
         # -- HTML
         choice("options.html.self-contained", "HTML as one file", on_off, "", "Everything inlined (--embed-resources).",

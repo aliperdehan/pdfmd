@@ -32,6 +32,10 @@ class ConverterLists(unittest.TestCase):
             "import pathlib, sys, zipfile\n"
             "source, output = map(pathlib.Path, sys.argv[1:3])\n"
             "assert zipfile.is_zipfile(source), source\n"
+            "if len(sys.argv) == 5:\n"
+            "    print('converter detail', file=sys.stderr)\n"
+            "    output.write_text('partial', encoding='utf-8')\n"
+            "    sys.exit(int(sys.argv[4]))\n"
             "output.write_text(sys.argv[3], encoding='utf-8')\n",
             encoding="utf-8",
         )
@@ -98,6 +102,48 @@ class ConverterLists(unittest.TestCase):
                 status, stdout, stderr = self.run_pdfmd(self.source, "-o", output, "--converter", f"{target}={name}")
                 self.assertEqual(status, 0, stdout + stderr)
                 self.assertEqual(output.read_text(encoding="utf-8"), suffix)
+
+    @unittest.skipUnless(shutil.which("pandoc"), "needs Pandoc")
+    def test_missing_and_retryable_converters_advance_with_a_note(self):
+        self.write_card("absent", program="missing-stand-in")
+        self.write_card("try-again", retryable=[7],
+                        command=[str(self.script), "{in}", "{out}", "try-again", "7"])
+        self.write_card("next")
+        output = self.folder / "output.html"
+        status, stdout, stderr = self.run_pdfmd(self.source, "-o", output, "--converter", "html=absent,try-again,next")
+        self.assertEqual(status, 0, stdout + stderr)
+        self.assertEqual(output.read_text(encoding="utf-8"), "next")
+        self.assertIn("NOTE  html: passing over absent", stderr)
+        self.assertIn("NOTE  html: passing over try-again", stderr)
+        self.assertIn("converter detail", stderr)
+
+    @unittest.skipUnless(shutil.which("pandoc"), "needs Pandoc")
+    def test_real_failure_stops_and_leaves_previous_output(self):
+        self.write_card("bad", command=[str(self.script), "{in}", "{out}", "bad", "7"])
+        self.write_card("next")
+        output = self.folder / "output.html"
+        output.write_text("previous", encoding="utf-8")
+        status, stdout, stderr = self.run_pdfmd(self.source, "-o", output, "--converter", "html=bad,next", "--rewrite")
+        self.assertNotEqual(status, 0, stdout + stderr)
+        self.assertIn("converter detail", stdout + stderr)
+        self.assertEqual(output.read_text(encoding="utf-8"), "previous")
+        self.assertNotIn("passing over bad", stderr)
+
+    @unittest.skipUnless(shutil.which("pandoc"), "needs Pandoc")
+    def test_named_missing_converter_errors_with_its_install_hint(self):
+        self.write_card("absent", program="missing-stand-in")
+        output = self.folder / "output.html"
+        status, stdout, stderr = self.run_pdfmd(self.source, "-o", output, "--converter", "html=absent")
+        self.assertNotEqual(status, 0, stdout + stderr)
+        self.assertIn("ERROR", stdout + stderr)
+        self.assertIn("Install the stand-in tool.", stderr)
+        self.assertFalse(output.exists())
+
+    def test_doc_kits_includes_retryable_card_schema(self):
+        status, stdout, stderr = self.run_pdfmd("--doc", "kits")
+        self.assertEqual(status, 0, stdout + stderr)
+        self.assertIn("### Engine card authoring", stdout)
+        self.assertIn("`retryable`", stdout)
 
     def test_doctor_and_kits_show_order_and_do_not_start_a_converter(self):
         self.write_card("later", rank=8)

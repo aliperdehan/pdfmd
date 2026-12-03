@@ -662,6 +662,10 @@ use the lists with `report-build: route` (the default). Quarto uses its own writ
 `-e` or `pdf-engine:` for PDF. `--doctor [DOCUMENT]` and `--kits` list the
 writers and indicate which cards need to be named. Cards for a non-PDF build
 use a Pandoc intermediate in the first declared input format pdfmd can supply.
+The list advances when a converter's program is missing or the converter
+declares that failure retryable. A note names a choice passed over. A missing
+sole choice reports an error and an installation hint. Other failures stop
+with the converter's own message.
 
 A browser is an engine too (v3.29.0): `-e edge|chrome|chromium|brave|browser` has it print the HTML page headless.
 The math: a target that can show pictures gets each formula drawn by LaTeX (the Word route's `latex: images`; the
@@ -2937,6 +2941,7 @@ engine:
       message: a character or picture could not be drawn
     - stderr: '^Cannot open'
       action: next
+  retryable: [7]
   timeout: 60
   rank: 20
   after: soffice
@@ -2955,8 +2960,11 @@ engine:
   and says which formats it converts.
 - `errors` is optional. On a non-zero exit, the first rule that matches an
   exact exit status or a regular expression on stderr supplies the action.
-  A rule can include a one-line `message` to explain the error. Unmatched
-  failures use `next`.
+  A rule can include a one-line `message` to explain the error. Rules are
+  tested in order. The first matching rule takes precedence over `retryable`.
+- `retryable` is optional and takes a list of non-zero integer exit statuses.
+  If no error rule matches, a declared status permits the next converter.
+  Other failures, including a timeout or missing output, stop the build.
 - `timeout` is optional. Use positive seconds, or omit it to use the
   `engine-card-timeout` setting.
 - `rank` places the card in the automatic chain. Lower ranks go first.

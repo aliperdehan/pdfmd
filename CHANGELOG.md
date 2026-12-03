@@ -1,5 +1,15 @@
 # Changelog — pdfmd.py
 
+## v3.34.378 — 2026-12-03
+
+Pre-edit state: commit `e8ccec73`. [kits] Converter lists advance after missing
+programs or declared retryable failures and explain skipped entries. Format 2
+adds `engine.retryable:` for exit statuses, after matching `errors` rules.
+Undeclared failures stop, including ODT conversion errors. The regression
+checks a missing choice, a retry, a real error, an explicitly missing converter
+and a previous output on Pandoc 3.13 and 3.1.3. LibreOffice and Calibre were
+not run.
+
 ## v3.34.377 — 2026-12-03
 
 Pre-edit state: commit `82f12cb1`. [kits] Non-PDF converters had writer-specific

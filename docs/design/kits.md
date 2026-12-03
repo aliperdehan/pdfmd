@@ -1,11 +1,11 @@
 # Design: kits, templates and themes (draft 1, public-safe body)
-True as of pdfmd 3.34.365 (2026-12-03; bundle cap).
+True as of pdfmd 3.34.378 (2026-12-03; converter failure policy).
 Marks: [exists] found in the checkout by that script; [docs] documented (README "Kits", docs/reference.md "Kits (--kit, --kits, --install kit:SOURCE)", the `--setup` registry); [entry] only in an old entry, never re-checked.
 History: notes entries 3du (design and build log C1-C4), 3et (kits repository, Tectonic), 3dw (three levels), 3dk (Eisvogel), 3dl (template files), D151, D153 #4, D161, D162 and the repository `~/dev/tex/kits` (published as pdfmd-kits).
 
 ## 1. Current truth (one screen)
 - A KIT is a named, versioned unit for a whole document pipeline, described by a `.kit` file (YAML, `kit-format: 1`): its LaTeX package or class, modes, default metadata, Lua filter, citation style, carried files, helper keys. A folder holding a `.kit` is a kit. pdfmd names no package and no course: the `.kit` is data. [docs]
-- Today a kit holds TeX files, a Lua filter, metadata and a citation style; NOTHING IN IT IS RUN BY PDFMD except the Lua filter under the existing trust rules. A kit that runs Python does not exist (D151: the mechanism is open). [docs]
+- Template kits can run Lua filters under the existing trust rules. Format 2 adds `kind: engine`, the data-only manifest whose adapter runs its declared program. `kind: code` and unknown kinds are refused.
 - Selection: `kit: name[:mode]` at any layer (global < preset < folder < document), `--kit` on the command line (replaces the lower layers unless `kit-stack` says otherwise), `kit: none` drops what is below; modes have course-code aliases; a folder layer's `kit:` selects by NAME only (never a path: folder options cannot name code). [exists: registry `kit`, `kit-stack`]
 - A kit is found by path, by a `kits/` folder beside the document and up its parents, by the config's `kits:` list (a path or `{path:, aliases:}`), by the config folder's `kits/`, by the TeX tree (`kpsewhich NAME.sty`) with a cached location, or fetched with `pdfmd --install kit:SOURCE` (a folder, a git repository, or a bare name from the default repository). [docs]
 - The kits repository (`pdfmd-kits`, public, tag v0.1.0) ships apa7, achemso, acmart, elsarticle, ieeetran, llncs, mla, moderncv, revtex and a `csl` kit of citation styles, each with an example built over lualatex, xelatex and Tectonic and a provenance table (sources, licences, SHA-256). nulabreport (private) ships `nulabreport.kit` with modes qca, orgchem, genchem, prelab, biochem. [entry]
@@ -21,6 +21,13 @@ History: notes entries 3du (design and build log C1-C4), 3et (kits repository, T
 - `package:` is optional (a class kit uses `documentclass:` in its defaults); a kit with a `package:` and no `version:` takes the version from the package's `\ProvidesPackage` line, so it cannot go stale.
 - Trust: a kit named by a path, found in the search places or listed in `kits:` is trusted (no prompt: the exposure equals Lua filters pdfmd already includes from a document's folder). A first-use prompt for FETCHED kits is reserved and NOT built (a NOTE exists).
 - Format-2 template resource folders (D193) follow the report's own folders in the bare-name search. Doctor and verbose builds show one `kit-resource-hidden` note per name when a report file wins, naming the winner and all hidden shelf copies. Remove or rename the report file to use the kit resource. The note gives `--mute kit-resource-hidden` for console output. The diagnostic inspects immediate entries in selected, contained folders and records its note in the build log.
+
+
+For format 2 engine mappings, the adapter reads `program`, `command`, `takes`,
+`gives`, `rank`, `after`, `timeout`, `errors` and optional `retryable`. The
+latter lists non-zero integer process exit statuses (an empty list is the default).
+The first matching `errors` rule takes priority. Unmatched, undeclared failures
+stop. See `pdfmd --doc kits` for the manifest example and field details.
 
 ## 3. Templates (Pandoc template files) [exists: registry `template`, `attach-template`; behaviour: docs]
 - A Pandoc TEMPLATE is a whole-document skeleton named by the output format's extension (`default.latex`, `.beamer`, `.html5`, `.typst`, `.epub` …); pdfmd's `template` key discovers one beside the document, in the project root, its `templates/` folder and the config folder, for the output writer (project root first, then `templates/`). Discovery excludes build inputs and pdfmd-written files (3.34.107). `attach-template` is an attach-source kind, off by default.

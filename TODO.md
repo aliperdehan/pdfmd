@@ -62,7 +62,7 @@ wait for an answer before any code.
 - [ ] Fetch kit dependencies [D135]
 - [ ] Kit container: chemistry, engine bridges, Quarto and GUI kits, presets, first-run offer and installer design [D174 D175 D176 D180 D182 N165 N166 N167]
 - [ ] Move the native renderer to an opt-in kit at the 4.0 checkpoint [D183]
-- [ ] Finish converter-list advance rules and once-only card notices [D189 D207]
+- [ ] Finish the opt-in order and once-only engine card notices [D189 D207]
 - [ ] wordcraft-cli: direct-Markdown fallback with a warning when Pandoc is missing; consider other formats as conversion engines [D172]
 
 ## Pictures and crop, carried inside 3.31 [3dv]

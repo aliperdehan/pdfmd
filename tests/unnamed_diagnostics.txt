@@ -38,7 +38,6 @@ lib/pdfmd_bibliography/sources.py	8e71e05d29f359be	emit("warning", None, message
 lib/pdfmd_bridge/__init__.py	71ef484603de7f0a	emit("note", None, f"NOTE  -e soffice: {goal} is made by LibreOffice from the Word file Pandoc writes; without -e soffice Pandoc "
 lib/pdfmd_bridge/__init__.py	7d3d83f465e9c98a	emit("warning", None, f"WARN  calibre: could not take out Calibre's `Unknown` author ({error})", file=sys.stderr, shown=verbose)
 lib/pdfmd_bridge/goals.py	cd34852fa3298d09	emit("note", None, f"NOTE  -e calibre: {goal} is made by Calibre from an EPUB; without -e calibre Pandoc writes it from the "
-lib/pdfmd_bridge/odt.py	58c26f51cc68b62c	emit("warning", None, f"WARN  odt: {reason}; using Pandoc's OpenDocument writer, which loses raw Word blocks such as a cover or form "
 lib/pdfmd_bridge/odt.py	f0cbdb0e2d192393	emit("note", None, f"NOTE  odt: reference document {core.display_path(chosen)} selects Pandoc's OpenDocument writer",
 lib/pdfmd_build/__init__.py	0ba40c62e9e01795	emit("warning", None, f"WARN  {md_path}: the fonts pdfmd chose for other scripts failed under {engine}; "
 lib/pdfmd_build/__init__.py	0ee1655b7ce6440b	emit("note", None, f"NOTE  calc: {', '.join(taken)} (evaluated, not typeset)")

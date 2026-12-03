@@ -2,11 +2,13 @@
 from __future__ import annotations
 
 import re
+import sys
 import tempfile
 from contextlib import contextmanager
 from pathlib import Path
 
 from pdfmd_base import UsageError, core
+from pdfmd_log import emit
 
 from . import goals
 
@@ -127,6 +129,8 @@ def _candidate(name, target, cards):
                                   "LibreOffice was not found. Install LibreOffice and enable soffice in pdfmd.")
         return "epub", None, ("" if core.resolve_calibre() else
                               "Calibre's ebook-convert was not found. Install it with `pdfmd --install calibre`.")
+    if name in {"pandoc", "soffice", "calibre"}:
+        raise UsageError(f"{name} cannot write {target}. Run `pdfmd --doctor` for converter lists.")
     adapter = core.load_package("pdfmd_kits.engine")
     kit = cards.get(name) or next(adapter.engine_cards(name), None)
     if kit is None:
@@ -167,37 +171,64 @@ def convert(build, document, *args, **kwargs):
 
             return odt.convert(build, **args)
         return build(**args)
-    name = selected[0]
-    intermediate, kit, missing = _candidate(name, target, core.registered_cards())
-    if missing:
-        raise UsageError(f"{target}: {name}: {missing}")
-    if name == "pandoc":
-        return build(**args)
     output = args["output_file"] or core.load_package("pdfmd_routing.output").planned(
         document, args["out_dir"], args["target_format"])
     if output.exists() and any(path.exists() and output.samefile(path)
                                for path in (document, *(args["extra_inputs"] or []))):
         raise UsageError(f"{core.display_path(output)} is a source file. Give another output name with -o.")
+    cards = core.registered_cards()
+    failed = []
+    for position, name in enumerate(selected, 1):
+        more = position < len(selected)
+        intermediate, kit, missing = _candidate(name, target, cards)
+        if missing:
+            if not more:
+                emit("error", "converter-missing", f"ERROR  {target}: {name}: {missing}", file=sys.stderr)
+                return document, False, ""
+            _pass_over(target, name, missing)
+            continue
+        if name == "pandoc":
+            result = build(**args)
+            core.record_engine(name, failed)
+            return result
+        success, message, retryable, result = _run(
+            build, args, name, kit, intermediate, output, document, metadata, target)
+        core.BUILD["output"] = output
+        if success:
+            core.record_engine(name, failed)
+            core.stamp_build(args["partial"], args["skip_stamp"], document, metadata, args["preamble_files"] or [],
+                             args["stamp_overrides"] or {}, output, args["verbose"])
+            return result
+        if not retryable or not more:
+            core.record_engine(name, failed)
+            return document, False, message
+        failed.append(name)
+        _pass_over(target, name, message)
+
+
+def _pass_over(target, name, message):
+    detail = " | ".join(message.splitlines())
+    emit("note", "converter-passed-over", f"NOTE  {target}: passing over {name}: {detail}", file=sys.stderr)
+
+
+def _run(build, args, name, kit, intermediate, output, document, metadata, target):
+    """Build the card's or bridge's input, then run the converter with its declared failure policy."""
     with tempfile.TemporaryDirectory(prefix="pdfmd-converter-") as scratch:
         source = Path(scratch) / ("document" + core.output_extension_for(intermediate))
         with _intermediate_options(name, target, args["pandoc_options"]) as options:
             result = build(**{**args, "output_file": source, "target_format": intermediate, "skip_stamp": True,
                               "pandoc_options": options})
         if not result[1]:
-            return result
+            return False, result[2], False, result
+        if not source.is_file():
+            return False, f"Pandoc did not produce the {intermediate} input for {name}", False, result
         if kit is not None:
             done = core.load_package("pdfmd_kits.engine").run_card(
                 kit.engine, source, output, args["verbose"], document=document, metadata=metadata)
-            success, message = done.returncode == 0, done.stderr
-        elif name == "soffice":
+            return done.returncode == 0, done.stderr, done.action == "next", result
+        if name == "soffice":
             success, message = core.run_soffice_convert(source, output, args["verbose"], target)
         else:
             done = core.run_calibre_convert(source, output, args["verbose"])
             success, message = done.returncode == 0, done.stderr
-    core.BUILD["output"] = output
-    core.record_engine(name)
-    if not success:
-        return document, False, message or f"{name} failed to write {target}"
-    core.stamp_build(args["partial"], args["skip_stamp"], document, metadata, args["preamble_files"] or [],
-                     args["stamp_overrides"] or {}, output, args["verbose"])
-    return result
+        return success, message or f"{name} failed to write {target}", False, result

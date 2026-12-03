@@ -158,9 +158,13 @@ def doc_command(words: list[str], print_only: bool, path_only: bool) -> int:
             path = document_file(name)
             size = f"{path.stat().st_size // 1024} KB" if path else "not bundled"
             print(f"  {name:<10}{size:>12}  {what}")
+        print("  kits                  the kits section of the reference")
         print("  search WORD  the headings and lines that have the word (several words: all of them)")
         return 0
     first = words[0].casefold()
+    if first == "kits":
+        first = "reference"
+        words = [first, *(words[1:] or ["Kits (--kit"])]
     if first == "search":
         if len(words) < 2:
             print("pdfmd --doc search takes a word: pdfmd --doc search stamp", file=sys.stderr)

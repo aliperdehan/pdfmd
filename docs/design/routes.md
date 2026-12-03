@@ -52,6 +52,9 @@ History: notes entries 3ac-3bg (3.28-3.29 releases), D15/D25/D27 (Typst parity, 
 - Archive finishing requires a successful final writer that produced the archive. A failed or incomplete collect pass leaves an earlier Office archive alone.
 - Non-PDF writer lists are per output, via `converters:` or `--converter`.
   The list replaces that format's default. Registered converter cards are opt-in
+  and can use Pandoc intermediates. Lists advance for a missing tool or a declared
+  retryable failure. The automatic OpenDocument route also stops on a real error.
+  See container.md for the engine roles.
   and can use Pandoc intermediates. See container.md for the engine roles.
 - Office (docx/odt/pptx through Pandoc, with reference documents discovered or named; LibreOffice for PDFs and conversions): `soffice-timeout` (300 s; 0 = never run soffice; negative requests no limit; project values are bounded by the user ceiling), `soffice-path`, `odt.engine`; LibreOffice crashes under the Codex sandbox, so pdfmd treats it as not installed there (the test/night config). A Word running head from metadata (D59/D100) is built; metadata interpolated into XML replacements escapes both attribute quote characters as well as XML markup. Real LibreOffice checks are gate-only (outside the sandbox).
 - The DOCX-to-PDF bridge forwards Pandoc options to its DOCX writer. Explicit citeproc runs between

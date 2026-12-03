@@ -64,26 +64,28 @@ def convert(build, md_path: Path, *args, **kwargs):
             route = "pandoc"
     if route == "pandoc":
         return build(**given)
-    reason = "LibreOffice was not found"
-    if core.resolve_soffice() is not None:
-        with tempfile.TemporaryDirectory(prefix="pdfmd-odt-word-") as scratch:
-            word = Path(scratch) / "document.docx"
-            word_values = {**given, "output_file": word, "target_format": "docx", "skip_stamp": True}
-            result = build(**word_values)
-            if result[1]:
-                ok, reason = core.run_soffice_convert(word, output, given["verbose"], "odt")
-                core.BUILD["output"] = output
-                if ok:
-                    core.record_engine("soffice")
-                    core.stamp_build(given["partial"], given["skip_stamp"], md_path, metadata,
-                                     given["preamble_files"] or [], given["stamp_overrides"] or {},
-                                     output, given["verbose"])
-                    return result
-            else:
-                reason = result[2]
-    core.BUILD["output"] = output
-    if route == "soffice":
-        raise SystemExit(f"odt: {reason}; install LibreOffice to use odt.engine: soffice")
-    emit("warning", None, f"WARN  odt: {reason}; using Pandoc's OpenDocument writer, which loses raw Word blocks such as a cover or form "
-          "and the Word route's extras; install LibreOffice to keep them", file=sys.stderr)
-    return build(**given)
+    if core.resolve_soffice() is None:
+        reason = "LibreOffice was not found"
+        if route == "soffice":
+            raise SystemExit(f"odt: {reason}; install LibreOffice to use odt.engine: soffice")
+        emit("warning", "odt-soffice-missing", f"WARN  odt: {reason}; using Pandoc's OpenDocument writer, which loses "
+             "raw Word blocks such as a cover or form and the Word route's extras; install LibreOffice to keep them",
+             file=sys.stderr)
+        return build(**given)
+
+    with tempfile.TemporaryDirectory(prefix="pdfmd-odt-word-") as scratch:
+        word = Path(scratch) / "document.docx"
+        word_values = {**given, "output_file": word, "target_format": "docx", "skip_stamp": True}
+        result = build(**word_values)
+        core.BUILD["output"] = output
+        if not result[1]:
+            return result
+        ok, reason = core.run_soffice_convert(word, output, given["verbose"], "odt")
+        if not ok:
+            if route == "soffice":
+                raise SystemExit(f"odt: {reason}")
+            return md_path, False, reason
+        core.record_engine("soffice")
+        core.stamp_build(given["partial"], given["skip_stamp"], md_path, metadata,
+                         given["preamble_files"] or [], given["stamp_overrides"] or {}, output, given["verbose"])
+        return result

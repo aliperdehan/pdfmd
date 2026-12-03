@@ -82,6 +82,7 @@ class EngineCards(unittest.TestCase):
             ("errors", [{"stderr": "[", "action": "stop"}]), ("errors", [{"exit": 3, "action": "retry"}]),
             ("errors", [{"exit": 3, "stderr": "x", "action": "stop"}]), ("timeout", float("inf")),
             ("timeout", False), ("rank", "nine"), ("after", []), ("unexpected", True),
+            ("retryable", "7"), ("retryable", [True]), ("retryable", [0]), ("retryable", ["bad-input"]),
         ):
             with self.subTest(key=key, value=value), self.assertRaises(KitError) as caught:
                 self.load({**CARD, key: value})
@@ -138,9 +139,10 @@ class EngineCards(unittest.TestCase):
         )
         output = self.folder / "old.pdf"
         output.write_bytes(b"previous output")
-        for status, message, action in ((3, "exit rule", "stop"), (2, "bad glyph", "stop"), (2, "other", "next")):
+        for status, message, action in ((3, "exit rule", "stop"), (2, "bad glyph", "stop"), (2, "other", "next"), (4, "other", "stop")):
             with self.subTest(status=status, message=message):
-                card = self.load({**CARD, "command": [str(script), str(status), message, "{in}", "{out}"]}).engine
+                card = self.load({**CARD, "retryable": [2, 3],
+                                  "command": [str(script), str(status), message, "{in}", "{out}"]}).engine
                 with mock.patch("pdfmd_kits.engine.shutil.which", return_value=sys.executable):
                     result = run_card(card, self.folder / "input.docx", output)
                 self.assertEqual((result.returncode, result.action), (status, action), result.stderr)
@@ -332,7 +334,7 @@ class CardBuild(unittest.TestCase):
             "kits": [str(self.cards)], "options": {"soffice-timeout": 0, **options},
         }), encoding="utf-8")
 
-    def stand_in(self, name, status=0, *, bin_dir=None, register=True):
+    def stand_in(self, name, status=0, *, bin_dir=None, register=True, retryable=()):
         script = (bin_dir or self.bin) / (f"{name}-tool" if register else name)
         script.write_text(
             f"#!{sys.executable}\n"
@@ -352,7 +354,7 @@ class CardBuild(unittest.TestCase):
             return
         folder = self.cards / name
         folder.mkdir()
-        card = {**CARD, "program": script.name}
+        card = {**CARD, "program": script.name, "retryable": list(retryable)}
         (folder / ".kit").write_text(pdfmd.yaml.safe_dump({
             "kit-format": 2, "kind": "engine", "name": name, "engine": card,
         }), encoding="utf-8")
@@ -363,7 +365,7 @@ class CardBuild(unittest.TestCase):
                               cwd=self.root, env=self.env, capture_output=True, encoding="utf-8", timeout=60)
 
     def test_named_card_receives_the_docx_and_next_can_try_another_card(self):
-        self.stand_in("first-pdf", 2)
+        self.stand_in("first-pdf", 2, retryable=[2])
         self.stand_in("second-pdf")
         result = self.build("-e", "first-pdf,second-pdf")
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
