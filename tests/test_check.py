@@ -26,7 +26,7 @@ os.environ["APPDATA"] = os.environ["XDG_CONFIG_HOME"]
 
 import pdfmd_check  # noqa: E402
 from pdfmd_check import Bibliography, Source, lint  # noqa: E402
-from pdfmd_check.lint import heading_identifiers  # noqa: E402
+from pdfmd_check.lint import Analysis, heading_identifiers  # noqa: E402
 from pandoc_support import needs_pandoc  # noqa: E402
 from env_support import hidden_tools  # noqa: E402
 
@@ -343,6 +343,29 @@ class CommandLine(unittest.TestCase):
         self.assertIn("unknown check(s): nonsense", bad.stderr)
         self.assertEqual(self.run_pdfmd("doc.md", "--check-ignore", "heading-jump").returncode, 1)     # needs --check
 
+    def test_table_header_directive_also_covers_the_separator(self):
+        for prefix in ("", "> "):
+            for code, ignored in ((" table-unparsed", True), ("", True), (" heading-jump", False)):
+                with self.subTest(prefix=prefix, code=code):
+                    lines = [f"<!-- pdfmd-check: ignore{code} -->", "| A | B | C |", "|---|---|", "| 1 | 2 | 3 |"]
+                    table = "\n".join(prefix + line for line in lines)
+                    self.write("doc.md", table + "\n\n| D | E | F |\n|---|---|\n| 4 | 5 | 6 |\n")
+                    done = self.run_pdfmd("doc.md", "--check", "--from", "markdown")
+                    self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+                    self.assertEqual(done.stdout.count("[table-unparsed]"), 1 if ignored else 2, done.stdout)
+                    self.assertIn("doc.md:7: warning:", done.stdout)
+                    self.assertEqual("doc.md:3: warning:" in done.stdout, not ignored, done.stdout)
+
+    def test_check_reuses_the_source_analysis_for_tables_and_figures(self):
+        import pdfmd
+        from pdfmd_check.command import check_command
+
+        doc = self.write("doc.md", "| A | B | C |\n|---|---|\n| 1 | 2 | 3 |\n")
+        args = pdfmd.build_parser().parse_args([str(doc), "--check", "--from", "markdown", "--no-auto", "bib"])
+        with patch.object(Analysis, "__init__", autospec=True, side_effect=Analysis.__init__) as init:
+            self.assertEqual(check_command(args, []), 0)
+        self.assertEqual(init.call_count, 1)
+
     def test_heading_only_is_a_warning_and_both_ignore_spellings_work(self):
         self.write("doc.md", "# Empty\n\n<!-- draft -->\n\n# Full\n\nBody.\n")
         command = ("doc.md", "--check", "--strict")
@@ -489,8 +512,8 @@ class CommandLine(unittest.TestCase):
                         patch.object(pdfmd, "select_engines", return_value=["typst"]), \
                         patch.object(pdfmd, "resolve_engines", return_value=["typst"]), \
                         patch.object(figures.subprocess, "run", side_effect=measure):
-                    problems = figures.figure_problems([Source("doc.md", doc.parent, doc.read_text(encoding="utf-8"))],
-                                                       doc, [], args, [])
+                    analysis = Analysis(Source("doc.md", doc.parent, doc.read_text(encoding="utf-8")))
+                    problems = figures.figure_problems([analysis], doc, [], args, [])
                 self.assertEqual([problem.code for problem in problems], ["figure-too-tall"])
 
     @needs_pandoc(3, 1, 3)

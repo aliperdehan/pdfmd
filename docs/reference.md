@@ -2107,6 +2107,7 @@ a missing image or csv file, a link or #anchor to nowhere, a duplicate {#id}, an
 never closed, front matter that does not parse. The reading is in the pdfmd_check package; the exit code is 1 on an
 error (a warning too with `--strict`); `--check-ignore`, `pdfmd-options.check-ignore` and
 `<!-- pdfmd-check: ignore CODE -->` turn checks off.
+A `<!-- pdfmd-check: ignore table-unparsed -->` directly above a pipe-table header covers its separator too.
 
 Citation checks use the build's local bibliography discovery and resolve
 citation aliases when citeproc is enabled, including with an explicit `--citeproc` alongside

@@ -224,21 +224,21 @@ def check_command(args, pandoc_options: list[str]) -> int:
                 status = 1
                 continue
             from pdfmd_cite import numbered
+            from pdfmd_check.lint import Analysis, Findings
             from pdfmd_tables.prepass import unparsed_tables
 
             sources = [source for _, source in inputs]
+            analyses = [Analysis(source) for source in sources]
             if "table-unparsed" not in ignore:
                 no_auto = core.effective_no_auto(document, args.no_auto)
                 reader = args.from_format
                 if not core.auto_disabled(no_auto, "reader"):
                     reader = core.resolve_from_format(document, reader, metadata_files)[0]
-                from pdfmd_check.lint import Analysis, Findings
-
                 findings = Findings()
-                for source in sources:
-                    analysis = Analysis(source)
-                    for line, message in unparsed_tables(source.text, reader):
-                        findings.add(analysis, line, "table-unparsed", message)
+                for analysis in analyses:
+                    for line, start, message in unparsed_tables(analysis.source.text, reader):
+                        if not analysis.ignores(start, "table-unparsed"):
+                            findings.add(analysis, line, "table-unparsed", message)
                 excerpts.extend(findings.problems)
             _, reference_issue = numbered.inspect([path for path, _ in inputs], [source.text for source in sources],
                                                   metadata_files, pandoc_options, args.from_format)
@@ -248,10 +248,11 @@ def check_command(args, pandoc_options: list[str]) -> int:
             problems = check.lint(sources, bibliography, ignore, folders, int(limit * 1048576) if limit else None,
                                   citation_key=citation_key, extra_problems=excerpts, excerpt_keys=excerpt_keys,
                                   calc=calc_check_records(files, metadata_files),
-                                  read_heading_ids=lambda: check_heading_ids(sources, document, metadata_files, args))
+                                  read_heading_ids=lambda: check_heading_ids(sources, document, metadata_files, args),
+                                  analyses=analyses)
             if "figure-too-tall" not in ignore:
                 from pdfmd_check.figures import figure_problems
-                problems.extend(figure_problems(sources, document, metadata_files, args, pandoc_options))
+                problems.extend(figure_problems(analyses, document, metadata_files, args, pandoc_options))
             for name in missing:
                 if "bibliography-missing" in ignore:
                     continue

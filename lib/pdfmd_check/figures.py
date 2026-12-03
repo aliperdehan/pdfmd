@@ -12,7 +12,7 @@ from pathlib import Path
 
 from pdfmd_base import core
 from pdfmd_log import emit
-from pdfmd_check.lint import Analysis, Findings, Problem, Source
+from pdfmd_check.lint import Analysis, Findings, Problem
 from pdfmd_filters.lua import figure_fit_module
 
 REPORT_ENV = figure_fit_module().REPORT_ENV
@@ -96,9 +96,8 @@ def options(args, engines: list[str], pandoc_options: list[str]) -> list[str]:
     return [*result, *pandoc_options]
 
 
-def figure_problems(sources: list[Source], document: Path, metadata: list[Path], args,
+def figure_problems(analyses: list[Analysis], document: Path, metadata: list[Path], args,
                     pandoc_options: list[str]) -> list[Problem]:
-    analyses = [Analysis(source) for source in sources]
     if args.presentation or not any(FIGURE_SYNTAX.search(analysis.masked) for analysis in analyses):
         return []
     if not core.which("pandoc"):

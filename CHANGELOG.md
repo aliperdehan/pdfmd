@@ -1,5 +1,15 @@
 # Changelog — pdfmd.py
 
+## v3.34.347 — 2026-12-03
+
+Pre-edit state: commit `d28910a`. [tables] A check directive immediately
+above a pipe-table header reached the header but missed diagnostics located on the
+separator. Use both positions when checking that directive and keep the diagnostic on
+the separator. Share one Analysis across table diagnostics, lint and figure checks.
+The regression counted three constructions before and one after. Coverage includes
+bare and code-specific ignores, quoted tables and a second unignored table. Five
+focused checks pass with Pandoc 3.13 and 3.1.3.
+
 ## v3.34.346 — 2026-12-03
 
 Pre-edit state: commit `d0bdf15`. Deep dialect detection mistook a blank

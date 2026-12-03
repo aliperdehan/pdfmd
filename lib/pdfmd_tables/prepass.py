@@ -128,8 +128,8 @@ def reader_family(reader: str | None) -> str:
     return re.split(r"[+-]", reader or "markdown", maxsplit=1)[0].casefold()
 
 
-def unparsed_tables(text: str, reader: str | None) -> list[tuple[int, str]]:
-    """Likely pipe or grid tables that the selected reader cannot read as written."""
+def unparsed_tables(text: str, reader: str | None) -> list[tuple[int, int, str]]:
+    """Return the diagnostic line, table start line and message for each likely unparsed table."""
     family = reader_family(reader)
     if family not in MARKDOWN_READERS:
         return []
@@ -139,11 +139,12 @@ def unparsed_tables(text: str, reader: str | None) -> list[tuple[int, str]]:
     for offset, _, lines, _ in pipe_contexts(text, reader):
         grids = grid_lines(lines)
         for start, _, separator in pipe_blocks(lines, grids):
+            header_line = offset + start + 1
             if separator is None:
-                reasons.append((offset + start + 1, "no separator row"))
+                reasons.append((header_line, header_line, "no separator row"))
                 continue
             if separator == start:
-                reasons.append((offset + start + 1, "no header row"))
+                reasons.append((header_line, header_line, "no header row"))
                 continue
             original = lines[separator]
             fixed = normal_separator(original)
@@ -158,12 +159,14 @@ def unparsed_tables(text: str, reader: str | None) -> list[tuple[int, str]]:
                 reason = f"{family} has pipe tables disabled"
             else:
                 continue
-            reasons.append((offset + separator + 1, reason))
+            reasons.append((offset + separator + 1, header_line, reason))
         if family == "gfm":
             for index in sorted(grids):
                 if index - 1 not in grids and _grid_end(lines, index) is not None:
-                    reasons.append((offset + index + 1, "gfm does not read grid tables"))
-    return [(line, f"looks like a table but was not read as one ({reason})") for line, reason in sorted(reasons)]
+                    line = offset + index + 1
+                    reasons.append((line, line, "gfm does not read grid tables"))
+    return [(line, start, f"looks like a table but was not read as one ({reason})")
+            for line, start, reason in sorted(reasons)]
 
 
 def table_colons(path, metadata_files) -> str:
@@ -304,7 +307,7 @@ def table_source(text: str, label: str, *, colons: str | None = "ignore", reader
                  insertions: list[int] | None = None) -> str:
     if reader_family(reader) not in MARKDOWN_READERS or "|" not in text:
         return text
-    for line, reason in unparsed_tables(text, reader):
+    for line, _, reason in unparsed_tables(text, reader):
         emit("warning", "table-unparsed", f"WARN  table-unparsed: {label}, line {line}: {reason}", source=source, line=line)
     fixed, changes = normalise_separators(text, reader=reader)
     for line in changes:

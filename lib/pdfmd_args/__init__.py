@@ -762,7 +762,8 @@ def build_parser() -> argparse.ArgumentParser:
                              "Exit 1 on an error (also on a warning with --strict)")
     parser.add_argument("--check-ignore", action="append", metavar="CODE[,CODE]",
                         help="with --check: leave out these checks (also `pdfmd-options: {check-ignore: [heading-jump]}`; "
-                             "one line: `<!-- pdfmd-check: ignore CODE -->` on it or the line above)")
+                             "use `<!-- pdfmd-check: ignore CODE -->` on a line or the line above it. "
+                             "Above a pipe-table header, the comment also covers its separator)")
     parser.add_argument("--check-docx", action="store_true",
                         help="say what a Word build of FILE would make native, draw as a picture or leave out, without "
                              "drawing or writing anything (the macro or environment behind each picture is named)")

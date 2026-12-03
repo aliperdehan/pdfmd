@@ -443,6 +443,10 @@ class Analysis:
     def line(self, offset: int) -> int:
         return bisect.bisect_right(self.starts, offset)
 
+    def ignores(self, line: int, code: str) -> bool:
+        silenced = self.ignored.get(line, frozenset())
+        return silenced is None or code in silenced
+
     def directives(self, text: str) -> dict[int, frozenset | None]:
         """line -> the codes a `<!-- pdfmd-check: ignore CODE -->` on that line or the one above turns off (None = all)."""
         ignored: dict[int, frozenset | None] = {}
@@ -461,8 +465,7 @@ class Findings:
     problems: list[Problem] = field(default_factory=list)
 
     def add(self, analysis: Analysis, line: int, code: str, message: str, *, severity=None) -> None:
-        silenced = analysis.ignored.get(line, frozenset())
-        if silenced is None or code in silenced:
+        if analysis.ignores(line, code):
             return
         self.problems.append(Problem(analysis.source.label, line, code, message, severity))
 
@@ -475,12 +478,14 @@ def suggestion(word: str, known) -> str:
 def lint(sources: list[Source], bibliography: Bibliography | None = None, ignore: frozenset = frozenset(),
          folders: list[Path] | None = None, asset_limit: int | None = None,
          calc: "tuple[list, list] | None" = None, citation_key: Callable | None = None,
-         extra_problems=(), read_heading_ids: Callable | None = None, excerpt_keys: frozenset[str] = frozenset()) -> list[Problem]:
+         extra_problems=(), read_heading_ids: Callable | None = None, excerpt_keys: frozenset[str] = frozenset(),
+         *, analyses: list[Analysis] | None = None) -> list[Problem]:
     """The problems of ``sources`` taken as one document (a scaffold and its parts, or a single file), in order.
     ``folders`` are searched for files after the source's own folder; ``asset_limit`` (bytes) is the size budget of an
     image or data file; ``calc`` is what the calculator's filter found (see calc_names): the uses of undefined names and
-    the definitions of names defined more than once."""
-    analyses = [Analysis(source) for source in sources]
+    the definitions of names defined more than once. ``analyses`` lets --check reuse its source scans."""
+    if analyses is None:
+        analyses = [Analysis(source) for source in sources]
     findings = Findings()
     for analysis in analyses:
         front_matter(analysis, findings)
