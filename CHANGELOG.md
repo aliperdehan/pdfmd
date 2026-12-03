@@ -1,5 +1,12 @@
 # Changelog — pdfmd.py
 
+## v3.34.338 — 2026-12-03
+
+Pre-edit state: commit `4c68880`. An unclosed quoted hide could swallow public
+text after a quoted blank. End lazy continuation at that blank while keeping the blank
+inside its quote. The source-strip regression failed before and passes with and without
+the quoted blank.
+
 ## v3.34.337 — 2026-12-03
 
 Pre-edit state: commit `cfcf923`. The font fallback help named char as the default.

@@ -34,14 +34,16 @@ def ranges(text):
     masked, _ = mask_code(body)
     found, stack = [], []
     line_start = offset
-    depth = 0
+    lazy_depth = 0
     for raw, line in zip(body.split("\n"), masked.split("\n")):
         start = line_start
         line_start += len(raw) + 1
         prefix = QUOTE.match(raw)
         markers = prefix[0].count(">")
-        # An unmarked nonblank line can be a lazy continuation of the quote.
-        depth = max(depth, markers) if raw[prefix.end():].strip() else markers
+        # A quoted blank stays in the quote but ends its paragraph.
+        content = raw[prefix.end():].strip()
+        depth = max(lazy_depth, markers) if content else markers
+        lazy_depth = depth if content else 0
         while stack and stack[-1][2] > depth:
             opening, hidden, _ = stack.pop()
             if hidden:
