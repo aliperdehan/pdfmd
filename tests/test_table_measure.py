@@ -518,6 +518,20 @@ class Typst(Build):
     test_inline_code_measures_the_full_phrase_and_each_word = (
         InlineCodeLatex.test_inline_code_measures_the_full_phrase_and_each_word)
 
+    def test_measurement_respects_an_ordered_list_inside_a_blockquote(self):
+        front, table = TEXT.split("---\n", 2)[1:]
+        rows = table.strip().splitlines()
+        quoted = "\n".join("> " + row for row in rows)
+        listed = "> 1. Item\n>\n" + "\n".join(">     " + row for row in rows)
+        text = "---\n" + front + "---\n" + table + "\n" + quoted + "\n\n" + listed + "\n"
+        done, _ = self.build(text, "--no-cache", "--verbose", "--from", "markdown")
+        files = list((self.folder / "cache").rglob("column-measure/*.json"))
+        self.assertEqual(len(files), 1, done.stderr)
+        tables = json.loads(files[0].read_text(encoding="utf-8"))["tables"]
+        self.assertEqual(set(tables), {"1", "2", "3"}, done.stderr)
+        self.assertLess(tables["2"]["line"], tables["1"]["line"])
+        self.assertLess(tables["3"]["line"], tables["2"]["line"])
+
     @unittest.skipIf(os.name == "nt", "uses a POSIX Pandoc launcher")
     def test_the_measurement_writer_uses_the_exact_pandoc_pin(self):
         pandoc = shutil.which("pandoc")

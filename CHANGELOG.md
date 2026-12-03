@@ -1,5 +1,12 @@
 # Changelog — pdfmd.py
 
+## v3.34.331 — 2026-12-03
+
+Pre-edit state: commit `ac90402`. [tables] Typst gave a metadata-only probe zero width inside an ordered list in a quote.
+Make the probe block span the available local width before querying it. The nested
+regression fails before and passes with Pandoc 3.13 and 3.1.3 and Typst, alongside
+the landscape measurement test. Marker provenance remains for the author to settle.
+
 ## v3.34.330a — 2026-12-03
 
 Pre-edit state: commit `92f558e`. The real preview discovery test loads .pdfmd/metadata.yaml and inspects the generated

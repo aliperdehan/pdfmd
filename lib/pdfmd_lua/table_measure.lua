@@ -129,8 +129,10 @@ function M.dump(doc, options)
       local cells = string.rep("[],", n)
       local probe = string.format("table(columns: %d, %s%s)", n, inset and "inset: " .. inset .. ", " or "", cells)
       local padding = "measure(box(inset: " .. (inset or "table.inset") .. ", [])).width"
+      -- A metadata-only layout can shrink to zero inside a list. Size the block
+      -- to the available width of its actual container before querying it.
       blocks:insert(pandoc.RawBlock("typst", string.format([[
-#layout(pdfmd-size => context [
+#block(width: 100%%)[#layout(pdfmd-size => context [
 #metadata((kind: "T", table: "%d", line: pdfmd-size.width / 1pt,
   sep: measure(%s).width / 1pt / %d,
   inset: %s / 1pt,
@@ -176,7 +178,7 @@ function M.dump(doc, options)
       for _, row in ipairs(body.body) do row_dump(row) end
     end
     for _, row in ipairs(tbl.foot.rows) do row_dump(row) end
-    if typst then blocks:insert(pandoc.RawBlock("typst", "])")) end
+    if typst then blocks:insert(pandoc.RawBlock("typst", "])]")) end
     probes[tostring(number)] = blocks
     return pandoc.RawBlock("pdfmd-measure-probe", tostring(number))
   end
