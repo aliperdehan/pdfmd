@@ -772,8 +772,8 @@ Chinese and the other scripts.
 ## 8. The PDF that carries its source
 
 ```sh
-pdfmd report --attach-source          # the merged source goes into report.pdf as an attachment
-pdfmd report --bundle                 # ... and the data/files its LaTeX reads
+pdfmd report --attach-source          # source, referenced data and LaTeX inputs go into report.pdf
+pdfmd report --bundle                 # also attach the original referenced image files
 pdfmd report --bundle all             # ... the whole folder except output and housekeeping
 pdfmd --restore report.pdf --list     # what the PDF carries and what a rebuild needs; writes nothing
 pdfmd --restore report.pdf            # report.restored/ with the layout back: report.md, metadata/, parts/, tables/ ...
@@ -790,17 +790,18 @@ pdfmd-options:
 ```
 
 What the attachment is: the assembled Markdown with metadata, preamble, filters, the cited bibliography entries and CSL
-folded in, a manifest of the original layout, the data files of `.csv` blocks, and the build history file. Images come out
-of the PDF itself (a JPEG byte for byte, others as the same pixels, an SVG or PDF figure as a vector PDF), so a plain
-attach needs no bundle for them. `--bundle` is for what the PDF does not draw (CSV data, `\input` files, listings).
+folded in, a manifest of the original layout, and the build history file when present. A plain attachment also
+carries referenced data and LaTeX inputs, including CSV data, `\input` files and listings. Restore can recover
+images drawn in the PDF itself (a JPEG byte for byte, others as the same pixels, an SVG or PDF figure as a vector
+PDF). Use `--bundle` to carry the original image files as well.
 
 - **Comments.** A plain attachment strips comments by default. An explicit PDF bundle keeps comments and excerpt
   records. Use `--strip-comments` when you want to bundle files without those comments or records.
   `strip-comments: false`, or a per-kind setting
   (`[preamble, bibliography]`, `{markdown: false}`, `--keep-comments-in metadata`) keeps them; with the `metadata`
   kind kept the restored YAML files and front matter are the original text.
-- **Safety.** `--restore` never overwrites and never writes a path outside its folder. A folder you linked elsewhere is
-  followed. A restored Lua filter is code: read it first.
+- **Safety.** `--restore` refuses a symbolic link as the destination folder. It also refuses any path that resolves
+  outside the destination or would overwrite an existing file. Read restored Lua filters before building.
 - **A report for a lab course:** put `attach-source: true` and `strip-comments: false` in the shared `metadata.yaml`;
   every PDF is then also a complete, editable copy of the report minus the photographs.
 
@@ -900,14 +901,15 @@ same spelling rules find a section by its heading (`pdfmd 'notes#tyche'`). To ma
 
 ## 11. Finishing a PDF
 
-All off unless asked, done on the finished PDF with pypdf, so they work with every engine.
+The bookmark, header, footer, link attachment and metadata options below are opt-in operations on the finished
+PDF using pypdf. `--paper` sets the page size during the build.
 
 ```sh
 pdfmd report --bookmarks                       # bookmarks from the headings, if the engine made none
 pdfmd report --header "{title},,{date}" --footer ",Page {page} of {pages},{header}"
 pdfmd report --attach-links                    # the local files the text links to travel inside the PDF
 pdfmd report --pdf-title "Kinetics" --pdf-author "A. Writer" --pdf-keywords "rate, order" --pdf-subject "Lab 3"
-pdfmd report --paper letter
+pdfmd report --paper letter                    # build on Letter-sized pages
 ```
 
 A template is `left,middle,right`; `{page} {pages} {header} {date} {title}` are filled per page; `\,` is a literal comma.
@@ -1049,7 +1051,7 @@ Each call runs the command-line tool, so a document builds exactly as `pdfmd` wo
 
 | I want to ... | Options |
 |---|---|
-| choose the output | `-o FILE`, `-t FORMAT`, `-d`, `--self-contained`, `-p` (slides), `--open` |
+| choose the output | `-o FILE`, `-t FORMAT`, `-d`, `--self-contained`, `-p` (slides), `--open`, `--paper SIZE` |
 | choose the engine | `-e ENGINE\|FAMILY`, `pdfmd-options.pdf-engine` |
 | build many files | `-b`, `-r`, `-i`, `--exclude-unnumbered`, `--recursive`, `-j`, `--section`, `--split`, `--list-parts` |
 | stop part-way | `--stop-at markdown\|tex`, `--assemble-only`, `--embed-metadata`, `--unpack`, `--slim` |
@@ -1060,7 +1062,7 @@ Each call runs the command-line tool, so a document builds exactly as `pdfmd` wo
 | raw pieces | `--raw`, `--no-raw`, `--raw-for` |
 | history | `--history`, `--history-all`, `--history-diff`, `--history-restore`, `--no-restored-note`, `--init-backups`, `--backup-folder`, `--global`, `--stamp`, `--stamp-mode`, `--stamp-store`, `--stamp-partial`, `--no-stamp-partial`, `--history-to-file`, `--history-to-notes`, `--merge-history`, `--backup`, `--backup-format` |
 | fonts and scripts | `-f`, `--fallback`, `--missing`, `--check-fonts`, `--translit`, `--emoji-fallback` |
-| PDF finishing | `--bookmarks`, `--header`, `--footer`, `--attach-links`, `--shrink`, `--no-shrink`, `--pdf-title`, `--pdf-author`, `--pdf-subject`, `--pdf-keywords`, `--paper` |
+| PDF finishing | `--bookmarks`, `--header`, `--footer`, `--attach-links`, `--shrink`, `--no-shrink`, `--pdf-title`, `--pdf-author`, `--pdf-subject`, `--pdf-keywords` |
 | cache | `--cache`, `--cache-location`, `--cache-plots`, `--no-cache`, `--clear-cache`, `--cache-info` |
 | Word / direct builds | `--check-docx`, `--init-reference`, `--apply-defaults` |
 | check the source | `--check`, `--check-ignore`, `--strict`, `--max-asset-mb`, `--max-output-mb` |

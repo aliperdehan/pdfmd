@@ -1,5 +1,11 @@
 # Changelog — pdfmd.py
 
+## v3.34.336g — 2026-12-03
+
+Pre-edit state: commit `c4e5abb`. Describe the inputs carried by a plain source attachment,
+what an explicit bundle adds, and the restore destination checks. Identify --paper as
+a build setting. The documentation-consistency and changelog-wrap tests pass.
+
 ## v3.34.336f — 2026-12-03
 
 Pre-edit state: commit `18a32ce`. Distinguish standard names from the YAML discovery
