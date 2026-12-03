@@ -72,6 +72,7 @@ History: notes entries 3ac-3bg (3.28-3.29 releases), D15/D25/D27 (Typst parity, 
 - ONE SVG chain for diagrams and SVG images (D101): the existing converters first (rsvg-convert, inkscape, cairosvg), then Typst (vector PDF for LaTeX, PNG for Word), then resvg (fetched by `pdfmd --install diagram:resvg`, SHA-256 checked); `--doctor` lists the chain and a WARN names what would draw a diagram when nothing can. [entry]
   A cached PNG remains usable when its sidecar cannot be updated.
 - Chemistry pictures: SMILES blocks (RDKit engine built; chemfig/mol2chemfig and Indigo engines NOT built; `cache.smiles` off by default; palette colour|bw). See the roadmap decision "built, moved or kept" (D151 lists chemistry as a move-out candidate).
+  The SMILES interpreter and working directory, the PDF-image cache and the Office profile path are passed as writer variables. Use the documented route options in the document.
 - Terminal view (`--view`, `--to ansi`): a pager and ANSI writer with linear maths; limits: spanning table cells, stacked maths (levels b/c), code highlighting, the vendored inkmd parser's quote-after-list bug (fix upstream then re-vendor; never edit `lib/pdfmd_inkmd` by hand). Images in the terminal via the kitty graphics protocol: decided "yes, after the queue", but FIRST a spike of Unicode placeholders in Ghostty (they survive a pager); if they fail, no pager for documents with drawn images. [entry 3dm/D84]
 
 ## 5. Pictures and the derivatives step (3dv)

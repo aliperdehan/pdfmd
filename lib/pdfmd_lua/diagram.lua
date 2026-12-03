@@ -11,7 +11,7 @@
 -- warning. Attributes: `caption="..."` (a figure; `{#fig:id}` works with pandoc-crossref), `width=`, `engine=` (Graphviz:
 -- dot, neato, fdp, sfdp, circo, twopi), `theme=` (Mermaid), `layout=` (D2: dagre, elk).
 --
--- Configuration arrives as metadata written by pdfmd, the same keys raw.lua reads: `pdfmd-raw-cache` (where pictures are
+-- Configuration arrives in writer variables set by pdfmd, the same keys raw.lua reads: `pdfmd-raw-cache` (where pictures are
 -- kept), `pdfmd-raw-rel` (flat Markdown: the folder's name beside the output), `pdfmd-flat` (flat Markdown is on).
 --
 -- These fields arrive through a writer variable set by pdfmd. Time limit: `pdfmd-diagram-timeout` (seconds; absent = no limit), `pdfmd-diagram-python` and `pdfmd-diagram-runner`
@@ -301,8 +301,11 @@ end
 
 function Pandoc(doc)
   if family == nil then return nil end
-  local given = doc.meta["pdfmd-raw-cache"]
-  if given then cache_dir = pandoc.utils.stringify(given) end
+  local variables = PANDOC_WRITER_OPTIONS.variables
+  local encoded = variables["pdfmd-raw-config"]
+  local config = encoded and pandoc.json.decode(tostring(encoded)) or {}
+  local given = config["pdfmd-raw-cache"]
+  if given then cache_dir = given end
   if not cache_dir then return nil end
   if os.getenv("PDFMD_LIVE_ROOT") and (not pdfmd_live_project_path or not pdfmd_live_project_path(cache_dir)) then
     if doc.meta["pdfmd-live-verbose"] then
@@ -310,10 +313,10 @@ function Pandoc(doc)
     end
     cache_dir = os.getenv("TMPDIR") .. "/diagrams"
   end
-  if doc.meta["pdfmd-raw-rel"] then cache_rel = pandoc.utils.stringify(doc.meta["pdfmd-raw-rel"]) end
-  flat = doc.meta["pdfmd-flat"] ~= nil
+  cache_rel = config["pdfmd-raw-rel"]
+  flat = variables["pdfmd-flat"] ~= nil
   local variable = PANDOC_WRITER_OPTIONS.variables["pdfmd-diagram-config"]
-  local config = variable and pandoc.json.decode(tostring(variable)) or {}
+  config = variable and pandoc.json.decode(tostring(variable)) or {}
   local seconds = config["pdfmd-diagram-timeout"]
   limit = seconds and (math.tointeger(seconds) or seconds)
   python, runner = config["pdfmd-diagram-python"], config["pdfmd-diagram-runner"]

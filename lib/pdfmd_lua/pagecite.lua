@@ -113,12 +113,11 @@ local function restore(el)
   return el
 end
 return {{Pandoc = function(doc)
-  local path = doc.meta["pdfmd-pagecite-config"]
+  local path = PANDOC_WRITER_OPTIONS.variables["pdfmd-pagecite-config"]
   if not path then return doc end
   local file = assert(io.open(pandoc.utils.stringify(path), "rb"))
   config = pandoc.json.decode(file:read("*a"))["pdfmd-pagecite"]
   file:close()
-  doc.meta["pdfmd-pagecite-config"] = nil
   doc = doc:walk({Para = function(el) el.content = process(el.content, {}); return el end,
                  Plain = function(el) el.content = process(el.content, {}); return el end})
   -- Restore only after all marker recognition, so an escaped marker can never be reconsidered.

@@ -786,7 +786,8 @@ end
 function Pandoc(doc)
   writer_widths = doc.meta["pdfmd-writer-widths"] == true and FORMAT ~= "latex" and FORMAT ~= "beamer"
   doc.meta["pdfmd-writer-widths"] = nil
-  local directory, layout = doc.meta["pdfmd-width-cache-dir"], doc.meta["pdfmd-width-cache-layout"]
+  local variables = PANDOC_WRITER_OPTIONS.variables
+  local directory, layout = variables["pdfmd-width-cache-dir"], variables["pdfmd-width-cache-layout"]
   if directory and layout then
     cache_dir = pandoc.utils.stringify(directory)
     local metadata = {}
@@ -798,7 +799,6 @@ function Pandoc(doc)
     end
     cache_layout = pandoc.utils.stringify(layout) .. pandoc.write(pandoc.Pandoc({}, metadata), "json")
   end
-  doc.meta["pdfmd-width-cache-dir"], doc.meta["pdfmd-width-cache-layout"] = nil, nil
   GLOBAL.chars = char_budget(pandoc.utils.stringify(doc.meta["pdfmd-table-chars"] or ""))
   GLOBAL.fallback_chars = char_budget(setting(doc.meta, "table-chars", "table-chars-fallback"))
     or char_budget(pandoc.utils.stringify(doc.meta["pdfmd-table-chars-fallback"] or "")) or FALLBACK_BUDGET
@@ -820,7 +820,7 @@ function Pandoc(doc)
     local value = number_of(setting(doc.meta, key))
     if value ~= nil then GLOBAL[key] = value end
   end
-  if doc.meta["pdfmd-measure-role"] and pandoc.utils.stringify(doc.meta["pdfmd-measure-role"]) == "dump" then
+  if tostring(variables["pdfmd-measure-role"]) == "dump" then
     local measuring = dofile(PANDOC_SCRIPT_FILE:match("^(.*[/\\])") .. "table_measure.lua")
     return measuring.dump(doc, table_options)
   end

@@ -412,7 +412,7 @@ def width_cache_args(width_filter: Path, command: list[str], cwd: Path) -> list[
         else:
             digest.update(value.encode("utf-8"))
         digest.update(b"\0")
-    return ["-M", f"pdfmd-width-cache-dir={root}", "-M", f"pdfmd-width-cache-layout={digest.hexdigest()}"]
+    return ["-V", f"pdfmd-width-cache-dir={root}", "-V", f"pdfmd-width-cache-layout={digest.hexdigest()}"]
 
 
 @contextmanager

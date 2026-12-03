@@ -1156,20 +1156,21 @@ local function without_latex(value)
 end
 
 function Meta(meta)
+  local variables = PANDOC_WRITER_OPTIONS.variables
   current_meta = meta
   local stripped = false
   if meta["header-includes"] ~= nil and chem_client then chem.header = chem_client.latex_of(meta["header-includes"]) end
-  if meta["pdfmd-office-python"] then chem.python = stringify(meta["pdfmd-office-python"]) end
-  if meta["pdfmd-office-chem-cache"] then chem.store = stringify(meta["pdfmd-office-chem-cache"]) end
+  if variables["pdfmd-office-python"] then chem.python = tostring(variables["pdfmd-office-python"]) end
+  if variables["pdfmd-office-chem-cache"] then chem.store = tostring(variables["pdfmd-office-chem-cache"]) end
   for _, key in ipairs({"header-includes", "include-before", "include-after"}) do
     if meta[key] ~= nil then meta[key] = without_latex(meta[key]); stripped = true end
   end
-  if meta["pdfmd-office-latex"] then settings.latex = stringify(meta["pdfmd-office-latex"]) end
+  if variables["pdfmd-office-latex"] then settings.latex = tostring(variables["pdfmd-office-latex"]) end
   if meta.figureTitle then crossref_titles.figure = stringify(meta.figureTitle) end
   if meta.tableTitle then crossref_titles.table = stringify(meta.tableTitle) end
-  if meta["pdfmd-office-report"] then settings.report = stringify(meta["pdfmd-office-report"]) end
-  if meta["pdfmd-office-profile"] then
-    local path = stringify(meta["pdfmd-office-profile"])
+  if variables["pdfmd-office-report"] then settings.report = tostring(variables["pdfmd-office-report"]) end
+  if variables["pdfmd-office-profile"] then
+    local path = tostring(variables["pdfmd-office-profile"])
     local ok, loaded = pcall(dofile, path)
     if ok and type(loaded) == "table" then
       profile.ignore = {}
@@ -1181,20 +1182,20 @@ function Meta(meta)
       io.stderr:write("[pdfmd] the office profile " .. path .. " could not be loaded: " .. tostring(loaded) .. "\n")
     end
   end
-  if meta["pdfmd-office-preamble"] then settings.preamble = stringify(meta["pdfmd-office-preamble"]) end
-  if meta["pdfmd-office-path"] then
+  if variables["pdfmd-office-preamble"] then settings.preamble = tostring(variables["pdfmd-office-preamble"]) end
+  if variables["pdfmd-office-path"] then
     local separator = package.config:sub(1, 1) == "\\" and ";" or ":"
     settings.path = {}
-    for folder in (stringify(meta["pdfmd-office-path"]) .. separator):gmatch("([^" .. separator .. "]+)" .. separator) do
+    for folder in (tostring(variables["pdfmd-office-path"]) .. separator):gmatch("([^" .. separator .. "]+)" .. separator) do
       settings.path[#settings.path + 1] = folder
     end
   end
-  if meta["pdfmd-office-mode"] then settings.mode = stringify(meta["pdfmd-office-mode"]) end
-  if meta["pdfmd-office-fragments"] then settings.fragments = stringify(meta["pdfmd-office-fragments"]) end
-  if meta["pdfmd-office-wanted"] then settings.wanted = stringify(meta["pdfmd-office-wanted"]) end
-  settings.typst_document = meta["pdfmd-office-typst-document"] ~= nil
-  if meta["pdfmd-office-labels"] then
-    local file = io.open(stringify(meta["pdfmd-office-labels"]), "r")
+  if variables["pdfmd-office-mode"] then settings.mode = tostring(variables["pdfmd-office-mode"]) end
+  if variables["pdfmd-office-fragments"] then settings.fragments = tostring(variables["pdfmd-office-fragments"]) end
+  if variables["pdfmd-office-wanted"] then settings.wanted = tostring(variables["pdfmd-office-wanted"]) end
+  settings.typst_document = variables["pdfmd-office-typst-document"] ~= nil
+  if variables["pdfmd-office-labels"] then
+    local file = io.open(tostring(variables["pdfmd-office-labels"]), "r")
     if file then
       local ok, data = pcall(pandoc.json.decode, file:read("a"), false)
       file:close()

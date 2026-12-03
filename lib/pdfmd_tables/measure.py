@@ -53,7 +53,7 @@ def dump_command(command: list[str], output: Path, filter_path: Path, writer: st
         i += 1
     if str(filter_path) not in result and "--lua-filter=" + str(filter_path) not in result:
         result += ["--lua-filter", str(filter_path)]
-    return [*result, "-t", writer, "-s", "-o", str(output), "-M", "pdfmd-measure-role=dump"]
+    return [*result, "-t", writer, "-s", "-o", str(output), "-V", "pdfmd-measure-role=dump"]
 
 
 def engine_options(command: list[str]) -> list[str]:
@@ -201,7 +201,7 @@ def prepare(command: list[str], engine: str, sources: list[Path], metadata: list
                 raise ValueError("measurement cache path leaves its own folder")
             assets.mkdir(parents=True, exist_ok=True)
             dump = core.headers_as_metadata(dump_command(command, source, filter_path, writer))
-            dump += ["-M", "pdfmd-measure-assets=" + str(assets)]
+            dump += ["-V", "pdfmd-measure-assets=" + str(assets)]
             check(run(dump, cwd, env, verbose), "measurement Pandoc")
             text = source.read_text(encoding="utf-8")
             if ("<pdfmd-measure>" if engine == "typst" else "\\pdfmdmeasure{") not in text:

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import os
 import shutil
 import subprocess
@@ -281,10 +282,9 @@ class HelperFailure(unittest.TestCase):
     def test_a_helper_that_cannot_start_is_named_in_the_warning_and_the_text_is_still_mapped(self):
         directory = Path(tempfile.mkdtemp(prefix="pdfmd-ascii-helper-"))
         self.addCleanup(shutil.rmtree, directory, True)
-        config = directory / "ascii.yaml"
-        config.write_text('pdfmd-ascii: {command: "' + str(directory / "no-such-python").replace("\\", "/") + '", script: "x.py", '
-                          'missing: question, report: "' + (directory / "r.json").as_posix() + '", smart: all}\n', encoding="utf-8")
-        done = subprocess.run(["pandoc", "-f", "markdown", "-t", "plain", "--metadata-file", str(config), "--lua-filter",
+        config = "pdfmd-ascii=" + json.dumps({"command": (directory / "no-such-python").as_posix(),
+                                             "script": "x.py", "report": (directory / "r.json").as_posix()})
+        done = subprocess.run(["pandoc", "-f", "markdown", "-t", "plain", "-V", config, "--lua-filter",
                                str(ROOT / "lib" / "pdfmd_lua" / "ascii.lua")], input="Caf\u00e9 \u65e5.\n", capture_output=True, text=True,
                               encoding="utf-8")
         self.assertEqual(done.returncode, 0, done.stderr)

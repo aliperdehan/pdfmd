@@ -3,6 +3,7 @@ Pandoc, and the real command line."""
 
 from __future__ import annotations
 
+import json
 import os
 import shutil
 import subprocess
@@ -103,10 +104,8 @@ class Filter(unittest.TestCase):
         (self.folder / "doc.md").write_text(DOCUMENT, encoding="utf-8")
 
     def convert(self, target: str, table: dict, *filters: Path) -> str:
-        config = self.folder / "config.yaml"
-        import json
-        config.write_text(json.dumps({"pdfmd-raw": table, "pdfmd-raw-cache": (self.folder / "cache").as_posix()}), encoding="utf-8")
-        command = [PANDOC, "doc.md", "-t", target, "--metadata-file", str(config)]
+        config = {"pdfmd-raw": table, "pdfmd-raw-cache": (self.folder / "cache").as_posix()}
+        command = [PANDOC, "doc.md", "-t", target, "-V", "pdfmd-raw-config=" + json.dumps(config)]
         for item in filters or (RAW_LUA,):
             command += ["--lua-filter", str(item)]
         done = subprocess.run(command, capture_output=True, text=True, cwd=self.folder)
@@ -191,11 +190,10 @@ class PdfImages(unittest.TestCase):
                        text=True, check=True, capture_output=True)
         (self.folder / "d.md").write_text('---\ntitle: T\n---\n\n![the figure](fig.pdf)\n\nRaw: <img src="fig.pdf" width="80">\n',
                                           encoding="utf-8")
-        import json
-        (self.folder / "cfg.yaml").write_text(json.dumps({"pdfmd-raw-cache": (self.folder / "cache").as_posix()}), encoding="utf-8")
+        self.config = "pdfmd-raw-config=" + json.dumps({"pdfmd-raw-cache": (self.folder / "cache").as_posix()})
 
     def html(self, *filters):
-        command = [PANDOC, "d.md", "-t", "html", "--metadata-file", "cfg.yaml"]
+        command = [PANDOC, "d.md", "-t", "html", "-V", self.config]
         for item in filters:
             command += ["--lua-filter", str(item)]
         return subprocess.run(command, capture_output=True, text=True, cwd=self.folder).stdout
@@ -207,7 +205,7 @@ class PdfImages(unittest.TestCase):
         self.assertEqual(len(list((self.folder / "cache").glob("*.svg"))), 1)       # one picture, kept by its content
 
     def test_other_writers_are_left_alone(self):
-        done = subprocess.run([PANDOC, "d.md", "-t", "latex", "--metadata-file", "cfg.yaml", "--lua-filter", str(PDF_LUA)],
+        done = subprocess.run([PANDOC, "d.md", "-t", "latex", "-V", self.config, "--lua-filter", str(PDF_LUA)],
                               capture_output=True, text=True, cwd=self.folder)
         self.assertIn("fig.pdf", done.stdout)
 
@@ -223,6 +221,30 @@ class PdfImages(unittest.TestCase):
 
 @needs_pandoc(3, 0)
 class CommandLine(unittest.TestCase):
+    def test_raw_internal_metadata_is_ignored(self):
+        with tempfile.TemporaryDirectory() as directory:
+            folder = Path(directory)
+            keys = ("pdfmd-smiles-python", "pdfmd-smiles-dir", "pdfmd-smiles", "pdfmd-raw-cache",
+                    "pdfmd-raw-rel", "pdfmd-raw-work", "pdfmd-raw-preamble", "pdfmd-flat")
+            raw = "".join(f"{key}: unused\n" for key in keys)
+            document = folder / "doc.md"
+            metadata = folder / "linked.yaml"
+            for linked in (False, True):
+                with self.subTest(linked=linked):
+                    document.write_text(("---\n" + raw + "---\n\n" if not linked else "") + "Text.\n",
+                                        encoding="utf-8")
+                    if linked:
+                        metadata.write_text(raw, encoding="utf-8")
+                    done = subprocess.run(
+                        [sys.executable, str(ROOT / "scripts/pdfmd"), str(document), "-t", "html", "--json",
+                         *(["--metadata-file", str(metadata)] if linked else [])],
+                        cwd=folder, env={**os.environ, **cache_env(folder / "xdg")}, capture_output=True,
+                        text=True, encoding="utf-8")
+                    self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+                    self.assertIn("internal-key-ignored", done.stdout)
+                    for key in keys:
+                        self.assertIn(f"{key} is internal", done.stderr)
+
     @unittest.skipUnless(PANDOC, "needs Pandoc")
     def test_one_multiline_latex_command_keeps_every_argument(self):
         with tempfile.TemporaryDirectory(prefix="pdfmd-raw-command-") as folder:

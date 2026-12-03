@@ -11,7 +11,6 @@ ASCII_FORMATS moved here unchanged in v3.33.275; the build and output-name calle
 
 from __future__ import annotations
 
-import hashlib
 import json
 import sys
 from pathlib import Path
@@ -59,7 +58,7 @@ def flat_writer(target_format: str, settings: dict | None) -> str:
 
 
 def flat_filter_args(settings: dict, target: str = "gfm") -> list[str]:
-    """The arguments that make a build flat: its settings (a metadata file) and pdfmd_lua/flat.lua, which must be last."""
+    """The arguments that make a build flat: its settings (a writer variable) and pdfmd_lua/flat.lua, which must be last."""
     try:
         import pdfmd_lua
         filter_path = pdfmd_lua.path("flat")
@@ -68,13 +67,9 @@ def flat_filter_args(settings: dict, target: str = "gfm") -> list[str]:
     if filter_path is None:
         raise SystemExit(f"--to {target} needs pdfmd_lua/flat.lua (install pdfmd-cli; a lone copy of pdfmd.py has only "
                          f"Pandoc's own writer: --to {'plain' if target == 'txt' else 'gfm+raw'})")
-    config = {"pdfmd-flat": {"scripts": settings["scripts"], "title": bool(settings["title"]), "target": target}}
-    digest = hashlib.sha1(json.dumps(config, sort_keys=True).encode("utf-8")).hexdigest()[:16]
-    map_file = core.cache_root() / "flat" / f"{digest}.yaml"
-    if not map_file.is_file():
-        map_file.parent.mkdir(parents=True, exist_ok=True)
-        map_file.write_text(json.dumps(config) + "\n", encoding="utf-8")
-    return ["--metadata-file", str(map_file), "--lua-filter", str(filter_path)]
+    config = {"scripts": settings["scripts"], "title": bool(settings["title"]), "target": target}
+    return ["-V", "pdfmd-flat=" + json.dumps(config), "--lua-filter", str(filter_path)]
+
 
 
 def split_ascii_target(name: str) -> tuple[str, bool]:
@@ -111,11 +106,10 @@ def ascii_filter_args(scratch: Path, missing: str, smart: bool = False) -> list[
     if filter_path is None:
         raise SystemExit("--to ascii needs pdfmd_lua/ascii.lua and pdfmd_flat (install pdfmd-cli; a lone copy of "
                          "pdfmd.py cannot make ASCII text)")
-    config = {"pdfmd-ascii": {"command": Path(sys.executable).as_posix(), "script": Path(core.__file__).resolve().as_posix(),
-                              "missing": missing, "report": (scratch / "report.json").as_posix(), "smart": "keep" if smart else "all"}}
-    map_file = scratch / "ascii.yaml"
-    map_file.write_text(json.dumps(config) + "\n", encoding="utf-8")
-    return ["--metadata-file", str(map_file), "--lua-filter", str(filter_path)]
+    config = {"command": Path(sys.executable).as_posix(), "script": Path(core.__file__).resolve().as_posix(),
+              "missing": missing, "report": (scratch / "report.json").as_posix(), "smart": "keep" if smart else "all"}
+    return ["-V", "pdfmd-ascii=" + json.dumps(config), "--lua-filter", str(filter_path)]
+
 
 
 def ascii_finish(output: Path, scratch: Path, missing: str, md_path: Path) -> str | None:

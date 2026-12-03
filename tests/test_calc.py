@@ -1336,7 +1336,7 @@ class PartBuiltAlone(unittest.TestCase):
         self.assertEqual(lines[0].split("\t")[1], "11.82")          # the LAST definition of V, at full precision
         self.assertEqual(lines[0].split("\t")[2], "2dp")
         self.assertEqual(lines[1].split("\t")[1:], ["2.9550000000000001", ""])
-        done = subprocess.run([PANDOC, "-f", "markdown", "-t", "plain", "--wrap=none", "--lua-filter", str(CALC_LUA), "-M", f"pdfmd-calc-seed={dump}"],
+        done = subprocess.run([PANDOC, "-f", "markdown", "-t", "plain", "--wrap=none", "--lua-filter", str(CALC_LUA), "-V", f"pdfmd-calc-seed={dump}"],
                               input="`V`{=} and `n * 2`{=2dp} and `t`{=}\n", capture_output=True, text=True, encoding="utf-8")
         self.assertEqual(done.stderr, "")
         self.assertEqual(done.stdout.strip(), "11.82 and 5.91 and 2.101")

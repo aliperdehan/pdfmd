@@ -14,7 +14,7 @@
 -- Every block of a document is drawn by ONE call of `python3 pdfmd_smiles` (RDKit is imported once). Where the drawing cannot be
 -- done (RDKit missing, a structure that does not read) the block stays as it is, with one warning.
 --
--- Configuration arrives as metadata written by pdfmd: `pdfmd-smiles` (the resolved settings), `pdfmd-smiles-python` (the
+-- Configuration arrives in writer variables set by pdfmd: `pdfmd-smiles` (the resolved settings), `pdfmd-smiles-python` (the
 -- interpreter), `pdfmd-smiles-dir` (the pdfmd_smiles folder) and the keys diagram.lua reads (`pdfmd-raw-cache`, `pdfmd-raw-rel`,
 -- `pdfmd-flat`).
 
@@ -148,19 +148,16 @@ end
 
 function Pandoc(doc)
   if family == nil then return nil end
-  flat = doc.meta["pdfmd-flat"] ~= nil
+  local variables = PANDOC_WRITER_OPTIONS.variables
+  local encoded = variables["pdfmd-raw-config"]
+  local config = encoded and pandoc.json.decode(tostring(encoded)) or {}
+  flat = variables["pdfmd-flat"] ~= nil
   if family == "md" and not flat then return nil end        -- plain Markdown without a folder beside it keeps the block
-  local given = doc.meta["pdfmd-raw-cache"]
-  if given then cache_dir = pandoc.utils.stringify(given) end
-  if not cache_dir then return nil end
-  if doc.meta["pdfmd-raw-rel"] then cache_rel = pandoc.utils.stringify(doc.meta["pdfmd-raw-rel"]) end
-  local python = doc.meta["pdfmd-smiles-python"] and pandoc.utils.stringify(doc.meta["pdfmd-smiles-python"]) or "python3"
-  local folder = doc.meta["pdfmd-smiles-dir"] and pandoc.utils.stringify(doc.meta["pdfmd-smiles-dir"]) or nil
-  if not folder then return nil end
-  local settings = {}
-  if doc.meta["pdfmd-smiles"] then
-    for key, value in pairs(doc.meta["pdfmd-smiles"]) do settings[key] = pandoc.utils.stringify(value) end
-  end
+  cache_dir, cache_rel = config["pdfmd-raw-cache"], config["pdfmd-raw-rel"]
+  local python = config["pdfmd-smiles-python"] or "python3"
+  local folder = config["pdfmd-smiles-dir"]
+  if not cache_dir or not folder then return nil end
+  local settings = config["pdfmd-smiles"] or {}
 
   local items, sources = {}, {}
   local function gather(el)

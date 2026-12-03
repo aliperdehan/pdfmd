@@ -1990,12 +1990,18 @@ The same permissions handle executable and Lua reader paths. Use
 `--allow-document-limits tool-paths` or `options.allow-document-tool-paths`;
 project files can use bare names by default.
 
+pdfmd reserves the top-level metadata that carries its Lua helpers' executable
+and file paths, cache locations and related controls. Front matter and linked
+metadata that set a reserved key emit `internal-key-ignored`. Use the documented
+`pdfmd-options` settings for diagrams, raw content and SMILES, the output flags
+for flat Markdown and ASCII, and an Office profile selected by normal discovery
+or the user config.
+
 - `pandoc-memory` compares heap sizes across k, m and g units. An empty
   document value can only remove a finite cap with permission.
 - `diagram-timeout` counts seconds, with zero disabling drawing and a negative
   value requesting an unlimited run.
-  Diagram tool and runner metadata are internal. Front matter and linked metadata
-  must use `pdfmd-options.diagram-timeout` to set the limit.
+  Set the limit through `pdfmd-options.diagram-timeout`.
 - `shrink-timeout` counts seconds. Zero and negative values request an unlimited shrink run.
 - `soffice-timeout` counts seconds. Zero disables LibreOffice and a negative value requests an unlimited run.
 - `max-asset-mb` limits the size of an image or data file before a warning. Explicit CLI zero turns the budget off.

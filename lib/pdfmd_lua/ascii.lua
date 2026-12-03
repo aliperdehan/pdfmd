@@ -9,12 +9,13 @@
 -- bytes percent-encoded. What the writer itself makes (Pandoc's plain writer sets math in Unicode, `E = mc²`, and a
 -- writer with smart typography writes the quotes and dashes of the text) is mapped afterwards by pdfmd, on the file.
 --
--- Configuration arrives as metadata written by pdfmd: `pdfmd-ascii` = {command, script, missing, report, smart}.
+-- Configuration arrives in a writer variable set by pdfmd: `pdfmd-ascii` = {command, script, missing, report, smart}.
 
 local config = nil
 
-local function read_config(meta)
-  local setting = meta["pdfmd-ascii"]
+local function read_config()
+  local encoded = PANDOC_WRITER_OPTIONS.variables["pdfmd-ascii"]
+  local setting = encoded and pandoc.json.decode(tostring(encoded))
   if type(setting) ~= "table" then return false end
   config = {
     command = pandoc.utils.stringify(setting.command),
@@ -72,7 +73,7 @@ local function split(text, count)
 end
 
 local function asciify(doc)
-  if not read_config(doc.meta) then return nil end
+  if not read_config() then return nil end
   local list = collect(doc)
   local answers = {}
   if #list > 0 then

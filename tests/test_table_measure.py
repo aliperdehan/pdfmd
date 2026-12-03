@@ -335,7 +335,7 @@ class MeasuredAlgorithm(unittest.TestCase):
         from tests.test_table_widths import FILTER
         text = "| Plain | Language |\n|---|---|\n| `word  word` | `word word`{.python} |\n"
         command = ["pandoc", "-f", "markdown", "-t", "latex", "--lua-filter", str(FILTER),
-                   "-M", "pdfmd-column-estimate=measure", "-M", "pdfmd-measure-role=dump"]
+                   "-M", "pdfmd-column-estimate=measure", "-V", "pdfmd-measure-role=dump"]
         for options, expected in (([], (2, 1)), (["--listings"], (1, 1)), (["--no-highlight"], (2, 2))):
             with self.subTest(options=options):
                 done = subprocess.run([*command, *options], input=text, capture_output=True, encoding="utf-8", check=True)

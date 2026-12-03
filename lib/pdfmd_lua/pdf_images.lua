@@ -63,10 +63,12 @@ local function is_pdf(src)
   return src:gsub("%?.*$", ""):gsub("#.*$", ""):lower():match("%.pdf$") ~= nil
 end
 
-local function Meta(meta)
-  active = html or (markdown and meta["pdfmd-flat"] ~= nil)
-  if meta["pdfmd-raw-cache"] then cache_dir = pandoc.utils.stringify(meta["pdfmd-raw-cache"]) end
-  if meta["pdfmd-raw-rel"] then cache_rel = pandoc.utils.stringify(meta["pdfmd-raw-rel"]) end
+local function Meta()
+  local variables = PANDOC_WRITER_OPTIONS.variables
+  local encoded = variables["pdfmd-raw-config"]
+  local config = encoded and pandoc.json.decode(tostring(encoded)) or {}
+  active = html or (markdown and variables["pdfmd-flat"] ~= nil)
+  cache_dir, cache_rel = config["pdfmd-raw-cache"], config["pdfmd-raw-rel"]
 end
 
 local function Image(el)

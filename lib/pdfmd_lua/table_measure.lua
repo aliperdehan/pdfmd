@@ -104,7 +104,7 @@ function M.dump(doc, options)
   local format = typst and "typst" or "latex"
   local inset = typst and typst_inset()
   local probes = {}
-  local assets = doc.meta["pdfmd-measure-assets"]
+  local assets = PANDOC_WRITER_OPTIONS.variables["pdfmd-measure-assets"]
   local image = measurement_image(assets and pandoc.utils.stringify(assets))
   local latex_probe_options
   local function code_breaks(inline)

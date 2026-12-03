@@ -702,15 +702,15 @@ end
   return pandoc.Pandoc({pandoc.Para({pandoc.Str(ok and "temporary-cache" or "project-cache")})})
 end
 ''', encoding="utf-8")
-        @contextlib.contextmanager
-        def filters(document, metadata):
-            yield ["-V", 'pdfmd-diagram-config={"pdfmd-diagram-off":true}',
-                   "--lua-filter", str(ROOT / "lib/pdfmd_lua/diagram.lua"), "--lua-filter", str(probe)]
-        core = Core(self.root, filters=filters)
         for folder, temporary in ((self.root.parent / "outside-cache", True), (self.root / "local-cache", False)):
+            @contextlib.contextmanager
+            def filters(document, metadata):
+                yield ["-V", 'pdfmd-diagram-config={"pdfmd-diagram-off":true}',
+                       "-V", "pdfmd-raw-config=" + json.dumps({"pdfmd-raw-cache": str(folder)}),
+                       "--lua-filter", str(ROOT / "lib/pdfmd_lua/diagram.lua"), "--lua-filter", str(probe)]
+            core = Core(self.root, filters=filters)
             with self.subTest(folder=folder.name):
-                text = "---\npdfmd-raw-cache: " + json.dumps(str(folder)) + "\n---\n\n```dot\nx\n```\n"
-                status, answer = core.handle("POST", "/api/render", {"path": "report.md", "text": text})
+                status, answer = core.handle("POST", "/api/render", {"path": "report.md", "text": "```dot\nx\n```\n"})
                 self.assertEqual(status, 200, answer)
                 self.assertIn("temporary-cache" if temporary else "project-cache", answer["html"])
                 self.assertEqual(folder.exists(), not temporary)

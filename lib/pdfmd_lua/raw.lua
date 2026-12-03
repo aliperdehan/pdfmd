@@ -26,7 +26,7 @@ local FAMILY = {
   html = "html", html4 = "html", html5 = "html", epub = "html", epub2 = "html", epub3 = "html", slidy = "html",
   slideous = "html", revealjs = "html", s5 = "html", dzslides = "html", chunkedhtml = "html",
   docx = "office", odt = "office", opendocument = "office", pptx = "office", openxml = "office",
-  gfm = "md",          -- flat Markdown (--to gfm), only when pdfmd marks the build (`pdfmd-flat` in the metadata)
+  gfm = "md",          -- flat Markdown (--to gfm), only when pdfmd marks the build (`pdfmd-flat` in the writer variables)
   plain = "md",        -- flat text (--to txt): the same, but no picture is drawn (a text file cannot show one)
 }
 local SYNTAX = {
@@ -62,23 +62,19 @@ local function warn(key, message)
 end
 
 local function read_config(meta)
-  local raw = meta["pdfmd-raw"]
-  if family == "md" and meta["pdfmd-flat"] == nil then return end
+  local variables = PANDOC_WRITER_OPTIONS.variables
+  local encoded = variables["pdfmd-raw-config"]
+  local config = encoded and pandoc.json.decode(tostring(encoded)) or {}
+  local raw = config["pdfmd-raw"]
+  if family == "md" and not variables["pdfmd-flat"] then return end
   if type(raw) ~= "table" or family == nil then return end
   local list = raw[family]
   if list == nil then return end
   included = {}
-  if pandoc.utils.type(list) == "List" then
-    for _, item in ipairs(list) do included[pandoc.utils.stringify(item)] = true end
-  else
-    included[pandoc.utils.stringify(list)] = true
-  end
-  if meta["pdfmd-raw-cache"] then cache_dir = pandoc.utils.stringify(meta["pdfmd-raw-cache"]) end
-  if meta["pdfmd-raw-work"] then work_dir = pandoc.utils.stringify(meta["pdfmd-raw-work"]) end
-  if meta["pdfmd-raw-rel"] then cache_rel = pandoc.utils.stringify(meta["pdfmd-raw-rel"]) end
-  if meta["pdfmd-raw-preamble"] then
-    for _, item in ipairs(meta["pdfmd-raw-preamble"]) do preamble_files[#preamble_files + 1] = pandoc.utils.stringify(item) end
-  end
+  for _, item in ipairs(list) do included[item] = true end
+  cache_dir = config["pdfmd-raw-cache"] or cache_dir
+  cache_rel, work_dir = config["pdfmd-raw-rel"], config["pdfmd-raw-work"]
+  preamble_files = config["pdfmd-raw-preamble"] or {}
   if meta["header-includes"] then
     -- the LaTeX the writer would put in the header: markdown-looking lines (a `$..$`) come back as TeX
     local function tex_of(value)
@@ -95,8 +91,8 @@ local function read_config(meta)
       header_tex[1] = tex_of(value)
     end
   end
-  office_reads_tex = meta["pdfmd-office-latex"] ~= nil
-  chem_after = meta["pdfmd-chem-python"] ~= nil
+  office_reads_tex = variables["pdfmd-office-latex"] ~= nil
+  chem_after = variables["pdfmd-chem-python"] ~= nil
 end
 
 local function file_exists(path)

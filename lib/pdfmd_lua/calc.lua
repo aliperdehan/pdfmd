@@ -2260,7 +2260,7 @@ return {{Pandoc = function(doc)
   CENTER = align ~= nil and pandoc.utils.stringify(align):lower() == "center"
   local constants = doc.meta["pdfmd-calc-constants"]
   local constant_lines = constants and block_lines(pandoc.utils.stringify(constants)) or {}
-  local seed = doc.meta["pdfmd-calc-seed"]
+  local seed = PANDOC_WRITER_OPTIONS.variables["pdfmd-calc-seed"]
   seed = seed and pandoc.utils.stringify(seed) or nil
   if seed and seed:match("%.json$") then
     local file = io.open(seed, "r")

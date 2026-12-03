@@ -277,24 +277,24 @@ def office_reference(md_path: Path, metadata_files: list[Path], variables: list[
                 md_path, metadata_files, options, core.office_package_folders(md_path, metadata_files, no_auto))
             if profile is not None:
                 note("OFFICE", f"{md_path}: profile {core.display_path(profile)}")
-            arguments.filter_arguments = ["-M", f"pdfmd-office-latex={'images' if latex == 'images' else 'auto'}",
-                                          "-M", f"pdfmd-office-report={arguments.report}"]
+            arguments.filter_arguments = ["-V", f"pdfmd-office-latex={'images' if latex == 'images' else 'auto'}",
+                                          "-V", f"pdfmd-office-report={arguments.report}"]
             if target == "typst":
                 # a title a house style's cover took out goes back into the PDF's properties by a `set document` in
                 # the body; engine selection already requires Typst 0.12 or newer
-                arguments.filter_arguments += ["-M", "pdfmd-office-typst-document=true"]
+                arguments.filter_arguments += ["-V", "pdfmd-office-typst-document=true"]
             if labels is not None:
-                arguments.filter_arguments += ["-M", f"pdfmd-office-labels={labels}"]
+                arguments.filter_arguments += ["-V", f"pdfmd-office-labels={labels}"]
             # where a file the document pulls in (\input, a package's chemicals.tex) may be: its own folder, the
             # metadata and preamble folders, as the PDF build finds them
             places = [md_path.parent, *core.accessory_directories(md_path.parent, md_path.stem),
                       *(item.parent for item in metadata_files),
                       *(item.parent for item in (core.find_preambles(md_path.parent, md_path.stem, [])
                                                   if not core.discovery_disabled(no_auto, "preamble") else []))]
-            arguments.filter_arguments += ["-M", "pdfmd-office-path=" + os.pathsep.join(
+            arguments.filter_arguments += ["-V", "pdfmd-office-path=" + os.pathsep.join(
                 dict.fromkeys(str(Path(item).resolve()) for item in places))]
             if profile is not None:
-                arguments.filter_arguments += ["-M", f"pdfmd-office-profile={profile}"]
+                arguments.filter_arguments += ["-V", f"pdfmd-office-profile={profile}"]
             # the document's preamble: a profile reads its options, the converter of \ce and siunitx its \sisetup
             # and the house packages it loads (v3.28.9: before, it was passed only with a profile)
             parts = []
@@ -307,11 +307,11 @@ def office_reference(md_path: Path, metadata_files: list[Path], variables: list[
             if parts:
                 preamble_copy = Path(scratch) / "preamble.txt"
                 preamble_copy.write_text("\n".join(parts), encoding="utf-8")
-                arguments.filter_arguments += ["-M", f"pdfmd-office-preamble={preamble_copy}"]
+                arguments.filter_arguments += ["-V", f"pdfmd-office-preamble={preamble_copy}"]
             # pdfmd_chem runs in this Python (the one with pdfmd's packages), not whatever python3 is first on PATH
-            arguments.filter_arguments += ["-M", f"pdfmd-office-python={sys.executable}"]
+            arguments.filter_arguments += ["-V", f"pdfmd-office-python={sys.executable}"]
             # its answers, kept between the two runs of the filter (the collect run's for the render run)
-            arguments.filter_arguments += ["-M", f"pdfmd-office-chem-cache={Path(scratch) / 'chem.json'}"]
+            arguments.filter_arguments += ["-V", f"pdfmd-office-chem-cache={Path(scratch) / 'chem.json'}"]
             # last: other filters (a house style's own) have shaped the document by then
             arguments.filter_arguments += ["--lua-filter", str(Path(module.__file__).parent / "office.lua")]
             if ebook:

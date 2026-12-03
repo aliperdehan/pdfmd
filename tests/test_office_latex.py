@@ -118,9 +118,9 @@ class Translators(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             (root / "d.md").write_text(text, encoding="utf-8")
-            done = subprocess.run(["pandoc", "d.md", "--lua-filter", str(FILTER), "-M", "pdfmd-office-latex=auto",
-                                   "-M", f"pdfmd-office-python={Path(sys.executable).as_posix()}",
-                                   "-M", f"pdfmd-office-report={root / 'report.json'}", *arguments], cwd=root,
+            done = subprocess.run(["pandoc", "d.md", "--lua-filter", str(FILTER), "-V", "pdfmd-office-latex=auto",
+                                   "-V", f"pdfmd-office-python={Path(sys.executable).as_posix()}",
+                                   "-V", f"pdfmd-office-report={root / 'report.json'}", *arguments], cwd=root,
                                   capture_output=True, text=True, encoding="utf-8")
             self.assertEqual(done.returncode, 0, done.stderr)
             report = json.loads((root / "report.json").read_text(encoding="utf-8"))
@@ -144,7 +144,7 @@ class Translators(unittest.TestCase):
 
     def test_without_python_latex_draws_them(self):
         _, report, stderr = self.filtered("\\ce{H2O} and \\qty{5}{\\mL}\n", "-t", "native",
-                                          "-M", "pdfmd-office-python=/nonexistent/python3")
+                                          "-V", "pdfmd-office-python=/nonexistent/python3")
         self.assertEqual(stderr.count("could not run"), 1)                  # one WARN, and the build goes on
         self.assertEqual([item["tex"] for item in report["left_over"]], ["\\ce{H2O}"])  # Pandoc's reader knows \\qty
 
@@ -190,7 +190,7 @@ class Documents(unittest.TestCase):
         source = self.root / "d.md"
         source.write_text(markdown, encoding="utf-8")
         done = subprocess.run(["pandoc", str(source), "-o", str(self.root / "d.docx"), "--lua-filter", str(FILTER),
-                               "-M", f"pdfmd-office-python={Path(sys.executable).as_posix()}", *extra],
+                               "-V", f"pdfmd-office-python={Path(sys.executable).as_posix()}", *extra],
                               capture_output=True, text=True, encoding="utf-8", cwd=self.root)
         self.assertEqual(done.returncode, 0, done.stderr)
         return zipfile.ZipFile(self.root / "d.docx").read("word/document.xml").decode("utf-8")
@@ -237,7 +237,7 @@ class Documents(unittest.TestCase):
         self.assertIn("<pic:pic", xml)
 
     def test_latex_off_leaves_pandocs_own_behaviour(self):
-        xml = self.document_xml("Water \\ce{H2O}.\n", "-M", "pdfmd-office-latex=off")
+        xml = self.document_xml("Water \\ce{H2O}.\n", "-V", "pdfmd-office-latex=off")
         self.assertNotIn("subscript", xml)      # Pandoc drops the raw command; no chemistry was made
 
     @needs_pandoc(3, 4, why="Word tables take a style from 3.4; the equation table is plain before")
@@ -249,7 +249,7 @@ class Documents(unittest.TestCase):
     def test_the_report_names_what_was_left_out(self):
         report = self.root / "r.json"
         self.document_xml("A \\prelab{1} and\n\n\\begin{tikzpicture}\\draw (0,0)--(1,1);\\end{tikzpicture}\n",
-                          "-M", f"pdfmd-office-report={report}")
+                          "-V", f"pdfmd-office-report={report}")
         data = json.loads(report.read_text(encoding="utf-8"))
         kinds = sorted(item["kind"] for item in data["left_over"])
         self.assertEqual(kinds, ["block", "inline"])
@@ -321,7 +321,7 @@ class Anchors(unittest.TestCase):
         (self.root / "d.md").write_text(markdown, encoding="utf-8")
         target = ["-o", output] if "." in output else ["-t", output]
         done = subprocess.run(["pandoc", "d.md", *target, *before, "--lua-filter", str(FILTER),
-                               "-M", f"pdfmd-office-python={Path(sys.executable).as_posix()}"], capture_output=True,
+                               "-V", f"pdfmd-office-python={Path(sys.executable).as_posix()}"], capture_output=True,
                               text=True, encoding="utf-8", cwd=self.root)
         self.assertEqual(done.returncode, 0, done.stderr)
         return done
@@ -387,6 +387,20 @@ MINIMAL_PDF = (b"%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n2 0 obj<<
 
 @unittest.skipUnless(PANDOC, "needs Pandoc")
 class Profile(unittest.TestCase):
+    def test_document_cannot_supply_an_internal_profile(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "d.md").write_text(
+                "---\ntitle: T\npdfmd-office-profile: missing.lua\n"
+                "pdfmd-options: {office: {labels: off}}\n---\n\nText.\n", encoding="utf-8")
+            done = subprocess.run([sys.executable, str(ROOT / "scripts/pdfmd"), "d.md", "-o", "d.docx", "--json"],
+                                  cwd=root, capture_output=True, text=True, encoding="utf-8",
+                                  env={**os.environ, "PDFMD_CONFIG": "off"})
+            self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+            self.assertIn("internal-key-ignored", done.stdout)
+            self.assertIn("pdfmd-office-profile is internal", done.stderr)
+            self.assertNotIn("could not be loaded", done.stderr)
+
     def test_a_profile_says_what_a_house_macro_means(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
@@ -418,9 +432,9 @@ class Profile(unittest.TestCase):
                 '  return {h.number_caption(t, "table") or t}\nend}}\n', encoding="utf-8")
             (root / "d.md").write_text("---\ntitle: T\n---\n\n```{=latex}\n\\setcounter{table}{4}\\records{x}%\n{ignored}\n```\n",
                                        encoding="utf-8")
-            done = subprocess.run(["pandoc", "d.md", "-o", "d.docx", "--lua-filter", str(FILTER), "-M",
-                                   f"pdfmd-office-profile={root / 'office.lua'}", "-M", f"pdfmd-office-path={root / 'lib'}",
-                                   "-M", "pdfmd-office-latex=auto"], cwd=root, capture_output=True, text=True)
+            done = subprocess.run(["pandoc", "d.md", "-o", "d.docx", "--lua-filter", str(FILTER), "-V",
+                                   f"pdfmd-office-profile={root / 'office.lua'}", "-V", f"pdfmd-office-path={root / 'lib'}",
+                                   "-V", "pdfmd-office-latex=auto"], cwd=root, capture_output=True, text=True)
             self.assertEqual(done.returncode, 0, done.stderr)
             xml = zipfile.ZipFile(root / "d.docx").read("word/document.xml").decode()
             self.assertIn("<w:tbl>", xml)
@@ -528,7 +542,7 @@ class DisplayBlocks(unittest.TestCase):
             (root / "d.md").write_text("```{=latex}\n\\par\\nointerlineskip\n\\[\\ce{H2O} = \\SI{5}{\\milli\\liter}\\]\n\\par\\nointerlineskip\n```\n",
                                        encoding="utf-8")
             done = subprocess.run(["pandoc", "d.md", "-o", "d.docx", "--lua-filter", str(FILTER),
-                                   "-M", f"pdfmd-office-python={Path(sys.executable).as_posix()}"], cwd=root,
+                                   "-V", f"pdfmd-office-python={Path(sys.executable).as_posix()}"], cwd=root,
                                   capture_output=True, text=True, encoding="utf-8")
             self.assertEqual(done.returncode, 0, done.stderr)
             self.assertNotIn("Could not convert", done.stderr)
@@ -825,8 +839,8 @@ class Properties(unittest.TestCase):
         return done
 
     def filtered(self, writer: str, *arguments: str) -> str:
-        done = subprocess.run(["pandoc", "d.md", "-t", writer, "-s", "--lua-filter", str(FILTER), "-M",
-                               f"pdfmd-office-profile={self.root / 'office.lua'}", "-M", "pdfmd-office-latex=auto",
+        done = subprocess.run(["pandoc", "d.md", "-t", writer, "-s", "--lua-filter", str(FILTER), "-V",
+                               f"pdfmd-office-profile={self.root / 'office.lua'}", "-V", "pdfmd-office-latex=auto",
                                *arguments], cwd=self.root, capture_output=True, text=True)
         self.assertEqual(done.returncode, 0, done.stderr)
         return done.stdout
@@ -867,10 +881,10 @@ class Properties(unittest.TestCase):
         self.assertIn('<meta name="author" content="A. One" />', page)
         self.assertIn('<meta name="author" content="B. Two" />', page)
         wanted = '#set document(title: "Reduction of trans-Cinnamaldehyde, \\"a\\\\b\\"", author: ("A. One", "B. Two",))'
-        self.assertIn(wanted, self.filtered("typst", "-M", "pdfmd-office-typst-document=true"))
+        self.assertIn(wanted, self.filtered("typst", "-V", "pdfmd-office-typst-document=true"))
         self.assertNotIn("#set document(", self.filtered("typst"))          # pdfmd did not say the Typst takes it
         # in columns Pandoc 3.1.3's template puts the body in a container, where Typst refuses a document set rule
-        self.assertNotIn("#set document(", self.filtered("typst", "-M", "pdfmd-office-typst-document=true",
+        self.assertNotIn("#set document(", self.filtered("typst", "-V", "pdfmd-office-typst-document=true",
                                                          "-V", "columns=2"))
         # a long title on one line, as Pandoc writes its own (WeasyPrint kept the line breaks in the PDF's Title)
         (self.root / "d.md").write_text(COVERED.replace(
@@ -879,7 +893,7 @@ class Properties(unittest.TestCase):
 
     def test_a_document_that_keeps_its_title_is_left_alone(self):
         (self.root / "office.lua").write_text("return {}\n", encoding="utf-8")
-        self.assertNotIn("#set document(", self.filtered("typst", "-M", "pdfmd-office-typst-document=true"))
+        self.assertNotIn("#set document(", self.filtered("typst", "-V", "pdfmd-office-typst-document=true"))
         self.assertEqual(self.filtered("html5").count("<title>"), 1)
 
     def test_a_partial_builds_title_meta(self):

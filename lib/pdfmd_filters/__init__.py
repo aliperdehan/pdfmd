@@ -604,7 +604,7 @@ def raw_filter_args(sources: Path | list[Path], no_auto: list[str] | None, metad
                     flat_text: bool = False) -> list[str]:
     """The filters of pdfmd_lua for non-Markdown pieces: raw.lua when `raw` asks for it (any writer), pdf_images.lua
     when a document names a PDF image (it acts for HTML writers only: a browser cannot show a PDF). Both read the
-    picture cache folder and the table from one metadata file written here."""
+    picture cache folder and the table from a writer variable set here."""
     try:
         import pdfmd_lua
         raw_filter, pdf_filter = pdfmd_lua.path("raw"), pdfmd_lua.path("pdf_images")
@@ -626,13 +626,12 @@ def raw_filter_args(sources: Path | list[Path], no_auto: list[str] | None, metad
     if table is None and not html_images and not pdf_images and not diagrams and not smiles:
         return []
     folder = core.cache_root() / "raw"
-    # Pandoc reads a string in a metadata file as Markdown, where a backslash escapes: a Windows path keeps forward slashes
-    config: dict = {"pdfmd-raw-cache": literal((folder / "pictures").as_posix())}
+    config: dict = {"pdfmd-raw-cache": (folder / "pictures").as_posix()}
     if flat_pictures is not None:       # flat Markdown: the pictures it needs sit beside the output, linked by a relative path
-        config = {"pdfmd-raw-cache": literal(flat_pictures.as_posix()), "pdfmd-raw-rel": literal(flat_pictures.name),
-                  "pdfmd-raw-work": literal((folder / "pictures").as_posix())}       # the SVGs go beside the output, the drawn PDFs stay in the cache
+        config = {"pdfmd-raw-cache": flat_pictures.as_posix(), "pdfmd-raw-rel": flat_pictures.name,
+                  "pdfmd-raw-work": (folder / "pictures").as_posix()}       # the SVGs go beside the output, the drawn PDFs stay in the cache
     if preamble:            # a LaTeX picture is drawn with the document's own preamble
-        config["pdfmd-raw-preamble"] = [literal(Path(item).as_posix()) for item in preamble]
+        config["pdfmd-raw-preamble"] = [Path(item).as_posix() for item in preamble]
     if table is not None:
         config["pdfmd-raw"] = table
     diagram = {}
@@ -664,12 +663,7 @@ def raw_filter_args(sources: Path | list[Path], no_auto: list[str] | None, metad
                       file=sys.stderr)
     if smiles:
         config.update(smiles_config(files[0], metadata_files))
-    digest = hashlib.sha1(json.dumps(config, sort_keys=True).encode("utf-8")).hexdigest()[:16]
-    map_file = folder / "maps" / f"{digest}.yaml"
-    if not map_file.is_file():
-        map_file.parent.mkdir(parents=True, exist_ok=True)
-        map_file.write_text(json.dumps(config, ensure_ascii=False) + "\n", encoding="utf-8")
-    args = ["--metadata-file", str(map_file)]
+    args = ["-V", "pdfmd-raw-config=" + json.dumps(config)]
     if table is not None or html_images:
         args += ["--lua-filter", str(raw_filter)]
     if pdf_images:
@@ -763,7 +757,7 @@ SMILES_BLOCK_RE = re.compile(r"(?mi)^[ \t]*(?:`{3,}|~{3,}|:{3,})[ \t]*\{?[ \t]*\
 
 
 def smiles_config(md_path: Path, metadata_files: list[Path]) -> dict:
-    """The metadata smiles.lua reads: the resolved `pdfmd-options.smiles` (document, metadata files, config; the first place to set
+    """The settings smiles.lua reads: the resolved `pdfmd-options.smiles` (document, metadata files, config; the first place to set
     a field wins), the interpreter that has RDKit (pdfmd's own) and the folder of the drawing step."""
     try:
         import pdfmd_smiles
@@ -774,8 +768,8 @@ def smiles_config(md_path: Path, metadata_files: list[Path]) -> dict:
     except pdfmd_smiles.SmilesError as error:
         raise UsageError(f"{core.display_path(md_path)}: {error}")
     return {"pdfmd-smiles": {key: str(value) for key, value in settings.items()},
-            "pdfmd-smiles-python": literal(Path(sys.executable).as_posix()),
-            "pdfmd-smiles-dir": literal(Path(pdfmd_smiles.__file__).resolve().parent.as_posix())}
+            "pdfmd-smiles-python": Path(sys.executable).as_posix(),
+            "pdfmd-smiles-dir": Path(pdfmd_smiles.__file__).resolve().parent.as_posix()}
 
 
 # A fenced block written in a diagram language (pdfmd_lua/diagram.lua draws it): ```mermaid, ```{.d2 caption="..."}, ```dot
@@ -842,9 +836,9 @@ def chem_filter_args(sources: list[Path], metadata_files: list[Path], preamble_f
     shipped = pdfmd_lua.path("chem")
     if shipped is None:
         return []
-    args = ["-M", f"pdfmd-chem-python={sys.executable}"]
+    args = ["-V", f"pdfmd-chem-python={sys.executable}"]
     if preamble_files:
-        args += ["-M", "pdfmd-chem-preamble=" + os.pathsep.join(str(item) for item in preamble_files)]
+        args += ["-V", "pdfmd-chem-preamble=" + os.pathsep.join(str(item) for item in preamble_files)]
     return args + ["--lua-filter", str(shipped)]
 
 

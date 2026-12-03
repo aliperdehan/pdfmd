@@ -23,7 +23,7 @@
 -- plain words above a table, and no Markdown (nor HTML) left to write: tables, definition lists and line blocks are the
 -- plain writer's own.
 --
--- Configuration arrives as metadata written by pdfmd: `pdfmd-flat` = {scripts = "unicode|html|drop|ascii", title = true|false,
+-- Configuration arrives in a writer variable set by pdfmd: `pdfmd-flat` = {scripts = "unicode|html|drop|ascii", title = true|false,
 -- target = "gfm|txt"}.
 
 -- Pandoc before 3.2 has no pandoc.Caption: a table's caption is the table {long, short} (as in csv_table.lua).
@@ -45,8 +45,9 @@ local function truthy(value)
   return text == "true" or text == "yes" or text == "on" or text == "1"
 end
 
-local function read_config(meta)
-  local setting = meta["pdfmd-flat"]
+local function read_config()
+  local encoded = PANDOC_WRITER_OPTIONS.variables["pdfmd-flat"]
+  local setting = encoded and pandoc.json.decode(tostring(encoded))
   if type(setting) ~= "table" then return end
   flat = true
   if setting.scripts then config.scripts = pandoc.utils.stringify(setting.scripts):lower() end
@@ -543,7 +544,7 @@ if text_format then       -- the plain writer has its own definition lists, line
 end
 
 local function flatten(doc)
-  read_config(doc.meta)
+  read_config()
   if not flat then return nil end
   doc = number_headings(doc)
   local head = config.title and title_block(doc.meta) or pandoc.Blocks{}

@@ -266,7 +266,7 @@ def filter_args(sources: Path | list[Path], metadata: list[Path], options: list[
         path.parent.mkdir(parents=True, exist_ok=True)
         core.atomic_write_text(path, payload)
     # --metadata-file strings are parsed as Markdown; the Lua side reads JSON directly instead.
-    return ["-M", f"pdfmd-pagecite-config={path.as_posix()}", "--lua-filter", str(shipped)]
+    return ["-V", f"pdfmd-pagecite-config={path.as_posix()}", "--lua-filter", str(shipped)]
 
 
 def native_uses(document: Path, metadata: list[Path], text: str) -> bool:

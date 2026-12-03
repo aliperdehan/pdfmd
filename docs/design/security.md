@@ -41,9 +41,11 @@ with an explicit permission or folder trust.
 An out-of-range or non-finite limit emits `document-limit-invalid` and yields
 to a valid lower layer or the setting default. Individual adopting readers are listed in the
 reference under Document limits.
-reference under Document limits. Diagram limits and runner paths travel in a
-Pandoc writer variable set by pdfmd. Reserved diagram metadata in a document
-or linked metadata emits `internal-key-ignored` and is removed.
+Diagram limits, raw rendering and SMILES configuration, flat and ASCII output
+settings, Office inputs and outputs, table-cache controls, page citation
+configuration and calculator seed paths travel through Pandoc writer variables
+set by pdfmd. Reserved keys in a document or linked metadata emit
+`internal-key-ignored` and are removed.
 
 PDF backup retention prunes only when writing a distinct copy. A zero cap
 turns off new copies and leaves existing backups in place.

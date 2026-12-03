@@ -1,5 +1,18 @@
 # Changelog — pdfmd.py
 
+## v3.34.432 — 2026-12-03
+
+Pre-edit state: commit `1abf4c23`.
+
+Raw rendering, SMILES, the flat and ASCII writers, and the Office route now take private
+configuration through writer variables. The same applies to the chemistry helper, table
+cache, page citations and calculator seed files. The metadata guard strips those keys and
+reports internal-key-ignored.
+
+Regression tests cover front matter, linked metadata and Office profiles. Clean SMILES,
+PDF-image and profiled DOCX builds produced byte-identical output on Pandoc 3.1.3 and
+3.13. LibreOffice and Calibre were not exercised.
+
 ## v3.34.431a — 2026-12-04
 
 Pre-edit state: commit `ea3ce992`. The macOS LaTeX job installs BasicTeX and then its

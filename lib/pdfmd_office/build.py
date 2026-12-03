@@ -307,7 +307,7 @@ def build_office_pandoc(cmd: list[str], output: Path, arguments, pandoc_cwd: Pat
         suffix = output.suffix
     first[first.index("-o") + 1] = str(scratch / f"pass1{suffix}")
     wanted_path = scratch / "wanted.json"
-    first += ["-M", "pdfmd-office-mode=collect", "-M", f"pdfmd-office-wanted={wanted_path}"]
+    first += ["-V", "pdfmd-office-mode=collect", "-V", f"pdfmd-office-wanted={wanted_path}"]
     result = run(first, final=False)
     if result.returncode != 0:
         return result
@@ -328,7 +328,7 @@ def build_office_pandoc(cmd: list[str], output: Path, arguments, pandoc_cwd: Pat
     if not items:
         return run(cmd)
     store, failures = office_render_fragments(items, arguments, pandoc_cwd, verbose, debug)
-    final = list(cmd) + ["-M", "pdfmd-office-mode=render", "-M", f"pdfmd-office-fragments={store}"]
+    final = list(cmd) + ["-V", "pdfmd-office-mode=render", "-V", f"pdfmd-office-fragments={store}"]
     result = run(final)
     for item in items:
         if item["id"] in failures:

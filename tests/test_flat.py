@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import os
 import shutil
 import subprocess
@@ -76,9 +77,8 @@ class Filter(unittest.TestCase):
     def flatten(self, text: str, scripts: str = "unicode", title: bool = True, *extra: str) -> tuple[str, str]:
         source = self.directory / "doc.md"
         source.write_text(text, encoding="utf-8")
-        config = self.directory / "flat.yaml"
-        config.write_text(f'pdfmd-flat:\n  scripts: {scripts}\n  title: {"true" if title else "false"}\n', encoding="utf-8")
-        result = subprocess.run([PANDOC, str(source), "--metadata-file", str(config), "--lua-filter", str(FLAT_LUA),
+        config = "pdfmd-flat=" + json.dumps({"scripts": scripts, "title": title})
+        result = subprocess.run([PANDOC, str(source), "-V", config, "--lua-filter", str(FLAT_LUA),
                                  "-t", WRITER, "--wrap=none", *extra], capture_output=True, text=True, encoding="utf-8")
         self.assertEqual(result.returncode, 0, result.stderr)
         return result.stdout, result.stderr

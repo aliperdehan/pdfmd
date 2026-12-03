@@ -294,7 +294,7 @@ def calc_filter_args(sources: Path | list[Path], metadata_files: list[Path]) -> 
     if constants is not None:
         arguments += ["-M", "pdfmd-calc-constants=" + "\n".join(core.calc_constants_statements(constants))]
     if core.CALC_SEED is not None and not core.BUILD.get("scanning"):
-        arguments += ["-M", "pdfmd-calc-seed=" + str(core.CALC_SEED)]
+        arguments += ["-V", "pdfmd-calc-seed=" + str(core.CALC_SEED)]
     if core.CALC_BELOW is not None and not core.BUILD.get("scanning"):
         arguments += ["-M", "pdfmd-calc-below=" + str(core.CALC_BELOW)]
     if core.CALC_DUMP is not None and not core.BUILD.get("scanning"):
