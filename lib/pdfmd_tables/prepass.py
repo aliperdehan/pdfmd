@@ -211,9 +211,13 @@ def pandoc_column_limit(options, cwd) -> int:
     explicit = option_values(options, "--columns")
     try:
         value = explicit[-1] if explicit else defaults_value("columns", options, cwd)
-        return int(value) if value is not None else PANDOC_COLUMNS
+        if type(value) is int or isinstance(value, str):
+            limit = int(value)
+            if limit > 0:
+                return limit
     except (OSError, ValueError, TypeError, subprocess.SubprocessError):
-        return PANDOC_COLUMNS  # Pandoc reports invalid arguments itself.
+        pass  # Pandoc reports invalid arguments itself.
+    return PANDOC_COLUMNS
 
 
 def normalise_separators(text: str, *, colons: str | None = None, reader: str | None = None,

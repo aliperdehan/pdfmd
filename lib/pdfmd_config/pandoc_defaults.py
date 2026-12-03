@@ -61,28 +61,41 @@ def _merge_default(key: str, earlier, later):
 
 def defaults_option(name: str, directory: Path, command: list[str], seen: set[Path], key: str):
     """An option selected by a local defaults file (including its nested defaults)."""
-    text, path = template_source(name, directory, command, ".yaml", "defaults")
-    path = path.resolve()
-    if path in seen:
-        return None
-    seen.add(path)
-    try:
-        data = core.yaml.safe_load(text) if core.yaml is not None else {}
-    except core.yaml.YAMLError as error:
-        raise ValueError(f"invalid Pandoc defaults: {path}") from error
-    data = data if isinstance(data, dict) else {}
+    def visit(default):
+        text, path = template_source(default, directory, command, ".yaml", "defaults")
+        path = path.resolve()
+        if path in seen:
+            return iter(()), {}
+        seen.add(path)
+        try:
+            data = core.yaml.safe_load(text) if core.yaml is not None else {}
+        except core.yaml.YAMLError as error:
+            raise ValueError(f"invalid Pandoc defaults: {path}") from error
+        data = data if isinstance(data, dict) else {}
+        parents = data.get("defaults", [])
+        base = str(path.parent)
+        if isinstance(data.get(key), str):
+            data[key] = data[key].replace("${.}", base)
+        return (str(parent).replace("${.}", base)
+                for parent in (parents if isinstance(parents, list) else [parents])), data
+
+    # Each file overrides its inherited value after all its parents have been read.
+    parents, own = visit(name)
+    stack = []
     chosen = None
-    parents = data.get("defaults", [])
-    for parent in parents if isinstance(parents, list) else [parents]:
-        value = defaults_option(str(parent).replace("${.}", str(path.parent)), directory, command, seen, key)
+    while True:
+        parent = next(parents, None)
+        if parent is not None:
+            stack.append((parents, own, chosen))
+            parents, own = visit(parent)
+            chosen = None
+            continue
+        value = _merge_default(key, chosen, own[key]) if key in own else chosen
+        if not stack:
+            return value
+        parents, own, chosen = stack.pop()
         if value is not None:
             chosen = _merge_default(key, chosen, value)
-    if key in data:
-        value = data[key]
-        if isinstance(value, str):
-            value = value.replace("${.}", str(path.parent))
-        chosen = _merge_default(key, chosen, value)
-    return chosen
 
 
 def defaults_value(key: str, options: list[str], cwd: Path):

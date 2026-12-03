@@ -1,5 +1,12 @@
 # Changelog — pdfmd.py
 
+## v3.34.319 — 2026-12-03
+
+Pre-edit state: commit `b959c92`. [tables] A non-integer or non-finite defaults value could
+crash the table pre-pass even on prose. Use the 72-column fallback for invalid limits and
+walk defaults inheritance without Python recursion. The invalid-limit and deep-chain tests
+fail before the fix and pass with Pandoc 3.13 and 3.1.3.
+
 ## v3.34.318 — 2026-12-03
 
 Pre-edit state: commit `94712eb`. The native callout pass took the title's start offset

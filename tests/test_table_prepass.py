@@ -26,6 +26,27 @@ SPELLINGS = (
 
 
 class Source(unittest.TestCase):
+    def test_invalid_defaults_columns_and_deep_inheritance(self):
+        sys.path.insert(0, str(ROOT))
+        self.addCleanup(sys.path.pop, 0)
+        import pdfmd  # noqa: F401 - bind the YAML loader used by defaults
+        from pdfmd_tables.prepass import pandoc_column_limit
+
+        with tempfile.TemporaryDirectory() as name:
+            root = Path(name)
+            defaults = root / "first.yaml"
+            args = ["--defaults", str(defaults)]
+            for value in (".inf", "-.inf", ".nan", "40.5", "true", "[]", "0", "-1"):
+                with self.subTest(value=value):
+                    defaults.write_text(f"columns: {value}\n", encoding="utf-8")
+                    self.assertEqual(pandoc_column_limit(args, root), 72)
+            for index in range(sys.getrecursionlimit()):
+                defaults = root / f"{index}.yaml"
+                defaults.write_text(f"defaults: {index + 1}.yaml\n", encoding="utf-8")
+            (root / f"{sys.getrecursionlimit()}.yaml").write_text("columns: 91\n", encoding="utf-8")
+            self.assertEqual(pandoc_column_limit(["-d", "0.yaml"], root), 91)
+            self.assertEqual(pandoc_column_limit([*args, "--columns=40"], root), 40)
+
     def test_rewrites_only_the_separator_and_reports_its_line(self):
         sys.path.insert(0, str(ROOT / "lib"))
         self.addCleanup(sys.path.pop, 0)
@@ -225,6 +246,14 @@ class Writers(unittest.TestCase):
                     else:
                         expected = [[str(value) for value in columns] for columns in shares]
                     self.assertEqual(widths, expected)
+
+    def test_invalid_defaults_columns_reaches_pandoc_without_a_traceback(self):
+        (self.root / "doc.md").write_text("Ordinary prose.\n", encoding="utf-8")
+        (self.root / "bad.yaml").write_text("columns: .inf\n", encoding="utf-8")
+        done = subprocess.run([sys.executable, str(ROOT / "scripts" / "pdfmd"), "--to", "html",
+                               "--defaults", "bad.yaml", "doc.md"], cwd=self.root,
+                              capture_output=True, encoding="utf-8")
+        self.assertNotIn("Traceback (most recent call last)", done.stdout + done.stderr)
 
     def test_colon_normalisation_keeps_short_tables_at_natural_width(self):
         text = "| A | B |\n|:-:|" + "-" * 28 + "|\n| a | b |\n"
