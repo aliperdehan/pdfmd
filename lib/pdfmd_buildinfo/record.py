@@ -214,7 +214,7 @@ def write(folder: Path, text: str, ok: bool, keep: int, limit: int, when: dateti
         path = folder / file_name(when, ok, folder)
         temporary = folder / (path.name + ".tmp")
         try:
-            handle = temporary.open("x", encoding="utf-8", errors="replace")
+            handle = temporary.open("x", encoding="utf-8", errors="replace", newline="\n")
         except FileExistsError:
             continue
         try:

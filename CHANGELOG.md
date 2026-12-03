@@ -1,5 +1,12 @@
 # Changelog — pdfmd.py
 
+## v3.34.407 — 2026-12-03
+
+Pre-edit state: commit `a515246b`. A text-mode build record could exceed the
+byte cap under Windows newline translation. Write records with LF newlines so
+the clipped UTF-8 byte count matches the stored file. A regression simulating
+the Windows default failed before and passes after.
+
 ## v3.34.406 — 2026-12-03
 
 Pre-edit state: commit `c7e0086d`. The named diagram and table-carrier warnings

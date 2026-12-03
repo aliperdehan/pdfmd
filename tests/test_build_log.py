@@ -101,6 +101,19 @@ class Pure(unittest.TestCase):
         self.assertEqual(record.records(self.path), [second, first])
         self.assertEqual(sorted(p.name for p in self.path.iterdir()), sorted([first.name, second.name]))      # no .tmp left
 
+    def test_record_size_limit_applies_to_the_bytes_written_with_windows_defaults(self):
+        original_open = Path.open
+
+        def windows_open(path, *args, **kwargs):
+            if args and args[0] == "x":
+                kwargs.setdefault("newline", "\r\n")
+            return original_open(path, *args, **kwargs)
+
+        with mock.patch.object(Path, "open", windows_open):
+            result = record.write(self.path, "line\n" * 1024, True, 1, 1024, home="")
+        self.assertLessEqual(result.stat().st_size, 1024)
+        self.assertNotIn(b"\r\n", result.read_bytes())
+
     def test_simultaneous_writers_keep_both_records(self):
         when = datetime(2026, 10, 29, 14, 5, 33)
         both_named = Barrier(2)
