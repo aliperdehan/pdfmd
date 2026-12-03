@@ -1,5 +1,13 @@
 # Changelog — pdfmd.py
 
+## v3.34.279 — 2026-12-03
+
+Pre-edit state: commit `0992f32`. The figure measurement child received the chosen engine
+but lost command-line kit selections and executable pins. Pass through the requested kit
+stack, kit overrides and tool paths. The child-command regression checks repeated kits,
+explicit opt-outs and custom executable names without running kit code or launching a
+renderer.
+
 ## v3.34.278 — 2026-12-03
 
 Pre-edit state: commit `da49b3e`. Source checks missed citations that builds resolved from

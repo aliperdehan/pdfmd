@@ -10,6 +10,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # tests/, for isolation_support
 import isolation_support  # noqa: E402,F401  (the run's own cache, config and data folders: never the real ones)
@@ -452,6 +453,33 @@ class CommandLine(unittest.TestCase):
                 self.assertNotIn("[file-missing]", done.stdout)
                 self.assertNotIn("[link-missing]", done.stdout)
                 self.assertEqual("[asset-large]" in done.stdout, name == "single.md", done.stdout)
+
+    def test_figure_measurement_child_receives_cli_kits_and_tool_paths(self):
+        import pdfmd
+        from pdfmd_check import figures
+
+        doc = self.write("doc.md", "![Caption](figure.png){#fig-fit}\n")
+        pins = {name: str(self.directory / "custom tools" / path) for name, path in
+                (("typst-path", "typst-custom"), ("pandoc-path", "pandoc-custom"))}
+        pin_flags = [f"--{name}={place}" for name, place in pins.items()]
+        for kit_flags in (["--kit=lab", "--kit=style", "--kit-stack=folder"], ["--kit=none"], ["--kit="], []):
+            with self.subTest(kit_flags=kit_flags):
+                args = pdfmd.build_parser().parse_args(["--check", "-e", "typst", *kit_flags, *pin_flags, str(doc)])
+
+                def measure(command, *, env, **kwargs):
+                    self.assertIn("--engine=typst", command)
+                    self.assertEqual([flag for flag in command if flag.startswith("--kit")], kit_flags)
+                    for flag in pin_flags:
+                        self.assertIn(flag, command)
+                    Path(env[figures.REPORT_ENV]).write_text('[[1, "s", "fig-fit"]]', encoding="utf-8")
+
+                with patch.object(pdfmd, "TOOL_PATHS_CLI", pins), patch.object(pdfmd, "which", return_value="pandoc"), \
+                        patch.object(pdfmd, "select_engines", return_value=["typst"]), \
+                        patch.object(pdfmd, "resolve_engines", return_value=["typst"]), \
+                        patch.object(figures.subprocess, "run", side_effect=measure):
+                    problems = figures.figure_problems([Source("doc.md", doc.parent, doc.read_text(encoding="utf-8"))],
+                                                       doc, [], args, [])
+                self.assertEqual([problem.code for problem in problems], ["figure-too-tall"])
 
     @needs_pandoc(3, 1, 3)
     @unittest.skipUnless(shutil.which("typst"), "needs Typst")

@@ -83,6 +83,10 @@ def options(args, engines: list[str], pandoc_options: list[str]) -> list[str]:
     for flag, values in (("-V", args.variable), ("--css", args.css)):
         for value in values:
             result += [flag, value]
+    result.extend(f"--kit={kit}" for kit in args.kit or ())
+    if args.kit_stack is not None:
+        result.append(f"--kit-stack={args.kit_stack}")
+    result.extend(f"--{flag}={value}" for flag, value in core.TOOL_PATHS_CLI.items())
     if args.trust_embedded:
         result.append("--trust-embedded")
     if args.metadata_file == []:

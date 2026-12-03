@@ -2110,7 +2110,8 @@ the scaffold's folder, then the accessory folders.
 
 `figure-too-tall` compares a figure and its caption to the body of the page at their original sizes. It names the
 figure, gives the source line when available, and says whether the build shrinks it or keeps its original size.
-The check uses a temporary PDF with the selected LaTeX or Typst engine. It measures opted-out figures too.
+The check uses a temporary PDF with the selected LaTeX or Typst engine, command-line kits and tool paths.
+It measures opted-out figures too.
 
 A bare `pdfmd --install` prints every install kind with its approximate size, what it fetches and from where,
 its target folder and removal command. It fetches nothing. Bare `--install diagram` lists the tools;

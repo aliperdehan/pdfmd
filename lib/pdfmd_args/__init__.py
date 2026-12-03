@@ -758,7 +758,8 @@ def build_parser() -> argparse.ArgumentParser:
                              "matter that does not parse, or excerpt markers, locators and quotation problems. "
                              "Citation checks use local bibliography discovery and citation aliases. "
                              "A temporary LaTeX or Typst build can report figures that are too "
-                             "tall (figure-too-tall). Exit 1 on an error (also on a warning with --strict)")
+                             "tall (figure-too-tall), using the selected engine, kits and tool paths. "
+                             "Exit 1 on an error (also on a warning with --strict)")
     parser.add_argument("--check-ignore", action="append", metavar="CODE[,CODE]",
                         help="with --check: leave out these checks (also `pdfmd-options: {check-ignore: [heading-jump]}`; "
                              "one line: `<!-- pdfmd-check: ignore CODE -->` on it or the line above)")
