@@ -1,5 +1,13 @@
 # Changelog — pdfmd.py
 
+## v3.34.308 — 2026-12-03
+
+Pre-edit state: commit `566c6d9`. Removing an excerpt missed citations in discovered
+external metadata. Include those files in the location and removal scans, and refuse
+detachment until the author edits their citations. The CLI regression reproduced
+deletion with only a metadata citation and now verifies both refusal paths, a single
+reported location for shared metadata, and explicit force removal.
+
 ## v3.34.307 — 2026-12-03
 
 Pre-edit state: commit `9c3dc64`. Patch reports saved the

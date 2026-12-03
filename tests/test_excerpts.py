@@ -62,6 +62,23 @@ class CommandFixture:
 
 
 class Commands(CommandFixture, unittest.TestCase):
+    def test_removal_checks_external_metadata_without_rewriting_it(self):
+        self.command("add", "--key", "glass")
+        draft = self.write("draft.md", "An invented claim.\n")
+        self.write("other.md", "Another invented claim.\n")
+        metadata = self.write("metadata.yaml", "nocite: '[@x:1]'\n")
+        record = self.root / "excerpts.json"
+        originals = {path: path.read_bytes() for path in (draft, metadata, record)}
+
+        self.assertIn("is cited", self.command("remove", "1", code=1)["error"])
+        self.assertIn("external metadata", self.command("remove", "1", "--detach", code=1)["error"])
+        places = self.command("where", "1")
+        self.assertEqual([(Path(item["file"]).name, item["line"]) for item in places], [("metadata.yaml", 1)])
+        for path, original in originals.items():
+            self.assertEqual(path.read_bytes(), original)
+        self.command("remove", "1", "--force")
+        self.assertEqual(metadata.read_bytes(), originals[metadata])
+
     def test_renumber_rewrites_unambiguous_markers_after_a_merge(self):
         record = self.write("excerpts.json", json.dumps({
             "pdfmd-excerpts": 1, "next-id": 3, "sources": {}, "excerpts": [

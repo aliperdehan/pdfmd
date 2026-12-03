@@ -1328,7 +1328,8 @@ spaces. `edit` keeps unspecified fields; supplying parts replaces the parts list
 `--remark TEXT` makes a source-free note. `--file si` selects a supplement named
 in the source’s `more` mapping; a second file is named there by hand in this phase.
 
-`where` scans project Markdown and QMD files recursively, preserving source line
+`where` scans project Markdown and QMD files recursively and checks their
+discovered metadata files, preserving source line
 numbers, excluding hidden folders, code, comments, math, raw blocks and other
 record-file namespaces. It recognises `@x:ID`, `@x#ID`, `@KEY#ID` and `@KEY:ID`
 in bracketed, narrative, author-suppressed and mixed citations. It splits at
@@ -1341,8 +1342,9 @@ document, metadata, folder settings or global config, or use the `--setup` row.
 The default is `x`. Use one word of letters, digits, hyphens or underscores.
 The cross-reference prefixes `fig`, `tbl`, `eq`, `sec` and `lst` are reserved.
 
-A cited record can be removed with `--detach` to rewrite its citations, or with
-`--force` to leave its markers. `list --problems` shows records with warnings or errors. `export` groups records by source, with notes and citing places.
+A cited record can be removed with `--detach` to rewrite its Markdown citations, or with
+`--force` to leave its markers. Edit citations in external metadata before using
+`--detach`. `list --problems` shows records with warnings or errors. `export` groups records by source, with notes and citing places.
 It deliberately contains passages: keep this local review sheet private.
 
 **Excerpt citations.** In the pdfmd and Obsidian flavours, a build with an
@@ -1427,8 +1429,9 @@ In every JSON response, the top-level `api` field is the API version.
 markers. `PUT /api/excerpts?id=ID` updates the supplied fields and returns the
 record. Parts use the same structure as the record file. For a remark, send
 `{"kind":"remark","note":"..."}`. `DELETE /api/excerpts?id=ID` returns the
-removed ID. A cited record requires `{"detach":true}` to rewrite its citations
-or `{"force":true}` to keep the markers. `POST /api/excerpts/sources` takes
+removed ID. A cited record requires `{"detach":true}` to rewrite its Markdown
+citations or `{"force":true}` to keep the markers. Edit citations in external
+metadata before detaching. `POST /api/excerpts/sources` takes
 `key`, a project-relative `file` and optional `pages` (anchors or `labels`).
 Source registration returns the source entry. The API refuses paths outside
 the project, including symlinks that point outside it.

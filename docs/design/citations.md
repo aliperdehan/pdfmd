@@ -1,5 +1,5 @@
 # Design: citations, bibliographies and excerpts (draft 1, public-safe body)
-True as of pdfmd 3.34.304 (2026-12-03; full references in DOCX bridge parts checked).
+True as of pdfmd 3.34.308 (2026-12-03).
 Marks: [exists] found in the checkout by that script; [docs] documented (README, docs/reference.md, the `--setup` registry); [entry] only in an old entry, never re-checked.
 History: notes entries 3bo, 3fq, 3fr, 3fs, 3fp, D52/D53, D60-D61, D79-D83, D103, D107 (not re-read), Q74-Q75, Q82, N123 #3. The approved excerpts SPEC is queue/specs/3fq-excerpts.md in the notes (not re-read for this file).
 
@@ -35,6 +35,8 @@ Purpose: bind a passage or a box in a source PDF to a place in a Markdown draft,
 - Nothing verbatim leaves in any output: no hidden text, annotation, metadata or title attribute; `--bundle all` skips `excerpts.json`; build records and WARN lines carry ids and pages only; a canary-string test across every writer. ONE kind of build (no Colophon-only build); Colophon's render-pane jump uses a cache side file (which marker became which printed citation), never the output.
 - Checks (`pdfmd --excerpts check`, also `--check`): unknown id, never cited, key missing from the bibliography, source hash changed (boxes may be wrong), typed locator differs, a quotation next to a marker whose words are not in the record (whitespace-insensitive; `...`/`[...]` are gaps; bracketed insertions skipped), key mismatch in the long marker, overlap (prose outside quotation marks sharing N words in a row with a cited excerpt: `excerpt-overlap-words`). Hash and box checks only in the explicit check command.
 - Commands: `pdfmd --excerpts ACTION` (a flag, like `--serve`): `add`, `list`, `show`, `check`, `export` (review sheet), `detach` (markers -> plain citations; also what `--merge` and the attached source use), `import FILE.pdf --key KEY` (highlights saved in a PDF; Skim notes: `skim.py`). Deleting a cited record asks: detach / delete / cancel.
+  Location and removal scans include discovered metadata. Detachment during removal requires
+  the author to edit external metadata citations first, since those files can be shared.
 - Attach/bundle: an explicit PDF bundle keeps markers and stores `excerpts.json` separately; `--attach-source private` or `--keep-comments-in excerpts` lets passages travel (a NOTE says so); `--strip-comments` strips them. Stripped bundles identify inactive records by
   their JSON format marker regardless of the filename, and omit private record files and PDFs
   that carry them from assembled Markdown's embedded file blocks. Restore redirects an explicit folder

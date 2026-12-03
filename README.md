@@ -3039,13 +3039,15 @@ spaces. `edit` keeps unspecified fields; supplying parts replaces the parts list
 `--remark TEXT` makes a source-free note. `--file si` selects a supplement named
 in the source’s `more` mapping; a second file is named there by hand in this phase.
 
-`where` scans project Markdown and QMD files recursively, preserving source line
+`where` scans project Markdown and QMD files recursively and checks their
+discovered metadata files, preserving source line
 numbers and excluding hidden folders, code, comments, math, raw blocks and other
 record-file namespaces. It accepts both marker separators in bracketed, narrative,
 author-suppressed and mixed citations. Real bibliography keys take precedence
 over markers of the same spelling. The short marker prefix defaults to `x`;
 set `excerpt-prefix` to change it. A cited record can be removed with
-`remove --detach`, which replaces its markers, or `remove --force`, which leaves them.
+`remove --detach`, which replaces markers in the Markdown, or `remove --force`,
+which leaves them. Edit citations in external metadata before detaching.
 `list --problems` shows records with warnings or errors. `export` groups records by source, with notes and citing places.
 It deliberately contains passages: keep this local review sheet private.
 

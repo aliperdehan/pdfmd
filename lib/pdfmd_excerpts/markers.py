@@ -111,26 +111,34 @@ def project_documents(place, record_path, *, guard=None):
             if found == namespace)
 
 
-def locations(place, record_path, bibliography, data=None, *, guard=None, show=None):
+def citation_locations(place, record_path, bibliography, data=None, *, guard=None, show=None):
     from .resolution import Resolution, project
     show = show or core.display_path
     records = project(data) if data is not None else None
     warnings = set()
-    result = []
+    seen = set()
     for document, metadata in project_documents(place, record_path, guard=guard):
         prefix = prefix_setting(document, metadata)
-        text = document.read_text(encoding="utf-8")
-        scanned = citation_mask(text, document, metadata, include_metadata=True)
         from .discovery import bibliography as document_bibliography
         real_keys = {**bibliography, **document_bibliography(document, metadata, guard=guard)}
         state = Resolution(prefix, records, set(real_keys), [], (), messages=warnings)
-        for found in CITATION.finditer(scanned):
-            key = found[1] or found[2]
-            parsed = marker(key, prefix)
-            if key in real_keys:
-                state.resolve(key, diagnostics=True)
-            elif parsed is not None and (records is None or state.resolve(key) is not None):
-                ident, named = parsed
-                result.append({"id": ident, "key": named, "file": show(document),
-                               "line": text.count("\n", 0, found.start()) + 1, "marker": canonical(ident, named, prefix)})
-    return result
+        for path, external in [(document, False), *((path, True) for path in metadata)]:
+            text = core.read_text_best_effort(path) if external else path.read_text(encoding="utf-8")
+            scanned = citation_mask(text, document, metadata, include_metadata=True, metadata_only=external)
+            for found in CITATION.finditer(scanned):
+                key = found[1] or found[2]
+                parsed = marker(key, prefix)
+                if key in real_keys:
+                    state.resolve(key, diagnostics=True)
+                elif parsed is not None and (records is None or state.resolve(key) is not None):
+                    ident, named = parsed
+                    spelling = canonical(ident, named, prefix)
+                    location = (path, found.start(), ident, spelling)
+                    if location not in seen:
+                        seen.add(location)
+                        yield {"id": ident, "key": named, "file": show(path), "marker": spelling,
+                               "line": text.count("\n", 0, found.start()) + 1}, external
+
+
+def locations(place, record_path, bibliography, data=None, *, guard=None, show=None):
+    return [item for item, _ in citation_locations(place, record_path, bibliography, data, guard=guard, show=show)]

@@ -10,7 +10,7 @@ import sys
 from pdfmd_base import core
 from pdfmd_log import emit
 from .discovery import context, discover, bibliography
-from .markers import canonical, locations, prefix_setting
+from .markers import canonical, citation_locations, locations, prefix_setting
 from .pages import printed_page
 from .record import RecordConflict, RecordError, RecordMissing, positive, read, update, validate
 from . import sources
@@ -66,7 +66,8 @@ def parser():
         if action == "remove":
             choices = sub.add_mutually_exclusive_group()
             choices.add_argument("--force", action="store_true")
-            choices.add_argument("--detach", action="store_true", help="detach citations before removing the record")
+            choices.add_argument("--detach", action="store_true",
+                                 help="detach Markdown citations before removal; edit external metadata first")
         if action == "detach":
             sub.add_argument("--all", action="store_true", help="detach every excerpt marker in the files")
             sub.add_argument("items", nargs="+", metavar="ID ... FILE")
@@ -215,10 +216,13 @@ def remove_record(path, ident, place, entries, *, force=False, detach=False, gua
         record = find(current, ident)
         # Re-scan inside the record lock, so concurrent record writers cannot race this decision.
         if not force:
-            cited = locations(Path(place).expanduser().resolve(), path, entries, current, guard=guard, show=str)
-            documents = [Path(item["file"]) for item in cited if item["id"] == ident]
-            if documents and not detach:
+            cited = [(item, external) for item, external in
+                     citation_locations(place, path, entries, current, guard=guard, show=str) if item["id"] == ident]
+            if cited and not detach:
                 raise RecordConflict(f"excerpt {ident} is cited; use --detach or --force")
+            if any(external for _, external in cited):
+                raise RecordConflict(f"excerpt {ident} is cited in external metadata; edit it first or use --force")
+            documents = [Path(item["file"]) for item, _ in cited]
             if documents:
                 files(documents, {ident}, selected_path=path, data=current, guard=guard)
         current["excerpts"].remove(record)
