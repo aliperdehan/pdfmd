@@ -352,6 +352,8 @@ then `pdfmd-options.csl`, then root `csl:`. A second defaults file can add metad
 a CSL entry in the first. When files differ,
 one WARN names the choices. If `bibliography-line-spacing` and `csl.spacing` differ, one WARN names both and
 `bibliography-line-spacing` wins.
+For its own defaults lookup, pdfmd expands `${.}` to the defaults file's directory in top-level scalar paths such
+as `csl: "${.}/style.csl"`. Both pdfmd and Pandoc leave `${.}` literal inside the `metadata:` mapping.
 
 ## Page breaks (v3.27.13, off unless asked since v3.27.15)
 

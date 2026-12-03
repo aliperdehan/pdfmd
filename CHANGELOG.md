@@ -1,5 +1,12 @@
 # Changelog — pdfmd.py
 
+## v3.34.347a — 2026-12-03
+
+Pre-edit state: commit `96c7cfe`. Document the scope of defaults path
+expansion. Pandoc 3.13 and 3.1.3 both expanded top-level scalar CSL and bibliography
+paths and left the same expressions literal inside the metadata mapping. pdfmd's own
+defaults lookup agrees for those forms, so the reader stays as it is.
+
 ## v3.34.347 — 2026-12-03
 
 Pre-edit state: commit `d28910a`. [tables] A check directive immediately
