@@ -51,6 +51,22 @@ class Source(unittest.TestCase):
             self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
             self.assertEqual(source.read_text(encoding="utf-8"), text.replace("|—|−|", "|---|-|"))
 
+    def test_fix_tables_preserves_quote_prefixes_and_repairs_inside_them(self):
+        with tempfile.TemporaryDirectory() as name:
+            root = Path(name)
+            source = root / "doc.md"
+            quoted = "> | A | B |\r\n>|---|---|\r\n> | a | b |\r\n"
+            broken = ">> | C | D |\r\n> > |---|---|\r\n>>| c | d | e |\r\n"
+            literal = "> ```\r\n> A | B\r\n> C | D\r\n> ```\r\n"
+            text = quoted + "\r\n" + broken + "\r\n" + literal
+            source.write_bytes(text.encode("utf-8"))
+            done = subprocess.run([sys.executable, str(ROOT / "scripts" / "pdfmd"), "--fix-tables", "doc.md",
+                                   "--from", "markdown", "--table-repair", "widest"],
+                                  cwd=root, capture_output=True, encoding="utf-8")
+            self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+            repaired = ">> | C | D |  |\r\n> > |---|---|---|\r\n>>| c | d | e |\r\n"
+            self.assertEqual(source.read_bytes(), (quoted + "\r\n" + repaired + "\r\n" + literal).encode("utf-8"))
+
     def test_skips_grid_tables_and_literal_blocks(self):
         sys.path.insert(0, str(ROOT / "lib"))
         self.addCleanup(sys.path.pop, 0)
@@ -244,6 +260,14 @@ class Writers(unittest.TestCase):
                 _, original = self.build(sample, reader, "html")
                 _, pandoc = self.build(sample, reader, "html", "--table-repair", "pandoc")
                 self.assertEqual(original, pandoc)
+
+    def test_repaired_table_renders_inside_the_blockquote(self):
+        text = "> | A | B |\n> | 1 | 2 |\n\nOutside.\n"
+        for reader in ("gfm", "markdown"):
+            with self.subTest(reader=reader):
+                _, html = self.build(text, reader, "html", "--table-repair", "widest")
+                self.assertRegex(html, r"(?s)<blockquote>\s*<table>.*?</table>\s*</blockquote>")
+                self.assertIn("<p>Outside.</p>", html)
 
     def test_repair_synthesises_the_missing_row(self):
         text = "A | B\nx | y\n\n|---|---|\n| c | d |\n"

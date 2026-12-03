@@ -2249,7 +2249,8 @@ a grid table under GFM. A single pipe line without a separator is left alone.
 `table-repair: header` to pad short rows and separators or cut long ones to the header's column count.
 `table-repair: widest` pads to the highest count in the header, separator or body and keeps every cell.
 Both repair modes make outer pipes consistent, insert a `---` separator after the first of two or more
-equal-length pipe rows if needed, and add an empty header before a separator-first table. Repairs warn with
+equal-length pipe rows if needed, and add an empty header before a separator-first table. Quoted tables
+keep their blockquote prefixes, including on inserted rows. Repairs warn with
 the original line number. Set the default with `--setup` or override it for a run with `--table-repair MODE`.
 `pdfmd --fix-tables FILE` saves these separator and row repairs to the named file with a backup. Add `--dry-run`
 to see the diff. Use `--table-repair header` or `--table-repair widest` to save row repairs. Alignment colons

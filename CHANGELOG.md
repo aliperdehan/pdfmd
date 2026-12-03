@@ -1,5 +1,13 @@
 # Changelog — pdfmd.py
 
+## v3.34.284 — 2026-12-03
+
+Pre-edit state: commit `fe2677f`. [tables] The pipe scanner treated quote markers as data
+cells. Scan within each quote depth, mask quoted literal blocks and reuse the original
+prefixes on rewritten and inserted rows. The CRLF source regression fails before and
+passes afterwards. The repaired table renders inside its quote in Markdown and GFM with
+Pandoc 3.13 and 3.1.3.
+
 ## v3.34.283 — 2026-12-03
 
 Pre-edit state: commit `99abaf1`. [tables] The separator pre-pass revisited every pipe

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+from itertools import groupby
 from math import gcd
 
 from pdfmd_base import UsageError, core
@@ -13,6 +14,7 @@ from .scan import (CSV_OPEN_RE, DIV_CLOSE_RE, GRID_EDGE_RE, PIPE_SEPARATOR_RE, _
 
 
 DASHES = str.maketrans({"–": "--", "—": "---", "−": "-", "‒": "-", "‐": "-", "‑": "-", "=": "-", "+": "|"})
+QUOTE_PREFIX = re.compile(r"(?: {0,3}>[ \t]?)*")
 COLON_SPACE = re.compile(r":[ \t]+(?=-)|(?<=-)[ \t]+(?=:)")
 SUSPECT = re.compile(r"(?m)^[ \t|+:=–—−‒‐‑-]*[-=–—−‒‐‑][ \t|+:=–—−‒‐‑-]*\r?$")
 LITERAL = re.compile(
@@ -43,6 +45,27 @@ def visible_lines(text: str, reader: str | None = None, *, loose_fences: bool = 
             csv_fence = len(match[2])
             lines[index] = ""
     return lines
+
+
+def pipe_contexts(text: str, reader: str | None):
+    """Scan runs at one blockquote depth. Keep the original prefixes for edits."""
+    source = text.split("\n")
+    visible = visible_lines(text, reader)
+    prefixes = [QUOTE_PREFIX.match(line)[0] for line in source]
+    offset = 0
+    for depth, group in groupby(prefixes, key=lambda prefix: prefix.count(">")):
+        quotes = list(group)
+        end = offset + len(quotes)
+        lines = source[offset:end]
+        masked = visible[offset:end]
+        if depth:
+            lines = [line[len(prefix):] for line, prefix in zip(lines, quotes)]
+            # The ordinary mask keeps surrounding literal blocks blank. Mask
+            # again inside a quote, where fences and raw blocks start after >.
+            masked = [quoted if outer.strip() else "" for quoted, outer in
+                      zip(visible_lines("\n".join(lines), reader), masked)]
+        yield offset, lines, masked, quotes
+        offset = end
 
 
 def pipe_row(line: str) -> bool:
@@ -110,34 +133,34 @@ def unparsed_tables(text: str, reader: str | None) -> list[tuple[int, str]]:
         return []
     if "|" not in text and "+" not in text:
         return []
-    lines = visible_lines(text, reader)
-    grids = grid_lines(lines)
     reasons = []
-    for start, _, separator in pipe_blocks(lines, grids):
-        if separator is None:
-            reasons.append((start + 1, "no separator row"))
-            continue
-        if separator == start:
-            reasons.append((start + 1, "no header row"))
-            continue
-        original = lines[separator]
-        fixed = normal_separator(original)
-        header_count, separator_count = len(split_row(lines[start])), len(split_row(fixed))
-        if header_count != separator_count:
-            reason = f"header {header_count} / separator {separator_count}"
-        elif "+" in original and (family != "markdown" or original.strip().startswith("+") or ":" in original):
-            reason = "+ separator"
-        elif original.replace("+", "|") != fixed:
-            reason = "non-standard separator spelling"
-        elif reader and "-pipe_tables" in reader:
-            reason = f"{family} has pipe tables disabled"
-        else:
-            continue
-        reasons.append((separator + 1, reason))
-    if family == "gfm":
-        for index in sorted(grids):
-            if index - 1 not in grids and _grid_end(lines, index) is not None:
-                reasons.append((index + 1, "gfm does not read grid tables"))
+    for offset, _, lines, _ in pipe_contexts(text, reader):
+        grids = grid_lines(lines)
+        for start, _, separator in pipe_blocks(lines, grids):
+            if separator is None:
+                reasons.append((offset + start + 1, "no separator row"))
+                continue
+            if separator == start:
+                reasons.append((offset + start + 1, "no header row"))
+                continue
+            original = lines[separator]
+            fixed = normal_separator(original)
+            header_count, separator_count = len(split_row(lines[start])), len(split_row(fixed))
+            if header_count != separator_count:
+                reason = f"header {header_count} / separator {separator_count}"
+            elif "+" in original and (family != "markdown" or original.strip().startswith("+") or ":" in original):
+                reason = "+ separator"
+            elif original.replace("+", "|") != fixed:
+                reason = "non-standard separator spelling"
+            elif reader and "-pipe_tables" in reader:
+                reason = f"{family} has pipe tables disabled"
+            else:
+                continue
+            reasons.append((offset + separator + 1, reason))
+        if family == "gfm":
+            for index in sorted(grids):
+                if index - 1 not in grids and _grid_end(lines, index) is not None:
+                    reasons.append((offset + index + 1, "gfm does not read grid tables"))
     return [(line, f"looks like a table but was not read as one ({reason})") for line, reason in sorted(reasons)]
 
 
@@ -184,20 +207,19 @@ def normalise_separators(text: str, *, colons: str | None = None, reader: str | 
     """Return the prepared text and the one-based lines of changed separators."""
     if not SUSPECT.search(text):
         return text, []
-    visible = visible_lines(text, reader)
-    grids = grid_lines(visible)
-    lines = text.split("\n")
+    rewritten = text.split("\n")
     changed = []
-    for start, end, index in pipe_blocks(visible, grids):
-        if index != start + 1 or not (fixed := normal_separator(lines[index])):
-            continue
-        if fixed != lines[index]:
-            changed.append(index + 1)
-        if colons is not None and ":" in fixed:
-            if caption_options(lines, start, end).get("table-colons", colons).strip().casefold() == "ignore":
-                fixed = ignore_colons(fixed)
-        lines[index] = fixed
-    return "\n".join(lines), changed
+    for offset, lines, visible, prefixes in pipe_contexts(text, reader):
+        for start, end, index in pipe_blocks(visible, grid_lines(visible)):
+            if index != start + 1 or not (fixed := normal_separator(lines[index])):
+                continue
+            if fixed != lines[index]:
+                changed.append(offset + index + 1)
+            if colons is not None and ":" in fixed:
+                if caption_options(lines, start, end).get("table-colons", colons).strip().casefold() == "ignore":
+                    fixed = ignore_colons(fixed)
+            rewritten[offset + index] = prefixes[index] + fixed
+    return "\n".join(rewritten), changed
 
 
 def render_row(line: str, cells: list[str], separator: bool) -> str:
@@ -211,45 +233,45 @@ def repair_pipe_tables(text: str, mode: str, *, reader: str | None = None) -> tu
     """Fit pipe rows to the header or widest row. In pandoc mode leave the bytes as received."""
     if "|" not in text:
         return text, []
-    visible = visible_lines(text, reader)
-    lines = text.split("\n")
-    fixed = lines.copy()
+    fixed = text.split("\n")
     notices = []
-    for start, end, separator in pipe_blocks(visible, grid_lines(visible)):
-        rows = {index: split_row(lines[index]) for index in range(start, end)}
-        if mode == "pandoc":
-            if separator == start + 1 and len(rows[start]) == len(rows[separator]):
-                count = len(rows[start])
-                for index in range(separator + 1, end):
-                    found = len(rows[index])
-                    if found != count:
-                        action = "pad" if found < count else "cut"
-                        notices.append((index + 1, "table-mismatch", f"Pandoc can {action} a row with {found} cells to {count}"))
-            continue
-        if separator is None and len({len(cells) for cells in rows.values()}) != 1:
-            continue
-        if separator == start and end == start + 1:
-            continue
-        count = len(rows[start]) if mode == "header" else max(map(len, rows.values()))
-        for index, cells in rows.items():
-            is_separator = index == separator
-            found = len(cells)
-            bare = lines[index].strip()
-            if found != count:
-                action = "padded" if found < count else "cut"
-                notices.append((index + 1, "table-mismatch", f"{action} the {'separator' if is_separator else 'row'} from {found} cells to {count}"))
-            elif not bare.startswith("|") or not bare.endswith("|") or bare.endswith(r"\|"):
-                notices.append((index + 1, "table-repair", "normalised the row's outer pipes"))
-            else:
+    for offset, lines, visible, prefixes in pipe_contexts(text, reader):
+        for start, end, separator in pipe_blocks(visible, grid_lines(visible)):
+            rows = {index: split_row(lines[index]) for index in range(start, end)}
+            if mode == "pandoc":
+                if separator == start + 1 and len(rows[start]) == len(rows[separator]):
+                    count = len(rows[start])
+                    for index in range(separator + 1, end):
+                        found = len(rows[index])
+                        if found != count:
+                            action = "pad" if found < count else "cut"
+                            notices.append((offset + index + 1, "table-mismatch", f"Pandoc can {action} a row with {found} cells to {count}"))
                 continue
-            fill = "---" if is_separator else ""
-            fixed[index] = render_row(lines[index], cells[:count] + [fill] * max(0, count - found), is_separator)
-        if separator is None:
-            fixed[start] += "\n" + render_row(lines[start], ["---"] * count, True)
-            notices.append((start + 1, "table-repair", "inserted a separator below the header"))
-        elif separator == start:
-            fixed[start] = render_row(lines[start], [""] * count, False) + "\n" + fixed[start]
-            notices.append((start + 1, "table-repair", "inserted an empty header above the separator"))
+            if separator is None and len({len(cells) for cells in rows.values()}) != 1:
+                continue
+            if separator == start and end == start + 1:
+                continue
+            count = len(rows[start]) if mode == "header" else max(map(len, rows.values()))
+            for index, cells in rows.items():
+                is_separator = index == separator
+                found = len(cells)
+                bare = lines[index].strip()
+                if found != count:
+                    action = "padded" if found < count else "cut"
+                    notices.append((offset + index + 1, "table-mismatch", f"{action} the {'separator' if is_separator else 'row'} from {found} cells to {count}"))
+                elif not bare.startswith("|") or not bare.endswith("|") or bare.endswith(r"\|"):
+                    notices.append((offset + index + 1, "table-repair", "normalised the row's outer pipes"))
+                else:
+                    continue
+                fill = "---" if is_separator else ""
+                fixed[offset + index] = prefixes[index] + render_row(lines[index], cells[:count] + [fill] * max(0, count - found), is_separator)
+            if separator is None:
+                fixed[offset + start] += "\n" + prefixes[start] + render_row(lines[start], ["---"] * count, True)
+                notices.append((offset + start + 1, "table-repair", "inserted a separator below the header"))
+            elif separator == start:
+                fixed[offset + start] = (prefixes[start] + render_row(lines[start], [""] * count, False)
+                                         + "\n" + fixed[offset + start])
+                notices.append((offset + start + 1, "table-repair", "inserted an empty header above the separator"))
     return "\n".join(fixed), sorted(notices, key=lambda notice: notice[0])
 
 
