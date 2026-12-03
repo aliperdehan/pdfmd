@@ -1,5 +1,13 @@
 # Changelog — pdfmd.py
 
+## v3.34.345 — 2026-12-03
+
+Pre-edit state: commit `5b1883b`. [tables] The width filter indexed a boolean
+`pdfmd-options` value as a map and aborted the build. Read width settings only from
+Pandoc metadata maps. The HTML regression failed for boolean options in front matter
+and linked metadata on Pandoc 3.13 and 3.1.3. Both now produce the default table, as do
+text, numeric and list values.
+
 ## v3.34.344 — 2026-12-03
 
 Pre-edit state: commit `6b05a35`. [tables] Keep `table-row-spacing` readable in `pdfmd -h tables`.

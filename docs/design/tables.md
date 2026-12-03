@@ -1,5 +1,5 @@
 # Design: tables (PILOT, third version)
-True as of pdfmd 3.34.343 (2026-12-03; table delta review).
+True as of pdfmd 3.34.345 (2026-12-03; table delta review and options guard).
 Marks: [exists] = the named setting/file/test was found in the checkout by that script (says nothing about behaviour); [docs] = behaviour stated in README / docs/reference.md / the `--setup` registry; [entry] = only in an old entry, never re-checked (may be stale). An unmarked statement is from entries.
 
 What this file is: the DESIGN of how pdfmd treats tables: the decisions, the reasons, the traps, what was measured and what was refused. It is NOT the user
@@ -44,6 +44,7 @@ All work on an in-memory COPY of the assembled text, never the file; they skip c
 - Per-table attributes after a caption (`{widths=… word-floor=off …}`) need Pandoc 3.8.2+ (caption attributes land on `Table.attr`); the floor of pdfmd is Pandoc 3.1.3, so older Pandoc prints the braces in the caption.
 
 ## 4. Stage 3: the width filter (lib/pdfmd_lua/table_width.lua; LaTeX engines and Beamer; tests/test_table_widths.py) [exists]
+The filter reads `pdfmd-options` as a Pandoc metadata map. Other metadata types leave the remaining settings in effect (3.34.345).
 Order of decisions per table:
 1. `--no-auto tablewidth` or `column-widths: keep`: the filter does nothing (keep also switches the floor off: "exactly as written"). A `.csv` table with `widths=` (marker `data-pdfmd-widths=fixed`) is untouched whatever the mode.
 2. Equal or default dashes = "no opinion": if the sum of the longest cells + 3 per column fits the line budget the table is returned at natural width; otherwise widths are searched that give the FEWEST LINES (floor, longest-cell cap, steps 1/2/4/8, at most 200 sampled rows on a long table).

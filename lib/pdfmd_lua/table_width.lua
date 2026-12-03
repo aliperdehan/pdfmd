@@ -690,8 +690,10 @@ local function setting(meta, name, config_name, older)
   local value = meta[resolved]
   meta[resolved] = nil
   local options = meta["pdfmd-options"]
-  if value == nil and options ~= nil then value = options[name] end  -- YAML `off` is the boolean false
-  if value == nil and older and options ~= nil then value = options[older] end
+  if value == nil and pandoc.utils.type(options) == "table" then
+    value = options[name]
+    if value == nil and older then value = options[older] end
+  end
   if value == nil then value = meta["pdfmd-" .. (config_name or name)] end
   if value == nil and older then value = meta["pdfmd-" .. older] end
   if value == nil then return nil end

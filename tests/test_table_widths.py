@@ -322,6 +322,18 @@ class WriterWidths(unittest.TestCase):
     TABLE = f"| A | B | C |\n|---|---|---|\n| {LONG} | short | z |\n"
     MARKDOWN = ("--from", "markdown")
 
+    def test_non_mapping_options_leave_default_table_widths(self):
+        expected, _ = export_table(self, self.TABLE, "", *self.MARKDOWN, writer="html")
+        self.assertIn("<table>", expected)
+        for value in ("draft", "false", "[draft]", "17"):
+            for location in ("front matter", "metadata file"):
+                with self.subTest(value=value, location=location):
+                    options = f"pdfmd-options: {value}"
+                    front = options if location == "front matter" else ""
+                    linked = options if location == "metadata file" else ""
+                    html, _ = export_table(self, self.TABLE, front, *self.MARKDOWN, writer="html", linked=linked)
+                    self.assertEqual(html, expected)
+
     def test_equal_dashes_leave_widths_to_each_writer(self):
         with self.subTest(writer="html"):
             html, _ = export_table(self, self.TABLE, "", *self.MARKDOWN, writer="html")
