@@ -1345,7 +1345,8 @@ To keep excerpts in a plain PDF attachment, use `--keep-comments-in excerpts`,
 turn on attachment. An explicit strip setting for excerpts overrides the shortcut.
 `--bundle --strip-comments` strips comments and detaches the markers to plain
 citations. `--strip-comments-in excerpts` selects just excerpts in a bundle.
-With excerpts stripped, the bundle skips record files under any filename and PDFs that hold them.
+With excerpts stripped, the bundle skips record files under any filename and PDFs that hold them,
+including files already embedded in assembled Markdown.
 When excerpt records travel, the build notes this and pdfmd restores the record
 where it can find it again. The PDF's rendered pages and other output formats
 use the usual citation-only view.

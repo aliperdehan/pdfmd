@@ -1378,6 +1378,33 @@ sys.meta_path.insert(0, OmitLua())
                 if strip:
                     self.scan("stripped bundle", (self.root / "bundle.pdf").read_bytes())
 
+    def test_stripped_bundle_omits_private_files_already_embedded_in_source(self):
+        try:
+            from pypdf import PdfReader, PdfWriter
+        except ImportError:
+            self.skipTest("needs pypdf")
+        record = self.record.read_bytes()
+        blocks = []
+        for name, private in (("earlier.pdf", True), ("ordinary.pdf", False)):
+            writer = PdfWriter()
+            writer.add_blank_page(width=100, height=100)
+            if private:
+                writer.add_attachment("excerpts.json", record)
+            buffer = io.BytesIO()
+            writer.write(buffer)
+            blocks.append(pdfmd.render_embedded_file(name, f"sources/{name}", buffer.getvalue()))
+        blocks.append(pdfmd.render_embedded_file("notes.json", "sources/notes.json", record))
+        self.write("project/draft.md", "---\npdfmd-assembled: true\n---\n\nText.\n\n" + "\n".join(blocks))
+        for strip in (True, False):
+            with self.subTest(strip=strip):
+                args = ("--strip-comments-in", "excerpts") if strip else ()
+                self.run_build("project/draft.md", "-e", "inkmd", "--engine-fallback", "off",
+                               "--bundle", "all", *args, "-o", "bundle.pdf")
+                source = PdfReader(self.root / "bundle.pdf").attachments[pdfmd.ATTACH_SOURCE][0].decode("utf-8")
+                names = {block["path"] for block in pdfmd.parse_embedded_blocks(source) if block["type"] == "file"}
+                expected = {"sources/ordinary.pdf"} if strip else {"sources/ordinary.pdf", "sources/earlier.pdf", "sources/notes.json"}
+                self.assertEqual(names, expected)
+
     def test_excerpt_comment_policy_uses_all_settings_layers(self):
         document = self.write("project/draft.md", "Text.\n")
         metadata = self.write("project/metadata.yaml", "{}\n")

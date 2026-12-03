@@ -1,5 +1,13 @@
 # Changelog — pdfmd.py
 
+## v3.34.248 — 2026-12-03
+
+Pre-edit state: commit `28fc49b`. Stripped bundles excluded earlier PDFs from the disk sweep
+but reused existing embedded file blocks verbatim. Inspect their payloads and remove
+blocks with excerpt records or PDFs carrying them before finalising the attached source.
+The regression fails before and passes after with Pandoc 3.13 and 3.1.3. It also checks
+that an ordinary embedded PDF survives and keeping excerpts still keeps all three files.
+
 ## v3.34.247 — 2026-12-03
 
 Pre-edit state: commit `695ab76`. An inactive record named `notes.json` escaped

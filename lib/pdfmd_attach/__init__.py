@@ -1030,11 +1030,21 @@ def source_attachments(md_path: Path, output: Path, parts: list[Path], metadata_
             extras[name] = data
     # A source that was edited as one file (--edit) already holds its files as blocks, and its embedded data again: a file
     # found now replaces its block, one not found now (no copy beside the document) is carried on as the block it is
+    private_blocks: set[str] = set()
     for block in core.parse_embedded_blocks(merged):
         if block["type"] == "file":
-            for place in block_places(block):
-                if place not in extras and place in inline_candidates({place: block["bytes"]}):
-                    extras[place] = block["bytes"]
+            places = block_places(block)
+            data = block["bytes"]
+            if strip_bundle_excerpts and (
+                any(PurePosixPath(place).name in private.names for place in places)
+                or is_record(data)
+                or (data.startswith(b"%PDF-") and pdf_carries_excerpts(io.BytesIO(data)))
+            ):
+                private_blocks.add(places[0])
+                continue
+            for place in places:
+                if place not in extras and place in inline_candidates({place: data}):
+                    extras[place] = data
     if template is not None:
         resolved_base = base.resolve()
         if template.is_relative_to(resolved_base):
@@ -1073,7 +1083,9 @@ def source_attachments(md_path: Path, output: Path, parts: list[Path], metadata_
                 except UnicodeDecodeError:
                     pass
     inline = inline_candidates(extras)
-    merged = drop_blocks(merged, lambda fields: fields.get("type") == "file" and fields.get("path", fields.get("name")) in inline)
+    replaced = inline.keys() | private_blocks
+    merged = drop_blocks(merged, lambda fields: fields.get("type") == "file"
+                         and (fields.get("path") or fields.get("name") or "filter.lua") in replaced)
     merged = drop_duplicate_blocks(merged)
     if inline:
         cut = core.first_block_start(merged)
