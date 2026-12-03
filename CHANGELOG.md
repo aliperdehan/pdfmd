@@ -1,5 +1,16 @@
 # Changelog — pdfmd.py
 
+## v3.34.350 — 2026-12-03
+
+Pre-edit state: commit `2883804`. Colophon compared a watched file with the live editor
+buffer, so typing after an in-place autosave or touching a file with unsaved edits could
+raise a false conflict. The watcher now compares the byte digest and size with the last
+successful read or safe write for the document URL. Keep Mine acknowledges the external
+version separately. The Swift stand-in reproduced both false conflicts before the fix
+and now passes, including a failed save, a genuine rewrite and a failed reload. The extended
+`--smoke-save` and a real typing check are deferred to the orchestrator outside the
+sandbox.
+
 ## v3.34.349 — 2026-12-03
 
 Pre-edit state: commit `c8a337b`. The Colophon settings smoke check entered a modal

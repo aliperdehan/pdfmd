@@ -1,4 +1,5 @@
 import Cocoa
+import CryptoKit
 import UniformTypeIdentifiers
 
 struct EditorParts {
@@ -131,10 +132,30 @@ final class EditorDocument: NSDocument {
     static var diskChoice: Bool?
     private var watcher: DiskWatcher?
     private var asking = false
+    private struct DiskVersion: Equatable {
+        var url: URL
+        let size: Int
+        let digest: SHA256.Digest
+
+        init(_ data: Data, at url: URL) {
+            self.url = url.standardizedFileURL
+            size = data.count
+            digest = SHA256.hash(data: data)
+        }
+    }
+
+    private var diskBaseline: DiskVersion?
+    private var acknowledgedDiskVersion: DiskVersion?
+    private var dataBeingSaved: Data?
 
     override var fileURL: URL? {
         didSet {
             guard fileURL != oldValue else { return }
+            // A move keeps the last read or written bytes. A Save As has already recorded its new URL.
+            if let url = fileURL?.standardizedFileURL, let oldURL = oldValue?.standardizedFileURL {
+                if diskBaseline?.url == oldURL { diskBaseline?.url = url }
+                if acknowledgedDiskVersion?.url == oldURL { acknowledgedDiskVersion?.url = url }
+            }
             controller?.parts.highlighter?.use(fileName: fileURL?.lastPathComponent)      // a new name (Save As) can mean another syntax
             watcher?.stop(); watcher = nil
             if let url = fileURL, Settings.flag("reloadOnDiskChange") { watcher = DiskWatcher(url: url) { [weak self] in self?.diskChanged() } }
@@ -146,18 +167,26 @@ final class EditorDocument: NSDocument {
     /// is on and went against the setting when it is off ("the window keeps what it has until you revert").
     override func presentedItemDidChange() {}
 
-    /// The file was written by someone. Our own save is no change (the same bytes); an unedited window loads the new text with its caret where it
-    /// was; an edited one asks which version to keep.
+    /// For different bytes on disk, an unedited window loads the new text with its caret where it was; an edited one asks which version to keep.
     func diskChanged() {
         guard Settings.flag("reloadOnDiskChange"), let url = fileURL, !asking, let disk = try? Data(contentsOf: url) else { return }
-        let mine = (try? data(ofType: "Markdown and text")) ?? Data()
-        if disk == mine { fileModificationDate = (try? url.resourceValues(forKeys: [.contentModificationDateKey]))?.contentModificationDate ?? fileModificationDate; return }
+        let version = DiskVersion(disk, at: url)
+        let modified = (try? url.resourceValues(forKeys: [.contentModificationDateKey]))?.contentModificationDate
+        if acknowledgedDiskVersion != version { acknowledgedDiskVersion = nil }
+        if version == diskBaseline || version == acknowledgedDiskVersion {
+            fileModificationDate = modified ?? fileModificationDate
+            return
+        }
         if !isDocumentEdited { loadFromDisk(url); return }
         let choose = { [weak self] (loadIt: Bool) in
             guard let self else { return }
             self.asking = false
+            guard self.fileURL == url else { return }
             if loadIt { self.loadFromDisk(url) }
-            else { self.fileModificationDate = (try? url.resourceValues(forKeys: [.contentModificationDateKey]))?.contentModificationDate ?? self.fileModificationDate }   // kept: no second question at the save
+            else {
+                self.acknowledgedDiskVersion = version
+                self.fileModificationDate = modified ?? self.fileModificationDate   // kept: no second question at the save
+            }
         }
         asking = true
         if let answer = EditorDocument.diskChoice { choose(answer); return }
@@ -202,6 +231,13 @@ final class EditorDocument: NSDocument {
     override func canClose(withDelegate delegate: Any, shouldClose shouldCloseSelector: Selector?, contextInfo: UnsafeMutableRawPointer?) {
         if fileURL == nil, isDocumentEdited, (controller?.currentString() ?? text).isEmpty { updateChangeCount(.changeCleared) }
         super.canClose(withDelegate: delegate, shouldClose: shouldCloseSelector, contextInfo: contextInfo)
+    }
+
+    override func read(from url: URL, ofType typeName: String) throws {
+        let data = try Data(contentsOf: url)
+        try read(from: data, ofType: typeName)
+        diskBaseline = DiskVersion(data, at: url)
+        acknowledgedDiskVersion = nil
     }
 
     override func read(from data: Data, ofType typeName: String) throws {
@@ -251,9 +287,27 @@ final class EditorDocument: NSDocument {
     }
 
     override func data(ofType typeName: String) throws -> Data {
+        if let dataBeingSaved { return dataBeingSaved }
         let s = controller?.currentString() ?? text
         guard let d = s.data(using: encoding) else { throw NSError(domain: NSCocoaErrorDomain, code: NSFileWriteInapplicableStringEncodingError) }
         return d
+    }
+
+    override func writeSafely(to url: URL, ofType typeName: String, for saveOperation: NSDocument.SaveOperationType) throws {
+        switch saveOperation {
+        case .saveOperation, .saveAsOperation, .autosaveInPlaceOperation, .autosaveAsOperation:
+            break
+        default:
+            try super.writeSafely(to: url, ofType: typeName, for: saveOperation)
+            return
+        }
+        // NSDocument can write to a temporary URL first. Give it this snapshot and record it only once the safe write succeeds.
+        let data = try data(ofType: typeName)
+        dataBeingSaved = data
+        defer { dataBeingSaved = nil }
+        try super.writeSafely(to: url, ofType: typeName, for: saveOperation)
+        diskBaseline = DiskVersion(data, at: url)
+        acknowledgedDiskVersion = nil
     }
 
     override func fileNameExtension(forType typeName: String, saveOperation: NSDocument.SaveOperationType) -> String? {

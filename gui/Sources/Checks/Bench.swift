@@ -508,14 +508,16 @@ enum Smoke {
         let locked = base.appendingPathComponent("locked.md")
         try! "kept\n".write(to: locked, atomically: true, encoding: .utf8)
         if let doc = open(locked), let controller = doc.controller {
+            controller.parts.textView.insertText("EDIT ", replacementRange: NSRange(location: 0, length: 0))
             chmod(locked.path, 0)
             EditorDocument.quietErrors = true
             doc.loadFromDisk(locked)
             EditorDocument.quietErrors = false
             chmod(locked.path, 0o644)
-            let ok = doc.lastReloadError != nil && controller.currentString() == "kept\n"
+            let ok = doc.lastReloadError != nil && controller.currentString() == "EDIT kept\n" && doc.isDocumentEdited
             print("\(ok ? "ok  " : "FAIL") a reload that fails is reported and leaves the text \(ok ? "" : "error \(doc.lastReloadError.map { "\($0)" } ?? "none")")")
             if !ok { failures += 1 }
+            doc.updateChangeCount(.changeCleared)
             doc.close()
         }
         // a file that another program rewrites while it is open: an unedited window follows it, an edited one asks (CotEditor does both)
@@ -538,11 +540,28 @@ enum Smoke {
             EditorDocument.diskChoice = true
             rewrite("four\n")
             report("... and loads the file on disk when told to, unedited again", wait("four\n") && !doc.isDocumentEdited, controller.currentString().debugDescription)
-            EditorDocument.diskChoice = nil
             controller.parts.textView.insertText("X", replacementRange: NSRange(location: 0, length: 0))
-            doc.save(to: outside, ofType: "Markdown and text", for: .saveOperation) { _ in }
+            spin(0.2)   // let the undo group close before checking for unautosaved changes
+            var autosaveDone = false
+            var autosaveError: Error?
+            doc.autosave(withImplicitCancellability: false) { error in
+                autosaveError = error
+                controller.parts.textView.insertText("Y", replacementRange: NSRange(location: 0, length: 0))
+                autosaveDone = true
+            }
+            while !autosaveDone { spin(0.05) }
+            let saved = Data("Xfour\n".utf8)
             spin(1.0)
-            report("our own save is not taken for somebody else's change", controller.currentString() == "Xfour\n" && !doc.isDocumentEdited, controller.currentString().debugDescription)
+            report("typing after the in-place autosave survives the watcher",
+                   autosaveError == nil && (try? Data(contentsOf: outside)) == saved
+                       && controller.currentString() == "YXfour\n" && doc.isDocumentEdited,
+                   autosaveError.map { "\($0)" } ?? controller.currentString().debugDescription)
+            try! FileManager.default.setAttributes([.modificationDate: Date(timeIntervalSinceNow: -5)], ofItemAtPath: outside.path)
+            spin(1.0)
+            report("touching the file leaves both the saved bytes and the edits",
+                   (try? Data(contentsOf: outside)) == saved && controller.currentString() == "YXfour\n" && doc.isDocumentEdited,
+                   controller.currentString().debugDescription)
+            EditorDocument.diskChoice = nil
             doc.updateChangeCount(.changeCleared)
             doc.close()
         }
