@@ -400,7 +400,12 @@ class KeepLimit(LimitProject):
     def test_build_enforces_the_limit(self):
         self.configure("{build-log-keep: 2}")
         self.put("{build-log-keep: 20}")
-        self.assert_clamped_build("build-log-keep")
+        with mock.patch.dict(os.environ, self.env):
+            folder = build.build_record_folders(self.source, [])[0]
+            for minute in range(4):
+                record.write(folder, "older", True, 20, 2048, datetime(2020, 1, 1, 0, minute))
+        self.assert_clamped_build("build-log-keep", "--build-log", "on")
+        self.assertEqual(len(record.records(folder)), 2)
 
 
 class SizeLimit(LimitProject):

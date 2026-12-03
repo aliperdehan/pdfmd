@@ -1,5 +1,11 @@
 # Changelog — pdfmd.py
 
+## v3.34.394a — 2026-12-03
+
+Pre-edit state: commit `4402309e`. Exercise build-record pruning as well as
+resolution. Seed four ordinary records, then build with a user ceiling of two and
+a project request of twenty. The checkout keeps two records. Tests only.
+
 ## v3.34.394 — 2026-12-03
 
 Pre-edit state: commit `96ae82ed`. The generic folder option cascade skipped
