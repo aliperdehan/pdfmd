@@ -1,0 +1,195 @@
+"""Finish pipe-table dimensions which Pandoc's table model cannot express.
+
+The cell filter leaves a private XML comment inside the first cell. The actual
+table, caption, bookmarks and merged cells still come from Pandoc.
+"""
+
+from __future__ import annotations
+
+from xml.dom import Node, minidom
+
+from .units import TWIPS_PER_INCH, length_to_twips
+
+
+WIDTH_MARKER = "pdfmd-table-width:"
+
+
+def children(parent, name):
+    return [node for node in parent.childNodes if node.nodeType == Node.ELEMENT_NODE and node.tagName == name]
+
+
+def child(parent, name):
+    return next(iter(children(parent, name)), None)
+
+
+def ancestor(node, name):
+    while node.parentNode is not None:
+        node = node.parentNode
+        if getattr(node, "tagName", None) == name:
+            return node
+    return None
+
+
+def take_markers(document, prefix):
+    """Yield marked nodes before unlinking them, so the caller can find their enclosing cell."""
+    pending = [document]
+    while pending:
+        node = pending.pop()
+        if node.nodeType == Node.COMMENT_NODE and node.data.startswith(prefix):
+            yield node, node.data[len(prefix):]
+            node.parentNode.removeChild(node)
+        else:
+            pending.extend(reversed(node.childNodes))
+
+
+def in_twips(word, full=None):
+    if word in ("*", "auto"):
+        return None
+    try:
+        if word.endswith("%"):
+            return round(full * float(word[:-1]) / 100) if full is not None else None
+        return length_to_twips(word)
+    except (OverflowError, ValueError):
+        return None
+
+
+def column_sizes(words, total, original):
+    """Reserve lengths and percentages, then share the remainder.
+
+    An automatic track retains Pandoc's initial share of the remaining space.
+    The writer may adjust it to fit the cell contents.
+    """
+    sizes = [in_twips(word, total) for word in words]
+    spare = max(0, total - sum(size for size in sizes if size is not None))
+    free = [i for i, size in enumerate(sizes) if size is None]
+    if free:
+        original_free = sum(original[i] for i in free)
+        automatic = [i for i in free if words[i] == "auto"]
+        for i in automatic:
+            sizes[i] = round(spare * original[i] / original_free) if original_free else spare // len(free)
+        stars = [i for i in free if sizes[i] is None]
+        if stars:
+            rest = max(0, spare - sum(sizes[i] for i in automatic))
+            for offset, i in enumerate(stars):
+                sizes[i] = round(rest * (offset + 1) / len(stars)) - round(rest * offset / len(stars))
+    return sizes
+
+
+def set_word_property(parent, name, attrs, *, first=False):
+    node = child(parent, "w:" + name)
+    if node is None:
+        node = parent.ownerDocument.createElement("w:" + name)
+        parent.insertBefore(node, parent.firstChild if first else None)
+    for key, value in attrs.items():
+        node.setAttribute("w:" + key, str(value))
+    return node
+
+
+def word_widths(table, width, words):
+    grid = child(table, "w:tblGrid")
+    props = child(table, "w:tblPr")
+    if grid is None or props is None:
+        return
+    columns = children(grid, "w:gridCol")
+    if not columns or (words and len(words) != len(columns)):
+        return
+    original = [int(col.getAttribute("w:w") or 0) for col in columns]
+    baseline = sum(original)
+    total = in_twips(width, baseline)
+    if total is not None:
+        if width.endswith("%"):
+            set_word_property(props, "tblW", {"type": "pct", "w": round(float(width[:-1]) * 50)})
+        else:
+            set_word_property(props, "tblW", {"type": "dxa", "w": total})
+    if not words:
+        if not baseline or total is None:
+            return
+        sizes = [round(total * size / baseline) for size in original]
+        words = ["*"] * len(columns)
+    else:
+        sizes = column_sizes(words, baseline if total is None else total, original)
+    for column, size in zip(columns, sizes):
+        column.setAttribute("w:w", str(size))
+    for row in children(table, "w:tr"):
+        index = 0
+        for cell in children(row, "w:tc"):
+            cell_props = set_word_property(cell, "tcPr", {}, first=True)
+            merged = child(cell_props, "w:gridSpan")
+            span = int(merged.getAttribute("w:val")) if merged is not None else 1
+            automatic = all(word == "auto" for word in words[index:index + span])
+            set_word_property(cell_props, "tcW", {"type": "auto" if automatic else "dxa",
+                                                 "w": 0 if automatic else sum(sizes[index:index + span])},
+                              first=True)
+            index += span
+
+
+def finish_word_tables(xml):
+    if WIDTH_MARKER not in xml:
+        return xml
+    document = minidom.parseString(xml)
+    for marker, data in take_markers(document, WIDTH_MARKER):
+        width, _, columns = data.partition(":")
+        table = ancestor(marker, "w:tbl")
+        if table is not None:
+            word_widths(table, width, columns.split(",") if columns else [])
+    return document.toxml()
+
+
+def odf_length(word, twips):
+    if word.endswith(("cm", "mm", "in", "pt")):
+        return word
+    return f"{twips / TWIPS_PER_INCH:.6f}in"
+
+
+def odf_text_width(styles):
+    references = minidom.parseString(styles)
+    layout = next(iter(references.getElementsByTagName("style:page-layout-properties")), None)
+    if layout is None:
+        return None
+    width = length_to_twips(layout.getAttribute("fo:page-width"))
+    common = length_to_twips(layout.getAttribute("fo:margin")) or 0
+    margins = [length_to_twips(layout.getAttribute("fo:margin-" + edge)) for edge in ("left", "right")]
+    return width - sum(common if margin is None else margin for margin in margins) if width else None
+
+
+def odf_widths(table, width, words, styles, page_width):
+    properties = child(styles[table.getAttribute("table:style-name")], "style:table-properties")
+    columns = children(table, "table:table-column")
+    if properties is None or not columns or (words and len(columns) != len(words)):
+        return
+    tracks = [child(styles[col.getAttribute("table:style-name")], "style:table-column-properties") for col in columns]
+    if any(track is None for track in tracks):
+        return
+    total = in_twips(width, page_width)
+    if total is not None:
+        if width.endswith("%"):
+            properties.setAttribute("style:rel-width", width)
+        else:
+            if properties.hasAttribute("style:rel-width"):
+                properties.removeAttribute("style:rel-width")
+            properties.setAttribute("style:width", odf_length(width, total))
+    if not words:
+        return
+    weights = [int(track.getAttribute("style:rel-column-width").rstrip("*") or 0) for track in tracks]
+    sizes = column_sizes(words, total or page_width or 0, weights)
+    for word, size, track in zip(words, sizes, tracks):
+        if track.hasAttribute("style:rel-column-width"):
+            track.removeAttribute("style:rel-column-width")
+        track.setAttribute("style:column-width", odf_length(word, size))
+        if word == "auto":
+            track.setAttribute("style:use-optimal-column-width", "true")
+
+
+def finish_odf_tables(xml, references):
+    if WIDTH_MARKER not in xml:
+        return xml
+    document = minidom.parseString(xml)
+    automatic = document.getElementsByTagName("office:automatic-styles")[0]
+    styles = {style.getAttribute("style:name"): style for style in children(automatic, "style:style")}
+    page_width = odf_text_width(references)
+    for marker, data in take_markers(document, WIDTH_MARKER):
+        width, _, columns = data.partition(":")
+        table = ancestor(marker, "table:table")
+        if table is not None:
+            odf_widths(table, width, columns.split(",") if columns else [], styles, page_width)
+    return document.toxml()

@@ -21,8 +21,8 @@
 -- width. A cell that spans columns gets its alignment from the writer's own `\multicolumn`.
 --
 -- A table that needs more than that in LaTeX (a vertical alignment, a width, a height) is rebuilt as a `longtblr` (tabularray; pdfmd
--- adds the package): LaTeX has one baseline per row, and Pandoc's table model has no lengths. HTML gets `vertical-align` and `height`
--- styles, and percentage widths (the AST's column widths); Typst and Word do not draw these yet. The filter must run after pdfmd's
+-- adds the package): LaTeX has one baseline per row, and Pandoc's table model has no lengths. HTML uses CSS, Typst uses a scoped
+-- table rule, and the Office finishers read the dimensions from a private XML comment. The filter must run after pdfmd's
 -- table-width filter, which sets the widths of a table without any, and measures the table as written. The Markdown writers keep the
 -- text: the canonical cell tag is turned back into a `&...&` tag.
 
@@ -41,6 +41,8 @@ local CSS_V = {t = "top", m = "middle", b = "bottom"}
 local USE_TBLR = true      -- `-M pdfmd-tblr=off` (pdfmd sets it when LaTeX has no tabularray): vertical letters and sizes are then ignored in LaTeX
 local GRID = false         -- `tablestyle: grid` in the metadata (nulabreport's key): a rebuilt table has every rule drawn, like the style's own tables
 local DEFAULTS = {}        -- `-M pdfmd-table-align=` / `pdfmd-table-valign=`: the lowest tier
+local OFFICE = {docx = "openxml", odt = "opendocument"}
+local html_table_number = 0
 
 -- the words of a `<pc ...>` raw tag, or an old `<l>`, `<c>`, `<r>`: {colspan, rowspan, halign, valign, covered}
 local function read_tag(inline)
@@ -450,6 +452,89 @@ local function percent_widths(tbl, spec)
   end
 end
 
+-- The existing percentage-only path stays in charge where the AST can express the widths.
+local function explicit_widths(tbl, spec)
+  if not spec then return nil end
+  local width = spec.table.w
+  local native = width and width ~= "auto" and width ~= "*"
+  local words, has_columns = {}, false
+  for index = 1, #tbl.colspecs do
+    local word = spec.cols[index] and spec.cols[index].w
+    words[index] = word or "*"
+    if word then
+      has_columns = true
+      if word:match("%a$") and word ~= "auto" then native = true end
+    end
+  end
+  if native then return width, has_columns and words or nil, true end
+end
+
+local function prepend_inline(cell, inline)
+  local block = cell.contents[1]
+  if block and (block.t == "Plain" or block.t == "Para") then
+    block.content:insert(1, inline)
+    cell.contents[1] = block
+  else
+    cell.contents:insert(1, pandoc.Plain{inline})
+  end
+end
+
+local function html_widths(tbl, width, columns)
+  if width and width ~= "*" and width ~= "auto" then
+    tbl.attributes.style = (tbl.attributes.style or "") .. " width: " .. width .. ";"
+  end
+  if not columns then return tbl end
+  html_table_number = html_table_number + 1
+  local class = "pdfmd-table-width-" .. html_table_number
+  tbl.classes:insert(class)
+  local rules = {}
+  for index, word in ipairs(columns) do
+    -- Give Pandoc a colgroup when it would write none. Override each of its inline percentages.
+    if not tbl.colspecs[index][2] or tbl.colspecs[index][2] == 0 then tbl.colspecs[index][2] = 1 / #columns end
+    rules[index] = string.format("table.%s > colgroup > col:nth-child(%d) { width: %s !important; }",
+      class, index, word == "*" and "auto" or word)
+  end
+  return {pandoc.RawBlock("html", '<style type="text/css">\n' .. table.concat(rules, "\n") .. "\n</style>"), tbl}
+end
+
+local function typst_length(word)
+  local ex = word:match("^([%d.]+)ex$")
+  if ex then return ex .. ' * measure(text(top-edge: "x-height", bottom-edge: "baseline")[x]).height' end
+  return word
+end
+
+local function typst_widths(tbl, width, columns)
+  local before = {"#["}
+  local after = {"]"}
+  if not columns and width then
+    columns = {}
+    for index, col in ipairs(tbl.colspecs) do
+      columns[index] = col[2] and col[2] > 0 and (col[2] .. "fr") or "*"
+    end
+  end
+  if columns then
+    local lengths = {}
+    for index, word in ipairs(columns) do lengths[index] = word == "*" and "1fr" or typst_length(word) end
+    local tracks = "(" .. table.concat(lengths, ", ") .. (#lengths == 1 and "," or "") .. ")"
+    local contextual = tracks:find("measure(", 1, true) and "context " or ""
+    before[#before + 1] = "#show table: it => " .. contextual .. "{"
+    before[#before + 1] = "  let columns = " .. tracks
+    before[#before + 1] = '  let fields = it.fields()'
+    before[#before + 1] = '  if fields.at("columns", default: auto) == columns { return it }'
+    before[#before + 1] = '  let cells = fields.remove("children")'
+    before[#before + 1] = '  fields.insert("columns", columns)'
+    before[#before + 1] = '  table(..fields, ..cells)'
+    before[#before + 1] = "}"
+  end
+  if width and width ~= "auto" and width ~= "*" then
+    local length = typst_length(width)
+    local contextual = length:find("measure(", 1, true) and "context " or ""
+    before[#before + 1] = "#" .. contextual .. "block(width: " .. length .. ")["
+    after[#after + 1] = "]"
+  end
+  return {pandoc.RawBlock("typst", table.concat(before, "\n")), tbl, pandoc.RawBlock("typst", table.concat(after, "\n"))}
+end
+
 -- the Markdown writers keep the attribute line the user wrote: the carrier's words back in its spelling
 local function attribute_line(spec)
   local names = {w = "width", ht = "height", h = "align", v = "valign"}
@@ -488,6 +573,18 @@ local function handle_table(tbl)
     return tbl
   end
   if tblr then return to_tblr(tbl, spec) end
+  local width, columns, use_native = explicit_widths(tbl, spec)
+  if use_native then
+    if HTMLISH[BASE] and not BASE:match("^epub") then return html_widths(tbl, width, columns) end
+    if BASE == "typst" then return typst_widths(tbl, width, columns) end
+    if OFFICE[BASE] then
+      local row = tbl.head.rows[1]
+      if row and row.cells[1] then
+        local marker = "<!--pdfmd-table-width:" .. (width or "auto") .. ":" .. table.concat(columns or {}, ",") .. "-->"
+        prepend_inline(row.cells[1], pandoc.RawInline(OFFICE[BASE], marker))
+      end
+    end
+  end
   if not KEEP[BASE] then percent_widths(tbl, spec) end
   return tbl
 end

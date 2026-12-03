@@ -12,6 +12,7 @@ from xml.dom import Node, minidom
 
 from .archive import replace_archive
 from .spec import OfficeSpec
+from .table_layout import finish_odf_tables
 from .units import length_to_twips
 
 
@@ -357,7 +358,7 @@ def finish_odt(path: Path) -> int:
         infos = {item.filename: item for item in archive.infolist()}
     original_content = entries.get("content.xml", b"").decode("utf-8")
     original_styles = entries.get("styles.xml", b"").decode("utf-8")
-    content = original_content
+    content = finish_odf_tables(original_content, original_styles)
     styles = with_paragraph_and_text_styles(content, original_styles)
     if "<!--pdfmd-landscape-->" in content:
         content, styles = landscape_styles(content, styles)

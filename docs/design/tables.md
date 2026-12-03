@@ -1,5 +1,5 @@
 # Design: tables (PILOT, third version)
-True as of pdfmd 3.34.356 (2026-12-03; malformed measurement files).
+True as of pdfmd 3.34.374 (2026-12-03, absolute table widths across writers).
 Marks: [exists] = the named setting/file/test was found in the checkout by that script (says nothing about behaviour); [docs] = behaviour stated in README / docs/reference.md / the `--setup` registry; [entry] = only in an old entry, never re-checked (may be stale). An unmarked statement is from entries.
 
 What this file is: the DESIGN of how pdfmd treats tables: the decisions, the reasons, the traps, what was measured and what was refused. It is NOT the user
@@ -90,7 +90,13 @@ Why LaTeX-only and why characters: nothing about the printed width is known befo
   (4) `cellalign.lua` runs AFTER the width filter (merged cells do not widen columns). (5) Typst `#align(horizon)` inside a cell makes the content vanish: not used. Word has no vertical alignment through Pandoc's AST.
 - Choices SHIPPED AND DOCUMENTED (README) but never explicitly confirmed by the author; put them in the decision queue only if they matter: the Markdown writers write a cell tag back as `&c&`; `table-valign` set draws every table through tabularray; a column with no width in an explicit `widths=` list is `*`; a covered cell's text is appended with `<br>` and a WARN.
 - What the writers do today (README): spans come from Pandoc's own table model for HTML, Typst and Word, `\multicolumn`/`\multirow` for LaTeX; vertical alignment and heights: LaTeX (as `longtblr`, needs the `tabularray` package or the letters are ignored with one NOTE) and HTML (`vertical-align`, `height`, percentage widths); a table rebuilt as `longtblr` is raw LaTeX to every later filter. Pandoc reads a pipe table with a source line over 72 characters as FIXED widths from the dashes, so pdfmd cuts the padding of rows it rewrites and, if a line would newly cross 72, tells the filters to give the natural widths (`<pt nw>`).
-- Not built: absolute widths (`3cm`) outside LaTeX; vertical alignment/heights in Typst, Word, ODT; exact row height; `j`; the native (no-Pandoc) tier reads no tags; `table-keep` and nulabreport's `labtabular` with a longtblr table untested; grid tables get no valign/sizes; a tool that writes tags into the source.
+- Absolute widths (3.34.374, D207): HTML uses a table width and scoped CSS on Pandoc's colgroup. CSS supplies the
+  flexible columns in a mixed table. Typst uses a scoped table show rule and a block width, with `1fr` and `auto`
+  tracks. The Table remains in the AST for later filters. Word and ODT finish the native table properties and columns
+  using a private comment in the first cell. Word updates the grid and cell widths using the sum of the physical
+  columns a cell spans. ODT writes column styles. Office treats percentages as shares of the chosen table width or
+  of the available width and starts automatic columns from Pandoc's proportions.
+- Not built: vertical alignment/heights in Typst, Word, ODT; exact row height; `j`; the native (no-Pandoc) tier reads no tags; `table-keep` and nulabreport's `labtabular` with a longtblr table untested; grid tables get no valign/sizes; a tool that writes tags into the source.
 - nulabreport side (owed in ITS repo): `nulabreport.lua` `render_row` ignores `row_span` and forces `\multicolumn{n}{c}`: plan `\multirow` in all three writers + a smoke case. Because pdfmd's cell filter runs BEFORE `nulabreport.lua`, a valign/height table is a raw longtblr that nulabreport never styles: pdfmd draws hlines/vlines itself under `tablestyle: grid`.
 
 ## 7. Keeping a table on one page (`table-keep`, 3.30.2; tests/test_table_keep.py) and CSV tables
@@ -124,7 +130,7 @@ Why LaTeX-only and why characters: nothing about the printed width is known befo
 
 ## 10. Entries behind this file (history; read only for the story)
 3dj (plan 2026-10-26: 9 decisions), 3dl (word floor/ceiling/outlier, nine additions, raw-TeX kludge), 3cf (table-keep), 3ge (measure design, mechanical choices of 2026-11-17), 3el (ASCII repair), 3fa and 3ez (cell tags, prototype answers), 3dc (`\md{}` inside cells: Markdown in a raw TeX wrapper is parsed),
-N145 (measured widths took a multiword inline-code cell as one word: fixed 3.34.54), N144 #10-13, D84 #4, D103 #5 (measure as opt-in, kludge kept as fast mode), D106 #1 (built overnight).
+D207 and v3.34.349 (absolute attribute-line widths), N145 (measured widths took a multiword inline-code cell as one word: fixed 3.34.54), N144 #10-13, D84 #4, D103 #5 (measure as opt-in, kludge kept as fast mode), D106 #1 (built overnight).
 
 ## 11. Documentation coverage check, 2026-11-30 (input for the documentation programme; the three sources compared)
 - No VALUE contradiction found between README, reference.md and the registry for the settings that two of them mention (`column-outlier` 2/4/30, `column-word-floor-limit` 16, `table-chars` 95, `table-colons` ignore, `column-ceil-margin` 25 %, `table-row-spacing` 1.4, `table-style` off). This was a sample check, not exhaustive.

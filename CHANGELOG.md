@@ -1,5 +1,16 @@
 # Changelog — pdfmd.py
 
+## v3.34.374 — 2026-12-03
+
+Pre-edit state: commit `505b1565`. [tables] Typst, HTML, Word and ODT discarded
+absolute lengths in the pipe-table attribute line. HTML now uses CSS widths,
+Typst uses native tracks and a block width, and the Office finishers apply the
+dimensions to the tables Pandoc generated. The four-writer regression failed
+before the change on Pandoc 3.13 and passed with 3.13 and 3.1.3, including mixed
+widths, a caption and label, spans as supported by each writer, and
+`cell-align: off`. Typst source from both lanes compiled. Word and OpenDocument
+were checked in the archive XML and were not verified by hand.
+
 ## v3.34.373a — 2026-12-03
 
 Pre-edit state: commit `dc7b077`. The pagecite settings test replaced the config package's

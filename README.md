@@ -2567,9 +2567,12 @@ row, the table's `align=` / `valign=`, then `table-align` and `table-valign` of 
 A line with no `key=value` in it (`{#tbl:x}`) is not an attribute line. Something that is wrong in one (`col9.width` in a table with
 three columns, a width that is not a length) is a `WARN  cell-tags` and is left out; the rest is used.
 
-LaTeX draws a table with a width, a height or a vertical alignment as a `longtblr` (see above). HTML gets percentage widths (`<col
-style="width: 20%">`), a `height` and a `vertical-align` style; absolute widths (`3cm`) and these settings in Typst and Word are not
-drawn yet. The Markdown writers write the line back. The native (no-Pandoc) renderer does not read it.
+LaTeX draws a table with a width, a height or a vertical alignment as a `longtblr` (see above). HTML, Typst, Word and ODT
+also accept lengths for the whole table and its columns. In these four writers a percentage column refers to the table width
+when a width is given. HTML uses CSS table sizing for flexible columns. Typst uses a fractional track for `*` and a content-sized
+track for `auto`. Word and ODT start automatic columns from Pandoc's proportions and let the application adjust them.
+HTML also uses `height` and `vertical-align` styles. The Markdown writers write the line back. The native (no-Pandoc)
+renderer ignores the attribute line.
 
 ```yaml
 pdfmd-options:

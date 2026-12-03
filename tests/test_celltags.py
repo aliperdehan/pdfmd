@@ -13,6 +13,7 @@ import unittest
 import zipfile
 from pathlib import Path
 from unittest import mock
+from xml.dom import minidom
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # tests/, for isolation_support
 import isolation_support  # noqa: E402,F401  (the run's own cache, config and data folders: never the real ones)
@@ -518,10 +519,73 @@ class Sizes(unittest.TestCase):
         (self.root / "d.md").write_text(f"---\ntitle: T\n{front}---\n\n{body}", encoding="utf-8")
         out = self.root / f"out.{to}"
         out.unlink(missing_ok=True)
-        done = subprocess.run([sys.executable, str(ROOT / "pdfmd.py"), "d.md", "--to", to, "-o", out.name, "--no-stamp",
+        done = subprocess.run([sys.executable, str(ROOT / "scripts" / "pdfmd"), "d.md", "--to", to, "-o", out.name, "--no-stamp",
                                "--no-backup", "--no-auto", "crossref"], cwd=self.root, capture_output=True, text=True,
-                              env={**os.environ, "PDFMD_CONFIG": "", "PDFMD_BUILD_LOG": "off", "XDG_CACHE_HOME": str(self.root / "cache")})
+                              env={**os.environ, "PDFMD_CONFIG": "off", "PDFMD_BUILD_LOG": "off",
+                                   "XDG_CACHE_HOME": str(self.root / "cache"), "PDFMD_NO_SOFFICE": "1"})
+        if to in ("docx", "odt") and out.exists():
+            with zipfile.ZipFile(out) as archive:
+                member = "word/document.xml" if to == "docx" else "content.xml"
+                return done, archive.read(member).decode("utf-8")
         return done, (out.read_text(encoding="utf-8") if out.exists() else "")
+
+    MIXED = ("A | B | C | D\n--- | --- | --- | ---\nJoined | << | Y | Z\n\n"
+             "{Width = 12cm col1.width=25% col2.width=3CM col3.width=* col4.width=auto}\n\n"
+             "Table: Mixed dimensions {#tbl:mixed}\n\nSee [the table](#tbl:mixed).\n")
+
+    def test_mixed_widths_in_four_writers(self):
+        for writer in ("html", "typst", "docx", "odt"):
+            with self.subTest(writer=writer):
+                done, output = self.build(self.MIXED, writer, "odt: {engine: pandoc}")
+                self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+                self.assertIn("Mixed dimensions", output)
+                self.assertIn("Joined", output)
+                if writer != "docx" or PANDOC_VERSION < (3, 8, 2):
+                    self.assertIn("tbl:mixed", output)
+                self.assertNotIn("<pt", output)
+                self.assertNotIn("pdfmd-table-width:", output)
+                if writer == "html":
+                    self.assertRegex(output, r'<table[^>]*style="[^"]*width: 12cm')
+                    self.assertIn("width: 3cm", output)
+                    self.assertIn("width: 25%", output)
+                    self.assertIn('colspan="2"', output)
+                elif writer == "typst":
+                    self.assertIn("block(width: 12cm)", output)
+                    self.assertIn("(25%, 3cm, 1fr, auto)", output)
+                    if PANDOC_VERSION >= (3, 1, 13):
+                        self.assertIn("colspan: 2", output)
+                elif writer == "docx":
+                    xml = minidom.parseString(output)
+                    width = xml.getElementsByTagName("w:tblW")[0]
+                    grid = xml.getElementsByTagName("w:gridCol")
+                    self.assertEqual((width.getAttribute("w:type"), width.getAttribute("w:w")), ("dxa", "6803"))
+                    self.assertEqual([col.getAttribute("w:w") for col in grid[:2]], ["1701", "1701"])
+                    self.assertEqual(xml.getElementsByTagName("w:gridSpan")[0].getAttribute("w:val"), "2")
+                    self.assertTrue(any(cell.getAttribute("w:w") == "3402"
+                                        for cell in xml.getElementsByTagName("w:tcW")))
+                    if PANDOC_VERSION >= (3, 8, 2):
+                        target = xml.getElementsByTagName("w:hyperlink")[0].getAttribute("w:anchor")
+                        self.assertTrue(target)
+                        self.assertIn(target, [mark.getAttribute("w:name")
+                                               for mark in xml.getElementsByTagName("w:bookmarkStart")])
+                else:
+                    xml = minidom.parseString(output)
+                    props = xml.getElementsByTagName("style:table-properties")[0]
+                    columns = xml.getElementsByTagName("style:table-column-properties")
+                    self.assertEqual(props.getAttribute("style:width"), "12cm")
+                    self.assertEqual(columns[1].getAttribute("style:column-width"), "3cm")
+                    self.assertTrue(columns[0].hasAttribute("style:column-width"))
+                    self.assertEqual(columns[3].getAttribute("style:use-optimal-column-width"), "true")
+                    self.assertIn('table:number-columns-spanned="2"', output)
+
+    def test_cell_align_off_leaves_the_width_attribute_as_text(self):
+        for writer in ("html", "typst", "docx", "odt"):
+            with self.subTest(writer=writer):
+                done, output = self.build(self.MIXED, writer, "cell-align: off, odt: {engine: pandoc}")
+                self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+                self.assertIn("col2.width", output)
+                for changed in ('width: 12cm', 'w:w="6803"', 'style:width="12cm"', 'pdfmd-table-width:'):
+                    self.assertNotIn(changed, output)
 
     @unittest.skipUnless(TABULARRAY, "needs LaTeX's tabularray")
     def test_latex_gets_widths_heights_and_the_tiers(self):

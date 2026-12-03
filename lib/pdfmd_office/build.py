@@ -237,6 +237,8 @@ def run_office_pandoc(cmd: list[str], output: Path, arguments, pandoc_cwd: Path,
             except (OSError, zipfile.BadZipFile, KeyError, ExpatError) as error:
                 emit("warning", None, f"WARN  could not finish the styles of {path.name} ({error})", file=sys.stderr)
     if result.returncode == 0 and module is not None and target is not None and writer == "docx":
+        from xml.parsers.expat import ExpatError
+
         path = target if target.is_absolute() else pandoc_cwd / target
         if path.is_file():
             try:
@@ -245,7 +247,7 @@ def run_office_pandoc(cmd: list[str], output: Path, arguments, pandoc_cwd: Path,
                 emit("warning", None, f"WARN  could not centre the tables of {path.name} ({error})", file=sys.stderr)
             try:
                 module.finish_markup(path)
-            except (OSError, zipfile.BadZipFile, KeyError) as error:
+            except (OSError, zipfile.BadZipFile, KeyError, ExpatError) as error:
                 emit("warning", None, f"WARN  could not finish the markup of {path.name} ({error})", file=sys.stderr)
     return result
 

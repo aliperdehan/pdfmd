@@ -14,6 +14,7 @@ from pathlib import Path
 
 from .archive import replace_archive
 from .docx import PPR_ORDER, _edit_style, _set
+from .table_layout import finish_word_tables
 from .units import length_to_twips
 
 REL_TYPE = "http://schemas.openxmlformats.org/officeDocument/2006/relationships/image"
@@ -403,15 +404,19 @@ def finish_markup(path: Path) -> int:
     document, kept = keep_markup(document)
     document, sections = sections_markup(document)
     document, spaced = bibliography_line_spacing(document)
+    finished_document = finish_word_tables(document)
+    tables = int(finished_document != document)
+    document = finished_document
     if footnote_text:
         text, finished = keep_markup(footnote_text)
-        if finished:
+        text = finish_word_tables(text)
+        if text != footnote_text:
             entries[footnotes] = text.encode("utf-8")
-            kept += finished
-    if not styled and not sections and not spaced and not kept:
+            kept += max(finished, 1)
+    if not styled and not sections and not spaced and not kept and not tables:
         return 0
     entries["word/document.xml"] = document.encode("utf-8")
     if styled:
         entries["word/styles.xml"] = styles.encode("utf-8")
     replace_archive(path, entries, infos)
-    return styled + sections + spaced + kept
+    return styled + sections + spaced + kept + tables

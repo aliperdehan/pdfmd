@@ -2346,8 +2346,11 @@ Pandoc merges metadata first, so front matter with `pdfmd-options: false` replac
 
 Typst, HTML, EPUB, Word and ODT use their default sizing when Pandoc's Markdown reader gives a pipe table equal
 full-width columns. Unequal widths, fixed CSV widths and explicit percentages from the table attribute line still
-apply. The Word and OpenDocument office filter can size default columns to their contents. Typst PDF builds
-can opt in to measured balancing below.
+apply. For LaTeX, Typst, HTML, Word and ODT, the attribute line also accepts lengths for the table and its columns,
+as in `{width=12cm col2.width=3cm}`. A `widths="25% 3cm * auto"` list can mix percentage, fixed and flexible
+columns. See [the table attribute line](../README.md#a-tables-attribute-line-widths-heights-alignment) for the
+writer details. The Word and OpenDocument office filter can size default columns to their contents. Typst PDF
+builds can opt in to measured balancing below.
 
 `pdfmd-options: {column-estimate: count}` is the default. For LaTeX, pdfmd estimates the characters per
 line from the resolved paper and orientation, horizontal margins and font size. It divides the available
