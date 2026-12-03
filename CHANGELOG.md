@@ -1,5 +1,11 @@
 # Changelog — pdfmd.py
 
+## v3.34.336c — 2026-12-03
+
+Pre-edit state: commit `fcecbad`. Qualify LaTeX code block wrapping with fvextra, document
+the SVG and remote image cache fallbacks, and explain the OpenDocument attachment
+made from a Word file. The documentation-consistency and changelog-wrap tests pass.
+
 ## v3.34.336b — 2026-12-03
 
 Pre-edit state: commit `6197459`. List the emitted bib-uncited, duplicate-heading and

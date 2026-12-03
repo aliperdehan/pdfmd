@@ -2724,9 +2724,9 @@ Word, OpenDocument or Typst file says once that the key was not applied. Off by 
 
 ### Code: wrapping and line numbers
 
-With a LaTeX engine a long line of code wraps at the margin instead of running off the page (a long path or option list
-breaks where the line is full), and `{wrap=false}` on one block, `--no-code-wrap` or `code-wrap: false` in
-`pdfmd-options` lets it run on. Inline code in backticks can break after `/`, `.`, `_`, `-`, `\\`, `:`, `=`, `&`, `?`
+With a LaTeX engine and the `fvextra` package, long lines in code blocks wrap at the margin. Blocks build without
+this wrapping if `fvextra` is missing. Use `{wrap=false}` on one block, `--no-code-wrap` or `code-wrap: false`
+in `pdfmd-options` to turn it off. Inline code in backticks can break after `/`, `.`, `_`, `-`, `\\`, `:`, `=`, `&`, `?`
 and `#`, without a printed hyphen, only to avoid an overflow; code that fits keeps its layout. Headings keep unsplit code for PDF bookmarks. `--no-code-wrap`,
 `code-wrap: false` or `--no-auto codewrap` turns off both inline and block wrapping. Line numbers are off until you ask for them:
 
@@ -2743,15 +2743,16 @@ adjust a single block.
 
 ### Images: SVG and remote ones
 
-LaTeX reads PDF, PNG and JPEG, not SVG. In a LaTeX or Word build pdfmd converts each SVG the document names, once, with
-the same chain as diagrams: `rsvg-convert`, Inkscape, `cairosvg`, `svglib`, LibreOffice, Typst, then resvg.
-The first successful converter wins; existing converters keep their order. Typst makes a vector PDF on a page
-the size of the SVG, with no margin; resvg makes a PNG. pdfmd keeps the result by the file's content, and uses it where the document wrote the SVG: a Markdown image, a raw
-`\includegraphics{figure.svg}`, a raw `\includesvg{figure}`. A raw `\includegraphics` also gets `graphicx` loaded,
+LaTeX reads PDF, PNG and JPEG. In a LaTeX or Word build, pdfmd leaves Markdown SVG images to Pandoc when
+`rsvg-convert` is installed. For other SVGs it handles, including raw `\includegraphics{figure.svg}` and
+`\includesvg{figure}`, pdfmd tries the same chain as diagrams: `rsvg-convert`, Inkscape, `cairosvg`,
+`svglib`, LibreOffice, Typst, then resvg. Typst can make a vector PDF on a page the size of the SVG with no margin.
+Resvg makes a PNG. pdfmd caches its conversions by the SVG's content. When a PDF is wanted, pdfmd tries newly
+available vector converters before reusing a cached PNG fallback. A raw `\includegraphics` also gets `graphicx` loaded,
 which Pandoc only does for a Markdown image (a PNG in one used to stop the build with "undefined control sequence").
-A Markdown image from the web is fetched once and kept for a week, so the build does not need the network again, an SVG
-badge works, and a Pandoc built without HTTP support (Homebrew's is) no longer drops it; with no network there is one
-warning and the image's description stays. `--no-auto svg` and `--no-auto remoteimages` turn the two off, and
+A Markdown image from the web is cached for a week, so an SVG badge or a build with a Pandoc that lacks HTTP
+support can use a local copy. If fetching a fresh copy fails, pdfmd keeps the older cached image. When the network
+is unavailable and there is no cached copy, pdfmd warns and the image's description stays. `--no-auto svg` and `--no-auto remoteimages` turn the two off, and
 `pdfmd --doctor` lists the chain and every converter found. Typst on PATH wins over the one
 `--install typst` or `--install full` puts in pdfmd’s tools folder; conversion uses pdfmd’s fonts folder.
 The `image-dpi` option (`pdfmd-options: {image-dpi: 192}`, `--image-dpi N`, or `--setup`) controls raster SVG
@@ -2806,8 +2807,9 @@ read as gfm takes the plain ```` ```dot ```` form. Mermaid needs Chrome (mermaid
 
 `--hybrid` makes the PDF a LibreOffice *hybrid PDF*: besides its pages it carries an OpenDocument copy of the document
 (`Original.odt`, or `.odp`, `.ods`), and when LibreOffice opens the PDF it opens that copy as a document you can edit,
-instead of the pages in Draw. An Office file (`pdfmd minutes.docx --hybrid`) is converted by LibreOffice, so the copy is
-the file itself; a Markdown file gets an `.odt` built by pdfmd with its metadata, so what LibreOffice shows is the
+instead of the pages in Draw. For `pdfmd minutes.docx --hybrid`, LibreOffice converts the document to `.odt`
+for the attachment. Matching OpenDocument inputs (`.odt`, `.odp`, `.ods`) are attached as they are. A Markdown
+file gets an `.odt` built by pdfmd with its metadata, so what LibreOffice shows is the
 Word-route rendering of the source (not the LaTeX pages). `pdfmd --restore report.pdf` writes the ODF file back out.
 `pdfmd-options: {hybrid: true}` or `pdfmd --setup` makes it the default.
 
@@ -3374,7 +3376,7 @@ Most of these print an `AUTO` line, and each can be switched off individually.
 | `tablewidth` | a pipe table with plain `---` separators and long lines | picks the column widths that give the fewest lines within the text width (a column never narrower than its longest word), and gives a table that fits its natural width back; unequal dashes (`--|-----`) are kept, but only where Pandoc's own Markdown reader runs (a document with front matter or a linked metadata file, the global one of `pdfmd --setup` included); the `gfm` reader of a plain file gives the dashes no width. By default pdfmd compares dash counts alone, preserving alignment. `table-colons: count` includes alignment colons. A chosen column too narrow for its longest word is widened to it and the others give up the room (`column-word-floor: off` stops that where breaking a word is meant, chemical names say; `column-word-floor-limit`, 16, is the longest word protected). `column-widths: keep` in `pdfmd-options` leaves every table as written, `column-widths: force` ignores the dashes and balances every table (`table-widths` and `table-word-floor` are the older names, still read). A cell more than `column-outlier` (2) times longer than the next one in its column, in a column of `column-outlier-rows` (4) rows or more and at least `column-outlier-length` (30) characters, does not size the column but wraps (`column-outlier: 0` switches that off). Raw TeX in a cell (`\SI`, `\SIrange`, `\num`, `\ce`) used to count as nothing; it now counts as about what it prints, a stopgap until a real width estimator exists (`column-count-raw-tex: off` for the old behaviour). In count mode the LaTeX line budget comes from paper, margins and font size (`table-chars` sets the fallback, 95). Every number is a setting in the config and `--setup`; one table says so after its caption, `{widths=force word-floor=off column-outlier=3 column-outlier-rows=6 column-outlier-length=40 column-word-floor-limit=24 count-raw-tex=off}` (Pandoc 3.8.2 or newer). LaTeX balances widths in count mode. Typst, WeasyPrint, HTML, EPUB, Word and OpenDocument use default sizing for equal separator widths from the Markdown reader. `column-widths: keep` preserves Pandoc's widths |
 | `svg`, `remoteimages` | an SVG, or an image from the web, in a LaTeX/Word build | the SVG is converted to a PDF (PNG for Word or with resvg), the remote image is fetched and kept (`--no-auto svg`, `--no-auto remoteimages`) |
 | `typstdirect`, `htmldirect` | a `.typ` or `.html` file | built by Typst / WeasyPrint or a browser, not through Pandoc (`--no-auto typstdirect` for the old route) |
-| `codewrap` | code blocks or inline code in a LaTeX build | long lines wrap at the margin (`--no-code-wrap` or `--no-auto codewrap` for the old behaviour) |
+| `codewrap` | code blocks or inline code in a LaTeX build | blocks wrap at the margin when `fvextra` is installed. Inline code can break at punctuation to avoid overflow (`--no-code-wrap` or `--no-auto codewrap` turns both off) |
 | `YAML` / `TEX` / `LUA` | project files found | attaches `metadata.yaml`, `preamble.tex`, `<name>.lua` (see below) |
 | `citeproc` | `@key` / `[@key, p. 90]` citations (as Pandoc reads them: `@key` in a code span or an e-mail address is none) | adds `--citeproc`, so citations and the reference list render from your `bibliography:` without any flag (`--no-citeproc` turns it off) |
 | `remotecsl` | `csl: https://.../ieee.csl` in the front matter or a metadata file | fetches the style once and keeps it (again after 30 days), so a Pandoc built without HTTP support and a build with no network still work: offline it takes that copy, else a style of the same name in Pandoc's own `csl/` folder, with a WARN, else Pandoc's default style with a WARN (`pdfmd-options: {csl-fallback: error}` stops instead) |
