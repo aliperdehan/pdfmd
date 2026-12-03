@@ -2344,7 +2344,8 @@ strut with `\arraystretch` and keeps the line spacing inside a cell. Set `table-
 of at least 1 to adjust the stretch factor (default 1.4). Both settings are available in the config and
 `--setup`. Override them after a table caption with `{table-style=spaced table-row-spacing=1.5}`
 (Pandoc 3.8.2 or newer), or put the attributes on a `.csv` div. `--no-auto tablewidth` disables the
-style. Tables rebuilt as `longtblr` by the cell-tag filter use tabularray's own spacing.
+style. pdfmd skips invalid `table-style`, `table-row-spacing` and `table-chars` values when resolving
+option layers. Tables rebuilt as `longtblr` by the cell-tag filter use tabularray's own spacing.
 
 ## Project templates, CSL and CSS
 

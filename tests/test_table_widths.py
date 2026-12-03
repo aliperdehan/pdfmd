@@ -442,6 +442,24 @@ class RowSpacing(unittest.TestCase):
                             self.assertIn(expected, tex)
                         self.assertNotIn(excluded, tex)
 
+    def test_invalid_folder_table_settings_yield_to_global_metadata(self):
+        with tempfile.TemporaryDirectory() as name:
+            config = Path(name) / "config.yaml"
+            config.write_text("options: {}\n", encoding="utf-8")
+            config.with_name("metadata.yaml").write_text(
+                "pdfmd-options: {table-style: spaced, table-row-spacing: 2, table-chars: 60}\n",
+                encoding="utf-8")
+            with patch.dict(os.environ, PDFMD_CONFIG=str(config)):
+                for setting, sample, expected in (
+                    ("table-style: []", self.LONG_TABLE, self.ADJUST + "{2}"),
+                    ("table-row-spacing: 0.5", self.LONG_TABLE, self.ADJUST + "{2}"),
+                    ("table-chars: 55.5", CharacterBudget.TEXT, r"\real{"),
+                ):
+                    with self.subTest(setting=setting):
+                        files = {".pdfmd/config.yaml": "options: {" + setting + "}\n"}
+                        tex, _ = export_table(self, sample, "", "--no-auto", "margin", files=files)
+                        self.assertIn(expected, tex)
+
     def test_top_level_row_style_follows_metadata_precedence(self):
         spaced = "table-style: ' Spaced '\ntable-row-spacing: 1.6"
         disabled = "pdfmd-options: {table-style: off}"

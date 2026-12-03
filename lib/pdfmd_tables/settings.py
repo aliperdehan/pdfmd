@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import functools
 import hashlib
+import math
 import os
 import re
 import shutil
@@ -89,6 +90,26 @@ TABLE_WIDTH_LUA_FILTER = "table_width"   # pdfmd_lua/table_width.lua
 CSV_TABLE_LUA_FILTER = "csv_table"   # pdfmd_lua/csv_table.lua
 
 
+def table_setting_text(key, value):
+    """Validate the three layered values with the table filter's rules."""
+    if key == "table-style":
+        if value is False:
+            return "off"
+        word = value.strip().casefold() if isinstance(value, str) else ""
+        return "off" if word == "false" else word if word in ("off", "spaced") else None
+    if isinstance(value, bool) or not isinstance(value, (int, float, str)):
+        return None
+    text = str(value).strip()
+    if key == "table-row-spacing" and not re.fullmatch(r"[0-9]+(?:\.[0-9]*)?", text):
+        return None
+    try:
+        number = float.fromhex(text) if re.match(r"^[+-]?0x", text, re.I) else float(text)
+    except (OverflowError, ValueError):
+        return None
+    if math.isfinite(number) and number >= 1 and (key == "table-row-spacing" or number.is_integer()):
+        return text
+
+
 def width_filter_args(width_filter: Path, *, command: list[str] | None = None, cwd: Path | None = None,
                       latex_sources: tuple[Path, ...] = (), document: Path | None = None,
                       metadata_files: list[Path] | None = None) -> list[str]:
@@ -136,12 +157,11 @@ def width_filter_args(width_filter: Path, *, command: list[str] | None = None, c
         # Resolve these settings before Pandoc merges the metadata mappings.
         layers = core.option_sources(document, metadata_files or [])
         for key in ("table-chars", "table-style", "table-row-spacing"):
-            for _, layer in layers:
-                if key in layer:
-                    value = layer[key]
-                    text = str(value).strip() if isinstance(value, (str, int, float)) else ""
-                    args += ["-M", f"pdfmd-document-{key}={text}"]
-                    break
+            candidates = [layer[key] for _, layer in layers if key in layer]
+            if candidates:
+                # An explicit empty marker also stops Lua from re-reading an invalid merged value.
+                valid = (table_setting_text(key, value) for value in candidates)
+                args += ["-M", f"pdfmd-document-{key}=" + next((text for text in valid if text is not None), "")]
     if command is not None:
         directory = cwd or Path.cwd()
         if latex_sources:

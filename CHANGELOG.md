@@ -1,5 +1,12 @@
 # Changelog — pdfmd.py
 
+## v3.34.324 — 2026-12-03
+
+Pre-edit state: commit `6f54e22`. [tables] An invalid value in a higher layer masked an inherited valid table style,
+row spacing or fallback character budget. Skip invalid candidates for each key before
+passing the settings to Lua. The regressions reproduce all three failures and pass on
+Pandoc 3.13 and 3.1.3, alongside the valid override checks.
+
 ## v3.34.323 — 2026-12-03
 
 Pre-edit state: commit `741c0f2`. Grouping metadata by class made an explicitly selected folder file lose duplicate
