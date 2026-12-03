@@ -175,6 +175,24 @@ class Layers(Tree):
         self.assertIn("Folder Book", explicit)
         self.assertNotIn("Document Book", explicit)
 
+    def test_explicit_bibliography_priority_follows_metadata_file_order(self):
+        folder, local = ".pdfmd/metadata.yaml", "named.yaml"
+        self.bib("folder.bib", "same", "Folder Book")
+        self.bib("local.bib", "same", "Local Book")
+        self.write(folder, "bibliography: folder.bib\n")
+        self.write(local, "bibliography: local.bib\n")
+        self.write("d.md", "[@same]\n")
+        for mode, paths, winner, loser in (
+            ("first", (folder, local), "Folder Book", "Local Book"),
+            ("first", (local, folder), "Local Book", "Folder Book"),
+            ("later", (folder, local), "Local Book", "Folder Book"),
+            ("later", (local, folder), "Folder Book", "Local Book"),
+        ):
+            with self.subTest(mode=mode, paths=paths):
+                html = self.output(self.run_pdfmd("-y", paths[0], paths[1], "--metadata-precedence", mode))
+                self.assertIn(winner, html)
+                self.assertNotIn(loser, html)
+
     def test_json_yaml_and_bibtex_clashes_preserve_unique_entries(self):
         self.write("refs.json", json.dumps([{"id": "same", "type": "book", "title": "JSON Winner"},
                                            {"id": "json", "type": "book", "title": "JSON Unique"}]))

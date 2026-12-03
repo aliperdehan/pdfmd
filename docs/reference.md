@@ -1263,6 +1263,9 @@ that file for literal paths in commands such as `\includegraphics`,
 `\input` and `\lstinputlisting`. It then looks beside the main document.
 If both folders have a match, pdfmd uses the one beside the included file
 and warns once, naming both paths.
+For duplicate citation keys from explicitly selected `-y` files, `--metadata-precedence`
+applies to their selected order, including folder metadata named on the command line.
+
 With `--no-citeproc`, native Typst omits the bibliography block and heading when there are no citations, unless
 `nocite` or `full-bibliography: true` explicitly requests uncited entries. Cited lists keep Typst's automatic title
 ("Bibliography" in English); `reference-section-title` names the citeproc list. Bibliography and CSL names are resolved

@@ -3849,7 +3849,8 @@ matter. This changes the earlier behaviour, where a nearer bibliography replaced
 restore that replacement. Remove an unwanted source from the contributing layer or stop inheriting that layer.
 
 On a duplicate citation key, the command line (`--bibliography FILE`, `-M bibliography=FILE`, or an explicit `-y` metadata file)
-wins, then the document, then the metadata layers in their existing priority order. Within each layer, `references:` wins over
+wins, then the document, then the metadata layers in their existing priority order. Explicit files compete in
+the selected order according to `--metadata-precedence`, including explicitly selected folder metadata. Within each layer, `references:` wins over
 `bibliography:`; within a list or file, the last entry wins as in Pandoc. `bibliography+` and `references+` still add sources.
 Each clashing key produces one warning naming the winning source and every losing source, even for identical entries;
 `--strict` counts these warnings. Naming the same file twice uses it once. `-V references=...` is a template variable and

@@ -1081,7 +1081,7 @@ def build_parser() -> argparse.ArgumentParser:
                         help="which of two metadata files wins a key both set, pdfmd-options too: later (default, as "
                              "Pandoc takes them) or first. The document's own front matter beats both, the global "
                              "metadata.yaml (pdfmd --setup) is below both. Also `options: {metadata-precedence: first}` "
-                             "in the config (pdfmd --setup)")
+                             "in the config (pdfmd --setup). Explicit -y files use their selected order for duplicate citation keys.")
     parser.add_argument("-i", "--ignore", "--exclude", action="append", default=[], metavar="FILE",
                         help="exclude a Markdown file from report/book input (extension optional)")
     parser.add_argument("--exclude-unnumbered", action="store_true",

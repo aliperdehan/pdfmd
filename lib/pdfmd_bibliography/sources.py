@@ -45,7 +45,9 @@ def command_sources(arguments):
 def layers(sources, metadata_files, arguments, *, front=None):
     """Highest first: CLI, explicit -y, documents, then the existing metadata order, references before files in each layer."""
     ordered = core.metadata_files_by_priority(metadata_files)
-    named = [path for path in ordered if path in core.EXPLICIT_METADATA_CLI]
+    named = [path for path in metadata_files if path in core.EXPLICIT_METADATA_CLI]
+    if len(named) > 1 and core.metadata_precedence() == "later":
+        named.reverse()
     documents = ([(core.display_path(sources[0]), front)] if front is not None else
                  [(core.display_path(path), core.front_matter_dict(core.read_text_best_effort(path)))
                   for path in reversed(sources)])

@@ -1,5 +1,12 @@
 # Changelog — pdfmd.py
 
+## v3.34.323 — 2026-12-03
+
+Pre-edit state: commit `741c0f2`. Grouping metadata by class made an explicitly selected folder file lose duplicate
+citation keys regardless of the selected order. Apply first or later precedence among
+explicit files in that order. HTML regressions fail before the fix and pass for both
+orders and precedence modes with Pandoc 3.13 and 3.1.3.
+
 ## v3.34.322 — 2026-12-03
 
 Pre-edit state: commit `7eb6a41`. The transcript resolver raised a traceback on a log path with an unknown home directory.
