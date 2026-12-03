@@ -33,6 +33,9 @@ that resolved tree for documents inside it. The legacy Lua-only list still
 applies to Lua. Project attempts to grant permission or exceed the ceiling
 have their own mute IDs. Individual adopting readers are listed in the
 reference under Document limits.
+reference under Document limits. Diagram limits and runner paths travel in a
+Pandoc writer variable set by pdfmd. Reserved diagram metadata in a document
+or linked metadata emits `internal-key-ignored` and is removed.
 
 ### Executable pins (D207 #4)
 

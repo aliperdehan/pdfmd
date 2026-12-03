@@ -14,7 +14,7 @@
 -- Configuration arrives as metadata written by pdfmd, the same keys raw.lua reads: `pdfmd-raw-cache` (where pictures are
 -- kept), `pdfmd-raw-rel` (flat Markdown: the folder's name beside the output), `pdfmd-flat` (flat Markdown is on).
 --
--- Time limit (v3.32.1): `pdfmd-diagram-timeout` (seconds; absent = no limit), `pdfmd-diagram-python` and `pdfmd-diagram-runner`
+-- These fields arrive through a writer variable set by pdfmd. Time limit: `pdfmd-diagram-timeout` (seconds; absent = no limit), `pdfmd-diagram-python` and `pdfmd-diagram-runner`
 -- (pdfmd_lua/limited_run.py) run every tool, Pandoc's `pandoc.pipe` having no limit of its own. A tool that does not finish in time
 -- is stopped with what it started, the diagram stays as code with a warning that names the setting, and the tool is not tried again
 -- in this build (a browser that cannot start would otherwise cost the limit for every diagram). `pdfmd-diagram-off` (the limit 0):
@@ -312,21 +312,15 @@ function Pandoc(doc)
   end
   if doc.meta["pdfmd-raw-rel"] then cache_rel = pandoc.utils.stringify(doc.meta["pdfmd-raw-rel"]) end
   flat = doc.meta["pdfmd-flat"] ~= nil
-  local seconds = doc.meta["pdfmd-diagram-timeout"]
-  if seconds then limit = tonumber(pandoc.utils.stringify(seconds)) end
-  if doc.meta["pdfmd-diagram-python"] and doc.meta["pdfmd-diagram-runner"] then
-    python = pandoc.utils.stringify(doc.meta["pdfmd-diagram-python"])
-    runner = pandoc.utils.stringify(doc.meta["pdfmd-diagram-runner"])
-  end
-  if doc.meta["pdfmd-svg-plan"] then
-    local plan = pandoc.json.decode(read_file(pandoc.utils.stringify(doc.meta["pdfmd-svg-plan"])))
+  local variable = PANDOC_WRITER_OPTIONS.variables["pdfmd-diagram-config"]
+  local config = variable and pandoc.json.decode(tostring(variable)) or {}
+  limit, python, runner = config["pdfmd-diagram-timeout"], config["pdfmd-diagram-python"], config["pdfmd-diagram-runner"]
+  if config["pdfmd-svg-plan"] then
+    local plan = pandoc.json.decode(read_file(config["pdfmd-svg-plan"]))
     converters, typst_source, image_dpi = plan.converters, plan.typst, plan.dpi
   end
-  off = doc.meta["pdfmd-diagram-off"] ~= nil
-  local tools = doc.meta["pdfmd-diagram-tools"]
-  if tools then
-    for _, name in ipairs(tools) do present[pandoc.utils.stringify(name)] = true end
-  end
+  off = config["pdfmd-diagram-off"] == true
+  for _, name in ipairs(config["pdfmd-diagram-tools"] or {}) do present[name] = true end
   pcall(pandoc.system.make_directory, cache_dir, true)
   return doc:walk({CodeBlock = diagram})
 end

@@ -1,5 +1,12 @@
 # Changelog — pdfmd.py
 
+## v3.34.388 — 2026-12-03
+
+Pre-edit state: commit `ff956842`. Pandoc front matter took precedence over the diagram
+configuration file. Pass the resolved limit, runner and converter plan through a
+writer variable and remove raw diagram metadata with a muteable warning. Checked
+front matter and linked metadata against a disabled diagram budget on both Pandocs.
+
 ## v3.34.387 — 2026-12-03
 
 Pre-edit state: commit `174afd7e`. [kits] [tables] Name the remedies for ignored inputs

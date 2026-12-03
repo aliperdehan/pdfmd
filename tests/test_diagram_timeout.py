@@ -5,6 +5,7 @@ its own, the filter around it in test_diagrams.py."""
 from __future__ import annotations
 
 import os
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -52,6 +53,29 @@ class Setting(unittest.TestCase):
 
 
 class Limits(LimitProject):
+    @unittest.skipUnless(shutil.which("pandoc"), "needs Pandoc")
+    def test_raw_diagram_metadata_is_ignored(self):
+        self.configure("{diagram-timeout: 0}")
+        raw = ("pdfmd-diagram-timeout: 3600\npdfmd-diagram-python: unused\n"
+               "pdfmd-diagram-runner: unused\npdfmd-diagram-off: false\n")
+        for layer in ("document", "metadata"):
+            with self.subTest(layer=layer):
+                metadata = self.project / "options.yaml"
+                if layer == "document":
+                    self.source.write_text("---\n" + raw + "---\n\n" + Metadata.DOCUMENT.split("\n\n")[1],
+                                           encoding="utf-8")
+                    args = ()
+                else:
+                    metadata.write_text(raw, encoding="utf-8")
+                    self.source.write_text(Metadata.DOCUMENT.split("\n\n")[1], encoding="utf-8")
+                    args = ("--metadata-file", metadata)
+                done = self.command(self.source, "-t", "html", "--json", "--no-stamp", *args)
+                self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+                self.assertIn("internal-key-ignored", done.stdout)
+                for key in ("timeout", "python", "runner", "off"):
+                    self.assertIn("pdfmd-diagram-" + key, done.stderr)
+                self.assertIn("setting `diagram-timeout` is 0", done.stderr)
+
     def test_the_project_can_turn_off_diagrams_but_needs_permission_for_unlimited(self):
         self.assert_policy("diagram-timeout", "{diagram-timeout: 40}", "{diagram-timeout: 0}",
                            "{diagram-timeout: -1}", (40, 0, -1),
@@ -72,8 +96,8 @@ class Metadata(unittest.TestCase):
             document = Path(folder) / "d.md"
             document.write_text(text, encoding="utf-8")
             arguments = pdfmd.raw_filter_args(document, None, [])
-            map_file = Path(arguments[arguments.index("--metadata-file") + 1])
-            return json.loads(map_file.read_text(encoding="utf-8"))
+            variable = next(arg for arg in arguments if arg.startswith("pdfmd-diagram-config="))
+            return json.loads(variable.split("=", 1)[1])
 
     DOCUMENT = "---\npdfmd-options:\n  diagram-timeout: {value}\n---\n\n```dot\ndigraph { a -> b }\n```\n"
 
@@ -89,8 +113,7 @@ class Metadata(unittest.TestCase):
     def test_the_limit_and_the_runner_are_passed(self):
         config = self.map_for(self.DOCUMENT.replace("{value}", str(7)))
         self.assertEqual(config["pdfmd-diagram-timeout"], 7)
-        # paths are inline code in the metadata file, so Pandoc keeps them as they are (v3.33.331)
-        self.assertTrue(Path(config["pdfmd-diagram-runner"].strip("`")).is_file())
+        self.assertTrue(Path(config["pdfmd-diagram-runner"]).is_file())
         self.assertTrue(config["pdfmd-diagram-python"])
 
     def test_zero_turns_the_diagrams_off_and_a_negative_number_passes_no_limit(self):

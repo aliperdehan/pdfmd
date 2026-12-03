@@ -635,6 +635,7 @@ def raw_filter_args(sources: Path | list[Path], no_auto: list[str] | None, metad
         config["pdfmd-raw-preamble"] = [literal(Path(item).as_posix()) for item in preamble]
     if table is not None:
         config["pdfmd-raw"] = table
+    diagram = {}
     if diagrams:
         import pdfmd_images
         from pdfmd_images.svg import diagram_converters, typst_document
@@ -646,18 +647,18 @@ def raw_filter_args(sources: Path | list[Path], no_auto: list[str] | None, metad
         if not plan_file.is_file():
             plan_file.parent.mkdir(parents=True, exist_ok=True)
             plan_file.write_text(payload, encoding="utf-8")
-        config["pdfmd-svg-plan"] = literal(plan_file.as_posix())
-        config["pdfmd-diagram-tools"] = [tool for tool in [*(item[0] for item in DIAGRAM_TOOLS), *pdfmd_images.available_converters(core.which, core.resolve_soffice)]
+        diagram["pdfmd-svg-plan"] = plan_file.as_posix()
+        diagram["pdfmd-diagram-tools"] = [tool for tool in [*(item[0] for item in DIAGRAM_TOOLS), *pdfmd_images.available_converters(core.which, core.resolve_soffice)]
                                           if tool in pdfmd_images.CONVERTERS or core.which(tool)]
         seconds = diagram_timeout_for(files[0], metadata_files)
         if seconds == 0:
-            config["pdfmd-diagram-off"] = True
+            diagram["pdfmd-diagram-off"] = True
         elif seconds > 0:       # a negative number: no limit, so no runner either
             runner = Path(pdfmd_lua.FILTERS) / "limited_run.py"
             if sys.executable and runner.is_file():
-                config["pdfmd-diagram-timeout"] = seconds
-                config["pdfmd-diagram-python"] = literal(Path(sys.executable).as_posix())
-                config["pdfmd-diagram-runner"] = literal(runner.as_posix())
+                diagram["pdfmd-diagram-timeout"] = seconds
+                diagram["pdfmd-diagram-python"] = Path(sys.executable).as_posix()
+                diagram["pdfmd-diagram-runner"] = runner.as_posix()
             else:       # a copy of pdfmd without its runner, or a Python that cannot say where it is: the tools run as before
                 emit("note", None, "NOTE  diagram-timeout is not applied: pdfmd_lua/limited_run.py or the Python interpreter was not found",
                       file=sys.stderr)
@@ -674,7 +675,7 @@ def raw_filter_args(sources: Path | list[Path], no_auto: list[str] | None, metad
     if pdf_images:
         args += ["--lua-filter", str(pdf_filter)]
     if diagrams:
-        args += ["--lua-filter", str(diagram_filter)]
+        args += ["-V", "pdfmd-diagram-config=" + json.dumps(diagram), "--lua-filter", str(diagram_filter)]
     if smiles:
         args += ["--lua-filter", str(smiles_filter)]
     return args
@@ -724,6 +725,14 @@ def document_filter_args(inputs: Path | list[Path], md_path: Path | list[Path], 
     citation_auto = [*(no_auto or []), "excerpts"] if named_reader and no_auto != [] else no_auto
     args = core.metadata_append_args(inputs, metadata_files, pandoc_options, citation_auto,
                                      native_latex=citation_engine in ("natbib", "biblatex"))
+    try:
+        from pdfmd_lua import path as shipped_filter
+    except ImportError:
+        guard = None
+    else:
+        guard = shipped_filter("internal_metadata")
+    if guard is not None:
+        args += ["--lua-filter", str(guard)]
     args += md_macro_args(inputs, metadata_files)
     args += core.deferred("pdfmd_filters.hidden", "mark_args")(inputs, metadata_files)
     args += core.calc_filter_args(inputs, metadata_files)

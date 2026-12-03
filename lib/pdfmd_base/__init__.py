@@ -311,6 +311,9 @@ def pandoc_run(command, **kwargs):
         if isinstance(message, bytes):
             message = message.decode("utf-8", errors="replace")
         raise UsageError((message or "").strip() or "Pandoc rejected the conversion options.")
+    if result.stderr and any(str(arg).endswith("internal_metadata.lua") for arg in command):
+        from pdfmd_log import lua_warning
+        lua_warning(result, "internal-key-ignored")
     if result.stderr and any(isinstance(arg, str) and arg.startswith("pdfmd-citation-aliases=") for arg in command):
         from pdfmd_cite.aliases import show_warnings
         show_warnings(result)

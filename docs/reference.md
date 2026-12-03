@@ -1959,6 +1959,8 @@ project files can use bare names by default.
   document value can only remove a finite cap with permission.
 - `diagram-timeout` counts seconds, with zero disabling drawing and a negative
   value requesting an unlimited run.
+  Diagram tool and runner metadata are internal. Front matter and linked metadata
+  must use `pdfmd-options.diagram-timeout` to set the limit.
 - `shrink-timeout` counts seconds. Zero and negative values request an unlimited shrink run.
 - `soffice-timeout` counts seconds. Zero disables LibreOffice and a negative value requests an unlimited run.
 - `max-asset-mb` limits the size of an image or data file before a warning. Explicit CLI zero turns the budget off.

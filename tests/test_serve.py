@@ -704,11 +704,12 @@ end
 ''', encoding="utf-8")
         @contextlib.contextmanager
         def filters(document, metadata):
-            yield ["--lua-filter", str(ROOT / "lib/pdfmd_lua/diagram.lua"), "--lua-filter", str(probe)]
+            yield ["-V", 'pdfmd-diagram-config={"pdfmd-diagram-off":true}',
+                   "--lua-filter", str(ROOT / "lib/pdfmd_lua/diagram.lua"), "--lua-filter", str(probe)]
         core = Core(self.root, filters=filters)
         for folder, temporary in ((self.root.parent / "outside-cache", True), (self.root / "local-cache", False)):
             with self.subTest(folder=folder.name):
-                text = "---\npdfmd-raw-cache: " + json.dumps(str(folder)) + "\npdfmd-diagram-off: true\n---\n\n```dot\nx\n```\n"
+                text = "---\npdfmd-raw-cache: " + json.dumps(str(folder)) + "\n---\n\n```dot\nx\n```\n"
                 status, answer = core.handle("POST", "/api/render", {"path": "report.md", "text": text})
                 self.assertEqual(status, 200, answer)
                 self.assertIn("temporary-cache" if temporary else "project-cache", answer["html"])
