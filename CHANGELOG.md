@@ -1,5 +1,12 @@
 # Changelog — pdfmd.py
 
+## v3.34.408 — 2026-12-03
+
+Pre-edit state: commit `82f8835a`. Moving the diagram configuration through
+JSON printed whole-second timeouts with a decimal suffix. Preserve the prior
+warning spelling for whole seconds while retaining fractional timeouts. The
+existing hung-tool test failed with `2.0 s` and passes on both Pandocs.
+
 ## v3.34.407 — 2026-12-03
 
 Pre-edit state: commit `a515246b`. A text-mode build record could exceed the

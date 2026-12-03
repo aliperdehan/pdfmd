@@ -277,7 +277,7 @@ local function diagram(block)
   stopped_command = nil
   local file = draw(tool, block.text, attributes, format)
   if not file and stopped_command then
-    warn(tool .. block.text, "a " .. tool .. " diagram could not be drawn: `" .. stopped_command .. "` did not finish in " .. limit
+    warn(tool .. block.text, "a " .. tool .. " diagram could not be drawn: `" .. stopped_command .. "` did not finish in " .. (math.tointeger(limit) or limit)
       .. " s and was stopped (the setting `diagram-timeout`: seconds, 0 = never draw diagrams, -1 = no limit); it was left as code,"
       .. " as are the later diagrams that need `" .. stopped_command .. "` in this build")
     return nil
