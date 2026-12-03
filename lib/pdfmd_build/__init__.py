@@ -146,7 +146,8 @@ def _convert_one_core(md_path: Path, out_dir: Path | None, presentation: bool, f
                 source_override: tuple[str, bool] | None = None,
                 label_scan: "LabelScan | None" = None,  # noqa: F821 -- quoted, never evaluated: pdfmd.py's LabelScan
                 selection: "set[Path] | bool | None" = None,
-                link_output: Path | None = None) -> tuple[Path, bool, str]:
+                link_output: Path | None = None,
+                cache_engine: str | None = None) -> tuple[Path, bool, str]:
     # selection: the inputs are ALL the parts (a set: those to keep) or the whole document (True), each wrapped in a part
     # div, and select.lua drops the rest after pandoc-crossref has numbered everything (see wrap_part).
     # label_scan: the headers that replay the whole document's labels (see build_label_scan).
@@ -712,8 +713,9 @@ def _convert_one_core(md_path: Path, out_dir: Path | None, presentation: bool, f
                         cmd += core.ascii_filter_args(Path(ascii_scratch.name), ascii_missing_mode,
                                                  smart=target_format in ("markdown", "commonmark_x", "txt", "plain"))     # after those
                     from pdfmd_tables.measure import prepare
-                    cmd = prepare(cmd, target_format, [md_path, *parts_inputs], metadata_files, pandoc_cwd,
-                                  verbose, enabled=tablewidth_auto, export=True, state=measurement_state)
+                    cmd = prepare(cmd, cache_engine or target_format, [md_path, *parts_inputs], metadata_files, pandoc_cwd,
+                                  verbose, enabled=tablewidth_auto, export=cache_engine is None,
+                                  direct_tex=cache_engine is not None, state=measurement_state)
                     if office_arguments.filter_arguments:
                         result = core.run_office_pandoc(cmd, output, office_arguments, pandoc_cwd, verbose, debug)
                     elif target_format in ("docx", "odt"):
@@ -1553,7 +1555,8 @@ def convert_via_cache(md_path: Path, out_dir: Path | None, font: str, engines: l
                              skip_stamp=True, parts_root=parts_root,
                              part_markers=bool((persistent or (label_scan is not None and label_scan.markers))
                                                and parts_inputs),
-                             trust_embedded=trust_embedded, source_override=source_override, link_output=output)
+                             trust_embedded=trust_embedded, source_override=source_override, link_output=output,
+                             cache_engine=engines[0])
         core.BUILD["output"], core.BUILD["sources"] = stage_build[0], stage_build[1]   # the .tex stage recorded its own file
         if not built[1]:
             return built

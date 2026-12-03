@@ -386,6 +386,13 @@ class Latex(Build):
         self.assertGreater(widths["2"]["line"], widths["1"]["line"], done.stderr)
         self.assertEqual(widths["3"]["line"], widths["1"]["line"], done.stderr)
 
+    def test_aux_cache_build_measures_with_the_pdf_engine(self):
+        done, _ = self.build(TEXT, "--cache", "--verbose")
+        self.assertIn("MEASURE  xelatex: measured widths for 1 table(s)", done.stderr)
+        self.assertEqual(len(list((self.folder / "cache").rglob("out.tex"))), 1, done.stderr)
+        self.assertNotIn("using count", done.stderr)
+        self.measurements(done)
+
     def test_a_temporary_folder_with_a_tilde_is_measured(self):
         # Windows' short folder names (C:\\Users\\RUNNER~1\\...) put `~` in the temporary folder. The engine was given the
         # measuring file's absolute path, which TeX reads with `~` active: "I can't find file", and the build fell back

@@ -1,5 +1,12 @@
 # Changelog — pdfmd.py
 
+## v3.34.282 — 2026-12-03
+
+Pre-edit state: commit `e3a945b`. [tables] The intermediate LaTeX writer treated cached
+PDF builds as public exports and used counts. Give it the first engine in the resolved
+direct-TeX chain, with the same policy on engine options as direct compilation. The cached
+XeLaTeX build failed the measurement check before and passes with Pandoc 3.13 and 3.1.3.
+
 ## v3.34.281 — 2026-12-03
 
 Pre-edit state: commit `9b30e3f`. [tables] The allocator used cell ordinals as column

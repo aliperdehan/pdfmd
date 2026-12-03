@@ -163,7 +163,8 @@ def check(result: subprocess.CompletedProcess, stage: str) -> None:
 
 
 def prepare(command: list[str], engine: str, sources: list[Path], metadata: list[Path], cwd: Path,
-            verbose: bool = False, *, enabled: bool = True, export: bool = False, state: dict | None = None) -> list[str]:
+            verbose: bool = False, *, enabled: bool = True, export: bool = False, direct_tex: bool = False,
+            state: dict | None = None) -> list[str]:
     """Return the final Pandoc command with a measurement file, or unchanged after one cause-naming fallback."""
     state = state if state is not None else {}
     if state.get("failed") or not enabled or not requested(sources, metadata):
@@ -181,7 +182,8 @@ def prepare(command: list[str], engine: str, sources: list[Path], metadata: list
         executable = core.which(engine)
         if not executable:
             raise ValueError(f"{engine} is unavailable")
-        options = engine_options(command)
+        # The cached PDF's direct TeX runner does not pass Pandoc's engine options.
+        options = [] if direct_tex else engine_options(command)
         if engine == "tectonic":
             # Unlike the other TeX engines, Tectonic does not read TEXINPUTS and searches beside its source.
             folders = [cwd, *(source.parent for source in sources), *core.tectonic_search_folders(sources[0])]

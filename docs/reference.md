@@ -2312,7 +2312,8 @@ Measurements are cached in pdfmd's cache by generated source, engine executable 
 Balanced widths are cached per table in `column-widths` under pdfmd's cache folder. Changing the table,
 width settings or layout (paper, margins, font or preamble) makes a fresh entry.
 `--verbose` reports whether widths were measured or cached, the line width and per-column padding/gaps in points.
-Unchanged tables cost one extra Pandoc pass but no extra engine run. Exports (`--to latex`, `--to typst`, Word,
+Unchanged tables cost one extra Pandoc pass but no extra engine run. LaTeX PDF builds using the auxiliary cache
+measure with the first engine in the resolved LaTeX chain. Exports (`--to latex`, `--to typst`, Word,
 ODT, HTML, EPUB and other formats) run no measuring engine and keep count with one NOTE when measure was requested.
 A failed measurement keeps count for that build with one WARN naming the cause; the normal build continues.
 
