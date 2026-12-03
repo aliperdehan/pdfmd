@@ -125,6 +125,33 @@ class AgentProfile(unittest.TestCase):
                 self.assertEqual(done.returncode, 2, done.stderr)
                 self.assertIn("name one Markdown file by its path", done.stderr)
 
+    def test_stream_keeps_degraded_output_and_its_exit_status(self):
+        script = """
+import subprocess
+import sys
+from pathlib import Path
+from types import SimpleNamespace
+from unittest.mock import patch
+sys.path.insert(0, sys.argv.pop(1))
+status = int(sys.argv.pop(1))
+import pdfmd
+import pdfmd_view
+
+def run(command, **kwargs):
+    Path(command[command.index("-o") + 1]).write_bytes(b"%PDF-1.4 stand-in")
+    return subprocess.CompletedProcess(command, status, "CHILD CHATTER", "")
+
+with patch.object(pdfmd_view, "subprocess", SimpleNamespace(run=run, DEVNULL=subprocess.DEVNULL)):
+    pdfmd.main()
+"""
+        for status in (3, 1, 0):
+            with self.subTest(status=status):
+                done = self.call(status, "--profile", "agent", self.source, "-o", "-", "-e", "inkmd",
+                                 "--exit-degraded", script=script)
+                self.assertEqual(done.returncode, status, done.stderr)
+                self.assertEqual(done.stdout, "%PDF-1.4 stand-in" if status != 1 else "")
+                self.assertEqual("CHILD CHATTER" in done.stderr, status == 1)
+
     def test_explicit_output_requires_rewrite(self):
         output = self.root / "dest.pdf"
         output.write_bytes(b"old output")

@@ -237,6 +237,8 @@ def terminal_view(args) -> int:
     elif tty:
         os.environ[core.ANSI_WIDTH_ENV] = str(max(20, shutil.get_terminal_size((core.ANSI_FALLBACK_WIDTH, 24)).columns))
     suffix = core.FORMAT_EXTENSION.get(target, "." + target)
+    degraded_exit = core.load_package("pdfmd_profile.degraded").EXIT_CODE
+    degraded = False
     failed = 0
     results: list[tuple[Path, bytes]] = []
     made: list[Path] = []
@@ -258,10 +260,12 @@ def terminal_view(args) -> int:
                            "--to", target, "-o", str(built), "--no-stamp", "--no-backup", "--rewrite", "--", str(source)]
                 done = subprocess.run(command, capture_output=True, encoding="utf-8", errors="replace", stdin=subprocess.DEVNULL, env=environment)
                 # the child's OK / DEFAULTS lines would sit above the document: shown for a failure or with --verbose
-                sys.stderr.write((done.stdout if done.returncode != 0 or args.verbose else "") + done.stderr)
-                if done.returncode != 0 or not built.is_file():
+                success = done.returncode in (0, degraded_exit) and built.is_file()
+                sys.stderr.write((done.stdout if not success or args.verbose else "") + done.stderr)
+                if not success:
                     failed += 1
                     continue
+                degraded |= done.returncode == degraded_exit
                 results.append((source, built.read_bytes()))
         finally:
             for item in made:
@@ -285,4 +289,6 @@ def terminal_view(args) -> int:
         for _, data in results:
             sys.stdout.buffer.write(data)
         sys.stdout.buffer.flush()
-    return 1 if failed else 0
+    if failed:
+        return 1
+    return degraded_exit if degraded else 0

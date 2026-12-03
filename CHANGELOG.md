@@ -1,5 +1,16 @@
 # Changelog — pdfmd.py
 
+## v3.34.424 — 2026-12-03
+
+Pre-edit state: commit `2bff463f`.
+
+The terminal wrapper discarded output when its child exited 3 and
+the Python API raised with check=True. Stream the output and propagate
+3, with failed child builds taking precedence, and return the completed
+API output. Watch already rebuilds after exit 3 and now has a regression
+test. Tests cover successful, degraded and failed streaming children,
+the API return and a subsequent watch rebuild.
+
 ## v3.34.423a — 2026-12-03
 
 Pre-edit state: commit `24df00bc`.

@@ -3,11 +3,13 @@
 from __future__ import annotations
 
 import shutil
+import subprocess
 import sys
 import tempfile
 import unittest
 import zipfile
 from pathlib import Path
+from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # tests/, for isolation_support
 import isolation_support  # noqa: E402,F401  (the run's own cache, config and data folders: never the real ones)
@@ -80,6 +82,19 @@ class Api(unittest.TestCase):
             with self.assertRaises(pdfmd.PdfmdError) as caught:
                 pdfmd.convert_file(source, "html", extra_args=["--lua-filter", str(Path(directory) / "missing.lua")])
             self.assertNotEqual(caught.exception.returncode, 0)
+
+    def test_degraded_success_returns_the_output_with_check_enabled(self):
+        with tempfile.TemporaryDirectory() as directory:
+            source = Path(directory) / "note.md"
+            source.write_text("Hello.\n", encoding="utf-8")
+            output = source.with_suffix(".html")
+
+            def run(command, cwd, timeout):
+                output.write_text("<p>Hello.</p>", encoding="utf-8")
+                return subprocess.CompletedProcess(command, 3, "", "font substituted")
+
+            with patch.object(pdfmd, "_api_run", side_effect=run):
+                self.assertEqual(pdfmd.convert_file(source, "html", check=True), output)
 
     def test_the_version_is_available(self):
         self.assertEqual(pdfmd.pdfmd_version(), pdfmd.PDFMD_VERSION)

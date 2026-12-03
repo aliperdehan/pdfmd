@@ -1,5 +1,5 @@
 # Design: pdfmd for agents and the one result format (draft 1, public-safe body)
-True as of pdfmd 3.34.419 (2026-12-03; Respect literal comment delimiters in source scans).
+True as of pdfmd 3.34.424 (2026-12-03; Keep completed output after a degraded success).
 Marks: [exists] found in the checkout by that script; [docs] documented (docs/agents.md, README, docs/reference.md, `--help`, the `--setup` registry); [entry] only in an old entry, never re-checked.
 History: notes entries 3ff (two reviews by an outside agent), 3fk (a second hands-on review), 3dn (build time and record), 3dj item 5 + N146 (the chatter ladder), 3bh (`--show-config`/`--doctor --json`), 3do S3 (`--serve`/`--api`), 3dg (agent surfaces), D155/N157 (the Colophon API and plug-ins), D158 (assistant), N156.
 
@@ -118,3 +118,6 @@ missing-glyph retry with a different font. The font notices and the engine summa
 already existed. Missing glyphs alone, native feature loss, post-processing warnings
 and stale output do not trigger exit 3. A failed build, including via `--strict`,
 keeps its existing exit status. The option is off by default with or without the profile.
+`--view` and `-o -` write degraded output and propagate exit 3 unless an input
+failed. The Python API returns the completed result with `check=True`.
+Watch keeps monitoring after a child exits 3.

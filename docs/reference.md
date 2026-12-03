@@ -2153,7 +2153,9 @@ The closing line names the engine that made a PDF (v3.26.10): `OK    report.md  
 citation, a LaTeX undefined reference), into a failed file: the output is kept, the exit code is 1.
 `--exit-degraded` and the `exit-degraded` row in `--setup` opt in to exit 3 for a successful engine
 fallback or font substitution. The document or its metadata can set `pdfmd-options: {exit-degraded: true}`.
-`--no-exit-degraded` overrides that setting. With a batch, failures take precedence over degraded successes.
+`--no-exit-degraded` overrides that setting. With a batch or a stream, failures take precedence over degraded successes.
+`--view` and `-o -` include the completed output and return 3 for a degraded success.
+The Python API returns its result with `check=True`. Watch keeps monitoring after a degraded build.
 The agent profile leaves the choice to the caller.
 When a build exits with a failure and its destination still has the same modification time and size
 as before the build, pdfmd leaves the earlier file in place. A `NOTE` on stderr names the file,

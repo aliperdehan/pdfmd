@@ -338,7 +338,8 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--exit-degraded", action=argparse.BooleanOptionalAction, default=None,
                         help="pdfmd-options.exit-degraded: true or this flag makes a successful build exit 3 "
                              "if it used a fallback engine or substituted a font. Off by default, including under "
-                             "--profile agent. --no-exit-degraded overrides the setting; failed builds keep their usual exit status")
+                             "--profile agent. Streaming writes the completed output and preserves exit 3. "
+                             "--no-exit-degraded overrides the setting; failed builds keep their usual exit status")
     parser.add_argument("--build-time", action=argparse.BooleanOptionalAction, default=None,
                         help="print how long a build took on its closing line (`OK  a.md > a.pdf  in 3:07`; on by default; "
                              "--verbose adds the time of every step). Also `pdfmd-options: {build-time: off}`")

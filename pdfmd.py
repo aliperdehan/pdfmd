@@ -47,7 +47,7 @@ from __future__ import annotations
 # (2026-09-16, the author's call) as an honest baseline: this is where real
 # changelog tracking begins, not a claim about how many changes preceded it.
 
-PDFMD_VERSION = "3.34.423"
+PDFMD_VERSION = "3.34.424"
 import importlib.util
 import json  # noqa: F401 -- retained for the unchanged start-up module set (phase 2 move 17)
 import platform  # noqa: F401 -- preserve startup and the public module attribute
@@ -751,7 +751,7 @@ def convert_file(source, to: str | None = None, outputfile=None, *, extra_args=(
     suffix, else PDF). `outputfile` defaults to the source's name with the format's extension. `metadata` lists
     metadata files, `variables` is a dict of Pandoc variables, `extra_args` anything else the command line takes
     (`["--engine", "typst", "--no-auto", "preamble"]`). Raises `PdfmdError` when the build fails (`check=False`
-    returns the path anyway if the file exists)."""
+    returns the path anyway if the file exists). Exit 3 is a successful build."""
     path = Path(source)
     if not path.exists():
         raise PdfmdError(f"{path} does not exist", 2)
@@ -762,7 +762,7 @@ def convert_file(source, to: str | None = None, outputfile=None, *, extra_args=(
         output = path.with_suffix("." + extension)
     done = _api_run(_api_command(path, to, output, extra_args, metadata, variables, stamp, backup),
                     Path(cwd) if cwd else None, timeout)
-    if check and (done.returncode != 0 or not output.is_file()):
+    if check and (done.returncode not in (0, load_package("pdfmd_profile.degraded").EXIT_CODE) or not output.is_file()):
         detail = (done.stderr.strip() or done.stdout.strip()).splitlines()
         raise PdfmdError(f"pdfmd failed ({done.returncode}): {detail[-1] if detail else 'no output'}",
                          done.returncode or 1, done.stdout, done.stderr)

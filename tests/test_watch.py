@@ -7,6 +7,7 @@ import time
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import isolation_support  # noqa: F401
@@ -29,6 +30,17 @@ class WatchPin(unittest.TestCase):
 
 
 class WatchSignature(unittest.TestCase):
+    def test_degraded_success_keeps_watching_and_rebuilds_on_a_change(self):
+        from pdfmd_watch import run_watch
+
+        source = Path("chosen.md")
+        with patch("pdfmd_watch.subprocess.run", return_value=subprocess.CompletedProcess([], 3)) as build, \
+                patch("pdfmd_watch.watch_output", return_value=source.with_suffix(".pdf")), \
+                patch("pdfmd_watch.watch_signature", side_effect=[(), ("changed",), KeyboardInterrupt()]):
+            run_watch(source, ["--watch", "--exit-degraded"], None, None, None, None)
+        self.assertEqual(build.call_count, 2)
+        self.assertIn("--exit-degraded", build.call_args.args[0])
+
     @unittest.skipUnless(shutil.which("pandoc"), "needs Pandoc")
     def test_named_part_uses_scaffold_chatter_for_watch_progress(self):
         directory = tempfile.mkdtemp()
