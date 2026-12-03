@@ -1,5 +1,13 @@
 # Changelog — pdfmd.py
 
+## v3.34.351 — 2026-12-03
+
+Pre-edit state: commit `37cbe57`. An unmarked block start after an unclosed quoted hide
+was treated as lazy prose and stripped. End the quote at ATX headings, fenced code,
+thematic breaks and interrupting list markers, including when a nested quote loses a
+marker. Six source-strip cases failed before and pass after. Lazy prose and
+non-interrupting ordered items still stay inside the hide.
+
 ## v3.34.350a — 2026-12-03
 
 Pre-edit state: commit `ed903bc`. The `--smoke-save` check for a failed reload (3.34.349)

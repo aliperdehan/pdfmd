@@ -6,6 +6,7 @@ import re
 from pdfmd_base import core
 
 from pdfmd_base import pandoc_run
+from pdfmd_base.markdown import ATX_START_RE, THEMATIC_BREAK_RE, open_containers
 from pdfmd_log import emit
 
 
@@ -27,7 +28,7 @@ def ranges(text):
     Keep source offsets (and hence the spelling of everything outside a removed
     container). Balance nested divs and brackets; do not parse a code example.
     """
-    from pdfmd_check.lint import mask_code
+    from pdfmd_check.lint import FENCE_RE, mask_code
 
     _, body = core.split_front_matter(text)
     offset = len(text) - len(body)
@@ -40,9 +41,23 @@ def ranges(text):
         line_start += len(raw) + 1
         prefix = QUOTE.match(raw)
         markers = prefix[0].count(">")
-        # A quoted blank stays in the quote but ends its paragraph.
+        # A quoted blank stays in the quote but ends its paragraph. A line
+        # that starts a new block cannot continue a quote without its marker.
         content = raw[prefix.end():].strip()
-        depth = max(lazy_depth, markers) if content else markers
+        depth = markers
+        if content and markers < lazy_depth:
+            last_marker = prefix[0].rfind(">")
+            block = raw[last_marker + 1:]
+            if markers and block.startswith((" ", "\t")):
+                block = block[1:]
+            block = block.expandtabs(4).rstrip("\r")
+            fence = FENCE_RE.match(block)
+            starts_fence = fence and (fence[2][0] == "~" or "`" not in fence[3])
+            if not (ATX_START_RE.match(block) or starts_fence
+                    or len(block) - len(block.lstrip(" ")) <= 3
+                    and THEMATIC_BREAK_RE.fullmatch(block.lstrip(" "))
+                    or open_containers(block, [], paragraph_open=True) != block):
+                depth = lazy_depth
         lazy_depth = depth if content else 0
         while stack and stack[-1][2] > depth:
             opening, hidden, _ = stack.pop()

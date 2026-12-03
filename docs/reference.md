@@ -1050,7 +1050,9 @@ and excerpts (the markers and record file in PDF source).
 --strip-comments-in KINDS / --keep-comments-in KINDS do the same per run.
 The additional kind `hidden` (alias `hide`) removes plain hide divs and spans from the assembled or attached
 copy, including divs whose opener ends with decorative colons (`::: hide :::`). An unclosed quoted hide
-ends with its blockquote. An unmarked line after a quoted blank starts outside the quote. Calc-hide statement blocks stay. It is off by default, including with
+ends with its blockquote. An unmarked paragraph line can continue the quote. A quoted blank ends that
+continuation, as does an unmarked heading, fence, thematic break or list item that starts a new block.
+Calc-hide statement blocks stay. It is off by default, including with
 `strip-comments: true` and
 `--strip-comments`: name it explicitly (`[markdown, hidden]`, `{hidden: true}`, `--strip-comments-in hidden`);
 `--keep-comments-in hidden` keeps it. The setup row offers `hidden` and `excerpts` alone or with `markdown`.
