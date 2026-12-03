@@ -981,8 +981,12 @@ def _run_main(tools, document_tools, argv, excerpts) -> None:
             output_stem = scaffold_plan.output_stem
         elif section_plan is not None:
             output_stem = section_plan.output_stem
-        source_metadata = core.scaffold_metadata_files(
-            source, args.metadata_file, no_auto=core.effective_no_auto(source, args.no_auto))
+        if source.suffix.lower() in {".qmd", *core.OFFICE_INPUT_EXTENSIONS}:
+            source_metadata = core.scaffold_metadata_files(
+                source, args.metadata_file, no_auto=core.effective_no_auto(source, args.no_auto))
+        else:
+            given = metadata_for(source, announce=False)
+            source_metadata = given if isinstance(given, list) else [given] if given else []
         result_event("source", source, source_metadata)
         chosen = default_target(source, source_metadata)
         cropped = crop_requested(source, source_metadata) if set(chosen.split(",")) & set(CROPPED_OFFICE) else False

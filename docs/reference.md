@@ -124,6 +124,8 @@ colours. `pdfmd-options.image-background` and `--setup` set the same default.
 exclusion, page selection, image quality and image background.
 
 With cropping enabled, `--to docx` and `--to odt` also use the cropped PDF.
+The crop setting can come from the same class-specific metadata file
+selected for the source build.
 Each retained page becomes a full-page picture in an Office page of the
 same size. The file includes SVG when a vector converter succeeds and PNG
 for readers without SVG support. This export works on an existing PDF and

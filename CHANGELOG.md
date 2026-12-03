@@ -1,5 +1,12 @@
 # Changelog — pdfmd.py
 
+## v3.34.273 — 2026-12-03
+
+Pre-edit state: commit `b73e2ec`. Final output planning rediscovered metadata without the
+document class, losing crop settings when several YAML files were available. Reuse the
+selection made for the source build. Checkout tests verify cropped and editable Word and
+ODT exports, including discovery off, with Pandoc 3.13 and 3.1.3.
+
 ## v3.34.272 — 2026-12-03
 
 Pre-edit state: commit `226659c`. The text configuration report applied the discovery

@@ -888,6 +888,21 @@ class Pictures(unittest.TestCase):
             self.assertIn(b"Editable word.", archive.read("word/document.xml"))
 
     @unittest.skipUnless(shutil.which("pandoc"), "needs Pandoc")
+    def test_office_planning_uses_class_specific_metadata(self):
+        (self.dir / "note.md").write_text("---\ndocumentclass: article\n---\n\nArticle body.\n", encoding="utf-8")
+        (self.dir / "article.yaml").write_text("pdfmd-options: {crop: true}\n", encoding="utf-8")
+        (self.dir / "beamer.yaml").write_text("title: Slides\n", encoding="utf-8")
+        for kind, member in (("docx", "word/document.xml"), ("odt", "content.xml")):
+            for flags, cropped in (((), True), (("--no-crop",), False)):
+                with self.subTest(kind=kind, flags=flags):
+                    done = self.run_pdfmd("note.md", "--to", kind, "-e", "inkmd", "--no-stamp",
+                                          "-o", f"{kind}-{cropped}.{kind}", *flags)
+                    self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+                    with zipfile.ZipFile(self.dir / f"{kind}-{cropped}.{kind}") as archive:
+                        self.assertEqual(b"Article body." in archive.read(member), not cropped)
+                        self.assertEqual(any("/page-1.png" in name for name in archive.namelist()), cropped)
+
+    @unittest.skipUnless(shutil.which("pandoc"), "needs Pandoc")
     def test_office_planning_respects_no_auto_metadata(self):
         (self.dir / "note.md").write_text("Editable content.\n", encoding="utf-8")
         (self.dir / "metadata.yaml").write_text("pdfmd-options: {crop: true}\n", encoding="utf-8")
