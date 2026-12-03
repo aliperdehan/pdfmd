@@ -1,5 +1,15 @@
 # Changelog — pdfmd.py
 
+## v3.34.295 — 2026-12-03
+
+Pre-edit state: commit `3d552f8`.
+The nested TeX resolver wrote selected files as absolute paths, so a percent sign in a
+project folder commented out the closing brace. Keep a relative lookup that already
+selects the same file. Where a rewrite is needed, stage the selected project-local file
+under a TeX-safe name for the build. The resolver regression failed on the absolute path
+before the change. Direct TeX and Markdown PDF builds print both the root and fragment
+contents after the fix, including the Markdown build on Pandoc 3.13 and 3.1.3.
+
 ## v3.34.294 — 2026-12-03
 
 Pre-edit state: commit `f77d50d`.

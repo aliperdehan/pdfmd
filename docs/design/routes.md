@@ -94,4 +94,7 @@ Routes are spread over README (install, engines, Office, Calibre), reference.md 
 <!-- proposed: html-kind no-execute parts-formats -->
 
 A direct TeX fragment reports an unreadable project or explicit header as a build failure.
+Nested TeX references prefer the included file's folder, then the document and build folders. Under a path
+containing `%`, the resolver keeps a working relative lookup or stages the selected project-local file
+under a temporary TeX-safe path when it must rewrite the reference. [3.34.295]
 Watch pins a chosen document for section selectors without rewriting option values.

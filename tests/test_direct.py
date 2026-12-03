@@ -391,6 +391,28 @@ TEST_TEX = next((name for name in ("lualatex", "xelatex", "pdflatex") if shutil.
 
 
 class IncludedTexResolution(unittest.TestCase):
+    def test_percent_in_project_path_keeps_root_lookup_and_rewrites_local_lookup(self):
+        from pdfmd_tex.references import tex_source
+
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory).resolve() / "100% complete"
+            parts = root / "parts"
+            parts.mkdir(parents=True)
+            main = root / "main.tex"
+            main.write_text("\\input{parts/body}\n", encoding="utf-8")
+            (parts / "body.tex").write_text("\\input{shared}\n\\input{only-local}\n", encoding="utf-8")
+            (root / "shared.tex").write_text("Root copy.\n", encoding="utf-8")
+            (parts / "only-local.tex").write_text("Local copy.\n", encoding="utf-8")
+            with tex_source(main, root, root, set()) as prepared:
+                head = prepared.read_text(encoding="utf-8")
+                shadow = Path(head.split("{")[1].split("}")[0])
+                first, second = shadow.read_text(encoding="utf-8").splitlines()
+                self.assertEqual(first, r"\input{shared}")
+                alias = Path(second.split("{")[1].split("}")[0])
+                self.assertNotIn("%", alias.as_posix())
+                self.assertEqual(alias.read_text(encoding="utf-8"), "Local copy.\n")
+            self.assertFalse(alias.exists())
+
     def test_fragment_paths_and_missing_reference(self):
         from pdfmd_tex.references import pandoc_sources, tex_source
 

@@ -7,6 +7,7 @@ import re
 import sys
 from contextlib import ExitStack, contextmanager
 from pathlib import Path
+from shutil import copyfile
 from tempfile import TemporaryDirectory
 
 from pdfmd_base import core
@@ -59,17 +60,38 @@ class IncludedPaths:
         self.scratch: Path | None = None
         self.saved = 0
         self.fragments: dict[Path, Path] = {}
+        self.aliases: dict[Path, Path] = {}
         self.active: set[Path] = set()
 
-    def save(self, text: str, name: str) -> Path:
+    def scratch_file(self, name: str) -> Path:
         if self.scratch is None:
             self.scratch = Path(self.stack.enter_context(TemporaryDirectory(prefix="pdfmd-tex-inputs-")))
         self.saved += 1
         folder = self.scratch / str(self.saved)
         folder.mkdir()
-        path = folder / name
+        return folder / name
+
+    def save(self, text: str, name: str) -> Path:
+        path = self.scratch_file(name)
         path.write_text(text, encoding="utf-8")
         return path
+
+    def percent_alias(self, path: Path) -> Path | None:
+        """Stage only the already selected project file, within this build's scratch scope."""
+        if path in self.aliases:
+            return self.aliases[path]
+        resolved = path.resolve()
+        if not resolved.is_relative_to(self.document):
+            return None
+        alias = self.scratch_file(path.name)
+        if "%" in alias.as_posix():
+            return None
+        try:
+            copyfile(resolved, alias)
+        except OSError:
+            return None
+        self.aliases[path] = alias
+        return alias
 
     def lookup(self, name: str, command: str, source: Path, nested: bool) -> Path | None:
         if any(char in name for char in "\\#%{}$^~") or "://" in name:
@@ -129,6 +151,15 @@ class IncludedPaths:
                 path = updated
             elif not self.resource_kits and not nested:
                 continue
+            if "%" in path.as_posix():
+                relative = self.cwd / name
+                if self.cwd == self.document and (path == relative or (
+                        command in TEX_COMMANDS and not relative.suffix
+                        and path == relative.with_suffix(".tex") and not relative.is_file())):
+                    continue
+                path = self.percent_alias(path)
+                if path is None:
+                    continue
             result.extend((text[start:left], path.as_posix()))
             start = right
         return "".join(result) + text[start:]
