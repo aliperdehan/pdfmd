@@ -1,5 +1,12 @@
 # Changelog — pdfmd.py
 
+## v3.34.343b — 2026-12-03
+
+Pre-edit state: commit `af0ae84`. [tables] Pin the existing cached LaTeX fallback
+behaviour when the middle engine's LaTeX re-export fails. The three-engine stand-in
+test checks the failure message and verifies that the chain stops before compiling
+with the middle engine or attempting the third. It passes on Pandoc 3.13 and 3.1.3.
+
 ## v3.34.343a — 2026-12-03
 
 Pre-edit state: commit `7fa0af5`. Pin an existing scalar CSL selection through

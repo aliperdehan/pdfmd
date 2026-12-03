@@ -463,6 +463,58 @@ class CachedFallback(Build):
         self.assertEqual(padding, {12, 24})
 
 
+    def test_failed_middle_engine_reexport_ends_the_chain(self):
+        trace = self.folder / "engines.txt"
+        marker = self.folder / "lualatex-measured"
+        for engine in ("xelatex", "lualatex", "pdflatex"):
+            program = self.folder / engine
+            program.write_text(
+                f"#!{sys.executable}\n"
+                "import sys\n"
+                "from pathlib import Path\n"
+                "tex = Path(sys.argv[-1])\n"
+                "if tex.suffix != '.tex': sys.exit(0)\n"
+                "measuring = tex.name == 'measure.tex'\n"
+                f"with Path({str(trace)!r}).open('a', encoding='utf-8') as log:\n"
+                f"    print({engine!r}, 'measure' if measuring else 'compile', file=log)\n"
+                "if measuring:\n"
+                "    rows = ['T 1 400 12']\n"
+                "    rows.extend(f'C 1 {row} {col} 10' for row in range(1, 4) for col in range(1, 3))\n"
+                "    tex.with_suffix('.pdfmdwidths').write_text('\\n'.join(rows), encoding='utf-8')\n"
+                f"    if {engine!r} == 'lualatex': Path({str(marker)!r}).touch()\n"
+                "    sys.exit(0)\n"
+                "print('! Intentional first engine failure', file=sys.stderr)\n"
+                "sys.exit(1)\n", encoding="utf-8")
+            program.chmod(0o755)
+        source = self.folder / "d.md"
+        source.write_text(TEXT.replace("  stamp: off", "  stamp: off\n  tex-repair: off"), encoding="utf-8")
+        lua = self.folder / "fail-export.lua"
+        reason = "Intentional LuaLaTeX re-export failure"
+        lua.write_text(
+            "function Pandoc(doc)\n"
+            f"  local marker = io.open({json.dumps(str(marker))}, 'r')\n"
+            f"  if marker then marker:close(); error({json.dumps(reason)}) end\n"
+            "end\n", encoding="utf-8")
+        output = self.folder / "out.pdf"
+        cache = str(self.folder / "cache")
+        done = subprocess.run(
+            [sys.executable, str(ROOT / "scripts/pdfmd"), str(source), "-e", "xelatex,lualatex,pdflatex",
+             "-o", str(output), "--cache", "--engine-fallback", "on", "--verbose", "--no-auto", "mainfont",
+             "--lua-filter=" + str(lua)],
+            env={**os.environ, "PATH": str(self.folder) + os.pathsep + os.environ.get("PATH", ""),
+                 "XDG_CACHE_HOME": cache, "LOCALAPPDATA": cache},
+            capture_output=True, encoding="utf-8", timeout=60)
+        report = done.stdout + done.stderr
+        self.assertEqual(done.returncode, 1, report)
+        self.assertIn("MEASURE  lualatex: measured widths for 1 table(s)", report)
+        self.assertIn(reason, report)
+        self.assertFalse(output.exists())
+        attempts = trace.read_text(encoding="utf-8").splitlines()
+        self.assertIn("xelatex compile", attempts)
+        self.assertEqual([attempt for attempt in attempts if not attempt.startswith("xelatex ")], ["lualatex measure"])
+
+
+
 @unittest.skipUnless(shutil.which("pandoc") and shutil.which("xelatex"), "needs Pandoc and XeLaTeX")
 class Latex(Build):
     def test_landscape_table_uses_its_local_line_width(self):
