@@ -1,5 +1,17 @@
 # Changelog — pdfmd.py
 
+## v3.34.376c — 2026-12-03
+
+Pre-edit state: commit `14ca77df`. The ODT launcher test
+`test_auto_with_soffice_uses_word_and_failed_conversion_falls_back` writes
+`soffice-timeout: -1` in the document and asserts that no warning is printed. Since 3.34.358
+a document may only tighten a limit, so pdfmd printed the clamp warning and the assertion
+failed. The full suite found it; the 3.34.358 gate ran only the modules that commit touched.
+The test helper now passes the one-run switch `--allow-document-limits soffice-timeout` when
+the document asks for no timeout, so the test still exercises the soffice path without
+warnings. Tests only; no shipped code changed. `test_odt_route` failed before (one failure)
+and passes after (15 tests).
+
 ## v3.34.376b — 2026-12-03
 
 Pre-edit state: commit `ecb5997c`. The caption opt-out test (3.34.376) expected the bare

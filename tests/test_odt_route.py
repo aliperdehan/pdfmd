@@ -136,6 +136,9 @@ class Launcher(unittest.TestCase):
         self.write()
 
     def write(self, settings="", timeout=0):
+        # A document may only tighten limits (3.34.358): a document that asks for no timeout (-1)
+        # is allowed for this run by the one-run switch, as the tests below expect no warning.
+        self.raised = timeout < 0
         (self.folder / "doc.md").write_text(
             f"---\npdfmd-options:\n  soffice-timeout: {timeout}\n" + settings + "---\n\nDistinctive zebra.\n\n"
             "```{=openxml}\n<w:p><w:r><w:t>RAW COVER</w:t></w:r></w:p>\n```\n", encoding="utf-8")
@@ -143,6 +146,7 @@ class Launcher(unittest.TestCase):
     def run_pdfmd(self, *args):
         return subprocess.run([sys.executable, str(ROOT / "scripts/pdfmd"), "doc.md", "-o", "doc.odt",
                                *([] if "--stamp" in args else ["--no-stamp"]),
+                               *(["--allow-document-limits", "soffice-timeout"] if self.raised else []),
                                "--no-backup", "--no-auto", "font", *args],
                               cwd=self.folder, env=self.env, stdin=subprocess.DEVNULL, capture_output=True, text=True)
 
