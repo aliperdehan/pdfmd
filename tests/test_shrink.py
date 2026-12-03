@@ -266,6 +266,36 @@ class Providers(unittest.TestCase):
         self.assertEqual((outcome.status, path.read_bytes()), ("failed", data))
         self.assertIn("shrink-timeout", outcome.why)
 
+    def test_pikepdf_timeout_leaves_the_original_and_cleans_up(self):
+        path = self.directory / "a.pdf"
+        data = build_pdf()
+        path.write_bytes(data)
+        modules = self.directory / "modules"
+        modules.mkdir()
+        (modules / "pikepdf.py").write_text(
+            "import time\n"
+            "from pathlib import Path\n"
+            "from types import SimpleNamespace\n"
+            "__version__ = 'stand-in'\n"
+            "ObjectStreamMode = SimpleNamespace(disable=None, generate=None)\n"
+            "class PDF:\n"
+            "    pages = [None]\n"
+            "    def __enter__(self): return self\n"
+            "    def __exit__(self, *exc): pass\n"
+            "    def save(self, target, **options): Path(target).write_bytes(b'%PDF-1.5 smaller')\n"
+            "def open(path):\n"
+            "    time.sleep(0.3)\n"
+            "    return PDF()\n", encoding="utf-8")
+        with mock.patch.object(shrink, "available", return_value=[("pikepdf", "Python module")]), \
+                mock.patch.object(sys, "path", [str(modules), *sys.path]), mock.patch.dict(sys.modules):
+            sys.modules.pop("pikepdf", None)
+            outcome = shrink.shrink_file(path, "true", 0.05)
+            self.assertEqual(outcome.status, "failed", outcome)
+            self.assertEqual(path.read_bytes(), data)
+            self.assertIn("shrink-timeout", outcome.why)
+            self.assertEqual(sorted(item.name for item in self.directory.iterdir()), ["a.pdf", "modules"])
+            self.assertEqual(shrink.shrink_file(path, "true", None).status, "shrunk")
+
     def test_no_tool_and_no_pdf(self):
         path = self.directory / "a.pdf"
         path.write_bytes(build_pdf())

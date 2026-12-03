@@ -32,6 +32,7 @@ from __future__ import annotations
 
 import functools
 import importlib.util
+import json
 import os
 import re
 import subprocess
@@ -246,11 +247,32 @@ def _with_mutool(source: Path, target: Path, mode: str, pdfa1: bool, timeout: fl
 
 
 def _with_pikepdf(source: Path, target: Path, mode: str, pdfa1: bool, timeout: float | None, verbose: bool):
-    import pikepdf
     if pdfa1 and mode == "fast":
         return "skipped", None, None, "PDF/A-1 takes no object streams"
-    core.vprint(verbose, f"  pikepdf {pikepdf.__version__}: save {core.display_path(source)} with object streams"
+    core.vprint(verbose, f"  pikepdf: save {core.display_path(source)} with object streams"
                          f"{'' if pdfa1 else ' (not for PDF/A-1)'}")
+    # Restore the parent's import path rather than letting -c search the working
+    # directory first. This also keeps venv, user-site and zipapp imports working.
+    worker = (
+        "import json, sys\n"
+        "sys.path[:] = json.loads(sys.argv[1])\n"
+        "from pdfmd_shrink import _pikepdf_save\n"
+        "print(*_pikepdf_save(*sys.argv[2:5], sys.argv[5] == '1'))\n"
+    )
+    command = [sys.executable, "-I", "-B", "-c", worker, json.dumps(sys.path),
+               str(source), str(target), mode, "1" if pdfa1 else "0"]
+    done = _run(command, timeout)
+    if done.returncode:
+        errors = done.stderr.strip().splitlines()
+        return "failed", None, None, errors[-1] if errors else f"pikepdf exit {done.returncode}"
+    before, after = map(int, done.stdout.split())
+    return "ok", before, after, ""
+
+
+def _pikepdf_save(source: str, target: str, mode: str, pdfa1: bool) -> tuple[int, int]:
+    """Run all of pikepdf's reads, rewrite and page counting in the worker."""
+    import pikepdf
+
     settings = getattr(pikepdf, "settings", None)
     if mode == "true" and settings is not None and hasattr(settings, "set_flate_compression_level"):
         settings.set_flate_compression_level(COMPRESSION_LEVEL)
@@ -261,7 +283,7 @@ def _with_pikepdf(source: Path, target: Path, mode: str, pdfa1: bool, timeout: f
                  recompress_flate=(mode == "true"), deterministic_id=True,
                  fix_metadata_version=False, preserve_pdfa=False)      # both would re-serialise the XMP: not lossless
     with pikepdf.open(target) as made:
-        return "ok", pages, len(made.pages), ""
+        return pages, len(made.pages)
 
 
 RUNNERS = {"qpdf": _with_qpdf, "pikepdf": _with_pikepdf, "mutool": _with_mutool}

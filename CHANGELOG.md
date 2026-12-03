@@ -1,5 +1,14 @@
 # Changelog — pdfmd.py
 
+## v3.34.303 — 2026-12-03
+
+Pre-edit state: commit `d4b8c15`. pikepdf ran its open, save and page-count
+checks in the main process, so shrink-timeout could not stop it. Run those calls
+in a timed Python worker with the same import paths. A slow Python stand-in
+previously replaced the original after the deadline. It now leaves the PDF
+intact and removes the temporary output. Unlimited mode and the installed
+provider preservation checks pass.
+
 ## v3.34.302 — 2026-12-03
 
 Pre-edit state: commit `2106167`. The DOCX bridge already
