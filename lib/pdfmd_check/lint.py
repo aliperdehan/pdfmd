@@ -327,10 +327,11 @@ def mask_code(body: str, *, list_fences: bool = False, container_fences: bool = 
         opening = None if in_comment else FENCE_RE.match(content.lstrip(" \t") if loose_fences else content)
         if opening and not (opening.group(2)[0] == "`" and "`" in opening.group(3)):
             flush()
-            fence = (opening.group(2)[0], len(opening.group(2)), number, margin)
-            expose_fence = opening.group(3).strip() in expose_fences
-            out.append(blank(line))
-            continue
+            if not in_comment:
+                fence = (opening.group(2)[0], len(opening.group(2)), number, margin)
+                expose_fence = opening.group(3).strip() in expose_fences
+                out.append(blank(line))
+                continue
         if not line.strip() and not in_comment:
             flush()
             out.append(line)

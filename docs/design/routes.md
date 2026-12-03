@@ -1,5 +1,6 @@
 # Design: output routes, engines and pictures (draft 1, public-safe body)
-True as of pdfmd 3.34.330 (2026-12-01; fact-parity audit that day). Re-check: names, files and versions against the checkout (the maintainer's script).
+True as of pdfmd 3.34.333 (2026-12-03).
+True as of pdfmd 3.34.277 (2026-12-01; fact-parity audit that day). Re-check: names, files and versions against the checkout (the maintainer's script).
 True as of pdfmd 3.34.276 (2026-12-01; fact-parity audit that day). Re-check: names, files and versions against the checkout (the maintainer's script).
 True as of pdfmd 3.34.274 (2026-12-01; fact-parity audit that day). Re-check: names, files and versions against the checkout (the maintainer's script).
 True as of pdfmd 3.34.273 (2026-12-01; fact-parity audit that day). Re-check: names, files and versions against the checkout (the maintainer's script).
@@ -104,9 +105,9 @@ Routes are spread over README (install, engines, Office, Calibre), reference.md 
 A direct TeX fragment reports an unreadable project or explicit header as a build failure.
 Nested TeX references prefer the included file's folder, then the document and build folders. Under a path
 containing `%`, the resolver keeps a working relative lookup or stages the selected project-local file
-The natbib and biblatex PDF route uses the same resolved page-number policy as other LaTeX builds
-The nested TeX resolver recognises closed Markdown raw TeX fences with a matching delimiter at least
-as long as the opening fence. Ordinary code and unclosed fences stay masked. [3.34.297]
-when writing its intermediate source. [3.34.296]
 under a temporary TeX-safe path when it must rewrite the reference. [3.34.295]
+The natbib and biblatex PDF route uses the same resolved page-number policy as other LaTeX builds
+when writing its intermediate source. [3.34.296]
+The nested TeX resolver recognises closed Markdown raw TeX fences with a matching delimiter at least
+as long as the opening fence. Ordinary code, HTML comments and unclosed fences stay masked. [3.34.333]
 Watch pins a chosen document for section selectors without rewriting option values.

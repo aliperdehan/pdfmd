@@ -1,5 +1,14 @@
 # Changelog — pdfmd.py
 
+## v3.34.333 — 2026-12-03
+
+Pre-edit state: commit `5cde219`.
+The Markdown masker could enter a raw fence after flushing a paragraph that opened
+an HTML comment. Recheck the comment state after the flush so the resolver skips
+the example and resumes at the next live fence. The regression failed without a
+blank line before the commented fence. Both blank-line variants and the existing
+resolver cases passed with Pandoc 3.13 and 3.1.3 on PATH.
+
 ## v3.34.332 — 2026-12-03
 
 Pre-edit state: commit `9f70e8e`. The two new Office-writer errors passed their `--mute`

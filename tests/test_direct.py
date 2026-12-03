@@ -399,6 +399,18 @@ TEST_TEX = next((name for name in ("lualatex", "xelatex", "pdflatex") if shutil.
 
 
 class IncludedTexResolution(unittest.TestCase):
+    def test_raw_tex_fences_inside_html_comments_stay_masked(self):
+        from pdfmd_tex.references import markdown_tex
+
+        for gap in ("\n", "\n\n"):
+            with self.subTest(gap=gap):
+                source = ("Text <!-- literal example:" + gap
+                          + "~~~{=latex}\n\\input{commented}\n~~~~\n-->\n\n"
+                            "~~~{=latex}\n\\input{live}\n~~~~\n")
+                visible = markdown_tex(source)
+                self.assertNotIn(r"\input{commented}", visible)
+                self.assertEqual(visible.index(r"\input{live}"), source.index(r"\input{live}"))
+
     def test_raw_tex_fences_accept_longer_closers_and_keep_code_masked(self):
         from pdfmd_tex.references import markdown_tex
 

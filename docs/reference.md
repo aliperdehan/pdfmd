@@ -1264,6 +1264,7 @@ that file for literal paths in commands such as `\includegraphics`,
 `\input` and `\lstinputlisting`. It then looks beside the main document.
 If both folders have a match, pdfmd uses the one beside the included file
 and warns once, naming both paths.
+The resolver skips raw TeX examples inside HTML comments.
 For duplicate citation keys from explicitly selected `-y` files, `--metadata-precedence`
 applies to their selected order, including folder metadata named on the command line.
 
