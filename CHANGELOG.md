@@ -1,5 +1,15 @@
 # Changelog — pdfmd.py
 
+## v3.34.350a — 2026-12-03
+
+Pre-edit state: commit `ed903bc`. The `--smoke-save` check for a failed reload (3.34.349)
+typed into the window and tested `isDocumentEdited` at once, before the undo group had
+closed, so the check failed on a real run although the app behaved correctly (the Codex
+sandbox could not run the binary). The check now spins the run loop for 0.2 s after the
+edit, as the autosave check beside it does. Checks only; no app behaviour changed. Run
+outside the sandbox on this branch: `--smoke-save` SAVE OK, `--smoke-prefs` with a
+300-line file PREFS OK.
+
 ## v3.34.350 — 2026-12-03
 
 Pre-edit state: commit `2883804`. Colophon compared a watched file with the live editor

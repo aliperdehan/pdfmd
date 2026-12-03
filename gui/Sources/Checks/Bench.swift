@@ -509,6 +509,7 @@ enum Smoke {
         try! "kept\n".write(to: locked, atomically: true, encoding: .utf8)
         if let doc = open(locked), let controller = doc.controller {
             controller.parts.textView.insertText("EDIT ", replacementRange: NSRange(location: 0, length: 0))
+            spin(0.2)   // let the undo group close, so the window counts as edited
             chmod(locked.path, 0)
             EditorDocument.quietErrors = true
             doc.loadFromDisk(locked)
