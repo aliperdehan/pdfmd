@@ -48,12 +48,14 @@ PANDOC_MIN = (3, 1, 3)
 
 def warn_old_pandoc() -> None:
     """The first compile with a Pandoc older than PANDOC_MIN says so, once for that version on this machine."""
+    if core.config_path() is None or os.environ.get("PDFMD_NO_PROMPT"):
+        return
     version = core.pandoc_version()
     if version == (0,) or version >= PANDOC_MIN:
         return
     shown = ".".join(map(str, version))
     path = core.config_root() / f"notice-pandoc-{shown}"
-    if os.environ.get("PDFMD_NO_PROMPT") or path.exists():
+    if path.exists():
         return
     emit("warning", None, f"WARN  Pandoc {shown} is older than {'.'.join(map(str, PANDOC_MIN))}, the oldest pdfmd is tested with; "
           "it may work, and a newer one (`pdfmd --install pandoc`) is the first thing to try if something looks wrong. "

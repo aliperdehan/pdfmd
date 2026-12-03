@@ -1,5 +1,21 @@
 # Changelog — pdfmd.py
 
+## v3.34.428 — 2026-12-03
+
+Pre-edit state: commit `5dba6fb8`.
+
+The profile left PDF Info stamps, notice markers and feature or
+tool caches behind. Build and doctor caches now use a disposable
+tree. Separate writers rediscover the profile with the caller
+environment. Stamps are suppressed. The old-Pandoc and card notice
+markers require enabled user config. A saved build record requires
+an explicit cache location. Normal runs with config off retain the
+independent cache and stamping settings, as documented for review.
+
+Tests cover PDF Info, mocked old Pandoc and card notices, build and
+doctor directory snapshots, explicit global and document records,
+and the separate HTML and DOCX writers.
+
 ## v3.34.427 — 2026-12-03
 
 Pre-edit state: commit `cf5ed51b`.

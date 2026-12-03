@@ -1,5 +1,5 @@
 # Design: the kit container (decision C): kinds, engine kits, the chemistry kit, GUI kits, presets and the first-run setup (draft 1, public-safe body)
-True as of pdfmd 3.34.423a (2026-12-03; Document and verify the ODT stop rule and doctor probe).
+True as of pdfmd 3.34.428 (2026-12-03; Keep profile state temporary and require a record location).
 Marks: [exists] found in the checkout (by that script, or measured by hand on 2026-12-01 and stated with its number); [docs] documented in the repository; [entry] only in an old entry, never re-checked.
 History: notes entries D151 (kits as the extension model), D161 (tiers), D162 (themes as data), D164 #4 (built, moved to a kit, or kept as is), D171-D175 (stale PDF, wordcraft-cli, decisions B and E), D173 (trust), N165 (engines as kits), N166 (Colophon as kits), N167 (setup window and presets); kits.md (what a kit is today), routes.md (engines), install.md (`--install`).
 This file is the PLAN for the container that every moved feature needs. The author's words of 2026-12-01: "everything we want needs a container regardless, we need to build kits anyway".
@@ -83,7 +83,8 @@ LibreOffice and Calibre were not run.
   reader and intermediate requirements still determine whether a converter can run.
 - A newly available card is opt-in by name. It is shown at the end for each output
   and leaves the existing automatic chain in place. Doctor announces it once. The
-  existing first-run notices use marker files under pdfmd's configuration root.
+  existing first-run notices use marker files under pdfmd's configuration root
+  when user configuration is enabled.
 - A list advances for a missing tool or a failure the converter declares retryable.
   A genuine failure stops with its message. A named converter stays in the user's
   list. A missing sole choice is an error with a fix. Passing over one choice in an

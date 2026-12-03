@@ -206,7 +206,11 @@ def _run_main(tools, document_tools, argv, excerpts) -> None:
     if not (args.path and all(path.suffix.lower() == ".pdf" for path in args.path)):
         from pdfmd_args.paths import invocation_paths
         pandoc_options = invocation_paths(pandoc_options, Path.cwd())
-    core.provide_writable_places()
+    if agent:
+        if args.doctor:
+            tools.enter_context(profiles.scratch_state())
+    else:
+        core.provide_writable_places()
     if args.json and (args.show_config or args.doctor):
         if (args.show_config and args.doctor) or args.init_config:
             raise UsageError("--json goes with either --show-config or --doctor")
@@ -588,6 +592,8 @@ def _run_main(tools, document_tools, argv, excerpts) -> None:
         raise SystemExit(0 if core.uninstall_fonts(args.uninstall.partition(":")[2]) else 1)
     if agent:
         profiles.require_markdown(args.path or [], args.from_format)
+        if args.build_log in {"on", "failed"} and args.cache_location is None:
+            profiles.reject("choose --cache-location global or document to save a build record.")
         if args.out is not None and not args.out.is_dir():
             typed_destination = Path.cwd() / args.out.name if args.destination_cwd else args.out
             profiles.check_destination(typed_destination, args.rewrite)
@@ -641,6 +647,8 @@ def _run_main(tools, document_tools, argv, excerpts) -> None:
             raise SystemExit(core.split_into_parts(document, args.split.resolve(), max(1, args.split_depth)))
         except FileNotFoundError as error:
             raise UsageError(str(error)) from error
+    if agent:
+        tools.enter_context(profiles.scratch_state())
     variables = core.DEFAULT_VARS + args.variable
     if args.paper and not any(variable.startswith("papersize") for variable in args.variable):
         variables = variables + [f"papersize={args.paper}"]

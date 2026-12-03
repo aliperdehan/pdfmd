@@ -1928,9 +1928,12 @@ document already asks for rewriting. Python API callers pass `--rewrite` in
 `extra_args` to replace an existing destination. A refused request exits 2. When a failed
 build preserves an older output, pdfmd identifies it in the diagnostics.
 
-Use `--log FILE` for a transcript, `--build-log on|failed` for a cached build
-record, or `--json` for a result on stdout. Builds in the profile skip history,
-stamps and backups.
+Use `--log FILE` for a transcript or `--json` for a result on stdout. Use
+`--build-log on|failed --cache-location global|document` to save a build
+record at the chosen destination. Profile builds and doctor use temporary
+feature and tool caches. Profile builds skip history, backups and stamps,
+including pdfmd's PDF Info fields. The old-Pandoc and new-card notice markers
+are disabled under the profile and with `PDFMD_CONFIG=off`.
 
 ### Trusted folders
 
@@ -3091,9 +3094,9 @@ engine:
   ascending `rank` and then by name. Cards already named stay in the
   selected order. The bundled PDF pilot retains its established automatic
   position after LibreOffice using its `after` hint.
-- `--doctor` and `--doctor --json` show unavailable card programs and
-  announce each newly registered, unnamed card once. The marker goes in
-  pdfmd's configuration directory alongside its other first-run notes.
+- `--doctor` and `--doctor --json` show unavailable card programs. With
+  configuration enabled, they announce each newly registered, unnamed card
+  once and save the marker in pdfmd's configuration directory.
 
 Run `pdfmd --kits ./example-convert/.kit` to validate the manifest. The
 bundled `wordcraft-cli` card uses the DOCX bridge after LibreOffice in the

@@ -49,6 +49,7 @@ class Versions(unittest.TestCase):
         environment = {k: v for k, v in os.environ.items() if k != "PDFMD_NO_PROMPT"}
         environment["XDG_CONFIG_HOME"] = str(directory)
         environment["APPDATA"] = str(directory)           # where Windows keeps it
+        environment["PDFMD_CONFIG"] = str(directory / "config.yaml")
         with mock.patch.dict(os.environ, environment, clear=True), mock.patch.object(pdfmd, "pandoc_version", return_value=(3, 0, 1)):
             first, second = io.StringIO(), io.StringIO()
             with redirect_stderr(first):

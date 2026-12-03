@@ -135,6 +135,8 @@ def resolve_stamp_options(md_path: Path, metadata_files: list[Path], cli_overrid
     """
     options = frontmatter_stamp(md_path, metadata_files) or dict(DEFAULT_STAMP_OPTIONS)
     options.update(cli_overrides)
+    if core.load_package("pdfmd_config").ISOLATED.get():
+        options.update(enabled=False, pdf_metadata=False)
     if options["mode"] not in STAMP_MODES:
         raise UsageError(f"{md_path}: unknown --stamp mode '{options['mode']}'. "
                          f"Valid: {', '.join(sorted(STAMP_MODES))}")
@@ -442,7 +444,7 @@ def stamp_after_success(md_path: Path, metadata_files: list[Path], preamble_file
     pdf_only (a partial build): the PDF's own provenance is written, the source's BUILD NOTES are not.
     """
     options = resolve_stamp_options(md_path, metadata_files, cli_overrides)
-    if not core.stamp_scope_matches(options, report_output):
+    if not (options["enabled"] or options["pdf_metadata"]) or not core.stamp_scope_matches(options, report_output):
         return
     texts = core.gather_stamp_texts(md_path, preamble_files)
     # Independent of options["enabled"] below on purpose -- pdf_metadata is

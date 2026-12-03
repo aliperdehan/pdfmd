@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+from importlib.util import find_spec
 import os
 import shutil
 from pathlib import Path
@@ -250,11 +251,114 @@ with patch.object(pdfmd, "engine_executable", return_value=sys.executable), \
         self.assertFalse(self.source.with_suffix(".hst").exists())
         self.assertNotIn("BUILD NOTES", self.source.read_text(encoding="utf-8"))
         log = self.root / "diagnostics.log"
-        done = self.call(*base, "--log", log, "--json", "--build-log", "on", env=env)
+        unnamed = self.call(*base, "--build-log", "on", env=env)
+        self.assertEqual(unnamed.returncode, 2, unnamed.stderr)
+        self.assertIn("--cache-location", unnamed.stderr)
+        done = self.call(*base, "--log", log, "--json", "--build-log", "on", "--cache-location", "global", env=env)
         self.assertEqual(done.returncode, 0, done.stderr)
         self.assertTrue(builds.is_dir())
         self.assertIn("OK", log.read_text(encoding="utf-8"))
         self.assertIsNotNone(json.loads(done.stdout)["record"])
+        done = self.call(*base, "--json", "--build-log", "on", "--cache-location", "document", env=env)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertTrue((self.root / ".cache" / "pdfmd" / "builds").is_dir())
+
+    @unittest.skipUnless(find_spec("pypdf"), "pypdf is needed to inspect PDF Info")
+    def test_profile_does_not_stamp_pdf_info(self):
+        from pypdf import PdfReader
+
+        output = self.source.with_suffix(".pdf")
+        done = self.call("--profile", "agent", self.source, "-e", "inkmd", "--stamp-pdf-metadata", "-o", output)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertNotIn("/PdfmdVersions", PdfReader(output).metadata or {})
+        self.assertNotIn("/PdfmdBuildDate", PdfReader(output).metadata or {})
+
+    @unittest.skipUnless(shutil.which("pandoc"), "Pandoc is needed for separate writers")
+    def test_separate_writers_keep_the_profile_and_named_record_destination(self):
+        config, cache, output = (self.root / kind for kind in ("config", "cache", "output"))
+        user = config / "pdfmd" / "config.yaml"
+        user.parent.mkdir(parents=True)
+        user.write_text("profile: agent\n", encoding="utf-8")
+        output.mkdir()
+        self.source.write_text("---\npdfmd-options: {stamp: true}\n---\nText.\n", encoding="utf-8")
+        done = self.call(self.source, "--to", "html,docx", "-o", output, "--build-log", "on",
+                         "--cache-location", "global",
+                         env={"PDFMD_CONFIG": "", "XDG_CONFIG_HOME": str(config), "APPDATA": str(config),
+                              "XDG_CACHE_HOME": str(cache), "LOCALAPPDATA": str(cache)})
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertEqual(sorted(path.suffix for path in output.iterdir()), [".docx", ".html"])
+        self.assertTrue(list((cache / "pdfmd" / "builds").rglob("*.log")))
+        self.assertNotIn("BUILD NOTES", self.source.read_text(encoding="utf-8"))
+
+    def test_profile_build_and_doctor_leave_persistent_state_untouched(self):
+        config, cache, data, tex = (self.root / kind for kind in ("config", "cache", "data", "tex"))
+        for directory in (config, cache, data, tex):
+            directory.mkdir()
+            (directory / "existing").write_text("keep", encoding="utf-8")
+        env = {"XDG_CONFIG_HOME": str(config), "APPDATA": str(config),
+               "XDG_CACHE_HOME": str(cache), "LOCALAPPDATA": str(cache),
+               "XDG_DATA_HOME": str(data), "TEXMFVAR": str(tex), "PDFMD_NO_PROMPT": ""}
+        self.source.write_text("---\npdfmd-options: {cache: {location: document}}\n---\nText.\n",
+                               encoding="utf-8")
+        script = """
+import os
+import sys
+from pathlib import Path
+from unittest.mock import patch
+sys.path.insert(0, sys.argv.pop(1))
+import pdfmd
+from pdfmd_kits.kitfile import load_kit
+
+source = Path("article.md")
+manifest = Path(".kit")
+manifest.write_text("kit-format: 2\\nkind: engine\\nname: fixture\\n"
+                    "engine: {program: absent-fixture, command: ['{in}', '{out}'], takes: [docx], gives: [pdf], rank: 0}\\n",
+                    encoding="utf-8")
+kit = load_kit(manifest)
+original = pdfmd.convert_one
+
+def build(*args, **kwargs):
+    with patch.object(pdfmd, "pandoc_version", return_value=(3, 1, 2)):
+        pdfmd.warn_old_pandoc()
+    cache = pdfmd.document_cache_root(source, [])
+    cache.mkdir(parents=True, exist_ok=True)
+    (cache / "fixture").write_text("cache", encoding="utf-8")
+    (Path(os.environ["TEXMFVAR"]) / "fixture").write_text("tool cache", encoding="utf-8")
+    return original(*args, **kwargs)
+
+with patch.object(pdfmd, "registered_cards", return_value={"fixture": kit}), \
+     patch.object(pdfmd, "convert_one", side_effect=build), \
+     patch("pdfmd_kits.engine.find_program", return_value=None):
+    pdfmd.main()
+"""
+        for args in ((self.source, "-e", "inkmd"), ("--doctor",)):
+            with self.subTest(args=args):
+                done = self.call("--profile", "agent", *args, env=env, script=script)
+                self.assertEqual(done.returncode, 0, done.stderr)
+                for directory in (config, cache, data, tex):
+                    self.assertEqual([path.name for path in directory.iterdir()], ["existing"])
+                    self.assertEqual((directory / "existing").read_text(encoding="utf-8"), "keep")
+                self.assertFalse((self.root / ".cache").exists())
+
+    def test_config_off_disables_first_run_notice_markers(self):
+        script = """
+import sys
+from types import SimpleNamespace
+from unittest.mock import patch
+sys.path.insert(0, sys.argv.pop(1))
+import pdfmd
+from pdfmd_kits.engine import first_card_notice
+
+with patch.object(pdfmd, "pandoc_version", return_value=(3, 1, 2)):
+    pdfmd.warn_old_pandoc()
+    print(first_card_notice(SimpleNamespace(name="fixture")))
+"""
+        config = self.root / "state"
+        done = self.call(env={"PDFMD_CONFIG": "off", "PDFMD_NO_PROMPT": "",
+                              "XDG_CONFIG_HOME": str(config), "APPDATA": str(config)}, script=script)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertEqual(done.stdout.strip(), "False")
+        self.assertFalse(config.exists())
 
     @unittest.skipUnless(shutil.which("pandoc"), "Pandoc is needed for HTML output")
     def test_project_tool_pins_are_ignored_even_with_permission(self):

@@ -211,6 +211,8 @@ def opt_in_pdf_cards(cards, requested):
 
 def first_card_notice(kit):
     """Claim this card's notice in the same config-root state as the other first-run notes."""
+    if core.config_path() is None:
+        return False
     path = core.config_root() / f"notice-engine-card-{kit.name.casefold()}"
     try:
         path.parent.mkdir(parents=True, exist_ok=True)

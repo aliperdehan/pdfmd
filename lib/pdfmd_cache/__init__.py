@@ -186,7 +186,7 @@ def check_location(md_path: Path, metadata_files: list[Path], cli: bool | None) 
 
 def document_cache_root(md_path: Path, metadata_files: list[Path]) -> Path:
     """The folder this document's cache entries go in (made, with its CACHEDIR.TAG, when first used)."""
-    if cache_location(md_path, metadata_files) == "global":
+    if core.load_package("pdfmd_config").ISOLATED.get() or cache_location(md_path, metadata_files) == "global":
         return core.cache_root()
     return md_path.resolve().parent / core.LOCAL_CACHE_DIRNAME
 

@@ -729,7 +729,7 @@ def build_parser() -> argparse.ArgumentParser:
                              "and no engine fallback. Give one -e ENGINE for PDF and explicitly pass --rewrite to replace "
                              "an existing -o file, including in Python API extra_args. "
                              "Document tool pins are ignored and document limits can only tighten. "
-                             "Use --log FILE or --build-log MODE to request a saved diagnostic record")
+                             "Use --log FILE, or --build-log MODE with --cache-location WHERE, to save diagnostics")
     parser.add_argument("--agent-defaults-max-kib", type=int, default=1024, metavar="KIB",
                         help="under the agent profile, cap each named or nested Pandoc defaults file at KIB "
                              "(positive integer, default 1024). Defaults must resolve inside the invocation folder")

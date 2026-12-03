@@ -36,8 +36,9 @@ An engine failure exits 1 without trying another engine. For an existing
 `-o` destination, add `--rewrite` to allow replacement. From Python, pass it
 in `extra_args`. Refused requests exit 2
 and a successful build exits 0 by default. Use `--profile off` for the regular
-build modes. Use `--log FILE`, `--build-log on|failed` or `--json` to request
-diagnostics. Add `--exit-degraded` or `pdfmd-options: {exit-degraded: true}` to
+build modes. Use `--log FILE` or `--json` to request diagnostics. To keep a
+build record, use `--build-log on|failed --cache-location global|document`.
+Add `--exit-degraded` or `pdfmd-options: {exit-degraded: true}` to
 get exit 3 after a successful build that used a fallback engine or substitute
 font. The setting is independent of the profile.
 

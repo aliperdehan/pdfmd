@@ -57,6 +57,7 @@ def writer_environment():
     from pdfmd_base.process import WRITER_CARD_PATH, engine_card_path
 
     environment = {**os.environ, WRITER_CARD_PATH: engine_card_path()}
+    core.load_package("pdfmd_profile").restore_writer_environment(environment)
     selected = SELECTED_INPUTS.get()
     if not selected:
         yield environment

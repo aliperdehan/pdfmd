@@ -3458,7 +3458,8 @@ second, `12.4 s` under a minute, `3:07`, `1:02:03` and from a day `1 d 02:03:04`
 (`NAME.hst`) records each build's seconds as `took=`.
 
 **The record of a build.** By default, pdfmd writes what happened to a plain-text file.
-An agent-profile build saves a record only when asked with `--build-log on|failed`. It holds the command line, the versions of pdfmd, Pandoc and the engines, every command
+An agent-profile build saves a record only with `--build-log on|failed --cache-location global|document`.
+The record holds the command line, the versions of pdfmd, Pandoc and the engines, every command
 that ran, everything pdfmd printed (also the lines only `-v` shows on the console), what each engine answered, the steps
 and their times. A build that failed ends with `full record: ~/.cache/pdfmd/builds/paper-1a2b3c4d/20261029-140533-failed.log`;
 `pdfmd --last-build paper.md` prints the newest record of a document and `--last-build --failed paper.md` the newest failed one

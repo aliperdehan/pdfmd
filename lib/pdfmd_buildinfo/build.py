@@ -232,7 +232,8 @@ def build_record_folders(md_path: Path, metadata_files: list[Path] | None = None
     # These records travel with the document. Use the whole filename and a prefix outside the old safe-stem alphabet.
     filename = hashlib.sha1(os.fsencode(os.path.normcase(resolved.name))).hexdigest()
     document = resolved.parent / core.LOCAL_CACHE_DIRNAME / "builds" / f"@{filename}"
-    machine = core.cache_root() / "builds" / f"{stem}-{hashlib.sha1(str(resolved).encode('utf-8')).hexdigest()[:8]}"
+    record_cache = core.load_package("pdfmd_profile").record_cache_root()
+    machine = record_cache / "builds" / f"{stem}-{hashlib.sha1(str(resolved).encode('utf-8')).hexdigest()[:8]}"
     if metadata_files is None:
         return [machine, document]
     try:
