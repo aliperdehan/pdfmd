@@ -1,5 +1,14 @@
 # Changelog — pdfmd.py
 
+## v3.34.266 — 2026-12-03
+
+Pre-edit state: commit `97f341f`. Engine discovery passed scalar `pdfmd-options` metadata to
+the legacy lookup, which tested key membership and could raise a TypeError. Treat
+non-mapping blocks as empty for engine selection. The before/after tests cover legacy
+keys, configured fallback and scalar, list, empty and null blocks. A discovered-metadata
+Typst build passes with Pandoc 3.13 and 3.1.3 using a minimal template and table-width
+automation off. The separate default table-width Lua filter still rejects a boolean block.
+
 ## v3.34.265 — 2026-12-03
 
 Pre-edit state: commit `ecc8bd1`. Writer subprocesses inherited `--as-html` after their

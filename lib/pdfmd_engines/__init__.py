@@ -453,9 +453,11 @@ def frontmatter_engine(md_path: Path, metadata_files: list[Path] = ()) -> str | 
     for metadata_file in core.metadata_files_by_priority(metadata_files):
         data = core.metadata_file_yaml(metadata_file)
         options = data.get("pdfmd-options")
-        value = (options.get("pdf-engine") or options.get("engine")) if isinstance(options, dict) else None
+        if not isinstance(options, dict):
+            options = {}
+        value = options.get("pdf-engine") or options.get("engine")
         if value is None:
-            top = core.load_package("pdfmd_args.options").legacy_engine(data, options or {})
+            top = core.load_package("pdfmd_args.options").legacy_engine(data, options)
             value = engine_words(top) if top is not None else None
         if value is not None:
             return engine_words(value)

@@ -1,4 +1,5 @@
 # Design: output routes, engines and pictures (draft 1, public-safe body)
+Updated for pdfmd 3.34.266 (2026-12-03; fact-parity audit at 3.34.195). Re-check: names, files and versions against the checkout (the maintainer's script).
 Updated for pdfmd 3.34.265 (2026-12-03; fact-parity audit at 3.34.195). Re-check: names, files and versions against the checkout (the maintainer's script).
 Updated for pdfmd 3.34.264 (2026-12-03; fact-parity audit at 3.34.195). Re-check: names, files and versions against the checkout (the maintainer's script).
 Updated for pdfmd 3.34.262 (2026-12-03; fact-parity audit at 3.34.195). Re-check: names, files and versions against the checkout (the maintainer's script).
@@ -16,6 +17,7 @@ History: notes entries 3ac-3bg (3.28-3.29 releases), D15/D25/D27 (Typst parity, 
 - Pictures: `--crop` and `--to png|svg|jpg|tiff|eps|ps` (several formats in one run `--to png,pdf`), cropped to the page ink (Ghostscript bbox + pypdf boxes; the PDF stays vector), a folder `NAME/001.png` for several pages (`page-folder`), `image-dpi`, `image-quality` (1–100 in both setup editors), `image-background`. [exists: lib/pdfmd_crop; docs]
 
 ## 2. Engine chain and fallback [exists; behaviour: docs/entries]
+- Engine selection treats a non-mapping `pdfmd-options` value in linked metadata as empty. A legacy top-level engine key or a lower layer still supplies its usual default. [docs]
 - TeX repairs count under `--strict` in both report routes and in batch workers. A startup cache repair counts only for output made by a LaTeX-family engine.
 - Typst version probes are cached by the absolute path of the active executable, including when a document's tool paths change which one is found.
 - Default order and mirroring: the chain mirrors an earlier successful engine recorded in the build record or in the PDF's Producer/Creator; document errors are classed by TeX cause (missing package, unusable TeX, file-line error, Typst source error); an engine-independent error (missing bibliography, bad YAML, unknown CSL) should stop the chain at once instead of trying eight engines (N123: owed). `engine-fallback on|missing|off|auto` (default auto). A `.tex` build that stops no longer retries through Pandoc. Five choices of the fallback agent were approved as built (D25): mirroring moves the engine to the front; an unrecognised failure counts as the engine's and falls through; all matching records failed -> nothing mirrored; under `off` a too-old Typst is still skipped; no mtime check on a stale record.

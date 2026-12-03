@@ -88,6 +88,15 @@ class Options(unittest.TestCase):
                     self.assertEqual(pdfmd.first_pdfmd_option(document, [metadata], "flavour"), expected)
                     self.assertEqual(pdfmd.first_pdfmd_option(own, [], "flavour"), expected)
 
+    def test_non_mapping_options_leave_legacy_and_configured_engines_available(self):
+        document = self.write("note.md", "Text.\n")
+        for value in ("true", "1", "engine", "[engine, pdf-engine]", "false", "null", "{}"):
+            for legacy in ("pdf-engine: typst\n", ""):
+                with self.subTest(value=value, legacy=legacy):
+                    metadata = self.write("metadata.yaml", f"{legacy}pdfmd-options: {value}\n")
+                    with mock.patch.object(pdfmd, "config_options", return_value={"pdf-engine": "lualatex"}):
+                        self.assertEqual(pdfmd.frontmatter_engine(document, [metadata]), "typst" if legacy else "lualatex")
+
     def test_document_metadata_folder_and_kit_layers_have_the_same_rule(self):
         folder = self.root / "course"
         self.write("course/.pdfmd/metadata.yaml", "flavour: gfm\n")
@@ -142,6 +151,16 @@ class Options(unittest.TestCase):
         self.assertIn("typst", log)
         self.assertIn("OPTIONS  engine: typst (top level of ", log)
         self.assertIn("d.md)", log)
+
+    @unittest.skipUnless(shutil.which("pandoc") and shutil.which("typst"), "needs Pandoc and Typst")
+    def test_discovered_scalar_options_do_not_block_a_legacy_engine_build(self):
+        self.write("d.md", "Text.\n")
+        self.write("metadata.yaml", "pdf-engine: typst\npdfmd-options: true\n")
+        self.write("test.typ", "$body$\n")
+        log = self.run_pdfmd("d.md", "-o", "out.pdf", "--template", "test.typ",
+                             "--verbose", "--no-auto", "font", "tablewidth")
+        self.assertTrue((self.root / "out.pdf").read_bytes().startswith(b"%PDF-"))
+        self.assertIn("--pdf-engine=typst", log)
 
     @unittest.skipUnless(shutil.which("pandoc") and shutil.which("xelatex"), "needs Pandoc and XeLaTeX")
     def test_explicit_engine_overrides_the_top_level_engine_in_a_real_build(self):

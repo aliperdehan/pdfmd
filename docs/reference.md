@@ -569,7 +569,9 @@ checked first; if it sets nothing, each of its linked --metadata-file
 YAML files (auto-discovered or -y) is checked next, in order, for the
 same key -- a shared metadata.yaml can set `pdf-engine: tex` once for
 every document that finds it, and any one document can still override
-it in its own front matter. Consulted only when -e/--engine is absent
+it in its own front matter. Engine selection treats a `pdfmd-options` value
+that is not a mapping as empty and continues to the legacy key or the next layer.
+Consulted only when -e/--engine is absent
 from the command line; report mode reads it from the first file, batch
 mode reads each file's own (and its own metadata). A *bare* `-e` (no
 value) always means the full, unrestricted fallback chain, overriding
