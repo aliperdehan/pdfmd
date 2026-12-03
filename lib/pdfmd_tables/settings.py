@@ -99,15 +99,12 @@ def table_setting_text(key, value):
         return "off" if word == "false" else word if word in ("off", "spaced") else None
     if isinstance(value, bool) or not isinstance(value, (int, float, str)):
         return None
-    text = str(value).strip()
-    if key == "table-row-spacing" and not re.fullmatch(r"[0-9]+(?:\.[0-9]*)?", text):
-        return None
-    try:
-        number = float.fromhex(text) if re.match(r"^[+-]?0x", text, re.I) else float(text)
-    except (OverflowError, ValueError):
-        return None
-    if math.isfinite(number) and number >= 1 and (key == "table-row-spacing" or number.is_integer()):
-        return text
+    text = str(value).strip(" \t\r\n\v\f")
+    pattern = r"[0-9]+" if key == "table-chars" else r"[0-9]+(?:\.[0-9]*)?"
+    if re.fullmatch(pattern, text):
+        number = float(text)
+        if math.isfinite(number) and number >= 1:
+            return text
 
 
 def width_filter_args(width_filter: Path, *, command: list[str] | None = None, cwd: Path | None = None,
@@ -147,8 +144,8 @@ def width_filter_args(width_filter: Path, *, command: list[str] | None = None, c
             number = float(number) if "." in number else int(number)
         if isinstance(number, (int, float)) and not isinstance(number, bool) and number >= 0:
             args += ["-M", f"pdfmd-{key}={number}"]
-    fallback = str(options.get("table-chars", "")).strip()
-    if re.fullmatch(r"[0-9]+", fallback) and fallback.lstrip("0"):
+    fallback = table_setting_text("table-chars", options.get("table-chars"))
+    if fallback is not None:
         args += ["-M", f"pdfmd-table-chars-fallback={fallback}"]
     spacing = str(options.get("table-row-spacing", "")).strip()
     if re.fullmatch(r"[0-9]+(?:\.[0-9]*)?", spacing):

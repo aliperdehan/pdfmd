@@ -476,8 +476,9 @@ local function number_of(text)
 end
 
 local function char_budget(text)
-  local value = number_of(text)
-  if value and value > 0 and value < math.huge and value == math.floor(value) then return value end
+  local digits = (text or ""):match("^%s*([0-9]+)%s*$")
+  local value = tonumber(digits)
+  if value and value > 0 and value < math.huge then return value end
 end
 
 local function style_of(text)

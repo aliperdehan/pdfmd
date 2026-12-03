@@ -1,5 +1,13 @@
 # Changelog — pdfmd.py
 
+## v3.34.339 — 2026-12-03
+
+Pre-edit state: commit `25106fc`. [tables] Python could accept a character budget
+spelling that Lua rejected, masking a valid inherited value. Both sides now accept
+positive budgets in decimal digits, so invalid layers yield to valid defaults. The
+layered export and direct filter regression failed before and pass on Pandoc 3.13 and
+3.1.3.
+
 ## v3.34.338 — 2026-12-03
 
 Pre-edit state: commit `4c68880`. An unclosed quoted hide could swallow public

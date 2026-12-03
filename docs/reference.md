@@ -2309,7 +2309,8 @@ can opt in to measured balancing below.
 line from the resolved paper and orientation, horizontal margins and font size. It divides the available
 width by 0.45 times the font size, rounding down. This assumes an average character width of 0.45 em.
 If pdfmd cannot resolve a width or a font size, it uses 95 characters. Set a different positive whole-number
-fallback with `table-chars` in `pdfmd-options`, the config or `--setup`. For one table, put
+fallback with `table-chars` in `pdfmd-options`, the config or `--setup`. Write the value in
+decimal digits, for example `120` or `"120"`. For one table, put
 `{table-chars=120}` after the caption (Pandoc 3.8.2 or newer) or use `table-chars=120` on its `.csv` div.
 Custom templates (including those selected by Pandoc defaults) and horizontal geometry that pdfmd cannot resolve use
 the fallback. Local widths inside

@@ -234,6 +234,19 @@ class CharacterBudget(unittest.TestCase):
         self.assertNotIn("pdfmd-table-chars", log)
         self.assertIn(r"\real{0.5000}", tex)
 
+    def test_fallback_budget_requires_decimal_digits_in_both_layers(self):
+        for text, budget in (("120", 120), ("1_20", 60), ("6e1", 60)):
+            with self.subTest(text=text):
+                linked = "pdfmd-options: {table-chars: 60}"
+                front = f"pdfmd-options: {{table-chars: '{text}'}}"
+                tex, log = self.build(front, "--no-auto", "margin", linked=linked)
+                self.assertIn(f"pdfmd-document-table-chars={budget}", log)
+                self.assertEqual(r"\real{" in tex, budget == 60)
+        for text, wraps in (("60", True), ("6_0", False), ("6e1", False)):
+            with self.subTest(lua=text):
+                cols = widths(self.TEXT, "-M", f"pdfmd-table-chars-fallback={text}")[0]
+                self.assertEqual(cols[0] is not None, wraps)
+
     def test_a_template_in_pandoc_defaults_uses_the_fallback_budget(self):
         files = {"layout/writer.yaml": "template: narrow.latex\n", "narrow.latex": "CUSTOM\n$body$\n",
                  "layout/plain.yaml": "standalone: true\n"}
