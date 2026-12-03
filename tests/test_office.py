@@ -237,7 +237,8 @@ class Discovery(unittest.TestCase):
             tag = "hdr" if kind == "header" else "ftr"
             entries[f"word/{kind}1.xml"] = (
                 f'<w:{tag} xmlns:w="{namespace}"><w:p><w:r><w:t>KICKER</w:t></w:r></w:p>'
-                f'<w:p><w:r><w:t>LITERAL</w:t></w:r></w:p></w:{tag}>').encode()
+                f'<w:p><w:r><w:t>LITERAL</w:t></w:r></w:p>'
+                f'<w:p><w:fldSimple w:instr="PAGE"/></w:p></w:{tag}>').encode()
             entries["word/_rels/document.xml.rels"] = entries["word/_rels/document.xml.rels"].replace(
                 b"</Relationships>",
                 (f'<Relationship Id="pdfmd{kind}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/{kind}" '
@@ -251,6 +252,24 @@ class Discovery(unittest.TestCase):
         with zipfile.ZipFile(self.root / "reference.docx", "w") as target:
             for name, data in entries.items():
                 target.writestr(name, data)
+
+    def test_failed_rewrite_leaves_the_previous_word_archive_whole(self):
+        self.replacement_reference()
+        output = self.root / "doc.docx"
+        result = self.build("-o", output.name)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        with zipfile.ZipFile(output) as archive:
+            self.assertIn(b'w:instr="PAGE"', archive.read("word/footer1.xml"))
+        previous = output.read_bytes()
+        (self.root / "fail.lua").write_text('error("deliberate filter failure")\n', encoding="utf-8")
+        result = self.build("-o", output.name, "--rewrite", "--no-page-numbers", "--lua-filter=fail.lua")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("deliberate filter failure", result.stdout + result.stderr)
+        self.assertTrue(output.read_bytes() == previous, "the failed rebuild modified the previous Word archive")
+        result = self.build("-o", output.name, "--rewrite", "--no-page-numbers")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        with zipfile.ZipFile(output) as archive:
+            self.assertNotIn(b'w:instr="PAGE"', archive.read("word/footer1.xml"))
 
     def test_header_replacements_use_built_metadata_and_keep_literal_values(self):
         self.replacement_reference()

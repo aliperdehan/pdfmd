@@ -180,7 +180,7 @@ def office_properties(arguments, md_path: Path, data: dict) -> None:
         emit("warning", None, f"WARN  {md_path}: could not finish the properties of {Path(output).name} ({error})", file=sys.stderr)
 
 
-def office_finish(arguments, md_path: Path, verbose: bool) -> None:
+def office_finish(arguments, md_path: Path, verbose: bool, *, written: bool) -> None:
     """After the Pandoc run: the file's properties finished (office_properties), and what the LaTeX filter could not
     make native said."""
     report = getattr(arguments, "report", None)
@@ -191,7 +191,8 @@ def office_finish(arguments, md_path: Path, verbose: bool) -> None:
             data = loaded if isinstance(loaded, dict) else {}
         except (OSError, ValueError):
             pass
-    office_properties(arguments, md_path, data)
+    if written:
+        office_properties(arguments, md_path, data)
     if not data:
         return
     left = data.get("left_over") or []

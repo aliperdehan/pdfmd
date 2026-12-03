@@ -450,7 +450,7 @@ def _run(core, *, records,
                 else:
                     log_cmd(cmd, pandoc_cwd, args.verbose)
                     result = pandoc_run(cmd, capture_output=True, encoding="utf-8", errors="replace", cwd=pandoc_cwd)
-                office_finish(report_office_arguments, files[0], args.verbose)
+                office_finish(report_office_arguments, files[0], args.verbose, written=result.returncode == 0)
         else:
             preambles = document_preambles(files[0], pandoc_options, report_no_auto, metadata_files)
             announce_preambles(preambles)
@@ -647,7 +647,7 @@ def _run(core, *, records,
                             result = run_engine_command(cmd, engine, output, runner, report_page, args.verbose,
                                                         numbered=page_numbers.enabled(files[0], metadata_files),
                                                         prepare_command=None if office_arguments.filter_arguments else measure_command)
-                            office_finish(office_arguments, files[0], args.verbose)
+                            office_finish(office_arguments, files[0], args.verbose, written=result.returncode == 0)
                     else:
                         cmd += report_last
                         result = run_engine_command(cmd, engine, output, run_report_pandoc, report_page,

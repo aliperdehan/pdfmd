@@ -159,7 +159,7 @@ def convert_via_soffice_bridge(md_path: Path, output: Path, effective_from: str 
 
                 cmd += properties_arguments(md_path, metadata_files, no_auto)
                 result = core.run_office_pandoc(cmd, odt, office_arguments, pandoc_cwd, verbose)
-                core.office_finish(office_arguments, md_path, verbose)
+                core.office_finish(office_arguments, md_path, verbose, written=result.returncode == 0)
         if result.returncode:
             result.stderr = result.stderr.strip() or "pandoc failed to produce an intermediate .docx"
             return result

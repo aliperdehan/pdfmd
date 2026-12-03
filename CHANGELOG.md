@@ -1,5 +1,14 @@
 # Changelog — pdfmd.py
 
+## v3.34.254 — 2026-12-03
+
+Pre-edit state: commit `6bc72d4`. A failing Pandoc filter still triggered Office
+archive finishing, which removed page numbers or replaced metadata in an earlier output.
+Single documents, the patch report and the Office bridge now finish archive properties
+only after writer success, while retaining the Office filter's diagnostic report.
+The Word rewrite regression reproduces the archive change before the fix and preserves
+the previous bytes with Pandoc 3.13 and 3.1.3 afterwards. LibreOffice was not run.
+
 ## v3.34.253 — 2026-12-03
 
 Pre-edit state: commit `a55daee`. The image recovery loops reused the main

@@ -733,7 +733,7 @@ def _convert_one_core(md_path: Path, out_dir: Path | None, presentation: bool, f
                         ascii_scratch.cleanup()
                     if ansi_scratch is not None:
                         ansi_scratch.cleanup()
-                core.office_finish(office_arguments, md_path, verbose)
+                core.office_finish(office_arguments, md_path, verbose, written=result.returncode == 0)
             if result.returncode == 0 and not ascii_problem:
                 core.stamp_build(partial, skip_stamp, md_path, metadata_files, preamble_files or [], stamp_overrides, output, verbose)
             flush_summary()
@@ -1045,7 +1045,7 @@ def _convert_one_core(md_path: Path, out_dir: Path | None, presentation: bool, f
                                     lambda command, target: core.run_office_pandoc(command, target, office_arguments,
                                                                               pandoc_cwd, verbose, prepare_command=measure_command),
                                     page_options, verbose, numbered=page_numbers.enabled(md_path, metadata_files))
-                                core.office_finish(office_arguments, md_path, verbose)
+                                core.office_finish(office_arguments, md_path, verbose, written=answer.returncode == 0)
                                 return answer
                     cmd += last_filters
 
