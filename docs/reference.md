@@ -346,7 +346,8 @@ The setting affects the combined reference list from citeproc. CSL `entry-spacin
 
 `pdfmd-options.csl` accepts a path or a mapping such as `{file: apa.csl, spacing: style}`. Relative paths use the same
 lookup as root `csl:`. The style comes from `--csl` or command-line `csl` metadata, then Pandoc defaults,
-then `pdfmd-options.csl`, then root `csl:`. When files differ,
+then `pdfmd-options.csl`, then root `csl:`. A second defaults file can add metadata without replacing
+a CSL entry in the first. When files differ,
 one WARN names the choices. If `bibliography-line-spacing` and `csl.spacing` differ, one WARN names both and
 `bibliography-line-spacing` wins.
 

@@ -1,10 +1,11 @@
 # Design: citations, bibliographies and excerpts (draft 1, public-safe body)
-True as of pdfmd 3.34.278 (2026-12-01; fact-parity audit that day). Re-check: names, files and versions against the checkout (the maintainer's script).
+True as of pdfmd 3.34.299 (2026-12-03; Pandoc defaults metadata checked).
 Marks: [exists] found in the checkout by that script; [docs] documented (README, docs/reference.md, the `--setup` registry); [entry] only in an old entry, never re-checked.
 History: notes entries 3bo, 3fq, 3fr, 3fs, 3fp, D52/D53, D60-D61, D79-D83, D103, D107 (not re-read), Q74-Q75, Q82, N123 #3. The approved excerpts SPEC is queue/specs/3fq-excerpts.md in the notes (not re-read for this file).
 
 ## 1. Current truth (one screen)
 - Citations are Pandoc's: citeproc with a CSL style; pdfmd adds layers around it: where bibliographies come from (`bibliography`/`references` ADD UP across layers, clashes WARN), an automatic `.bib` search, key aliases, a shorthand for page-only citations (`pagecite`), formatted full entries in place (`fullcite`), and `excerpts` (records of passages in source PDFs, cited by marker). [docs]
+- CSL discovery respects the metadata keys retained across Pandoc defaults files and their parent defaults.
 - Everything that rewrites a citation runs BEFORE citeproc: a pdfmd-owned filter slot exists for that (`lua-filter-before-citeproc`, a layered list key). [exists]
 - The build never prints a passage or a note from an excerpt record: markers become ordinary citations; passages stay in `excerpts.json` and in Colophon. [docs]
 - Settings (defaults in the registry): `bibliography-indent` (1.5em; 0 none; the apa kit sets 0.5in), `bibliography-line-spacing` (default `off`: each writer keeps its own spacing; `style` applies the CSL style's `line-spacing`; if it and `csl.spacing` differ, one WARN names both and the setting wins), `csl-fallback`, `attach-bibliography`, `attach-csl`, `metadata-parents` (default 1), `citation-aliases`, `fullcite-list: rest|all|none`, `pagecite` + `pagecite-terms`, `excerpt-prefix` (default `x`), `excerpt-repeat`, `excerpt-page-terms`, `excerpt-quote-min-words` (3), `excerpt-overlap-words` (6), `numbered-references`. [exists: registry]

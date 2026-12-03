@@ -53,6 +53,12 @@ def template_source(name: str, directory: Path, command: list[str], suffix: str 
     raise FileNotFoundError(name)
 
 
+def _merge_default(key: str, earlier, later):
+    if key == "metadata" and isinstance(earlier, dict) and isinstance(later, dict):
+        return {**earlier, **later}
+    return later
+
+
 def defaults_option(name: str, directory: Path, command: list[str], seen: set[Path], key: str):
     """An option selected by a local defaults file (including its nested defaults)."""
     text, path = template_source(name, directory, command, ".yaml", "defaults")
@@ -70,11 +76,12 @@ def defaults_option(name: str, directory: Path, command: list[str], seen: set[Pa
     for parent in parents if isinstance(parents, list) else [parents]:
         value = defaults_option(str(parent).replace("${.}", str(path.parent)), directory, command, seen, key)
         if value is not None:
-            chosen = value
+            chosen = _merge_default(key, chosen, value)
     if key in data:
-        chosen = data[key]
-        if isinstance(chosen, str):
-            chosen = chosen.replace("${.}", str(path.parent))
+        value = data[key]
+        if isinstance(value, str):
+            value = value.replace("${.}", str(path.parent))
+        chosen = _merge_default(key, chosen, value)
     return chosen
 
 
@@ -83,7 +90,7 @@ def defaults_value(key: str, options: list[str], cwd: Path):
     for default in option_values(options, "--defaults", "-d"):
         value = defaults_option(default, cwd, options, set(), key)
         if value is not None:
-            chosen = value
+            chosen = _merge_default(key, chosen, value)
     return chosen
 
 

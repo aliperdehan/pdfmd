@@ -259,6 +259,22 @@ class ProjectStyles(unittest.TestCase):
         output, _ = self.build("html", "--defaults=defaults.yaml")
         self.assertIn("EXPLICIT STYLE A Book", " ".join(output.split()))
 
+    def test_defaults_keep_csl_metadata_across_files_and_parents(self):
+        self.write("sample.md", "---\nreferences:\n- {id: book, type: book, title: A Book}\n---\n\nSee [@book].\n")
+        style = ('<style xmlns="http://purl.org/net/xbiblio/csl" version="1.0" class="in-text">'
+                 '<citation><layout prefix="LABEL "><text variable="title"/></layout></citation></style>')
+        for name in ("chosen", "later", "sample"):
+            self.write(name + ".csl", style.replace("LABEL", name.upper()))
+        self.write("one.yaml", "metadata: {csl: chosen.csl}\n")
+        self.write("two.yaml", "metadata: {author: Example}\n")
+        self.write("child.yaml", "defaults: one.yaml\nmetadata: {author: Example}\n")
+        self.write("override.yaml", "metadata: {csl: later.csl}\n")
+        for defaults, expected in ((("one", "two"), "CHOSEN"), (("child",), "CHOSEN"),
+                                   (("one", "override", "two"), "LATER")):
+            with self.subTest(defaults=defaults):
+                output, _ = self.build("html", "-y", *(f"--defaults={name}.yaml" for name in defaults))
+                self.assertIn(f"{expected} A Book", " ".join(output.split()))
+
 
 class TemplateAttachment(unittest.TestCase):
     def test_an_external_template_is_restored_under_templates(self):

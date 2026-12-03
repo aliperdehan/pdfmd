@@ -1,5 +1,13 @@
 # Changelog — pdfmd.py
 
+## v3.34.299 — 2026-12-03
+
+Pre-edit state: commit `465a1df`. pdfmd replaced an earlier
+defaults metadata mapping when a later file set an unrelated key, so a discovered CSL
+could override the explicit style. Merge metadata keys across files and inherited
+defaults, taking the later value for repeated keys. Three HTML build cases failed
+before and pass with Pandoc 3.13 and 3.1.3 after the fix.
+
 ## v3.34.298 — 2026-12-03
 
 Pre-edit state: commit `753ee6d`. Pandoc identifies its Typst engine by
