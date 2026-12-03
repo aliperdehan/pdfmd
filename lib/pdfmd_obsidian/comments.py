@@ -14,7 +14,7 @@ from __future__ import annotations
 import re
 from typing import NamedTuple
 
-from pdfmd_base.markdown import FENCE_RE, PARAGRAPH_BOUNDARY_RE, continue_containers, open_containers
+from pdfmd_base.markdown import DISPLAY_MATH, FENCE_RE, PARAGRAPH_BOUNDARY_RE, continue_containers, open_containers
 
 # What a `%%` is not looked for in, leftmost match first: front matter, fenced code (an unclosed fence runs to the end, as in
 # CommonMark), an HTML comment, display math, inline code, inline math.
@@ -22,7 +22,7 @@ _PROTECTED = (
     r"(?P<front>\A(?:[ \t]*\r?\n)*---[ \t]*\r?\n(?=[ \t]*\S).*?^(?:---|\.\.\.)[ \t]*\r?$)"
     r"|(?P<fence>^[ \t]{0,3}(?P<mark>`{3,}|~{3,})[^\n]*\n.*?(?:^[ \t]{0,3}(?P=mark)[`~]*[ \t]*\r?$|\Z))"
     r"|(?P<html>(?<!\\)(?:\\\\)*<!--.*?-->)"
-    r"|(?P<display>\$\$.*?\$\$)"
+    rf"|(?P<display>{DISPLAY_MATH})"
     r"|(?P<code>(?<!`)(?P<ticks>`+)(?!`)(?:(?!\n[ \t]*\r?\n).)*?(?<!`)(?P=ticks)(?!`))"
     r"|(?P<math>(?<![\\$])\$(?!\s)[^$\n]*?(?<!\s)\$(?!\d))"
 )

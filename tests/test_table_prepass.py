@@ -26,6 +26,22 @@ SPELLINGS = (
 
 
 class Source(unittest.TestCase):
+    def test_header_repair_preserves_a_quoted_fence_across_literal_quote_markers(self):
+        sys.path.insert(0, str(ROOT / "lib"))
+        self.addCleanup(sys.path.pop, 0)
+        from pdfmd_tables.prepass import repair_pipe_tables
+
+        for prefix in ("> ", "> > "):
+            for fence in ("~~~", "```"):
+                with self.subTest(prefix=prefix, fence=fence):
+                    quoted = "".join(prefix + line + "\n" for line in
+                                     (fence, ">>", "| A | B |", "|---|---|", "| a | b | PUBLIC |", fence))
+                    source = quoted + "\n| C | D |\n|---|---|\n| a | b | EXTRA |\n"
+                    for reader in ("gfm", "markdown"):
+                        fixed, _ = repair_pipe_tables(source, "header", reader=reader)
+                        self.assertTrue(fixed.startswith(quoted), fixed)
+                        self.assertNotIn("EXTRA", fixed)
+
     def test_invalid_defaults_columns_and_deep_inheritance(self):
         sys.path.insert(0, str(ROOT))
         self.addCleanup(sys.path.pop, 0)

@@ -1,5 +1,17 @@
 # Changelog — pdfmd.py
 
+## v3.34.418 — 2026-12-03
+
+Pre-edit state: commit `884b5398`.
+
+[tables] A literal quote marker inside a fenced example could split
+the table pre-pass into new quote-depth runs, allowing header repair
+to cut code cells. Mask the complete fence before grouping the lines.
+The dialect probe also counted escaped dollars as a display-maths
+opener and could miss a later quoted fence. Tests cover Markdown and
+GFM repair, nested quotes, tilde and backtick fences, and deep
+detection with escaped and real display-maths delimiters.
+
 ## v3.34.417 — 2026-12-03
 
 Pre-edit state: commit `a8c830f4`.

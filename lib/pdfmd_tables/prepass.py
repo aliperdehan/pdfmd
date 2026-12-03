@@ -51,8 +51,17 @@ def visible_lines(text: str, reader: str | None = None, *, loose_fences: bool = 
 
 def pipe_contexts(text: str, reader: str | None):
     """Scan runs at one blockquote depth. Keep the original prefixes for edits."""
+    from pdfmd_check.lint import blank_matches, mask_code
+
     source = text.split("\n")
     visible = visible_lines(text, reader)
+    if ">" in text and ("```" in text or "~~~" in text):
+        fenced_lines = set()
+        # The opening fence fixes the container. Deeper quote markers in
+        # its body are literal and must be masked before splitting by depth.
+        mask_code(blank_matches(FRONT, text), container_fences=True, fenced_lines=fenced_lines)
+        for number in fenced_lines:
+            visible[number - 1] = ""
     containers = []
     paragraph_open = False
     for index, line in enumerate(visible):

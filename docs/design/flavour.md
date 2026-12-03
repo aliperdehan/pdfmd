@@ -1,5 +1,5 @@
 # Design: flavours and extra syntax (draft 1, public-safe body)
-True as of pdfmd 3.34.417 (2026-12-03; Protect Obsidian comments in quoted fences).
+True as of pdfmd 3.34.418 (2026-12-03; Keep quoted fences out of table and dialect scans).
 True as of pdfmd 3.34.354 (2026-12-03; deep dialect fence masking).
 True as of pdfmd 3.34.352 (2026-12-03; Obsidian code after fences).
 True as of pdfmd 3.34.351 (2026-12-03; unclosed quoted hides).
@@ -56,6 +56,7 @@ Patch report history records the reader on the final Pandoc command, including c
 - HIDE: a plain `::: hide` div and `[x]{.hide}` span (NOT plain `.hidden`: see below) are read but not printed in every writer (calc statements inside still define names; the attached source keeps them, with a one-line WARN and a strip-comments kind `hidden`); `show-hidden` prints them. A plain `.hidden` div or span is left alone (an ordinary div; Quarto's macro idiom works; docs/reference.md and tests/test_hidden.py say so); `.calc .hidden` stays calc's silent alias; `::: {.calc .hide}` is calc's silent statement form. Open: definitions inside `hide`, unifying `hide`/`hidden`, a nest-safe `::: comment` (section 7). The built-in contents skips hidden headings, automatic heading IDs omit hidden spans, citeproc skips hidden-only citations, and HTML fold titles stay as inlines until the writer. Hidden source stripping recognises the optional colon run after a div opener's attributes and confines an unclosed quoted hide to its blockquote. A quoted blank, heading or fenced code block ends lazy continuation. Literal div closers in quoted tilde and backtick fences stay inside the code. An under-marked ATX heading, fence, thematic break or interrupting list item also ends it. ANSI without Pandoc uses the selected YAML when deciding whether to show hidden text.
 
 Four spaces of indentation after the quote prefix protect literal hide div markers and spans.
+Deep dialect detection treats an escaped display-maths delimiter as literal, so it can still see a subsequent quoted fence.
 
 ## 4. The Obsidian layer (lib/pdfmd_obsidian: comments, embeds, wikilinks, links, properties, markup, vault) [exists]
 Built, with the version that brought it:
