@@ -1,5 +1,12 @@
 # Changelog — pdfmd.py
 
+## v3.34.394 — 2026-12-03
+
+Pre-edit state: commit `96ae82ed`. The generic folder option cascade skipped
+the Office profile filter and could expose a folder-supplied Lua profile. Make
+the cascade and the Office path share the same filter. The test distinguishes
+user and folder profiles and confirms that the ordinary latex setting survives.
+
 ## v3.34.393 — 2026-12-03
 
 Pre-edit state: commit `83185930`. The limit warning suggested trusting an

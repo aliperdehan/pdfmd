@@ -774,7 +774,7 @@ PDF/EPS pictures) is compiled in the document's own preamble (fragments.py: one 
 `preview`, cropped, SVG + 300 dpi PNG with the depth for baseline alignment, cached by content under
 ~/.cache/pdfmd/office/) between two runs of the filter, and a .docx is finished by docx_post.py (SVG
 beside the PNG, baseline, width). A house style's macros are declared in `office.lua` / `<name>-office.lua`
-(`office: {profile: F}`, `--no-auto officeprofile`): ignore = {...}, commands = {name = function(args)...},
+(`office: {profile: F}`, `--no-auto officeprofile`; folder config cannot set `office.profile`): ignore = {...}, commands = {name = function(args)...},
 pandoc = function(doc).
 The office replace mapping may use metadata in its values:
 `office: {replace: {NULAB-KICKER: "$course$ $term$"}}`. Word XML parts (headers and footers included) and

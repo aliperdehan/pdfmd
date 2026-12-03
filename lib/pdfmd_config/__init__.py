@@ -523,7 +523,6 @@ def is_setup_layer(where: str) -> bool:
 
 
 def _folder_options(md_path: Path):
-    from .limits import project_options
     from .tool_paths import project_pins
 
     try:
@@ -532,7 +531,7 @@ def _folder_options(md_path: Path):
         return
     for path, options in folder_layer_files(start):
         origin = Path(path)
-        yield f"folder {core.display_path(origin)}", origin, project_pins(md_path, origin, project_options(origin, options))
+        yield f"folder {core.display_path(origin)}", origin, project_pins(md_path, origin, folder_options_safe(path, options))
 
 
 def folder_layers(md_path: Path) -> list[tuple[str, dict]]:
