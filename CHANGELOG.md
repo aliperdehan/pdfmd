@@ -1,5 +1,12 @@
 # Changelog — pdfmd.py
 
+## v3.34.398 — 2026-12-03
+
+Pre-edit state: commit `e529462f`. The deep dialect fence scan could read a
+fence spelling in display maths and hide a later adjacent table. Track complete
+maths blocks while checking container fences. The quoted and unquoted regressions
+failed before and passed on both Pandocs. Ordinary quoted fences still work.
+
 ## v3.34.397a — 2026-12-03
 
 Pre-edit state: commit `4da1a217`. [tables] Set the regression's import path and

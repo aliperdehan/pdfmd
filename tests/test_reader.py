@@ -237,6 +237,17 @@ class CommandLine(unittest.TestCase):
                 self.assertIn("<pre><code>&gt;&gt;\nExample\nName | Value\n--- | ---\nA | B", html)
                 self.assertEqual(html.count("<table>"), 1)
 
+    def test_deep_reads_a_table_after_a_fence_spelling_in_display_maths(self):
+        for prefix in ("", "> "):
+            with self.subTest(prefix=prefix):
+                body = "\n".join(prefix + line for line in
+                                   ("$$", "~~~", "x > y", "$$", "", "Prose.", "Name | Value", "--- | ---", "C | D"))
+                self.write("a.md", "---\npdfmd-options: {dialect-detect: deep}\n---\n\n" + body + "\n")
+                done = self.run_pdfmd("a.md", "-t", "html", "-v")
+                self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+                self.assertIn("using relaxed Markdown", done.stdout)
+                self.assertIn("<table>", (self.directory / "a.html").read_text(encoding="utf-8"))
+
     def test_basic_keeps_its_body_and_hints_at_deep(self):
         self.write("a.md", "---\ntitle: Sample\n---\n\nProse.\n- entry\n")
         done = self.run_pdfmd("a.md", "-t", "html", "-v")

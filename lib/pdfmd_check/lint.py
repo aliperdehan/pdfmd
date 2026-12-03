@@ -222,7 +222,8 @@ def mask_code(body: str, *, list_fences: bool = False, container_fences: bool = 
               pre_blocks: list[tuple[int, str]] | None = None,
               fenced_lines: set[int] | None = None,
               keep_comment_openers: bool = False,
-              expose_fences: tuple[str, ...] = ()) -> tuple[str, list[tuple[int, str]]]:
+              expose_fences: tuple[str, ...] = (),
+              maths_lines: dict[int, int] | None = None) -> tuple[str, list[tuple[int, str]]]:
     """``body`` with its fenced code, inline code (across a line break too) and comments blanked, and the
     (line, code) of what is never closed. The table pre-pass also follows list-relative fences
     and, for GFM, the raw HTML div blocks that end at a blank line. Citation scans follow quote and list containers.
@@ -230,6 +231,7 @@ def mask_code(body: str, *, list_fences: bool = False, container_fences: bool = 
     with loose_fences it accepts any indentation and protects outdented lines until the closing fence.
     For the checks, pre_blocks collects closed HTML pre blocks and their offsets as they are masked.
     If given, fenced_lines collects the one-based line numbers of fence markers and their contents.
+    maths_lines maps a display-maths opener to the last line of its block.
     keep_comment_openers leaves the opening delimiter of real HTML comments visible.
     Leave the contents of closed fences with matching info strings visible to a caller that reads them."""
     lines = body.split("\n")
@@ -244,7 +246,7 @@ def mask_code(body: str, *, list_fences: bool = False, container_fences: bool = 
     list_indents: list[int] = []
     containers: list[int | None] = []
     raw_div_margin: int | None = None
-    offset = pre_end = 0
+    offset = pre_end = maths_end = 0
 
     def flush() -> None:
         nonlocal in_comment, comment_line
@@ -284,6 +286,14 @@ def mask_code(body: str, *, list_fences: bool = False, container_fences: bool = 
                 out.append(blank(line))
                 continue
             fence = None
+        if maths_lines and not in_comment:
+            maths_end = maths_lines.get(number, maths_end)
+            if number <= maths_end:
+                flush()
+                if not in_comment:
+                    out.append(blank(line))
+                    container_paragraph = False
+                    continue
         if pre_blocks is not None and not in_comment:
             if line_start >= pre_end and (block := PRE_BLOCK_RE.match(body, line_start)):
                 flush()

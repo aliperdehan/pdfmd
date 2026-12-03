@@ -58,7 +58,13 @@ def _gfm_body(text: str, path: Path, metadata_files):
         # The opener's container determines the fence extent. Extra quote
         # markers in the fenced content are literal.
         fenced_lines = set()
-        mask_code(text, container_fences=True, fenced_lines=fenced_lines)
+        maths_lines = {}
+        line, cursor = 1, 0
+        for display in (item for item in _PROSE.finditer(text) if item.lastgroup == "display"):
+            line += text.count("\n", cursor, display.start())
+            maths_lines[line] = line + display[0].count("\n")
+            cursor = display.start()
+        mask_code(text, container_fences=True, fenced_lines=fenced_lines, maths_lines=maths_lines)
         text = "\n".join(spaces(line) if number in fenced_lines else line
                          for number, line in enumerate(text.split("\n"), 1))
     visible = _PROSE.sub(mask, text)
