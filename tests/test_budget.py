@@ -25,6 +25,7 @@ os.environ["XDG_CONFIG_HOME"] = tempfile.mkdtemp(prefix="pdfmd-test-config-")
 os.environ["APPDATA"] = os.environ["XDG_CONFIG_HOME"]
 
 import pdfmd  # noqa: E402
+from test_document_limits import LimitProject  # noqa: E402
 from pandoc_support import PANDOC_VERSION, needs_pandoc  # noqa: E402
 
 PANDOC_OK = PANDOC_VERSION >= (3, 1, 3)
@@ -154,6 +155,17 @@ class CommandLine(unittest.TestCase):
         strict = self.run_pdfmd("rr", "-r", "-o", "r.pdf", "-e", "lualatex", "--max-asset-mb", "1", "--strict")
         self.assertEqual(strict.returncode, 1, strict.stdout + strict.stderr)
         self.assertRegex(strict.stdout, r"FAIL  REPORT")
+
+
+class AssetLimit(LimitProject):
+    def test_authorisation_is_required_to_remove_the_budget(self):
+        self.assert_policy("max-asset-mb", "{max-asset-mb: 2}", "{max-asset-mb: 1}",
+                           "{max-asset-mb: 0}", (2, 1, None),
+                           lambda: pdfmd.resolve_budget(self.source, [])[0])
+
+    def test_build_keeps_the_cli_ceiling(self):
+        self.put("{max-asset-mb: 20}")
+        self.assert_clamped_build("max-asset-mb", "--max-asset-mb", "2")
 
 
 if __name__ == "__main__":

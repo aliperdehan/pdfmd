@@ -370,7 +370,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--max-asset-mb", type=float, metavar="MB",
                         help="a size budget for one image or data file: the build warns about each one over it before it "
                              "starts, --check reports it (asset-large). Also `pdfmd-options: {max-asset-mb: 5}`; 0 turns "
-                             "a document's budget off")
+                             "a document's budget off on the CLI. Project values only tighten by default")
     parser.add_argument("--max-output-mb", type=float, metavar="MB",
                         help="a size budget for the file that is made: the build warns when it is over, and names the "
                              "largest images behind it. Also `pdfmd-options: {max-output-mb: 20}`; 0 turns it off")

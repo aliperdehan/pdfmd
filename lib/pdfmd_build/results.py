@@ -130,13 +130,28 @@ def resolve_strict(md_path: Path, metadata_files: list[Path]) -> bool:
 
 def resolve_budget(md_path: Path, metadata_files: list[Path]) -> tuple[float | None, float | None]:
     """(MB for one image or data file, MB for the output), None for no budget; 0 on the command line turns it off."""
-    found = []
-    for variable, key in (("PDFMD_MAX_ASSET_MB", "max-asset-mb"), ("PDFMD_MAX_OUTPUT_MB", "max-output-mb")):
-        value = core.option_flag_number(os.environ.get(variable))
-        if value is None and md_path.suffix.lower() in (".md", ".markdown"):
-            value = core.option_flag_number(core.first_pdfmd_option(md_path, metadata_files, key))
-        found.append(value if value and value > 0 else None)
-    return found[0], found[1]
+    asset = _budget(md_path, metadata_files, "PDFMD_MAX_ASSET_MB", "max-asset-mb")
+    value = core.option_flag_number(os.environ.get("PDFMD_MAX_OUTPUT_MB"))
+    if value is None and md_path.suffix.lower() in (".md", ".markdown"):
+        value = core.option_flag_number(core.first_pdfmd_option(md_path, metadata_files, "max-output-mb"))
+    return asset, value if value and value > 0 else None
+
+
+def _budget(md_path, metadata_files, variable, key):
+    from pdfmd_config.limits import MISSING, resolve
+
+    def parse(value):
+        number = core.option_flag_number(value)
+        return number if number is not None and number > 0 else None
+
+    cli = core.option_flag_number(os.environ.get(variable))
+    if cli is not None and cli <= 0:
+        return None                         # explicit user request to suppress budget diagnostics
+    if md_path.suffix.lower() not in (".md", ".markdown"):
+        return cli
+    return resolve(md_path, metadata_files, key, None, parse,
+                   cli=cli if cli is not None else MISSING,
+                   rank=lambda value: float("inf") if value is None else value)
 
 
 def size_text(size: int) -> str:

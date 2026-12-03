@@ -1,5 +1,12 @@
 # Changelog — pdfmd.py
 
+## v3.34.363 — 2026-12-03
+
+Pre-edit state: commit `e5d4da0`. Project metadata could enlarge or disable the asset
+warning budget. Apply the user ceiling and keep explicit CLI zero as a command to turn
+the budget off. Tests check all permission sources and an HTML build with a positive CLI
+ceiling.
+
 ## v3.34.362 — 2026-12-03
 
 Pre-edit state: commit `59e7c93`. A document could extend a LibreOffice run, remove its

@@ -1896,6 +1896,7 @@ folder for its documents. The older Lua-only trust list still applies to Lua.
   value requesting an unlimited run.
 - `shrink-timeout` counts seconds. Zero and negative values request an unlimited shrink run.
 - `soffice-timeout` counts seconds. Zero disables LibreOffice and a negative value requests an unlimited run.
+- `max-asset-mb` limits the size of an image or data file before a warning. Explicit CLI zero turns the budget off.
 
 ### Installation source and updates
 
