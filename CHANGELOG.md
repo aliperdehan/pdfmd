@@ -1,5 +1,12 @@
 # Changelog — pdfmd.py
 
+## v3.34.317 — 2026-12-03
+
+Pre-edit state: commit `c89b4de`. A dot-only Obsidian wikilink resolved to a path with
+no filename and aborted when suffixes were added. Treat it as a missing note, using the
+existing display text and once-per-note diagnostic. HTML tests cover the literal dot and
+its alias with Pandoc 3.13 and 3.1.3.
+
 ## v3.34.316 — 2026-12-03
 
 Pre-edit state: commit `3ae42df`. Obsidian assumed every reader supported bracketed

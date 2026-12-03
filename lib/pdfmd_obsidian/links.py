@@ -145,7 +145,7 @@ class Links:
 
     def find(self, path, name):
         note = Path(name)
-        if note.is_absolute() or note.drive:
+        if not note.name or note.is_absolute() or note.drive:
             return None, False
         names = (note,) if note.suffix.casefold() in _SUFFIXES else tuple(note.with_name(note.name + s) for s in _SUFFIXES)
         vault = core.vault_root(path)

@@ -483,6 +483,11 @@ class CommandLine(unittest.TestCase):
         self.assertNotIn('id="sample"', html)
         self.assertNotIn('class="tag"', html)
 
+    def test_dot_only_wikilinks_use_the_missing_note_fallback(self):
+        html, log = self.build("vault", "See [[.]] and [[.|Current folder]].\n")
+        self.assertIn("<p>See . and Current folder.</p>", html)
+        self.assertEqual(log.count("wikilink note not found: ."), 1)
+
     def test_block_wikilinks_follow_the_named_reader_span_support(self):
         source = "A paragraph. ^p\n\n[[#^p|Jump]].\n"
         for reader, supports_spans in (("markdown_strict", False), ("markdown_strict+bracketed_spans", True),
