@@ -150,7 +150,8 @@ def _run(core, *, records,
     output = route.output_path(core, args, target_format, export)
     report_build = route.resolve_build(core, files[0], metadata_files)
     if report_build == "route" and target_format != ASSEMBLED_FORMAT and (export is None or export.keep_pdf):
-        output = core.load_package("pdfmd_routing.output").protected(files[0], output, target_format, metadata_files)
+        output = core.load_package("pdfmd_routing.output").protected(
+            files[0], output, target_format, metadata_files, export=export)
     from pdfmd_output import stale
 
     stale.remember_build(output, export, sources=files)

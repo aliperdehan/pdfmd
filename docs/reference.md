@@ -1207,6 +1207,8 @@ It prefers Markdown, other text markup, HTML,
 then office or ebook formats, with name order breaking ties. The batch names the skipped inputs and uses a
 numbered destination if writing over the ordinary name would replace another selected source file. Filename
 reservations follow the case rules of the output directory.
+With `--no-rewrite`, a kept PDF and its same-stem companion exports skip
+stems whose PDF or companion filenames already exist.
 Batch outputs for an EPUB go beside the original book by default, including when the formats use separate writers.
 
 Auto-discovered metadata YAML, preambles, and Lua filters (see "Suppressing

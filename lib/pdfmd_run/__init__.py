@@ -1019,7 +1019,7 @@ def _run_main(tools, document_tools, argv, excerpts) -> None:
         reserved_output = writer_destination()
         if reserved_output is not None or export is None or export.keep_pdf:
             output = core.load_package("pdfmd_routing.output").single(
-                source, output, convert_job, target_format, metadata_for, reserved_output=reserved_output)
+                source, output, convert_job, target_format, metadata_for, reserved_output=reserved_output, export=export)
         output_file = output
         log_metadata = metadata_for(source, announce=False) if source.suffix.lower() != ".qmd" else None
         log_metadata = log_metadata if isinstance(log_metadata, list) else [log_metadata] if log_metadata else []

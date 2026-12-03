@@ -334,9 +334,8 @@ def run(core, *,
         source_clash = destination != file and (destination in sources or
             (destination_id in source_ids and destination_id != identity(file)))
         if export is None or export.keep_pdf or source_clash:
-            related = (lambda path: export.destinations(path).values()) if export else None
             planned = routing.protected(file, planned, target, metadata, reserved=reserved, source_clash=source_clash,
-                                        related=related)
+                                        export=export)
         reserved.add(planned.resolve())
         if export:
             reserved.update(path.resolve() for path in export.destinations(planned).values())

@@ -588,6 +588,27 @@ class Pictures(unittest.TestCase):
         self.assertTrue((self.dir / "note (2).pdf").is_file())
         self.assertTrue((self.dir / "note (2).png").is_file())
 
+    def test_no_rewrite_skips_stems_with_existing_picture_companions(self):
+        source = self.dir / "note.md"
+        source.write_text("One page.\n", encoding="utf-8")
+        for mode in ((), ("-b",)):
+            with self.subTest(mode=mode):
+                out = self.dir / ("batch" if mode else "single")
+                out.mkdir()
+                if mode:
+                    (out / "note.pdf").write_bytes(b"Previous PDF")
+                for name in ("note.png", "note (1).png"):
+                    (out / name).write_bytes(b"Previous picture")
+                done = self.run_pdfmd(*mode, source, "--to", "pdf,png", "--no-rewrite", "-e", "inkmd",
+                                      "-o", out, "--image-dpi", "30", "--no-stamp", "--no-backup")
+                self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+                for name in ("note.png", "note (1).png"):
+                    self.assertEqual((out / name).read_bytes(), b"Previous picture")
+                if mode:
+                    self.assertEqual((out / "note.pdf").read_bytes(), b"Previous PDF")
+                self.assertTrue((out / "note (2).pdf").is_file())
+                self.assertTrue((out / "note (2).png").is_file())
+
     @unittest.skipUnless(shutil.which("pandoc"), "needs Pandoc")
     def test_batch_epub_grouped_and_separate_writers_share_the_output_folder(self):
         folder = self.dir / "books"

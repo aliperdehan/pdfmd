@@ -176,7 +176,10 @@ def reservation_key(path: Path) -> tuple:
 def numbered_output(output: Path, template: str = REWRITE_NAME, *, reserved: set[Path] | None = None,
                     related=None) -> Path:
     """``output`` when nothing is there, else the first free numbered name (`report (1).pdf`)."""
-    if not os.path.lexists(output):
+    def destinations(path):
+        return (path, *related(path)) if related else (path,)
+
+    if not any(os.path.lexists(path) for path in destinations(output)):
         return output
     reservation_keys = {reservation_key(path) for path in reserved or ()}
     today = datetime.now().strftime("%Y%m%d")
@@ -184,10 +187,10 @@ def numbered_output(output: Path, template: str = REWRITE_NAME, *, reserved: set
         name = (template.replace("{stem}", output.stem).replace("{ext}", output.suffix)
                 .replace("{date}", today).replace("{n}", str(number)))
         candidate = output.with_name(name)
-        if os.path.lexists(candidate):
+        paths = destinations(candidate)
+        if any(os.path.lexists(path) for path in paths):
             continue
-        companions = tuple(related(candidate)) if related else ()
-        if reservation_keys and any(reservation_key(path) in reservation_keys for path in (candidate, *companions)):
+        if reservation_keys and any(reservation_key(path) in reservation_keys for path in paths):
             continue
         return candidate
     raise SystemExit(f"{core.display_path(output)} and the 999 numbered copies of it exist; remove some or name the output with -o")

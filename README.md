@@ -788,6 +788,8 @@ two classes, is reported with the file that defined it.
 
 A build replaces an older `lecture.pdf`. With `--no-rewrite` it writes `lecture (1).pdf` instead (the first free number) and
 leaves the old file as it was; the OK line names the copy. A first build has no number.
+When keeping a PDF with picture exports, pdfmd also checks the companion filenames
+that use the same stem, such as `lecture.png` and `lecture (1).png`.
 
 ```sh
 pdfmd lecture --no-rewrite           # lecture.pdf, then lecture (1).pdf, lecture (2).pdf ...

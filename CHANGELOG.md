@@ -1,5 +1,14 @@
 # Changelog — pdfmd.py
 
+## v3.34.255 — 2026-12-03
+
+Pre-edit state: commit `274f118`. Numbering had checked only the PDF on disk.
+A kept PDF could replace a same-stem picture, even while choosing a numbered copy.
+The single, batch and routed report builds now check exact companion names on disk as
+well as the primary name. Batch numbering still honours its destination reservations.
+The inkmd regression failed for single and batch output before the fix; it and the
+batch reservation regression now pass. Paged filenames are resolved after rendering.
+
 ## v3.34.254 — 2026-12-03
 
 Pre-edit state: commit `6bc72d4`. A failing Pandoc filter still triggered Office
