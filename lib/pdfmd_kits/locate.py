@@ -266,9 +266,17 @@ def kits_report(names: list[str], no_auto: list[str] | None = None) -> bool:
         print("No kit found. A kit is a folder with a `.kit` file: put it in a kits/ folder beside your documents, or list its "
               "folder under `kits:` in the config file (pdfmd --setup). A named kit that only the TeX tree knows is found "
               "when a document selects it.")
+    cards = core.registered_cards()
     converters = core.load_package("pdfmd_bridge.converters")
-    for _, message in converters.listings(None, [], core.registered_cards()):
+    for _, message in converters.listings(None, [], cards):
         print(message)
+    engines = core.load_package("pdfmd_engines")
+    from . import engine as adapter
+
+    requested = core.ENGINE_CLI if core.ENGINE_CLI is not None else engines.configured_engine()
+    pdf = adapter.pdf_names(requested, cards) or list(engines.default_engine_order(cards))
+    pdf.extend(f"{name} (opt-in)" for name in adapter.opt_in_pdf_cards(cards, requested))
+    print(f"Converters for pdf: {', '.join(pdf)}")
     return ok
 
 

@@ -117,6 +117,8 @@ def default_engine_order(cards: dict) -> dict[str, str]:
     """Rank all PDF candidates before filtering by availability, so missing tools keep their places as anchors."""
     builtins = (*PDF_ENGINES[:-1], *BROWSER_ENGINES, "calibre", PDF_ENGINES[-1])
     ranks = {name: index for index, name in enumerate(builtins, 1)}
+    adapter = core.load_package("pdfmd_kits.engine")
+    cards = {name: kit for name, kit in cards.items() if adapter.automatic_pdf_card(kit)}
     ranks.update({name: kit.engine.rank for name, kit in cards.items()
                   if "pdf" in kit.engine.gives and "docx" in kit.engine.takes})
     after = {name: ENGINE_ALIASES.get(kit.engine.after.casefold(), kit.engine.after.casefold())
@@ -145,12 +147,13 @@ def default_engine_order(cards: dict) -> dict[str, str]:
 
 
 def automatic_engines() -> list[str]:
-    """The installed engines in default order, with cards placed by rank and predecessor."""
+    """The installed engines in default order, including the bundled PDF pilot."""
     installed = set(core.installed_engines())
     installed.update(engine for engine in (*BROWSER_ENGINES, "calibre") if core.engine_executable(engine))
     cards = core.registered_cards()
     adapter = core.load_package("pdfmd_kits.engine")
-    installed.update(name for name, kit in cards.items() if not adapter.unavailable(kit))
+    installed.update(name for name, kit in cards.items()
+                     if adapter.automatic_pdf_card(kit) and not adapter.unavailable(kit))
     return [name for name in default_engine_order(cards) if name in installed]
 
 

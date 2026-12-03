@@ -92,8 +92,18 @@ def supplied_input(card):
     return next((name for name in card.takes if name in INTERMEDIATES), None)
 
 
+def named_cards(document, metadata):
+    """Cards already named in a configured or current per-output list."""
+    targets = builtins()
+    lists = list(_settings(None, []).values())
+    if document is not None:
+        lists.extend(_settings(document, metadata).values())
+    lists.extend(names for target, names in core.CONVERTER_CLI.items() if target in targets)
+    return {name for names in lists for name in names}
+
+
 def listings(document, metadata, cards):
-    ordered = sorted(cards.items(), key=lambda pair: (pair[1].engine.rank, pair[0]))
+    ordered = core.load_package("pdfmd_kits.engine").ordered_cards(cards)
     for target, default in sorted(builtins().items()):
         selected = configured(document, metadata, target)
         if selected is None:

@@ -243,7 +243,8 @@ ENGINE_CARD_HELP = ("Use -e CARD or pdf-engine to name a registered PDF engine c
                     "pdfmd-options.converters maps an output format to an ordered list, such as "
                     "converters: {docx: [pandoc, calibre]}. Use --converter docx=pandoc,calibre for one run. "
                     "--doctor and --kits show the lists. Name a card to use it. A list advances only if a converter "
-                    "is missing or declares the failure retryable. See --doc kits for engine.retryable.\n"
+                    "is missing or declares the failure retryable. Doctor announces new cards once. "
+                    "See --doc kits for engine.retryable.\n"
                     "pdfmd-options.engine-card-timeout can lower, never raise, the configured limit (300 seconds by default) "
                     "for a card without its own timeout; a nearer folder's lower value can be replaced by the document's, "
                     "but never above that configured limit.\n")

@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import contextlib
 import io
+import json
 import shutil
 import subprocess
 import sys
@@ -156,3 +157,29 @@ class ConverterLists(unittest.TestCase):
                 self.assertIn("Converters for docx: later, pandoc, early (opt-in)", stdout)
                 self.assertIn("Converters for html: pandoc, early (opt-in), later (opt-in)", stdout)
                 run.assert_not_called()
+
+    def test_new_card_is_listed_last_and_doctor_announces_it_once(self):
+        self.write_card("existing", rank=9, gives=["html", "pdf"])
+        self.write_card("new-card", rank=-1, gives=["html", "pdf"])
+        self.config.write_text("options: {converters: {html: [pandoc, existing]}, pdf-engine: [inkmd, existing]}\n",
+                               encoding="utf-8")
+        state = self.folder / "state"
+        with mock.patch.object(pdfmd, "config_root", return_value=state), \
+                mock.patch("pdfmd_kits.engine.run_card") as convert:
+            status, stdout, stderr = self.run_pdfmd("--kits")
+            self.assertEqual(status, 0, stdout + stderr)
+            self.assertIn("Converters for html: pandoc, existing, new-card (opt-in)", stdout)
+            self.assertIn("Converters for pdf: inkmd, existing, new-card (opt-in)", stdout)
+            self.assertFalse(state.exists())
+            status, stdout, stderr = self.run_pdfmd("--doctor", "--json")
+            self.assertEqual(status, 0, stdout + stderr)
+            checks = {check["id"]: check["message"] for check in json.loads(stdout)["checks"]}
+            self.assertIn("New engine card new-card", checks["engine-card-new:new-card"])
+            self.assertNotIn("engine-card-new:existing", checks)
+            self.assertIn("new-card (opt-in", checks["pdf-engine-opt-in:new-card"])
+            self.assertEqual([path.name for path in state.iterdir()], ["notice-engine-card-new-card"])
+            status, stdout, stderr = self.run_pdfmd("--doctor")
+            self.assertEqual(status, 0, stdout + stderr)
+            self.assertNotIn("New engine card", stdout + stderr)
+            self.assertIn("Converters for html: pandoc, existing, new-card (opt-in)", stdout)
+            convert.assert_not_called()

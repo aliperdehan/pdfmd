@@ -1,5 +1,5 @@
 # Design: output routes, engines and pictures (draft 1, public-safe body)
-True as of pdfmd 3.34.362 (2026-12-03; LibreOffice timeout ceiling).
+True as of pdfmd 3.34.379 (2026-12-03; opt-in engine cards and converter lists).
 True as of pdfmd 3.34.333 (2026-12-03).
 True as of pdfmd 3.34.277 (2026-12-01; fact-parity audit that day). Re-check: names, files and versions against the checkout (the maintainer's script).
 True as of pdfmd 3.34.276 (2026-12-01; fact-parity audit that day). Re-check: names, files and versions against the checkout (the maintainer's script).
@@ -54,6 +54,8 @@ History: notes entries 3ac-3bg (3.28-3.29 releases), D15/D25/D27 (Typst parity, 
   The list replaces that format's default. Registered converter cards are opt-in
   and can use Pandoc intermediates. Lists advance for a missing tool or a declared
   retryable failure. The automatic OpenDocument route also stops on a real error.
+  New engine cards are opt-in for PDF and non-PDF outputs, with a once-only
+  doctor note. The bundled wordcraft-cli PDF route keeps its existing place.
   See container.md for the engine roles.
   and can use Pandoc intermediates. See container.md for the engine roles.
 - Office (docx/odt/pptx through Pandoc, with reference documents discovered or named; LibreOffice for PDFs and conversions): `soffice-timeout` (300 s; 0 = never run soffice; negative requests no limit; project values are bounded by the user ceiling), `soffice-path`, `odt.engine`; LibreOffice crashes under the Codex sandbox, so pdfmd treats it as not installed there (the test/night config). A Word running head from metadata (D59/D100) is built; metadata interpolated into XML replacements escapes both attribute quote characters as well as XML markup. Real LibreOffice checks are gate-only (outside the sandbox).

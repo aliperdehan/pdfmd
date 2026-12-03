@@ -1043,7 +1043,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--doctor", action="store_true",
                         help="one report on everything pdfmd uses (Pandoc and engines, fonts, emoji, PDF "
                              "reading, OCR, diagram SVG converters, config, cache) and the command that fixes each missing piece; "
-                             "includes the PDF engine order and registered engine cards; name a document to see its effective "
+                             "includes the engine and converter lists and announces new cards once; name a document to see its effective "
                              "engine choices, tool paths and discovery findings, including kit resources hidden by report files")
     parser.add_argument("--deep", action="store_true",
                         help="with --doctor: also build a small page with each installed engine (a few seconds "

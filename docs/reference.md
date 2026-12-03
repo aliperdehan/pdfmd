@@ -2967,13 +2967,14 @@ engine:
   Other failures, including a timeout or missing output, stop the build.
 - `timeout` is optional. Use positive seconds, or omit it to use the
   `engine-card-timeout` setting.
-- `rank` places the card in the automatic chain. Lower ranks go first.
-  Built-in positions count from 1 in their default order, including the
-  browsers and Calibre before LibreOffice. A known `after` predecessor
-  sets the earliest position the card can take, even if that program is
-  missing. A missing predecessor name or a circular chain of predecessors
-  falls back to the rank. `--doctor` and `--doctor --json` explain the
-  resolved order and list unavailable card programs.
+- An engine card must be named in the output's list before it can convert.
+  Doctor and the kit listing show other cards at the end, ordered by
+  ascending `rank` and then by name. Cards already named stay in the
+  selected order. The bundled PDF pilot retains its established automatic
+  position after LibreOffice using its `after` hint.
+- `--doctor` and `--doctor --json` show unavailable card programs and
+  announce each newly registered, unnamed card once. The marker goes in
+  pdfmd's configuration directory alongside its other first-run notes.
 
 Run `pdfmd --kits ./example-convert/.kit` to validate the manifest. The
 bundled `wordcraft-cli` card uses the DOCX bridge after LibreOffice in the

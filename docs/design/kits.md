@@ -1,5 +1,5 @@
 # Design: kits, templates and themes (draft 1, public-safe body)
-True as of pdfmd 3.34.378 (2026-12-03; converter failure policy).
+True as of pdfmd 3.34.379 (2026-12-03; opt-in engine cards).
 Marks: [exists] found in the checkout by that script; [docs] documented (README "Kits", docs/reference.md "Kits (--kit, --kits, --install kit:SOURCE)", the `--setup` registry); [entry] only in an old entry, never re-checked.
 History: notes entries 3du (design and build log C1-C4), 3et (kits repository, Tectonic), 3dw (three levels), 3dk (Eisvogel), 3dl (template files), D151, D153 #4, D161, D162 and the repository `~/dev/tex/kits` (published as pdfmd-kits).
 
@@ -27,7 +27,9 @@ For format 2 engine mappings, the adapter reads `program`, `command`, `takes`,
 `gives`, `rank`, `after`, `timeout`, `errors` and optional `retryable`. The
 latter lists non-zero integer process exit statuses (an empty list is the default).
 The first matching `errors` rule takes priority. Unmatched, undeclared failures
-stop. See `pdfmd --doc kits` for the manifest example and field details.
+stop. A new card needs to be named to run. Doctor announces it once and lists
+it after the configured engine or converter choices for its outputs. See
+`pdfmd --doc kits` for the manifest example and field details.
 
 ## 3. Templates (Pandoc template files) [exists: registry `template`, `attach-template`; behaviour: docs]
 - A Pandoc TEMPLATE is a whole-document skeleton named by the output format's extension (`default.latex`, `.beamer`, `.html5`, `.typst`, `.epub` …); pdfmd's `template` key discovers one beside the document, in the project root, its `templates/` folder and the config folder, for the output writer (project root first, then `templates/`). Discovery excludes build inputs and pdfmd-written files (3.34.107). `attach-template` is an attach-source kind, off by default.

@@ -1,5 +1,5 @@
 """Data-only engine cards. The seam uses core.configured_kits, core.config_path, core.config_options,
-core.first_pdfmd_option, core.option_flag_number and core.log_cmd."""
+core.first_pdfmd_option, core.option_flag_number, core.log_cmd and core.config_root."""
 
 from __future__ import annotations
 
@@ -180,6 +180,42 @@ def engine_cards(requested=None):
             continue
         if kit.engine is not None:
             yield kit
+
+
+def automatic_pdf_card(kit):
+    """Preserve the bundled pilot's established place. A configured copy is opt-in."""
+    from .discovery import bundled_card_location
+
+    return (kit.name.casefold() == "wordcraft-cli"
+            and kit.folder.resolve() == (bundled_card_location().folder / "wordcraft-cli").resolve())
+
+
+def ordered_cards(cards):
+    return sorted(cards.items(), key=lambda pair: (pair[1].engine.rank, pair[0]))
+
+
+def pdf_names(requested, cards):
+    """Words in a PDF list, with the same executable shorthand as selection."""
+    words = (word.strip().casefold() for word in (requested or "").split(","))
+    return [name[:-4] if name.endswith(".exe") and name not in cards else name for name in words if name]
+
+
+def opt_in_pdf_cards(cards, requested):
+    names = pdf_names(requested, cards)
+    return [name for name, kit in ordered_cards(cards)
+            if "pdf" in kit.engine.gives and not automatic_pdf_card(kit) and name not in names]
+
+
+def first_card_notice(kit):
+    """Claim this card's notice in the same config-root state as the other first-run notes."""
+    path = core.config_root() / f"notice-engine-card-{kit.name.casefold()}"
+    try:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        with path.open("x", encoding="utf-8") as marker:
+            marker.write("shown\n")
+    except OSError:
+        return False
+    return True
 
 
 def route_label(card):

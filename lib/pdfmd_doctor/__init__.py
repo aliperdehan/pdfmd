@@ -273,6 +273,12 @@ def doctor_report(deep: bool = False, *, as_json: bool = False, requested: str |
         line(f"pdf-engine-position:{name}", None, f"{position}. {name} ({reasons.get(name, 'default order')})")
     for index, reason in enumerate(skips, 1):
         line(f"pdf-engine-skip:{index}", False, reason)
+    for name in adapter.opt_in_pdf_cards(cards, requested):
+        line(f"pdf-engine-opt-in:{name}", None, f"{name} (opt-in; name it in -e or pdf-engine)")
+    converters = core.load_package("pdfmd_bridge.converters")
+    named = converters.named_cards(document, metadata_files or [])
+    named.update(adapter.pdf_names(requested, cards))
+    named.update(adapter.pdf_names(engine_package.configured_engine(), cards))
     for name, kit in cards.items():
         card = kit.engine
         role = "PDF engine card" if "pdf" in card.gives else "converter card"
@@ -281,7 +287,9 @@ def doctor_report(deep: bool = False, *, as_json: bool = False, requested: str |
         availability = (f"{card.program}" + (f" {card_version}" if card_version else "") + f" ({program})"
                         if program else f"{card.program} is not installed")
         line(f"engine-card:{name}", bool(program), f"{kit.name}: {role} ({adapter.route_label(card)}), {availability}")
-    converters = core.load_package("pdfmd_bridge.converters")
+        if name not in named and not adapter.automatic_pdf_card(kit) and adapter.first_card_notice(kit):
+            line(f"engine-card-new:{name}", None,
+                 f"New engine card {kit.name} for {', '.join(card.gives)}. Name it in the output's engine list to use it.")
     for target, message in converters.listings(document, metadata_files or [], cards):
         line(f"converter-list:{target}", None, message)
     if not deep:

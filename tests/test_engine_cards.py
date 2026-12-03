@@ -262,7 +262,7 @@ class CardSelection(unittest.TestCase):
             pdfmd.kits_report([], ["kit"])
         self.assertIn("converter card (docx to odt)", shown.getvalue())
 
-    def test_automatic_cards_use_rank_and_after_and_skip_unavailable_cards(self):
+    def test_automatic_pdf_cards_use_rank_and_after_and_skip_unavailable_cards(self):
         self.write_card("early-pdf", rank=0, after="lualatex")
         self.write_card("first-pdf", rank=0, after="unknown-predecessor", program="first-tool")
         self.write_card("last-pdf", rank=1, after="soffice")
@@ -270,7 +270,11 @@ class CardSelection(unittest.TestCase):
         self.write_card("to-odt", rank=-1, gives="odt")
         with mock.patch("pdfmd_kits.engine.shutil.which",
                         side_effect=lambda program, **_: sys.executable if Path(program).stem in {"card-stand-in", "first-tool"} else None):
-            self.assertEqual(pdfmd.select_engines(None, False), ["first-pdf", "lualatex", "early-pdf", "last-pdf"])
+            self.assertEqual(pdfmd.select_engines(None, False), ["lualatex"])
+            self.assertEqual(pdfmd.select_engines("last-pdf,lualatex,first-pdf", False),
+                             ["last-pdf", "lualatex", "first-pdf"])
+            with mock.patch("pdfmd_kits.engine.automatic_pdf_card", return_value=True):
+                self.assertEqual(pdfmd.select_engines(None, False), ["first-pdf", "lualatex", "early-pdf", "last-pdf"])
 
     def test_unsupported_kinds_cannot_register_a_program(self):
         for kind in ("code", "unexpected"):

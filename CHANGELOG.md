@@ -1,5 +1,15 @@
 # Changelog — pdfmd.py
 
+## v3.34.379 — 2026-12-03
+
+Pre-edit state: commit `ebe9de79`. [kits] New converter and PDF cards stay
+outside the automatic chain until named. List them after the active choices
+and announce each unnamed card once in doctor, with a marker in the existing
+first-run state directory. The bundled PDF pilot retains its position. The
+regression uses two cards and scratch state to check ordering, explicit
+selection, and the once-only text and JSON notice. The real converters
+were not run.
+
 ## v3.34.378 — 2026-12-03
 
 Pre-edit state: commit `e8ccec73`. [kits] Converter lists advance after missing
