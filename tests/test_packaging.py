@@ -67,7 +67,8 @@ def _project_without_toml(text: str) -> dict:  # pragma: no cover -- 3.10 only
         "license-files": key(project, "license-files"),
         "optional-dependencies": {name: key(extras, name) for name in re.findall(r"^(\w[\w-]*)\s*=", extras, re.M)},
         "_setuptools": {"py-modules": key(setuptools, "py-modules"), "packages": key(setuptools, "packages"),
-                        "package-data": {"pdfmd_inkmd": key(package_data, "pdfmd_inkmd")}},
+                        "package-data": {name: key(package_data, name)
+                                         for name in re.findall(r"^(\w[\w-]*)\s*=", package_data, re.M)}},
     }
 
 
@@ -248,8 +249,7 @@ class FallbackParserTests(unittest.TestCase):
         self.assertEqual(fallback["optional-dependencies"], real["project"]["optional-dependencies"])
         self.assertEqual(fallback["_setuptools"]["py-modules"], real["tool"]["setuptools"]["py-modules"])
         self.assertEqual(fallback["_setuptools"]["packages"], real["tool"]["setuptools"]["packages"])
-        self.assertEqual(fallback["_setuptools"]["package-data"],
-                         {"pdfmd_inkmd": real["tool"]["setuptools"]["package-data"]["pdfmd_inkmd"]})
+        self.assertEqual(fallback["_setuptools"]["package-data"], real["tool"]["setuptools"]["package-data"])
 
 
 if __name__ == "__main__":

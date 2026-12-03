@@ -1,5 +1,13 @@
 # Changelog — pdfmd.py
 
+## v3.34.409c — 2026-12-03
+
+Pre-edit state: commit `56856eb6`. [kits] Without tomllib the packaging tests only read
+package data for pdfmd_inkmd. Read all the package-data arrays and compare that whole
+table with tomllib. The wheel already declares cards/*/.kit. With tomllib hidden the
+original test raises KeyError for pdfmd_kits and the revised module passes. The comparison
+with tomllib also passes.
+
 ## v3.34.409b — 2026-12-03
 
 Pre-edit state: commit `fedf6766`. Python versions differ in how ast.dump serialises empty
