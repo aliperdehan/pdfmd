@@ -1,5 +1,13 @@
 # Changelog — pdfmd.py
 
+## v3.34.261 — 2026-12-03
+
+Pre-edit state: commit `6ba219a`. A parallel build could reuse a cached YAML path
+while another worker was still writing it. Publish merged metadata with the existing
+atomic writer. A controlled interleaving previously saw an empty file and now sees
+both bibliography sources. Real two-worker HTML builds cite both sources in both
+outputs with Pandoc 3.13 and 3.1.3.
+
 ## v3.34.260 — 2026-12-03
 
 Pre-edit state: commit `b0611c9`. Spawned batch workers inherited the redirected

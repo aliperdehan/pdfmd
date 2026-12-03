@@ -247,7 +247,7 @@ def metadata_append_args(sources: Path | list[Path], metadata_files: list[Path],
     try:
         if not target.is_file():
             target.parent.mkdir(parents=True, exist_ok=True)
-            target.write_text(text, encoding="utf-8")
+            core.atomic_write_text(target, text)
     except OSError:
         return []
     return ["--metadata-file", str(target), "--lua-filter", str(shipped)]

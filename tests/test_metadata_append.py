@@ -12,6 +12,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # tests/, for isolation_support
 import isolation_support  # noqa: E402,F401  (the run's own cache, config and data folders: never the real ones)
@@ -26,6 +27,49 @@ def write(path: Path, text: str) -> Path:
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(text, encoding="utf-8")
     return path
+
+
+class Publication(unittest.TestCase):
+    def test_another_build_cannot_find_an_incomplete_metadata_file(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            cache = root / "cache"
+            front = "---\nbibliography: document.bib\n---\n\nBoth sources [@document; @shared].\n"
+            first = write(root / "a.md", front)
+            second = write(root / "b.md", front)
+            metadata = write(root / "metadata.yaml", "bibliography: shared.bib\n")
+            write(root / "document.bib", "@book{document, title={Document source}}\n")
+            write(root / "shared.bib", "@book{shared, title={Shared source}}\n")
+            observations = []
+            write_text, replace = Path.write_text, os.replace
+
+            def observe(path):
+                if path.parent == cache / "metadata" and not observations:
+                    observations.append(path)
+                    args = pdfmd.metadata_append_args(second, [metadata], no_auto=["bib"])
+                    self.assertEqual(Path(args[1]), path)
+                    observations.append(path.read_text(encoding="utf-8"))
+
+            def direct_write(path, text, **kwargs):
+                if path.parent == cache / "metadata":
+                    path.touch()  # The old writer exposed the empty destination as soon as it opened it.
+                    observe(path)
+                return write_text(path, text, **kwargs)
+
+            def atomic_publish(source, destination):
+                observe(Path(destination))
+                replace(source, destination)
+
+            with mock.patch.object(pdfmd, "cache_root", return_value=cache), \
+                    mock.patch.object(Path, "write_text", direct_write), \
+                    mock.patch.object(os, "replace", atomic_publish):
+                args = pdfmd.metadata_append_args(first, [metadata], no_auto=["bib"])
+
+            target = Path(args[1])
+            complete = target.read_text(encoding="utf-8")
+            self.assertEqual(observations, [target, complete])
+            merged = pdfmd.yaml.safe_load(complete)["pdfmd-merged"]
+            self.assertEqual(merged["bibliography"], [r"document\.bib", r"shared\.bib"])
 
 
 @unittest.skipUnless(shutil.which("pandoc"), "needs Pandoc")
