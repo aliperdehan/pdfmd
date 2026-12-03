@@ -1714,7 +1714,8 @@ by default. For a plain source attachment, use `--keep-comments-in excerpts`
 or the shortcut `--attach-source private` (also available in `--setup`). A NOTE
 says when passages and notes travel in the PDF. Giving that PDF to pdfmd restores
 the record beside the source. `--strip-comments` strips both comments and excerpts
-from a bundle and skips other PDFs that carry excerpt records.
+from a bundle and skips excerpt records under any filename, as well as other PDFs
+that carry them.
 
 ### The PDF carries its own source
 

@@ -916,6 +916,7 @@ def source_attachments(md_path: Path, output: Path, parts: list[Path], metadata_
                                            named_reader=named_reader, pandoc_options=pandoc_options,
                                            keep_excerpt_markers=keep_markers)
     from pdfmd_excerpts.discovery import private_paths
+    from pdfmd_excerpts.record import is_record
     private = private_paths([md_path, *parts], metadata_files)
     strip_bundle_excerpts = bundled and not keep_markers
 
@@ -1003,6 +1004,8 @@ def source_attachments(md_path: Path, output: Path, parts: list[Path], metadata_
                 if private.contains(item):
                     continue
                 data = item.read_bytes()
+                if strip_bundle_excerpts and is_record(data):
+                    continue
                 if (not bundled and (stripping or "hidden" in comment_kinds)
                         and item.suffix.lower() in (".md", ".markdown")):
                     try:

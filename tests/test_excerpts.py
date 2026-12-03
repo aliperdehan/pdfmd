@@ -1357,6 +1357,27 @@ sys.meta_path.insert(0, OmitLua())
                 if not excerpts:
                     self.scan(name, pdf.read_bytes())
 
+    def test_stripped_bundle_omits_an_inactive_record_with_a_custom_filename(self):
+        try:
+            from pypdf import PdfReader
+        except ImportError:
+            self.skipTest("needs pypdf")
+
+        record = self.record.read_text(encoding="utf-8")
+        self.write("project/reading/notes.json", record)
+        self.write("project/reading/data.json", '{"excerpts": ["ordinary project data"]}\n')
+        self.write("project/draft.md", "---\npdfmd-options: {excerpts: off}\n---\n\nText.\n")
+        for strip in (True, False):
+            with self.subTest(strip=strip):
+                args = ("--strip-comments-in", "excerpts") if strip else ()
+                self.run_build("project/draft.md", "-e", "inkmd", "--engine-fallback", "off",
+                               "--bundle", "all", *args, "-o", "bundle.pdf")
+                attachments = PdfReader(self.root / "bundle.pdf").attachments
+                self.assertIn("files/reading/data.json", attachments)
+                self.assertEqual("files/reading/notes.json" in attachments, not strip)
+                if strip:
+                    self.scan("stripped bundle", (self.root / "bundle.pdf").read_bytes())
+
     def test_excerpt_comment_policy_uses_all_settings_layers(self):
         document = self.write("project/draft.md", "Text.\n")
         metadata = self.write("project/metadata.yaml", "{}\n")

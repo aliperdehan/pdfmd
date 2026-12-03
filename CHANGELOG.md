@@ -1,5 +1,13 @@
 # Changelog — pdfmd.py
 
+## v3.34.247 — 2026-12-03
+
+Pre-edit state: commit `695ab76`. An inactive record named `notes.json` escaped
+the filename check and travelled in an all-files bundle. When stripping excerpts,
+recognise the reserved record-format marker in the bytes already read for attachment.
+The regression fails before and passes after with Pandoc 3.13 and 3.1.3. It also checks
+that ordinary JSON travels and that keeping excerpts preserves the inactive record.
+
 ## v3.34.246 — 2026-12-03
 
 Pre-edit state: commit `e92d061`. The source stripper treated decorative colons as part of the

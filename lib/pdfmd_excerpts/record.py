@@ -43,6 +43,17 @@ def positive(value):
     return type(value) is int and value > 0
 
 
+def is_record(data: bytes) -> bool:
+    """Recognise the reserved format marker even when the record is inactive."""
+    if not data.lstrip().startswith((b"{", b"\xef\xbb\xbf")):
+        return False
+    try:
+        document = json.loads(data)
+    except (ValueError, RecursionError):
+        return False
+    return isinstance(document, dict) and positive(document.get("pdfmd-excerpts"))
+
+
 def page_map(value):
     if value == "labels":
         return

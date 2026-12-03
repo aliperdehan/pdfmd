@@ -360,7 +360,7 @@ def build_parser() -> argparse.ArgumentParser:
                              "the build, the assembled file (--stop-at markdown) and the source attached to a PDF. "
                              "Comments inside code blocks and code spans are text and stay, and so do "
                              "pdfmd's own markers (<!-- pdfmd-... -->, <!-- pagebreak -->). In a PDF bundle, "
-                             "also detach excerpt citations and omit the local records and PDFs carrying them. A document "
+                             "also detach excerpt citations and omit record files under any name, and PDFs carrying them. A document "
                              "sets it with pdfmd-options.strip-comments")
     parser.add_argument("--keep-comments", dest="strip_comments", action="store_false",
                         help="keep comments, even where a document's pdfmd-options.strip-comments says to "
