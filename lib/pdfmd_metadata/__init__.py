@@ -504,6 +504,11 @@ def find_metadata(directory: Path, requested: list[str] | None, report: bool = F
     first. ``discover=False`` (explicit-only) looks for no file beside the document but keeps the folders' and the global ones.
     The defaults of the kits chosen for the document (``kits``; entry 3du) come between the global file and the folders'."""
     found = find_local_metadata(directory, requested, report, document_class, document_stem) if discover else None
+    if requested is not None and requested == core.METADATA_REQUEST_CLI:
+        if isinstance(found, Path):
+            core.EXPLICIT_METADATA_CLI.add(found)
+        elif isinstance(found, list):
+            core.EXPLICIT_METADATA_CLI.update(found)
     extra, folders = None, []
     if requested is None and found is not AUTO_METADATA_DISABLED:
         extra = chosen_global_metadata(document, [found] if isinstance(found, Path) else list(found or []))

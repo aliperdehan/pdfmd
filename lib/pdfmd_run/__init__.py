@@ -384,6 +384,8 @@ def _run_main(tools, document_tools, argv, excerpts) -> None:
     core.SEED_LABELS_CLI = args.seed_labels
     core.SEED_CALC_CLI = args.seed_calc
     core.METADATA_PRECEDENCE_CLI = args.metadata_precedence
+    core.METADATA_REQUEST_CLI = args.metadata_file
+    core.EXPLICIT_METADATA_CLI.clear()
     core.PRESET_CLI, core.GLOBAL_METADATA_CLI = args.preset, args.global_metadata
     core.CACHE_LOCATION_CLI = args.cache_location
     core.RAW_CLI.update({"all": args.raw, "off": args.no_raw, "for": list(args.raw_for or [])})

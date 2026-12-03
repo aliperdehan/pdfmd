@@ -44,12 +44,8 @@ def command_sources(arguments):
 
 def layers(sources, metadata_files, arguments):
     """Highest first: CLI, explicit -y, documents, then the existing metadata order, references before files in each layer."""
-    explicit = any(token in ("-y", "--metadata-file") or token.startswith(("--metadata-file=", "-y"))
-                   for token in sys.argv[1:])
     ordered = core.metadata_files_by_priority(metadata_files)
-    named = [path for path in ordered if explicit and path not in core.KIT_METADATA
-             and not core.is_folder_metadata(path) and not core.is_global_metadata(path)
-             and not core.deferred("pdfmd_metadata", "is_parent_metadata")(path)]
+    named = [path for path in ordered if path in core.EXPLICIT_METADATA_CLI]
     return [("command line", command_sources(arguments)),
             *((core.display_path(path), core.metadata_file_yaml(path)) for path in named),
             *((core.display_path(path), core.front_matter_dict(core.read_text_best_effort(path))) for path in reversed(sources)),

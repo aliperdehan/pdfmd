@@ -47,7 +47,7 @@ from __future__ import annotations
 # (2026-09-16, the author's call) as an honest baseline: this is where real
 # changelog tracking begins, not a claim about how many changes preceded it.
 
-PDFMD_VERSION = "3.34.270"
+PDFMD_VERSION = "3.34.271"
 import importlib.util
 import json  # noqa: F401 -- retained for the unchanged start-up module set (phase 2 move 17)
 import platform  # noqa: F401 -- preserve startup and the public module attribute
@@ -549,6 +549,8 @@ GLOBAL_METADATA_CLI: bool | None = None
 
 # --metadata-precedence (set in main)
 METADATA_PRECEDENCE_CLI: str | None = None
+METADATA_REQUEST_CLI: list[str] | None = None
+EXPLICIT_METADATA_CLI: set[Path] = set()
 
 # Selected heading cuts for each parts source.
 PART_CUTS: dict[Path, list[Heading]] = {}  # noqa: F821 -- Heading is served lazily; annotations are postponed

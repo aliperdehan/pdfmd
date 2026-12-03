@@ -1,5 +1,12 @@
 # Changelog — pdfmd.py
 
+## v3.34.271 — 2026-12-03
+
+Pre-edit state: commit `f7a3354`. A folder metadata filename was treated as an inherited
+layer even when selected by -y. Record the resolved command-line metadata selection and
+use that selection in the citation merger, including in batch workers. The checkout
+regression covers automatic and explicit use of the same file with Pandoc 3.13 and 3.1.3.
+
 ## v3.34.270 — 2026-12-03
 
 Pre-edit state: commit `ffb306e`. Global metadata could override the engine set by a

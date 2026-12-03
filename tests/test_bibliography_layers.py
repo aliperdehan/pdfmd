@@ -165,6 +165,16 @@ class Layers(Tree):
         self.assertNotIn("Document Inline", text)
         self.assertNotIn("Template Only", text)
 
+    def test_folder_metadata_wins_only_when_explicitly_selected(self):
+        self.write(".pdfmd/metadata.yaml", "references: [{id: same, type: book, title: Folder Book}]\n")
+        self.write("d.md", "---\nreferences: [{id: same, type: book, title: Document Book}]\n---\n[@same]\n")
+        automatic = self.output(self.run_pdfmd())
+        self.assertIn("Document Book", automatic)
+        self.assertNotIn("Folder Book", automatic)
+        explicit = self.output(self.run_pdfmd("-y", ".pdfmd/metadata.yaml"))
+        self.assertIn("Folder Book", explicit)
+        self.assertNotIn("Document Book", explicit)
+
     def test_json_yaml_and_bibtex_clashes_preserve_unique_entries(self):
         self.write("refs.json", json.dumps([{"id": "same", "type": "book", "title": "JSON Winner"},
                                            {"id": "json", "type": "book", "title": "JSON Unique"}]))
