@@ -72,7 +72,7 @@ class Tokens(unittest.TestCase):
                              ["--lua-filter", "fix [draft].lua", "--resource-path", str(origin / "here [draft]")])
 
     def test_an_unresolved_home_is_left_for_the_normal_path_lookup(self):
-        arguments = ["--lua-filter", "~pdfmd-no-such-user/filter.lua", "--log=~pdfmd-no-such-user/report.log"]
+        arguments = ["--lua-filter", "~pdfmd-no-such-user/filter.lua"]
         with tempfile.TemporaryDirectory(prefix="pdfmd-cli-tokens-") as scratch:
             with mock.patch.object(Path, "expanduser", side_effect=RuntimeError("Could not determine home directory.")):
                 self.assertEqual(invocation_paths(arguments, Path(scratch)), arguments)
@@ -144,6 +144,22 @@ class Builds(unittest.TestCase):
         self.assertIn(path, log)
         self.assertIn("cannot open", log)
         self.assertNotIn("Traceback", log)
+
+    def test_an_unresolved_transcript_home_reports_a_log_error(self):
+        path = "~pdfmd-no-such-user/report.log"
+        for flag in (True, False):
+            with self.subTest(cli=flag):
+                args = ["--log=" + path] if flag else []
+                if not flag:
+                    self.write("doc/c.md", f"---\npdfmd-options: {{log: {path}}}\n---\n\nHello.\n")
+                done = subprocess.run(
+                    [sys.executable, str(ROOT / "scripts/pdfmd"), "doc/c.md", "--to", "html", *args],
+                    cwd=self.base, env=self.env, stdin=subprocess.DEVNULL, capture_output=True, text=True,
+                )
+                self.assertNotEqual(done.returncode, 0)
+                self.assertIn("ERROR  --log:", done.stderr)
+                self.assertIn("cannot resolve the home directory", done.stderr)
+                self.assertNotIn("Traceback", done.stderr)
 
     def test_a_path_relative_to_the_build_folder_still_works_when_absent_from_the_start_folder(self):
         # 3.33.217 first broke these: the build's working folder is the metadata folder, else the document's folder.

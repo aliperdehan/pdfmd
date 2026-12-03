@@ -139,11 +139,13 @@ def result_scope(batch: bool, result):
 def destination(cli: Path | None, document: Path, metadata=()) -> Path | None:
     from pdfmd_log import output_setting
 
-    if cli is not None:
-        return cli.expanduser().absolute()
-    value = output_setting("log", document, metadata)
+    value = cli if cli is not None else output_setting("log", document, metadata)
     if value is None or value is False or value == "":
         return None
-    if not isinstance(value, str):
+    if cli is None and not isinstance(value, str):
         raise UsageError(f"ERROR  --log: {document}: pdfmd-options.log must be a file path")
-    return document.parent / Path(value).expanduser()
+    try:
+        path = Path(value).expanduser()
+    except RuntimeError:
+        raise UsageError(f"ERROR  --log: {value}: cannot resolve the home directory") from None
+    return path.absolute() if cli is not None else document.parent / path

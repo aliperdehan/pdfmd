@@ -2054,7 +2054,8 @@ by chatter. Accepted diagnostics have a `(muted)` tag. Each build starts with a 
 ISO time, input and output. The file is created if needed, and its parent folder must already exist.
 Use `pdfmd-options: {log: FILE}` or the `options.log` row in `--setup` to set the path for a document.
 The precedence is the same as for `chatter`. Relative paths from settings are based at the document's
-folder. With `--log`, they are based at the current folder. Batch workers can append to the same file.
+folder. With `--log`, they are based at the current folder. An unresolved home directory is a log error.
+Batch workers can append to the same file.
 Report builds also check the same-stem companion names before opening the log.
 The log must be separate from the selected documents, metadata files and build output, including hard links to them.
 With logging enabled, each watch rebuild appends its own transcript.

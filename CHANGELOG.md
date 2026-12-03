@@ -1,5 +1,11 @@
 # Changelog — pdfmd.py
 
+## v3.34.322 — 2026-12-03
+
+Pre-edit state: commit `7eb6a41`. The transcript resolver raised a traceback on a log path with an unknown home directory.
+Report the usage error before opening any log. The CLI regression replaces the helper-only
+log assertion and covers both the flag and document setting with Pandoc 3.13 and 3.1.3.
+
 ## v3.34.321 — 2026-12-03
 
 Pre-edit state: commit `127d324`. A visible heading could expose hidden span text through its automatic ID and contents

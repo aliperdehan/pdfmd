@@ -3593,7 +3593,8 @@ from the start folder keeps its older meaning: relative to the build's working f
 document's own folder), so `pdfmd notes/a.md notes2/b.md --lua-filter f.lua` uses each document's own `f.lua`.
 The start-folder check looks for the literal name, including brackets. It also looks for pattern matches for
 `--epub-embed-font`. If a home directory such as `~someone` cannot be resolved, Pandoc receives the original path.
-Output paths (`--extract-media`, `--log`) count from the start folder, like `-o`. Bare data-file and built-in style names keep
+Output paths (`--extract-media`, `--log`) count from the start folder, like `-o`. An unresolved home directory for
+`--log` is a pdfmd log error. Bare data-file and built-in style names keep
 Pandoc's lookup; paths written inside front matter, metadata or defaults files keep their existing rules.
 
 ### Settings inside the document
