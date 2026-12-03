@@ -1,5 +1,13 @@
 # Changelog — pdfmd.py
 
+## v3.34.288 — 2026-12-03
+
+Pre-edit state: commit `c3549a2`. [tables] Part selections held pre-edit offsets, so
+inserted pipe rows could bring an earlier row into the selection and drop its final table
+cells. Track insertions against their source rows and adjust both the wrapped and sliced
+section ranges. The HTML and LaTeX reproduction fails before and passes on Pandoc 3.13 and
+3.1.3.
+
 ## v3.34.287 — 2026-12-03
 
 Pre-edit state: commit `f597792`. [tables] Encoding dash-only proportions could lengthen a

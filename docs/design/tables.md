@@ -1,5 +1,5 @@
 # Design: tables (PILOT, third version)
-True as of pdfmd 3.34.287 (2026-12-03; table delta review).
+True as of pdfmd 3.34.288 (2026-12-03; table delta review).
 Marks: [exists] = the named setting/file/test was found in the checkout by that script (says nothing about behaviour); [docs] = behaviour stated in README / docs/reference.md / the `--setup` registry; [entry] = only in an old entry, never re-checked (may be stale). An unmarked statement is from entries.
 
 What this file is: the DESIGN of how pdfmd treats tables: the decisions, the reasons, the traps, what was measured and what was refused. It is NOT the user
@@ -26,6 +26,7 @@ All work on an in-memory COPY of the assembled text, never the file; they skip c
 - Dash look-alikes in the pipe table's header separator (3.34.283; body cells retain their spelling) become what autocorrect made them from: en dash `--`, em dash `---`, U+2212/2010-2012 `-`, `===` `---` (count kept), `+` in a separator line `|`, `: - :` `:-:`.
   NOT when a `+---+` border sits above (that is a real grid table).
 - Row-length mismatch: `table-repair: pandoc|header|widest` (built 3.34.60; default `pandoc` = Pandoc's silent drop/pad, byte for byte; `header` = the header's column count is truth; `widest` = the highest count wins, no data lost). EVERY repair WARNs. `--table-repair MODE` for one run. [docs: reference.md, pipe-table column widths]
+  Inserted pipe rows keep their original line association when a selected part is cut at section boundaries (3.34.288).
   Quoted repairs scan within a single blockquote depth and keep each row's original prefix (3.34.284).
   Facts behind it (Pandoc 3.12): header 3 / separator 2: gfm makes a paragraph, markdown gives 2 columns and DROPS the third header cell; shorter rows are padded, longer rows' extra cells dropped, all silently.
 - "Looks like a table but was not read as one": a detector (>= 2 consecutive pipe lines, or a separator-like line) with the reason (header 3 / separator 2, a `+` separator, gfm does not read grid tables), also in `--check` (`table-unparsed`, `table-mismatch`), with inline check ignores respected. Silent failure was the author's complaint. [exists]

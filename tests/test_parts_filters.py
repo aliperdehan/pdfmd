@@ -19,6 +19,40 @@ ROOT = Path(__file__).resolve().parent.parent
 
 @unittest.skipUnless(shutil.which("pandoc"), "needs Pandoc")
 class PartsFilters(unittest.TestCase):
+    def test_table_repair_preserves_selected_section_boundaries(self):
+        with tempfile.TemporaryDirectory() as scratch:
+            folder = Path(scratch)
+            (folder / "parts").mkdir()
+            (folder / "report.md").write_text(
+                "---\ntitle: Report\npdfmd-options: {parts: auto}\n---\n", encoding="utf-8")
+            part = (folder / "parts" / "10-results.md")
+            part.write_text(
+                "---\ntitle: Part\n---\n\n# Results\n\n"
+                "| First | Table |\n| a | b |\n\n| Second | Table |\n| c | d |\n\n"
+                "## Sampling\n\nSelected prose survives the repair.\n\n"
+                "| In | Section |\n| e | f |\n\n"
+                "## Analysis\n\nLater prose stays out.\n", encoding="utf-8")
+            for writer, extension in (("html", "html"), ("latex", "tex")):
+                with self.subTest(writer=writer):
+                    output = folder / f"out.{extension}"
+                    done = subprocess.run([sys.executable, str(ROOT / "scripts" / "pdfmd"),
+                                           "report##sampling", "--from", "markdown", "--table-repair", "header",
+                                           "--to", writer, "-o", str(output), "--no-stamp", "--no-backup",
+                                           "--no-auto", "crossref"], cwd=folder, capture_output=True,
+                                          encoding="utf-8", timeout=60)
+                    self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+                    result = output.read_text(encoding="utf-8")
+                    self.assertIn("Selected prose survives the repair.", result)
+                    if writer == "html":
+                        self.assertIn('<h2 id="sampling">Sampling</h2>', result)
+                        self.assertIn("<td>e</td>", result)
+                        self.assertNotIn("<td>d</td>", result)
+                    else:
+                        self.assertIn(r"\subsection{Sampling}", result)
+                        self.assertIn(r"e & f", result)
+                        self.assertNotIn(r"c & d", result)
+                    self.assertNotIn("Later prose stays out.", result)
+
     def test_parts_apply_enabled_embeds_and_non_obsidian_wikilinks(self):
         with tempfile.TemporaryDirectory() as scratch:
             folder = Path(scratch)

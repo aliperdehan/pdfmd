@@ -245,7 +245,8 @@ def render_row(line: str, cells: list[str], separator: bool) -> str:
     return f"{indent}|{inner}|{ending}"
 
 
-def repair_pipe_tables(text: str, mode: str, *, reader: str | None = None) -> tuple[str, list[tuple[int, str, str]]]:
+def repair_pipe_tables(text: str, mode: str, *, reader: str | None = None,
+                       insertions: list[int] | None = None) -> tuple[str, list[tuple[int, str, str]]]:
     """Fit pipe rows to the header or widest row. In pandoc mode leave the bytes as received."""
     if "|" not in text:
         return text, []
@@ -281,6 +282,8 @@ def repair_pipe_tables(text: str, mode: str, *, reader: str | None = None) -> tu
                     continue
                 fill = "---" if is_separator else ""
                 fixed[offset + index] = prefixes[index] + render_row(lines[index], cells[:count] + [fill] * max(0, count - found), is_separator)
+            if insertions is not None and (separator is None or separator == start):
+                insertions.append(offset + start)  # the original line that owns the new row
             if separator is None:
                 fixed[offset + start] += "\n" + prefixes[start] + render_row(lines[start], ["---"] * count, True)
                 notices.append((offset + start + 1, "table-repair", "inserted a separator below the header"))
@@ -292,7 +295,8 @@ def repair_pipe_tables(text: str, mode: str, *, reader: str | None = None) -> tu
 
 
 def table_source(text: str, label: str, *, colons: str | None = "ignore", reader: str | None = None,
-                 repair: str = "pandoc", source=None, columns: int = PANDOC_COLUMNS) -> str:
+                 repair: str = "pandoc", source=None, columns: int = PANDOC_COLUMNS,
+                 insertions: list[int] | None = None) -> str:
     if reader_family(reader) not in MARKDOWN_READERS or "|" not in text:
         return text
     for line, reason in unparsed_tables(text, reader):
@@ -301,7 +305,7 @@ def table_source(text: str, label: str, *, colons: str | None = "ignore", reader
     for line in changes:
         emit("warning", "table-separator", f"WARN  table-separator: {label}, line {line}: normalised the pipe-table separator",
              source=source, line=line)
-    fixed, notices = repair_pipe_tables(fixed, repair, reader=reader)
+    fixed, notices = repair_pipe_tables(fixed, repair, reader=reader, insertions=insertions)
     for line, code, reason in notices:
         emit("warning", code, f"WARN  table-repair: {label}, line {line}: {reason}", source=source, line=line)
     if colons is not None and ":" in fixed:

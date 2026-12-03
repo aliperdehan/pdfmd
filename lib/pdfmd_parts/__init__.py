@@ -21,6 +21,7 @@ import re
 import shutil
 import sys
 import unicodedata
+from bisect import bisect_left
 from collections import namedtuple
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager, redirect_stderr, redirect_stdout
@@ -450,8 +451,17 @@ def scaffold_inputs(files: list[Path], active: bool,
         for part in files[1:]:
             text = part.read_text(encoding="utf-8-sig")
             repaired = repair_controls(text, part) if pandoc_source else text
+            cuts = [(heading.line, heading.end) for heading in core.PART_CUTS.get(part, ())]
             if prepare_part is not None:
-                repaired = prepare_part(repaired, part)
+                insertions = [] if cuts else None
+                if cuts:
+                    # The planner counts lines after flavour comments and front matter.
+                    repaired = comment_source(repaired, part, metadata_files)
+                    first_body = repaired.count("\n") - core.strip_part_front_matter(repaired).count("\n")
+                repaired = prepare_part(repaired, part, insertions)
+                if insertions:
+                    cuts = [(start + bisect_left(insertions, first_body + start),
+                             end + bisect_left(insertions, first_body + end)) for start, end in cuts]
             if pandoc_source:
                 keep_links = "[[" in repaired and obsidian_input(part, metadata_files, first_obsidian)
                 repaired = core.obsidian_source(repaired, part, metadata_files, keep_wikilinks=keep_links,
@@ -466,17 +476,16 @@ def scaffold_inputs(files: list[Path], active: bool,
                 cleaned = report_titles.apply(core, cleaned, chapters[part])
             if select is not None:
                 # every part goes in, wrapped; select.lua drops the ones (or the sections) not asked for
-                if part in select and part in core.PART_CUTS:
-                    cleaned = wrap_runs(cleaned, [(heading.line, heading.end) for heading in core.PART_CUTS[part]])
+                if part in select and cuts:
+                    cleaned = wrap_runs(cleaned, cuts)
                 else:
                     cleaned = wrap_part(cleaned, part in select)
-            elif part in core.PART_CUTS:
+            elif cuts:
                 # Only some sections of this part (a `#name` that is no part's
                 # name): no counter marker -- it would restore the counters of
                 # the part's start, not of the section's.
                 lines = cleaned.split("\n")
-                cleaned = "\n\n".join("\n".join(lines[heading.line:heading.end]).rstrip("\n")
-                                       for heading in core.PART_CUTS[part]) + "\n"
+                cleaned = "\n\n".join("\n".join(lines[start:end]).rstrip("\n") for start, end in cuts) + "\n"
             elif markers and part in markers:
                 cleaned = "```{=latex}\n\\pdfmdpart{%s}\n```\n\n%s" % (markers[part], cleaned)
             if cleaned == text:
