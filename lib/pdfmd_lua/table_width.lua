@@ -304,10 +304,12 @@ local cache_dir, cache_layout
 
 -- Only the filter can compare the cached ordinal cells with the final table.
 local function matching_shape(tbl, data)
+  if type(data) ~= "table" or type(data.cells) ~= "table" then return false end
   local index, valid = 0, true
   each_row(tbl, function(row)
     index = index + 1
-    if not data.cells[index] or #data.cells[index] ~= #row.cells then valid = false end
+    local cells = data.cells[index]
+    if type(cells) ~= "table" or #cells ~= #row.cells then valid = false end
   end)
   return valid and index == #data.cells
 end
@@ -663,10 +665,12 @@ local function format_table(tbl)
   local spaced = style == "spaced" and (FORMAT == "latex" or FORMAT == "beamer")
   if fixed and not spaced then return nil end
   local o = table_options(attributes)
-  local data = o.estimate == "measure" and measurements and measurements.tables[tostring(tables_seen)]
-  if data and not matching_shape(tbl, data) then
-    o.estimate = "count"
-    report("m")
+  if o.estimate == "measure" and measurements then
+    local data = measurements.tables[tostring(tables_seen)]
+    if data ~= nil and not matching_shape(tbl, data) then
+      o.estimate = "count"
+      report("m")
+    end
   end
   local balanced
   if not fixed then balanced = rebalance(tbl, o) end        -- widths= on a .csv div

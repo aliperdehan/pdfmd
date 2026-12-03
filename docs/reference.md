@@ -2340,7 +2340,8 @@ Unchanged tables cost one extra Pandoc pass but no extra engine run. LaTeX PDF b
 measure with the engine being tried in the resolved LaTeX chain, re-exporting the LaTeX on fallback. Exports (`--to latex`, `--to typst`, Word,
 ODT, HTML, EPUB and other formats) run no measuring engine and keep count with one NOTE when measure was requested.
 A failed measurement keeps count for that build with one WARN naming the cause; the normal build continues.
-If a measurement record does not match its table’s rows and cells, that table uses count instead.
+If a measurement record is missing its cell array or does not match its table’s rows and cells,
+that table uses count and pdfmd reports the mismatch.
 
 `pdfmd-options: {table-style: spaced}` adds space between rows of a LaTeX longtable when the width
 filter estimates that at least one cell will wrap. The default is `off`. The style changes the row

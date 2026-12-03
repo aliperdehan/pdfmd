@@ -1,5 +1,12 @@
 # Changelog — pdfmd.py
 
+## v3.34.340 — 2026-12-03
+
+Pre-edit state: commit `120385a`. [tables] A metadata-supplied measurement record
+could fail in Lua if the record, its cell array or one of its rows had the wrong type.
+Treat those records as shape mismatches and report the per-table count fallback. The
+LaTeX export regression failed before and passes on Pandoc 3.13 and 3.1.3.
+
 ## v3.34.339 — 2026-12-03
 
 Pre-edit state: commit `25106fc`. [tables] Python could accept a character budget
