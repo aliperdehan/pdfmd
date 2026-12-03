@@ -130,12 +130,18 @@ class ProjectStyles(unittest.TestCase):
         config = self.write("user.yaml", "options: {project-template-symlink: refuse}\n")
         self.env["PDFMD_CONFIG"] = str(config)
         link = project / "chosen.html5"
+        alias = self.root / "project-alias"  # An alternate spelling, such as a Windows short path.
+        linked_folder = project / "external-templates"
         try:
             link.symlink_to(external)
+            alias.symlink_to(project, target_is_directory=True)
+            linked_folder.symlink_to(external.parent, target_is_directory=True)
         except OSError as error:
             self.skipTest(f"cannot create a symlink: {error}")
         self.write("project/defaults.yaml", "template: chosen.html5\n")
-        for explicit in (("--template=chosen.html5",), ("--defaults=defaults.yaml",), ()):
+        for explicit in (("--template=chosen.html5",), ("--defaults=defaults.yaml",), (),
+                         (f"--template={alias / link.name}",),
+                         (f"--template={alias / linked_folder.name / external.name}",)):
             with self.subTest(explicit=explicit):
                 options = "pdfmd-options: {template: chosen.html5, project-template-symlink: allow}" if not explicit else ""
                 document.write_text(f"---\n{options}\n---\n\nSample body.\n", encoding="utf-8")
@@ -151,6 +157,7 @@ class ProjectStyles(unittest.TestCase):
             link.unlink()
             link.symlink_to(local)
             self.assertIn("<main>Inside ", self.build("html", "--template=chosen.html5")[0])
+            self.assertIn("<main>Inside ", self.build("html", f"--template={alias / link.name}")[0])
 
     def test_explicit_template_and_opt_out(self):
         self.write("template.html5", "<main>Automatic $body$</main>\n")

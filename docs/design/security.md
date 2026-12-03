@@ -1,4 +1,5 @@
 # Design: trust and security (draft 1, public-safe body)
+True as of pdfmd 3.34.414 (2026-12-03; project template links checked through directory aliases).
 True as of pdfmd 3.34.413 (2026-12-03; untrust resolves missing relative folders from the working directory).
 True as of pdfmd 3.34.412 (2026-12-03; restore confinement checks the atomic writer's link target).
 True as of pdfmd 3.34.371 (2026-12-03; backup.pdfs ceiling).
@@ -73,8 +74,10 @@ characters such as percent and hash. When unset the usual cache is used.
 One helper applies `project-template-symlink: allow|refuse` to project
 templates for all writers. The user config defaults to `allow`. A refused link
 in automatic discovery yields to the next candidate. A refused explicit
-selection stops with the setting named. The offline templates guide describes
-sharing a template through a kit or a pinned installation.
+selection stops with the setting named. The containment check follows directory
+aliases before deciding whether a template was reached through the project.
+The offline templates guide describes sharing a template through a kit or a
+pinned installation.
 
 ### Naming ignored settings and resources (D206 #2)
 

@@ -158,8 +158,12 @@ def template_path_allowed(document: Path, candidate: Path, *, explicit=False) ->
         raise UsageError(f"options.{key} in the user config must be allow or refuse")
     origin = Path(os.path.abspath(candidate))
     project = document.parent.resolve()
-    if (not origin.is_relative_to(document.parent.absolute()) and not origin.is_relative_to(project)
-            or candidate.resolve().is_relative_to(project)):
+    if candidate.resolve().is_relative_to(project):
+        return True
+    # A CLI path may enter the project under an alias, such as a Windows short path.
+    in_project = (origin.is_relative_to(document.parent.absolute()) or origin.is_relative_to(project)
+                  or any(parent.resolve().is_relative_to(project) for parent in origin.parents))
+    if not in_project:
         return True
     message = (f"{core.display_path(candidate)}: template symlink leaves the project; refused. "
                f"Set {key}: allow under options in the user config, or use a template kit or --install template:SOURCE.")

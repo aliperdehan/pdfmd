@@ -1,5 +1,16 @@
 # Changelog — pdfmd.py
 
+## v3.34.414 — 2026-12-03
+
+Pre-edit state: commit `7cde06a9`. A CLI template path can use a different spelling of
+the project directory, such as a short Windows path. The refusal check compared only
+the path's spelling to the canonical project directory, so it accepted a link under
+that alias. Check the resolved parent directories as well as the original path.
+A directory alias reproduces the Windows CI result with Pandoc 3.1.3 and 3.13.
+The regression covers outgoing file and directory links, direct external templates
+and links within the project. All 21 project style tests pass with Pandoc 3.13.
+Windows itself was unavailable.
+
 ## v3.34.413h — 2026-12-03
 
 Pre-edit state: commit `2e6eb0cc`. Since 3.34.410, Pandoc 3.1.3 produces the named wavy and
