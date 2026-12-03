@@ -1900,6 +1900,7 @@ folder for its documents. The older Lua-only trust list still applies to Lua.
 - `max-output-mb` limits output size before a warning. Explicit CLI zero turns the budget off.
 - `bundle-max-mb` caps attached resources, including during assembly. Zero requests the default of 100 MB.
 - `build-log-keep` caps the number of ordinary build records retained per document.
+- `build-log-max-size` caps individual build records in KB.
 
 ### Installation source and updates
 

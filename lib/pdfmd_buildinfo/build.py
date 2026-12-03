@@ -212,8 +212,14 @@ def resolve_build_log(md_path: Path, metadata_files: list[Path]) -> tuple[str, i
 
     keep = resolve(md_path, metadata_files, "build-log-keep", BUILD_LOG_KEEP, retention,
                    include_metadata=md_path.suffix.lower() in (".md", ".markdown", ".qmd"))
-    kilobytes = core.option_flag_number(option("build-log-max-size"))
-    return mode, keep, int(kilobytes) if kilobytes and kilobytes > 0 else BUILD_LOG_KILOBYTES
+    def record_size(value):
+        number = core.option_flag_number(value)
+        return int(number) if number and 0 < number < float("inf") else BUILD_LOG_KILOBYTES
+
+    kilobytes = resolve(md_path, metadata_files, "build-log-max-size", BUILD_LOG_KILOBYTES, record_size,
+                        rank=lambda value: value or float("inf"),
+                        include_metadata=md_path.suffix.lower() in (".md", ".markdown", ".qmd"))
+    return mode, keep, kilobytes
 
 
 def build_record_folders(md_path: Path, metadata_files: list[Path] | None = None) -> list[Path]:

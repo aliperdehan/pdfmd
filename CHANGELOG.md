@@ -1,5 +1,12 @@
 # Changelog — pdfmd.py
 
+## v3.34.367 — 2026-12-03
+
+Pre-edit state: commit `2c2ab43`. A project could store a larger build record than the
+user configured. Clamp the KB cap, including fractional values that previously rounded to
+an unlimited record. Tests cover all permission sources and use the CLI to build and read
+back a record clipped at the user limit.
+
 ## v3.34.366 — 2026-12-03
 
 Pre-edit state: commit `8f17b83`. A project could keep more build records than the user

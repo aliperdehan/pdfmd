@@ -334,7 +334,7 @@ def build_parser() -> argparse.ArgumentParser:
                         help="the record of each build, kept in the cache for debugging afterwards (on, failed: only a build "
                              "that failed, off). Includes TeX Live and loaded LaTeX package versions where available. "
                              "Also `pdfmd-options: {build-log: failed}`; `build-log-keep` and "
-                             "`build-log-max-size` (KB) are settings too; project retention can only tighten by default")
+                             "`build-log-max-size` (KB) are settings too; project size and retention caps can only tighten by default")
     parser.add_argument("--last-build", action="store_true",
                         help="print the newest record of FILE's build (see --build-log)")
     parser.add_argument("--failed", action="store_true", help="with --last-build: the newest record of a build that failed")

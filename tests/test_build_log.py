@@ -400,5 +400,20 @@ class KeepLimit(LimitProject):
         self.assert_clamped_build("build-log-keep")
 
 
+class SizeLimit(LimitProject):
+    def test_user_ceiling_for_build_records(self):
+        self.assert_policy("build-log-max-size", "{build-log-max-size: 2}", "{build-log-max-size: 1}",
+                           "{build-log-max-size: 20}", (2, 1, 20),
+                           lambda: build.resolve_build_log(self.source, [])[2])
+
+    def test_build_enforces_the_limit(self):
+        self.configure("{build-log-max-size: 2}")
+        self.put("{build-log-max-size: 20}")
+        self.assert_clamped_build("build-log-max-size", "--verbose", "--build-log", "on")
+        done = self.command(self.source, "--last-build")
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.assertIn("bytes cut out of the middle (build-log-max-size)", done.stdout)
+
+
 if __name__ == "__main__":
     unittest.main()
