@@ -53,6 +53,17 @@ def pipe_contexts(text: str, reader: str | None):
     """Scan runs at one blockquote depth. Keep the original prefixes for edits."""
     source = text.split("\n")
     visible = visible_lines(text, reader)
+    containers = []
+    paragraph_open = False
+    for index, line in enumerate(visible):
+        relative, continued = continue_containers(line.expandtabs(4), containers)
+        same_container = continued == len(containers)
+        del containers[continued:]
+        content = open_containers(relative, containers, paragraph_open=paragraph_open and same_container)
+        if ATX_START_RE.match(content.rstrip("\r")):
+            visible[index] = ""
+        content = content.strip()
+        paragraph_open = bool(content and not PARAGRAPH_BOUNDARY_RE.match(content))
     prefixes = [QUOTE_PREFIX.match(line)[0] for line in source]
     offset = 0
     for depth, group in groupby(prefixes, key=lambda prefix: prefix.count(">")):
@@ -66,17 +77,6 @@ def pipe_contexts(text: str, reader: str | None):
             # again inside a quote, where fences and raw blocks start after >.
             masked = [quoted if outer.strip() else "" for quoted, outer in
                       zip(visible_lines("\n".join(lines), reader), masked)]
-        containers = []
-        paragraph_open = False
-        for index, line in enumerate(masked):
-            relative, continued = continue_containers(line.expandtabs(4), containers)
-            same_container = continued == len(containers)
-            del containers[continued:]
-            if continued and ATX_START_RE.match(relative.rstrip("\r")):
-                masked[index] = ""
-            content = open_containers(relative, containers, paragraph_open=paragraph_open and same_container)
-            content = content.strip()
-            paragraph_open = bool(content and not PARAGRAPH_BOUNDARY_RE.match(content))
         yield offset, lines, masked, quotes
         offset = end
 

@@ -110,6 +110,14 @@ class Source(unittest.TestCase):
                         self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
                         self.assertEqual(source.read_text(encoding="utf-8"), text)
 
+    def test_fix_tables_preserves_headings_in_a_quote_nested_in_a_list(self):
+        from pdfmd_tables.prepass import repair_pipe_tables
+
+        for marker in ("> ", "> > "):
+            with self.subTest(marker=marker):
+                text = f"10. Item\n\n    {marker}## A | B\n    {marker}### C | D\n"
+                self.assertEqual(repair_pipe_tables(text, "widest", reader="gfm"), (text, []))
+
     def test_skips_grid_tables_and_literal_blocks(self):
         sys.path.insert(0, str(ROOT / "lib"))
         self.addCleanup(sys.path.pop, 0)

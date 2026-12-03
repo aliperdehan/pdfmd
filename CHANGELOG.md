@@ -1,5 +1,13 @@
 # Changelog — pdfmd.py
 
+## v3.34.397 — 2026-12-03
+
+Pre-edit state: commit `f400da6f`. [tables] Headings inside blockquotes in
+four-space list continuations could enter pipe-table repair. Detect heading
+boundaries while tracking list and quote containers across the source. The
+nested quote regressions failed before and passed after, alongside the previous
+list and quote repair cases.
+
 ## v3.34.396a — 2026-12-03
 
 Pre-edit state: commit `1c076ab4`. The new Obsidian comment fixture expected
