@@ -13,7 +13,7 @@ import re
 import sys
 from pathlib import Path
 
-from pdfmd_base import LIVE_CITATION_PATH, core
+from pdfmd_base import LIVE_CITATION_PATH, UsageError, core
 
 from pdfmd_base import pandoc_run
 from pdfmd_log import emit
@@ -78,7 +78,7 @@ def locate(name, folders, document=None, metadata_files=(), *, no_auto=None):
     return next((folder / path for folder in folders if (folder / path).is_file()), path)
 
 
-def read_entries(path):
+def read_entries(path, *, on_preamble=None):
     """(entries as (key, original), render function), or None for an unreadable/unsupported source.
     Case matters for citation identifiers, as it does in Pandoc.
     """
@@ -87,6 +87,10 @@ def read_entries(path):
         suffix = path.suffix.lower()
         if suffix in (".bib", ".bibtex", ".biblatex"):
             items, tail = core.parse_bibliography(text)
+            if on_preamble is not None and "preamble" in text.casefold():
+                commands, _ = core.parse_bibliography(text, any_column=True)
+                if any(item["kind"] == "preamble" for item in commands):
+                    on_preamble(path)
 
             def render(kept):
                 return "".join(item["gap"] + (item["text"] if id(item) in kept or not item["key"] else "")
@@ -211,14 +215,39 @@ def merge_inline_references(document, metadata_files, front):
 def merge_sources(sources, metadata_files, arguments, no_auto=None, *, native_latex=False):
     """Accumulated citation metadata, with at most one warning per clashing key per build."""
     folders = resource_folders(sources, metadata_files)
+    setting = "outside-project-bibliography"
+    policy = str(core.deferred("pdfmd_config.limits", "user_option")(setting, "allow")).strip().casefold()
+    if policy not in ("allow", "refuse"):
+        raise UsageError(f"options.{setting} in the user config must be allow or refuse")
+    project = sources[0].resolve().parent
     guard = LIVE_CITATION_PATH.get()
     keys = CitationKeys()
     references, bibliographies, files = [], [], set()
     declared = False
     parsed_files = {}
 
+    def reported(path, code, message):
+        seen = core.BUILD.setdefault("outside-bibliography-warnings", set())
+        if (code, path) not in seen:
+            seen.add((code, path))
+            emit("warning", code, f"WARN  {core.display_path(path)}: {message}", file=sys.stderr, source=path)
+
+    def outside(path):
+        return not (folders[0] / path).resolve().is_relative_to(project)
+
     def checked(path):
-        return guard(folders[0] / path) if guard is not None else path
+        if guard is not None:
+            path = guard(folders[0] / path)
+        if path is not None and policy == "refuse" and outside(path):
+            reported((folders[0] / path).resolve(), "outside-bibliography-refused",
+                     f"outside-project bibliography refused. Set {setting}: allow under options in the user config.")
+            return None
+        return path
+
+    def raw_tex(path):
+        reported(path, "outside-bibliography-raw-tex",
+                 f"outside-project bibliography contains a BibTeX @preamble (raw TeX). "
+                 f"Set {setting}: refuse under options in the user config to refuse outside bibliographies.")
 
     def read(path):
         path = checked(path)
@@ -226,7 +255,7 @@ def merge_sources(sources, metadata_files, arguments, no_auto=None, *, native_la
             return None
         path = path.resolve()
         if path not in parsed_files:
-            parsed_files[path] = read_entries(path)
+            parsed_files[path] = read_entries(path, on_preamble=raw_tex) if outside(path) else read_entries(path)
         return parsed_files[path]
 
     ordered = layers(sources, metadata_files, arguments)

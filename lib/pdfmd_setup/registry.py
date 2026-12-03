@@ -37,6 +37,7 @@ ON_OFF = (("on", "yes"), ("off", "no"))
 UNSET = {
     **{f"options.{permission(name)}": "off: project files may only tighten this limit" for name in LIMITS},
     "options.allow-document-tool-paths": "off: project files may name tools by name only",
+    "options.outside-project-bibliography": "allow outside files and warn about raw TeX",
     "options.version-check": "off", "options.version-check-cache-hours": "24 hours",
     "author": "none", "lang": "none",
     "papersize": "US Letter (A4 in WeasyPrint)", "fontsize": "10 pt LaTeX, 11 pt Typst",
@@ -119,7 +120,7 @@ UNSET = {
 
 # Settings that belong to this computer, not to a folder: a folder's setup (pdfmd --setup DIR) cannot set them.
 MACHINE = frozenset({*(f"options.{permission(name)}" for name in PERMISSIONS),"setup-ui", "translit", "disabled", "user-path", "kits", "options.cache.max-mb",
-                     "options.version-check", "options.version-check-cache-hours"})
+                     "options.version-check", "options.version-check-cache-hours", "options.outside-project-bibliography"})
 
 # What `pdfmd --setup DIR` offers (v3.29.29), by the key of the row: the `options:` a document's build reads through its folder
 # layers (first_pdfmd_option / option_sources, or config_options(document)), and the metadata rows below. A row that is not here
@@ -962,6 +963,9 @@ def _settings(choice, text, no_auto_kinds, setup_ui_choices, on_off) -> list[Set
                  "Checks and limits") for name in LIMITS),
         choice("options.allow-document-tool-paths", "Let project files pin executable and Lua reader paths", on_off, "",
                "User config only. For one run, use --allow-document-limits tool-paths.", "Checks and limits"),
+        choice("options.outside-project-bibliography", "Bibliographies outside the document's folder",
+               (("allow", "allow outside files and warn about raw TeX"), ("refuse", "refuse all outside bibliographies")),
+               "", "User config only. The file's resolved path determines whether it is outside.", "Checks and limits"),
         choice("options.chatter", "How much a build says",
                (("off", "errors on stderr"), ("result", "the final OK line"), ("warnings", "results, warnings and errors"),
                 ("normal", "usual build output"), ("verbose", "discovery and commands"), ("debug", "engine diagnostics too")),

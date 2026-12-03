@@ -24,6 +24,7 @@ LIMITS = (
 TOOL_PATHS = "tool-paths"
 PERMISSIONS = (*LIMITS, TOOL_PATHS)
 PREFIX = "allow-document-"
+USER_ONLY = ("outside-project-bibliography",)
 MISSING = object()
 _REPORTED: ContextVar[set | None] = ContextVar("document_limit_warnings", default=None)
 
@@ -65,14 +66,21 @@ def _first_report(path: Path, kind: str, name: str) -> bool:
 def project_options(path: Path, options: dict) -> dict:
     denied = [key for key in options if isinstance(key, str)
               and key.replace("_", "-").startswith(PREFIX)]
+    user_only = [key for key in USER_ONLY if key in options]
+    if user_only:
+        settings = ", ".join(user_only)
+        if _first_report(path, "user-option", settings):
+            emit("warning", "document-user-setting",
+                 f"WARN  {core.display_path(path)}: {settings} ignored here. Set it under options in the user config.",
+                 file=sys.stderr, source=path)
     if not denied:
-        return options
+        return {key: value for key, value in options.items() if key not in user_only} if user_only else options
     keys = ", ".join(sorted(denied))
     if _first_report(path, "permission", keys):
         emit("warning", "document-limit-permission",
              f"WARN  {core.display_path(path)}: {keys} cannot grant permission here; "
              "use the user config or --allow-document-limits for this run", file=sys.stderr, source=path)
-    return {key: value for key, value in options.items() if key not in denied}
+    return {key: value for key, value in options.items() if key not in denied and key not in user_only}
 
 
 def option_value(options: dict, name: str):
@@ -90,12 +98,18 @@ def _in_folder(path: Path, folder: Path) -> bool:
         return False
 
 
-def granted(name: str) -> bool:
+def user_option(name: str, default=None):
     from . import global_config_layers
 
     user = next((data.get("options") for kind, _, data in global_config_layers() if kind == "user"), {})
+    value = option_value(user, name)
+    return default if value is MISSING else value
+
+
+def granted(name: str) -> bool:
     return (any(name in group for group in core.ALLOW_DOCUMENT_LIMITS_CLI)
-            or core.option_flag(option_value(user, permission(name))) is True)
+            or core.option_flag(user_option(permission(name))) is True)
+
 
 
 def trusted_roots(document: Path):

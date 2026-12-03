@@ -169,6 +169,7 @@ OPTIONS: dict[str, str | Omitted] = {
     "css": "options.css", "css-scope": "options.css-scope",
     "typst-line-spacing": "options.typst-line-spacing",
     "figure-fit": "options.figure-fit",
+    "outside-project-bibliography": "options.outside-project-bibliography",
     "bibliography-line-spacing": "options.bibliography-line-spacing",
     "csl": Omitted("document", "a per-document CSL file or a mapping with a bibliography-line-spacing alias"),
     "csl.file": Omitted("document", "a per-document CSL file"),

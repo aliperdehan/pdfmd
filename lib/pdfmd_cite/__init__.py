@@ -331,7 +331,8 @@ def csl_args(sources: list[Path], metadata_files: list[Path], pandoc_options: li
     return pandoc_options
 
 
-BIB_ENTRY_START_RE = re.compile(r"^[ \t]*@[ \t]*([A-Za-z]+)[ \t]*([{(])", re.MULTILINE)
+BIB_ENTRY_RE = re.compile(r"@[ \t]*([A-Za-z]+)[ \t]*([{(])")
+BIB_ENTRY_START_RE = re.compile(r"^[ \t]*" + BIB_ENTRY_RE.pattern, re.MULTILINE)
 
 
 def bib_entry_end(text: str, opener_index: int) -> int | None:
@@ -355,13 +356,14 @@ def bib_entry_end(text: str, opener_index: int) -> int | None:
     return None
 
 
-def parse_bibliography(text: str) -> tuple[list[dict], str]:
+def parse_bibliography(text: str, *, any_column: bool = False) -> tuple[list[dict], str]:
     """The entries of a BibTeX/BibLaTeX file -- {kind, key, text, gap} with ``gap`` the
     text between the previous entry and this one -- and the text after the last."""
     items: list[dict] = []
     position = previous = 0
+    pattern = BIB_ENTRY_RE if any_column else BIB_ENTRY_START_RE
     while True:
-        match = BIB_ENTRY_START_RE.search(text, position)
+        match = pattern.search(text, position)
         if match is None:
             break
         end = bib_entry_end(text, match.end() - 1)

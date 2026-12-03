@@ -1927,6 +1927,17 @@ Known and separately trusted Lua files still use their recorded digests.
 Folder trust is configured only through the user's lists. `--show-config`
 reports each entry with the file that supplies it.
 
+### Outside-project bibliographies
+
+In the user config, set `options.outside-project-bibliography` to `allow`
+(the default) or `refuse`. pdfmd compares each resolved bibliography file to
+the primary document's directory, so a link to an outside file counts as outside.
+The default permits shared bibliographies, including BibTeX and CSL JSON or
+YAML. An outside BibTeX `@preamble` emits `outside-bibliography-raw-tex`
+because it can carry raw TeX. `refuse` skips outside bibliography files and
+emits `outside-bibliography-refused`. Local files and inline references still
+participate in citation resolution.
+
 ### Document limits
 
 For a limit covered by this policy, the user config, global metadata and any

@@ -1,5 +1,5 @@
 # Design: trust and security (draft 1, public-safe body)
-True as of pdfmd 3.34.383 (2026-12-03; executable pins).
+True as of pdfmd 3.34.384 (2026-12-03; outside bibliographies).
 Marks: [exists] found in the checkout by that script; [docs] documented (README, docs/reference.md, `--help`, the `--setup` registry); [entry] only in an old entry, never re-checked.
 History: notes entries 3bt/3bu (Quarto trust model), 3du point 8 and 18 (kit trust, folder options), D126 + 3di + 3en (`--security`), 3ff + 3fk (untrusted documents for agents), D151 (code-running kits), 3dl (fetched templates), the audit reports R-series (security findings: fixed by lane f).
 
@@ -42,6 +42,13 @@ A Lua reader still uses the Lua trust checks. Paths can come from the user
 config or the command line. The shared permission `allow-document-tool-paths`
 allows paths from project layers, as do `--allow-document-limits tool-paths`
 and explicit folder trust for the document and settings file.
+
+### Outside-project bibliographies (D207 #5)
+
+The bibliography merge resolves paths before comparing them to the primary
+document's folder. The user setting `outside-project-bibliography` defaults
+to `allow`. An outside BibTeX `@preamble` warns that it is raw TeX. `refuse`
+skips outside bibliography sources, with a warning naming the setting.
 
 ## 4. Gaps, known and measured
 - SURVEY 2026-12-02 (Terra, read-only; notes/design/audit/reports-2026-12-02/security-survey.md): a PARTIAL per-route inventory; most engine cells are STILL UNKNOWN, so a `strict` level cannot yet be promised per route. Verified gaps: the native renderer's local image loader joins relative paths to the base folder without a containment check (an image `../outside.png` is read); direct `.tex` and direct Office routes skip the Pandoc Lua checks; the whole-file `.qmd` route runs Quarto with none of pdfmd's trust machinery; diagram timeouts apply only when the runner and Python are found. Suggested design starting point: refuse a route when pdfmd cannot VERIFY the requested restriction, naming the fix.

@@ -229,6 +229,45 @@ class Layers(Tree):
                 for resource in resources:
                     self.assertIn(resource.resolve().as_posix(), tex)     # paths reach BibTeX/Biber literally, including `_`
 
+    def test_outside_bibliography_keeps_its_cached_copy_and_names_raw_tex(self):
+        original = self.bib("../refs%2024.bib", "outside", "Outside Book")
+        original.write_text(original.read_text(encoding="utf-8") + '@PREAMBLE{"example"}\n', encoding="utf-8")
+        self.write("d.md", "---\nbibliography: ../refs%2024.bib\n---\n[@outside]\n")
+        done = self.run_pdfmd("--biblatex", target="tex")
+        tex = self.output(done, "tex")
+        aliases = list((self.root / "cache").rglob("*.bib"))
+        self.assertEqual(len(aliases), 1)
+        self.assertEqual(aliases[0].read_bytes(), original.read_bytes())
+        self.assertIn(aliases[0].resolve().as_posix(), tex)
+        self.assertIn("raw TeX", done.stderr)
+        self.assertIn("outside-project-bibliography: refuse", done.stderr)
+
+    def test_refusal_excludes_outside_data_from_metadata_and_cli(self):
+        self.bib("../outside.bib", "outside", "Outside BibTeX")
+        self.write("../outside.json", '[{"id":"json","type":"book","title":"Outside JSON"}]\n')
+        self.write("../outside.yaml", "references: [{id: yaml, type: book, title: Outside YAML}]\n")
+        self.bib("local.bib", "local", "Local Book")
+        self.write("d.md", "---\nbibliography: [../outside.bib, ../outside.yaml, local.bib]\n"
+                   "pdfmd-options: {outside-project-bibliography: allow}\n---\n"
+                   "[@local; @outside; @json; @yaml]\n")
+        flag = ("--bibliography", "../outside.json")
+        allowed = self.run_pdfmd(*flag)
+        for name in ("BibTeX", "JSON", "YAML"):
+            self.assertIn("Outside " + name, self.output(allowed))
+        self.assertNotIn("raw TeX", allowed.stderr)
+
+        self.env["PDFMD_CONFIG"] = str(self.write("../../user.yaml",
+                                                 "options: {outside-project-bibliography: refuse}\n"))
+        denied = self.run_pdfmd(*flag, "--json")
+        html = self.output(denied)
+        self.assertIn("Local Book", html)
+        for extension in ("bib", "json", "yaml"):
+            self.assertIn("outside." + extension, denied.stderr)
+        self.assertIn("outside-project-bibliography: allow", denied.stderr)
+        self.assertIn("outside-bibliography-refused", denied.stdout)
+        for name in ("BibTeX", "JSON", "YAML"):
+            self.assertNotIn("Outside " + name, html)
+
     def test_a_file_beside_the_document_keeps_its_name_in_the_native_writers(self):
         """Pandoc 3.1.3 writes the bibliography command with every `_` of a long absolute path escaped (Pandoc issue 7414), which broke
         natbib in a temporary folder whose name has one; the name as written is what 3.33.231 and earlier gave it."""

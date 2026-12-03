@@ -3895,6 +3895,10 @@ names through the resource path and gives Pandoc's Typst PDF builds `--root=/`, 
 bibliography files remain reachable. An explicit root in `--pdf-engine-opt` is kept. A standalone `--to typst` export keeps absolute resource
 names: compile it with `typst compile --root=/ file.typ file.pdf`. A direct `.typ` input keeps Typst's own project root.
 
+Use `outside-project-bibliography: refuse` under `options:` in the user config
+to skip bibliographies outside the document's directory. The default allows them
+and warns when an outside BibTeX file contains an `@preamble` carrying raw TeX.
+
 **Finding missing bibliography entries.** The `bib` auto kind is on by default. If cited keys are absent from all the
 sources above, pdfmd searches a finite list of local `.bib`, `.bibtex` and `.biblatex` files once per build, even when
 `bibliography:` or `references:` already supplies some keys. Candidates are files directly in the document's accessory

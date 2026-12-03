@@ -1,5 +1,14 @@
 # Changelog — pdfmd.py
 
+## v3.34.384 — 2026-12-03
+
+Pre-edit state: commit `27b6fc31`. A shared bibliography could contain a BibTeX
+preamble without a diagnostic. Bibliography merging now warns about raw TeX in outside
+files, preserving the existing native LaTeX cache copy. The user can set
+`outside-project-bibliography: refuse` to skip outside files, with a diagnostic naming the
+setting. Before the change the cache copy matched but the warning and refusal were
+absent. The regressions pass on Pandoc 3.13 and 3.1.3 for BibTeX, CSL JSON and CSL YAML.
+
 ## v3.34.383 — 2026-12-03
 
 Pre-edit state: commit `55e21f16`. Project settings could pin a program by path,

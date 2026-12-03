@@ -1,5 +1,5 @@
 # Design: citations, bibliographies and excerpts (draft 1, public-safe body)
-True as of pdfmd 3.34.347 (2026-12-03; defaults path expansion checked with Pandoc 3.13 and 3.1.3).
+True as of pdfmd 3.34.384 (2026-12-03; outside-project bibliography policy checked with Pandoc 3.13 and 3.1.3).
 True as of pdfmd 3.34.336 (2026-12-03).
 True as of pdfmd 3.34.278 (2026-12-01; fact-parity audit that day). Re-check: names, files and versions against the checkout (the maintainer's script).
 Marks: [exists] found in the checkout by that script; [docs] documented (README, docs/reference.md, the `--setup` registry); [entry] only in an old entry, never re-checked.
@@ -20,6 +20,8 @@ History: notes entries 3bo, 3fq, 3fr, 3fs, 3fp, D52/D53, D60-D61, D79-D83, D103,
 - Pandoc merges `bibliography:` and `references:` inside one layer (a key in both: `references:` wins silently). pdfmd passes layers as separate metadata files, so before D61 a nearer layer's `bibliography:` REPLACED a farther one and a layer's `.bib` was dropped silently. Now every layer's sources ADD UP. Precedence on a clashing key, highest first: command-line bibliography flags > explicitly selected `-y` files (including a folder's `.pdfmd/metadata.yaml`) > the document's front-matter `references:` > its `bibliography:` > the document's metadata files (`references:` then `bibliography:`) > down the layers (document's `metadata/`, parents' `metadata/` per `metadata-parents`, folder layers, the global setup). Explicit `-y` files compete in their selected order under `--metadata-precedence`, regardless of metadata class. EVERY clash WARNs (key, winner, loser). `-V references=` is not a citation source.
 - Automatic `.bib` search (auto kind `bib`; `--no-auto bib`): runs when no `bibliography:`/`references:` is set and the text cites, and ALSO when some cited keys are in none of the given files (then the candidates are searched for the MISSING keys and the files that hold them are added; one search per build, a key in no file stays missing = Pandoc's own warning). Candidates: BibTeX-family files directly in the document's, accessory and metadata folders only (D83: the rule is fine as built; revisit only when a real document shows a pitfall). [entry]
 - Key aliases (`citation-aliases: {short: existing-key}`, built; entry 3bo asked for it): a pre-citeproc step rewrites citation ids so `@crc` resolves to `crc97` without renaming keys. No `.bib`-level alias works with citeproc (`ids={}` is ignored, `@alias` entries print "n.d."). [exists: lib/pdfmd_cite/aliases.py]
+- The user config can refuse bibliography files resolved outside the primary document folder.
+  The default allows them and warns about raw TeX in outside BibTeX preambles. [D207 #5]
 - Native LaTeX bibliography paths keep literal underscores. A resolved path containing TeX syntax such as `%`
   is represented by a byte-for-byte copy in the bibliography cache, which survives a standalone LaTeX export.
   Unresolved names retain Pandoc's escaping. [docs; 3.34.292]
