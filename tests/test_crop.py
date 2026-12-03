@@ -751,7 +751,9 @@ class Pictures(unittest.TestCase):
         project = self.dir / ".pdfmd"
         project.mkdir()
         settings = project / "config.yaml"
-        settings.write_text("options: {poppler-path: 'local tools'}\n", encoding="utf-8")
+        # Since 3.34.383 a folder pin is a path only with the user's permission (switch below); a bare
+        # name is searched on PATH, so the pin names the folder in full.
+        settings.write_text(f"options: {{poppler-path: '{(self.dir / 'local tools').as_posix()}'}}\n", encoding="utf-8")
 
         for pinned, expected in ((True, "pdftoppm"), (False, "pdftocairo")):
             if not pinned:
@@ -759,7 +761,8 @@ class Pictures(unittest.TestCase):
             for args in (("--to", "png", "--image-dpi", "72"), ("--crop", "--crop-pad", "0")):
                 with self.subTest(pinned=pinned, args=args):
                     marker.unlink(missing_ok=True)
-                    done = self.run_pdfmd("formula.pdf", *args,
+                    # A folder may only pin a program path with the user's permission (3.34.383).
+                    done = self.run_pdfmd("formula.pdf", *args, "--allow-document-limits", "tool-paths",
                                           path=str(self.dir / "local tools"), config=str(config))
                     self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
                     self.assertEqual(set(marker.read_text(encoding="utf-8").splitlines()), {expected})

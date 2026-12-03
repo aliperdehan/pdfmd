@@ -146,7 +146,9 @@ class Build(unittest.TestCase):
         for extra in ((), ("other.md", "-j", "1"), ("other.md", "-j", "2")):
             with self.subTest(extra=extra):
                 log.unlink(missing_ok=True)
-                done = self.run_pdfmd("shelf/novel.epub", *extra, "--to", "html", "--self-contained", calibre=False)
+                # A folder may only pin a program path with the user's permission (3.34.383).
+                done = self.run_pdfmd("shelf/novel.epub", *extra, "--to", "html", "--self-contained",
+                                      "--allow-document-limits", "tool-paths", calibre=False)
                 self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
                 calls = log.read_text(encoding="utf-8")
                 self.assertIn("--extract-media=media", calls)

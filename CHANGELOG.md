@@ -1,5 +1,19 @@
 # Changelog — pdfmd.py
 
+## v3.34.413d — 2026-12-03
+
+Pre-edit state: commit `77eaf6e0`. The full suite on 3.34.413 found two modules that pin a
+program path in a folder's `.pdfmd/config.yaml` and expect it to win: `test_crop` (a
+folder `poppler-path` beats the machine renderer) and `test_ebook_input` (the books
+folder's `pandoc-path` survives unpacking). Since 3.34.383 a folder may only pin a program
+path with the user's permission, so the pin was ignored and the tests failed as designed.
+Both tests now pass the one-run switch `--allow-document-limits tool-paths`, which keeps
+checking what they were written for; the crop test also names the folder pin in full,
+because a bare name in a folder layer is now searched on PATH as a program name. The
+landing check of that batch ran only the modules it touched. Tests only; no shipped code
+changed. `test_crop` (2 failures) and `test_ebook_input` (3 errors) failed before and pass
+after.
+
 ## v3.34.413c — 2026-12-03
 
 Pre-edit state: commit `3fdbfe9c`. The kit resource precedence test compared a
