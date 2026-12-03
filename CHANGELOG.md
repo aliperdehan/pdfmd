@@ -1,5 +1,13 @@
 # Changelog — pdfmd.py
 
+## v3.34.312 — 2026-12-03
+
+Pre-edit state: commit `c31bf0b`. Excerpt discovery compared document ancestors with the
+.pdfmd directory itself, so it crossed inherit: false when choosing a record. Compare
+with the containing folder, as metadata discovery does. The CLI regression verifies the
+parent record stays byte-for-byte unchanged and that a deeper document can still select
+the boundary folder's record. Existing explicit and inherited lookup tests pass.
+
 ## v3.34.311 — 2026-12-03
 
 Pre-edit state: commit `69e0d30`. Excerpt detachment inserted locators directly into

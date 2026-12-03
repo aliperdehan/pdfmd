@@ -433,6 +433,17 @@ pdfmd-options: {excerpt-prefix: Ex_1-local}
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn("further file ignored", result.stderr)
 
+    def test_excerpt_discovery_stops_at_inherit_false(self):
+        self.command("add", "--key", "parent")
+        parent = self.root / "excerpts.json"
+        original = parent.read_bytes()
+        self.write("child/.pdfmd/config.yaml", "inherit: false\noptions: {metadata-parents: all}\n")
+        self.command("add", "--in", "child", "--key", "child")
+        self.assertEqual(parent.read_bytes(), original)
+        self.assertEqual(self.command("list", "--in", "child")[0]["key"], "child")
+        self.write("child/deeper/draft.md", "A draft.\n")
+        self.assertEqual(self.command("list", "--in", "child/deeper/draft.md")[0]["key"], "child")
+
     def test_two_writers_reread_under_the_lock(self):
         processes = [subprocess.Popen([sys.executable, str(ROOT / "scripts" / "pdfmd"), "--excerpts", "add",
                                        "--key", "glass", "--json"], cwd=self.root,

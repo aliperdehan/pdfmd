@@ -54,7 +54,7 @@ def discover(document, metadata, verbose=False):
     # Reuse the bounded parent/layer rules, including inherit:false boundaries.
     from pdfmd_metadata import parse_depth
     depth = parse_depth(core.first_pdfmd_option(document, metadata, "metadata-parents"))
-    boundary = next((directory for directory, data, _ in core.folder_walk(str(document.parent))
+    boundary = next((directory.parent for directory, data, _ in core.folder_walk(str(document.parent))
                      if data is not None and str(data.get("inherit", True)).strip().casefold() in ("false", "no", "off", "0")), None)
     directories = [document.parent]
     if boundary != document.parent:
