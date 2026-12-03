@@ -2460,7 +2460,7 @@ Rows are counted from the header. Taller content can increase the row height.
 line from the resolved paper and orientation, horizontal margins and font size. It divides the available
 width by 0.45 times the font size, rounding down. This assumes an average character width of 0.45 em.
 If pdfmd cannot resolve a width or a font size, it uses 95 characters. Set a different positive whole-number
-fallback with `table-chars` in `pdfmd-options`, the config or `--setup`. Write the value in
+fallback with `table-chars` in `pdfmd-options`, the config or `--setup`. Measured widths use pdfmd's internal cache. A document can request measurement through `column-estimate`. Write the value in
 decimal digits, for example `120` or `"120"`. Validation follows YAML decoding. YAML decodes
 unquoted `0x78` to 120, so pdfmd accepts it. A quoted `"0x78"` is a string and is skipped.
 For one table, put

@@ -1,5 +1,6 @@
 -- pdfmd reserves these top-level keys for its own communication with filters.
 local protected = {
+  {"pdfmd-column-measurements", "set pdfmd-options.column-estimate"},
   {"pdfmd-diagram-timeout", "set pdfmd-options.diagram-timeout"},
   {"pdfmd-diagram-python", "set pdfmd-options.diagram-timeout"},
   {"pdfmd-diagram-runner", "set pdfmd-options.diagram-timeout"},

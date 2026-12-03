@@ -1,5 +1,14 @@
 # Changelog — pdfmd.py
 
+## v3.34.400 — 2026-12-03
+
+Pre-edit state: commit `aad13e78`. [tables] Raw metadata could select a file
+for the width filter and valid array lengths could hide invalid cells. Transfer
+only a cache hash through a writer variable and validate each cell before use.
+Bound Python and Lua reads at 16 MiB as an internal format guard against
+oversized JSON. Linked and document metadata, malformed cells and the byte cap
+were checked with both Pandocs, including the Typst writer.
+
 ## v3.34.399 — 2026-12-03
 
 Pre-edit state: commit `9179b23a`. A backslash-escaped HTML comment opener

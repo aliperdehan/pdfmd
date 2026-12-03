@@ -462,7 +462,7 @@ local function figure_lists(doc)
 end
 
 return {{Meta = meta_rules, Pandoc = function(doc)
-  if doc.meta["pdfmd-column-measurements"] then
+  if variables["pdfmd-column-measurements"] then
     measured_tables = dofile(csl_here .. "table_measure.lua")
   end
   doc = doc:walk({Div = function(div) return entry_spacing(div, doc.meta) end})

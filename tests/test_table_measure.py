@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import contextlib
 import json
 import os
 import re
@@ -215,13 +216,21 @@ class Fallbacks(unittest.TestCase):
 @unittest.skipUnless(shutil.which("pandoc"), "needs Pandoc")
 class MeasuredAlgorithm(unittest.TestCase):
     @staticmethod
+    @contextlib.contextmanager
+    def measurement_file(folder, payload):
+        cache = Path(folder) / "pdfmd" / "column-measure"
+        cache.mkdir(parents=True)
+        path = cache / ("0" * 64 + ".json")
+        path.write_text(payload, encoding="utf-8")
+        with mock.patch.dict(os.environ, {"XDG_CACHE_HOME": str(folder), "LOCALAPPDATA": str(folder)}):
+            yield "-V", "pdfmd-column-measurements=" + path.name
+
+    @staticmethod
     def apply(text, table, *args):
         from tests.test_table_widths import widths
         with tempfile.TemporaryDirectory(prefix="pdfmd-measured-algorithm-") as folder:
-            path = Path(folder) / "widths.json"
-            path.write_text(json.dumps({"tables": {"1": table}}), encoding="utf-8")
-            return widths(text, "-M", "pdfmd-column-estimate=measure", "-M",
-                          "pdfmd-column-measurements=" + str(path), *args)[0]
+            with MeasuredAlgorithm.measurement_file(folder, json.dumps({"tables": {"1": table}})) as cache:
+                return widths(text, "-M", "pdfmd-column-estimate=measure", *cache, *args)[0]
 
     def test_points_drive_allocation_and_count_override_stays_natural(self):
         text = "| A | B |\n|---|---|\n| iii iii iii | WWW WWW WWW |\n"
@@ -252,14 +261,26 @@ class MeasuredAlgorithm(unittest.TestCase):
         small = {"width": 5, "word": 5}
         large = {"width": 150, "word": 20}
         good = {"line": 100, "sep": 2, "cells": [[small] * 3, [small, small, large]]}
-        for rows in ([[small] * 3, [small, large]], [[small] * 3]):
+        for rows in ([[small] * 3, [small, large]], [[small] * 3],
+                     [[small] * 3, [small, {"width": "bad", "word": 5}, large]]):
             with self.subTest(rows=rows), tempfile.TemporaryDirectory() as name:
-                path = Path(name) / "widths.json"
-                path.write_text(json.dumps({"tables": {"1": {**good, "cells": rows}, "2": good}}), encoding="utf-8")
-                measured = widths(text + "\n" + text, "-M", "pdfmd-column-estimate=measure",
-                                  "-M", "pdfmd-column-measurements=" + str(path))
+                with self.measurement_file(name, json.dumps({"tables": {"1": {**good, "cells": rows}, "2": good}})) as cache:
+                    measured = widths(text + "\n" + text, "-M", "pdfmd-column-estimate=measure", *cache)
                 self.assertEqual(measured[0], widths(text)[0])
                 self.assertGreater(measured[1][2], 0.6)
+
+    def test_raw_measurement_metadata_is_ignored(self):
+        from tests.test_table_widths import CharacterBudget, export_table
+        text = CharacterBudget.TEXT
+        count, _ = export_table(self, text, "", "--no-auto", "margin")
+        metadata = "pdfmd-column-measurements: missing-measurements.json"
+        for source in ("document", "linked"):
+            with self.subTest(source=source):
+                tex, log = export_table(self, text, metadata if source == "document" else "",
+                                        "--no-auto", "margin", linked=metadata if source == "linked" else "")
+                self.assertEqual(tex, count)
+                self.assertIn("internal-key-ignored", log)
+                self.assertIn("pdfmd-column-measurements", log)
 
     def test_malformed_measurement_record_uses_count_and_reports_shape(self):
         from tests.test_table_widths import CharacterBudget, export_table
@@ -267,11 +288,9 @@ class MeasuredAlgorithm(unittest.TestCase):
         count, _ = export_table(self, text, "", "--no-auto", "margin")
         for record in ({"line": 100, "sep": 2}, 42, False, {"cells": [42]}):
             with self.subTest(record=record), tempfile.TemporaryDirectory() as name:
-                path = Path(name) / "widths.json"
-                path.write_text(json.dumps({"tables": {"1": record}}), encoding="utf-8")
-                tex, log = export_table(self, text, "", "--no-auto", "margin",
-                                        "-M", "pdfmd-column-estimate=measure",
-                                        "-M", "pdfmd-column-measurements=" + str(path))
+                with self.measurement_file(name, json.dumps({"tables": {"1": record}})) as cache:
+                    tex, log = export_table(self, text, "", "--no-auto", "margin",
+                                            "-M", "pdfmd-column-estimate=measure", *cache)
                 self.assertEqual(tex, count)
                 self.assertIn("measurement shape did not match 1 table(s); using count for them", log)
 
@@ -281,11 +300,9 @@ class MeasuredAlgorithm(unittest.TestCase):
         count, _ = export_table(self, text, "", "--no-auto", "margin")
         for content in ("{}", "", "42", "false", "[]"):
             with self.subTest(content=content), tempfile.TemporaryDirectory() as name:
-                path = Path(name) / "widths.json"
-                path.write_text(content, encoding="utf-8")
-                tex, log = export_table(self, text, "", "--no-auto", "margin",
-                                        "-M", "pdfmd-column-estimate=measure",
-                                        "-M", "pdfmd-column-measurements=" + str(path))
+                with self.measurement_file(name, content) as cache:
+                    tex, log = export_table(self, text, "", "--no-auto", "margin",
+                                            "-M", "pdfmd-column-estimate=measure", *cache)
                 self.assertEqual(tex, count)
                 self.assertIn("measurement shape did not match 1 table(s); using count for them", log)
 
@@ -295,13 +312,24 @@ class MeasuredAlgorithm(unittest.TestCase):
         text = CharacterBudget.TEXT
         count, _ = export_table(self, text, "", "--no-auto", "margin")
         with tempfile.TemporaryDirectory() as name:
-            path = Path(name) / "widths.json"
-            path.write_text('{"tables": {}}', encoding="utf-8")
-            tex, log = export_table(self, text, "", "--no-auto", "margin", "-M", "pdfmd-column-estimate=measure",
-                                    "-M", "pdfmd-column-measurements=" + str(path))
+            with MeasuredAlgorithm.measurement_file(name, '{"tables": {}}') as cache:
+                tex, log = export_table(self, text, "", "--no-auto", "margin", "-M", "pdfmd-column-estimate=measure",
+                                        *cache)
         self.assertEqual(tex, count)
         self.assertIn("measurement shape did not match 1 table(s)", log)
         self.assertIn("column-estimate: count", log)
+
+    def test_oversized_measurement_file_yields_to_count(self):
+        from tests.test_table_widths import widths
+        from pdfmd_tables.measure import CACHE_BYTES
+
+        text = "| A | B |\n|---|---|\n| iii iii iii | WWW WWW WWW |\n"
+        small, wide = {"width": 5, "word": 5}, {"width": 150, "word": 20}
+        table = {"line": 100, "sep": 2, "cells": [[small, small], [small, wide]]}
+        payload = json.dumps({"tables": {"1": table}})
+        with tempfile.TemporaryDirectory() as name:
+            with self.measurement_file(name, payload + " " * CACHE_BYTES) as cache:
+                self.assertEqual(widths(text, "-M", "pdfmd-column-estimate=measure", *cache), widths(text))
 
     def test_latex_word_dump_respects_the_writer_syntax(self):
         from tests.test_table_widths import FILTER
@@ -341,25 +369,26 @@ class MeasuredAlgorithm(unittest.TestCase):
                            [{"width": 90, "word": 12}, {"width": 270, "word": 36}]]}
         text = "| A | B |\n|---|---|\n| iii iii iii | WWW WWW WWW |\n\n: Caption\n"
         with tempfile.TemporaryDirectory(prefix="pdfmd-typst-widths-") as folder:
-            path = Path(folder) / "widths.json"
-            path.write_text(json.dumps({"tables": {"1": table}}), encoding="utf-8")
-            for extra in ([], ["-M", "lot=true"]):
-                with self.subTest(extra=extra):
-                    done = subprocess.run(["pandoc", "-f", "markdown", "-t", "typst", "--lua-filter", str(FILTER),
-                                           "--lua-filter", str(ROOT / "lib" / "pdfmd_lua" / "typst.lua"),
-                                           "-M", "pdfmd-column-estimate=measure", "-M",
-                                           "pdfmd-column-measurements=" + str(path), *extra],
-                                          input=text, capture_output=True, text=True, encoding="utf-8")
-                    self.assertEqual(done.returncode, 0, done.stderr)
-                    columns = re.search(r"columns: \(([^)]+)\)", done.stdout)
-                    self.assertIsNotNone(columns, done.stdout)
-                    left, right = [float(value) / 100 for value in re.findall(r"([0-9.]+)%", columns[1])]
-                    self.assertGreater(right, left)
-                    self.assertAlmostEqual((left + right) * 120 + 3, 120, places=2)
-                    self.assertGreater(left * 120, 14)  # each percentage includes that column's inset
-                    if extra:
-                        self.assertIn("target: figure.where(kind: table)", done.stdout)
-                        self.assertIn("caption: [Caption]", done.stdout)
+            with self.measurement_file(folder, json.dumps({"tables": {"1": table}})) as cache:
+                self.check_typst_percentages(text, cache, FILTER)
+
+    def check_typst_percentages(self, text, cache, filter_path):
+        for extra in ([], ["-M", "lot=true"]):
+            with self.subTest(extra=extra):
+                done = subprocess.run(["pandoc", "-f", "markdown", "-t", "typst", "--lua-filter", str(filter_path),
+                                       "--lua-filter", str(ROOT / "lib" / "pdfmd_lua" / "typst.lua"),
+                                       "-M", "pdfmd-column-estimate=measure", *cache, *extra],
+                                      input=text, capture_output=True, text=True, encoding="utf-8")
+                self.assertEqual(done.returncode, 0, done.stderr)
+                columns = re.search(r"columns: \(([^)]+)\)", done.stdout)
+                self.assertIsNotNone(columns, done.stdout)
+                left, right = [float(value) / 100 for value in re.findall(r"([0-9.]+)%", columns[1])]
+                self.assertGreater(right, left)
+                self.assertAlmostEqual((left + right) * 120 + 3, 120, places=2)
+                self.assertGreater(left * 120, 14)  # each percentage includes that column's inset
+                if extra:
+                    self.assertIn("target: figure.where(kind: table)", done.stdout)
+                    self.assertIn("caption: [Caption]", done.stdout)
 
     def test_outlier_minimum_stays_in_characters(self):
         from tests.test_table_widths import SITES

@@ -302,14 +302,48 @@ end
 
 local cache_dir, cache_layout
 
+-- Keep the same fixed bound as pdfmd_tables.measure.CACHE_BYTES.
+local function load_measurements(name)
+  if #name ~= 69 or not name:match("^[0-9a-f]+%.json$") then return false end
+  local windows = package.config:sub(1, 1) == "\\"
+  local root = os.getenv(windows and "LOCALAPPDATA" or "XDG_CACHE_HOME")
+  if not root or root == "" then
+    local home = os.getenv(windows and "USERPROFILE" or "HOME")
+    if not home then return false end
+    root = pandoc.path.join({home, windows and "AppData/Local" or ".cache"})
+  end
+  local path = pandoc.path.join({root, "pdfmd", "column-measure", name})
+  local handle = io.open(path, "rb")
+  if not handle then return false end
+  local maximum = 16 * 1024 * 1024
+  local content = handle:read(maximum + 1)
+  handle:close()
+  if not content or #content > maximum then return false end
+  local decoded, data = pcall(pandoc.json.decode, content)
+  return decoded and type(data) == "table" and type(data.tables) == "table" and data or false
+end
+
+local function nonnegative(value)
+  return type(value) == "number" and value >= 0 and value < math.huge
+end
+
 -- Only the filter can compare the cached ordinal cells with the final table.
 local function matching_shape(tbl, data)
-  if type(data) ~= "table" or type(data.cells) ~= "table" then return false end
+  if type(data) ~= "table" or type(data.cells) ~= "table" or not nonnegative(data.line)
+      or not nonnegative(data.sep) or data.line <= data.sep * #tbl.colspecs
+      or data.inset ~= nil and not nonnegative(data.inset)
+      or data.gutter ~= nil and not nonnegative(data.gutter) then return false end
   local index, valid = 0, true
   each_row(tbl, function(row)
     index = index + 1
     local cells = data.cells[index]
-    if type(cells) ~= "table" or #cells ~= #row.cells then valid = false end
+    if type(cells) ~= "table" or #cells ~= #row.cells then valid = false return end
+    for _, cell in ipairs(cells) do
+      if type(cell) ~= "table" or not nonnegative(cell.width) or not nonnegative(cell.word) then
+        valid = false
+        return
+      end
+    end
   end)
   return valid and index == #data.cells
 end
@@ -790,13 +824,8 @@ function Pandoc(doc)
     local measuring = dofile(PANDOC_SCRIPT_FILE:match("^(.*[/\\])") .. "table_measure.lua")
     return measuring.dump(doc, table_options)
   end
-  if doc.meta["pdfmd-column-measurements"] then
-    local handle = assert(io.open(pandoc.utils.stringify(doc.meta["pdfmd-column-measurements"]), "r"))
-    local content = handle:read("*a")
-    handle:close()
-    local decoded, data = pcall(pandoc.json.decode, content)
-    measurements = decoded and type(data) == "table" and type(data.tables) == "table" and data or false
-  end
+  local cache_name = PANDOC_WRITER_OPTIONS.variables["pdfmd-column-measurements"]
+  if cache_name then measurements = load_measurements(tostring(cache_name)) end
   doc.blocks = doc.blocks:walk({Table = format_table})
   if style_used.tex then
     local includes = doc.meta["header-includes"]
