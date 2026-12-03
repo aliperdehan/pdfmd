@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import errno
 import os
 import shutil
 import subprocess
@@ -156,8 +157,9 @@ class Builds(unittest.TestCase):
         self.assertIn("cannot open", log)
         self.assertNotIn("Traceback", log)
 
-    def test_an_unresolved_transcript_home_reports_a_log_error(self):
-        path = "~pdfmd-no-such-user/report.log"
+    def test_a_missing_named_transcript_home_reports_a_log_error(self):
+        path, expanded = self.missing_named_home("report.log")
+        problem = "cannot resolve the home directory" if expanded is None else f"{expanded}: {os.strerror(errno.ENOENT)}"
         for flag in (True, False):
             with self.subTest(cli=flag):
                 args = ["--log=" + path] if flag else []
@@ -169,7 +171,7 @@ class Builds(unittest.TestCase):
                 )
                 self.assertNotEqual(done.returncode, 0)
                 self.assertIn("ERROR  --log:", done.stderr)
-                self.assertIn("cannot resolve the home directory", done.stderr)
+                self.assertIn(problem, done.stderr)
                 self.assertNotIn("Traceback", done.stderr)
 
     def test_a_path_relative_to_the_build_folder_still_works_when_absent_from_the_start_folder(self):

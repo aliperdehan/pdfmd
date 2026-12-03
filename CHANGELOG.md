@@ -1,5 +1,14 @@
 # Changelog — pdfmd.py
 
+## v3.34.413b — 2026-12-03
+
+Pre-edit state: commit `c7ff9849`. The transcript test expected home lookup to
+fail. With a standard Windows profile layout, Python guesses the sibling path, and opening
+the log then reports the missing directory. Check the error for the resolution Python
+actually uses, keeping both CLI and front-matter coverage. The old assertions fail for both
+inputs with simulated Windows expansion. The revised checks pass with native and simulated
+expansion on Pandoc 3.1.3 and 3.13. Windows itself was unavailable.
+
 ## v3.34.413a — 2026-12-03
 
 Pre-edit state: commit `7649b50f`. The missing Lua filter test assumed Python
