@@ -605,7 +605,8 @@ class RowStyles(unittest.TestCase):
         for expected in ("% REAL HEADER", r"\usepackage{colortbl}", self.MARKS["latex"][0]):
             self.assertIn(expected, tex)
         self.assertIn("header_merge.lua", log)
-        self.assertIn("header files: could not read absent-fixture.tex", log)
+        self.assertIn("header-file-unreadable: could not read", log)
+        self.assertIn("absent-fixture.tex", log)
 
     def test_a_csv_div_can_override_the_style(self):
         front = "pdfmd-options: {table-style: zebra}"

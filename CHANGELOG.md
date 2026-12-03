@@ -1,5 +1,15 @@
 # Changelog — pdfmd.py
 
+## v3.34.443b — 2026-12-03
+
+Pre-edit state: commit `bb7f35ed`.
+
+The styled LaTeX export regression now checks the header-file-unreadable diagnostic ID and
+the missing file name. It still checks that the existing header and table styling reach
+the export.
+
+The styled export passed with Pandoc 3.1.3 and 3.13.
+
 ## v3.34.443a — 2026-12-03
 
 Pre-edit state: commit `b28e4802`.
