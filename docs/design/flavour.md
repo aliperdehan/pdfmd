@@ -1,4 +1,5 @@
 # Design: flavours and extra syntax (draft 1, public-safe body)
+True as of pdfmd 3.34.316 (2026-12-03).
 True as of pdfmd 3.34.315 (2026-12-03).
 True as of pdfmd 3.34.307 (2026-12-03; patch report reader history checked). Re-check before trusting: the maintainer's check script tests names, files and the version; it does NOT test behaviour.
 Updated for pdfmd 3.34.267 (2026-12-03; fact-parity audit at 3.34.195). Re-check before trusting: the maintainer's check script tests names, files and the version; it does NOT test behaviour.
@@ -48,6 +49,8 @@ Built, with the version that brought it:
 - Wikilinks as text (3.32.26): `[[A|alias]]` -> alias, `[[A#H]]` -> "A > H", `[[#H]]` -> H; `![[x]]`, `[[_TOC_]]`, `[[fullcite:key]]`, `[[1]](url)` untouched. Resolution to real links of the same document or build (3.34.25, links.py) is gated by the flavour name.
 - Single newline (3.32.27): `single-newline: hard|soft`; in a vault read from `.obsidian/app.json` `strictLineBreaks` (missing key = Obsidian's default = hard); `pdfmd` preset = soft (hard-wrapped sources). Built as Pandoc's `+hard_line_breaks`, not a text rewrite.
 - Block identifiers and visible inline tags (3.34.28), callout folds (`> [!note]-` / `+`) and custom callout types, nonstandard task checkboxes (`- [/]`, `- [-]`, `- [?]`, `- [!]`) (3.34.29): all behind the flavour-name gate.
+  With a reader that lacks bracketed spans, block identifiers remain literal and
+  links to those blocks render their display text.
 - Control characters in a source (U+0000-U+001F except tab/LF/CR) are dropped from the copy Pandoc reads with ONE WARN; vertical tab and form feed become a newline; an ANSI sequence is removed whole; `--strict` makes it an error. [BUILT 3.34.27: lib/pdfmd_reader/controls.py; docs/reference.md; audit 2026-12-01]
 NOT built: note embeds `![[note#Heading]]` / `#^block` (transclusion, cycles; `![[Note]]` stays literal), YAML properties (`aliases`, `tags`, `cssclasses`) as data, the community-plugin report/adapters, the Obsidian plugin inside the repo (all in TODO "Obsidian flavour" and 5c).
 

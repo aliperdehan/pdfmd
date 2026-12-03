@@ -1,5 +1,13 @@
 # Changelog — pdfmd.py
 
+## v3.34.316 — 2026-12-03
+
+Pre-edit state: commit `3ae42df`. Obsidian assumed every reader supported bracketed
+spans unless the extension was explicitly disabled. That emitted a block link without
+its anchor under markdown_strict. Check the reader's default and modifiers before adding
+spans. HTML tests cover strict Markdown with and without opt-in, ordinary Markdown, and
+GFM with and without opt-out on Pandoc 3.13 and 3.1.3.
+
 ## v3.34.315 — 2026-12-03
 
 Pre-edit state: commit `72cd8e5`. Obsidian's percent-comment scan missed indented code

@@ -111,7 +111,10 @@ def _reader_extensions(reader):
 
 
 def _allows_spans(reader):
-    return _reader_extensions(reader).get("bracketed_spans") != "-"
+    effective = _span_reader(reader)
+    base = re.split(r"[+-]", effective, maxsplit=1)[0]
+    default = "+" if base == "markdown" else "-"
+    return _reader_extensions(effective).get("bracketed_spans", default) == "+"
 
 
 def _span_reader(reader):

@@ -3294,6 +3294,7 @@ What the flavours read so far (the rest of Obsidian's syntax, and pdfmd's own, a
   Left as they are: `![[note]]` (a note embed comes later), `[[_TOC_]]` (the contents marker) and `[[1]](url)` (a link whose text is `[1]`).
 - **Block links and tags** (Obsidian). Finish a paragraph with `^block-id`, then use `[[#^block-id]]` or
   `[[Note#^block-id]]` to link to it. Inline `#tag` stays visible and carries a `tag` span in supporting writers.
+  A reader without bracketed spans leaves the block ID as written and displays the link text.
   YAML `tags`, `aliases` and `cssclasses` are document properties and coexist with pdfmd settings.
 - **Foldable callouts and task statuses** (Obsidian). `> [!note]-` and `> [!note]+` start closed and open in HTML.
   Both print open. A custom callout gets the note style with its own title. Extra task statuses such as `[/]`

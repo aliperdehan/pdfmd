@@ -483,6 +483,21 @@ class CommandLine(unittest.TestCase):
         self.assertNotIn('id="sample"', html)
         self.assertNotIn('class="tag"', html)
 
+    def test_block_wikilinks_follow_the_named_reader_span_support(self):
+        source = "A paragraph. ^p\n\n[[#^p|Jump]].\n"
+        for reader, supports_spans in (("markdown_strict", False), ("markdown_strict+bracketed_spans", True),
+                                       ("markdown", True), ("gfm-bracketed_spans", False), ("gfm", True)):
+            with self.subTest(reader=reader):
+                html, _ = self.build("vault", source, "--from", reader)
+                if supports_spans:
+                    self.assertIn('id="p"', html)
+                    self.assertIn('href="#p">Jump', html)
+                else:
+                    self.assertIn("A paragraph. ^p", html)
+                    self.assertIn("<p>Jump.</p>", html)
+                    self.assertNotIn('href="#p"', html)
+                    self.assertNotIn("[]{#p}", html)
+
     def test_obsidian_spans_respect_an_explicit_negative_extension(self):
         source = "A #Tag and [a span]{.caps}. ^sample\n\n[[#^sample|Local]].\n"
         self.write_note(".pdfmd/config.yaml", "options:\n  flavour-overrides: {gfm-extensions: [-bracketed_spans]}\n")
