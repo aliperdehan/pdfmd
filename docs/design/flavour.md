@@ -31,6 +31,9 @@ History: the maintainer's notes, entries 3ee, 3eo, 3ep, 3eq, 3er, 3es, 3ex, 3fh,
 
 ## 2. How a file's reader is decided (lib/pdfmd_reader, READER_NEEDS) [exists; behaviour: docs/entries]
 The CLI's `md` alias expands a complete Markdown reader specification such as `md+smart`. A name such as `md-reader.lua` is passed to Pandoc as a custom reader. [docs]
+Project layers need the tool-path permission to select a custom Lua reader by
+filename, including one beside the document. The named Lua trust check still
+applies after the permission is granted.
 
 1. YAML front matter (Pandoc's own rule: blank lines first allowed, `---` followed by a non-blank line, a closing `---` or `...`; a lone `---` thematic rule is NOT front matter), a `%` title block, or a metadata file BESIDE the document -> Pandoc's Markdown reader.
    A GLOBAL metadata file, the folder layers and presets do NOT count as "linked" (since 3.32.4); before that, on a machine with a global file every document was read as Pandoc markdown.

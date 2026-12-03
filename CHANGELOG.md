@@ -1,5 +1,17 @@
 # Changelog — pdfmd.py
 
+## v3.34.443 — 2026-12-03
+
+Pre-edit state: commit `efa98cc6`.
+
+A project layer selecting a Lua reader now needs tool-path permission even when the
+filename has no directory component. A refused selection gives the standard approval
+hints. A permitted reader still passes the existing named-Lua trust check.
+
+Default and strict refusals, a one-run grant and folder trust were exercised for reader,
+flavour and flavour-overrides.reader on Pandoc 3.1.3 and 3.13. The existing separate
+named-reader trust tests passed with an explicit tool-path grant.
+
 ## v3.34.442 — 2026-12-03
 
 Pre-edit state: commit `b31a2dda`.

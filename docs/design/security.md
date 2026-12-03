@@ -1,5 +1,5 @@
 # Design: trust and security (draft 1, public-safe body)
-True as of pdfmd 3.34.430 (2026-12-03; Keep named LaTeX export assets available after an agent run).
+True as of pdfmd 3.34.443 (2026-12-03; raw internal metadata, file boundaries and Lua reader permissions).
 True as of pdfmd 3.34.412 (2026-12-03; restore confinement checks the atomic writer's link target).
 True as of pdfmd 3.34.371 (2026-12-03; backup.pdfs ceiling).
 Marks: [exists] found in the checkout by that script; [docs] documented (README, docs/reference.md, `--help`, the `--setup` registry); [entry] only in an old entry, never re-checked.
@@ -70,9 +70,10 @@ PDF backup retention prunes only when writing a distinct copy. A zero cap
 turns off new copies and leaves existing backups in place.
 ### Executable pins (D207 #4)
 
-Tool location keys, engine selections and Lua reader settings in project layers
-take bare names by default. The tool location keys resolve names through PATH.
-A Lua reader still uses the Lua trust checks. Paths can come from the user
+Tool location keys and engine selections in project layers take bare names
+by default. The tool location keys resolve names through PATH. A project Lua
+reader requires permission even when its filename is bare, and then uses the
+Lua trust checks. Paths can come from the user
 config or the command line. The shared permission `allow-document-tool-paths`
 allows paths from project layers, as do `--allow-document-limits tool-paths`
 and explicit folder trust for the document and settings file.

@@ -599,7 +599,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--allow-document-limits", type=core.deferred("pdfmd_config.limits", "cli_names"),
                         action="append", metavar="NAME[,NAME]",
                         help="allow these named document limits to be raised for this run, or use tool-paths to allow "
-                             "project executable and Lua reader paths. For future builds, "
+                             "project executable paths and Lua readers (including bare Lua filenames). For future builds, "
                              "set each allow-document-NAME in the user config or use --trust DIR")
     trust = parser.add_mutually_exclusive_group()
     trust.add_argument("--trust", metavar="DIR",

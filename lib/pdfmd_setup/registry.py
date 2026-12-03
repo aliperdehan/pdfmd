@@ -972,7 +972,7 @@ def _settings(choice, text, no_auto_kinds, setup_ui_choices, on_off) -> list[Set
                  "Projects can omit global metadata. For one run, use --allow-document-limits.",
                  "Checks and limits") for name in LIMITS),
         choice("options.allow-document-tool-paths", "Let project files pin executable and Lua reader paths", on_off, "",
-               "User config only. For one run, use --allow-document-limits tool-paths.", "Checks and limits"),
+               "Includes bare Lua reader filenames. User config only. For one run, use --allow-document-limits tool-paths.", "Checks and limits"),
         choice("options.outside-project-bibliography", "Bibliographies outside the document's folder",
                (("allow", "allow outside files and warn about raw TeX"), ("refuse", "refuse all outside bibliographies")),
                "", "User config only. The file's resolved path determines whether it is outside.", "Checks and limits"),

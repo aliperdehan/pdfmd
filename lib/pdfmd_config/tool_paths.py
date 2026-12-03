@@ -23,8 +23,7 @@ def has_directory(value: str) -> bool:
 
 
 def reader_path(value) -> bool:
-    return (isinstance(value, str) and bool(re.fullmatch(r".+\.lua(?:[+-][a-z0-9_]+)*", value.strip(), re.I))
-            and has_directory(value))
+    return isinstance(value, str) and bool(re.fullmatch(r".+\.lua(?:[+-][a-z0-9_]+)*", value.strip(), re.I))
 
 
 def project_pins(document, source, options):
@@ -64,9 +63,13 @@ def project_pins(document, source, options):
         return options
     for key in removed:
         if _first_report(source, "tool-path", key):
-            message = (f"{key} is ignored under the agent profile. Name tools on the command line, or use --profile off."
-                       if isolated else f"{key} can name a tool only by name here; ignored the path. "
-                       + permission_advice(document, source, TOOL_PATHS))
+            if isolated:
+                message = f"{key} is ignored under the agent profile. Name tools on the command line, or use --profile off."
+            else:
+                reason = ("needs permission to select a Lua reader; ignored the Lua reader. "
+                          if key in (*READER_KEYS, "flavour-overrides.reader")
+                          else "can name a tool only by name here; ignored the path. ")
+                message = f"{key} {reason}" + permission_advice(document, source, TOOL_PATHS)
             emit("warning", "document-tool-path", f"WARN  {core.display_path(source)}: {message}",
                  file=sys.stderr, source=source)
     return result

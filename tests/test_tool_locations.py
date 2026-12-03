@@ -208,8 +208,10 @@ class ToolLocations(unittest.TestCase):
         self.assertEqual(layers[0], {"pdf-engine": ["typst"]})
         self.assertEqual(layers[1], {"flavour": "markdown"})
         self.assertEqual(layers[2], {"flavour-overrides": {"comments": True}})
-        for key in ("pdf-engine", "reader", "pandoc-path", "soffice-path", "flavour-overrides.reader"):
+        for key in ("pdf-engine", "pandoc-path", "soffice-path"):
             self.assertIn(f"{key} can name a tool only by name", errors.getvalue())
+        for key in ("reader", "flavour-overrides.reader"):
+            self.assertIn(f"{key} needs permission to select a Lua reader", errors.getvalue())
 
     def test_each_tool_is_found_in_its_install_folder(self):
         wanted = {"tesseract": self.make("pf", "Tesseract-OCR", "tesseract.exe"),

@@ -1680,8 +1680,11 @@ The other preset fields already have individual settings. `markup` and `pagebrea
 `single-newline`, `unclosed-comment` and `numbered-references` override their corresponding defaults. The `--setup` override row
 accepts a YAML mapping such as `{comments: false, gfm-extensions: [smart]}`.
 
-Lua readers selected by `flavour`, `reader` or `flavour-overrides` use the same trust check as discovered Lua
-filters. A new or edited reader is noted on first use. In `--strict`, pdfmd skips it unless the script is known
+Project layers need permission to select a Lua reader through `flavour`, `reader`
+or `flavour-overrides.reader`, even for a bare filename beside the document.
+Use `allow-document-tool-paths` in the user config, `--allow-document-limits tool-paths`
+for one run or `--trust DIR` for a project. A permitted reader uses the same trust
+check as discovered Lua filters. A new or edited reader is noted on first use. In `--strict`, pdfmd skips it unless the script is known
 or trusted with `--trust DIR` or `--trust-lua FILE`.
 
 ## CSV/TSV table inclusion
@@ -2008,9 +2011,9 @@ An explicit entry in `trusted-folders.txt` permits increases from files in that
 folder for its documents. Review the narrowest shared folder before trusting
 it. The older Lua-only trust list still applies to Lua.
 folder for its documents. The older Lua-only trust list still applies to Lua.
-The same permissions handle executable and Lua reader paths. Use
-`--allow-document-limits tool-paths` or `options.allow-document-tool-paths`;
-project files can use bare names by default.
+The same permissions handle executable paths and Lua readers. Use
+`--allow-document-limits tool-paths` or `options.allow-document-tool-paths`.
+Project files can still use bare executable names from PATH.
 
 pdfmd reserves the top-level metadata that carries its Lua helpers' executable
 and file paths, cache locations and related controls. Front matter and linked
@@ -3045,8 +3048,8 @@ a page with each engine and check whether the installed engines can actually bui
 The Tool locations section of `--setup` also works for a folder. The keys `pandoc-path`, `typst-path`, `chrome-path`,
 `tesseract-path`, `soffice-path`, `dot-path`, `mmdc-path`, `poppler-path`, `ghostscript-path` and `mutool-path`
 are also `pdfmd-options` keys and flags (for example `--pandoc-path PATH`). Flags have priority over document, metadata,
-folder, per-install and user defaults. In project files, use a bare program name from PATH. An engine selection or Lua
-reader selected through settings may likewise use a name, including a bare Lua filename subject to the Lua trust checks.
+folder, per-install and user defaults. In project files, use a bare program name from PATH.
+Selecting a Lua reader from project settings requires the tool-paths permission even for a bare Lua filename.
 
 To use a path, put it in the user config or pass it on the command line. A path may name a program file or its directory
 (the directory holding the Poppler programs for `poppler-path`). Relative paths, `~` and environment variables work.

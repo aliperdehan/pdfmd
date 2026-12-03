@@ -148,12 +148,13 @@ class CommandLine(unittest.TestCase):
         (self.directory / ".pdfmd").mkdir()
         self.write("a.md", "Ordinary source.\n")
         self.write("Fixture.lua", 'function Reader() return pandoc.Pandoc({pandoc.Para({pandoc.Str("Lua output")})}) end\n')
+        permit = ("--allow-document-limits", "tool-paths")
 
         for option in ("flavour: Fixture.lua", "reader: Fixture.lua",
                        "flavour-overrides: {reader: ' Fixture.lua '}"):
             with self.subTest(option=option):
                 self.write(".pdfmd/config.yaml", f"options: {{{option}}}\n")
-                skipped = self.run_pdfmd("a.md", "--to", "html", "--strict")
+                skipped = self.run_pdfmd("a.md", "--to", "html", "--strict", *permit)
                 self.assertEqual(skipped.returncode, 1, skipped.stdout + skipped.stderr)
                 self.assertIn("the Lua reader Fixture.lua is new here and was not run (--strict)", skipped.stderr)
                 self.assertIn("Ordinary source.", (self.directory / "a.html").read_text(encoding="utf-8"))
@@ -162,24 +163,49 @@ class CommandLine(unittest.TestCase):
         self.assertEqual(explicit.returncode, 0, explicit.stdout + explicit.stderr)
         self.assertIn("Lua output", (self.directory / "a.html").read_text(encoding="utf-8"))
         self.assertEqual(self.run_pdfmd("--trust-lua", "Fixture.lua").returncode, 0)
-        trusted = self.run_pdfmd("a.md", "--to", "html", "--strict")
+        trusted = self.run_pdfmd("a.md", "--to", "html", "--strict", *permit)
         self.assertEqual(trusted.returncode, 0, trusted.stdout + trusted.stderr)
         self.assertIn("Lua output", (self.directory / "a.html").read_text(encoding="utf-8"))
 
         self.write("Fixture.lua", 'Extensions = {smart = true}\n'
                    'function Reader() return pandoc.Pandoc({pandoc.Para({pandoc.Str("Edited reader")})}) end\n')
         self.write(".pdfmd/config.yaml", "options: {flavour-overrides: {reader: Fixture.lua+smart}, single-newline: hard}\n")
-        edited = self.run_pdfmd("a.md", "--to", "html", "--strict")
+        edited = self.run_pdfmd("a.md", "--to", "html", "--strict", *permit)
         self.assertEqual(edited.returncode, 1, edited.stdout + edited.stderr)
         self.assertIn("the Lua reader Fixture.lua has changed since it last ran here", edited.stderr)
         self.assertIn("Ordinary source.", (self.directory / "a.html").read_text(encoding="utf-8"))
-        first = self.run_pdfmd("a.md", "--to", "plain")
+        first = self.run_pdfmd("a.md", "--to", "plain", *permit)
         self.assertEqual(first.returncode, 0, first.stdout + first.stderr)
         self.assertIn("the Lua reader Fixture.lua has changed since it last ran here", first.stdout)
         self.assertIn("Edited reader", (self.directory / "a.txt").read_text(encoding="utf-8"))
-        known = self.run_pdfmd("a.md", "--to", "plain", "--strict")
+        known = self.run_pdfmd("a.md", "--to", "plain", "--strict", *permit)
         self.assertEqual(known.returncode, 0, known.stdout + known.stderr)
         self.assertNotIn("the Lua reader Fixture.lua", known.stderr)
+
+    def test_project_bare_lua_reader_requires_the_tool_path_permission(self):
+        self.write("Fixture.lua", 'function Reader() return pandoc.Pandoc({pandoc.Para({pandoc.Str("Lua output")})}) end\n')
+        options = ("reader: Fixture.lua", "flavour: Fixture.lua", "flavour-overrides: {reader: Fixture.lua}")
+        for option in options:
+            self.write("a.md", f"---\npdfmd-options: {{{option}}}\n---\n\nOrdinary source.\n")
+            for flags in ((), ("--strict",)):
+                with self.subTest(option=option, flags=flags):
+                    done = self.run_pdfmd("a.md", "--to", "html", *flags)
+                    self.assertIn("ignored the Lua reader", done.stderr)
+                    for hint in ("allow-document-tool-paths", "--allow-document-limits tool-paths", "--trust"):
+                        self.assertIn(hint, done.stderr)
+                    self.assertIn("Ordinary source.", (self.directory / "a.html").read_text(encoding="utf-8"))
+            allowed = self.run_pdfmd("a.md", "--to", "html", "--allow-document-limits", "tool-paths")
+            self.assertEqual(allowed.returncode, 0, allowed.stdout + allowed.stderr)
+            self.assertIn("Lua output", (self.directory / "a.html").read_text(encoding="utf-8"))
+
+        trusted = self.run_pdfmd("--trust", str(self.directory))
+        self.assertEqual(trusted.returncode, 0, trusted.stdout + trusted.stderr)
+        for option in options:
+            with self.subTest(trusted=option):
+                self.write("a.md", f"---\npdfmd-options: {{{option}}}\n---\n\nOrdinary source.\n")
+                allowed = self.run_pdfmd("a.md", "--to", "html", "--strict")
+                self.assertEqual(allowed.returncode, 0, allowed.stdout + allowed.stderr)
+                self.assertIn("Lua output", (self.directory / "a.html").read_text(encoding="utf-8"))
 
     def test_deep_reads_adjacent_blocks_after_front_matter(self):
         body = ("Intro followed by a list.\n- entry\n\n"
