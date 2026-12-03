@@ -19,7 +19,7 @@ from pdfmd_base import RESULT_LISTENER
 TOPICS: dict[str, tuple[str, tuple[str, ...]]] = {
     "output": ("where the result goes, in what format, with which engine. "
                "Style and preamble discovery skip selected inputs and recorded outputs.", (
-        "-o", "-d", "--rewrite", "--no-rewrite", "-e", "--engine-fallback", "-t", "--from", "--flavour", "--unclosed-comment", "--edit", "--init-vscode", "-f", "--editor", "-y", "--metadata-precedence", "--preset", "--presets", "--kit", "--kit-stack", "--kits", "--global-metadata", "-V", "--css", "--css-scope", "--open", "--bopen", "-w", "--keep-aux", "--self-contained",
+        "-o", "-d", "--rewrite", "--no-rewrite", "-e", "--converter", "--engine-fallback", "-t", "--from", "--flavour", "--unclosed-comment", "--edit", "--init-vscode", "-f", "--editor", "-y", "--metadata-precedence", "--preset", "--presets", "--kit", "--kit-stack", "--kits", "--global-metadata", "-V", "--css", "--css-scope", "--open", "--bopen", "-w", "--keep-aux", "--self-contained",
         "--no-self-contained", "--paper", "--paragraph-spacing", "--pdf-title", "--pdf-subject", "--pdf-author", "--pdf-keywords",
         "--bookmarks", "--header", "--footer", "--page-numbers", "--no-page-numbers", "--attach-links", "--shrink", "--no-shrink", "--no-citeproc", "--pagecite", "--fullcite-list", "--bibliography-indent", "--bibliography", "--extract", "--text-to-markdown",
         "--stylesheet", "--style", "--css-file", "--format", "--page-size", "--orientation", "--border",
@@ -240,6 +240,9 @@ ENGINE_CARD_HELP = ("Use -e CARD or pdf-engine to name a registered PDF engine c
                     "--doctor explains the order and missing programs. Card names can end in .exe; built-in "
                     "engine words and their .exe spellings are reserved. A converter card gives another format "
                     "and is refused in the PDF list.\n"
+                    "pdfmd-options.converters maps an output format to an ordered list, such as "
+                    "converters: {docx: [pandoc, calibre]}. Use --converter docx=pandoc,calibre for one run. "
+                    "--doctor and --kits show the lists. Name a card to use it.\n"
                     "pdfmd-options.engine-card-timeout can lower, never raise, the configured limit (300 seconds by default) "
                     "for a card without its own timeout; a nearer folder's lower value can be replaced by the document's, "
                     "but never above that configured limit.\n")

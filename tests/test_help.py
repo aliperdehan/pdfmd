@@ -92,6 +92,11 @@ class TieredHelp(unittest.TestCase):
         self.assertIn("pdfmd-options.presentation", text)
         self.assertIn("--no-presentation", text)
 
+    def test_converter_lists_have_an_output_help_topic(self):
+        text = run("--help", "output").stdout
+        self.assertIn("--converter", text)
+        self.assertIn("pdfmd-options.converters", text)
+
     def test_engine_card_timeout_has_a_help_topic(self):
         for topic in ("output", "all"):
             self.assertIn("pdfmd-options.engine-card-timeout", run("--help", topic).stdout)

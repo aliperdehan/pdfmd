@@ -115,8 +115,9 @@ def _convert_one(md_path: Path, *args, **kwargs):
     (and its NAME.unpacked/ folder) findable for the whole build -- the cache
     route's compile step included, which runs after the Markdown-to-.tex pass."""
     with core.embedded_resources(md_path):
-        if kwargs.get("target_format") == "odt":
-            return core.deferred("pdfmd_bridge.odt", "convert")(core._convert_one_core, md_path, *args, **kwargs)
+        target = kwargs.get("target_format", "pdf")
+        if target not in ("pdf", core.ASSEMBLED_FORMAT):
+            return core.deferred("pdfmd_bridge.converters", "convert")(core._convert_one_core, md_path, *args, **kwargs)
         return core._convert_one_core(md_path, *args, **kwargs)
 
 

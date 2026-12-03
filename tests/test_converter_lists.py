@@ -1,0 +1,112 @@
+"""Per-output engine lists exercised through the checkout with Python converters."""
+from __future__ import annotations
+
+import contextlib
+import io
+import shutil
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+from unittest import mock
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import isolation_support  # noqa: E402,F401
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT))
+import pdfmd  # noqa: E402
+
+
+class ConverterLists(unittest.TestCase):
+    def setUp(self):
+        scratch = tempfile.TemporaryDirectory()
+        self.addCleanup(scratch.cleanup)
+        self.folder = Path(scratch.name).resolve()
+        self.source = self.folder / "source.md"
+        self.config = self.folder / "config.yaml"
+        self.source.write_text("Hello, converters.\n", encoding="utf-8")
+        self.script = self.folder / "converter.py"
+        self.script.write_text(
+            "import pathlib, sys, zipfile\n"
+            "source, output = map(pathlib.Path, sys.argv[1:3])\n"
+            "assert zipfile.is_zipfile(source), source\n"
+            "output.write_text(sys.argv[3], encoding='utf-8')\n",
+            encoding="utf-8",
+        )
+        patch = mock.patch.dict("os.environ", {"PDFMD_CONFIG": str(self.config), "PDFMD_CALIBRE": ""})
+        pdfmd.load_config.cache_clear()
+        self.addCleanup(pdfmd.load_config.cache_clear)
+        patch.start()
+        self.addCleanup(patch.stop)
+
+    def write_card(self, name, *, rank=3, program="stand-in", **fields):
+        folder = self.folder / "kits" / name
+        folder.mkdir(parents=True)
+        (folder / ".kit").write_text(pdfmd.yaml.safe_dump({
+            "kit-format": 2, "kind": "engine", "name": name, "install": {"hint": "Install the stand-in tool."},
+            "engine": {"program": program, "rank": rank, "takes": ["docx"], "gives": ["html", "docx"],
+                       "command": [str(self.script), "{in}", "{out}", name], **fields},
+        }), encoding="utf-8")
+        self.config.touch()
+
+    def run_pdfmd(self, *args):
+        stdout, stderr = io.StringIO(), io.StringIO()
+        with mock.patch.object(sys, "argv", ["pdfmd", *map(str, args)]), \
+                mock.patch("pdfmd_kits.engine.find_program",
+                           side_effect=lambda card: sys.executable if card.program == "stand-in" else None), \
+                contextlib.redirect_stdout(stdout), contextlib.redirect_stderr(stderr):
+            try:
+                pdfmd.main()
+            except SystemExit as error:
+                return error.code, stdout.getvalue(), stderr.getvalue()
+        return 0, stdout.getvalue(), stderr.getvalue()
+
+    @unittest.skipUnless(shutil.which("pandoc"), "needs Pandoc")
+    def test_cli_front_matter_and_config_choose_lists_per_output(self):
+        self.write_card("config-writer")
+        self.write_card("document-writer")
+        self.config.write_text("options: {converters: {html: config-writer, docx: config-writer}}\n", encoding="utf-8")
+        self.source.write_text("---\npdfmd-options: {converters: {html: [document-writer, pandoc]}}\n---\nHello.\n",
+                               encoding="utf-8")
+        for suffix, options, expected in (
+            ("html", [], "document-writer"), ("docx", [], "config-writer"),
+            ("html", ["--converter", "HTML= CONFIG-WRITER , pandoc"], "config-writer"),
+        ):
+            with self.subTest(suffix=suffix, options=options):
+                output = self.folder / ("output." + suffix)
+                status, stdout, stderr = self.run_pdfmd(self.source, "-o", output, *options)
+                self.assertEqual(status, 0, stdout + stderr)
+                self.assertIn(f"({expected})", stdout)
+                self.assertEqual(output.read_text(encoding="utf-8"), expected)
+
+    @unittest.skipUnless(shutil.which("pandoc"), "needs Pandoc")
+    def test_existing_bridges_can_be_named_for_their_output(self):
+        def run(source, output, verbose, *args):
+            return subprocess.run([sys.executable, str(self.script), str(source), str(output), source.suffix],
+                                  capture_output=True, text=True)
+
+        for target, name, suffix in (("azw3", "calibre", ".epub"), ("rtf", "soffice", ".docx")):
+            with self.subTest(target=target), \
+                    mock.patch.object(pdfmd, "resolve_calibre", return_value=sys.executable), \
+                    mock.patch.object(pdfmd, "resolve_soffice", return_value=sys.executable), \
+                    mock.patch.object(pdfmd, "run_calibre_convert", side_effect=run), \
+                    mock.patch.object(pdfmd, "run_soffice_convert",
+                                      side_effect=lambda *args: (run(*args).returncode == 0, "")):
+                output = self.folder / ("output." + target)
+                status, stdout, stderr = self.run_pdfmd(self.source, "-o", output, "--converter", f"{target}={name}")
+                self.assertEqual(status, 0, stdout + stderr)
+                self.assertEqual(output.read_text(encoding="utf-8"), suffix)
+
+    def test_doctor_and_kits_show_order_and_do_not_start_a_converter(self):
+        self.write_card("later", rank=8)
+        self.write_card("early", rank=2)
+        self.config.write_text("options: {converters: {docx: [later, pandoc]}}\n", encoding="utf-8")
+        for option in ("--doctor", "--kits"):
+            with self.subTest(option=option), mock.patch("pdfmd_kits.engine.run_card") as run:
+                status, stdout, stderr = self.run_pdfmd(option)
+                self.assertEqual(status, 0, stdout + stderr)
+                self.assertIn("Converters for docx: later, pandoc, early (opt-in)", stdout)
+                self.assertIn("Converters for html: pandoc, early (opt-in), later (opt-in)", stdout)
+                run.assert_not_called()

@@ -619,6 +619,9 @@ def build_parser() -> argparse.ArgumentParser:
                              "`pandoc`, every engine Pandoc drives, expands in place); a pdf-engine: setting "
                              "takes the same list. Use a registered PDF engine card's name in either list; --doctor "
                              "explains the resolved order and --kits shows card roles")
+    parser.add_argument("--converter", action="append", default=[], metavar="FORMAT=LIST",
+                        help="choose an ordered list of named converters for one non-PDF output format "
+                             "(repeat for different formats); see --help output")
     parser.add_argument("--engine-fallback", choices=("auto", "on", "missing", "off"), default=None, metavar="MODE",
                         help="what a PDF engine's failure does: on (try the next engine), missing (only "
                              "an engine that cannot run here falls through; an error in the document stops the build and "

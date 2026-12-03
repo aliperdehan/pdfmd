@@ -47,7 +47,7 @@ from __future__ import annotations
 # (2026-09-16, the author's call) as an honest baseline: this is where real
 # changelog tracking begins, not a claim about how many changes preceded it.
 
-PDFMD_VERSION = "3.34.376"
+PDFMD_VERSION = "3.34.377"
 import importlib.util
 import json  # noqa: F401 -- retained for the unchanged start-up module set (phase 2 move 17)
 import platform  # noqa: F401 -- preserve startup and the public module attribute
@@ -595,6 +595,7 @@ ALLOW_DOCUMENT_LIMITS_CLI: tuple[tuple[str, ...], ...] = ()
 
 # -e as given ("" a bare -e), for lib/pdfmd_chain's pinned engine (set in main)
 ENGINE_CLI: str | None = None
+CONVERTER_CLI: dict = {}
 
 # --engine-fallback MODE (lib/pdfmd_chain; set in main)
 ENGINE_FALLBACK_CLI: str | None = None

@@ -642,6 +642,27 @@ Calibre as a writer (v3.29.0): `-o book.azw3` / `--to azw3` (azw3, mobi, kepub, 
 txtz: the twelve only Calibre writes) has Pandoc write an EPUB 3 in a scratch folder and `ebook-convert` make the ebook
 from it; epub, docx, rtf, txt and fb2 go the same way only with `-e calibre` on the command line. One document at a
 time. LibreOffice writes `.doc` and, by default, `.odt` (rtf, txt, epub with `-e soffice` first) from Pandoc's Word file.
+For a named non-PDF writer list, use `--converter docx=pandoc,calibre`.
+The flag can be repeated for different formats. Put the same lists under
+`options.converters` in the config file or under `pdfmd-options.converters`
+in front matter or linked metadata:
+
+```yaml
+pdfmd-options:
+  converters:
+    docx: [pandoc, calibre]
+    html: [my-html-card]
+```
+
+A comma-separated string also works. The selected list replaces the built-in
+list for that output only. Command-line lists take priority, followed by the
+usual document, metadata and config layers. Legacy `-e calibre` and `-e soffice`
+still select their existing routes unless overridden by `--converter`. Reports
+use the lists with `report-build: route` (the default). Quarto uses its own writers. Use
+`-e` or `pdf-engine:` for PDF. `--doctor [DOCUMENT]` and `--kits` list the
+writers and indicate which cards need to be named. Cards for a non-PDF build
+use a Pandoc intermediate in the first declared input format pdfmd can supply.
+
 A browser is an engine too (v3.29.0): `-e edge|chrome|chromium|brave|browser` has it print the HTML page headless.
 The math: a target that can show pictures gets each formula drawn by LaTeX (the Word route's `latex: images`; the
 EPUB's MathML is not drawn by a Kindle or a Kobo), a plain-text one gets the formulas as text with one WARN

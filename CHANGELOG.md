@@ -1,5 +1,14 @@
 # Changelog — pdfmd.py
 
+## v3.34.377 — 2026-12-03
+
+Pre-edit state: commit `82f12cb1`. [kits] Non-PDF converters had writer-specific
+switches and cards could only be used to make PDF. Add per-output named lists in
+`converters:` and `--converter`, use the existing LibreOffice, Calibre and card
+adapters, and show the resolved choices in doctor and the kit listing. The
+regression checks precedence, ranking and stand-ins with Pandoc 3.13 and 3.1.3.
+LibreOffice and Calibre were not run.
+
 ## v3.34.376d — 2026-12-03
 
 Pre-edit state: commit `548f0b50`. [kits] Record the existing PDF and non-PDF engine

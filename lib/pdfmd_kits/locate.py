@@ -266,6 +266,9 @@ def kits_report(names: list[str], no_auto: list[str] | None = None) -> bool:
         print("No kit found. A kit is a folder with a `.kit` file: put it in a kits/ folder beside your documents, or list its "
               "folder under `kits:` in the config file (pdfmd --setup). A named kit that only the TeX tree knows is found "
               "when a document selects it.")
+    converters = core.load_package("pdfmd_bridge.converters")
+    for _, message in converters.listings(None, [], core.registered_cards()):
+        print(message)
     return ok
 
 

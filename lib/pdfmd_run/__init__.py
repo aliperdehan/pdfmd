@@ -315,6 +315,8 @@ def _run_main(tools, document_tools, argv, excerpts) -> None:
     core.NO_AUTO_CLI = args.no_auto
     core.FALLBACK_CLI, core.MISSING_CLI, core.STRICT_CLI = args.fallback, args.missing, args.strict
     core.ENGINE_CLI, core.ENGINE_FALLBACK_CLI = args.engine, args.engine_fallback
+    core.CONVERTER_CLI = (core.load_package("pdfmd_bridge.converters").cli_options(args.converter)
+                          if args.converter else {})
     if args.strict is not None:
         os.environ["PDFMD_STRICT"] = "1" if args.strict else "0"
     if args.shrink is not None:
@@ -836,9 +838,13 @@ def _run_main(tools, document_tools, argv, excerpts) -> None:
     if stop_at == "markdown" and args.watch:
         raise UsageError("--stop-at markdown can't be combined with -p/--presentation or -w/--watch")
 
-    def plan_bridge(target_format):
+    def plan_bridge(target_format, document=None, files=()):
         if stop_at is not None:
             return target_format, None
+        if target_format != "pdf":
+            converters = core.load_package("pdfmd_bridge.converters")
+            if converters.configured(document, files, converters.output_name(target_format)):
+                return target_format, None
         goal = core.calibre_goal(args.engine, target_format)
         if goal:
             if args.engine is not None and not core.calibre_asked_first(args.engine):
@@ -854,7 +860,7 @@ def _run_main(tools, document_tools, argv, excerpts) -> None:
     convert_job = None
     export = cli_export
     if single_input and not args.to_many:
-        target_format, convert_job = plan_bridge(target_format)
+        target_format, convert_job = plan_bridge(target_format, plan_source, source_options)
     if (args.engine is not None and target_format != "pdf" and stop_at != "markdown"
             and not (target_format == "odt" and args.engine.strip().casefold() == "pandoc")):
         emit("warning", None, f"WARN  --engine is ignored for "
@@ -891,7 +897,7 @@ def _run_main(tools, document_tools, argv, excerpts) -> None:
             if request := slides.source(document, metadata_files, args.presentation):
                 slides.validate(request, target_format, stop_at, report=True)
             if target_format not in CROPPED_OFFICE or not crop_requested(document, metadata_files):
-                plan_bridge(target_format)
+                plan_bridge(target_format, document, metadata_files)
         if target_explicit:
             return ",".join(args.to_many) if args.to_many else cli_export.primary if cli_export else target_format
         chosen = core.default_output_format(document, metadata_files)
@@ -1046,6 +1052,10 @@ def _run_main(tools, document_tools, argv, excerpts) -> None:
         if direct_kind is None and not presentation:
             need_engines(target_format)
         transcript.CURRENT.get().start(transcript.destination(args.log, source, log_metadata), source, logged_output, log_metadata)
+        if source.suffix.lower() == ".qmd" and target_format != "pdf":
+            converters = core.load_package("pdfmd_bridge.converters")
+            if converters.configured(source, source_metadata, converters.output_name(target_format)):
+                raise UsageError("Quarto uses its own writers. Choose a Quarto output with --to.")
         if source.suffix.lower() == ".qmd" or direct_kind is not None:
             from pdfmd_direct.route import build_standalone
             kind, crop_metadata = (("quarto", []) if source.suffix.lower() == ".qmd" else (direct_kind, source_metadata))

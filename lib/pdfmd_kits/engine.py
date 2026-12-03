@@ -200,11 +200,16 @@ def unavailable(kit):
         return f"{kit.name} converts {route_label(card)}; it is not a PDF engine"
     if "docx" not in card.takes:
         return f"{kit.name} needs {', '.join(card.takes)} input; pdfmd's engine-card bridge supplies DOCX"
-    if not find_program(card):
-        fix = kit.install.get("hint")
-        return f"{kit.name}: {card.program} is not installed. " + (
-            fix if isinstance(fix, str) and fix.strip() else f"Install {card.program} and put it on PATH.")
-    return ""
+    return f"{kit.name}: {reason}" if (reason := missing_program(kit)) else ""
+
+
+def missing_program(kit):
+    if find_program(kit.engine):
+        return ""
+    program = kit.engine.program
+    fix = kit.install.get("hint")
+    return f"{program} is not installed. " + (
+        fix if isinstance(fix, str) and fix.strip() else f"Install {program} and put it on PATH.")
 
 
 def find_program(card: EngineCard) -> str | None:

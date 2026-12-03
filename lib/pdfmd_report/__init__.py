@@ -151,6 +151,10 @@ def _run(core, *, records,
     target_format, export = build_target(chosen, cropped=cropped)
     output = route.output_path(core, args, target_format, export)
     report_build = route.resolve_build(core, files[0], metadata_files)
+    if report_build == "patch" and target_format != "pdf":
+        converters = core.load_package("pdfmd_bridge.converters")
+        if converters.configured(files[0], metadata_files, converters.output_name(target_format)):
+            raise UsageError("Converter lists use report-build: route. Select it to use the named converter.")
     if report_build == "route" and target_format != ASSEMBLED_FORMAT and (export is None or export.keep_pdf):
         output = core.load_package("pdfmd_routing.output").protected(
             files[0], output, target_format, metadata_files, export=export)

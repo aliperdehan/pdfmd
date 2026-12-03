@@ -163,6 +163,14 @@ def start_calibre_job(args, goal: str, target_format: str, pandoc_options: list[
               "document itself, with more of its own features (styles, tables, footnotes)", file=sys.stderr)
     scratch = Path(mkdtemp(prefix="pdfmd-calibre-target-"))
     atexit.register(shutil.rmtree, scratch, ignore_errors=True)
+    calibre_math_options(goal, pandoc_options)
+    job = {"tool": "calibre", "goal": goal, "final": args.out, "scratch": scratch, "open": args.open}
+    args.to, args.out, args.engine, args.open = "epub", scratch / "document.epub", None, False
+    return job
+
+
+def calibre_math_options(goal, pandoc_options):
+    """Set the shared EPUB bridge's maths policy and prepare its Pandoc options."""
     EBOOK_MATH.clear()
     EBOOK_MATH["mode"] = None
     if not any(item.startswith(core.HTML_MATH_OPTIONS) for item in pandoc_options or []):       # a math option of yours is kept
@@ -173,9 +181,7 @@ def start_calibre_job(args, goal: str, target_format: str, pandoc_options: list[
             EBOOK_MATH.update({"mode": "text", "goal": goal, "why": why})
         elif pandoc_options is not None:
             pandoc_options += core.html_math_args("mathml")       # kept as MathML (Pandoc 3.1 writes an EPUB's math as plain text)
-    job = {"tool": "calibre", "goal": goal, "final": args.out, "scratch": scratch, "open": args.open}
-    args.to, args.out, args.engine, args.open = "epub", scratch / "document.epub", None, False
-    return job
+    return pandoc_options
 
 
 def finish_convert_job(job: dict, results: list, verbose: bool) -> list:

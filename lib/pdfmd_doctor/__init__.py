@@ -281,6 +281,9 @@ def doctor_report(deep: bool = False, *, as_json: bool = False, requested: str |
         availability = (f"{card.program}" + (f" {card_version}" if card_version else "") + f" ({program})"
                         if program else f"{card.program} is not installed")
         line(f"engine-card:{name}", bool(program), f"{kit.name}: {role} ({adapter.route_label(card)}), {availability}")
+    converters = core.load_package("pdfmd_bridge.converters")
+    for target, message in converters.listings(document, metadata_files or [], cards):
+        line(f"converter-list:{target}", None, message)
     if not deep:
         say("NOTE  Run pdfmd --doctor --deep to test-compile a page with each engine.")
     if not engines:
