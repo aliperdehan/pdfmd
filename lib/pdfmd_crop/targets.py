@@ -143,7 +143,7 @@ def picture_destination(output: Path | None, home: Path, name: str) -> Path:
 
 # Other writers get their own invocation, as with explicit --to lists since
 # 3.31.28. The PDF and all of its derivatives share one normal PDF invocation.
-_TARGET_OPTIONS = {"-t": 1, "--to": 1}
+_TARGET_OPTIONS = {"-t": 1, "--to": 1, "--as-html": 0}
 _DESTINATION_OPTIONS = {"-o": 1, "--out": 1, "--output": 1, "-d": 0, "-cwd": 0, "--cwd": 0, "--destination-cwd": 0}
 _PICTURE_OPTIONS = {"--crop": 0, "--crop-pad": 1, "--crop-ignore-bottom": 1, "--crop-page": 1,
                     "--image-quality": 1, "--image-background": 1, "--page-folder": 0, "--no-page-folder": 0}
@@ -160,15 +160,22 @@ def kept_arguments(argv, options, paths=()):
     from pdfmd_args import normalise_style_options
 
     kept, skip = [], 0
+    literal = False
     for word in normalise_style_options(argv):
         key, equals, _ = word.partition("=")
+        if key.startswith("--as-") and "--as-html".startswith(key):
+            key = "--as-html"
         if skip:
             skip -= 1
-        elif key in options:
+        elif word == "--" and not literal:
+            literal = True
+            if not paths:
+                kept.append(word)
+        elif not literal and key in options:
             skip = 0 if equals else options[key]
-        elif any(word.startswith(flag) and word != flag for flag in ("-t", "-j", "-o") if flag in options):
+        elif not literal and any(word.startswith(flag) and word != flag for flag in ("-t", "-j", "-o") if flag in options):
             continue
-        elif not paths or (word != "--" and str(Path(word)) not in paths):
+        elif not paths or str(Path(word)) not in paths:
             kept.append(word)
     return kept
 

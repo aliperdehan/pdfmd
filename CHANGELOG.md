@@ -1,5 +1,13 @@
 # Changelog — pdfmd.py
 
+## v3.34.265 — 2026-12-03
+
+Pre-edit state: commit `ecc8bd1`. Writer subprocesses inherited `--as-html` after their
+assigned target, so an earlier alias overrode a later `--to` list. Remove the alias
+and its unambiguous prefixes with the other target switches, respecting the `--`
+boundary. Before the fix the HTML/DOCX run wrote no DOCX. The single-file and serial
+batch regressions, and the literal-argument check, pass with Pandoc 3.13 and 3.1.3.
+
 ## v3.34.264 — 2026-12-03
 
 Pre-edit state: commit `26056ad`. Argparse closed the positional run at `--input`, leaving

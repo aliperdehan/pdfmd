@@ -73,6 +73,34 @@ class StandaloneDiagnostics(unittest.TestCase):
                     self.assertEqual(done.stdout, output)
 
 
+class WriterTargets(unittest.TestCase):
+    @unittest.skipUnless(shutil.which("pandoc"), "needs Pandoc")
+    def test_a_later_target_list_overrides_as_html_in_each_writer(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "note.md").write_text("Writer text.\n", encoding="utf-8")
+            for mode, alias, target, destination in (
+                ((), "--as-html", ("--to", "html,docx"), "single"),
+                (("-b", "-j", "1"), "--as-h", ("--to=html,docx",), "batch"),
+            ):
+                with self.subTest(mode=mode):
+                    done = subprocess.run(
+                        [sys.executable, str(ROOT / "scripts/pdfmd"), *mode, "note.md", alias, *target,
+                         "-o", destination, "--no-backup", "--no-stamp"],
+                        cwd=root, capture_output=True, encoding="utf-8",
+                    )
+                    self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+                    out = root / destination
+                    self.assertIn("Writer text.", (out / "note.html").read_text(encoding="utf-8"))
+                    with zipfile.ZipFile(out / "note.docx") as docx:
+                        self.assertIn(b"Writer text.", docx.read("word/document.xml"))
+
+    def test_writer_keeps_as_html_when_it_is_a_literal_path(self):
+        from pdfmd_crop.targets import _TARGET_OPTIONS, kept_arguments
+
+        self.assertEqual(kept_arguments(["--as-html", "--", "--as-html"], _TARGET_OPTIONS), ["--", "--as-html"])
+
+
 @unittest.skipUnless(GS and PYPDF, "needs Ghostscript and pypdf")
 class Crop(unittest.TestCase):
     def setUp(self):

@@ -208,7 +208,7 @@ def add_persona_aliases(parser: argparse.ArgumentParser) -> None:
         group.add_argument(flag, dest="variable", default=argparse.SUPPRESS, action=PersonaBorder, metavar="LENGTH",
                            help=f"set geometry:{side} (px are converted to points)")
     group.add_argument("--as-html", dest="to", default=argparse.SUPPRESS, action="store_const", const="html",
-                       help="write HTML, like --to html")
+                       help="write HTML, like --to html (the last target switch wins)")
     group.add_argument("--workers", dest="jobs", default=argparse.SUPPRESS, type=int, metavar="N", help="alias for --jobs")
     for flag, name in (("--document-title", "title"), ("--subject", "subject"), ("--author", "author"), ("--keywords", "keywords")):
         group.add_argument(flag, dest=f"pdf_{name}", default=argparse.SUPPRESS, metavar="TEXT", help=f"alias for --pdf-{name}")

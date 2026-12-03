@@ -1,4 +1,5 @@
 # Design: output routes, engines and pictures (draft 1, public-safe body)
+Updated for pdfmd 3.34.265 (2026-12-03; fact-parity audit at 3.34.195). Re-check: names, files and versions against the checkout (the maintainer's script).
 Updated for pdfmd 3.34.264 (2026-12-03; fact-parity audit at 3.34.195). Re-check: names, files and versions against the checkout (the maintainer's script).
 Updated for pdfmd 3.34.262 (2026-12-03; fact-parity audit at 3.34.195). Re-check: names, files and versions against the checkout (the maintainer's script).
 True as of pdfmd 3.34.260 (2026-12-03; strict TeX repairs checked).
@@ -35,6 +36,7 @@ History: notes entries 3ac-3bg (3.28-3.29 releases), D15/D25/D27 (Typst parity, 
 - Terminal view (`--view`, `--to ansi`): a pager and ANSI writer with linear maths; limits: spanning table cells, stacked maths (levels b/c), code highlighting, the vendored inkmd parser's quote-after-list bug (fix upstream then re-vendor; never edit `lib/pdfmd_inkmd` by hand). Images in the terminal via the kitty graphics protocol: decided "yes, after the queue", but FIRST a spike of Unicode placeholders in Ghostty (they survive a pager); if they fail, no pager for documents with drawn images. [entry 3dm/D84]
 
 ## 5. Pictures and the derivatives step (3dv)
+- `--as-html` and `--to` select the same setting. The last switch decides the targets, and each writer subprocess receives its assigned target. [docs]
 - When keeping the PDF, `--no-rewrite` chooses a stem free of existing PDF and same-stem companion names.
 - Both report routes check the PDF and its same-stem companions before opening a transcript.
 - Built (3.31.20-28, 3.34.20+): `pdfmd --crop FILE.pdf` and `--crop` on a Markdown build (builds the PDF, crops it, converts); `--to a,b` for picture formats from one PDF build; `--to png,docx,tex` (a run per non-picture format); `NAME/001.png` folders (`--no-page-folder` for `NAME-001.png`); `crop` is also a setting (`crop`, `crop-pad`, `crop-page`, `crop-ignore-bottom`), exports cropped Word/OpenDocument pages (3.34.89), `--crop` is refused for targets that are not PDF, a picture format (png, jpg, tiff, eps, ps, svg, webp) or, cropped, Word/OpenDocument pages (a crop is a PDF page box; `PICTURE_FORMATS` in lib/pdfmd_output; audit 2026-12-02 slice 3dv). pypdf and a measurement renderer are needed; a failed PNG decode lets the next renderer try. [exists; docs]

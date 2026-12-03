@@ -1181,6 +1181,7 @@ is `pdfmd -b` on one folder, the current one when none is named.
 Plain `pdfmd` accepts these long compatibility aliases. `--input FILE` names
 an input. Repeat it or mix it with positional files and folders in command-line
 order. `--workers N` means `--jobs N`, and `--as-html` means `--to html`.
+When both target switches are present, the last one wins for the whole run.
 `--stylesheet FILE`, `--style FILE` and `--css-file FILE` add to
 the style sheets in command-line order and select an HTML PDF engine if no
 engine was named. `--format SIZE` and `--page-size SIZE` mean `--paper SIZE`.
