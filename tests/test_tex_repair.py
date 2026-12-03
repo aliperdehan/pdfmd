@@ -353,7 +353,8 @@ class SoulMissing(FakeTeX):
         for absent in (None, "lua-ul.sty", "luacolor.sty"):
             with self.subTest(absent=absent):
                 probed = installed if absent is None else {**installed, absent: False}
-                with unittest.mock.patch.dict(repair.PROBED, probed, clear=True), contextlib.redirect_stderr(io.StringIO()):
+                with unittest.mock.patch.dict(pdfmd.BUILD, {"sources": [document]}), \
+                        unittest.mock.patch.dict(repair.PROBED, probed, clear=True), contextlib.redirect_stderr(io.StringIO()):
                     chain = repair.plan(document, [], original, reorder=True)
                 expected = ["lualatex", "xelatex", "pdflatex"] if absent is None else original
                 self.assertEqual(chain, expected)

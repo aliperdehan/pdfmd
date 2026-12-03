@@ -1,5 +1,14 @@
 # Changelog — pdfmd.py
 
+## v3.34.413f — 2026-12-03
+
+Pre-edit state: commit `f3c58d6b`. The ordering test already controls the TeX
+package probes, but the repair planner prefers the active build's source list to its
+document argument. A previous in-process build can leave an unrelated source there.
+Supply the fixture as the active source, as the build route does. A prior HTML build
+reproduces the CI order before the change. The promotion and both missing-package cases
+pass after it with Pandoc 3.1.3 and 3.13.
+
 ## v3.34.413e — 2026-12-03
 
 Pre-edit state: commit `f73ddb58`. Python 3.10's pathlib accessor keeps its own reference
