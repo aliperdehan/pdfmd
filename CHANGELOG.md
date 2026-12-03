@@ -1,5 +1,13 @@
 # Changelog — pdfmd.py
 
+## v3.34.413a — 2026-12-03
+
+Pre-edit state: commit `7649b50f`. The missing Lua filter test assumed Python
+would leave a named home unchanged. Windows can guess a sibling profile, so use a scratch
+profile and check the filter spelling Pandoc receives. The old assertion fails with
+simulated Windows expansion. The revised check passes with native and simulated
+expansion on Pandoc 3.1.3 and 3.13. Windows itself was unavailable.
+
 ## v3.34.413 — 2026-12-03
 
 Pre-edit state: commit `8b8805f4`. Windows Python 3.9 can leave a removed relative folder

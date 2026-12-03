@@ -111,6 +111,17 @@ class Builds(unittest.TestCase):
         path.write_text(text, encoding="utf-8")
         return path
 
+    def missing_named_home(self, name):
+        # Windows guesses a sibling profile when the current profile matches USERNAME.
+        profile = self.base / "profiles" / "pdfmd-current-user"
+        profile.mkdir(parents=True)
+        profile_env = {"USERPROFILE": str(profile), "USERNAME": profile.name}
+        self.env.update(profile_env)
+        path = f"~pdfmd-no-such-user/{name}"
+        with mock.patch.dict(os.environ, profile_env):
+            expanded = os.path.expanduser(path)
+        return path, Path(expanded) if expanded != path else None
+
     def build(self, *options, target="html", suffix="html", document="doc/c.md"):
         done = subprocess.run([sys.executable, str(ROOT / "scripts" / "pdfmd"), document, "--to", target,
                                "-o", "out." + suffix, "--no-backup", *options],
@@ -132,8 +143,8 @@ class Builds(unittest.TestCase):
             with self.subTest(spelling=spelling):
                 self.assertIn("Passed.", self.build(*spelling))
 
-    def test_an_unresolved_home_reports_a_missing_filter(self):
-        path = "~pdfmd-no-such-user/filter.lua"
+    def test_a_missing_named_home_reports_a_missing_filter(self):
+        path, expanded = self.missing_named_home("filter.lua")
         done = subprocess.run(
             [sys.executable, str(ROOT / "scripts/pdfmd"), "doc/c.md", "--to", "html", "--lua-filter", path,
              "--no-backup", "--no-stamp", "--verbose"],
@@ -141,7 +152,7 @@ class Builds(unittest.TestCase):
         )
         log = done.stdout + done.stderr
         self.assertNotEqual(done.returncode, 0)
-        self.assertIn(path, log)
+        self.assertIn(str(expanded or path), log)
         self.assertIn("cannot open", log)
         self.assertNotIn("Traceback", log)
 
