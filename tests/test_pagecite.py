@@ -314,7 +314,7 @@ class Settings(unittest.TestCase):
             document = Path(folder) / "d.md"
             document.write_text("---\npdfmd-options:\n  pagecite: auto\n---\n\n[@alpha]. [p. 5]", encoding="utf-8")
             metadata = Path(folder) / "m.yaml"
-            metadata.write_text("pdfmd-options:\n  pagecite: drop\n  pagecite-terms: [S.]\n", encoding="utf-8")
+            metadata.write_text("pdfmd-options:\n  pagecite: style\n  pagecite-terms: [S.]\n", encoding="utf-8")
             with mock.patch.dict(os.environ, {}, clear=False):
                 os.environ.pop(package.ENV, None)
                 self.assertEqual(package.settings(document, [metadata])[0], "auto")
@@ -329,7 +329,7 @@ class Settings(unittest.TestCase):
                 self.assertEqual(package.settings(document, [])[0], "page")
                 with mock.patch.object(pdfmd.load_package("pdfmd_config"), "folder_layer_files", return_value=(("folder project", {"pagecite": "drop"}),)):
                     self.assertEqual(package.settings(document, [])[0], "drop")
-                    self.assertEqual(package.settings(document, [metadata])[0], "drop")
+                    self.assertEqual(package.settings(document, [metadata])[0], "style")
 
     def test_csl_only_considers_macros_reached_from_the_citation(self):
         package = pdfmd.load_package("pdfmd_excerpts.pagecite")

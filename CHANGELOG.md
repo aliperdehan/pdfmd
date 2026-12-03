@@ -1,5 +1,11 @@
 # Changelog — pdfmd.py
 
+## v3.34.394b — 2026-12-03
+
+Pre-edit state: commit `8ca643c3`. The pagecite precedence assertion used the
+same value for metadata and folder config. Use distinct values and assert the
+metadata wins. Reversing those layers fails the assertion. Tests only.
+
 ## v3.34.394a — 2026-12-03
 
 Pre-edit state: commit `4402309e`. Exercise build-record pruning as well as
