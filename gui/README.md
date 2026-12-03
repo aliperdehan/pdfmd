@@ -159,8 +159,9 @@ category, listed by `pdfmdedit --settings` (the choice follows CotEditor's own M
 the soft built-in colours are used. `--set key=value` on the command line applies to that run only.
 
 `pdfmdedit --smoke-prefs FILE [--png DIR]` builds the window without showing it (asserted), drives every kind of control
-through its action in a scratch settings domain (never the real one) and checks what was stored and what the open
-editor did; `--png` also draws each tab into DIR.
+through its action in a scratch settings domain and checks what was stored and what the open editor did. It captures
+the numeric validation message without showing an alert and checks that the previous value is kept. `--png` also
+draws each tab into DIR. Smoke checks and benchmarks print progress one line at a time, even through a pipe.
 
 ## Benchmark and smoke test (no window is ever shown: the smoke tests assert it)
 

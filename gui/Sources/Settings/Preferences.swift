@@ -13,6 +13,9 @@ final class PreferencesController: NSWindowController, NSTabViewDelegate {
     /// `color.<role>.light`, `color.<role>.dark`, `reset.<role>`, `restore.<tab>`.
     private(set) var controls: [String: NSControl] = [:]
 
+    /// The headless check captures the validation message without presenting a modal alert.
+    var validationAlert: ((String) -> Void)?
+
     /// The size each tab needs, so the window follows the tab that is shown (CotEditor's Settings window does the same).
     private var stacks: [String: NSStackView] = [:]
     private var pages: [String: NSView] = [:]
@@ -282,8 +285,12 @@ final class PreferencesController: NSWindowController, NSTabViewDelegate {
                 let text = (sender as? NSTextField)?.stringValue ?? ""
                 let value = Double(text.trimmingCharacters(in: .whitespaces)) ?? .nan
                 if let error = Settings.numericError(id, value) {
-                    let alert = NSAlert(); alert.messageText = "Invalid setting"; alert.informativeText = error
-                    alert.runModal(); refresh()
+                    if let validationAlert { validationAlert(error) }
+                    else {
+                        let alert = NSAlert(); alert.messageText = "Invalid setting"; alert.informativeText = error
+                        alert.runModal()
+                    }
+                    refresh()
                 } else { Settings.set(id, value) }
             case .choice(let values):
                 Settings.set(id, values[(sender as? NSPopUpButton)?.indexOfSelectedItem ?? 0])

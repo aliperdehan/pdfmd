@@ -1,5 +1,14 @@
 # Changelog — pdfmd.py
 
+## v3.34.349 — 2026-12-03
+
+Pre-edit state: commit `c8a337b`. The Colophon settings smoke check entered a modal
+alert on invalid input. Its alert handler now captures the validation error without
+showing a window, and the check verifies that the previous value is kept. Smoke checks
+and benchmarks line-buffer stdout. The numeric regression caught the modal call before
+the fix, and a piped dispatch probe checks live progress. The full settings smoke check
+could not start in the sandbox because AppKit aborted during application registration.
+
 ## v3.34.348 — 2026-12-03
 
 Pre-edit state: commit `55586e6`. [kits] A report file could take precedence

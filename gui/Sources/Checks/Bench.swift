@@ -630,8 +630,14 @@ enum PrefsSmoke {
         size.stringValue = "19"; fire(size)
         check("number stored", (stored("fontSize") as? NSNumber)?.doubleValue == 19)
         check("font size applied to the open window", tv.font?.pointSize == 19, "(\(tv.font?.pointSize ?? 0))")
+        var validationMessages: [String] = []
+        prefs.validationAlert = { validationMessages.append($0) }
         size.stringValue = "not a number"; fire(size)
+        let expectedError = Settings.numericError("fontSize", .nan)
+        check("a wrong entry reports its validation error", expectedError.map { validationMessages == [$0] } == true,
+              validationMessages.joined(separator: "; "))
         check("a wrong entry is refused and shown as it was", size.stringValue == "19" && (stored("fontSize") as? NSNumber)?.doubleValue == 19)
+        check("validation shows no window", !NSApplication.shared.windows.contains(where: \.isVisible))
 
         // popups: the font, the theme, the text engine
         choose("fontName", title: "Menlo")

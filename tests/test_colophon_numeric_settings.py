@@ -19,10 +19,10 @@ class NumericSettings(unittest.TestCase):
         cls.folder = tempfile.TemporaryDirectory()
         cls.addClassCleanup(cls.folder.cleanup)
         root = Path(cls.folder.name)
-        cli = (ROOT / 'gui/Sources/App/CLI.swift').read_text()
+        cli = (ROOT / 'gui/Sources/App/CLI.swift').read_text(encoding='utf-8')
         cli = cli[cli.index('enum SettingsCLI {'):cli.index('    static func jsonObject(')] + '\n}\n'
         cli = cli.replace('CFPreferencesCopyAppValue(', 'fakeCopyAppValue(')
-        preferences = (ROOT / 'gui/Sources/Settings/Preferences.swift').read_text()
+        preferences = (ROOT / 'gui/Sources/Settings/Preferences.swift').read_text(encoding='utf-8')
         start = preferences.index('            case .number:', preferences.index('if let item = Settings.items.first(where: { $0.key == id })'))
         branch = preferences[start:preferences.index('            case .choice', start)]
         shim = r'''
@@ -79,6 +79,14 @@ if mode == "cli" {
     Preferences().enter("lineNumberMinDigits", NSTextField("1e20"))
     check((memory.values["lineNumberMinDigits"] as? Int) == 5, "invalid input was stored")
     check(alerts.first?.contains("range") == true, "valid range was not shown")
+    let preferences = Preferences()
+    var captured: String?
+    preferences.validationAlert = { captured = $0 }
+    alerts.removeAll()
+    preferences.enter("lineNumberMinDigits", NSTextField("1e20"))
+    check(alerts.isEmpty, "headless validation reached runModal()")
+    check(captured?.contains("range") == true, "headless validation did not capture the range")
+    check((memory.values["lineNumberMinDigits"] as? Int) == 5, "invalid input was stored by the check")
     Preferences().enter("lineNumberMinDigits", NSTextField("6"))
     check(Settings.int("lineNumberMinDigits") == 6, "valid input was not stored")
 } else if mode == "reading" {
@@ -107,7 +115,7 @@ if mode == "cli" {
         if extra.exists():
             sources.append(str(extra))
         # Put the extracted CLI alongside the stubs, without invoking the app or preferences daemon.
-        (root / 'main.swift').write_text(shim + cli + '\nclass Preferences {\n func refresh() {}\n func enter(_ id: String, _ sender: Any) { switch Settings.Kind.number {\n' + branch + main)
+        (root / 'main.swift').write_text(shim + cli + '\nclass Preferences {\n var validationAlert: ((String) -> Void)?\n func refresh() {}\n func enter(_ id: String, _ sender: Any) { switch Settings.Kind.number {\n' + branch + main, encoding='utf-8')
         cls.env = os.environ.copy()
         cls.env['CLANG_MODULE_CACHE_PATH'] = str(root / 'clang')
         cls.binary = root / 'test'

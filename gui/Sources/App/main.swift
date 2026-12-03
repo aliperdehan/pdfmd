@@ -27,6 +27,11 @@ if let i = args.firstIndex(of: "--gen"), i + 2 < args.count {
     exit(0)
 }
 
+// Show progress as it happens even when a smoke check or benchmark writes to a pipe.
+if args.contains(where: { $0.hasPrefix("--smoke") || $0 == "--bench" || $0 == "--bench-pdf" }) {
+    setlinebuf(stdout)
+}
+
 let app = NSApplication.shared
 _ = DocController()
 
