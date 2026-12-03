@@ -931,6 +931,7 @@ def source_attachments(md_path: Path, output: Path, parts: list[Path], metadata_
             attach_template = core.option_flag(core.first_pdfmd_option(md_path, metadata_files, "attach-template"))
         attach_template = attach_template and not exclude(template)
 
+    limit = core.bundle_limit_bytes(md_path, metadata_files)
     extras: dict[str, bytes] = {}
     origins: dict[str, str] = {}
     # A chosen kit's parts (its package, the library it inputs, its logos: the `carry:` list) are stored whether or not the
@@ -944,9 +945,12 @@ def source_attachments(md_path: Path, output: Path, parts: list[Path], metadata_
         selected = (referenced_kit_resources(md_path, parts, metadata_files, attachment_preambles, header_text, kits_here,
                                              exclude=exclude)
                     if any(item.kit.resources for item in kits_here) else ())
-        carried, kit_record, kit_notes = core.kit_carried_files(kits_here, base, core.bundle_limit_bytes(md_path, metadata_files), selected)
+        carried, kit_record, kit_notes = core.kit_carried_files(kits_here, base, limit, selected)
         for line in kit_notes:
-            emit("warning" if line.startswith("WARN") else "note", None, line, file=sys.stderr)
+            if line.startswith("WARN"):
+                emit("warning", "bundle-size", line, file=sys.stderr)
+            else:
+                emit("note", None, line, file=sys.stderr)
         for name, path in carried.items():
             if name not in extras and not exclude(path):
                 extras[name] = path.read_bytes()
@@ -985,17 +989,15 @@ def source_attachments(md_path: Path, output: Path, parts: list[Path], metadata_
         if packages:
             from_tree += [dep for dep in package_companions(from_tree, base)
                           if (dep.get("local") or not (base / dep["name"]).exists()) and not private.contains(dep["path"])]
-        limit = core.bundle_limit_bytes(md_path, metadata_files)
-        total = sum(item.stat().st_size for item in found) + sum(dep["path"].stat().st_size for dep in from_tree)
-        count = len(found) + len(from_tree)
+        total = (sum(len(data) for data in extras.values()) + sum(item.stat().st_size for item in found)
+                 + sum(dep["path"].stat().st_size for dep in from_tree if dep["name"] not in extras))
         if attach_template:
             total += template.stat().st_size
-            count += 1
         if total > limit:
             attach_template = False
-            emit("warning", None, f"WARN  bundle: {count} files, {total / 1048576:.0f} MB, is over the "
-                  f"{limit / 1048576:.0f} MB limit (pdfmd-options.bundle-max-mb); only the source was attached",
-                  file=sys.stderr)
+            emit("warning", "bundle-size", f"WARN  bundle: {total / 1048576:g} MB including kit files is over the "
+                 f"{limit / 1048576:g} MB limit (pdfmd-options.bundle-max-mb); project bundle files were omitted",
+                 file=sys.stderr)
         else:
             stripping = "markdown" in comment_kinds
             for item in found:
@@ -1082,6 +1084,18 @@ def source_attachments(md_path: Path, output: Path, parts: list[Path], metadata_
                     pass
     inline = inline_candidates(extras)
     replaced = inline.keys() | private_blocks
+    existing = [(block_places(block)[0], len(block["bytes"])) for block in core.parse_embedded_blocks(merged)
+                if block["type"] == "file" and block_places(block)[0] not in replaced]
+    total = sum(len(data) for data in extras.values()) + sum(size for _, size in existing)
+    if total > limit:
+        emit("warning", "bundle-size", f"WARN  bundle: {total / 1048576:g} MB including embedded files is over the "
+             f"{limit / 1048576:g} MB limit (pdfmd-options.bundle-max-mb); only the source was attached", file=sys.stderr)
+        replaced |= {name for name, _ in existing}
+        extras.clear()
+        inline.clear()
+        manifest.pop("bundle", None)
+        for kit in kit_record:
+            kit["carried"] = []
     merged = drop_blocks(merged, lambda fields: fields.get("type") == "file"
                          and (fields.get("path") or fields.get("name") or "filter.lua") in replaced)
     merged = drop_duplicate_blocks(merged)

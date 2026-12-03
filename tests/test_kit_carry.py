@@ -10,6 +10,7 @@ import os
 import sys
 import tempfile
 import unittest
+from unittest import mock
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # tests/, for isolation_support
@@ -100,6 +101,20 @@ class Carry(unittest.TestCase):
                                              "carried": ["badge.png", "chemicals.tex", "labstyle.sty", "logo.pdf"]}])
         self.assertIn("`carry: missing.tex` names nothing", self.notes)
         self.assertEqual(manifest["format"], pdfmd.ATTACH_FORMAT_PLAIN)
+
+    def test_bundle_budget_counts_carried_kit_files_and_project_files(self):
+        write(self.root / "kits" / "lab" / "assets" / "large.png", "x" * 700)
+        for cap, kept in (("0.002", True), ("0.001", False)):
+            with self.subTest(cap=cap):
+                md = self.report(f"pdfmd-options: {{kit: lab:qca, bundle: true, bundle-max-mb: {cap}}}",
+                                 files=[("project.png", "y" * 700)])
+                with md.open("a", encoding="utf-8") as stream:
+                    stream.write("\n![Project](project.png)\n")
+                with mock.patch("pdfmd_attach.tex_tree_dependencies", return_value=[]):
+                    _, _, manifest = self.attach(md)
+                names = {item["path"] for item in manifest["extras"]}
+                self.assertIn("large.png", names)
+                self.assertEqual("project.png" in names, kept, (names, self.notes))
 
     def test_a_name_the_documents_folder_holds_is_left_to_the_folder(self):
         _, _, manifest = self.attach(self.report(files=[("chemicals.tex", "\\newcommand{\\chem}{mine}\n")]))

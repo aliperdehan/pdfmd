@@ -1,5 +1,13 @@
 # Changelog — pdfmd.py
 
+## v3.34.390 — 2026-12-03
+
+Pre-edit state: commit `7cd88ee7`. [kits] The kit and project file groups
+could each fit within the attachment budget while the resulting bundle exceeded it.
+Count kit files against one limit, then include project files and embedded blocks
+in the total. Standalone assembly already checks the total of its selected files.
+The combined fixture failed at the smaller cap and now passes at both caps.
+
 ## v3.34.389 — 2026-12-03
 
 Pre-edit state: commit `c845c536`. Non-finite CLI size budgets reached byte

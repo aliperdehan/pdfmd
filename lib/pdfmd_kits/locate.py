@@ -366,6 +366,7 @@ def kit_carried_files(kits: list, base: Path, limit: float, resources=()) -> tup
     files: dict[str, Path] = {}
     record: list[dict] = []
     notes: list[str] = []
+    carried_size = 0
     for item in kits:
         kit = item.kit
         mine: dict[str, Path] = {}
@@ -396,10 +397,12 @@ def kit_carried_files(kits: list, base: Path, limit: float, resources=()) -> tup
             if owner is item and path.name not in files and not (base / path.name).exists():
                 mine[path.name] = path
         size = sum(path.stat().st_size for path in mine.values())
-        if size > limit:
-            notes.append(f"WARN  kit {kit.name}: its {len(mine)} carried files are {size / 1048576:.0f} MB, over the "
-                         f"{limit / 1048576:.0f} MB limit (pdfmd-options.bundle-max-mb); not carried")
+        if carried_size + size > limit:
+            notes.append(f"WARN  kit {kit.name}: its {len(mine)} carried files would take the bundle over the "
+                         f"{limit / 1048576:g} MB limit (pdfmd-options.bundle-max-mb); not carried")
             mine = {}
+        else:
+            carried_size += size
         files.update(mine)
         record.append({"name": kit.name, "version": kit.version or None, "mode": item.mode.name if item.mode else None,
                        "package": kit.package or None, "carried": sorted(mine)})
