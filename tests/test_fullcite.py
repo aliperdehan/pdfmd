@@ -218,6 +218,18 @@ class Filters(unittest.TestCase):
         self.assertEqual(block.count('id="ref-alpha"'), 1)
         self.assertIn('<div id="ref-alpha" class="csl-entry"', block)
 
+    def test_anchor_placement_preserves_authored_spans(self):
+        body = ('[Authored]{#original pdfmd-fullcite-anchor=alpha} and '
+                '[also authored]{pdfmd-fullcite-anchor=alpha}.\n\n'
+                'Inline [@alpha]{.fullcite}.\n')
+        for mode in ("rest", "all"):
+            with self.subTest(mode=mode):
+                text = " ".join(self.out(body, "html", "pdfmd-fullcite-list=" + mode).split())
+                self.assertIn('<span id="original" data-pdfmd-fullcite-anchor="alpha">Authored</span>', text)
+                self.assertIn('<span data-pdfmd-fullcite-anchor="alpha">also authored</span>', text)
+                self.assertEqual(text.count('id="ref-alpha"'), 1)
+                self.assertIn('Inline <span id="ref-alpha"' if mode == "rest" else '<div id="ref-alpha"', text)
+
     def test_an_unknown_key_is_warned_and_the_citation_stays(self):
         done = self.run_pandoc("[@nokey]{.fullcite}\n\n[@alpha]{.fullcite}\n")
         self.assertEqual(done.returncode, 0, done.stderr)

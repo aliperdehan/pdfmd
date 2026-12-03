@@ -21,6 +21,7 @@ local hanging = false
 local entries = {}                -- key -> blocks of the entry
 local placed = {}                 -- key -> "" (placed) or "keep" / "drop"
 local warned = {}
+local anchor_attribute = "pdfmd-fullcite-anchor"
 
 local target = FORMAT:lower():gsub("[+-].*$", "")
 local TEX = {latex = true, beamer = true}
@@ -48,8 +49,15 @@ end
 
 -- the entries of citeproc's list, by key
 local function harvest(doc)
+  local used_attributes = {}
+  local function remember_attributes(element)
+    if HTML[target] then
+      for name in pairs(element.attributes) do used_attributes[name] = true end
+    end
+  end
   doc:walk({
     Div = function(div)
+      remember_attributes(div)
       if div.identifier ~= "refs" then return nil end
       if div.classes:includes("hanging-indent") then hanging = true end
       for _, entry in ipairs(div.content) do
@@ -57,7 +65,10 @@ local function harvest(doc)
       end
       return nil
     end,
+    Span = remember_attributes,
   })
+  -- The anchor pass must only see attributes added by this filter.
+  while used_attributes[anchor_attribute] do anchor_attribute = anchor_attribute .. "-" end
 end
 
 local function keys_of(span)
@@ -115,7 +126,7 @@ local function entry_blocks(key)
     local rendered = pandoc.write(pandoc.Pandoc(content), "typst")
     return {pandoc.RawBlock("typst", "#par(hanging-indent: " .. length .. ")[\n" .. rendered .. "]")}
   elseif HTML[target] then
-    local attributes = {["pdfmd-fullcite-anchor"] = key}
+    local attributes = {[anchor_attribute] = key}
     if length then attributes.style = "margin-left: " .. length .. "; text-indent: -" .. length .. ";" end
     return {pandoc.Div(content, pandoc.Attr("", entry.classes, attributes))}
   elseif OFFICE[target] then
@@ -165,7 +176,7 @@ local function place_span(span)
       if number > 1 then out:insert(pandoc.Space()) end
       local content = entry_inlines(key)
       if HTML[target] then
-        out:insert(pandoc.Span(content, pandoc.Attr("", {}, {["pdfmd-fullcite-anchor"] = key})))
+        out:insert(pandoc.Span(content, pandoc.Attr("", {}, {[anchor_attribute] = key})))
       else
         out:extend(content)
       end
@@ -192,9 +203,9 @@ local function anchor_placements(doc)
   local mode = setting("pdfmd-fullcite-list", "rest")
   local anchored = {}
   local function anchor(element)
-    local key = element.attributes["pdfmd-fullcite-anchor"]
+    local key = element.attributes[anchor_attribute]
     if not key or not entries[key] then return nil end
-    element.attributes["pdfmd-fullcite-anchor"] = nil
+    element.attributes[anchor_attribute] = nil
     if leaves(key, mode) and not anchored[key] then
       anchored[key] = true
       element.identifier = entries[key].identifier

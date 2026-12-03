@@ -1,5 +1,14 @@
 # Changelog — pdfmd.py
 
+## v3.34.336 — 2026-12-03
+
+Pre-edit state: commit `fedd626`.
+The HTML anchor pass mistook an authored attribute for a temporary placement
+marker. Choose a marker attribute absent from the document's spans and divs so
+the pass changes only generated placements. Before the fix, the regression lost
+the authored ID in rest mode and unwrapped the span in all mode. The fullcite
+filter tests passed with Pandoc 3.13 and 3.1.3.
+
 ## v3.34.335 — 2026-12-03
 
 Pre-edit state: commit `0c318b3`.
