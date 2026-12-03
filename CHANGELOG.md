@@ -1,5 +1,13 @@
 # Changelog — pdfmd.py
 
+## v3.34.311 — 2026-12-03
+
+Pre-edit state: commit `69e0d30`. Excerpt detachment inserted locators directly into
+YAML source, so an apostrophe could invalidate front matter. Resolve citations in parsed
+string values and serialise just the changed scalars, preserving comments, anchors and
+structural metadata. The CLI regression covers quoted and block values, aliases, and a
+following body citation. The detached draft builds to HTML with Pandoc 3.13 and 3.1.3.
+
 ## v3.34.310 — 2026-12-03
 
 Pre-edit state: commit `d8cc799`. The excerpt text scanner mistook markers in quote- and

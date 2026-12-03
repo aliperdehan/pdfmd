@@ -990,6 +990,37 @@ Separate [@x:2].
         self.assertEqual(path.read_bytes(), b"One [@glass, p. 41]. Two [@glass, p. 42].\r\n")
         self.assertEqual(self.command("detach", "--all", "draft.md"), [])
 
+    def test_detach_quotes_yaml_locators_without_changing_structural_values(self):
+        self.command("edit", "1", "--locator", "ch. 3, author's note")
+        path = self.write("draft.md", """---
+nocite: '[@x:1]' # keep this comment
+title: &name "Invented [@x:1]"
+subtitle: *name
+summary: &shared 'Shared literal [@x:1]'
+description:
+  - |
+    Another [@x:1].
+  - name: 'A literal `[@x:1]`.'
+references:
+  - id: glass
+    title: *shared
+---
+
+Body [@x:1].
+""")
+        self.command("detach", "--all", "draft.md")
+        text = path.read_text(encoding="utf-8")
+        front = pdfmd.yaml.safe_load(text.split("---\n", 2)[1])
+        self.assertEqual(front["nocite"], "[@glass, ch. 3, author's note]")
+        self.assertEqual(front["title"], "Invented [@glass, ch. 3, author's note]")
+        self.assertEqual(front["subtitle"], front["title"])
+        self.assertEqual(front["description"], ["Another [@glass, ch. 3, author's note].\n",
+                                                {"name": "A literal `[@x:1]`."}])
+        self.assertEqual(front["summary"], "Shared literal [@x:1]")
+        self.assertEqual(front["references"][0]["title"], front["summary"])
+        self.assertIn("# keep this comment", text)
+        self.assertIn("Body [@glass, ch. 3, author's note].", text)
+
     def test_check_uses_resolved_keys(self):
         self.write("draft.md", "---\nbibliography: refs.bib\n---\n\n[@x:1] [@x:7] [@x:4].\n")
         answer = self.build("--check", "draft.md")

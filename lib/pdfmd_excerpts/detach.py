@@ -8,7 +8,7 @@ import re
 
 from pdfmd_base import core
 
-from .markers import CITATION, REFERENCE_PREFIXES, citation_mask, marker
+from .markers import CITATION, NON_CITATION_METADATA, REFERENCE_PREFIXES, citation_mask, marker
 from .pagecite import excerpt_repeat
 from .pages import roman, roman_number
 from .resolution import prepare
@@ -148,12 +148,73 @@ def brackets(scanned):
     return found
 
 
-def rewrite(text, document, metadata, state, ids=None, *, diagnostics=False, finish=True, edits=None):
+def frontmatter_edits(text, document, metadata, state, ids, diagnostics):
+    """Edit YAML scalar tokens so comments, anchors and unchanged values keep their source spelling."""
+    from pdfmd_check.lint import FRONT_RE
+
+    front = FRONT_RE.match(text)
+    yaml = core.yaml
+    if front is None or yaml is None:
+        return {}, 0
+    source = front["yaml"] + "\n"
+    try:
+        root = yaml.compose(source)
+        tokens = {token.end_mark.index: token for token in yaml.scan(source) if isinstance(token, yaml.ScalarToken)}
+    except yaml.YAMLError:
+        return {}, 0
+    if not isinstance(root, yaml.MappingNode):
+        return {}, 0
+
+    def nodes(node, seen):
+        if node in seen:
+            return
+        seen.add(node)
+        yield node
+        if isinstance(node, yaml.MappingNode):
+            for key, value in node.value:
+                yield from nodes(key, seen)
+                yield from nodes(value, seen)
+        elif isinstance(node, yaml.SequenceNode):
+            for item in node.value:
+                yield from nodes(item, seen)
+
+    protected = set()
+    # Aliases can share scalar tokens with a YAML key or with a path or option.
+    for node in nodes(root, set()):
+        if isinstance(node, yaml.MappingNode):
+            for key, value in node.value:
+                protected.update(nodes(key, set()))
+                if node is root and isinstance(key, yaml.ScalarNode) and key.value in NON_CITATION_METADATA:
+                    protected.update(nodes(value, set()))
+    changes, total = {}, 0
+    offset = front.start("yaml")
+    for node in nodes(root, set()):
+        if node in protected or not isinstance(node, yaml.ScalarNode) or node.tag != "tag:yaml.org,2002:str":
+            continue
+        if "@" not in node.value:
+            continue
+        rendered, count = rewrite(node.value, document, metadata, state, ids, diagnostics=diagnostics,
+                                  finish=False, front_matter=False)
+        if not count:
+            continue
+        token = tokens[node.end_mark.index]
+        start, end = token.start_mark.index, token.end_mark.index
+        style = "'" if token.style == "'" and len(rendered.splitlines()) <= 1 else '"'
+        quoted = yaml.safe_dump(rendered, default_style=style, allow_unicode=True, width=float("inf")).rstrip("\n")
+        if source[start:end].endswith("\n"):
+            quoted += "\n"
+        changes[offset + start, offset + end] = quoted
+        total += count
+    return changes, total
+
+
+def rewrite(text, document, metadata, state, ids=None, *, diagnostics=False, finish=True, edits=None, front_matter=True):
     if state is None:
         return text, 0
-    scanned = citation_mask(text, document, metadata, include_metadata=True)
+    front_changes, count = frontmatter_edits(text, document, metadata, state, ids, diagnostics) if front_matter else ({}, 0)
+    scanned = citation_mask(text, document, metadata)
     hits = list(CITATION.finditer(scanned))
-    if not hits:
+    if not hits and not front_changes:
         return text, 0
     starts = [hit.start() for hit in hits]
 
@@ -164,7 +225,6 @@ def rewrite(text, document, metadata, state, ids=None, *, diagnostics=False, fin
     repeat = excerpt_repeat([document], metadata, state.arguments, state.no_auto) if state.records else None
     footnotes = [(start, end) for start, (end, _) in pairs.items() if scanned[start - 1:start] == "^"] if repeat else []
     replacements, groups = {}, []
-    count = 0
 
     def remember(start, end, members, literal=None):
         if not repeat or any(first <= start < last for first, last in footnotes):
@@ -259,6 +319,7 @@ def rewrite(text, document, metadata, state, ids=None, *, diagnostics=False, fin
         state.finish()
     if repeat:
         repeat_edits(scanned, groups, replacements)
+    replacements.update(front_changes)
     for (start, end), replacement in sorted(replacements.items(), reverse=True):
         if not replacement:
             if text[end:end + 1] in (" ", "\t"):
@@ -324,8 +385,7 @@ def metadata_values(mapping, document, metadata, state):
             return {key: replace(item) for key, item in value.items()}
         return value
 
-    structural = {"references", "references+", "pdfmd-options", "bibliography", "bibliography+", "csl"}
-    return {key: value if key in structural else replace(value) for key, value in mapping.items()}
+    return {key: value if key in NON_CITATION_METADATA else replace(value) for key, value in mapping.items()}
 
 
 def file_edits(paths, ids=None, *, selected_path=None, data=None, guard=None):
