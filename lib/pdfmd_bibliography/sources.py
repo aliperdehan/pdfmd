@@ -10,6 +10,7 @@ from __future__ import annotations
 import hashlib
 import json
 import re
+import subprocess
 import sys
 from pathlib import Path
 
@@ -43,7 +44,21 @@ def command_sources(arguments):
 
 
 def layers(sources, metadata_files, arguments, *, front=None):
-    """Highest first: CLI, explicit -y, documents, then the existing metadata order, references before files in each layer."""
+    """Highest first: CLI, defaults, explicit -y, documents, then other metadata."""
+    from pdfmd_config.pandoc_defaults import defaults_value, option_values
+
+    defaults = {}
+    if option_values(arguments, "--defaults", "-d"):
+        cwd = core.metadata_cwd(metadata_files, sources[0].resolve().parent)
+        try:
+            metadata = defaults_value("metadata", arguments, cwd)
+            defaults = {key: metadata[key] for key in ("bibliography", "bibliography+", "references", "references+")
+                        if isinstance(metadata, dict) and key in metadata}
+            bibliography = defaults_value("bibliography", arguments, cwd)
+            if bibliography is not None:
+                defaults["bibliography"] = bibliography
+        except (OSError, ValueError, subprocess.SubprocessError):
+            pass  # Pandoc reports unavailable or invalid defaults.
     ordered = core.metadata_files_by_priority(metadata_files)
     named = [path for path in metadata_files if path in core.EXPLICIT_METADATA_CLI]
     if len(named) > 1 and core.metadata_precedence() == "later":
@@ -52,6 +67,7 @@ def layers(sources, metadata_files, arguments, *, front=None):
                  [(core.display_path(path), core.front_matter_dict(core.read_text_best_effort(path)))
                   for path in reversed(sources)])
     return [("command line", command_sources(arguments)),
+            ("Pandoc defaults", defaults),
             *((core.display_path(path), core.metadata_file_yaml(path)) for path in named),
             *documents,
             *((core.display_path(path), core.metadata_file_yaml(path)) for path in ordered if path not in named)]
@@ -76,6 +92,33 @@ def locate(name, folders, document=None, metadata_files=(), *, no_auto=None):
             return core.deferred("pdfmd_kitset", "find_resource")(
                 document, (path,), metadata_files, kits=kits, fallback=folders) or path
     return next((folder / path for folder in folders if (folder / path).is_file()), path)
+
+
+def outside_policy():
+    setting = "outside-project-bibliography"
+    policy = str(core.deferred("pdfmd_config.limits", "user_option")(setting, "allow")).strip().casefold()
+    if policy not in ("allow", "refuse"):
+        raise UsageError(f"options.{setting} in the user config must be allow or refuse")
+    return policy
+
+
+def outside_report(path, message, *, refused=False):
+    code = "outside-bibliography-refused" if refused else "outside-bibliography-raw-tex"
+    seen = core.BUILD.setdefault("outside-bibliography-warnings", set())
+    if (code, path) not in seen:
+        seen.add((code, path))
+        emit("warning", "outside-bibliography-refused" if refused else "outside-bibliography-raw-tex",
+             f"WARN  {core.display_path(path)}: {message}", file=sys.stderr, source=path)
+
+
+def bibliography_allowed(path, document, *, policy=None):
+    if (policy or outside_policy()) == "refuse":
+        path = path.resolve()
+        if not path.is_relative_to(document.resolve().parent):
+            outside_report(path, "outside-project bibliography refused. Set outside-project-bibliography: "
+                           "allow under options in the user config.", refused=True)
+            return False
+    return True
 
 
 def read_entries(path, *, on_preamble=None):
@@ -223,10 +266,7 @@ def merge_inline_references(document, metadata_files, front):
 def merge_sources(sources, metadata_files, arguments, no_auto=None, *, native_latex=False):
     """Accumulated citation metadata, with at most one warning per clashing key per build."""
     folders = resource_folders(sources, metadata_files)
-    setting = "outside-project-bibliography"
-    policy = str(core.deferred("pdfmd_config.limits", "user_option")(setting, "allow")).strip().casefold()
-    if policy not in ("allow", "refuse"):
-        raise UsageError(f"options.{setting} in the user config must be allow or refuse")
+    policy = outside_policy()
     project = sources[0].resolve().parent
     guard = LIVE_CITATION_PATH.get()
     keys = CitationKeys()
@@ -234,31 +274,19 @@ def merge_sources(sources, metadata_files, arguments, no_auto=None, *, native_la
     declared = False
     parsed_files = {}
 
-    def reported(path, message, *, refused=False):
-        code = "outside-bibliography-refused" if refused else "outside-bibliography-raw-tex"
-        seen = core.BUILD.setdefault("outside-bibliography-warnings", set())
-        if (code, path) not in seen:
-            seen.add((code, path))
-            emit("warning", "outside-bibliography-refused" if refused else "outside-bibliography-raw-tex",
-                 f"WARN  {core.display_path(path)}: {message}", file=sys.stderr, source=path)
-
     def outside(path):
         return not (folders[0] / path).resolve().is_relative_to(project)
 
     def checked(path):
         if guard is not None:
             path = guard(folders[0] / path)
-        if path is not None and policy == "refuse" and outside(path):
-            reported((folders[0] / path).resolve(),
-                     f"outside-project bibliography refused. Set {setting}: allow under options in the user config.",
-                     refused=True)
+        if path is not None and not bibliography_allowed(folders[0] / path, sources[0], policy=policy):
             return None
         return path
 
     def raw_tex(path):
-        reported(path,
-                 "outside-project bibliography contains a BibTeX @preamble (raw TeX). "
-                 f"Set {setting}: refuse under options in the user config to refuse outside bibliographies.")
+        outside_report(path, "outside-project bibliography contains a BibTeX @preamble (raw TeX). "
+                       "Set outside-project-bibliography: refuse under options in the user config to refuse outside bibliographies.")
 
     def read(path):
         path = checked(path)
@@ -287,6 +315,11 @@ def merge_sources(sources, metadata_files, arguments, no_auto=None, *, native_la
                 path = locate(name, folders, sources[0], metadata_files, no_auto=no_auto)
                 path = checked(path)
                 if path is None:
+                    if label == "Pandoc defaults" and guard is None:
+                        # Pandoc can read its own bibliography option independently
+                        # of the merged AST metadata, including on a second citeproc pass.
+                        raise UsageError("Pandoc defaults name an outside-project bibliography. "
+                                         "Remove that entry or set outside-project-bibliography: allow in the user config.")
                     continue
                 identity = path.resolve()
                 if identity in files:

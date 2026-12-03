@@ -37,7 +37,7 @@ def check_bibliography(files: list[Path], metadata_files: list[Path], variables:
     import pdfmd_check as check
     from pdfmd_args import metadata_command_layers
     from pdfmd_bibliography.discovery import citeproc_enabled, discover
-    from pdfmd_bibliography.sources import layers, locate, read_entries, resource_folders, values
+    from pdfmd_bibliography.sources import bibliography_allowed, layers, locate, read_entries, resource_folders, values
     from pdfmd_check.lint import CITE_RE
     from pdfmd_cite.aliases import KEY, valid_mapping
 
@@ -48,6 +48,8 @@ def check_bibliography(files: list[Path], metadata_files: list[Path], variables:
     parsed_files = {}
 
     def read(path):
+        if not bibliography_allowed(document.parent / path, document):
+            return None
         path = path.resolve()
         if path not in parsed_files:
             parsed_files[path] = read_entries(path)
@@ -65,6 +67,8 @@ def check_bibliography(files: list[Path], metadata_files: list[Path], variables:
     folders = [*resource_folders([document], metadata_files), *core.accessory_directories(document.parent, document.stem), Path.cwd()]
     for name in names:
         found = locate(name, folders, document, metadata_files, no_auto=no_auto)
+        if not bibliography_allowed(folders[0] / found, document):
+            continue
         if not found.is_file():
             missing.append(name)
             continue

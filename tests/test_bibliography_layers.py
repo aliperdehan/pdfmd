@@ -269,6 +269,25 @@ class Layers(Tree):
         for name in ("BibTeX", "JSON", "YAML"):
             self.assertNotIn("Outside " + name, html)
 
+    def test_refusal_covers_a_bibliography_named_only_by_defaults(self):
+        self.bib("../shared.bib", "outside", "Outside Defaults Book")
+        self.write("d.md", "---\ntitle: T\n---\n\n[@outside]\n")
+        self.write("reading.yaml", "bibliography: ../shared.bib\nciteproc: true\n")
+        flags = ("--defaults=reading.yaml", "--no-auto", "bib")
+        self.assertIn("Outside Defaults Book", self.output(self.run_pdfmd(*flags)))
+        (self.doc / "out.html").unlink()
+        self.env["PDFMD_CONFIG"] = str(self.write("../../user.yaml",
+                                                 "options: {outside-project-bibliography: refuse}\n"))
+        for mode in ("--json", "--check"):
+            with self.subTest(mode=mode):
+                denied = self.run_pdfmd(*flags, mode)
+                self.assertIn("outside-project bibliography refused", denied.stderr)
+                self.assertIn("shared.bib", denied.stderr)
+                if mode == "--json":
+                    self.assertEqual(denied.returncode, 2, denied.stdout + denied.stderr)
+                    self.assertIn("outside-bibliography-refused", denied.stdout)
+                    self.assertFalse((self.doc / "out.html").exists())
+
     def test_a_file_beside_the_document_keeps_its_name_in_the_native_writers(self):
         """Pandoc 3.1.3 writes the bibliography command with every `_` of a long absolute path escaped (Pandoc issue 7414), which broke
         natbib in a temporary folder whose name has one; the name as written is what 3.33.231 and earlier gave it."""

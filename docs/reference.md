@@ -1966,8 +1966,11 @@ In the user config, set `options.outside-project-bibliography` to `allow`
 the primary document's directory, so a link to an outside file counts as outside.
 The default permits shared bibliographies, including BibTeX and CSL JSON or
 YAML. An outside BibTeX `@preamble` emits `outside-bibliography-raw-tex`
-because it can carry raw TeX. `refuse` skips outside bibliography files and
-emits `outside-bibliography-refused`. Local files and inline references still
+because it can carry raw TeX. `refuse` skips outside bibliography files in
+pdfmd's merge, excerpts and `--check` readers. If local Pandoc defaults name
+an outside bibliography, the conversion stops before Pandoc can read it
+through its own defaults processing. Both paths emit `outside-bibliography-refused`.
+Local files and inline references still
 participate in citation resolution.
 
 ### Document limits

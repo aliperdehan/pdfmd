@@ -80,7 +80,9 @@ executable or the project would otherwise have permission. CLI pins remain avail
 The bibliography merge resolves paths before comparing them to the primary
 document's folder. The user setting `outside-project-bibliography` defaults
 to `allow`. An outside BibTeX `@preamble` warns that it is raw TeX. `refuse`
-skips outside bibliography sources, with a warning naming the setting.
+skips outside bibliography sources in the merger, excerpts and check readers,
+with a warning naming the setting. A conversion whose local Pandoc defaults
+name an outside bibliography stops before Pandoc's independent reader runs.
 
 ### Reusable LaTeX exports (D207 #6)
 

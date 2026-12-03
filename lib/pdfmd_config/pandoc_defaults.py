@@ -103,6 +103,8 @@ def template_source(name: str, directory: Path, command: list[str], suffix: str 
 def _merge_default(key: str, earlier, later):
     if key == "metadata" and isinstance(earlier, dict) and isinstance(later, dict):
         return {**earlier, **later}
+    if key == "bibliography" and earlier is not None:
+        return (earlier if isinstance(earlier, list) else [earlier]) + (later if isinstance(later, list) else [later])
     return later
 
 

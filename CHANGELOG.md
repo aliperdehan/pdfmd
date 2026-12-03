@@ -1,5 +1,18 @@
 # Changelog — pdfmd.py
 
+## v3.34.438 — 2026-12-03
+
+Pre-edit state: commit `8b7d7e6f`.
+
+Check bibliography paths from local Pandoc defaults, excerpt resolution and the linter.
+Refuse a conversion when defaults name an outside bibliography because Pandoc
+independently applies that option even after pdfmd has removed the path from the document
+metadata.
+
+A defaults file naming only an outside shared.bib reproduced the bypass. The conversion
+and check regressions passed on Pandoc 3.1.3 and 3.13. The existing front matter and
+explicit bibliography refusal regression passed on 3.13.
+
 ## v3.34.437 — 2026-12-03
 
 Pre-edit state: commit `2f286853`.

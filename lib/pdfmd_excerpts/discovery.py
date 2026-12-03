@@ -79,7 +79,7 @@ def discover(document, metadata, verbose=False):
 
 def bibliography(document, metadata, *, guard=None):
     """Case-preserving entries for collision checks and source matching, without Pandoc."""
-    from pdfmd_bibliography.sources import read_entries, locate, values
+    from pdfmd_bibliography.sources import bibliography_allowed, read_entries, locate, values
     folders = [document.parent, *core.accessory_directories(document.parent, document.stem)]
     result = {}
     layers = [(document, core.front_matter_dict(core.read_text_best_effort(document)))]
@@ -94,6 +94,8 @@ def bibliography(document, metadata, *, guard=None):
                 if not path.is_file():
                     continue
                 path = guard(path.absolute())
+            if path is None or not bibliography_allowed(origin.parent / path, document):
+                continue
             parsed = read_entries(path)
             if parsed:
                 for key, item in parsed[0]:
@@ -102,7 +104,9 @@ def bibliography(document, metadata, *, guard=None):
     from pdfmd_bibliography.discovery import candidates
     for path in candidates([document], metadata):
         if guard is not None:
-            guard(path)
+            path = guard(path)
+        if path is None or not bibliography_allowed(document.parent / path, document):
+            continue
         parsed = read_entries(path)
         if parsed:
             for key, item in parsed[0]:

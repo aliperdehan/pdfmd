@@ -58,7 +58,7 @@ def enabled(document, metadata, no_auto, named_reader=None):
 
 def bibliography_keys(sources, metadata, arguments, no_auto, extra_layers=(), include_candidates=True, *, guard=None):
     from pdfmd_bibliography.discovery import candidates
-    from pdfmd_bibliography.sources import layers, locate, read_entries, resource_folders, values
+    from pdfmd_bibliography.sources import bibliography_allowed, layers, locate, read_entries, resource_folders, values
 
     keys, files = set(), set()
     folders = resource_folders(sources, metadata)
@@ -77,6 +77,8 @@ def bibliography_keys(sources, metadata, arguments, no_auto, extra_layers=(), in
             path = guard(path.absolute())
             if path is None:
                 continue
+        if not bibliography_allowed(folders[0] / path, sources[0]):
+            continue
         parsed = read_entries(path)
         if parsed:
             keys.update(key for key, _ in parsed[0])

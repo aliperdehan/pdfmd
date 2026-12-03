@@ -289,6 +289,7 @@ def _topic(parser: argparse.ArgumentParser, topic: str) -> str:
                      "assets. Avoid characters such as % and #. Unset uses the usual cache.\n")
         if topic == "setup":
             text += ("\noptions.outside-project-bibliography (user config): allow (default) or refuse. "
+                     "Refuse also covers excerpts and --check, and stops conversions whose Pandoc defaults name an outside bibliography. "
                      "Allowed outside BibTeX files with @preamble warn about raw TeX.\n")
             text += ("\noptions.project-template-symlink (user config): allow (default) or refuse template links "
                      "leaving the project, for every writer. See --doc templates.\n")
