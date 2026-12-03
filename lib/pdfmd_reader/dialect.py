@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import re
 import sys
+from itertools import groupby
 from pathlib import Path
 
 from pdfmd_base import core
@@ -16,7 +17,7 @@ _TOML = re.compile(r"\A\+\+\+[ \t]*\n(?P<body>.*?)^\+\+\+[ \t]*(?:\n|$)", re.MUL
 _ASSIGNMENT = re.compile(r"""(?m)^\s*(?:[\w.-]+|"[^"\n]+"|'[^'\n]+')\s*=\s*\S""")
 _YAML_END = re.compile(r"(?m)^(?:---|\.\.\.)[ \t]*(?:\n|$)")
 _BLOCK = re.compile(r"^ {0,3}(?:#{1,6}(?:[ \t]|$)|>|(?:[-+*]|[0-9]{1,9}[.)])[ \t]+\S)")
-_QUOTE = re.compile(r"^(?: {0,3}>[ \t]?)+")
+_QUOTE = re.compile(r"^(?: {0,3}>[ \t]?)*")
 _PROSE = re.compile(_PROTECTED, re.MULTILINE | re.DOTALL)
 EXTENSIONS = "+lists_without_preceding_blankline-blank_before_header-blank_before_blockquote"
 
@@ -47,7 +48,11 @@ def _gfm_body(text: str, path: Path, metadata_files):
     def spaces(value):
         return re.sub(r"[^\n]", " ", value)
 
-    visible = _PROSE.sub(lambda match: spaces(match[0]) if match.lastgroup != "code" else spaces(match[0]).replace(" ", "x", 1), text)
+    def mask(match):
+        blank = spaces(match[0])
+        return blank.replace(" ", "x", 1) if match.lastgroup == "code" else blank
+
+    visible = _PROSE.sub(mask, text)
     if "%%" in visible:
         preset = core.effective_preset(path, metadata_files)
         if preset and preset.comments:
@@ -57,23 +62,32 @@ def _gfm_body(text: str, path: Path, metadata_files):
                 visible = visible[:opening] + spaces(visible[opening:end]) + visible[end:]
     lines = visible.split("\n")
     hits, tables = [], []
-    after_table = 0
-    for index in range(1, len(lines)):
-        line, previous = lines[index], lines[index - 1]
-        if index < after_table or not line.strip() or not previous.strip():
-            continue
-        if _BLOCK.match(line):
-            quote, prior_quote = _QUOTE.match(line), _QUOTE.match(previous)
-            if quote and prior_quote and quote[0].count(">") == prior_quote[0].count(">"):
-                line, previous = line[quote.end():], previous[prior_quote.end():]
-            if _BLOCK.match(line) and not _BLOCK.match(previous):
-                hits.append(index)
-        elif not line.startswith(("    ", "\t")):
-            end = _pipe_end(lines, index)
-            if end:
-                hits.append(index)
-                tables.append(index)
-                after_table = end
+    prefixes = (_QUOTE.match(line)[0] for line in lines)
+    offset = 0
+    for depth, group in groupby(prefixes, key=lambda prefix: prefix.count(">")):
+        quotes = list(group)
+        end = offset + len(quotes)
+        section = [line[len(prefix):] for line, prefix in zip(lines[offset:end], quotes)]
+        if depth:
+            section = _PROSE.sub(mask, "\n".join(section)).split("\n")
+        after_table = 0
+        enclosing_previous = lines[offset - 1] if offset else ""
+        for index, line in enumerate(section):
+            previous = section[index - 1] if index else enclosing_previous
+            # Entering a quote can itself interrupt prose in the enclosing document.
+            block_line = lines[offset] if depth and not index else line
+            if index < after_table or not block_line.strip() or not previous.strip():
+                continue
+            if _BLOCK.match(block_line):
+                if not _BLOCK.match(previous):
+                    hits.append(offset + index)
+            elif not line.startswith(("    ", "\t")):
+                table_end = _pipe_end(section, index)
+                if table_end:
+                    hits.append(offset + index)
+                    tables.append(offset + index)
+                    after_table = table_end
+        offset = end
     return hits, tables
 
 
@@ -124,6 +138,6 @@ def prepare(text: str, path: Path, metadata_files, relax: bool = False) -> str:
         lines = body.split("\n")
         _, tables = _gfm_body(body, path, metadata_files)
         for index in reversed(tables):
-            lines.insert(index, "")
+            lines.insert(index, _QUOTE.match(lines[index])[0].rstrip())
         body = "\n".join(lines)
     return front + body

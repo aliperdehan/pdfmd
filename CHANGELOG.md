@@ -1,5 +1,13 @@
 # Changelog — pdfmd.py
 
+## v3.34.346 — 2026-12-03
+
+Pre-edit state: commit `d0bdf15`. Deep dialect detection mistook a blank
+quoted line for prose and missed adjacent pipe tables inside quotes. Detect adjacency
+within a quote depth and insert the missing table break at that depth. HTML regressions
+fail before and pass after on Pandoc 3.13 and 3.1.3 for single and nested blockquotes,
+with and without outer table bars. Existing adjacent block and quoted list cases pass.
+
 ## v3.34.345 — 2026-12-03
 
 Pre-edit state: commit `5b1883b`. [tables] The width filter indexed a boolean

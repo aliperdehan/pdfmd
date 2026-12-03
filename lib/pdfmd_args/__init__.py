@@ -864,7 +864,8 @@ def build_parser() -> argparse.ArgumentParser:
                              "with the flavour on auto, like --from. Also pdfmd-options.flavour (or reader) and pdfmd --setup. "
                              "Use pdfmd-options.flavour-overrides for individual preset settings, e.g. {comments: false}. "
                              "A Lua reader selected through settings uses the same trust check as Lua filters. "
-                             "With an automatic reader, pdfmd-options.dialect-detect: deep checks for GFM-style blocks after front matter and reads TOML metadata")
+                             "With an automatic reader, pdfmd-options.dialect-detect: deep checks for GFM-style blocks "
+                             "after front matter, including inside blockquotes, and reads TOML metadata")
     parser.add_argument("--unclosed-comment", dest="unclosed_comment", metavar="WORD", type=str.casefold, choices=core.UNCLOSED_WORDS,
                         help="what a %%%% with no closing %%%% does: hide (the default in an Obsidian vault, as Obsidian does: the rest "
                              "of the note is the comment) or keep (the default elsewhere: it stays text); both warn; also pdfmd-options.unclosed-comment "

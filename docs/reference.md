@@ -1557,6 +1557,7 @@ The verbose reader diagnostic includes the resolved flavour extension overrides 
 
 Set `pdfmd-options: {dialect-detect: deep}` or choose **Markdown dialect detection** in `--setup` to read
 lists, ATX headings, blockquotes and pipe tables immediately after prose in a Markdown document with front matter.
+This applies within blockquotes too. A line with only quote markers already separates blocks.
 `--verbose` names the lines that caused the reader to change. `basic` (the default) keeps the usual reader selection.
 A leading Hugo-style `+++` block with TOML assignments stays in the text in basic mode and produces one warning.
 Deep mode reads it as document metadata on Python 3.11 or later. On older Python versions it drops the block with a note.

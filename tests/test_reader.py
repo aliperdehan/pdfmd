@@ -201,6 +201,29 @@ class CommandLine(unittest.TestCase):
         self.assertIn("<ul>", (self.directory / "a.html").read_text(encoding="utf-8"))
         self.assertIn("using relaxed Markdown", done.stdout)
 
+    def test_a_blank_quote_line_already_separates_a_list_from_prose(self):
+        for prefix, blank in (("> ", ">"), ("> > ", "> >  ")):
+            with self.subTest(prefix=prefix):
+                self.write("a.md", "---\npdfmd-options: {dialect-detect: deep}\n---\n\n"
+                           f"{prefix}Quoted prose\n{blank}\n{prefix}- Item\n")
+                done = self.run_pdfmd("a.md", "-t", "html", "-v")
+                self.assertEqual(done.returncode, 0, done.stderr)
+                self.assertIn("<ul>", (self.directory / "a.html").read_text(encoding="utf-8"))
+                self.assertNotIn("using relaxed Markdown", done.stdout)
+
+    def test_deep_reads_adjacent_pipe_tables_inside_blockquotes(self):
+        for prefix, table in (("> ", ("Name | Value", "--- | ---", "A | B")),
+                              ("> > ", ("| Name | Value |", "|---|---|", "| A | B |"))):
+            with self.subTest(prefix=prefix):
+                body = "\n".join(prefix + line for line in ("Quoted prose", *table)) + "\n"
+                self.write("a.md", "---\npdfmd-options: {dialect-detect: deep}\n---\n\n" + body)
+                done = self.run_pdfmd("a.md", "-t", "html", "-v")
+                self.assertEqual(done.returncode, 0, done.stderr)
+                html = (self.directory / "a.html").read_text(encoding="utf-8")
+                quoted = "<blockquote>\n" * prefix.count(">")
+                self.assertIn(quoted + "<p>Quoted prose</p>\n<table>", html)
+                self.assertIn("at lines 6; using relaxed Markdown", done.stdout)
+
     def test_basic_keeps_its_body_and_hints_at_deep(self):
         self.write("a.md", "---\ntitle: Sample\n---\n\nProse.\n- entry\n")
         done = self.run_pdfmd("a.md", "-t", "html", "-v")
