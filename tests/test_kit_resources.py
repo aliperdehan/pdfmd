@@ -12,6 +12,7 @@ import subprocess
 import sys
 import unittest
 from importlib.util import find_spec
+from pathlib import Path
 from unittest import mock
 
 import isolation_support  # noqa: F401  (use the test run's scratch folders)
@@ -300,6 +301,43 @@ class Resources(Scratch):
         muted = self.run_pdfmd(*flags, "--verbose", "--mute", "kit-resource-hidden")
         self.assertEqual(muted.returncode, 0, muted.stderr + muted.stdout)
         self.assertNotIn("NOTE  kit-resource-hidden:", muted.stdout + muted.stderr)
+
+    def test_shadow_scan_names_unreadable_shelves_and_failed_candidates(self):
+        from pdfmd_kitset import resource_shadow_notes
+
+        failing = write(self.second / "bad.bib")
+        original_iterdir, original_is_file = Path.iterdir, Path.is_file
+
+        def iterdir(path):
+            if path == self.first:
+                raise PermissionError("fixture denies reading this shelf")
+            return original_iterdir(path)
+
+        def is_file(path):
+            if path == failing:
+                raise PermissionError("fixture denies checking this file")
+            return original_is_file(path)
+
+        pdfmd.find_metadata(self.doc.parent, None, document=self.doc)
+        with mock.patch.object(Path, "iterdir", iterdir), mock.patch.object(Path, "is_file", is_file):
+            messages = "\n".join(note[-1] for note in resource_shadow_notes(self.doc, [], None))
+        self.assertIn("restore read and search access", messages)
+        self.assertIn("bad.bib", messages)
+        self.assertIn("keep the resource inside its search folder", messages)
+
+    @unittest.skipUnless(shutil.which("pandoc"), "needs Pandoc")
+    def test_a_later_kit_copy_is_named_without_changing_the_selected_bibliography(self):
+        self.doc.write_text("---\nbibliography: refs.bib\n---\nBody [@key].\n", encoding="utf-8")
+        earlier = write(self.first / "refs.bib", "@book{key, title={Earlier title}, year=2020}\n")
+        later = write(self.second / "refs.bib", "@book{key, title={Later title}, year=2021}\n")
+        done = self.run_pdfmd("-t", "html", "-o", "out.html", "--verbose", "--path-style", "full")
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        html = (self.doc.parent / "out.html").read_text(encoding="utf-8").casefold()
+        self.assertIn("earlier title", html)
+        self.assertNotIn("later title", html)
+        note = next((line for line in done.stdout.splitlines() if "kit-resource-shadowed:" in line), "")
+        for value in (str(earlier), str(later), "change the kit selection or resources order"):
+            self.assertIn(value, note)
 
     def test_doctor_honours_kpsewhich_opt_out_and_still_finds_a_local_helper(self):
         self.doc.write_text("---\nheader-includes: ['\\usepackage{fixture}']\n---\nBody\n", encoding="utf-8")

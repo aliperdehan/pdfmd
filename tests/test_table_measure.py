@@ -289,6 +289,20 @@ class MeasuredAlgorithm(unittest.TestCase):
                 self.assertEqual(tex, count)
                 self.assertIn("measurement shape did not match 1 table(s); using count for them", log)
 
+    def test_a_missing_measurement_ordinal_names_the_count_fallback(self):
+        from tests.test_table_widths import CharacterBudget, export_table
+
+        text = CharacterBudget.TEXT
+        count, _ = export_table(self, text, "", "--no-auto", "margin")
+        with tempfile.TemporaryDirectory() as name:
+            path = Path(name) / "widths.json"
+            path.write_text('{"tables": {}}', encoding="utf-8")
+            tex, log = export_table(self, text, "", "--no-auto", "margin", "-M", "pdfmd-column-estimate=measure",
+                                    "-M", "pdfmd-column-measurements=" + str(path))
+        self.assertEqual(tex, count)
+        self.assertIn("measurement shape did not match 1 table(s)", log)
+        self.assertIn("column-estimate: count", log)
+
     def test_latex_word_dump_respects_the_writer_syntax(self):
         from tests.test_table_widths import FILTER
         text = "| Plain | Language |\n|---|---|\n| `word  word` | `word word`{.python} |\n"

@@ -230,7 +230,9 @@ def folder_options_safe(path: str, options: dict) -> dict:
         if isinstance(options.get(outer), dict) and inner in options[outer]:
             if f"{path}:{outer}.{inner}" not in FOLDER_WARNED:
                 FOLDER_WARNED.add(f"{path}:{outer}.{inner}")
-                emit("warning", None, f"WARN  {path}: {outer}.{inner} names code and cannot be set by a folder; ignored", file=sys.stderr)
+                emit("warning", "folder-code-option",
+                     f"WARN  {path}: {outer}.{inner} names code and cannot be set by a folder; ignored. "
+                     f"Set options.{outer}.{inner} in the user config.", file=sys.stderr, source=path)
             options = {**options, outer: {key: value for key, value in options[outer].items() if key != inner}}
     from .limits import project_options
 

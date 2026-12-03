@@ -2461,6 +2461,14 @@ lists or columns, font metrics and adjustments made by TeX can differ from the e
 
 Opt in to `measure` for PDF builds with pdflatex, xelatex, lualatex, tectonic or Typst, globally in the config or
 `--setup`, in the document, or per table with `{column-estimate=measure}` after its caption (Pandoc 3.8.2+).
+If a measurement table entry is missing or has the wrong shape, pdfmd counts
+characters for that table and reports `table-measure-shape`. Set
+`column-estimate: count` to select counting explicitly. A scalar front-matter
+`pdfmd-options` that replaces linked width settings emits `table-options-scalar`.
+Use a mapping to set those values, or remove the scalar to inherit them.
+An invalid layered `table-chars`, `table-style` or `table-row-spacing` emits
+`table-option-invalid` and yields to the next valid value or the default.
+
 An extra Pandoc pass uses the build's template, fonts, headers, preambles, filters and `pandoc-memory` cap. For LaTeX, the selected engine
 measures each formatted cell, its unbreakable words, the line width and twice `\tabcolsep` per column.
 Probes keep their list, blockquote and landscape layout so the engine sees the local line width.
@@ -2909,7 +2917,10 @@ selected during metadata discovery. Its package lookup honours `--no-auto kpsewh
 Doctor and verbose builds report one `kit-resource-hidden` note per bare name when a report-local
 file takes precedence over a kit resource. The note names the report file and the hidden copies.
 Remove or rename the report file to use the kit resource.
-Normal builds keep the note in the build record. `--mute kit-resource-hidden` hides it from the console.
+Verbose builds and Doctor also report kit copies shadowed by earlier kit
+files (`kit-resource-shadowed`) and shelves or entries the scan could not check
+(`kit-resource-scan`). The notes name the order, file or access to change.
+Normal builds keep the notes in the build record. `--mute` accepts these IDs.
 The resource scan reads generated kit preambles in memory.
 Attached and kept source carry selected resource files by their bare
 names, so `--restore` puts them beside the document. Report-local files take
@@ -2959,7 +2970,8 @@ An ignored project path emits `document-tool-path`. Permit project paths with
 `--allow-document-limits tool-paths` for one run, set `allow-document-tool-paths: true` under `options:` in the user
 config, or use `pdfmd --trust DIR` for the resolved folder holding the document and its settings. The permission is off
 by default. Ebook input uses its source folder's pins during unpacking and conversion. A Typst pin can name a renamed
-executable. `pdfmd --doctor FILE` shows the source of an effective pin.
+executable. `pdfmd --doctor FILE` shows the source of an effective pin. `tool-pin-missing` names the setting and flag
+when a selected location holds no usable tool.
 
 ### Engine card authoring
 

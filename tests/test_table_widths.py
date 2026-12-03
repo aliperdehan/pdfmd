@@ -347,12 +347,14 @@ class WriterWidths(unittest.TestCase):
         linked = "pdfmd-options: {column-widths: keep}"
         auto, _ = export_table(self, self.TABLE, "", *self.MARKDOWN, writer="html")
         keep, _ = export_table(self, self.TABLE, "", *self.MARKDOWN, writer="html", linked=linked)
-        mixed, _ = export_table(self, self.TABLE, "pdfmd-options: false", *self.MARKDOWN,
+        mixed, log = export_table(self, self.TABLE, "pdfmd-options: false", *self.MARKDOWN,
                                 writer="html", linked=linked)
         self.assertIn("<table>", auto)
         self.assertNotIn("<colgroup>", auto)
         self.assertIn("<colgroup>", keep)
         self.assertEqual(mixed, auto)
+        self.assertIn("scalar pdfmd-options hides linked table settings (column-widths)", log)
+        self.assertIn("remove it to inherit them", log)
 
     def test_equal_dashes_leave_widths_to_each_writer(self):
         with self.subTest(writer="html"):
@@ -566,6 +568,8 @@ class RowStyles(unittest.TestCase):
                 front = f"pdfmd-options: {{table-style: {invalid}}}"
                 text, log = export_table(self, self.TABLE, front, writer="html",
                                          linked="pdfmd-options: {table-style: ' Rules '}")
+                self.assertIn("ignored table-style", log)
+                self.assertIn("off, spaced, zebra or rules", log)
                 self.assertIn("pdfmd-document-table-style=rules", log)
                 self.assertIn(self.MARKS["html"][1], text)
                 done = subprocess.run(["pandoc", "-f", "markdown", "-t", "html", "--lua-filter", str(FILTER),
@@ -574,6 +578,14 @@ class RowStyles(unittest.TestCase):
                 self.assertEqual(done.returncode, 0, done.stderr)
                 self.assertIn(self.MARKS["html"][1], done.stdout)
                 self.assertNotIn(self.MARKS["html"][0], done.stdout)
+
+    def test_invalid_character_budget_and_spacing_name_the_accepted_values(self):
+        _, log = export_table(self, self.TABLE, "pdfmd-options: {table-chars: -1, table-row-spacing: 0}",
+                              linked="pdfmd-options: {table-chars: 100, table-row-spacing: 1.4}")
+        for key, valid in (("table-chars", "a positive whole number"), ("table-row-spacing", "a decimal of at least 1")):
+            with self.subTest(key=key):
+                self.assertIn(f"ignored {key}", log)
+                self.assertIn(valid, log)
 
     def test_a_csv_div_can_override_the_style(self):
         front = "pdfmd-options: {table-style: zebra}"

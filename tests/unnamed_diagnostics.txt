@@ -76,7 +76,6 @@ lib/pdfmd_cite/aliases.py	c913d628669b9262	emit("warning", None, f"WARN  {core.d
 lib/pdfmd_cite/numbered.py	5dd532cbf5794dc1	emit("warning", None, f"WARN  {core.display_path(sources[0])}: {issue}", file=sys.stderr)
 lib/pdfmd_compat/__init__.py	3add0ffe2a7aee65	emit("note", None, f"NOTE  md2pdf: pdfmd has no use for {', '.join(ignored)}; left out", file=sys.stderr)
 lib/pdfmd_compat/__init__.py	e55b5ceaa22ad0d4	emit("note", None, f"NOTE  mdpdf: pdfmd has no use for {', '.join(ignored)}; left out", file=sys.stderr)
-lib/pdfmd_config/__init__.py	11d0606fea20bd3b	emit("warning", None, f"WARN  {path}: {outer}.{inner} names code and cannot be set by a folder; ignored", file=sys.stderr)
 lib/pdfmd_config/__init__.py	22fc61bf296021c4	emit("note", None, "NOTE  The user config file is switched off by PDFMD_CONFIG.", file=sys.stderr)
 lib/pdfmd_config/__init__.py	463de535a7ed2c73	emit("warning", None, f"WARN  config {path}: expected a mapping of settings; ignoring it", file=sys.stderr)
 lib/pdfmd_config/__init__.py	795b9f6f8695e884	emit("warning", None, f"WARN  config {path}: unknown setting{'s' if len(unknown) > 1 else ''} "
@@ -117,8 +116,6 @@ lib/pdfmd_edit/command.py	effc3b326eb57726	emit("note", None, f"NOTE  {core.disp
 lib/pdfmd_engines/__init__.py	3b35e0a556142a49	emit("note", None, f"NOTE  {label}: {line}; the next in the list is tried", file=sys.stderr)
 lib/pdfmd_engines/native.py	683e004f69c199a5	emit("warning", None, f"WARN  Pandoc {shown} is older than {'.'.join(map(str, PANDOC_MIN))}, the oldest pdfmd is tested with; "
 lib/pdfmd_engines/native.py	d73e0a7858875f18	emit("note", None, f"NOTE  {reason}: building with {what} ({' / '.join(engines)}). "
-lib/pdfmd_engines/tools.py	383d57f346c74a56	emit("warning", None, f"WARN  config: options.{key} ({named}) holds no {programs[0]}; looking on PATH and in the usual folders",
-lib/pdfmd_engines/tools.py	8394129856ff4d3e	emit("warning", None, f"WARN  {source} ({named}) holds no {programs[0]}; looking on PATH and in the usual folders",
 lib/pdfmd_excerpts/cli.py	50b05a03d95a471e	emit(item['severity'], item['code'], f"{place}: {item['severity']}: {item['message']}  [{item['code']}]")
 lib/pdfmd_excerpts/pagecite.py	48698da899d3e2dc	emit("note", None, "NOTE  pagecite: citation style never prints a locator; dropping page markers", file=sys.stderr)
 lib/pdfmd_excerpts/record.py	f1163f6861672236	emit("warning", None, "WARN  excerpts.json: newer record version; reading only", file=sys.stderr)

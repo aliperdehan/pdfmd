@@ -703,7 +703,9 @@ local function format_table(tbl)
   local o = table_options(attributes)
   if o.estimate == "measure" and measurements ~= nil then
     local data = measurements and measurements.tables[tostring(tables_seen)]
-    if data ~= nil and not matching_shape(tbl, data) then
+    if data == nil then
+      report("m")
+    elseif not matching_shape(tbl, data) then
       o.estimate = "count"
       report("m")
     end

@@ -9,6 +9,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import isolation_support  # noqa: E402,F401
@@ -371,6 +372,20 @@ class Layers(Tree):
         invalid = self.run_pdfmd(target="tex")
         self.assertNotEqual(invalid.returncode, 0)
         self.assertIn("options.tex-safe-cache-dir must name an absolute, writable folder", invalid.stderr)
+
+    def test_failed_native_cache_copy_names_the_recovery_setting(self):
+        import contextlib
+        import io
+
+        import pdfmd
+        from pdfmd_bibliography.sources import native_name
+
+        original = self.bib("refs%2024.bib", "name", "Book")
+        with mock.patch.object(pdfmd, "cache_root", return_value=self.root / "cache"), \
+                mock.patch.object(pdfmd, "atomic_write_bytes", side_effect=PermissionError("test write denied")), \
+                contextlib.redirect_stderr(io.StringIO()) as messages:
+            self.assertEqual(native_name(original.name, original), original.name)
+        self.assertIn("tex-safe-cache-dir", messages.getvalue())
 
     def test_native_bibliography_with_percent_in_the_filename(self):
         original = self.bib("refs_%2024.bib", "book", "Percent Path Book")

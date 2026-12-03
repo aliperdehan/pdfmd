@@ -130,10 +130,7 @@ def tool_paths(document: Path | None = None, metadata_files=(), *, directory: Pa
                 file = Path(found)
                 place = file.parent if name == "poppler" else file
         if file is None:
-            if (warning := f"{key}:{named}") not in core.TOOL_WARNED:
-                core.TOOL_WARNED.add(warning)
-                emit("warning", None, f"WARN  {source} ({named}) holds no {programs[0]}; looking on PATH and in the usual folders",
-                     file=sys.stderr)
+            warn_tool_pin(source, key, named, programs[0])
             continue
         if name == "poppler":
             for program in programs:
@@ -238,6 +235,15 @@ def pinned_flags() -> list[str]:
     return options
 
 
+def warn_tool_pin(source, key, named, program):
+    warning = f"{key}:{named}"
+    if warning not in core.TOOL_WARNED:
+        core.TOOL_WARNED.add(warning)
+        emit("warning", "tool-pin-missing",
+             f"WARN  {source} ({named}) holds no {program}; looking on PATH and in the usual folders. "
+             f"Set {key} to a runnable tool, or pass --{key} for this run.", file=sys.stderr)
+
+
 def tool_program(folder: Path, program: str) -> Path | None:
     """The file of ``program`` in ``folder`` (with the extensions Windows runs a program by there)."""
     for suffix in ((".exe", ".cmd", ".bat", ".com") if sys.platform == "win32" else ("",)):
@@ -281,10 +287,7 @@ def locate_tool(name: str) -> tuple[str | None, str]:
         found = named_program(place, programs, name)
         if found:
             return str(found), "key"
-        if f"{key}:{named}" not in core.TOOL_WARNED:
-            core.TOOL_WARNED.add(f"{key}:{named}")
-            emit("warning", None, f"WARN  config: options.{key} ({named}) holds no {programs[0]}; looking on PATH and in the usual folders",
-                  file=sys.stderr)
+        warn_tool_pin(f"config: options.{key}", key, named, programs[0])
     for program in programs:
         found = core.which(program)
         if found:

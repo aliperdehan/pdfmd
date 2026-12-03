@@ -315,6 +315,7 @@ class ToolLocations(unittest.TestCase):
             self.assertEqual(pdfmd.locate_tool("tesseract"), ("elsewhere/tesseract", "path"))
             pdfmd.locate_tool("tesseract")
         self.assertEqual(shown.getvalue().count("WARN  config: options.tesseract-path"), 1, shown.getvalue())
+        self.assertIn("--tesseract-path", shown.getvalue())
 
     def test_nothing_is_probed_off_windows(self):
         self.make("pf", "Tesseract-OCR", "tesseract.exe")

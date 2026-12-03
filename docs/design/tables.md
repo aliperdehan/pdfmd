@@ -1,5 +1,5 @@
 # Design: tables (PILOT, third version)
-True as of pdfmd 3.34.376 (2026-12-03, width modes documented in the lettered entry).
+True as of pdfmd 3.34.387 (2026-12-03; layered table and measurement diagnostics).
 Marks: [exists] = the named setting/file/test was found in the checkout by that script (says nothing about behaviour); [docs] = behaviour stated in README / docs/reference.md / the `--setup` registry; [entry] = only in an old entry, never re-checked (may be stale). An unmarked statement is from entries.
 
 What this file is: the DESIGN of how pdfmd treats tables: the decisions, the reasons, the traps, what was measured and what was refused. It is NOT the user
@@ -52,6 +52,9 @@ All work on an in-memory COPY of the assembled text, never the file; they skip c
 The filter reads `pdfmd-options` as a Pandoc metadata map. Other metadata types leave settings outside that map in effect (3.34.345).
 Pandoc merges metadata before the filter runs. A front-matter scalar such as `pdfmd-options: false` replaces the linked metadata map,
 so it drops a linked `column-widths: keep` and the table uses the remaining width settings.
+The note names the hidden settings and how to inherit them. An invalid layered
+`table-chars`, `table-style` or `table-row-spacing` names the acceptable value and
+keeps the existing fallback.
 Order of decisions per table:
 1. `--no-auto tablewidth` or `column-widths: keep`: the filter does nothing (keep also switches the floor off: "exactly as written"). A `.csv` table with `widths=` (marker `data-pdfmd-widths=fixed`) is untouched whatever the mode.
 2. Equal or default dashes = "no opinion": if the sum of the longest cells + 3 per column fits the line budget the table is returned at natural width; otherwise widths are searched that give the FEWEST LINES (floor, longest-cell cap, steps 1/2/4/8, at most 200 sampled rows on a long table).
@@ -167,7 +170,7 @@ even without an attribute line.
 
 ## 10. Entries behind this file (history; read only for the story)
 3dj (plan 2026-10-26: 9 decisions), 3dl (word floor/ceiling/outlier, nine additions, raw-TeX kludge), 3cf (table-keep), 3ge (measure design, mechanical choices of 2026-11-17), 3el (ASCII repair), 3fa and 3ez (cell tags, prototype answers), 3dc (`\md{}` inside cells: Markdown in a raw TeX wrapper is parsed),
-D207, v3.34.349 (absolute widths) and v3.34.350 (vertical layout), v3.34.350a (tag compatibility), v3.34.351 (zebra and rules), v3.34.351a (width modes), N145 (measured widths took a multiword inline-code cell as one word: fixed 3.34.54), N144 #10-13, D84 #4, D103 #5 (measure as opt-in, kludge kept as fast mode), D106 #1 (built overnight).
+v3.34.381 (layered table and measurement notes), D207, v3.34.349 (absolute widths) and v3.34.350 (vertical layout), v3.34.350a (tag compatibility), v3.34.351 (zebra and rules), v3.34.351a (width modes), N145 (measured widths took a multiword inline-code cell as one word: fixed 3.34.54), N144 #10-13, D84 #4, D103 #5 (measure as opt-in, kludge kept as fast mode), D106 #1 (built overnight).
 
 ## 11. Documentation coverage check, 2026-11-30 (input for the documentation programme; the three sources compared)
 - No VALUE contradiction found between README, reference.md and the registry for the settings that two of them mention (`column-outlier` 2/4/30, `column-word-floor-limit` 16, `table-chars` 95, `table-colons` ignore, `column-ceil-margin` 25 %, `table-row-spacing` 1.4, `table-style` off). This was a sample check, not exhaustive.

@@ -310,45 +310,66 @@ def resource_roots(document, metadata_files, kits):
 
 
 def resource_shadow_notes(document, metadata_files, no_auto):
-    """Report bare-name collisions in already selected shelves, without opening any files."""
+    """Report skipped scans and collisions in selected resources without opening files."""
     kits = resource_kits(document, metadata_files, no_auto, cached_only=True)
     if not kits:
         return
-    from pdfmd_kits.kitfile import KitError, bare_name, contains_path, resource_file
+    from pdfmd_kits.kitfile import KitError, bare_name, check_resource_path, resource_file
 
     folders = report_resource_folders(document, metadata_files)
-    shelves = {folder: item.kit for item in kits for folder in item.kit.resources}
-    local_files = {}
-    hidden = {}
-    for shelf, kit in shelves.items():
-        if not contains_path(kit.folder, shelf):
-            continue
+    roots = {}
+    for item in kits:
+        for folder in (item.kit.folder, *item.kit.resources):
+            roots.setdefault(folder, item.kit.folder)
+    local_files, kit_files, hidden = {}, {}, {}
+    for shelf, owner in roots.items():
         try:
-            entries = list(shelf.iterdir())
-        except OSError:
+            check_resource_path(owner, shelf)
+            entries = sorted(shelf.iterdir())
+        except (KitError, OSError, RuntimeError) as error:
+            yield ("kit-resource-scan", shelf.name, f"Cannot scan {core.display_path(shelf)} ({error}). "
+                   "Edit the kit's resources list or restore read and search access to this folder.")
             continue
         for path in entries:
             name = path.name
+            if not bare_name(Path(name)):
+                continue
             try:
                 if name not in local_files:
-                    candidate = Path(name)
-                    local_files[name] = resource_file((candidate,), folders) if bare_name(candidate) else None
-                winner = local_files[name]
-                if winner is not None and contains_path(shelf, path) and path.is_file() and winner.resolve() != path.resolve():
+                    local_files[name] = resource_file((Path(name),), folders)
+                if not path.is_file():
+                    continue
+                check_resource_path(shelf, path)
+                winner = local_files[name] or kit_files.setdefault(name, path)
+                if winner.resolve() != path.resolve():
                     hidden.setdefault(name, []).append(path)
-            except (KitError, OSError, RuntimeError):
-                continue
+            except (KitError, OSError, RuntimeError) as error:
+                yield ("kit-resource-scan", name, f"Cannot check {core.display_path(path)} ({error}). "
+                       "Restore read access or keep the resource inside its search folder.")
     for name, paths in sorted(hidden.items()):
-        winner = core.display_path(local_files[name])
+        local = local_files[name]
+        winner = core.display_path(local or kit_files[name])
         copies = ", ".join(core.display_path(path) for path in paths)
-        yield name, (f"{winner} is the report's own file and takes precedence over {copies}. "
-                     "Remove or rename the report file to use the kit resource. "
-                     "Mute this note with --mute kit-resource-hidden.")
+        if local is not None:
+            yield ("kit-resource-hidden", name,
+                   f"{winner} is the report's own file and takes precedence over {copies}. "
+                   "Remove or rename the report file to use the kit resource. "
+                   "Mute this note with --mute kit-resource-hidden.")
+        else:
+            yield ("kit-resource-shadowed", name,
+                   f"{winner} takes precedence over {copies}. Rename or remove the earlier file, or change the kit "
+                   "selection or resources order to use a later copy. Mute this note with --mute kit-resource-shadowed.")
+
+
+def emit_resource_shadow(code, message, document, *, shown=True):
+    emit("note", "kit-resource-hidden" if code == "kit-resource-hidden" else
+         "kit-resource-shadowed" if code == "kit-resource-shadowed" else "kit-resource-scan",
+         f"NOTE  {code}: {message}", shown=shown, source=document)
 
 
 def note_resource_shadows(document, metadata_files, no_auto, verbose):
-    for _, message in resource_shadow_notes(document, metadata_files, no_auto):
-        emit("note", "kit-resource-hidden", f"NOTE  kit-resource-hidden: {message}", shown=verbose, source=document)
+    for code, _, message in resource_shadow_notes(document, metadata_files, no_auto):
+        emit_resource_shadow(code, message, document, shown=verbose)
 
 
 def resource_shelf(path, kits, *, nested=False):

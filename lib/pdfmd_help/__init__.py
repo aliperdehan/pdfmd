@@ -273,6 +273,7 @@ def _topic(parser: argparse.ArgumentParser, topic: str) -> str:
                                "table-colons: ignore | count, column-widths: keep, column-word-ceil: on | off, "
                                "column-ceil-margin: 25% (pdfmd-options or --setup). "
                                "Use decimal digits for table-chars. Headings starting with # end tables. "
+                               "Invalid layered table settings report the accepted values. Missing measurements report counting. "
                                "--check reports table-unparsed.")
     try:
         text = parser.format_help()

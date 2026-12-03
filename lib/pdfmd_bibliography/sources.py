@@ -164,6 +164,10 @@ def native_name(name: str, path: Path) -> str:
     except OSError:
         if root != core.cache_root():
             raise
+        emit("warning", "tex-bibliography-cache-copy",
+             f"WARN  {core.display_path(path)}: could not cache a LaTeX-safe bibliography copy. "
+             "Set tex-safe-cache-dir to a writable folder in the user config or rename the bibliography.",
+             file=sys.stderr, source=path)
         return name
     return target.resolve().as_posix()
 
@@ -230,11 +234,13 @@ def merge_sources(sources, metadata_files, arguments, no_auto=None, *, native_la
     declared = False
     parsed_files = {}
 
-    def reported(path, code, message):
+    def reported(path, message, *, refused=False):
+        code = "outside-bibliography-refused" if refused else "outside-bibliography-raw-tex"
         seen = core.BUILD.setdefault("outside-bibliography-warnings", set())
         if (code, path) not in seen:
             seen.add((code, path))
-            emit("warning", code, f"WARN  {core.display_path(path)}: {message}", file=sys.stderr, source=path)
+            emit("warning", "outside-bibliography-refused" if refused else "outside-bibliography-raw-tex",
+                 f"WARN  {core.display_path(path)}: {message}", file=sys.stderr, source=path)
 
     def outside(path):
         return not (folders[0] / path).resolve().is_relative_to(project)
@@ -243,14 +249,15 @@ def merge_sources(sources, metadata_files, arguments, no_auto=None, *, native_la
         if guard is not None:
             path = guard(folders[0] / path)
         if path is not None and policy == "refuse" and outside(path):
-            reported((folders[0] / path).resolve(), "outside-bibliography-refused",
-                     f"outside-project bibliography refused. Set {setting}: allow under options in the user config.")
+            reported((folders[0] / path).resolve(),
+                     f"outside-project bibliography refused. Set {setting}: allow under options in the user config.",
+                     refused=True)
             return None
         return path
 
     def raw_tex(path):
-        reported(path, "outside-bibliography-raw-tex",
-                 f"outside-project bibliography contains a BibTeX @preamble (raw TeX). "
+        reported(path,
+                 "outside-project bibliography contains a BibTeX @preamble (raw TeX). "
                  f"Set {setting}: refuse under options in the user config to refuse outside bibliographies.")
 
     def read(path):

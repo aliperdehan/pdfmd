@@ -1,5 +1,16 @@
 # Changelog — pdfmd.py
 
+## v3.34.387 — 2026-12-03
+
+Pre-edit state: commit `174afd7e`. [kits] [tables] Name the remedies for ignored inputs
+in the bounded trust audit. Kit scans say which shelf or file could not be checked and
+which earlier kit file hid a copy. Table notes name the scalar that hid linked width
+settings, the valid values for three rejected settings, and the counting fallback for a
+missing measurement row. Missing tool pins, folder Office profiles and unwritable native
+bibliography copies name the setting to change. The regressions exercise the same winner,
+output or fallback and check for the advice that was absent before. The bibliography
+diagnostic IDs are literal at the emit calls.
+
 ## v3.34.386 — 2026-12-03
 
 Pre-edit state: commit `554a5af0`. Every Pandoc writer followed project symlinks

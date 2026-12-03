@@ -476,12 +476,12 @@ def doctor_report(deep: bool = False, *, as_json: bool = False, requested: str |
             notes = list(core.deferred("pdfmd_kitset", "resource_shadow_notes")(document, metadata_files, no_auto))
             if notes:
                 with document_chatter(document, metadata_files):
-                    for name, message in notes:
+                    for code, name, message in notes:
                         if as_json:
-                            if not is_muted("kit-resource-hidden"):
-                                line(f"kit-resource-hidden:{name}", None, message)
+                            if not is_muted(code):
+                                line(f"{code}:{name}", None, message)
                         else:
-                            emit("note", "kit-resource-hidden", f"NOTE  kit-resource-hidden: {message}", source=document)
+                            core.deferred("pdfmd_kitset", "emit_resource_shadow")(code, message, document)
             for kind, path, shelf in document_resources(document, metadata_files, no_auto, pandoc_options):
                 line(f"resource:{kind}:{path.name}", None,
                      f"{kind} {path.name}  (resource folder {core.display_path(shelf)})")

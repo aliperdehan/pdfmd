@@ -132,6 +132,7 @@ class Reading(Tree):
         self.assertEqual(merged["office"], {"latex": "images"})                      # a Lua profile runs: the document or the config names it
         self.assertEqual(merged["fallback"], "char")
         self.assertIn("office.profile names code", errors.getvalue())
+        self.assertIn("options.office.profile in the user config", errors.getvalue())
 
     def test_a_folder_cannot_set_what_is_the_machines(self):
         self.put("a", "config.yaml", "setup-ui: fancy\noptions:\n  fallback: char\n")

@@ -1,5 +1,5 @@
 # Design: kits, templates and themes (draft 1, public-safe body)
-True as of pdfmd 3.34.386 (2026-12-03; project template links).
+True as of pdfmd 3.34.387 (2026-12-03; resource search diagnostics).
 Marks: [exists] found in the checkout by that script; [docs] documented (README "Kits", docs/reference.md "Kits (--kit, --kits, --install kit:SOURCE)", the `--setup` registry); [entry] only in an old entry, never re-checked.
 History: notes entries 3du (design and build log C1-C4), 3et (kits repository, Tectonic), 3dw (three levels), 3dk (Eisvogel), 3dl (template files), D151, D153 #4, D161, D162 and the repository `~/dev/tex/kits` (published as pdfmd-kits).
 
@@ -66,3 +66,6 @@ README "Kits" and reference.md "Kits (--kit, --kits, --install kit:SOURCE; v3.31
 
 The user may refuse project template symlinks that leave the document directory.
 The offline templates guide shows reuse through a kit or a pinned installation.
+
+The resource scan also reports unreadable shelves, rejected entries and later kit
+copies displaced by earlier ones. Resource resolution keeps the existing order.

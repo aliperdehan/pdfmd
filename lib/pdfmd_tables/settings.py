@@ -116,6 +116,37 @@ def table_setting_text(key, value):
             return text
 
 
+TABLE_LAYER_ADVICE = {
+    "table-chars": "a positive whole number",
+    "table-style": "off, spaced, zebra or rules",
+    "table-row-spacing": "a decimal of at least 1",
+}
+LINKED_WIDTH_OPTIONS = frozenset(("column-widths", "table-widths", "column-estimate", "column-word-floor",
+                                  "table-word-floor", "column-word-ceil", "column-ceil-margin", "column-count-raw-tex",
+                                  "column-outlier", "column-outlier-rows", "column-outlier-length",
+                                  "column-word-floor-limit"))
+
+
+def table_option_note(document: Path, message: str, *, scalar=False) -> None:
+    seen = core.BUILD.setdefault("table-option-notes", set())
+    marker = (document, message)
+    if marker not in seen:
+        seen.add(marker)
+        emit("note", "table-options-scalar" if scalar else "table-option-invalid",
+             f"NOTE  {core.display_path(document)}: {message}", source=document)
+
+
+def note_scalar_table_options(document: Path, metadata_files: list[Path]) -> None:
+    linked = next((mapping["pdfmd-options"] for path in core.metadata_files_by_priority(metadata_files)
+                   if "pdfmd-options" in (mapping := core.metadata_file_yaml(path))), None)
+    if not isinstance(linked, dict) or not (keys := LINKED_WIDTH_OPTIONS.intersection(linked)):
+        return
+    front = core.front_matter_dict(core.read_text_best_effort(document)).get("pdfmd-options")
+    if front is not None and not isinstance(front, (dict, list)):
+        table_option_note(document, f"scalar pdfmd-options hides linked table settings ({', '.join(sorted(keys))}). "
+                          "Use a pdfmd-options mapping to set the values here or remove it to inherit them.", scalar=True)
+
+
 def width_filter_args(width_filter: Path, *, command: list[str] | None = None, cwd: Path | None = None,
                       latex_sources: tuple[Path, ...] = (), document: Path | None = None,
                       metadata_files: list[Path] | None = None) -> list[str]:
@@ -163,16 +194,24 @@ def width_filter_args(width_filter: Path, *, command: list[str] | None = None, c
         args += ["-M", f"pdfmd-table-style={style}"]
     if document is not None:
         # Resolve these settings before Pandoc merges the metadata mappings.
-        layers = core.option_sources(document, metadata_files or [])
-        for key in ("table-chars", "table-style", "table-row-spacing"):
-            candidates = [layer[key] for _, layer in layers if key in layer]
-            if candidates:
-                # An explicit empty marker also stops Lua from re-reading an invalid merged value.
-                valid = (table_setting_text(key, value) for value in candidates)
-                selected = next((text for text in valid if text is not None), "")
-                args += ["-M", f"pdfmd-document-{key}={selected}"]
-                if key == "table-style" and selected:
-                    style = selected
+        metadata = metadata_files or []
+        note_scalar_table_options(document, metadata)
+        layers = core.option_sources(document, metadata)
+        for key, advice in TABLE_LAYER_ADVICE.items():
+            candidates = [(where, layer[key]) for where, layer in layers if key in layer]
+            if not candidates:
+                continue
+            selected = ""
+            for where, value in candidates:
+                if (parsed := table_setting_text(key, value)) is not None:
+                    selected = parsed
+                    break
+                table_option_note(document, f"ignored {key}={value!r} from {where}. Set {key} to {advice} in that layer "
+                                  "or remove it to inherit the next value.")
+            # An explicit empty marker stops Lua from re-reading an invalid merged value.
+            args += ["-M", f"pdfmd-document-{key}={selected}"]
+            if key == "table-style" and selected:
+                style = selected
     if latex_sources and (style in ("zebra", "rules") or any(map(has_styled_table, latex_sources))):
         args += ["-M", "pdfmd-table-style-header=true"]
     if command is not None:
@@ -721,7 +760,8 @@ def tablewidth_note(md_path, note) -> None:
         emit("note", "table-style-office", "NOTE  table-style: zebra and rules are skipped in Word and ODT")
     if mismatched:
         emit("note", "table-measure-shape",
-             f"NOTE  column-estimate: measurement shape did not match {mismatched} table(s); using count for them")
+             f"NOTE  column-estimate: measurement shape did not match {mismatched} table(s); using count for them. "
+             "Set column-estimate: count in pdfmd-options to select counting explicitly.")
     if count:
         note("TABLEWIDTH", f"{md_path}: {count} wide table{'s' if count != 1 else ''} had no column widths (or "
                            "`column-widths: force` is set); pdfmd balanced the columns (--no-auto tablewidth stops it)")
