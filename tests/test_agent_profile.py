@@ -290,6 +290,28 @@ with patch.object(pdfmd, "engine_executable", return_value=sys.executable), \
         self.assertTrue(list((cache / "pdfmd" / "builds").rglob("*.log")))
         self.assertNotIn("BUILD NOTES", self.source.read_text(encoding="utf-8"))
 
+    @unittest.skipUnless(shutil.which("pandoc"), "Pandoc is needed for reusable LaTeX exports")
+    def test_latex_export_requires_a_location_for_reusable_assets(self):
+        cache = self.root / "cache"
+        bibliography = self.root / "refs_%2024.bib"
+        bibliography.write_text("@book{book, title={Percent Path Book}, year={2024}}\n", encoding="utf-8")
+        self.source.write_text(f"---\nbibliography: {bibliography.name}\n"
+                               "pdfmd-options: {citation-engine: natbib}\n---\n\n[@book]\n", encoding="utf-8")
+        output = self.source.with_suffix(".tex")
+        args = ("--profile", "agent", self.source, "-o", output, "--standalone")
+        env = {"XDG_CACHE_HOME": str(cache), "LOCALAPPDATA": str(cache)}
+        refused = self.call(*args, env=env)
+        self.assertEqual(refused.returncode, 2, refused.stderr)
+        self.assertIn("--cache-location", refused.stderr)
+        self.assertFalse(output.exists())
+        for location, root in (("global", cache), ("document", self.root / ".cache")):
+            with self.subTest(location=location):
+                done = self.call(*args, "--cache-location", location, "--rewrite", env=env)
+                self.assertEqual(done.returncode, 0, done.stderr)
+                alias, = root.rglob("*.bib")
+                self.assertEqual(alias.read_bytes(), bibliography.read_bytes())
+                self.assertIn(alias.resolve().as_posix(), output.read_text(encoding="utf-8"))
+
     def test_profile_build_and_doctor_leave_persistent_state_untouched(self):
         config, cache, data, tex = (self.root / kind for kind in ("config", "cache", "data", "tex"))
         for directory in (config, cache, data, tex):

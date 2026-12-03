@@ -1,5 +1,5 @@
 # Design: trust and security (draft 1, public-safe body)
-True as of pdfmd 3.34.425 (2026-12-03; Ignore project executable pins in the agent profile).
+True as of pdfmd 3.34.430 (2026-12-03; Keep named LaTeX export assets available after an agent run).
 True as of pdfmd 3.34.412 (2026-12-03; restore confinement checks the atomic writer's link target).
 True as of pdfmd 3.34.371 (2026-12-03; backup.pdfs ceiling).
 Marks: [exists] found in the checkout by that script; [docs] documented (README, docs/reference.md, `--help`, the `--setup` registry); [entry] only in an old entry, never re-checked.
@@ -71,6 +71,8 @@ skips outside bibliography sources, with a warning naming the setting.
 copies and graphics a stable directory that TeX can read. A configured directory must
 be absolute and writable, and its resolved path must avoid TeX-special
 characters such as percent and hash. When unset the usual cache is used.
+The agent profile requires the caller to choose `--cache-location` when a
+LaTeX export names generated bibliography or graphic assets.
 
 ### Project template links (D207 #7, D208 #7)
 

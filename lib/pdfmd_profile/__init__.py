@@ -1,4 +1,5 @@
-"""Opt-in CLI profiles. The seam reads core.MUTE_CLI, core.ENGINE_GROUPS, core.cache_root and core.load_package."""
+"""Opt-in CLI profiles. The seam reads core.MUTE_CLI, core.ENGINE_GROUPS, core.CACHE_LOCATION_CLI,
+core.LOCAL_CACHE_DIRNAME, core.cache_root and core.load_package."""
 
 import os
 import sys
@@ -13,11 +14,31 @@ from pdfmd_log import CHATTER, chatter_scope, emit
 PROFILES = {"agent": "The agent profile"}
 _ignored_sources = set()
 _STATE = ContextVar("agent_scratch_state", default=None)
+_TEX_EXPORT = ContextVar("agent_tex_export_document", default=None)
 
 
 def record_cache_root():
     state = _STATE.get()
     return state[0] if state else core.cache_root()
+
+
+@contextmanager
+def tex_export(document):
+    token = _TEX_EXPORT.set(document)
+    try:
+        yield
+    finally:
+        _TEX_EXPORT.reset(token)
+
+
+def tex_asset_cache():
+    state, document = _STATE.get(), _TEX_EXPORT.get()
+    if state is None or document is None:
+        return None
+    location = core.CACHE_LOCATION_CLI
+    if location is None:
+        reject("this LaTeX export needs reusable assets. Choose --cache-location global or document, or use --profile off.")
+    return state[0] if location == "global" else document.resolve().parent / core.LOCAL_CACHE_DIRNAME
 
 
 def restore_writer_environment(environment):

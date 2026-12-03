@@ -1,5 +1,5 @@
 # Design: pdfmd for agents and the one result format (draft 1, public-safe body)
-True as of pdfmd 3.34.429 (2026-12-03; Require defaults names that resolve consistently across Pandoc versions).
+True as of pdfmd 3.34.430 (2026-12-03; Keep named LaTeX export assets available after an agent run).
 Marks: [exists] found in the checkout by that script; [docs] documented (docs/agents.md, README, docs/reference.md, `--help`, the `--setup` registry); [entry] only in an old entry, never re-checked.
 History: notes entries 3ff (two reviews by an outside agent), 3fk (a second hands-on review), 3dn (build time and record), 3dj item 5 + N146 (the chatter ladder), 3bh (`--show-config`/`--doctor --json`), 3do S3 (`--serve`/`--api`), 3dg (agent surfaces), D155/N157 (the Colophon API and plug-ins), D158 (assistant), N156.
 
@@ -110,6 +110,9 @@ stdout. Stamps, including the PDF Info provenance fields, backups, history
 and the remembered Lua notice are suppressed. Feature and tool caches for
 profile builds and doctor are temporary. The output follows normal build
 chatter.
+Reusable LaTeX exports can use an explicit `--cache-location` for generated
+bibliographies or converted graphics. The build refuses to publish an
+export that would refer to one of those files in a temporary cache.
 
 Old-Pandoc and engine-card notice markers require enabled user configuration.
 Outside the profile, PDF Info stamping and ordinary feature and tool caches

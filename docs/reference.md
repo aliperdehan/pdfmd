@@ -1933,7 +1933,9 @@ build preserves an older output, pdfmd identifies it in the diagnostics.
 Use `--log FILE` for a transcript or `--json` for a result on stdout. Use
 `--build-log on|failed --cache-location global|document` to save a build
 record at the chosen destination. Profile builds and doctor use temporary
-feature and tool caches. Profile builds skip history, backups and stamps,
+feature and tool caches. A LaTeX export that needs generated bibliography or
+graphic files also requires an explicit `--cache-location` to keep those
+files readable after the export. Profile builds skip history, backups and stamps,
 including pdfmd's PDF Info fields. The old-Pandoc and new-card notice markers
 are disabled under the profile and with `PDFMD_CONFIG=off`.
 

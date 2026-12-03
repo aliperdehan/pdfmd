@@ -75,8 +75,10 @@ def cache_root() -> Path:
     return base / "pdfmd"
 
 
-def tex_export_cache() -> Path:
+def tex_export_cache(*, output_asset: bool = False) -> Path:
     """Stable paths for cached assets named by a standalone LaTeX export."""
+    if output_asset and (named := core.load_package("pdfmd_profile").tex_asset_cache()) is not None:
+        return named
     key = "tex-safe-cache-dir"
     value = core.deferred("pdfmd_config.limits", "user_option")(key)
     if value is None or value == "":

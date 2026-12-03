@@ -1,5 +1,16 @@
 # Changelog — pdfmd.py
 
+## v3.34.430 — 2026-12-03
+
+Pre-edit state: commit `33016feb`.
+
+The temporary agent cache could leave a standalone TeX document
+naming a deleted bibliography copy. Require an explicit cache location
+for generated bibliography and graphic assets the export references.
+The chosen global or document cache keeps those assets, while other
+working files remain temporary. The regression covers refusal before
+publication and reusable bibliography paths in both chosen locations.
+
 ## v3.34.429 — 2026-12-03
 
 Pre-edit state: commit `aad35e6f`.

@@ -1141,7 +1141,8 @@ def build_parser() -> argparse.ArgumentParser:
                              "finds its folder by what it recorded) or document (a .cache/pdfmd folder beside "
                              "the document, so it travels with it). Also `pdfmd-options: {cache: {location: "
                              "document}}` or the config file. Aliases: root/user/home/central = global; "
-                             "local/folder/here/doc/self-contained = document (case and surrounding spaces ignored)")
+                             "local/folder/here/doc/self-contained = document (case and surrounding spaces ignored). "
+                             "The agent profile needs this flag for saved build records and reusable LaTeX export assets")
     parser.add_argument("--cache-plots", action="store_true",
                         help="also cache the pictures of a package that takes part in the picture cache (nulabreport >= 1.26.0 does; LuaLaTeX): each "
                              "plot is stored as a PDF after the build that first typesets it and reused by "

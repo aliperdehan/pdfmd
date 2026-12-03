@@ -142,7 +142,7 @@ def written_name(name, path, folders):
 
 
 def cached(text, suffix, *, native_latex=False):
-    root = core.tex_export_cache() if native_latex else core.cache_root()
+    root = core.tex_export_cache(output_asset=True) if native_latex else core.cache_root()
     target = root / "bibliography" / (hashlib.sha256(text.encode("utf-8")).hexdigest() + suffix)
     if not target.is_file():
         target.parent.mkdir(parents=True, exist_ok=True)
@@ -154,7 +154,7 @@ def native_name(name: str, path: Path) -> str:
     """Give a bibliography that TeX cannot name literally a stable cache name."""
     if not any(char in name for char in "\\{}%#~^"):
         return name
-    root = core.tex_export_cache()
+    root = core.tex_export_cache(output_asset=True)
     try:
         data = path.read_bytes()
         target = root / "bibliography" / (hashlib.sha256(data).hexdigest() + ".bib")

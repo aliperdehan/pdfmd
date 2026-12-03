@@ -1211,6 +1211,8 @@ def convert_one(md_path: Path, *args, export=None, convert_job=None, **kwargs) -
     from pdfmd_config.limits import scope
     from pdfmd_engines.tools import tool_paths
     with scope(), document_chatter(md_path, metadata_files), tool_paths(md_path, metadata_files), contextlib.ExitStack() as stack:
+        if bound.get("target_format") in core.TEX_STANDALONE_FORMATS:
+            stack.enter_context(core.load_package("pdfmd_profile").tex_export(md_path))
         if parts := bound.get("extra_inputs"):
             from pdfmd_config.project_styles import input_scope
 

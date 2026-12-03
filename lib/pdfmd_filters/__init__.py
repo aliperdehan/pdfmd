@@ -129,7 +129,7 @@ def image_filter_args(no_auto: list[str] | None, sources: list[Path], metadata_f
     raw_graphics = False
 
     def asset_cache():
-        return core.tex_export_cache() if format == "pdf" else core.cache_root()
+        return core.tex_export_cache(output_asset=True) if format == "pdf" else core.cache_root()
 
     def convert(file: Path, source: Path, written: str) -> str | None:
         pdf, why = pdfmd_images.convert_svg(file, asset_cache() / "images", core.which, core.resolve_soffice, core.run_soffice,
