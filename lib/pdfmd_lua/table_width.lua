@@ -115,7 +115,7 @@ end
 
 -- Loaded only for the opt-in mode. Measurements are taken at this filter's table position in the document.
 local tables_seen = 0
-local measurements = nil
+local measurements = nil  -- nil: no file supplied; false: malformed file
 local writer_widths = false
 local function dimensions(tbl, o)
   local char_rows, char_longest, char_word = collect(tbl, o.count_raw)
@@ -654,7 +654,7 @@ local function format_table(tbl)
   tables_seen = tables_seen + 1
   local attributes = tbl.attr.attributes
   local fixed = attributes["data-pdfmd-widths"] == "fixed"
-  if writer_widths and not measurements then
+  if writer_widths and measurements == nil then
     if fixed then return nil end
     local given = attributes["widths"] and attributes["widths"]:lower()
     return restore_writer_widths(tbl, MODES[given] and given or GLOBAL.mode)
@@ -665,8 +665,8 @@ local function format_table(tbl)
   local spaced = style == "spaced" and (FORMAT == "latex" or FORMAT == "beamer")
   if fixed and not spaced then return nil end
   local o = table_options(attributes)
-  if o.estimate == "measure" and measurements then
-    local data = measurements.tables[tostring(tables_seen)]
+  if o.estimate == "measure" and measurements ~= nil then
+    local data = measurements and measurements.tables[tostring(tables_seen)]
     if data ~= nil and not matching_shape(tbl, data) then
       o.estimate = "count"
       report("m")
@@ -743,8 +743,10 @@ function Pandoc(doc)
   end
   if doc.meta["pdfmd-column-measurements"] then
     local handle = assert(io.open(pandoc.utils.stringify(doc.meta["pdfmd-column-measurements"]), "r"))
-    measurements = pandoc.json.decode(handle:read("*a"))
+    local content = handle:read("*a")
     handle:close()
+    local decoded, data = pcall(pandoc.json.decode, content)
+    measurements = decoded and type(data) == "table" and type(data.tables) == "table" and data or false
   end
   return pandoc.Pandoc(doc.blocks:walk({Table = format_table}), doc.meta)
 end

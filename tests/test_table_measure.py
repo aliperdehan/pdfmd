@@ -275,6 +275,20 @@ class MeasuredAlgorithm(unittest.TestCase):
                 self.assertEqual(tex, count)
                 self.assertIn("measurement shape did not match 1 table(s); using count for them", log)
 
+    def test_malformed_measurement_file_uses_count_and_reports_shape(self):
+        from tests.test_table_widths import CharacterBudget, export_table
+        text = CharacterBudget.TEXT
+        count, _ = export_table(self, text, "", "--no-auto", "margin")
+        for content in ("{}", "", "42", "false", "[]"):
+            with self.subTest(content=content), tempfile.TemporaryDirectory() as name:
+                path = Path(name) / "widths.json"
+                path.write_text(content, encoding="utf-8")
+                tex, log = export_table(self, text, "", "--no-auto", "margin",
+                                        "-M", "pdfmd-column-estimate=measure",
+                                        "-M", "pdfmd-column-measurements=" + str(path))
+                self.assertEqual(tex, count)
+                self.assertIn("measurement shape did not match 1 table(s); using count for them", log)
+
     def test_latex_word_dump_respects_the_writer_syntax(self):
         from tests.test_table_widths import FILTER
         text = "| Plain | Language |\n|---|---|\n| `word  word` | `word word`{.python} |\n"

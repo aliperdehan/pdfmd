@@ -1,5 +1,13 @@
 # Changelog — pdfmd.py
 
+## v3.34.356 — 2026-12-03
+
+Pre-edit state: commit `21616d9`. [tables] The width filter could index a missing tables
+map or a scalar measurement file, or silently drop to count for empty or false input.
+Verify the decoded root before using it and report the existing table-measure-shape note
+when count replaces a measurement. Five cases fail before. All ten measured algorithm
+tests pass with Pandoc 3.13 and 3.1.3.
+
 ## v3.34.355a — 2026-12-03
 
 Pre-edit state: commit `2b29153`. [tables] Pandoc replaces a linked options map when
