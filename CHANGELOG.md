@@ -1,5 +1,13 @@
 # Changelog — pdfmd.py
 
+## v3.34.344 — 2026-12-03
+
+Pre-edit state: commit `6b05a35`. [tables] Keep `table-row-spacing` readable in `pdfmd -h tables`.
+The help text added for the table character budget ran the budget note into the line
+that names `table-row-spacing`, so the existing help test could no longer find the key.
+The note about decimal digits now follows the `--setup` sentence. No behaviour changes;
+`test_help` passes again.
+
 ## v3.34.343b — 2026-12-03
 
 Pre-edit state: commit `af0ae84`. [tables] Pin the existing cached LaTeX fallback
