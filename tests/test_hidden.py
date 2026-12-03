@@ -185,6 +185,17 @@ class Hidden(unittest.TestCase):
                         ">\n> Hidden prose.\n> :::\n\nPublic prose.\n")
                 self.assertEqual(strip_hidden(text), "\nPublic prose.\n")
 
+    def test_quoted_indented_code_keeps_literal_hide_spans_and_div_markers(self):
+        from pdfmd_filters.hidden import reveal_hidden, strip_hidden
+
+        for prefix in (">", "> >", "  >"):
+            with self.subTest(prefix=prefix):
+                literal = f"{prefix}     [PUBLIC]{{.hide}}\n"
+                text = (literal + "\n" + f"{prefix} ::: hide\n{prefix}\n{prefix}     :::\n"
+                        f"{prefix}\n{prefix} HIDDEN\n{prefix} :::\n\nPublic prose.\n")
+                self.assertEqual(strip_hidden(text), literal + "\n\nPublic prose.\n")
+                self.assertEqual(reveal_hidden(text), text)
+
     def test_a_quoted_heading_does_not_start_a_lazy_paragraph(self):
         from pdfmd_filters.hidden import strip_hidden
 

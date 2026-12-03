@@ -1,5 +1,15 @@
 # Changelog — pdfmd.py
 
+## v3.34.416 — 2026-12-03
+
+Pre-edit state: commit `cd35fb8e`.
+
+The hide scanner consumed all the spaces after a quote marker.
+It mistook an indented colon run for a div closer and stripped literal
+hide spans. Preserve indentation relative to the quote and mask code
+before checking divs or spans. Regression tests cover one and two
+quote levels, a leading margin, source stripping and show-hidden.
+
 ## v3.34.415 — 2026-12-03
 
 Pre-edit state: commit `aeca890e`.

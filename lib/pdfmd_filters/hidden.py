@@ -10,8 +10,8 @@ from pdfmd_base.markdown import ATX_START_RE, FENCE_RE, PARAGRAPH_BOUNDARY_RE, T
 from pdfmd_log import emit
 
 
-QUOTE = re.compile(r"^[ \t]*(?:>[ \t]*)*")
-DIV = re.compile(r"(:{3,})[ \t]*(.*?)[ \t]*$")
+QUOTE = re.compile(r"^(?: {0,3}>[ \t]?)*")
+DIV = re.compile(r" {0,3}(:{3,})[ \t]*(.*?)[ \t]*$")
 CLASSES = re.compile(r"(?<!\S)\.(hide|calc)(?![\w-])")
 
 
@@ -44,7 +44,8 @@ def ranges(text):
         markers = prefix[0].count(">")
         # A quoted blank stays in the quote but ends its paragraph. A line
         # that starts a new block cannot continue a quote without its marker.
-        content = raw[prefix.end():].strip()
+        block_content = raw[prefix.end():].expandtabs(4)
+        content = block_content.strip()
         depth = markers
         if content and markers < lazy_depth:
             last_marker = prefix[0].rfind(">")
@@ -59,7 +60,8 @@ def ranges(text):
                     and THEMATIC_BREAK_RE.fullmatch(block.lstrip(" "))
                     or open_containers(block, [], paragraph_open=True) != block):
                 depth = lazy_depth
-        continuation = content and not DIV.fullmatch(content) and not PARAGRAPH_BOUNDARY_RE.match(content.expandtabs(4))
+        continuation = (content and not block_content.startswith("    ")
+                        and not DIV.fullmatch(content) and not PARAGRAPH_BOUNDARY_RE.match(content))
         lazy_depth = depth if continuation and number not in fenced_lines else 0
         while stack and stack[-1][2] > depth:
             opening, hidden, _ = stack.pop()

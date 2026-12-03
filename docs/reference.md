@@ -1081,7 +1081,7 @@ Calc-hide statement blocks stay. It is off by default, including with
 `strip-comments: true` and
 `--strip-comments`: name it explicitly (`[markdown, hidden]`, `{hidden: true}`, `--strip-comments-in hidden`);
 `--keep-comments-in hidden` keeps it. The setup row offers `hidden` and `excerpts` alone or with `markdown`.
-Quoted code examples keep their literal div markers while stripping is scoped
+Quoted fenced and indented code examples keep their literal hide markers while stripping is scoped
 to the hidden block. If stripped definitions supply calculator names used outside the hidden content, one NOTE names the names the restored
 source will not define. Lua filters are never touched. The data files of `.csv`
 blocks are stored with every attached source (small, and the text needs them).

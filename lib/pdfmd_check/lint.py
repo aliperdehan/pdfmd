@@ -354,9 +354,10 @@ def mask_code(body: str, *, list_fences: bool = False, container_fences: bool = 
                     out.append(blank(line))
                     continue
             after_blank = number == 1 or not lines[number - 2].strip()
-            if (indented_code or (after_blank and indent >= 4 and not (list_indents or containers))) and nonblank:
+            quoted_code = container_fences and None in containers and content.startswith("    ")
+            if quoted_code or (indented_code or (after_blank and indent >= 4 and not (list_indents or containers))) and nonblank:
                 flush()
-                indented_code = True
+                indented_code = not quoted_code
                 container_paragraph = False
                 out.append(blank(line))
                 continue
