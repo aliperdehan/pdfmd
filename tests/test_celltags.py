@@ -669,6 +669,15 @@ class Sizes(unittest.TestCase):
         self.assertIn("row{1}={ht=1cm}", tex)
         self.assertIn("row{2}={ht=1cm}", tex)
 
+    @unittest.skipUnless(TABULARRAY, "needs LaTeX's tabularray")
+    def test_rebuilt_tables_use_native_row_styles(self):
+        for style, marker in (("zebra", "row{2}={bg=lightgray}"), ("rules", "\nhlines,")):
+            with self.subTest(style=style):
+                done, tex = self.build(self.HEIGHTS, options=f"table-style: {style}")
+                self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+                self.assertIn(marker, tex)
+                self.assertIn("row{2}={ht=2cm}", tex)
+
     def test_html_gets_percent_widths_vertical_align_and_heights(self):
         done, html = self.build("| a | b | c |\n|:--|:--|--:|\n| 1 | 2 | 3 |\n| 4 | 5 | 6 |\n\n{widths=\"20% 60% *\" row2.height=1cm valign=bottom}\n", "html")
         self.assertEqual(done.returncode, 0, done.stdout + done.stderr)

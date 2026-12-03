@@ -2397,14 +2397,23 @@ If a measurement record is missing its cell array or does not match its table’
 that table uses count and pdfmd reports the mismatch. An empty or malformed measurement file,
 or one without a `tables` map, produces the same diagnostic for affected tables.
 
-`pdfmd-options: {table-style: spaced}` adds space between rows of a LaTeX longtable when the width
-filter estimates that at least one cell will wrap. The default is `off`. The style changes the row
-strut with `\arraystretch` and keeps the line spacing inside a cell. Set `table-row-spacing` to a decimal
-of at least 1 to adjust the stretch factor (default 1.4). Both settings are available in the config and
-`--setup`. Override them after a table caption with `{table-style=spaced table-row-spacing=1.5}`
-(Pandoc 3.8.2 or newer), or put the attributes on a `.csv` div. `--no-auto tablewidth` disables the
-style. pdfmd skips invalid `table-style`, `table-row-spacing` and `table-chars` values when resolving
-option layers. Tables rebuilt as `longtblr` by the cell-tag filter use tabularray's own spacing.
+`table-style` takes one value in `pdfmd-options`, the config or `--setup`.
+
+- `off` (default) uses the writer's table styling.
+- `spaced` adds space between rows of a LaTeX longtable when the width filter estimates that a cell
+  will wrap. It changes the row strut with `\arraystretch` and keeps the line spacing inside a cell.
+  Set `table-row-spacing` to a decimal of at least 1 to adjust the stretch factor (default 1.4).
+  Tables rebuilt as `longtblr` by the cell-tag filter use tabularray's own spacing.
+- `zebra` adds alternating row backgrounds in LaTeX, Typst and HTML. The styles use the named palette
+  colours `lightgray` in LaTeX and HTML and `silver` in Typst.
+- `rules` adds horizontal row separators in LaTeX, Typst and HTML. The style uses the standard LaTeX
+  array rule width or tabularray's default, the Typst default stroke width, and the CSS `thin` border
+  in the text colour.
+
+Word and ODT keep their table styling when asked for `zebra` or `rules` and emit one `table-style-office`
+note. Override the style after a table caption with `{table-style=zebra}` (Pandoc 3.8.2 or newer),
+or put the attribute on a `.csv` div. `--no-auto tablewidth` disables these styles. pdfmd skips invalid
+`table-style`, `table-row-spacing` and `table-chars` values when resolving option layers.
 
 ## Project templates, CSL and CSS
 

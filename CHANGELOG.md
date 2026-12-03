@@ -1,5 +1,16 @@
 # Changelog — pdfmd.py
 
+## v3.34.376 — 2026-12-03
+
+Pre-edit state: commit `729dd4f6`. [tables] The `table-style` selector accepts
+`zebra` and `rules` for LaTeX, Typst and HTML. The stylesheet uses named colours
+and each writer's standard rule weight. Word and ODT keep their styles and emit
+one muteable note. Python and Lua agree on the accepted values, so an invalid
+upper layer yields to a valid lower layer. The new style and option regressions
+failed before the patch and passed on Pandoc 3.13 and 3.1.3. Both lanes built
+LaTeX and Typst PDFs with styled ordinary and tagged tables. HTML was checked
+in source and the Office note in checkout exports.
+
 ## v3.34.375a — 2026-12-03
 
 Pre-edit state: commit `c23af692`. [tables] Specify the pipe-table tag hand-off:

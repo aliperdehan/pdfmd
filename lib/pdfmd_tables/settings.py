@@ -88,6 +88,15 @@ TABLE_WIDTH_LUA_FILTER = "table_width"   # pdfmd_lua/table_width.lua
 # complexity for a case simple spreadsheet exports essentially never
 # produce, and this filter is explicitly meant to stay simple.
 CSV_TABLE_LUA_FILTER = "csv_table"   # pdfmd_lua/csv_table.lua
+TABLE_STYLES = ("off", "spaced", "zebra", "rules")
+STYLED_TABLE = re.compile(r"""\btable-style\s*=\s*["']?\s*(?:zebra|rules)\b""", re.IGNORECASE)
+
+
+def has_styled_table(source: Path) -> bool:
+    try:
+        return bool(STYLED_TABLE.search(source.read_text(encoding="utf-8-sig")))
+    except (OSError, UnicodeError):
+        return False
 
 
 def table_setting_text(key, value):
@@ -95,8 +104,8 @@ def table_setting_text(key, value):
     if key == "table-style":
         if value is False:
             return "off"
-        word = value.strip().casefold() if isinstance(value, str) else ""
-        return "off" if word == "false" else word if word in ("off", "spaced") else None
+        word = value.strip(" \t\r\n\v\f").lower() if isinstance(value, str) else ""
+        return "off" if word == "false" else word if word in TABLE_STYLES else None
     if isinstance(value, bool) or not isinstance(value, (int, float, str)):
         return None
     text = str(value).strip(" \t\r\n\v\f")
@@ -119,7 +128,6 @@ def width_filter_args(width_filter: Path, *, command: list[str] | None = None, c
     options = core.config_options(document)
     words = (("column-widths", "table-widths", ("auto", "keep", "force")),
              ("column-estimate", None, ("count", "measure")),
-             ("table-style", None, ("off", "spaced")),
              ("column-word-floor", "table-word-floor", ("on", "off", "true", "false")),
              ("column-word-ceil", None, ("on", "off", "true", "false")),
              ("column-count-raw-tex", None, ("on", "off", "true", "false")))
@@ -150,6 +158,9 @@ def width_filter_args(width_filter: Path, *, command: list[str] | None = None, c
     spacing = str(options.get("table-row-spacing", "")).strip()
     if re.fullmatch(r"[0-9]+(?:\.[0-9]*)?", spacing):
         args += ["-M", f"pdfmd-table-row-spacing={spacing}"]
+    style = table_setting_text("table-style", options.get("table-style"))
+    if style is not None:
+        args += ["-M", f"pdfmd-table-style={style}"]
     if document is not None:
         # Resolve these settings before Pandoc merges the metadata mappings.
         layers = core.option_sources(document, metadata_files or [])
@@ -158,7 +169,12 @@ def width_filter_args(width_filter: Path, *, command: list[str] | None = None, c
             if candidates:
                 # An explicit empty marker also stops Lua from re-reading an invalid merged value.
                 valid = (table_setting_text(key, value) for value in candidates)
-                args += ["-M", f"pdfmd-document-{key}=" + next((text for text in valid if text is not None), "")]
+                selected = next((text for text in valid if text is not None), "")
+                args += ["-M", f"pdfmd-document-{key}={selected}"]
+                if key == "table-style" and selected:
+                    style = selected
+    if latex_sources and (style in ("zebra", "rules") or any(map(has_styled_table, latex_sources))):
+        args += ["-M", "pdfmd-table-style-header=true"]
     if command is not None:
         directory = cwd or Path.cwd()
         if latex_sources:
@@ -701,6 +717,8 @@ def tablewidth_note(md_path, note) -> None:
     widened = sum(1 for mark in seen if "w" in mark)
     narrowed = sum(1 for mark in seen if "c" in mark)
     mismatched = sum(1 for mark in seen if mark.endswith("m"))
+    if any(mark.endswith("s") for mark in seen):
+        emit("note", "table-style-office", "NOTE  table-style: zebra and rules are skipped in Word and ODT")
     if mismatched:
         emit("note", "table-measure-shape",
              f"NOTE  column-estimate: measurement shape did not match {mismatched} table(s); using count for them")

@@ -201,6 +201,8 @@ class TieredHelp(unittest.TestCase):
         self.assertIn("count (default)", " ".join(text.split()))
         self.assertIn("table-chars", text)
         self.assertIn("table-style", text)
+        self.assertIn("zebra", text)
+        self.assertIn("rules", text)
         self.assertIn("table-row-spacing", text)
         self.assertIn("default sizing in Typst, HTML, EPUB, Word and ODT", " ".join(text.split()))
 

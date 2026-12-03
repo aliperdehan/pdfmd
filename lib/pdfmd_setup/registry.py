@@ -537,9 +537,12 @@ def _settings(choice, text, no_auto_kinds, setup_ui_choices, on_off) -> list[Set
              "Default 95. A positive whole number used in count mode when paper, margins or font size cannot be estimated. "
              "One table: {table-chars=120} after its caption (Pandoc 3.8.2 or newer) or on a .csv div.",
              "Tables", check="positive"),
-        choice("options.table-style", "Extra row spacing for LaTeX tables with wrapping cells",
-               (("off", "use the writer's spacing"), ("spaced", "stretch the row strut by table-row-spacing")), "off",
-               "One table: {table-style=spaced} after its caption (Pandoc 3.8.2 or newer) or on a .csv div.", "Tables"),
+        choice("options.table-style", "Table row style",
+               (("off", "use the writer's defaults"), ("spaced", "extra spacing for wrapping LaTeX tables"),
+                ("zebra", "alternating row backgrounds in LaTeX, Typst and HTML"),
+                ("rules", "horizontal row separators in LaTeX, Typst and HTML")), "off",
+               "Choose one value. One table: {table-style=zebra} after its caption (Pandoc 3.8.2 or newer) "
+               "or on a .csv div.", "Tables"),
         text("options.table-row-spacing", "Row stretch factor for spaced tables",
              "Default 1.4. Use a decimal of at least 1. One table: {table-row-spacing=1.5} after its caption or on a .csv div.",
              "Tables", check="table-row-spacing"),

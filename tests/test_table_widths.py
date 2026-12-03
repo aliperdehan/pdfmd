@@ -532,6 +532,81 @@ class RowSpacing(unittest.TestCase):
 
 
 @unittest.skipUnless(shutil.which("pandoc"), "needs Pandoc")
+class RowStyles(unittest.TestCase):
+    TABLE = "| A | B | C |\n|---|---|---|\n| &c& Joined | << | last |\n| aa | bb | cc |\n"
+    MARKS = {
+        "latex": (r"\rowcolors{2}{}{lightgray}", r"\hrule height\arrayrulewidth"),
+        "typst": ("#set table(fill: (x, y)", "#set table(stroke: (bottom: black))"),
+        "html": ("background-color: lightgray", "border-bottom: thin solid currentColor"),
+    }
+
+    def test_zebra_rules_and_off_in_three_writers(self):
+        for writer, (zebra, rules) in self.MARKS.items():
+            for style, marker, absent in (("' ZeBrA '", zebra, rules), ("rules", rules, zebra), ("off", "", zebra)):
+                with self.subTest(writer=writer, style=style):
+                    text, _ = export_table(self, self.TABLE + "\nTable: Legible {#tbl:legible}\n",
+                                           f"pdfmd-options: {{table-style: {style}}}", writer=writer)
+                    self.assertIn("Legible", text)
+                    self.assertIn("tbl:legible", text)
+                    self.assertNotIn(absent, text)
+                    if marker:
+                        self.assertIn(marker, text)
+                    else:
+                        self.assertNotIn(rules, text)
+                    if writer == "latex" and marker:
+                        self.assertIn(r"\usepackage{colortbl}", text)
+                    elif writer == "html":
+                        self.assertIn('colspan="2"', text)
+                    elif writer == "typst" and pandoc_version() >= (3, 1, 13):
+                        self.assertIn("colspan: 2", text)
+
+    def test_invalid_higher_layer_values_fall_through_in_python_and_lua(self):
+        for invalid in ("[zebra]", "'zebra+rules'", "{style: zebra}"):
+            with self.subTest(value=invalid):
+                front = f"pdfmd-options: {{table-style: {invalid}}}"
+                text, log = export_table(self, self.TABLE, front, writer="html",
+                                         linked="pdfmd-options: {table-style: ' Rules '}")
+                self.assertIn("pdfmd-document-table-style=rules", log)
+                self.assertIn(self.MARKS["html"][1], text)
+                done = subprocess.run(["pandoc", "-f", "markdown", "-t", "html", "--lua-filter", str(FILTER),
+                                       "-M", "pdfmd-table-style=rules"],
+                                      input=f"---\n{front}\n---\n\n{self.TABLE}", capture_output=True, encoding="utf-8")
+                self.assertEqual(done.returncode, 0, done.stderr)
+                self.assertIn(self.MARKS["html"][1], done.stdout)
+                self.assertNotIn(self.MARKS["html"][0], done.stdout)
+
+    def test_a_csv_div_can_override_the_style(self):
+        front = "pdfmd-options: {table-style: zebra}"
+        table = '::: {.csv widths="1,1" table-style=rules}\nA,B\nx,y\n:::\n'
+        html, _ = export_table(self, table, front, writer="html")
+        self.assertIn(self.MARKS["html"][1], html)
+        self.assertNotIn(self.MARKS["html"][0], html)
+        html, _ = export_table(self, table.replace("rules", "bogus"), front, writer="html")
+        self.assertIn(self.MARKS["html"][0], html)
+        self.assertNotIn(self.MARKS["html"][1], html)
+        latex, _ = export_table(self, table, writer="latex")
+        self.assertIn(r"\usepackage{colortbl}", latex)
+        self.assertIn(self.MARKS["latex"][1], latex)
+
+    @unittest.skipUnless(pandoc_version() >= (3, 8, 2), "caption attributes need Pandoc 3.8.2")
+    def test_a_caption_overrides_zebra_for_one_table_without_losing_the_label(self):
+        body = self.TABLE + "\nTable: Tagged {#tbl:tagged table-style=off}\n\n" + self.TABLE
+        html, _ = export_table(self, body, "pdfmd-options: {table-style: zebra}", writer="html")
+        self.assertRegex(html, r'<table id="tbl:tagged">')
+        self.assertEqual(html.count('class="pdfmd-table-zebra"'), 1)
+
+    def test_office_skips_styles_with_one_muteable_note(self):
+        front = "pdfmd-options: {table-style: zebra, odt: {engine: pandoc}}"
+        for writer in ("docx", "odt"):
+            with self.subTest(writer=writer):
+                body = self.TABLE + "\n" + self.TABLE
+                _, log = export_table(self, body, front, writer=writer)
+                self.assertEqual(log.count("NOTE  table-style:"), 1)
+                _, log = export_table(self, body, front, "--mute", "table-style-office", writer=writer)
+                self.assertNotIn("NOTE  table-style:", log)
+
+
+@unittest.skipUnless(shutil.which("pandoc"), "needs Pandoc")
 class Ceiling(unittest.TestCase):
     TEXT = f"| A | B | C |\n|---|---------------|---------|\n| {LONG} | ok | yes |\n"
 

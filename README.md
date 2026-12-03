@@ -2585,6 +2585,12 @@ pdfmd-options:
 
 Both are also `--setup` rows. `cell-align: off` switches the attribute line off as well: it is then an ordinary paragraph of the text.
 
+Use `pdfmd-options: {table-style: zebra}` for alternating row backgrounds or `table-style: rules` for horizontal
+row separators in LaTeX, Typst and HTML. Choose one style. The default is `off`. The `spaced` style adds space to
+wrapping LaTeX longtables, using `table-row-spacing` (default 1.4). Set the style in `--setup` or override it for
+one table in a CSV div or as a caption attribute with Pandoc 3.8.2 or newer. Word and ODT skip `zebra` and `rules`
+with a `table-style-office` note.
+
 **Natural widths stay natural.** Pandoc reads a pipe table with a source line longer than 72 characters as a table of fixed widths taken
 from the dashes of the separator row. Tags make lines longer, so pdfmd cuts the padding of the rows it rewrites and, if a line would still
 cross 72 that was under it before, tells the filters to give the table the widths it would have had (`<pt nw>`).

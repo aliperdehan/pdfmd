@@ -1,5 +1,5 @@
 # Design: tables (PILOT, third version)
-True as of pdfmd 3.34.375 (2026-12-03, tag compatibility checked in the lettered entry).
+True as of pdfmd 3.34.376 (2026-12-03, zebra and rules row styles; tag compatibility checked in 3.34.375a).
 Marks: [exists] = the named setting/file/test was found in the checkout by that script (says nothing about behaviour); [docs] = behaviour stated in README / docs/reference.md / the `--setup` registry; [entry] = only in an old entry, never re-checked (may be stale). An unmarked statement is from entries.
 
 What this file is: the DESIGN of how pdfmd treats tables: the decisions, the reasons, the traps, what was measured and what was refused. It is NOT the user
@@ -60,10 +60,23 @@ Guards (all settings, all per table through `{…}` after the caption, all defau
 - WORD CEILING `column-word-ceil` + `column-ceil-margin` (default 25 % of the line; `0`/`off` disables): a chosen column wider than its longest CELL by more than the margin gives the excess to columns that need it (the "airy" mucus table). It measures the longest cell, not the longest word (so "word-ceil" is a slight misnomer).
 - OUTLIER `column-outlier` (ratio 2; 0 = off), `column-outlier-rows` (4), `column-outlier-length` (30): a cell more than 2x its column's second-longest, at least 30 characters, in a column of at least 4 rows, does not size the column (the cap is the next-longest cell); leftover room then goes to the outlier's column. The "fits on one line" test still uses the REAL longest cell.
 - RAW-TeX COUNT KLUDGE `column-count-raw-tex` (default on, labelled KLUDGE in code/README/changelog): `pandoc.utils.stringify` counts raw TeX as ZERO characters, so `\SIrange{10}{20}{\minute}` looked 17 characters narrower than it prints. Rules: `\SI{a}{u}` = number + unit word, `\SIrange` = "a to b" + units, `\num{a}`, `\ce{…}` = its text without commands, any other raw inline = its characters outside command names; a unit counts 2 characters per command in it. Delete when a true estimator exists.
-- `table-style: spaced` (3.34.83; default off; `table-row-spacing` default 1.4): `\arraystretch` on a LaTeX longtable only when the filter estimates at least one wrapping cell (gap bigger than the line spacing, no rules). Zebra and rules are NOT built. [docs: reference.md, pipe-table column widths]
+- `table-style: spaced` (3.34.83; default off; `table-row-spacing` default 1.4): `\arraystretch` on a LaTeX longtable only when the filter estimates at least one wrapping cell (gap bigger than the line spacing, no rules). Zebra and rules shipped in 3.34.376, with the writer defaults described in the row style design. [docs: reference.md, pipe-table column widths]
 - `table-style`, `table-row-spacing` and the `table-chars` fallback follow the shared option layers. Invalid values are skipped. Both Python and Lua require a positive decimal integer in digits for `table-chars` after YAML decoding.
 An unquoted YAML `0x78` is accepted as 120; a quoted `"0x78"` is skipped. Folder and per-install configuration outrank global metadata.
 Why LaTeX-only and why characters: nothing about the printed width is known before TeX runs; characters are a fast, "good enough" guess, wrong for bold/italic/code, inline math, raw LaTeX, chemistry, images, other fonts and non-A4 pages. That is exactly what measure mode (section 5) exists for.
+
+### Row style design (D207)
+
+`table-style` selects one of `off`, `spaced`, `zebra` or `rules`. A single value keeps the existing
+scalar setting and allows one value to override another at each layer. Invalid values fall through
+to the next layer. A table can use a caption attribute or a CSV div attribute to override the document.
+
+Zebra uses alternating row backgrounds in the writer's named palette. LaTeX uses `lightgray` and
+the colortbl row colouring for longtable or the tabularray row background for longtblr. Typst uses
+`silver` in a per-row fill and HTML uses `lightgray` on alternating body rows. Rules add horizontal
+row separators. LaTeX uses the standard array rule width or tabularray's `hlines` default. Typst uses
+the default stroke thickness. HTML uses the CSS `thin` border in the text colour. Word and ODT keep
+their table styles and report one note per build when a requested style is skipped.
 
 ## 5. Stage 5: measured widths, `column-estimate: count|measure` (3.33.332-333; lib/pdfmd_tables/measure.py, pdfmd_lua/table_measure.lua; tests/test_table_measure.py) [exists][docs: reference.md, pipe-table column widths]
 - Default `count` (today's fast mode). `measure` (opt-in; also per table `{column-estimate=measure}`): pdfmd runs Pandoc once more with the build's own arguments and a dump role of `table_width.lua` that writes one measuring macro per cell; the SAME engine compiles it
@@ -132,7 +145,6 @@ even without an attribute line.
 ## 8. Open items (TODO.md "Tables line" and related; nothing is promised)
 1. True width estimator (kills the constants and the kludge): measure mode covers LaTeX/Typst; the count mode keeps its guesses on purpose as "fast, imperfect, good enough" (author, D103).
 2. Exact row heights, justification and source-writing tools for cell tags (section 6).
-3. Row legibility beyond `spaced` (zebra, rules): the `table-style` spellings undecided.
 4. `table-keep` tiers (section 7), N144 #10-13 (table-keep / width-mode questions never answered).
 5. `measure` for Word/ODT, then as default at 4.0; combinations of width modes, more per-table spellings.
 6. Re-try the thin features against unusual input when the documentation programme writes them up (TODO "Revise the thin features", 3el/3dg).
@@ -140,7 +152,6 @@ even without an attribute line.
 ## 8b. Decisions pending (format: question / options / recommendation / what it blocks). Never mixed into "Current truth".
 1. Tier A orphan/widow control for every table (LaTeX): default on or off? Options: on (never strand one body row; breaks nothing but changes page breaks of existing documents), opt-in. Recommendation: opt-in until 4.0's defaults list. Blocks: `table-keep` redesign.
 2. Tier B keep-whole by height: the default share of a page (the author said 35-40 % is a lot; Claude's pick 25 %) and whether to build it in the core at all (D84 #4 "not now"). Blocks: nothing urgent.
-3. Zebra/rules spellings under `table-style`: `zebra`, `rules`, `spaced` as values of one key, or separate keys. Recommendation: one key with values. Blocks: the row-legibility TODO line.
 4. `column-estimate: measure` as the DEFAULT at 4.0 and deleting the kludge: needs the 4.0 defaults list (decision G). Blocks: the true-estimator line.
 5. N144 #10-13 (table-keep, width modes: never answered); and the shipped-but-unconfirmed choices of section 6.
 
@@ -153,10 +164,10 @@ even without an attribute line.
 
 ## 10. Entries behind this file (history; read only for the story)
 3dj (plan 2026-10-26: 9 decisions), 3dl (word floor/ceiling/outlier, nine additions, raw-TeX kludge), 3cf (table-keep), 3ge (measure design, mechanical choices of 2026-11-17), 3el (ASCII repair), 3fa and 3ez (cell tags, prototype answers), 3dc (`\md{}` inside cells: Markdown in a raw TeX wrapper is parsed),
-D207, v3.34.349 (absolute widths) and v3.34.350 (vertical layout), v3.34.350a (tag compatibility), N145 (measured widths took a multiword inline-code cell as one word: fixed 3.34.54), N144 #10-13, D84 #4, D103 #5 (measure as opt-in, kludge kept as fast mode), D106 #1 (built overnight).
+D207, v3.34.349 (absolute widths) and v3.34.350 (vertical layout), v3.34.350a (tag compatibility), v3.34.351 (zebra and rules), N145 (measured widths took a multiword inline-code cell as one word: fixed 3.34.54), N144 #10-13, D84 #4, D103 #5 (measure as opt-in, kludge kept as fast mode), D106 #1 (built overnight).
 
 ## 11. Documentation coverage check, 2026-11-30 (input for the documentation programme; the three sources compared)
 - No VALUE contradiction found between README, reference.md and the registry for the settings that two of them mention (`column-outlier` 2/4/30, `column-word-floor-limit` 16, `table-chars` 95, `table-colons` ignore, `column-ceil-margin` 25 %, `table-row-spacing` 1.4, `table-style` off). This was a sample check, not exhaustive.
-- COVERAGE GAPS: README lacks `column-word-ceil`, `column-ceil-margin`, `table-repair`, `column-estimate`/measure, `table-style`/`table-row-spacing`. reference.md lacks cell tags, the attribute line (one mention), ASCII-table repair (`table-ascii`), `table-keep`, `cell-align`, `table-valign`, `table-tag-brackets`, `table-caption-colon-words`. `--help all` lacks cell tags and the attribute line.
+- COVERAGE GAPS: README lacks `column-word-ceil`, `column-ceil-margin`, `table-repair`, `column-estimate`/measure. reference.md lacks ASCII-table repair (`table-ascii`), `table-keep`, `cell-align`, `table-valign`, `table-tag-brackets`, `table-caption-colon-words`. `--help all` lacks cell tags and the attribute line.
 - `tests/test_docs_consistency.py` passes (10 tests) and does NOT catch any of this: it checks drift of certain lists, not that every setting appears in every document that should carry it.
 - So when the docs programme generates the reference from the registries (TODO "Documentation programme"), this table is the checklist of what each source is missing.

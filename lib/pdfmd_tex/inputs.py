@@ -314,7 +314,8 @@ def headers_as_metadata(cmd: list[str]) -> list[str]:
     header file of pdfmd's lost what a Lua filter had put into `header-includes`: a kit's front-matter commands
     (apa7's \\authorsnames made \\maketitle stop in a partial build, which passes the labels of the whole document as
     header files; the same would have happened to a document with code). Only for a LaTeX build that has a filter of
-    somebody else's (a kit's, the document's own): header_snap.lua records `header-includes` before the filters,
+    somebody else's (a kit's, the document's own), or when the table filter can add colortbl.
+    header_snap.lua records `header-includes` before the filters,
     header_merge.lua, last, makes it the files (-M pdfmd-header-file-N=PATH, in order) plus whatever the filters added."""
     positions = core.header_argument_positions(cmd)
     if not positions or not build_is_latex(cmd):
@@ -328,7 +329,8 @@ def headers_as_metadata(cmd: list[str]) -> list[str]:
         return cmd
     own = pdfmd_lua.FILTERS.resolve()
     foreign = any(Path(name).resolve().parent != own for name in pandoc_filter_paths(cmd))
-    if not foreign:
+    table_style_header = "pdfmd-table-style-header=true" in cmd
+    if not foreign and not table_style_header:
         return cmd
     files: list[str] = []
     drop: set[int] = set()

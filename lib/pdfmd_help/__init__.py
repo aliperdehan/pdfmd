@@ -262,7 +262,8 @@ def _topic(parser: argparse.ArgumentParser, topic: str) -> str:
     if topic == "tables":
         parser.description += (". column-estimate: count (default) | measure (LaTeX/Typst PDF). "
                                "--verbose reports measured/cached widths. table-chars: 95 (LaTeX fallback). "
-                               "table-style: spaced. table-row-spacing: 1.4. "
+                               "table-style: off (default) | spaced (LaTeX) | zebra | rules (LaTeX, Typst, HTML). "
+                               "table-row-spacing: 1.4. "
                                "Equal dashes use default sizing in Typst, HTML, EPUB, Word and ODT. "
                                "table-colons: ignore | count, column-widths: keep, column-word-ceil: on | off, "
                                "column-ceil-margin: 25% (pdfmd-options or --setup). "

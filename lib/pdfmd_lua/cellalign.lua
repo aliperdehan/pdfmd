@@ -339,6 +339,8 @@ end
 -- The table as a `longtblr` (tabularray), built from Pandoc's own table model: spans, widths, alignments, header rows, caption, label.
 local function to_tblr(tbl, spec)
   local ncols = #tbl.colspecs
+  local row_style = tbl.attributes["data-pdfmd-table-style"]
+  local ruled = GRID or row_style == "rules"
   local any_width, total = false, 0
   for _, colspec in ipairs(tbl.colspecs) do
     if colspec[2] and colspec[2] > 0 then any_width = true; total = total + colspec[2] end
@@ -370,6 +372,9 @@ local function to_tblr(tbl, spec)
       rownumber = rownumber + 1
       local height = spec and ((spec.rows[rownumber] and spec.rows[rownumber].ht) or spec.table.ht)
       if height then heights[#heights + 1] = string.format("row{%d}={ht=%s}", rownumber, height) end
+      if row_style == "zebra" and rownumber > #tbl.head.rows and (rownumber - #tbl.head.rows) % 2 == 1 then
+        heights[#heights + 1] = string.format("row{%d}={bg=lightgray}", rownumber)
+      end
       local parts, taken, column = {}, 1, 1
       while column <= ncols do
         if busy[column] > 0 then
@@ -407,15 +412,15 @@ local function to_tblr(tbl, spec)
       lines[#lines + 1] = table.concat(parts, " & ") .. " \\\\"
     end
   end
-  if not GRID then lines[#lines + 1] = "\\toprule" end
+  if not ruled then lines[#lines + 1] = "\\toprule" end
   emit(tbl.head.rows)
-  if #tbl.head.rows > 0 and not GRID then lines[#lines + 1] = "\\midrule" end
+  if #tbl.head.rows > 0 and not ruled then lines[#lines + 1] = "\\midrule" end
   for _, body in ipairs(tbl.bodies) do
     emit(body.head)
     emit(body.body)
   end
   emit(tbl.foot.rows)
-  if not GRID then lines[#lines + 1] = "\\bottomrule" end
+  if not ruled then lines[#lines + 1] = "\\bottomrule" end
   local options = {}
   local caption = latex_of(tbl.caption.long)
   if caption ~= "" then
@@ -436,12 +441,14 @@ local function to_tblr(tbl, spec)
     inner[#inner + 1] = string.format("width=%.4f\\linewidth", total)
   end
   if #tbl.head.rows > 0 then inner[#inner + 1] = "rowhead=" .. #tbl.head.rows end
-  if GRID then inner[#inner + 1] = "hlines,vlines" end
+  if GRID then inner[#inner + 1] = "hlines,vlines"
+  elseif ruled then inner[#inner + 1] = "hlines" end
   inner[#inner + 1] = "cells={valign=h}"      -- every cell starts at the head of its row: a baseline cell (tabularray's default) beside a middle one misaligns
   for _, item in ipairs(heights) do inner[#inner + 1] = item end
   for _, item in ipairs(cells) do inner[#inner + 1] = item end
   local head = "\\begin{longtblr}" .. (#options > 0 and ("[" .. table.concat(options, ",") .. "]") or "")
     .. "{\n" .. table.concat(inner, ",\n") .. "}\n"
+  if row_style then head = "\\rowcolors{1}{}{}\n" .. head end
   return pandoc.RawBlock("latex", head .. table.concat(lines, "\n") .. "\n\\end{longtblr}")
 end
 

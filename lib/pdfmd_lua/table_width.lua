@@ -466,6 +466,13 @@ local GLOBAL = {
   ["column-outlier"] = 2, ["column-outlier-rows"] = 4, ["column-outlier-length"] = 30, ["column-word-floor-limit"] = 16,
 }
 local table_style, row_spacing = "off", "1.4"
+local BASE = FORMAT:match("^[^+-]+") or FORMAT
+local TEX = BASE == "latex" or BASE == "beamer"
+local HTML = {html = true, html4 = true, html5 = true, revealjs = true, slidy = true,
+              slideous = true, s5 = true, dzslides = true}
+local OFFICE = {docx = true, odt = true}
+local ROW_STYLES = {off = true, spaced = true, zebra = true, rules = true}
+local style_used = {}
 local NUMBERS = {"column-outlier", "column-outlier-rows", "column-outlier-length", "column-word-floor-limit"}
 
 local function number_of(text)
@@ -483,9 +490,12 @@ local function char_budget(text)
   if value and value > 0 and value < math.huge then return value end
 end
 
-local function style_of(text)
-  local word = (text or ""):lower():match("^%s*(.-)%s*$")
-  if word == "spaced" or word == "off" then return word end
+local function style_of(value)
+  if value == false then return "off" end
+  local kind = pandoc.utils.type(value)
+  if kind ~= "string" and kind ~= "Inlines" then return nil end
+  local word = pandoc.utils.stringify(value):lower():match("^%s*(.-)%s*$")
+  if ROW_STYLES[word] then return word end
   if word == "false" then return "off" end
 end
 
@@ -650,20 +660,46 @@ local function wraps(tbl, o)
   return false
 end
 
+local function apply_row_style(tbl, style)
+  if style ~= "zebra" and style ~= "rules" then return nil end
+  if TEX then
+    style_used.tex = true
+    tbl.attributes["data-pdfmd-table-style"] = style
+    local rowcolors = style == "zebra" and [[\rowcolors{2}{}{lightgray}]]
+      or [[\rowcolors[\noalign{\hrule height\arrayrulewidth}]{2}{}{}]]
+    return {pandoc.RawBlock("latex", "\\begingroup\n" .. rowcolors), tbl,
+            pandoc.RawBlock("latex", "\\endgroup")}
+  elseif BASE == "typst" then
+    local rule = style == "zebra" and "#set table(fill: (x, y) => if calc.odd(y) { silver } else { none })"
+      or "#set table(stroke: (bottom: black))"
+    return {pandoc.RawBlock("typst", "#[\n" .. rule), tbl, pandoc.RawBlock("typst", "]")}
+  elseif HTML[BASE] then
+    tbl.classes:insert("pdfmd-table-" .. style)
+    if style_used[style] then return tbl end
+    style_used[style] = true
+    local rule = style == "zebra"
+      and ".pdfmd-table-zebra > tbody > tr:nth-child(odd) > * { background-color: lightgray; }"
+      or ".pdfmd-table-rules > :is(thead, tbody, tfoot) > tr > * { border-bottom: thin solid currentColor; }"
+    return {pandoc.RawBlock("html", "<style>\n" .. rule .. "\n</style>"), tbl}
+  elseif OFFICE[BASE] then
+    report("s")
+  end
+end
+
 local function format_table(tbl)
   tables_seen = tables_seen + 1
   local attributes = tbl.attr.attributes
   local fixed = attributes["data-pdfmd-widths"] == "fixed"
-  if writer_widths and measurements == nil then
-    if fixed then return nil end
-    local given = attributes["widths"] and attributes["widths"]:lower()
-    return restore_writer_widths(tbl, MODES[given] and given or GLOBAL.mode)
-  end
   local style = style_of(attributes["table-style"]) or table_style
   local spacing = spacing_of(attributes["table-row-spacing"]) or row_spacing
   attributes["table-style"], attributes["table-row-spacing"] = nil, nil
-  local spaced = style == "spaced" and (FORMAT == "latex" or FORMAT == "beamer")
-  if fixed and not spaced then return nil end
+  if writer_widths and not measurements then
+    local given = attributes["widths"] and attributes["widths"]:lower()
+    local restored = not fixed and restore_writer_widths(tbl, MODES[given] and given or GLOBAL.mode)
+    return apply_row_style(restored or tbl, style) or restored or nil
+  end
+  local spaced = style == "spaced" and TEX
+  if fixed and not spaced then return apply_row_style(tbl, style) end
   local o = table_options(attributes)
   if o.estimate == "measure" and measurements ~= nil then
     local data = measurements and measurements.tables[tostring(tables_seen)]
@@ -680,7 +716,18 @@ local function format_table(tbl)
     return {pandoc.RawBlock("latex", "\\begingroup\n\\renewcommand{\\arraystretch}{" .. spacing .. "}"),
             result, pandoc.RawBlock("latex", "\\endgroup")}
   end
-  return balanced
+  return apply_row_style(result, style) or balanced
+end
+
+local function document_style(meta)
+  local resolved = meta["pdfmd-document-table-style"]
+  meta["pdfmd-document-table-style"], meta["pdfmd-table-style-header"] = nil, nil
+  local config = style_of(meta["pdfmd-table-style"])
+  if resolved ~= nil then return style_of(resolved) or config end
+  local options = meta["pdfmd-options"]
+  local nested
+  if pandoc.utils.type(options) == "table" then nested = options["table-style"] end
+  return style_of(nested) or style_of(meta["table-style"]) or config
 end
 
 -- Read resolved document settings or Pandoc metadata before configuration.
@@ -720,7 +767,7 @@ function Pandoc(doc)
   GLOBAL.fallback_chars = char_budget(setting(doc.meta, "table-chars", "table-chars-fallback"))
     or char_budget(pandoc.utils.stringify(doc.meta["pdfmd-table-chars-fallback"] or "")) or FALLBACK_BUDGET
   doc.meta["pdfmd-table-chars"], doc.meta["pdfmd-table-chars-fallback"] = nil, nil
-  table_style = style_of(setting(doc.meta, "table-style")) or table_style
+  table_style = document_style(doc.meta) or table_style
   row_spacing = spacing_of(setting(doc.meta, "table-row-spacing")) or row_spacing
   local estimate = setting(doc.meta, "column-estimate")
   if estimate == "count" or estimate == "measure" then GLOBAL.estimate = estimate end
@@ -748,5 +795,12 @@ function Pandoc(doc)
     local decoded, data = pcall(pandoc.json.decode, content)
     measurements = decoded and type(data) == "table" and type(data.tables) == "table" and data or false
   end
-  return pandoc.Pandoc(doc.blocks:walk({Table = format_table}), doc.meta)
+  doc.blocks = doc.blocks:walk({Table = format_table})
+  if style_used.tex then
+    local includes = doc.meta["header-includes"]
+    local list = pandoc.utils.type(includes) == "List" and includes or pandoc.MetaList(includes and {includes} or {})
+    list:insert(pandoc.MetaBlocks{pandoc.RawBlock("latex", [[\usepackage{colortbl}]])})
+    doc.meta["header-includes"] = list
+  end
+  return doc
 end
