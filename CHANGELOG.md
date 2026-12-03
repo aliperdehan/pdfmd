@@ -1,5 +1,13 @@
 # Changelog — pdfmd.py
 
+## v3.34.263 — 2026-12-03
+
+Pre-edit state: commit `fb0d309`. Top-level option promotion compared literal keys, so a
+top-level `flavour` could override `flavor` in the explicit block. Compare the spellings
+using pdfmd's existing alias table and keep the original metadata. The regression failed
+before the fix and passes for both spellings, false and null, in front matter and linked
+metadata. It does not depend on Pandoc.
+
 ## v3.34.262 — 2026-12-03
 
 Pre-edit state: commit `821d972`. Assembling embedded metadata flattened British and Pandoc

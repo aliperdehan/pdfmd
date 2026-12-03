@@ -3600,7 +3600,8 @@ pdfmd-options:
 
 A known pdfmd option may also sit at the top level (`engine: typst`, `flavour: pandoc`) when its name does not clash with
 a Pandoc template variable, documented metadata key or citeproc key. The same file's explicit `pdfmd-options:` wins for
-each key, including a false or null value; document, metadata, kit and folder layers keep their normal precedence.
+each key, even across British and American spellings or with a false or null value. Document, metadata, kit and folder
+layers keep their normal precedence.
 Top-level keys stay in the metadata for custom templates. `--verbose` prints an `OPTIONS` line naming each key read this
 way and its source. For `.qmd` and R Markdown front matter, Quarto's schema keys are reserved too (`engine: jupyter`,
 `editor: visual`, `format`, `execute`, `output`, and others); if no reliable Quarto schema was available when the key data

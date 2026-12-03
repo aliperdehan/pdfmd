@@ -11,6 +11,7 @@ from functools import cache
 from pathlib import Path
 
 from pdfmd_base import core
+from pdfmd_base import spelling
 from pdfmd_log import emit
 
 
@@ -37,7 +38,10 @@ def from_mapping(data, source):
         if keys["quarto_keys"] is None:
             return options
         clashes.update(keys["quarto_keys"])
-    for key in sorted(data.keys() & known_keys() - clashes - options.keys()):
+    explicit_keys = {spelling.british(key) for key in options}
+    for key in sorted(data.keys() & known_keys() - clashes):
+        if spelling.british(key) in explicit_keys:
+            continue
         options[key] = data[key]
         if core.VERBOSE_OUTPUT:
             value = data[key] if isinstance(data[key], str) else json.dumps(data[key], ensure_ascii=False, default=str)

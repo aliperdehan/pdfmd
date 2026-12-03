@@ -73,6 +73,21 @@ class Options(unittest.TestCase):
             document.write_text("Text.\n", encoding="utf-8")
             self.assertIsNone(pdfmd.frontmatter_engine(document, [metadata]))
 
+    def test_explicit_flavour_wins_across_spellings_in_each_layer(self):
+        document = self.write("note.md", "Text.\n")
+        for top, nested in (("flavour", "flavor"), ("flavor", "flavour")):
+            for value in ("gfm", "false", "null"):
+                front = f"{top}: pandoc\npdfmd-options: {{{nested}: {value}}}\n"
+                expected = {"gfm": "gfm", "false": False, "null": None}[value]
+                with self.subTest(top=top, nested=nested, value=value):
+                    own = self.write("other.md", f"---\n{front}---\n\nText.\n")
+                    metadata = self.write("metadata.yaml", front)
+                    data = pdfmd.metadata_file_yaml(metadata)
+                    self.assertEqual(data[top], "pandoc")
+                    self.assertEqual(data["pdfmd-options"], {nested: expected})
+                    self.assertEqual(pdfmd.first_pdfmd_option(document, [metadata], "flavour"), expected)
+                    self.assertEqual(pdfmd.first_pdfmd_option(own, [], "flavour"), expected)
+
     def test_document_metadata_folder_and_kit_layers_have_the_same_rule(self):
         folder = self.root / "course"
         self.write("course/.pdfmd/metadata.yaml", "flavour: gfm\n")

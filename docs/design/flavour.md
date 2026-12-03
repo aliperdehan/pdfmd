@@ -1,10 +1,12 @@
 # Design: flavours and extra syntax (draft 1, public-safe body)
+Updated for pdfmd 3.34.263 (2026-12-03; fact-parity audit at 3.34.195). Re-check before trusting: the maintainer's check script tests names, files and the version; it does NOT test behaviour.
 True as of pdfmd 3.34.249 (2026-12-03; hiding and source stripping updated). Re-check before trusting: the maintainer's check script tests names, files and the version; it does NOT test behaviour.
 Marks: [exists] = the named setting/file/test was found in the checkout by that script (says nothing about behaviour); [docs] = behaviour stated in README / docs/reference.md / the `--setup` registry; [entry] = only in an old entry or in the read-only audit of 2026-11-29 ("the audit"), never re-checked (may be stale). An unmarked statement is from entries.
 History: the maintainer's notes, entries 3ee, 3eo, 3ep, 3eq, 3er, 3es, 3ex, 3fh, D44, D98, Q79, N123, N143, N146 and the audit reports (aud1b section 3, I2 #99, I3 #5). Read them only for the story.
 
 ## 1. Current truth (stop here if you only need the picture)
 - A FLAVOUR is a named bundle of reading choices: which Pandoc reader a Markdown file gets, and which syntax of pdfmd's own is read. One setting, `flavour` (also `flavor`, `reader`); one command-line flag `--flavour`; `--from` always wins. [docs: README "Flavours"]
+- When a layer has both a top-level flavour spelling and one in `pdfmd-options`, the explicit block wins across `flavor` and `flavour` (D78). [docs]
 - Presets: `pandoc` (strict Pandoc reader, none of pdfmd's syntax), `gfm`, `commonmark` (those readers as they stand), `pdfmd` (the default outside a vault: pdfmd's own pick of reader PLUS all of pdfmd's own syntax), `obsidian` (= `pdfmd` plus Obsidian's rules; chosen by `auto` inside a vault, a folder with `.obsidian/` above the document). Any other value is a Pandoc reader spec (`gfm+smart`). [exists] lib/pdfmd_flavours/__init__.py
 - Every preset field can be overridden one by one (`flavour-overrides`: reader, comments, embeds, wikilinks, gfm-extensions, markdown-extensions; since 3.34.76). New named presets of the user's own are NOT possible yet. [docs: reference.md "Flavour preset overrides"]
 - The `pdfmd` preset is a DEFINED SET that grows (D167): new syntax comes in opt-in first with a written collision rule, and is switched on by default only after a probe corpus agrees (section 8). The hard limit: Pandoc rejects `gfm+citations`, so ONE reader with every extension on cannot exist; pdfmd chooses between readers per document instead (section 2).

@@ -2361,6 +2361,10 @@ refresh and offline fallback.
 
 ## Suppressing pdfmd's own defaults, and the `pdfmd-options:` front-matter block
 
+Known pdfmd settings with no Pandoc or Quarto metadata clash can also appear at the top level.
+Within one layer, an explicit `pdfmd-options` entry wins over the top-level key even if the keys
+use different British and American spellings, such as `flavour` and `flavor`.
+
 --no-auto turns off the reader/title/margin/mainfont/monofont/tablewidth/
 standalone defaults documented above, plus pdfmd's own file-discovery
 (auto-attached metadata YAML, LaTeX preambles, Lua filters) -- bare
