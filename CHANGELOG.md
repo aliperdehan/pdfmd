@@ -1,5 +1,14 @@
 # Changelog — pdfmd.py
 
+## v3.34.445b — 2026-12-04
+
+Pre-edit state: commit `7ef6e427`. Since 3.34.436 the Lua table filter reads a measurement
+cache entry through a Python helper and needs the `pdfmd-measure-python` variable that the
+build supplies. `test_changes_in_measured_cells_are_part_of_the_key` calls the filter
+directly without it, so the filter skipped the measurements and both runs gave one cache
+key. The test now passes the variable, as the measurement tests already did. No shipped
+code changes.
+
 ## v3.34.445a — 2026-12-04
 
 Pre-edit state: commit `6b0452cd`. The tables help test looked for `table-row-spacing` in

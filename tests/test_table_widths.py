@@ -730,7 +730,8 @@ class WidthCache(unittest.TestCase):
             measured.parent.mkdir(parents=True)
             text = f"| A | B |\n|---|---|\n| short | {LONG} |\n"
             options = ("-M", "pdfmd-column-estimate=measure", "-V", f"pdfmd-column-measurements={measured.name}",
-                       "-V", f"pdfmd-width-cache-dir={root}", "-V", "pdfmd-width-cache-layout=sample")
+                       "-V", f"pdfmd-width-cache-dir={root}", "-V", "pdfmd-width-cache-layout=sample",
+                       "-V", f"pdfmd-measure-python={sys.executable}")
             with patch.dict(os.environ, {"XDG_CACHE_HOME": str(root), "LOCALAPPDATA": str(root)}):
                 for first in (30, 45):
                     data = {"tables": {"1": {"line": 100, "sep": 2, "cells": [
