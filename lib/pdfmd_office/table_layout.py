@@ -12,6 +12,9 @@ from .units import TWIPS_PER_INCH, length_to_twips
 
 
 WIDTH_MARKER = "pdfmd-table-width:"
+HEIGHT_MARKER = "pdfmd-table-height:"
+VALIGN_MARKER = "pdfmd-cell-valign:"
+ALIGNMENT = {"t": "top", "m": "middle", "b": "bottom"}
 
 
 def children(parent, name):
@@ -123,8 +126,21 @@ def word_widths(table, width, words):
             index += span
 
 
+def word_heights(table, heights):
+    for row, height in zip(children(table, "w:tr"), heights):
+        minimum = in_twips(height)
+        if minimum is not None:
+            props = set_word_property(row, "trPr", {}, first=True)
+            existing = child(props, "w:trHeight")
+            if existing is None:
+                existing = props.ownerDocument.createElement("w:trHeight")
+                props.insertBefore(existing, child(props, "w:tblHeader"))
+            existing.setAttribute("w:val", str(minimum))
+            existing.setAttribute("w:hRule", "atLeast")
+
+
 def finish_word_tables(xml):
-    if WIDTH_MARKER not in xml:
+    if not any(marker in xml for marker in (WIDTH_MARKER, HEIGHT_MARKER, VALIGN_MARKER)):
         return xml
     document = minidom.parseString(xml)
     for marker, data in take_markers(document, WIDTH_MARKER):
@@ -132,6 +148,15 @@ def finish_word_tables(xml):
         table = ancestor(marker, "w:tbl")
         if table is not None:
             word_widths(table, width, columns.split(",") if columns else [])
+    for marker, data in take_markers(document, HEIGHT_MARKER):
+        table = ancestor(marker, "w:tbl")
+        if table is not None:
+            word_heights(table, data.split(","))
+    for marker, data in take_markers(document, VALIGN_MARKER):
+        cell = ancestor(marker, "w:tc")
+        if cell is not None and data in ALIGNMENT:
+            props = set_word_property(cell, "tcPr", {}, first=True)
+            set_word_property(props, "vAlign", {"val": "center" if data == "m" else ALIGNMENT[data]})
     return document.toxml()
 
 
@@ -180,16 +205,63 @@ def odf_widths(table, width, words, styles, page_width):
             track.setAttribute("style:use-optimal-column-width", "true")
 
 
+def odf_rows(table):
+    for node in table.childNodes:
+        tag = getattr(node, "tagName", None)
+        if tag == "table:table-row":
+            yield node
+        elif tag in ("table:table-header-rows", "table:table-rows", "table:table-row-group"):
+            yield from odf_rows(node)
+
+
 def finish_odf_tables(xml, references):
-    if WIDTH_MARKER not in xml:
+    if not any(marker in xml for marker in (WIDTH_MARKER, HEIGHT_MARKER, VALIGN_MARKER)):
         return xml
     document = minidom.parseString(xml)
     automatic = document.getElementsByTagName("office:automatic-styles")[0]
     styles = {style.getAttribute("style:name"): style for style in children(automatic, "style:style")}
-    page_width = odf_text_width(references)
+    variants = {}
+
+    def decorate(node, family, prop, value):
+        original = node.getAttribute("table:style-name")
+        key = (family, original, prop, value)
+        if key not in variants:
+            if original in styles:
+                style = styles[original].cloneNode(True)
+            else:
+                style = document.createElement("style:style")
+                style.setAttribute("style:family", family)
+                if original:
+                    style.setAttribute("style:parent-style-name", original)
+            name = f"PdfmdTableLayout{len(variants) + 1}"
+            while name in styles:
+                name += "_"
+            style.setAttribute("style:name", name)
+            tag = f"style:{family}-properties"
+            properties = child(style, tag)
+            if properties is None:
+                properties = style.appendChild(document.createElement(tag))
+            properties.setAttribute("style:" + prop, value)
+            automatic.appendChild(style)
+            styles[name] = style
+            variants[key] = name
+        node.setAttribute("table:style-name", variants[key])
+
+    page_width = odf_text_width(references) if WIDTH_MARKER in xml else None
     for marker, data in take_markers(document, WIDTH_MARKER):
         width, _, columns = data.partition(":")
         table = ancestor(marker, "table:table")
         if table is not None:
             odf_widths(table, width, columns.split(",") if columns else [], styles, page_width)
+    for marker, data in take_markers(document, HEIGHT_MARKER):
+        table = ancestor(marker, "table:table")
+        if table is not None:
+            for row, height in zip(odf_rows(table), data.split(",")):
+                minimum = in_twips(height)
+                if minimum is not None:
+                    decorate(row, "table-row", "min-row-height", odf_length(height, minimum))
+    for marker, data in take_markers(document, VALIGN_MARKER):
+        cell = ancestor(marker, "table:table-cell")
+        if cell is not None and data in ALIGNMENT:
+            decorate(cell, "table-cell", "vertical-align", ALIGNMENT[data])
     return document.toxml()

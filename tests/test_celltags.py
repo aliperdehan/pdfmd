@@ -587,6 +587,54 @@ class Sizes(unittest.TestCase):
                 for changed in ('width: 12cm', 'w:w="6803"', 'style:width="12cm"', 'pdfmd-table-width:'):
                     self.assertNotIn(changed, output)
 
+    HEIGHTS = ("| Name | Left | Right |\n|:---|:---:|---:|\n"
+               "| &T& Tall | &R,m& Joined | << |\n| &bottom& Lower | stays | Z |\n\n"
+               "{height=1cm row2.height=2cm col3.valign=m}\n\nTable: Minimum rows {#tbl:height}\n")
+
+    def test_minimum_heights_and_vertical_alignment_in_three_writers(self):
+        for writer in ("typst", "docx", "odt"):
+            with self.subTest(writer=writer):
+                done, output = self.build(self.HEIGHTS, writer, "odt: {engine: pandoc}")
+                self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+                self.assertIn("Minimum rows", output)
+                self.assertNotIn("pdfmd-table-height:", output)
+                self.assertNotIn("pdfmd-cell-valign:", output)
+                if writer == "typst":
+                    self.assertIn("tbl:height", output)
+                    self.assertIn("(1cm, 2cm, 1cm)", output)
+                    self.assertIn("box(height: minimums.at(row))", output)
+                    for alignment in ("top", "horizon", "bottom"):
+                        self.assertIn(f"+ {alignment}", output)
+                    if PANDOC_VERSION >= (3, 1, 13):
+                        self.assertIn("colspan: 2", output)
+                elif writer == "docx":
+                    xml = minidom.parseString(output)
+                    heights = xml.getElementsByTagName("w:trHeight")
+                    self.assertEqual([h.getAttribute("w:val") for h in heights], ["567", "1134", "567"])
+                    self.assertEqual({h.getAttribute("w:hRule") for h in heights}, {"atLeast"})
+                    merged = xml.getElementsByTagName("w:gridSpan")[0].parentNode
+                    self.assertEqual(merged.getElementsByTagName("w:vAlign")[0].getAttribute("w:val"), "center")
+                    self.assertEqual({v.getAttribute("w:val") for v in xml.getElementsByTagName("w:vAlign")},
+                                     {"top", "center", "bottom"})
+                else:
+                    xml = minidom.parseString(output)
+                    rows = xml.getElementsByTagName("style:table-row-properties")
+                    self.assertEqual({r.getAttribute("style:min-row-height") for r in rows}, {"1cm", "2cm"})
+                    self.assertFalse(any(r.hasAttribute("style:row-height") for r in rows))
+                    cells = xml.getElementsByTagName("style:table-cell-properties")
+                    self.assertEqual({c.getAttribute("style:vertical-align") for c in cells
+                                      if c.hasAttribute("style:vertical-align")}, {"top", "middle", "bottom"})
+                    self.assertIn('table:number-columns-spanned="2"', output)
+
+    def test_cell_align_off_disables_vertical_alignment_and_minimum_heights(self):
+        for writer in ("typst", "docx", "odt"):
+            with self.subTest(writer=writer):
+                done, output = self.build(self.HEIGHTS, writer, "cell-align: off, odt: {engine: pandoc}")
+                self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+                self.assertIn("row2.height", output)
+                for native in ("minimums.at(row)", 'w:hRule="atLeast"', "style:min-row-height"):
+                    self.assertNotIn(native, output)
+
     @unittest.skipUnless(TABULARRAY, "needs LaTeX's tabularray")
     def test_latex_gets_widths_heights_and_the_tiers(self):
         done, tex = self.build(SIZED)

@@ -1,5 +1,17 @@
 # Changelog — pdfmd.py
 
+## v3.34.375 — 2026-12-03
+
+Pre-edit state: commit `039c17f4`. [tables] Typst, Word and ODT exports now apply
+vertical cell alignment and minimum row heights from the pipe-table tags and
+attribute line. Typst uses native cell alignment and an invisible height track;
+Word uses at-least row heights and ODT uses minimum row height styles. The
+three-writer regression failed before and passed with Pandoc 3.13 and 3.1.3.
+Typst compiled a mixed-width table with a column span and caption in both lanes.
+Word and OpenDocument XML were checked and the files were not verified by hand.
+A Pandoc 3.13 table whose entire row is covered by a span already emits an
+unexpected comma in Typst source.
+
 ## v3.34.374 — 2026-12-03
 
 Pre-edit state: commit `505b1565`. [tables] Typst, HTML, Word and ODT discarded

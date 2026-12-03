@@ -38,6 +38,8 @@ local TEX = {latex = true, beamer = true}
 local HTMLISH = {html = true, html4 = true, html5 = true, epub = true, epub2 = true, epub3 = true, slidy = true, revealjs = true,
   s5 = true, slideous = true, dzslides = true}
 local CSS_V = {t = "top", m = "middle", b = "bottom"}
+local TYPST_V = {t = "top", m = "horizon", b = "bottom"}
+local TYPST_H = {AlignLeft = "left", AlignCenter = "center", AlignRight = "right"}
 local USE_TBLR = true      -- `-M pdfmd-tblr=off` (pdfmd sets it when LaTeX has no tabularray): vertical letters and sizes are then ignored in LaTeX
 local GRID = false         -- `tablestyle: grid` in the metadata (nulabreport's key): a rebuilt table has every rule drawn, like the style's own tables
 local DEFAULTS = {}        -- `-M pdfmd-table-align=` / `pdfmd-table-valign=`: the lowest tier
@@ -156,6 +158,20 @@ local function row_height(spec, r)
   return spec and ((spec.rows[r] and spec.rows[r].ht) or spec.table.ht) or nil
 end
 
+local function prepend_inline(cell, inline)
+  local block = cell.contents[1]
+  if block and (block.t == "Plain" or block.t == "Para") then
+    block.content:insert(1, inline)
+    cell.contents[1] = block
+  else
+    cell.contents:insert(1, pandoc.Plain{inline})
+  end
+end
+
+local function office_marker(cell, key, value)
+  prepend_inline(cell, pandoc.RawInline(OFFICE[BASE], "<!--pdfmd-" .. key .. ":" .. value .. "-->"))
+end
+
 -- a merged cell's covered text was joined with a raw <br>; only HTML keeps that, so it becomes a real line break
 local function line_breaks(inlines)
   local out = pandoc.Inlines{}
@@ -227,6 +243,7 @@ local function fix_cell(cell, column, ctx)
   end
   if effective.colspan > 1 then cell.col_span = effective.colspan end
   if effective.rowspan > 1 then cell.row_span = effective.rowspan end
+  if OFFICE[BASE] and effective.valign then office_marker(cell, "cell-valign", effective.valign) end
   return effective
 end
 
@@ -469,16 +486,6 @@ local function explicit_widths(tbl, spec)
   if native then return width, has_columns and words or nil, true end
 end
 
-local function prepend_inline(cell, inline)
-  local block = cell.contents[1]
-  if block and (block.t == "Plain" or block.t == "Para") then
-    block.content:insert(1, inline)
-    cell.contents[1] = block
-  else
-    cell.contents:insert(1, pandoc.Plain{inline})
-  end
-end
-
 local function html_widths(tbl, width, columns)
   if width and width ~= "*" and width ~= "auto" then
     tbl.attributes.style = (tbl.attributes.style or "") .. " width: " .. width .. ";"
@@ -503,7 +510,107 @@ local function typst_length(word)
   return word
 end
 
-local function typst_widths(tbl, width, columns)
+-- Use the same order as Pandoc. Before 3.1.13 the Typst writer expands each
+-- spanned position to a placeholder, whereas later writers emit one owner.
+local function typst_alignments(tbl)
+  local plans, occupied, valign = {}, {}, false
+  local legacy = PANDOC_VERSION < {3, 1, 13}
+  local function scan(rows)
+    for _, row in ipairs(rows) do
+      local plan, column = {}, 1
+      local function skip()
+        while (occupied[column] or 0) >= #plans + 1 do
+          if legacy then plan[#plan + 1] = "none" end
+          column = column + 1
+        end
+      end
+      for _, cell in ipairs(row.cells) do
+        skip()
+        local vertical = TYPST_V[cell.attributes.valign]
+        local colspec = tbl.colspecs[column] or {}
+        local horizontal = TYPST_H[cell.alignment] or TYPST_H[colspec[1]] or "start"
+        plan[#plan + 1] = vertical and (horizontal .. " + " .. vertical) or "none"
+        if vertical then valign = true end
+        for offset = 0, cell.col_span - 1 do
+          occupied[column + offset] = #plans + cell.row_span
+          if legacy and offset > 0 then plan[#plan + 1] = "none" end
+        end
+        column = column + cell.col_span
+      end
+      skip()
+      if legacy then
+        while #plan < #tbl.colspecs do plan[#plan + 1] = "none" end
+      end
+      plans[#plans + 1] = "(" .. table.concat(plan, ", ") .. (#plan == 1 and "," or "") .. ")"
+    end
+  end
+  scan(tbl.head.rows)
+  for _, body in ipairs(tbl.bodies) do
+    scan(body.head)
+    scan(body.body)
+  end
+  scan(tbl.foot.rows)
+  return plans, valign
+end
+
+local TYPST_ROW_LAYOUT = [[
+  let ncols = columns.len()
+  let spacer(row) = table.cell(x: ncols, y: row, inset: 0pt, stroke: none, fill: none,
+    align: top + start, box(height: minimums.at(row)))
+  let rebuild(items, row, index, limit) = {
+    let result = ()
+    for item in items {
+      while row < limit and index == alignments.at(row).len() {
+        if minimums != none { result.push(spacer(row)) }
+        row += 1
+        index = 0
+      }
+      if item.func() == table.header or item.func() == table.footer {
+        let band = item.fields()
+        let cells = band.remove("children")
+        let end-row = if item.func() == table.header { header-rows } else { limit }
+        let (placed, next-row, next-index) = rebuild(cells, row, index, end-row)
+        result.push((item.func())(..band, ..placed))
+        row = next-row
+        index = next-index
+      } else if item.func() == table.cell and row < limit {
+        let align = alignments.at(row).at(index)
+        if align != none {
+          let fields = item.fields()
+          let body = fields.remove("body")
+          fields.insert("align", align)
+          item = table.cell(..fields, body)
+        }
+        index += 1
+        result.push(item)
+      } else { result.push(item) }
+    }
+    while row < limit and index == alignments.at(row).len() {
+      if minimums != none { result.push(spacer(row)) }
+      row += 1
+      index = 0
+    }
+    (result, row, index)
+  }
+  let (cells, _, _) = rebuild(cells, 0, 0, alignments.len())
+  if minimums != none {
+    for (name, fallback) in (align: auto, fill: none, inset: 0pt, stroke: none) {
+      let original = fields.at(name, default: fallback)
+      if type(original) == function {
+        fields.insert(name, (x, y) => if x < ncols { original(x, y) } else { fallback })
+      }
+    }
+    let gutter = fields.at("column-gutter", default: ())
+    if type(gutter) != array { gutter = (gutter,) * (ncols - 1) }
+    if gutter.len() < ncols {
+      gutter += (gutter.last(default: 0pt),) * (ncols - 1 - gutter.len())
+    }
+    fields.insert("column-gutter", gutter.slice(0, ncols - 1) + (0pt,))
+    columns += (0pt,)
+  }
+]]
+
+local function typst_layout(tbl, width, columns, heights)
   local before = {"#["}
   local after = {"]"}
   if not columns and width then
@@ -512,18 +619,30 @@ local function typst_widths(tbl, width, columns)
       columns[index] = col[2] and col[2] > 0 and (col[2] .. "fr") or "*"
     end
   end
-  if columns then
+  local plans, valign = typst_alignments(tbl)
+  if not (columns or heights or valign) then return tbl end
+  do
     local lengths = {}
-    for index, word in ipairs(columns) do lengths[index] = word == "*" and "1fr" or typst_length(word) end
-    local tracks = "(" .. table.concat(lengths, ", ") .. (#lengths == 1 and "," or "") .. ")"
-    local contextual = tracks:find("measure(", 1, true) and "context " or ""
+    for index, word in ipairs(columns or {}) do lengths[index] = word == "*" and "1fr" or typst_length(word) end
+    local tracks = columns and ("(" .. table.concat(lengths, ", ") .. (#lengths == 1 and "," or "") .. ")")
+    for index, word in ipairs(heights or {}) do heights[index] = word == "auto" and "0pt" or typst_length(word) end
+    local minimums = heights and ("(" .. table.concat(heights, ", ") .. (#heights == 1 and "," or "") .. ")")
+    local contextual = ((tracks or "") .. (minimums or "")):find("measure(", 1, true) and "context " or ""
     before[#before + 1] = "#show table: it => " .. contextual .. "{"
-    before[#before + 1] = "  let columns = " .. tracks
+    before[#before + 1] = '  if it.has("label") and it.label == <pdfmd-table-layout> { return it }'
     before[#before + 1] = '  let fields = it.fields()'
-    before[#before + 1] = '  if fields.at("columns", default: auto) == columns { return it }'
+    before[#before + 1] = '  if "label" in fields { let _ = fields.remove("label") }'
     before[#before + 1] = '  let cells = fields.remove("children")'
+    before[#before + 1] = '  let columns = ' .. (tracks or 'fields.at("columns")')
+    if heights or valign then
+      before[#before + 1] = '  if type(columns) == int { columns = (auto,) * columns }'
+      before[#before + 1] = '  let alignments = (' .. table.concat(plans, ", ") .. ',)'
+      before[#before + 1] = '  let header-rows = ' .. #tbl.head.rows
+      before[#before + 1] = '  let minimums = ' .. (minimums or 'none')
+      before[#before + 1] = TYPST_ROW_LAYOUT
+    end
     before[#before + 1] = '  fields.insert("columns", columns)'
-    before[#before + 1] = '  table(..fields, ..cells)'
+    before[#before + 1] = '  [#table(..fields, ..cells) <pdfmd-table-layout>]'
     before[#before + 1] = "}"
   end
   if width and width ~= "auto" and width ~= "*" then
@@ -573,19 +692,28 @@ local function handle_table(tbl)
     return tbl
   end
   if tblr then return to_tblr(tbl, spec) end
-  local width, columns, use_native = explicit_widths(tbl, spec)
-  if use_native then
-    if HTMLISH[BASE] and not BASE:match("^epub") then return html_widths(tbl, width, columns) end
-    if BASE == "typst" then return typst_widths(tbl, width, columns) end
-    if OFFICE[BASE] then
-      local row = tbl.head.rows[1]
-      if row and row.cells[1] then
-        local marker = "<!--pdfmd-table-width:" .. (width or "auto") .. ":" .. table.concat(columns or {}, ",") .. "-->"
-        prepend_inline(row.cells[1], pandoc.RawInline(OFFICE[BASE], marker))
-      end
+  local heights, has_heights = {}, false
+  if OFFICE[BASE] or BASE == "typst" then
+    for number = 1, ctx.row do
+      local height = row_height(spec, number)
+      if height then has_heights = true end
+      heights[number] = height or "auto"
     end
   end
-  if not KEEP[BASE] then percent_widths(tbl, spec) end
+  local width, columns, use_native = explicit_widths(tbl, spec)
+  local first_row = tbl.head.rows[1]
+  local first_cell = first_row and first_row.cells[1]
+  if has_heights and OFFICE[BASE] and first_cell then
+    office_marker(first_cell, "table-height", table.concat(heights, ","))
+  end
+  if use_native then
+    if HTMLISH[BASE] and not BASE:match("^epub") then return html_widths(tbl, width, columns) end
+    if OFFICE[BASE] and first_cell then
+      office_marker(first_cell, "table-width", (width or "auto") .. ":" .. table.concat(columns or {}, ","))
+    end
+  end
+  if not (BASE == "typst" and use_native) then percent_widths(tbl, spec) end
+  if BASE == "typst" then return typst_layout(tbl, use_native and width, columns, has_heights and heights) end
   return tbl
 end
 

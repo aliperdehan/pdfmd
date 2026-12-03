@@ -2352,6 +2352,10 @@ columns. See [the table attribute line](../README.md#a-tables-attribute-line-wid
 writer details. The Word and OpenDocument office filter can size default columns to their contents. Typst PDF
 builds can opt in to measured balancing below.
 
+Use `&t&`, `&m&` and `&b&` to align a cell vertically in LaTeX (with tabularray), HTML, Typst, Word and ODT.
+In those writers `{height=1cm row2.height=2cm}` gives the table's rows a minimum height, with an override for row 2.
+Rows are counted from the header. Taller content can increase the row height.
+
 `pdfmd-options: {column-estimate: count}` is the default. For LaTeX, pdfmd estimates the characters per
 line from the resolved paper and orientation, horizontal margins and font size. It divides the available
 width by 0.45 times the font size, rounding down. This assumes an average character width of 0.45 em.

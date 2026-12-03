@@ -2506,8 +2506,9 @@ In LaTeX a row has one baseline, so a cell cannot be centred or put at the botto
 therefore drawn as a `longtblr` (the `tabularray` package, which pdfmd adds to the preamble), built from the same table: its columns and
 widths, header rows (repeated on every page, without tabularray's "Continued" texts), spans, caption and label. All cells of such a table
 start at the top of their row, so `m` and `b` mean the middle and the bottom of the row. A table with no vertical letter stays the
-ordinary Pandoc table. HTML gets a `vertical-align` style. Typst and Word do not draw it yet. Without `tabularray` (`kpsewhich`
-cannot find it) the vertical letters are ignored in a LaTeX build, with one NOTE. A table drawn this way is raw LaTeX to every filter
+ordinary Pandoc table. HTML gets a `vertical-align` style. Typst combines vertical alignment with the cell's horizontal
+alignment. Word and ODT store the alignment in the cell properties. Without `tabularray` (`kpsewhich` cannot find it)
+the vertical letters are ignored in a LaTeX build, with one NOTE. A table drawn this way is raw LaTeX to every filter
 that runs after pdfmd's cell filter (your own Lua filters, `table-keep`), so such a filter does not see it as a table; Beamer is untested.
 Cross-references (`@tbl:id`) and citations in the caption are resolved before the table is rebuilt, so they work.
 
@@ -2571,8 +2572,8 @@ LaTeX draws a table with a width, a height or a vertical alignment as a `longtbl
 also accept lengths for the whole table and its columns. In these four writers a percentage column refers to the table width
 when a width is given. HTML uses CSS table sizing for flexible columns. Typst uses a fractional track for `*` and a content-sized
 track for `auto`. Word and ODT start automatic columns from Pandoc's proportions and let the application adjust them.
-HTML also uses `height` and `vertical-align` styles. The Markdown writers write the line back. The native (no-Pandoc)
-renderer ignores the attribute line.
+LaTeX, HTML, Typst, Word and ODT accept the minimum row heights in the attribute line. A cell that needs more space
+can grow its row. The Markdown writers write the line back. The native (no-Pandoc) renderer ignores the attribute line.
 
 ```yaml
 pdfmd-options:

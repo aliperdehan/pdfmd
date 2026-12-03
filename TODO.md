@@ -50,7 +50,7 @@ wait for an answer before any code.
 
 ## Tables line, one feature line (3.31.0, full suite) [3dj]
 
-- [ ] Cell tags: vertical alignment and heights in Typst, Word and ODT; an exact row height (tabularray's `ht` is a minimum); `j` (justify) [3fa]
+- [ ] Cell tags: decide exact row heights and `j` (justify) [3fa]
 - [ ] Cell tags: a table rebuilt as `longtblr` is raw LaTeX to later filters (`table-keep`, `labtabular`, Beamer untested); the native tier and grid tables read no tags [3fa]
 - [ ] Revise the thin features of this line against unusual input and close the tables documentation-coverage gaps [3el 3dg]
 - [ ] Row legibility for long-cell tables: decide the `table-style` spellings for rules and zebra
