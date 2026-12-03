@@ -2607,6 +2607,8 @@ corresponding search. The same kinds are available in `--setup` and
 The user config setting `options.project-template-symlink` is `allow` by
 default. Set it to `refuse` to reject a template reached through a project
 link whose target is outside the document directory, for every writer.
+The rule includes Office reference documents and Pandoc partials within
+Typst templates.
 This also applies when the template path uses an alias for the project directory.
 Automatic discovery reports the refusal and continues. An explicit selection
 through metadata, `--template` or Pandoc defaults stops the build.

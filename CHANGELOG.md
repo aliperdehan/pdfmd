@@ -1,5 +1,18 @@
 # Changelog — pdfmd.py
 
+## v3.34.440 — 2026-12-03
+
+Pre-edit state: commit `a5954430`.
+
+Check project links in Typst template partials and Office reference documents. Follow the
+existing rule for reporting and skipping automatic candidates or refusing explicit
+selections. Allow equivalent spellings of the project’s ancestors when locating a link,
+including the two macOS spellings of the temporary directory.
+
+The linked Typst partial and explicit Word reference regressions passed with Pandoc 3.1.3
+and 3.13. The policy covers Pandoc template partials; Typst source imports are handled by
+Typst itself.
+
 ## v3.34.439 — 2026-12-03
 
 Pre-edit state: commit `b378464c`.

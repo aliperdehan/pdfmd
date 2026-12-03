@@ -159,6 +159,44 @@ class ProjectStyles(unittest.TestCase):
             self.assertIn("<main>Inside ", self.build("html", "--template=chosen.html5")[0])
             self.assertIn("<main>Inside ", self.build("html", f"--template={alias / link.name}")[0])
 
+    def test_refuse_checks_a_typst_templates_partials(self):
+        project = self.root / "project"
+        self.write("project/sample.md", "Body.\n")
+        self.write("project/sample.typst", "$shared.typst()$\n$body$\n")
+        outside = self.write("shared/content.typst", "Shared partial marker.\n")
+        config = self.write("user.yaml", "options: {project-template-symlink: allow}\n")
+        self.env["PDFMD_CONFIG"] = str(config)
+        link = project / "shared.typst"
+        try:
+            link.symlink_to(outside)
+        except OSError as error:
+            self.skipTest(f"cannot create a symlink: {error}")
+        with mock.patch.object(self, "root", project):
+            self.assertIn("Shared partial marker", self.build("typst")[0])
+            config.write_text("options: {project-template-symlink: refuse}\n", encoding="utf-8")
+            output, log = self.build("typst")
+        self.assertNotIn("Shared partial marker", output)
+        self.assertIn("project-template-symlink: allow", log)
+        self.assertIn("shared.typst", log)
+
+    def test_refuse_checks_an_explicit_office_reference_link(self):
+        project = self.root / "project"
+        document = self.write("project/sample.md", "Body.\n")
+        config = self.write("user.yaml", "options: {project-template-symlink: refuse}\n")
+        outside = self.root / "shared.docx"
+        with outside.open("wb") as output:
+            subprocess.run(["pandoc", "--print-default-data-file", "reference.docx"], stdout=output, check=True)
+        link = project / "linked.docx"
+        try:
+            link.symlink_to(outside)
+        except OSError as error:
+            self.skipTest(f"cannot create a symlink: {error}")
+        done = subprocess.run(
+            [sys.executable, str(ROOT / "scripts/pdfmd"), str(document), "-o", "out.docx", "--reference-doc", str(link)],
+            cwd=project, env={**self.env, "PDFMD_CONFIG": str(config)}, capture_output=True, encoding="utf-8")
+        self.assertNotEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.assertIn("project-template-symlink: allow", done.stderr)
+
     def test_explicit_template_and_opt_out(self):
         self.write("template.html5", "<main>Automatic $body$</main>\n")
         self.write("chosen.html", "<main>Explicit $body$</main>\n")

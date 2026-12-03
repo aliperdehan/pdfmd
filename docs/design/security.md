@@ -98,7 +98,8 @@ LaTeX export names generated bibliography or graphic assets.
 ### Project template links (D207 #7, D208 #7)
 
 One helper applies `project-template-symlink: allow|refuse` to project
-templates for all writers. The user config defaults to `allow`. A refused link
+templates for all writers, including Office reference documents and Pandoc's
+partials within Typst templates. The user config defaults to `allow`. A refused link
 in automatic discovery yields to the next candidate. A refused explicit
 selection stops with the setting named. The containment check follows directory
 aliases before deciding whether a template was reached through the project.

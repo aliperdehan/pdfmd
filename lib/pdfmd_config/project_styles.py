@@ -186,6 +186,30 @@ def template_args(document: Path, metadata_files: list[Path], writer: str, outpu
     if not extensions:
         return []
     options = options[:options.index("--")] if "--" in options else options
+
+    class RefusedLink(Exception):
+        pass
+
+    def eligible(path, *, selected=False):
+        if not template_path_allowed(document, path, explicit=selected):
+            return False
+        if writer != "typst" or str(user_option("project-template-symlink", "allow")).strip().casefold() != "refuse":
+            return True
+        from pdfmd_lua.typst import copy_partials
+
+        def check(partial):
+            if not template_path_allowed(document, partial, explicit=selected):
+                raise RefusedLink
+
+        try:
+            origin = path.resolve()
+            copy_partials(origin.read_text(encoding="utf-8"), origin, options, None, frozenset({origin}), check_path=check)
+        except RefusedLink:
+            return False
+        except (OSError, ValueError, subprocess.SubprocessError):
+            pass  # Pandoc reports missing, invalid or recursive partials.
+        return True
+
     try:
         explicit = custom_template(options, cwd)
     except (OSError, ValueError, subprocess.SubprocessError):
@@ -194,9 +218,10 @@ def template_args(document: Path, metadata_files: list[Path], writer: str, outpu
     if explicit is not None:
         try:
             _, path = template_source(explicit, cwd, options, "." + extensions[0], local_only=True,
-                                      check_path=lambda path: template_path_allowed(document, path, explicit=True))
+                                      check_path=lambda path: eligible(path, selected=True))
         except (OSError, ValueError):
             if path := pinned_style("template", explicit):
+                eligible(path, selected=True)
                 core.BUILD["project-template"] = path
                 discovered("TEMPLATE", path, verbose)
                 return ["--template", str(path)]
@@ -215,11 +240,11 @@ def template_args(document: Path, metadata_files: list[Path], writer: str, outpu
             path = pinned_style("template", named.strip())
             if path is None:
                 raise UsageError(f"{core.display_path(document)}: template {named!r} does not exist")
-        template_path_allowed(document, path, explicit=True)
+        eligible(path, selected=True)
         path = path.resolve()
     elif not core.discovery_disabled(no_auto, "template"):
         names = [f"{stem}.{extension}" for stem in (document.stem, "template") for extension in extensions]
-        path = find_style(document, names, excludes=(output,), eligible=lambda path: template_path_allowed(document, path))
+        path = find_style(document, names, excludes=(output,), eligible=eligible)
         if path is None:
             return []
     else:

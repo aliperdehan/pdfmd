@@ -42,7 +42,8 @@ def line_spacing_mode(md_path: Path, metadata_files: list[Path]) -> str:
     return mode
 
 
-def copy_partials(text: str, origin: Path, command: list[str], target: Path, stack: frozenset[Path] = frozenset()) -> str:
+def copy_partials(text: str, origin: Path, command: list[str], target: Path | None,
+                  stack: frozenset[Path] = frozenset(), *, check_path=None) -> str:
     """Keep Pandoc partial calls and their context, changing only their names to cached copies.
 
     Rewriting calls rather than inlining retains mapped partials and whitespace handling. Only Pandoc
@@ -54,10 +55,12 @@ def copy_partials(text: str, origin: Path, command: list[str], target: Path, sta
         content = match.group(1) or match.group(2)
 
         def partial(call):
-            source, path = template_source(call.group(1), origin.parent, command, origin.suffix)
+            source, path = template_source(call.group(1), origin.parent, command, origin.suffix, check_path=check_path)
             if path in stack:
                 raise ValueError("recursive Typst template partial")
-            source = copy_partials(source, path, command, target, stack | {path})
+            source = copy_partials(source, path, command, target, stack | {path}, check_path=check_path)
+            if target is None:
+                return call[0]
             name = "partial-" + hashlib.sha256((str(path) + source).encode()).hexdigest() + ".typ"
             destination = target / name
             if not destination.is_file():

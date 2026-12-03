@@ -45,7 +45,9 @@ options:
 ```
 
 pdfmd reports a skipped link and continues automatic discovery. An explicitly
-selected link that leaves the project stops the build. Use a kit, an installed
+selected link that leaves the project stops the build. This also applies to
+Office reference documents and to Pandoc template partials of a Typst
+template. Use a kit, an installed
 copy, or set `project-template-symlink: allow` to permit the link.
 
 See [Project templates, CSL and CSS](reference.md#project-templates-csl-and-css)

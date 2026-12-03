@@ -323,10 +323,24 @@ def office_reference(md_path: Path, metadata_files: list[Path], variables: list[
 def office_reference_document(md_path: Path, metadata_files: list[Path], variables: list[str], target: str,
                               output: Path, pandoc_options: list[str], no_auto: list[str] | None,
                               note) -> Iterator[list[str]]:
-    if (target not in OFFICE_REFERENCE_EXTENSIONS
-            or any(item == "--reference-doc" or item.startswith("--reference-doc=") for item in pandoc_options)):
+    if target not in OFFICE_REFERENCE_EXTENSIONS:
         yield []
         return
+    from pdfmd_config.pandoc_defaults import defaults_value, option_values
+    from pdfmd_config.project_styles import template_path_allowed
+
+    explicit = option_values(pandoc_options, "--reference-doc")
+    cwd = core.pandoc_working_directory(core.metadata_cwd(metadata_files, md_path.parent))
+    if explicit:
+        template_path_allowed(md_path, cwd / explicit[-1], explicit=True)
+        yield []
+        return
+    try:
+        default = defaults_value("reference-doc", pandoc_options, cwd)
+    except (OSError, ValueError):
+        default = None  # Pandoc reports invalid defaults.
+    if isinstance(default, str) and default:
+        template_path_allowed(md_path, cwd / default, explicit=True)
     module = office_module()
     options = office_options(md_path, metadata_files, no_auto)
     found = (None, "") if core.auto_disabled(no_auto, "officeref") else core.find_reference_doc(
