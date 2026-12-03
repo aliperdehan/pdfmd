@@ -295,6 +295,15 @@ def restore_attachments_in_place(pdf_path: Path, attachments: dict[str, bytes], 
                   file=sys.stderr)
             status = 1
         files[str(where)] = data
+    def redirect_private_source():
+        front, body = core.split_front_matter(files[str(main_name)])
+        options = front.get("pdfmd-options")
+        options = options if isinstance(options, dict) else {}
+        front["pdfmd-options"] = {**options, "excerpts": ATTACH_EXCERPTS}
+        dumped = yaml.dump(front, Dumper=core._EmbedDumper, sort_keys=False, allow_unicode=True,
+                           default_flow_style=False, width=10**6)
+        files[str(main_name)] = f"---\n{dumped}---\n" + body
+
     redirect_excerpts = None
     if private_record:
         from pdfmd_attach.options import ATTACH_EXCERPTS
@@ -307,13 +316,7 @@ def restore_attachments_in_place(pdf_path: Path, attachments: dict[str, bytes], 
             files[str(main_name.with_name(ATTACH_EXCERPTS))] = data
             redirect_excerpts = private_record.get("redirect")
             if redirect_excerpts == "source" or (single and redirect_excerpts):
-                front, body = core.split_front_matter(files[str(main_name)])
-                options = front.get("pdfmd-options")
-                options = options if isinstance(options, dict) else {}
-                front["pdfmd-options"] = {**options, "excerpts": ATTACH_EXCERPTS}
-                dumped = yaml.dump(front, Dumper=core._EmbedDumper, sort_keys=False, allow_unicode=True,
-                                   default_flow_style=False, width=10**6)
-                files[str(main_name)] = f"---\n{dumped}---\n" + body
+                redirect_private_source()
     if odf_name is not None:
         odf_target = str(main_name.with_suffix("." + odf_name[9:]))
         if odf_target not in files:
@@ -346,6 +349,11 @@ def restore_attachments_in_place(pdf_path: Path, attachments: dict[str, bytes], 
         if destination_settings.exists():
             own = core.folder_file_data(destination_settings) or {}
             own = own.get("options") if isinstance(own.get("options"), dict) else {}
+            existing_record = own.get("excerpts")
+            if (redirect_excerpts == "folder" and config == settings and isinstance(existing_record, str)
+                    and existing_record.strip().casefold() not in ("", "off")
+                    and existing_record != layers["excerpts"]):
+                redirect_private_source()
             differ = [f"{key}: {value}" for key, value in layers.items() if own.get(key) != value]
             if differ:
                 emit("note", None, f"NOTE  {settings} is already in {core.display_path(target)} and is kept as it is; the build also used "

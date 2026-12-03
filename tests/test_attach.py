@@ -1004,14 +1004,28 @@ class PicturesFromThePdf(unittest.TestCase):
         manifest = json.loads(attachments[pdfmd.ATTACH_MANIFEST])
         self.assertEqual(manifest["private_excerpts"]["redirect"], "folder")
         self.assertTrue(manifest["images"][0].get("pdf"))
-        out = self.root / "restored"
-        done = subprocess.run([sys.executable, str(ROOT / "scripts/pdfmd"), "--restore", str(pdf), "-o", str(out)],
-                              cwd=self.root, capture_output=True, encoding="utf-8")
-        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
-        self.assertEqual((out / "excerpts.json").read_bytes(), record)
-        self.assertEqual(png_rows((out / "pic.png").read_bytes()), ((2, 2, 8, 2), pixels))
-        config = yaml.safe_load((out / ".pdfmd/config.yaml").read_text(encoding="utf-8"))
-        self.assertEqual(config["options"]["excerpts"], "../excerpts.json")
+        for existing in (False, True):
+            with self.subTest(existing=existing):
+                out = self.root / ("existing" if existing else "restored")
+                config_path = out / ".pdfmd/config.yaml"
+                old_config = b"# existing shared settings\noptions: {excerpts: ../older.json}\n"
+                if existing:
+                    config_path.parent.mkdir(parents=True)
+                    config_path.write_bytes(old_config)
+                    (out / "older.json").write_bytes(b"older record")
+                done = subprocess.run([sys.executable, str(ROOT / "scripts/pdfmd"), "--restore", str(pdf), "-o", str(out)],
+                                      cwd=self.root, capture_output=True, encoding="utf-8")
+                self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+                self.assertEqual((out / "excerpts.json").read_bytes(), record)
+                self.assertEqual(png_rows((out / "pic.png").read_bytes()), ((2, 2, 8, 2), pixels))
+                if existing:
+                    self.assertEqual(config_path.read_bytes(), old_config)
+                    self.assertEqual((out / "older.json").read_bytes(), b"older record")
+                    front = pdfmd.front_matter_dict((out / "draft.md").read_text(encoding="utf-8"))
+                    self.assertEqual(front.get("pdfmd-options", {}).get("excerpts"), "excerpts.json")
+                else:
+                    config = yaml.safe_load(config_path.read_text(encoding="utf-8"))
+                    self.assertEqual(config["options"]["excerpts"], "../excerpts.json")
 
     def test_extraction_reserves_original_stored_and_new_names(self):
         import pdfmd_pdfimages

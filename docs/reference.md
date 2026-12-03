@@ -1089,7 +1089,7 @@ text no longer matches its recorded hash. Restore may normalise front matter.
 When the attachment stored the original front matter and its values still
 match the restored metadata, restore reuses it as written. When restore
 rewrites the YAML, its formatting, key order and comments may change. The
-body is the text carried by the attachment. To build the same `.tex`, put any
+body is the text carried by the attachment. If an existing destination config points at an older\nexcerpt record, the restored document points to its own copy in front matter. To build the same `.tex`, put any
 external data the text points at beside the restored file or carry it with
 `--bundle`. `--list` shows what the PDF carries and writes nothing.
 (v3.22.6) The images the Markdown points at need no bundle: the PDF holds

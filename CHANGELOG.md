@@ -1,5 +1,12 @@
 # Changelog — pdfmd.py
 
+## v3.34.329 — 2026-12-03
+
+Pre-edit state: commit `3975b97`. The existing folder config was preserved, but its old record remained active for the
+restored draft. Set the restored record path in the draft when the preserved config
+points elsewhere. The restore regression reproduces the missing redirect and passes
+for both fresh and existing destinations, including picture recovery.
+
 ## v3.34.328 — 2026-12-03
 
 Pre-edit state: commit `7b5c7da`. [tables] Collapsing a multiline ASCII table could move the headings relative to the
