@@ -296,7 +296,8 @@ class Commands(CommandFixture, unittest.TestCase):
         self.assertEqual(self.command("where", "2"), [])
 
     def test_both_separators_and_setting_layers_write_canonical_markers(self):
-        self.config = str(self.write("global.yaml", "options: {excerpt-prefix: global}\n"))
+        # metadata.yaml beside the user config is global metadata. Keep the two roots distinct.
+        self.config = str(self.write("user/global.yaml", "options: {excerpt-prefix: global}\n").resolve())
         self.command("add", "--key", "glass:part")
         self.assertEqual(self.command("add", "--key", "glass")["markers"], ["[@global:2]", "[@glass#2]"])
         self.write(".pdfmd/config.yaml", "options: {excerpt-prefix: folder}\n")

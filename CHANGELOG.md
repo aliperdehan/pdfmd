@@ -1,5 +1,13 @@
 # Changelog — pdfmd.py
 
+## v3.34.409d — 2026-12-03
+
+Pre-edit state: commit `c452b172`. The fixture put the user config beside the project
+metadata, which made metadata.yaml global when both paths were canonical. Put the user
+config in its own directory so the test exercises all four intended layers. A resolved
+scratch path reproduces the folder marker before the fix. Afterwards the expected project
+metadata marker passes with only Python on PATH.
+
 ## v3.34.409c — 2026-12-03
 
 Pre-edit state: commit `56856eb6`. [kits] Without tomllib the packaging tests only read
