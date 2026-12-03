@@ -1895,6 +1895,7 @@ folder for its documents. The older Lua-only trust list still applies to Lua.
 - `diagram-timeout` counts seconds, with zero disabling drawing and a negative
   value requesting an unlimited run.
 - `shrink-timeout` counts seconds. Zero and negative values request an unlimited shrink run.
+- `soffice-timeout` counts seconds. Zero disables LibreOffice and a negative value requests an unlimited run.
 
 ### Installation source and updates
 

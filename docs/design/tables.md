@@ -97,7 +97,7 @@ Why LaTeX-only and why characters: nothing about the printed width is known befo
 - `--table-keep N` / `table-keep` is ONLY a pass-through (`-M tablekeep=N`) to nulabreport's Lua filter (default 10 rows there; 0 = let every table break; per table `{.keep}`/`{.nokeep}`/`{keep=N}`). For any other document it does nothing.
 - Known limits [entry 3cf]: grid tables (nulabreport `tablestyle: grid`) cannot be kept whole (longtable's own break after every `\hline`; needs a `labtabular` change in nulabreport.sty); the limit counts ROWS, not height; no Word effect.
 - Proposed and NOT built: tier A orphan/widow control for every table (default on? UNANSWERED), tier B keep-whole by a table's estimated height (working name table-keep-height, NOT in code; the author found 35-40 % already a lot; Claude's pick 25 %; D84 #4: not now). A forced `\\*` run longer than a page overflows. Mechanics unspiked (Pandoc ends rows with `\\`; a RawBlock wrapper steals the table from project filters).
-- Spreadsheet expansion honours the tightest LibreOffice limit in the source and its build settings (3.34.286).
+- Spreadsheet expansion honours the document limit policy and any tighter enclosing build limit (3.34.362).
 - CSV tables (`::: {.csv file=… widths=…}`, lib/pdfmd_lua/csv_table.lua): auto width unless `widths="5,1,1"`/`30%,60%` or a second data row of unequal dashes; a `widths=` count that differs from the column count is repaired: the filter accepts `*` for a free column, fills unspecified widths and WARNS (lib/pdfmd_lua/csv_table.lua; verified in the 2026-12-01 audit; that the repair never drops data in every case is still unchecked).
 
 ## 8. Open items (TODO.md "Tables line" and related; nothing is promised)

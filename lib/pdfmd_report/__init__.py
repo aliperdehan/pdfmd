@@ -135,6 +135,8 @@ def _run(core, *, records,
     args.verbose = select_chatter(files[0], metadata_files)
     summary.select(args.summary, files[0], metadata_files)
     core.deferred("pdfmd_engines.memory", "set_limit")(files[0], metadata_files)
+    records.callback(setattr, core, "SOFFICE_TIMEOUT_NOW", core.SOFFICE_TIMEOUT_NOW)
+    core.set_soffice_limit(files[0], metadata_files)
     report_kit_kinds = kit_no_auto_kinds(files[0], metadata_files, report_no_auto)
     if report_kit_kinds:
         report_no_auto = effective_no_auto(files[0], args.no_auto, report_kit_kinds)

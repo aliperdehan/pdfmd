@@ -19,6 +19,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
 import pdfmd  # noqa: E402
+from test_document_limits import LimitProject  # noqa: E402
 
 
 def stand_in(folder: Path, body: str) -> list[str]:
@@ -30,6 +31,9 @@ def stand_in(folder: Path, body: str) -> list[str]:
 
 class Limit(unittest.TestCase):
     def setUp(self):
+        environment = mock.patch.dict(os.environ, {"PDFMD_NO_SOFFICE": ""})
+        environment.start()
+        self.addCleanup(environment.stop)
         self.addCleanup(setattr, pdfmd, "SOFFICE_TIMEOUT_NOW", None)
 
     def test_the_value_as_seconds(self):
@@ -92,14 +96,11 @@ class Limit(unittest.TestCase):
             folder = Path(folder)
             document = folder / "a.docx"
             document.write_bytes(b"x")
-            script = folder / "slow.py"
-            script.write_text("import time\ntime.sleep(60)\n", encoding="utf-8")
-            launcher = folder / ("soffice.cmd" if os.name == "nt" else "soffice")
-            launcher.write_text(f'@"{sys.executable}" "{script}"\n' if os.name == "nt"
-                                else f'#!/bin/sh\nexec "{sys.executable}" "{script}"\n', encoding="utf-8")
-            launcher.chmod(0o755)
+            command = stand_in(folder, "import time\ntime.sleep(60)\n")
+            run_soffice = pdfmd.run_soffice
             pdfmd.SOFFICE_TIMEOUT_NOW = 1
-            with mock.patch.object(pdfmd, "resolve_soffice", lambda: str(launcher)):
+            with mock.patch.object(pdfmd, "resolve_soffice", return_value=sys.executable), mock.patch.object(
+                    pdfmd, "run_soffice", side_effect=lambda _args, **kwargs: run_soffice(command, **kwargs)):
                 ok, reason = pdfmd.run_soffice_convert(document, folder / "a.pdf", False)
             self.assertFalse(ok)
             self.assertIn("soffice-timeout", reason)
@@ -108,13 +109,31 @@ class Limit(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             document = Path(folder) / "d.md"
             document.write_text("---\npdfmd-options:\n  soffice-timeout: 7\n---\n\nText.\n", encoding="utf-8")
-            pdfmd.set_soffice_limit(document, [])
-            self.assertEqual(pdfmd.soffice_limit(), 7)
+            with mock.patch.object(pdfmd, "config_options", return_value={"soffice-timeout": 300}):
+                pdfmd.set_soffice_limit(document, [])
+                self.assertEqual(pdfmd.soffice_limit(), 7)
             other = Path(folder) / "e.md"
             other.write_text("Text.\n", encoding="utf-8")
             with mock.patch.object(pdfmd, "config_options", lambda *a, **k: {"soffice-timeout": 11}):
                 pdfmd.set_soffice_limit(other, [])
             self.assertEqual(pdfmd.soffice_limit(), 11)
+
+
+class Limits(LimitProject):
+    def test_user_timeout_applies_even_when_the_document_requests_unlimited(self):
+        self.addCleanup(setattr, pdfmd, "SOFFICE_TIMEOUT_NOW", None)
+
+        def read():
+            pdfmd.set_soffice_limit(self.source, [])
+            return pdfmd.SOFFICE_TIMEOUT_NOW
+
+        self.assert_policy("soffice-timeout", "{soffice-timeout: 40}", "{soffice-timeout: 0}",
+                           "{soffice-timeout: -1}", (40, 0, -1), read)
+
+    def test_build_clamps_without_launching_libreoffice(self):
+        self.configure("{soffice-timeout: 0}")
+        self.put("{soffice-timeout: 80}")
+        self.assert_clamped_build("soffice-timeout")
 
 
 if __name__ == "__main__":

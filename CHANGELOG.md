@@ -1,5 +1,13 @@
 # Changelog — pdfmd.py
 
+## v3.34.362 — 2026-12-03
+
+Pre-edit state: commit `59e7c93`. A document could extend a LibreOffice run, remove its
+timeout, or override a user setting that disabled it. Apply the limit in builds, reports
+and spreadsheet expansion while retaining any tighter enclosing build limit. Tests cover
+zero, unlimited, all permission sources and a build with LibreOffice disabled. Process
+checks use Python stand-ins.
+
 ## v3.34.361 — 2026-12-03
 
 Pre-edit state: commit `f2ca7b7`. Project settings could remove or raise the timeout for

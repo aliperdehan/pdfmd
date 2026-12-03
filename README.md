@@ -260,7 +260,7 @@ You can also install the tools through your system:
   **LibreOffice time limit:** every LibreOffice run (Office files, spreadsheets, SVG pictures) may take `soffice-timeout` seconds, 300 by The environment variable `PDFMD_NO_SOFFICE=1` means `soffice-timeout: 0` for one process whatever the settings say (an agent's sandbox crashes LibreOffice and leaves a crash dialog behind).
   default; a run that takes longer is stopped together with the process it started, its file fails with the setting named, and a batch
   goes on. `0` never runs LibreOffice (it counts as not installed), a negative number (`-1`) removes the limit. It is a `pdfmd-options` key
-  (one document), a config key and a row of `pdfmd --setup` ("Checks and limits").
+  (one document), a config key and a row of `pdfmd --setup` ("Checks and limits"). Project limits may only tighten by default.
   **Diagram time limit:** every run of `mmdc`, `dot` or `d2` (and of each converter that turns their SVG into a PDF or
   PNG) may take `diagram-timeout` seconds, 120 by default. A run that takes longer is stopped together with the processes it started
   (Mermaid starts a browser), the diagram stays as code with a warning that names the setting (`--strict` makes it an error), and that

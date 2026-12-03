@@ -1181,9 +1181,12 @@ def finish_build(result, seen: list[str], md_path: Path, metadata_files: list[Pa
 
 def set_soffice_limit(md_path: Path, metadata_files: list[Path]) -> None:
     """The `soffice-timeout` of the document about to be built: its `pdfmd-options`, its metadata files', the config's."""
-    value = (core.first_pdfmd_option(md_path, metadata_files, "soffice-timeout") if md_path.suffix.lower() in (".md", ".markdown")
-             else core.config_options().get("soffice-timeout"))
-    core.SOFFICE_TIMEOUT_NOW = core.soffice_timeout_from(value)
+    from pdfmd_config.limits import resolve, timeout_rank
+
+    core.SOFFICE_TIMEOUT_NOW = resolve(md_path, metadata_files, "soffice-timeout",
+                                       core.SOFFICE_TIMEOUT, core.soffice_timeout_from, rank=timeout_rank,
+                                       include_metadata=md_path.suffix.lower() in (".md", ".markdown"))
+
 
 
 @scoped
@@ -1209,6 +1212,7 @@ def convert_one(md_path: Path, *args, export=None, convert_job=None, **kwargs) -
             stack.enter_context(input_scope(parts))
         bound["verbose"] = verbose_output(bound.get("verbose", False))
         core.deferred("pdfmd_engines.memory", "set_limit")(md_path, metadata_files)
+        stack.callback(setattr, core, "SOFFICE_TIMEOUT_NOW", core.SOFFICE_TIMEOUT_NOW)
         set_soffice_limit(md_path, metadata_files)
         recorder = core.load_package("pdfmd_buildinfo.build").BuildRecorder.start(md_path, metadata_files)
         try:

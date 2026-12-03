@@ -55,7 +55,7 @@ TOPICS: dict[str, tuple[str, tuple[str, ...]]] = {
         "--family", "--no-autolinks", "--no-html", "--allow-unsafe-urls", "--allow-remote-images",
         "--emoji-fallback", "--paper")),
     "office": ("Word / OpenDocument output and direct .typ / .html builds. "
-               "Spreadsheet fallback to LibreOffice follows soffice-timeout and PDFMD_NO_SOFFICE.", (
+               "Spreadsheet fallback follows soffice-timeout and PDFMD_NO_SOFFICE. Project timeouts only tighten by default.", (
         "--check-docx", "--init-reference", "--apply-defaults", "--no-apply-defaults", "--hybrid")),
     "crop": ("cutting and exporting PDF pages. Cropped Office exports use numbered names to protect existing files. "
              "For an existing PDF, set chatter and mute in its YAML metadata or use --chatter and "
