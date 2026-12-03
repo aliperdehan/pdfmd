@@ -2769,7 +2769,8 @@ directory, or the directory holding the Poppler programs (`pdftotext`, `pdftoppm
 must name a file pdfmd can execute. Paths relative
 to the current working folder, `~`, and environment
 variables work as in the config. Ebook input uses its source folder's pins during unpacking
-and conversion. `pdfmd --doctor FILE` shows the source of an effective pin.
+and conversion. A Typst pin can name the executable even if it has been renamed.
+`pdfmd --doctor FILE` shows the source of an effective pin.
 
 ### Engine card authoring
 

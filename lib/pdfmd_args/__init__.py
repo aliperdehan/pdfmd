@@ -1042,6 +1042,8 @@ def build_parser() -> argparse.ArgumentParser:
     from pdfmd_engines.tools import TOOL_KEYS
     for key in TOOL_KEYS:
         kind = "folder holding pdftotext, pdftoppm or pdftocairo" if key == "poppler-path" else "program or its folder"
+        if key == "typst-path":
+            kind = "program (including a renamed executable) or its folder"
         parser.add_argument("--" + key, metavar="PATH",
                             help=f"pin the {key.removesuffix('-path')} {kind} for this run; also pdfmd-options.{key}")
     parser.add_argument("-j", "--jobs", type=int, default=1, help="parallel workers in batch mode")

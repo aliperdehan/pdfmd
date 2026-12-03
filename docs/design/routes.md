@@ -1,4 +1,5 @@
 # Design: output routes, engines and pictures (draft 1, public-safe body)
+True as of pdfmd 3.34.298 (2026-12-03; strict TeX repairs checked).
 True as of pdfmd 3.34.277 (2026-12-01; fact-parity audit that day). Re-check: names, files and versions against the checkout (the maintainer's script).
 True as of pdfmd 3.34.276 (2026-12-01; fact-parity audit that day). Re-check: names, files and versions against the checkout (the maintainer's script).
 True as of pdfmd 3.34.274 (2026-12-01; fact-parity audit that day). Re-check: names, files and versions against the checkout (the maintainer's script).
@@ -17,6 +18,7 @@ History: notes entries 3ac-3bg (3.28-3.29 releases), D15/D25/D27 (Typst parity, 
 ## 1. Current truth (one screen)
 - pdfmd turns a source into an output by a ROUTE: input reader (Pandoc for text formats, Calibre for e-books, batchocr for PDFs, the attached source for a pdfmd PDF), output writer (Pandoc writers; direct routes for HTML/Typst/`.qmd`; Office through LibreOffice; Calibre for e-book targets), and for PDFs an ENGINE chain. [docs]
 - PDF engines: the TeX family (lualatex, xelatex, pdflatex, latexmk, tectonic), Typst, HTML engines (WeasyPrint, wkhtmltopdf, Prince, pagedjs-cli, browsers: Chrome/Chromium/Edge/Brave), LibreOffice, Calibre, ConTeXt, groff/pdfroff, the built-in inkmd (no Pandoc needed: the native tier) and the optional md2pdf library. `pdf-engine` takes an ORDERED list; the first that works wins; every failure is noted; `engine-fallback`, `fallback`, `missing` choose what happens next. [exists: registry] A named engine means that engine only.
+  A Typst tool pin may name a renamed executable. For Pandoc PDF builds, pdfmd gives it a temporary canonical name.
 - The `OK` line names the engine and any fallback; `--strict` fails on WARNs; `--keep-aux`, `--dry-run`, `--verbose` (the exact Pandoc/engine command). [docs]
 - Assembled Markdown with embedded metadata resolves Pandoc key aliases in each layer before merging (D78). For `--unpack`, `pdfmd-options.origin` records where the winning canonical key came from. [docs]
 - The CLI accepts named `--input` and positional files and folders together in command-line order. A later positional run must reach the batch planner as inputs while preserving arguments already forwarded with Pandoc options. [docs]

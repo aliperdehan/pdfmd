@@ -54,6 +54,26 @@ class DocumentPins(unittest.TestCase):
             self.assertTrue((root / "alternate.used").exists())
 
 
+    def test_pandoc_runs_the_renamed_typst_pin(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            (root / "input.md").write_text("Ordinary source.\n", encoding="utf-8")
+            pin = root / "typst alternate"
+            pin.write_text(f"#!{sys.executable}\n"
+                           "import pathlib, sys\n"
+                           "if '--version' in sys.argv:\n"
+                           "    print('typst 0.13.0')\n"
+                           "else:\n"
+                           "    pathlib.Path('pinned.used').touch()\n"
+                           "    pathlib.Path(sys.argv[-1]).write_bytes(b'%PDF-1.7')\n", encoding="utf-8")
+            pin.chmod(0o755)
+            cli = [sys.executable, str(ROOT / "scripts" / "pdfmd"), "input.md", "-e", "typst",
+                   "--typst-path", str(pin), "--no-stamp", "--no-backup", "--no-shrink"]
+            done = subprocess.run(cli, cwd=root, capture_output=True, encoding="utf-8")
+            self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+            self.assertTrue((root / "pinned.used").is_file())
+            self.assertEqual((root / "input.pdf").read_bytes(), b"%PDF-1.7")
+
     def test_non_executable_pandoc_pins_fall_back_to_path(self):
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)

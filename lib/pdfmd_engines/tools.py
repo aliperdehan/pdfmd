@@ -10,10 +10,12 @@ import re
 import shutil
 import subprocess
 import sys
-from contextlib import contextmanager
+from contextlib import ExitStack, contextmanager
 from contextvars import ContextVar
-from functools import lru_cache
+from functools import cache, lru_cache
 from pathlib import Path
+from tempfile import TemporaryDirectory
+from typing import Callable
 
 from pdfmd_base import core
 from pdfmd_base import spelling
@@ -53,6 +55,7 @@ TOOL_WARNED: set[str] = set()
 
 TOOL_KEYS = tuple(item[0] for item in FOUND_TOOLS.values() if item[0])
 TOOL_PINS = ContextVar("tool_pins", default={})
+PANDOC_TYPST: ContextVar[Callable[[], str | None]] = ContextVar("pandoc_typst", default=lambda: None)
 
 
 def pinned_program(program: str) -> str | None:
@@ -143,18 +146,27 @@ def tool_paths(document: Path | None = None, metadata_files=(), *, directory: Pa
     pandoc_changed = False
     if old_pandoc != new_pandoc or (new_pandoc is None and updates.get("PATH") != previous.get("PATH")):
         pandoc_changed = which("pandoc") != (new_pandoc or shutil.which("pandoc", path=updates.get("PATH")))
-    cache = {}
+    probe_cache = {}
     if pandoc_changed:
         for key in ("_PANDOC_INFO", "_PANDOC_HELP"):
-            cache[key] = getattr(core, key)
+            probe_cache[key] = getattr(core, key)
             setattr(core, key, None)
         extensions = core._PANDOC_EXTENSIONS.copy()
         core._PANDOC_EXTENSIONS.clear()
     path_token = CARD_PATH.set(engine_card_path())
     token = TOOL_PINS.set(pins)
     try:
-        os.environ.update(updates)
-        yield
+        with ExitStack() as stack:
+            @cache
+            def typst_for_pandoc():
+                return pandoc_typst_path(pinned_program("typst"), stack)
+
+            typst_token = PANDOC_TYPST.set(typst_for_pandoc)
+            try:
+                os.environ.update(updates)
+                yield
+            finally:
+                PANDOC_TYPST.reset(typst_token)
     finally:
         TOOL_PINS.reset(token)
         CARD_PATH.reset(path_token)
@@ -163,11 +175,30 @@ def tool_paths(document: Path | None = None, metadata_files=(), *, directory: Pa
                 os.environ.pop(key, None)
             else:
                 os.environ[key] = value
-        for key, value in cache.items():
+        for key, value in probe_cache.items():
             setattr(core, key, value)
         if pandoc_changed:
             core._PANDOC_EXTENSIONS.clear()
             core._PANDOC_EXTENSIONS.update(extensions)
+
+
+def pandoc_typst_path(executable: str | None, stack: ExitStack) -> str | None:
+    """Give Pandoc the basename it uses to identify its Typst PDF engine."""
+    if executable is None or Path(executable).name in ("typst", "typst.exe"):
+        return executable
+    folder = Path(stack.enter_context(TemporaryDirectory(prefix="pdfmd-typst-")))
+    alias = folder / ("typst.exe" if os.name == "nt" else "typst")
+    try:
+        alias.symlink_to(executable)
+    except OSError:
+        if os.name != "nt":
+            raise
+        # Windows can deny symlink creation even when the pinned executable is readable.
+        try:
+            os.link(executable, alias)
+        except OSError:
+            shutil.copy2(executable, alias)
+    return str(alias)
 
 
 def pinned_command(arguments):
@@ -177,7 +208,10 @@ def pinned_command(arguments):
     program, *rest = arguments
     fixed = pinned_program(str(program))
     if str(program) in ("pandoc", "pandoc.exe", pinned_program("pandoc")):
-        if typst := pinned_program("typst"):
+        uses_typst = "--pdf-engine=typst" in rest or any(
+            flag == "--pdf-engine" and value == "typst" for flag, value in zip(rest, rest[1:])
+        )
+        if uses_typst and (typst := PANDOC_TYPST.get()()):
             rest = [f"--pdf-engine={typst}" if arg == "--pdf-engine=typst" else
                     typst if arg == "typst" and index and rest[index - 1] == "--pdf-engine" else arg
                     for index, arg in enumerate(rest)]

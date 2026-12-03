@@ -1,5 +1,13 @@
 # Changelog — pdfmd.py
 
+## v3.34.298 — 2026-12-03
+
+Pre-edit state: commit `753ee6d`. Pandoc identifies its Typst engine by
+basename, so a renamed Typst pin passed the version probe but failed the PDF build.
+Give Pandoc a temporary canonical name for the same pin. A Python stand-in with
+a space in its filename fails before and builds through pdfmd with Pandoc 3.13
+and 3.1.3 after the fix. The Windows link and copy fallback was not run on Windows.
+
 ## v3.34.297 — 2026-12-03
 
 Pre-edit state: commit `2a481c1`.
