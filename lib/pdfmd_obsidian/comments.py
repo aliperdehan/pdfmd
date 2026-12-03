@@ -14,7 +14,7 @@ from __future__ import annotations
 import re
 from typing import NamedTuple
 
-from pdfmd_base.markdown import PARAGRAPH_BOUNDARY_RE, continue_containers, open_containers
+from pdfmd_base.markdown import FENCE_RE, PARAGRAPH_BOUNDARY_RE, continue_containers, open_containers
 
 # What a `%%` is not looked for in, leftmost match first: front matter, fenced code (an unclosed fence runs to the end, as in
 # CommonMark), an HTML comment, display math, inline code, inline math.
@@ -39,11 +39,20 @@ def _indented_code(text: str):
     """Offsets of code lines, measuring indentation inside all enclosing containers."""
     containers = []
     boundary, in_code = True, False
-    start = 0
+    fence = ""
+    end = 0
     for line in text.split("\n"):
+        start = end
         end = start + len(line) + 1
         relative, continued = continue_containers(line.expandtabs(4), containers)
         left_container = continued < len(containers)
+        if fence:
+            if not left_container:
+                closing = FENCE_RE.match(relative)
+                if closing and closing[2].startswith(fence) and not closing[3].strip():
+                    fence = ""
+                continue
+            fence = ""
         del containers[continued:]
         relative = open_containers(relative, containers, paragraph_open=not (boundary or in_code or left_container))
         if left_container or continued < len(containers):
@@ -57,8 +66,10 @@ def _indented_code(text: str):
             if in_code:
                 yield start, end
             else:
-                boundary = bool(PARAGRAPH_BOUNDARY_RE.match(body.rstrip("\r")))
-        start = end
+                opening = FENCE_RE.match(relative)
+                if opening and (opening[2][0] == "~" or "`" not in opening[3]):
+                    fence = opening[2]
+                boundary = bool(fence or PARAGRAPH_BOUNDARY_RE.match(body.rstrip("\r")))
 
 
 def _marks(text: str) -> list[int]:

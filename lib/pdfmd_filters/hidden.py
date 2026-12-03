@@ -6,7 +6,7 @@ import re
 from pdfmd_base import core
 
 from pdfmd_base import pandoc_run
-from pdfmd_base.markdown import ATX_START_RE, THEMATIC_BREAK_RE, open_containers
+from pdfmd_base.markdown import ATX_START_RE, FENCE_RE, THEMATIC_BREAK_RE, open_containers
 from pdfmd_log import emit
 
 
@@ -28,7 +28,7 @@ def ranges(text):
     Keep source offsets (and hence the spelling of everything outside a removed
     container). Balance nested divs and brackets; do not parse a code example.
     """
-    from pdfmd_check.lint import FENCE_RE, mask_code
+    from pdfmd_check.lint import mask_code
 
     _, body = core.split_front_matter(text)
     offset = len(text) - len(body)

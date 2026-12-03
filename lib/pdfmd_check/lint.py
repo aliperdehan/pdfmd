@@ -11,7 +11,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Callable
 
-from pdfmd_base.markdown import PARAGRAPH_BOUNDARY_RE, LIST_MARKER_RE, continue_containers, open_containers
+from pdfmd_base.markdown import FENCE_RE, PARAGRAPH_BOUNDARY_RE, LIST_MARKER_RE, continue_containers, open_containers
 
 try:
     from pdfmd_yaml_support import yaml
@@ -109,7 +109,6 @@ class Bibliography:
 # --- Reading the text ------------------------------------------------------------------------------------------
 
 FRONT_RE = re.compile(r"\A\ufeff?---[ \t]*\n(?P<yaml>.*?)\n(?:---|\.\.\.)[ \t]*(?:\n|$)", re.DOTALL)
-FENCE_RE = re.compile(r"^( {0,3})(`{3,}|~{3,})(.*)$")
 HTML_DIV_RE = re.compile(r"^ {0,3}</?div(?=[ \t\r]|/?>|$)", re.I)
 PRE_BLOCK_RE = re.compile(r"(?ims)^ {0,3}<pre(?=[\s>])[^>]*>.*?</pre\s*>")
 INLINE_TOKEN_RE = re.compile(r"<!--|(`+)")

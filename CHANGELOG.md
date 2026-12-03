@@ -1,5 +1,13 @@
 # Changelog — pdfmd.py
 
+## v3.34.352 — 2026-12-03
+
+Pre-edit state: commit `7e2a6e0`. The Obsidian indentation scan treated a fenced block
+closer as prose, so an ordered item starting at 20 could lose its literal percent
+delimiters. Track the fence in its container and retain the paragraph boundary at the
+closer. Backtick and tilde cases with a longer closer fail before and pass after. All 14
+comment tests pass.
+
 ## v3.34.351 — 2026-12-03
 
 Pre-edit state: commit `37cbe57`. An unmarked block start after an unclosed quoted hide

@@ -88,6 +88,12 @@ class HideComments(unittest.TestCase):
                 self.assertEqual(result.text, code + "\n\nStill visible .\n")
                 self.assertEqual((result.count, result.unclosed), (1, []))
 
+    def test_closed_fence_ends_paragraph_before_indented_list_code(self):
+        for fence in ("```", "~~~"):
+            with self.subTest(fence=fence):
+                text = f"{fence}text\nexample\n{fence * 2}\n20.     %%literal%%\n"
+                self.assertEqual(self.hidden(text), text)
+
     def test_only_list_markers_that_interrupt_a_paragraph_protect_comments(self):
         for marker in ("20.", "20)", "1.", "1)", "-"):
             with self.subTest(marker=marker):
