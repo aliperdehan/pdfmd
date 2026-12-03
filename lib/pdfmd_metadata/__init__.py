@@ -123,7 +123,7 @@ def metadata_sources(document, no_auto=None, metadata_request=None) -> bool:
             requested = ([] if core.auto_disabled(disabled, "metadata")
                          else core.option_names(core.frontmatter_pdfmd_options(document), "yaml") or None)
         found = core.find_metadata(document.parent, requested, document_stem=document.stem, document=document,
-                                   discover=not core.discovery_disabled(disabled, "metadata"))
+                                   discover=requested is not None or not core.discovery_disabled(disabled, "metadata"))
         files = [] if found is None or found is core.AUTO_METADATA_DISABLED else found if isinstance(found, list) else [found]
         print("metadata sources (strongest first):")
         for file in core.metadata_files_by_priority(files):

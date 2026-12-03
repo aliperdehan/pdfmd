@@ -1,5 +1,12 @@
 # Changelog — pdfmd.py
 
+## v3.34.272 — 2026-12-03
+
+Pre-edit state: commit `226659c`. The text configuration report applied the discovery
+switch to files named with -y. Apply the same condition as the build so explicit metadata
+appears in the report. CLI regressions check explicit-only discovery, bare -y and disabled
+automatic metadata.
+
 ## v3.34.271 — 2026-12-03
 
 Pre-edit state: commit `f7a3354`. A folder metadata filename was treated as an inherited

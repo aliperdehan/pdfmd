@@ -1821,6 +1821,8 @@ and folder settings keep their existing precedence above both files.
 romanization packs of the lookup (below --translit and PDFMD_TRANSLIT).
 --init-config writes a commented user template. `--show-config` shows both
 sources when present, and `--which` names the per-install file when present.
+The text report for a document lists metadata sources, including files
+named with `-y` when automatic metadata discovery is off.
 `pdfmd --setup` edits it from a menu (v3.23.6; v3.27.0: every flag and every
 pdfmd-options key is either one of its rows or in its list of what it leaves
 out on purpose, with the reason -- `o` shows that list; pdfmd_setup/inventory.py

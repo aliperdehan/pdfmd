@@ -278,6 +278,15 @@ class Builds(Fixture):
                 self.assertNotIn('project/metadata/metadata.yaml', done.stdout.replace('\\', '/'))
                 self.assertEqual('explicit.yaml' in done.stdout, expected)
 
+    def test_show_config_keeps_named_metadata_with_explicit_only_discovery(self):
+        self.doc.write_text('---\npdfmd-options: {auto: {metadata: explicit-only}}\n---\nBody.\n', encoding='utf-8')
+        explicit = self.write('explicit.yaml', 'author: Explicit\n')
+        done = subprocess.run([sys.executable, str(ROOT / 'scripts/pdfmd'), str(self.doc), '--show-config', '-y', str(explicit)],
+                              cwd=self.root, env=self.env, stdin=subprocess.DEVNULL, capture_output=True, text=True)
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.assertIn('explicit.yaml', done.stdout)
+        self.assertNotIn('project/metadata/metadata.yaml', done.stdout.replace('\\', '/'))
+
     def test_parent_automatically_named_preamble_and_filter_use_existing_safety_rules(self):
         self.doc.write_text('% Title\n\nOriginal\n')
         self.write('project/metadata/doc.lua',

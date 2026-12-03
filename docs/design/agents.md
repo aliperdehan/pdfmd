@@ -1,5 +1,5 @@
 # Design: pdfmd for agents and the one result format (draft 1, public-safe body)
-True as of pdfmd 3.34.257 (2026-12-03; stale picture destinations checked).
+True as of pdfmd 3.34.272 (2026-12-01; fact-parity audit that day). Re-check: names, files and versions against the checkout (the maintainer's script).
 Marks: [exists] found in the checkout by that script; [docs] documented (docs/agents.md, README, docs/reference.md, `--help`, the `--setup` registry); [entry] only in an old entry, never re-checked.
 History: notes entries 3ff (two reviews by an outside agent), 3fk (a second hands-on review), 3dn (build time and record), 3dj item 5 + N146 (the chatter ladder), 3bh (`--show-config`/`--doctor --json`), 3do S3 (`--serve`/`--api`), 3dg (agent surfaces), D155/N157 (the Colophon API and plug-ins), D158 (assistant), N156.
 
@@ -11,6 +11,9 @@ History: notes entries 3ff (two reviews by an outside agent), 3fk (a second hand
 - Principle (D155, irspec's roadmap too): the command line is the ONE capability surface; the GUI invents nothing the CLI cannot do; a change a person makes by clicking must be a change an agent can make by typing.
 
 ## 2. The proposal that six entries share (decision A of the roadmap)
+The existing text report from `--show-config DOCUMENT` lists explicitly
+selected metadata files even when the document disables automatic metadata discovery.
+
 ONE structured RESULT RECORD per run, versioned and additive-only (never remove or change the meaning of a field), from which the human line and every other view are RENDERED. Today about 215 print sites write their own sentences, so each feature re-invents the wording (the drift the author noticed). The same record would serve: `--json` for a build, `--api` build results (Colophon S3), `--doctor --json`, `--check --json`, `--explain CODE`, the build record, an MCP/tool-schema front-end (N157), the assistant's tools (D158) and irspec's `--json` (its schema doc says `kind` from the start).
 Proposed fields (not decided): `status` (ok | degraded | failed), `output` paths, `engine_requested`/`engine_used`, `fallbacks`, `pages`, `fonts`, `warnings` with stable codes and source line, `record` path, timings, `api` version. `--json` prints ONE object on stdout and nothing else; chatter goes to stderr.
 Exit codes: today 0 ok / 1 failed (and 2 usage); a "degraded" success (a fallback engine, a substituted font) hides behind an `OK` line and exit 0. The outside reviewer proposed exit 3; scripts treat any non-zero as failure, so it can only be OPT-IN (a setting or the agent profile). The question is ANSWERED by D170 (2026-12-01): exit 3 = degraded is opt-in only (N144 #10-13 stay open for the other items).
