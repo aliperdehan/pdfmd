@@ -23,7 +23,8 @@ class AgentProfile(unittest.TestCase):
         scratch = tempfile.TemporaryDirectory()
         self.addCleanup(scratch.cleanup)
         self.root = Path(scratch.name)
-        self.config = self.root / "config.yaml"
+        self.config = self.root / "user" / "config.yaml"
+        self.config.parent.mkdir()
         self.source = self.root / "article.md"
         self.source.write_text("# A document\n", encoding="utf-8")
         self.env = {**os.environ, "PDFMD_CONFIG": str(self.config), "PDFMD_NO_PROMPT": "1",
@@ -183,7 +184,9 @@ with patch.object(pdfmd, "engine_executable", return_value=sys.executable), \
         self.assertNotIn("Folder title", rendered)
         isolated = self.call("--profile", "agent", *base, "--rewrite")
         self.assertEqual(isolated.returncode, 0, isolated.stderr)
-        self.assertNotIn("Discovered title", output.read_text(encoding="utf-8"))
+        rendered = output.read_text(encoding="utf-8")
+        self.assertNotIn("Discovered title", rendered)
+        self.assertNotIn("Folder title", rendered)
 
     def test_explicit_diagnostic_destinations(self):
         self.source.write_text("---\npdfmd-options: {history: {store: file}, build-log: on, log: implicit.log}\n---\nText\n",

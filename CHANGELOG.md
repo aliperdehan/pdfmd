@@ -1,5 +1,13 @@
 # Changelog — pdfmd.py
 
+## v3.34.413g — 2026-12-03
+
+Pre-edit state: commit `a174b713`. The fixture put project metadata.yaml
+beside the user config, where pdfmd treats it as global metadata. Move the user config
+into its own directory and check that the unnamed isolated build excludes both project
+titles. Using a canonical temporary directory reproduces the CI title mismatch on this
+tree. The corrected fixture passes with Pandoc 3.1.3 and 3.13.
+
 ## v3.34.413f — 2026-12-03
 
 Pre-edit state: commit `f3c58d6b`. The ordering test already controls the TeX
