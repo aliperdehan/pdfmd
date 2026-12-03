@@ -1,5 +1,11 @@
 # Changelog — pdfmd.py
 
+## v3.34.336e — 2026-12-03
+
+Pre-edit state: commit `58de61b`. Explain descriptive format-2 requires metadata and the
+PDF stamp default. A real PDF build confirmed that Poppler's pdfinfo -custom shows both
+Info keys. The documentation-consistency and changelog-wrap tests pass.
+
 ## v3.34.336d — 2026-12-03
 
 Pre-edit state: commit `45b3a3b`. Describe the binary excerpt PDF API response, Obsidian

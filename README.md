@@ -3959,8 +3959,9 @@ no-auto: [margin]              # pdfmd defaults the kit takes over (v3.32.8), se
 markup-off: [landscape]        # kinds of universal markup the kit switches off (v3.33.68), see below
 ```
 
-Every path stays inside the kit's folder. `settings:`, `requires:` and `options:` are reserved for later; any other unknown
-key is a warning, not a stop. Several faults are listed together.
+Every path stays inside the kit's folder. In format 1, `settings:`, `requires:` and `options:` are reserved.
+In format 2, `requires:` is descriptive metadata shown by `--kits`. pdfmd does not enforce those requirements.
+Unknown keys produce a warning. Several faults are listed together.
 
 **Resource folders for a template kit.** To organise a kit's library, metadata
 and assets in separate folders, declare them in the format-2 manifest.
@@ -4116,7 +4117,7 @@ document is applied by name, and the filter the build ran is already in the sour
 
 ## Build stamps, history and snapshots
 
-All are off by default.
+Source stamps, history files and backups are off by default. PDF metadata stamping is on by default.
 
 - **`--stamp`** keeps a `BUILD NOTES` HTML comment at the end of the `.md`
   up to date. It records when the document was compiled and with which
@@ -4180,9 +4181,8 @@ ever lost; it keeps the build notes and history of the file as it is now, and ad
 `pdfmd --init-backups report.md` turns all of this on for a document: backups and a history file, set in its front
 matter under an `AUTO GENERATED` comment (`--global` for every document), and a first copy.
 
-Separately, when `pypdf` is installed, every PDF built by `pdfmd` gets two
-hidden metadata keys, `PdfmdVersions` and `PdfmdBuildDate`, which you can
-read with `pdfinfo -meta`. Turn this off with `--no-stamp-pdf-metadata`.
+When `pypdf` is installed, pdfmd writes `PdfmdVersions` and `PdfmdBuildDate` into the built PDF's Info dictionary.
+Read them with Poppler's `pdfinfo -custom FILE.pdf`. Turn this off with `--no-stamp-pdf-metadata`.
 
 ## Reference
 
