@@ -1,4 +1,5 @@
 # Design: output routes, engines and pictures (draft 1, public-safe body)
+True as of pdfmd 3.34.274 (2026-12-01; fact-parity audit that day). Re-check: names, files and versions against the checkout (the maintainer's script).
 True as of pdfmd 3.34.273 (2026-12-01; fact-parity audit that day). Re-check: names, files and versions against the checkout (the maintainer's script).
 True as of pdfmd 3.34.270 (2026-12-01; fact-parity audit that day). Re-check: names, files and versions against the checkout (the maintainer's script).
 Updated for pdfmd 3.34.269 (2026-12-03; fact-parity audit at 3.34.195). Re-check: names, files and versions against the checkout (the maintainer's script).
@@ -34,6 +35,8 @@ History: notes entries 3ac-3bg (3.28-3.29 releases), D15/D25/D27 (Typst parity, 
 ## 3. Office, Calibre, e-books, slides
 - Cropped Word and ODT exports use the build's resolved metadata for crop
   and output planning, including metadata selected by the document class.
+- Batch metadata lookup caches each resolved source path with its case
+  preserved, so case-distinct files can select different presentation styles.
 - Archive finishing runs after a successful writer. A failing Pandoc filter leaves an earlier Office archive alone.
 - Office (docx/odt/pptx through Pandoc, with reference documents discovered or named; LibreOffice for PDFs and conversions): `soffice-timeout` (300 s; 0 = never run soffice; negative = no limit), `soffice-path`, `odt.engine`; LibreOffice crashes under the Codex sandbox, so pdfmd treats it as not installed there (the test/night config). A Word running head from metadata (D59/D100) is built; metadata interpolated into XML replacements escapes both attribute quote characters as well as XML markup. Real LibreOffice checks are gate-only (outside the sandbox).
 - Calibre (`-e calibre`, e-book targets azw3/mobi/kepub/…): Pandoc stays the Markdown reader (math, citations, filters) and writes EPUB/HTML; Calibre makes what Pandoc cannot; Calibre reads `.md` itself only when there is no Pandoc (no math). fb2 stays Pandoc. `--install calibre` (system package manager default, else a checked download). A Calibre 9.16 outline fix and its CI workflow exist. [entry]

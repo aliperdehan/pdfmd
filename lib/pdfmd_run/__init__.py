@@ -709,7 +709,7 @@ def _run_main(tools, document_tools, argv, excerpts) -> None:
         has ``announce``: a batch looks every file up before building any (announce=False) and announces each file's
         metadata when it builds it, so each file's FOUND line lists its own files (v3.34.34)."""
         directory = file.parent.resolve()
-        cache_key = (directory, file.name.casefold())
+        cache_key = str(file.resolve())
         if cache_key not in metadata_by_dir:
             if (document_class is None and not args.batch
                     and file.suffix.lower() not in core.OFFICE_INPUT_EXTENSIONS):

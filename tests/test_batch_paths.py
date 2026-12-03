@@ -135,6 +135,52 @@ class Checkout(unittest.TestCase):
         self.assertNotIn("Traceback", done.stdout + done.stderr)
         self.assertIn("soffice", (done.stdout + done.stderr).lower())
 
+    def test_metadata_cache_keeps_the_case_of_each_source_path(self):
+        # Exercise batch planning even on a volume that cannot store both names.
+        script = """
+import sys
+from unittest.mock import patch
+
+sys.path.insert(0, sys.argv[1])
+import pdfmd
+import pdfmd_batch
+from pdfmd_run import _run_command
+
+def options(path):
+    return {"yaml": path.name + ".yaml"}
+
+def metadata(directory, requested, **kwargs):
+    return directory / requested[0]
+
+def batch(core, *, metadata_for, paths, **kwargs):
+    for path in paths:
+        assert metadata_for(path, announce=False).name == path.name + ".yaml", path
+    return []
+
+with patch.object(pdfmd_batch, "collect_inputs", lambda core, paths, *args: paths), \\
+     patch.object(pdfmd_batch, "run", batch), patch.object(pdfmd, "find_metadata", metadata), \\
+     patch.object(pdfmd, "frontmatter_pdfmd_options", options), \\
+     patch.object(pdfmd, "effective_no_auto", return_value=None):
+    _run_command(["-b", "Deck.md", "deck.md", "--stop-at", "tex"], None)
+"""
+        done = subprocess.run([sys.executable, "-c", script, str(ROOT)], cwd=self.work,
+                              env=self.environment, capture_output=True, encoding="utf-8")
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+
+    @unittest.skipUnless(shutil.which("pandoc"), "needs Pandoc")
+    def test_case_distinct_inputs_use_their_own_presentation_metadata(self):
+        upper, lower = self.work / "Deck.md", self.work / "deck.md"
+        upper.write_text("---\npdfmd-options: {yaml: slides.yaml}\n---\n# Slides\n", encoding="utf-8")
+        if lower.exists():
+            self.skipTest("requires case-sensitive source and destination paths")
+        lower.write_text("---\npdfmd-options: {yaml: article.yaml}\n---\n# Article\n", encoding="utf-8")
+        (self.work / "slides.yaml").write_text("pdfmd-options: {presentation: true}\n", encoding="utf-8")
+        (self.work / "article.yaml").write_text("title: Article\n", encoding="utf-8")
+        done = self.run_pdfmd("-b", upper.name, lower.name, "--stop-at", "tex")
+        self.assert_built(done, 2, suffix=".tex")
+        self.assertIn("{beamer}", upper.with_suffix(".tex").read_text(encoding="utf-8"))
+        self.assertNotIn("{beamer}", lower.with_suffix(".tex").read_text(encoding="utf-8"))
+
     def test_explicit_files_with_source_attachments(self):
         done = self.run_pdfmd("-b", *self.names, "-e", "inkmd", "--attach-source")
         self.assert_built(done, 2)

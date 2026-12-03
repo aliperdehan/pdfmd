@@ -1,5 +1,13 @@
 # Changelog — pdfmd.py
 
+## v3.34.274 — 2026-12-03
+
+Pre-edit state: commit `8775683`. The batch cache folded source names to lowercase,
+causing case-distinct files to share metadata. Key the cache by the case-preserving
+resolved source path. The batch planning regression simulates case-distinct paths; the
+Pandoc build regression requires a case-sensitive filesystem, which was unavailable
+locally.
+
 ## v3.34.273 — 2026-12-03
 
 Pre-edit state: commit `b73e2ec`. Final output planning rediscovered metadata without the
