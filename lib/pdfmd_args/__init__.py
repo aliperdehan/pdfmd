@@ -637,6 +637,7 @@ def build_parser() -> argparse.ArgumentParser:
                         help="Pandoc source format override (no short flag: -f is --font). Only needed "
                              "when Pandoc's own extension-based guess is wrong, e.g. a .txt file that "
                              "is actually reStructuredText: --from rst. Use --from md to read any extension as Markdown. "
+                             "The md alias also takes extension modifiers such as md+smart. "
                              "With .hst history on, changes of the automatic "
                              "reader warn; an explicit --from or pdfmd-options reader never warns")
     parser.add_argument("--install", nargs="?", const="", type=core.install_kind, metavar="KIND",

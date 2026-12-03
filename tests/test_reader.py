@@ -26,6 +26,17 @@ from pandoc_support import needs_pandoc  # noqa: E402
 
 
 class ReaderNeeds(unittest.TestCase):
+    def test_markdown_reader_alias_matches_a_complete_reader_specification(self):
+        parser = pdfmd.build_parser()
+        for spec, expected in (
+            ("md", "markdown"), ("MD+smart-fenced_code_blocks", "markdown+smart-fenced_code_blocks"),
+            ("md-reader.lua", "md-reader.lua"), ("MD-reader.lua+smart", "MD-reader.lua+smart"),
+            ("md+reader.lua", "md+reader.lua"), ("md-reader with spaces.lua", "md-reader with spaces.lua"),
+            ("adoc", "adoc"),
+        ):
+            with self.subTest(spec=spec):
+                self.assertEqual(parser.parse_args(["--from", spec]).from_format, expected)
+
     """What a file with no front matter uses that gfm does not read (v3.32.5): an extension gfm takes, or Pandoc's own reader."""
 
     def needs(self, text):
@@ -77,6 +88,16 @@ class CommandLine(unittest.TestCase):
 
     def write(self, name, text):
         (self.directory / name).write_text(text, encoding="utf-8")
+
+    def test_a_custom_reader_named_like_the_markdown_alias(self):
+        self.write("a.md", "Ordinary source.\n")
+        self.write("md-reader.lua", 'Extensions = {smart = true}\n'
+                   'function Reader() return pandoc.Pandoc({pandoc.Para({pandoc.Str("Custom output")})}) end\n')
+        for reader in ("md-reader.lua", "md-reader.lua+smart"):
+            with self.subTest(reader=reader):
+                done = self.run_pdfmd("a.md", "--from", reader, "--to", "html", "--strict", "--no-backup", "--no-stamp")
+                self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+                self.assertIn("Custom output", (self.directory / "a.html").read_text(encoding="utf-8"))
 
     def test_what_gfm_can_take_is_added_to_it_and_nothing_is_said_but_in_verbose(self):
         self.write("a.md", "# Water\n\nH~2~O\n")

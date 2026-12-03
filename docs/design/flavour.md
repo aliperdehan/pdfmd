@@ -1,4 +1,5 @@
 # Design: flavours and extra syntax (draft 1, public-safe body)
+Updated for pdfmd 3.34.267 (2026-12-03; fact-parity audit at 3.34.195). Re-check before trusting: the maintainer's check script tests names, files and the version; it does NOT test behaviour.
 Updated for pdfmd 3.34.263 (2026-12-03; fact-parity audit at 3.34.195). Re-check before trusting: the maintainer's check script tests names, files and the version; it does NOT test behaviour.
 True as of pdfmd 3.34.249 (2026-12-03; hiding and source stripping updated). Re-check before trusting: the maintainer's check script tests names, files and the version; it does NOT test behaviour.
 Marks: [exists] = the named setting/file/test was found in the checkout by that script (says nothing about behaviour); [docs] = behaviour stated in README / docs/reference.md / the `--setup` registry; [entry] = only in an old entry or in the read-only audit of 2026-11-29 ("the audit"), never re-checked (may be stale). An unmarked statement is from entries.
@@ -15,6 +16,8 @@ History: the maintainer's notes, entries 3ee, 3eo, 3ep, 3eq, 3er, 3es, 3ex, 3fh,
 - Nothing in this theme is hardcoded: every choice is a setting; defaults are in the `--setup` registry.
 
 ## 2. How a file's reader is decided (lib/pdfmd_reader, READER_NEEDS) [exists; behaviour: docs/entries]
+The CLI's `md` alias expands a complete Markdown reader specification such as `md+smart`. A name such as `md-reader.lua` is passed to Pandoc as a custom reader. [docs]
+
 1. YAML front matter (Pandoc's own rule: blank lines first allowed, `---` followed by a non-blank line, a closing `---` or `...`; a lone `---` thematic rule is NOT front matter), a `%` title block, or a metadata file BESIDE the document -> Pandoc's Markdown reader.
    A GLOBAL metadata file, the folder layers and presets do NOT count as "linked" (since 3.32.4); before that, on a machine with a global file every document was read as Pandoc markdown.
 2. Otherwise the file is read as gfm, plus extensions a detector finds in the PROSE only (fenced code, inline code, math, HTML comments are stripped from the view): subscript, superscript, attributes + bracketed spans, fenced divs, definition lists, fancy lists (two consecutive lettered/roman markers: "I. Introduction" alone stays text), raw attribute.

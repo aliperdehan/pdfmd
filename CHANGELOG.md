@@ -1,5 +1,13 @@
 # Changelog — pdfmd.py
 
+## v3.34.267 — 2026-12-03
+
+Pre-edit state: commit `0b73086`. The `md` reader alias rewrote the start of custom Lua
+filenames when it mistook a hyphen or plus for an extension modifier. Match a complete
+built-in reader specification. Parser and HTML build regressions failed before the
+fix and pass with Pandoc 3.13 and 3.1.3. They cover mixed case, built-in modifiers and
+a Lua reader with and without a modifier.
+
 ## v3.34.266 — 2026-12-03
 
 Pre-edit state: commit `97f341f`. Engine discovery passed scalar `pdfmd-options` metadata to

@@ -229,7 +229,8 @@ MARKDOWN_LIKE_SUFFIXES = (".md", ".markdown", ".mdown", ".mkd", ".txt", "")
 
 def markdown_reader_alias(value: str) -> str:
     """The .md name for Pandoc's markdown reader, including extension modifiers."""
-    return re.sub(r"^md(?=$|[+-])", "markdown", value, flags=re.IGNORECASE)
+    spec = re.fullmatch(r"md((?:[+-][a-z0-9_]+)*)", value, flags=re.IGNORECASE)
+    return "markdown" + spec[1] if spec else value
 
 
 def lua_reader_parts(value: str) -> tuple[str, str] | None:

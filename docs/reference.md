@@ -32,6 +32,8 @@ the reader from that extension on its own; --from overrides it for the
 rare case Pandoc guesses wrong (no short flag: -f is already --font).
 Use `--from md` (short for `--from markdown`) to read Markdown with any
 extension, for example `pdfmd notes.tex --from md`.
+The alias accepts Pandoc extension modifiers such as `md+smart`. A custom
+Lua reader may have a filename such as `md-reader.lua`.
 .qmd (Quarto) is a special case: it's handed off to the `quarto` CLI
 instead of Pandoc, since Pandoc can't execute Quarto's R/Python/Julia
 code chunks and would silently drop figures and computed output.
