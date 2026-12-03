@@ -11,6 +11,7 @@ import re
 from dataclasses import dataclass, replace
 
 from pdfmd_base import spelling
+from pdfmd_config.limits import LIMITS, permission
 
 
 @dataclass(frozen=True)
@@ -34,6 +35,7 @@ ON_OFF = (("on", "yes"), ("off", "no"))
 # What a build does when a setting is not set: the words the screens print beside "default", for every setting whose
 # `default` is not itself one of its choices. Checked by tests/test_setup.py: a setting with neither is a bug.
 UNSET = {
+    **{f"options.{permission(name)}": "off: project files may only tighten this limit" for name in LIMITS},
     "options.version-check": "off", "options.version-check-cache-hours": "24 hours",
     "author": "none", "lang": "none",
     "papersize": "US Letter (A4 in WeasyPrint)", "fontsize": "10 pt LaTeX, 11 pt Typst",
@@ -115,7 +117,7 @@ UNSET = {
 }
 
 # Settings that belong to this computer, not to a folder: a folder's setup (pdfmd --setup DIR) cannot set them.
-MACHINE = frozenset({"setup-ui", "translit", "disabled", "user-path", "kits", "options.cache.max-mb",
+MACHINE = frozenset({*(f"options.{permission(name)}" for name in LIMITS),"setup-ui", "translit", "disabled", "user-path", "kits", "options.cache.max-mb",
                      "options.version-check", "options.version-check-cache-hours"})
 
 # What `pdfmd --setup DIR` offers (v3.29.29), by the key of the row: the `options:` a document's build reads through its folder
@@ -950,6 +952,9 @@ def _settings(choice, text, no_auto_kinds, setup_ui_choices, on_off) -> list[Set
         text("options.image-background", "Background of exported pages", "A colour name or hex colour such as #ddeeff. "
              "Transparent uses the format's default. Per run: --image-background.", "Output"),
         # -- checks and limits
+        *(choice(f"options.{permission(name)}", f"Let project files raise {name}", on_off, "",
+                 "User config only. For just one run, use --allow-document-limits.",
+                 "Checks and limits") for name in LIMITS),
         choice("options.chatter", "How much a build says",
                (("off", "errors on stderr"), ("result", "the final OK line"), ("warnings", "results, warnings and errors"),
                 ("normal", "usual build output"), ("verbose", "discovery and commands"), ("debug", "engine diagnostics too")),

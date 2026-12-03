@@ -676,6 +676,18 @@ class Completeness(unittest.TestCase):
         fields |= {f"office.{key}" for key in pdfmd.OFFICE_OPTION_KEYS}
         self.assertEqual(sorted(fields - set(inventory.OPTIONS)), [])
 
+    def test_document_limit_permissions_have_user_setup_rows(self):
+        from pdfmd_config.limits import LIMITS, permission
+
+        indexed = {setting.key: setting for setting in SETTINGS}
+        allowed, _ = registry.folder_split(SETTINGS)
+        for name in LIMITS:
+            key = permission(name)
+            row = indexed[inventory.OPTIONS[key]]
+            self.assertEqual(row.scope, "machine")
+            self.assertIn("off", row.unset)
+            self.assertNotIn(row, allowed)
+
     def test_every_setting_has_a_scope(self):
         for setting in SETTINGS:
             self.assertIn(setting.scope, ("any", "machine"), setting.key)

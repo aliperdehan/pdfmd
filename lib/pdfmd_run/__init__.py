@@ -22,7 +22,7 @@ from pathlib import Path
 
 from pdfmd_base import core
 from pdfmd_base import UsageError, result_event
-from pdfmd_log import (CHATTER, chatter_scope, document_chatter, emit, emit_outcome, parse_mutes,
+from pdfmd_log import (CHATTER, MUTED, chatter_scope, document_chatter, emit, emit_outcome, parse_mutes,
                        select_chatter, summary, transcript, visible, verbose_output)
 
 
@@ -105,8 +105,9 @@ def run_main() -> None:
 @summary.scope(display=True)
 def _run_command(argv, excerpts) -> None:
     from pdfmd_output import stale
+    from pdfmd_config.limits import scope
 
-    with stale.track(), ExitStack() as tools, ExitStack() as document_tools:
+    with scope(), stale.track(), ExitStack() as tools, ExitStack() as document_tools:
         _run_main(tools, document_tools, argv, excerpts)
 
 
@@ -164,7 +165,12 @@ def _run_main(tools, document_tools, argv, excerpts) -> None:
     core.CHATTER_CLI = args.chatter or (None, "warnings", "result", "off")[args.quiet]
     if core.CHATTER_CLI is None:
         core.CHATTER_CLI = "debug" if args.debug else "verbose" if args.verbose else None
+    previous_permissions = getattr(core, "ALLOW_DOCUMENT_LIMITS_CLI", ())
+    tools.callback(setattr, core, "ALLOW_DOCUMENT_LIMITS_CLI", previous_permissions)
+    core.ALLOW_DOCUMENT_LIMITS_CLI = args.allow_document_limits or ()
     core.MUTE_CLI = parse_mutes(args.mute) if args.mute is not None else None
+    if core.MUTE_CLI is not None:
+        MUTED.set(core.MUTE_CLI)
     source = args.path[0] if len(args.path or []) == 1 and not (args.batch or args.report) and args.path[0].is_file() else None
     args.verbose = select_chatter(source)
     # Build routes resolve the summary setting after path formatting and metadata discovery.

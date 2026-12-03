@@ -221,7 +221,9 @@ def folder_options_safe(path: str, options: dict) -> dict:
                 FOLDER_WARNED.add(f"{path}:{outer}.{inner}")
                 emit("warning", None, f"WARN  {path}: {outer}.{inner} names code and cannot be set by a folder; ignored", file=sys.stderr)
             options = {**options, outer: {key: value for key, value in options[outer].items() if key != inner}}
-    return options
+    from .limits import project_options
+
+    return project_options(Path(path), options)
 
 
 def config_options(md_path: Path | None = None) -> dict:
@@ -453,6 +455,9 @@ def folder_walk(folder: str) -> tuple[tuple[Path, dict | None, Path | None], ...
         if data is None and metadata is None:
             continue
         if data is not None:
+            from .limits import project_options
+
+            project_options(directory / "config.yaml", data)
             machine = sorted(str(key) for key in data if key in MACHINE_KEYS)
             if machine and str(directory / "config.yaml") not in FOLDER_WARNED:
                 FOLDER_WARNED.add(str(directory / "config.yaml"))
@@ -503,26 +508,45 @@ def option_sources(md_path: Path, metadata_files: list[Path], with_config: bool 
     """Sources of pdfmd-options, strongest first: front matter, the document's metadata files, folder configuration,
     per-install configuration, global metadata and user configuration. Each as (where, mapping).
     A metadata reader can add legacy values using the source and its nested options."""
-    document_options = core.frontmatter_pdfmd_options(md_path)
-    sources = [("document", metadata_options(md_path, document_options) if metadata_options else document_options)]
-    global_metadata = []
-    for metadata_file in core.metadata_files_by_priority(metadata_files):
-        data = metadata_file_yaml(metadata_file)
-        found = data.get("pdfmd-options")
-        options = found if isinstance(found, dict) else {}
-        layers = global_metadata if core.is_global_metadata(metadata_file) else sources
-        layers.append((metadata_file.name, metadata_options(data, options) if metadata_options else options))
+    return [(where, options) for where, _, options, _ in option_layers(
+        md_path, metadata_files, with_config=with_config, folder_document=folder_document, metadata_options=metadata_options)]
+
+
+def option_layers(md_path, metadata_files, *, with_config=True, folder_document=None,
+                  metadata_options=None, include_metadata=True):
+    """The ordinary option cascade, retaining file paths and the user/project boundary."""
+    from .limits import project_options
+
+    sources, global_metadata = [], []
+    if include_metadata:
+        document_options = core.frontmatter_pdfmd_options(md_path)
+        sources.append(("document", md_path,
+                        metadata_options(md_path, document_options) if metadata_options else document_options, False))
+        for metadata_file in core.metadata_files_by_priority(metadata_files):
+            data = metadata_file_yaml(metadata_file)
+            found = data.get("pdfmd-options")
+            options = found if isinstance(found, dict) else {}
+            global_layer = core.is_global_metadata(metadata_file)
+            if not global_layer:
+                project_options(metadata_file, data)
+                options = project_options(metadata_file, options)
+            layers = global_metadata if global_layer else sources
+            layers.append((metadata_file.name, metadata_file, metadata_options(data, options) if metadata_options else options,
+                           global_layer))
     if not with_config:
         return sources + global_metadata
-    sources.extend(folder_layers(folder_document or md_path))
+    folder = str((folder_document or md_path).resolve().parent)
+    for path, options in folder_layer_files(folder):
+        origin = Path(path)
+        sources.append((f"folder {core.display_path(origin)}", origin, folder_options_safe(path, options), False))
     global_options = global_option_layers()
     if global_options and global_options[0][0] == "per-install":
-        sources.append(("per-install", global_options[0][2]))
+        sources.append(("per-install", global_options[0][1], global_options[0][2], True))
         sources.extend(global_metadata)
-        sources.extend(("config", options) for _, _, options in global_options[1:])
+        sources.extend(("config", path, options, True) for _, path, options in global_options[1:])
     else:
         sources.extend(global_metadata)
-        sources.append(("config", core.config_options()))
+        sources.append(("config", None, core.config_options(), True))
     return sources
 
 

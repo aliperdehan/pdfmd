@@ -15,6 +15,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from pdfmd_base import spelling
+from pdfmd_config.limits import LIMITS, permission
 
 
 @dataclass(frozen=True)
@@ -76,6 +77,7 @@ FLAGS: dict[str, str | Omitted] = {
     "self_contained": "options.html.self-contained",
     "unpack": CMD, "slim": RUN,
     "trust_embedded": Omitted("trust", "the filters embedded in one file, for one run"),
+    "allow_document_limits": Omitted("run", "permits selected limit increases for this invocation only"),
     "trust": Omitted("trust", "adds a folder to the user trust list"),
     "untrust": Omitted("trust", "removes a folder from the user trust lists"),
     "trust_lua": Omitted("trust", "alias for --trust for folders that also accepts Lua files"),
@@ -180,6 +182,7 @@ OPTIONS: dict[str, str | Omitted] = {
     "backup.enabled": "options.backup.enabled", "backup.dir": "options.backup.dir",
     "backup.format": "options.backup.format", "backup.keep": "options.backup.keep", "backup.pdfs": "options.backup.pdfs",
     "bookmarks": "options.bookmarks",
+    **{permission(name): f"options.{permission(name)}" for name in LIMITS},
     "bundle": "options.bundle", "bundle-max-mb": "options.bundle-max-mb", "bundle-packages": "options.bundle-packages",
     "cache.aux": "options.cache.aux", "cache.plots": "options.cache.plots", "cache.location": "options.cache.location",
     "cache.max-mb": "options.cache.max-mb",

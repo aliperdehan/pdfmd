@@ -1,5 +1,13 @@
 # Changelog — pdfmd.py
 
+## v3.34.358 — 2026-12-03
+
+Pre-edit state: commit `6cd06c8`. Documents and folder files could replace a user's
+numeric limits. Add a shared resolver, one user setup switch per limit, a one-run flag,
+and diagnostics that give the remedies. Explicit folder trust permits raises within its
+resolved tree. Regression tests cover the precedence, independent permissions, path
+containment, the CLI flag and muted project permission warnings.
+
 ## v3.34.357 — 2026-12-03
 
 Pre-edit state: commit `b41d3c7`. [kits] The kit-resource-hidden note named the report

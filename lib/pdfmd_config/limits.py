@@ -1,0 +1,133 @@
+"""Document limit policy. The core seam supplies config layers, option flags, CLI
+state and display paths. Each consumer parses its own numbers and unlimited value.
+"""
+from __future__ import annotations
+
+import argparse
+import os
+import shlex
+import subprocess
+import sys
+from contextlib import contextmanager
+from contextvars import ContextVar
+from pathlib import Path
+
+from pdfmd_base import core, spelling
+from pdfmd_log import emit
+
+LIMITS = (
+    "backup.keep", "backup.pdfs", "build-log-keep", "build-log-max-size", "bundle-max-mb",
+    "csv.rows", "csv.cols", "diagram-timeout", "max-asset-mb", "max-output-mb",
+    "pandoc-memory", "shrink-timeout", "soffice-timeout",
+)
+PREFIX = "allow-document-"
+MISSING = object()
+_REPORTED: ContextVar[set | None] = ContextVar("document_limit_warnings", default=None)
+
+
+def permission(name: str) -> str:
+    return PREFIX + name.replace(".", "-")
+
+
+def cli_names(text: str) -> tuple[str, ...]:
+    names = tuple(word.strip() for word in text.split(","))
+    unknown = [name for name in names if name not in LIMITS]
+    if unknown:
+        raise argparse.ArgumentTypeError(f"unknown document limit {unknown[0]!r}; choose from {', '.join(LIMITS)}")
+    return names
+
+
+@contextmanager
+def scope():
+    """Warn once in a command, including repeated probes of the same limit."""
+    token = _REPORTED.set(set()) if _REPORTED.get() is None else None
+    try:
+        yield
+    finally:
+        if token is not None:
+            _REPORTED.reset(token)
+
+
+def _warn(path: Path, id: str, name: str, message: str) -> None:
+    reports = _REPORTED.get()
+    key = (path.resolve(), id, name)
+    if reports is not None and key in reports:
+        return
+    if reports is not None:
+        reports.add(key)
+    emit("warning", id, message, file=sys.stderr, source=path)
+
+
+def project_options(path: Path, options: dict) -> dict:
+    denied = [key for key in options if isinstance(key, str)
+              and key.replace("_", "-").startswith(PREFIX)]
+    if not denied:
+        return options
+    keys = ", ".join(sorted(denied))
+    _warn(path, "document-limit-permission", keys,
+          f"WARN  {core.display_path(path)}: {keys} cannot grant permission here; "
+          "use the user config or --allow-document-limits for this run")
+    return {key: value for key, value in options.items() if key not in denied}
+
+
+def option_value(options: dict, name: str):
+    for part in name.split("."):
+        if not isinstance(options, dict):
+            return MISSING
+        options = next((options[key] for key in spelling.spellings(part) if key in options), MISSING)
+    return options
+
+
+def _in_folder(path: Path, folder: Path) -> bool:
+    try:
+        return path.resolve().is_relative_to(folder.resolve())
+    except (OSError, RuntimeError):
+        return False
+
+
+def resolve(document: Path, metadata, name: str, default, parse, *, rank=lambda value: value,
+            cli=MISSING, include_metadata=True, value=option_value, extra=()):
+    """Apply the user ceiling, then any tighter project layers.
+
+    A permitted request uses normal precedence. Unpermitted layers may only
+    tighten that result. The parser distinguishes an explicit unlimited value
+    from the absence of a setting. Rank puts unlimited above any finite cap.
+    """
+    from . import option_layers, global_config_layers
+    from .trust import FOLDERS, trusted_folder_entries
+
+    layers = option_layers(document, metadata, include_metadata=include_metadata)
+    user = next((data.get("options") for kind, _, data in global_config_layers() if kind == "user"), {})
+    allowed = (any(name in group for group in getattr(core, "ALLOW_DOCUMENT_LIMITS_CLI", ()))
+               or core.option_flag(option_value(user, permission(name))) is True)
+    baseline = cli
+    if baseline is MISSING:
+        baseline = next((given for _, _, options, global_layer in layers if global_layer
+                         and (given := value(options, name)) is not MISSING), MISSING)
+        baseline = default if baseline is MISSING else parse(baseline)
+    projects = [(path, parse(given)) for _, path, options, global_layer in layers if not global_layer
+                if (given := value(options, name)) is not MISSING]
+    projects = [(path, parse(given)) for path, given in extra] + projects
+    if not projects:
+        return baseline
+    if allowed:
+        return projects[0][1]
+    roots = [folder for folder, store in trusted_folder_entries()
+             if store.name == FOLDERS and _in_folder(document, folder)]
+    permitted, restricted = [], []
+    for path, candidate in projects:
+        (permitted if any(_in_folder(path, root) for root in roots) else restricted).append((path, candidate))
+    limit = permitted[0][1] if permitted else baseline
+    if any(rank(candidate) > rank(baseline) for _, candidate in restricted):
+        raised_at = next(path for path, candidate in restricted if rank(candidate) > rank(baseline))
+        folder = raised_at.resolve().parent
+        if folder.name == ".pdfmd":
+            folder = folder.parent
+        quote = subprocess.list2cmdline if os.name == "nt" else shlex.join
+        once = quote(["pdfmd", "--allow-document-limits", name, str(document.resolve())])
+        trust = quote(["pdfmd", "--trust", str(folder)])
+        _warn(document, "document-limit-clamped", name,
+              f"WARN  {core.display_path(raised_at)}: {name} cannot exceed the user limit ({baseline!s}); "
+              f"using the tighter limit. Allow this time with `{once}`, "
+              f"raise {name} or set {permission(name)} in the user config, or use `{trust}`.")
+    return min([limit, *(candidate for _, candidate in restricted)], key=rank)

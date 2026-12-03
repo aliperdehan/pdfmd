@@ -1877,6 +1877,21 @@ Known and separately trusted Lua files still use their recorded digests.
 Folder trust is configured only through the user's lists. `--show-config`
 reports each entry with the file that supplies it.
 
+### Document limits
+
+For a limit covered by this policy, the user config, global metadata and any
+corresponding command-line value set the ceiling. Front matter, project metadata
+and folder settings can tighten it. An ignored increase emits
+`document-limit-clamped`. In the user's config under `options:`, turn on
+`allow-document-NAME` for the individual limit, or use
+`--allow-document-limits NAME[,NAME]` for the current command. Replace dots in
+setup permission names with hyphens. Each permission defaults to off. Project
+files that try to set a permission emit `document-limit-permission`.
+
+An explicit entry in `trusted-folders.txt` permits increases from files in that
+folder for its documents. The older Lua-only trust list still applies to Lua.
+The limits currently using this policy are listed here as their readers adopt it.
+
 ### Installation source and updates
 
 `pdfmd --upgrade` reads the installation receipts for the running copy and prints guidance. It shows the owning

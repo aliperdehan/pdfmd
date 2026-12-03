@@ -67,7 +67,7 @@ TOPICS: dict[str, tuple[str, tuple[str, ...]]] = {
     "cache": ("faster rebuilds", ("--cache", "--cache-location", "--cache-plots", "--clear-cache", "--cache-info", "--no-cache", "--seed-labels", "--seed-calc")),
     "setup": ("installing, configuring and checking pdfmd itself", (
         "--setup", "--disabled", "--init-config", "--show-config", "--install", "--uninstall", "--completion", "--doctor", "--json", "--json-paths",
-        "--check-dependencies", "--version", "--upgrade", "--trust", "--untrust", "--trust-lua",
+        "--check-dependencies", "--version", "--upgrade", "--allow-document-limits", "--trust", "--untrust", "--trust-lua",
         "--deep", "--init", "--doc", "--print", "--path",
         "--user-path", "--add-to-path", "--remove-from-path", "--show-user-path", "--yes",
         "--pandoc-path", "--typst-path", "--chrome-path", "--tesseract-path", "--soffice-path", "--dot-path",

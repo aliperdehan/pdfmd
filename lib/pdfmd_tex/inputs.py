@@ -191,7 +191,10 @@ def frontmatter_pdfmd_options(md_path: Path) -> dict:
         return {}
     if not isinstance(data, dict):
         return {}
-    return core.load_package("pdfmd_args.options").from_mapping(data, md_path)
+    from pdfmd_config.limits import project_options
+
+    data = project_options(md_path, data)
+    return project_options(md_path, core.load_package("pdfmd_args.options").from_mapping(data, md_path))
 
 
 def hoist_code_header(cmd: list[str]) -> None:

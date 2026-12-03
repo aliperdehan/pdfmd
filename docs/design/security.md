@@ -1,5 +1,5 @@
 # Design: trust and security (draft 1, public-safe body)
-True as of pdfmd 3.34.251 (2026-12-03; live citation guard updated).
+True as of pdfmd 3.34.358 (2026-12-03; document limit policy).
 Marks: [exists] found in the checkout by that script; [docs] documented (README, docs/reference.md, `--help`, the `--setup` registry); [entry] only in an old entry, never re-checked.
 History: notes entries 3bt/3bu (Quarto trust model), 3du point 8 and 18 (kit trust, folder options), D126 + 3di + 3en (`--security`), 3ff + 3fk (untrusted documents for agents), D151 (code-running kits), 3dl (fetched templates), the audit reports R-series (security findings: fixed by lane f).
 
@@ -22,6 +22,18 @@ History: notes entries 3bt/3bu (Quarto trust model), 3du point 8 and 18 (kit tru
 - Pandoc memory cap: the `pandoc-memory` key (an optional GHC heap cap, `+RTS -M<n> -RTS`, default OFF; approved D84 #6; the report cited Pandoc at about 20 GB in a Quarto issue); BUILT [exists: registry row, tests/test_pandoc_memory.py]. `--max-asset-mb` and `--max-output-mb` exist as size limits, not process caps.
 - Diagram and soffice time limits (`diagram-timeout` 120 s, `soffice-timeout` 300 s) and the Pandoc/engine process-tree kill are the process-level guards that exist.
 
+### Document resource limits (D206 #3, 2026-12-03)
+
+Each adopting reader retains its numeric syntax and supplies an ordering for
+unlimited values. The user's ceiling applies by default, and the tightest
+project value wins. Each limit has an independent `allow-document-NAME` user
+setup switch, default off. `--allow-document-limits NAME[,NAME]` applies for
+one invocation. An explicit `--trust DIR` permits increases from files inside
+that resolved tree for documents inside it. The legacy Lua-only list still
+applies to Lua. Project attempts to grant permission or exceed the ceiling
+have their own mute IDs. Individual adopting readers are listed in the
+reference under Document limits.
+
 ## 4. Gaps, known and measured
 - SURVEY 2026-12-02 (Terra, read-only; notes/design/audit/reports-2026-12-02/security-survey.md): a PARTIAL per-route inventory; most engine cells are STILL UNKNOWN, so a `strict` level cannot yet be promised per route. Verified gaps: the native renderer's local image loader joins relative paths to the base folder without a containment check (an image `../outside.png` is read); direct `.tex` and direct Office routes skip the Pandoc Lua checks; the whole-file `.qmd` route runs Quarto with none of pdfmd's trust machinery; diagram timeouts apply only when the runner and Python are found. Suggested design starting point: refuse a route when pdfmd cannot VERIFY the requested restriction, naming the fix.
 - A document can ask for raw LaTeX; pdfmd's TeX route runs with Pandoc's defaults (no shell escape is enabled by pdfmd; not re-verified); the safety of an `--install` fetch is SHA-256 pinning, not a signature.
@@ -29,7 +41,7 @@ History: notes entries 3bt/3bu (Quarto trust model), 3du point 8 and 18 (kit tru
 - `pdfmd --serve` is a local API: a request body is read before the token is checked (by design, for keep-alive); two projects served at once in ONE browser overwrite each other's token cookie (fix: name the cookie after the port; TODO Colophon line); a server that dies is not noticed by the Mac app.
 
 ## 5. Open work
-`--security` (design which renderer honours which level, then build); `--trust`/`--untrust` and the trusted-folder list (exists only as `--trust-lua` for filters); the Quarto first-use prompt and placeholders; kit first-use prompt for fetched kits; raw TeX and front-matter `pdfmd-options` under strict; a `--check` pass for untrusted input; docs: an untrusted-input page and the `--doctor` hint; agent profile that refuses guessing and discovery (agents.md).
+`--security` (design which renderer honours which level, then build); the Quarto first-use prompt and placeholders; kit first-use prompt for fetched kits; raw TeX and front-matter `pdfmd-options` under strict; a `--check` pass for untrusted input; docs: an untrusted-input page and the `--doctor` hint; agent profile that refuses guessing and discovery (agents.md).
 
 ## 6. Decisions pending
 DECISION B ANSWERED 2026-12-01 (D173), so items 1-3 below are DECIDED (their old "whether" and "recommendation" wording is kept as the record): yes to all five points (levels, document can only tighten, refuse with the fix, one mechanism with `--trust`, raw TeX and `pdfmd-options` under `--security`, same first-use prompt for fetched kits). What is left is the DESIGN: the per-renderer table of what each level blocks.
