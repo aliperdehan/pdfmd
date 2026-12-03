@@ -77,6 +77,16 @@ class HideComments(unittest.TestCase):
         self.assertEqual(self.hidden(text), expected)
         self.assertEqual(self.shown(text).count("<!--"), 3)
 
+    def test_container_indented_code_cannot_open_or_close_a_comment(self):
+        for code in (">     %% quoted code", "-     %% list code", "20.     %% ordered code",
+                     "> -     %% mixed code", "- >     %% mixed code",
+                     "> Item\n>\n>     %% continued code", "- Item\n\n      %% continued code"):
+            with self.subTest(code=code):
+                text = code + "\n\nStill visible %%hidden%%.\n"
+                result = hide_comments(text)
+                self.assertEqual(result.text, code + "\n\nStill visible .\n")
+                self.assertEqual((result.count, result.unclosed), (1, []))
+
     def test_a_percent_pair_with_no_mate_hides_the_rest_as_obsidian_does(self):
         # checked in Obsidian's reading view: the rest of the note is the comment, and a later `%%` closes an earlier one
         result = hide_comments("one\n%% oops\ntwo\nthree\n")
@@ -320,6 +330,13 @@ class CommandLine(unittest.TestCase):
         self.assertIn("and the end.", html)
         self.assertIn("%% code %%", html)
         self.assertIn("reading as gfm+smart+implicit_figures+hard_line_breaks\n", said)
+
+    def test_percent_delimiters_in_nested_code_survive_the_build(self):
+        for code in (">     %% quoted code", "-     %% list code"):
+            with self.subTest(code=code):
+                html, _ = self.build("vault", code + "\n\nThis prose stays.\n", "--from", "markdown")
+                self.assertIn("<pre><code>%%" + code.split("%%", 1)[1], html)
+                self.assertIn("This prose stays.", html)
 
     def test_show_comments_draws_them(self):
         html, _ = self.build("vault", self.NOTE, "--show-comments")

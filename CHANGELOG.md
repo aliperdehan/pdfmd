@@ -1,5 +1,13 @@
 # Changelog — pdfmd.py
 
+## v3.34.315 — 2026-12-03
+
+Pre-edit state: commit `72cd8e5`. Obsidian's percent-comment scan missed indented code
+after quote and list markers and could hide the remaining prose. Share the existing
+Markdown container scan and measure indentation from the content. Unit regressions cover
+combinations and continuations, and quote and list builds preserve the literal delimiter
+and following prose with Pandoc 3.13 and 3.1.3.
+
 ## v3.34.314 — 2026-12-03
 
 Pre-edit state: commit `3a5a8ed`. Assembly replaced inherited inline references with the

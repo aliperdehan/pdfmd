@@ -11,6 +11,8 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Callable
 
+from pdfmd_base.markdown import LIST_MARKER_RE, continue_containers, open_containers
+
 try:
     from pdfmd_yaml_support import yaml
 except ImportError:                                # pragma: no cover -- incomplete installation
@@ -108,8 +110,6 @@ class Bibliography:
 
 FRONT_RE = re.compile(r"\A\ufeff?---[ \t]*\n(?P<yaml>.*?)\n(?:---|\.\.\.)[ \t]*(?:\n|$)", re.DOTALL)
 FENCE_RE = re.compile(r"^( {0,3})(`{3,}|~{3,})(.*)$")
-LIST_MARKER_RE = re.compile(r"^ {0,3}(?:[-+*]|[0-9]+[.)]) +")
-QUOTE_MARKER_RE = re.compile(r"^ {0,3}> ?")
 HTML_DIV_RE = re.compile(r"^ {0,3}</?div(?=[ \t\r]|/?>|$)", re.I)
 PRE_BLOCK_RE = re.compile(r"(?ims)^ {0,3}<pre(?=[\s>])[^>]*>.*?</pre\s*>")
 INLINE_TOKEN_RE = re.compile(r"<!--|(`+)")
@@ -213,37 +213,6 @@ def mask_inline(text: str, in_comment: bool) -> tuple[str, bool, int | None]:
         position = closing.end()
     pieces.append(text[position:])
     return "".join(pieces), in_comment, opened
-
-
-def continue_containers(line, containers):
-    """Consume the quote markers and list indentation continued from the preceding line."""
-    for index, width in enumerate(containers):
-        if width is None:
-            quote = QUOTE_MARKER_RE.match(line)
-            if quote is None:
-                return line, index
-            line = line[quote.end():]
-        elif line.startswith(" " * width) or not line.strip():
-            line = line[width:]
-        else:
-            return line, index
-    return line, len(containers)
-
-
-def open_containers(line, containers):
-    """Follow new quote and list markers to the line's content."""
-    while line:
-        if quote := QUOTE_MARKER_RE.match(line):
-            containers.append(None)
-            line = line[quote.end():]
-        elif item := LIST_MARKER_RE.match(line):
-            padding = item.end() - len(item[0].rstrip(" "))
-            width = item.end() - (padding - 1 if padding > 4 else 0)
-            containers.append(width)
-            line = line[width:]
-        else:
-            break
-    return line
 
 
 def mask_code(body: str, *, list_fences: bool = False, container_fences: bool = False,

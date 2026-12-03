@@ -14,6 +14,8 @@ from __future__ import annotations
 import re
 from typing import NamedTuple
 
+from pdfmd_base.markdown import continue_containers, open_containers
+
 # What a `%%` is not looked for in, leftmost match first: front matter, fenced code (an unclosed fence runs to the end, as in
 # CommonMark), an HTML comment, display math, inline code, inline math.
 _PROTECTED = (
@@ -25,8 +27,6 @@ _PROTECTED = (
     r"|(?P<math>(?<![\\$])\$(?!\s)[^$\n]*?(?<!\s)\$(?!\d))"
 )
 _SCAN = re.compile(_PROTECTED + r"|(?P<percent>%%)", re.DOTALL | re.MULTILINE)
-_INDENTED = re.compile(r"^(?: {4}| {0,3}\t)", re.MULTILINE)
-_LIST = re.compile(r"(?:[-+*]|[0-9]+[.)]) +(?=\S)")
 _HEADING = re.compile(r"(?:#{1,6}(?: |$)|(?:=+|-+) *$)")
 
 
@@ -37,36 +37,33 @@ class Comments(NamedTuple):
 
 
 def _indented_code(text: str):
-    """Offsets of indented code lines, with indentation measured from the enclosing list item."""
-    margin = []
+    """Offsets of code lines, measuring indentation inside all enclosing containers."""
+    containers = []
     boundary, in_code = True, False
     start = 0
     for line in text.split("\n"):
         end = start + len(line) + 1
-        expanded = line.expandtabs(4)
-        body = expanded.lstrip(" ")
+        relative, continued = continue_containers(line.expandtabs(4), containers)
+        left_container = continued < len(containers)
+        del containers[continued:]
+        relative = open_containers(relative, containers)
+        if left_container or continued < len(containers):
+            in_code = False
+        boundary = boundary or continued < len(containers)
+        body = relative.lstrip(" ")
         if not body.strip():
             boundary = True
         else:
-            indent = len(expanded) - len(body)
-            while margin and margin[-1] > indent:
-                margin.pop()
-            base = margin[-1] if margin else 0
-            in_code = indent >= base + 4 and (boundary or in_code)
+            in_code = relative.startswith("    ") and (boundary or in_code)
             if in_code:
                 yield start, end
             else:
-                marker = _LIST.match(body)
-                if marker:
-                    # Five spaces after a list marker start code after the first space.
-                    padding = len(marker[0]) - len(marker[0].rstrip(" "))
-                    margin.append(indent + marker.end() - (padding - 1 if padding > 4 else 0))
                 boundary = bool(_HEADING.match(body.rstrip("\r")))
         start = end
 
 
 def _marks(text: str) -> list[int]:
-    if not _INDENTED.search(text):
+    if "    " not in text and "\t" not in text:
         return [match.start() for match in _SCAN.finditer(text) if match.lastgroup == "percent"]
     spans = iter(_indented_code(text))
     span = next(spans, None)
