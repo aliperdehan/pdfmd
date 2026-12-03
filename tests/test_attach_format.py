@@ -159,11 +159,22 @@ class Format(unittest.TestCase):
         outside.mkdir()
         out = self.root / "out"
         out.mkdir()
-        (out / "doc.md").symlink_to(outside / "doc.md")
-        with self.assertRaisesRegex(SystemExit, r"doc\.md.*outside"):
-            self.restore(self.manifest, "out")
-        self.assertTrue((out / "doc.md").is_symlink())
-        self.assertFalse((outside / "doc.md").exists())
+        link = out.resolve() / "doc.md"
+        link.symlink_to(outside / "doc.md")
+        resolve = type(link).resolve
+
+        def legacy_resolve(path, *args, **kwargs):
+            # Older Windows pathlib can stop at a dangling file link.
+            if path == link:
+                return link
+            return resolve(path, *args, **kwargs)
+
+        for legacy in (False, True):
+            with self.subTest(legacy=legacy), mock.patch.object(type(link), "resolve", legacy_resolve if legacy else resolve):
+                with self.assertRaisesRegex(SystemExit, r"doc\.md.*outside"):
+                    self.restore(self.manifest, "out")
+                self.assertTrue(link.is_symlink())
+                self.assertEqual(list(outside.iterdir()), [])
 
     @unittest.skipUnless(can_symlink(), "needs symbolic links")
     def test_restore_refuses_a_destination_parent_link_outside(self):

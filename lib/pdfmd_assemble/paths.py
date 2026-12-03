@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 import re
 from pathlib import Path, PurePosixPath, PureWindowsPath
 
@@ -31,6 +32,11 @@ def relative_parts(name: str) -> tuple[str, ...]:
 def confined_destination(folder: Path, name: str) -> Path:
     """A safe relative destination whose existing links also stay beneath ``folder``."""
     target = folder.joinpath(*relative_parts(name))
-    if not target.resolve().is_relative_to(folder.resolve()):
+    base = folder.resolve()
+    resolved = target.resolve()
+    # Older Windows pathlib can stop at a dangling file link. Check the path the
+    # atomic writer will use when it writes through that link.
+    if not resolved.is_relative_to(base) or (
+            target.is_symlink() and not Path(os.path.realpath(target)).is_relative_to(base)):
         raise ValueError(f"{name!r} resolves outside its folder")
     return target

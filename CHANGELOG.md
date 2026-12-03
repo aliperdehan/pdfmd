@@ -1,5 +1,14 @@
 # Changelog — pdfmd.py
 
+## v3.34.412 — 2026-12-03
+
+Pre-edit state: commit `876f1b3f`. Windows Python 3.9 reported success for a restore
+destination that was a dangling link outside the destination folder. Confine the real path
+used by the atomic writer as well as the pathlib-resolved destination. The original
+permits an outside link when pathlib is made to leave it unresolved. The revised attach
+format tests pass with only Python on PATH, including the simulated Windows condition.
+Windows itself was unavailable.
+
 ## v3.34.411 — 2026-12-03
 
 Pre-edit state: commit `d432cec3`. Pandoc 3.1.3 ignored an explicit --csl when a defaults
