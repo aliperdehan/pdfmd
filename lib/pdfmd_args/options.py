@@ -33,7 +33,7 @@ def from_mapping(data, source):
     explicit = data.get("pdfmd-options")
     options = dict(explicit) if isinstance(explicit, dict) else {}
     if "profile" in data or "profile" in options:
-        core.load_package("pdfmd_profile").ignore(source)
+        core.load_package("pdfmd_profile").ignore(source, data.get("profile"), options.get("profile"))
         options.pop("profile", None)
     keys = key_data()
     clashes = set(keys["template_keys"]) | set(keys["documented_keys"])

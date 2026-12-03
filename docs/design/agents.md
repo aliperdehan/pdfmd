@@ -1,5 +1,5 @@
 # Design: pdfmd for agents and the one result format (draft 1, public-safe body)
-True as of pdfmd 3.34.425 (2026-12-03; Ignore project executable pins in the agent profile).
+True as of pdfmd 3.34.426 (2026-12-03; Warn only for recognised profile names in metadata).
 Marks: [exists] found in the checkout by that script; [docs] documented (docs/agents.md, README, docs/reference.md, `--help`, the `--setup` registry); [entry] only in an old entry, never re-checked.
 History: notes entries 3ff (two reviews by an outside agent), 3fk (a second hands-on review), 3dn (build time and record), 3dj item 5 + N146 (the chatter ladder), 3bh (`--show-config`/`--doctor --json`), 3do S3 (`--serve`/`--api`), 3dg (agent surfaces), D155/N157 (the Colophon API and plug-ins), D158 (assistant), N156.
 
@@ -91,8 +91,8 @@ Selection is opt-in via `--profile agent`, then `PDFMD_PROFILE=agent`, then top-
 `profile: agent` in the user config. `--profile off` overrides both lower layers.
 The profile table lives in `lib/pdfmd_profile`. Setup and text-mode doctor show the
 origin. A document or settings layer encountered during a build cannot select a
-profile. A declaration in document metadata or a folder config produces
-`profile-ignored-in-document`.
+profile. A recognised profile name in document metadata or a folder config
+produces `profile-ignored-in-document`. Other values can be ordinary metadata.
 
 D207 #11–15 are built. One named Markdown file is checked before conversion
 routing, including streaming and existing-PDF export. Streaming a named Markdown
@@ -108,6 +108,7 @@ The profile ignores project tool location pins and pager commands and accepts
 tool flags from the caller. Document limits only tighten their baseline.
 
 An engine-backed build needs one explicit `-e` and has engine fallback off. The
+DOC and AZW3 bridges require `-e soffice` and `-e calibre`, respectively. The
 existing `--rewrite` switch authorises replacing an existing explicit `-o`.
 Python API callers pass that switch in `extra_args`.
 The atomic-write change in v3.30.18 protects completed outputs during

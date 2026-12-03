@@ -184,8 +184,7 @@ def _global_config() -> tuple[list[tuple[str, Path, dict]], dict]:
     if install.is_file():
         data = read_config(install)
         if "profile" in data:
-            core.load_package("pdfmd_profile").ignore(install)
-            data.pop("profile")
+            core.load_package("pdfmd_profile").ignore(install, data.pop("profile"))
         layers.append(("per-install", install, data))
     if user is not None and not (layers and install == user):
         layers.append(("user", user, read_config(user)))
@@ -479,10 +478,8 @@ def _folder_walk(folder: str) -> tuple[tuple[Path, dict | None, Path | None], ..
             project_options(directory / "config.yaml", data)
             options = data.get("options")
             if "profile" in data or isinstance(options, dict) and "profile" in options:
-                core.load_package("pdfmd_profile").ignore(directory / "config.yaml")
-                data.pop("profile", None)
-                if isinstance(options, dict):
-                    options.pop("profile", None)
+                nested = options.pop("profile", None) if isinstance(options, dict) else None
+                core.load_package("pdfmd_profile").ignore(directory / "config.yaml", data.pop("profile", None), nested)
             machine = sorted(str(key) for key in data if key in MACHINE_KEYS)
             if machine and str(directory / "config.yaml") not in FOLDER_WARNED:
                 FOLDER_WARNED.add(str(directory / "config.yaml"))

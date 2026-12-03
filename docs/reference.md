@@ -1901,7 +1901,9 @@ Select the opt-in profile with `--profile agent`, `PDFMD_PROFILE=agent`, or top-
 over the user config. Use `--profile off` to override both lower layers for one run.
 An unknown profile name exits 2 and lists the known names. `--setup` and the text
 form of `--doctor` show where the active profile was selected. Document front matter,
-folder settings, kits and Pandoc defaults cannot select a profile.
+folder settings, kits and Pandoc defaults cannot select a profile. The
+`profile-ignored-in-document` warning requires a known profile name, such
+as `agent`. Ordinary metadata can still use the field.
 
 The profile builds one existing Markdown file by path, including with `--view`
 or `-o -`. Stdin, directory input, existing-PDF exports, batch, report, watch
@@ -1916,6 +1918,7 @@ can tighten resource limits under the profile. Folder trust and
 
 A PDF needs one explicit `-e ENGINE`, for example `-e inkmd`. An engine failure
 ends the build. Writers such as HTML and DOCX that need no engine can omit `-e`.
+DOC and AZW3 require one explicit `-e soffice` or `-e calibre`, respectively.
 An existing explicit `-o` destination requires `--rewrite`, including when the
 document already asks for rewriting. Python API callers pass `--rewrite` in
 `extra_args` to replace an existing destination. A refused request exits 2. When a failed

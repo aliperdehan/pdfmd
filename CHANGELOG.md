@@ -1,5 +1,16 @@
 # Changelog — pdfmd.py
 
+## v3.34.426 — 2026-12-03
+
+Pre-edit state: commit `f33d68b4`.
+
+A metadata field called profile could hold an unrelated value and
+still warn. Limit the diagnostic to known profile names, ignoring case.
+Tests cover a named metadata file, metadata.profile in Pandoc defaults,
+and the existing LibreOffice and Calibre bridge guards with stand-ins.
+The bridge guards already enforced one explicit matching engine.
+No LibreOffice or Calibre binary ran.
+
 ## v3.34.425 — 2026-12-03
 
 Pre-edit state: commit `9bee46f8`.

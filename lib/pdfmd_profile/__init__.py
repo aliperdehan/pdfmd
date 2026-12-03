@@ -27,7 +27,9 @@ def select(cli, user):
     return None, None
 
 
-def ignore(source):
+def ignore(source, *values):
+    if not any(isinstance(value, str) and value.strip().casefold() in PROFILES for value in values):
+        return
     path = Path(source).resolve()
     if path in _ignored_sources:
         return

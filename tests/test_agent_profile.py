@@ -314,6 +314,64 @@ with patch.object(pdfmd, "doctor_report", side_effect=doctor):
         self.assertIn("sets input-files", done.stderr)
         self.assertFalse(self.source.with_suffix(".html").exists())
 
+    @unittest.skipUnless(shutil.which("pandoc"), "Pandoc is needed for defaults and metadata files")
+    def test_profile_warning_requires_a_known_profile_name(self):
+        metadata = self.root / "named.yaml"
+        metadata.write_text("profile: conference\n", encoding="utf-8")
+        defaults = self.root / "settings.yaml"
+        for value in ("conference", "AgEnT"):
+            with self.subTest(value=value):
+                defaults.write_text(f"metadata: {{profile: {value}}}\n", encoding="utf-8")
+                done = self.call("--profile", "agent", self.source, "-t", "html", "--defaults", defaults,
+                                 "-y", metadata)
+                self.assertEqual(done.returncode, 0, done.stderr)
+                warnings = [line for line in done.stderr.splitlines() if "profile-ignored-in-document" in line]
+                self.assertEqual(len(warnings), 1 if value == "AgEnT" else 0, warnings)
+                if warnings:
+                    self.assertIn(defaults.name, warnings[0])
+
+    @unittest.skipUnless(shutil.which("pandoc"), "Pandoc is needed for bridge intermediates")
+    def test_profile_requires_one_correct_engine_for_the_office_and_ebook_bridges(self):
+        script = """
+import subprocess
+import sys
+from contextlib import ExitStack
+from unittest.mock import patch
+sys.path.insert(0, sys.argv.pop(1))
+import pdfmd
+
+def write(source, output, *_):
+    assert source.is_file() and source.stat().st_size
+    output.write_text(source.suffix, encoding="utf-8")
+
+def office(*args):
+    write(*args)
+    return True, ""
+
+def ebook(*args):
+    write(*args)
+    return subprocess.CompletedProcess([], 0, "", "")
+
+with ExitStack() as stack:
+    stack.enter_context(patch.object(pdfmd, "resolve_soffice", return_value=sys.executable))
+    stack.enter_context(patch.object(pdfmd, "resolve_calibre", return_value=sys.executable))
+    stack.enter_context(patch.object(pdfmd, "run_soffice_convert", side_effect=office))
+    stack.enter_context(patch.object(pdfmd, "run_calibre_convert", side_effect=ebook))
+    pdfmd.main()
+"""
+        for target, engine, intermediate in (("doc", "soffice", ".docx"), ("azw3", "calibre", ".epub")):
+            output = self.source.with_suffix("." + target)
+            args = ("--profile", "agent", self.source, "-o", output)
+            with self.subTest(target=target):
+                for flags in ((), ("-e", "inkmd"), ("-e", f"{engine},inkmd"), ("-e", engine, "-e", engine)):
+                    done = self.call(*args, *flags, script=script)
+                    self.assertEqual(done.returncode, 2, done.stderr)
+                    self.assertIn("--profile off", done.stderr)
+                    self.assertFalse(output.exists())
+                done = self.call(*args, "-e", engine, script=script)
+                self.assertEqual(done.returncode, 0, done.stderr)
+                self.assertEqual(output.read_text(encoding="utf-8"), intermediate)
+
 
 DEGRADED_ENGINE = """
 import subprocess
