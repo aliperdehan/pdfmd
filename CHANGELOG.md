@@ -1,5 +1,13 @@
 # Changelog — pdfmd.py
 
+## v3.34.286 — 2026-12-03
+
+Pre-edit state: commit `137fecf`. [tables] Spreadsheet expansion used the ambient timeout
+for every source. Scope each expansion to the tightest ambient, document, report and
+configured limit, restoring the previous value afterwards. A discovery stand-in reproduces
+the zero opt-out and shorter timeout failures and verifies both limits and restoration
+without starting LibreOffice.
+
 ## v3.34.285 — 2026-12-03
 
 Pre-edit state: commit `edf0a54`. [tables] The measurement runner pinned tools but

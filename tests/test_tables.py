@@ -9,6 +9,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # tests/, for isolation_support
 import isolation_support  # noqa: E402,F401  (the run's own cache, config and data folders: never the real ones)
@@ -360,6 +361,35 @@ class OldPandoc(unittest.TestCase):
 
 
 class Expand(unittest.TestCase):
+    def test_expand_scopes_soffice_limits_without_loosening_them(self):
+        from pdfmd_run import command_line_parser
+        from pdfmd_tables import sheets
+        from pdfmd_tables.command import tables_command
+
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            (root / "sheet.ods").touch()
+            parser, _ = command_line_parser()
+            source = root / "doc.md"
+            for configured, document, expected in ((19, 0, 0), (0, 19, 0), (19, 3, 3), (19, -1, 19)):
+                with self.subTest(configured=configured, document=document):
+                    source.write_text("---\npdfmd-options: {soffice-timeout: " + str(document)
+                                      + "}\n---\n\n::: {.csv file=sheet.ods}\n:::\n", encoding="utf-8")
+                    args = parser.parse_args(["--expand-tables", str(source), "--dry-run"])
+                    reached = []
+                    def discover():
+                        reached.append(pdfmd.soffice_limit())
+                        return None
+                    with mock.patch.dict(os.environ, {"PDFMD_NO_SOFFICE": ""}), mock.patch.object(
+                            pdfmd, "SOFFICE_TIMEOUT_NOW", configured), mock.patch.object(
+                            pdfmd, "config_options", return_value={"soffice-timeout": configured}), mock.patch.object(
+                            pdfmd, "resolve_soffice", side_effect=discover), mock.patch.object(
+                            pdfmd, "run_soffice", side_effect=AssertionError("real launcher must not be reached")), mock.patch.object(
+                            sheets, "_with_pandas", side_effect=ImportError), mock.patch("sys.stdout"):
+                        self.assertEqual(tables_command(args), 0)
+                        self.assertEqual(reached, [expected] if expected else [])
+                        self.assertEqual(pdfmd.SOFFICE_TIMEOUT_NOW, configured)
+
     def test_a_csv_block_becomes_a_pipe_table_with_its_caption_and_alignment(self):
         text = ('::: {.csv align="lr" caption="Masses {#tbl:m}" widths="1,3"}\n```\nname,mass\n"a, b",1\n```\n:::\n')
         result = tables.expand(text, Path("."))

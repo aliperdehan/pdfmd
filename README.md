@@ -2630,7 +2630,8 @@ as CSV (a list inside a cell, a cell spanning rows, no header row) is left as it
 with an error. A document with no front matter is built as `gfm`, which reads pipe tables only, so only those are
 touched there. `--tables-inline` puts the data
 inside the document (in a fenced block) instead of in files, `--tables-dir DIR` picks the folder, and `--dry-run` shows
-the change without making it. `--expand-tables` is the reverse, every row included.
+the change without making it. `--expand-tables` is the reverse, every row included. It honours the tightest
+configured `soffice-timeout` when a spreadsheet requires LibreOffice.
 
 A `.csv` block that holds its data inside the document stays as it is, unless you pass `--extract-inline-csv`, which moves
 that data to a file as well. To keep one table or block as it is whatever you run, put `<!-- pdfmd: ignore -->` on the

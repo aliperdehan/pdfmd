@@ -7,7 +7,8 @@ loaded (a stand-in in `pdfmd.py` loads it on the first call; the first binding w
 (`AUTO_METADATA_DISABLED`, `CSV_DEFAULTS`, `CSV_DELIMITER_NAMES`, `CSV_DELIMITER_WORDS`, `CSV_ENV`, `CSV_NOTE_ENV`, `TABLE_KEEP_ENV`,
 `atomic_write_text`, `auto_disabled`, `backup_before_edit`, `cache_root`, `contains_csv_table`, `csv_count`, `csv_is_off`,
 `csv_note_mode`, `display_path`, `find_markdown`, `find_metadata`, `first_pdfmd_option`, `option_flag`, `pandoc_version`,
-`plan_scaffold`, `read_text_best_effort`, `resolve_from_format`, `table_keep_count` and `which`) are
+`frontmatter_pdfmd_options`, `option_flag_number`, `option_sources`, `plan_scaffold`, `read_text_best_effort`,
+`resolve_from_format`, `SOFFICE_TIMEOUT_NOW`, `soffice_limit`, `table_keep_count` and `which`) are
 read as `core.X` when it runs. `core.cache_root`, `core.pandoc_version`, `core.resolve_soffice` and `core.which` are patched by tests
 as `pdfmd.X`. `csv_defaults`, `csv_table_filter_args` and `table_keep_metadata` are called from functions that stay in `pdfmd.py`
 through the stand-ins there.
@@ -160,6 +161,26 @@ def csv_table_filter_args(sources: Path | list[Path], no_auto: list[str] | None,
     return args
 
 
+@contextlib.contextmanager
+def expansion_soffice_limit(document: Path, owner: Path, metadata: list[Path]):
+    """Keep the ambient cap and any tighter limits of the source or its report."""
+    previous = core.SOFFICE_TIMEOUT_NOW
+    ambient = core.soffice_limit()
+    if ambient == 0:
+        yield
+        return
+    layers = core.option_sources(owner, metadata)
+    if document != owner:
+        layers.insert(0, ("part", core.frontmatter_pdfmd_options(document)))
+    limits = [core.option_flag_number(options.get("soffice-timeout")) for _, options in layers]
+    core.SOFFICE_TIMEOUT_NOW = min(
+        (limit for limit in [ambient, *limits] if limit is not None and limit >= 0), default=ambient)
+    try:
+        yield
+    finally:
+        core.SOFFICE_TIMEOUT_NOW = previous
+
+
 def tables_command(args) -> int:
     """Rewrite tables as `.csv` blocks, expand them, or save normalised pipe tables."""
     try:
@@ -251,7 +272,8 @@ def tables_command(args) -> int:
                                         pandoc_version=core.pandoc_version() if pandoc else None,
                                         inline_csv=args.extract_inline_csv, prefix=prefix, only=only_tables)
             else:
-                result = tables.expand(text, base)
+                with expansion_soffice_limit(document, owner, linked):
+                    result = tables.expand(text, base)
             if result.changed and pandoc and args.extract_tables:
                 scratch_files: list[Path] = []
                 try:

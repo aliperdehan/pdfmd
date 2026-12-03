@@ -894,7 +894,7 @@ def build_parser() -> argparse.ArgumentParser:
                         help="also move inline CSV data to tables/<name>.csv (implies --extract-tables). "
                              "`<!-- pdfmd: ignore -->` above a table or block, or under a caption, skips it")
     parser.add_argument("--expand-tables", action="store_true",
-                        help="turn each `.csv` block into a pipe table with all its rows and caption. Keep its CSV file")
+                        help="expand `.csv` blocks with all rows and captions. Keep CSV files and respect soffice-timeout")
     parser.add_argument("--table-repair", choices=("pandoc", "header", "widest"), metavar="MODE",
                         help="pipe rows: pandoc (default), header (pad or cut), widest (pad, keep every cell)")
     parser.add_argument("--fix-tables", type=Path, metavar="FILE",

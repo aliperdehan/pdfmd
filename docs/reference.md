@@ -1612,6 +1612,7 @@ or trusted with `--trust DIR` or `--trust-lua FILE`.
 The spreadsheet reader for `.csv` blocks uses the configured
 `soffice-timeout` when it falls back to LibreOffice. A zero timeout or
 `PDFMD_NO_SOFFICE=1` disables that fallback and suppresses LibreOffice version probes.
+`--expand-tables` uses the tightest LibreOffice limit from the source, its report and their configuration.
 
 A fenced Div with class `csv` --
 
