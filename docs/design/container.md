@@ -1,5 +1,5 @@
 # Design: the kit container (decision C): kinds, engine kits, the chemistry kit, GUI kits, presets and the first-run setup (draft 1, public-safe body)
-True as of pdfmd 3.34.379 (2026-12-03; opt-in card order and notices).
+True as of pdfmd 3.34.421 (2026-12-03; Reserve built-in engine names during direct card lookup).
 Marks: [exists] found in the checkout (by that script, or measured by hand on 2026-12-01 and stated with its number); [docs] documented in the repository; [entry] only in an old entry, never re-checked.
 History: notes entries D151 (kits as the extension model), D161 (tiers), D162 (themes as data), D164 #4 (built, moved to a kit, or kept as is), D171-D175 (stale PDF, wordcraft-cli, decisions B and E), D173 (trust), N165 (engines as kits), N166 (Colophon as kits), N167 (setup window and presets); kits.md (what a kit is today), routes.md (engines), install.md (`--install`).
 This file is the PLAN for the container that every moved feature needs. The author's words of 2026-12-01: "everything we want needs a container regardless, we need to build kits anyway".
@@ -95,6 +95,8 @@ Config and metadata now accept `converters:`, and the command line takes
 `--converter FORMAT=NAME[,NAME...]`. Doctor and the kit listing share the list
 resolver. The built-in order is retained where the user supplies no list.
 Non-PDF cards are listed by rank after the active list and are selected by name.
+Direct lookup honours the same reserved engine words as registration,
+including their `.exe` spellings.
 
 ### Setting design
 

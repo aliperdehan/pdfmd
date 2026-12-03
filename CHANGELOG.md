@@ -1,5 +1,15 @@
 # Changelog — pdfmd.py
 
+## v3.34.421 — 2026-12-03
+
+Pre-edit state: commit `3ac63198`.
+
+[kits] A non-PDF converter could bypass registration by looking up
+its card directly. Apply the same reserved-word test before that lookup.
+The regression uses both a built-in PDF engine name and a built-in
+executable spelling. Non-reserved .exe cards and native executable
+shorthands still resolve through their existing routes.
+
 ## v3.34.420a — 2026-12-03
 
 Pre-edit state: commit `f73741c9`.

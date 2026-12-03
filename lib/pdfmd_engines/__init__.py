@@ -164,13 +164,16 @@ def _reserved_engine_words() -> set[str]:
             *NATIVE_ALIASES, "pandoc", "native"}
 
 
+def reserved_engine_word(name: str) -> bool:
+    return name.casefold().removesuffix(".exe") in _reserved_engine_words()
+
+
 def registered_cards() -> dict:
     """Engine words claimed by cards. Existing engine words keep their meanings."""
-    reserved = _reserved_engine_words()
     cards = {}
     for kit in core.load_package("pdfmd_kits.engine").engine_cards():
         word = kit.name.casefold()
-        if word.removesuffix(".exe") not in reserved:
+        if not reserved_engine_word(word):
             cards.setdefault(word, kit)
     return cards
 
@@ -194,7 +197,7 @@ def select_engines(requested: str | None, presentation: bool, label: str = "--en
     card = None
     if requested and not re.search(r"[\\/]", requested) and requested.casefold().endswith(".exe"):
         word = requested.casefold()
-        if word[:-4] not in _reserved_engine_words():
+        if not reserved_engine_word(word):
             card = next(core.load_package("pdfmd_kits.engine").engine_cards(word), None)
         if card is None:
             requested = requested[:-4]  # Keep the executable shorthand when there is no literal card.

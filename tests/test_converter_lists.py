@@ -140,6 +140,15 @@ class ConverterLists(unittest.TestCase):
         self.assertIn("Install the stand-in tool.", stderr)
         self.assertFalse(output.exists())
 
+    @unittest.skipUnless(shutil.which("pandoc"), "needs Pandoc")
+    def test_reserved_pdf_words_cannot_be_loaded_as_converter_cards(self):
+        for name in ("typst.exe", "lualatex"):
+            with self.subTest(name=name), mock.patch("pdfmd_kits.engine.run_card") as convert:
+                self.write_card(name)
+                status, stdout, stderr = self.run_pdfmd(self.source, "-t", "html", "--converter", f"html={name}")
+                self.assertEqual(status, 1, stdout + stderr)
+                self.assertIn("converter is not registered", stderr)
+                convert.assert_not_called()
     def test_doc_kits_includes_retryable_card_schema(self):
         status, stdout, stderr = self.run_pdfmd("--doc", "kits")
         self.assertEqual(status, 0, stdout + stderr)

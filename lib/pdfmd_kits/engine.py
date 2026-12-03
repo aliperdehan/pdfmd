@@ -1,5 +1,5 @@
 """Data-only engine cards. The seam uses core.configured_kits, core.config_path, core.config_options,
-core.first_pdfmd_option, core.option_flag_number, core.log_cmd and core.config_root."""
+core.first_pdfmd_option, core.option_flag_number, core.log_cmd, core.config_root and core.reserved_engine_word."""
 
 from __future__ import annotations
 
@@ -162,6 +162,8 @@ def engine_cards(requested=None):
     from .discovery import list_kits
     from .kitfile import KitError, _yaml, load_kit
 
+    if requested is not None and core.reserved_engine_word(requested):
+        return
     for found in list_kits(card_locations()):
         try:
             data = _yaml(found.path)
