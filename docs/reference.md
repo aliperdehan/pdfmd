@@ -2268,7 +2268,7 @@ a grid table under GFM. A single pipe line without a separator is left alone.
 `table-repair: widest` pads to the highest count in the header, separator or body and keeps every cell.
 Both repair modes make outer pipes consistent, insert a `---` separator after the first of two or more
 equal-length pipe rows if needed, and add an empty header before a separator-first table. Quoted tables
-keep their blockquote prefixes, including on inserted rows. Repairs warn with
+keep their blockquote prefixes, including on inserted rows. Selected sections of a part keep their\noriginal boundaries through pipe and ASCII repairs. Repairs warn with
 the original line number. Set the default with `--setup` or override it for a run with `--table-repair MODE`.
 `pdfmd --fix-tables FILE` saves these separator and row repairs to the named file with a backup. Add `--dry-run`
 to see the diff. Use `--table-repair header` or `--table-repair widest` to save row repairs. Alignment colons
@@ -2334,7 +2334,7 @@ Balanced widths are cached per table in `column-widths` under pdfmd's cache fold
 width settings or layout (paper, margins, font or preamble) makes a fresh entry.
 `--verbose` reports whether widths were measured or cached, the line width and per-column padding/gaps in points.
 Unchanged tables cost one extra Pandoc pass but no extra engine run. LaTeX PDF builds using the auxiliary cache
-measure with the first engine in the resolved LaTeX chain. Exports (`--to latex`, `--to typst`, Word,
+measure with the engine being tried in the resolved LaTeX chain, re-exporting the LaTeX on fallback. Exports (`--to latex`, `--to typst`, Word,
 ODT, HTML, EPUB and other formats) run no measuring engine and keep count with one NOTE when measure was requested.
 A failed measurement keeps count for that build with one WARN naming the cause; the normal build continues.
 If a measurement record does not match its table’s rows and cells, that table uses count instead.

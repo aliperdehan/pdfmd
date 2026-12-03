@@ -333,7 +333,8 @@ def pipe_table_end(lines: list[str], index: int) -> int | None:
     return end
 
 
-def repair_ascii_tables(text: str, *, reader: str | None = None) -> tuple[str, list[Repair]]:
+def repair_ascii_tables(text: str, *, reader: str | None = None,
+                        line_shifts: list[tuple[int, int]] | None = None) -> tuple[str, list[Repair]]:
     """``text`` with every table of the kinds in the module docstring turned into a pipe table, and one Repair for
     each. Not inside code (fenced or indented), HTML comments, YAML front matter or raw blocks."""
     newline = "\r\n" if "\r\n" in text else "\n"
@@ -355,6 +356,11 @@ def repair_ascii_tables(text: str, *, reader: str | None = None) -> tuple[str, l
                 index = closing + 1
                 break
 
+    def record_shift(end: int) -> None:
+        # At this original line boundary, all earlier replacements are in out.
+        if line_shifts is not None:
+            line_shifts.append((end, len(out) - end))
+
     def put(table: list[str], repair: Repair, end: int) -> int:
         if out and out[-1].strip():
             out.append("")
@@ -362,6 +368,7 @@ def repair_ascii_tables(text: str, *, reader: str | None = None) -> tuple[str, l
         if end < len(lines) and lines[end].strip():
             out.append("")
         repairs.append(repair)
+        record_shift(end)
         return end
 
     while index < len(lines):
@@ -433,6 +440,7 @@ def repair_ascii_tables(text: str, *, reader: str | None = None) -> tuple[str, l
                 if problems:
                     repairs.append(Repair(index + 1, 0, 0, problems, "extras"))
                 index = end + len(formulas)
+                record_shift(index)
             else:
                 out.extend(lines[index:end])
                 index = end

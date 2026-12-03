@@ -428,7 +428,7 @@ def wrap_runs(text: str, kept: list[tuple[int, int]]) -> str:
 def scaffold_inputs(files: list[Path], active: bool,
                     markers: dict[Path, str] | None = None,
                     select: "set[Path] | None" = None,
-                    transform: "Callable[[str, Path], str] | None" = None,
+                    transform: "Callable[..., str] | None" = None,
                     metadata_files=(), *, pandoc_source: bool = True, prepare_part=None) -> Iterator[list[Path]]:
     """Yield the files to hand Pandoc: the scaffold as is, each part with its
     front matter removed (a hidden temp copy beside it, deleted afterwards;
@@ -470,7 +470,17 @@ def scaffold_inputs(files: list[Path], active: bool,
                 repaired = comment_source(repaired, part, metadata_files)
             cleaned = core.strip_part_front_matter(repaired)
             if transform is not None:
-                cleaned = transform(cleaned, part)     # a rewrite of the part's text (ASCII tables), before it is cut or wrapped
+                if cuts:
+                    shifts = []
+                    cleaned = transform(cleaned, part, line_shifts=shifts)
+
+                    def shifted(line):
+                        previous = bisect_left(shifts, (line + 1,))
+                        return line + (shifts[previous - 1][1] if previous else 0)
+
+                    cuts = [(shifted(start), shifted(end)) for start, end in cuts]
+                else:
+                    cleaned = transform(cleaned, part)
             if part in chapters:
                 import pdfmd_report.titles as report_titles
                 cleaned = report_titles.apply(core, cleaned, chapters[part])

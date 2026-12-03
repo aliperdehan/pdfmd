@@ -378,8 +378,8 @@ def part_transform(plan, existing):
     if plan is None:
         return existing
 
-    def transform(text, path):
+    def transform(text, path, **kwargs):
         text = plan.rewrite(text, path)
-        return existing(text, path) if existing else text
+        return existing(text, path, **kwargs) if existing else text
 
     return transform

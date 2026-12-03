@@ -1,5 +1,12 @@
 # Changelog — pdfmd.py
 
+## v3.34.328 — 2026-12-03
+
+Pre-edit state: commit `7b5c7da`. [tables] Collapsing a multiline ASCII table could move the headings relative to the
+section cuts. Map section boundaries through the repair’s recorded line shifts. The
+HTML and LaTeX regressions fail before and pass on Pandoc 3.13 and 3.1.3, alongside
+the existing pipe insertion cases. Document the previous cached measurement fix.
+
 ## v3.34.327 — 2026-12-03
 
 Pre-edit state: commit `9379f01`. [tables] The cached writer could carry XeLaTeX measurements into a LuaLaTeX fallback.
