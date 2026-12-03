@@ -198,6 +198,26 @@ class Filters(unittest.TestCase):
         drop = self.out("Cited [@alpha]{.fullcite list=drop}.\n\n# References\n\n::: {#refs}\n:::\n", "plain", "pdfmd-fullcite-list=all")
         self.assertEqual(drop.count("First Book"), 1)
 
+    def test_linked_citations_have_one_target_after_placement(self):
+        for mode, attribute, listed in (("rest", "", False), ("all", "", True), ("none", "", False),
+                                        ("rest", " list=keep", True), ("all", " list=drop", False)):
+            with self.subTest(mode=mode, attribute=attribute):
+                marker = "[@alpha]{.fullcite" + attribute + "}"
+                text = self.out(f"Cited [@alpha].\n\nInline {marker}.\n\n{marker}\n\n{marker}\n", "html",
+                                "link-citations=true", "pdfmd-fullcite-list=" + mode)
+                self.assertIn('href="#ref-alpha"', text)
+                self.assertEqual(text.count('id="ref-alpha"'), 1)
+                if listed:
+                    self.assertLess(text.index('id="refs"'), text.index('id="ref-alpha"'))
+                else:
+                    self.assertLess(text.index("Inline"), text.index('id="ref-alpha"'))
+                    self.assertLess(text.index('id="ref-alpha"'), text.rindex("First Book"))
+        block = self.out("Cited [@alpha].\n\n[@alpha]{.fullcite}\n\n[@alpha]{.fullcite}\n", "html",
+                         "link-citations=true")
+        self.assertIn('href="#ref-alpha"', block)
+        self.assertEqual(block.count('id="ref-alpha"'), 1)
+        self.assertIn('<div id="ref-alpha" class="csl-entry"', block)
+
     def test_an_unknown_key_is_warned_and_the_citation_stays(self):
         done = self.run_pandoc("[@nokey]{.fullcite}\n\n[@alpha]{.fullcite}\n")
         self.assertEqual(done.returncode, 0, done.stderr)

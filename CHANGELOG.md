@@ -1,5 +1,14 @@
 # Changelog — pdfmd.py
 
+## v3.34.294 — 2026-12-03
+
+Pre-edit state: commit `f77d50d`.
+Removing a placed full reference from the bibliography also removed its citation anchor.
+In HTML-family writers, move that anchor to the first placement in document order when
+the entry leaves the list. Honour per-entry list overrides and keep one target through
+repeated block and inline placements. Four regression cases failed on each Pandoc before
+the fix and pass on both afterwards. PDF-writer anchors are outside this change.
+
 ## v3.34.293 — 2026-12-03
 
 Pre-edit state: commit `bc2eec1`.

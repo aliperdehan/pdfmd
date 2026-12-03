@@ -22,6 +22,8 @@ History: notes entries 3bo, 3fq, 3fr, 3fs, 3fp, D52/D53, D60-D61, D79-D83, D103,
 
 ## 3. fullcite and pagecite
 - `fullcite`: `[@KEY]{.fullcite}` / `::: fullcite` places one formatted reference from citeproc's refs div; the old `[[fullcite:KEY]]` stays accepted (reserved by the wikilink pass). `fullcite-list: rest` (default: placed entries leave the list) | `all` (keep the true References section) | `none` (the old filter behaviour). Hanging indent via `bibliography-indent`. An annotated-bibliography use case drove it. [docs; built 3.33.228-229]
+  In the HTML family, the citation anchor stays with a retained list entry or moves to the first placed copy
+  in document order. [3.34.294]
 - `pagecite`: a bare `[p. 569]` / `[pp. 567, 569--570]` after a citation in the same paragraph stands for that source. DEFAULT OFF (a default that rewrites existing "[p. 12]" text would be a silent behaviour change, D80 R2). Modes `auto | style | page | drop | off`: `auto` picks by the CSL's citation-format (author-date: page only "(p. 569)"; note styles: a real citation, `ibid`; numeric: a real citation with its locator per claim, "[1, p. 569]"); `drop` removes the markers for styles that print no pages. The collapsed numeric form (one citation moved to the end of a run) is NOT built (opt-in `pagecite-merge` idea). Runs before citeproc. [docs; tests/test_pagecite.py]
 
 ## 4. Excerpts (lib/pdfmd_excerpts; tests/test_excerpts.py) [exists; behaviour: docs/entries]

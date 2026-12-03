@@ -2974,7 +2974,8 @@ written, as every citation is.
 `pdfmd --setup`; `--fullcite-list` for one run, which wins) says what becomes of the combined list: `rest` (the default) takes the
 placed entries out of it and, when none is left, the list and the heading right before it; `all` keeps it whole (a report that opens
 with an annotated bibliography); `none` has no combined list. One entry or one block overrides it: `[@key]{.fullcite list=keep}` /
-`list=drop`, `::: {.fullcite list=keep}`. The word `fullcite` is in `markup:`, so it is on in the `pdfmd` and `obsidian` flavours and
+`list=drop`, `::: {.fullcite list=keep}`. HTML-family outputs keep citation links pointing to the first placed copy
+when the entry leaves the list. The word `fullcite` is in `markup:`, so it is on in the `pdfmd` and `obsidian` flavours and
 off in `pandoc`, `gfm` and `commonmark`, and `markup: [callouts]` or `--no-markup` switches it off. The indent width is `bibliography-indent` (1.5em, Pandoc's own, when it is not set).
 
 **Local excerpt records** (`--excerpts`, P1b). Keep source passages, page pointers,

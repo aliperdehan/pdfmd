@@ -115,7 +115,7 @@ local function entry_blocks(key)
     local rendered = pandoc.write(pandoc.Pandoc(content), "typst")
     return {pandoc.RawBlock("typst", "#par(hanging-indent: " .. length .. ")[\n" .. rendered .. "]")}
   elseif HTML[target] then
-    local attributes = {}
+    local attributes = {["pdfmd-fullcite-anchor"] = key}
     if length then attributes.style = "margin-left: " .. length .. "; text-indent: -" .. length .. ";" end
     return {pandoc.Div(content, pandoc.Attr("", entry.classes, attributes))}
   elseif OFFICE[target] then
@@ -163,7 +163,12 @@ local function place_span(span)
     if entries[key] then
       note_placed(key, span)
       if number > 1 then out:insert(pandoc.Space()) end
-      out:extend(entry_inlines(key))
+      local content = entry_inlines(key)
+      if HTML[target] then
+        out:insert(pandoc.Span(content, pandoc.Attr("", {}, {["pdfmd-fullcite-anchor"] = key})))
+      else
+        out:extend(content)
+      end
     else
       warn(key)
     end
@@ -179,6 +184,26 @@ local function leaves(key, mode)
   if say == "keep" then return false end
   if mode == "none" then return true end
   return mode == "rest" and say ~= nil
+end
+
+-- Once all list overrides are known, keep a removed entry's anchor on its first
+-- placement in document order. A retained entry keeps its own anchor.
+local function anchor_placements(doc)
+  local mode = setting("pdfmd-fullcite-list", "rest")
+  local anchored = {}
+  local function anchor(element)
+    local key = element.attributes["pdfmd-fullcite-anchor"]
+    if not key or not entries[key] then return nil end
+    element.attributes["pdfmd-fullcite-anchor"] = nil
+    if leaves(key, mode) and not anchored[key] then
+      anchored[key] = true
+      element.identifier = entries[key].identifier
+    elseif element.t == "Span" then
+      return element.content
+    end
+    return element
+  end
+  return doc:walk({traverse = "topdown", Div = anchor, Span = anchor})
 end
 
 -- the combined list, less what went into the text; a list left empty goes with the heading right before it
@@ -216,6 +241,7 @@ function Pandoc(doc)
   harvest(doc)
   doc = doc:walk({Para = place_blocks, Plain = place_blocks})
   doc = doc:walk({Span = place_span})
+  if HTML[target] then doc = anchor_placements(doc) end
   doc = doc:walk({Blocks = list_blocks})
   return doc
 end
