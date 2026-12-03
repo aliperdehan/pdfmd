@@ -985,6 +985,34 @@ class PicturesFromThePdf(unittest.TestCase):
         self.assertFalse((out / "fig" / "v.svg").exists())
         self.assertIn("![c](fig/v.pdf)", (out / "r.md").read_text(encoding="utf-8"))      # the Markdown follows
 
+    def test_restore_recovers_an_image_and_redirects_the_private_record(self):
+        pixels = bytes(range(12))
+        image = self.root / "pic.png"
+        image.write_bytes(pdfmd.encode_png(2, 2, 8, 2, pixels))
+        document = self.root / "draft.md"
+        document.write_text("![sample](pic.png)\n", encoding="utf-8")
+        settings = self.root / ".pdfmd"
+        settings.mkdir()
+        (settings / "config.yaml").write_text(
+            "options: {excerpts: ../notes.json, attach-source: private}\n", encoding="utf-8")
+        record = b'{"pdfmd-excerpts": 1, "excerpts": [], "next-id": 1, "sources": {}}\n'
+        (self.root / "notes.json").write_bytes(record)
+        pdf = self.pdf_with("draft.pdf", [{"kind": "image", "width": 2, "height": 2, "data": pixels}])
+        with contextlib.redirect_stdout(io.StringIO()):
+            pdfmd.attach_source_after_success(document, pdf, [], [], [], None, False)
+        attachments = pdfmd.read_pdf_attachments(pdf)
+        manifest = json.loads(attachments[pdfmd.ATTACH_MANIFEST])
+        self.assertEqual(manifest["private_excerpts"]["redirect"], "folder")
+        self.assertTrue(manifest["images"][0].get("pdf"))
+        out = self.root / "restored"
+        done = subprocess.run([sys.executable, str(ROOT / "scripts/pdfmd"), "--restore", str(pdf), "-o", str(out)],
+                              cwd=self.root, capture_output=True, encoding="utf-8")
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.assertEqual((out / "excerpts.json").read_bytes(), record)
+        self.assertEqual(png_rows((out / "pic.png").read_bytes()), ((2, 2, 8, 2), pixels))
+        config = yaml.safe_load((out / ".pdfmd/config.yaml").read_text(encoding="utf-8"))
+        self.assertEqual(config["options"]["excerpts"], "../excerpts.json")
+
     def test_extraction_reserves_original_stored_and_new_names(self):
         import pdfmd_pdfimages
         pdf = self.pdf_with("forms.pdf", [

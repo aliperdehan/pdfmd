@@ -1,5 +1,5 @@
 # Design: citations, bibliographies and excerpts (draft 1, public-safe body)
-True as of pdfmd 3.34.248 (2026-12-03; excerpt bundle stripping updated).
+True as of pdfmd 3.34.253 (2026-12-03; excerpt bundle stripping and restore updated).
 Marks: [exists] found in the checkout by that script; [docs] documented (README, docs/reference.md, the `--setup` registry); [entry] only in an old entry, never re-checked.
 History: notes entries 3bo, 3fq, 3fr, 3fs, 3fp, D52/D53, D60-D61, D79-D83, D103, D107 (not re-read), Q74-Q75, Q82, N123 #3. The approved excerpts SPEC is queue/specs/3fq-excerpts.md in the notes (not re-read for this file).
 
@@ -29,7 +29,8 @@ Purpose: bind a passage or a box in a source PDF to a place in a Markdown draft,
 - Commands: `pdfmd --excerpts ACTION` (a flag, like `--serve`): `add`, `list`, `show`, `check`, `export` (review sheet), `detach` (markers -> plain citations; also what `--merge` and the attached source use), `import FILE.pdf --key KEY` (highlights saved in a PDF; Skim notes: `skim.py`). Deleting a cited record asks: detach / delete / cancel.
 - Attach/bundle: an explicit PDF bundle keeps markers and stores `excerpts.json` separately; `--attach-source private` or `--keep-comments-in excerpts` lets passages travel (a NOTE says so); `--strip-comments` strips them. Stripped bundles identify inactive records by
   their JSON format marker regardless of the filename, and omit private record files and PDFs
-  that carry them from assembled Markdown's embedded file blocks. Test fixtures are SYNTHETIC: no sentence of a graded paper or a copyrighted source is ever committed.
+  that carry them from assembled Markdown's embedded file blocks. Restore redirects an explicit folder
+  record path to the restored copy, including when the PDF supplies recovered pictures. Test fixtures are SYNTHETIC: no sentence of a graded paper or a copyrighted source is ever committed.
 
 ## 5. Open work
 1. Colophon's SOURCE PANE (Source | Draft | Render, a narrow panel contract so pdf.js can replace PDFKit; hover cards, jumps, completion on `@x:`, PDF sidebar third mode "Excerpts"): see colophon.md; needs the editor's false-change dialog and server-restart fixes first.

@@ -276,10 +276,10 @@ def restore_attachments_in_place(pdf_path: Path, attachments: dict[str, bytes], 
             print(f"FILE      {item['path']}  ({item['size']} bytes{', from ' + ('a kit' if item.get('from') == 'kit' else 'a TeX tree') if item.get('from') else ''})")
     if list_only:
         return status
-    name = restore_target_name(manifest.get("name", "")) or PurePosixPath("document.md")
+    main_name = restore_target_name(manifest.get("name", "")) or PurePosixPath("document.md")
     target = restore_root(pdf_path, out_dir)
-    files: dict[str, str | bytes] = ({str(name): core.with_location_markers(merged)} if single else dict(layout_from_source(
-        core.strip_location_markers(merged), manifest, name, core.sha256_text(merged) == manifest.get("sha256"))))
+    files: dict[str, str | bytes] = ({str(main_name): core.with_location_markers(merged)} if single else dict(layout_from_source(
+        core.strip_location_markers(merged), manifest, main_name, core.sha256_text(merged) == manifest.get("sha256"))))
     for item in extras:
         if item.get("inline"):
             continue                                  # a block of the text: layout_from_source put it back
@@ -304,18 +304,18 @@ def restore_attachments_in_place(pdf_path: Path, attachments: dict[str, bytes], 
             emit("warning", None, "WARN  excerpts.json is missing from the PDF or does not match its recorded hash; skipped", file=sys.stderr)
             status = 1
         else:
-            files[str(name.with_name(ATTACH_EXCERPTS))] = data
+            files[str(main_name.with_name(ATTACH_EXCERPTS))] = data
             redirect_excerpts = private_record.get("redirect")
             if redirect_excerpts == "source" or (single and redirect_excerpts):
-                front, body = core.split_front_matter(files[str(name)])
+                front, body = core.split_front_matter(files[str(main_name)])
                 options = front.get("pdfmd-options")
                 options = options if isinstance(options, dict) else {}
                 front["pdfmd-options"] = {**options, "excerpts": ATTACH_EXCERPTS}
                 dumped = yaml.dump(front, Dumper=core._EmbedDumper, sort_keys=False, allow_unicode=True,
                                    default_flow_style=False, width=10**6)
-                files[str(name)] = f"---\n{dumped}---\n" + body
+                files[str(main_name)] = f"---\n{dumped}---\n" + body
     if odf_name is not None:
-        odf_target = str(name.with_suffix("." + odf_name[9:]))
+        odf_target = str(main_name.with_suffix("." + odf_name[9:]))
         if odf_target not in files:
             files[odf_target] = attachments[odf_name]
             print(f"ODF       {odf_name}  (comes back as {odf_target}: the editable copy LibreOffice opens)")
@@ -335,7 +335,7 @@ def restore_attachments_in_place(pdf_path: Path, attachments: dict[str, bytes], 
     layers = (manifest.get("layers") or {}).get("options")
     if redirect_excerpts == "folder" and not single:
         root_config = f"{core.FOLDER_DIR}/config.yaml"
-        config = str(name.parent / root_config)
+        config = str(main_name.parent / root_config)
         if config == root_config:
             layers = {**(layers or {}), "excerpts": "../" + ATTACH_EXCERPTS}
         else:

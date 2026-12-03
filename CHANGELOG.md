@@ -1,5 +1,13 @@
 # Changelog — pdfmd.py
 
+## v3.34.253 — 2026-12-03
+
+Pre-edit state: commit `a55daee`. The image recovery loops reused the main
+document's path variable, so the folder redirect tried to read a filename string's
+parent. Keep the main path separate. The regression fails before in the restore command
+and passes after with Pandoc 3.13 and 3.1.3 on PATH. It verifies the recovered pixels,
+the restored record bytes and the folder configuration's redirect.
+
 ## v3.34.252 — 2026-12-03
 
 Pre-edit state: commit `64eea9f`. The transcript collision check omitted the
