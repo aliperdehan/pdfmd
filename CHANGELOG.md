@@ -1,5 +1,16 @@
 # Changelog — pdfmd.py
 
+## v3.34.445 — 2026-12-04
+
+Pre-edit state: commit `99ea9512`. The table measurement module imported its bounded cache
+reader from `pdfmd_lua`, an optional package, at the top of the file. A copy of pdfmd
+without `pdfmd_lua` (the documented lone-copy case) then failed with a traceback as soon
+as a table was measured, where it must build with the single Lua warning. Five tests of
+that case (`test_lua_missing`, `test_numbered_references`, `test_paragraph_spacing`,
+`test_excerpts`, `test_table_widths`) caught it. `pdfmd_tables` now keeps its own copy of
+the reader (a feature package never imports another; the Lua filter still runs its own
+script) and a test checks that both copies share one size ceiling.
+
 ## v3.34.444 — 2026-12-03
 
 Pre-edit state: commit `11b8a2df`.

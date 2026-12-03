@@ -346,6 +346,16 @@ class MeasuredAlgorithm(unittest.TestCase):
             with self.measurement_file(name, payload + " " * CACHE_BYTES) as cache:
                 self.assertEqual(widths(text, "-M", "pdfmd-column-estimate=measure", *cache), widths(text))
 
+    def test_the_python_and_lua_readers_share_one_size_ceiling(self):
+        # pdfmd_tables keeps its own bounded reader (a copy without pdfmd_lua must still build); the Lua filter reads
+        # through pdfmd_lua/read_measurement.py. The two must not drift apart.
+        from pdfmd_tables.measure import CACHE_BYTES
+        try:
+            from pdfmd_lua.read_measurement import CACHE_BYTES as LUA_CACHE_BYTES
+        except ImportError:
+            self.skipTest("pdfmd_lua is not installed beside this copy")
+        self.assertEqual(CACHE_BYTES, LUA_CACHE_BYTES)
+
     def test_latex_word_dump_respects_the_writer_syntax(self):
         from tests.test_table_widths import FILTER
         text = "| Plain | Language |\n|---|---|\n| `word  word` | `word word`{.python} |\n"
