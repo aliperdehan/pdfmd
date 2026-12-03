@@ -137,6 +137,14 @@ class Mechanism(LimitProject):
                 self.assertIn("finite", done.stderr)
                 self.assertNotIn("Traceback", done.stderr)
 
+    def test_invalid_user_ceiling_names_the_config_and_uses_the_default(self):
+        self.configure("{max-asset-mb: .inf}")
+        self.put("{}")
+        done = self.command(self.source, "--check")
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.assertEqual(done.stderr.count("max-asset-mb must be finite and in range"), 1)
+        self.assertIn(self.config.name, done.stderr)
+
     def test_oversized_document_limits_use_defaults(self):
         from pdfmd_engines import memory
 

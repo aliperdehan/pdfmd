@@ -37,7 +37,7 @@ def permission(name: str) -> str:
     return PREFIX + name.replace(".", "-")
 
 
-def budget_number(text: str) -> float:
+def budget_number(text: str | float) -> float:
     number = float(text)
     if not math.isfinite(number * 1048576):
         raise OverflowError
@@ -184,6 +184,7 @@ def resolve(document: Path, metadata, name: str, default, parse, *, rank=lambda 
                         raise OverflowError
             return parse(given)
         except (OverflowError, LimitValueError) as error:
+            path = path or core.config_path() or document
             reason = str(error) if isinstance(error, LimitValueError) else "must be finite and in range"
             if _first_report(path, "invalid", name):
                 emit("warning", "document-limit-invalid",

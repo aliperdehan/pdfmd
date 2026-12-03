@@ -1,5 +1,12 @@
 # Changelog — pdfmd.py
 
+## v3.34.405 — 2026-12-03
+
+Pre-edit state: commit `07e1206a`. An invalid number in combined user defaults
+reached the limit warning without a source path. Use the user config path when
+the layer does not carry one. The --check regression failed with AttributeError
+and now emits one controlled warning and uses the default.
+
 ## v3.34.404a — 2026-12-03
 
 Pre-edit state: commit `08a9b9b2`. [tables] Cover a styled standalone LaTeX
