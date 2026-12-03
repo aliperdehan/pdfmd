@@ -1388,6 +1388,7 @@ and `status`. The command exits 0 when these notes are the only finding.
 authenticated clients. `GET /api/excerpts` returns `record`, `locations` (citing
 places with record IDs) and `problems`. `GET /api/excerpts/check` returns the
 same `problems` array. Citing and check paths are relative to the served folder.
+Live preview skips excerpt records outside that folder and warns when it does.
 In every JSON response, the top-level `api` field is the API version.
 
 `POST /api/excerpts` takes excerpt fields as JSON and returns the new ID and

@@ -1,5 +1,14 @@
 # Changelog — pdfmd.py
 
+## v3.34.250 — 2026-12-03
+
+Pre-edit state: commit `3a6ae67`. The Python filters and preview rewrite
+opened records before Pandoc's containment ran. Use the existing project path check
+before reading records or looking up bibliography entries for excerpts. Warn and leave
+an outside marker unresolved. A render regression observes the record reads and fails
+before on a sibling record and a symlink to it. It passes with Pandoc 3.13 and 3.1.3,
+including an in-project record that still resolves.
+
 ## v3.34.249 — 2026-12-03
 
 Pre-edit state: commit `53cb36e`. Without Pandoc, ANSI export applied the global

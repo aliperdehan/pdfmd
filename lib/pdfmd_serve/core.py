@@ -28,7 +28,8 @@ from urllib.parse import parse_qs, unquote, urlencode, urlsplit
 
 from .contain import contained
 
-from pdfmd_base import pandoc_run
+from pdfmd_base import LIVE_CITATION_PATH, pandoc_run
+from pdfmd_log import emit
 
 if TYPE_CHECKING:
     from pdfmd_excerpts.api import SourcePDF
@@ -328,6 +329,22 @@ class Core:
                 # the filters pdfmd runs on a document's own syntax come from pdfmd, the same list as a build's (not a copy of it here);
                 # what pdfmd has to say about them (a filter it did not run, and why) is a warning of this render, not a line on the server's console
                 said = io.StringIO()
+                warned = False
+
+                def citation_path(candidate):
+                    nonlocal warned
+                    try:
+                        return self.resolve(str(candidate))[0]
+                    except ApiError as error:
+                        if error.code != "outside":
+                            raise
+                        if not warned:
+                            emit("warning", "live-citation-outside",
+                                 "WARN  live view: a citation file is outside the project folder and was skipped", file=said)
+                            warned = True
+                        return None
+
+                stack.callback(LIVE_CITATION_PATH.reset, LIVE_CITATION_PATH.set(citation_path))
                 with contextlib.redirect_stderr(said):
                     arguments = stack.enter_context(self.filters(document, metadata))
                     rendered_text, remap = self.render_text(document, metadata, text) if self.render_text else (text, None)

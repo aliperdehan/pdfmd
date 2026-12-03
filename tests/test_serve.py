@@ -429,6 +429,33 @@ class PreviewCopies(Folder):
 
 class Render(Folder):
     @unittest.skipUnless(PANDOC, "needs Pandoc")
+    def test_live_excerpt_resolution_checks_the_project_before_reading(self):
+        from pdfmd_excerpts.detach import preview_text
+        from pdfmd_excerpts.resolution import read
+
+        for name, key, page in (("../shared.json", "privatekey", "987"), ("excerpts.json", "a", "41")):
+            (self.root / name).write_text(json.dumps({
+                "pdfmd-excerpts": 1, "next-id": 2, "sources": {},
+                "excerpts": [{"id": 1, "kind": "text", "key": key, "page": page, "parts": []}],
+            }), encoding="utf-8")
+        server = Core(self.root, filters=_pdfmd.serve_live_filters, places=lambda: [_pdfmd.cache_root()],
+                      render_text=lambda source, metadata, text: preview_text(source, metadata, text, None))
+        cases = [("../shared.json", False), ("excerpts.json", True)]
+        if os.name != "nt":
+            (self.root / "linked.json").symlink_to(self.root.parent / "shared.json")
+            cases.append(("linked.json", False))
+
+        for name, allowed in cases:
+            with self.subTest(name=name), mock.patch("pdfmd_excerpts.resolution.read", wraps=read) as opened:
+                text = f"---\npdfmd-options: {{excerpts: {name}}}\n---\n\nPassage [@x:1].\n"
+                status, answer = server.handle("POST", "/api/render", {"path": "report.md", "text": text})
+                self.assertEqual(status, 200, answer)
+                self.assertEqual(opened.called, allowed, opened.call_args_list)
+                self.assertNotIn("privatekey", answer["html"])
+                self.assertEqual("41" in answer["html"], allowed)
+                self.assertEqual(any("outside the project folder" in warning for warning in answer["warnings"]), not allowed)
+
+    @unittest.skipUnless(PANDOC, "needs Pandoc")
     def test_project_images_are_resolved_relative_to_the_document(self):
         (self.root / "figs").mkdir()
         (self.root / "figs" / "bird plot.png").write_bytes(b"image bytes")

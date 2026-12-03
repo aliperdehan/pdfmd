@@ -103,6 +103,8 @@ core = _Core()
 
 
 RESULT_LISTENER = ContextVar("build_result", default=None)
+# The live view checks citation inputs before its Python passes can open them.
+LIVE_CITATION_PATH = ContextVar("live_citation_path", default=None)
 
 
 class UsageError(SystemExit):

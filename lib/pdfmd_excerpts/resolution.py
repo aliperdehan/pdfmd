@@ -5,7 +5,7 @@ from dataclasses import dataclass, field
 import re
 import sys
 
-from pdfmd_base import UsageError, core
+from pdfmd_base import LIVE_CITATION_PATH, UsageError, core
 from pdfmd_log import emit
 
 from .discovery import discover
@@ -75,6 +75,8 @@ def bibliography_keys(sources, metadata, arguments, no_auto, extra_layers=(), in
             if not path.is_file():
                 continue
             path = guard(path.absolute())
+            if path is None:
+                continue
         parsed = read_entries(path)
         if parsed:
             keys.update(key for key, _ in parsed[0])
@@ -156,6 +158,7 @@ def project(data):
 def prepare(sources, metadata, arguments=(), no_auto=None, *, diagnostics=False, text=None, named_reader=None,
             data=None, extra_layers=(), guard=None):
     """Read only when the source or its metadata can use an excerpt."""
+    guard = guard or LIVE_CITATION_PATH.get()
     document = sources[0]
     metadata = list(metadata)
     texts = ([text] if text is not None else [core.read_text_best_effort(file) for file in sources])
@@ -185,6 +188,8 @@ def prepare(sources, metadata, arguments=(), no_auto=None, *, diagnostics=False,
     if data is not None:
         found = project(data)
     else:
+        if guard is not None and (path := guard(path)) is None:
+            return None
         try:
             found = project(read(path))
         except FileNotFoundError:
