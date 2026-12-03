@@ -90,6 +90,8 @@ name an outside bibliography stops before Pandoc's independent reader runs.
 copies and graphics a stable directory that TeX can read. A configured directory must
 be absolute and writable, and its resolved path must avoid TeX-special
 characters such as percent and hash. When unset the usual cache is used.
+Its `tex/`, `bibliography/` and `images/` directories must resolve below the
+configured root. All headers below the root count as pdfmd's own.
 The agent profile requires the caller to choose `--cache-location` when a
 LaTeX export names generated bibliography or graphic assets.
 

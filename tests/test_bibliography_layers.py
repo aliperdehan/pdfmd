@@ -392,6 +392,47 @@ class Layers(Tree):
         self.assertNotEqual(invalid.returncode, 0)
         self.assertIn("options.tex-safe-cache-dir must name an absolute, writable folder", invalid.stderr)
 
+    def test_tex_safe_cache_bad_paths_have_a_named_diagnostic(self):
+        self.write("d.md", "---\ntitle: T\n---\n\nText.\n")
+        config = self.write("../../user.yaml", "")
+        self.env["PDFMD_CONFIG"] = str(config)
+        safe = self.root / "cache-root"
+        safe.mkdir()
+        cases = [safe.as_posix() + "\x00"]
+        if os.name != "nt":
+            loop = self.root / "loop"
+            loop.symlink_to(loop)
+            cases.append(loop.as_posix())
+        for path in cases:
+            with self.subTest(path=path):
+                config.write_text("options: {tex-safe-cache-dir: " + json.dumps(path) + "}\n", encoding="utf-8")
+                done = self.run_pdfmd("--json", target="tex")
+                self.assertEqual(done.returncode, 2, done.stdout + done.stderr)
+                self.assertIn("tex-cache-directory", done.stdout)
+                self.assertNotIn("Traceback", done.stderr)
+
+    @unittest.skipIf(os.name == "nt", "symbolic links can require Windows developer mode")
+    def test_tex_safe_cache_children_cannot_link_outside_the_root(self):
+        self.write("d.md", "---\ntitle: T\n---\n\nText.\n")
+        safe = self.root / "cache-root"
+        safe.mkdir()
+        outside = self.root / "outside"
+        outside.mkdir()
+        config = self.write("../../user.yaml", "options: {tex-safe-cache-dir: " + json.dumps(safe.as_posix()) + "}\n")
+        self.env["PDFMD_CONFIG"] = str(config)
+        for name in ("tex", "bibliography", "images"):
+            with self.subTest(child=name):
+                link = safe / name
+                link.symlink_to(outside, target_is_directory=True)
+                try:
+                    done = self.run_pdfmd("--json", target="tex")
+                    self.assertEqual(done.returncode, 2, done.stdout + done.stderr)
+                    self.assertIn("tex-cache-directory", done.stdout)
+                    self.assertIn(name, done.stderr)
+                    self.assertEqual(list(outside.iterdir()), [])
+                finally:
+                    link.unlink()
+
     def test_failed_native_cache_copy_names_the_recovery_setting(self):
         import contextlib
         import io

@@ -83,15 +83,30 @@ def tex_export_cache(*, output_asset: bool = False) -> Path:
     value = core.deferred("pdfmd_config.limits", "user_option")(key)
     if value is None or value == "":
         return core.cache_root()
-    path = Path(os.path.expandvars(value)).expanduser() if isinstance(value, str) else None
-    if path is not None and path.is_absolute():
-        path = path.resolve()
-        # The consumers take underscores literally (including natbib's aux file).
-        if (not any(char in path.as_posix() for char in "\\%#{}$&~^\n\r")
-                and (not path.exists() or path.is_dir()) and folder_is_writable(path)):
-            return path
     message = (f"options.{key} must name an absolute, writable folder with no TeX-special characters "
                "such as % or #. Set it in the user config.")
+
+    def resolve(path):
+        try:
+            return path.resolve(strict=True)
+        except FileNotFoundError:
+            return path.resolve()
+
+    try:
+        path = Path(os.path.expandvars(value)).expanduser() if isinstance(value, str) else None
+        if path is not None and path.is_absolute() and "\x00" not in str(path):
+            path = resolve(path)
+            # The consumers take underscores literally (including natbib's aux file).
+            if (not any(char in path.as_posix() for char in "\\%#{}$&~^\n\r")
+                    and (not path.exists() or path.is_dir()) and folder_is_writable(path)):
+                for name in ("tex", "bibliography", "images"):
+                    if not resolve(path / name).is_relative_to(path):
+                        message = f"options.{key}: the {name} folder resolves outside the cache directory. Check its links."
+                        break
+                else:
+                    return path
+    except (OSError, RuntimeError, ValueError):
+        pass  # NULs, unresolvable paths and link loops share the setting diagnostic.
     emit("error", "tex-cache-directory", f"ERROR  {message}", file=sys.stderr)
     raise UsageError(message)
 

@@ -1,5 +1,17 @@
 # Changelog — pdfmd.py
 
+## v3.34.439 — 2026-12-03
+
+Pre-edit state: commit `b378464c`.
+
+Resolve the tex, bibliography and images cache directories under the configured root.
+Reject an outside link, a NUL or an unresolvable link loop with the named
+cache-configuration diagnostic. All headers below the root count as pdfmd’s own for LaTeX
+markup decisions.
+
+The conversion regressions cover all three children, an embedded NUL and a symlink loop
+with Pandoc 3.1.3 and 3.13. The failed JSON result retains the reported diagnostic ID.
+
 ## v3.34.438 — 2026-12-03
 
 Pre-edit state: commit `8b7d7e6f`.

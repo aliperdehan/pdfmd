@@ -286,7 +286,8 @@ def _topic(parser: argparse.ArgumentParser, topic: str) -> str:
                      + ENGINE_CARD_HELP)
         if topic == "cache":
             text += ("\noptions.tex-safe-cache-dir (user config): absolute writable folder for reusable LaTeX "
-                     "assets. Avoid characters such as % and #. Unset uses the usual cache.\n")
+                     "assets. Avoid characters such as % and #. Cache children must resolve inside it. "
+                     "All headers under it count as pdfmd's own. Unset uses the usual cache.\n")
         if topic == "setup":
             text += ("\noptions.outside-project-bibliography (user config): allow (default) or refuse. "
                      "Refuse also covers excerpts and --check, and stops conversions whose Pandoc defaults name an outside bibliography. "

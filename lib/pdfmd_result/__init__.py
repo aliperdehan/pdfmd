@@ -245,6 +245,8 @@ class Result:
         error = None
         if status == 2:
             error = {"id": "usage-error", "message": self.usage_message, "fix": "pdfmd --help"}
+            if self.error is not None and self.error["message"].removeprefix("ERROR  ") == self.usage_message:
+                error["id"] = self.error["id"] or error["id"]
         elif not ok:
             error = (self.error if detail is None else None) or {
                 "id": "build-failed", "message": detail or "pdfmd could not finish the build.", "fix": None}
