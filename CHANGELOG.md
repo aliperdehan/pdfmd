@@ -1,5 +1,12 @@
 # Changelog — pdfmd.py
 
+## v3.34.404a — 2026-12-03
+
+Pre-edit state: commit `08a9b9b2`. [tables] Cover a styled standalone LaTeX
+export with a real header and an extra numbered metadata entry referring to an
+absent fixture. The real header, style and missing-file message are present on
+both Pandocs. Header containment remains an open decision. Tests only.
+
 ## v3.34.404 — 2026-12-03
 
 Pre-edit state: commit `e088da82`. [tables] Office XML containing marker

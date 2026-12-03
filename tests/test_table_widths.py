@@ -598,6 +598,15 @@ class RowStyles(unittest.TestCase):
                 self.assertIn(f"ignored {key}", log)
                 self.assertIn(valid, log)
 
+    def test_a_styled_standalone_export_keeps_a_real_header_with_extra_metadata(self):
+        tex, log = export_table(
+            self, self.TABLE, "pdfmd-options: {table-style: zebra, markup: false}\npdfmd-header-file-2: absent-fixture.tex",
+            "--include-in-header", "real.tex", files={"real.tex": "% REAL HEADER\n"})
+        for expected in ("% REAL HEADER", r"\usepackage{colortbl}", self.MARKS["latex"][0]):
+            self.assertIn(expected, tex)
+        self.assertIn("header_merge.lua", log)
+        self.assertIn("header files: could not read absent-fixture.tex", log)
+
     def test_a_csv_div_can_override_the_style(self):
         front = "pdfmd-options: {table-style: zebra}"
         table = '::: {.csv widths="1,1" table-style=rules}\nA,B\nx,y\n:::\n'
