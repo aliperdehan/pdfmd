@@ -441,6 +441,7 @@ def _convert_one_core(md_path: Path, out_dir: Path | None, presentation: bool, f
                           "pdf" if link_output else target_format, link_output or output,
                           not core.auto_disabled(no_auto, "title")) as (linked, effective_from):
         from pdfmd_filters.properties import arguments as properties_arguments
+        from pdfmd_filters.properties import prepare_headers as properties_headers
 
         title_source, *part_files = linked
         properties_args = properties_arguments(md_path, metadata_files, no_auto)
@@ -703,6 +704,8 @@ def _convert_one_core(md_path: Path, out_dir: Path | None, presentation: bool, f
                                                metadata_files=metadata_files, no_auto=no_auto)
                 cmd += figure_fit.arguments(target_format, md_path, metadata_files)
                 cmd += properties_args
+                if target_format == "typst":
+                    cmd = properties_headers(cmd, target_format, pandoc_cwd, properties_args)
                 if target_format == "epub" and core.EBOOK_MATH.get("mode") == "text":
                     cmd += core.ebook_filter_args()                          # a Calibre ebook with no math: after \ce is converted
                 if flat_target:
@@ -1026,6 +1029,8 @@ def _convert_one_core(md_path: Path, out_dir: Path | None, presentation: bool, f
                         no_auto)
                     last_filters += figure_fit.arguments("beamer" if presentation else engine, md_path, metadata_files)
                     last_filters += properties_args
+                    if engine == "typst":
+                        cmd = properties_headers(cmd, engine, pandoc_cwd, properties_args)
                     def measure_command(command):
                         from pdfmd_tables.measure import prepare
                         return prepare(command, engine, [md_path, *parts_inputs], metadata_files, pandoc_cwd,

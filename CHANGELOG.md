@@ -1,5 +1,14 @@
 # Changelog — pdfmd.py
 
+## v3.34.291 — 2026-12-03
+
+Pre-edit state: commit `811cd5d`.
+A supplied Typst header replaced the properties filter's fallback definition. Put the
+fallback before the header files so the writer can call it and a user header can redefine
+it. On the report route, keep the guarded LaTeX fallback after the existing headers.
+The source regression failed on both Pandoc 3.13 and 3.1.3 before the fix. All 12 properties
+tests pass on each afterwards, including the existing PDF checks and template override.
+
 ## v3.34.290 — 2026-12-03
 
 Pre-edit state: commit `7aa7f9b`. A missing or

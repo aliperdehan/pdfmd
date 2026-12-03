@@ -35,6 +35,36 @@ MAP = "tag:yaml.org,2002:map"
 SEQ = "tag:yaml.org,2002:seq"
 NULL = "tag:yaml.org,2002:null"
 DATE = "tag:yaml.org,2002:timestamp"
+TYPST_FALLBACK = "#let pdfmd-properties(body) = body"
+LATEX_FALLBACK = r"""\ifcsname pdfmdproperties\endcsname\else
+  \newenvironment{pdfmdproperties}{}{}
+\fi"""
+
+
+def prepare_headers(command: list[str], writer: str, cwd: Path, properties: list[str]) -> list[str]:
+    """Keep the properties fallback in the effective header before any Typst override."""
+    typst = writer == "typst"
+    latex = writer in ("latex", "beamer") or writer in core.LATEX_ENGINES - {"context"}
+    if not properties or not (typst or latex):
+        return command
+
+    from pdfmd_config.pandoc_defaults import defaults_value, option_values
+
+    if not option_values(command, "--include-in-header", "-H"):
+        if not typst:
+            return command
+        try:
+            headers = defaults_value("include-in-header", command, cwd)
+        except (OSError, ValueError):
+            return command  # Pandoc reports unreadable or invalid defaults
+        if not headers:
+            return command
+    header = Path(properties[-1]).with_suffix(".typ" if typst else ".tex")
+    header.write_text((TYPST_FALLBACK if typst else LATEX_FALLBACK) + "\n", encoding="utf-8")
+    if latex:
+        return [*command, "--include-in-header", str(header)]
+    # Pandoc accumulates header files in command order, including those from defaults.
+    return [command[0], "--include-in-header", str(header), *command[1:]]
 
 
 def written_fields(node, prefix=(), parents=frozenset()):
@@ -140,6 +170,8 @@ def arguments(source: Path, metadata: list[Path], no_auto) -> list[str]:
     copyfile(shipped, filter_path)
     config = {"rows": rows, "place": str(properties.get("place", "top")),
               "style": str(properties.get("style", "table")),
+              "latex_fallback": LATEX_FALLBACK,
+              "typst_fallback": TYPST_FALLBACK,
               "own": "properties" in core.frontmatter_pdfmd_options(source)}
     (directory / "properties.lua.json").write_text(json.dumps(config), encoding="utf-8")
     return ["--lua-filter", str(filter_path)]

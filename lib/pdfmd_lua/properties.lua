@@ -81,14 +81,11 @@ function Pandoc(doc)
 
   local block = content()
   if FORMAT == "latex" or FORMAT == "beamer" then
-    include_header(doc.meta, "latex", [[
-\ifcsname pdfmdproperties\endcsname\else
-  \newenvironment{pdfmdproperties}{}{}
-\fi]], false)
+    include_header(doc.meta, "latex", config.latex_fallback, false)
     table.insert(block, 1, pandoc.RawBlock("latex", "\\begin{pdfmdproperties}"))
     table.insert(block, pandoc.RawBlock("latex", "\\end{pdfmdproperties}"))
   elseif FORMAT == "typst" then
-    include_header(doc.meta, "typst", "#let pdfmd-properties(body) = body", true)
+    include_header(doc.meta, "typst", config.typst_fallback, true)
     table.insert(block, 1, pandoc.RawBlock("typst", "#pdfmd-properties["))
     table.insert(block, pandoc.RawBlock("typst", "]"))
   elseif FORMAT == "docx" then

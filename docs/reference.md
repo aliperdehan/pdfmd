@@ -434,8 +434,8 @@ pdfmd-options:
 
 The block uses Pandoc's writers. Style it via `.pdfmd-properties` in HTML,
 the `pdfmdproperties` LaTeX environment (a kit can define it), or the
-`Properties` Word paragraph style. In a Typst template, define
-`pdfmd-properties(body)` after the header includes to override its default.
+`Properties` Word paragraph style. In Typst, define `pdfmd-properties(body)`
+in a header file or in a template after the header includes to override its default.
 Slides such as Beamer, reveal.js and PowerPoint include the block only if
 their own front matter sets `pdfmd-options.properties`.
 

@@ -121,6 +121,29 @@ class Properties(unittest.TestCase):
         self.assertLess(output.index("#let pdfmd-properties(body) = body"), output.index("[Styled #body]"))
         self.assertLess(output.index("[Styled #body]"), output.index("#pdfmd-properties["))
 
+    def test_writer_header_keeps_fallback_and_can_style_properties(self):
+        self.document("{show: [stage]}")
+        for writer, suffix, marker, fallback, override, call in (
+            ("typst", "typ", "// Header marker", "#let pdfmd-properties(body) = body",
+             "#let pdfmd-properties(body) = [Styled #body]", "#pdfmd-properties["),
+            ("latex", "tex", "% Header marker", r"\ifcsname pdfmdproperties\endcsname",
+             r"\newenvironment{pdfmdproperties}{Styled }{}", r"\begin{pdfmdproperties}"),
+        ):
+            for styled in (False, True):
+                with self.subTest(writer=writer, styled=styled):
+                    header = self.root / ("writer-header." + suffix)
+                    header.write_text(marker + "\n" + (override + "\n" if styled else ""), encoding="utf-8")
+                    option = ("-H", str(header)) if not styled else ("--include-in-header=" + str(header),)
+                    output = self.build(writer, "--standalone", *option, suffix=suffix).read_text(encoding="utf-8")
+                    self.assertLess(output.index(fallback), output.index(call))
+                    self.assertLess(output.index(marker), output.index(call))
+                    self.assertIn("Review", output)
+                    if styled:
+                        if writer == "typst":
+                            self.assertLess(output.index(fallback), output.index(override))
+                        else:
+                            self.assertLess(output.index(override), output.index(fallback))
+
     @unittest.skipUnless(shutil.which("typst") and shutil.which("pdftotext"), "needs Typst and pdftotext")
     def test_typst_pdf_shows_the_properties(self):
         self.document()

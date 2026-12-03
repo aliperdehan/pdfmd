@@ -44,6 +44,10 @@ Built, with the version that brought it:
 - Block identifiers and visible inline tags (3.34.28), callout folds (`> [!note]-` / `+`) and custom callout types, nonstandard task checkboxes (`- [/]`, `- [-]`, `- [?]`, `- [!]`) (3.34.29): all behind the flavour-name gate.
 - Control characters in a source (U+0000-U+001F except tab/LF/CR) are dropped from the copy Pandoc reads with ONE WARN; vertical tab and form feed become a newline; an ANSI sequence is removed whole; `--strict` makes it an error. [BUILT 3.34.27: lib/pdfmd_reader/controls.py; docs/reference.md; audit 2026-12-01]
 NOT built: note embeds `![[note#Heading]]` / `#^block` (transclusion, cycles; `![[Note]]` stays literal), YAML properties (`aliases`, `tags`, `cssclasses`) as data, the community-plugin report/adapters, the Obsidian plugin inside the repo (all in TODO "Obsidian flavour" and 5c).
+
+The opt-in `pdfmd-options.properties` display block is separate from Obsidian's property semantics. Its Typst
+fallback precedes header files so a header or a template can redefine `pdfmd-properties(body)`. LaTeX's guarded
+`pdfmdproperties` environment leaves an existing definition in place. [docs; 3.34.291]
 Obsidian has no headless mode: its CLI needs the running app; so "render through Obsidian" would always be opt-in and never in CI.
 
 ## 5. Dialects and ideas that exist only as proposals (nothing here is built unless marked)
