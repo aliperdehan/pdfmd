@@ -176,6 +176,21 @@ class Hidden(unittest.TestCase):
             with self.subTest(text=text):
                 self.assertEqual(strip_hidden(text), expected)
 
+    def test_quoted_hide_ignores_a_closer_in_fenced_code(self):
+        from pdfmd_filters.hidden import strip_hidden
+
+        for fence in ("~~~", "```"):
+            with self.subTest(fence=fence):
+                text = (f"> ::: hide\n>\n> {fence}markdown\n> :::\n> {fence}\n"
+                        ">\n> Hidden prose.\n> :::\n\nPublic prose.\n")
+                self.assertEqual(strip_hidden(text), "\nPublic prose.\n")
+
+    def test_a_quoted_heading_does_not_start_a_lazy_paragraph(self):
+        from pdfmd_filters.hidden import strip_hidden
+
+        text = "> ::: hide\n> ## Hidden heading\nPublic prose.\n"
+        self.assertEqual(strip_hidden(text), "Public prose.\n")
+
     def test_source_ranges_preserve_calc_hide_code_and_other_attributes(self):
         from pdfmd_filters.hidden import strip_hidden
         text = ("::: {.calc .hide}\nx = 2\n:::\n\n::: hide\nAnswer\n:::\n\n"

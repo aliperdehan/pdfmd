@@ -6,7 +6,7 @@ import re
 from pdfmd_base import core
 
 from pdfmd_base import pandoc_run
-from pdfmd_base.markdown import ATX_START_RE, FENCE_RE, THEMATIC_BREAK_RE, open_containers
+from pdfmd_base.markdown import ATX_START_RE, FENCE_RE, PARAGRAPH_BOUNDARY_RE, THEMATIC_BREAK_RE, open_containers
 from pdfmd_log import emit
 
 
@@ -32,11 +32,12 @@ def ranges(text):
 
     _, body = core.split_front_matter(text)
     offset = len(text) - len(body)
-    masked, _ = mask_code(body)
+    fenced_lines: set[int] = set()
+    masked, _ = mask_code(body, container_fences=True, fenced_lines=fenced_lines)
     found, stack = [], []
     line_start = offset
     lazy_depth = 0
-    for raw, line in zip(body.split("\n"), masked.split("\n")):
+    for number, (raw, line) in enumerate(zip(body.split("\n"), masked.split("\n")), 1):
         start = line_start
         line_start += len(raw) + 1
         prefix = QUOTE.match(raw)
@@ -58,7 +59,8 @@ def ranges(text):
                     and THEMATIC_BREAK_RE.fullmatch(block.lstrip(" "))
                     or open_containers(block, [], paragraph_open=True) != block):
                 depth = lazy_depth
-        lazy_depth = depth if content else 0
+        continuation = content and not DIV.fullmatch(content) and not PARAGRAPH_BOUNDARY_RE.match(content.expandtabs(4))
+        lazy_depth = depth if continuation and number not in fenced_lines else 0
         while stack and stack[-1][2] > depth:
             opening, hidden, _ = stack.pop()
             if hidden:
@@ -112,7 +114,8 @@ def reveal_hidden(text):
 
     _, body = core.split_front_matter(text)
     offset = len(text) - len(body)
-    masked, _ = mask_code(body)
+    fenced_lines: set[int] = set()
+    masked, _ = mask_code(body, container_fences=True, fenced_lines=fenced_lines)
     edits = []
     for start, close, end in spans(masked):
         edits.extend(((offset + start, offset + start + 1), (offset + close, offset + end)))

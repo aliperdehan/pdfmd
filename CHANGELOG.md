@@ -1,5 +1,13 @@
 # Changelog — pdfmd.py
 
+## v3.34.395 — 2026-12-03
+
+Pre-edit state: commit `fa003050`. Quoted tilde fences could expose hidden
+prose in a source copy, and an ATX heading could make the following public
+paragraph look like lazy quote content. Mask container-relative fences and end
+lazy continuation after block boundaries. Both regressions failed before and
+passed after. Checked tilde and backtick fences and existing lazy quote cases.
+
 ## v3.34.394b — 2026-12-03
 
 Pre-edit state: commit `8ca643c3`. The pagecite precedence assertion used the
