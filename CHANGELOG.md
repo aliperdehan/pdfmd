@@ -1,5 +1,14 @@
 # Changelog — pdfmd.py
 
+## v3.34.420a — 2026-12-03
+
+Pre-edit state: commit `f73741c9`.
+
+The advisory test compared the full fixture path with a diagnostic
+that used the default relative path display. Compare the rendered path
+using the active path setting. The test now verifies the diagnostic
+and the surviving shadow note.
+
 ## v3.34.420 — 2026-12-03
 
 Pre-edit state: commit `2548154c`.

@@ -319,7 +319,7 @@ class Resources(Scratch):
         with mock.patch.object(Path, "is_file", is_file):
             notes = list(resource_shadow_notes(self.doc, [], None))
         self.assertIn("kit-resource-hidden", [code for code, _, _ in notes])
-        self.assertTrue(any(code == "kit-resource-scan" and str(failing) in message
+        self.assertTrue(any(code == "kit-resource-scan" and pdfmd.display_path(failing) in message
                             for code, _, message in notes), notes)
 
     @unittest.skipUnless(shutil.which("pandoc"), "needs Pandoc")
