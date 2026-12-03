@@ -118,6 +118,8 @@ def discovered(kind: str, value: str | Path, verbose: bool, *, folder: Path | No
 def pdf_writer(engine: str, presentation: bool) -> str:
     if presentation:
         return "beamer"
+    if engine in ("groff", "pdfroff"):
+        return "ms"
     if engine in ("typst", "context"):
         return engine
     if engine in core.LATEX_ENGINES:

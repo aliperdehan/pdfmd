@@ -277,6 +277,30 @@ class ProjectStyles(unittest.TestCase):
 
 
 class TemplateAttachment(unittest.TestCase):
+    def test_roff_pdf_engines_discover_ms_templates(self):
+        import pdfmd
+        from pdfmd_config.project_styles import pdf_writer, template_args
+
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory).resolve()
+            document = root / "sample.md"
+            document.write_text("Body.\n", encoding="utf-8")
+            html = root / "template.html5"
+            html.write_text("<main>$body$</main>\n", encoding="utf-8")
+            template = root / "template.ms"
+            template.write_text(".TL\nRoff title\n$body$\n", encoding="utf-8")
+            for engine in ("groff", "pdfroff"):
+                with self.subTest(engine=engine), mock.patch.object(pdfmd, "config_path", return_value=None):
+                    writer = pdf_writer(engine, False)
+                    args = (document, [], writer, root / "sample.pdf", [], root)
+                    self.assertEqual(template_args(*args, None, False), ["--template", str(template)])
+                    self.assertEqual(template_args(*args, ["template"], False), [])
+            template.unlink()
+            for engine in ("groff", "pdfroff"):
+                with self.subTest(engine=engine), mock.patch.object(pdfmd, "config_path", return_value=None):
+                    writer = pdf_writer(engine, False)
+                    self.assertEqual(template_args(document, [], writer, root / "sample.pdf", [], root, None, False), [])
+
     def test_an_external_template_is_restored_under_templates(self):
         import pdfmd
 

@@ -1,5 +1,14 @@
 # Changelog — pdfmd.py
 
+## v3.34.300 — 2026-12-03
+
+Pre-edit state: commit `dd956ba`. PDF builds with groff and
+pdfroff used the HTML template lookup even though Pandoc writes ms for these
+engines. Select the ms template names. The discovery regression covers both
+engines, an HTML decoy and discovery disabled. Pandoc 3.13 and real groff produced
+the expected title. Pandoc 3.1.3 supports pdfroff only, which received the
+expected template through a stand-in. Real pdfroff was unavailable.
+
 ## v3.34.299 — 2026-12-03
 
 Pre-edit state: commit `465a1df`. pdfmd replaced an earlier

@@ -2340,7 +2340,7 @@ For a Pandoc build, use `--template FILE`, a Pandoc defaults file with a templat
 and `<writer>` is the Pandoc output writer. HTML5 also accepts `.html`.
 Use `<name>.html5` when exporting to `<name>.html`, so the template and output have different paths.
 For a PDF, the engine determines the writer, for example `.latex`, `.beamer`,
-`.context`, `.typst` or `.html5`. Office formats use reference documents.
+`.context`, `.typst` or `.html5`. Groff and pdfroff use `.ms`. Office formats use reference documents.
 
 The project root is searched first, followed by its `templates/` directory and
 the user config directory (including its `templates/`). In each directory
