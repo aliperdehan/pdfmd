@@ -264,8 +264,7 @@ def build_office_pandoc(cmd: list[str], output: Path, arguments, pandoc_cwd: Pat
             return None
         return info.st_dev, info.st_ino, info.st_size, info.st_mtime_ns, info.st_ctime_ns
 
-    def incomplete(result, diagnostic, message):
-        emit("error", diagnostic, f"ERROR  {message}", file=sys.stderr)
+    def incomplete(result):
         return subprocess.CompletedProcess(result.args, 1, result.stdout, result.stderr)
 
     def run(command: list[str], *, final: bool = True):
@@ -280,7 +279,8 @@ def build_office_pandoc(cmd: list[str], output: Path, arguments, pandoc_cwd: Pat
         if result.returncode == 0 and destination is not None:
             after = output_state(destination)
             if after is None or before == after:
-                return incomplete(result, "office-writer-missing", "Office writer did not write an archive")
+                emit("error", "office-writer-missing", "ERROR  Office writer did not write an archive", file=sys.stderr)
+                return incomplete(result)
         return result
 
     module = core.office_module()
@@ -310,7 +310,8 @@ def build_office_pandoc(cmd: list[str], output: Path, arguments, pandoc_cwd: Pat
     if result.returncode != 0:
         return result
     if not wanted_path.is_file():
-        return incomplete(result, "office-collect-missing", "Office collect pass did not write its report")
+        emit("error", "office-collect-missing", "ERROR  Office collect pass did not write its report", file=sys.stderr)
+        return incomplete(result)
     try:
         items = json.loads(wanted_path.read_text(encoding="utf-8"))
     except (OSError, ValueError):

@@ -1,93 +1,111 @@
 # Changelog — pdfmd.py
 
+## v3.34.332 — 2026-12-03
+
+Pre-edit state: commit `9f70e8e`. The two new Office-writer errors passed their `--mute`
+id through a variable, so tests/test_diagnostic_ids.py could not see it and failed. Each
+`emit()` now names its id as a literal (`office-writer-missing`,
+`office-collect-missing`); the helper only builds the failed result. Same messages, same
+ids, same exit status; found by the mechanical gate on the follow-up batch, not by a user.
+The same commit wraps the thirteen over-long entries of the batch's earlier commits with
+scripts/wrap_changelog.py (words unchanged).
+
 ## v3.34.331 — 2026-12-03
 
-Pre-edit state: commit `ac90402`. [tables] Typst gave a metadata-only probe zero width inside an ordered list in a quote.
-Make the probe block span the available local width before querying it. The nested
-regression fails before and passes with Pandoc 3.13 and 3.1.3 and Typst, alongside
-the landscape measurement test. Marker provenance remains for the author to settle.
+Pre-edit state: commit `ac90402`. [tables] Typst gave a metadata-only probe zero width
+inside an ordered list in a quote. Make the probe block span the available local width
+before querying it. The nested regression fails before and passes with Pandoc 3.13 and
+3.1.3 and Typst, alongside the landscape measurement test. Marker provenance remains for
+the author to settle.
 
 ## v3.34.330a — 2026-12-03
 
-Pre-edit state: commit `92f558e`. The real preview discovery test loads .pdfmd/metadata.yaml and inspects the generated
-bibliography metadata passed to Pandoc. The local file is present, the outside file is
-absent, and the warning is returned. This test-only gap passes on Pandoc 3.13 and 3.1.3.
+Pre-edit state: commit `92f558e`. The real preview discovery test loads
+.pdfmd/metadata.yaml and inspects the generated bibliography metadata passed to Pandoc.
+The local file is present, the outside file is absent, and the warning is returned. This
+test-only gap passes on Pandoc 3.13 and 3.1.3.
 
 ## v3.34.330 — 2026-12-03
 
-Pre-edit state: commit `3876c87`. The collection pass could exit zero without its report, letting archive finishing edit
-the previous Word file. Treat a missing collection report or a zero exit that leaves
-the final archive unwritten as a failed build. The Word CLI tests fail before the fix
-and pass with Pandoc 3.13 and 3.1.3. LibreOffice was not run.
+Pre-edit state: commit `3876c87`. The collection pass could exit zero without its report,
+letting archive finishing edit the previous Word file. Treat a missing collection report
+or a zero exit that leaves the final archive unwritten as a failed build. The Word CLI
+tests fail before the fix and pass with Pandoc 3.13 and 3.1.3. LibreOffice was not run.
 
 ## v3.34.329 — 2026-12-03
 
-Pre-edit state: commit `3975b97`. The existing folder config was preserved, but its old record remained active for the
-restored draft. Set the restored record path in the draft when the preserved config
-points elsewhere. The restore regression reproduces the missing redirect and passes
-for both fresh and existing destinations, including picture recovery.
+Pre-edit state: commit `3975b97`. The existing folder config was preserved, but its old
+record remained active for the restored draft. Set the restored record path in the draft
+when the preserved config points elsewhere. The restore regression reproduces the missing
+redirect and passes for both fresh and existing destinations, including picture recovery.
 
 ## v3.34.328 — 2026-12-03
 
-Pre-edit state: commit `7b5c7da`. [tables] Collapsing a multiline ASCII table could move the headings relative to the
-section cuts. Map section boundaries through the repair’s recorded line shifts. The
-HTML and LaTeX regressions fail before and pass on Pandoc 3.13 and 3.1.3, alongside
-the existing pipe insertion cases. Document the previous cached measurement fix.
+Pre-edit state: commit `7b5c7da`. [tables] Collapsing a multiline ASCII table could move
+the headings relative to the section cuts. Map section boundaries through the repair’s
+recorded line shifts. The HTML and LaTeX regressions fail before and pass on Pandoc 3.13
+and 3.1.3, alongside the existing pipe insertion cases. Document the previous cached
+measurement fix.
 
 ## v3.34.327 — 2026-12-03
 
-Pre-edit state: commit `9379f01`. [tables] The cached writer could carry XeLaTeX measurements into a LuaLaTeX fallback.
-Regenerate the measured LaTeX when the direct compiler advances the engine chain.
-The CLI regression uses XeLaTeX and LuaLaTeX stand-ins with distinct measurement records
-and passes with Pandoc 3.13 and 3.1.3. Real-engine fallback was not verified.
+Pre-edit state: commit `9379f01`. [tables] The cached writer could carry XeLaTeX
+measurements into a LuaLaTeX fallback. Regenerate the measured LaTeX when the direct
+compiler advances the engine chain. The CLI regression uses XeLaTeX and LuaLaTeX stand-ins
+with distinct measurement records and passes with Pandoc 3.13 and 3.1.3. Real-engine
+fallback was not verified.
 
 ## v3.34.326 — 2026-12-03
 
-Pre-edit state: commit `0d9d6be`. [tables] An incomplete measurement row could pass the cache validation and cause Lua to
-index a missing cell. Compare ordinal row and cell counts against the final table and
-note the count fallback for that table. The regression fails before and now passes with
-both Pandocs, alongside the row-span and column-span tests.
+Pre-edit state: commit `0d9d6be`. [tables] An incomplete measurement row could pass the
+cache validation and cause Lua to index a missing cell. Compare ordinal row and cell
+counts against the final table and note the count fallback for that table. The regression
+fails before and now passes with both Pandocs, alongside the row-span and column-span
+tests.
 
 ## v3.34.325 — 2026-12-03
 
-Pre-edit state: commit `c7747c1`. Source checks applied aliases for explicit citeproc, but the earlier bibliography search
-still used the automatic citeproc switch. Share the decision with discovery, including
-normal builds. The alias-only regression fails before and passes after for --citeproc
-and -C. This check reads the sources directly and needs no Pandoc conversion.
+Pre-edit state: commit `c7747c1`. Source checks applied aliases for explicit citeproc, but
+the earlier bibliography search still used the automatic citeproc switch. Share the
+decision with discovery, including normal builds. The alias-only regression fails before
+and passes after for --citeproc and -C. This check reads the sources directly and needs no
+Pandoc conversion.
 
 ## v3.34.324 — 2026-12-03
 
-Pre-edit state: commit `6f54e22`. [tables] An invalid value in a higher layer masked an inherited valid table style,
-row spacing or fallback character budget. Skip invalid candidates for each key before
-passing the settings to Lua. The regressions reproduce all three failures and pass on
-Pandoc 3.13 and 3.1.3, alongside the valid override checks.
+Pre-edit state: commit `6f54e22`. [tables] An invalid value in a higher layer masked an
+inherited valid table style, row spacing or fallback character budget. Skip invalid
+candidates for each key before passing the settings to Lua. The regressions reproduce all
+three failures and pass on Pandoc 3.13 and 3.1.3, alongside the valid override checks.
 
 ## v3.34.323 — 2026-12-03
 
-Pre-edit state: commit `741c0f2`. Grouping metadata by class made an explicitly selected folder file lose duplicate
-citation keys regardless of the selected order. Apply first or later precedence among
-explicit files in that order. HTML regressions fail before the fix and pass for both
-orders and precedence modes with Pandoc 3.13 and 3.1.3.
+Pre-edit state: commit `741c0f2`. Grouping metadata by class made an explicitly selected
+folder file lose duplicate citation keys regardless of the selected order. Apply first or
+later precedence among explicit files in that order. HTML regressions fail before the fix
+and pass for both orders and precedence modes with Pandoc 3.13 and 3.1.3.
 
 ## v3.34.322 — 2026-12-03
 
-Pre-edit state: commit `7eb6a41`. The transcript resolver raised a traceback on a log path with an unknown home directory.
-Report the usage error before opening any log. The CLI regression replaces the helper-only
-log assertion and covers both the flag and document setting with Pandoc 3.13 and 3.1.3.
+Pre-edit state: commit `7eb6a41`. The transcript resolver raised a traceback on a log path
+with an unknown home directory. Report the usage error before opening any log. The CLI
+regression replaces the helper-only log assertion and covers both the flag and document
+setting with Pandoc 3.13 and 3.1.3.
 
 ## v3.34.321 — 2026-12-03
 
-Pre-edit state: commit `127d324`. A visible heading could expose hidden span text through its automatic ID and contents
-link. Rebuild affected automatic IDs from visible inlines and redirect local links.
-HTML regressions cover duplicate headings, a distinct explicit ID and show-hidden with
-Pandoc 3.13 and 3.1.3. Pandoc does not mark explicit IDs that match its automatic ones.
+Pre-edit state: commit `127d324`. A visible heading could expose hidden span text through
+its automatic ID and contents link. Rebuild affected automatic IDs from visible inlines
+and redirect local links. HTML regressions cover duplicate headings, a distinct explicit
+ID and show-hidden with Pandoc 3.13 and 3.1.3. Pandoc does not mark explicit IDs that
+match its automatic ones.
 
 ## v3.34.320 — 2026-12-03
 
-Pre-edit state: commit `2f7c47c`. An open hide div in a blockquote could strip the source after the quote. Track the quote
-depth of each opener and close it at the quote boundary while retaining lazy continuation
-lines. The source regression lost public paragraphs before the fix and now passes with
-the existing source-strip and native-rendering cases.
+Pre-edit state: commit `2f7c47c`. An open hide div in a blockquote could strip the source
+after the quote. Track the quote depth of each opener and close it at the quote boundary
+while retaining lazy continuation lines. The source regression lost public paragraphs
+before the fix and now passes with the existing source-strip and native-rendering cases.
 
 ## v3.34.319 — 2026-12-03
 
