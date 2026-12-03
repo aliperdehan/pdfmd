@@ -301,7 +301,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--serve", nargs="?", const="", metavar="FOLDER",
                         help="the web UI's local server for the project FOLDER (default: the working folder): 127.0.0.1, a random port, "
                              "a token. Prints one JSON line {api, url, port, token, root}; open the url. "
-                             "/api/excerpts manages local excerpts; /api/source serves their PDFs. Live preview skips excerpt records outside the project. Stops with Ctrl-C")
+                             "/api/excerpts manages local excerpts; /api/source serves their PDFs. Live preview skips excerpt records and bibliography files outside the project. Stops with Ctrl-C")
     parser.add_argument("--api", nargs="+", metavar="METHOD PATH [JSON]",
                         help="one request of the web UI's API for the project in the working folder, on stdout: "
                              "`pdfmd --api GET /api/project`, `pdfmd --api GET '/api/file?path=report.md'`, "

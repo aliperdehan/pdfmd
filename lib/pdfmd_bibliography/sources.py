@@ -13,7 +13,7 @@ import re
 import sys
 from pathlib import Path
 
-from pdfmd_base import core
+from pdfmd_base import LIVE_CITATION_PATH, core
 
 from pdfmd_base import pandoc_run
 from pdfmd_log import emit
@@ -158,11 +158,18 @@ def native_references(references):
 def merge_sources(sources, metadata_files, arguments, no_auto=None):
     """Accumulated citation metadata, with at most one warning per clashing key per build."""
     folders = resource_folders(sources, metadata_files)
+    guard = LIVE_CITATION_PATH.get()
     winners, clashes, references, bibliographies, files = {}, {}, [], [], set()
     declared = False
     parsed_files = {}
 
+    def checked(path):
+        return guard(folders[0] / path) if guard is not None else path
+
     def read(path):
+        path = checked(path)
+        if path is None:
+            return None
         path = path.resolve()
         if path not in parsed_files:
             parsed_files[path] = read_entries(path)
@@ -195,6 +202,9 @@ def merge_sources(sources, metadata_files, arguments, no_auto=None):
                 if not name or isinstance(name, (dict, bool)):
                     continue
                 path = locate(name, folders, sources[0], metadata_files, no_auto=no_auto)
+                path = checked(path)
+                if path is None:
+                    continue
                 identity = path.resolve()
                 if identity in files:
                     continue

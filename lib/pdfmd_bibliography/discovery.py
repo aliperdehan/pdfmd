@@ -6,7 +6,7 @@ explicitly named source. Every file holding a missing key is added, so ambiguity
 """
 from __future__ import annotations
 
-from pdfmd_base import core
+from pdfmd_base import LIVE_CITATION_PATH, core
 
 
 def cited_keys(sources, layers):
@@ -76,7 +76,8 @@ def discover(sources, metadata_files, layers, read, no_auto):
     if core.discovery_disabled(no_auto, "bib"):
         return []
     scope = (tuple(sources), tuple(metadata_files), core.BUILD.get("output"))
-    held = core.BUILD.get("bibliography-discovery")
+    live = LIVE_CITATION_PATH.get() is not None
+    held = None if live else core.BUILD.get("bibliography-discovery")
     if held is not None and held[0] == scope:
         return held[1]
     wanted = cited_keys(sources, layers)
@@ -113,5 +114,6 @@ def discover(sources, metadata_files, layers, read, no_auto):
                 added.append(str(path))
                 core.AUTO_LOG.record("BIB", core.display_path(path), core.VERBOSE_OUTPUT,
                                      heading="FOUND", short=core.display_path(path))
-    core.BUILD["bibliography-discovery"] = (scope, added)
+    if not live:
+        core.BUILD["bibliography-discovery"] = (scope, added)
     return added

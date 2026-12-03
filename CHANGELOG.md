@@ -1,5 +1,14 @@
 # Changelog — pdfmd.py
 
+## v3.34.251 — 2026-12-03
+
+Pre-edit state: commit `2e04ad3`. The shared bibliography merge still opened
+outside files during live preview, both by explicit name and via automatic discovery.
+Apply the project check before reading them and before handing a path to Pandoc. Live
+renders bypass the build's discovery cache. The regression fails before on a sibling
+bibliography and on explicitly named or discovered symlinks. With Pandoc 3.13 and
+3.1.3 the outside files stay unopened and the local excerpt still resolves.
+
 ## v3.34.250 — 2026-12-03
 
 Pre-edit state: commit `3a6ae67`. The Python filters and preview rewrite

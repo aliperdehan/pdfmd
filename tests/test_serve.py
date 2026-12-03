@@ -456,6 +456,35 @@ class Render(Folder):
                 self.assertEqual(any("outside the project folder" in warning for warning in answer["warnings"]), not allowed)
 
     @unittest.skipUnless(PANDOC, "needs Pandoc")
+    def test_live_bibliography_discovery_and_merge_skip_outside_files(self):
+        from pdfmd_bibliography.sources import read_entries
+        from pdfmd_excerpts.detach import preview_text
+
+        secret = self.root.parent / "outside.bib"
+        secret.write_text("@book{x:1, title={Private reference}}\n", encoding="utf-8")
+        (self.root / "excerpts.json").write_text(json.dumps({
+            "pdfmd-excerpts": 1, "next-id": 2, "sources": {},
+            "excerpts": [{"id": 1, "kind": "text", "key": "a", "page": "41", "parts": []}],
+        }), encoding="utf-8")
+        server = Core(self.root, filters=_pdfmd.serve_live_filters, places=lambda: [_pdfmd.cache_root()],
+                      render_text=lambda source, metadata, text: preview_text(source, metadata, text, None))
+        cases = [("bibliography: ../outside.bib\n", True), ("bibliography: refs.bib\n", False)]
+        if os.name != "nt":
+            cases.extend((("bibliography: link.bib\n", True), ("", True)))
+        for front, refused in cases:
+            if front == "bibliography: link.bib\n":
+                (self.root / "link.bib").symlink_to(secret)
+            with self.subTest(front=front), mock.patch("pdfmd_bibliography.sources.read_entries", wraps=read_entries) as opened:
+                text = f"---\ntitle: T\n{front}---\n\nPassage [@x:1].\n"
+                status, answer = server.handle("POST", "/api/render", {"path": "report.md", "text": text})
+                self.assertEqual(status, 200, answer)
+                read = {call.args[0].resolve() for call in opened.call_args_list}
+                self.assertNotIn(secret, read)
+                self.assertIn(self.root / "refs.bib", read)
+                self.assertIn("41", answer["html"])
+                self.assertEqual(any("outside the project folder" in warning for warning in answer["warnings"]), refused)
+
+    @unittest.skipUnless(PANDOC, "needs Pandoc")
     def test_project_images_are_resolved_relative_to_the_document(self):
         (self.root / "figs").mkdir()
         (self.root / "figs" / "bird plot.png").write_bytes(b"image bytes")
