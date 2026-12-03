@@ -1,5 +1,13 @@
 # Changelog — pdfmd.py
 
+## v3.34.445c — 2026-12-04
+
+Pre-edit state: commit `201faebb`. Since 3.34.432 the Office filter reads
+`pdfmd-office-labels` as a writer variable, because a document's own metadata may no
+longer set it. Three tests of the LaTeX numbers in Word output still passed it with `-M`,
+so the filter never saw the labels and wrote "??" and the wrong figure number. They now
+pass it with `-V`, as the build does. No shipped code changes.
+
 ## v3.34.445b — 2026-12-04
 
 Pre-edit state: commit `7ef6e427`. Since 3.34.436 the Lua table filter reads a measurement

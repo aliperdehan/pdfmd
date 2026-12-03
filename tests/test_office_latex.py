@@ -208,7 +208,7 @@ class Documents(unittest.TestCase):
 
     @needs_pandoc(3, 4, why="Word tables take a style from 3.4; the equation table is plain before")
     def test_chemistry_and_units_become_text_and_equations(self):
-        xml = self.document_xml(self.TEXT, "-M", self.labels())
+        xml = self.document_xml(self.TEXT, "-V", self.labels())
         self.assertNotIn("\\ce", xml)
         self.assertNotIn("\\SI", xml)
         self.assertGreaterEqual(xml.count("<m:oMath"), 2)             # inline formula and the equation
@@ -216,7 +216,7 @@ class Documents(unittest.TestCase):
         self.assertIn(">(1)<", xml)
 
     def test_references_use_the_numbers_latex_assigned(self):
-        xml = self.document_xml(self.TEXT, "-M", self.labels())
+        xml = self.document_xml(self.TEXT, "-V", self.labels())
         text = re.sub(r"<[^>]+>", "", xml)
         self.assertIn("Equation\u00a0(1)", text)
         self.assertIn("3", text)
@@ -231,7 +231,7 @@ class Documents(unittest.TestCase):
                   "\\caption{Plates \\emph{one}.\\label{fig:a}}\n\\end{figure}\n")
         (self.root / "x.png").write_bytes(bytes.fromhex(
             "89504e470d0a1a0a0000000d49484452000000010000000108060000001f15c4890000000d49444154789c6360000002000001e221bc330000000049454e44ae426082"))
-        xml = self.document_xml(figure, "-M", self.labels())
+        xml = self.document_xml(figure, "-V", self.labels())
         text = re.sub(r"<[^>]+>", "", xml)
         self.assertIn("Figure\u00a03. Plates", text)
         self.assertIn("<pic:pic", xml)
