@@ -4,6 +4,8 @@ build itself (what is written, when, where, and how a failure points at it)."""
 from __future__ import annotations
 
 import os
+import contextlib
+import io
 import shutil
 import subprocess
 import sys
@@ -86,7 +88,8 @@ class Pure(unittest.TestCase):
         self.assertTrue(clipped.startswith("START"))
         self.assertTrue(clipped.rstrip().endswith("THE ERROR"))
         self.assertIn("bytes cut out of the middle", clipped)
-        self.assertLess(len(clipped.encode()), 3300)
+        self.assertLessEqual(len(clipped.encode("utf-8")), 3000)
+        self.assertLessEqual(len(record.clip("é漢" * 1024, 1024).encode("utf-8")), 1024)
         self.assertEqual(record.clip("short", 3000), "short")
 
     def test_names_sort_by_time_and_never_collide(self):
@@ -401,6 +404,14 @@ class KeepLimit(LimitProject):
 
 
 class SizeLimit(LimitProject):
+    def test_sub_kib_cap_is_invalid(self):
+        self.configure("{build-log-max-size: 2}")
+        self.put("{build-log-max-size: 0.5}")
+        with mock.patch.dict(os.environ, self.env), contextlib.redirect_stderr(io.StringIO()) as errors:
+            self.assertEqual(build.resolve_build_log(self.source, [])[2], 2)
+        self.assertIn("build-log-max-size", errors.getvalue())
+        self.assertIn("at least 1", errors.getvalue())
+
     def test_user_ceiling_for_build_records(self):
         self.assert_policy("build-log-max-size", "{build-log-max-size: 2}", "{build-log-max-size: 1}",
                            "{build-log-max-size: 20}", (2, 1, 20),

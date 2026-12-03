@@ -1970,7 +1970,7 @@ project files can use bare names by default.
 - `max-output-mb` limits output size before a warning. Explicit CLI zero turns the budget off.
 - `bundle-max-mb` caps attached resources, including during assembly. Zero requests the default of 100 MB.
 - `build-log-keep` caps the number of ordinary build records retained per document.
-- `build-log-max-size` caps individual build records in KB.
+- `build-log-max-size` caps individual build records in KiB, including the cut marker. The minimum is 1 KiB.
 - `backup.keep` caps source snapshots. Negative values and `all` request unlimited retention.
 - `backup.pdfs` caps PDF snapshots when the user sets a value. With the user setting unset, projects can opt in to PDF copies.
 

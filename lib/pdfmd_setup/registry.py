@@ -931,7 +931,7 @@ def _settings(choice, text, no_auto_kinds, setup_ui_choices, on_off) -> list[Set
         text("options.build-log-keep", "How many records of a document to keep",
              "The newest ones, and the newest failed one whatever its age. Default 5.", "Messages", "config", "number"),
         text("options.build-log-max-size", "Size cap of one record (KB)",
-             "A longer record keeps its start and its end. Default 512.", "Messages", "config", "number"),
+             "Minimum 1 KiB, default 512. The cap includes the cut marker.", "Messages", "config", "number"),
         text("options.ok-delimiter", "What stands between the source and the file in the closing line",
              "OK    report.md > report.pdf. Any short text: >, ->, =>.", "Messages"),
         choice("options.report-build", "How a report (-r) is built",

@@ -29,6 +29,10 @@ MISSING = object()
 _REPORTED: ContextVar[set | None] = ContextVar("document_limit_warnings", default=None)
 
 
+class LimitValueError(ValueError):
+    """A limit reader's explanation for ignoring a value outside its range."""
+
+
 def permission(name: str) -> str:
     return PREFIX + name.replace(".", "-")
 
@@ -179,10 +183,11 @@ def resolve(document: Path, metadata, name: str, default, parse, *, rank=lambda 
                     if not math.isfinite(number):
                         raise OverflowError
             return parse(given)
-        except OverflowError:
+        except (OverflowError, LimitValueError) as error:
+            reason = str(error) if isinstance(error, LimitValueError) else "must be finite and in range"
             if _first_report(path, "invalid", name):
                 emit("warning", "document-limit-invalid",
-                     f"WARN  {core.display_path(path)}: {name} must be finite and in range; "
+                     f"WARN  {core.display_path(path)}: {name} {reason}; "
                      f"ignoring it (default: {default if default is not None else 'unset'})",
                      file=sys.stderr, source=path)
             return MISSING

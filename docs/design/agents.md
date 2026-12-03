@@ -11,6 +11,8 @@ History: notes entries 3ff (two reviews by an outside agent), 3fk (a second hand
   Open commands include `--explain CODE`, `--help agent`, `--verify`, `--fix` and an MCP front-end.
 - Principle (D155, irspec's roadmap too): the command line is the ONE capability surface; the GUI invents nothing the CLI cannot do; a change a person makes by clicking must be a change an agent can make by typing.
 
+The `build-log-max-size` cap includes the cut marker and has a minimum of 1 KiB.
+
 ## 2. The proposal that six entries share (decision A of the roadmap)
 The existing text report from `--show-config DOCUMENT` lists explicitly
 selected metadata files even when the document disables automatic metadata discovery.

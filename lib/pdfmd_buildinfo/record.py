@@ -111,14 +111,23 @@ def scrub_home(text: str, home: str) -> str:
 
 
 def clip(text: str, limit: int) -> str:
-    """``text`` cut to about ``limit`` bytes, keeping the start (what was asked) and, more of it, the end (where the error is)."""
+    """Keep the start and more of the end within the UTF-8 byte cap."""
     data = text.encode("utf-8", "replace")
     if limit <= 0 or len(data) <= limit:
         return text
-    head, tail = limit // 3, limit - limit // 3
-    cut = len(data) - head - tail
-    return (data[:head].decode("utf-8", "ignore") + f"\n\n[... {cut} bytes cut out of the middle (build-log-max-size) ...]\n\n"
-            + data[-tail:].decode("utf-8", "ignore"))
+    cut = len(data) - limit
+    while True:
+        marker = f"\n\n[... {cut} bytes cut out of the middle (build-log-max-size) ...]\n\n"
+        room = limit - len(marker)
+        if room <= 0:
+            return marker[:limit]
+        head = room // 3
+        start = data[:head].decode("utf-8", "ignore")
+        end = data[-(room - head):].decode("utf-8", "ignore")
+        removed = len(data) - len(start.encode("utf-8")) - len(end.encode("utf-8"))
+        if removed == cut:
+            return start + marker + end
+        cut = removed
 
 
 def file_name(when: datetime, ok: bool, folder: Path) -> str:

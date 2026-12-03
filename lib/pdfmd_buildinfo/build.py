@@ -204,7 +204,7 @@ def resolve_build_log(md_path: Path, metadata_files: list[Path]) -> tuple[str, i
         return core.config_options().get(key)
 
     mode = build_log_mode_word(core.BUILD_LOG_CLI or os.environ.get("PDFMD_BUILD_LOG")) or build_log_mode_word(option("build-log")) or "on"
-    from pdfmd_config.limits import resolve
+    from pdfmd_config.limits import LimitValueError, resolve
 
     def retention(value):
         count = core.option_flag_number(value)
@@ -214,10 +214,13 @@ def resolve_build_log(md_path: Path, metadata_files: list[Path]) -> tuple[str, i
                    include_metadata=md_path.suffix.lower() in (".md", ".markdown", ".qmd"))
     def record_size(value):
         number = core.option_flag_number(value)
-        return int(number) if number and 0 < number < float("inf") else BUILD_LOG_KILOBYTES
+        if number is None:
+            return BUILD_LOG_KILOBYTES
+        if number < 1:
+            raise LimitValueError("must be at least 1 KiB")
+        return int(number)
 
     kilobytes = resolve(md_path, metadata_files, "build-log-max-size", BUILD_LOG_KILOBYTES, record_size,
-                        rank=lambda value: value or float("inf"),
                         include_metadata=md_path.suffix.lower() in (".md", ".markdown", ".qmd"))
     return mode, keep, kilobytes
 

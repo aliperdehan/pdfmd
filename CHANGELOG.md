@@ -1,5 +1,12 @@
 # Changelog — pdfmd.py
 
+## v3.34.391 — 2026-12-03
+
+Pre-edit state: commit `c7dc67f0`. A fractional KiB truncated to zero and
+could turn record clipping off. Values below 1 KiB now warn and yield to the
+lower layer or default. Clipping budgets the marker and keeps UTF-8 boundaries.
+The minimum and exact-byte regressions failed before and passed after.
+
 ## v3.34.390 — 2026-12-03
 
 Pre-edit state: commit `7cd88ee7`. [kits] The kit and project file groups
