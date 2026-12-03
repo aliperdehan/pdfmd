@@ -111,7 +111,7 @@ def resolve_mode(md_path: Path, metadata_files: list[Path]) -> str:
 
 def timeout_for(md_path: Path, metadata_files: list[Path]) -> float | None:
     """Seconds one run of the tool may take, or None for no limit."""
-    from pdfmd_config.limits import resolve
+    from pdfmd_config.limits import MISSING, resolve
 
     def parse(value):
         try:
@@ -122,14 +122,14 @@ def timeout_for(md_path: Path, metadata_files: list[Path]) -> float | None:
             return number if number > 0 else None
         if value is not None and "timeout" not in _SAID:
             _SAID.add("timeout")
-            emit("note", "shrink-timeout-invalid",
-                 f"NOTE  shrink: shrink-timeout must be a finite number; using {SHRINK_TIMEOUT:g} seconds",
-                 file=sys.stderr)
-        return SHRINK_TIMEOUT
+            emit("warning", "shrink-timeout-invalid",
+                 f"WARN  shrink: shrink-timeout must be a finite number; using {SHRINK_TIMEOUT:g} seconds by default",
+                 file=sys.stderr, source=md_path)
+        return SHRINK_TIMEOUT if value is None else MISSING
 
     return resolve(md_path, metadata_files, "shrink-timeout", SHRINK_TIMEOUT, parse,
                    rank=lambda value: float("inf") if value is None else value,
-                   include_metadata=md_path.suffix.lower() in (".md", ".markdown"))
+                   include_metadata=md_path.suffix.lower() in (".md", ".markdown"), check_number=False)
 
 
 # -- What is installed --------------------------------------------------------------------------------------------------

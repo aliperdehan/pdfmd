@@ -1,5 +1,13 @@
 # Changelog — pdfmd.py
 
+## v3.34.409 — 2026-12-03
+
+Pre-edit state: commit `4128b15c`. The shared limit reader intercepted invalid
+shrink timeouts before their established diagnostic. Let the shrink reader
+report them and skip the invalid layer so a lower ceiling survives with one
+warning. The regression and all shrink limit tests pass. Normalise diagram
+seconds at the metadata hand-off to preserve the existing warning signature.
+
 ## v3.34.408 — 2026-12-03
 
 Pre-edit state: commit `82f8835a`. Moving the diagram configuration through

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import contextlib
 import io
 import os
 import shutil
@@ -131,6 +132,15 @@ class Setting(unittest.TestCase):
 
 
 class Limits(LimitProject):
+    def test_nonfinite_project_timeout_keeps_the_user_ceiling_with_one_warning(self):
+        self.configure("{shrink-timeout: 7}")
+        self.put("{shrink-timeout: .inf}")
+        with mock.patch.dict(os.environ, self.env), mock.patch.object(shrink, "_SAID", set()), \
+                contextlib.redirect_stderr(io.StringIO()) as err:
+            self.assertEqual(shrink.timeout_for(self.source, []), 7)
+        self.assertEqual(err.getvalue().count("must be a finite number"), 1)
+        self.assertNotIn("cannot exceed the user limit", err.getvalue())
+
     def test_shrink_timeout_cannot_be_removed_without_permission(self):
         self.assert_policy("shrink-timeout", "{shrink-timeout: 80}", "{shrink-timeout: 1}",
                            "{shrink-timeout: 0}", (80, 1, None),

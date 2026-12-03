@@ -277,7 +277,7 @@ local function diagram(block)
   stopped_command = nil
   local file = draw(tool, block.text, attributes, format)
   if not file and stopped_command then
-    warn(tool .. block.text, "a " .. tool .. " diagram could not be drawn: `" .. stopped_command .. "` did not finish in " .. (math.tointeger(limit) or limit)
+    warn(tool .. block.text, "a " .. tool .. " diagram could not be drawn: `" .. stopped_command .. "` did not finish in " .. limit
       .. " s and was stopped (the setting `diagram-timeout`: seconds, 0 = never draw diagrams, -1 = no limit); it was left as code,"
       .. " as are the later diagrams that need `" .. stopped_command .. "` in this build")
     return nil
@@ -314,7 +314,9 @@ function Pandoc(doc)
   flat = doc.meta["pdfmd-flat"] ~= nil
   local variable = PANDOC_WRITER_OPTIONS.variables["pdfmd-diagram-config"]
   local config = variable and pandoc.json.decode(tostring(variable)) or {}
-  limit, python, runner = config["pdfmd-diagram-timeout"], config["pdfmd-diagram-python"], config["pdfmd-diagram-runner"]
+  local seconds = config["pdfmd-diagram-timeout"]
+  limit = seconds and (math.tointeger(seconds) or seconds)
+  python, runner = config["pdfmd-diagram-python"], config["pdfmd-diagram-runner"]
   if config["pdfmd-svg-plan"] then
     local plan = pandoc.json.decode(read_file(config["pdfmd-svg-plan"]))
     converters, typst_source, image_dpi = plan.converters, plan.typst, plan.dpi

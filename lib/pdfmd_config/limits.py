@@ -163,18 +163,19 @@ def timeout_rank(seconds):
 
 
 def resolve(document: Path, metadata, name: str, default, parse, *, rank=lambda value: value,
-            cli=MISSING, include_metadata=True, value=option_value, extra=()):
+            cli=MISSING, include_metadata=True, value=option_value, extra=(), check_number=True):
     """Apply the user ceiling, then any tighter project layers.
 
     A permitted request uses normal precedence. Unpermitted layers may only
     tighten that result. The parser distinguishes an explicit unlimited value
     from the absence of a setting. Rank puts unlimited above any finite cap.
+    A reader that checks and reports its own numeric failures may return MISSING.
     """
     from . import option_layers
 
     def checked(path, given):
         try:
-            if isinstance(given, (int, float, str)):
+            if check_number and isinstance(given, (int, float, str)):
                 try:
                     number = float(given)
                 except ValueError:
