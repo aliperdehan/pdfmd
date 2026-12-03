@@ -499,15 +499,19 @@ def folder_layers(md_path: Path) -> list[tuple[str, dict]]:
 
 
 def option_sources(md_path: Path, metadata_files: list[Path], with_config: bool = True, *,
-                   folder_document: Path | None = None) -> list[tuple[str, dict]]:
+                   folder_document: Path | None = None, metadata_options=None) -> list[tuple[str, dict]]:
     """Sources of pdfmd-options, strongest first: front matter, the document's metadata files, folder configuration,
-    per-install configuration, global metadata and user configuration. Each as (where, mapping)."""
-    sources = [("document", core.frontmatter_pdfmd_options(md_path))]
+    per-install configuration, global metadata and user configuration. Each as (where, mapping).
+    A metadata reader can add legacy values using the source and its nested options."""
+    document_options = core.frontmatter_pdfmd_options(md_path)
+    sources = [("document", metadata_options(md_path, document_options) if metadata_options else document_options)]
     global_metadata = []
     for metadata_file in core.metadata_files_by_priority(metadata_files):
-        found = metadata_file_yaml(metadata_file).get("pdfmd-options")
+        data = metadata_file_yaml(metadata_file)
+        found = data.get("pdfmd-options")
+        options = found if isinstance(found, dict) else {}
         layers = global_metadata if core.is_global_metadata(metadata_file) else sources
-        layers.append((metadata_file.name, found if isinstance(found, dict) else {}))
+        layers.append((metadata_file.name, metadata_options(data, options) if metadata_options else options))
     if not with_config:
         return sources + global_metadata
     sources.extend(folder_layers(folder_document or md_path))

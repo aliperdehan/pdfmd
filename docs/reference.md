@@ -573,6 +573,12 @@ never pay for a slow LaTeX run. The older bare top-level `pdf-engine:`/
 for documents already using it, but `pdfmd-options:` is where a new
 document should put this -- Pandoc itself doesn't read `pdf-engine`/
 `engine` at all, unlike e.g. `documentclass:`/`header-includes:`, which
+are real Pandoc keys and stay bare. When the command line leaves the
+engine unset, pdfmd checks front matter, the document's linked metadata
+files, folder configuration, per-install configuration, global metadata
+and user configuration, in that order. A shared project metadata file
+can set `pdf-engine: tex` for every document that finds it. Consulted
+only when -e/--engine is absent
 are real Pandoc keys and stay bare. The document's own front matter is
 checked first; if it sets nothing, each of its linked --metadata-file
 YAML files (auto-discovered or -y) is checked next, in order, for the

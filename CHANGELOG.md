@@ -1,5 +1,12 @@
 # Changelog — pdfmd.py
 
+## v3.34.270 — 2026-12-03
+
+Pre-edit state: commit `ffb306e`. Global metadata could override the engine set by a
+folder or per-install configuration. Resolve engines in the shared option layer order and
+keep the legacy bare metadata keys. The regression checks folder, per-install, local and
+global priority without invoking a PDF engine.
+
 ## v3.34.269 — 2026-12-03
 
 Pre-edit state: commit `20e78a8`. An unresolved home expansion raised a RuntimeError while

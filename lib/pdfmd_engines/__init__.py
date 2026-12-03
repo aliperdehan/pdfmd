@@ -418,50 +418,28 @@ def dependency_report() -> bool:
 
 
 def frontmatter_engine(md_path: Path, metadata_files: list[Path] = ()) -> str | None:
-    """Read the effective default PDF engine: the document's own front
-    matter first, then each linked --metadata-file's own (the later file first, see
-    metadata_files_by_priority)
-    ``pdf-engine``/``pdfmd-options`` as a course-wide default the document
-    can still override. This is what lets nulabreport's shared
-    metadata.yaml -- symlinked into every course folder -- set
-    ``pdfmd-options: {pdf-engine: tex}`` once for every report that finds
-    it, instead of repeating the block in each report's own front matter.
+    """Read the default PDF engine in the shared option order.
 
-    ``pdf-engine`` mirrors Pandoc's own ``--pdf-engine`` flag name; ``engine``
-    is accepted as a shorter alias. A single engine name/alias/numeric
-    shortcut, or an ENGINE_GROUPS family keyword ("tex", "html", "typst") to
-    restrict fallback to that paradigm -- same values -e/--engine accepts.
-
-    Unlike documentclass/class or header-includes, ``pdf-engine``/``engine``
-    mean nothing to Pandoc itself -- they're entirely pdfmd's own invention
-    -- so this checks the nested ``pdfmd-options:`` spelling first (where a
-    new document should put pdfmd-only settings) and falls back to the
-    older bare top-level key for documents already written with that
-    spelling, which keeps working unchanged. A metadata file gets the same
-    nested-then-bare check, in metadata_files_by_priority's order (v3.27.22; it
-    was find_metadata's own order, so the first file won); this deliberately does NOT extend to `no-auto` -- no-auto
-    decides whether metadata auto-discovery runs at all, so it cannot also
-    depend on the metadata file that discovery itself would find.
+    Each document and metadata layer accepts the legacy top-level keys when
+    its nested options do not select an engine.
     """
-    options = core.frontmatter_pdfmd_options(md_path)
-    value = options.get("pdf-engine") or options.get("engine")
-    if value is not None:
-        return engine_words(value)
-    own = core.load_package("pdfmd_args.options").legacy_engine(md_path, options)
-    if own is not None:
-        return own.strip("[]")
-    for metadata_file in core.metadata_files_by_priority(metadata_files):
-        data = core.metadata_file_yaml(metadata_file)
-        options = data.get("pdfmd-options")
-        if not isinstance(options, dict):
-            options = {}
-        value = options.get("pdf-engine") or options.get("engine")
+    legacy_engine = core.load_package("pdfmd_args.options").legacy_engine
+
+    def metadata_options(source, options):
+        if (options.get("pdf-engine") or options.get("engine")) is not None:
+            return options
+        value = legacy_engine(source, options)
         if value is None:
-            top = core.load_package("pdfmd_args.options").legacy_engine(data, options)
-            value = engine_words(top) if top is not None else None
+            return options
+        if isinstance(source, Path):
+            value = value.strip("[]")
+        return {**options, "pdf-engine": value}
+
+    for _, options in core.option_sources(md_path, metadata_files, metadata_options=metadata_options):
+        value = options.get("pdf-engine") or options.get("engine")
         if value is not None:
             return engine_words(value)
-    return configured_engine(md_path)
+    return None
 
 
 def engine_words(value) -> str:

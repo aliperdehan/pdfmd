@@ -3622,6 +3622,9 @@ sits in `metadata.yaml` or the config file's `options:`.
 that kind of engine. For example, a document full of chemical structures
 can require TeX, and a plain memo can skip the slow LaTeX run. `-e` on the
 command line always wins, and a bare `-e` means "try every engine".
+When no engine is named on the command line, the document's front matter
+and linked metadata take priority, followed by folder configuration,
+per-install configuration, global metadata and user configuration.
 
 Document-level `indent:` in front matter, or `pdfmd-options: {indent: 0.5in}`, accepts a length
 (`0.5in`, `3em`, `1cm`) in LaTeX, Typst, Word and HTML, using the indent div's length syntax.

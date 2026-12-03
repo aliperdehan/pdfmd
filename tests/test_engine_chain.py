@@ -213,6 +213,35 @@ class Settings(unittest.TestCase):
         self.assertEqual(self.engine("pdf-engine: [typst, lualatex]\n"), "typst, lualatex")
         self.assertEqual(self.engine("title: T\n", {"pdf-engine": ["typst", "lualatex"]}), "typst,lualatex")
 
+    def test_global_metadata_engine_is_below_folder_and_install_settings(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            directory = root / "project"
+            directory.mkdir()
+            doc = directory / "d.md"
+            doc.write_text("Text.\n", encoding="utf-8")
+            global_file = root / "global.yaml"
+            global_file.write_text("pdf-engine: typst\n", encoding="utf-8")
+            local_file = root / "local.yaml"
+            local_file.write_text("engine: xelatex\n", encoding="utf-8")
+            project = directory / ".pdfmd"
+            project.mkdir()
+            (project / "config.yaml").write_text("options: {engine: lualatex}\n", encoding="utf-8")
+            cfg = pdfmd.load_package("pdfmd_config")
+            with mock.patch.object(pdfmd, "is_global_metadata", side_effect=lambda path: path == global_file), \
+                    mock.patch.object(cfg, "global_option_layers", return_value=[
+                        ("per-install", root / "install.yaml", {"pdf-engine": "pdflatex"}),
+                        ("user", root / "user.yaml", {"pdf-engine": "weasyprint"}),
+                    ]) as installed, mock.patch.object(pdfmd, "config_options",
+                                                       return_value={"pdf-engine": "weasyprint"}):
+                self.assertEqual(pdfmd.frontmatter_engine(doc, [global_file]), "lualatex")
+                self.assertEqual(pdfmd.frontmatter_engine(doc, [local_file, global_file]), "xelatex")
+                other = root / "d.md"
+                other.write_text("Text.\n", encoding="utf-8")
+                self.assertEqual(pdfmd.frontmatter_engine(other, [global_file]), "pdflatex")
+                installed.return_value = []
+                self.assertEqual(pdfmd.frontmatter_engine(other, [global_file]), "typst")
+
 
 if __name__ == "__main__":
     unittest.main()

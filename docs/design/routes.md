@@ -1,4 +1,5 @@
 # Design: output routes, engines and pictures (draft 1, public-safe body)
+True as of pdfmd 3.34.270 (2026-12-01; fact-parity audit that day). Re-check: names, files and versions against the checkout (the maintainer's script).
 Updated for pdfmd 3.34.269 (2026-12-03; fact-parity audit at 3.34.195). Re-check: names, files and versions against the checkout (the maintainer's script).
 Updated for pdfmd 3.34.268 (2026-12-03; fact-parity audit at 3.34.195). Re-check: names, files and versions against the checkout (the maintainer's script).
 Updated for pdfmd 3.34.266 (2026-12-03; fact-parity audit at 3.34.195). Re-check: names, files and versions against the checkout (the maintainer's script).
@@ -20,6 +21,7 @@ History: notes entries 3ac-3bg (3.28-3.29 releases), D15/D25/D27 (Typst parity, 
 - Pictures: `--crop` and `--to png|svg|jpg|tiff|eps|ps` (several formats in one run `--to png,pdf`), cropped to the page ink (Ghostscript bbox + pypdf boxes; the PDF stays vector), a folder `NAME/001.png` for several pages (`page-folder`), `image-dpi`, `image-quality` (1–100 in both setup editors), `image-background`. [exists: lib/pdfmd_crop; docs]
 
 ## 2. Engine chain and fallback [exists; behaviour: docs/entries]
+- The default PDF engine follows the shared option layers: front matter, linked metadata, folder configuration, per-install configuration, global metadata, user configuration. Document and metadata layers still accept the legacy bare engine keys.
 - Engine selection treats a non-mapping `pdfmd-options` value in linked metadata as empty. A legacy top-level engine key or a lower layer still supplies its usual default. [docs]
 - TeX repairs count under `--strict` in both report routes and in batch workers. A startup cache repair counts only for output made by a LaTeX-family engine.
 - Typst version probes are cached by the absolute path of the active executable, including when a document's tool paths change which one is found.
