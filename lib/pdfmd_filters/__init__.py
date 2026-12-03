@@ -782,9 +782,10 @@ def diagram_timeout_from(value) -> float:
 
 def diagram_timeout_for(md_path: Path, metadata_files: list[Path]) -> float:
     """The `diagram-timeout` of the document about to be built: its `pdfmd-options`, its metadata files', the config's."""
-    value = (core.first_pdfmd_option(md_path, metadata_files, "diagram-timeout") if md_path.suffix.lower() in (".md", ".markdown")
-             else core.config_options().get("diagram-timeout"))
-    return diagram_timeout_from(value)
+    from pdfmd_config.limits import resolve, timeout_rank
+
+    return resolve(md_path, metadata_files, "diagram-timeout", DIAGRAM_TIMEOUT, diagram_timeout_from,
+                   rank=timeout_rank, include_metadata=md_path.suffix.lower() in (".md", ".markdown"))
 
 
 DIAGRAM_TOOLS = (("dot", "Graphviz", "brew install graphviz  |  apt install graphviz  |  pdfmd --install diagram:dot"),

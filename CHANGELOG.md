@@ -1,5 +1,12 @@
 # Changelog — pdfmd.py
 
+## v3.34.360 — 2026-12-03
+
+Pre-edit state: commit `f77ef62`. A document could extend diagram runs or remove their
+timeout. Keep zero as the strictest value and treat negative seconds as unlimited under
+the user ceiling. Tests cover all permission sources and an HTML build. This entry also
+restores the security design text corrupted by the preceding edit.
+
 ## v3.34.359 — 2026-12-03
 
 Pre-edit state: commit `15a32f7`. Front matter or metadata could raise or unset the

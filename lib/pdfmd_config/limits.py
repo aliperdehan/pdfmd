@@ -85,6 +85,11 @@ def _in_folder(path: Path, folder: Path) -> bool:
         return False
 
 
+def timeout_rank(seconds):
+    """A negative timeout removes the limit; zero can be the strictest value."""
+    return float("inf") if seconds < 0 else seconds
+
+
 def resolve(document: Path, metadata, name: str, default, parse, *, rank=lambda value: value,
             cli=MISSING, include_metadata=True, value=option_value, extra=()):
     """Apply the user ceiling, then any tighter project layers.

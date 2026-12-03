@@ -20,6 +20,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
 import pdfmd  # noqa: E402
+from test_document_limits import LimitProject  # noqa: E402
 
 RUNNER = ROOT / "lib" / "pdfmd_lua" / "limited_run.py"
 
@@ -48,6 +49,18 @@ class Setting(unittest.TestCase):
                 self.assertEqual(pdfmd.diagram_timeout_for(other, []), 11)
             with mock.patch.object(pdfmd, "config_options", lambda *a, **k: {}):
                 self.assertEqual(pdfmd.diagram_timeout_for(other, []), 120)
+
+
+class Limits(LimitProject):
+    def test_the_project_can_turn_off_diagrams_but_needs_permission_for_unlimited(self):
+        self.assert_policy("diagram-timeout", "{diagram-timeout: 40}", "{diagram-timeout: 0}",
+                           "{diagram-timeout: -1}", (40, 0, -1),
+                           lambda: pdfmd.diagram_timeout_for(self.source, []))
+
+    def test_build_clamps_a_diagram_timeout(self):
+        self.configure("{diagram-timeout: 40}")
+        self.source.write_text(Metadata.DOCUMENT.replace("{value}", "80").replace("digraph { a -> b }", ""), encoding="utf-8")
+        self.assert_clamped_build("diagram-timeout")
 
 
 class Metadata(unittest.TestCase):
@@ -82,7 +95,8 @@ class Metadata(unittest.TestCase):
 
     def test_zero_turns_the_diagrams_off_and_a_negative_number_passes_no_limit(self):
         self.assertTrue(self.map_for(self.DOCUMENT.replace("{value}", str(0)))["pdfmd-diagram-off"])
-        config = self.map_for(self.DOCUMENT.replace("{value}", str(-1)))
+        with mock.patch.object(pdfmd, "ALLOW_DOCUMENT_LIMITS_CLI", (("diagram-timeout",),), create=True):
+            config = self.map_for(self.DOCUMENT.replace("{value}", str(-1)))
         self.assertNotIn("pdfmd-diagram-timeout", config)
         self.assertNotIn("pdfmd-diagram-runner", config)
 
