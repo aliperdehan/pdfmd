@@ -502,7 +502,8 @@ with patch.object(pdfmd, 'picture_command', side_effect=AssertionError('reached 
     @unittest.skipUnless(PANDOC, "needs Pandoc")
     def test_single_report_and_discoveries(self):
         self.write("metadata.yaml", "title: Discovered\n")
-        result = self.record(self.run_pdfmd("chapter.md", "-t", "latex", "--summary", "--verbose", "--build-log", "on"))
+        result = self.record(self.run_pdfmd("chapter.md", "-t", "latex", "--summary", "--verbose", "--build-log", "on",
+                                           "--no-auto", "mainfont", "unicode"))
         self.assertEqual(result["outputs"], [{"path": str(self.folder / "chapter.tex"), "format": "latex"}])
         self.assertIn({"kind": "metadata", "path": str(self.folder / "metadata.yaml")}, result["found"])
         self.assertTrue(any(item["name"] == "margin" for item in result["defaults"]), result)

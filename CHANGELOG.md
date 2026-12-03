@@ -1,5 +1,13 @@
 # Changelog — pdfmd.py
 
+## v3.34.409f — 2026-12-03
+
+Pre-edit state: commit `e63a2f84`. The result test expected ok even when the default main
+font fell back on Linux. The recorded degradation is correct. Disable automatic main font
+and Unicode selection for this LaTeX source export, which tests discovery, default margins
+and the result record. Simulating a missing preferred font reproduces degraded before the
+fix. The revised test passes under the same simulation with Pandoc 3.1.3 and 3.13.
+
 ## v3.34.409e — 2026-12-03
 
 Pre-edit state: commit `330b7b19`. The test relied on a verbose record exceeding 2 KB,
