@@ -1,6 +1,5 @@
 # Design: trust and security (draft 1, public-safe body)
-True as of pdfmd 3.34.414 (2026-12-03; project template links checked through directory aliases).
-True as of pdfmd 3.34.413 (2026-12-03; untrust resolves missing relative folders from the working directory).
+True as of pdfmd 3.34.425 (2026-12-03; Ignore project executable pins in the agent profile).
 True as of pdfmd 3.34.412 (2026-12-03; restore confinement checks the atomic writer's link target).
 True as of pdfmd 3.34.371 (2026-12-03; backup.pdfs ceiling).
 Marks: [exists] found in the checkout by that script; [docs] documented (README, docs/reference.md, `--help`, the `--setup` registry); [entry] only in an old entry, never re-checked.
@@ -37,6 +36,8 @@ that resolved tree for documents inside it. The clamp warning names the
 narrowest shared folder and asks the user to review before trusting it. The legacy Lua-only list still
 applies to Lua. Project attempts to grant permission or exceed the ceiling
 have their own mute IDs.
+Under the agent profile, project layers may only tighten the baseline even
+with an explicit permission or folder trust.
 An out-of-range or non-finite limit emits `document-limit-invalid` and yields
 to a valid lower layer or the setting default. Individual adopting readers are listed in the
 reference under Document limits.
@@ -54,6 +55,8 @@ A Lua reader still uses the Lua trust checks. Paths can come from the user
 config or the command line. The shared permission `allow-document-tool-paths`
 allows paths from project layers, as do `--allow-document-limits tool-paths`
 and explicit folder trust for the document and settings file.
+The agent profile ignores project tool pins even if they name a bare
+executable or the project would otherwise have permission. CLI pins remain available.
 
 ### Outside-project bibliographies (D207 #5)
 

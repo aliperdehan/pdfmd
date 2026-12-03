@@ -728,6 +728,7 @@ def build_parser() -> argparse.ArgumentParser:
                              "Agent builds one named Markdown file, including with --view or -o -, with isolated defaults "
                              "and no engine fallback. Give one -e ENGINE for PDF and explicitly pass --rewrite to replace "
                              "an existing -o file, including in Python API extra_args. "
+                             "Document tool pins are ignored and document limits can only tighten. "
                              "Use --log FILE or --build-log MODE to request a saved diagnostic record")
     parser.add_argument("--setup", "--config", nargs="?", const="", metavar="SCREEN",
                         help="change pdfmd's global defaults from a menu (a numbered list; `--setup fancy` is the optional "

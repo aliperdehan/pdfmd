@@ -171,7 +171,7 @@ def resolve(document: Path, metadata, name: str, default, parse, *, rank=lambda 
     from the absence of a setting. Rank puts unlimited above any finite cap.
     A reader that checks and reports its own numeric failures may return MISSING.
     """
-    from . import option_layers
+    from . import ISOLATED, option_layers
 
     def checked(path, given):
         try:
@@ -206,17 +206,20 @@ def resolve(document: Path, metadata, name: str, default, parse, *, rank=lambda 
                 if (candidate := checked(path, given)) is not MISSING]
     if not projects:
         return baseline
-    if granted(name):
+    isolated = ISOLATED.get()
+    if not isolated and granted(name):
         return projects[0][1]
-    roots = trusted_roots(document)
+    roots = [] if isolated else trusted_roots(document)
     permitted, restricted = [], []
     for path, candidate in projects:
         (permitted if trusted_source(path, roots) else restricted).append((path, candidate))
     limit = permitted[0][1] if permitted else baseline
     raised_at = next((path for path, candidate in restricted if rank(candidate) > rank(baseline)), None)
     if raised_at is not None and _first_report(document, "clamped", name):
+        advice = ("Under the agent profile, set the limit on the command line where supported, or use --profile off."
+                  if isolated else permission_advice(document, raised_at, name, setting=f"raise {name} or "))
         emit("warning", "document-limit-clamped",
              f"WARN  {core.display_path(raised_at)}: {name} cannot exceed the user limit ({baseline!s}); "
-             "using the tighter limit. " + permission_advice(document, raised_at, name, setting=f"raise {name} or "),
+             "using the tighter limit. " + advice,
              file=sys.stderr, source=document)
     return min([*(candidate for _, candidate in restricted), limit], key=rank)

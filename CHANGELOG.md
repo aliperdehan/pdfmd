@@ -1,5 +1,16 @@
 # Changelog — pdfmd.py
 
+## v3.34.425 — 2026-12-03
+
+Pre-edit state: commit `9bee46f8`.
+
+Ordinary document permissions and trusted folders could bypass the
+profile ceiling, and bare tool pins could still select programs. Ignore
+project tool pins with a diagnostic and keep the built-in or CLI
+resource ceiling in the profile. Document values can still tighten it.
+Tests cover a path pin, a bare pin from named metadata, a CLI pin, and
+attempts to raise retention, size and timeout limits with permission.
+
 ## v3.34.424 — 2026-12-03
 
 Pre-edit state: commit `2bff463f`.

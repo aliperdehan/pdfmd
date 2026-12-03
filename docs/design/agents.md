@@ -1,5 +1,5 @@
 # Design: pdfmd for agents and the one result format (draft 1, public-safe body)
-True as of pdfmd 3.34.424 (2026-12-03; Keep completed output after a degraded success).
+True as of pdfmd 3.34.425 (2026-12-03; Ignore project executable pins in the agent profile).
 Marks: [exists] found in the checkout by that script; [docs] documented (docs/agents.md, README, docs/reference.md, `--help`, the `--setup` registry); [entry] only in an old entry, never re-checked.
 History: notes entries 3ff (two reviews by an outside agent), 3fk (a second hands-on review), 3dn (build time and record), 3dj item 5 + N146 (the chatter ladder), 3bh (`--show-config`/`--doctor --json`), 3do S3 (`--serve`/`--api`), 3dg (agent surfaces), D155/N157 (the Colophon API and plug-ins), D158 (assistant), N156.
 
@@ -103,6 +103,9 @@ input or change the destination or engine via Pandoc. Disk build records are
 off unless `--build-log` asks for them, and transcripts require `--log FILE`.
 `--json` writes to stdout. Stamps, backups, history and the remembered Lua notice
 are suppressed. The output follows normal build chatter.
+
+The profile ignores project tool location pins and pager commands and accepts
+tool flags from the caller. Document limits only tighten their baseline.
 
 An engine-backed build needs one explicit `-e` and has engine fallback off. The
 existing `--rewrite` switch authorises replacing an existing explicit `-o`.

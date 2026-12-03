@@ -256,6 +256,52 @@ with patch.object(pdfmd, "engine_executable", return_value=sys.executable), \
         self.assertIn("OK", log.read_text(encoding="utf-8"))
         self.assertIsNotNone(json.loads(done.stdout)["record"])
 
+    @unittest.skipUnless(shutil.which("pandoc"), "Pandoc is needed for HTML output")
+    def test_project_tool_pins_are_ignored_even_with_permission(self):
+        pin = json.dumps(sys.executable)
+        self.source.write_text(f"---\npdfmd-options: {{pandoc-path: {pin}}}\n---\nText.\n", encoding="utf-8")
+        metadata = self.root / "named.yaml"
+        metadata.write_text("pdfmd-options: {typst-path: bogus-typst}\n", encoding="utf-8")
+        for permission in ((), ("--allow-document-limits", "tool-paths")):
+            with self.subTest(permission=permission):
+                done = self.call("--profile", "agent", self.source, "-t", "html", "-y", metadata, *permission)
+                self.assertEqual(done.returncode, 0, done.stderr)
+                for key in ("pandoc-path", "typst-path"):
+                    self.assertIn(key + " is ignored under the agent profile", done.stderr)
+                self.assertIn("Text.", self.source.with_suffix(".html").read_text(encoding="utf-8"))
+        done = self.call("--profile", "agent", self.source, "-t", "html", "--pandoc-path", shutil.which("pandoc"))
+        self.assertEqual(done.returncode, 0, done.stderr)
+
+    def test_limit_permissions_do_not_raise_profile_ceilings(self):
+        self.source.write_text("---\npdfmd-options: {build-log-keep: 100, build-log-max-size: 999, "
+                               "shrink-timeout: -1, diagram-timeout: 4}\n---\nText.\n", encoding="utf-8")
+        script = """
+import sys
+from unittest.mock import patch
+sys.path.insert(0, sys.argv.pop(1))
+import pdfmd
+from pdfmd_config.limits import resolve, timeout_rank
+
+def doctor(**kwargs):
+    document = kwargs['document']
+    metadata = kwargs['metadata_files']
+    print(tuple(resolve(document, metadata, name, default, int, rank=rank)
+                for name, default, rank in [
+                    ('build-log-keep', 5, int), ('build-log-max-size', 512, int),
+                    ('shrink-timeout', 30, timeout_rank), ('diagram-timeout', 120, timeout_rank)]))
+    return True
+
+with patch.object(pdfmd, "doctor_report", side_effect=doctor):
+    pdfmd.main()
+"""
+        for permission in ((), ("--allow-document-limits", "build-log-keep,build-log-max-size,shrink-timeout")):
+            with self.subTest(permission=permission):
+                done = self.call("--profile", "agent", self.source, "--doctor", *permission, script=script)
+                self.assertEqual(done.returncode, 0, done.stderr)
+                self.assertIn("(5, 512, 30, 4)", done.stdout)
+                for key in ("build-log-keep", "build-log-max-size", "shrink-timeout"):
+                    self.assertIn(key + " cannot exceed", done.stderr)
+
 
     @unittest.skipUnless(shutil.which("pandoc"), "Pandoc is needed for defaults files")
     def test_defaults_cannot_add_input_files(self):

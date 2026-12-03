@@ -1909,6 +1909,10 @@ and documents in parts need `--profile off`. The build uses built-in defaults, t
 document, explicit `-y FILE` metadata and Pandoc `--defaults FILE`. It skips user and
 per-install config defaults, folder settings and automatic metadata selection.
 `--config` is another spelling of `--setup`.
+Document and metadata tool location pins are ignored with `document-tool-path`,
+including bare executable names. Use the command-line tool flags. A document
+can tighten resource limits under the profile. Folder trust and
+`--allow-document-limits` cannot let it raise them.
 
 A PDF needs one explicit `-e ENGINE`, for example `-e inkmd`. An engine failure
 ends the build. Writers such as HTML and DOCX that need no engine can omit `-e`.
