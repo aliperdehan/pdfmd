@@ -312,8 +312,8 @@ Beamer get `\setlength{\parskip}` in a header file, Typst `#set par(spacing: <le
 
 Plain `::: hide` / `::: {.hide}` divs and `[text]{.hide}` spans are removed after pdfmd's filters
 read them, for every writer and the native tier. HTML drops the content from the file. Hidden headings are omitted
-from the generated contents, hidden-only citations do not feed citeproc, and folded HTML callout titles omit hidden
-spans. Calc names defined inside remain
+from the generated contents. Automatic heading IDs and their contents links omit hidden spans. Hidden-only
+citations do not feed citeproc, and folded HTML callout titles omit hidden spans. Calc names defined inside remain
 available outside (calculations require Pandoc). A referenced hidden label produces one WARN naming it, for links,
 Pandoc cross-references and LaTeX reference commands. `--show-hidden`, `pdfmd-options.show-hidden` and its `--setup` row
 print plain hidden content as ordinary content (default off), while `::: {.calc .hide}` and `.calc .hidden` remain

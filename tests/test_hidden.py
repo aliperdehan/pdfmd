@@ -79,6 +79,23 @@ class Hidden(unittest.TestCase):
                         self.assertEqual(text in html, shown)
 
     @unittest.skipUnless(shutil.which("pandoc"), "needs Pandoc")
+    def test_visible_heading_ids_and_contents_omit_hidden_spans(self):
+        body = ("[TOC]\n\n## Public\n\n## Public [Secret]{.hide}\n\n"
+                "## Public [Secret]{.hide}\n\n[Jump](#public-secret).\n\n"
+                "## Named [Secret]{.hide} {#stable}\n")
+        for reader in ("markdown", "markdown+gfm_auto_identifiers"):
+            for shown in (False, True):
+                with self.subTest(reader=reader, shown=shown):
+                    flags = ("--show-hidden",) if shown else ()
+                    html, _ = self.build("html", body, "--from", reader, *flags)
+                    expected = ("public-secret", "public-secret-1") if shown else ("public-1", "public-2")
+                    for identifier in (*expected, "stable"):
+                        self.assertIn(f'id="{identifier}"', html)
+                        self.assertIn(f'href="#{identifier}"', html)
+                    self.assertIn(f'href="#{expected[0]}">Jump', html)
+                    self.assertEqual("secret" in html.lower(), shown)
+
+    @unittest.skipUnless(shutil.which("pandoc"), "needs Pandoc")
     def test_show_hidden_from_flag_and_metadata_keeps_calc_hide_silent(self):
         body = ("::: {.hide}\nAnswerkey\n:::\n\n[Spankey]{.hide}\n\n"
                 "::: {.calc .hide}\nx = 42\n:::\n\nValue `x`{=}.\n")

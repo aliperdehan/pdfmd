@@ -1,5 +1,12 @@
 # Changelog — pdfmd.py
 
+## v3.34.321 — 2026-12-03
+
+Pre-edit state: commit `127d324`. A visible heading could expose hidden span text through its automatic ID and contents
+link. Rebuild affected automatic IDs from visible inlines and redirect local links.
+HTML regressions cover duplicate headings, a distinct explicit ID and show-hidden with
+Pandoc 3.13 and 3.1.3. Pandoc does not mark explicit IDs that match its automatic ones.
+
 ## v3.34.320 — 2026-12-03
 
 Pre-edit state: commit `2f7c47c`. An open hide div in a blockquote could strip the source after the quote. Track the quote

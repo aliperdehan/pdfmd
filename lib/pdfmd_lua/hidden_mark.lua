@@ -3,8 +3,68 @@ local function plain(element)
   return element.classes:includes("hide")
     and not (element.tag == "Div" and element.classes:includes("calc"))
 end
+-- The reader has already assigned heading IDs. Derive them again from the
+-- public inlines using Pandoc's own identifier rules.
+local function public_heading_ids(doc)
+  local reader = "markdown"
+  local extensions = {}
+  for _, extension in ipairs(PANDOC_READER_OPTIONS.extensions) do extensions[extension] = true end
+  if not extensions.auto_identifiers then return doc end
+  for _, extension in ipairs({"ascii_identifiers", "gfm_auto_identifiers"}) do
+    if extensions[extension] then reader = reader .. "+" .. extension end
+  end
+  local function identifier(inlines)
+    if #inlines == 0 then return "section" end
+    local header = pandoc.Header(2, inlines)
+    local source = pandoc.write(pandoc.Pandoc({header}), "markdown", {wrap_text = "none"})
+    local first = pandoc.read(source, reader).blocks[1]
+    return first and first.tag == "Header" and first.identifier or "section"
+  end
+
+  local reserved, changes, redirects = {}, {}, {}
+  local function reserve(el)
+    reserved[el.identifier] = true
+  end
+  doc:walk({traverse = "topdown", Div = function(el)
+    if plain(el) then return el, false end
+    reserve(el)
+  end, Header = function(el)
+    reserve(el)
+    local removed = false
+    local public = el:walk({Span = function(span)
+      if plain(span) then removed = true; return {} end
+    end})
+    if not removed or el.identifier == "" then return end
+    local base = identifier(el.content)
+    -- Explicit IDs distinct from the reader's ID (including duplicate suffixes) stay.
+    local suffix = el.identifier:sub(#base + 1)
+    if el.identifier == base or el.identifier:sub(1, #base) == base and suffix:match("^%-%d+$") then
+      changes[#changes + 1] = {old = el.identifier, base = identifier(public.content)}
+    end
+  end, Span = reserve, Table = reserve, CodeBlock = reserve, Figure = reserve})
+  for _, change in ipairs(changes) do
+    local id, suffix = change.base, 0
+    while reserved[id] and id ~= change.old do
+      suffix = suffix + 1
+      id = change.base .. "-" .. suffix
+    end
+    reserved[id] = true
+    redirects[change.old] = id
+  end
+  if not next(redirects) then return doc end
+  return doc:walk({Header = function(el)
+    if redirects[el.identifier] then el.identifier = redirects[el.identifier]; return el end
+  end, Link = function(el)
+    if el.target:sub(1, 1) == "#" then
+      local id = el.target:sub(2):gsub("%%(%x%x)", function(hex) return string.char(tonumber(hex, 16)) end)
+      if redirects[id] then el.target = "#" .. redirects[id]; return el end
+    end
+  end})
+end
+
 return {{Pandoc = function(doc)
   local shown = doc.meta["pdfmd-show-hidden"] == true
+  if not shown then doc = public_heading_ids(doc) end
   local labels, used = {}, {}
   local function label(el)
     if el.identifier and el.identifier ~= "" then labels[el.identifier] = true end
