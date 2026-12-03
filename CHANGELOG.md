@@ -1,5 +1,11 @@
 # Changelog — pdfmd.py
 
+## v3.34.330a — 2026-12-03
+
+Pre-edit state: commit `92f558e`. The real preview discovery test loads .pdfmd/metadata.yaml and inspects the generated
+bibliography metadata passed to Pandoc. The local file is present, the outside file is
+absent, and the warning is returned. This test-only gap passes on Pandoc 3.13 and 3.1.3.
+
 ## v3.34.330 — 2026-12-03
 
 Pre-edit state: commit `3876c87`. The collection pass could exit zero without its report, letting archive finishing edit

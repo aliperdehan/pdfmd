@@ -485,6 +485,35 @@ class Render(Folder):
                 self.assertEqual(any("outside the project folder" in warning for warning in answer["warnings"]), refused)
 
     @unittest.skipUnless(PANDOC, "needs Pandoc")
+    def test_live_folder_metadata_passes_only_project_bibliographies_to_pandoc(self):
+        from pdfmd_serve import core as serve
+        from pdfmd_serve.commands import serve_core
+
+        outside = self.root.parent / "outside.bib"
+        outside.write_text("@book{outside, title={Outside reference}}\n", encoding="utf-8")
+        folder_meta = self.root / ".pdfmd" / "metadata.yaml"
+        folder_meta.parent.mkdir()
+        bibliography = ["refs.bib", outside.as_posix()]
+        folder_meta.write_text(_pdfmd.yaml.safe_dump({"bibliography": bibliography}), encoding="utf-8")
+        self.addCleanup(os.chdir, Path.cwd())
+        server = serve_core(self.root)
+        with mock.patch.object(serve, "pandoc_run", wraps=serve.pandoc_run) as render:
+            status, answer = server.handle("POST", "/api/render", {"path": "report.md", "text": "Public body.\n"})
+        self.assertEqual(status, 200, answer)
+        self.assertIn("Public body.", answer["html"])
+        self.assertTrue(any("outside the project folder" in warning for warning in answer["warnings"]))
+        render.assert_called_once()
+        argv = render.call_args.args[0]
+        metadata = [Path(argv[index + 1]) for index, item in enumerate(argv) if item == "--metadata-file"]
+        self.assertIn(folder_meta.resolve(), [path.resolve() for path in metadata])
+        generated = [_pdfmd.yaml.safe_load(path.read_text(encoding="utf-8"))["pdfmd-merged"]
+                     for path in metadata if path.resolve() != folder_meta.resolve()]
+        self.assertEqual(len(generated), 1)
+        self.assertEqual(len(generated[0]["bibliography"]), 1)
+        self.assertEqual(generated[0]["bibliography"], [r"refs\.bib"])
+        self.assertNotIn(outside.name, str(generated[0]))
+
+    @unittest.skipUnless(PANDOC, "needs Pandoc")
     def test_project_images_are_resolved_relative_to_the_document(self):
         (self.root / "figs").mkdir()
         (self.root / "figs" / "bird plot.png").write_bytes(b"image bytes")
