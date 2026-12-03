@@ -924,6 +924,8 @@ def embed_into_text(text: str, first: Path, plan: EmbedPlan, partial: bool = Fal
     label_of: dict[Path, str] = {}
     global_label = None
     if "metadata" in kinds:
+        from pdfmd_args.metadata import metadata_alias_layer
+
         for metadata_file in plan.metadata_files:
             label = metadata_file.name
             while label in labels:
@@ -933,16 +935,18 @@ def embed_into_text(text: str, first: Path, plan: EmbedPlan, partial: bool = Fal
         global_label = next((label for item, label in label_of.items() if core.is_global_metadata(item)), None)
         # The files in the order a build layers them (v3.28.13): the global metadata file (pdfmd --setup) lowest,
         # as Pandoc gets it. In list order it came last, so its keys beat the folder's own metadata.yaml here.
+        file_keys = {}
         for metadata_file in core.pandoc_metadata_order(list(plan.metadata_files)):
             data = core.metadata_file_yaml(metadata_file)
             data.pop("pdfmd-options", None)
-            file_layers.append((dict(data), False))
+            data, _ = metadata_alias_layer(data, core.display_path(metadata_file))
+            file_layers.append((data, False))
+            file_keys[metadata_file] = data.keys()
             for key in data:
                 owner[key] = label_of[metadata_file]
             merged.update(data)
         # the keys in the order they are written in the files, as listed (only which value wins changed)
-        written = [key for metadata_file in plan.metadata_files for key in core.metadata_file_yaml(metadata_file)
-                   if key != "pdfmd-options"]
+        written = [key for metadata_file in plan.metadata_files for key in file_keys[metadata_file]]
         merged = {key: merged[key] for key in dict.fromkeys(written)}
         for metadata_file in core.metadata_files_by_priority(plan.metadata_files):
             options = core.metadata_file_yaml(metadata_file).get("pdfmd-options")
@@ -950,6 +954,7 @@ def embed_into_text(text: str, first: Path, plan: EmbedPlan, partial: bool = Fal
                 file_options.append({key: value for key, value in options.items()
                                      if key not in FILE_ONLY_OPTION_KEYS})
                 option_labels.append(label_of[metadata_file])
+        document, _ = metadata_alias_layer(document, core.display_path(first))
     document = dict(document)
     document_options = document.pop("pdfmd-options", None)
     for key in document:

@@ -147,6 +147,32 @@ class Spellings(unittest.TestCase):
         self.write("metadata.yaml", "urlcolour: red\n")
         self.assertIn("urlcolor={blue}", self.build("urlcolor: blue\n")[0])
 
+    def test_assembly_keeps_alias_precedence_and_records_the_winning_layer(self):
+        for lower, front, owner in (
+            ("urlcolor: red\n", "urlcolour: blue\n", "document"),
+            ("urlcolour: red\n", "urlcolor: blue\n", "document"),
+            ("urlcolour: red\nurlcolor: blue\n", "", "metadata.yaml"),
+        ):
+            with self.subTest(lower=lower, front=front):
+                self.write("metadata.yaml", lower)
+                direct, _ = self.build(front)
+                self.assertIn("urlcolor={blue}", direct)
+                for source, args in (("d.md", ("--merge",)),
+                                     ("d.assembled.md", ("--to", "latex", "-s"))):
+                    done = subprocess.run(
+                        [sys.executable, str(ROOT / "scripts/pdfmd"), source, *args, "--no-backup", "--no-stamp"],
+                        cwd=self.root, env=self.env, stdin=subprocess.DEVNULL, capture_output=True, text=True,
+                    )
+                    self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+                tex = (self.root / "d.assembled.tex").read_text(encoding="utf-8")
+                self.assertIn("urlcolor={blue}", tex)
+                data = pdfmd.front_matter_dict((self.root / "d.assembled.md").read_text(encoding="utf-8"))
+                self.assertEqual(data["urlcolor"], "blue")
+                self.assertNotIn("urlcolour", data)
+                origin = data["pdfmd-options"]["origin"]
+                self.assertIn("urlcolor", origin["document"] if owner == "document" else origin["files"][owner])
+                self.assertNotIn("urlcolor", origin["files"]["metadata.yaml"] if owner == "document" else origin["document"])
+
     def test_folder_and_global_setup_metadata(self):
         self.write(".pdfmd/metadata.yaml", "urlcolour: green\n")
         self.assertIn("urlcolor={green}", self.build()[0])

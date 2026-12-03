@@ -1,5 +1,13 @@
 # Changelog — pdfmd.py
 
+## v3.34.262 — 2026-12-03
+
+Pre-edit state: commit `821d972`. Assembling embedded metadata flattened British and Pandoc
+spellings into one layer, so rebuilding could give priority to a lower layer. Resolve
+aliases in each layer before merging, and record the winning canonical key's source for
+`--unpack`. The checkout regression failed before the fix and passes with Pandoc 3.13
+and 3.1.3. It covers both spelling orders, a same-layer collision and the origin record.
+
 ## v3.34.261 — 2026-12-03
 
 Pre-edit state: commit `6ba219a`. A parallel build could reuse a cached YAML path

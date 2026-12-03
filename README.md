@@ -1626,6 +1626,9 @@ them beside it. What the text points at otherwise (images, files a preamble
 `\input`s) is not embedded: keep it where the document finds it, relative to
 the assembled file.
 
+When embedding metadata, pdfmd resolves British aliases for Pandoc keys within each layer before merging the
+layers. The assembled file uses Pandoc's spelling and records which layer supplied the value for `--unpack`.
+
 ```sh
 pdfmd report --merge                                           # everything: one file that builds alone, anywhere
 pdfmd report --assemble-only --embed-metadata                  # metadata.yaml, preamble.tex, Lua filters, .bib/.csl

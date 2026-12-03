@@ -844,6 +844,8 @@ included when that kind is off; keep them where the document finds them,
 relative to the assembled file's folder): `metadata` (the metadata YAML files, merged the way Pandoc
 merges them -- a later file over an earlier one, the document over both,
 per top-level key -- with the document's front matter, into one block;
+British aliases for Pandoc keys are resolved within each layer before merging,
+and the record for `--unpack` attributes the canonical key to its winning layer;
 `pdfmd-options` merged by pdfmd's own cascade, a file's `no-auto`/
 `parts` not carried), `hst` (the document's NAME.hst history file, v3.25.8), `preamble` (the preamble file(s), at the head of
 `header-includes`), `lua` (the Lua filters, see --lua-mode), `bibliography`

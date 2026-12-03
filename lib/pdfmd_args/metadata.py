@@ -66,23 +66,29 @@ def command_aliases(arguments):
     return result
 
 
+def metadata_alias_layer(mapping, where):
+    """Resolve spellings within one layer before it is merged with any other."""
+    data = dict(mapping)
+    removed = data.keys() & ALIASES.keys()
+    for alias, key in ALIASES.items():
+        if alias not in removed:
+            continue
+        value = data.pop(alias)
+        if key in data:
+            ignored(alias, key, where)
+        else:
+            data[key] = value
+    return data, removed
+
+
 def metadata_alias_layers(layers, where):
     """Canonical layers plus the canonical keys needing an override of Pandoc's unnormalised input."""
-    result, touched, removed = [], set(), set()
+    result, removed = [], set()
     for mapping, is_document in layers:
-        data = dict(mapping)
-        for alias, key in ALIASES.items():
-            if alias not in data:
-                continue
-            touched.add(key)
-            removed.add(alias)
-            value = data.pop(alias)
-            if key in data:
-                ignored(alias, key, where)
-            else:
-                data[key] = value
+        data, aliases = metadata_alias_layer(mapping, where)
+        removed.update(aliases)
         result.append((data, is_document))
-    return result, touched, removed
+    return result, {ALIASES[alias] for alias in removed}, removed
 
 
 def merged_alias_metadata(layers, append, where, arguments):
