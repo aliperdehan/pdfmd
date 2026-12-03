@@ -256,6 +256,8 @@ def _run_main(tools, document_tools, argv, excerpts) -> None:
             and all(path.suffix.lower() == ".pdf" for path in args.path)):
         args.out, core.PDF_TO_STDOUT_CLI = None, True     # `pdfmd x.pdf -o -`: the Markdown on standard output (M1ck4's pdfmd pipes so)
     if args.view or (args.out is not None and str(args.out) == "-"):
+        if agent:
+            profiles.require_markdown(args.path or [], args.from_format)
         raise SystemExit(core.terminal_view(args))
     args.stdin_source = None
     if args.path and [str(path) for path in args.path] == ["-"]:
@@ -263,7 +265,9 @@ def _run_main(tools, document_tools, argv, excerpts) -> None:
             profiles.require_markdown(args.path)
         core.stdin_build(args)
     core.set_kit_cli(args.kit, args.kit_stack)
-    core.REWRITE_CLI = True if args.watch else args.rewrite       # a watch rebuilds the same file on every save
+    # Watch and the ordinary Python API replace their previous outputs by default.
+    api_rewrite = not agent and args.rewrite is None and os.environ.get("PDFMD_API_REWRITE") == "1"
+    core.REWRITE_CLI = True if args.watch or api_rewrite else args.rewrite
     core.BUNDLE_PACKAGES_CLI = args.bundle_packages
     core.STRIP_COMMENTS_CLI = args.strip_comments
     core.STRIP_KINDS_CLI = core.comment_kind_set(args.strip_comments_in)
@@ -487,6 +491,8 @@ def _run_main(tools, document_tools, argv, excerpts) -> None:
         if status is not None:
             raise SystemExit(status)
     pdf_input = any(path.suffix.casefold() == ".pdf" for path in args.path or [])
+    if agent and pdf_input:
+        profiles.require_markdown(args.path or [], args.from_format)
     from pdfmd_crop.build import CROPPED_OFFICE, crop_requested, pdf_formats
     if args.crop is False and any(
             value is not None for value in (args.crop_pad, args.crop_ignore_bottom, args.crop_page)):

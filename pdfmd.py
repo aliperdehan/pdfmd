@@ -47,7 +47,7 @@ from __future__ import annotations
 # (2026-09-16, the author's call) as an honest baseline: this is where real
 # changelog tracking begins, not a claim about how many changes preceded it.
 
-PDFMD_VERSION = "3.34.414"
+PDFMD_VERSION = "3.34.415"
 import importlib.util
 import json  # noqa: F401 -- retained for the unchanged start-up module set (phase 2 move 17)
 import platform  # noqa: F401 -- preserve startup and the public module attribute
@@ -720,7 +720,7 @@ def pdfmd_version() -> str:
 
 def _api_command(source: Path, to: str | None, output: Path, extra_args, metadata, variables, stamp: bool,
                  backup: bool) -> list[str]:
-    command = [sys.executable, str(Path(__file__).resolve()), str(source), "-o", str(output.resolve()), "--rewrite"]
+    command = [sys.executable, str(Path(__file__).resolve()), str(source), "-o", str(output.resolve())]
     if to and to.lower() not in ("pdf", output.suffix.lstrip(".").lower()):
         command += ["--to", to]
     if not stamp:
@@ -736,7 +736,8 @@ def _api_command(source: Path, to: str | None, output: Path, extra_args, metadat
 
 def _api_run(command: list[str], cwd: Path | None, timeout: float | None) -> subprocess.CompletedProcess:
     try:
-        return subprocess.run(command, capture_output=True, encoding="utf-8", errors="replace", cwd=cwd, timeout=timeout)
+        return subprocess.run(command, capture_output=True, encoding="utf-8", errors="replace", cwd=cwd,
+                              timeout=timeout, env={**os.environ, "PDFMD_API_REWRITE": "1"})
     except subprocess.TimeoutExpired as error:
         raise PdfmdError(f"pdfmd timed out after {timeout} s", 124) from error
 

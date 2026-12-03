@@ -1,5 +1,5 @@
 # Design: pdfmd for agents and the one result format (draft 1, public-safe body)
-True as of pdfmd 3.34.382 (2026-12-03; opt-in degraded exit).
+True as of pdfmd 3.34.415 (2026-12-03; Validate agent inputs before streaming and PDF export).
 Marks: [exists] found in the checkout by that script; [docs] documented (docs/agents.md, README, docs/reference.md, `--help`, the `--setup` registry); [entry] only in an old entry, never re-checked.
 History: notes entries 3ff (two reviews by an outside agent), 3fk (a second hands-on review), 3dn (build time and record), 3dj item 5 + N146 (the chatter ladder), 3bh (`--show-config`/`--doctor --json`), 3do S3 (`--serve`/`--api`), 3dg (agent surfaces), D155/N157 (the Colophon API and plug-ins), D158 (assistant), N156.
 
@@ -95,7 +95,8 @@ profile. A declaration in document metadata or a folder config produces
 `profile-ignored-in-document`.
 
 D207 #11–15 are built. One named Markdown file is checked before conversion
-routing. Configuration is isolated after profile selection, including per-install
+routing, including streaming and existing-PDF export. Streaming a named Markdown
+file keeps its purpose in the profile. Configuration is isolated after profile selection, including per-install
 and folder defaults. `--config` is a setup alias, so named settings come through
 the document, `-y FILE` and Pandoc `--defaults FILE`. A defaults file cannot add an
 input or change the destination or engine via Pandoc. Disk build records are
@@ -105,6 +106,7 @@ are suppressed. The output follows normal build chatter.
 
 An engine-backed build needs one explicit `-e` and has engine fallback off. The
 existing `--rewrite` switch authorises replacing an existing explicit `-o`.
+Python API callers pass that switch in `extra_args`.
 The atomic-write change in v3.30.18 protects completed outputs during
 replacement. The existing stale-output report identifies a preserved previous
 file after failure.

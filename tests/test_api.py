@@ -54,6 +54,23 @@ class Api(unittest.TestCase):
                                         extra_args=["--standalone"])
             self.assertIn("My Title", output.read_text(encoding="utf-8"))
 
+    def test_agent_profile_requires_caller_authorisation_to_replace(self):
+        with tempfile.TemporaryDirectory() as directory:
+            source = Path(directory) / "note.md"
+            source.write_text("---\npdfmd-options: {rewrite: false}\n---\nHello.\n", encoding="utf-8")
+            output = source.with_suffix(".html")
+            output.write_text("previous output", encoding="utf-8")
+            flags = ["--profile", "agent"]
+            with self.assertRaises(pdfmd.PdfmdError) as caught:
+                pdfmd.convert_file(source, "html", output, extra_args=flags)
+            self.assertEqual(caught.exception.returncode, 2)
+            self.assertIn("--rewrite", caught.exception.stderr)
+            self.assertEqual(output.read_text(encoding="utf-8"), "previous output")
+            for args in ([*flags, "--rewrite"], ["--profile", "off"]):
+                output.write_text("previous output", encoding="utf-8")
+                self.assertEqual(pdfmd.convert_file(source, "html", output, extra_args=args), output)
+                self.assertIn("Hello.", output.read_text(encoding="utf-8"))
+
     def test_a_missing_file_or_a_failed_build_raises(self):
         with self.assertRaises(pdfmd.PdfmdError):
             pdfmd.convert_file("/nonexistent/none.md")

@@ -30,11 +30,11 @@ class AgentProfile(unittest.TestCase):
         self.env = {**os.environ, "PDFMD_CONFIG": str(self.config), "PDFMD_NO_PROMPT": "1",
                     "PDFMD_NO_SOFFICE": "1", "PDFMD_PROFILE": ""}
 
-    def call(self, *args, env=None, script=None):
+    def call(self, *args, env=None, script=None, input=""):
         command = [str(CLI)] if script is None else ["-c", script, str(ROOT)]
         return subprocess.run(
             [sys.executable, *command, *map(str, args)], cwd=self.root,
-            env={**self.env, **(env or {})}, input="", capture_output=True,
+            env={**self.env, **(env or {})}, input=input, capture_output=True,
             encoding="utf-8", errors="replace", timeout=30,
         )
 
@@ -103,6 +103,27 @@ class AgentProfile(unittest.TestCase):
                 done = self.call("--profile", "agent", self.source, *args)
                 self.assertEqual(done.returncode, 2, done.stderr)
                 self.assertIn("-e ENGINE", done.stderr)
+
+    def test_streaming_requires_a_path_before_discovering_or_reading_input(self):
+        for flags in (("--view", "--no-pager"), ("-o", "-", "-e", "inkmd")):
+            for paths in ((), ("-",), (self.root,), (self.source.stem,), (self.source, self.source)):
+                with self.subTest(flags=flags, paths=paths):
+                    done = self.call("--profile", "agent", *flags, *paths, input="stdin text")
+                    self.assertEqual(done.returncode, 2, done.stderr)
+                    self.assertIn("name one Markdown file by its path", done.stderr)
+                    self.assertEqual(done.stdout, "")
+        done = self.call("--profile", "agent", self.source, "-o", "-", "-e", "inkmd")
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertTrue(done.stdout.startswith("%PDF-"))
+
+    def test_existing_pdf_export_checks_the_input_before_dispatch(self):
+        source = self.source.with_suffix(".pdf")
+        source.write_bytes(b"invalid PDF")
+        for flags in (("--crop",), ("--to", "png"), ("-o", "-")):
+            with self.subTest(flags=flags):
+                done = self.call("--profile", "agent", source, *flags)
+                self.assertEqual(done.returncode, 2, done.stderr)
+                self.assertIn("name one Markdown file by its path", done.stderr)
 
     def test_explicit_output_requires_rewrite(self):
         output = self.root / "dest.pdf"

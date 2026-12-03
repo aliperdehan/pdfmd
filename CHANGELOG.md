@@ -1,5 +1,21 @@
 # Changelog — pdfmd.py
 
+## v3.34.415 — 2026-12-03
+
+Pre-edit state: commit `aeca890e`.
+
+The streaming wrapper could turn stdin or a directory into a named child
+input, and crop and picture export dispatched an existing PDF before the
+profile checked it. Validate the original inputs at those entry points
+and keep streaming available for one named Markdown file. The Python API
+keeps its usual replacement default outside the profile and requires an
+explicit --rewrite within it. pdfmd.py grows by one continuation line for
+the API child environment.
+
+Regression tests refuse stdin, omitted input, directories, bare stems,
+multiple inputs and existing PDF export. They also stream a named
+Markdown file and check replacement with and without caller consent.
+
 ## v3.34.414 — 2026-12-03
 
 Pre-edit state: commit `7cde06a9`. A CLI template path can use a different spelling of

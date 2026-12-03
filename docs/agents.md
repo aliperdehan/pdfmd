@@ -26,14 +26,15 @@ Select it with `--profile agent`, `PDFMD_PROFILE=agent` or top-level `profile: a
 in the user config, in that order of precedence. Use `--profile off` to leave the
 profile for one run. `--setup` and text-mode `--doctor` show its source.
 
-Name one Markdown file. The profile refuses directories, batch, report, watch,
+Name one Markdown file, including with `--view` or `-o -`. The profile refuses stdin, directories, batch, report, watch,
 documents in parts and other input formats to keep the build tied to one source.
 It uses built-in defaults, the document, and explicit `-y FILE` and `--defaults FILE`
 settings instead of discovering user, folder or nearby metadata defaults.
 
 Use one `-e ENGINE` for PDF. HTML and other engine-free exports can omit it.
 An engine failure exits 1 without trying another engine. For an existing
-`-o` destination, add `--rewrite` to allow replacement. Refused requests exit 2
+`-o` destination, add `--rewrite` to allow replacement. From Python, pass it
+in `extra_args`. Refused requests exit 2
 and a successful build exits 0 by default. Use `--profile off` for the regular
 build modes. Use `--log FILE`, `--build-log on|failed` or `--json` to request
 diagnostics. Add `--exit-degraded` or `pdfmd-options: {exit-degraded: true}` to

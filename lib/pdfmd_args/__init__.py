@@ -724,8 +724,9 @@ def build_parser() -> argparse.ArgumentParser:
                              "notes.md beside the text; with -o x.md that is all it does. Off unless asked")
     parser.add_argument("--profile", metavar="NAME",
                         help="select a run profile (agent or off); overrides PDFMD_PROFILE and profile: in the user config. "
-                             "Agent builds one named Markdown file with isolated defaults and no engine fallback. "
-                             "Give one -e ENGINE for PDF and --rewrite to replace an existing -o file. "
+                             "Agent builds one named Markdown file, including with --view or -o -, with isolated defaults "
+                             "and no engine fallback. Give one -e ENGINE for PDF and explicitly pass --rewrite to replace "
+                             "an existing -o file, including in Python API extra_args. "
                              "Use --log FILE or --build-log MODE to request a saved diagnostic record")
     parser.add_argument("--setup", "--config", nargs="?", const="", metavar="SCREEN",
                         help="change pdfmd's global defaults from a menu (a numbered list; `--setup fancy` is the optional "

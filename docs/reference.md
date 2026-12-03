@@ -1899,8 +1899,9 @@ An unknown profile name exits 2 and lists the known names. `--setup` and the tex
 form of `--doctor` show where the active profile was selected. Document front matter,
 folder settings, kits and Pandoc defaults cannot select a profile.
 
-The profile builds one existing Markdown file by path. Batch, report, watch and
-documents in parts need `--profile off`. The build uses built-in defaults, the named
+The profile builds one existing Markdown file by path, including with `--view`
+or `-o -`. Stdin, directory input, existing-PDF exports, batch, report, watch
+and documents in parts need `--profile off`. The build uses built-in defaults, the named
 document, explicit `-y FILE` metadata and Pandoc `--defaults FILE`. It skips user and
 per-install config defaults, folder settings and automatic metadata selection.
 `--config` is another spelling of `--setup`.
@@ -1908,7 +1909,8 @@ per-install config defaults, folder settings and automatic metadata selection.
 A PDF needs one explicit `-e ENGINE`, for example `-e inkmd`. An engine failure
 ends the build. Writers such as HTML and DOCX that need no engine can omit `-e`.
 An existing explicit `-o` destination requires `--rewrite`, including when the
-document already asks for rewriting. A refused request exits 2. When a failed
+document already asks for rewriting. Python API callers pass `--rewrite` in
+`extra_args` to replace an existing destination. A refused request exits 2. When a failed
 build preserves an older output, pdfmd identifies it in the diagnostics.
 
 Use `--log FILE` for a transcript, `--build-log on|failed` for a cached build
