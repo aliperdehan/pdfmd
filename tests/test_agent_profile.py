@@ -560,7 +560,10 @@ with ExitStack() as stack:
             output = self.source.with_suffix("." + target)
             args = ("--profile", "agent", self.source, "-o", output)
             with self.subTest(target=target):
-                for flags in ((), ("-e", "inkmd"), ("-e", f"{engine},inkmd"), ("-e", engine, "-e", engine)):
+                named = ("--converter", f"{target}={engine}")
+                chain = ("--converter", f"{target}={engine},pandoc")
+                for flags in ((), ("-e", "inkmd"), ("-e", f"{engine},inkmd"), ("-e", engine, "-e", engine),
+                              named, (*named, "-e", "inkmd"), (*chain, "-e", engine)):
                     done = self.call(*args, *flags, script=script)
                     self.assertEqual(done.returncode, 2, done.stderr)
                     self.assertIn("--profile off", done.stderr)
@@ -568,6 +571,21 @@ with ExitStack() as stack:
                 done = self.call(*args, "-e", engine, script=script)
                 self.assertEqual(done.returncode, 0, done.stderr)
                 self.assertEqual(output.read_text(encoding="utf-8"), intermediate)
+                done = self.call(*args, *named, "-e", engine, "--rewrite", script=script)
+                self.assertEqual(done.returncode, 0, done.stderr)
+                self.assertEqual(output.read_text(encoding="utf-8"), intermediate)
+                self.assertNotIn("--engine is ignored", done.stderr)
+
+        args = ("--profile", "agent", self.source, "-t", "odt")
+        implicit = self.call(*args, script=script)
+        self.assertEqual(implicit.returncode, 2, implicit.stderr)
+        self.assertIn("-e pandoc or -e soffice", implicit.stderr)
+        direct = self.call(*args, "-e", "pandoc", script=script)
+        self.assertEqual(direct.returncode, 0, direct.stderr)
+        self.assertTrue(self.source.with_suffix(".odt").read_bytes().startswith(b"PK"))
+        bridge = self.call(*args, "-e", "soffice", script=script)
+        self.assertEqual(bridge.returncode, 0, bridge.stderr)
+        self.assertEqual(self.source.with_suffix(".odt").read_text(encoding="utf-8"), ".docx")
 
 
 DEGRADED_ENGINE = """

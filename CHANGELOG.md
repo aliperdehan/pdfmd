@@ -1,5 +1,17 @@
 # Changelog — pdfmd.py
 
+## v3.34.431 — 2026-12-03
+
+Pre-edit state: commit `9230d8f4`.
+
+Named non-PDF converter lists bypassed the profile engine check,
+and default ODT could start LibreOffice without a caller choice.
+Require one matching -e for a non-Pandoc converter and an explicit
+writer for agent ODT. Keep a bridge scratch output from being counted
+as a caller-supplied -o. Tests on Pandoc 3.1.3 and 3.13 cover rejected
+lists, DOC and AZW3 matching adapters, both ODT choices and previous
+output checks. LibreOffice and Calibre stand-ins were used.
+
 ## v3.34.430 — 2026-12-03
 
 Pre-edit state: commit `33016feb`.

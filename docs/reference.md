@@ -1925,6 +1925,9 @@ can tighten resource limits under the profile. Folder trust and
 A PDF needs one explicit `-e ENGINE`, for example `-e inkmd`. An engine failure
 ends the build. Writers such as HTML and DOCX that need no engine can omit `-e`.
 DOC and AZW3 require one explicit `-e soffice` or `-e calibre`, respectively.
+A configured converter list using a bridge must contain one entry matching
+`-e`. For ODT, use `-e pandoc` or `-e soffice` to choose a route. An explicit
+Pandoc writer setting also selects the engine-free ODT route.
 An existing explicit `-o` destination requires `--rewrite`, including when the
 document already asks for rewriting. Python API callers pass `--rewrite` in
 `extra_args` to replace an existing destination. A refused request exits 2. When a failed

@@ -231,6 +231,7 @@ def _run_main(tools, document_tools, argv, excerpts) -> None:
         config.note_config_off()
     args.to_many = None
     args.original_source_paths = tuple(str(path) for path in args.path or [])
+    explicit_output = args.out is not None
     if args.to and "," in args.to:
         # `--to png,pdf`: several picture formats from one build (see picture_command)
         wanted = []
@@ -889,11 +890,18 @@ def _run_main(tools, document_tools, argv, excerpts) -> None:
 
     def plan_bridge(target_format, document=None, files=()):
         if stop_at is not None:
-            return target_format, None
+            return target_format, None, False
         if target_format != "pdf":
             converters = core.load_package("pdfmd_bridge.converters")
-            if converters.configured(document, files, converters.output_name(target_format)):
-                return target_format, None
+            selected = converters.configured(document, files, converters.output_name(target_format))
+            if selected:
+                profile_bridge = agent and selected != ["pandoc"]
+                if profile_bridge:
+                    profiles.require_engine(args, pandoc_options)
+                    word = args.engine.strip().casefold()
+                    if selected != [core.ENGINE_ALIASES.get(word, word)]:
+                        profiles.reject("use a single converter matching -e ENGINE, or use --profile off for a list.")
+                return target_format, None, profile_bridge
         goal = core.calibre_goal(args.engine, target_format)
         if goal:
             if agent:
@@ -902,7 +910,7 @@ def _run_main(tools, document_tools, argv, excerpts) -> None:
                     profiles.reject("this output requires -e calibre, or use --profile off.")
             if args.engine is not None and not core.calibre_asked_first(args.engine):
                 emit("warning", None, f"WARN  --engine is ignored for --to {target_format}: Calibre writes it", file=sys.stderr)
-            return "epub", core.start_calibre_job(args, goal, target_format, pandoc_options)
+            return "epub", core.start_calibre_job(args, goal, target_format, pandoc_options), agent
         goal = core.soffice_goal(args.engine, target_format)
         if goal:
             if agent:
@@ -911,14 +919,18 @@ def _run_main(tools, document_tools, argv, excerpts) -> None:
                     profiles.reject("this output requires -e soffice, or use --profile off.")
             if args.engine is not None and not core.soffice_asked_first(args.engine):
                 emit("warning", None, f"WARN  --engine is ignored for --to {target_format}: LibreOffice writes it", file=sys.stderr)
-            return "docx", core.start_soffice_job(args, goal, target_format)
-        return target_format, None
+            return "docx", core.start_soffice_job(args, goal, target_format), agent
+        if agent and target_format == "odt" and core.load_package("pdfmd_bridge.odt").engine(document, files) != "pandoc":
+            profiles.reject("for ODT, use -e pandoc or -e soffice, or use --profile off for automatic selection.")
+        return target_format, None, False
 
     convert_job = None
+    profile_bridge = False
     export = cli_export
     if single_input and not args.to_many:
-        target_format, convert_job = plan_bridge(target_format, plan_source, source_options)
+        target_format, convert_job, profile_bridge = plan_bridge(target_format, plan_source, source_options)
     if (args.engine is not None and target_format != "pdf" and stop_at != "markdown"
+            and not profile_bridge
             and not (target_format == "odt" and args.engine.strip().casefold() == "pandoc")):
         emit("warning", None, f"WARN  --engine is ignored for "
               f"{'--stop-at tex' if stop_at == 'tex' else f'--to {target_format}'}: "
@@ -1106,7 +1118,7 @@ def _run_main(tools, document_tools, argv, excerpts) -> None:
         from pdfmd_crop.targets import writer_destination
 
         reserved_output = writer_destination()
-        if agent and args.out:
+        if agent and explicit_output:
             final = (core.load_package("pdfmd_routing.output").job_target(convert_job["final"], source, convert_job["goal"])
                      if convert_job is not None else output)
             profiles.check_destination(final, args.rewrite)
