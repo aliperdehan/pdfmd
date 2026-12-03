@@ -38,6 +38,19 @@ class Source(unittest.TestCase):
                 self.assertEqual(fixed, text.replace(spelling, canonical))
                 self.assertEqual(lines, [4])
 
+    def test_fix_tables_preserves_separator_shaped_body_cells(self):
+        with tempfile.TemporaryDirectory() as name:
+            root = Path(name)
+            source = root / "doc.md"
+            text = "| A | B |\n|---|---|\n| a | b |\n| — | − |\n"
+            text += "\n| C | D |\n|—|−|\n| c | d |\n"
+            source.write_text(text, encoding="utf-8")
+            done = subprocess.run([sys.executable, str(ROOT / "scripts" / "pdfmd"),
+                                   "--fix-tables", "doc.md", "--from", "markdown"],
+                                  cwd=root, capture_output=True, encoding="utf-8")
+            self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+            self.assertEqual(source.read_text(encoding="utf-8"), text.replace("|—|−|", "|---|-|"))
+
     def test_skips_grid_tables_and_literal_blocks(self):
         sys.path.insert(0, str(ROOT / "lib"))
         self.addCleanup(sys.path.pop, 0)

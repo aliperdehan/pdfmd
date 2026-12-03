@@ -188,18 +188,13 @@ def normalise_separators(text: str, *, colons: str | None = None, reader: str | 
     grids = grid_lines(visible)
     lines = text.split("\n")
     changed = []
-    for index in range(1, len(lines)):
-        if index in grids or not pipe_row(visible[index - 1]) or normal_separator(visible[index - 1]) is not None:
-            continue
-        if not visible[index].strip() or not (fixed := normal_separator(lines[index])):
+    for start, end, index in pipe_blocks(visible, grids):
+        if index != start + 1 or not (fixed := normal_separator(lines[index])):
             continue
         if fixed != lines[index]:
             changed.append(index + 1)
         if colons is not None and ":" in fixed:
-            end = index + 1
-            while end < len(lines) and pipe_row(visible[end]):
-                end += 1
-            if caption_options(lines, index - 1, end).get("table-colons", colons).strip().casefold() == "ignore":
+            if caption_options(lines, start, end).get("table-colons", colons).strip().casefold() == "ignore":
                 fixed = ignore_colons(fixed)
         lines[index] = fixed
     return "\n".join(lines), changed

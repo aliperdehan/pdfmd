@@ -1,5 +1,12 @@
 # Changelog — pdfmd.py
 
+## v3.34.283 — 2026-12-03
+
+Pre-edit state: commit `99abaf1`. [tables] The separator pre-pass revisited every pipe
+row, rewriting data such as an em dash and a minus sign. Share the table scanner and
+normalise only the header separator. The source-writing regression failed before and
+passes afterwards; all 15 table pre-pass tests pass with Pandoc 3.13.
+
 ## v3.34.282 — 2026-12-03
 
 Pre-edit state: commit `e3a945b`. [tables] The intermediate LaTeX writer treated cached
