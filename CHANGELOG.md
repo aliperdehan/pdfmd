@@ -1,5 +1,12 @@
 # Changelog — pdfmd.py
 
+## v3.34.249 — 2026-12-03
+
+Pre-edit state: commit `53cb36e`. Without Pandoc, ANSI export applied the global
+show-hidden setting while ignoring the selected YAML's override. Pass the same metadata
+files to hiding as to numbered references. The regression fails before and passes after
+with Pandoc absent from PATH. It also checks the explicit show-hidden flag.
+
 ## v3.34.248 — 2026-12-03
 
 Pre-edit state: commit `28fc49b`. Stripped bundles excluded earlier PDFs from the disk sweep

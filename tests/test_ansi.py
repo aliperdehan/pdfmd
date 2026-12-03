@@ -658,6 +658,28 @@ class NativeSpans(unittest.TestCase):
         for word in ("one", "two", "1", "2"):
             self.assertIn(word, shown)
 
+    def test_without_pandoc_ansi_export_uses_selected_hidden_metadata(self):
+        with tempfile.TemporaryDirectory(prefix="pdfmd-ansi-hidden-") as folder:
+            directory = Path(folder)
+            nobin = directory / "nobin"
+            nobin.mkdir()
+            config = directory / "configuration" / "config.yaml"
+            config.parent.mkdir()
+            config.write_text("options: {show-hidden: true}\n", encoding="utf-8")
+            (directory / "private.yaml").write_text("pdfmd-options: {show-hidden: false}\n", encoding="utf-8")
+            (directory / "draft.md").write_text("Public prose. [Private passage]{.hide}\n", encoding="utf-8")
+            env = {**os.environ, "PDFMD_CONFIG": str(config), "PATH": str(nobin), **hidden_tools(nobin)}
+            for shown in (False, True):
+                with self.subTest(shown=shown):
+                    flags = ("--show-hidden",) if shown else ()
+                    done = subprocess.run([sys.executable, str(ROOT / "scripts/pdfmd"), "draft.md",
+                                           "-y", "private.yaml", "--to", "ansi", "--no-backup", *flags],
+                                          cwd=directory, env=env, capture_output=True, encoding="utf-8")
+                    self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+                    text = (directory / "draft.ansi").read_text(encoding="utf-8")
+                    self.assertIn("Public prose.", text)
+                    self.assertEqual("Private passage" in text, shown)
+
     def test_without_pandoc_a_span_table_is_drawn_by_pdfmd(self):
         directory = Path(tempfile.mkdtemp(prefix="pdfmd-ansi-"))
         self.addCleanup(shutil.rmtree, directory, True)
