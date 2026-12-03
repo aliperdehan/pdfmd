@@ -1903,6 +1903,7 @@ folder for its documents. The older Lua-only trust list still applies to Lua.
 - `build-log-keep` caps the number of ordinary build records retained per document.
 - `build-log-max-size` caps individual build records in KB.
 - `backup.keep` caps source snapshots. Negative values and `all` request unlimited retention.
+- `backup.pdfs` caps PDF snapshots when the user sets a value. With the user setting unset, projects can opt in to PDF copies.
 
 ### Installation source and updates
 

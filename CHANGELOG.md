@@ -1,5 +1,12 @@
 # Changelog — pdfmd.py
 
+## v3.34.371 — 2026-12-03
+
+Pre-edit state: commit `fb323e0`. A project could raise an explicit PDF backup count or
+turn PDF copies on after the user set zero. Apply the user ceiling when configured. When
+it is unset, preserve the existing document opt-in and the default of no PDF backups.
+Tests exercise all permission sources and a real PDF build with a user cap of zero.
+
 ## v3.34.370 — 2026-12-03
 
 Pre-edit state: commit `af63806`. The one-run permission state was created only after

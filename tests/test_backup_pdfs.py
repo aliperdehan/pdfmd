@@ -26,6 +26,7 @@ os.environ["XDG_CONFIG_HOME"] = tempfile.mkdtemp(prefix="pdfmd-test-config-")
 os.environ["APPDATA"] = os.environ["XDG_CONFIG_HOME"]
 
 import pdfmd  # noqa: E402
+from test_document_limits import LimitProject  # noqa: E402
 
 PANDOC = shutil.which("pandoc")
 ENGINES = [name for name in ("lualatex", "xelatex", "pdflatex") if shutil.which(name)]
@@ -193,6 +194,20 @@ runpy.run_path(sys.argv.pop(1), run_name='__main__')
             self.assertFalse(old.exists())
             self.assertTrue(backups[0].read_bytes().startswith(b"%PDF-"))
             self.assertEqual(matching_outputs([output], {cache / "pdfmd" / "builds"}), {output})
+
+
+class PdfLimit(LimitProject):
+    def test_project_cannot_keep_unlimited_pdfs_against_a_user_cap(self):
+        self.assert_policy("backup.pdfs", "{backup: {pdfs: 2}}", "{backup: {pdfs: 0}}",
+                           "{backups: {pdfs: all}}", (2, 0, -1),
+                           lambda: pdfmd.resolve_backup_options(self.source, [], None)["pdfs"])
+
+    def test_pdf_build_keeps_the_users_explicit_off_setting(self):
+        self.configure("{backup: {pdfs: 0}}")
+        self.put("{backup: {enabled: true, pdfs: 3}}")
+        self.assert_clamped_build("backup.pdfs", "-t", "pdf", "-e", "inkmd")
+        self.assertTrue((self.project / "doc.pdf").is_file())
+        self.assertEqual(list((self.project / ".backups").glob("*.pdf")), [])
 
 
 if __name__ == "__main__":

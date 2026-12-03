@@ -308,8 +308,8 @@ def resolve_backup_options(md_path: Path, metadata_files: list[Path], cli_enable
                     merged.setdefault(key, value)
     from pdfmd_config.limits import MISSING, option_value, resolve
 
-    def count(layer, _name):
-        for key in ("backup.keep", "backups.keep"):
+    def count(layer, name):
+        for key in (name, f"backups.{name.split('.')[1]}"):
             value = option_value(layer, key)
             if value is not MISSING and value is not None:
                 return value
@@ -319,6 +319,11 @@ def resolve_backup_options(md_path: Path, metadata_files: list[Path], cli_enable
     options["keep"] = resolve(md_path, metadata_files, "backup.keep", DEFAULT_BACKUP_OPTIONS["keep"],
                               lambda value: backup_count("keep", value),
                               rank=lambda count: float("inf") if count < 0 else count, value=count)
+    # With no setting, PDF copies are opt-in. An explicit user zero is a ceiling.
+    pdfs = resolve(md_path, metadata_files, "backup.pdfs", None,
+                   lambda value: backup_count("pdfs", value),
+                   rank=lambda count: float("inf") if count is None or count < 0 else count, value=count)
+    options["pdfs"] = DEFAULT_BACKUP_OPTIONS["pdfs"] if pdfs is None else pdfs
     if cli_enabled is not None:
         options["enabled"] = cli_enabled
     if cli_format:
