@@ -286,6 +286,10 @@ class Resources(Scratch):
 
     @unittest.skipUnless(shutil.which("pandoc"), "needs Pandoc")
     def test_build_reports_local_resource_precedence_only_in_verbose_and_the_record(self):
+        # Windows CI puts temporary files beneath the user profile.
+        home = mock.patch.dict(os.environ, HOME=str(self.root), USERPROFILE=str(self.root))
+        home.start()
+        self.addCleanup(home.stop)
         self.doc.write_text("---\nbibliography: refs.bib\n---\nBody [@key].\n", encoding="utf-8")
         local = write(self.doc.parent / "refs.bib", "@book{key, title={Report title}, author={Local}, year=2026}\n")
         hidden = write(self.first / local.name, "@book{key, title={Kit title}, author={Shelf}, year=2020}\n")
@@ -301,9 +305,11 @@ class Resources(Scratch):
 
         loud = self.run_pdfmd(*flags, "--verbose")
         self.assertEqual(loud.returncode, 0, loud.stderr + loud.stdout)
-        notes = [line for line in loud.stdout.splitlines() if line.startswith("NOTE  kit-resource-hidden:")]
+        prefix = "NOTE  kit-resource-hidden:"
+        notes = [line for line in loud.stdout.splitlines() if line.startswith(prefix)]
         self.assertEqual(len(notes), 1, loud.stdout)
-        self.assertEqual(record.stdout.splitlines().count(notes[0]), 1)
+        recorded_notes = [line for line in record.stdout.splitlines() if line.startswith(prefix)]
+        self.assertEqual(recorded_notes, [notes[0].replace(str(self.root), "~")])
         self.assertIn("Remove or rename the report file to use the kit resource.", notes[0])
         self.assertIn("--mute kit-resource-hidden", notes[0])
         for path in (local, hidden):
@@ -311,7 +317,7 @@ class Resources(Scratch):
 
         muted = self.run_pdfmd(*flags, "--verbose", "--mute", "kit-resource-hidden")
         self.assertEqual(muted.returncode, 0, muted.stderr + muted.stdout)
-        self.assertNotIn("NOTE  kit-resource-hidden:", muted.stdout + muted.stderr)
+        self.assertNotIn(prefix, muted.stdout + muted.stderr)
 
     def test_shadow_scan_names_unreadable_shelves_and_failed_candidates(self):
         from pdfmd_kitset import resource_shadow_notes

@@ -1,5 +1,14 @@
 # Changelog — pdfmd.py
 
+## v3.34.413c — 2026-12-03
+
+Pre-edit state: commit `3fdbfe9c`. The kit resource precedence test compared a
+build record line with a full-path console line. Build records shorten the home folder to
+a tilde, and Windows CI places its temporary files there. Put the fixture beneath a
+scratch home on every platform and check the single redacted record line. The old
+comparison fails under that layout. The complete kit resource module passes with Pandoc
+3.1.3 and 3.13. Windows itself was unavailable.
+
 ## v3.34.413b — 2026-12-03
 
 Pre-edit state: commit `c7ff9849`. The transcript test expected home lookup to
