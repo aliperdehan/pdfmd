@@ -204,6 +204,22 @@ class HeadingWriters(unittest.TestCase):
         self.run_pdfmd("--to", "typst", "-o", "off.typ")
         self.assertNotIn("#336699", (self.root / "off.typ").read_text(encoding="utf-8"))
 
+    def test_pandoc_defaults_css_is_relative_to_the_pandoc_working_directory(self):
+        meta = self.root / "metadata"
+        meta.mkdir()
+        (meta / "build.yaml").write_text("title: Linked\n", encoding="utf-8")
+        (meta / "defaults.yaml").write_text("css: [house.css]\n", encoding="utf-8")
+        (meta / "house.css").write_text("h1 {color: #12ab34}\n", encoding="utf-8")
+        (self.root / "house.css").write_text("h1 {color: #de5432}\n", encoding="utf-8")
+        for scope in ("all", "html"):
+            with self.subTest(scope=scope):
+                self.run_pdfmd("-y", "metadata/build.yaml", "--defaults", "metadata/defaults.yaml",
+                               "--css-scope", scope, "--to", "typst", "-o", scope + ".typ")
+                output = (self.root / (scope + ".typ")).read_text(encoding="utf-8")
+                self.assertEqual("#12AB34" in output, scope == "all")
+                self.assertNotIn("#DE5432", output)
+                self.assertNotIn("#336699", output)
+
     @unittest.skipUnless(shutil.which("typst") and shutil.which("pdftotext"), "needs Typst and pdftotext")
     def test_typst_template_heading_styles_win_in_the_pdf(self):
         # A template that styles headings also styles the CSS-free control.

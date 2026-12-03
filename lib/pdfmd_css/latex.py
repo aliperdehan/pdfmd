@@ -62,10 +62,11 @@ def css_sources(md_path: Path, metadata_files: list[Path], no_auto: list[str] | 
     options = pandoc_options[:pandoc_options.index("--")] if "--" in pandoc_options else pandoc_options
     metadata, _ = metadata_command_layers(options)[0]
     command_css = css_names(metadata.get("css"))
+    path_base = md_path.parent
     if not paths and option_values(pandoc_options, "--defaults", "-d"):
-        cwd = core.pandoc_working_directory(core.metadata_cwd(metadata_files, md_path.parent))
+        path_base = core.pandoc_working_directory(core.metadata_cwd(metadata_files, md_path.parent))
         try:
-            paths = css_names(defaults_value("css", list(pandoc_options), cwd))
+            paths = css_names(defaults_value("css", list(pandoc_options), path_base))
         except (OSError, ValueError, subprocess.SubprocessError):
             return [], existing(keys, "css:"), existing(named, "pdfmd-options.css / --css")
 
@@ -77,7 +78,8 @@ def css_sources(md_path: Path, metadata_files: list[Path], no_auto: list[str] | 
             beside.append(path)
     # Pandoc gets the paths supplied in its own options directly. Include local
     # ones among the sheets read for css-scope: all.
-    pandoc_sheets = [path for name in [*paths, *command_css] if (path := md_path.parent / name).is_file()]
+    pandoc_sheets = [path for name in paths if (path := path_base / name).is_file()]
+    pandoc_sheets += [path for name in command_css if (path := md_path.parent / name).is_file()]
     return beside, [*existing(keys, "css:"), *pandoc_sheets], existing(named, "pdfmd-options.css / --css")
 
 

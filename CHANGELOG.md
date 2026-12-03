@@ -1,5 +1,12 @@
 # Changelog — pdfmd.py
 
+## v3.34.277 — 2026-12-03
+
+Pre-edit state: commit `e40b67a`. CSS translation found the Pandoc defaults file in
+Pandoc's working directory, but read its stylesheets beside the source. Resolve those
+stylesheets from the same directory as Pandoc. The Typst export regression checks the
+selected sheet, a decoy beside the source and CSS scope off with Pandoc 3.13 and 3.1.3.
+
 ## v3.34.276 — 2026-12-03
 
 Pre-edit state: commit `fc913df`. The standard-input helper inserted an output filename
