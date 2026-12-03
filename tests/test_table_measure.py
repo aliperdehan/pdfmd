@@ -215,6 +215,20 @@ class MeasuredAlgorithm(unittest.TestCase):
         self.assertAlmostEqual(sum(measured), 1)
         self.assertEqual(self.apply("---\npdfmd-options: {column-estimate: count}\n---\n" + text, data), [None, None])
 
+    def test_measurements_follow_physical_columns_after_spans(self):
+        head = "+---+---+---+\n| A | B | C |\n+===+===+===+\n"
+        small = {"width": 5, "word": 5}
+        wide = {"width": 150, "word": 20}
+        for label, body, cells in (
+            ("colspan", "| ab    | c |\n+-------+---+\n", [[small, wide]]),
+            ("rowspan", "| a | b | c |\n|   +---+---+\n|   | d | e |\n+---+---+---+\n",
+             [[small] * 3, [small, wide]]),
+        ):
+            with self.subTest(span=label):
+                data = {"line": 100, "sep": 2, "cells": [[small] * 3, *cells]}
+                result = self.apply(head + body, data)
+                self.assertGreater(result[2], 0.6, result)
+
     def test_latex_word_dump_respects_the_writer_syntax(self):
         from tests.test_table_widths import FILTER
         text = "| Plain | Language |\n|---|---|\n| `word  word` | `word word`{.python} |\n"

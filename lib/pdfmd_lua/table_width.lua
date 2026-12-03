@@ -121,21 +121,25 @@ local function dimensions(tbl, o)
   end
   local rows, longest, word, char_totals, point_totals = {}, {}, {}, {}, {}
   for c = 1, #tbl.colspecs do longest[c], word[c], char_totals[c], point_totals[c] = 1, 1, 0, 0 end
-  local row_number = 0
+  local row_number, occupied = 0, {}
   local function add(row)
     row_number = row_number + 1
     local lengths, counts = {}, {}
     for c = 1, #tbl.colspecs do lengths[c], counts[c] = 0, 0 end
-    for c, cell in ipairs(row.cells) do
-      local measured = data.cells[row_number][c]
+    local column = 1
+    for index, cell in ipairs(row.cells) do
+      local measured = data.cells[row_number][index]
       local span = cell.col_span or 1
-      for k = c, math.min(c + span - 1, #tbl.colspecs) do
+      while (occupied[column] or 0) >= row_number do column = column + 1 end
+      for k = column, math.min(column + span - 1, #tbl.colspecs) do
+        occupied[k] = row_number + (cell.row_span or 1) - 1
         local width, floor = math.max(1, measured.width / span), math.max(1, measured.word / span)
         lengths[k] = width
         counts[k] = math.max(1, cell_length(cell, o.count_raw) / span)
         longest[k], word[k] = math.max(longest[k], width), math.max(word[k], floor)
         char_totals[k], point_totals[k] = char_totals[k] + counts[k], point_totals[k] + width
       end
+      column = column + span
     end
     rows[#rows + 1] = lengths
     char_rows[row_number] = counts

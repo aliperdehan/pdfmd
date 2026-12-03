@@ -1,5 +1,13 @@
 # Changelog — pdfmd.py
 
+## v3.34.281 — 2026-12-03
+
+Pre-edit state: commit `9b30e3f`. [tables] The allocator used cell ordinals as column
+positions, giving later cells the wrong widths after column or row spans. Keep ordinal
+measurement records and advance the physical position past covered columns. Both grid
+reproductions gave column three about 5% before the fix. All seven measured algorithm
+tests pass with Pandoc 3.13 and 3.1.3.
+
 ## v3.34.280 — 2026-12-03
 
 Pre-edit state: commit `37eae06`. [tables] The measurement source hoisted every probe to
