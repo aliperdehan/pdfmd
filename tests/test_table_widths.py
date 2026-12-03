@@ -725,16 +725,18 @@ class WidthCache(unittest.TestCase):
     def test_changes_in_measured_cells_are_part_of_the_key(self):
         with tempfile.TemporaryDirectory() as name:
             root = Path(name)
-            measured = root / "measured.json"
+            measured = root / "pdfmd" / "column-measure" / ("0" * 64 + ".json")
+            measured.parent.mkdir(parents=True)
             text = f"| A | B |\n|---|---|\n| short | {LONG} |\n"
-            options = ("-M", "pdfmd-column-estimate=measure", "-M", f"pdfmd-column-measurements={measured}",
+            options = ("-M", "pdfmd-column-estimate=measure", "-V", f"pdfmd-column-measurements={measured.name}",
                        "-M", f"pdfmd-width-cache-dir={root}", "-M", "pdfmd-width-cache-layout=sample")
-            for first in (30, 45):
-                data = {"tables": {"1": {"line": 100, "sep": 2, "cells": [
-                    [{"width": 5, "word": 5}, {"width": 5, "word": 5}],
-                    [{"width": first, "word": 8}, {"width": 120, "word": 11}]]}}}
-                measured.write_text(json.dumps(data), encoding="utf-8")
-                self.assertEqual(widths(text, *options), widths(text, *options))
+            with patch.dict(os.environ, {"XDG_CACHE_HOME": str(root), "LOCALAPPDATA": str(root)}):
+                for first in (30, 45):
+                    data = {"tables": {"1": {"line": 100, "sep": 2, "cells": [
+                        [{"width": 5, "word": 5}, {"width": 5, "word": 5}],
+                        [{"width": first, "word": 8}, {"width": 120, "word": 11}]]}}}
+                    measured.write_text(json.dumps(data), encoding="utf-8")
+                    self.assertEqual(widths(text, *options), widths(text, *options))
             self.assertEqual(len(list(root.glob("*.widths"))), 2)
 
 

@@ -1,5 +1,12 @@
 # Changelog — pdfmd.py
 
+## v3.34.405a — 2026-12-03
+
+Pre-edit state: commit `08f2517f`. [tables] The full width suite found one
+fixture still passing the measurement file as raw metadata. Update it to use the
+cache hand-off. Both Pandocs create distinct width-cache records for the two
+sets of measured cells.
+
 ## v3.34.405 — 2026-12-03
 
 Pre-edit state: commit `07e1206a`. An invalid number in combined user defaults
