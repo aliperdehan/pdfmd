@@ -66,6 +66,36 @@ class Settings(unittest.TestCase):
 
 
 class Fallbacks(unittest.TestCase):
+    def test_rejected_pandoc_dump_falls_back_in_a_structured_build(self):
+        from pdfmd_base import RESULT_LISTENER
+        from pdfmd_tables.measure import prepare
+
+        with tempfile.TemporaryDirectory(prefix="pdfmd-measure-rejected-") as folder:
+            root = Path(folder)
+            source = root / "doc.md"
+            source.write_text(TEXT, encoding="utf-8")
+            stand_in = root / "pandoc.py"
+            stand_in.write_text("import sys\nprint('measurement options rejected', file=sys.stderr)\nsys.exit(22)\n",
+                                encoding="utf-8")
+            command = ["pandoc", str(source)]
+            events = mock.Mock()
+            token = RESULT_LISTENER.set(events)
+            try:
+                with mock.patch.object(pdfmd, "which", return_value=sys.executable), mock.patch.object(
+                        pdfmd, "cache_root", return_value=root), mock.patch(
+                        "pdfmd_engines.memory.run", side_effect=lambda cmd, **kw: subprocess.run(
+                            [sys.executable, str(stand_in), *cmd[1:]], **kw)) as run:
+                    state = {}
+                    for _ in range(2):
+                        self.assertEqual(prepare(command, "xelatex", [source], [], root, state=state), command)
+                self.assertEqual(run.call_count, 1)
+            finally:
+                RESULT_LISTENER.reset(token)
+            diagnostics = [call.args[2:4] for call in events.call_args_list
+                           if call.args[:2] == ("diagnostic", "warning")]
+            self.assertEqual(diagnostics, [("column-measure-failed",
+                "WARN  column-estimate: measurement failed (measurement options rejected); using count")])
+
     @unittest.skipUnless(shutil.which("pandoc"), "needs Pandoc")
     def test_measurement_pandoc_refuses_over_cap_headers(self):
         from contextlib import redirect_stderr

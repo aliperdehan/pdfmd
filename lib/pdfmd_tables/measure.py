@@ -278,7 +278,8 @@ def prepare(command: list[str], engine: str, sources: list[Path], metadata: list
                             f"padding/gaps {table['sep']:.2f} pt per column", file=sys.stderr)
             return [*command, "-V", "pdfmd-column-measurements=" + cache.name,
                     "-V", f"pdfmd-measure-python={sys.executable}"]
-    except (OSError, ValueError, KeyError, TypeError, AttributeError, RuntimeError, subprocess.SubprocessError) as exc:
+    except (UsageError, OSError, ValueError, KeyError, TypeError, AttributeError, RuntimeError,
+            subprocess.SubprocessError) as exc:
         state["failed"] = True
         emit("warning", "column-measure-failed", f"WARN  column-estimate: measurement failed ({exc}); using count", file=sys.stderr)
         return command

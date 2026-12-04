@@ -66,17 +66,35 @@ _LUA_WARNING = re.compile(r"^\[pdfmd-lua:([a-z0-9_]+\.lua)\] (WARN  ([a-z0-9-]+)
 
 
 def _lua_warning_scripts(command, cwd):
-    from pdfmd_config.pandoc_defaults import option_arguments
+    from pdfmd_config.pandoc_defaults import defaults_option, option_arguments
     try:
         from pdfmd_lua import FILTERS
     except ImportError:
         return set()
     known = {FILTERS / name for name in LUA_WARNING_FILTERS.values()}
-    scripts = set()
+    directory = Path(cwd or ".")
+    paths = []
+
+    def inspect(file, data):
+        filters = data.get("filters")
+        if isinstance(filters, list):
+            for item in filters:
+                if isinstance(item, dict) and item.get("type") == "lua":
+                    item = item.get("path")
+                if isinstance(item, str):
+                    paths.append(item.replace("${.}", str(file.parent)))
+
     for option, value in option_arguments(command):
-        if option not in ("--lua-filter", "-L") or not value:
-            continue
-        path = Path(cwd or ".") / value
+        if option in ("--lua-filter", "-L") and value:
+            paths.append(value)
+        elif option in ("--defaults", "-d") and value:
+            try:
+                defaults_option(value, directory, command, set(), "filters", inspect=inspect)
+            except (UsageError, OSError, ValueError, RuntimeError, subprocess.SubprocessError):
+                continue
+    scripts = set()
+    for value in paths:
+        path = directory / value
         if path.name not in LUA_WARNING_FILTERS.values():
             continue
         try:

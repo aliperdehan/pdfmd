@@ -2734,7 +2734,8 @@ width settings or layout (paper, margins, font or preamble) makes a fresh entry.
 Unchanged tables cost one extra Pandoc pass but no extra engine run. LaTeX PDF builds using the auxiliary cache
 measure with the engine being tried in the resolved LaTeX chain, re-exporting the LaTeX on fallback. Exports (`--to latex`, `--to typst`, Word,
 ODT, HTML, EPUB and other formats) run no measuring engine and keep count with one NOTE when measure was requested.
-A failed measurement keeps count for that build with one WARN naming the cause; the normal build continues.
+A failed measurement, including a rejected Pandoc measurement pass, keeps count for that build
+with one `column-measure-failed` warning naming the cause. The normal build continues.
 If a measurement record is missing its cell array or does not match its table’s rows and cells,
 that table uses count and pdfmd reports the mismatch. An empty or malformed measurement file,
 or one without a `tables` map, produces the same diagnostic for affected tables.

@@ -1,5 +1,5 @@
 # Design: trust and security (draft 1, public-safe body)
-True as of pdfmd 3.34.488 (2026-12-04, checked the per-route security map).
+True as of pdfmd 3.34.491 (2026-12-04; Lua warning attribution from Pandoc defaults).
 True as of pdfmd 3.34.487 (2026-12-04; private Pandoc metadata guard).
 True as of pdfmd 3.34.486 (2026-12-04; checked header copies in the measurement prepass).
 True as of pdfmd 3.34.485 (2026-12-04; Pandoc spreadsheet path checks).
@@ -124,7 +124,8 @@ header merger receives private copies of approved, regular header files.
 `header-max-kib` limits each file to 1024 KiB by default and follows D206 #3.
 An unreadable or oversized file emits `header-file-unreadable` and is skipped.
 The table measurement run uses the same checked copies. The Lua diagnostic
-bridge finds the shipped filter only in a Lua-filter option's actual value.
+bridge checks the resolved filter path against the shipped filters. It reads
+Lua filter arguments and the filter lists of Pandoc defaults files.
 
 ### Private Pandoc metadata
 

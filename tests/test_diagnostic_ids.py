@@ -175,6 +175,25 @@ class DiagnosticIds(unittest.TestCase):
                 emit.assert_called_once_with("warning", "cell-tag-length", "WARN  cell-tag-length: a table warning",
                                              file=sys.stderr)
 
+    @unittest.skipUnless(shutil.which("pandoc"), "requires Pandoc")
+    def test_shipped_filter_selected_by_defaults_attributes_its_warning(self):
+        import pdfmd  # noqa: F401 -- bind the core used by the defaults reader
+        from pdfmd_base import pandoc_run
+
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            shipped = ROOT / "lib" / "pdfmd_lua" / "cellalign.lua"
+            (root / "settings.yaml").write_text(
+                "filters:\n  - " + json.dumps(shipped.as_posix()) + "\n", encoding="utf-8")
+            with mock.patch("pdfmd_log.emit") as emit:
+                done = pandoc_run(
+                    ["pandoc", "-f", "markdown", "-t", "latex", "--defaults", "settings.yaml"],
+                    cwd=root, input="| <pt w=boguscm> A | B |\n|---|---|\n| X | Y |\n",
+                    capture_output=True, encoding="utf-8", timeout=20)
+            self.assertEqual(done.returncode, 0, done.stderr)
+            self.assertNotIn("[pdfmd-lua:cellalign.lua]", done.stderr)
+            self.assertTrue(any(call.args[:2] == ("warning", "cell-tag-length") for call in emit.call_args_list))
+
     @unittest.skipIf(os.name == "nt", "Windows filenames cannot contain the marker's colon")
     @unittest.skipUnless(shutil.which("pandoc"), "requires Pandoc")
     def test_csv_filename_marker_stays_in_pandoc_stderr(self):

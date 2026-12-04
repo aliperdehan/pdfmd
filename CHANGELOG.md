@@ -1,5 +1,15 @@
 # Changelog — pdfmd.py
 
+## v3.34.491 — 2026-12-04
+
+Pre-edit state: commit `6e45d1a2`. [tables] In structured builds the checked Pandoc
+runner converted a rejected measurement pass into a usage error. Catch that error when
+measuring so the normal build counts characters and reports one `column-measure-failed`
+warning. The Lua warning bridge also checks the filter lists in Pandoc defaults files so
+it can attribute warnings from a shipped filter selected there. A Python stand-in exits
+22 during the measurement dump, and the defaults fixture triggers a cell tag warning
+with both Pandoc 3.1.3 and 3.13.
+
 ## v3.34.490 — 2026-12-04
 
 Pre-edit state: commit `2a06d90b`. The hide pass mistook a heading's authored
