@@ -882,6 +882,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--show-hidden", action="store_true", default=None,
                         help="print plain hide blocks and spans (off by default). This includes hidden headings in contents, "
                              "hidden citations in the bibliography and hidden spans in folded HTML callout titles. Calc hide stays silent. "
+                             "Macro-only TeX in a hidden block can still define commands for later maths. "
                              "Also pdfmd-options.show-hidden and pdfmd --setup")
     parser.add_argument("--show-comments", action="store_true", default=None,
                         help="show HTML comments and the active flavour's %%%%comments%%%% in documents, chapters and parts: a box labelled "

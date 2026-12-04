@@ -1,5 +1,16 @@
 # Changelog — pdfmd.py
 
+## v3.34.448 — 2026-12-04
+
+Pre-edit state: commit `b8ac9e81`. Hiding a display also discarded the TeX macros it
+defined after the reader had finished. The last content pass now retains macro-only TeX
+definitions for LaTeX and applies Pandoc's maths expansion for the other writers, while
+the surrounding content stays hidden. Calc still reads the original content before
+removal. The regression failed before in HTML, Typst and LaTeX source. It now passes
+in those writers, in Word and OpenDocument with Pandoc maths, and in a pdfLaTeX PDF.
+The hidden module's existing Quarto HTML test could not open the Sass cache database
+in the sandbox. The native tier still has no TeX macro expansion.
+
 ## v3.34.447 — 2026-12-04
 
 Pre-edit state: commit `b2e56f63`. The document and config could enable numbered references in

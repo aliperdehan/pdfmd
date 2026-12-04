@@ -1285,7 +1285,8 @@ thing: ```` ```{.calc} ```` is a code block with a class, shown as code and neve
 
 Plain `::: hide` / `::: {.hide}` blocks and `[text]{.hide}` spans are read by pdfmd's filters,
 then removed from every output, including HTML's file contents and the built-in renderer. Calc definitions inside still
-work in later calculations (calc needs Pandoc). Hidden headings stay out of the generated
+work in later calculations (calc needs Pandoc). A TeX block or formula consisting only of macro definitions
+can define commands for later maths in a Pandoc build. Hidden headings stay out of the generated
 contents. Automatic heading IDs omit hidden spans. Hidden-only citations stay out of the citeproc bibliography, and folded HTML
 callout titles omit hidden spans. A reference to a hidden label warns. `--show-hidden` or
 `pdfmd-options: {show-hidden: true}` prints them as ordinary content (default off; also in `--setup`), so the same source

@@ -281,3 +281,41 @@ class Hidden(unittest.TestCase):
                              "--engine-fallback", "missing", "--no-cache")
         self.assertIn("Use", text)
         self.assertIn("R", text)
+
+    @unittest.skipUnless(shutil.which("pandoc"), "needs Pandoc")
+    def test_hidden_tex_definitions_remain_available_without_drawing_their_block(self):
+        body = (r"""---
+title: T
+pdfmd-options: {office: {latex: off}}
+---
+
+:::: hide
+Secret prose.
+
+::: note
+$$ \def\answer#1{#1+24680} $$
+
+$$ \def\unused{0} + \text{Secret maths} $$
+:::
+
+\newcommand{\other}{13579}
+::::
+
+Use $\answer{2} + \other$.
+""")
+        for writer in ("html", "typst", "docx", "odt"):
+            with self.subTest(writer=writer):
+                text, _ = self.build(writer, body, *(("-e", "pandoc") if writer == "odt" else ()))
+                self.assertIn("24680", text)
+                self.assertIn("13579", text)
+                self.assertNotIn("Secret", text)
+        tex, _ = self.build("latex", body, "--from", "markdown-latex_macros")
+        self.assertIn(r"\def\answer#1{#1+24680}", tex)
+        self.assertIn(r"\newcommand{\other}{13579}", tex)
+        self.assertNotIn("Secret", tex)
+        if shutil.which("pdflatex"):
+            pdf, _ = self.build("pdf", body, "--from", "markdown-latex_macros", "-e", "pdflatex",
+                                "--engine-fallback", "missing", "--no-cache")
+            for kept in ("24680", "13579"):
+                self.assertIn(kept, pdf)
+            self.assertNotIn("Secret", pdf)
