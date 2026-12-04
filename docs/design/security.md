@@ -1,4 +1,5 @@
 # Design: trust and security (draft 1, public-safe body)
+True as of pdfmd 3.34.478 (2026-12-04; restore budget and bundle links).
 True as of pdfmd 3.34.475 (2026-12-04; template path and partial checks).
 True as of pdfmd 3.34.474 (2026-12-04; build record cache confinement).
 True as of pdfmd 3.34.472 (2026-12-04; shared bounded numeric readers).
@@ -65,6 +66,10 @@ neighbouring settings.
 The bundle cap measures selected file payload. Source text, manifest, excerpt
 records and base64 overhead are outside it. The attachment pass checks
 embedded binary file sizes before decoding them.
+The restore cap uses the same setting and measures all restored output bytes,
+including the source and each additional destination named by `also:`.
+Restore checks the intermediate unpack plan before materialising its payload.
+Project bundle collection checks where file links resolve before reading them.
 
 The table measurement reader checks the same confined regular-file rule in
 Python and in the Lua filter's readback. Invalid entries fall back to character

@@ -59,6 +59,7 @@ if TYPE_CHECKING:     # only the annotations name it; the code reads core.pypdf
 
 from pdfmd_base import core
 from pdfmd_base import timed
+from pdfmd_config.limits import _first_report, scope as limits_scope
 from pdfmd_log import emit
 
 
@@ -427,6 +428,8 @@ def tex_tree_dependencies(sources: list[Path], extra_texts: list[str], base: Pat
                    next((found for found in (find_in_tex_tree(candidate) for candidate in candidates) if found), None))
             if hit is None or hit in seen:
                 continue
+            if local is not None and hit.is_relative_to(base) and not bundle_member_allowed(hit, base):
+                continue
             seen.add(hit)
             try:
                 content = hit.read_text(encoding="utf-8-sig", errors="replace")
@@ -441,6 +444,8 @@ def tex_tree_dependencies(sources: list[Path], extra_texts: list[str], base: Pat
                 queue.append((hit, content))
                 if kind in ("package", "class"):
                     for graphic in graphics_named_in(content, (hit.parent,) if is_local else ()):
+                        if is_local and graphic.is_relative_to(base) and not bundle_member_allowed(graphic, base):
+                            continue
                         if graphic not in seen:
                             seen.add(graphic)
                             graphic_local = is_local and graphic.is_relative_to(base)
@@ -468,6 +473,7 @@ def package_companions(deps: list[dict], base: Path) -> list[dict]:
                 local = Path(os.path.abspath(candidate)).is_relative_to(Path(os.path.abspath(base)))
                 stored = core.relative_posix(base, candidate) if local else name
                 if (candidate.is_file() and candidate.stat().st_size <= 2 * 1024 * 1024
+                        and (not local or bundle_member_allowed(candidate, base))
                         and not any(item["name"] == stored for item in found)):
                     found.append({"name": stored, "kind": "companion", "path": candidate, "version": None,
                                   "sha256": hashlib.sha256(candidate.read_bytes()).hexdigest(),
@@ -488,6 +494,22 @@ def bundle_reach(base: Path) -> Path | None:
     return reach
 
 
+def bundle_member_allowed(path: Path, root: Path) -> bool:
+    """Compare the actual target to the local collection root before reading."""
+    try:
+        if path.resolve(strict=True).is_relative_to(root.resolve(strict=True)):
+            return True
+        reason = "resolves outside the collection folder"
+    except (OSError, RuntimeError, ValueError):
+        reason = "could not be resolved inside the collection folder"
+    if _first_report(root, "bundle-link", str(path.absolute())):
+        emit("note", "bundle-link-outside",
+             f"NOTE  bundle: {core.display_path(path)} {reason} and was skipped.",
+             file=sys.stderr, source=path)
+    return False
+
+
+@limits_scope()
 def bundle_files(md_path: Path, parts: list[Path], preamble_files: list[Path] | None, mode: str,
                  represented: set[Path], output: Path, data_names: list[str],
                  base: Path | None = None, pictures: list[Path] | None = None,
@@ -507,8 +529,10 @@ def bundle_files(md_path: Path, parts: list[Path], preamble_files: list[Path] | 
 
     def add(path: Path) -> bool:
         path = Path(os.path.abspath(path))
-        if (path in represented or path == Path(os.path.abspath(output)) or path in found
-                or private.contains(path)):
+        if path in represented or path == Path(os.path.abspath(output)) or path in found:
+            return False
+        root = base if path.is_relative_to(base) else reach if reach is not None and path.is_relative_to(reach) else None
+        if (root is not None and not bundle_member_allowed(path, root)) or private.contains(path):
             return False
         if mode == "sources" and path.suffix.lower() in BUNDLE_IMAGE_SUFFIXES:
             if pictures is not None and path not in pictures and path.is_relative_to(base):
@@ -615,6 +639,8 @@ def attachment_manifest(md_path: Path, parts: list[Path], plan: "core.EmbedPlan 
             (item, True) for item in (plan.preamble_files if plan else [])]:
         for image in referenced_images(source.read_text(encoding="utf-8-sig"), source.parent if not latex else base,
                                        latex):
+            if image.is_relative_to(base.absolute()) and not bundle_member_allowed(image, base):
+                continue
             entry = {"path": core.relative_posix(base, image), "sha256": hashlib.sha256(image.read_bytes()).hexdigest(),
                      "size": image.stat().st_size}
             if entry not in images:
@@ -849,7 +875,7 @@ def csv_block_files(merged: str, base: Path, exclude) -> dict[str, bytes]:
             path.relative_to(Path(os.path.abspath(base)))
         except ValueError:
             continue
-        if path.is_file() and path.stat().st_size <= 5 * 1024 * 1024 and not exclude(path):
+        if path.is_file() and bundle_member_allowed(path, base) and path.stat().st_size <= 5 * 1024 * 1024 and not exclude(path):
             found[core.relative_posix(base, path)] = path.read_bytes()
     return found
 
@@ -890,6 +916,7 @@ def strip_bundled_file(name: str, data: bytes, strip: frozenset[str], detach_mar
     return text.encode("utf-8") if text != original else data
 
 
+@limits_scope()
 def source_attachments(md_path: Path, output: Path, parts: list[Path], metadata_files: list[Path],
                        preamble_files: list[Path] | None, no_auto: list[str] | None,
                        report: bool = False, base: Path | None = None, named_reader=None,
@@ -964,9 +991,11 @@ def source_attachments(md_path: Path, output: Path, parts: list[Path], metadata_
         represented = {Path(os.path.abspath(base / item["path"]))
                        for item in [*manifest["chunks"], *manifest["layout"]]}
         pictures: list[Path] = []
+        reach = bundle_reach(base)
         found, outside = bundle_files(md_path, parts, preamble_files, mode, represented, output,
-                                      manifest["data_files"], base, pictures, bundle_reach(base), metadata_files)
+                                      manifest["data_files"], base, pictures, reach, metadata_files)
         core.add_calc_constants(md_path, metadata_files, base, represented, found, outside)
+        found = [path for path in found if bundle_member_allowed(path, base if path.is_relative_to(base) else reach or base)]
         core.drop_calc_export(md_path, [md_path, *parts], metadata_files, found, outside)
         if template is not None:
             found = [path for path in found if path.resolve() != template]

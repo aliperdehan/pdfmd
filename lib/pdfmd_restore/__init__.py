@@ -119,6 +119,26 @@ def fresh_destination(folder: Path, name: str) -> Path:
     return destination
 
 
+class RestoreSizeError(ValueError):
+    """The planned restore would exceed the bundle byte budget."""
+
+
+def check_restore_bytes(contents, limit):
+    total = 0
+    for data in contents:
+        total += len(data.encode("utf-8") if isinstance(data, str) else data)
+        if total > limit:
+            raise RestoreSizeError
+
+
+def restore_size_refusal(source, limit):
+    emit("error", "restore-bundle-size",
+         f"ERROR  {core.display_path(source)}: restore exceeds bundle-max-mb ({limit / 1048576:g} MB). "
+         "Raise options.bundle-max-mb in the user config to allow a larger restore.",
+         file=sys.stderr, source=source)
+    return 1
+
+
 def check_source_command(paths: list[Path], recursive: bool = False) -> bool:
     """`--check-source [PDF or FOLDER ...]` (v3.28.22): which PDFs carry their source, read from the attachment list alone,
     without building anything. A folder means the PDFs in it (all below it with --recursive); no argument, the working
@@ -201,6 +221,11 @@ def restore_from_pdf(pdf_path: Path, out_dir: Path | None, list_only: bool = Fal
             print(f"ODF       {odf_name}  ({len(attachments[odf_name])} bytes; LibreOffice opens this PDF as it)")
             if list_only:
                 return 0
+            limit = core.bundle_limit_bytes(pdf_path, [])
+            try:
+                check_restore_bytes((attachments[odf_name],), limit)
+            except RestoreSizeError:
+                return restore_size_refusal(pdf_path, limit)
             target = restore_root(pdf_path, out_dir)
             destination = restore_destination(target, f"{pdf_path.stem}.{odf_name[9:]}")
             if destination.exists():
@@ -288,8 +313,14 @@ def restore_attachments_in_place(pdf_path: Path, attachments: dict[str, bytes], 
         return status
     main_name = restore_target_name(manifest.get("name", "")) or PurePosixPath("document.md")
     target = restore_root(pdf_path, out_dir)
-    files: dict[str, str | bytes] = ({str(main_name): core.with_location_markers(merged)} if single else dict(layout_from_source(
-        core.strip_location_markers(merged), manifest, main_name, core.sha256_text(merged) == manifest.get("sha256"))))
+    limit = core.bundle_limit_bytes(pdf_path, [])
+    try:
+        files: dict[str, str | bytes] = (
+            {str(main_name): core.with_location_markers(merged)} if single else layout_from_source(
+                core.strip_location_markers(merged), manifest, main_name,
+                core.sha256_text(merged) == manifest.get("sha256"), byte_limit=limit))
+    except RestoreSizeError:
+        return restore_size_refusal(pdf_path, limit)
     for item in extras:
         if item.get("inline"):
             continue                                  # a block of the text: layout_from_source put it back
@@ -372,6 +403,10 @@ def restore_attachments_in_place(pdf_path: Path, attachments: dict[str, bytes], 
             files[settings] = ("# written by pdfmd --restore: the folder settings (the options of the .pdfmd/config.yaml files above\n"
                                "# the report, nearest first) the PDF was built with\n"
                                + yaml.safe_dump({"options": layers}, allow_unicode=True, sort_keys=False))
+    try:
+        check_restore_bytes(files.values(), limit)
+    except RestoreSizeError:
+        return restore_size_refusal(pdf_path, limit)
     clashes = [item for item in files if restore_destination(target, item).exists()]
     if clashes:
         raise SystemExit(f"{core.display_path(target)} already holds {', '.join(clashes)}; nothing was written "
@@ -529,7 +564,7 @@ def assembled_origin(text: str) -> dict:
 
 
 def layout_from_source(merged: str, manifest: dict, main_name: PurePosixPath,
-                       unedited: bool | None = None) -> dict[str, str | bytes]:
+                       unedited: bool | None = None, *, byte_limit=None) -> dict[str, str | bytes]:
     """The files of the original layout, as {relative path: text}, from the
     attached assembled text: --unpack --slim does the splitting of the embedded
     metadata, preamble, filters and bibliography; the manifest says where each
@@ -540,8 +575,13 @@ def layout_from_source(merged: str, manifest: dict, main_name: PurePosixPath,
         assembled = work / "x.md"
         core.write_text_lf(assembled, merged)
         unpacked = work / "x.unpacked"
+
+        def check_bytes(contents):
+            if byte_limit is not None:
+                check_restore_bytes(contents, byte_limit)
+
         with contextlib.redirect_stdout(io.StringIO()):
-            core.unpack_assembled(assembled, unpacked, slim=True, portable_names=True)
+            core.unpack_assembled(assembled, unpacked, slim=True, portable_names=True, check_bytes=check_bytes)
         text = assembled.read_text(encoding="utf-8")
         found = {}
         if unpacked.is_dir():

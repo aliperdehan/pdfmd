@@ -1794,7 +1794,8 @@ style, a compound library, a shared bibliography and parts.
   separate attachments (`files/...`), found from the text, the preamble and, in turn, from the files found;
   also those only your own TeX tree resolves (`\input{library}` from `texmf-home`). A restored report builds
   again; only images are left out (the PDF has them). Over 100 MB (`bundle-max-mb`) only the source is
-  attached. `bundle: false` (or `--no-bundle`) keeps the source alone; `--bundle` (`bundle: true`) stores the
+  attached. Restore applies the cap to all the files it writes. Bundle collection skips
+  links that resolve outside its root. `bundle: false` (or `--no-bundle`) keeps the source alone; `--bundle` (`bundle: true`) stores the
   image files too, `--bundle all` the whole folder except output and housekeeping. The PDF's template needs
   `--attach-template`. An explicit PDF bundle
   keeps comments and excerpt records by default. Data whose file name a

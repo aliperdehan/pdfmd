@@ -718,9 +718,10 @@ def _settings(choice, text, no_auto_kinds, setup_ui_choices, on_off) -> list[Set
                "Source inside the PDF"),
         choice("options.bundle-packages", "Attach the LaTeX packages too", on_off, "",
                "The .sty/.cls files the build used that are not in TeX Live.", "Source inside the PDF"),
-        text("options.bundle-max-mb", "Size limit of the bundle's file payload (MB)",
+        text("options.bundle-max-mb", "Size limit for bundles and restored output (MB)",
              "A positive number, default 100, including kit and project files. The byte count must fit in a platform-sized integer. "
-             "Excludes the source text, manifest, excerpt record and encoding overhead.", "Source inside the PDF",
+             "Attachment excludes the source text, manifest, excerpt record and encoding overhead. "
+             "Restore counts every output file.", "Source inside the PDF",
              "config", "number"),
         choice("options.strip-comments", "Drop comments from build/assembled/attached source (hidden: assembled/attached only)",
                (("true", "strip comment kinds"), ("false", "keep comments"),

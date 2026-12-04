@@ -1,4 +1,5 @@
 # Design: kits, templates and themes (draft 1, public-safe body)
+True as of pdfmd 3.34.478 (2026-12-04; bundle collection and restore budgets).
 True as of pdfmd 3.34.475 (2026-12-04; project template path and partial checks).
 True as of pdfmd 3.34.420 (2026-12-03; Keep kit shadow advice accurate and advisory).
 Marks: [exists] found in the checkout by that script; [docs] documented (README "Kits", docs/reference.md "Kits (--kit, --kits, --install kit:SOURCE)", the `--setup` registry); [entry] only in an old entry, never re-checked.
@@ -49,6 +50,8 @@ it after the configured engine or converter choices for its outputs. See
 ## 4. The `.pdfmd/` course layer and appending metadata [docs]
 `.pdfmd/metadata.yaml` (Pandoc metadata) and `.pdfmd/config.yaml` (`options:`) in the document's folder or ANY folder above it, nearest first; `inherit: false` ends the walk. Winning order for metadata, lowest to highest: global, folder layers (farthest first), the document's `metadata/` or beside-document files, front matter; lists REPLACE. `key+:` appends (`author+: [B, C]` = inherited, then B, C) and `metadata-append: [author]` makes a key append by default. A `kit:` in a layer is by name. Carrying the layers in attach-source/bundle: `layers: {options}` in the manifest, restored into `.pdfmd/config.yaml` (an existing file is kept, a NOTE lists differences). Project `bundle-max-mb` caps the total of carried kit resources and project bundle files and follows the user ceiling. Kit files use the budget first.
 KNOWN: pdfmd RESOLVES symlinked document paths, so a build in a symlinked `done/LR*` folder does not see the parent's `.pdfmd/` (observed; unresolved) [entry].
+Restore uses `bundle-max-mb` for the total size it writes, including restored
+settings and file aliases. Project collection skips links leaving its root.
 
 ## 5. Direction for kits (decided as DIRECTION, nothing built)
 - D151: kits become the plugin/extension model: several KINDS; a template kit (TeX class, Lua, metadata, style) is the safest; a kind that can run code is flagged and has stricter trust (first-use prompt; folder options cannot name code). Candidates to move out of the core: excerpts, chemistry (SMILES, mhchem), maybe Obsidian, calc. The mechanism for code-running kinds is OPEN (leaning: separate PyPI packages pdfmd discovers when installed). DESIGN RULE already in AGENTS.md: a new feature is a package with a narrow seam (few `core.NAME` reads, no reaching into other packages) so a later move is a copy plus a loader.

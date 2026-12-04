@@ -507,6 +507,7 @@ def build_parser() -> argparse.ArgumentParser:
                              "with pdfmd-options.bundle (sources | true | all | false); pdfmd-options.bundle-max-mb (default "
                              f"{core.BUNDLE_MAX_MB}) caps the file payload including an attached template; "
                              "source text, manifest, excerpt records and base64 overhead are excluded. "
+                             "File links resolving outside the collection folder are skipped. "
                              "Project values only tighten by default")
     parser.add_argument("--bundle-packages", dest="bundle_packages", action="store_true", default=None,
                         help="with --bundle, also store the LaTeX packages and classes of your own TeX tree "
@@ -579,6 +580,7 @@ def build_parser() -> argparse.ArgumentParser:
                              "file keeps (--keep-source), records (name.md, metadata/, parts/, ...) into "
                              "FILE's NAME.restored/ folder (or -o DIR). It refuses a symbolic link as the destination folder, "
                              "refuses dangling output links and Windows-reserved names, and never overwrites. It may normalise front matter. "
+                             "The total bytes of all restored files are capped by pdfmd-options.bundle-max-mb. "
                              "With --list, only show what it carries")
     parser.add_argument("--list", dest="list_only", action="store_true",
                         help="with --restore: show what the PDF carries, write nothing")

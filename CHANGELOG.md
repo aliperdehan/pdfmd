@@ -1,5 +1,16 @@
 # Changelog — pdfmd.py
 
+## v3.34.478 — 2026-12-04
+
+Pre-edit state: commit `cebd007a`. Restore applied no total cap, so a single
+embedded file with several also destinations could multiply the bytes
+written. Reuse bundle-max-mb for both the unpack plan and the final outputs.
+D206 #3 allows project layers only to tighten the user cap without permission.
+Skip project file links that resolve outside the collection root, with one
+note per link. Stand-in attachments verify also output counting, the source's
+contribution to the total and refusal before publishing. Bundle tests cover
+both the referenced and all modes and the separate CSV inclusion pass.
+
 ## v3.34.477 — 2026-12-04
 
 Pre-edit state: commit `197b2547`. The Studio launcher accepted arbitrary URLs

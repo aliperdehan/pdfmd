@@ -61,6 +61,38 @@ class Format(unittest.TestCase):
             self.assertEqual(status, 0)
             self.assertIn("Text.", (self.root / f"out{number}" / "doc.md").read_text(encoding="utf-8"))
 
+    def test_restore_budget_counts_each_also_output_before_writing(self):
+        data = b"x" * 383 + b"\n"
+        block = pdfmd.render_embedded_file("data.txt", "data.txt", data)
+        block = block.replace("path: data.txt\n", "path: data.txt\nalso: first.txt\nalso: second.txt\n")
+        source = self.attachments[pdfmd.ATTACH_SOURCE].decode("utf-8") + "\n" + block
+        self.attachments[pdfmd.ATTACH_SOURCE] = source.encode("utf-8")
+        manifest = {**self.manifest, "sha256": pdfmd.sha256_text(source)}
+        with mock.patch.object(pdfmd, "config_options", return_value={"bundle-max-mb": 0.001}), \
+                mock.patch.object(pdfmd, "atomic_write_bytes", wraps=pdfmd.atomic_write_bytes) as write, \
+                contextlib.redirect_stderr(io.StringIO()) as errors:
+            self.assertEqual(self.restore(manifest, "too-large"), 1)
+            self.assertIn("bundle-max-mb", errors.getvalue())
+            self.assertFalse((self.root / "too-large").exists())
+            write.assert_not_called()
+        with mock.patch.object(pdfmd, "config_options", return_value={"bundle-max-mb": 0.002}):
+            self.assertEqual(self.restore(manifest, "fits"), 0)
+        for name in ("data.txt", "first.txt", "second.txt"):
+            self.assertEqual((self.root / "fits" / name).read_bytes(), data)
+
+    def test_restore_budget_counts_the_source_with_attachment_bytes(self):
+        payload = b"x" * 1048
+        name = "data.bin"
+        self.attachments[pdfmd.extra_key(name)] = payload
+        manifest = {**self.manifest, "extras": [
+            {"path": name, "size": len(payload), "sha256": hashlib.sha256(payload).hexdigest()},
+        ]}
+        with mock.patch.object(pdfmd, "config_options", return_value={"bundle-max-mb": 0.001}), \
+                contextlib.redirect_stderr(io.StringIO()) as errors:
+            self.assertEqual(self.restore(manifest, "too-large"), 1)
+            self.assertIn("restore exceeds bundle-max-mb", errors.getvalue())
+            self.assertFalse((self.root / "too-large").exists())
+
     def test_a_newer_format_is_refused_with_the_versions(self):
         with self.assertRaises(SystemExit) as raised:
             self.restore({**self.manifest, "format": 4, "pdfmd": "9.9.9"}, "out4")

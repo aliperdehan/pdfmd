@@ -1212,13 +1212,16 @@ excerpt records by default. It prints a NOTE naming what travels. A
 `--bundle all` includes earlier PDFs carrying excerpt records when excerpts are kept.
 A file outside the document's folder is named in a note and
 not stored, except for a template explicitly included with `--attach-template`.
+File links in a collection that resolve outside its root are skipped with a note.
 `pdfmd-options.bundle-max-mb` (default 100) caps the selected file payload,
 including kit files, embedded file blocks and the attached template. It excludes
 the source text, manifest, excerpt records and base64 overhead. Kit files are
 counted before project bundle files. Oversized embedded binary payloads are
 checked before decoding for attachment. Over the cap bundle files are omitted
-with a warning. --restore writes the files
-back, never over an existing one, checking each hash. With it a restored
+with a warning. `--restore` uses the same setting to cap the total bytes of
+all restored files, including the source and each `also:` output. The restore
+refuses an oversized set before writing to its destination. It checks each
+hash and refuses to overwrite an existing file. With it a restored
 folder builds the same PDF text as the original (checked on a parts report).
 (v3.22.5) A stored text file is read in turn for the files it points at (a
 figure's .tex that \inputs its raw data), and an `\input` that only the
@@ -2139,7 +2142,8 @@ or the user config.
   timeout ceilings come from the signed 32-bit millisecond wait limit.
 - `max-asset-mb` limits the size of an image or data file before a warning. Explicit CLI zero turns the budget off.
 - `max-output-mb` limits output size before a warning. Explicit CLI zero turns the budget off.
-- `bundle-max-mb` caps attached resources, including during assembly. Give a
+- `bundle-max-mb` caps attached resources during assembly and total output
+  during restore. Give a
   positive size, up to the largest whole MiB fitting in a platform-sized byte
   count (`sys.maxsize // 1048576`). The default is 100 MB.
 - `image-dpi` takes a positive resolution up to 2400 dpi for rasterised SVGs,

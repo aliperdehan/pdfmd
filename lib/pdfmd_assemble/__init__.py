@@ -391,7 +391,8 @@ def split_preamble_parts(preamble_text: str, record: list) -> list[tuple[str, st
     return pieces if not any(line.strip() for line in lines) else None
 
 
-def unpack_assembled(path: Path, out_dir: Path | None, slim: bool = False, *, portable_names: bool = False) -> int:
+def unpack_assembled(path: Path, out_dir: Path | None, slim: bool = False, *, portable_names: bool = False,
+                     check_bytes=None) -> int:
     """--unpack: write what an assembled file embeds back out as files, and
     check each embedded filter's hash. Never overwrites. With ``slim`` it
     then rewrites the file itself without what was unpacked -- the original
@@ -540,6 +541,8 @@ def unpack_assembled(path: Path, out_dir: Path | None, slim: bool = False, *, po
                 notes.append("METADATA  metadata.yaml  (the merged front matter: this file records no "
                              "origin of its keys, so it can't be told from the document's own)")
             metadata_unpacked = bool(origin and origin.get("files"))
+    if check_bytes is not None:
+        check_bytes(files.values())
     # Validate the complete plan before reading existing files, creating folders or slimming the source.
     for name in files:
         if portable_names:

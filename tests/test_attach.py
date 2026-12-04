@@ -752,6 +752,22 @@ class BundleReach(unittest.TestCase):
         attached = self.attach(document)
         self.assertEqual(stored_files(attached), {"files/tex/fig.tex", "files/tex/raw.tex", "files/data/x.csv"})
 
+    @unittest.skipIf(os.name == "nt", "creating symlinks on Windows requires additional privileges")
+    def test_bundle_and_csv_collection_skip_a_link_outside_the_project(self):
+        project = self.root / "project"
+        project.mkdir()
+        external = self.root / "external.csv"
+        external.write_text("name,count\nOutside,1\n", encoding="utf-8")
+        (project / "linked.csv").symlink_to(external)
+        document = project / "source.md"
+        document.write_text('Text.\n\n::: {.csv file="linked.csv"}\n:::\n', encoding="utf-8")
+        for mode in ("all", "referenced"):
+            with self.subTest(mode=mode), contextlib.redirect_stderr(io.StringIO()) as errors:
+                pdfmd.BUNDLE_CLI = mode
+                attached = self.attach(document)
+                self.assertNotIn("files/linked.csv", stored_files(attached))
+                self.assertEqual(errors.getvalue().count("linked.csv resolves outside"), 1)
+
     def scheme_report(self) -> Path:
         """A report whose LaTeX input draws a picture and whose macro reads a CSV."""
         for name, content in (("schemes/ester.tex", "\\includegraphics{schemes/ester-pic}\\n"),
