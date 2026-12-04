@@ -1,4 +1,5 @@
 # Design: pdfmd for agents and the one result format (draft 1, public-safe body)
+True as of pdfmd 3.34.474 (2026-12-04; build record cache confinement).
 True as of pdfmd 3.34.473 (2026-12-04; profile output and engine checks).
 True as of pdfmd 3.34.431 (2026-12-03; Apply the profile engine rule to converter and ODT routes).
 Marks: [exists] found in the checkout by that script; [docs] documented (docs/agents.md, README, docs/reference.md, `--help`, the `--setup` registry); [entry] only in an old entry, never re-checked.
@@ -117,6 +118,8 @@ stdout. Stamps, including the PDF Info provenance fields, backups, history
 and the remembered Lua notice are suppressed. Feature and tool caches for
 profile builds and doctor are temporary. The output follows normal build
 chatter.
+An unsafe cache link skips the record with `build-log-cache-path`. A failed
+build removes its own temporary cache tree.
 Reusable LaTeX exports can use an explicit `--cache-location` for generated
 bibliographies or converted graphics. The build refuses to publish an
 export that would refer to one of those files in a temporary cache.

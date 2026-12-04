@@ -344,8 +344,14 @@ class BuildRecorder:
                               "----- what pdfmd printed, and what it ran -----", *self.lines, "",
                               *(["----- what the build answered (the last 3000 characters of Pandoc's messages) -----", answer, ""]
                                 if answer else [])])
-            folder = self.build_folder()
-            core.prepare_cache_root(folder.parent.parent)
+            try:
+                cache, folder = record.cache_destination(self.build_folder())
+            except ValueError as error:
+                emit("warning", "build-log-cache-path",
+                     f"WARN  build log refused: {error}. Choose another --cache-location or fix the cache links.",
+                     file=sys.stderr, source=self.md_path)
+                return None
+            core.prepare_cache_root(cache)
             where = record.write(folder, text, ok, self.keep, self.kilobytes * 1024)
             result_event("log_file", where)
             return where

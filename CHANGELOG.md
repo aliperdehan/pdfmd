@@ -1,5 +1,16 @@
 # Changelog — pdfmd.py
 
+## v3.34.474 — 2026-12-04
+
+Pre-edit state: commit `0ba02563`. An explicit document cache could send build
+records and their retention deletes through a pre-existing link to an
+outside directory. Resolve and check the cache root, record folder and
+cache markers against the resolved cache parent before any write. When
+the path is refused, report it and let the build finish without a record.
+The test reproduces pruning through a linked cache and then confirms
+that its external log survives. A failed-build probe verifies that it
+cleans its own temporary tree while leaving a sibling alone.
+
 ## v3.34.473 — 2026-12-04
 
 Pre-edit state: commit `9b42ac37`. The agent profile could plan PDF, then switch

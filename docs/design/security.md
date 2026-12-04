@@ -1,4 +1,5 @@
 # Design: trust and security (draft 1, public-safe body)
+True as of pdfmd 3.34.474 (2026-12-04; build record cache confinement).
 True as of pdfmd 3.34.472 (2026-12-04; shared bounded numeric readers).
 True as of pdfmd 3.34.471 (2026-12-04; bounded LaTeX header reads).
 True as of pdfmd 3.34.470 (2026-12-04; Lua warning attribution).
@@ -74,6 +75,9 @@ mid-line remains ordinary Pandoc stderr.
 Restore, unpack and kit extraction recheck destination links after creating
 parent folders, before writing. Dangling final links are refused even when
 their referent would be inside. This check and the write are separate operations.
+Build record writes and retention are confined to the resolved parent of the
+selected cache root. A cache link that leaves that parent emits
+`build-log-cache-path` and the record is skipped.
 
 PDF backup retention prunes only when writing a distinct copy. A zero cap
 turns off new copies and leaves existing backups in place.

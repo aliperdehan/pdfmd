@@ -203,6 +203,35 @@ def prune(folder: Path, keep: int) -> None:
                 pass
 
 
+def cache_destination(folder: Path) -> tuple[Path, Path]:
+    """Resolve the cache root and record directory before creating or pruning either."""
+    root = folder.parent.parent
+
+    def resolve(path):
+        try:
+            try:
+                return path.resolve(strict=True)
+            except FileNotFoundError:
+                return path.resolve()
+        except (OSError, RuntimeError, ValueError) as error:
+            raise ValueError(f"{path} could not be resolved ({error})") from None
+
+    boundary = resolve(root.parent)
+
+    def inside(path):
+        resolved = resolve(path)
+        if not resolved.is_relative_to(boundary):
+            raise ValueError(f"{path} resolves outside {boundary}")
+        return resolved
+
+    cache = inside(root)
+    destination = inside(folder)
+    inside(cache / "CACHEDIR.TAG")
+    if cache.parent.name == ".cache":
+        inside(cache.parent / ".gitignore")
+    return cache, destination
+
+
 def write(folder: Path, text: str, ok: bool, keep: int, limit: int, when: datetime | None = None,
           home: str | None = None) -> Path:
     """Store ``text`` as the newest record of ``folder`` and prune the older ones; the path. May raise OSError."""

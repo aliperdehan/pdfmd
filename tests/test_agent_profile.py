@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 from importlib.util import find_spec
 import os
@@ -179,6 +180,64 @@ class AgentProfile(unittest.TestCase):
                 done = self.call("--profile", "agent", source, *flags)
                 self.assertEqual(done.returncode, 2, done.stderr)
                 self.assertIn("name one Markdown file by its path", done.stderr)
+
+    @unittest.skipIf(os.name == "nt", "creating directory symlinks on Windows requires additional privileges")
+    def test_build_log_refuses_a_cache_link_outside_its_parent(self):
+        outside = tempfile.TemporaryDirectory(prefix="pdfmd-external-record-")
+        self.addCleanup(outside.cleanup)
+        external = Path(outside.name)
+        cache = self.root / ".cache" / "pdfmd"
+        cache.parent.mkdir()
+        cache.symlink_to(external, target_is_directory=True)
+        name = hashlib.sha1(os.fsencode(os.path.normcase(self.source.name))).hexdigest()
+        folder = external / "builds" / f"@{name}"
+        folder.mkdir(parents=True)
+        sentinel = folder / "20000101-000000-ok.log"
+        sentinel.write_text("old external log", encoding="utf-8")
+        self.source.write_text("---\npdfmd-options: {build-log-keep: 1}\n---\n\nText.\n", encoding="utf-8")
+        args = ("--profile", "agent", self.source, "-e", "inkmd", "--build-log", "on", "--cache-location", "document")
+        done = self.call(*args, "--json")
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.assertTrue(sentinel.is_file(), "the external log was pruned")
+        self.assertEqual(sentinel.read_text(encoding="utf-8"), "old external log")
+        self.assertEqual(list(folder.iterdir()), [sentinel])
+        self.assertFalse((external / "CACHEDIR.TAG").exists())
+        result = json.loads(done.stdout)
+        self.assertIsNone(result["record"])
+        self.assertIn("build-log-cache-path", {entry["id"] for entry in result["warnings"]})
+        self.assertIn("--cache-location", done.stderr)
+
+    def test_failed_build_cleans_only_its_profile_scratch_tree(self):
+        temporary = self.root / "temp"
+        temporary.mkdir()
+        sibling = temporary / "pdfmd-agent-other"
+        sibling.mkdir()
+        sentinel = sibling / "sentinel"
+        sentinel.write_text("keep", encoding="utf-8")
+        script = """
+import os
+import sys
+from pathlib import Path
+from unittest.mock import patch
+sys.path.insert(0, sys.argv.pop(1))
+import pdfmd
+
+def fail(*args, **kwargs):
+    scratch = Path(os.environ["XDG_CACHE_HOME"]).parent
+    (scratch / "probe").write_text("this belongs to the failed build", encoding="utf-8")
+    print("scratch=" + str(scratch))
+    raise SystemExit(1)
+
+with patch.object(pdfmd, "convert_one", side_effect=fail):
+    pdfmd.main()
+"""
+        done = self.call("--profile", "agent", self.source, "-e", "inkmd", script=script,
+                         env={"TMPDIR": str(temporary), "TMP": str(temporary), "TEMP": str(temporary)})
+        self.assertEqual(done.returncode, 1, done.stdout + done.stderr)
+        scratch, = [Path(line.split("=", 1)[1]) for line in done.stdout.splitlines() if line.startswith("scratch=")]
+        self.assertEqual(scratch.parent.resolve(), temporary.resolve())
+        self.assertFalse(scratch.exists())
+        self.assertEqual(sentinel.read_text(encoding="utf-8"), "keep")
 
     def test_stream_keeps_degraded_output_and_its_exit_status(self):
         script = """
