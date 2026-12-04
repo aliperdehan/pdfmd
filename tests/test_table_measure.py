@@ -66,6 +66,46 @@ class Settings(unittest.TestCase):
 
 
 class Fallbacks(unittest.TestCase):
+    @unittest.skipUnless(shutil.which("pandoc"), "needs Pandoc")
+    def test_measurement_pandoc_refuses_over_cap_headers(self):
+        from contextlib import redirect_stderr
+        from io import StringIO
+        from pdfmd_tables.measure import prepare
+
+        pandoc = shutil.which("pandoc")
+        with tempfile.TemporaryDirectory(prefix="pdfmd-measure-headers-") as folder:
+            root = Path(folder)
+            source = root / "doc.md"
+            header = root / "extra.tex"
+            local = root / "local.tex"
+            source.write_text("---\npdfmd-options: {column-estimate: measure, header-max-kib: 1}\n"
+                              "pdfmd-header-file-1: extra.tex\npdfmd-header-file-2: local.tex\n"
+                              "---\n\nText.\n", encoding="utf-8")
+            header.write_text("% Header over cap\n" * 100, encoding="utf-8")
+            local.write_text("% Header under cap\n", encoding="utf-8")
+            from pdfmd_tex.inputs import document_header_paths, header_max_kib
+            payload = json.dumps({"files": document_header_paths(source, [source], []),
+                                  "max_kib": header_max_kib(source, [])})
+            command = [pandoc, str(source), "-V", "pdfmd-document-headers=" + payload]
+            run_pandoc = subprocess.run
+            outputs = []
+
+            def capture(cmd, **kwargs):
+                result = run_pandoc(cmd, **kwargs)
+                if "pdfmd-measure-role=dump" in cmd:
+                    self.assertEqual(result.returncode, 0, result.stderr)
+                    outputs.append(Path(cmd[cmd.index("-o") + 1]).read_text(encoding="utf-8"))
+                return result
+
+            with mock.patch.object(pdfmd, "which", return_value=sys.executable), mock.patch.object(
+                    pdfmd, "cache_root", return_value=root), mock.patch.object(subprocess, "run", side_effect=capture), \
+                    redirect_stderr(StringIO()) as warnings:
+                self.assertEqual(prepare(command, "xelatex", [source], [], root), command)
+            self.assertEqual(len(outputs), 1)
+            self.assertIn("Header under cap", outputs[0])
+            self.assertNotIn("Header over cap", outputs[0])
+            self.assertIn("exceeds header-max-kib", warnings.getvalue())
+
     def test_count_and_disabled_measure_do_no_extra_work(self):
         from pdfmd_tables.measure import prepare
         with mock.patch.object(pdfmd, "first_pdfmd_option", return_value="count"), mock.patch(

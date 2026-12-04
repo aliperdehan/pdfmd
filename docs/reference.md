@@ -1751,7 +1751,8 @@ field by field. `--from` still wins for the reader. The built-in names and `auto
 reserved, and a preset cannot use another custom preset as its base. Documents and folder
 settings can select presets. Definitions belong in the user config.
 Relative Lua reader paths in a preset start at the folder containing the user
-config file. A Lua reader path given directly to `--flavour` must be absolute.
+config file. A Lua reader path given directly to `--flavour` must be absolute
+after trimming surrounding whitespace.
 `--from` also accepts a relative path.
 
 #### MkDocs admonitions

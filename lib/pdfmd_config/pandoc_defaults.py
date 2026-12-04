@@ -53,6 +53,42 @@ def _local_defaults(name: str, directory: Path, root: Path, kib: int) -> tuple[s
     return raw.decode("utf-8-sig"), path
 
 
+# Pandoc 3.1.3 through 3.13. Optional arguments are attached to the option.
+_REQUIRED_LONG = frozenset("""
+    abbreviations base-header-level bibliography chunk-template citation-abbreviations
+    columns completion csl css data-dir default-image-extension defaults dpi email-obfuscation
+    eol epub-chapter-level epub-cover-image epub-embed-font epub-metadata epub-subdirectory
+    extract-media figure-caption-position filter from highlight-style id-prefix
+    include-after-body include-before-body include-in-header indented-code-classes ipynb-output
+    log lua-filter markdown-headings math-method metadata metadata-file number-offset
+    output pdf-engine pdf-engine-opt print-default-data-file print-default-template
+    print-highlight-style read reference-doc reference-location request-header resource-path
+    shift-heading-level-by slide-level split-level syntax-definition syntax-highlighting
+    tab-stop table-caption-position template title-prefix to toc-depth top-level-division
+    track-changes typst-input variable variable-json wrap write
+""".split())
+_REQUIRED_SHORT = frozenset("frtwoMdVHBAFLTcD")
+
+
+def option_arguments(command):
+    """Yield Pandoc option/value pairs, consuming values before looking at another option."""
+    words = iter(command)
+    for word in words:
+        if word == "--":
+            break
+        if word.startswith("--"):
+            key, equals, value = word[2:].partition("=")
+            if equals or key in _REQUIRED_LONG:
+                yield "--" + key, value if equals else next(words, None)
+        elif word.startswith("-"):
+            for index, key in enumerate(word[1:], 2):
+                if key in _REQUIRED_SHORT:
+                    yield "-" + key, word[index:] or next(words, None)
+                    break
+                if key not in "Cvh":
+                    break  # May have an optional attached argument (-s, -N, -p, -i).
+
+
 def option_values(command: list[str], long: str, short: str = "") -> list[str]:
     """Values of a Pandoc option, including equals and attached short forms."""
     values = []

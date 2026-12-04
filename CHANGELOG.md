@@ -1,5 +1,14 @@
 # Changelog — pdfmd.py
 
+## v3.34.486 — 2026-12-04
+
+Pre-edit state: commit `c0ebcd49`. [tables] The column measurement prepass could give its Lua
+header merger the original unchecked paths. Use the normal checked Pandoc runner
+for that pass. Trim CLI flavour arguments before validating Lua paths, and consume
+Pandoc option values before identifying which shipped Lua filter owns a warning.
+The regressions reproduced an over-cap header, whitespace bypass and false warning
+attribution. The focused checks passed with Pandoc 3.1.3 and 3.13.
+
 ## v3.34.485 — 2026-12-04
 
 Pre-edit state: commit `870cf8bb`. [tables] Project metadata could redirect a converted sheet to

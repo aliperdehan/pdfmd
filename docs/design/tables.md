@@ -1,4 +1,5 @@
 # Design: tables (PILOT, third version)
+True as of pdfmd 3.34.486 (2026-12-04; checked header copies in measurement).
 True as of pdfmd 3.34.485 (2026-12-04; Pandoc spreadsheet path checks).
 True as of pdfmd 3.34.463 (2026-12-04; missing measurement ordinal coverage).
 Marks: [exists] = the named setting/file/test was found in the checkout by that script (says nothing about behaviour); [docs] = behaviour stated in README / docs/reference.md / the `--setup` registry; [entry] = only in an old entry, never re-checked (may be stale). An unmarked statement is from entries.

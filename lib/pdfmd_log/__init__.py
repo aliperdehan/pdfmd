@@ -66,14 +66,16 @@ _LUA_WARNING = re.compile(r"^\[pdfmd-lua:([a-z0-9_]+\.lua)\] (WARN  ([a-z0-9-]+)
 
 
 def _lua_warning_scripts(command, cwd):
-    from pdfmd_config.pandoc_defaults import option_values
+    from pdfmd_config.pandoc_defaults import option_arguments
     try:
         from pdfmd_lua import FILTERS
     except ImportError:
         return set()
     known = {FILTERS / name for name in LUA_WARNING_FILTERS.values()}
     scripts = set()
-    for value in option_values(command, "--lua-filter", "-L"):
+    for option, value in option_arguments(command):
+        if option not in ("--lua-filter", "-L") or not value:
+            continue
         path = Path(cwd or ".") / value
         if path.name not in LUA_WARNING_FILTERS.values():
             continue

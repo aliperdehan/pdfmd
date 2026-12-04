@@ -77,10 +77,10 @@ def flavour_setting(md_path: Path, metadata_files=()) -> tuple[str, str | None]:
     """The flavour setting of a file, as (preset, reader spec): the command line, else `pdfmd-options.flavour` / `flavor` / `reader`.
     A preset word (any case) is the preset, with no spec; `auto` or nothing is obsidian inside a vault and pdfmd elsewhere; any
     other value is a Pandoc reader spec (`gfm+smart`): the flavour is auto's and the spec is the reader."""
-    value = core.FLAVOUR_CLI["name"]
-    if value is None:
+    text = core.FLAVOUR_CLI["name"]
+    if text is None:
         value = core.first_pdfmd_option(md_path, list(metadata_files), "flavour", "reader")
-    text = "" if value is None else str(value).strip()
+        text = "" if value is None else str(value).strip()
     word = text.casefold()
     if word in user_presets() or word in core.FLAVOUR_PRESETS:
         return word, None

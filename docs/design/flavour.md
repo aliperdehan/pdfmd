@@ -1,6 +1,8 @@
 # Design: flavours and extra syntax (draft 1, public-safe body)
-True as of pdfmd 3.34.483 (2026-12-04; Preserve literal comments inside quoted code fences).
-True as of pdfmd 3.34.481 (2026-12-04; Preserve quoted prose and CRLF front matter in source stripping).
+True as of pdfmd 3.34.486 (2026-12-04; normalise CLI Lua reader paths before validation).
+True as of pdfmd 3.34.469 (2026-12-04; user preset Lua reader paths).
+True as of pdfmd 3.34.468 (2026-12-04; note embed limits).
+True as of pdfmd 3.34.452 (2026-12-04).
 True as of pdfmd 3.34.419 (2026-12-03; Respect literal comment delimiters in source scans).
 True as of pdfmd 3.34.354 (2026-12-03; deep dialect fence masking).
 True as of pdfmd 3.34.352 (2026-12-03; Obsidian code after fences).

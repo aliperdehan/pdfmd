@@ -253,6 +253,7 @@ def lua_reader_parts(value: str) -> tuple[str, str] | None:
 
 
 def cli_flavour(value: str) -> str:
+    value = value.strip()
     if lua := lua_reader_parts(value):
         if not Path(lua[0]).is_absolute():
             from argparse import ArgumentTypeError

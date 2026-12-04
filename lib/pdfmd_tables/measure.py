@@ -17,7 +17,7 @@ import sys
 import tempfile
 from pathlib import Path
 
-from pdfmd_base import UsageError, core
+from pdfmd_base import UsageError, core, pandoc_run
 from pdfmd_log import emit
 
 # The Lua filter reads the cache through pdfmd_lua/read_measurement.py (a standalone script, so the Python side keeps its
@@ -164,11 +164,12 @@ def validate(data: dict) -> None:
                     raise ValueError("invalid measured cell width")
 
 
-def run(command: list[str], cwd: Path, env: dict, verbose: bool) -> subprocess.CompletedProcess:
+def run(command: list[str], cwd: Path, env: dict, verbose: bool, pandoc: bool = False) -> subprocess.CompletedProcess:
     from pdfmd_engines.memory import run as run_tool
 
     core.log_cmd(command, cwd, verbose)
-    return run_tool(command, cwd=cwd, env=env, capture_output=True, text=True, encoding="utf-8", errors="replace")
+    runner = pandoc_run if pandoc else run_tool
+    return runner(command, cwd=cwd, env=env, capture_output=True, text=True, encoding="utf-8", errors="replace")
 
 
 def check(result: subprocess.CompletedProcess, stage: str) -> None:
@@ -221,7 +222,7 @@ def prepare(command: list[str], engine: str, sources: list[Path], metadata: list
             assets.mkdir(parents=True, exist_ok=True)
             dump = core.headers_as_metadata(dump_command(command, source, filter_path, writer))
             dump += ["-V", "pdfmd-measure-assets=" + str(assets)]
-            check(run(dump, cwd, env, verbose), "measurement Pandoc")
+            check(run(dump, cwd, env, verbose, True), "measurement Pandoc")
             text = source.read_text(encoding="utf-8")
             if ("<pdfmd-measure>" if engine == "typst" else "\\pdfmdmeasure{") not in text:
                 return command                      # there were no tables requesting measurement

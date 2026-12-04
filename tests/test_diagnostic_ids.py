@@ -121,8 +121,16 @@ class DiagnosticIds(unittest.TestCase):
     def test_inactive_filter_marker_is_ordinary_stderr(self):
         from pdfmd_base import pandoc_run
 
-        for argv in (["pandoc", "-o", "cellalign.lua"],
-                     ["pandoc", "--lua-filter", str(ROOT / "fixtures" / "cellalign.lua")]):
+        shipped = ROOT / "lib" / "pdfmd_lua" / "cellalign.lua"
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        same_name = Path(folder.name) / shipped.name
+        same_name.write_text("-- unrelated filter\n", encoding="utf-8")
+        for argv in (["pandoc", "-o", str(shipped)],
+                     ["pandoc", "--lua-filter", str(same_name)],
+                     ["pandoc", "-o", "-L" + str(shipped)],
+                     ["pandoc", "--pdf-engine-opt", "--lua-filter=" + str(shipped)],
+                     ["pandoc", "-V", "-L", str(shipped)]):
             with self.subTest(argv=argv), mock.patch("pdfmd_log.emit") as emit, \
                     mock.patch("pdfmd_engines.memory.run") as run:
                 lines = ("WARN  cell-tag-length: [pdfmd-lua:cellalign.lua] unrelated warning\n"

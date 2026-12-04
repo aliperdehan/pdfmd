@@ -205,9 +205,11 @@ class CommandLine(unittest.TestCase):
     def test_cli_lua_flavour_needs_an_absolute_path(self):
         self.write("a.md", "Ordinary source.\n")
         self.write("reader.lua", 'function Reader() return pandoc.Pandoc({pandoc.Para({pandoc.Str("Lua output")})}) end\n')
-        relative = self.run_pdfmd("a.md", "--to", "html", "--flavour", "reader.lua")
-        self.assertEqual(relative.returncode, 2, relative.stdout + relative.stderr)
-        self.assertIn("--flavour needs an absolute Lua reader path", relative.stderr)
+        for spec in ("reader.lua", "reader.lua ", " reader.lua\t"):
+            with self.subTest(spec=spec):
+                relative = self.run_pdfmd("a.md", "--to", "html", "--flavour", spec)
+                self.assertEqual(relative.returncode, 2, relative.stdout + relative.stderr)
+                self.assertIn("--flavour needs an absolute Lua reader path", relative.stderr)
         (self.directory / "reader.lua").rename(self.directory / "Custom.lua")
         absolute = self.run_pdfmd("a.md", "--to", "html", "--flavour", str(self.directory / "Custom.lua"))
         self.assertEqual(absolute.returncode, 0, absolute.stdout + absolute.stderr)
