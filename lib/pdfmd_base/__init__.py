@@ -313,7 +313,7 @@ def pandoc_run(command, **kwargs):
         raise UsageError((message or "").strip() or "Pandoc rejected the conversion options.")
     if result.stderr:
         from pdfmd_log import lua_warnings
-        lua_warnings(result)
+        lua_warnings(result, command, cwd=kwargs.get("cwd"))
     if result.stderr and any(isinstance(arg, str) and arg.startswith("pdfmd-citation-aliases=") for arg in command):
         from pdfmd_cite.aliases import show_warnings
         show_warnings(result)

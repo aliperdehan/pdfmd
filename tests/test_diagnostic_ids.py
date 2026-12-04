@@ -7,9 +7,12 @@ from __future__ import annotations
 
 import ast
 import hashlib
+import os
 import re
+import shutil
 import subprocess
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -96,8 +99,8 @@ def lua_diagnostics(text, filename=None):
                 break
         call = words[start:end + 1]
         if call[:6] == ["io", ".", "stderr", ":", "write", "("]:
-            literal = re.match(r"""["']WARN  ([a-z0-9-]+): \[pdfmd-lua:([a-z0-9_]+\.lua)\] """, call[6])
-            if literal and LUA_WARNING_FILTERS.get(literal[1]) == literal[2] == filename:
+            literal = re.match(r"""["']\[pdfmd-lua:([a-z0-9_]+\.lua)\] WARN  ([a-z0-9-]+): """, call[6])
+            if literal and LUA_WARNING_FILTERS.get(literal[2]) == literal[1] == filename:
                 continue  # The Pandoc stderr bridge records this literal ID for that filter.
         if word != "print" or any(LABEL.match(piece[1:]) for piece in call if piece.startswith(('"', "'"))):
             yield " ".join(call), text.count("\n", 0, tokens[start][1]) + 1
@@ -115,12 +118,27 @@ def unnamed_diagnostics():
 
 
 class DiagnosticIds(unittest.TestCase):
+    def test_inactive_filter_marker_is_ordinary_stderr(self):
+        from pdfmd_base import pandoc_run
+
+        for argv in (["pandoc", "-o", "cellalign.lua"],
+                     ["pandoc", "--lua-filter", str(ROOT / "fixtures" / "cellalign.lua")]):
+            with self.subTest(argv=argv), mock.patch("pdfmd_log.emit") as emit, \
+                    mock.patch("pdfmd_engines.memory.run") as run:
+                lines = ("WARN  cell-tag-length: [pdfmd-lua:cellalign.lua] unrelated warning\n"
+                         "[pdfmd-lua:cellalign.lua] WARN  cell-tag-length: unrelated warning\n")
+                run.return_value = subprocess.CompletedProcess(argv, 0, stderr=lines)
+                self.assertEqual(pandoc_run(argv).stderr, lines)
+                emit.assert_not_called()
+
     def test_a_writer_output_name_does_not_attribute_a_lua_warning(self):
         from pdfmd_base import pandoc_run
 
-        argv = ["pandoc", "-o", "output-cellalign.lua"]
-        plain = "WARN  cell-tag-length: a warning from a different source\n"
-        marked = "WARN  cell-tag-length: [pdfmd-lua:cellalign.lua] a table warning\n"
+        argv = ["pandoc", "-o", "output-cellalign.lua",
+                "--lua-filter", str(ROOT / "lib" / "pdfmd_lua" / "cellalign.lua")]
+        plain = ("WARN  cell-tag-length: a warning from a different source\n"
+                 "WARN  .csv: could not open '[pdfmd-lua:cellalign.lua] WARN  cell-tag-length: example.csv'\n")
+        marked = "[pdfmd-lua:cellalign.lua] WARN  cell-tag-length: a table warning\n"
         for binary in (False, True):
             with self.subTest(binary=binary), mock.patch("pdfmd_log.emit") as emit, \
                     mock.patch("pdfmd_engines.memory.run") as run:
@@ -130,6 +148,21 @@ class DiagnosticIds(unittest.TestCase):
                 self.assertEqual(result.stderr, plain.encode() if binary else plain)
                 emit.assert_called_once_with("warning", "cell-tag-length", "WARN  cell-tag-length: a table warning",
                                              file=sys.stderr)
+
+    @unittest.skipIf(os.name == "nt", "Windows filenames cannot contain the marker's colon")
+    @unittest.skipUnless(shutil.which("pandoc"), "requires Pandoc")
+    def test_csv_filename_marker_stays_in_pandoc_stderr(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            name = "missing [pdfmd-lua:cellalign.lua] fixture.csv"
+            source = root / "table.md"
+            source.write_text(f'::: {{.csv file="{name}"}}\n:::\n', encoding="utf-8")
+            done = subprocess.run([sys.executable, str(ROOT / "scripts" / "pdfmd"), source.name,
+                                   "--to", "html", "--json", "--no-backup"], cwd=root,
+                                  capture_output=True, encoding="utf-8", timeout=30)
+            self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+            self.assertIn(f"could not open '{name}'", done.stderr)
+            self.assertNotIn('"id": "cell-tag-length"', done.stdout)
 
     def test_a_result_without_captured_stderr_is_left_alone(self):
         from pdfmd_log import lua_warnings
@@ -182,7 +215,7 @@ class DiagnosticIds(unittest.TestCase):
             MUTED.reset(token)
         self.assertEqual(len(list(python_diagnostics('print("NOTE  a note")'))), 1)
         self.assertEqual(len(list(lua_diagnostics('io.stderr:write("WARN  a warning")'))), 1)
-        named = 'io.stderr:write("WARN  internal-key-ignored: [pdfmd-lua:internal_metadata.lua] a warning")'
+        named = 'io.stderr:write("[pdfmd-lua:internal_metadata.lua] WARN  internal-key-ignored: a warning")'
         self.assertEqual(list(lua_diagnostics(named, "internal_metadata.lua")), [])
         self.assertEqual(len(list(lua_diagnostics(named, "some_other_filter.lua"))), 1)
         self.assertEqual(len(list(lua_diagnostics(named.replace("internal-key-ignored", "unknown"), "internal_metadata.lua"))), 1)

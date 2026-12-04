@@ -1,5 +1,15 @@
 # Changelog — pdfmd.py
 
+## v3.34.470 — 2026-12-04
+
+Pre-edit state: commit `02f27886`. The Lua stderr bridge accepted a warning's
+filter marker after its diagnostic ID even when Pandoc was not given that
+filter. Require the marker at the start of the line and match the named
+diagnostic to the shipped Lua filter actually passed to that invocation.
+Keep other stderr, including a CSV warning with a marker in its filename,
+and leave uncaptured stderr alone. The diagnostic tests cover text and
+binary stderr, an inactive filter, the CSV warning and genuine attribution.
+
 ## v3.34.469 — 2026-12-04
 
 Pre-edit state: commit `83f766cf`. Selecting a user-config flavour preset in a

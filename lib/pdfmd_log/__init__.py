@@ -62,21 +62,47 @@ def emit(level: str, id: str | None, text: str, *, file=None, end="\n", flush=Fa
 
 LUA_WARNING_FILTERS = {"internal-key-ignored": "internal_metadata.lua", "cell-tag-length": "cellalign.lua",
                        "header-file-unreadable": "header_merge.lua"}
+_LUA_WARNING = re.compile(r"^\[pdfmd-lua:([a-z0-9_]+\.lua)\] (WARN  ([a-z0-9-]+): .*)")
 
 
-def lua_warnings(result) -> None:
+def _lua_warning_scripts(command, cwd):
+    from pdfmd_config.pandoc_defaults import option_values
+    try:
+        from pdfmd_lua import FILTERS
+    except ImportError:
+        return set()
+    known = {FILTERS / name for name in LUA_WARNING_FILTERS.values()}
+    scripts = set()
+    for value in option_values(command, "--lua-filter", "-L"):
+        path = Path(cwd or ".") / value
+        if path.name not in LUA_WARNING_FILTERS.values():
+            continue
+        try:
+            resolved = path.resolve(strict=True)
+        except (OSError, RuntimeError, ValueError):
+            continue
+        if resolved in known:
+            scripts.add(resolved.name)
+    return scripts
+
+
+def lua_warnings(result, command=(), *, cwd=None) -> None:
     """Record warnings carrying a shipped filter's identity and retain other writer output."""
     if not isinstance(result.stderr, (str, bytes)):
         return                                      # nothing was captured (stderr is None) or not text
     binary = isinstance(result.stderr, bytes)
     pending = []
+    scripts = None
     for line in result.stderr.splitlines(keepends=True):
         text = line.decode("utf-8", errors="replace") if binary else line
-        name, separator, message = text.removeprefix("WARN  ").partition(": ")
-        script = LUA_WARNING_FILTERS.get(name)
-        marker = f"[pdfmd-lua:{script}] "
-        if text.startswith("WARN  ") and separator and script and message.startswith(marker):
-            clean = f"WARN  {name}: {message[len(marker):].rstrip()}"
+        match = _LUA_WARNING.match(text)
+        if match and LUA_WARNING_FILTERS.get(match[3]) == match[1]:
+            if scripts is None:
+                scripts = _lua_warning_scripts(command, cwd)
+            if match[1] not in scripts:
+                pending.append(line)
+                continue
+            clean, name = match[2].rstrip(), match[3]
             if name == "internal-key-ignored":
                 emit("warning", "internal-key-ignored", clean, file=sys.stderr)
             elif name == "cell-tag-length":

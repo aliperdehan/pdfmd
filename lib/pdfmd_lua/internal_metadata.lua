@@ -51,7 +51,7 @@ function Meta(meta)
     local key, hint = entry[1], entry[2]
     if meta[key] ~= nil then
       meta[key] = nil
-      io.stderr:write("WARN  internal-key-ignored: [pdfmd-lua:internal_metadata.lua] " .. key .. " is internal; " .. hint .. "\n")
+      io.stderr:write("[pdfmd-lua:internal_metadata.lua] WARN  internal-key-ignored: " .. key .. " is internal; " .. hint .. "\n")
     end
   end
   return meta

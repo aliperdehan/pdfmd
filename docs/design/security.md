@@ -1,4 +1,5 @@
 # Design: trust and security (draft 1, public-safe body)
+True as of pdfmd 3.34.470 (2026-12-04; Lua warning attribution).
 True as of pdfmd 3.34.469 (2026-12-04; user preset Lua reader paths).
 True as of pdfmd 3.34.468 (2026-12-04; note embed limits).
 True as of pdfmd 3.34.444 (2026-12-03; raw internal metadata, file boundaries and Lua reader permissions).
@@ -63,8 +64,9 @@ embedded binary file sizes before decoding them.
 The table measurement reader checks the same confined regular-file rule in
 Python and in the Lua filter's readback. Invalid entries fall back to character
 counts. Table dimensions are bounded in points after relative lengths resolve.
-The stderr bridge checks the filter identity carried by its named Lua warning,
-so an argument such as an output filename cannot attribute the warning.
+The stderr bridge checks the leading marker of a named Lua warning against the
+shipped filter paths supplied to that invocation. Text containing a marker
+mid-line remains ordinary Pandoc stderr.
 
 Restore, unpack and kit extraction recheck destination links after creating
 parent folders, before writing. Dangling final links are refused even when

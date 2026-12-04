@@ -47,7 +47,7 @@ function Meta(meta)
       handle:close()
       merged[#merged + 1] = pandoc.MetaBlocks({ pandoc.RawBlock("latex", text) })
     else
-      io.stderr:write("WARN  header-file-unreadable: [pdfmd-lua:header_merge.lua] could not read " .. name .. "\n")
+      io.stderr:write("[pdfmd-lua:header_merge.lua] WARN  header-file-unreadable: could not read " .. name .. "\n")
     end
   end
   for name in pairs(meta) do
