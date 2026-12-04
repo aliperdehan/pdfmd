@@ -152,7 +152,41 @@ enum PdfmdTool {
         let r = cachedResolve()
         if r.failedCommand != nil { return "pdfmd: the command in Settings does not answer" }
         guard let best = r.best else { return "pdfmd: not found" }
-        return "pdfmd \(best.version)"
+        let head = "pdfmd \(best.version)"
+        return head + (checkoutWarning(command: best.command, running: appVersion).map { "\n" + $0 } ?? "")
+    }
+
+    static func checkoutWarning(command: String, running: String) -> String? {
+        var words = shellWords(command).drop(while: { $0.range(of: #"^[A-Za-z_][A-Za-z0-9_]*="#, options: .regularExpression) != nil })
+        guard let program = words.popFirst() else { return nil }
+        let basename = (program as NSString).lastPathComponent
+        let path: String
+        if basename.range(of: #"^python(?:[0-9]+(?:\.[0-9]+)*)?$"#, options: .regularExpression) != nil {
+            // The interpreter may be named with simple switches before the script.
+            let switches: Set<String> = ["-B", "-E", "-I", "-P", "-s", "-S", "-u"]
+            guard let script = words.drop(while: { switches.contains($0) }).first, !script.hasPrefix("-") else { return nil }
+            path = script
+        } else if program == "pdfmd" || program == "pdfmd.py" {
+            guard let found = locate([program])[program] else { return nil }
+            path = found
+        } else {
+            path = program
+        }
+        let executable = URL(fileURLWithPath: path).resolvingSymlinksInPath()
+        var checkout = executable.deletingLastPathComponent()
+        if executable.lastPathComponent == "pdfmd", checkout.lastPathComponent == "scripts" {
+            checkout.deleteLastPathComponent()
+        } else if executable.lastPathComponent != "pdfmd.py" {
+            return nil
+        }
+        let settings = checkout.appendingPathComponent("gui/Sources/Settings/Settings.swift")
+        guard FileManager.default.fileExists(atPath: checkout.appendingPathComponent("pdfmd.py").path),
+              let source = try? String(contentsOf: settings, encoding: .utf8),
+              let declaration = source.range(of: #"(?m)^let appVersion = "[0-9]+\.[0-9]+\.[0-9]+"$"#, options: .regularExpression)
+        else { return nil }
+        let version = String(source[declaration].split(separator: "\"")[1])
+        guard newer(version, than: running) else { return nil }
+        return "Newer Colophon in this checkout (\(version))."
     }
 
     /// What "more" shows: which pdfmd, how it was chosen, where it is, and every other one that was found.

@@ -233,6 +233,19 @@ enum PDFSmoke {
             check("the pdfmd version is read from the command's answer", PdfmdTool.probe("echo pdfmd 9.8.7") == "9.8.7")
             check("a missing command is not found", PdfmdTool.probe("no-such-command-xyz-123", timeout: 4) == nil)
             check("versions compare as numbers", PdfmdTool.newer("3.10.0", than: "3.9.9") && PdfmdTool.newer("3.32.29", than: "3.31.46") && !PdfmdTool.newer("3.2.0", than: "3.2.0"))
+            let checkout = dir.appendingPathComponent("test checkout")
+            let appSource = checkout.appendingPathComponent("gui/Sources/Settings/Settings.swift")
+            try! fm.createDirectory(at: appSource.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try! Data().write(to: checkout.appendingPathComponent("pdfmd.py"))
+            try! Data("let appVersion = \"0.10.0\"\n".utf8).write(to: appSource)
+            let command = "python3 -B '\(checkout.appendingPathComponent("pdfmd.py").path)'"
+            check("About warns about a newer Colophon in the selected checkout",
+                  PdfmdTool.checkoutWarning(command: command, running: "0.9.9")?.contains("0.10.0") == true)
+            check("About has no warning for an equal, older, or unknown checkout",
+                  PdfmdTool.checkoutWarning(command: command, running: "0.10.0") == nil
+                      && PdfmdTool.checkoutWarning(command: command, running: "0.11.0") == nil
+                      && PdfmdTool.checkoutWarning(command: "echo pdfmd 1.2.3", running: "0.9.9") == nil)
+            try? fm.removeItem(at: checkout)
             let named = PdfmdTool.resolve(explicit: "echo pdfmd 1.2.3")
             check("the setting wins whatever the version", named.explicit && named.best?.version == "1.2.3" && named.others.isEmpty)
             check("a setting that does not answer is reported", PdfmdTool.resolve(explicit: "no-such-command-xyz-123").failedCommand != nil)

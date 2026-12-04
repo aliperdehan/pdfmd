@@ -17,7 +17,8 @@ use the file endpoint above.
 The Mac shell waits for the page to acknowledge a requested file before closing its
 editor window. If the local server exits unexpectedly, the shell tries one restart. The
 page transfers open buffers and their disk versions to the replacement, so later saves
-still detect changes made on disk during the restart.
+still detect changes made on disk during the restart. About in the Mac shell compares
+the running app with the selected pdfmd tool’s checkout when its app version is known.
 
 The placeholder `APP` stands for the product name (undecided).
 

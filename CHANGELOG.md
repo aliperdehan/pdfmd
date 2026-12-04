@@ -1,5 +1,14 @@
 # Changelog — pdfmd.py
 
+## v3.34.456 — 2026-12-04
+
+Pre-edit state: commit `ff293601`. About named the selected pdfmd but could not
+show when its checkout had a newer Colophon than the running app. Read the app
+version beside the selected checkout launcher and compare the version components
+numerically. An installed tool without a known checkout version carries no warning.
+The discovery regression uses a quoted checkout path and proves the warning was
+missing. The extended `--smoke-pdf` checks newer, equal, older and unknown versions.
+
 ## v3.34.455 — 2026-12-04
 
 Pre-edit state: commit `0171fae7`. Colophon checks now isolate settings at entry,

@@ -88,11 +88,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
                 let credits = NSMutableAttributedString(string: "the pdfmd workbench\n\n", attributes: [
                     .font: NSFont.boldSystemFont(ofSize: 12), .paragraphStyle: style, .foregroundColor: NSColor.labelColor])
                 let small: [NSAttributedString.Key: Any] = [.font: NSFont.systemFont(ofSize: 11), .paragraphStyle: style, .foregroundColor: NSColor.secondaryLabelColor]
-                credits.append(NSAttributedString(string: head + "  ", attributes: small))
+                let lines = head.split(separator: "\n", maxSplits: 1)
+                credits.append(NSAttributedString(string: String(lines[0]) + "  ", attributes: small))
                 var link = small
                 link[.link] = URL(string: "colophon://pdfmd")!
                 link[.foregroundColor] = NSColor.linkColor
                 credits.append(NSAttributedString(string: "more…", attributes: link))
+                if lines.count > 1 { credits.append(NSAttributedString(string: "\n" + lines[1], attributes: small)) }
                 NSApp.orderFrontStandardAboutPanel(options: [
                     .applicationName: "Colophon",
                     .applicationVersion: "\(appVersion) (early alpha)",

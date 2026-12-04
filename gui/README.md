@@ -5,7 +5,9 @@ text editor for Markdown and other plain-text sources, and a PDF viewer, the fir
 SwiftPM target and the bundle id keep the older name `pdfmdedit` (so settings, file associations and window positions stay).
 The About box names the pdfmd it works with: the newest one the login shell knows (the terminal's alias and every `pdfmd` on its PATH)
 unless the setting `pdfmdCommand` names one. Discovery reads the marked portion of the
-login shell’s output, including the alias’s original quoting.
+login shell’s output, including the alias’s original quoting. About reports a newer
+Colophon when the selected pdfmd launches from a checkout with a readable app
+version in its sources.
 It is a separate program in this repository, written in Swift with AppKit; **nothing in it ships in the PyPI
 package** (`pip install pdfmd-cli` is unchanged), and it contains no pdfmd logic. Needs only the Command Line
 Tools (no Xcode), macOS 13 or newer.
