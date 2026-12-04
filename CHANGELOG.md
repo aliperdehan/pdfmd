@@ -1,5 +1,16 @@
 # Changelog — pdfmd.py
 
+## v3.34.453 — 2026-12-04
+
+Pre-edit state: commit `713af8ad`. A review of the note embeds of 3.34.452 found that
+resolving an ordinary wikilink to a heading in another note read that note with its own
+embeds expanded: choosing the reader for the linked note could pull in a third note
+that the host document never named. The heading scan of a linked note now runs with
+transclusion switched off, so a link can only look at the headings of the note it names.
+The regression writes an external note that embeds a note that does not exist and checks
+that a link to its heading builds with no warning. The patch was written by the author of
+3.34.452 and is applied here as a commit of its own.
+
 ## v3.34.452 — 2026-12-04
 
 Pre-edit state: commit `6c76c332`. Obsidian note embeds stayed literal even when the

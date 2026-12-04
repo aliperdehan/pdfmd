@@ -191,7 +191,10 @@ class Links:
             text = core.obsidian_source(repair_controls(raw), note, metadata, show=False, transclude=False)
             if self.title_auto:
                 text, _ = core.promote_bare_title(text, bool(metadata))
-            reader, _ = core.resolve_from_format(note, None, metadata)
+            from .notes import without_transclusion
+
+            with without_transclusion():
+                reader, _ = core.resolve_from_format(note, None, metadata)
             headings = _read_headings([text], reader)
             matches = list(syntax_matches(text)) if _allows_spans(reader) else []
             _, blocks = _block_syntax([text], [matches], headings)

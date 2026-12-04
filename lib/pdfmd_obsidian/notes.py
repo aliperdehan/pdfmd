@@ -9,6 +9,8 @@ from __future__ import annotations
 import re
 import string
 import sys
+from contextlib import contextmanager
+from contextvars import ContextVar
 from pathlib import Path, PureWindowsPath
 
 from pdfmd_base import core
@@ -30,6 +32,19 @@ _BLOCK_ID = re.compile(r" {0,3}\^([A-Za-z0-9-]+)[ \t]*$")
 _BLOCK_START = re.compile(r" {0,3}(?:#{1,6}[ \t]+|[-+*][ \t]+|[0-9]+[.)][ \t]+|>|:{3,})")
 _CONTAINER = re.compile(r"((?: {0,3}>[ \t]?)*)([ \t]*(?:[-+*]|[0-9]+[.)])[ \t]+)?([ \t]*)$")
 _PUNCTUATION = re.compile(f"[{re.escape(string.punctuation)}]")
+
+
+_TRANSCLUDE = ContextVar("obsidian_transclude_notes", default=True)
+
+
+@contextmanager
+def without_transclusion():
+    """Inspect a linked heading without reading the linked document's embeds."""
+    token = _TRANSCLUDE.set(False)
+    try:
+        yield
+    finally:
+        _TRANSCLUDE.reset(token)
 
 
 class Unresolved(ValueError):
@@ -268,6 +283,8 @@ class NoteEmbeds:
 
 
 def embed_notes(text, document, metadata, directory, percent_comments, show):
+    if not _TRANSCLUDE.get():
+        return text
     if not any(match.lastgroup == "embed" and match["options"] is None
                and not match["name"].strip().casefold().endswith(IMAGE_SUFFIXES)
                for match in source_matches(text, _SCAN, container_fences=True)):

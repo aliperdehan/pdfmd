@@ -138,6 +138,12 @@ class NoteEmbeds(unittest.TestCase):
         self.assertIn("![[one]]", html)
         self.assertEqual(len(warnings), 1, warnings)
 
+    def test_external_heading_scan_does_not_expand_note_embeds(self):
+        self.write("external/target.md", "## Section\n\n![[UnwrittenSideNote]]\n")
+        html, warnings = self.build("Host.\n\nSee [[../external/target#Section]].\n")
+        self.assertIn('href="external/target.html#section"', html)
+        self.assertEqual(warnings, [])
+
     def test_embed_keeps_the_enclosing_list_and_quote(self):
         self.write("vault/Note.md", "Embedded paragraph.\n\nSecond paragraph.\n")
         html, warnings = self.build("Host.\n\n- ![[Note]]\n\n> ![[Note]]\n")
