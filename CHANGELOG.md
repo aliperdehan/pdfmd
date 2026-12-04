@@ -1,5 +1,15 @@
 # Changelog — pdfmd.py
 
+## v3.34.500a — 2026-12-04
+
+Pre-edit state: commit `786a95ca`. tests/test_setup_folder.py `test_a_folder_cannot_name_code`
+still expected the folder merge to drop `office.profile` and warn "names code". 3.34.492
+removed that rule on purpose: a project may name a Lua Office profile and the tool-path
+permission is checked when the Word route builds (tests/test_office_latex.py covers the
+refusal and its hint). The test now states the new contract: the merged options keep the
+profile and the merge says nothing. This test sat outside the modules that the 3.34.492
+gate ran, so only the day's full suite found it. No shipped code changed.
+
 ## v3.34.500 — 2026-12-04
 
 Pre-edit state: commit `2460a407`. 3.34.493 let the internal `pdfmd-mkdocs-callout` div

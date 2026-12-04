@@ -129,10 +129,11 @@ class Reading(Tree):
         errors = io.StringIO()
         with contextlib.redirect_stderr(errors):
             merged = pdfmd.config_options(self.doc)
-        self.assertEqual(merged["office"], {"latex": "images"})                      # a Lua profile runs: the document or the config names it
+        # Since 3.34.492 a folder may name the profile: the permission gate at build time refuses it
+        # (tests/test_office_latex.py), not the folder merge, so the merged options keep it and say nothing.
+        self.assertEqual(merged["office"], {"profile": "mine.lua", "latex": "images"})
         self.assertEqual(merged["fallback"], "char")
-        self.assertIn("office.profile names code", errors.getvalue())
-        self.assertIn("options.office.profile in the user config", errors.getvalue())
+        self.assertNotIn("names code", errors.getvalue())
 
     def test_a_folder_cannot_set_what_is_the_machines(self):
         self.put("a", "config.yaml", "setup-ui: fancy\noptions:\n  fallback: char\n")
