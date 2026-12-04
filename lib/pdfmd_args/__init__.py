@@ -899,6 +899,7 @@ def build_parser() -> argparse.ArgumentParser:
                              "Pandoc: nothing added), gfm, commonmark, or auto (the default: obsidian inside a vault, a folder with "
                              ".obsidian/ above the document, pdfmd elsewhere). A Pandoc reader such as gfm+smart is taken as the reader "
                              "with the flavour on auto, like --from. Also pdfmd-options.flavour (or reader) and pdfmd --setup. "
+                             "User presets come from the top-level flavour-presets mapping in the user config, with one built-in base each. "
                              "Use pdfmd-options.flavour-overrides for individual preset settings, e.g. {comments: false}. "
                              "A Lua reader selected through settings uses the same trust check as Lua filters. "
                              "With an automatic reader, pdfmd-options.dialect-detect: deep checks for GFM-style blocks "

@@ -1513,7 +1513,7 @@ def convert_native(md_path: Path, output: Path, engines: list[str], metadata_fil
                         colons=table_colons(md_path, metadata_files), reader="gfm", repair=table_repair(md_path, metadata_files), source=md_path)
     text = numbered.native_text_for(text, md_path, metadata_files, from_format)
     text = core.obsidian_source(text, md_path, metadata_files)
-    if core.flavour_of(md_path, metadata_files) == "obsidian":
+    if core.flavour_base(md_path, metadata_files) == "obsidian":
         from pdfmd_obsidian.markup import callouts_and_tasks
         from pdfmd_obsidian.properties import without_block_ids
         if "^" in text:

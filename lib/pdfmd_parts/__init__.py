@@ -443,7 +443,7 @@ def scaffold_inputs(files: list[Path], active: bool,
     if pandoc_source:
         from pdfmd_obsidian.links import obsidian_input
 
-        first_obsidian = core.flavour_of(files[0], metadata_files) == "obsidian"
+        first_obsidian = core.flavour_base(files[0], metadata_files) == "obsidian"
     temporary: list[Path] = []
     prepared = [files[0]]
     chapters = core.REPORT_BUILD.get("chapters") or {}

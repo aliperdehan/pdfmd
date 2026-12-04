@@ -41,6 +41,7 @@ class Preset(NamedTuple):
     wikilinks: bool = False
     newline: str = "soft"
     numbered_references: bool = False
+    base: str = ""                 # built-in name for a user-defined preset
 
 
 OWN_SYNTAX = "callouts toc centre highlight underline spans keep landscape appendix fullcite pagecite excerpts"      # `space` stays off: a lone <br> is often just a blank line

@@ -59,7 +59,7 @@ def unclosed_comment_mode(md_path: Path, metadata_files=()) -> str:
     """What a `%%` with no closing `%%` does (v3.32.21): `hide` (Obsidian's way: the rest of the note is the comment) or `keep` (it
     stays text). `--unclosed-comment`, else `pdfmd-options.unclosed-comment`, else the flavour's own (`hide` for obsidian, `keep`
     for pdfmd: outside a vault a lone `%%` may be TeX). Another word is told once and the flavour's is used."""
-    preset = core.FLAVOUR_PRESETS.get(flavour_of(md_path, metadata_files))
+    preset = preset_for_name(flavour_of(md_path, metadata_files))
     default = preset.unclosed if preset else "keep"
     value = core.UNCLOSED_CLI["mode"]
     if value is None:
@@ -82,14 +82,14 @@ def flavour_setting(md_path: Path, metadata_files=()) -> tuple[str, str | None]:
         value = core.first_pdfmd_option(md_path, list(metadata_files), "flavour", "reader")
     text = "" if value is None else str(value).strip()
     word = text.casefold()
-    if word in core.FLAVOUR_PRESETS:
+    if word in user_presets() or word in core.FLAVOUR_PRESETS:
         return word, None
     auto = "obsidian" if core.vault_root(md_path) is not None else "pdfmd"
     return auto, (None if word in ("", "auto") else text)
 
 
 def flavour_of(md_path: Path, metadata_files=()) -> str:
-    """The flavour this file is read in: `obsidian`, `pdfmd`, `pandoc`, `gfm` or `commonmark` (see flavour_setting)."""
+    """The built-in or user-defined flavour this file is read in (see flavour_setting)."""
     return flavour_setting(md_path, metadata_files)[0]
 
 
@@ -122,9 +122,59 @@ def preset_overrides(value):
     return fields, invalid
 
 
+def user_presets():
+    """Read single-base definitions from the user config, outside the document option cascade."""
+    layers = core.load_package("pdfmd_config").global_config_layers()
+    user = next(((path, data["flavour-presets"]) for kind, path, data in layers
+                 if kind == "user" and "flavour-presets" in data), None)
+    if user is None:
+        return {}
+    path, definitions = user
+
+    def warn(message):
+        key = f"{path}:flavour-preset:{message}"
+        if key not in _FLAVOUR_TOLD:
+            _FLAVOUR_TOLD.add(key)
+            emit("warning", "flavour-preset-invalid", f"WARN  {core.display_path(path)}: flavour-presets: {message}",
+                 file=sys.stderr, source=path)
+
+    if not isinstance(definitions, dict):
+        warn("expected a mapping of names to definitions")
+        return {}
+    result = {}
+    for name, definition in definitions.items():
+        word = name.strip().casefold() if isinstance(name, str) else ""
+        if not word or word in core.FLAVOUR_WORDS or word in result:
+            warn(f"{name!r} is empty, reserved or already defined; ignored")
+            continue
+        base_name = definition.get("base") if isinstance(definition, dict) else None
+        base_name = base_name.strip().casefold() if isinstance(base_name, str) else ""
+        base = core.FLAVOUR_PRESETS.get(base_name)
+        if base is None or definition.keys() - {"base", "overrides"}:
+            warn(f"{name!r} needs one built-in base and optional overrides; ignored")
+            continue
+        fields, invalid = preset_overrides(definition.get("overrides", {}))
+        if invalid:
+            warn(f"{name!r} has invalid overrides ({', '.join(invalid)}); ignored")
+            continue
+        result[word] = base._replace(base=base_name, **fields)
+    return result
+
+
+def preset_for_name(name):
+    return core.FLAVOUR_PRESETS.get(name) or user_presets().get(name)
+
+
+def flavour_base(md_path: Path, metadata_files=()) -> str:
+    """Built-in syntax family of the selected preset."""
+    name = flavour_of(md_path, metadata_files)
+    preset = preset_for_name(name)
+    return (preset.base or name) if preset else name
+
+
 def effective_preset(md_path: Path, metadata_files=(), name: str | None = None):
     """Apply the option cascade to the selected preset without mutating it."""
-    preset = core.FLAVOUR_PRESETS.get(name or flavour_of(md_path, metadata_files))
+    preset = preset_for_name(name or flavour_of(md_path, metadata_files))
     if preset is None:
         return None
     value = core.first_pdfmd_option(md_path, list(metadata_files), "flavour-overrides")
@@ -145,7 +195,7 @@ def flavour_default(md_path: Path, metadata_files, column: str) -> str:
     Markdown file only; empty for any other input and for `pandoc`, `gfm` and `commonmark`."""
     if md_path.suffix.lower() not in (".md", ".markdown"):
         return ""
-    preset = core.FLAVOUR_PRESETS.get(flavour_of(md_path, metadata_files))
+    preset = preset_for_name(flavour_of(md_path, metadata_files))
     return getattr(preset, column, "") if preset else ""
 
 

@@ -39,11 +39,13 @@ def single_newline_mode(md_path: Path, metadata_files=()) -> str:
     """What a single newline inside a paragraph does (v3.32.27): `hard` (a line break) or `soft` (a space). `pdfmd-options.single-newline`,
     else, in the obsidian flavour inside a vault, the vault's own `strictLineBreaks` (true: soft; false: hard; absent: the
     flavour's), else the flavour's column (`hard` for obsidian, `soft` for the rest). Another word is told once."""
-    preset = core.FLAVOUR_PRESETS.get(core.flavour_of(md_path, metadata_files))
+    flavour = core.flavour_of(md_path, metadata_files)
+    preset = core.preset_for_name(flavour)
     default = preset.newline if preset else "soft"
     value = core.first_pdfmd_option(md_path, list(metadata_files), "single-newline")
     if value is None:
-        strict = vault_app_setting(md_path, "strictLineBreaks") if core.flavour_of(md_path, metadata_files) == "obsidian" else None
+        base = preset.base if preset and preset.base else flavour
+        strict = vault_app_setting(md_path, "strictLineBreaks") if base == "obsidian" else None
         return default if not isinstance(strict, bool) else ("soft" if strict else "hard")
     name = str(value).strip().casefold()
     if name in NEWLINE_WORDS:

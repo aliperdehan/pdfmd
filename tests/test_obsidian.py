@@ -251,7 +251,7 @@ class CommandLine(unittest.TestCase):
 
     def build(self, folder, text, *arguments):
         (self.directory / folder / "n.md").write_text(text, encoding="utf-8")
-        done = subprocess.run([sys.executable, str(ROOT / "pdfmd.py"), "n.md", "-t", "html", *arguments], capture_output=True,
+        done = subprocess.run([sys.executable, str(ROOT / "scripts" / "pdfmd"), "n.md", "-t", "html", *arguments], capture_output=True,
                               text=True, encoding="utf-8", cwd=self.directory / folder, env=self.env)
         self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
         return (self.directory / folder / "n.html").read_text(encoding="utf-8"), done.stdout + done.stderr
@@ -266,6 +266,49 @@ class CommandLine(unittest.TestCase):
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(text, encoding="utf-8")
         return path
+
+    def test_user_named_flavour_is_selected_by_cli_document_and_folder(self):
+        config = self.directory / "user.yaml"
+        config.write_text("flavour-presets:\n  house:\n    base: gfm\n"
+                          "    overrides: {comments: true, reader: markdown+smart}\n", encoding="utf-8")
+        self.env["PDFMD_CONFIG"] = str(config)
+        text = "Public %%Secret%%.\n"
+        for head, args in (("", ("--flavour", "HOUSE")),
+                           ("---\nflavour: house\n---\n\n", ())):
+            html, _ = self.build("plain", head + text, *args)
+            self.assertNotIn("Secret", html)
+        folder_config = self.directory / "plain" / ".pdfmd" / "config.yaml"
+        folder_config.parent.mkdir()
+        folder_config.write_text("options: {flavour: house}\n", encoding="utf-8")
+        html, _ = self.build("plain", text)
+        self.assertNotIn("Secret", html)
+        html, _ = self.build("plain", "---\npdfmd-options: {flavour-overrides: {comments: false}}\n---\n\n" + text)
+        self.assertIn("Secret", html)
+
+    def test_user_named_flavours_reject_reserved_names_and_project_definitions(self):
+        config = self.directory / "user.yaml"
+        config.write_text("flavour-presets:\n  GFM: {base: obsidian}\n  auto: {base: obsidian}\n"
+                          "  valid: {base: obsidian}\n  chain: {base: valid}\n", encoding="utf-8")
+        self.env["PDFMD_CONFIG"] = str(config)
+        self.write_note(".pdfmd/config.yaml", "flavour-presets: {gfm: {base: obsidian}}\n")
+        source = ("---\npdfmd-options:\n  flavour: gfm\n  flavour-presets: {gfm: {base: obsidian}}\n---\n\n"
+                  "Public %%LiteralPercent%%.\n")
+        html, log = self.build("vault", source, "--json", "--json-paths", "home")
+        self.assertIn("LiteralPercent", html)
+        self.assertIn("flavour-preset-invalid", log)
+        self.assertIn("reserved", log)
+        self.assertIn("needs one built-in base", log)
+        self.assertIn("flavour-preset-scope", log)
+
+    def test_user_named_flavour_inherits_obsidian_link_resolution(self):
+        config = self.directory / "user.yaml"
+        config.write_text("flavour-presets: {house: {base: obsidian, overrides: {comments: false}}}\n",
+                          encoding="utf-8")
+        self.env["PDFMD_CONFIG"] = str(config)
+        html, _ = self.build("vault", "See [[#Landing|target]] and %%this%%.\n\n## Landing\n\nTarget.\n",
+                             "--flavour", "house")
+        self.assertIn('href="#landing">target</a>', html)
+        self.assertIn("%%this%%", html)
 
     def test_folder_overrides_leave_links_and_embeds_literal_in_a_vault(self):
         self.write_note("other.md", "# Other\n")

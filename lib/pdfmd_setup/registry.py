@@ -753,7 +753,8 @@ def _settings(choice, text, no_auto_kinds, setup_ui_choices, on_off) -> list[Set
              "auto (obsidian inside an Obsidian vault, a folder with .obsidian/ above the document; pdfmd elsewhere), obsidian "
              "(%%comments%% hidden, more of its syntax in each release), pdfmd (%%comments%% hidden), pandoc (strict Pandoc), gfm, "
              "commonmark; or a Pandoc reader with +/- extensions (markdown, gfm+smart, commonmark_x), which is the reader with the "
-             "flavour on auto. `reader` is another name for the setting. Per run: --flavour, or --from for a reader.",
+             "flavour on auto. The user config can define names with flavour-presets. "
+             "`reader` is another name for the setting. Per run: --flavour, or --from for a reader.",
              "Input"),
         text("options.flavour-overrides", "Flavour preset overrides",
              "A YAML mapping, e.g. {comments: false, gfm-extensions: [smart]}. Fields: reader, comments, embeds, "

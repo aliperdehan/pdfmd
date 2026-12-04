@@ -3262,6 +3262,7 @@ folder's settings or the config file, `--flavour obsidian` (`--flavor`) for one 
 | `pandoc` | Pandoc's own default reader for the file, as `pandoc` would | none: strict Pandoc |
 | `gfm`, `commonmark` | that reader, as it stands | none |
 
+A name in the user config's `flavour-presets` selects a preset built from one of the presets above.
 Any other value is a Pandoc reader, with `+`/`-` extensions (`markdown`, `gfm+smart`, `commonmark_x`): that reader is used for the
 file (it is `--from` for one document) and the flavour stays `auto`. `--from` on the command line wins over the setting.
 

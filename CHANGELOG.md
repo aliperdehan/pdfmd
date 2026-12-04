@@ -1,5 +1,15 @@
 # Changelog — pdfmd.py
 
+## v3.34.450 — 2026-12-04
+
+Pre-edit state: commit `ed5963a3`. Users could override individual flavour settings but
+could not select a named bundle. Allow the user config to define each name with one
+built-in base and optional overrides. Refuse reserved names, invalid definitions and
+project-local definitions with named warnings. Keep the ordinary option cascade above
+the preset and inherit the base's syntax, including Obsidian's link resolution. The
+regressions failed before on the unknown name and missing warning; the CLI, document
+and folder selectors, override priority and JSON warning checks now pass.
+
 ## v3.34.449 — 2026-12-04
 
 Pre-edit state: commit `d7eeb672`. Add opt-in `comment-blocks: true` for inert

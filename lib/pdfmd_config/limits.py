@@ -82,6 +82,12 @@ def _first_report(path: Path, kind: str, name: str) -> bool:
 
 
 def project_options(path: Path, options: dict) -> dict:
+    if "flavour-presets" in options:
+        if _first_report(path, "user-option", "flavour-presets"):
+            emit("warning", "flavour-preset-scope",
+                 f"WARN  {core.display_path(path)}: flavour-presets may only be defined at the top level of the user config",
+                 file=sys.stderr, source=path)
+        options = {key: value for key, value in options.items() if key != "flavour-presets"}
     denied = [key for key in options if isinstance(key, str)
               and key.replace("_", "-").startswith(PREFIX)]
     user_only = [key for key in USER_ONLY if key in options]

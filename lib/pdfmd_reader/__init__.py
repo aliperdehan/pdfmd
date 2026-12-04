@@ -328,6 +328,9 @@ def resolve_from_format(md_path: Path, cli_from: str | None,
             default = overrides.get("reader") if isinstance(overrides, dict) else None
             if isinstance(default, str) and default.strip().casefold() == "default":
                 return None, note
+            preset = core.effective_preset(md_path, metadata_files)
+            if preset and preset.base and preset.reader == "default":
+                return None, note
         effective = f"{reader or 'markdown'}+hard_line_breaks"          # a single newline is a line break (v3.32.27)
         return effective, _effective_reader_note(note, reader, effective)
     return reader, note
@@ -576,7 +579,7 @@ def prepared_title_source(md_path: Path, metadata_files: list[Path] = (),
         text = dialect.prepare(text, md_path, metadata_files, relax)
         if transform is not None:
             text = transform(text, md_path)
-        defer_links = keep_wikilinks and "[[" in text and core.flavour_of(md_path, metadata_files) == "obsidian"
+        defer_links = keep_wikilinks and "[[" in text and core.flavour_base(md_path, metadata_files) == "obsidian"
         text = core.obsidian_source(text, md_path, metadata_files, keep_wikilinks=defer_links)
         if override is None and not disabled:
             text, shifted = promote_bare_title(text, has_external_metadata=bool(metadata_files))

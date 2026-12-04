@@ -96,7 +96,7 @@ CONFIG_FILENAME = "config.yaml"
 ISOLATED = ContextVar("pdfmd_config_isolated", default=False)
 
 
-CONFIG_KEYS = ("translit", "options", "setup-ui", "disabled", "kits", "profile")
+CONFIG_KEYS = ("translit", "options", "setup-ui", "disabled", "kits", "profile", "flavour-presets")
 
 
 CONFIG_TEMPLATE = """# pdfmd's global config. Everything is optional; delete a line to get the built-in default back.

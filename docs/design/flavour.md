@@ -1,5 +1,5 @@
 # Design: flavours and extra syntax (draft 1, public-safe body)
-True as of pdfmd 3.34.449 (2026-12-04).
+True as of pdfmd 3.34.450 (2026-12-04).
 True as of pdfmd 3.34.419 (2026-12-03; Respect literal comment delimiters in source scans).
 True as of pdfmd 3.34.354 (2026-12-03; deep dialect fence masking).
 True as of pdfmd 3.34.352 (2026-12-03; Obsidian code after fences).
@@ -23,8 +23,8 @@ History: the maintainer's notes, entries 3ee, 3eo, 3ep, 3eq, 3er, 3es, 3ex, 3fh,
 ## 1. Current truth (stop here if you only need the picture)
 - A FLAVOUR is a named bundle of reading choices: which Pandoc reader a Markdown file gets, and which syntax of pdfmd's own is read. One setting, `flavour` (also `flavor`, `reader`); one command-line flag `--flavour`; `--from` always wins. [docs: README "Flavours"]
 - When a layer has both a top-level flavour spelling and one in `pdfmd-options`, the explicit block wins across `flavor` and `flavour` (D78). [docs]
-- Presets: `pandoc` (strict Pandoc reader, none of pdfmd's syntax), `gfm`, `commonmark` (those readers as they stand), `pdfmd` (the default outside a vault: pdfmd's own pick of reader PLUS all of pdfmd's own syntax), `obsidian` (= `pdfmd` plus Obsidian's rules; chosen by `auto` inside a vault, a folder with `.obsidian/` above the document). Any other value is a Pandoc reader spec (`gfm+smart`). [exists] lib/pdfmd_flavours/__init__.py
-- Every preset field can be overridden one by one (`flavour-overrides`: reader, comments, embeds, wikilinks, gfm-extensions, markdown-extensions; since 3.34.76). New named presets of the user's own are NOT possible yet. [docs: reference.md "Flavour preset overrides"]
+- Presets: `pandoc` (strict Pandoc reader, none of pdfmd's syntax), `gfm`, `commonmark` (those readers as they stand), `pdfmd` (the default outside a vault: pdfmd's own pick of reader PLUS all of pdfmd's own syntax), `obsidian` (= `pdfmd` plus Obsidian's rules; chosen by `auto` inside a vault, a folder with `.obsidian/` above the document). Custom names are resolved before any remaining value becomes a Pandoc reader spec (`gfm+smart`). [exists] lib/pdfmd_flavours/__init__.py
+- Every preset field can be overridden one by one (`flavour-overrides`: reader, comments, embeds, wikilinks, gfm-extensions, markdown-extensions; since 3.34.76). The user config can define named presets with one built-in base plus overrides. Documents and folder settings can select them (D207 #38). [docs: reference.md "Flavour preset overrides"]
 - The `pdfmd` preset is a DEFINED SET that grows (D167): new syntax comes in opt-in first with a written collision rule, and is switched on by default only after a probe corpus agrees (section 8). The hard limit: Pandoc rejects `gfm+citations`, so ONE reader with every extension on cannot exist; pdfmd chooses between readers per document instead (section 2).
 - pdfmd's own syntax is a list of `markup` kinds plus the `pagebreak` families and a few separate settings (section 3); a kind is turned on by the preset and can be turned off by name.
 - Obsidian support is a set of pure text transforms in `lib/pdfmd_obsidian/` that run before Pandoc reads the note (section 4).
@@ -112,13 +112,12 @@ The Pandoc extension survey (what is OFF by default and could join the `pdfmd` f
 No precedence policy exists for "all dialects at once"; every collision above is settled one by one.
 
 ## 7. Open work and decisions pending (kept OUT of "Current truth")
-Open work (TODO.md, "Obsidian flavour" and related): note embeds, inter-note links, properties, community-plugin report, Obsidian plugin; user-defined named presets; other flavours one at a time; double/dashed underline spans then shorthands; the Typst-route inline-maths WARNs; `strip-comments` and `show-comments` coverage of the new Obsidian forms [unverified].
+Open work (TODO.md, "Obsidian flavour" and related): note embeds, inter-note links, properties, community-plugin report, Obsidian plugin; other flavours one at a time; double/dashed underline spans then shorthands; the Typst-route inline-maths WARNs; `strip-comments` and `show-comments` coverage of the new Obsidian forms [unverified].
 Decisions pending (question / options / recommendation / what it blocks):
 1. Other flavours (audit I2 #99): recommendation: an opt-in `mkdocs` preset with `!!!` admonitions first (GFM + fenced divs + the existing callout renderer), tests with default/custom/empty titles, nesting, malformed markers, code literals, preset off; abbreviations and keys later; MyST/CriticMarkup/Logseq after. Blocks: the TODO "Other flavours" line.
 2. rst toggler (audit I3 #5): recommendation: stage it: first explicit directives and roles (`.. note::`, `:math:`) with code and front matter protected; a flag, a `pdfmd-options` key and a `--setup` row; default ON in `pdfmd` and off elsewhere ONLY once mixed-input cases agree across Pandoc writers, the native tier and `--check`.
 3. Wikilink resolution default (it can add missing-link warnings and `--strict` failures): resolve by default or only in the `obsidian` flavour? Recommendation: only in `obsidian` (today).
-4. User-defined named presets (TODO, N144 #14: per-feature overrides first, own presets second): overrides are built; the frame is settled (section 8), so own presets can be designed.
-5. `&command&`, `! ` bullet, text shorthands, caps/underline shorthands: each needs its collision rule (section 6 style) and a probe corpus before code, and starts opt-in (section 8); the shorthands list is the author's to bring.
+4. `&command&`, `! ` bullet, text shorthands, caps/underline shorthands: each needs its collision rule (section 6 style) and a probe corpus before code, and starts opt-in (section 8); the shorthands list is the author's to bring.
 
 ## 8. Rules and answers not to re-ask
 - THE FRAME (D167, 2026-11-30): the `pdfmd` flavour is a DEFINED SET that grows, not "every dialect at once". A new piece of syntax (the `&command&` family, the `! ` bullet, shorthands, rst constructs, another dialect) comes in OPT-IN first, with a written collision rule in section 6 (what it collides with, who wins, how it is escaped) and a probe corpus of hostile documents (code, maths, front matter, other flavours, preset off); it goes ON by default in `pdfmd` only after the corpus agrees across Pandoc writers, the native tier and `--check`. Dialects as kits (option c) is revisited once kits can carry code.
@@ -127,6 +126,7 @@ Decisions pending (question / options / recommendation / what it blocks):
 - An explicit `numbered-references: on` wins over a strict flavour (D207 #36).
 - Only `hide` removes drawn content. Plain `.hidden` is ordinary and calc keeps its silent alias (D207 #37).
 - Opt-in `::: comment` blocks are removed before filters and macros, independently of display switches (D207 #37).
+- Only the user config defines presets. Project layers may select them. Built-in names cannot be replaced (D207 #38).
 - Unclosed `%%`: hide in an Obsidian vault, keep + WARN elsewhere (author-approved).
 - pdfmd's `markup` highlight and callouts are kept instead of Pandoc's `mark`/`alerts` (they work in every writer and have more kinds).
 - A flavour's behaviour is never decided by guessing the shape of a file (rejected: wrapped-width detection); a silent layout change is not acceptable.

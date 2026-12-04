@@ -273,7 +273,9 @@ def inspect(sources: list[Path], texts: list[str], metadata, arguments=(), reade
     document = sources[0]
     flavour, configured_reader = core.flavour_setting(document, metadata)
     preset = core.effective_preset(document, metadata, flavour)
-    preset_reader = preset.reader if preset and preset.reader not in ("auto", "default", core.FLAVOUR_PRESETS[flavour].reader) else ""
+    preset_reader = ""
+    if preset and preset.reader not in ("auto", "default", core.FLAVOUR_PRESETS[preset.base or flavour].reader):
+        preset_reader = preset.reader
     named = (reader or configured_reader or preset_reader).casefold()
     if named and not named.startswith(("markdown", "md", "gfm", "commonmark")):
         return None, None

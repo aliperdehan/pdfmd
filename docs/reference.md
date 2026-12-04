@@ -1700,6 +1700,27 @@ for one run or `--trust DIR` for a project. A permitted reader uses the same tru
 check as discovered Lua filters. A new or edited reader is noted on first use. In `--strict`, pdfmd skips it unless the script is known
 or trusted with `--trust DIR` or `--trust-lua FILE`.
 
+#### User-defined flavour presets
+
+Define preset names at the top level of your user config (see `--show-config`):
+
+```yaml
+flavour-presets:
+  house:
+    base: pdfmd
+    overrides:
+      comments: false
+      gfm-extensions: [smart]
+```
+
+Choose `--flavour house`, use `flavour: house` in front matter, or set
+`options.flavour: house` in the folder or user config. A name is case-insensitive and
+inherits one built-in preset, including the base's syntax. The optional `overrides`
+mapping accepts the fields above. Ordinary `flavour-overrides` settings take precedence
+field by field. `--from` still wins for the reader. The built-in names and `auto` are
+reserved, and a preset cannot use another custom preset as its base. Documents and folder
+settings can select presets. Definitions belong in the user config.
+
 ## CSV/TSV table inclusion
 
 The spreadsheet reader for `.csv` blocks uses the configured
