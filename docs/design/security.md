@@ -1,4 +1,5 @@
 # Design: trust and security (draft 1, public-safe body)
+True as of pdfmd 3.34.468 (2026-12-04; note embed limits).
 True as of pdfmd 3.34.444 (2026-12-03; raw internal metadata, file boundaries and Lua reader permissions).
 True as of pdfmd 3.34.412 (2026-12-03; restore confinement checks the atomic writer's link target).
 True as of pdfmd 3.34.371 (2026-12-03; backup.pdfs ceiling).
@@ -40,7 +41,7 @@ Under the agent profile, project layers may only tighten the baseline even
 with an explicit permission or folder trust.
 An out-of-range or non-finite limit emits `document-limit-invalid` and yields
 to a valid lower layer or the setting default. Individual adopting readers are listed in the
-reference under Document limits.
+reference under Document limits, including Obsidian's note depth and per-note size.
 Diagram limits, raw rendering and SMILES configuration, flat and ASCII output
 settings, Office inputs and outputs, table-cache controls, page citation
 configuration and calculator seed paths travel through Pandoc writer variables

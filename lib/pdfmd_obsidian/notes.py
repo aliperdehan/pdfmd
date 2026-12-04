@@ -15,6 +15,7 @@ from pathlib import Path, PureWindowsPath
 
 from pdfmd_base import core
 from pdfmd_base.markdown import DISPLAY_MATH, escaped_opener
+from pdfmd_config import limits
 from pdfmd_log import emit
 
 from .comments import hide_comments
@@ -52,22 +53,18 @@ class Unresolved(ValueError):
 
 
 def _limit(document, metadata, name, default, minimum):
-    value = core.first_pdfmd_option(document, metadata, name)
-    if value is None:
-        return default
-    if str(value).strip().isascii() and str(value).strip().isdecimal():
-        try:
-            number = int(value)
-        except ValueError:
-            number = -1
-        if number >= minimum:
-            return number
-    key = f"{document}:{name}:{value}"
-    if key not in core._FLAVOUR_TOLD:
-        core._FLAVOUR_TOLD.add(key)
-        emit("warning", "note-embed-setting", f"WARN  {name} needs a whole number of at least {minimum}; using {default}",
-             file=sys.stderr, source=document)
-    return default
+    def parse(value):
+        digits = str(value).strip()
+        if digits.isascii() and digits.isdecimal():
+            try:
+                number = int(digits)
+            except ValueError:
+                raise OverflowError from None
+            if number >= minimum:
+                return number
+        raise limits.LimitValueError(f"needs a whole number of at least {minimum}")
+
+    return limits.resolve(document, metadata, name, default, parse, rank=lambda value: value)
 
 
 def _source_lines(text):

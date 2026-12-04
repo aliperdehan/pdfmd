@@ -1,5 +1,14 @@
 # Changelog — pdfmd.py
 
+## v3.34.468 — 2026-12-04
+
+Pre-edit state: commit `6f0fa7b0`. Obsidian note embeds used the first option
+value, letting a document raise either user cap or replace it with the default
+through an invalid value. D206 #3 says a document may only tighten a user limit.
+Resolve depth and per-note bytes through the shared policy, with each named
+permission and trusted folders available as usual. Tests exercise clamping,
+tightening, invalid values and all permissions, including HTML builds.
+
 ## v3.34.467 — 2026-12-04
 
 Pre-edit state: commit `d9d3acbb`. The Word check relayed its child runs' output

@@ -1770,6 +1770,8 @@ document's folder tree or its vault. Symlinks pointing outside are refused.
 
 Set `embed-depth` (default 3, or 0 to decline note embeds) and `embed-max-bytes`
 (default 1048576, 1 MiB per note) under `pdfmd-options`, or use their `--setup` rows.
+Document settings can lower these limits. Raising them requires the corresponding
+permission under Document limits.
 A cycle, missing or ambiguous target, missing section or block, or exceeded limit
 leaves the marker visible and reports `note-embed-unresolved` with the reason.
 Picture extensions still select the picture-embed syntax. A backslash before `!`
@@ -2117,6 +2119,8 @@ or the user config.
 - `diagram-timeout` counts seconds, with zero disabling drawing and a negative
   value requesting an unlimited run.
   Set the limit through `pdfmd-options.diagram-timeout`.
+- `embed-depth` caps nested Obsidian note embeds. Zero disables note expansion.
+- `embed-max-bytes` caps the size of each embedded Obsidian note in bytes.
 - `shrink-timeout` counts seconds, up to one year (31,536,000 seconds).
   Zero and negative values request an unlimited shrink run.
 - `soffice-timeout` counts seconds. Zero disables LibreOffice and a negative value requests an unlimited run.

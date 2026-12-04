@@ -18,7 +18,7 @@ from pdfmd_log import emit
 
 LIMITS = (
     "backup.keep", "backup.pdfs", "build-log-keep", "build-log-max-size", "bundle-max-mb",
-    "diagram-timeout", "max-asset-mb", "max-output-mb",
+    "diagram-timeout", "embed-depth", "embed-max-bytes", "max-asset-mb", "max-output-mb",
     "pandoc-memory", "shrink-timeout", "soffice-timeout",
 )
 TOOL_PATHS = "tool-paths"

@@ -1,5 +1,5 @@
 # Design: flavours and extra syntax (draft 1, public-safe body)
-True as of pdfmd 3.34.466 (2026-12-04; opt-in custom page-break paragraphs).
+True as of pdfmd 3.34.468 (2026-12-04; note embed limits).
 True as of pdfmd 3.34.452 (2026-12-04).
 True as of pdfmd 3.34.419 (2026-12-03; Respect literal comment delimiters in source scans).
 True as of pdfmd 3.34.354 (2026-12-03; deep dialect fence masking).
@@ -79,7 +79,8 @@ Built, with the version that brought it:
 - Note embeds (D207 #39): `![[note]]` inserts the body without front matter, `#Heading` selects a section,
   and `#^block` selects a block. Obsidian alone enables them. Lookup shares the picture index and nearest
   ranking, and the excerpt API's resolved-root guard confines note reads to the document folder or vault.
-  `embed-depth` defaults to 3 and `embed-max-bytes` to 1048576 bytes per note. A failure keeps the
+  `embed-depth` defaults to 3 and `embed-max-bytes` to 1048576 bytes per note. Both use the
+  D206 #3 ceiling and permission rules. A failure keeps the
   marker and warns once with `note-embed-unresolved`.
 - Wikilinks as text (3.32.26): `[[A|alias]]` -> alias, `[[A#H]]` -> "A > H", `[[#H]]` -> H; `![[x]]`, `[[_TOC_]]`, `[[fullcite:key]]`, `[[1]](url)` untouched. Resolution to real links of the same document or build (3.34.25, links.py) is gated by the flavour name.
   A target with an empty filename, such as `[[.]]`, follows the missing-note fallback.

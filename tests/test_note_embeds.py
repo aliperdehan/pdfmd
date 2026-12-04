@@ -9,6 +9,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import isolation_support  # noqa: E402,F401
@@ -137,6 +138,24 @@ class NoteEmbeds(unittest.TestCase):
         html, warnings = self.build("---\npdfmd-options: {embed-search: none}\n---\n\nHost.\n\n![[one]]\n")
         self.assertIn("![[one]]", html)
         self.assertEqual(len(warnings), 1, warnings)
+
+    def test_document_cannot_raise_embed_limits(self):
+        self.write("vault/one.md", "DepthOne.\n\n![[two]]\n")
+        self.write("vault/two.md", "DepthTwo.\n")
+        self.write("vault/large.md", "LargeBody " * 60)
+        config = self.write("user.yaml", "options: {embed-depth: 1, embed-max-bytes: 100}\n")
+        text = ("---\npdfmd-options: {embed-depth: 2, embed-max-bytes: 1000}\n---\n\n"
+                "![[one]]\n\n![[large]]\n")
+        with mock.patch.dict(os.environ, {"PDFMD_CONFIG": str(config)}):
+            html, warnings = self.build(text)
+            self.assertIn("DepthOne", html)
+            self.assertNotIn("DepthTwo", html)
+            self.assertNotIn("LargeBody", html)
+            self.assertEqual(len(warnings), 2, warnings)
+            html, warnings = self.build(text, "obsidian", "--allow-document-limits", "embed-depth,embed-max-bytes")
+            self.assertIn("DepthTwo", html)
+            self.assertIn("LargeBody", html)
+            self.assertEqual(warnings, [])
 
     def test_external_heading_scan_does_not_expand_note_embeds(self):
         self.write("external/target.md", "## Section\n\n![[UnwrittenSideNote]]\n")

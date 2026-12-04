@@ -83,6 +83,7 @@ wait for an answer before any code.
 
 ## Obsidian flavour, 3.32.x patches (no minor bump yet) [3ee]
 
+- [ ] Bound total note expansion across repeated paths with `embed-max-total-bytes` [D206 #3 D207 #39]
 - [ ] The rest of Obsidian's syntax: links between notes and properties [3ee]
 - [ ] Other flavours as `flavour` values, one at a time after Obsidian: MyST, MkDocs/pymdown abbreviations and keys, CriticMarkup, Logseq/Roam, Quarto extras, MultiMarkdown, Djot; each syntax starts opt-in with a collision rule and probe corpus [3eo D167]
 - [ ] Double and dashed underline spans, then the shorthand (`++x++`, `!!x!!`, `??x??`) as opt-in `markup` kinds; CriticMarkup and abbreviations later [3eq]

@@ -79,6 +79,23 @@ class LimitProject(unittest.TestCase):
 
 
 class Mechanism(LimitProject):
+    def test_embed_limits_follow_layer_policy(self):
+        from pdfmd_obsidian.notes import NoteEmbeds
+
+        for name, attribute in (("embed-depth", "depth"), ("embed-max-bytes", "maximum")):
+            with self.subTest(name=name):
+                def value():
+                    return getattr(NoteEmbeds(self.source, [], None, False, False), attribute)
+
+                self.assert_policy(name, f"{{{name}: 2}}", f"{{{name}: 1}}", f"{{{name}: 4}}", (2, 1, 4), value)
+                # The trusted folder still cannot make an invalid value valid.
+                self.put(f"{{{name}: true}}")
+                with mock.patch.dict(os.environ, self.env), contextlib.redirect_stderr(io.StringIO()) as errors:
+                    self.assertEqual(value(), 2)
+                    self.assertIn(f"{name} needs a whole number", errors.getvalue())
+                done = self.command("--untrust", self.project)
+                self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+
     def test_large_yaml_integer_preserves_the_other_settings(self):
         self.put("{diagram-timeout: " + "9" * 5000 + ", max-asset-mb: 2}")
         self.configure("{diagram-timeout: 8}")
