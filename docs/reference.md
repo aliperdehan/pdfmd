@@ -1232,6 +1232,8 @@ excerpt records by default. It prints a NOTE naming what travels. A
 A file outside the document's folder is named in a note and
 not stored, except for a template explicitly included with `--attach-template`.
 File links in a collection that resolve outside its root are skipped with a note.
+The same check covers extensionless graphic references. Parent steps are
+resolved after symbolic links when finding the referenced file.
 `pdfmd-options.bundle-max-mb` (default 100) caps the selected file payload,
 including kit files, embedded file blocks and the attached template. It excludes
 the source text, manifest, excerpt records and base64 overhead. Kit files are

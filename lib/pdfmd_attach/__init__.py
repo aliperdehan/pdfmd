@@ -220,6 +220,23 @@ def layout_path(base: Path, item: Path) -> str:
     return inside
 
 
+def reference_path(base: Path, name: str) -> Path | None:
+    """Follow a written reference before collapsing parent steps."""
+    written = base / name
+    try:
+        if not written.is_file():
+            return None
+        normalised = Path(os.path.abspath(written))
+        if ".." in written.parts:
+            actual = written.resolve(strict=True)
+            if actual != normalised.resolve():
+                folder = base.resolve()
+                return base / actual.relative_to(folder) if actual.is_relative_to(folder) else actual
+        return normalised
+    except (OSError, RuntimeError, ValueError):
+        return None
+
+
 def referenced_images(text: str, base: Path, latex: bool = False) -> list[Path]:
     """Files the text points at as images (local, existing), in order: Markdown
     `![](...)` and `<img>`, and raw LaTeX `\\includegraphics{...}` (in a Markdown file's
@@ -230,16 +247,16 @@ def referenced_images(text: str, base: Path, latex: bool = False) -> list[Path]:
         target = (match.group(1) or match.group(2) or "").split("#")[0].split("?")[0]
         if not target or "://" in target or target.startswith(("data:", "mailto:")):
             continue
-        path = Path(os.path.abspath(base / urllib.parse.unquote(target)))
-        if path.is_file() and path not in found:
+        path = reference_path(base, urllib.parse.unquote(target))
+        if path is not None and path not in found:
             found.append(path)
     for match in RAW_REFERENCE_RES[0].finditer(visible):
         target = urllib.parse.unquote(match.group(1).strip())
         if not target or "://" in target or "\\" in target:
             continue
-        for extension in ("", ".png", ".jpg", ".jpeg", ".pdf"):
-            path = Path(os.path.abspath(base / (target + extension)))
-            if path.is_file():
+        for extension in ("", ".png", ".jpg", ".jpeg", ".pdf", ".svg"):
+            path = reference_path(base, target + extension)
+            if path is not None:
                 if path not in found:
                     found.append(path)
                 break
@@ -610,12 +627,8 @@ def bundle_files(md_path: Path, parts: list[Path], preamble_files: list[Path] | 
         visible = core.strip_markdown_comments(text) if source.suffix == ".md" else text
         for token in dict.fromkeys(PATH_TOKEN_RE.findall(visible)):
             for folder in (source.parent, base):
-                try:
-                    candidate = folder / token
-                    if candidate.is_file():
-                        hits.append(candidate)
-                        break
-                except OSError:
+                if (candidate := reference_path(folder, token)) is not None:
+                    hits.append(candidate)
                     break
         for pattern in RAW_REFERENCE_RES:
             for match in pattern.finditer(visible):
@@ -623,13 +636,15 @@ def bundle_files(md_path: Path, parts: list[Path], preamble_files: list[Path] | 
                 if not target or "://" in target:
                     continue
                 for folder in (source.parent, base):
-                    hit = next((Path(os.path.abspath(folder / (target + extension)))
+                    hit = next((candidate
                                 for extension in REFERENCE_EXTENSIONS
-                                if (folder / (target + extension)).is_file()), None)
+                                if (candidate := reference_path(folder, target + extension)) is not None), None)
                     if hit is not None:
+                        if pattern is RAW_REFERENCE_RES[0] and not _attachment_contains(base, hit):
+                            outside_images.add(hit)
                         hits.append(hit)
                         break
-        for hit in hits:
+        for hit in dict.fromkeys(hits):
             if add(hit):
                 queue.append(hit)
     return found, outside

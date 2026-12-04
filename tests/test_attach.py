@@ -766,6 +766,43 @@ class BundleReach(unittest.TestCase):
         attached = self.attach(document)
         self.assertEqual(stored_files(attached), {"files/tex/fig.tex", "files/tex/raw.tex", "files/data/x.csv"})
 
+    def test_referenced_bundle_omits_extensionless_graphics_outside_its_document_folder(self):
+        project = self.root / "project"
+        document = project / "chapter" / "doc.md"
+        document.parent.mkdir(parents=True)
+        (project / "shared").mkdir()
+        outside = project / "shared" / "figure.svg"
+        outside.write_text("<svg/>\n", encoding="utf-8")
+        inside = document.parent / "local.svg"
+        inside.write_text("<svg/>\n", encoding="utf-8")
+        names = ["../shared/figure", outside.with_suffix("").as_posix()]
+        if os.name == "nt":
+            names.append(str(outside.with_suffix("")))
+        for name in names:
+            with self.subTest(name=name):
+                document.write_text(f"\\includegraphics{{{name}}}\n\n\\includegraphics{{local}}\n", encoding="utf-8")
+                kept, skipped = pdfmd.bundle_files(document, [], [], "referenced", set(), document.with_suffix(".pdf"),
+                                                  [], reach=project)
+                self.assertEqual([item.name for item in kept], [inside.name])
+                self.assertEqual([Path(item).resolve() for item in skipped], [outside.resolve()])
+
+    @unittest.skipUnless(can_symlink(), "needs symbolic links")
+    def test_parent_step_after_a_graphic_directory_link_uses_the_resolved_target(self):
+        project = self.root / "project"
+        document = project / "chapter" / "doc.md"
+        document.parent.mkdir(parents=True)
+        nested = project / "shared" / "nested"
+        nested.mkdir(parents=True)
+        (document.parent / "alias").symlink_to(nested, target_is_directory=True)
+        outside = nested.parent / "figure.svg"
+        outside.write_text("<svg id='outside'/>\n", encoding="utf-8")
+        (document.parent / "figure.svg").write_text("<svg id='other'/>\n", encoding="utf-8")
+        document.write_text(r"\includegraphics{alias/../figure}" + "\n", encoding="utf-8")
+        kept, skipped = pdfmd.bundle_files(document, [], [], "referenced", set(), document.with_suffix(".pdf"),
+                                          [], reach=project)
+        self.assertEqual(kept, [])
+        self.assertEqual([Path(item).resolve() for item in skipped], [outside.resolve()])
+
     @unittest.skipIf(os.name == "nt", "creating symlinks on Windows requires additional privileges")
     def test_bundle_and_csv_collection_skip_a_link_outside_the_project(self):
         project = self.root / "project"

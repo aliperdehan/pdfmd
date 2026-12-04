@@ -1,4 +1,5 @@
 # Design: trust and security (draft 1, public-safe body)
+True as of pdfmd 3.34.498 (2026-12-04; bundle paths for extensionless graphics).
 True as of pdfmd 3.34.495 (2026-12-04; decoded restore budgets and manifest validation).
 True as of pdfmd 3.34.494 (2026-12-04; cache record checks at each write or prune).
 True as of pdfmd 3.34.491 (2026-12-04; CSV path permission and sheet-map validation).
@@ -85,6 +86,8 @@ include each additional destination named by `also:`. Restoring a binary
 block preserves its bytes and aliases. Restore validates source manifest
 fields before using them.
 Project bundle collection checks where file links resolve before reading them.
+Its graphic check covers extensionless LaTeX references surfaced by the
+generic scan. Such graphics must resolve inside the document folder.
 
 The table measurement reader checks the same confined regular-file rule in
 Python and in the Lua filter's readback. Invalid entries fall back to character

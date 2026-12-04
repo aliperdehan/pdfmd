@@ -1,5 +1,13 @@
 # Changelog — pdfmd.py
 
+## v3.34.498 — 2026-12-04
+
+Pre-edit state: commit `fa09ce16`. The generic referenced-bundle scan could keep
+an outside graphic when the graphics-only scan missed its extensionless name.
+Check the graphic boundary on the generic route too, and resolve links before
+collapsing parent steps. Tests cover an extensionless SVG named by a parent
+path or an absolute path, the in-folder case and a parent step through a link.
+
 ## v3.34.497 — 2026-12-04
 
 Pre-edit state: commit `c2f87542`. [tables] A GFM raw div starting a nested list item
