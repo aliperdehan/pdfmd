@@ -2450,7 +2450,7 @@ the page. pdfmd reads it as a pipe table instead. Six spellings are repaired:
 - **Box-drawing tables** (`┌─┬─┐ │ ├─┼─┤ └─┴─┘`; double, rounded and heavy lines): what a terminal, Rich, pandas or tabulate prints.
   A rule with `═` or `━` under the first row is the header rule. When a single title cell sits above a rule that
   opens several columns, the title becomes a header spanning those columns. Complete boxes pasted onto one line work
-  too, including the equivalent `+---+` shape with `|` dividers. Boxes can sit in a list or blockquote.
+  too, including wrapped cell lines and the equivalent `+---+` shape with `|` dividers. Boxes can sit in a list or blockquote.
 - **psql output**: `id | name`, a rule `----+------`, the rows, and the `(2 rows)` line, which goes with the table.
 - **MySQL console output**: a real grid table (`+----+------+`) with no header rule and three rules only. Pandoc reads its body
   lines as one row, so pdfmd takes each line as a row. A body line with an empty first cell (a wrapped line of a real grid table)

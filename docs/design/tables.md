@@ -1,4 +1,5 @@
 # Design: tables (PILOT, third version)
+True as of pdfmd 3.34.524 (2026-12-05; wrapped lines in flattened box tables).
 True as of pdfmd 3.34.523 (2026-12-05; captions in quotes and lists).
 True as of pdfmd 3.34.522a (2026-12-05; table reference and executable examples).
 True as of pdfmd 3.34.521 (2026-12-05; NotebookLM box tables and saved box repairs).
@@ -57,7 +58,8 @@ All work on an in-memory COPY of the assembled text, never the file; they skip c
 - ASCII "grid" tables with no inner `+` (what NotebookLM-style tools write) are repaired into pipe tables: `table-ascii: repair|note|off`, default `repair` with a WARN (3.31.47). Valid grid tables are left alone EXCEPT the MySQL-shaped case (a body line with an empty first cell protects the grid table from the MySQL exception, 3.31.48; re-audit 2026-12-02). Rows = cell lines joined with a space; first row = header; a differing cell count is fitted to the header with a warning. The pipe-row repair is separate. [exists]
 - Unicode boxes with a single title above a rule that opens several columns become pipe tables with a spanning header.
   The strict corner and rule scan accepts a flattened box with one rule per row, including the corresponding ASCII
-  spelling. It works relative to quotes and lists, and ignores dividers inside code spans. Builds put the title into
+  spelling. The rule fixes the column count, so paired outer bars can separate wrapped cell lines.
+  It works relative to quotes and lists, and ignores dividers inside code spans. Builds put the title into
   the existing cell-span carrier independently of the cell-tag setting. `--fix-tables` saves the span as public cell
   tags. The repair follows `table-ascii` in both paths.
 - `--extract-tables` (to `.csv` blocks), `--expand-tables`, `--fix-tables` (writes the normalised source, backup folder, `--dry-run` diff, VS Code task "pdfmd: fix tables"). [exists]
@@ -193,7 +195,6 @@ even without an attribute line.
 2. Exact row heights, justification and source-writing tools for cell tags (section 6).
 4. `table-keep` tiers (section 7, N144).
 5. `measure` for Word/ODT, then as default at 4.0.
-6. Re-try the thin features against unusual input when the documentation programme writes them up (TODO "Revise the thin features", 3el/3dg).
 
 ## 8b. Decisions pending (format: question / options / recommendation / what it blocks). Never mixed into "Current truth".
 1. Tier A orphan/widow control for every table (LaTeX): default on or off? Options: on (never strand one body row; breaks nothing but changes page breaks of existing documents), opt-in. Recommendation: opt-in until 4.0's defaults list. Blocks: `table-keep` redesign.

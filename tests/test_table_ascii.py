@@ -163,6 +163,12 @@ class Forms(unittest.TestCase):
                 self.assertEqual(lines[-1], "| 2 | café &#x03B1; |")
         self.assertIn("Dispersals (\\~50m) next `a│b`", self.table(NOTEBOOK)[0][2])
 
+    def test_flattening_a_wrapped_row_keeps_each_cells_continuation(self):
+        flat = " ".join(NOTEBOOK.splitlines())
+        lines, repairs = self.table(flat)
+        self.assertEqual(lines, self.table(NOTEBOOK)[0])
+        self.assertEqual(len(repairs), 1)
+
     def test_heavy_double_and_flat_ascii_boxes_have_the_same_title(self):
         variants = (
             str.maketrans("┌─┐│├┬┤┼└┴┘", "┏━┓┃┣┳┫╋┗┻┛"),
@@ -396,9 +402,9 @@ class Build(unittest.TestCase):
     def test_notebook_tables_keep_a_spanning_title_in_three_writers(self):
         paths = {"html": "out.html", "latex": "out.tex", "docx": "out.docx"}
         markers = {"html": 'colspan="2"', "latex": r"\multicolumn{2}", "docx": '<w:gridSpan w:val="2"'}
-        for source in (NOTEBOOK, NOTEBOOK_FLAT):
+        for source in (NOTEBOOK, NOTEBOOK_FLAT, " ".join(NOTEBOOK.splitlines())):
             for writer, name in paths.items():
-                with self.subTest(writer=writer, flattened=source == NOTEBOOK_FLAT):
+                with self.subTest(writer=writer, flattened="\n" not in source, wrapped="next" in source):
                     document = self.root / "notebook.md"
                     document.write_text(source, encoding="utf-8")
                     out = self.root / name
@@ -419,6 +425,8 @@ class Build(unittest.TestCase):
                     self.assertNotIn("&amp;amp;", result)
                     self.assertNotIn("│ 2", result)
                     self.assertNotIn("<pc", result)
+                    if "next" in source:
+                        self.assertIn("a│b", result)
 
     def test_box_spans_survive_cell_align_off_and_a_literal_fence_in_a_gfm_div(self):
         document = self.root / "notebook.md"

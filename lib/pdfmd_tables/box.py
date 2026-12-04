@@ -81,7 +81,7 @@ def source_lines(text: str, reader: str | None) -> list[BoxLine]:
             for line, outer, inner, (end, continuation, starts) in zip(lines, visible, relative, prefixes)]
 
 
-def cells(text: str, visible: str, bars: str) -> list[str] | None:
+def cell_lines(text: str, visible: str, bars: str, columns: int | None = None) -> list[list[str]] | None:
     """Split on visible dividers, keeping Markdown in the original substrings."""
     # Tighten the ends against the source, so masked code cannot serve as padding.
     text = text.rstrip()
@@ -91,7 +91,20 @@ def cells(text: str, visible: str, bars: str) -> list[str] | None:
     dividers = [i for i in range(start, len(text)) if visible[i] in bars and not escaped_opener(text, i)]
     if len(dividers) < 2 or dividers[-1] != len(text) - 1:
         return None
-    return [text[left + 1:right].strip() for left, right in zip(dividers, dividers[1:])]
+    stride = len(dividers) if columns is None else columns + 1
+    if len(dividers) % stride:
+        return None
+    lines = []
+    for offset in range(0, len(dividers), stride):
+        # A flattened wrap has a closing and an opening bar with only
+        # whitespace between them, at the boundary fixed by the rules.
+        if offset:
+            gap = text[dividers[offset - 1] + 1:dividers[offset]]
+            if not gap or not gap.isspace():
+                return None
+        row = dividers[offset:offset + stride]
+        lines.append([text[left + 1:right].strip() for left, right in zip(row, row[1:])])
+    return lines
 
 
 def flattened(line: BoxLine, index: int) -> Box | None:
@@ -102,21 +115,19 @@ def flattened(line: BoxLine, index: int) -> Box | None:
     kinds = [rule.lastgroup for rule in rules]
     if kinds != (["ascii"] * len(rules) if ascii_box else ["r0", *(["r1"] * (len(rules) - 2)), "r2"]):
         return None
+    head_width = rule_columns(rules[0])
+    width = rule_columns(rules[1]) if head_width == 1 and len(rules) > 2 else head_width
+    if any(rule_columns(rule) != width for rule in rules[1:]):
+        return None
     groups = []
-    for left, right in zip(rules, rules[1:]):
+    for section, (left, right) in enumerate(zip(rules, rules[1:])):
         start, end = left.end(), right.start()
-        row = cells(line.text[start:end], line.visible[start:end], "|" if ascii_box else VERTICAL)
-        if row is None:
+        wraps = cell_lines(line.text[start:end], line.visible[start:end], "|" if ascii_box else VERTICAL,
+                           width if section else head_width)
+        if wraps is None:
             return None
-        groups.append([row])
-    box = Box(rules, groups, index + 1)
-    width = box.spanning_columns() or rule_columns(rules[0])
-    merged = box.spanning_columns() > 0
-    if any(rule_columns(rule) != width for rule in rules[1 if merged else 0:]):
-        return None
-    if any(len(group[0]) != (1 if merged and i == 0 else width) for i, group in enumerate(groups)):
-        return None
-    return box
+        groups.append(wraps)
+    return Box(rules, groups, index + 1)
 
 
 def match_box(lines: list[BoxLine], start: int) -> Box | None:
@@ -148,8 +159,8 @@ def match_box(lines: list[BoxLine], start: int) -> Box | None:
                     return None
                 return box
             group = []
-        elif (row := cells(line.text, line.visible, VERTICAL)) is not None:
-            group.append(row)
+        elif (rows := cell_lines(line.text, line.visible, VERTICAL)) is not None:
+            group.extend(rows)
         else:
             return None
     return None

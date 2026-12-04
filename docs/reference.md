@@ -2731,8 +2731,8 @@ and dash counts in the saved source continue to express the original proportions
 `table-ascii: repair` (the default) also reads closed box-drawing tables, including heavy, double and
 rounded boxes. For a box with a single title over a rule that opens several columns, the title becomes
 a spanning header. A complete box pasted on one line can use Unicode box drawing or `+---+` rules and
-`|` dividers. The flattened form needs a rule between each row and matching column counts. Wrapped
-cell lines in a multiline title box are joined with a space. Cell text keeps Markdown escapes and entities
+`|` dividers. The flattened form needs a rule between rows and matching column counts. A wrapped
+cell keeps its text when the paste retains each line’s opening and closing bar. Cell text keeps Markdown escapes and entities
 for the reader. List and blockquote prefixes and literal code are preserved.
 
 `table-ascii: note` reports the box and leaves it as written. `table-ascii: off` skips the scan.

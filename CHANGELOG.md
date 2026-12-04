@@ -1,5 +1,13 @@
 # Changelog — pdfmd.py
 
+## v3.34.524 — 2026-12-05
+
+Pre-edit state: commit `f4f6d9ce`. [tables] A flattened box with wrapped cells carries
+both outer bars at every former line break. Use the column count in the rules and the
+space between those two bars to recover the wrapped lines. The regression compares
+the repaired source before and after flattening, including an inline code bar. HTML,
+LaTeX and Word keep the wrapped cell and title on Pandoc 3.13 and 3.1.3.
+
 ## v3.34.523 — 2026-12-05
 
 Pre-edit state: commit `47f803e5`. [tables] A hand-typed caption in a quote or at the
