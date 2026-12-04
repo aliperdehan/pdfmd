@@ -556,6 +556,7 @@ The setting is also in `--setup`. With Pandoc 3.8.2 or later a caption can carry
 
 Copy the whole box, including its corners. pdfmd also reads the box when the paste puts it on one line:
 
+<!-- table example: box -->
 ```markdown
 ┌──────────────────┐ │ Results &amp; notes │ ├────┬────┤ │ Mass │ 0.18 │ └────┴────┘
 ```

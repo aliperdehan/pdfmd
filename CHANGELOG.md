@@ -1,5 +1,14 @@
 # Changelog — pdfmd.py
 
+## v3.34.522a — 2026-12-05
+
+Pre-edit state: commit `0b516e35`. [tables] Document the settings inventory, including
+cell tags, per-table dimensions, caption switches, table keeping, foreign repair and
+spreadsheet input. Correct the CSV display-cap and MySQL grid exceptions, and run ten
+worked examples from the reference and recipes through the checkout in the docs
+consistency test. The HTML examples cover both supported Pandoc versions. No shipped
+code changed.
+
 ## v3.34.522 — 2026-12-05
 
 Pre-edit state: commit `d3c7e455`. [tables] When a pipe table started a list item,

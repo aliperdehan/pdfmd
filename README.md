@@ -2425,6 +2425,9 @@ pdfmd-options:
 
 Every key is also a `--setup` row, at the config and folder levels.
 
+See the [table reference](docs/reference.md#pandoc-markdown-table-forms) for worked examples
+of the table forms, width modes and guards, measured widths, and row styles.
+
 #### Text tables Pandoc cannot read
 
 Asked for "a table in plain text", chat models (NotebookLM, among others) write something like this:

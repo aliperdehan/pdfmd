@@ -1894,9 +1894,11 @@ and a relative `file=` is found beside the document, not only in Pandoc's
 working folder). Delimiter is auto-detected (v3.27.5: the one of , ; tab |
 that splits the first 20 records evenly, parsed as CSV, the extension's own -- tab for .tsv,
 else comma -- on a tie; a WARN when it is not the extension's), or set
-with a `delimiter="..."` attribute or `csv: {delimiter: ...}`; a cut table
-keeps its first and last rows and columns with a row/column of an ellipsis
-between them (`cut="head"` / `csv: {cut: head}`: the first ones only);
+with a `delimiter="..."` attribute or `csv: {delimiter: ...}`. With `cut="ends"` (the default),
+the table keeps the first entries and the last ⌊√cap⌋, with an ellipsis between them.
+A cap below three keeps only the first entries. `cut="head"` or `csv: {cut: head}` keeps only the
+first entries for any cap. For example, a cap of seven keeps five from the start and two from the end.
+
 the first row is treated as a header
 unless `header="false"`. Capped at 10 rows and 7 columns by default (for every
 table: --csv-rows/--csv-cols, `pdfmd-options: {csv: {rows, cols, header, reader}}`
@@ -1906,7 +1908,9 @@ cap) -- so an accidentally-huge CSV doesn't produce a many-page table
 nobody intended; a truncated table gets both a one-line `WARN` (naming
 how many of how many rows/columns were kept) and a note printed
 directly under the table itself, in the rendered output, not just on
-the compiling terminal. A `.csv` div with neither `file=` nor data, or one
+the compiling terminal. The note accepts `short` (default), `full` (adds advice), or `off`
+through `note=`, `--csv-note` or `csv: {note: ...}`. `--setup` covers the display caps, delimiter,
+cut and note. Set `header` and `reader` in metadata or on a div. A `.csv` div with neither `file=` nor data, or one
 naming a file that can't be opened, gets a `WARN` and is left empty
 rather than failing the whole compile. Inline data may sit in the bare
 `::: csv` (no braces; `file=` and `align=` need them); `pdfmd-options: {csv: off}` (the short
@@ -1918,7 +1922,7 @@ v3.25.1: the data may be written inside the div, in a fenced code block
 (read verbatim: nothing in it is Markdown) or as plain lines; `file=` wins
 when both are there. The delimiter is a character or its name (`comma`,
 `semicolon`, `tab`, `pipe`, `space`, `colon`), else the extension's, else
-guessed from the first line (, ; tab |). Alignment: `align="lcr"` or
+guessed from the first records. Alignment: `align="lcr"` or
 `align="left,centre,right"`, or a second row of `---`, `:--`, `:-:`, `--:` (a
 separator row, as in a pipe table; the attribute wins; `separator="none"`
 keeps such a row as data). `widths="5,1,1"` gives relative column widths,
@@ -1946,6 +1950,31 @@ inside a fenced code block as a literal example is never mistaken for
 the real thing -- a raw-text approach keyed on some other character
 would not have that guarantee.
 
+A `.csv` div can also read a sheet from `.xlsx`, `.xlsm`, `.xls` or `.ods`. Reader availability
+depends on the installed spreadsheet libraries and the LibreOffice fallback. Omit `sheet` to use
+the first sheet, give a name with `sheet="Run 2"`, or count from 1 with `sheet=2`. LibreOffice's
+fallback accepts sheet numbers. The converter reads cell values.
+
+<!-- table example: csv -->
+````markdown
+::: {.csv delimiter="semicolon" widths="30%,*" align="lr" caption="Results"}
+```
+Sample;Reading
+A;3.8
+B;
+```
+:::
+````
+
+Use the same div with `file=` to read these fields from disk. The spreadsheet example expects
+a workbook named `results.xlsx` with a sheet called `Run 2`.
+
+<!-- table example: spreadsheet -->
+```markdown
+::: {.csv file="results.xlsx" sheet="Run 2" caption="Second run"}
+:::
+```
+
 ## Code blocks and inline code (v3.25.3; pdfmd_lua/code.lua, LaTeX engines)
 
 Long code lines wrap at the margin (fvextra's breaklines, breaking anywhere when there is no space; a block with
@@ -1972,7 +2001,9 @@ writes the data inside the block instead), with the caption as `caption="..."` (
 `rows=all`/`cols=all` when the table is over the 10 x 7 cap and `separator=none` when its first data row is
 all dashes. The files are named from the captions, else `table1`, `table2`... by position (`--table-names a,b,c`
 names them all; the count must match, or it is an error); a file that exists with other content is never
-overwritten. Before anything is written Pandoc reads the old and the new document (the CSV filter applied) and
+overwritten. Use `--table-numbers 2,4-5` to select tables by position, counting from 1.
+`--extract-inline-csv` also moves inline CSV data out to files. A `<!-- pdfmd: ignore -->` immediately
+above a table or div, or under its caption, excludes it from conversion. Before anything is written Pandoc reads the old and the new document (the CSV filter applied) and
 the two must give the same tables; the old document is copied to the backup folder first (see below). Tables
 Pandoc cannot write as CSV (several lines of block content in a cell, spans, no header row) are left with the
 reason. `pdfmd --expand-tables doc.md` is the reverse: every `.csv` block, all its rows, becomes a pipe table
@@ -2680,6 +2711,18 @@ keep their blockquote prefixes, including on inserted rows. An ATX heading ends 
 when the heading contains a pipe or starts at the indentation of a continued list item. Selected sections of a part keep their original boundaries through
 pipe and ASCII repairs. Repairs warn with
 the original line number. Set the default with `--setup` or override it for a run with `--table-repair MODE`.
+
+<!-- table example: repair -->
+```markdown
+---
+pdfmd-options: {table-repair: widest}
+---
+
+| Name | Value |
+| --- | --- |
+| Sample | 7 | Retained |
+```
+
 `pdfmd --fix-tables FILE` saves these separator and row repairs to the named file with a backup. Add `--dry-run`
 to see the diff. Use `--table-repair header` or `--table-repair widest` to save row repairs. Alignment colons
 and dash counts in the saved source continue to express the original proportions for the reader.
@@ -2695,6 +2738,41 @@ for the reader. List and blockquote prefixes and literal code are preserved.
 `table-ascii: note` reports the box and leaves it as written. `table-ascii: off` skips the scan.
 `--fix-tables` uses the same setting and saves a pipe table with regular `<<` tags for a spanning title.
 
+The same setting covers loose ASCII borders, psql and MySQL output, Org tables, and equal-length
+`|` rows with outer bars and a missing separator. With `#+CAPTION:` and `#+NAME: tbl:id` above an
+Org table, Pandoc Markdown reads the resulting caption. Org alignment cookies such as `<r10>`
+or an `#+ATTR_HTML: :align lr` set alignment. Spreadsheet formulas in `#+TBLFM:` are dropped
+with a warning because the rendered cells already hold their values. These foreign-table
+repairs fit rows to the header with a warning for each mismatch. The `table-repair` setting
+governs the separate pipe-row repair.
+
+### Pandoc Markdown table forms
+
+Use `--from markdown` to choose Pandoc's reader for grid, simple and multiline tables. A
+grid table can express spans and blocks inside cells. Alignment and widths come from each
+form's own syntax.
+
+<!-- table example: pandoc -->
+```markdown
++--------+-------+
+| Grid   | Value |
++========+=======+
+| Full-width     |
++--------+-------+
+
+Simple    Value
+--------  -----
+Plain     3
+
+----------------
+Multiline Value
+--------- ------
+First     Red
+
+Second    Blue
+----------------
+```
+
 Pipe-table column widths (v3.25.0): a `---|---` separator says nothing about the columns, so a table whose
 lines run long is laid out by pdfmd_lua/table_width.lua -- the widths that give the fewest lines within the text
 width, each column at least as wide as its longest word -- and a table that fits is left at its natural width.
@@ -2707,6 +2785,7 @@ when a longer separator would cross Pandoc's reader column limit. Its pre-pass u
 when it cannot resolve a positive integer limit from the selected Pandoc options.
 v3.31.0: a chosen column too narrow for its longest word (a word of up to 16 characters) is widened to it and the
 other columns give up the room (`column-word-floor: off` for a table where breaking a word is meant).
+`table-word-floor` is an alias. Set the protected word length with `column-word-floor-limit`.
 With `column-word-ceil: on` (the default), a chosen column wider than its longest cell plus `column-ceil-margin`
 gives the excess room to columns with cells that need it. The default margin is `25%` of the line. Use a percentage
 or a fraction from 0 to 1. `0`, `off` or `column-word-ceil: off` disables the ceiling. Use `{word-ceil=off}` or
@@ -2730,13 +2809,8 @@ column sizes with a separate attribute line below the pipe table or its caption.
 for one column or `widths="25% 3cm * auto"` for a list inside the braces. This also works with older
 Pandoc. The width filter ignores a non-mapping `pdfmd-options` block and uses the remaining width
 settings. `--no-auto tablewidth` switches the filter off.
-`pdfmd-options: {column-widths: keep}` preserves the widths Pandoc read. The same setting works in the config
-or `--setup`. The older name is `table-widths`. With LaTeX balancing, `force` ignores the dashes and balances every
-table. A table's own `{widths=keep}` or `{widths=force word-floor=off}` after its caption wins.
-The width filter ignores a non-mapping `pdfmd-options` value and uses the remaining width settings.
 Pandoc merges metadata first, so front matter with `pdfmd-options: false` replaces the
 `pdfmd-options` map from linked metadata, including any `column-widths: keep` in that map.
-`--no-auto tablewidth` switches the filter off.
 
 Typst, HTML, EPUB, Word and ODT use their default sizing when Pandoc's Markdown reader gives a pipe table equal
 full-width columns. Unequal widths, fixed CSV widths and explicit percentages from the table attribute line still
@@ -2746,15 +2820,96 @@ columns. See [the table attribute line](../README.md#a-tables-attribute-line-wid
 writer details. The Word and OpenDocument office filter can size default columns to their contents. Typst PDF
 builds can opt in to measured balancing below.
 
-Use `&t&`, `&m&` and `&b&` to align a cell vertically in LaTeX (with tabularray), HTML, Typst, Word and ODT.
-In those writers `{height=1cm row2.height=2cm}` gives the table's rows a minimum height, with an override for row 2.
-Rows are counted from the header. Taller content can increase the row height.
+### Cell tags and the attribute line
+
+In a pipe table, `l`, `r` and `c` align a cell horizontally. `t`, `m` and `b` align it
+vertically. An arrow `<<`, `>>`, `^^` or `vv` points to the owner of a merged cell. Chains
+must form a rectangle. Text in a covered cell is added to the owner with a warning.
+Write tags as `&mc&`, `&merge-up,top&`, or `<merge-up, top>`. A cell containing only an
+arrow needs no brackets. `table-tag-brackets` defaults to `[angle, amp]`. Add `brace` for
+`{...}` or `guillemet` for `«...»`. Escaping the opening delimiter keeps the tag literal.
+Code and maths keep their contents.
+
+The cascade starts with the cell tag, then the table attribute line's row and column
+settings, then the separator's colons. Table-wide `align=` and `valign=` on that line
+supply the next defaults. `table-align` and `table-valign` set the document defaults.
+`cell-align: off` leaves tags and the attribute line as text. These keys have `--setup`
+rows. Grid tables use Pandoc's own syntax, and the no-Pandoc renderer leaves pipe tags
+and the attribute line as text.
+
+<!-- table example: tags-and-widths -->
+```markdown
+| Sample | Result | << |
+|:-------|-------:|---:|
+| &mc& A | 7      | 8  |
+
+{width=80% widths="3cm * 25%" col3.width=2cm row2.height=1.5cm}
+```
+
+The first row has a spanning header. LaTeX uses tabularray for vertical alignment, absolute
+sizes and row minima when the package is available. HTML, Typst, Word and ODT express those
+settings in their native table layout. Row 1 is the header, and a taller cell can grow a row
+past its minimum. Setting `table-valign` supplies a vertical default for every table. In the
+LaTeX route tabularray tables reach later filters as raw LaTeX. Spans in the Markdown output
+are written back as tags. The Pandoc 3.1.3 Typst writer flattens spans.
+
+### Captions and labels
+
+Pandoc Markdown reads `: Caption` or `Table: Caption` next to a table. With
+`table-captions: on`, pdfmd can also take a paragraph consisting of one bold span
+directly above or below an uncaptioned table. The default `note` reports a candidate.
+`off` disables detection. `table-caption-label: strip` (default) removes a typed
+label and number. `keep` preserves them. `table-caption-need-label: on` (default)
+requires a label such as Table or the equivalent in the document language. `off`
+allows any adjacent bold paragraph. Add labels with `table-caption-words`.
+For GFM, set `table-caption-colon-words` to accept a `: Caption` paragraph up to that
+word count. The default is zero. These keys have `--setup` rows.
+
+<!-- table example: caption -->
+```markdown
+---
+pdfmd-options: {table-captions: on}
+---
+
+**Table 1: Readings by sample** {#tbl:readings}
+
+| Sample | Reading |
+| --- | --- |
+| A | 7 |
+```
+
+The bold caption's trailing identifier is carried to the table. Pandoc Markdown
+caption attributes such as `{widths=keep}` need Pandoc 3.8.2 or newer.
+
+### Keeping short tables together
+
+`--table-keep N` sets Pandoc's `tablekeep` metadata for a filter that reads it, such as
+nulabreport. The command line takes precedence over `pdfmd-options: {table-keep: N}`
+or its `--setup` setting, then over any existing `tablekeep` metadata. In the absence
+of a value, nulabreport's default is ten body rows. Its value zero allows page breaks.
+It can read `{.keep}`, `{.nokeep}` or `{keep=N}` for an individual table from a
+caption attribute or a CSV div. A caption's attributes take precedence.
+Nulabreport's grid style leaves its usual page breaks in place. The row count is
+a filter setting and has no Word pagination effect.
+
+<!-- table example: keep -->
+```markdown
+---
+pdfmd-options: {table-keep: 4}
+---
+
+| Trial | Result |
+| --- | --- |
+| 1 | Complete |
+```
+
+### Counting and measuring column widths
 
 `pdfmd-options: {column-estimate: count}` is the default. For LaTeX, pdfmd estimates the characters per
 line from the resolved paper and orientation, horizontal margins and font size. It divides the available
 width by 0.45 times the font size, rounding down. This assumes an average character width of 0.45 em.
 If pdfmd cannot resolve a width or a font size, it uses 95 characters. Set a different positive whole-number
-fallback with `table-chars` in `pdfmd-options`, the config or `--setup`. Measured widths use pdfmd's internal cache. A document can request measurement through `column-estimate`. Write the value in
+fallback with `table-chars` in `pdfmd-options`, the config or `--setup`. Write the fallback value in
 decimal digits, for example `120` or `"120"`. Validation follows YAML decoding. YAML decodes
 unquoted `0x78` to 120, so pdfmd accepts it. A quoted `"0x78"` is a string and is skipped.
 For one table, put
@@ -2772,6 +2927,19 @@ characters for that table and reports `table-measure-shape`. Set
 Use a mapping to set those values, or remove the scalar to inherit them.
 An invalid layered `table-chars`, `table-style` or `table-row-spacing` emits
 `table-option-invalid` and yields to the next valid value or the default.
+
+<!-- table example: measure -->
+```markdown
+---
+pdfmd-options: {column-estimate: measure}
+---
+
+| Term | Text |
+| --- | --- |
+| $x^2+y^2$ | Wide letters 漢字 and `inline code with spaces` |
+```
+
+An HTML export uses counts for this example. Build a PDF with LaTeX or Typst to measure the cells.
 
 An extra Pandoc pass uses the build's template, fonts, headers, preambles, filters and `pandoc-memory` cap. For LaTeX, the selected engine
 measures each formatted cell, its unbreakable words, the line width and twice `\tabcolsep` per column.
@@ -2817,6 +2985,26 @@ Word and ODT keep their table styling when asked for `zebra` or `rules` and emit
 note. Override the style after a table caption with `{table-style=zebra}` (Pandoc 3.8.2 or newer),
 or put the attribute on a `.csv` div. `--no-auto tablewidth` disables these styles. pdfmd skips invalid
 `table-style`, `table-row-spacing` and `table-chars` values when resolving option layers.
+
+<!-- table example: style -->
+````markdown
+---
+pdfmd-options: {table-style: zebra}
+---
+
+| Sample | Value |
+| --- | --- |
+| A | 7 |
+| B | 8 |
+
+::: {.csv table-style=rules}
+```
+Sample,Value
+C,9
+D,10
+```
+:::
+````
 
 ## Project templates, CSL and CSS
 

@@ -5,6 +5,8 @@ from __future__ import annotations
 
 import os
 import re
+import shutil
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -157,6 +159,63 @@ class Reference(unittest.TestCase):
         self.assertIn("may normalise front matter", restore)
         self.assertIn("reuses it as written", restore)
         self.assertIn("key order and comments may change", restore)
+
+
+@unittest.skipUnless(shutil.which("pandoc"), "needs Pandoc")
+class TableExamples(unittest.TestCase):
+    def test_worked_table_examples_build(self):
+        sources = {}
+        for name in ("reference.md", "recipes.md"):
+            text = (ROOT / "docs" / name).read_text(encoding="utf-8")
+            for label, _, source in re.findall(r"(?ms)^<!-- table example: ([\w-]+) -->\n(`{3,})markdown\n(.*?)^\2$", text):
+                self.assertNotIn(label, sources)
+                sources[label] = source
+        expected = {
+            "box": ('colspan="2"', 'Results &amp; notes', '>0.18<'),
+            "caption": ('id="tbl:readings"', '<caption>Readings by sample</caption>'),
+            "csv": ('<caption>Results</caption>', '>3.8<'),
+            "keep": ('>Complete<',),
+            "measure": ('<code>inline code with spaces</code>', 'Wide letters'),
+            "pandoc": ('<th>Grid</th>', 'colspan="2"', 'Plain', 'Blue'),
+            "repair": ('>Retained<',),
+            "spreadsheet": ('<caption>Second run</caption>', '>Selected<'),
+            "style": ('pdfmd-table-zebra', 'pdfmd-table-rules', 'border-bottom: thin'),
+            "tags-and-widths": ('colspan="2"', 'height: 1.5cm', 'width: 80%'),
+        }
+        self.assertEqual(set(sources), set(expected))
+        for label, markers in expected.items():
+            with self.subTest(example=label), tempfile.TemporaryDirectory() as temp:
+                project = Path(temp)
+                if label == "spreadsheet":
+                    try:
+                        import openpyxl
+                    except ImportError:
+                        self.skipTest("the spreadsheet example needs openpyxl")
+                    workbook = openpyxl.Workbook()
+                    workbook.active.append(["Other"])
+                    sheet = workbook.create_sheet("Run 2")
+                    sheet.append(["Sample", "Reading"])
+                    sheet.append(["Selected", 7])
+                    workbook.save(project / "results.xlsx")
+                    workbook.close()
+                (project / "example.md").write_text(sources[label], encoding="utf-8")
+                flags = ["--from", "markdown"] if label == "pandoc" else []
+                if label == "keep":
+                    flags.append("--verbose")
+                done = subprocess.run(
+                    [sys.executable, str(ROOT / "scripts" / "pdfmd"), "example.md", "--to", "html",
+                     "--no-stamp", "--no-backup", "--no-auto", "crossref", "-o", "out.html", *flags],
+                    cwd=project, capture_output=True, text=True, encoding="utf-8",
+                )
+                self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+                output = (project / "out.html").read_text(encoding="utf-8")
+                self.assertIn("<table", output)
+                for marker in markers:
+                    self.assertIn(marker, output)
+                if label == "keep":
+                    self.assertIn("tablekeep=4", done.stdout + done.stderr)
+                if label == "measure":
+                    self.assertIn("using count", done.stdout + done.stderr)
 
 
 if __name__ == "__main__":

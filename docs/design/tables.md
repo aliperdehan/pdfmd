@@ -1,9 +1,11 @@
-True as of pdfmd 3.34.513 (2026-12-04; GFM raw divs, list padding and quoted tables).# Design: tables (PILOT, third version)
 # Design: tables (PILOT, third version)
+True as of pdfmd 3.34.522a (2026-12-05; table reference and executable examples).
 True as of pdfmd 3.34.522 (2026-12-05; pipe tables that open a list item).
 True as of pdfmd 3.34.521 (2026-12-05; NotebookLM box tables and saved box repairs).
 True as of pdfmd 3.34.520 (2026-12-05; cell-tag filter detection after table repair).
 True as of pdfmd 3.34.519 (2026-12-04; cell tags and attribute lines inside blockquotes).
+True as of pdfmd 3.34.520 (2026-12-04; GFM raw divs, list padding and quoted tables).
+True as of pdfmd 3.34.506 (2026-12-04; shared CSV path approval and sheet-map validation).
 True as of pdfmd 3.34.497 (2026-12-04; raw GFM divs at the start of nested list items).
 True as of pdfmd 3.34.491 (2026-12-04; a rejected measurement pass falls back to count).
 True as of pdfmd 3.34.486 (2026-12-04; checked header copies in measurement).
@@ -12,8 +14,9 @@ True as of pdfmd 3.34.463 (2026-12-04; missing measurement ordinal coverage).
 Marks: [exists] = the named setting/file/test was found in the checkout by that script (says nothing about behaviour); [docs] = behaviour stated in README / docs/reference.md / the `--setup` registry; [entry] = only in an old entry, never re-checked (may be stale). An unmarked statement is from entries.
 
 What this file is: the DESIGN of how pdfmd treats tables: the decisions, the reasons, the traps, what was measured and what was refused. It is NOT the user
-manual. The manual for tables is SPLIT over three places and none is complete (checked 2026-11-30, see section 11): README.md (the `tablewidth` row of the auto-kinds table, "Cell tags", "A table's attribute line", "Text tables Pandoc cannot read", the `table-keep` paragraph, "Tables straight from a CSV file"), docs/reference.md ("Pipe-table column widths", measure, spacing, repair; "CSV/TSV table inclusion") and the
-`--setup` registry (lib/pdfmd_setup/registry.py: the DEFAULTS, the most reliable of the three). Do not duplicate their settings tables here.
+manual. The reference documents the settings and worked examples. The README describes cell tags,
+the attribute line, captions, foreign repair and CSV inputs. The `--setup` registry supplies the
+setting defaults. Section 11 tracks coverage across those sources.
 It replaces reading 3dj, 3dl, 3cf, 3ge, 3el, 3fa, 3ez (about 130 KB of entries) for anyone who is NOT retelling the story.
 Rule: state what is true NOW. When tables change, update this file in the same commit and add the new entry id in section 9.
 
@@ -53,7 +56,7 @@ All work on an in-memory COPY of the assembled text, never the file; they skip c
   Quoted fences protect pipe rows throughout the fence, including across lines with extra literal quote markers.
   A fence spelling in a GFM raw HTML div stays literal through the next container-relative blank, even
   inside a list item's quote. When list padding makes the div indented code, the entire code block stays literal.
-- ASCII "grid" tables with no inner `+` (what NotebookLM-style tools write) are repaired into pipe tables: `table-ascii: repair|note|off`, default `repair` with a WARN (3.31.47). Valid grid tables are left alone EXCEPT the MySQL-shaped case (a valid grid table whose first cell is empty is rewritten under a conservative exception, 3.31.48; re-audit 2026-12-02). Rows = cell lines joined with a space; first row = header; a differing cell count follows `table-repair` rules. [exists]
+- ASCII "grid" tables with no inner `+` (what NotebookLM-style tools write) are repaired into pipe tables: `table-ascii: repair|note|off`, default `repair` with a WARN (3.31.47). Valid grid tables are left alone EXCEPT the MySQL-shaped case (a body line with an empty first cell protects the grid table from the MySQL exception, 3.31.48; re-audit 2026-12-02). Rows = cell lines joined with a space; first row = header; a differing cell count is fitted to the header with a warning. The pipe-row repair is separate. [exists]
 - Unicode boxes with a single title above a rule that opens several columns become pipe tables with a spanning header.
   The strict corner and rule scan accepts a flattened box with one rule per row, including the corresponding ASCII
   spelling. It works relative to quotes and lists, and ignores dividers inside code spans. Builds put the title into
@@ -179,6 +182,11 @@ even without an attribute line.
   writer variable supplies the map of converted CSV files to the Lua filter.
   Extraction checks and live rendering use the same approval step. A standalone
   CSV input goes through Pandoc's CSV reader.
+- Captions: `table-captions`, `table-caption-label`, `table-caption-need-label`, `table-caption-words` and
+  `table-caption-colon-words` are listed in the reference. The caption filter consumes an adjacent single
+  bold span and can take a short colon caption under GFM. It preserves the caption's inline markup.
+- The CSV display cap is independent from table repair. The default `ends` retains the first items and
+  the last ⌊√cap⌋; caps below three and `head` keep the first items only.
 - CSV tables (`::: {.csv file=… widths=…}`, lib/pdfmd_lua/csv_table.lua): auto width unless `widths="5,1,1"`/`30%,60%` or a second data row of unequal dashes; a `widths=` count that differs from the column count is repaired: the filter accepts `*` for a free column, fills unspecified widths and WARNS (lib/pdfmd_lua/csv_table.lua; verified in the 2026-12-01 audit; that the repair never drops data in every case is still unchecked).
 
 ## 8. Open items (TODO.md "Tables line" and related; nothing is promised)
@@ -205,8 +213,11 @@ even without an attribute line.
 3dj (plan 2026-10-26: 9 decisions), 3dl (word floor/ceiling/outlier, nine additions, raw-TeX kludge), 3cf (table-keep), 3ge (measure design, mechanical choices of 2026-11-17), 3el (ASCII repair), 3fa and 3ez (cell tags, prototype answers), 3dc (`\md{}` inside cells: Markdown in a raw TeX wrapper is parsed),
 v3.34.512 (quoted cell tags), v3.34.381 (layered table and measurement notes), D207, v3.34.349 (absolute widths) and v3.34.350 (vertical layout), v3.34.350a (tag compatibility), v3.34.351 (zebra and rules), v3.34.351a (width modes), N145 (measured widths took a multiword inline-code cell as one word: fixed 3.34.54), N144 #10-13, D84 #4, D103 #5 (measure as opt-in, kludge kept as fast mode), D106 #1 (built overnight).
 
-## 11. Documentation coverage check, 2026-11-30 (input for the documentation programme; the three sources compared)
-- No VALUE contradiction found between README, reference.md and the registry for the settings that two of them mention (`column-outlier` 2/4/30, `column-word-floor-limit` 16, `table-chars` 95, `table-colons` ignore, `column-ceil-margin` 25 %, `table-row-spacing` 1.4, `table-style` off). This was a sample check, not exhaustive.
-- COVERAGE GAPS: README lacks `column-word-ceil`, `column-ceil-margin`, `table-repair`, `column-estimate`/measure. reference.md lacks ASCII-table repair (`table-ascii`), `table-keep`, `cell-align`, `table-valign`, `table-tag-brackets`, `table-caption-colon-words`. `--help all` lacks cell tags and the attribute line.
-- `tests/test_docs_consistency.py` passes (10 tests) and does NOT catch any of this: it checks drift of certain lists, not that every setting appears in every document that should carry it.
-- So when the docs programme generates the reference from the registries (TODO "Documentation programme"), this table is the checklist of what each source is missing.
+## 11. Documentation coverage (2026-12-05)
+
+The reference covers the table settings in the setup inventory, including the two width aliases,
+pipe and foreign repair, cell tags and row minima, caption detection, filter-specific table keeping,
+and CSV display and spreadsheet options. The recipes include a flattened box example. A docs consistency
+test builds the marked examples in the reference and the box recipe with the checkout's pdfmd.
+The Pandoc grid, simple and multiline forms share one example. The HTML measure example exercises
+the documented count fallback. Engine measurement is covered by the table measurement tests.
