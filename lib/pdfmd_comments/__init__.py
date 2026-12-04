@@ -69,13 +69,15 @@ def scan_comment_line(line: str, carried: str = "") -> tuple[str, bool, str | No
 def strip_markdown_comments(text: str) -> str:
     """``text`` without its HTML comments (see the comment above)."""
     out: list[str] = []
-    lines = text.splitlines(keepends=True)
-    start = 0
-    front = re.match(r"^---[ \t]*\n.*?\n(?:---|\.\.\.)[ \t]*(?:\n|$)", text, re.DOTALL)
+    front = core.LEADING_FRONT_MATTER_RE.match(text)
     if front:
-        start = len(front.group(0).splitlines(keepends=True))
-        out.extend(lines[:start])
-    fence: tuple[str, int] | None = None     # (character, length) of the open code fence
+        out.append(front[0])
+        text = text[front.end():]
+    fenced_lines: set[int] = set()
+    if "```" in text or "~~~" in text:
+        from pdfmd_check.lint import mask_code
+
+        mask_code(text, container_fences=True, fenced_lines=fenced_lines)
     open_comment: tuple[str, list[str]] | None = None   # (kept prefix, raw lines) of a comment still open
     in_list = indented_code = False
     source_blank = True                      # the previous SOURCE line was blank
@@ -87,7 +89,7 @@ def strip_markdown_comments(text: str) -> str:
         if emitted_blank:
             skip_blank = True
 
-    for line in lines[start:]:
+    for number, line in enumerate(text.splitlines(keepends=True), 1):
         if open_comment is not None:
             prefix, raw = open_comment
             raw.append(line)
@@ -114,12 +116,8 @@ def strip_markdown_comments(text: str) -> str:
             else:
                 drop_line()
             continue
-        if fence is not None:
+        if number in fenced_lines:
             out.append(line)
-            match = core.FENCE_RE.match(line.rstrip("\r\n"))
-            if (match and match.group("fence")[0] == fence[0] and len(match.group("fence")) >= fence[1]
-                    and not match.group("rest").strip()):
-                fence = None
             emitted_blank = source_blank = False
             continue
         if not line.strip():
@@ -132,12 +130,6 @@ def strip_markdown_comments(text: str) -> str:
             indented_code = False
             continue
         skip_blank = False
-        match = core.FENCE_RE.match(line.rstrip("\r\n"))
-        if match and not (match.group("fence")[0] == "`" and "`" in match.group("rest")):
-            fence = (match.group("fence")[0], len(match.group("fence")))
-            out.append(line)
-            emitted_blank = source_blank = False
-            continue
         deep = line.startswith(("    ", "\t"))
         if LIST_ITEM_RE.match(line):
             in_list = True

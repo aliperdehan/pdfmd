@@ -1097,8 +1097,8 @@ comes back as the files it was made from (`01-metadata.yaml`, ...).
 (v3.22.0) drop every `<!-- -->` comment from the build’s own text as well as the assembled file (and, from
 the next releases, from the source attached to a PDF), for notes to oneself
 that should not travel: reviewer remarks, drafts, the BUILD NOTES block. A
-comment inside a fenced or indented code block or an inline code span is
-text and stays, as does an escaped opener. YAML front matter and pdfmd's own markers
+comment inside fenced or indented code stays literal, including inside quoted fences.
+Inline code spans and escaped openers also stay. YAML front matter and pdfmd's own markers
 stay (`<!-- pdfmd-... -->`, `<!-- pagebreak -->`, `<!-- toc -->`, `<!-- appendix -->`). A comment alone on its
 line takes the line (and a blank line it leaves doubled) with it; one in a
 sentence takes one of the spaces around it. The command line wins over the
@@ -1171,7 +1171,9 @@ external data the text points at beside the restored file or carry it with
 `--bundle`. `--list` shows what the PDF carries and writes nothing.
 (v3.22.6) The images the Markdown points at need no bundle: the PDF holds
 every picture it drew, and the manifest records which is which (by size and
-order; a JPEG by its bytes). Restore takes them out: a JPEG byte for byte, a
+order; a JPEG by its bytes). The attachment skips image paths outside its
+project root, including symlinks whose targets are outside, and lists them in
+one `attachment-outside` note. Restore takes the recorded images out: a JPEG byte for byte, a
 PNG or other raster as a PNG of the PDF's pixels (alpha kept, the file is
 not the original's), an SVG or PDF figure as a one-page vector PDF -- a
 restored `fig.svg` is `fig.pdf`, and the restored Markdown points at it

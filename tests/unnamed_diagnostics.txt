@@ -18,7 +18,6 @@ lib/pdfmd_assemble/__init__.py	ffb3df060e04165b	emit("note", None, "NOTE  not em
 lib/pdfmd_assemble/embed.py	e9dcded2219a2777	emit("warning", None, f"WARN  {core.display_path(md_path)}: the embedded Lua filter '{label}' was not run: "
 lib/pdfmd_assemble/named.py	07ba7d95d0a8da30	emit("warning", None, f"WARN  {core.display_path(document)}: the Lua filter it names, {name!r}, was not found "
 lib/pdfmd_attach/__init__.py	19164045e22e2e49	emit("note", None, f"NOTE  {'source bundle' if bundled else 'attached source'}: {note}. {records}")
-lib/pdfmd_attach/__init__.py	1deabc95111748bd	emit("note", None, f"NOTE  not stored, outside the document's folder: {', '.join(manifest['outside'])}")
 lib/pdfmd_attach/__init__.py	3f1c944c1ea33c63	emit("warning", None, "WARN  keep-source: needs the pdfmd_flat package (install pdfmd-cli); the source was not kept",
 lib/pdfmd_attach/__init__.py	482bf7a025f87554	emit("warning", None, f"WARN  attach-source: could not attach the source to {core.display_path(pdf_path)} ({error}); "
 lib/pdfmd_attach/__init__.py	6d59cfda8d5f63e2	emit("note", None, "NOTE  " + line[10:])

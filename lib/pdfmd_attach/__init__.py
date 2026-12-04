@@ -524,6 +524,14 @@ def bundle_member_allowed(path: Path, root: Path) -> bool:
     return False
 
 
+def _attachment_contains(root: Path, path: Path) -> bool:
+    """Keep both the recorded path and its referent within the attachment root."""
+    try:
+        return path.is_relative_to(root) and path.resolve().is_relative_to(root.resolve())
+    except (OSError, RuntimeError, ValueError):
+        return False
+
+
 @limits_scope()
 def bundle_files(md_path: Path, parts: list[Path], preamble_files: list[Path] | None, mode: str,
                  represented: set[Path], output: Path, data_names: list[str],
@@ -539,6 +547,7 @@ def bundle_files(md_path: Path, parts: list[Path], preamble_files: list[Path] | 
     base = Path(os.path.abspath(base or md_path.parent))
     found: list[Path] = []
     outside: list[str] = []
+    outside_images: set[Path] = set()
     from pdfmd_excerpts.discovery import private_paths
     private = private_paths([md_path, *parts], metadata_files)
 
@@ -549,20 +558,16 @@ def bundle_files(md_path: Path, parts: list[Path], preamble_files: list[Path] | 
         root = base if path.is_relative_to(base) else reach if reach is not None and path.is_relative_to(reach) else None
         if (root is not None and not bundle_member_allowed(path, root)) or private.contains(path):
             return False
+        root = base if path.is_relative_to(base) else reach
+        if path in outside_images or root is None or not _attachment_contains(root, path):
+            outside.append(str(path))
+            return False
         if mode == "sources" and path.suffix.lower() in BUNDLE_IMAGE_SUFFIXES:
             if pictures is not None and path not in pictures and path.is_relative_to(base):
                 pictures.append(path)
             return False
         if path.name in data_names and path.suffix.lower() in (".bib", ".csl", ".bibtex"):
             return False                                 # already embedded in the source
-        try:
-            path.relative_to(base)
-        except ValueError:
-            if reach is not None and path.is_relative_to(reach):        # a sibling folder (`../schemes/x.tex`): see bundle_reach
-                found.append(path)
-                return True
-            outside.append(str(path))
-            return False
         found.append(path)
         return True
 
@@ -596,6 +601,8 @@ def bundle_files(md_path: Path, parts: list[Path], preamble_files: list[Path] | 
             continue
         hits: list[Path] = []
         for image in referenced_images(text, source.parent, source.suffix.lower() in TEX_SOURCE_SUFFIXES):
+            if not _attachment_contains(base, image):
+                outside_images.add(image)
             hits.append(image)
         visible = core.strip_markdown_comments(text) if source.suffix == ".md" else text
         for token in dict.fromkeys(PATH_TOKEN_RE.findall(visible)):
@@ -628,7 +635,7 @@ def bundle_files(md_path: Path, parts: list[Path], preamble_files: list[Path] | 
 def attachment_manifest(md_path: Path, parts: list[Path], plan: "core.EmbedPlan | None",
                         merged: str, stripped: frozenset[str], chunks: list[dict],
                         base: Path | None = None, report: bool = False, excerpt_state=None) -> dict:
-    base = base or md_path.parent
+    base = Path(os.path.abspath(base or md_path.parent))
     layout: list[dict] = []
     kits = core.deferred("pdfmd_kitset", "resource_kits")(md_path, plan.metadata_files, plan.no_auto) if plan else []
 
@@ -650,11 +657,15 @@ def attachment_manifest(md_path: Path, parts: list[Path], plan: "core.EmbedPlan 
         if "hst" in plan.kinds and plan.hst_file is not None:
             layout.append({"kind": "hst", "path": core.relative_posix(base, plan.hst_file)})
     images = []
+    outside = set()
     for source, latex in [(item, False) for item in (md_path, *parts)] + [
             (item, True) for item in (plan.preamble_files if plan else [])]:
         for image in referenced_images(source.read_text(encoding="utf-8-sig"), source.parent if not latex else base,
                                        latex):
-            if image.is_relative_to(base.absolute()) and not bundle_member_allowed(image, base):
+            if not _attachment_contains(base, image):
+                outside.add(image.name)
+                continue
+            if not bundle_member_allowed(image, base):
                 continue
             entry = {"path": core.relative_posix(base, image), "sha256": hashlib.sha256(image.read_bytes()).hexdigest(),
                      "size": image.stat().st_size}
@@ -695,7 +706,8 @@ def attachment_manifest(md_path: Path, parts: list[Path], plan: "core.EmbedPlan 
             **({"resource_data": dict.fromkeys(plan.resource_data, True)} if plan is not None and plan.resource_data else {}),
             "layout": layout, "data_files": [block["path"] or block["name"] for block in
                                              core.parse_embedded_blocks(merged, kinds={"bibliography", "csl"})],
-            "images": images, **({"metadata_texts": metadata_texts} if metadata_texts else {}),
+            "images": images, **({"outside": sorted(outside)} if outside else {}),
+            **({"metadata_texts": metadata_texts} if metadata_texts else {}),
             **({"front_matter_text": front_text} if front_text else {})}
 
 
@@ -1066,7 +1078,7 @@ def source_attachments(md_path: Path, output: Path, parts: list[Path], metadata_
                     if not dep.get("local"):
                         origins[dep["name"]] = "tex-tree"
             manifest["bundle"] = mode
-            manifest["outside"] = sorted({Path(name).name for name in outside})
+            manifest["outside"] = sorted(set(manifest.get("outside", ())) | {Path(name).name for name in outside})
     # The data a `.csv` block names is part of the source (the merged text cannot build without it), and
     # small: it is stored even when the rest of the folder is not bundled.
     for name, data in csv_block_files(merged, base, exclude).items():
@@ -1171,6 +1183,9 @@ def source_attachments(md_path: Path, output: Path, parts: list[Path], metadata_
         core.ATTACH_MANIFEST: json.dumps(manifest, ensure_ascii=False, indent=1).encode("utf-8"),
         **{core.extra_key(name): data for name, data in extras.items() if name not in inline},
         **record}
+    if manifest.get("outside"):
+        emit("note", "attachment-outside",
+             f"NOTE  not stored, outside the document's folder: {', '.join(manifest['outside'])}", source=md_path)
     return attachments, merged, manifest
 
 
@@ -1238,8 +1253,6 @@ def attach_source_after_success(md_path: Path, pdf_path: Path, parts: list[Path]
     if unstored:
         emit("note", None, f"NOTE  images the text points at are recorded, not stored (the PDF holds them; "
               f"`--bundle referenced` stores the files): {', '.join(unstored)}", shown=verbose)
-    if manifest.get("outside"):
-        emit("note", None, f"NOTE  not stored, outside the document's folder: {', '.join(manifest['outside'])}")
     for line in core.requirement_lines(manifest):
         if line.startswith("NEEDS") and "not stored" in line:
             emit("note", None, "NOTE  " + line[10:])

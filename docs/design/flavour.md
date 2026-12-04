@@ -1,4 +1,5 @@
 # Design: flavours and extra syntax (draft 1, public-safe body)
+True as of pdfmd 3.34.483 (2026-12-04; Preserve literal comments inside quoted code fences).
 True as of pdfmd 3.34.481 (2026-12-04; Preserve quoted prose and CRLF front matter in source stripping).
 True as of pdfmd 3.34.419 (2026-12-03; Respect literal comment delimiters in source scans).
 True as of pdfmd 3.34.354 (2026-12-03; deep dialect fence masking).
@@ -70,7 +71,8 @@ Four spaces of indentation after the quote prefix protect literal hide div marke
 indented code. The same indentation continues an open paragraph, where hide spans stay active.
 The source stripper preserves front matter with LF or CRLF line endings.
 Deep dialect detection treats an escaped display-maths delimiter as literal, so it can still see a subsequent quoted fence.
-Source stripping preserves an escaped HTML comment opener and keeps pdfmd's structural markers.
+Source stripping preserves escaped HTML comment openers, pdfmd's structural markers, and literal
+comments in nested quoted fences, including with CRLF line endings.
 
 ## 4. The Obsidian layer (lib/pdfmd_obsidian: comments, embeds, wikilinks, links, properties, markup, vault) [exists]
 Built, with the version that brought it:

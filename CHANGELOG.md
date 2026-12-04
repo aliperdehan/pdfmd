@@ -1,5 +1,15 @@
 # Changelog — pdfmd.py
 
+## v3.34.483 — 2026-12-04
+
+Pre-edit state: commit `49d88130`. Comment stripping treated a nested quoted code
+fence as prose and removed its literal HTML comments. Follow the shared container-aware
+fence scan and preserve CRLF front matter. An attachment could also read and hash images
+outside its project root, including through symlinks. Check containment before reading,
+and group the skipped names in one `attachment-outside` note. The regressions failed
+before and pass on Pandoc 3.13 and 3.1.3. The attachment fixtures exercise parent paths,
+symlinks and four bundle modes without a PDF engine.
+
 ## v3.34.482 — 2026-12-04
 
 Pre-edit state: commit `2162b6bd`. [tables] A literal fence line in a GFM raw HTML div

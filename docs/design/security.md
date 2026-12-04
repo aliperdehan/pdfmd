@@ -1,12 +1,5 @@
 # Design: trust and security (draft 1, public-safe body)
-True as of pdfmd 3.34.478 (2026-12-04; restore budget and bundle links).
-True as of pdfmd 3.34.475 (2026-12-04; template path and partial checks).
-True as of pdfmd 3.34.474 (2026-12-04; build record cache confinement).
-True as of pdfmd 3.34.472 (2026-12-04; shared bounded numeric readers).
-True as of pdfmd 3.34.471 (2026-12-04; bounded LaTeX header reads).
-True as of pdfmd 3.34.470 (2026-12-04; Lua warning attribution).
-True as of pdfmd 3.34.469 (2026-12-04; user preset Lua reader paths).
-True as of pdfmd 3.34.468 (2026-12-04; note embed limits).
+True as of pdfmd 3.34.483 (2026-12-04; Confine attachment image reads to the project).
 True as of pdfmd 3.34.444 (2026-12-03; raw internal metadata, file boundaries and Lua reader permissions).
 True as of pdfmd 3.34.412 (2026-12-03; restore confinement checks the atomic writer's link target).
 True as of pdfmd 3.34.371 (2026-12-03; backup.pdfs ceiling).
@@ -65,6 +58,8 @@ layers. Oversized YAML integers reach the resolver without discarding
 neighbouring settings.
 The bundle cap measures selected file payload. Source text, manifest, excerpt
 records and base64 overhead are outside it. The attachment pass checks
+embedded binary file sizes before decoding them. It omits out-of-root image references before
+hashing, including symlinks, and reports skipped names in one `attachment-outside` note.
 embedded binary file sizes before decoding them.
 The restore cap uses the same setting and measures all restored output bytes,
 including the source and each additional destination named by `also:`.

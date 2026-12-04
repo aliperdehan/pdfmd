@@ -15,6 +15,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # tests/, for isolation_support
 import isolation_support  # noqa: E402,F401  (the run's own cache, config and data folders: never the real ones)
@@ -36,6 +37,7 @@ _os.environ["APPDATA"] = _os.environ["XDG_CONFIG_HOME"]
 
 import pdfmd  # noqa: E402
 from pdfmd_yaml_support import yaml  # noqa: E402
+from env_support import can_symlink  # noqa: E402
 from pandoc_support import tex_tree_env  # noqa: E402
 
 strip = pdfmd.strip_markdown_comments
@@ -89,6 +91,18 @@ class StripComments(unittest.TestCase):
 
     def test_fence_inside_a_comment_does_not_open_one(self):
         self.assertEqual(strip("<!--\n```\n-->\n\n<!-- b -->\ntext\n"), "text\n")
+
+    @unittest.skipUnless(shutil.which("pandoc"), "Pandoc is not installed")
+    def test_nested_quoted_crlf_fences_keep_comments_literal(self):
+        for fence in ("~~~", "```"):
+            with self.subTest(fence=fence):
+                front = "---\r\ntitle: 'Literal <!-- title -->'\r\n---\r\n\r\n"
+                quote = f"> > {fence}\r\n> > <!-- example -->\r\n> > >>\r\n> > {fence}\r\n"
+                text = front + quote + "\r\n<!-- private -->\r\nPublic.\r\n"
+                native = subprocess.run(["pandoc", "-f", "markdown", "-t", "native"], input=text,
+                                        capture_output=True, encoding="utf-8", check=True).stdout
+                self.assertIn('CodeBlock ( "" , [] , [] ) "<!-- example -->', native)
+                self.assertEqual(strip(text), front + quote + "\r\nPublic.\r\n")
 
     def test_front_matter_is_untouched(self):
         text = "---\ntitle: X <!-- y -->\n---\n\nBody <!-- z -->\n"
@@ -767,6 +781,47 @@ class BundleReach(unittest.TestCase):
                 attached = self.attach(document)
                 self.assertNotIn("files/linked.csv", stored_files(attached))
                 self.assertEqual(errors.getvalue().count("linked.csv resolves outside"), 1)
+
+    def check_outside_image(self, through_symlink):
+        project = self.root / "project"
+        chapter = project / "chapters"
+        chapter.mkdir(parents=True)
+        outside = self.root / "outside.png"
+        outside.write_bytes(b"outside fixture")
+        (project / "inside.png").write_bytes(b"inside fixture")
+        target = "../../outside.png"
+        if through_symlink:
+            (chapter / "alias.png").symlink_to(outside)
+            target = "alias.png"
+        document = chapter / "doc.md"
+        document.write_text(f"![inside](../inside.png)\n\n![outside]({target}) ![again]({target})\n", encoding="utf-8")
+        read_bytes = Path.read_bytes
+        outside_reads = []
+
+        def checked_read(path):
+            if path.resolve() == outside.resolve():
+                outside_reads.append(path.name)
+            return read_bytes(path)
+
+        for mode in ("off", "referenced", "sources", "all"):
+            with self.subTest(mode=mode):
+                pdfmd.BUNDLE_CLI = mode
+                pdf = blank_pdf(document.with_suffix(".pdf"))
+                shown = io.StringIO()
+                with patch.object(Path, "read_bytes", checked_read), contextlib.redirect_stdout(shown):
+                    pdfmd.attach_source_after_success(document, pdf, [], [], [], None, False, base=project)
+                self.assertEqual(outside_reads, [], "attachment read an outside image")
+                attachments = pdfmd.read_pdf_attachments(pdf)
+                manifest = json.loads(attachments[pdfmd.ATTACH_MANIFEST])
+                self.assertEqual([image["path"] for image in manifest["images"]], ["inside.png"])
+                self.assertEqual(shown.getvalue().count("NOTE  not stored, outside the document's folder"), 1)
+
+    def test_attachment_skips_an_image_outside_the_root(self):
+        self.check_outside_image(through_symlink=False)
+
+    @unittest.skipUnless(can_symlink(), "needs symbolic links")
+    def test_attachment_skips_a_link_to_an_image_outside_the_root(self):
+        self.check_outside_image(through_symlink=True)
 
     def scheme_report(self) -> Path:
         """A report whose LaTeX input draws a picture and whose macro reads a CSV."""
