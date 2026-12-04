@@ -1,7 +1,5 @@
 # Design: output routes, engines and pictures (draft 1, public-safe body)
-True as of pdfmd 3.34.510 (2026-12-04; protected agent picture publication).
-True as of pdfmd 3.34.507 (2026-12-04; preserve standalone PDF target-list dispatch).
-True as of pdfmd 3.34.492 (2026-12-04; project Office profile permissions).
+True as of pdfmd 3.34.515 (2026-12-04; Office profile selection and Pandoc defaults).
 True as of pdfmd 3.34.484 (2026-12-04; permission for named Office profiles).
 True as of pdfmd 3.34.473 (2026-12-04; profile output and engine checks).
 True as of pdfmd 3.34.431 (2026-12-03; Apply the profile engine rule to converter and ODT routes).
@@ -24,7 +22,9 @@ History: notes entries 3ac-3bg (3.28-3.29 releases), D15/D25/D27 (Typst parity, 
 ## 1. Current truth (one screen)
 - Office profiles selected by projects, including package defaults and discovery,
   use the tool-paths permission. Refusals use the default profile and print one
-  retry hint per command, retaining the original flags.
+  retry hint per command, retaining the original flags. Blank package settings
+  leave discovery available. The Office route applies its own selection after
+  Pandoc defaults, including when the CLI supplied an explicit writer variable.
 - Compatibility (D207 #40): `--document-title` overrides source title metadata on the CLI,
   makes HTML standalone and reaches PDF, HTML, Word and OpenDocument titles.
   `--body-class` appends classes in standalone or self-contained HTML and is ignored with a note elsewhere.

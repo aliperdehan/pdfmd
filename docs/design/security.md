@@ -1,4 +1,5 @@
 # Design: trust and security (draft 1, public-safe body)
+True as of pdfmd 3.34.515 (2026-12-04; Office writer-variable precedence).
 True as of pdfmd 3.34.514 (2026-12-04; graphics discovery and manifest hashing).
 True as of pdfmd 3.34.495 (2026-12-04; decoded restore budgets and manifest validation).
 True as of pdfmd 3.34.494 (2026-12-04; cache record checks at each write or prune).
@@ -122,6 +123,9 @@ the resolved profile. Refusal uses the default profile and gives one retry
 command with the original arguments. Profiles from the user's installed kits,
 bundled kits and packages in the user's own TeX tree (TEXMFHOME, TEXMFLOCAL, a linked folder
 included: a document cannot place files there) are allowed. A relative profile in user settings starts
+beside those settings. On the Office route, an explicit CLI writer variable or
+pdfmd's validated selection wins over values in Pandoc defaults. This includes
+the empty selection that leaves the built-in profile in use.
 beside those settings.
 Builds and extraction checks share the same path approval for Pandoc's CSV
 filter. Direct CSVs and workbooks resolve inside the document folder unless

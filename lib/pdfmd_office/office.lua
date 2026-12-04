@@ -1169,8 +1169,11 @@ function Meta(meta)
   if meta.figureTitle then crossref_titles.figure = stringify(meta.figureTitle) end
   if meta.tableTitle then crossref_titles.table = stringify(meta.tableTitle) end
   if variables["pdfmd-office-report"] then settings.report = tostring(variables["pdfmd-office-report"]) end
-  if variables["pdfmd-office-profile"] then
-    local path = tostring(variables["pdfmd-office-profile"])
+  local selected = variables["pdfmd-office-profile"]
+  -- Pandoc appends command-line variables to defaults values as a list.
+  if type(selected) == "table" then selected = selected[#selected] end
+  local path = selected and tostring(selected) or ""
+  if path ~= "" then
     local ok, loaded = pcall(dofile, path)
     if ok and type(loaded) == "table" then
       profile.ignore = {}

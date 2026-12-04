@@ -170,8 +170,9 @@ def _office_options(md_path, metadata_files, no_auto):
                                        else extra_value)
             if "profile" not in options and "profile" in data:
                 profile_source = candidate, installed_profile_file(md_path, candidate, no_auto)
-                if isinstance(data["profile"], str) and not data["profile"].startswith("~"):
-                    data["profile"] = str(candidate.parent / data["profile"])
+                profile = data["profile"]
+                if isinstance(profile, str) and profile.strip() and not profile.startswith("~"):
+                    data["profile"] = str(candidate.parent / profile)
             options = {**data, **options}
             if isinstance(data.get("reference-doc"), str) and "reference-doc" not in value:
                 options["reference-doc"] = str((candidate.parent / data["reference-doc"]).resolve())
@@ -302,9 +303,9 @@ def office_reference(md_path: Path, metadata_files: list[Path], variables: list[
             arguments.report = Path(scratch) / "report.json"
             labels = office_label_data(md_path, metadata_files, variables, no_auto, note, Path(scratch),
                                        labels or str(options.get("labels", "auto")).casefold())
-            explicit_profile = any(re.split(r"[:=]", variable, maxsplit=1)[0] == "pdfmd-office-profile"
-                                   for variable in variables)
-            profile = None if explicit_profile or core.auto_disabled(no_auto, "officeprofile") else core.find_office_profile(
+            explicit_profile = next((variable for variable in reversed(variables)
+                                     if re.split(r"[:=]", variable, maxsplit=1)[0] == "pdfmd-office-profile"), None)
+            profile = None if explicit_profile is not None or core.auto_disabled(no_auto, "officeprofile") else core.find_office_profile(
                 md_path, metadata_files, options, core.office_package_folders(md_path, metadata_files, no_auto),
                 source=profile_source, no_auto=no_auto)
             if profile is not None:
@@ -325,8 +326,9 @@ def office_reference(md_path: Path, metadata_files: list[Path], variables: list[
                                                   if not core.discovery_disabled(no_auto, "preamble") else []))]
             arguments.filter_arguments += ["-V", "pdfmd-office-path=" + os.pathsep.join(
                 dict.fromkeys(str(Path(item).resolve()) for item in places))]
-            if profile is not None:
-                arguments.filter_arguments += ["-V", f"pdfmd-office-profile={profile}"]
+            # The Office arguments follow Pandoc defaults. Carry the CLI
+            # selection or approved path here, including an empty selection.
+            arguments.filter_arguments += ["-V", explicit_profile or f"pdfmd-office-profile={profile or ''}"]
             # the document's preamble: a profile reads its options, the converter of \ce and siunitx its \sisetup
             # and the house packages it loads (v3.28.9: before, it was passed only with a profile)
             parts = []

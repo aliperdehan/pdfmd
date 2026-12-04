@@ -1,5 +1,15 @@
 # Changelog — pdfmd.py
 
+## v3.34.515 — 2026-12-04
+
+Pre-edit state: commit `03d17856`. A blank Office profile in package defaults
+could become a directory path before validation. Rebase only non-blank paths. The
+private metadata guard already rejected document and defaults metadata, but a Pandoc
+defaults writer variable could reach the Office loader. Pass the authorised selection
+after Pandoc defaults, including an empty value when using the built-in profile.
+Regressions cover empty and whitespace-only package values, ordinary and agent
+defaults and an explicit CLI selection, with Pandoc 3.13 and 3.1.3.
+
 ## v3.34.514 — 2026-12-04
 
 Pre-edit state: commit `b453b41a`. Starred and spaced LaTeX graphics

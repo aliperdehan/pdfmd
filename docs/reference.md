@@ -834,7 +834,9 @@ one retry command per invocation. Profiles from the user's installed kits, bundl
 kits and packages in the user's own TeX tree (`TEXMFHOME`, `TEXMFLOCAL`, including a folder
 linked there) still work automatically. Relative paths start in the Pandoc working folder for
 project document and folder settings, or beside the defining file for package and user
-settings. The CLI writer variable `-V pdfmd-office-profile=F` selects a profile directly.
+settings. A blank package profile value leaves automatic discovery available.
+The CLI writer variable `-V pdfmd-office-profile=F` selects a profile directly.
+The Office route ignores this writer variable in Pandoc defaults files.
 Use `--no-auto officeprofile` to disable discovery and settings-based selection.
 The office replace mapping may use metadata in its values:
 `office: {replace: {NULAB-KICKER: "$course$ $term$"}}`. Word XML parts (headers and footers included) and

@@ -388,6 +388,42 @@ MINIMAL_PDF = (b"%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n2 0 obj<<
 
 @unittest.skipUnless(PANDOC, "needs Pandoc")
 class Profile(unittest.TestCase):
+    def test_blank_package_profile_never_becomes_a_directory(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            document = root / "d.md"
+            document.write_text("Body.\n", encoding="utf-8")
+            for spelling in ('""', "'   '"):
+                with self.subTest(spelling=spelling):
+                    (root / "d-office.yaml").write_text(f"profile: {spelling}\n", encoding="utf-8")
+                    build = [sys.executable, str(ROOT / "scripts/pdfmd"), "d.md", "-o", "d.docx",
+                             "--allow-document-limits", "tool-paths", "--no-stamp", "--rewrite"]
+                    (root / "preamble.tex").write_text("\\usepackage{d}\n", encoding="utf-8")
+                    (root / "d.sty").write_text("% Local package\n", encoding="utf-8")
+                    done = subprocess.run(build, cwd=root, capture_output=True, encoding="utf-8", timeout=30)
+                    self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+                    self.assertNotIn("office-profile-refused", done.stderr)
+                    self.assertNotIn("could not be loaded", done.stderr)
+
+    def test_pandoc_defaults_cannot_replace_the_selected_office_profile(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "d.md").write_text(
+                "---\npdfmd-options: {office: {labels: off}}\n---\n\nBody.\n", encoding="utf-8")
+            (root / "settings.yaml").write_text(
+                "variables: {pdfmd-office-profile: missing-from-defaults.lua}\n", encoding="utf-8")
+            build = [sys.executable, str(ROOT / "scripts/pdfmd"), "d.md", "-o", "d.docx",
+                     "--no-stamp", "--rewrite", "--verbose", "--defaults", "settings.yaml"]
+            for options in ([], ["--profile", "agent"], ["-V", "pdfmd-office-profile=missing-from-cli.lua"]):
+                with self.subTest(options=options):
+                    done = subprocess.run([*build, *options, "--no-auto", "yaml"], cwd=root,
+                                          capture_output=True, encoding="utf-8", timeout=30)
+                    self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+                    messages = done.stdout + done.stderr
+                    self.assertNotIn("missing-from-defaults.lua could not be loaded", messages)
+                    if options[:1] == ["-V"]:
+                        self.assertIn("missing-from-cli.lua could not be loaded", messages)
+
     def test_installed_kit_profile_can_be_selected(self):
         import pdfmd
         from pdfmd_kits.discovery import Location
