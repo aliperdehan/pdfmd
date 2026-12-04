@@ -42,7 +42,8 @@ The placeholder `APP` stands for the product name (undecided).
   unfinished `**bold` is closed for display (dimmed). A selection in the source marks its block in the preview; a block under the pointer marks its lines in the source.
   On a served project Pandoc uses the build’s metadata order for the title, authors and
   date, with a title block only when a title exists. Its metadata sources stay inside
-  the project. The demo uses a stand-in renderer for edits (`api.js`).
+  the project. Pandoc 3.1.3’s internal page-title fallback stays out of the preview.
+  The demo uses a stand-in renderer for edits (`api.js`).
 - **Settings** drawn from the schema (126 rows from the Mac app's table, plus the live view's), validated by a schema-driven validator; rows whose `platforms`
   lack `browser` are hidden (the stored value is kept). **History**: two lanes (git edits with a coloured diff, builds). **Checks**: sample.
 - **Toggles, not repeats**: a template pressed again takes itself out (B, I, code, link, comment, math, footnote, citation, code block wrap and unwrap the selection; a table,

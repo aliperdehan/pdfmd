@@ -1,5 +1,13 @@
 # Changelog — pdfmd.py
 
+## v3.34.461 — 2026-12-04
+
+Pre-edit state: commit `b76dc773`. Pandoc 3.1.3 warned that the new live preview
+fragment lacked a page title when the document intentionally had no title.
+Supply Pandoc’s internal page-title variable while leaving title metadata alone,
+so the fragment still has no title block. The focused regressions check titleless
+output, original warnings and source positions with Pandoc 3.1.3 and 3.13.
+
 ## v3.34.460 — 2026-12-04
 
 Pre-edit state: commit `8dbb605e`. An empty Studio folder had no starting

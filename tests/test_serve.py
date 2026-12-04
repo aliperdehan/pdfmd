@@ -496,13 +496,15 @@ class Render(Folder):
             with self.subTest(draft=draft):
                 done = subprocess.run(launcher + ["--api", "POST", "/api/render", json.dumps({"path": "report.md", "text": draft})],
                                       cwd=self.root, env={**os.environ}, capture_output=True, check=True, text=True, encoding="utf-8")
-                html = json.loads(done.stdout)["html"]
+                preview = json.loads(done.stdout)
+                html = preview["html"]
                 self.assertEqual("title-block-header" in html, bool(wanted))
                 for sample in wanted:
                     self.assertIn(sample, html)
                 for sample in unwanted:
                     self.assertNotIn(sample, html)
                 self.assertIn('data-pos="report.md@', html)
+                self.assertFalse(any("requires a nonempty <title>" in warning for warning in preview["warnings"]), preview["warnings"])
         sidecar.unlink()
         done = subprocess.run(launcher + ["--api", "POST", "/api/render", json.dumps({"path": "report.md", "text": "# Promoted\n\n## Section\n"})],
                               cwd=self.root, env={**os.environ}, capture_output=True, check=True, text=True, encoding="utf-8")

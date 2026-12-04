@@ -445,7 +445,9 @@ class Core:
                 scratch = stack.enter_context(tempfile.TemporaryDirectory(prefix="pdfmd-live-template-"))
                 template = Path(scratch) / "live.html"
                 template.write_text(LIVE_TEMPLATE, encoding="utf-8")
-                command += ["--template", str(template)]
+                # Pandoc 3.1.3 checks the standalone page title even for a fragment
+                # template. This writer variable leaves the optional title block alone.
+                command += ["--template", str(template), "--variable", "pagetitle=Studio preview"]
                 # the filters open only what is inside the project (and pdfmd's own places): a name in the text is not a way out of it
                 extra, environment = stack.enter_context(contained(self.root, command, list(self.places())))
                 done = pandoc_run(command + extra, input=rendered_text.encode("utf-8"), capture_output=True, cwd=str(folder),
