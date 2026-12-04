@@ -5,6 +5,7 @@ rest through the real CLI."""
 from __future__ import annotations
 
 import contextlib
+import hashlib
 import io
 import json
 import os
@@ -785,6 +786,57 @@ class BundleReach(unittest.TestCase):
                                                   [], reach=project)
                 self.assertEqual([item.name for item in kept], [inside.name])
                 self.assertEqual([Path(item).resolve() for item in skipped], [outside.resolve()])
+
+    @unittest.skipUnless(shutil.which("pandoc"), "needs Pandoc")
+    def test_bundle_recognises_graphic_command_variants_without_following_code(self):
+        project = self.root / "project"
+        document = project / "chapter" / "doc.md"
+        document.parent.mkdir(parents=True)
+        for name in ("star.svg", "space.svg"):
+            (project / name).write_text("<svg/>\n", encoding="utf-8")
+        for name in ("local.svg", "literal.svg"):
+            (document.parent / name).write_text("<svg/>\n", encoding="utf-8")
+        for newline in ("\n", "\r\n"):
+            for quote in ("", "> > "):
+                with self.subTest(newline=newline, quote=quote):
+                    text = newline.join(quote + line for line in (
+                        r"\includegraphics*{../star.svg}", "", r"\includegraphics {../space.svg}", "",
+                        r"Example: `\includegraphics{literal.svg}`",
+                        r"`\includegraphics* [width=3cm] {local}`{=latex}", "",
+                    ))
+                    native = subprocess.run(["pandoc", "-f", "markdown", "-t", "native"], input=text,
+                                            capture_output=True, encoding="utf-8", check=True).stdout
+                    self.assertEqual(native.count("RawInline"), 3, native)
+                    self.assertIn('Code ( "" , [] , [] )', native)
+                    document.write_bytes(text.encode("utf-8"))
+                    kept, skipped = pdfmd.bundle_files(document, [], [], "referenced", set(),
+                                                      document.with_suffix(".pdf"), [], reach=project)
+                    self.assertEqual([item.name for item in kept], ["local.svg"])
+                    self.assertEqual({Path(item).name for item in skipped}, {"star.svg", "space.svg"})
+                    self.assertEqual(pdfmd.referenced_images(text, document.parent),
+                                     [project / "star.svg", project / "space.svg", document.parent / "local.svg"])
+
+    def test_picture_manifest_hashes_in_chunks_with_an_aggregate_budget(self):
+        document = self.root / "picture.md"
+        document.write_text("![first](first.svg) ![second](second.svg)\n", encoding="utf-8")
+        data = b"<svg>" + b" " * 140_000 + b"</svg>"
+        first, second = self.root / "first.svg", self.root / "second.svg"
+        first.write_bytes(data)
+        second.write_bytes(data)
+        read_bytes = Path.read_bytes
+
+        def checked_read(path):
+            self.assertNotIn(path, (first, second), "manifest read the whole SVG")
+            return read_bytes(path)
+
+        with patch.object(Path, "read_bytes", checked_read), \
+                patch.object(pdfmd, "bundle_limit_bytes", return_value=len(data) + 1), \
+                contextlib.redirect_stderr(io.StringIO()) as errors:
+            _, _, manifest = pdfmd.source_attachments(document, document.with_suffix(".md"), [], [], [], None)
+        self.assertEqual(manifest["images"], [
+            {"path": "first.svg", "size": len(data), "sha256": hashlib.sha256(data).hexdigest()},
+        ])
+        self.assertIn("bundle-max-mb", errors.getvalue())
 
     @unittest.skipUnless(can_symlink() and os.name != "nt",
                          "needs symbolic links, and Windows folds `alias/..` lexically before it follows the link")

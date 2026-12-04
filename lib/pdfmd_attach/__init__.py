@@ -172,7 +172,6 @@ ATTACH_FORMAT_PLAIN = 2
 # How an attached source's manifest names pdfmd's global metadata file (v3.28.13; marked "global": true)
 GLOBAL_LAYOUT_PATH = "../pdfmd/metadata.yaml"
 RAW_REFERENCE_RES = (
-    re.compile(r"\\includegraphics(?:\[[^\]]*\])?\{([^}]+)\}"),
     re.compile(r"\\(?:input|include)\{([^}]+)\}"),
     re.compile(r"""\bfile=["']([^"']+)["']"""),
     # data a LaTeX macro reads: pgfplots tables, listings, verbatim files, included PDFs
@@ -241,8 +240,14 @@ def referenced_images(text: str, base: Path, latex: bool = False) -> list[Path]:
     """Files the text points at as images (local, existing), in order: Markdown
     `![](...)` and `<img>`, and raw LaTeX `\\includegraphics{...}` (in a Markdown file's
     raw blocks, or in ``latex`` text such as a preamble)."""
+    from pdfmd_tex.references import markdown_tex
+
+    visible = core.strip_tex_comments(text) if latex else markdown_tex(text)
+    return _referenced_images(visible, base, latex)
+
+
+def _referenced_images(visible: str, base: Path, latex: bool) -> list[Path]:
     found: list[Path] = []
-    visible = core.strip_tex_comments(text) if latex else core.strip_markdown_comments(text)
     for match in ([] if latex else core.IMAGE_REF_RE.finditer(visible)):
         target = (match.group(1) or match.group(2) or "").split("#")[0].split("?")[0]
         if not target or "://" in target or target.startswith(("data:", "mailto:")):
@@ -250,7 +255,7 @@ def referenced_images(text: str, base: Path, latex: bool = False) -> list[Path]:
         path = reference_path(base, urllib.parse.unquote(target))
         if path is not None and path not in found:
             found.append(path)
-    for match in RAW_REFERENCE_RES[0].finditer(visible):
+    for match in core.GRAPHIC_RE.finditer(visible):
         target = urllib.parse.unquote(match.group(1).strip())
         if not target or "://" in target or "\\" in target:
             continue
@@ -567,6 +572,7 @@ def bundle_files(md_path: Path, parts: list[Path], preamble_files: list[Path] | 
     outside: list[str] = []
     outside_images: set[Path] = set()
     from pdfmd_excerpts.discovery import private_paths
+    from pdfmd_tex.references import markdown_tex
     private = private_paths([md_path, *parts], metadata_files)
 
     def add(path: Path) -> bool:
@@ -617,20 +623,25 @@ def bundle_files(md_path: Path, parts: list[Path], preamble_files: list[Path] | 
             text = source.read_text(encoding="utf-8-sig")
         except (OSError, UnicodeDecodeError):
             continue
-        if source.suffix.lower() in core.MARKDOWN_LIKE_SUFFIXES:
+        suffix = source.suffix.lower()
+        latex = suffix in TEX_SOURCE_SUFFIXES
+        if suffix in core.MARKDOWN_LIKE_SUFFIXES:
             text = core.block_comment_source(text, source, metadata_files)
+            visible = markdown_tex(text)
+        else:
+            visible = core.strip_tex_comments(text) if latex else text
         hits: list[Path] = []
-        for image in referenced_images(text, source.parent, source.suffix.lower() in TEX_SOURCE_SUFFIXES):
+        for image in _referenced_images(visible, source.parent, latex):
             if not _attachment_contains(base, image):
                 outside_images.add(image)
             hits.append(image)
-        visible = core.strip_markdown_comments(text) if source.suffix == ".md" else text
         for token in dict.fromkeys(PATH_TOKEN_RE.findall(visible)):
             for folder in (source.parent, base):
                 if (candidate := reference_path(folder, token)) is not None:
                     hits.append(candidate)
                     break
-        for pattern in RAW_REFERENCE_RES:
+        graphic = core.GRAPHIC_RE
+        for pattern in (graphic, *RAW_REFERENCE_RES):
             for match in pattern.finditer(visible):
                 target = urllib.parse.unquote(match.group(1).strip())
                 if not target or "://" in target:
@@ -640,7 +651,7 @@ def bundle_files(md_path: Path, parts: list[Path], preamble_files: list[Path] | 
                                 for extension in REFERENCE_EXTENSIONS
                                 if (candidate := reference_path(folder, target + extension)) is not None), None)
                     if hit is not None:
-                        if pattern is RAW_REFERENCE_RES[0] and not _attachment_contains(base, hit):
+                        if pattern is graphic and not _attachment_contains(base, hit):
                             outside_images.add(hit)
                         hits.append(hit)
                         break
@@ -650,9 +661,42 @@ def bundle_files(md_path: Path, parts: list[Path], preamble_files: list[Path] | 
     return found, outside
 
 
+class _ImageManifest:
+    """Hash each recorded picture once, within the bundle size limit."""
+
+    def __init__(self, limit: int):
+        self.entries: list[dict] = []
+        self.seen: set[str] = set()
+        self.remaining = limit
+
+    def add(self, image: Path, base: Path) -> None:
+        name = core.relative_posix(base, image)
+        if name in self.seen:
+            return
+        self.seen.add(name)
+        with image.open("rb") as handle:
+            size = os.fstat(handle.fileno()).st_size
+            if size > self.remaining:
+                emit("warning", "bundle-size",
+                     f"WARN  bundle: {name} exceeds the remaining bundle-max-mb image budget; "
+                     "its manifest entry was omitted", file=sys.stderr)
+                return
+            digest = hashlib.sha256()
+            remaining = size
+            while remaining:
+                chunk = handle.read(min(remaining, 64 * 1024))
+                if not chunk:
+                    break
+                digest.update(chunk)
+                remaining -= len(chunk)
+                self.remaining -= len(chunk)
+        self.entries.append({"path": name, "sha256": digest.hexdigest(), "size": size - remaining})
+
+
 def attachment_manifest(md_path: Path, parts: list[Path], plan: "core.EmbedPlan | None",
                         merged: str, stripped: frozenset[str], chunks: list[dict],
-                        base: Path | None = None, report: bool = False, excerpt_state=None) -> dict:
+                        base: Path | None = None, report: bool = False, excerpt_state=None, *,
+                        images: _ImageManifest | None = None) -> dict:
     base = Path(os.path.abspath(base or md_path.parent))
     layout: list[dict] = []
     kits = core.deferred("pdfmd_kitset", "resource_kits")(md_path, plan.metadata_files, plan.no_auto) if plan else []
@@ -674,7 +718,8 @@ def attachment_manifest(md_path: Path, parts: list[Path], plan: "core.EmbedPlan 
                               for item in paths)
         if "hst" in plan.kinds and plan.hst_file is not None:
             layout.append({"kind": "hst", "path": core.relative_posix(base, plan.hst_file)})
-    images = []
+    if images is None:
+        images = _ImageManifest(core.bundle_limit_bytes(md_path, plan.metadata_files if plan else []))
     outside = set()
     for source, latex in [(item, False) for item in (md_path, *parts)] + [
             (item, True) for item in (plan.preamble_files if plan else [])]:
@@ -687,10 +732,7 @@ def attachment_manifest(md_path: Path, parts: list[Path], plan: "core.EmbedPlan 
                 continue
             if not bundle_member_allowed(image, base):
                 continue
-            entry = {"path": core.relative_posix(base, image), "sha256": hashlib.sha256(image.read_bytes()).hexdigest(),
-                     "size": image.stat().st_size}
-            if entry not in images:
-                images.append(entry)
+            images.add(image, base)
     metadata_texts: dict[str, str] = {}
     if plan is not None and "metadata" in plan.kinds and "metadata" not in stripped:
         for item in plan.metadata_files:
@@ -726,7 +768,7 @@ def attachment_manifest(md_path: Path, parts: list[Path], plan: "core.EmbedPlan 
             **({"resource_data": dict.fromkeys(plan.resource_data, True)} if plan is not None and plan.resource_data else {}),
             "layout": layout, "data_files": [block["path"] or block["name"] for block in
                                              core.parse_embedded_blocks(merged, kinds={"bibliography", "csl"})],
-            "images": images, **({"outside": sorted(outside)} if outside else {}),
+            "images": images.entries, **({"outside": sorted(outside)} if outside else {}),
             **({"metadata_texts": metadata_texts} if metadata_texts else {}),
             **({"front_matter_text": front_text} if front_text else {})}
 
@@ -754,7 +796,8 @@ def attached_source(md_path: Path, parts: list[Path], metadata_files: list[Path]
                     preamble_files: list[Path] | None, no_auto: list[str] | None,
                     strip: frozenset[str], prune_bibliography: bool = True,
                     report: bool = False, base: Path | None = None, with_csl: bool = False,
-                    named_reader=None, pandoc_options=(), *, keep_excerpt_markers=False) -> tuple[str, dict]:
+                    named_reader=None, pandoc_options=(), *, keep_excerpt_markers=False,
+                    images: _ImageManifest | None = None) -> tuple[str, dict]:
     """The text to attach (the assembled file with everything embedded) and its manifest.
     ``report``: the files are the chapters of a -r/--report build, each keeping its own front matter."""
     plan = core.make_embed_plan(md_path, metadata_files, preamble_files, no_auto,
@@ -790,7 +833,7 @@ def attached_source(md_path: Path, parts: list[Path], metadata_files: list[Path]
     merged = core.assemble_markdown_text([md_path, *parts], bool(parts) and not report, plan, False, strip,
                                         excerpt_state, metadata_files, keep_excerpt_markers=keep_excerpt_markers)
     return merged, attachment_manifest(md_path, parts, plan, merged, strip, chunks, base, report,
-                                       None if keep_excerpt_markers else excerpt_state)
+                                       None if keep_excerpt_markers else excerpt_state, images=images)
 
 
 def resolve_bibliography_pruning(md_path: Path, metadata_files: list[Path]) -> bool:
@@ -989,13 +1032,15 @@ def source_attachments(md_path: Path, output: Path, parts: list[Path], metadata_
     keep_markers = is_pdf and "excerpts" not in strip
     # The record has its own manifest entry. Keep the comment list of existing plain attachments unchanged.
     comment_kinds = strip - {"excerpts"}
+    limit = core.bundle_limit_bytes(md_path, metadata_files)
+    images = _ImageManifest(limit)
     with contextlib.redirect_stdout(io.StringIO()):       # the embed notes are for --assemble-only
         merged, manifest = attached_source(md_path, parts, metadata_files, preamble_files, no_auto,
                                            comment_kinds,
                                            resolve_bibliography_pruning(md_path, metadata_files),
                                            report=report, base=base, with_csl=resolve_csl_attach(md_path, metadata_files),
                                            named_reader=named_reader, pandoc_options=pandoc_options,
-                                           keep_excerpt_markers=keep_markers)
+                                           keep_excerpt_markers=keep_markers, images=images)
     from pdfmd_excerpts.discovery import private_paths
     from pdfmd_excerpts.record import is_record
     private = private_paths([md_path, *parts], metadata_files)
@@ -1012,7 +1057,6 @@ def source_attachments(md_path: Path, output: Path, parts: list[Path], metadata_
             attach_template = core.option_flag(core.first_pdfmd_option(md_path, metadata_files, "attach-template"))
         attach_template = attach_template and not exclude(template)
 
-    limit = core.bundle_limit_bytes(md_path, metadata_files)
     extras: dict[str, bytes] = {}
     origins: dict[str, str] = {}
     # A chosen kit's parts (its package, the library it inputs, its logos: the `carry:` list) are stored whether or not the
@@ -1063,10 +1107,7 @@ def source_attachments(md_path: Path, output: Path, parts: list[Path], metadata_
             manifest["chain"] = list(base.relative_to(base.parents[up - 1]).parts)
         # A picture only an \input'ed .tex draws is recorded like the text's own, so --restore can take it out of the PDF
         for picture in pictures:
-            entry = {"path": core.relative_posix(base, picture), "sha256": hashlib.sha256(picture.read_bytes()).hexdigest(),
-                     "size": picture.stat().st_size}
-            if entry["path"] not in {image["path"] for image in manifest["images"]}:
-                manifest["images"].append(entry)
+            images.add(picture, base)
         from_tree = [dep for dep in deps if (dep["kind"] == "input" or packages)
                      and (dep.get("local") or not (base / dep["name"]).exists()) and not private.contains(dep["path"])]
         if packages:

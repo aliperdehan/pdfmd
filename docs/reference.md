@@ -1197,7 +1197,8 @@ not the original's), an SVG or PDF figure as a one-page vector PDF -- a
 restored `fig.svg` is `fig.pdf`, and the restored Markdown points at it
 (restore says so). A picture the PDF does not hold (TikZ, pgfplots) is only
 recorded. Raw LaTeX `\includegraphics{...}` in the Markdown or the preamble counts
-like a Markdown image (v3.22.8); one in a stored .tex file is stored with --bundle.
+like a Markdown image (v3.22.8), including a star or spaces before the argument.
+Code examples are ignored. A graphic in a stored .tex file is stored with --bundle.
 (v3.28.13) The global metadata file (pdfmd --setup) is the building machine's, not
 the document's: the source layers it lowest, as a build does, and --restore and
 --unpack leave it out with one line naming its keys. A metadata file from outside
@@ -1238,8 +1239,10 @@ resolved after symbolic links when finding the referenced file.
 `pdfmd-options.bundle-max-mb` (default 100) caps the selected file payload,
 including kit files, embedded file blocks and the attached template. It excludes
 the source text, manifest, excerpt records and base64 overhead. Kit files are
-counted before project bundle files. Oversized embedded binary payloads are
-checked before decoding for attachment. Over the cap bundle files are omitted
+counted before project bundle files. Image manifest hashing reads in chunks
+and applies the same cap to the total bytes hashed. An image that exceeds
+the remaining budget is omitted from the manifest with a warning. Oversized
+embedded binary payloads are checked before decoding for attachment. Over the cap bundle files are omitted
 with a warning. `--restore` checks decoded PDF attachment bytes and embedded
 payloads against the same setting before creating restore scratch files. It
 also checks the total bytes of all restored files, including the source and

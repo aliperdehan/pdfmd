@@ -39,7 +39,8 @@ def markdown_tex(text: str) -> str:
         if found[2] in ("tex", "latex"):
             pieces[found.start():found.end()] = (blank(text[found.start():found.start(1)]) + found[1]
                                                 + blank(text[found.end(1):found.end()]))
-    return mask_code("".join(pieces), expose_fences=("{=tex}", "{=latex}"))[0]
+    return mask_code("".join(pieces), container_fences=True, container_indents=True,
+                     expose_fences=("{=tex}", "{=latex}"))[0]
 
 
 class IncludedPaths:

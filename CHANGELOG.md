@@ -1,5 +1,15 @@
 # Changelog — pdfmd.py
 
+## v3.34.514 — 2026-12-04
+
+Pre-edit state: commit `b453b41a`. Starred and spaced LaTeX graphics
+could bypass the attachment folder check through the generic file scan. Both scans now
+recognise the same command spelling and ignore Markdown code while keeping raw LaTeX.
+Image manifest hashing reads in chunks and omits entries that would exceed the
+aggregate bundle limit, including images found through stored TeX files. The regression
+compares LF, CRLF and nested quotes with Pandoc 3.13 and 3.1.3 and checks the hash budget
+with two SVG files.
+
 ## v3.34.513 — 2026-12-04
 
 Pre-edit state: commit `2c49f501`. [tables] The GFM table mask treated excess

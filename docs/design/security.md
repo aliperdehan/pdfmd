@@ -1,10 +1,5 @@
 # Design: trust and security (draft 1, public-safe body)
-True as of pdfmd 3.34.510 (2026-12-04; layered LaTeX package values).
-True as of pdfmd 3.34.512 (2026-12-04; Eisvogel's local-template probe checks presence).
-True as of pdfmd 3.34.511 (2026-12-04; verify converted-image maps).
-True as of pdfmd 3.34.508 (2026-12-04; the template preflight checks later partials after a load error).
-True as of pdfmd 3.34.506 (2026-12-04; shared CSV path approval and sheet-map validation).
-True as of pdfmd 3.34.498 (2026-12-04; bundle paths for extensionless graphics).
+True as of pdfmd 3.34.514 (2026-12-04; graphics discovery and manifest hashing).
 True as of pdfmd 3.34.495 (2026-12-04; decoded restore budgets and manifest validation).
 True as of pdfmd 3.34.494 (2026-12-04; cache record checks at each write or prune).
 True as of pdfmd 3.34.492 (2026-12-04; project Office profile permissions).
@@ -82,7 +77,7 @@ The bundle cap measures selected file payload. Source text, manifest, excerpt
 records and base64 overhead are outside it. The attachment pass checks
 embedded binary file sizes before decoding them. It omits out-of-root image references before
 hashing, including symlinks, and reports skipped names in one `attachment-outside` note.
-embedded binary file sizes before decoding them.
+Manifest image hashing reads in chunks within one `bundle-max-mb` budget.
 The restore cap uses the same setting for decoded PDF attachments,
 embedded payloads and all restored output bytes. Decoded inputs are checked
 before the restore scratch directory is created. The unpack and output plans
@@ -90,8 +85,9 @@ include each additional destination named by `also:`. Restoring a binary
 block preserves its bytes and aliases. Restore validates source manifest
 fields before using them.
 Project bundle collection checks where file links resolve before reading them.
-Its graphic check covers extensionless LaTeX references surfaced by the
-generic scan. Such graphics must resolve inside the document folder.
+Its graphic check covers extensionless, starred and space-separated LaTeX
+references surfaced by the generic scan. Graphics must resolve inside the
+document folder. Markdown code examples contribute no references.
 
 The table measurement reader checks the same confined regular-file rule in
 Python and in the Lua filter's readback. Invalid entries fall back to character
