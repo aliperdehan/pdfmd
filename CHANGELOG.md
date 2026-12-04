@@ -1,5 +1,14 @@
 # Changelog — pdfmd.py
 
+## v3.34.510 — 2026-12-04
+
+Pre-edit state: commit `4a5ab488`. [kits] A LaTeX document with no front matter
+or other metadata still triggered package discovery for metadata macros. Skip
+that discovery when there is no input to the macros. Document the trust
+boundary for raw LaTeX values from metadata layers. The regression covers
+the empty document, a raw value supplied in metadata and null or empty
+document values that suppress it.
+
 ## v3.34.509 — 2026-12-04
 
 Pre-edit state: commit `0a643588`. The bundled Eisvogel selector read a local

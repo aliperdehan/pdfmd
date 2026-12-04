@@ -1,4 +1,5 @@
 # Design: trust and security (draft 1, public-safe body)
+True as of pdfmd 3.34.510 (2026-12-04; layered LaTeX package values).
 True as of pdfmd 3.34.509 (2026-12-04; Eisvogel's local-template probe checks presence).
 True as of pdfmd 3.34.508 (2026-12-04; verify converted-image maps).
 True as of pdfmd 3.34.505 (2026-12-04; the template preflight checks later partials after a load error).
@@ -136,6 +137,13 @@ against the build's map in Python and against its digest and cache root in Lua.
 The private metadata guard removes source maps.
 The agent profile ignores project tool pins even if they name a bare
 executable or the project would otherwise have permission. CLI pins remain available.
+
+### Package metadata in LaTeX
+
+Package helpers can map metadata to LaTeX macros with `latex-keys`.
+Values from the document, project, folder or kit reach `\renewcommand` as
+raw TeX, with the same trust assumptions as `header-includes`. A null or
+empty winning value suppresses the lower layer's definition.
 
 ### Numbered LaTeX headers (D210 #1)
 

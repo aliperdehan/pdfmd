@@ -10,6 +10,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # tests/, for isolation_support
 import isolation_support  # noqa: E402,F401  (the run's own cache, config and data folders: never the real ones)
@@ -45,6 +46,21 @@ class Arguments(unittest.TestCase):
 
     def test_nothing_without_the_commands(self):
         self.assertEqual(pdfmd.tex_package_args(self.source("Plain $x^2$.\n"), None), [])
+
+    def test_package_keys_need_metadata_before_discovering_packages(self):
+        source = self.source("Plain prose.\n")
+        tex = pdfmd.load_package("pdfmd_tex")
+        with mock.patch.object(tex, "package_latex_keys", return_value={"experiment": "LabExperiment"}) as probe:
+            self.assertEqual(pdfmd.document_latex_definitions(source), "")
+            probe.assert_not_called()
+            metadata = self.directory / "course.yaml"
+            metadata.write_text("experiment: 'Course \\textbf{Fixture}'\n", encoding="utf-8")
+            self.assertEqual(pdfmd.document_latex_definitions(source, [metadata]),
+                             r"\renewcommand{\LabExperiment}{Course \textbf{Fixture}}")
+            for value in ("null", '""'):
+                with self.subTest(value=value):
+                    source = self.source(f"---\nexperiment: {value}\n---\n\nBody.\n")
+                    self.assertEqual(pdfmd.document_latex_definitions(source, [metadata]), "")
 
     def test_a_header_file(self):
         arguments = pdfmd.tex_package_args(self.source(CHEMISTRY), None)

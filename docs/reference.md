@@ -3241,7 +3241,8 @@ Values for `latex-keys` follow the build’s metadata layers. From weakest to st
 pdfmd reads the ordered metadata files (including kit and inherited folder metadata),
 the document, Pandoc defaults’ `metadata:`, and command-line `-M` values. The value
 is passed to the LaTeX macro as written for LaTeX, so escape special characters
-such as `\&` and `\%` in any layer.
+such as `\&` and `\%` in any layer. A winning null or empty string suppresses
+the lower layer's definition.
 
 Raw HTML `<img src=... width=...>` stays opt-in for LaTeX, Typst and Word: these writers drop it by default,
 with one WARN per build. Use `--raw` or `pdfmd-options: {raw: {tex: [html], typst: [html], office: [html]}}`

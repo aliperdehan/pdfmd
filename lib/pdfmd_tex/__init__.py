@@ -148,19 +148,24 @@ def package_latex_keys(md_path: Path, metadata_files: list[Path] | None = None,
 def document_latex_definitions(md_path: Path, metadata_files: list[Path] | None = None,
                                no_auto: list[str] | None = None, *, pandoc_options=()) -> str:
     """Return \\renewcommand lines for the metadata keys of the document's packages."""
+    files = metadata_files or []
+    document_only = None
+    if not files and not pandoc_options:
+        document_only = core.front_matter_dict(core.read_text_best_effort(md_path))
+        if not document_only:
+            return ""
     keys = package_latex_keys(md_path, metadata_files, no_auto)
     if not keys:
         return ""
     from pdfmd_config.pandoc_defaults import defaults_value
 
-    files = metadata_files or []
     cwd = core.pandoc_working_directory(core.metadata_cwd(files, md_path.parent))
     try:
         defaults = defaults_value("metadata", pandoc_options, cwd)
     except (OSError, ValueError, subprocess.SubprocessError):
         defaults = None  # Pandoc reports unavailable or invalid defaults.
     metadata = core.load_package("pdfmd_metadata")
-    layers = metadata.metadata_layers([md_path], files)
+    layers = [(document_only, True)] if document_only is not None else metadata.metadata_layers([md_path], files)
     if isinstance(defaults, dict):
         layers.append((defaults, False))
     layers.extend(core.load_package("pdfmd_args").metadata_command_layers(pandoc_options))

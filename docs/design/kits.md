@@ -1,4 +1,5 @@
 # Design: kits, templates and themes (draft 1, public-safe body)
+True as of pdfmd 3.34.510 (2026-12-04; avoid package helper discovery without metadata).
 True as of pdfmd 3.34.498 (2026-12-04; bundle paths for extensionless graphics).
 True as of pdfmd 3.34.495 (2026-12-04; decoded restore budgets and manifest validation).
 True as of pdfmd 3.34.488 (2026-12-04; Eisvogel link policy before opening a local candidate).
