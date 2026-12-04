@@ -199,7 +199,7 @@ final class PDFWindowController: NSWindowController, NSToolbarDelegate, NSSplitV
                               backing: .buffered, defer: false)
         window.isReleasedWhenClosed = false
         window.tabbingIdentifier = AppDelegate.tabGroup
-        window.setFrameAutosaveName("pdfmdedit.pdfwindow")
+        if !Settings.checking { window.setFrameAutosaveName("pdfmdedit.pdfwindow") }
         super.init(window: window)
         shouldCascadeWindows = true
 

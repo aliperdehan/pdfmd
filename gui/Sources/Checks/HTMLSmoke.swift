@@ -37,11 +37,7 @@ enum HTMLSmoke {
 
     static func run() {
         NSApplication.shared.setActivationPolicy(.prohibited)
-        let domain = "io.github.aliperdehan.pdfmdedit.smokehtml"
-        UserDefaults.standard.removePersistentDomain(forName: domain)
-        Settings.store = UserDefaults(suiteName: domain)!
         Settings.store.set(100, forKey: "htmlReloadDebounceMs")
-        defer { UserDefaults.standard.removePersistentDomain(forName: domain) }
 
         var failures = 0
         func check(_ name: String, _ ok: Bool, _ detail: String = "") {

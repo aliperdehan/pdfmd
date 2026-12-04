@@ -247,7 +247,7 @@ final class PopController: NSObject, NSTextViewDelegate {
         panel.handleKey = { [weak self] e in self?.handleKey(e) ?? false }
         showSettings()
         if offscreen { panel.center(); return }   // never touch the saved frame
-        panel.setFrameAutosaveName("popPanel")
+        if !Settings.checking { panel.setFrameAutosaveName("popPanel") }
         if !panel.setFrameUsingName("popPanel") { panel.center() }
     }
 
@@ -891,7 +891,7 @@ final class PopLogWindow {
         window.level = .floating
         window.hidesOnDeactivate = false
         window.contentView = scroll
-        window.setFrameAutosaveName("popLog")
+        if !Settings.checking { window.setFrameAutosaveName("popLog") }
     }
 
     func show(_ log: String) {

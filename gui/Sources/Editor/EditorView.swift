@@ -388,7 +388,7 @@ final class EditorWindowController: NSWindowController, NSMenuItemValidation {
                               styleMask: [.titled, .closable, .miniaturizable, .resizable],
                               backing: .buffered, defer: false)
         window.isReleasedWhenClosed = false
-        window.setFrameAutosaveName("pdfmdedit.window")
+        if !Settings.checking { window.setFrameAutosaveName("pdfmdedit.window") }
         window.tabbingIdentifier = AppDelegate.tabGroup   // File > New Tab (command T) and Window > Merge All Windows put these together
         super.init(window: window)
         shouldCascadeWindows = true
@@ -518,6 +518,10 @@ final class EditorWindowController: NSWindowController, NSMenuItemValidation {
 
 /// Opens anything the author points it at, not only the types the Info.plist names.
 final class DocController: NSDocumentController {
+    override func noteNewRecentDocumentURL(_ url: URL) {
+        if !Settings.checking { super.noteNewRecentDocumentURL(url) }
+    }
+
     override func openDocument(withContentsOf url: URL, display: Bool, completionHandler: @escaping (NSDocument?, Bool, Error?) -> Void) {
         super.openDocument(withContentsOf: url.resolvingSymlinksInPath(), display: display, completionHandler: completionHandler)
     }

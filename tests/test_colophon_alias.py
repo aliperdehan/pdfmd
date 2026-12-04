@@ -34,7 +34,11 @@ if let alias = candidates.first { print(alias.command); print(PdfmdTool.probe(al
             script.parent.mkdir()
             script.write_text('print("pdfmd 9.8.7")')
             command = shlex.quote(sys.executable) + ' ' + shlex.quote(str(script))
-            (root / '.zshrc').write_text('alias pdfmd=' + shlex.quote(command) + '\n')
+            (root / '.zshrc').write_text(
+                "print -r -- 'pdfmd=wrong' '/other/bin/pdfmd'\n"
+                'alias pdfmd=' + shlex.quote(command) + '\n'
+            )
+            (root / '.zshenv').write_text("print -r -- 'shell startup 8.8.8'\n")
             (root / 'main.swift').write_text('import Foundation\nimport Darwin\n' + stub + (ROOT / 'gui/Sources/Editor/BuildWatcher.swift').read_text() + build + tool + main)
             env = os.environ.copy()
             env.update(CLANG_MODULE_CACHE_PATH=str(root / 'clang'), HOME=str(root), ZDOTDIR=str(root))

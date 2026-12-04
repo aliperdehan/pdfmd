@@ -227,7 +227,7 @@ final class HTMLWindowController: NSWindowController, NSToolbarDelegate, NSMenuI
         let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 900, height: min(860, screenHeight - 90)),
                               styleMask: [.titled, .closable, .miniaturizable, .resizable], backing: .buffered, defer: false)
         window.isReleasedWhenClosed = false
-        window.setFrameAutosaveName("pdfmdedit.htmlwindow")
+        if !Settings.checking { window.setFrameAutosaveName("pdfmdedit.htmlwindow") }
         window.tabbingIdentifier = AppDelegate.tabGroup
         super.init(window: window)
         shouldCascadeWindows = true

@@ -29,7 +29,7 @@ final class WebStudioController: NSWindowController, WKScriptMessageHandler, WKN
         return nil
     }
 
-    let web: WKWebView
+    private(set) var web: WKWebView
     var loaded = false
     /// What the page last told: the project, the file, the number of tabs and whether anything is unsaved.
     var state: [String: Any] = [:]
@@ -45,6 +45,14 @@ final class WebStudioController: NSWindowController, WKScriptMessageHandler, WKN
     var failure: String?
     /// The URL the page was loaded from, once the server has answered.
     var pageURL: URL?
+    private var closed = false
+    private var ready = false
+    private var restarting = false
+    private var restoringTabs = false
+    private var replacement: (web: WKWebView, url: URL)?
+    private var pendingReady: [(Bool) -> Void] = []
+    private var startupDeadline: DispatchWorkItem?
+    private var serveCommand: String?
 
     /// The file the page is on (its current tab), if the window has a folder.
     var currentFileURL: URL? {
@@ -52,26 +60,27 @@ final class WebStudioController: NSWindowController, WKScriptMessageHandler, WKN
         return folder.appendingPathComponent(cur)
     }
 
-    convenience init(hash: String = "", folder: URL? = nil, file: String? = nil, serveCommand: String? = nil) {
+    private static func makeWeb(project: Bool) -> WKWebView {
         let config = WKWebViewConfiguration()
-        let user = WKUserContentController()
-        config.userContentController = user
-        if folder != nil { config.websiteDataStore = .nonPersistent() }   // each server has its own token, and cookies do not tell ports apart
+        if project || Settings.checking { config.websiteDataStore = .nonPersistent() }
         if WebStudioController.unthrottled {   // the smoke test's window is never on screen: WebKit would wake its timers once a second
             for key in ["_setHiddenPageDOMTimerThrottlingEnabled:", "_setPageVisibilityBasedProcessSuppressionEnabled:"] {
                 let off = key.contains("Throttling") ? "hiddenPageDOMTimerThrottlingEnabled" : "pageVisibilityBasedProcessSuppressionEnabled"
                 if config.preferences.responds(to: NSSelectorFromString(key)) { config.preferences.setValue(false, forKey: off) }
             }
         }
-        let web = WKWebView(frame: .zero, configuration: config)
+        return WKWebView(frame: .zero, configuration: config)
+    }
+
+    convenience init(hash: String = "", folder: URL? = nil, file: String? = nil, serveCommand: String? = nil) {
+        let web = Self.makeWeb(project: folder != nil)
         self.init(web: web)
-        user.add(WeakHandler(self), name: "colophon")
-        web.navigationDelegate = self
-        web.uiDelegate = self
+        attach(to: web)
         if let folder {
             self.folder = folder
             web.loadHTMLString("<body style='font:15px -apple-system;padding:2em;color:gray'>Starting <code>pdfmd --serve</code> for \(Self.escaped(folder.lastPathComponent))…</body>", baseURL: nil)
-            startServer(file: file, command: serveCommand)
+            self.serveCommand = serveCommand
+            startServer(firstFile: file)
         } else if let root = WebStudioController.webRoot() {
             var url = root.appendingPathComponent("index.html").absoluteURL
             if !hash.isEmpty, let u = URL(string: url.absoluteString + "#" + hash) { url = u }
@@ -89,13 +98,19 @@ final class WebStudioController: NSWindowController, WKScriptMessageHandler, WKN
         window.isReleasedWhenClosed = false
         window.contentView = web
         window.center()
-        window.setFrameAutosaveName("WebStudio")
+        if !Settings.checking { window.setFrameAutosaveName("WebStudio") }
         super.init(window: window)
         window.delegate = self
         WebStudioController.all.append(self)
     }
 
     required init?(coder: NSCoder) { fatalError() }
+
+    private func attach(to page: WKWebView) {
+        page.configuration.userContentController.add(WeakHandler(self), name: "colophon")
+        page.navigationDelegate = self
+        page.uiDelegate = self
+    }
 
     @discardableResult
     static func open(hash: String = "") -> WebStudioController {
@@ -107,17 +122,18 @@ final class WebStudioController: NSWindowController, WKScriptMessageHandler, WKN
 
     /// The studio of a project folder: the window that already shows it (brought forward, and on `file` when one is given), else a new one.
     @discardableResult
-    static func open(folder: URL, file: String? = nil, serveCommand: String? = nil) -> WebStudioController {
+    static func open(folder: URL, file: String? = nil, serveCommand: String? = nil, done: ((Bool) -> Void)? = nil) -> WebStudioController {
         let same = folder.standardizedFileURL
         if let c = all.first(where: { $0.folder?.standardizedFileURL == same }) {
             c.showWindow(nil); c.window?.makeKeyAndOrderFront(nil)
-            if let file { c.openInPage(file) }
+            if let file { c.openInPage(file, done: done) } else if let done { c.whenReady(done) }
             return c
         }
         let c = WebStudioController(folder: folder, file: file, serveCommand: serveCommand)
         c.showWindow(nil)
         c.window?.makeKeyAndOrderFront(nil)
         Settings.store.set(folder.path, forKey: "studioLastFolder")
+        if let file { c.openInPage(file, done: done) } else if let done { c.whenReady(done) }
         return c
     }
 
@@ -125,48 +141,117 @@ final class WebStudioController: NSWindowController, WKScriptMessageHandler, WKN
         s.replacingOccurrences(of: "&", with: "&amp;").replacingOccurrences(of: "<", with: "&lt;").replacingOccurrences(of: ">", with: "&gt;")
     }
 
-    private func startServer(file: String?, command: String?) {
+    private func startServer(firstFile: String? = nil) {
         guard let folder else { return }
         let s = StudioServer(folder: folder)
         server = s
-        s.start(commandOverride: command) { [weak self] result in
-            guard let self else { s.stop(); return }
+        let wait = Settings.number("studioServerTimeout")
+        startupDeadline?.cancel()
+        if wait > 0 {
+            let deadline = DispatchWorkItem { [weak self, weak s] in
+                guard let self, let s, self.server === s, !self.ready else { return }
+                self.serverFailed("The studio page did not become ready within \(Int(wait)) s.")
+            }
+            startupDeadline = deadline
+            DispatchQueue.main.asyncAfter(deadline: .now() + wait, execute: deadline)
+        }
+        s.start(commandOverride: serveCommand, exited: { [weak self, weak s] status in
+            guard let self, let s, self.server === s, !self.closed else { return }
+            if self.restarting {
+                self.serverFailed("The restarted studio server stopped (status \(status)).")
+            } else {
+                self.ready = false
+                self.restarting = true
+                self.window?.subtitle = "The studio server stopped (status \(status)). Restarting…"
+                self.startServer()
+            }
+        }) { [weak self, weak s] result in
+            guard let self, let s, self.server === s, !self.closed else { return }
             switch result {
             case .success(let url):
-                var page = url
-                if let file, var c = URLComponents(url: url, resolvingAgainstBaseURL: false) {
-                    c.queryItems = (c.queryItems ?? []) + [URLQueryItem(name: "open", value: file)]
-                    page = c.url ?? url
+                if self.restarting {
+                    let page = Self.makeWeb(project: true)
+                    self.attach(to: page)
+                    self.replacement = (page, url)
+                    page.load(URLRequest(url: url))
+                } else {
+                    self.pageURL = url
+                    self.loaded = false
+                    var address = URLComponents(url: url, resolvingAgainstBaseURL: false)
+                    if let firstFile {
+                        let items = address?.queryItems ?? []
+                        address?.queryItems = items + [URLQueryItem(name: "open", value: firstFile)]
+                    }
+                    self.web.load(URLRequest(url: address?.url ?? url))
                 }
-                self.pageURL = page
-                self.web.load(URLRequest(url: page))
             case .failure(let f):
-                self.failure = f.message
-                self.web.loadHTMLString("<body style='font:15px -apple-system;padding:2em'><h2>The studio could not start</h2><p>\(Self.escaped(folder.path))</p><pre style='white-space:pre-wrap'>\(Self.escaped(f.message))</pre>", baseURL: nil)
+                self.serverFailed(f.message)
             }
         }
     }
 
-    /// Text waiting for a page that has not started yet (an unsaved new file of the editor).
-    private var pendingAdopt: (text: String, done: (Bool) -> Void)?
+    private func serverFailed(_ message: String) {
+        startupDeadline?.cancel()
+        server?.stop()
+        server = nil
+        failure = message
+        if let page = replacement?.web {
+            page.stopLoading()
+            page.configuration.userContentController.removeScriptMessageHandler(forName: "colophon")
+            replacement = nil
+        }
+        if restoringTabs { web.evaluateJavaScript("window.appResume?.()", completionHandler: nil); restoringTabs = false }
+        if restarting {
+            window?.subtitle = message
+        } else {
+            web.loadHTMLString("<body style='font:15px -apple-system;padding:2em'><h2>The studio could not start</h2><pre style='white-space:pre-wrap'>\(Self.escaped(message))</pre>", baseURL: nil)
+        }
+        finishWaiting(false)
+    }
+
+    private func finishWaiting(_ ok: Bool) {
+        let callbacks = pendingReady
+        pendingReady.removeAll()
+        callbacks.forEach { $0(ok) }
+    }
+
+    private func whenReady(_ done: @escaping (Bool) -> Void) {
+        if closed || failure != nil { done(false) }
+        else if ready { done(true) }
+        else { pendingReady.append(done) }
+    }
+
+    private func markReady() {
+        ready = true
+        startupDeadline?.cancel()
+        finishWaiting(true)
+    }
 
     /// Hands the text of an unsaved new file to the page as a new unsaved tab; `done(true)` once the page has it.
     func adopt(text: String, done: @escaping (Bool) -> Void) {
-        if (state["cur"] as? String)?.isEmpty == false { sendAdopt(text, done) } else { pendingAdopt = (text, done) }
+        sendToReadyPage("appAdopt", argument: text, done: done)
     }
 
-    private func sendAdopt(_ text: String, _ done: @escaping (Bool) -> Void) {
-        web.callAsyncJavaScript("return await window.appAdopt(text)", arguments: ["text": text], in: nil, in: .page) { r in
-            if case .success(let v) = r { done((v as? Bool) == true) } else { done(false) }
+    private func sendToReadyPage(_ function: String, argument: String, done: @escaping (Bool) -> Void) {
+        whenReady { [weak self] ok in
+            guard let self, ok, !self.closed else { done(false); return }
+            let page = self.web
+            let s = self.server
+            page.callAsyncJavaScript("return await window.\(function)(value)", arguments: ["value": argument], in: nil, in: .page) { [weak self, weak page] r in
+                guard let self, !self.closed, self.web === page, self.server === s else { done(false); return }
+                if case .success(let v) = r { done((v as? Bool) == true) } else { done(false) }
+            }
         }
     }
 
     /// The page saves the file it is on; `done(true)` when nothing of it is unsaved afterwards. What the page still holds unsaved (other tabs)
     /// is put in `state` at once, so that closing the window asks about the right thing.
     func saveCurrent(_ done: @escaping (Bool) -> Void) {
+        let page = web, s = server
         web.callAsyncJavaScript("return await window.appSave()", arguments: [:], in: nil, in: .page) { [weak self] r in
+            guard let self, !self.closed, self.web === page, self.server === s else { return }
             if case .success(let v) = r, let o = v as? [String: Any] {
-                self?.state["dirty"] = (o["dirty"] as? Bool) ?? true
+                self.state["dirty"] = (o["dirty"] as? Bool) ?? true
                 done((o["saved"] as? Bool) == true)
             } else { done(false) }
         }
@@ -182,16 +267,21 @@ final class WebStudioController: NSWindowController, WKScriptMessageHandler, WKN
     /// posted last when the page cannot answer (still starting, or served by a pdfmd older than `appDirty`).
     func askDirty(_ done: @escaping (Bool) -> Void) {
         let told = (state["dirty"] as? Bool) == true
-        web.callAsyncJavaScript("return window.appDirty ? window.appDirty() : null", arguments: [:], in: nil, in: .page) { r in
+        let page = web
+        web.callAsyncJavaScript("return window.appDirty ? window.appDirty() : null", arguments: [:], in: nil, in: .page) { [weak self] r in
+            guard let self, !self.closed else { done(false); return }
+            guard self.web === page else { self.askDirty(done); return }
             if case .success(let v) = r, let dirty = v as? Bool { done(dirty) } else { done(told) }
         }
     }
 
     /// The page saves every tab that has changes; `done(true)` when nothing is unsaved afterwards.
     func saveAll(_ done: @escaping (Bool) -> Void) {
+        let page = web, s = server
         web.callAsyncJavaScript("return window.appSaveAll ? await window.appSaveAll() : null", arguments: [:], in: nil, in: .page) { [weak self] r in
+            guard let self, !self.closed, self.web === page, self.server === s else { done(false); return }
             if case .success(let v) = r, let o = v as? [String: Any], let dirty = o["dirty"] as? Bool {
-                self?.state["dirty"] = dirty
+                self.state["dirty"] = dirty
                 done(!dirty)
             } else { done(false) }
         }
@@ -244,25 +334,84 @@ final class WebStudioController: NSWindowController, WKScriptMessageHandler, WKN
     }
 
     /// Opens a file of the project in a tab of the page that is running.
-    func openInPage(_ path: String) {
-        web.evaluateJavaScript("window.appOpen && window.appOpen(\(JSONEncoder.quoted(path)))", completionHandler: nil)
+    func openInPage(_ path: String, done: ((Bool) -> Void)? = nil) {
+        sendToReadyPage("appOpen", argument: path, done: done ?? { _ in })
     }
 
     // MARK: page -> window
 
     func userContentController(_ ucc: WKUserContentController, didReceive message: WKScriptMessage) {
-        guard let m = message.body as? [String: Any] else { return }
+        guard !closed, message.frameInfo.isMainFrame, let m = message.body as? [String: Any] else { return }
+        if let replacement, message.webView === replacement.web {
+            if m["type"] as? String == "ready", m["live"] as? Bool == true { restoreTabs(to: replacement.web) }
+            return
+        }
+        guard message.webView === web else { return }
         messages.append(m)
         if m["type"] as? String == "state" {
-            state = m
-            let project = (m["project"] as? String) ?? "", cur = (m["cur"] as? String) ?? ""
-            window?.title = cur.isEmpty ? (project.isEmpty ? "Colophon Web Studio" : project) : "\(cur) — \(project)"
-            window?.isDocumentEdited = (m["dirty"] as? Bool) ?? false
-            if !cur.isEmpty, let p = pendingAdopt { pendingAdopt = nil; sendAdopt(p.text, p.done) }
+            updateState(m)
+            // Older pages only post state. A loaded file also proves those pages can accept a handoff.
+            if !restarting, !ready, (m["cur"] as? String)?.isEmpty == false {
+                if folder == nil { markReady() }
+                else {
+                    let s = server
+                    web.callAsyncJavaScript("return await window.api.live()", arguments: [:], in: nil, in: .page) { [weak self] result in
+                        guard let self, !self.closed, !self.ready, !self.restarting, self.server === s, self.failure == nil,
+                              case .success(let value) = result, value as? Bool == true else { return }
+                        self.markReady()
+                    }
+                }
+            }
+        } else if m["type"] as? String == "ready", !restarting, folder == nil || m["live"] as? Bool == true {
+            markReady()
         }
     }
 
-    func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) { loaded = true }
+    private func updateState(_ m: [String: Any]) {
+        state = m
+        let project = (m["project"] as? String) ?? "", cur = (m["cur"] as? String) ?? ""
+        window?.title = cur.isEmpty ? (project.isEmpty ? "Colophon Web Studio" : project) : "\(cur) — \(project)"
+        window?.isDocumentEdited = (m["dirty"] as? Bool) ?? false
+    }
+
+    private func restoreTabs(to page: WKWebView) {
+        guard !restoringTabs else { return }
+        restoringTabs = true
+        web.callAsyncJavaScript("return window.appCheckpoint?.() ?? null", arguments: [:], in: nil, in: .page) { [weak self, weak page] result in
+            guard let self, let page, self.replacement?.web === page, !self.closed else { return }
+            guard case .success(let value) = result else {
+                self.serverFailed("Could not collect the studio's open tabs for the restart.")
+                return
+            }
+            let checkpoint = value as? [String: Any]
+            if checkpoint == nil, (self.state["dirty"] as? Bool) == true {
+                self.serverFailed("Could not collect the studio's unsaved tabs for the restart.")
+                return
+            }
+            page.callAsyncJavaScript("return await window.appRestoreTabs(checkpoint)", arguments: ["checkpoint": checkpoint ?? NSNull() as Any], in: nil, in: .page) { [weak self, weak page] result in
+                guard let self, let page, let replacement = self.replacement, replacement.web === page, !self.closed else { return }
+                guard case .success(let value) = result, let state = value as? [String: Any] else {
+                    self.serverFailed("Could not restore the studio's open tabs after the restart.")
+                    return
+                }
+                self.web.configuration.userContentController.removeScriptMessageHandler(forName: "colophon")
+                self.web = page
+                self.pageURL = replacement.url
+                self.replacement = nil
+                self.restoringTabs = false
+                self.restarting = false
+                self.loaded = true
+                self.window?.contentView = page
+                self.window?.subtitle = "Studio server restarted"
+                self.updateState(state)
+                self.markReady()
+            }
+        }
+    }
+
+    func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
+        if !closed, webView === web { loaded = true }
+    }
 
     /// Coming back to the window (or to the app): the page looks at the files on disk, which another program may have changed meanwhile.
     func windowDidBecomeKey(_ notification: Notification) { if folder != nil { command("checkDisk") } }
@@ -273,7 +422,13 @@ final class WebStudioController: NSWindowController, WKScriptMessageHandler, WKN
     /// replace the page, and its unsaved edits, with a 404. Any other way out of the page (a script, a form) asks first while something is
     /// unsaved. An anchor of the page and the frames inside it (the PDF view) are left alone.
     func webView(_ webView: WKWebView, decidePolicyFor action: WKNavigationAction, decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {
+        guard !closed else { decisionHandler(.cancel); return }
         guard let url = action.request.url else { decisionHandler(.allow); return }
+        if webView !== web {
+            let target = replacement?.web === webView ? replacement?.url : nil
+            decisionHandler(url.scheme == target?.scheme && url.host == target?.host && url.port == target?.port ? .allow : .cancel)
+            return
+        }
         let own = pageURL.map { url.scheme == $0.scheme && url.host == $0.host && url.port == $0.port } ?? false
         if action.navigationType == .linkActivated, ["http", "https", "mailto"].contains(url.scheme ?? ""), !own {
             NSWorkspace.shared.open(url); decisionHandler(.cancel); return
@@ -348,6 +503,7 @@ final class WebStudioController: NSWindowController, WKScriptMessageHandler, WKN
 
     /// Runs one of the page's commands (see `COMMANDS` in `js/app.js`).
     func command(_ name: String) {
+        guard !closed, !restoringTabs else { return }
         web.evaluateJavaScript("window.appCommand && window.appCommand(\(JSONEncoder.quoted(name)))", completionHandler: nil)
     }
 
@@ -393,8 +549,15 @@ final class WebStudioController: NSWindowController, WKScriptMessageHandler, WKN
     }
 
     func windowWillClose(_ notification: Notification) {
+        closed = true
+        startupDeadline?.cancel()
         WebStudioController.all.removeAll { $0 === self }
         server?.stop()
+        server = nil
+        replacement?.web.stopLoading()
+        replacement?.web.configuration.userContentController.removeScriptMessageHandler(forName: "colophon")
+        replacement = nil
+        finishWaiting(false)
         web.configuration.userContentController.removeScriptMessageHandler(forName: "colophon")
     }
 }

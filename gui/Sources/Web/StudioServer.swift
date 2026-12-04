@@ -11,6 +11,7 @@ final class StudioServer {
 
     let folder: URL
     private var process: Process?
+    private var stopped = false
     private let guardProcess = NSLock()
     /// The shell that was started (kept after `stop`, for the self-test).
     private(set) var lastPid: pid_t?
@@ -34,7 +35,7 @@ final class StudioServer {
     }
 
     /// Starts the server; `done` (on the main thread) gets the page's URL, or why there is none. `commandOverride` is for the self-test.
-    func start(commandOverride: String? = nil, done: @escaping (Result<URL, Failure>) -> Void) {
+    func start(commandOverride: String? = nil, exited: @escaping (Int32) -> Void, done: @escaping (Result<URL, Failure>) -> Void) {
         DispatchQueue.global().async { [self] in
             let found = commandOverride == nil ? PdfmdTool.cachedResolve() : nil
             guard let command = commandOverride ?? found?.best?.command else {
@@ -42,11 +43,11 @@ final class StudioServer {
                 DispatchQueue.main.async { done(.failure(Failure(message: why))) }
                 return
             }
-            launch(command: command, done: done)
+            launch(command: command, exited: exited, done: done)
         }
     }
 
-    private func launch(command: String, done: @escaping (Result<URL, Failure>) -> Void) {
+    private func launch(command: String, exited: @escaping (Int32) -> Void, done: @escaping (Result<URL, Failure>) -> Void) {
         let p = Process()
         p.executableURL = URL(fileURLWithPath: "/bin/zsh")
         p.arguments = ["-lic", #"eval "$PDFMD_CMD --serve \"\$@\"""#, "pdfmd", folder.path]
@@ -60,10 +61,13 @@ final class StudioServer {
         p.standardError = err
         p.standardInput = FileHandle.nullDevice
         let lock = NSLock()
-        var printed = "", complained = "", answered = false
+        var printed = "", complained = "", answered = false, ready = false
         func answer(_ r: Result<URL, Failure>) {
-            lock.lock(); let first = !answered; answered = true; lock.unlock()
-            if first { DispatchQueue.main.async { done(r) } }
+            lock.lock(); defer { lock.unlock() }
+            guard !answered else { return }
+            answered = true
+            if case .success = r { ready = true }
+            DispatchQueue.main.async { done(r) }
         }
         out.fileHandleForReading.readabilityHandler = { h in
             let chunk = h.availableData
@@ -79,14 +83,28 @@ final class StudioServer {
         p.terminationHandler = { proc in
             out.fileHandleForReading.readabilityHandler = nil
             err.fileHandleForReading.readabilityHandler = nil
-            lock.lock(); let said = (complained.isEmpty ? printed : complained).trimmingCharacters(in: .whitespacesAndNewlines); lock.unlock()
-            answer(.failure(Failure(message: "pdfmd --serve ended (status \(proc.terminationStatus)) before it said where it listens:\n\(said)")))
+            lock.lock(); defer { lock.unlock() }
+            let said = (complained.isEmpty ? printed : complained).trimmingCharacters(in: .whitespacesAndNewlines)
+            let status = proc.terminationStatus
+            if ready {
+                DispatchQueue.main.async { exited(status) }
+            } else if !answered {
+                answered = true
+                DispatchQueue.main.async { done(.failure(Failure(message: "pdfmd --serve ended (status \(status)) before it said where it listens:\n\(said)"))) }
+            }
         }
-        do { try p.run() } catch {
+        guardProcess.lock()
+        guard !stopped else { guardProcess.unlock(); return }
+        do {
+            try p.run()
+            process = p
+            lastPid = p.processIdentifier
+            guardProcess.unlock()
+        } catch {
+            guardProcess.unlock()
             answer(.failure(Failure(message: "could not start pdfmd: \(error.localizedDescription)")))
             return
         }
-        guardProcess.lock(); process = p; lastPid = p.processIdentifier; guardProcess.unlock()
         let wait = Settings.number("studioServerTimeout")
         if wait > 0 {
             DispatchQueue.global().asyncAfter(deadline: .now() + wait) {
@@ -100,7 +118,7 @@ final class StudioServer {
 
     /// Stops the server and everything it started.
     func stop() {
-        guardProcess.lock(); let p = process; process = nil; guardProcess.unlock()
+        guardProcess.lock(); let p = process; process = nil; stopped = true; guardProcess.unlock()
         guard let p, p.isRunning else { return }
         PdfmdBuild.killTree(p.processIdentifier)
     }

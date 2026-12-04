@@ -176,8 +176,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
             if editor.isDocumentEdited {
                 editor.save(withDelegate: self, didSave: #selector(savedForStudio(_:didSave:contextInfo:)), contextInfo: nil)
             } else {
-                openStudio(near: url, markdown: true)
-                editor.close()
+                moveSavedToStudio(editor, url: url)
             }
         } else {
             moveUntitledToStudio(editor)
@@ -185,17 +184,32 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
     }
 
     @objc func savedForStudio(_ doc: NSDocument, didSave: Bool, contextInfo: UnsafeMutableRawPointer?) {
-        guard didSave, let url = doc.fileURL else { return }
-        openStudio(near: url, markdown: true)
+        guard didSave, let editor = doc as? EditorDocument, let url = editor.fileURL, !editor.isDocumentEdited else { return }
+        moveSavedToStudio(editor, url: url)
+    }
+
+    private func moveSavedToStudio(_ doc: EditorDocument, url: URL) {
+        openStudio(near: url, markdown: true) { ok in
+            Self.finishSavedHandover(doc, url: url, opened: ok)
+        }
+    }
+
+    @discardableResult
+    static func finishSavedHandover(_ doc: EditorDocument, url: URL, opened: Bool) -> Bool {
+        guard opened, doc.fileURL == url, !doc.isDocumentEdited, !doc.windowControllers.isEmpty else { return false }
         doc.close()
+        return true
     }
 
     /// The text of an unsaved new file goes to the studio as a new tab; the editor window closes when the page has it.
     private func moveUntitledToStudio(_ doc: EditorDocument) {
         let text = doc.controller?.currentString() ?? doc.text
         guard let folder = rememberedStudioFolder() ?? pickStudioFolder() else { return }
+        if text.isEmpty {
+            WebStudioController.open(folder: folder, done: { ok in AppDelegate.finishHandover(doc, sent: text, taken: ok) })
+            return
+        }
         let studio = WebStudioController.open(folder: folder)
-        if text.isEmpty { doc.updateChangeCount(.changeCleared); doc.close(); return }
         studio.adopt(text: text) { ok in AppDelegate.finishHandover(doc, sent: text, taken: ok) }
     }
 
@@ -240,10 +254,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
     }
 
     /// The studio of the project that `file` belongs to, on that file when it is one the page can edit.
-    func openStudio(near file: URL, markdown: Bool) {
+    func openStudio(near file: URL, markdown: Bool, done: ((Bool) -> Void)? = nil) {
         let folder = StudioServer.projectFolder(of: file)
         let relative = file.standardizedFileURL.path.replacingOccurrences(of: folder.standardizedFileURL.path + "/", with: "")
-        WebStudioController.open(folder: folder, file: markdown ? relative : nil)
+        WebStudioController.open(folder: folder, file: markdown ? relative : nil, done: done)
     }
 
     /// The folder panel of File > Open Folder in Studio…; nil when it is cancelled.

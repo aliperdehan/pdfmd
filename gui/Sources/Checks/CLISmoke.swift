@@ -5,7 +5,7 @@ import Cocoa
 /// any case), that a running app applies a change at once, and that render, restore, install and pandoc hand their arguments over unchanged
 /// and exit with the tool's status.
 enum CLISmoke {
-    static let domain = "io.github.aliperdehan.pdfmdedit.smokecli"
+    static let domain = "io.github.aliperdehan.pdfmdedit.smokecli.\(UUID().uuidString)"
 
     struct Answer { let status: Int32; let out: String; let err: String }
 

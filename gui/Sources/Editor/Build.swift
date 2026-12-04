@@ -154,7 +154,7 @@ final class BuildLogWindow {
         panel.isReleasedWhenClosed = false
         panel.becomesKeyOnlyIfNeeded = true
         panel.hidesOnDeactivate = false
-        panel.setFrameAutosaveName("pdfmdedit.buildlog")
+        if !Settings.checking { panel.setFrameAutosaveName("pdfmdedit.buildlog") }
         let scroll = NSScrollView(frame: panel.contentView!.bounds)
         scroll.autoresizingMask = [.width, .height]
         scroll.hasVerticalScroller = true

@@ -83,6 +83,34 @@ class WebApp(unittest.TestCase):
                               stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=30)
         self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
 
+    def test_server_restart_transfers_unsaved_buffers_with_their_disk_versions(self):
+        self.run_js(r'''
+(async () => {
+  let text = "active edits";
+  S.project = {name: "project", main: "a.md", tree: [{name: "a.md"}, {name: "b.md"}]};
+  S.tabs = ["a.md", "b.md"]; S.cur = "a.md";
+  S.files["a.md"] = {text: "outdated buffer", saved: "a"};
+  S.files["b.md"] = {text: "inactive edits", saved: "b"};
+  const versions = {"a.md": "10", "b.md": "20"};
+  S.editor = {getText: () => text, selection: () => ({from: 3}), forgetDocument() {},
+    setText(t) { text = t; }, setSelection() {}, focus() {}};
+  context.api.fileVersion = p => versions[p];
+  context.api.restoreFileVersion = (p, v) => { versions[p] = v; };
+  const checkpoint = JSON.parse(JSON.stringify(window.appCheckpoint()));
+  assert.equal(document.body.inert, true);
+  window.appResume();
+  assert.equal(document.body.inert, false);
+  S.files = {}; versions["a.md"] = "11"; versions["b.md"] = "21";
+  const state = await window.appRestoreTabs(checkpoint);
+  assert.equal(state.cur, "a.md");
+  assert.equal(state.tabs, 2);
+  assert.equal(state.dirty, true);
+  assert.equal(text, "active edits");
+  assert.equal(S.files["b.md"].text, "inactive edits");
+  assert.deepEqual(versions, {"a.md": "10", "b.md": "20"});
+})().catch(e => {console.error(e); process.exitCode = 1;});
+''')
+
     def test_tabs_select_and_discard_their_own_editor_state(self):
         self.run_js(r'''
 (async () => {

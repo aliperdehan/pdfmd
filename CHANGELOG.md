@@ -1,5 +1,16 @@
 # Changelog — pdfmd.py
 
+## v3.34.455 — 2026-12-04
+
+Pre-edit state: commit `0171fae7`. Colophon checks now isolate settings at entry,
+and shell discovery ignores lines outside its markers. Switching to Studio waits
+for the page to confirm it opened the file. An unexpected server exit prompts one
+restart. The replacement page receives the open buffers and their disk versions
+before it takes over, so a failed restart leaves the existing page and edits in
+place. The quoted-alias regression includes shell chatter. Node checks transferred
+buffers and versions, and `--smoke-web` covers handoff, restart and window closure
+for the orchestrator to run.
+
 ## v3.34.454 — 2026-12-04
 
 Pre-edit state: commit `105bf480`. Colophon lost a UTF-8 BOM when saving, opened a

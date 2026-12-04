@@ -14,6 +14,11 @@ In Colophon’s native editor, opening a symlink opens its target, a UTF-8 BOM s
 saves and reverts, and caret movement and edits keep CRLF pairs together. Studio saves
 use the file endpoint above.
 
+The Mac shell waits for the page to acknowledge a requested file before closing its
+editor window. If the local server exits unexpectedly, the shell tries one restart. The
+page transfers open buffers and their disk versions to the replacement, so later saves
+still detect changes made on disk during the restart.
+
 The placeholder `APP` stands for the product name (undecided).
 
 ## What is in it

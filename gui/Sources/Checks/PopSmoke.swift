@@ -11,9 +11,6 @@ enum PopSmoke {
 
     /// Scratch settings and folders; the folders are named in the environment before `PopStore` first reads it.
     static func scratch(_ name: String) -> (dir: URL, legacy: URL) {
-        let domain = "io.github.aliperdehan.pdfmdedit." + name
-        UserDefaults.standard.removePersistentDomain(forName: domain)
-        Settings.store = UserDefaults(suiteName: domain)!
         let dir = URL(fileURLWithPath: NSTemporaryDirectory()).appendingPathComponent("pdfmdedit-\(name)-\(getpid())")
         let legacy = dir.appendingPathComponent("eqpop-old")
         try! FileManager.default.createDirectory(at: legacy, withIntermediateDirectories: true)
@@ -25,8 +22,7 @@ enum PopSmoke {
     static func run() {
         NSApplication.shared.setActivationPolicy(.prohibited)
         let (dir, legacy) = scratch("smokepop")
-        let domain = "io.github.aliperdehan.pdfmdedit.smokepop"
-        defer { UserDefaults.standard.removePersistentDomain(forName: domain); try? FileManager.default.removeItem(at: dir) }
+        defer { try? FileManager.default.removeItem(at: dir) }
         var failures = 0
         func check(_ name: String, _ ok: Bool, _ detail: String = "") {
             print("\(ok ? "ok  " : "FAIL") \(name) \(detail)")
@@ -243,6 +239,7 @@ enum PopSmoke {
 
         // 8. `colophon eq`, from the built program
         let exe = CommandLine.arguments[0]
+        let domain = CLISmoke.domain
         func eq(_ args: [String], stdin: String? = nil) -> (status: Int32, out: String, err: String) {
             let p = Process()
             p.executableURL = URL(fileURLWithPath: exe)
@@ -282,7 +279,7 @@ enum PopSmoke {
         NSApplication.shared.setActivationPolicy(.prohibited)
         guard let i = args.firstIndex(of: "--pop-screenshot"), i + 1 < args.count else { exit(2) }
         let (dir, _) = scratch("popshot")
-        defer { UserDefaults.standard.removePersistentDomain(forName: "io.github.aliperdehan.pdfmdedit.popshot"); try? FileManager.default.removeItem(at: dir) }
+        defer { try? FileManager.default.removeItem(at: dir) }
         if let a = args.firstIndex(of: "--appearance"), a + 1 < args.count { NSApp.appearance = NSAppearance(named: args[a + 1] == "light" ? .aqua : .darkAqua) }
         if args.contains("--below") { Settings.store.set(0, forKey: "popPreviewAbove") }
         if args.contains("--preamble") { Settings.store.set(1, forKey: "popPreambleShown") }

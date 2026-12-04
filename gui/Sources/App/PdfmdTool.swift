@@ -35,7 +35,7 @@ enum PdfmdTool {
 
     /// Every pdfmd command the shell knows, the alias first.
     static func candidates(timeout: Double = 8) -> [(command: String, shown: String)] {
-        let out = run(#"if (( ${+aliases[pdfmd]} )); then print -r -- "pdfmd=${aliases[pdfmd]}"; fi; whence -ap pdfmd 2>/dev/null"#, command: "", interactive: true, timeout: timeout)
+        let out = discovery(#"if (( ${+aliases[pdfmd]} )); then print -r -- "pdfmd=${aliases[pdfmd]}"; fi; whence -ap pdfmd 2>/dev/null"#, command: "", interactive: true, timeout: timeout)
         var list: [(String, String)] = []
         var seen = Set<String>()
         let home = NSHomeDirectory()
@@ -56,7 +56,7 @@ enum PdfmdTool {
 
     /// Runs `command --version` and reads the number out of the answer (nil when it does not answer with one).
     static func probe(_ command: String, timeout: Double = 8) -> String? {
-        let out = run("eval \"$PDFMD_CMD --version\" 2>&1", command: command, interactive: false, timeout: timeout)
+        let out = discovery("eval \"$PDFMD_CMD --version\" 2>&1", command: command, interactive: false, timeout: timeout)
         return out.range(of: #"\d+\.\d+\.\d+\S*"#, options: .regularExpression).map { String(out[$0]) }
     }
 
@@ -78,6 +78,7 @@ enum PdfmdTool {
 
     private static let lock = NSLock()
     private static var cache: (when: Date, setting: String, resolved: Resolved)?
+    static var persistDiscovery = ProcessInfo.processInfo.environment["COLOPHON_DOMAIN"] == nil
 
     /// How long an answer is kept (`toolCacheSeconds`).
     private static var keep: Double { Settings.number("toolCacheSeconds") }
@@ -94,7 +95,7 @@ enum PdfmdTool {
     static func cachedResolve() -> Resolved {
         lock.lock(); defer { lock.unlock() }
         if let c = cache, c.setting == setting, Date().timeIntervalSince(c.when) < keep { return c.resolved }
-        if let data = try? Data(contentsOf: cacheFile), let d = try? JSONDecoder().decode(OnDisk.self, from: data),
+        if persistDiscovery, let data = try? Data(contentsOf: cacheFile), let d = try? JSONDecoder().decode(OnDisk.self, from: data),
            d.setting == setting, Date().timeIntervalSince(d.when) < keep {
             cache = (d.when, d.setting, d.resolved)
             return d.resolved
@@ -102,7 +103,7 @@ enum PdfmdTool {
         let r = resolve()
         let now = Date()
         cache = (now, setting, r)
-        if r.best != nil, let data = try? JSONEncoder().encode(OnDisk(when: now, setting: setting, resolved: r)) {
+        if persistDiscovery, r.best != nil, let data = try? JSONEncoder().encode(OnDisk(when: now, setting: setting, resolved: r)) {
             try? FileManager.default.createDirectory(at: cacheFile.deletingLastPathComponent(), withIntermediateDirectories: true)
             try? data.write(to: cacheFile, options: .atomic)
         }
@@ -111,7 +112,7 @@ enum PdfmdTool {
 
     /// Where programs are, for `colophon check`: the first of each name on the login shell's PATH.
     static func locate(_ names: [String]) -> [String: String] {
-        let out = run(names.map { "print -r -- \($0)=$(whence -p \($0) 2>/dev/null)" }.joined(separator: "; "), command: "", interactive: true, timeout: 8)
+        let out = discovery(names.map { "print -r -- \($0)=$(whence -p \($0) 2>/dev/null)" }.joined(separator: "; "), command: "", interactive: true, timeout: 8)
         var found: [String: String] = [:]
         for line in out.split(separator: "\n") {
             let parts = line.split(separator: "=", maxSplits: 1).map(String.init)
@@ -122,7 +123,7 @@ enum PdfmdTool {
 
     /// The first line of `program --version`, for `colophon check`.
     static func versionLine(_ path: String) -> String {
-        let out = run("\"$PDFMD_CMD\" --version 2>&1 | head -1", command: path, interactive: false, timeout: 8)
+        let out = discovery("\"$PDFMD_CMD\" --version 2>&1 | head -1", command: path, interactive: false, timeout: 8)
         return out.trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
@@ -139,7 +140,7 @@ enum PdfmdTool {
             let expanded = (named as NSString).expandingTildeInPath
             path = FileManager.default.isExecutableFile(atPath: expanded) ? expanded : nil
         } else {
-            let out = run("whence -p pandoc 2>/dev/null", command: "", interactive: true, timeout: 8)
+            let out = discovery("whence -p pandoc 2>/dev/null", command: "", interactive: true, timeout: 8)
             path = out.split(separator: "\n").map { $0.trimmingCharacters(in: .whitespaces) }.first { $0.hasPrefix("/") }
         }
         pandocCache = (Date(), named, path)
@@ -168,6 +169,15 @@ enum PdfmdTool {
         lines.append("")
         lines.append(r.explicit ? "Settings, General, pdfmd command is set; empty it to use the newest found." : "Settings, General, pdfmd command names one explicitly.")
         return lines
+    }
+
+    private static func discovery(_ script: String, command: String, interactive: Bool, timeout: Double) -> String {
+        let marker = "colophon-\(UUID().uuidString)"
+        let out = run("print -r -- \(marker)-begin\n\(script)\nprint -r -- \(marker)-end", command: command, interactive: interactive, timeout: timeout)
+        let lines = out.split(separator: "\n", omittingEmptySubsequences: false)
+        guard let start = lines.firstIndex(of: Substring(marker + "-begin")),
+              let end = lines[(start + 1)...].firstIndex(of: Substring(marker + "-end")) else { return "" }
+        return lines[(start + 1)..<end].joined(separator: "\n")
     }
 
     static func run(_ script: String, command: String, interactive: Bool, timeout: Double) -> String {

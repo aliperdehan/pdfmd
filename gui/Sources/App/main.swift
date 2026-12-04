@@ -6,14 +6,21 @@ let args = Array(CommandLine.arguments.dropFirst())
 if CLI.isCommandLine(args) { CLI.run(args) }
 
 if args.contains("--version") { print("Colophon \(appVersion)"); exit(0) }
+// In-process checks must be isolated before any window or argument override reads its settings.
+if args.contains(where: { $0.hasPrefix("--smoke") || ["--bench", "--bench-pdf", "--live-pdf", "--live-studio", "--pop-screenshot", "--web-screenshot", "--web_screenshot"].contains($0) }) {
+    setlinebuf(stdout)
+    Settings.checking = true
+    Settings.store = CheckDefaults()
+    PdfmdTool.persistDiscovery = false
+}
 // `--set key=value` overrides a setting for this run (benchmark and smoke test).
 for (i, a) in args.enumerated() where a == "--set" && i + 1 < args.count {
     let kv = args[i + 1].split(separator: "=", maxSplits: 1).map(String.init)
     // the argument domain: lasts for this run only (UserDefaults.set wrote into the app's real settings for good)
     if kv.count == 2 {
-        var domain = UserDefaults.standard.volatileDomain(forName: UserDefaults.argumentDomain)
+        var domain = Settings.store.volatileDomain(forName: UserDefaults.argumentDomain)
         domain[kv[0]] = Double(kv[1]) ?? kv[1]
-        UserDefaults.standard.setVolatileDomain(domain, forName: UserDefaults.argumentDomain)
+        Settings.store.setVolatileDomain(domain, forName: UserDefaults.argumentDomain)
     }
 }
 
@@ -27,9 +34,27 @@ if let i = args.firstIndex(of: "--gen"), i + 2 < args.count {
     exit(0)
 }
 
-// Show progress as it happens even when a smoke check or benchmark writes to a pipe.
-if args.contains(where: { $0.hasPrefix("--smoke") || $0 == "--bench" || $0 == "--bench-pdf" }) {
-    setlinebuf(stdout)
+private final class CheckDefaults: UserDefaults {
+    private let lock = NSLock()
+    private var values: [String: Any] = [:]
+
+    override func object(forKey key: String) -> Any? {
+        lock.lock(); defer { lock.unlock() }
+        return volatileDomain(forName: UserDefaults.argumentDomain)[key] ?? values[key]
+    }
+
+    override func string(forKey key: String) -> String? { object(forKey: key) as? String }
+
+    override func set(_ value: Any?, forKey key: String) {
+        lock.lock(); defer { lock.unlock() }
+        values[key] = value
+    }
+
+    override func removeObject(forKey key: String) { set(nil, forKey: key) }
+    override func set(_ value: Int, forKey key: String) { set(value as Any, forKey: key) }
+    override func set(_ value: Double, forKey key: String) { set(value as Any, forKey: key) }
+    override func set(_ value: Float, forKey key: String) { set(value as Any, forKey: key) }
+    override func set(_ value: Bool, forKey key: String) { set(value as Any, forKey: key) }
 }
 
 let app = NSApplication.shared

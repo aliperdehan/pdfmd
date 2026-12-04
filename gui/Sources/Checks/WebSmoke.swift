@@ -69,6 +69,7 @@ enum WebSmoke {
         }
         guard let root = WebStudioController.webRoot() else { print("FAIL no web root"); exit(1) }
         check("the page is found", FileManager.default.fileExists(atPath: root.appendingPathComponent("index.html").path), root.path.replacingOccurrences(of: NSHomeDirectory(), with: "~"))
+        check("settings are isolated at check entry", Settings.checking && Settings.store !== UserDefaults.standard && !PdfmdTool.persistDiscovery)
 
         WebStudioController.unthrottled = true
         let c = WebStudioController.open()
@@ -174,10 +175,19 @@ enum WebSmoke {
         try? "# Real project\n\nHello from the disk.\n".write(to: dir.appendingPathComponent("report.md"), atomically: true, encoding: .utf8)
         try? "# Intro part\n\nText of the part.\n".write(to: dir.appendingPathComponent("parts/10-intro.md"), atomically: true, encoding: .utf8)
         defer { try? fm.removeItem(at: dir) }
-        let live = WebStudioController.open(folder: dir, file: "parts/10-intro.md")
-        let started = PDFSmoke.wait(Settings.number("studioServerTimeout") + 15) { live.loaded && (live.state["cur"] as? String) != nil || live.failure != nil }
+        let handoverFile = dir.appendingPathComponent("parts/10-intro.md")
+        let editor = Smoke.open(handoverFile)
+        let editorURL = editor?.fileURL ?? handoverFile
+        var opened: Bool?
+        let live = WebStudioController.open(folder: dir, file: "parts/10-intro.md", done: { ok in
+            opened = ok
+            if let editor { AppDelegate.finishSavedHandover(editor, url: editorURL, opened: ok) }
+        })
+        check("the editor stays open while the studio starts", editor?.windowControllers.isEmpty == false && opened == nil)
+        let started = PDFSmoke.wait(Settings.number("studioServerTimeout") + 15) { live.loaded && opened != nil || live.failure != nil }
         check("the studio starts pdfmd --serve for a folder and loads its page", started && live.failure == nil && live.pageURL?.scheme == "http", live.failure ?? live.pageURL?.host ?? "")
         check("it opens on the file that was asked for", (live.state["cur"] as? String) == "parts/10-intro.md", "\(live.state["cur"] ?? "")")
+        check("the page's file acknowledgement closes the saved editor", opened == true && editor?.windowControllers.isEmpty == true)
         check("the page is live, on the folder", js(live, "window.__app.project.name") as? String == dir.lastPathComponent && js(live, "location.protocol") as? String == "http:", "\(js(live, "window.__app.project.name") ?? "")")
         check("the editor holds the file's real text", (js(live, "window.__app.editor.getText()") as? String)?.contains("Text of the part.") == true)
         check("the window knows the file it is on", live.currentFileURL?.lastPathComponent == "10-intro.md")
@@ -209,11 +219,38 @@ enum WebSmoke {
         _ = PDFSmoke.wait(8) { quitSaved != nil }
         check("quitting with Save writes the changes and lets the app quit", quitSaved == true && (try? String(contentsOf: dir.appendingPathComponent("report.md")))?.contains("Saved at the quit.") == true, "\(quitSaved.map(String.init) ?? "nil")")
         live.quitAnswer = nil
+        _ = js(live, "window.__app.editor.replaceSelection('Kept during restart. ', false); 0")
+        _ = PDFSmoke.wait(5) { (live.state["dirty"] as? Bool) == true }
+        let beforeRestart = live.web
+        let beforeText = js(live, "window.__app.editor.getText()") as? String
+        let beforeTabs = js(live, "window.__app.tabs.join('|')") as? String
+        if let pid = live.server?.lastPid { PdfmdBuild.killTree(pid) }
+        check("an unexpected server exit restarts while preserving open tabs and unsaved text",
+              PDFSmoke.wait(Settings.number("studioServerTimeout") + 15) { live.web !== beforeRestart || live.failure != nil }
+                  && live.web !== beforeRestart && (live.state["dirty"] as? Bool) == true
+                  && js(live, "window.__app.editor.getText()") as? String == beforeText
+                  && js(live, "window.__app.tabs.join('|')") as? String == beforeTabs,
+              live.failure ?? "")
         let same = WebStudioController.open(folder: dir)
         check("the same folder again brings the same window forward", same === live)
         let pid = live.server?.lastPid
         live.window?.close()
         check("closing the window stops the server", pid != nil && PDFSmoke.wait(5) { kill(pid!, 0) != 0 }, "pid \(pid.map(String.init) ?? "nil")")
+        check("intentional close does not restart the server", live.server == nil)
+
+        let failedFolder = dir.appendingPathComponent("failed")
+        try! fm.createDirectory(at: failedFolder, withIntermediateDirectories: true)
+        let failedFile = failedFolder.appendingPathComponent("report.md")
+        try! "# Editor stays open\n".write(to: failedFile, atomically: true, encoding: .utf8)
+        let kept = Smoke.open(failedFile)
+        var failedOpen: Bool?
+        let failedStudio = WebStudioController.open(folder: failedFolder, file: "report.md", serveCommand: "false", done: { ok in
+            failedOpen = ok
+            if let kept, let url = kept.fileURL { AppDelegate.finishSavedHandover(kept, url: url, opened: ok) }
+        })
+        check("failed studio startup leaves the editor open", PDFSmoke.wait(5) { failedOpen != nil } && failedOpen == false && kept?.windowControllers.isEmpty == false)
+        failedStudio.window?.close()
+        kept?.close()
 
         // the page's own self-test, in WebKit
         let t = WebStudioController.open(hash: "selftest-slow4")

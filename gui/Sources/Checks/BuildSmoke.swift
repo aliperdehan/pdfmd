@@ -12,11 +12,7 @@ enum BuildSmoke {
 
     static func run(_ path: String, real: Bool) {
         NSApplication.shared.setActivationPolicy(.prohibited)
-        let domain = "io.github.aliperdehan.pdfmdedit.smokebuild"
-        UserDefaults.standard.removePersistentDomain(forName: domain)
-        Settings.store = UserDefaults(suiteName: domain)!
         Settings.store.set(100, forKey: "pdfReloadDebounceMs")
-        defer { UserDefaults.standard.removePersistentDomain(forName: domain) }
 
         var failures = 0
         func check(_ name: String, _ ok: Bool, _ detail: String = "") {

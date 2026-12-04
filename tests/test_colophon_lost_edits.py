@@ -44,6 +44,9 @@ class WKNavigationAction {
 class NSWorkspace { static let shared = NSWorkspace(); func open(_ url: URL) {} }
 enum NSSound { static func beep() {} }
 class Studio {
+    let web = WKWebView()
+    var closed = false
+    var replacement: (web: WKWebView, url: URL)?
     var pageURL: URL? = URL(string: "http://localhost:8000/")
     var folder: URL?
     var state: [String: Any] = [:]
@@ -54,7 +57,7 @@ class Studio {
     static func projectFile(for url: URL, folder: URL, current: String?) -> String? { nil }
 ''' + method + r'''
 }
-let studio = Studio(), web = WKWebView()
+let studio = Studio(), web = studio.web
 for kind: Kind in [.reload, .other, .linkActivated] {
     let before = studio.checks
     studio.webView(web, decidePolicyFor: WKNavigationAction("http://localhost:8000/", kind)) { if $0 != .cancel { exit(1) } }

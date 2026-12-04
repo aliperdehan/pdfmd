@@ -19,12 +19,8 @@ enum StudioSmoke {
 
     static func run() {
         NSApplication.shared.setActivationPolicy(.prohibited)
-        let domain = "io.github.aliperdehan.pdfmdedit.smokestudio"
-        UserDefaults.standard.removePersistentDomain(forName: domain)
-        Settings.store = UserDefaults(suiteName: domain)!
         Settings.store.set(120, forKey: "studioPreviewDelayMs")
         Settings.store.set(60, forKey: "studioScrollDelayMs")
-        defer { UserDefaults.standard.removePersistentDomain(forName: domain) }
 
         var failures = 0
         func check(_ name: String, _ ok: Bool, _ detail: String = "") {

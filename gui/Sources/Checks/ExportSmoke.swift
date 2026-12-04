@@ -11,9 +11,6 @@ enum ExportSmoke {
 
     static func run() {
         NSApplication.shared.setActivationPolicy(.prohibited)
-        UserDefaults.standard.removePersistentDomain(forName: domain)
-        Settings.store = UserDefaults(suiteName: domain)!
-        defer { UserDefaults.standard.removePersistentDomain(forName: domain) }
         var failures = 0
         func check(_ name: String, _ ok: Bool, _ detail: String = "") {
             print("\(ok ? "ok  " : "FAIL") \(name) \(detail)")

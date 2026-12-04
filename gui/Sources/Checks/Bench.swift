@@ -201,10 +201,6 @@ enum Smoke {
     /// menu items that AppKit's tab commands need are answered by a window; a tab closed leaves the other one alone.
     static func tabs() {
         NSApplication.shared.setActivationPolicy(.prohibited)
-        let domain = "io.github.aliperdehan.pdfmdedit.smoketabs"
-        UserDefaults.standard.removePersistentDomain(forName: domain)
-        Settings.store = UserDefaults(suiteName: domain)!
-        defer { UserDefaults.standard.removePersistentDomain(forName: domain) }
         _ = DocController()
         var failures = 0
         func check(_ name: String, _ ok: Bool, _ detail: String = "") {
@@ -273,10 +269,6 @@ enum Smoke {
     /// text in it still would ask.
     static func untitled() {
         NSApplication.shared.setActivationPolicy(.prohibited)
-        let domain = "io.github.aliperdehan.pdfmdedit.smokeuntitled"
-        UserDefaults.standard.removePersistentDomain(forName: domain)
-        Settings.store = UserDefaults(suiteName: domain)!
-        defer { UserDefaults.standard.removePersistentDomain(forName: domain) }
         _ = DocController()
         var failures = 0
         func check(_ name: String, _ ok: Bool, _ detail: String = "") {
@@ -643,10 +635,10 @@ enum Smoke {
         // (it reverted an unedited document by itself, against the setting, and raced the watcher's reload when the setting is on)
         let still = base.appendingPathComponent("still.md")
         try! "first\n".write(to: still, atomically: true, encoding: .utf8)
-        var arguments = UserDefaults.standard.volatileDomain(forName: UserDefaults.argumentDomain)
+        var arguments = Settings.store.volatileDomain(forName: UserDefaults.argumentDomain)
         let before = arguments["reloadOnDiskChange"]
         arguments["reloadOnDiskChange"] = 0
-        UserDefaults.standard.setVolatileDomain(arguments, forName: UserDefaults.argumentDomain)
+        Settings.store.setVolatileDomain(arguments, forName: UserDefaults.argumentDomain)
         if let doc = open(still), let controller = doc.controller {
             spin(0.5)
             var error: NSError?
@@ -660,7 +652,7 @@ enum Smoke {
             doc.close()
         }
         arguments["reloadOnDiskChange"] = before
-        UserDefaults.standard.setVolatileDomain(arguments, forName: UserDefaults.argumentDomain)
+        Settings.store.setVolatileDomain(arguments, forName: UserDefaults.argumentDomain)
         print(failures == 0 ? "SAVE OK" : "SAVE FAILED (\(failures))")
         exit(failures == 0 ? 0 : 1)
     }
@@ -672,11 +664,7 @@ enum Smoke {
 enum PrefsSmoke {
     static func run(_ path: String) {
         NSApplication.shared.setActivationPolicy(.prohibited)
-        let domain = "io.github.aliperdehan.pdfmdedit.smoke"
-        UserDefaults.standard.removePersistentDomain(forName: domain)
-        Settings.store = UserDefaults(suiteName: domain)!
         Palette.reload()
-        defer { UserDefaults.standard.removePersistentDomain(forName: domain) }
 
         guard let doc = Smoke.open(URL(fileURLWithPath: path)), let editor = doc.controller else { print("FAIL open"); exit(1) }
         let tv = editor.parts.textView

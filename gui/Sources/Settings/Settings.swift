@@ -10,6 +10,7 @@ let appVersion = "0.3.24"
 enum Settings {
     /// Where the settings are read from and written to: the app's own defaults, or a scratch domain in the tests.
     static var store: UserDefaults = .standard
+    static var checking = false
 
     /// Posted after a setting changed through `set`/`remove` (the Preferences window); editors re-apply what they can live.
     static let changed = Notification.Name("pdfmdedit.settingsChanged")

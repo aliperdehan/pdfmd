@@ -42,12 +42,8 @@ enum PDFSmoke {
 
     static func run(_ path: String) {
         NSApplication.shared.setActivationPolicy(.prohibited)
-        let domain = "io.github.aliperdehan.pdfmdedit.smokepdf"
-        UserDefaults.standard.removePersistentDomain(forName: domain)
-        Settings.store = UserDefaults(suiteName: domain)!
         Settings.store.set(150, forKey: "pdfReloadDebounceMs")
         Settings.store.set(60, forKey: "pdfReloadRetries")
-        defer { UserDefaults.standard.removePersistentDomain(forName: domain) }
 
         var failures = 0
         func check(_ name: String, _ ok: Bool, _ detail: String = "") {
