@@ -894,7 +894,8 @@ def build_parser() -> argparse.ArgumentParser:
                         help="do not show comments in this run, whatever pdfmd-options.show-comments says")
     parser.add_argument(*spelling.flags("flavour"), dest="flavour", metavar="NAME", type=str.casefold,
                         help="the flavour of Markdown the files are written in: obsidian (%%%%comments%%%% hidden, [[wikilinks]] "
-                             "resolved, ^block ids anchored with a span-capable reader, #tags visible, foldable callouts and extra task statuses), pdfmd "
+                             "resolved, ![[note]] expanded subject to embed-depth and embed-max-bytes, ^block ids anchored with a span-capable reader, "
+                             "#tags visible, foldable callouts and extra task statuses), pdfmd "
                              "(%%%%comments%%%% hidden; the rest of pdfmd's own syntax follows), pandoc (strict "
                              "Pandoc: nothing added), gfm, commonmark, mkdocs (GFM and !!! / ??? admonitions), "
                              "or auto (the default: obsidian inside a vault, a folder with "

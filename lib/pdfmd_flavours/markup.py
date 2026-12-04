@@ -200,7 +200,8 @@ def flavour_default(md_path: Path, metadata_files, column: str) -> str:
 
 
 def obsidian_source(text: str, md_path: Path, metadata_files=(), show: bool | None = None,
-                    keep_wikilinks: bool = False, *, embed_directory: Path | None = None, native: bool = False) -> str:
+                    keep_wikilinks: bool = False, *, embed_directory: Path | None = None,
+                    native: bool = False, transclude: bool = True) -> str:
     """``text`` as Pandoc should read it in the flavour's own syntax: %%comments%% hidden (obsidian, pdfmd), or (``show``, by default
     `show-comments`) turned into HTML comments the writers draw as Comment boxes; then each `![[picture|300]]` written as a Markdown
     image (see embed_source). Unchanged when the flavour has neither or the text has none of them. A `%%` that never closes is told
@@ -213,6 +214,11 @@ def obsidian_source(text: str, md_path: Path, metadata_files=(), show: bool | No
     if preset.comments and "%%" in text:
         text = hidden_comments(text, md_path, metadata_files, show)
     if preset.embeds and "![[" in text:
+        if transclude and flavour_base(md_path, metadata_files) == "obsidian":
+            from pdfmd_obsidian.notes import embed_notes
+
+            show_notes = show_comments_on(md_path, list(metadata_files)) if show is None else show
+            text = embed_notes(text, md_path, metadata_files, embed_directory, preset.comments, show_notes)
         text = core.embed_source(text, md_path, metadata_files, directory=embed_directory)
     if preset.wikilinks and "[[" in text and not keep_wikilinks:
         try:

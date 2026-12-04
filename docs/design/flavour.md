@@ -1,5 +1,5 @@
 # Design: flavours and extra syntax (draft 1, public-safe body)
-True as of pdfmd 3.34.451 (2026-12-04).
+True as of pdfmd 3.34.452 (2026-12-04).
 True as of pdfmd 3.34.419 (2026-12-03; Respect literal comment delimiters in source scans).
 True as of pdfmd 3.34.354 (2026-12-03; deep dialect fence masking).
 True as of pdfmd 3.34.352 (2026-12-03; Obsidian code after fences).
@@ -27,7 +27,7 @@ History: the maintainer's notes, entries 3ee, 3eo, 3ep, 3eq, 3er, 3es, 3ex, 3fh,
 - Every preset field can be overridden one by one (`flavour-overrides`: reader, comments, embeds, wikilinks, gfm-extensions, markdown-extensions; since 3.34.76). The user config can define named presets with one built-in base plus overrides. Documents and folder settings can select them (D207 #38). [docs: reference.md "Flavour preset overrides"]
 - The `pdfmd` preset is a DEFINED SET that grows (D167): new syntax comes in opt-in first with a written collision rule, and is switched on by default only after a probe corpus agrees (section 8). The hard limit: Pandoc rejects `gfm+citations`, so ONE reader with every extension on cannot exist; pdfmd chooses between readers per document instead (section 2).
 - pdfmd's own syntax is a list of `markup` kinds plus the `pagebreak` families and a few separate settings (section 3); a kind is turned on by the preset and can be turned off by name.
-- Obsidian support is a set of pure text transforms in `lib/pdfmd_obsidian/` that run before Pandoc reads the note (section 4).
+- Obsidian support is a set of source transforms and bounded note reads in `lib/pdfmd_obsidian/` that run before Pandoc reads the note (section 4).
 - Nothing in this theme is hardcoded: every choice is a setting; defaults are in the `--setup` registry.
 
 ## 2. How a file's reader is decided (lib/pdfmd_reader, READER_NEEDS) [exists; behaviour: docs/entries]
@@ -74,6 +74,11 @@ Built, with the version that brought it:
   Fences inside quote and list containers protect percent delimiters even when a code line starts with an extra quote marker.
   An odd run of backslashes escapes an HTML opener and leaves subsequent percent comments active.
 - Image embeds `![[img.png|300]]` / `|300x200` (3.32.25): found by name (relative path, the document's folder, below it (unique name wins, nearest if several, WARN), in a vault the vault root plus `attachmentFolderPath`); a missing file gives a WARN and a placeholder box; `|N` is CSS pixels, 1 px = 0.75 pt (`embed-px-to-pt`), capped at the text width (`embed-fit: text-width|none`), `embed-search`. Works in the `pdfmd` flavour too (pdfmd's own image-embed syntax).
+- Note embeds (D207 #39): `![[note]]` inserts the body without front matter, `#Heading` selects a section,
+  and `#^block` selects a block. Obsidian alone enables them. Lookup shares the picture index and nearest
+  ranking, and the excerpt API's resolved-root guard confines note reads to the document folder or vault.
+  `embed-depth` defaults to 3 and `embed-max-bytes` to 1048576 bytes per note. A failure keeps the
+  marker and warns once with `note-embed-unresolved`.
 - Wikilinks as text (3.32.26): `[[A|alias]]` -> alias, `[[A#H]]` -> "A > H", `[[#H]]` -> H; `![[x]]`, `[[_TOC_]]`, `[[fullcite:key]]`, `[[1]](url)` untouched. Resolution to real links of the same document or build (3.34.25, links.py) is gated by the flavour name.
   A target with an empty filename, such as `[[.]]`, follows the missing-note fallback.
 - Single newline (3.32.27): `single-newline: hard|soft`; in a vault read from `.obsidian/app.json` `strictLineBreaks` (missing key = Obsidian's default = hard); `pdfmd` preset = soft (hard-wrapped sources). Built as Pandoc's `+hard_line_breaks`, not a text rewrite.
@@ -81,7 +86,7 @@ Built, with the version that brought it:
   With a reader that lacks bracketed spans, block identifiers remain literal and
   links to those blocks render their display text.
 - Control characters in a source (U+0000-U+001F except tab/LF/CR) are dropped from the copy Pandoc reads with ONE WARN; vertical tab and form feed become a newline; an ANSI sequence is removed whole; `--strict` makes it an error. [BUILT 3.34.27: lib/pdfmd_reader/controls.py; docs/reference.md; audit 2026-12-01]
-NOT built: note embeds `![[note#Heading]]` / `#^block` (transclusion, cycles; `![[Note]]` stays literal), YAML properties (`aliases`, `tags`, `cssclasses`) as data, the community-plugin report/adapters, the Obsidian plugin inside the repo (all in TODO "Obsidian flavour" and 5c).
+NOT built: YAML properties (`aliases`, `tags`, `cssclasses`) as data, the community-plugin report/adapters, the Obsidian plugin inside the repo (all in TODO "Obsidian flavour" and 5c).
 
 The opt-in `pdfmd-options.properties` display block is separate from Obsidian's property semantics. Its Typst
 fallback precedes header files so a header or a template can redefine `pdfmd-properties(body)`. LaTeX's guarded
@@ -99,6 +104,7 @@ The Pandoc extension survey (what is OFF by default and could join the `pdfmd` f
 | `%% … %%`, a lone `%%` | Obsidian comment vs literal text/TeX comment | pair hidden; lone opener hides to EOF in a vault, kept as text + WARN elsewhere; protected in code/math/HTML comments |
 | `::: comment` | a fenced div, or an example in code, maths, front matter or HTML comments | opt-in bare lowercase opener, nested divs balance; literals win in protected text, `\::: comment` escapes it; block masking precedes percent comments |
 | `[[Note]]`, `[[x\|alias]]`, `![[img\|300]]` | pdfmd display text, Obsidian-resolved target, Pandoc's two pipe orders | display text by default; resolution gated by flavour; `|N` after an image is pixels (Pandoc would take it as alt text) |
+| `![[Note#Heading]]`, `![[Note#^block]]` | picture embed, literal Markdown, examples in code, maths, front matter or comments | picture suffixes win; note transclusion is Obsidian-only; `\![[Note]]` escapes it and an unresolved note retains its marker |
 | `[[_TOC_]]`, `[[fullcite:key]]`, `[[1]](url)`, `[1]`, `[1]: URL` | contents, full citation, ordinary links, numbered references | the first three are reserved by the wikilink pass; numbered references can reinterpret numeric links/definitions |
 | `> [!NOTE]`, `> [!x]-`, `- [/]` | GFM alerts / plain quote vs pdfmd titles, folds, custom types, extra task states | pdfmd's own callouts win in `pdfmd`/`obsidian`; plain in strict flavours |
 | `!!! kind`, `??? kind`, `???+ kind` | prose punctuation, and examples in code, maths, front matter and HTML comments | the opt-in `mkdocs` preset's callouts win with a valid opener and four-column body; protected examples, malformed openers and missing bodies stay literal; escape the first punctuation mark (`\!!!`, `\???`) |
@@ -113,7 +119,7 @@ The Pandoc extension survey (what is OFF by default and could join the `pdfmd` f
 No precedence policy exists for "all dialects at once"; every collision above is settled one by one.
 
 ## 7. Open work and decisions pending (kept OUT of "Current truth")
-Open work (TODO.md, "Obsidian flavour" and related): note embeds, inter-note links, properties, community-plugin report, Obsidian plugin; other flavours one at a time; double/dashed underline spans then shorthands; the Typst-route inline-maths WARNs; `strip-comments` and `show-comments` coverage of the new Obsidian forms [unverified].
+Open work (TODO.md, "Obsidian flavour" and related): inter-note links, properties, community-plugin report, Obsidian plugin; other flavours one at a time; double/dashed underline spans then shorthands; the Typst-route inline-maths WARNs; `strip-comments` and `show-comments` coverage of the new Obsidian forms [unverified].
 Decisions pending (question / options / recommendation / what it blocks):
 1. rst toggler (audit I3 #5): recommendation: stage it: first explicit directives and roles (`.. note::`, `:math:`) with code and front matter protected; a flag, a `pdfmd-options` key and a `--setup` row; default ON in `pdfmd` and off elsewhere ONLY once mixed-input cases agree across Pandoc writers, the native tier and `--check`.
 2. Wikilink resolution default (it can add missing-link warnings and `--strict` failures): resolve by default or only in the `obsidian` flavour? Recommendation: only in `obsidian` (today).
@@ -128,6 +134,7 @@ Decisions pending (question / options / recommendation / what it blocks):
 - Opt-in `::: comment` blocks are removed before filters and macros, independently of display switches (D207 #37).
 - Only the user config defines presets. Project layers may select them. Built-in names cannot be replaced (D207 #38).
 - MkDocs admonitions remain opt-in through `mkdocs` (D207 #33). Abbreviations and keys are postponed.
+- Note embeds stay in the Obsidian preset family and use the excerpt API's resolved-root containment (D207 #39).
 - Unclosed `%%`: hide in an Obsidian vault, keep + WARN elsewhere (author-approved).
 - pdfmd's `markup` highlight and callouts are kept instead of Pandoc's `mark`/`alerts` (they work in every writer and have more kinds).
 - A flavour's behaviour is never decided by guessing the shape of a file (rejected: wrapped-width detection); a silent layout change is not acceptable.

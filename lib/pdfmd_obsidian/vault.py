@@ -83,7 +83,7 @@ def vault_root(path: Path) -> Path | None:
 # name is looked for besides the path as written: vault, the default; folder; none).
 EMBED_FIT_WORDS = ("text-width", "none")
 EMBED_SEARCH_WORDS = ("vault", "folder", "none")
-_EMBED_INDEX: dict[Path, dict[str, list[Path]]] = {}
+_EMBED_INDEX: dict[tuple[Path, tuple[str, ...]], dict[str, list[Path]]] = {}
 _EMBED_SKIP_FOLDERS = frozenset({".git", ".obsidian", ".trash", "node_modules", "__pycache__", ".venv", "venv"})
 
 
@@ -112,18 +112,25 @@ def embed_settings(md_path: Path, metadata_files=()) -> dict:
             "search": pick("embed-search", EMBED_SEARCH_WORDS, "vault")}
 
 
-def _embed_folder_index(root: Path) -> dict[str, list[Path]]:
-    """Every picture below ``root`` by file name (lower case), hidden and tool folders left out; remembered per folder."""
-    if root not in _EMBED_INDEX:
-        from pdfmd_obsidian.embeds import IMAGE_SUFFIXES
+def _embed_folder_index(root: Path, suffixes: tuple[str, ...], cache=None) -> dict[str, list[Path]]:
+    """Matching files below ``root`` by name, excluding hidden and tool folders."""
+    key = root, suffixes
+    if cache is None:
+        cache = _EMBED_INDEX
+    if key not in cache:
         index: dict[str, list[Path]] = {}
         for folder, subfolders, files in os.walk(root):
             subfolders[:] = [name for name in sorted(subfolders) if not name.startswith(".") and name not in _EMBED_SKIP_FOLDERS]
             for name in sorted(files):
-                if name.lower().endswith(IMAGE_SUFFIXES):
+                if name.lower().endswith(suffixes):
                     index.setdefault(name.lower(), []).append(Path(folder) / name)
-        _EMBED_INDEX[root] = index
-    return _EMBED_INDEX[root]
+        cache[key] = index
+    return cache[key]
+
+
+def _embed_distance(here: Path, path: Path) -> int:
+    shared = os.path.commonpath([str(here), str(path.parent)])
+    return len(here.relative_to(shared).parts) + len(path.parent.relative_to(shared).parts)
 
 
 def find_embedded_image(name: str, md_path: Path, search: str = "vault", *, directory: Path | None = None) -> Path | None:
@@ -131,6 +138,8 @@ def find_embedded_image(name: str, md_path: Path, search: str = "vault", *, dire
     folder (`attachmentFolderPath` of .obsidian/app.json), then by name anywhere below the vault (outside one: below the document's
     folder); the one nearest the document when several have that name, told once. ``search`` = folder keeps to the document's folder,
     none to the path as written. In a joined build, ``directory`` is the scaffold's folder."""
+    from .embeds import IMAGE_SUFFIXES
+
     here = directory.resolve() if directory is not None else md_path.resolve().parent
     vault = vault_root(md_path) if search == "vault" else None
     for base in (here, vault):
@@ -144,16 +153,13 @@ def find_embedded_image(name: str, md_path: Path, search: str = "vault", *, dire
                 return folder / name
     if search == "none":
         return None
-    candidates = _embed_folder_index(vault or here).get(Path(name).name.lower(), [])
+    candidates = _embed_folder_index(vault or here, IMAGE_SUFFIXES).get(Path(name).name.lower(), [])
     wanted = Path(name).as_posix().lower()
     candidates = [path for path in candidates if path.as_posix().lower().endswith(wanted)]
     if not candidates:
         return None
 
-    def distance(path: Path) -> tuple[int, str]:
-        shared = os.path.commonpath([str(here), str(path.parent)])
-        return len(here.relative_to(shared).parts) + len(path.parent.relative_to(shared).parts), str(path)
-    candidates.sort(key=distance)
+    candidates.sort(key=lambda path: (_embed_distance(here, path), str(path)))
     if len(candidates) > 1 and f"embed:{md_path}:{name}" not in core._FLAVOUR_TOLD:
         core._FLAVOUR_TOLD.add(f"embed:{md_path}:{name}")
         emit("note", None, f"NOTE  {core.display_path(md_path)}: {len(candidates)} pictures are named {name}; using {core.display_path(candidates[0])}",
@@ -161,7 +167,8 @@ def find_embedded_image(name: str, md_path: Path, search: str = "vault", *, dire
     return candidates[0]
 
 
-def embed_source(text: str, md_path: Path, metadata_files=(), *, directory: Path | None = None) -> str:
+def embed_source(text: str, md_path: Path, metadata_files=(), *, directory: Path | None = None,
+                 relative_to: Path | None = None, settings: dict | None = None) -> str:
     """``text`` with each `![[picture|300]]` written as a Markdown image whose path is relative to the document (absolute when it lies
     on another drive), sized in points; a picture that is not found stays a visible `[missing image: name]` and is told once.
     Parts use the scaffold's ``directory`` for lookup and relative paths."""
@@ -169,15 +176,16 @@ def embed_source(text: str, md_path: Path, metadata_files=(), *, directory: Path
         from pdfmd_obsidian.embeds import embed_images
     except ImportError:
         return text
-    settings = embed_settings(md_path, metadata_files)
+    settings = embed_settings(md_path, metadata_files) if settings is None else settings
     here = directory.resolve() if directory is not None else md_path.resolve().parent
+    output_base = here if relative_to is None else relative_to
 
     def find(name: str) -> str | None:
         found = find_embedded_image(name, md_path, settings["search"], directory=here)
         if found is None:
             return None
         try:
-            return Path(os.path.relpath(found, here)).as_posix()
+            return Path(os.path.relpath(found, output_base)).as_posix()
         except ValueError:                        # another drive (Windows)
             return found.as_posix()
     result = embed_images(text, find, settings["px_to_pt"], settings["fit"])

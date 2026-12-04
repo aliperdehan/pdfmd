@@ -1,0 +1,276 @@
+"""Expand Obsidian note embeds before the reader and writers.
+
+The core seam supplies document options, the excerpt API's path guard,
+Markdown source masking and the host document's comment policy.
+"""
+
+from __future__ import annotations
+
+import re
+import string
+import sys
+from pathlib import Path, PureWindowsPath
+
+from pdfmd_base import core
+from pdfmd_base.markdown import DISPLAY_MATH, escaped_opener
+from pdfmd_log import emit
+
+from .comments import hide_comments
+from .embeds import IMAGE_SUFFIXES, _SCAN
+from .properties import source_matches, syntax_matches
+from .vault import _embed_distance, _embed_folder_index, embed_settings, embed_source, vault_root
+
+
+DEFAULT_DEPTH = 3
+DEFAULT_MAX_BYTES = 1024 * 1024
+NOTE_SUFFIXES = (".md", ".markdown")
+_ATX = re.compile(r" {0,3}(#{1,6})[ \t]+(.+?)(?:[ \t]+#+)?[ \t]*$")
+_SETEXT = re.compile(r" {0,3}(=+|-+)[ \t]*$")
+_BLOCK_ID = re.compile(r" {0,3}\^([A-Za-z0-9-]+)[ \t]*$")
+_BLOCK_START = re.compile(r" {0,3}(?:#{1,6}[ \t]+|[-+*][ \t]+|[0-9]+[.)][ \t]+|>|:{3,})")
+_CONTAINER = re.compile(r"((?: {0,3}>[ \t]?)*)([ \t]*(?:[-+*]|[0-9]+[.)])[ \t]+)?([ \t]*)$")
+_PUNCTUATION = re.compile(f"[{re.escape(string.punctuation)}]")
+
+
+class Unresolved(ValueError):
+    pass
+
+
+def _limit(document, metadata, name, default, minimum):
+    value = core.first_pdfmd_option(document, metadata, name)
+    if value is None:
+        return default
+    if str(value).strip().isascii() and str(value).strip().isdecimal():
+        try:
+            number = int(value)
+        except ValueError:
+            number = -1
+        if number >= minimum:
+            return number
+    key = f"{document}:{name}:{value}"
+    if key not in core._FLAVOUR_TOLD:
+        core._FLAVOUR_TOLD.add(key)
+        emit("warning", "note-embed-setting", f"WARN  {name} needs a whole number of at least {minimum}; using {default}",
+             file=sys.stderr, source=document)
+    return default
+
+
+def _source_lines(text):
+    mask = core.deferred("pdfmd_check.lint", "mask_code")
+    visible = mask(text, container_fences=True)[0]
+    maths = {}
+    for display in re.finditer(DISPLAY_MATH, text, re.S):
+        if visible[display.start():display.start() + 2] == "$$":
+            line = text.count("\n", 0, display.start()) + 1
+            maths[line] = line + display[0].count("\n")
+    if maths:
+        visible = mask(text, container_fences=True, maths_lines=maths)[0]
+    return text.split("\n"), visible.split("\n")
+
+
+def _headings(lines, visible):
+    for index, line in enumerate(visible):
+        if _ATX.fullmatch(line) and (heading := _ATX.fullmatch(lines[index])):
+            yield index, index + 1, len(heading[1]), heading[2]
+        elif index and (rule := _SETEXT.fullmatch(line)) and visible[index - 1].strip() and not (
+                _BLOCK_START.match(lines[index - 1]) or visible[index - 1].startswith(("    ", "\t"))):
+            yield index - 1, index + 1, 1 if rule[1][0] == "=" else 2, visible[index - 1].strip()
+
+
+def _section(text, selector):
+    lines, visible = _source_lines(text)
+    first, level = None, None
+    for start, body, rank, title in _headings(lines, visible):
+        if first is not None:
+            if rank <= level:
+                return "\n".join(lines[first:start])
+        elif re.sub(r"[ \t]+\{[^{}]+\}$", "", title).strip().casefold() == selector.casefold():
+            first, level = body, rank
+    if first is not None:
+        return "\n".join(lines[first:])
+    raise Unresolved(f"heading {selector!r} was not found")
+
+
+def _block(text, identifier):
+    lines, visible = _source_lines(text)
+    for match in syntax_matches(text):
+        if match.lastgroup == "block" and match.group("identifier") == identifier:
+            last = text.count("\n", 0, match.start())
+            offset = match.start() - (text.rfind("\n", 0, match.start()) + 1)
+            lines[last] = lines[last][:offset]
+            break
+    else:
+        last = next((index for index, line in enumerate(visible)
+                     if (marker := _BLOCK_ID.fullmatch(line)) and marker[1] == identifier), -1)
+        if last < 0:
+            raise Unresolved(f"block {identifier!r} was not found")
+        last -= 1
+        while last >= 0 and not visible[last].strip():
+            last -= 1
+        if last < 0:
+            raise Unresolved(f"block {identifier!r} has no content")
+    start = last
+    while start > 0 and visible[start - 1].strip() and not _BLOCK_START.match(visible[start]):
+        if _ATX.fullmatch(visible[start - 1]) or _SETEXT.fullmatch(visible[start - 1]):
+            break
+        start -= 1
+    return "\n".join(lines[start:last + 1])
+
+
+def _placement(text, match, body):
+    """Keep a standalone marker in its list item or blockquote."""
+    start = text.rfind("\n", 0, match.start()) + 1
+    end = text.find("\n", match.end())
+    prefix = text[start:match.start()]
+    container = _CONTAINER.fullmatch(prefix)
+    if body and prefix and container and not text[match.end():None if end < 0 else end].strip():
+        quote, item, indent = container.groups()
+        if quote or item:
+            first, *rest = body.split("\n")
+            continuation = quote + " " * len(((item or "") + indent).expandtabs(4))
+            lines = [prefix + first, *(continuation + line if line else continuation.rstrip() for line in rest)]
+            if quote and not item:
+                lines = [quote.rstrip(), *lines, quote.rstrip()]
+            return start, "\n".join(lines)
+    return match.start(), f"\n\n{body}\n\n" if body else ""
+
+
+class NoteEmbeds:
+    def __init__(self, document, metadata, directory, percent_comments, show):
+        self.document = document.resolve()
+        self.metadata = list(metadata)
+        self.here = directory.resolve() if directory is not None else self.document.parent
+        self.vault = vault_root(document)
+        self.image_settings = embed_settings(document, self.metadata)
+        self.search = self.image_settings["search"]
+        self.depth = _limit(document, self.metadata, "embed-depth", DEFAULT_DEPTH, 0)
+        self.maximum = _limit(document, self.metadata, "embed-max-bytes", DEFAULT_MAX_BYTES, 1)
+        self.percent_comments = percent_comments
+        self.show = show
+        self.indexes = {}
+        # The excerpt API resolves both sides, rejects a symlink out and does
+        # not let a reader open the repository's own directory.
+        api = core.load_package("pdfmd_serve.core")
+        self.guard = api.Core(self.vault or self.here).resolve
+        self.api_error = api.ApiError
+        self.outside = "outside the document folder or vault; use a path to a note inside it"
+
+    def _guard(self, path):
+        try:
+            return self.guard(str(path))[0]
+        except (self.api_error, OSError, RuntimeError, ValueError):
+            raise Unresolved(self.outside) from None
+
+    def _find(self, name, origin):
+        note = Path(name)
+        foreign = PureWindowsPath(name)
+        if "\0" in name or not note.name or (foreign.drive and not note.is_absolute()):
+            raise Unresolved(self.outside)
+        names = (note,) if note.suffix.casefold() in NOTE_SUFFIXES else tuple(
+            note.with_name(note.name + suffix) for suffix in NOTE_SUFFIXES)
+        vault = self.vault if self.search == "vault" else None
+        for folder in dict.fromkeys((origin.parent, self.here, vault)):
+            if folder is None:
+                continue
+            for item in names:
+                target = self._guard(folder / item)
+                if target.is_file():
+                    return target
+        if self.search != "none" and not note.is_absolute() and ".." not in note.parts:
+            for root in dict.fromkeys((self.here, vault)):
+                if root is None:
+                    continue
+                index = _embed_folder_index(root, NOTE_SUFFIXES, self.indexes)
+                candidates = set()
+                for item in names:
+                    tail = tuple(part.casefold() for part in item.parts)
+                    for path in index.get(item.name.casefold(), ()):
+                        parts = tuple(part.casefold() for part in path.relative_to(root).parts)
+                        if parts[-len(tail):] == tail:
+                            candidates.add(path)
+                # Measure the paths as written; resolving a symlink does not
+                # give the alias a different place in the search order.
+                if candidates:
+                    nearest = min(_embed_distance(origin.parent, path) for path in candidates)
+                    hits = {self._guard(path) for path in candidates if _embed_distance(origin.parent, path) == nearest}
+                    if len(hits) == 1:
+                        return hits.pop()
+                    raise Unresolved("the name is ambiguous; use its relative path")
+        raise Unresolved("no note of that name was found")
+
+    def _read(self, target):
+        try:
+            size = target.stat().st_size
+            if size > self.maximum:
+                raise Unresolved(f"the note exceeds embed-max-bytes ({self.maximum})")
+            with target.open("rb") as stream:
+                payload = stream.read(size + 1)
+            if len(payload) > self.maximum:
+                raise Unresolved(f"the note exceeds embed-max-bytes ({self.maximum})")
+            if len(payload) > size:
+                raise Unresolved("the note changed while it was being read; retry the build")
+            text = payload.decode("utf-8-sig").replace("\r\n", "\n").replace("\r", "\n")
+        except (OSError, UnicodeError):
+            raise Unresolved("the note could not be read as UTF-8") from None
+        text = core.strip_part_front_matter(re.sub(r"\A(?:[ \t]*\n)+(?=---[ \t]*\n)", "", text))
+        text = core.block_comment_source(text, self.document, self.metadata)
+        if self.percent_comments and "%%" in text:
+            text = hide_comments(text, self.show, core.unclosed_comment_mode(self.document, self.metadata)).text
+        return text
+
+    def _expand_one(self, name, selector, origin, chain):
+        if len(chain) > self.depth:
+            raise Unresolved(f"the embed-depth limit ({self.depth}) was reached")
+        target = self._find(name, origin)
+        if target in chain:
+            raise Unresolved("it would create a cycle")
+        text = self._read(target)
+        if selector.startswith("^"):
+            text = _block(text, selector[1:])
+        elif selector:
+            text = _section(text, selector)
+        text = self.expand(text, target, (*chain, target))
+        if "![[" in text:
+            text = embed_source(text, target, relative_to=self.here, settings=self.image_settings)
+        return text.strip("\n")
+
+    def expand(self, text, origin, chain):
+        pieces = []
+        cursor = 0
+        for match in source_matches(text, _SCAN, container_fences=True):
+            if match.lastgroup != "embed" or match["options"] is not None or escaped_opener(text, match.start()):
+                continue
+            name = match["name"].strip()
+            if not name or name.casefold().endswith(IMAGE_SUFFIXES):
+                continue
+            selector = (match["heading"] or "").strip()
+            try:
+                body = self._expand_one(name, selector, origin, chain)
+            except (Unresolved, RecursionError) as error:
+                reason = "the note nesting is too deep" if isinstance(error, RecursionError) else str(error)
+                key = f"note-embed:{self.document}:{origin}:{match[0]}:{reason}"
+                if key not in core._FLAVOUR_TOLD:
+                    core._FLAVOUR_TOLD.add(key)
+                    line = text.count("\n", 0, match.start()) + 1
+                    emit("warning", "note-embed-unresolved",
+                         f"WARN  {core.display_path(origin)}:{line}: {match[0]}: {reason}; left as text",
+                         file=sys.stderr, source=origin, line=line)
+                # Pandoc 3.1.3's Markdown can consume the unescaped !,
+                # and readers with wikilinks can interpret the brackets.
+                start = match.start()
+                replacement = _PUNCTUATION.sub(lambda part: "\\" + part[0], match[0])
+            else:
+                start, replacement = _placement(text, match, body)
+            pieces.append(text[cursor:start])
+            pieces.append(replacement)
+            cursor = match.end()
+        return "".join((*pieces, text[cursor:])) if pieces else text
+
+
+def embed_notes(text, document, metadata, directory, percent_comments, show):
+    if not any(match.lastgroup == "embed" and match["options"] is None
+               and not match["name"].strip().casefold().endswith(IMAGE_SUFFIXES)
+               for match in source_matches(text, _SCAN, container_fences=True)):
+        return text
+    embeds = NoteEmbeds(document, metadata, directory, percent_comments, show)
+    return embeds.expand(text, embeds.document, (embeds.document,))

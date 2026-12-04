@@ -1741,6 +1741,24 @@ without an indented body and literal examples stay as written. Escape the first
 punctuation mark to keep a literal opener, for example `\!!! note`.
 `markup: false` leaves the MkDocs spelling in the source Pandoc reads.
 
+#### Obsidian note embeds
+
+In the Obsidian flavour, `![[Note]]` inserts another Markdown note without its
+front matter. `![[Note#Heading]]` inserts the text below that heading up to the next
+heading of the same or higher level. `![[Note#^block]]` inserts the identified block.
+The search checks the path beside the current note and the document, then the vault
+root when applicable. For a recursive search it prefers the nearest matching note
+and refuses a tie. `embed-search: folder` limits the recursive search to the document
+folder, and `none` disables broad name lookup. A candidate must resolve inside the
+document's folder tree or its vault. Symlinks pointing outside are refused.
+
+Set `embed-depth` (default 3, or 0 to decline note embeds) and `embed-max-bytes`
+(default 1048576, 1 MiB per note) under `pdfmd-options`, or use their `--setup` rows.
+A cycle, missing or ambiguous target, missing section or block, or exceeded limit
+leaves the marker visible and reports `note-embed-unresolved` with the reason.
+Picture extensions still select the picture-embed syntax. A backslash before `!`
+escapes an embed. Code, maths, front matter and comments keep literal examples.
+
 ## CSV/TSV table inclusion
 
 The spreadsheet reader for `.csv` blocks uses the configured

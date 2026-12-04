@@ -188,7 +188,7 @@ class Links:
                 return None
             from pdfmd_reader.controls import repair_controls
             metadata = core.scaffold_metadata_files(note, None)
-            text = core.obsidian_source(repair_controls(raw), note, metadata, show=False)
+            text = core.obsidian_source(repair_controls(raw), note, metadata, show=False, transclude=False)
             if self.title_auto:
                 text, _ = core.promote_bare_title(text, bool(metadata))
             reader, _ = core.resolve_from_format(note, None, metadata)

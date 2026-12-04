@@ -44,9 +44,9 @@ def _paragraph_end(text, end, prefix):
     return not body.strip() or bool(_NEXT_BLOCK.match(body) or _LIST_ITEM.match(body))
 
 
-def source_matches(text, scanner):
+def source_matches(text, scanner, *, container_fences=False):
     """Scan for protected constructs and source markers in reading order."""
-    spans = iter(_indented_code(text))
+    spans = iter(_indented_code(text, container_fences=container_fences))
     span = next(spans, None)
     cursor = 0
     while match := scanner.search(text, cursor):

@@ -31,19 +31,30 @@ def markdown_features(md_path: Path, metadata_files=()) -> tuple[bool, bool] | N
     there to say (the callers then fall back to a pattern)."""
     try:
         stat = md_path.stat()
-        key = (str(md_path), stat.st_mtime_ns, stat.st_size, core.effective_preset(md_path, metadata_files),
+        preset = core.effective_preset(md_path, metadata_files)
+        key = (str(md_path), stat.st_mtime_ns, stat.st_size, preset,
                core.unclosed_comment_mode(md_path, metadata_files),
                core.option_flag(core.first_pdfmd_option(md_path, list(metadata_files), "comment-blocks")))
     except OSError:
         return None
-    if key in _MARKDOWN_FEATURES:
+    # A note's body can change without a write to its host. Rescan transclusions
+    # before consulting the citation cache on a watch or repeated API build.
+    text = None
+    if preset and preset.embeds and core.flavour_base(md_path, metadata_files) == "obsidian":
+        raw = core.read_text_best_effort(md_path)
+        if "![[" in raw:
+            text = core.obsidian_source(repair_controls(raw), md_path, metadata_files, show=False)
+    if text is None and key in _MARKDOWN_FEATURES:
         return _MARKDOWN_FEATURES[key]
+    cacheable = text is None
     found = None
     pandoc = core.which("pandoc")
     if pandoc:
         try:
-            text = core.EMBED_BLOCK_RE.sub("", core.obsidian_source(
-                repair_controls(md_path.read_text(encoding="utf-8-sig")), md_path, metadata_files, show=False))
+            if text is None:
+                text = core.obsidian_source(
+                    repair_controls(md_path.read_text(encoding="utf-8-sig")), md_path, metadata_files, show=False)
+            text = core.EMBED_BLOCK_RE.sub("", text)
             command = [pandoc, "-f", "markdown", "-t", "json"]
             if core.md_macro_in(text):
                 # the Markdown inside `\md{...}` is part of the document: a citation there needs --citeproc
@@ -62,7 +73,8 @@ def markdown_features(md_path: Path, metadata_files=()) -> tuple[bool, bool] | N
                 found = ast_features(json.loads(done.stdout))
         except (OSError, ValueError, subprocess.SubprocessError, UnicodeDecodeError):
             found = None
-    _MARKDOWN_FEATURES[key] = found
+    if cacheable:
+        _MARKDOWN_FEATURES[key] = found
     return found
 
 

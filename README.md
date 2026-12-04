@@ -3290,6 +3290,10 @@ if a leading TOML block will be printed as text.
 
 What the flavours read so far (the rest of Obsidian's syntax, and pdfmd's own, arrives piece by piece):
 
+- **Note embeds** (Obsidian flavour). `![[Note]]` inserts another note without its
+  front matter. `![[Note#Heading]]` selects a section and `![[Note#^block]]` selects one
+  block. Notes must resolve inside the document folder or vault. An unresolved or
+  refused marker stays visible and gives a warning.
 - **`%%comments%%`** (v3.32.20, in `obsidian` and `pdfmd`). Obsidian hides them in its reading view, and so does pdfmd, in every
   output: `A %%a note%% b` prints `A  b`, and a `%%` on a line of its own opens a comment of many lines (paragraphs, headings and
   lists included) up to the next `%%`. Percent delimiters stay literal in fenced and indented code, inline code, math, front matter

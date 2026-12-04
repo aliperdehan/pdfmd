@@ -1,5 +1,15 @@
 # Changelog — pdfmd.py
 
+## v3.34.452 — 2026-12-04
+
+Pre-edit state: commit `6c76c332`. Obsidian note embeds stayed literal even when the
+note existed. Expand whole notes, heading sections and identified blocks. Share
+picture lookup's index and distance ranking, and use the excerpt API's path guard
+before reading a note. Keep a literal marker and report a named warning when a
+target, section or block cannot be read, or when a cycle, containment rule or limit
+prevents expansion. Add depth and per-note byte settings. Tests cover lookup,
+boundary refusals, nested notes, selectors, native text and protected examples.
+
 ## v3.34.451 — 2026-12-04
 
 Pre-edit state: commit `4edede73`. Add the opt-in `mkdocs` preset for GFM with fenced

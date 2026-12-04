@@ -20,7 +20,7 @@ from .comments import _PROTECTED
 # The picture formats a writer can place: a file-format fact, not a threshold.
 IMAGE_SUFFIXES = (".png", ".jpg", ".jpeg", ".gif", ".svg", ".webp", ".bmp", ".avif", ".tif", ".tiff")
 
-_EMBED = r"(?P<embed>!\[\[(?P<name>[^\[\]|#\n]+?)(?:#[^\[\]|\n]*)?(?:\|(?P<options>[^\[\]\n]*))?\]\])"
+_EMBED = r"(?P<embed>!\[\[(?P<name>[^\[\]|#\n]+?)(?:#(?P<heading>[^\[\]|\n]*))?(?:\|(?P<options>[^\[\]\n]*))?\]\])"
 _SCAN = re.compile(_PROTECTED + "|" + _EMBED, re.DOTALL | re.MULTILINE)
 _SIZE = re.compile(r"^\s*(\d+(?:\.\d+)?)\s*(?:x\s*(\d+(?:\.\d+)?))?\s*$")
 

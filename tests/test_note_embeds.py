@@ -1,0 +1,171 @@
+"""Obsidian note transclusion through the host document's normal readers."""
+
+from __future__ import annotations
+
+import json
+import os
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import isolation_support  # noqa: E402,F401
+from pandoc_support import needs_pandoc  # noqa: E402
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+import pdfmd  # noqa: E402
+
+
+class NativeNoteEmbeds(unittest.TestCase):
+    def test_native_renderer_gets_note_body_and_preserves_literal_markers(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            note = root / "Note.md"
+            note.write_bytes(b"---\r\ntitle: ForeignTitle\r\n---\r\n\r\n- NestedList.\r\n")
+            source = root / "host.md"
+            text = "---\nflavour: obsidian\n---\n\nHost.\n\n![[Note]]\n\n`![[Note]]`\n"
+            source.write_text(text, encoding="utf-8")
+            prepared = pdfmd.obsidian_source(text, source, native=True)
+            native, _ = pdfmd.normalise_gfm(prepared, "inkmd", source_path=source)
+            self.assertIn("- NestedList.", native.text)
+            self.assertIn("`![[Note]]`", native.text)
+            self.assertNotIn("ForeignTitle", native.text)
+
+
+@needs_pandoc(3, 1, 3)
+class NoteEmbeds(unittest.TestCase):
+    def setUp(self):
+        scratch = tempfile.TemporaryDirectory()
+        self.addCleanup(scratch.cleanup)
+        self.root = Path(scratch.name)
+        self.document = self.write("vault/host.md", "")
+        (self.root / "vault" / ".obsidian").mkdir()
+
+    def write(self, name, text):
+        path = self.root / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text, encoding="utf-8")
+        return path
+
+    def build(self, text, flavour="obsidian", *args):
+        self.document.write_text(text, encoding="utf-8")
+        output = self.root / "result.html"
+        done = subprocess.run([sys.executable, str(ROOT / "scripts" / "pdfmd"), str(self.document),
+                               "--flavour", flavour, "--to", "html", "-o", str(output),
+                               "--rewrite", "--no-stamp", "--no-backup", "--json", *args],
+                              env={**os.environ, "PDFMD_NO_SOFFICE": "1", "PDFMD_CALIBRE": ""},
+                              capture_output=True, encoding="utf-8", timeout=60, cwd=self.root)
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        warnings = [warning for warning in json.loads(done.stdout)["warnings"] if warning["id"] == "note-embed-unresolved"]
+        return output.read_text(encoding="utf-8"), warnings
+
+    def test_whole_note_heading_and_inline_or_standalone_block(self):
+        self.write("vault/whole.md", "---\ntitle: ForeignTitle\n---\n\nWholeParagraph.\n\n![[near]]\n")
+        self.write("vault/nested/near.md", "NestedParagraph.\n")
+        self.write("vault/select.md", "## Excluded\n\nBeforeSection.\n\nSelected section\n---\n\n"
+                   "SelectedParagraph.\n\n### Descendant\n\nChildParagraph.\n\n"
+                   "## Sibling\n\nAfterSection.\n\n"
+                   "First line of block\nSecond line with target. ^chosen\n\nOtherParagraph.\n\n"
+                   "StandaloneBlock.\n\n^standalone\n")
+        html, warnings = self.build("Host.\n\n![[whole]]\n\n![[select#SELECTED SECTION]]\n\n"
+                                    "![[select.md#^chosen]]\n\n![[select#^standalone]]\n")
+        self.assertEqual(warnings, [])
+        for word in ("WholeParagraph", "NestedParagraph", "SelectedParagraph", "Descendant", "ChildParagraph",
+                     "First line of block", "Second line with target", "StandaloneBlock"):
+            self.assertIn(word, html)
+        for word in ("ForeignTitle", "BeforeSection", "AfterSection", "OtherParagraph", "^chosen", "^standalone"):
+            self.assertNotIn(word, html)
+
+    def test_unresolved_markers_are_literal_with_one_reason_each(self):
+        self.write("vault/a/Same.md", "FirstMatch\n")
+        self.write("vault/b/Same.md", "SecondMatch\n")
+        self.write("vault/select.md", "## Section\n\nParagraph.\n")
+        self.write("vault/Cycle.md", "InsideCycle.\n\n![[Cycle]]\n")
+        self.write("vault/large.md", "LargeBody " * 60)
+        text = ("---\npdfmd-options: {embed-max-bytes: 100}\n---\n\nVisible.\n\n"
+                "![[Missing]]\n\n![[Same]]\n\n![[select#Absent]]\n\n![[select#^lost]]\n\n"
+                "![[Cycle]]\n\n![[large]]\n")
+        html, warnings = self.build(text)
+        expected = {"![[Missing]]": "no note", "![[Same]]": "ambiguous", "![[select#Absent]]": "heading",
+                    "![[select#^lost]]": "block", "![[Cycle]]": "cycle", "![[large]]": "embed-max-bytes"}
+        self.assertEqual(len(warnings), len(expected), warnings)
+        for marker, reason in expected.items():
+            with self.subTest(marker=marker):
+                self.assertIn(marker, html)
+                self.assertTrue(any(marker in entry["message"] and reason in entry["message"] for entry in warnings))
+        self.assertIn("InsideCycle", html)
+        self.assertNotIn("LargeBody", html)
+
+    def test_vault_boundary_and_absolute_refusal(self):
+        outside = self.write("private.md", "OutsideSecret\n")
+        self.document = self.write("vault/sub/host.md", "")
+        allowed = self.write("vault/shared.md", "AllowedText\n")
+        text = f"Host.\n\n![[../shared]]\n\n![[{allowed.as_posix()}]]\n\n![[../../private]]\n\n![[{outside.as_posix()}]]\n"
+        html, warnings = self.build(text)
+        self.assertEqual(html.count("AllowedText"), 2)
+        self.assertNotIn("OutsideSecret", html)
+        self.assertEqual(len(warnings), 2, warnings)
+        self.assertTrue(all("outside the document folder or vault" in entry["message"] for entry in warnings))
+
+    def test_symlink_to_outside_the_vault_is_refused(self):
+        outside = self.write("private.md", "OutsideSecret\n")
+        link = self.document.parent / "alias.md"
+        try:
+            link.symlink_to(outside)
+        except (OSError, NotImplementedError):
+            self.skipTest("cannot create symlinks")
+        html, warnings = self.build("Host.\n\n![[alias]]\n")
+        self.assertIn("![[alias]]", html)
+        self.assertNotIn("OutsideSecret", html)
+        self.assertEqual(len(warnings), 1, warnings)
+        self.assertIn("outside the document folder or vault", warnings[0]["message"])
+
+    def test_depth_nearest_note_and_search_off(self):
+        self.write("vault/deep/one.md", "DepthOne.\n\n![[two]]\n")
+        self.write("vault/deep/two.md", "DepthTwo.\n")
+        self.write("vault/else/far/one.md", "FarCopy.\n")
+        html, warnings = self.build("---\npdfmd-options: {embed-depth: 1}\n---\n\nHost.\n\n![[one]]\n")
+        self.assertIn("DepthOne", html)
+        self.assertIn("![[two]]", html)
+        self.assertNotIn("DepthTwo", html)
+        self.assertNotIn("FarCopy", html)
+        self.assertEqual(len(warnings), 1, warnings)
+        self.assertIn("embed-depth", warnings[0]["message"])
+        html, warnings = self.build("---\npdfmd-options: {embed-search: none}\n---\n\nHost.\n\n![[one]]\n")
+        self.assertIn("![[one]]", html)
+        self.assertEqual(len(warnings), 1, warnings)
+
+    def test_embed_keeps_the_enclosing_list_and_quote(self):
+        self.write("vault/Note.md", "Embedded paragraph.\n\nSecond paragraph.\n")
+        html, warnings = self.build("Host.\n\n- ![[Note]]\n\n> ![[Note]]\n")
+        self.assertEqual(warnings, [])
+        self.assertIn("<li><p>Embedded paragraph.</p>", html)
+        self.assertIn("<blockquote>\n<p>Embedded paragraph.</p>", html)
+        self.assertEqual(html.count("Second paragraph."), 2)
+
+    def test_reader_citation_detection_reads_an_edited_note_again(self):
+        note = self.write("vault/Note.md", "First body.\n")
+        self.document.write_text("Host.\n\n![[Note]]\n", encoding="utf-8")
+        self.assertFalse(pdfmd.contains_citations(self.document))
+        note.write_text("Edited body [@fresh].\n", encoding="utf-8")
+        self.assertTrue(pdfmd.contains_citations(self.document))
+
+    def test_plain_flavours_and_protected_source_do_not_read_notes(self):
+        self.write("vault/Note.md", "TranscludedText.\n")
+        text = ("---\ntitle: Host\nabstract: '![[NotFront]]'\n---\n\n`![[NotInline]]`\n\n"
+                "> ```text\n> ![[NotFence]]\n> ```\n\n    ![[NotIndented]]\n\n"
+                "$![[NotMath]]$\n\n<!-- ![[NotHtml]] -->\n\n%% ![[NotPercent]] %%\n\n"
+                "\\![[NotEscaped]]\n\n![[Note]]\n")
+        html, warnings = self.build(text)
+        self.assertEqual(warnings, [])
+        self.assertIn("TranscludedText", html)
+        self.assertIn("![[NotFence]]", html)
+        for flavour in ("gfm", "commonmark", "pdfmd", "pandoc", "mkdocs"):
+            with self.subTest(flavour=flavour):
+                literal, warnings = self.build("Host.\n\n![[Note]]\n", flavour)
+                self.assertIn("[[Note]]", literal)
+                self.assertNotIn("TranscludedText", literal)
+                self.assertEqual(warnings, [])
