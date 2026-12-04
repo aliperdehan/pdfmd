@@ -122,6 +122,13 @@ class AgentGuide(unittest.TestCase):
 
 
 class Reference(unittest.TestCase):
+    def test_untrust_describes_relative_paths_and_deleted_aliases(self):
+        text = pdfmd.document_file("reference").read_text(encoding="utf-8")
+        section = text.split("### Trusted folders\n", 1)[1].split("\n### ", 1)[0]
+        section = " ".join(section.split())
+        self.assertIn("invocation's working directory", section)
+        self.assertIn("deleted alias can leave its canonical folder listed", section)
+
     def test_the_agent_guide_links_the_json_build_schema(self):
         guide = (ROOT / "docs" / "agents.md").read_text(encoding="utf-8")
         reference = (ROOT / "docs" / "reference.md").read_text(encoding="utf-8")

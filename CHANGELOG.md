@@ -1,5 +1,11 @@
 # Changelog — pdfmd.py
 
+## v3.34.463c — 2026-12-04
+
+Pre-edit state: commit `733e6c59`. Document how relative `--untrust` paths use the
+invocation's working directory and how a deleted alias can leave the canonical
+folder listed. The reference check covers both qualifications.
+
 ## v3.34.463b — 2026-12-04
 
 Pre-edit state: commit `5b252ad2`. [tables] Cover a missing first table measurement

@@ -2046,6 +2046,8 @@ Entries in the older `trusted-lua-folders.txt` still apply. `--trust-lua` is
 an alias for folders and can still trust individual Lua files at their current
 contents. `pdfmd --untrust DIR` removes that folder from both lists and reports
 if it was absent. It also accepts a path to a folder that has been removed.
+Relative paths are anchored to the invocation's working directory. A deleted
+alias can leave its canonical folder listed, so use the canonical path to remove it.
 Known and separately trusted Lua files still use their recorded digests.
 Folder trust is configured only through the user's lists. `--show-config`
 reports each entry with the file that supplies it.
