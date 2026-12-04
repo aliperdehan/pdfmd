@@ -3163,6 +3163,11 @@ For package helpers, pdfmd checks sidecars in order, starting with `<package>-pd
 A package can fold `latex-keys`, `picture-cache`, `draft-skip`, `office` and `lua` into its kit by naming the package
 with `package:`. A standalone sidecar takes precedence for package helper lookup. `pdfmd --kits PACKAGE` shows the
 chosen kit and helper source, warns about kits shadowed in other folders and reports when a sidecar supersedes the kit's helper blocks.
+Values for `latex-keys` follow the build’s metadata layers. From weakest to strongest,
+pdfmd reads the ordered metadata files (including kit and inherited folder metadata),
+the document, Pandoc defaults’ `metadata:`, and command-line `-M` values. The value
+is passed to the LaTeX macro as written for LaTeX, so escape special characters
+such as `\&` and `\%` in any layer.
 
 Raw HTML `<img src=... width=...>` stays opt-in for LaTeX, Typst and Word: these writers drop it by default,
 with one WARN per build. Use `--raw` or `pdfmd-options: {raw: {tex: [html], typst: [html], office: [html]}}`

@@ -175,6 +175,37 @@ class Builds(unittest.TestCase):
         self.assertEqual(done.returncode, 0, done.stderr)
         self.assertLess(tex.index("\\usepackage[qca]{labstyle}"), tex.index("\\labsetup{course=1}"))
 
+    def test_package_keys_follow_metadata_layers(self):
+        course = self.root / "course"
+        write(course / ".pdfmd" / "config.yaml", "options: {kit: 'lab:qca'}\n")
+        report = self.folder / "report.md"
+        write(report, "Text.\n")
+        parent = course / ".pdfmd" / "metadata.yaml"
+        folder = self.folder / ".pdfmd" / "metadata.yaml"
+        linked = write(self.root / "explicit.yaml", "experiment: Linked\n")
+        defaults = write(self.root / "settings.yaml", "metadata: {experiment: Defaults}\n")
+
+        def check(expected, *args):
+            done, tex = self.build(*args)
+            self.assertEqual(done.returncode, 0, done.stderr + done.stdout)
+            lines = [line for line in tex.splitlines() if line.startswith(r"\renewcommand{\LabExperiment}")]
+            self.assertEqual(lines, [] if expected is None else [rf"\renewcommand{{\LabExperiment}}{{{expected}}}"])
+
+        check(None)
+        write(course / "kits" / "lab" / ".kit", KIT + "metadata: {experiment: Kit}\n")
+        check("Kit")
+        special = r"Acid \& base \#1 \%"
+        write(parent, f"experiment: '{special}'\nheader-includes: ['\\labsetup{{course=1}}']\n")
+        check(special)
+        write(folder, "experiment: Folder\n")
+        check("Folder")
+        check("Linked", "--metadata-file", str(linked))
+        write(report, f"---\nexperiment: '{special}'\n---\n\nText.\n")
+        check(special, "--metadata-file", str(linked))
+        check("Command", "-M", "experiment=Command")
+        write(report, "Text.\n")
+        check("Defaults", "--defaults", str(defaults))
+
     def test_outcomes_1_and_2_in_a_found_preamble_leave_the_file_alone(self):
         original = "\\usepackage[qca,draft]{labstyle}\n\\input{chemicals}\n\\usepackage{xcolor}\n"
         path = write(self.folder / "preamble.tex", original)

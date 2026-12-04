@@ -1542,7 +1542,7 @@ pdfmd looks for `<package>-pdfmd.yaml`, and for its Word support: `<package>-ref
 entries for what an option of `\usepackage[opt]{package}` adds). A document that loads the package gets all of it with
 no setting of its own, and a package without these files behaves exactly as before.
 
-`<package>-pdfmd.yaml` holds `latex-keys:`, the front-matter keys the package's macros are filled from
+`<package>-pdfmd.yaml` holds `latex-keys:`, the metadata keys the package's macros are filled from
 (`experiment: LabExperiment` turns `experiment: Titration` into `\renewcommand{\LabExperiment}{Titration}` after the
 preamble), and an optional `office:` section, the same as `<package>-office.yaml`, for a package that wants one file:
 

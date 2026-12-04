@@ -184,9 +184,9 @@ def metadata_joined(key: str, below, value, where: str) -> list:
             *([] if value is None else value if isinstance(value, list) else [value])]
 
 
-def merge_metadata_layers(layers: list[tuple[dict, bool]], append_keys: set[str], where: str) -> dict:
+def merge_metadata_layers(layers: list[tuple[dict, bool]], append_keys: set[str], where: str, *, all_keys: bool = False) -> dict:
     """The final value of every key an append touched, from ``layers`` (lowest first; the flag says the layer is the document's).
-    In one layer `key:` is taken first and `key+:` appended after it. {} when nothing appends."""
+    In one layer `key:` is taken first and `key+:` appended after it. Return all values when `all_keys` is set."""
     held: dict = {}
     touched: list[str] = []
     for mapping, is_document in layers:
@@ -206,7 +206,7 @@ def merge_metadata_layers(layers: list[tuple[dict, bool]], append_keys: set[str]
                 raise UsageError(f"{where}: `{key}` is not supported (pdfmd lifts `{base}` into header files itself)")
             held[base] = metadata_joined(base, held.get(base), value, where)
             touched.append(base)
-    return {key: held[key] for key in dict.fromkeys(touched)}
+    return held if all_keys else {key: held[key] for key in dict.fromkeys(touched)}
 
 
 def metadata_layers(sources: list[Path], metadata_files: list[Path]) -> list[tuple[dict, bool]]:

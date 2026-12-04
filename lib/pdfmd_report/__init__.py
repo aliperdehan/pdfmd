@@ -334,8 +334,9 @@ def _run(core, *, records,
                                        typst_engine=(target_format == "typst"),
                                        doc_count=len(files), named_reader=args.from_format, effective_reader=report_from,
                                        drop_embedded_preamble=not is_tex_target) as prepared, \
-                    document_header_file(files[0], (bool(report_preambles) or has_embedded_preamble(files[0]) or bool(report_pdf_meta_snippet_text))
-                                         and is_tex_target, metadata_files, report_no_auto) as report_header_file, \
+                    document_header_file(files[0], (bool(report_preambles) or has_embedded_preamble(files[0]) or bool(report_pdf_meta_snippet_text)),
+                                         metadata_files, report_no_auto,
+                                         pandoc_options=pandoc_options, latex_target=is_tex_target) as report_header_file, \
                     pdf_metadata_header_file(report_pdf_meta_snippet_text) as report_pdf_meta_file, \
                     (script_fallback(list(files), metadata_files, variables, report_preambles,
                                      report_tex_font, None, report_no_auto, report_note)
@@ -535,8 +536,9 @@ def _run(core, *, records,
                                                                          report_fonts_filter), \
                         managed_fonts_css(engine) as report_fonts_css, \
                         document_header_file(files[0], (bool(preambles) or has_embedded_preamble(files[0])
-                                                        or bool(report_pdf_meta_snippet_text))
-                                             and engine in LATEX_ENGINES, metadata_files, report_no_auto) as report_header_file:
+                                                        or bool(report_pdf_meta_snippet_text)),
+                                             metadata_files, report_no_auto, pandoc_options=pandoc_options,
+                                             latex_target=engine in LATEX_ENGINES) as report_header_file:
                     prepared_files = hidden.copies(core, prepared[:len(files)], files, report_chapters, metadata_files, report_from, transform)
                     prepared_files, linked_reader = link_scope.enter_context(
                         linked_inputs(prepared_files, files, report_from, metadata_files, "pdf", output))

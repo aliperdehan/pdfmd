@@ -341,7 +341,7 @@ filter, when it is installed. `--no-citeproc` stops the first for a run.
 
 ### 2.5 A LaTeX package that tells pdfmd about itself
 
-Beside a package's `.sty`, a `<package>-pdfmd.yaml` maps front-matter keys to macros (`latex-keys:`) and can carry the
+Beside a package's `.sty`, a `<package>-pdfmd.yaml` maps layered metadata keys to macros (`latex-keys:`) and can carry the
 package's Word support (reference document, `<package>-office.lua`, `<package>-office.yaml`). A document that loads
 the package gets all of it with no setting of its own. See *Word and OpenDocument output* in the README.
 

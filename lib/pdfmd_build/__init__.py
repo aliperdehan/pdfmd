@@ -539,8 +539,9 @@ def _convert_one_core(md_path: Path, out_dir: Path | None, presentation: bool, f
                                        typst_engine=(target_format == "typst"),
                                        drop_embedded_preamble=not is_tex_target, named_reader=from_format,
                                        effective_reader=effective_from) as prepared, \
-                    core.document_header_file(md_path, (bool(preamble_files) or core.has_embedded_preamble(md_path) or bool(pdf_meta_snippet_text))
-                                         and is_tex_target, metadata_files, no_auto) as header_file, \
+                    core.document_header_file(md_path, (bool(preamble_files) or core.has_embedded_preamble(md_path) or bool(pdf_meta_snippet_text)),
+                                         metadata_files, no_auto,
+                                         pandoc_options=pandoc_options, latex_target=is_tex_target) as header_file, \
                     core.pdf_metadata_header_file(pdf_meta_snippet_text if is_tex_target else None) as pdf_meta_file, \
                     (core.script_fallback([md_path, *parts_inputs], metadata_files, variables, preamble_files or [],
                                      tex_first_font, None, no_auto, note)
@@ -889,8 +890,9 @@ def _convert_one_core(md_path: Path, out_dir: Path | None, presentation: bool, f
             with core.prepared_latex_inputs([title_source, *core.pandoc_metadata_order(metadata_files)], engine in core.LATEX_ENGINES,
                                        typst_engine=(engine == "typst"), named_reader=from_format,
                                        effective_reader=effective_from) as prepared, \
-                    core.document_header_file(md_path, (bool(preamble_files) or core.has_embedded_preamble(md_path) or bool(pdf_meta_snippet_text))
-                                         and engine in core.LATEX_ENGINES, metadata_files, no_auto) as header_file, \
+                    core.document_header_file(md_path, (bool(preamble_files) or core.has_embedded_preamble(md_path) or bool(pdf_meta_snippet_text)),
+                                         metadata_files, no_auto,
+                                         pandoc_options=pandoc_options, latex_target=engine in core.LATEX_ENGINES) as header_file, \
                     core.pdf_metadata_header_file(pdf_meta_snippet_text if engine in core.LATEX_ENGINES else None) as pdf_meta_file:
                 source, *prepared_metadata = prepared
 

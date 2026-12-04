@@ -16,8 +16,9 @@ Moved out of `pdfmd.py` unchanged (v3.33.36, SPLIT.md), with `TEX_CAUSES`, `TEX_
 `TEX_RERUN_TRIGGERS`, `TEX_LOG_WRAP_WIDTH`, `AUX_CLEAN_SUFFIXES` and `PLOT_CTX_TWICE`, `PLOT_CTX_MARGIN` and `PLOT_CTX_PLAIN` (the
 protocol they belong to is described in `pdfmd_tex.plots`, above `CACHE_HANDSHAKE`). `core` is the `pdfmd` module, bound by
 `pdfmd.py` when it loads (the first binding wins); the pdfmd names the code uses (`ENGINE_FAMILY`, `LATEX_ENGINES`,
-`TECTONIC_SEARCH_ENV`, `frontmatter_value`, `log_cmd`, `office_packages`, `package_helper`, `chain_engine_failed` (since v3.33.71), `record_engine`,
+`TECTONIC_SEARCH_ENV`, `log_cmd`, `office_packages`, `package_helper`, `chain_engine_failed` (since v3.33.71), `record_engine`,
 `report_engine_failure`, `run_probe`, `sha1_file`, `tex_argument`, `vprint` and `which`) are read as `core.X` when it runs;
+package metadata uses `metadata_cwd`, `pandoc_working_directory`, `display_path` and the metadata and argument packages.
 `run_probe` and `which` are patched by tests as `pdfmd.X`. `render_plot_requests` and `compile_tex_direct` are decorated with
 `@timed` from `pdfmd_base` (since v3.33.210; while `timed` was defined in `pdfmd.py`, below the place where the package loads, a
 copy here, `_timed`, looked `core.timed` up at each call). `json` and `concurrent.futures` stay imported inside
@@ -145,12 +146,30 @@ def package_latex_keys(md_path: Path, metadata_files: list[Path] | None = None,
 
 
 def document_latex_definitions(md_path: Path, metadata_files: list[Path] | None = None,
-                               no_auto: list[str] | None = None) -> str:
-    """Return \\renewcommand lines for the front-matter keys of the document's packages."""
+                               no_auto: list[str] | None = None, *, pandoc_options=()) -> str:
+    """Return \\renewcommand lines for the metadata keys of the document's packages."""
+    keys = package_latex_keys(md_path, metadata_files, no_auto)
+    if not keys:
+        return ""
+    from pdfmd_config.pandoc_defaults import defaults_value
+
+    files = metadata_files or []
+    cwd = core.pandoc_working_directory(core.metadata_cwd(files, md_path.parent))
+    try:
+        defaults = defaults_value("metadata", pandoc_options, cwd)
+    except (OSError, ValueError, subprocess.SubprocessError):
+        defaults = None  # Pandoc reports unavailable or invalid defaults.
+    metadata = core.load_package("pdfmd_metadata")
+    layers = metadata.metadata_layers([md_path], files)
+    if isinstance(defaults, dict):
+        layers.append((defaults, False))
+    layers.extend(core.load_package("pdfmd_args").metadata_command_layers(pandoc_options))
+    values = metadata.merge_metadata_layers(layers, metadata.metadata_append_keys(md_path, files),
+                                           core.display_path(md_path), all_keys=True)
     lines = []
-    for key, macro in package_latex_keys(md_path, metadata_files, no_auto).items():
-        value = core.frontmatter_value(md_path, key)
-        if value:
+    for key, macro in keys.items():
+        value = values.get(key)
+        if value is not None and value != "":
             lines.append(f"\\renewcommand{{\\{macro}}}{{{value}}}")
     return "\n".join(lines)
 

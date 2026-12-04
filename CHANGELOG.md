@@ -1,5 +1,15 @@
 # Changelog — pdfmd.py
 
+## v3.34.480 — 2026-12-04
+
+Pre-edit state: commit `eb79b27a`. [kits] Package `latex-keys` read only the source's
+front matter, leaving the instructor macro unset when course metadata supplied it.
+Resolve the package's keys through the build's ordered metadata files, document,
+Pandoc defaults and command line while retaining the existing raw LaTeX escapes.
+The fixture checks missing values, kit metadata, parent and nearest folder metadata,
+explicit files, document overrides, defaults and command-line overrides through the
+LaTeX writer on Pandoc 3.13 and 3.1.3. The author's package was not compiled.
+
 ## v3.34.479 — 2026-12-04
 
 Pre-edit state: commit `31cf2e68`. The mechanical gate of the security run (3.34.468 and

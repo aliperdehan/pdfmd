@@ -862,22 +862,25 @@ def document_header_includes(text: str) -> str | None:
 
 @contextmanager
 def document_header_file(md_path: Path, active: bool, metadata_files: list[Path] | None = None,
-                         no_auto: list[str] | None = None) -> Iterator[Path | None]:
+                         no_auto: list[str] | None = None, *, pandoc_options=(),
+                         latex_target: bool = True) -> Iterator[Path | None]:
     """Yield a temporary .tex holding the document's own preamble additions."""
-    if not active and core.kit_writes_preamble(md_path, metadata_files):
-        active = True                                    # the kit's header file would drop the document's own header-includes
-    if not active:
+    if not latex_target:
         yield None
         return
+    keep_includes = active or core.kit_writes_preamble(md_path, metadata_files)
     try:
-        definitions = core.document_latex_definitions(md_path, metadata_files, no_auto)
-        includes = document_header_includes(md_path.read_text(encoding="utf-8-sig")) or ""
+        definitions = core.document_latex_definitions(md_path, metadata_files, no_auto, pandoc_options=pandoc_options)
+        includes = (document_header_includes(md_path.read_text(encoding="utf-8-sig")) or ""
+                    if keep_includes or definitions else "")
         if core.PREAMBLE_END_MARK in includes:
             # An embedded preamble (see EMBED_KINDS): definitions go after it.
             head, _, tail = includes.partition(core.PREAMBLE_END_MARK)
             parts = [head.rstrip("\n"), definitions, tail.lstrip("\n")]
-        else:
+        elif keep_includes:
             parts = [definitions, includes]
+        else:
+            parts = [includes, definitions]
     except OSError:
         parts = []
     block = "\n".join(part for part in parts if part)
