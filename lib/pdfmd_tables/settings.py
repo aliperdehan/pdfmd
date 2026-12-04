@@ -681,11 +681,23 @@ def cell_tag_counts(sources: Path | list[Path], metadata_files: list[Path]) -> t
     if not files or not cell_align_on(files[0], metadata_files):
         return 0, 0
     try:
+        from pdfmd_tables.ascii import repair_ascii_tables
         from pdfmd_tables.celltags import normalise
+        from pdfmd_tables.prepass import normalise_separators, repair_pipe_tables, table_repair
     except ImportError:
         return 0, 0
     kinds = cell_tag_kinds(files[0], metadata_files)
-    found = [normalise(core.EMBED_BLOCK_RE.sub("", core.read_text_best_effort(file)), kinds) for file in files]
+    mode = table_repair(files[0], metadata_files)
+    ascii_mode = table_ascii_mode(files[0], metadata_files)
+    found = []
+    for file in files:
+        text = core.EMBED_BLOCK_RE.sub("", core.read_text_best_effort(file))
+        if "|" in text:
+            text, _ = normalise_separators(text)
+            text, _ = repair_pipe_tables(text, mode)
+        if ascii_mode == "repair":
+            text, _ = repair_ascii_tables(text)
+        found.append(normalise(text, kinds))
     return sum(result.cells for result in found), sum(result.tblr for result in found)
 
 

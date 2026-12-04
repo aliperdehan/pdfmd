@@ -1,5 +1,6 @@
 True as of pdfmd 3.34.513 (2026-12-04; GFM raw divs, list padding and quoted tables).# Design: tables (PILOT, third version)
 # Design: tables (PILOT, third version)
+True as of pdfmd 3.34.520 (2026-12-05; cell-tag filter detection after table repair).
 True as of pdfmd 3.34.519 (2026-12-04; cell tags and attribute lines inside blockquotes).
 True as of pdfmd 3.34.497 (2026-12-04; raw GFM divs at the start of nested list items).
 True as of pdfmd 3.34.491 (2026-12-04; a rejected measurement pass falls back to count).
@@ -52,7 +53,8 @@ All work on an in-memory COPY of the assembled text, never the file; they skip c
   inside a list item's quote. When list padding makes the div indented code, the entire code block stays literal.
 - ASCII "grid" tables with no inner `+` (what NotebookLM-style tools write) are repaired into pipe tables: `table-ascii: repair|note|off`, default `repair` with a WARN (3.31.47). Valid grid tables are left alone EXCEPT the MySQL-shaped case (a valid grid table whose first cell is empty is rewritten under a conservative exception, 3.31.48; re-audit 2026-12-02). Rows = cell lines joined with a space; first row = header; a differing cell count follows `table-repair` rules. [exists]
 - `--extract-tables` (to `.csv` blocks), `--expand-tables`, `--fix-tables` (writes the normalised source, backup folder, `--dry-run` diff, VS Code task "pdfmd: fix tables"). [exists]
-- Cell tags have their own pre-pass (celltags.py), see section 6.
+- Cell tags have their own pre-pass (celltags.py), see section 6. Filter detection previews
+  separator, pipe-row and ASCII repairs so tags in repaired tables reach the writer.
 
 ## 3. Stage 2: what Pandoc's READER does to widths (measured; the root of most surprises)
 - The `markdown` reader reads dash widths only when a row LINE is longer than 72 columns; the `gfm` reader gives every column `ColWidthDefault`. pdfmd reads a file with no front matter and no linked metadata as gfm UNLESS Pandoc-only syntax is detected, which switches it to Pandoc Markdown (3eo, README; re-audit 2026-12-02), so the SAME table behaves

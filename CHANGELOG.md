@@ -1,5 +1,14 @@
 # Changelog — pdfmd.py
 
+## v3.34.520 — 2026-12-05
+
+Pre-edit state: commit `d20d7ab2`. [tables] Pipe and ASCII repairs can create a pipe
+table that contains cell tags. The pre-pass rewrote those tags, but filter selection
+scanned the original source and missed them. The filter scan now previews the
+separator, pipe-row and ASCII repairs before counting tags. The HTML regression
+checks a spanning cell with vertical alignment after each kind of repair on Pandoc
+3.13 and 3.1.3.
+
 ## v3.34.519 — 2026-12-04
 
 Pre-edit state: commit `a4102621`. [tables] The cell-tag pre-pass required the pipe

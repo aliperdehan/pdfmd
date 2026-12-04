@@ -267,6 +267,18 @@ class Build(unittest.TestCase):
         self.assertRegex(html, r'<td colspan="2"[^>]*vertical-align: middle; height: 1cm;[^>]*>value</td>')
         self.assertNotIn("row2.height", html)
 
+    def test_a_table_created_by_repair_still_uses_the_cell_filter(self):
+        cases = (
+            ("| Name | Score |\n| value &m& | << |\n", "table-repair: widest"),
+            ("+-----------+\n| Name | Score |\n| value &m& | << |\n+-----------+\n", "table-ascii: repair"),
+        )
+        for body, options in cases:
+            with self.subTest(options=options):
+                done, html = self.build(body, "html", options)
+                self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+                self.assertRegex(html, r'<td colspan="2"[^>]*vertical-align: middle[^>]*>value</td>')
+                self.assertNotIn("<pc", html)
+
     def test_a_small_table_with_tags_keeps_its_natural_width(self):
         done, tex = self.build(self.TABLE)
         self.assertNotIn("real{", tex)
