@@ -1,5 +1,14 @@
 # Changelog — pdfmd.py
 
+## v3.34.526a — 2026-12-05
+
+Pre-edit state: commit `6732fdc2`. Landing the table batch (3.34.519 to 3.34.526) onto the
+current line left `docs/generated/options.md` and `docs/generated/settings.md` older than
+the generator (the batch was written before 3.34.518a), so `test_gen_reference` failed on
+"committed pages match the generator". They were regenerated with
+`scripts/gen_reference.py --write`. Docs only; no shipped code changed. `test_gen_reference`
+passes (11 tests).
+
 ## v3.34.526 — 2026-12-05
 
 Pre-edit state: commit `f3495906`. [tables] The setup help still described the old
