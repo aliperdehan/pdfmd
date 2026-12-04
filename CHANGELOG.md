@@ -1,5 +1,13 @@
 # Changelog — pdfmd.py
 
+## v3.34.523 — 2026-12-05
+
+Pre-edit state: commit `47f803e5`. [tables] A hand-typed caption in a quote or at the
+start of a list item could be the only candidate in a document, yet its prefix kept
+the source scan from loading the caption filter. Scan the text relative to the
+container so the filter sees it. The LaTeX regression checks nested quotes, a list
+item and a short GFM colon caption on both Pandoc versions.
+
 ## v3.34.522a — 2026-12-05
 
 Pre-edit state: commit `0b516e35`. [tables] Document the settings inventory, including

@@ -2407,7 +2407,7 @@ Pandoc Markdown only `: Results` (or `Table: Results`) is one, so the engine num
 or printed twice. pdfmd can read such a line as the table's caption. It does so for any reader (the filter works on the parsed
 document), and only for a paragraph that is *entirely one bold span*, that starts with a label word (`Table`, and the word of
 the document's `lang:`: `Tabelle`, `Таблица`, `Tablo` ... ; more in `table-caption-words`), and stands right above a table that
-has no caption, or else right below one. Blank lines between them do not matter; a paragraph or a heading between them does, and
+has no caption, or else right below one. This works within a list item or blockquote as well. Blank lines between them do not matter; a paragraph or a heading between them does, and
 a pipe table must start its own block (Pandoc reads a table that touches the line above as text). The label and its number are
 cut off, because the engine numbers the table (`table-caption-label: keep` leaves them); the rest keeps its markup, and a
 trailing `{#tbl:id}` becomes the table's id, so `@tbl:id` finds it.

@@ -563,6 +563,7 @@ def table_caption_args(sources: Path | list[Path], metadata_files: list[Path]) -
     if settings["mode"] == "off":
         return []
     try:
+        from pdfmd_base.markdown import container_lines
         from pdfmd_tables.captions import label_words
     except ImportError:
         return []
@@ -571,9 +572,17 @@ def table_caption_args(sources: Path | list[Path], metadata_files: list[Path]) -
     if settings["need"] == "off":
         start = r"^[ \t]*\*\*\S"
     if settings["colon"] > 0:
-        start = "(?:" + start + r")|(?:^: \S)"
+        start = "(?:" + start + r")|(?:^[ \t]*: \S)"
     pattern = re.compile(start, re.MULTILINE | re.IGNORECASE)
-    if not any(pattern.search(core.EMBED_BLOCK_RE.sub("", core.read_text_best_effort(file))) for file in files):
+    for file in files:
+        text = core.EMBED_BLOCK_RE.sub("", core.read_text_best_effort(file))
+        if pattern.search(text):
+            break
+        if "**" in text or settings["colon"] > 0 and ": " in text:
+            if any(containers and pattern.match(content)
+                   for content, containers, _ in container_lines(line.expandtabs(4) for line in text.splitlines())):
+                break
+    else:
         return []
     try:
         import pdfmd_lua

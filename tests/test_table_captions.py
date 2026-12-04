@@ -129,6 +129,19 @@ class Captions(unittest.TestCase):
             self.assertEqual(self.captions(tex), ["Results"], reader)
             self.assertIn(r"\label{tbl:res}", tex, reader)
 
+    def test_a_caption_inside_a_container_enables_the_filter_on_its_own(self):
+        cases = (("> > ", "> > ", "**Table 1: Nested**"),
+                 ("- ", "  ", "**Table 1: Nested**"),
+                 ("> ", "> ", ": Nested"))
+        for index, (prefix, continuation, caption) in enumerate(cases):
+            with self.subTest(prefix=prefix, caption=caption):
+                body = prefix + caption + "\n" + continuation + "\n"
+                body += "".join(continuation + row for row in TABLE.splitlines(keepends=True))
+                done, tex = self.build(body, "table-captions: on, table-caption-colon-words: 2, reader: gfm",
+                                       name=f"contained-{index}.md")
+                self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+                self.assertEqual(self.captions(tex), ["Nested"])
+
     def test_a_bad_setting_is_said(self):
         done, _ = self.build(f"**Table 1: R**\n\n{TABLE}", "table-captions: sometimes")
         self.assertNotEqual(done.returncode, 0)
