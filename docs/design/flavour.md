@@ -1,5 +1,6 @@
 # Design: flavours and extra syntax (draft 1, public-safe body)
-True as of pdfmd 3.34.517 (2026-12-04; Setext headings in quoted hide blocks).
+True as of pdfmd 3.34.518 (2026-12-04; opt-in wikilink heading scan depth).
+True as of pdfmd 3.34.496 (2026-12-04; consecutive lazy lines in hidden blocks).
 True as of pdfmd 3.34.493 (2026-12-04; embedded notes, inert comments and MkDocs masks).
 True as of pdfmd 3.34.490 (2026-12-04, authored heading IDs through hide).
 True as of pdfmd 3.34.489 (2026-12-04, opt-in rst directives and roles).
@@ -110,6 +111,10 @@ Built, with the version that brought it:
   marker and warns once with `note-embed-unresolved`.
 - Wikilinks as text (3.32.26): `[[A|alias]]` -> alias, `[[A#H]]` -> "A > H", `[[#H]]` -> H; `![[x]]`, `[[_TOC_]]`, `[[fullcite:key]]`, `[[1]](url)` untouched. Resolution to real links of the same document or build (3.34.25, links.py) is gated by the flavour name.
   A target with an empty filename, such as `[[.]]`, follows the missing-note fallback.
+  External heading scans use `wikilink-embed-depth` (D213). Its default of 0 reads only the linked note.
+  A positive value searches note embeds using the linking document's byte limit per note and the build's
+  existing project boundary. Local targets and block links use their existing scans. The build hints once
+  with `wikilink-embed-depth` when an external heading is missing and depth 0 skipped a note embed.
 - Single newline (3.32.27): `single-newline: hard|soft`; in a vault read from `.obsidian/app.json` `strictLineBreaks` (missing key = Obsidian's default = hard); `pdfmd` preset = soft (hard-wrapped sources). Built as Pandoc's `+hard_line_breaks`, not a text rewrite.
 - Block identifiers and visible inline tags (3.34.28), callout folds (`> [!note]-` / `+`) and custom callout types, nonstandard task checkboxes (`- [/]`, `- [-]`, `- [?]`, `- [!]`) (3.34.29): all behind the flavour-name gate.
   With a reader that lacks bracketed spans, block identifiers remain literal and
@@ -163,7 +168,8 @@ Decisions pending (question / options / recommendation / what it blocks):
 - Only `hide` removes drawn content. Plain `.hidden` is ordinary and calc keeps its silent alias (D207 #37).
 - Opt-in `::: comment` blocks are removed before filters and macros, independently of display switches (D207 #37).
 - Only the user config defines presets. Project layers may select them. Built-in names cannot be replaced (D207 #38).
-- MkDocs admonitions and their internal callout div are gated by the `mkdocs` preset (D207 #33).
+- MkDocs admonition syntax is gated by the `mkdocs` preset (D207 #33). The internal callout div also
+  converts when the rst toggler is active (3.34.500).
   List-relative indented code stays literal, and titles are plain text. Abbreviations and keys are postponed.
 - Note embeds stay in the Obsidian preset family and use the excerpt API's resolved-root containment (D207 #39).
 - Unclosed `%%`: hide in an Obsidian vault, keep + WARN elsewhere (author-approved).

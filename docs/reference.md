@@ -1703,12 +1703,18 @@ level to match.
 In the Obsidian flavour, `[[#Heading]]` links to a heading in the note. `[[Note]]`, `[[Note#Heading]]` and
 `[[Note|text]]` link to a part of the same build or the same-format output beside the note's Markdown source.
 A missing note leaves the display text and produces one warning, which fails a `--strict` build.
+An external heading scan uses `wikilink-embed-depth`, which defaults to 0 (read the linked note alone).
+Use `--wikilink-embed-depth 1` to include its direct note embeds, or 2 to include their embeds as well.
+The scan uses the linking document's `embed-max-bytes` limit for each embedded note and keeps note reads inside
+the same project boundary. Note embeds in the document's own output continue to use `embed-depth`.
+When a heading is unresolved at depth 0 and the linked note contains an unexpanded note embed, pdfmd
+emits `wikilink-embed-depth` once per build with the command-line option.
 The pdfmd flavour continues to render wikilinks as display text.
 
 End a paragraph with `^block-id` to give it an anchor. Link to it with `[[#^block-id]]` or `[[Note#^block-id]]`.
 Inline `#tag` and `#parent/child` stay visible, with a `tag` span in writers that support spans. Heading lines, code
 and URL fragments keep their usual meaning. YAML properties such as `tags`, `aliases` and `cssclasses` remain document
-metadata alongside `title` and `pdfmd-options`. Note transclusions (`![[Note]]`) are still literal.
+metadata alongside `title` and `pdfmd-options`. See [Obsidian note embeds](#obsidian-note-embeds) for `![[Note]]`.
 When the reader lacks bracketed spans, including with `markdown_strict` or `-bracketed_spans`, tags and block IDs keep their source spelling and links that depend
 on generated anchors display their link text. Callout and extra task styling also requires span support.
 
@@ -2198,7 +2204,6 @@ to a valid lower layer or the setting default.
 An explicit entry in `trusted-folders.txt` permits increases from files in that
 folder for its documents. Review the narrowest shared folder before trusting
 it. The older Lua-only trust list still applies to Lua.
-folder for its documents. The older Lua-only trust list still applies to Lua.
 The same permissions handle executable paths and Lua readers. Use
 `--allow-document-limits tool-paths` or `options.allow-document-tool-paths`.
 Project files can still use bare executable names from PATH.
@@ -2217,6 +2222,10 @@ or the user config.
   Set the limit through `pdfmd-options.diagram-timeout`.
 - `embed-depth` caps nested Obsidian note embeds. Zero disables note expansion.
 - `embed-max-bytes` caps the size of each embedded Obsidian note in bytes.
+- `wikilink-embed-depth` caps note nesting during external Obsidian heading scans. Set the ceiling with
+  `--wikilink-embed-depth N`, the `--setup` row or `options.wikilink-embed-depth` in the user config.
+  Documents can lower it with `pdfmd-options.wikilink-embed-depth`. Permit higher project values with
+  `--allow-document-limits wikilink-embed-depth`, user permission or explicit folder trust.
 - `header-max-kib` caps each file read by the LaTeX header merger.
 - `shrink-timeout` counts seconds, up to 2,147,483.647 seconds.
   Zero and negative values request an unlimited shrink run.

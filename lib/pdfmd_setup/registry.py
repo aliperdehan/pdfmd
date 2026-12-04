@@ -63,6 +63,7 @@ UNSET = {
     "options.rst-constructs": "off",
     "options.embed-depth": "3 nested notes",
     "options.embed-max-bytes": "1048576 bytes per note",
+    "options.wikilink-embed-depth": "0 embedded notes in wikilink heading scans",
     "options.header-max-kib": "1024 KiB per LaTeX header",
     "options.excerpt-prefix": "x",
     "options.excerpt-page-terms": "p., pp.",
@@ -162,7 +163,7 @@ FOLDER_OPTIONS = frozenset({
     "options.default-output", "options.crop-pad", "options.crop-ignore-bottom", "options.crop-page",
     "options.image-dpi", "options.image-quality", "options.image-background",
     "options.build-log", "options.build-log-keep", "options.build-log-max-size", "options.soffice-timeout", "options.diagram-timeout",
-    "options.header-max-kib",
+    "options.header-max-kib", "options.wikilink-embed-depth",
     "options.engine-card-timeout",
     "options.no-auto", "options.auto.explicit-only", "options.auto.on", "options.kit", "options.kit-stack", "options.metadata-append", "options.metadata-parents",
     "options.path-style", "options.path-up", "options.ranking.by", "options.ranking.names",
@@ -801,6 +802,9 @@ def _settings(choice, text, no_auto_kinds, setup_ui_choices, on_off) -> list[Set
              "A whole number. Default 3; 0 keeps note markers as written.", "Input"),
         text("options.embed-max-bytes", "Maximum bytes of an embedded Obsidian note",
              "A positive whole number. Default 1048576 (1 MiB) per file.", "Input"),
+        text("options.wikilink-embed-depth", "Maximum note embed nesting in Obsidian wikilink heading scans",
+             "A whole number. Default 0; 1 includes a linked note's direct embeds. Project files may tighten "
+             "the user limit. Per run: --wikilink-embed-depth.", "Input", check="nonnegative"),
         choice("options.metadata-precedence", "Which metadata file wins a key two of them set",
                (("later", "the later one, as Pandoc takes them"), ("first", "the first one")), "later",
                "pdfmd-options too. A document's own front matter beats both; the global metadata.yaml is below both. "

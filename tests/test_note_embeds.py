@@ -51,7 +51,7 @@ class NoteEmbeds(unittest.TestCase):
         path.write_text(text, encoding="utf-8")
         return path
 
-    def build(self, text, flavour="obsidian", *args):
+    def build(self, text, flavour="obsidian", *args, diagnostic_ids=("note-embed-unresolved",)):
         self.document.write_text(text, encoding="utf-8")
         output = self.root / "result.html"
         done = subprocess.run([sys.executable, str(ROOT / "scripts" / "pdfmd"), str(self.document),
@@ -60,7 +60,7 @@ class NoteEmbeds(unittest.TestCase):
                               env={**os.environ, "PDFMD_NO_SOFFICE": "1", "PDFMD_CALIBRE": ""},
                               capture_output=True, encoding="utf-8", timeout=60, cwd=self.root)
         self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
-        warnings = [warning for warning in json.loads(done.stdout)["warnings"] if warning["id"] == "note-embed-unresolved"]
+        warnings = [warning for warning in json.loads(done.stdout)["warnings"] if warning["id"] in diagnostic_ids]
         return output.read_text(encoding="utf-8"), warnings
 
     def test_whole_note_heading_and_inline_or_standalone_block(self):
@@ -161,6 +161,92 @@ class NoteEmbeds(unittest.TestCase):
         self.write("vault/external/target.md", "## Section\n\n![[UnwrittenSideNote]]\n")
         html, warnings = self.build("Host.\n\nSee [[external/target#Section]].\n")
         self.assertIn('href="vault/external/target.html#section"', html)
+        self.assertEqual(warnings, [])
+
+    def wikilink_chain(self):
+        # The linked source and both embedded notes use CRLF.
+        for name, text in (("one", "## First\r\n\r\n![[two]]\r\n"),
+                           ("two", "## Second\r\n\r\n![[three]]\r\n"),
+                           ("three", "## Third\r\n\r\n![[one]]\r\n")):
+            (self.document.parent / f"{name}.md").write_bytes(text.encode("utf-8"))
+
+    def test_external_heading_embed_depth_and_one_hint(self):
+        self.wikilink_chain()
+        self.write("vault/other.md", "## Other\n\n![[three]]\n")
+        source = "[[one#First]]; [[one#Second]]; [[one#third]]; [[other#Third]].\n"
+        diagnostics = ("wikilink-embed-depth",)
+        html, warnings = self.build(source, diagnostic_ids=diagnostics)
+        self.assertIn('href="vault/one.html#first"', html)
+        self.assertNotIn('href="vault/one.html#second"', html)
+        self.assertEqual(len(warnings), 1, warnings)
+        self.assertIn("--wikilink-embed-depth 1", warnings[0]["message"])
+
+        for depth in ("1", "2"):
+            with self.subTest(depth=depth):
+                html, warnings = self.build(source, "obsidian", "--wikilink-embed-depth", depth,
+                                            diagnostic_ids=diagnostics)
+                self.assertIn('href="vault/one.html#second"', html)
+                self.assertEqual('href="vault/one.html#third"' in html, depth == "2")
+                self.assertIn('href="vault/other.html#third"', html)
+                self.assertEqual(warnings, [])
+
+        _, warnings = self.build(source, "obsidian", "--wikilink-embed-depth", "3")
+        self.assertTrue(any("cycle" in warning["message"] for warning in warnings), warnings)
+
+    def test_wikilink_embed_depth_obeys_document_limits(self):
+        self.wikilink_chain()
+        option = "wikilink-embed-depth"
+        config = self.write("user.yaml", f"options: {{{option}: 2}}\n")
+        diagnostics = ("document-limit-clamped", "wikilink-embed-depth")
+        link = 'href="vault/one.html#third"'
+        source = "[[one#Third]].\n"
+        with mock.patch.dict(os.environ, {"PDFMD_CONFIG": str(config)}):
+            html, warnings = self.build(source, diagnostic_ids=diagnostics)
+            self.assertIn(link, html)
+            self.assertEqual(warnings, [])
+            lower = f"---\npdfmd-options: {{{option}: 0}}\n---\n\n{source}"
+            html, warnings = self.build(lower, diagnostic_ids=diagnostics)
+            self.assertNotIn(link, html)
+            self.assertEqual([warning["id"] for warning in warnings], [option])
+
+        raise_depth = f"---\npdfmd-options: {{{option}: 2}}\n---\n\n{source}[[two#Third]].\n"
+        html, warnings = self.build(raise_depth, diagnostic_ids=diagnostics)
+        self.assertNotIn(link, html)
+        clamped = [warning for warning in warnings if warning["id"] == "document-limit-clamped"]
+        self.assertEqual(len(clamped), 1, warnings)
+        self.assertIn(f"--allow-document-limits {option}", clamped[0]["message"])
+        html, warnings = self.build(raise_depth, "obsidian", "--allow-document-limits", option,
+                                    diagnostic_ids=diagnostics)
+        self.assertIn(link, html)
+        self.assertEqual(warnings, [])
+
+    def test_trusted_wikilink_scan_keeps_the_byte_limit_and_vault_boundary(self):
+        self.write("outside.md", "## Outside\n")
+        self.write("vault/linked.md", "## Direct\n\n![[big]]\n\n![[../outside]]\n")
+        self.write("vault/big.md", "## Big\n\n" + "Large body. " * 30)
+        config = self.root / "config"
+        options = "{wikilink-embed-depth: 1, embed-max-bytes: 100}"
+        source = f"---\npdfmd-options: {options}\n---\n\n[[linked#Direct]]; [[linked#Big]]; [[linked#Outside]].\n"
+        diagnostics = ("document-limit-clamped", "wikilink-embed-depth", "note-embed-unresolved")
+        with mock.patch.dict(os.environ, {"XDG_CONFIG_HOME": str(config), "APPDATA": str(config)}):
+            trust = subprocess.run([sys.executable, str(ROOT / "scripts" / "pdfmd"), "--trust", str(self.document.parent)],
+                                   env={**os.environ}, cwd=self.root, capture_output=True, encoding="utf-8", timeout=60)
+            self.assertEqual(trust.returncode, 0, trust.stdout + trust.stderr)
+            html, warnings = self.build(source, diagnostic_ids=diagnostics)
+        self.assertIn('href="vault/linked.html#direct"', html)
+        self.assertNotIn('href="vault/linked.html#big"', html)
+        self.assertNotIn('href="vault/linked.html#outside"', html)
+        self.assertEqual([warning["id"] for warning in warnings], ["note-embed-unresolved"] * 2)
+        self.assertIn("embed-max-bytes (100)", warnings[0]["message"])
+        self.assertIn("outside the document folder or vault", warnings[1]["message"])
+
+    def test_wikilink_embed_hint_ignores_literal_markers_and_block_links(self):
+        self.write("vault/examples.md", "## Direct\n\n`![[code]]`\n\n\\![[escaped]]\n\n"
+                   "<!-- ![[commented]] -->\n\n%% ![[private]] %%\n\n![[picture.png]]\n")
+        self.write("vault/linked.md", "A paragraph. ^local\n\n![[examples]]\n")
+        html, warnings = self.build("[[examples#Absent]] and [[linked#^local]] and [[linked#^absent]].\n",
+                                    diagnostic_ids=("wikilink-embed-depth",))
+        self.assertIn('href="vault/linked.html#local"', html)
         self.assertEqual(warnings, [])
 
     def test_embedded_metadata_and_comments_cannot_supply_content(self):

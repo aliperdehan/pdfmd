@@ -3363,7 +3363,10 @@ What the flavours read so far (the rest of Obsidian's syntax, and pdfmd's own, a
   and `[[#Heading]]`, a link inside the note, is `Heading`; `[[Note\|alias]]` works in a table. A name with `_` or `*` in it is kept as text.
   A target containing `:` (before any `|` alias or `#`/`^` anchor), such as `[[name:key]]`, is kept exactly as text in every
   flavour (`[[fullcite:key]]` is read by the built-in `fullcite`, below, in the flavours that have it); the same rule applies to `![[...]]` embeds. An alias may contain `:`, so `[[Note|Time: 10]]` still shows `Time: 10`.
-  Left as they are: `![[note]]` (a note embed comes later), `[[_TOC_]]` (the contents marker) and `[[1]](url)` (a link whose text is `[1]`).
+  Note transclusions (`![[note]]`) use the Obsidian flavour. Use `--wikilink-embed-depth 1` to look in the linked note's
+  direct embeds for a heading. By default the heading scan reads just the linked note. Set the ceiling for future builds
+  in `--setup`, or see [Document limits](docs/reference.md#document-limits) to authorise a project to raise it.
+  `[[_TOC_]]` is a contents marker and `[[1]](url)` is an ordinary link whose text is `[1]`.
 - **Block links and tags** (Obsidian). Finish a paragraph with `^block-id`, then use `[[#^block-id]]` or
   `[[Note#^block-id]]` to link to it. Inline `#tag` stays visible and carries a `tag` span in supporting writers.
   A reader without bracketed spans leaves the block ID as written and displays the link text.

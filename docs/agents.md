@@ -284,6 +284,8 @@ list for specific keys. Slides read this setting from their own front matter.
 
 In the Obsidian flavour, wikilinks can target local headings, other parts of the build or a note's same-format output.
 A missing note produces a warning and leaves the display text.
+Use `--wikilink-embed-depth 1` to search the linked note's direct embeds when resolving a heading.
+The default is 0. A project can lower the ceiling under `pdfmd-options`. See [Document limits](reference.md#document-limits).
 Use `[[#^id]]` or `[[Note#^id]]` to link to a paragraph ending in `^id`. Inline tags stay visible and Obsidian's YAML
 properties remain available as metadata.
 Obsidian callouts with `-` or `+` after the type fold in HTML and print open. Extra task statuses keep the

@@ -1,8 +1,6 @@
 # Design: trust and security (draft 1, public-safe body)
-True as of pdfmd 3.34.517 (2026-12-04; grouped Pandoc defaults flags and cache marker checks).
-True as of pdfmd 3.34.516 (2026-12-04; restore padding, manifests and trailer budgets).
-True as of pdfmd 3.34.515 (2026-12-04; Office writer-variable precedence).
-True as of pdfmd 3.34.514 (2026-12-04; graphics discovery and manifest hashing).
+True as of pdfmd 3.34.518 (2026-12-04; wikilink heading scans follow the document limit policy).
+True as of pdfmd 3.34.498 (2026-12-04; bundle paths for extensionless graphics).
 True as of pdfmd 3.34.495 (2026-12-04; decoded restore budgets and manifest validation).
 True as of pdfmd 3.34.494 (2026-12-04; cache record checks at each write or prune).
 True as of pdfmd 3.34.492 (2026-12-04; project Office profile permissions).
@@ -61,7 +59,9 @@ Under the agent profile, project layers may only tighten the baseline even
 with an explicit permission or folder trust.
 An out-of-range or non-finite limit emits `document-limit-invalid` and yields
 to a valid lower layer or the setting default. Individual adopting readers are listed in the
-reference under Document limits, including Obsidian's note depth and per-note size.
+reference under Document limits, including Obsidian's note depth, per-note size and external wikilink
+heading scan depth. That last setting defaults to zero. A positive ceiling permits embedded note reads
+within the same resolved project boundary and still applies the linking source's per-note byte cap.
 Diagram limits, raw rendering and SMILES configuration, flat and ASCII output
 settings, Office inputs and outputs, table-cache controls, page citation
 configuration and calculator seed paths travel through Pandoc writer variables

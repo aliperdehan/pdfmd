@@ -129,19 +129,21 @@ def _span_reader(reader):
 
 
 class Links:
-    def __init__(self, sources, texts, reader, target, output, title_auto):
+    def __init__(self, sources, texts, reader, target, output, title_auto, metadata_files):
         self.sources = [path.resolve() for path in sources]
         self.texts = texts
         self.reader = reader
         self.target = target
         self.output = output
         self.title_auto = title_auto
+        self.metadata_files = metadata_files
         self.anchors = {}
         self.told = set()
         self.headings = None
         self.blocks = None
         self.external = {}
         self.indexes = {}
+        self.embed_hint_given = False
 
     def find(self, path, name):
         note = Path(name)
@@ -171,7 +173,7 @@ class Links:
         matches.update(source for source in self.sources if source.name.casefold() in {n.name.casefold() for n in names})
         return (matches.pop(), False) if len(matches) == 1 else (None, bool(matches))
 
-    def identifier(self, note, heading):
+    def identifier(self, path, note, heading):
         is_block = heading.startswith("^")
         key = heading[1:] if is_block else heading.casefold()
         if note in self.sources:
@@ -181,7 +183,8 @@ class Links:
             if self.headings is None:
                 self.headings = _read_headings(self.texts, self.reader)
             return self.headings[index].get(key)
-        if note not in self.external:
+        scan = (path, note, is_block)
+        if scan not in self.external:
             api = core.load_package("pdfmd_serve.core")
             root = (core.vault_root(self.sources[0]) or self.sources[0].parent).resolve()
             try:
@@ -192,19 +195,32 @@ class Links:
             except (api.ApiError, OSError, RuntimeError, ValueError):
                 return None
             from pdfmd_reader.controls import repair_controls
+            from .notes import wikilink_heading_source, without_transclusion
+
             metadata = core.scaffold_metadata_files(note, None)
             text = core.obsidian_source(repair_controls(raw), note, metadata, show=False, transclude=False)
+            skipped_embeds = False
+            if not is_block:
+                text, skipped_embeds = wikilink_heading_source(text, note, metadata, path, self.metadata_files, root)
             if self.title_auto:
                 text, _ = core.promote_bare_title(text, bool(metadata))
-            from .notes import without_transclusion
-
             with without_transclusion():
                 reader, _ = core.resolve_from_format(note, None, metadata)
             headings = _read_headings([text], reader)
-            matches = list(syntax_matches(text)) if _allows_spans(reader) else []
-            _, blocks = _block_syntax([text], [matches], headings)
-            self.external[note] = headings[0], blocks[0]
-        return self.external[note][int(is_block)].get(key)
+            identifiers = headings[0]
+            if is_block:
+                matches = list(syntax_matches(text)) if _allows_spans(reader) else []
+                _, blocks = _block_syntax([text], [matches], headings)
+                identifiers = blocks[0]
+            self.external[scan] = identifiers, skipped_embeds
+        identifiers, skipped_embeds = self.external[scan]
+        identifier = identifiers.get(key)
+        if not identifier and skipped_embeds and not self.embed_hint_given:
+            self.embed_hint_given = True
+            emit("warning", "wikilink-embed-depth",
+                 f"WARN  {core.display_path(note)}: wikilink heading {heading!r} may be in an embedded note. "
+                 "Use --wikilink-embed-depth 1 and remove any project cap of 0.", file=sys.stderr, source=path)
+        return identifier
 
     def destination(self, path, name, heading):
         if name:
@@ -217,7 +233,7 @@ class Links:
         else:
             note = path
         if heading:
-            identifier = self.identifier(note, heading)
+            identifier = self.identifier(path, note, heading)
             if not identifier:
                 return None
             fragment = "#" + identifier
@@ -276,7 +292,7 @@ def linked_inputs(inputs, sources, reader, metadata_files, target, output, title
     if styled == texts and not any(matches) and not any(enabled and "[[" in text for enabled, text in zip(wikilinks, texts)):
         yield inputs, reader
         return
-    links = Links(sources, texts, reader, target, output, title_auto)
+    links = Links(sources, texts, reader, target, output, title_auto, metadata_files)
     if any(match.lastgroup == "block" for local in matches for match in local):
         links.headings = _read_headings(texts, reader)
     marked, links.blocks = _block_syntax(styled, matches, links.headings or [])

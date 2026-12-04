@@ -1,5 +1,20 @@
 # Changelog — pdfmd.py
 
+## v3.34.518 — 2026-12-04
+
+Pre-edit state: commit `aa1a2cb5`. Resolving `[[Note#Heading]]` skipped note embeds in
+the linked note, so a heading inside one could not be found. Keep depth zero by
+default and let the user set a ceiling with `wikilink-embed-depth` in setup, user
+config or on the command line. The linking document can tighten it, and the shared
+limit permission and trusted-folder rules handle increases. The scan keeps the
+existing containment and per-note byte limit. A missing heading with skipped embeds
+at depth zero yields one hint per build. Actual transclusions keep their own depth.
+Regression fixtures cover a CRLF chain at depths 0, 1 and 2, a cycle, a trusted folder,
+clamped and permitted project values, byte and path limits, and literal examples.
+Two regressions failed before the change. All 19 note-embed tests pass with Pandoc 3.1.3
+and 3.13. The checkout's required checks found no failures. pdfmd.py gains one CLI
+setting for batch workers. Aggregate note bytes are still open.
+
 ## v3.34.517 — 2026-12-04
 
 Pre-edit state: commit `da66f192`. Pandoc defaults attribution missed the

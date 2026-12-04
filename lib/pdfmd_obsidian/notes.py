@@ -1,7 +1,7 @@
 """Expand Obsidian note embeds before the reader and writers.
 
-The core seam supplies document options, the excerpt API's path guard,
-Markdown source masking and the host document's comment policy.
+The core seam supplies document options, WIKILINK_EMBED_DEPTH_CLI, the excerpt
+API's path guard, Markdown source masking and the host's comment policy.
 """
 
 from __future__ import annotations
@@ -28,6 +28,7 @@ from .vault import _embed_distance, _embed_folder_index, embed_settings, embed_s
 
 DEFAULT_DEPTH = 3
 DEFAULT_MAX_BYTES = 1024 * 1024
+WIKILINK_DEPTH = "wikilink-embed-depth"
 NOTE_SUFFIXES = (".md", ".markdown")
 _ATX = re.compile(r" {0,3}(#{1,6})[ \t]+(.+?)(?:[ \t]+#+)?[ \t]*$")
 _SETEXT = re.compile(r" {0,3}(=+|-+)[ \t]*$")
@@ -55,7 +56,7 @@ class Unresolved(ValueError):
     pass
 
 
-def _limit(document, metadata, name, default, minimum):
+def _limit(document, metadata, name, default, minimum, *, cli=limits.MISSING):
     def parse(value):
         digits = str(value).strip()
         if digits.isascii() and digits.isdecimal():
@@ -67,7 +68,34 @@ def _limit(document, metadata, name, default, minimum):
                 return number
         raise limits.LimitValueError(f"needs a whole number of at least {minimum}")
 
-    return limits.resolve(document, metadata, name, default, parse, rank=lambda value: value)
+    return limits.resolve(document, metadata, name, default, parse, cli=cli)
+
+
+def _note_markers(text):
+    for match in source_matches(text, _SCAN, container_fences=True):
+        if match.lastgroup != "embed" or match["options"] is not None or escaped_opener(text, match.start()):
+            continue
+        name = match["name"].strip()
+        if name and not name.casefold().endswith(IMAGE_SUFFIXES):
+            yield match, name
+
+
+def wikilink_heading_source(text, note, metadata, document, document_metadata, root):
+    """Read a linked note's embeds within the linking document's limits and root."""
+    if "![[" not in text or next(_note_markers(text), None) is None:
+        return text, False
+    preset = core.effective_preset(note, metadata)
+    if not preset or not preset.embeds or core.flavour_base(note, metadata) != "obsidian":
+        return text, False
+    cli = core.WIKILINK_EMBED_DEPTH_CLI
+    depth = _limit(document, document_metadata, WIKILINK_DEPTH, 0, 0,
+                   cli=limits.MISSING if cli is None else cli)
+    if depth == 0:
+        return text, True
+    maximum = _limit(document, document_metadata, "embed-max-bytes", DEFAULT_MAX_BYTES, 1)
+    embeds = NoteEmbeds(note, metadata, None, preset.comments, False,
+                        wikilink_depth=depth, maximum=maximum, root=root)
+    return embeds.expand(text, note, (note,)), False
 
 
 def _source_lines(text):
@@ -178,22 +206,24 @@ def _placement(text, match, body):
 
 
 class NoteEmbeds:
-    def __init__(self, document, metadata, directory, percent_comments, show):
+    def __init__(self, document, metadata, directory, percent_comments, show, *,
+                 wikilink_depth=None, maximum=None, root=None):
         self.document = document.resolve()
         self.metadata = list(metadata)
         self.here = directory.resolve() if directory is not None else self.document.parent
         self.vault = vault_root(document)
         self.image_settings = embed_settings(document, self.metadata)
         self.search = self.image_settings["search"]
-        self.depth = _limit(document, self.metadata, "embed-depth", DEFAULT_DEPTH, 0)
-        self.maximum = _limit(document, self.metadata, "embed-max-bytes", DEFAULT_MAX_BYTES, 1)
+        self.depth_option = "embed-depth" if wikilink_depth is None else WIKILINK_DEPTH
+        self.depth = _limit(document, self.metadata, self.depth_option, DEFAULT_DEPTH, 0) if wikilink_depth is None else wikilink_depth
+        self.maximum = _limit(document, self.metadata, "embed-max-bytes", DEFAULT_MAX_BYTES, 1) if maximum is None else maximum
         self.percent_comments = percent_comments
         self.show = show
         self.indexes = {}
         # The excerpt API resolves both sides, rejects a symlink out and does
         # not let a reader open the repository's own directory.
         api = core.load_package("pdfmd_serve.core")
-        self.guard = api.Core(self.vault or self.here).resolve
+        self.guard = api.Core(root or self.vault or self.here).resolve
         self.api_error = api.ApiError
         self.outside = "outside the document folder or vault; use a path to a note inside it"
 
@@ -269,7 +299,7 @@ class NoteEmbeds:
 
     def _expand_one(self, name, selector, origin, chain):
         if len(chain) > self.depth:
-            raise Unresolved(f"the embed-depth limit ({self.depth}) was reached")
+            raise Unresolved(f"the {self.depth_option} limit ({self.depth}) was reached")
         target = self._find(name, origin)
         if target in chain:
             raise Unresolved("it would create a cycle")
@@ -286,12 +316,7 @@ class NoteEmbeds:
     def expand(self, text, origin, chain):
         pieces = []
         cursor = 0
-        for match in source_matches(text, _SCAN, container_fences=True):
-            if match.lastgroup != "embed" or match["options"] is not None or escaped_opener(text, match.start()):
-                continue
-            name = match["name"].strip()
-            if not name or name.casefold().endswith(IMAGE_SUFFIXES):
-                continue
+        for match, name in _note_markers(text):
             selector = (match["heading"] or "").strip()
             try:
                 body = self._expand_one(name, selector, origin, chain)
@@ -319,9 +344,7 @@ class NoteEmbeds:
 def embed_notes(text, document, metadata, directory, percent_comments, show):
     if not _TRANSCLUDE.get():
         return text
-    if not any(match.lastgroup == "embed" and match["options"] is None
-               and not match["name"].strip().casefold().endswith(IMAGE_SUFFIXES)
-               for match in source_matches(text, _SCAN, container_fences=True)):
+    if next(_note_markers(text), None) is None:
         return text
     embeds = NoteEmbeds(document, metadata, directory, percent_comments, show)
     return embeds.expand(text, embeds.document, (embeds.document,))

@@ -255,6 +255,16 @@ def table_keep_argument(value: str) -> int:
     return found
 
 
+def wikilink_depth_argument(value: str) -> int:
+    digits = value.strip()
+    if digits.isascii() and digits.isdecimal():
+        try:
+            return int(digits)
+        except ValueError:
+            pass
+    raise argparse.ArgumentTypeError("expected a whole number of at least 0")
+
+
 def calc_round_argument(value: str) -> str:
     if value.strip().lower() not in core.CALC_ROUNDS:
         raise argparse.ArgumentTypeError(f"{value!r}: even (2.5 rounds to 2, as R and Python do) or away (2.5 rounds to 3)")
@@ -604,8 +614,8 @@ def build_parser() -> argparse.ArgumentParser:
                              "machine's pdfmd embedded itself run)")
     parser.add_argument("--allow-document-limits", type=core.deferred("pdfmd_config.limits", "cli_names"),
                         action="append", metavar="NAME[,NAME]",
-                        help="allow these named document limits to be raised for this run (including embed-depth and "
-                             "embed-max-bytes), or use tool-paths to allow "
+                        help="allow these named document limits to be raised for this run (including embed-depth, "
+                             "embed-max-bytes and wikilink-embed-depth), or use tool-paths to allow "
                              "project executable paths and Lua readers (including bare Lua filenames). For future builds, "
                              "set each allow-document-NAME in the user config or use --trust DIR")
     trust = parser.add_mutually_exclusive_group()
@@ -927,6 +937,10 @@ def build_parser() -> argparse.ArgumentParser:
                              "A Lua reader selected through settings uses the same trust check as Lua filters. "
                              "With an automatic reader, pdfmd-options.dialect-detect: deep checks for GFM-style blocks "
                              "after front matter, including inside blockquotes, and reads TOML metadata")
+    parser.add_argument("--wikilink-embed-depth", type=wikilink_depth_argument, metavar="N",
+                        help="set the user ceiling for note embeds during an Obsidian [[Note#Heading]] scan "
+                             "(default 0). Project pdfmd-options.wikilink-embed-depth can lower it. "
+                             "Also available in --setup")
     parser.add_argument("--numbered-references", metavar="MODE", type=str.casefold, choices=("on", "off"),
                         help="convert matching trailing numbered source lists to citations (on) or keep them as written (off). "
                              "Overrides the document, config and flavour, including strict flavours. Also pdfmd-options.numbered-references and --setup")

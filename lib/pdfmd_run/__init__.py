@@ -458,6 +458,7 @@ def _run_main(tools, document_tools, argv, excerpts) -> None:
     core.SHOW_HIDDEN_CLI = args.show_hidden
     core.RST_CLI.update(enabled=args.rst_constructs, reader=args.from_format)
     core.FLAVOUR_CLI["name"] = args.flavour
+    core.WIKILINK_EMBED_DEPTH_CLI = args.wikilink_embed_depth
     core.NUMBERED_REFERENCES_CLI = core.option_flag(args.numbered_references)
     core.UNCLOSED_CLI["mode"] = args.unclosed_comment
     core.GFM_CLI.update({"scripts": args.gfm_scripts, "math": args.gfm_math})

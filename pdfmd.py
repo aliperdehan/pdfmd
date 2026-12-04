@@ -47,7 +47,7 @@ from __future__ import annotations
 # (2026-09-16, the author's call) as an honest baseline: this is where real
 # changelog tracking begins, not a claim about how many changes preceded it.
 
-PDFMD_VERSION = "3.34.517"
+PDFMD_VERSION = "3.34.518"
 import importlib.util
 import json  # noqa: F401 -- retained for the unchanged start-up module set (phase 2 move 17)
 import platform  # noqa: F401 -- preserve startup and the public module attribute
@@ -472,6 +472,7 @@ except ImportError:
 
 # Command-line Markdown flavour override.
 FLAVOUR_CLI: dict = {"name": None}
+WIKILINK_EMBED_DEPTH_CLI: int | None = None
 
 # Command-line unclosed-comment handling override.
 UNCLOSED_CLI: dict = {"mode": None}
