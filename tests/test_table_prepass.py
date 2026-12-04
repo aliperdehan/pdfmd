@@ -264,6 +264,21 @@ class Writers(unittest.TestCase):
         self.assertIn("WARN  table-separator: doc.md, line 4:", result.stdout)
         self.assertEqual(len(self.proportions(html, "html")), 1)
 
+    def test_a_literal_fence_in_a_gfm_div_does_not_mask_the_next_table(self):
+        for prefix in ("", "> > "):
+            with self.subTest(prefix=prefix):
+                lines = ("<div>", "~~~", "</div>", "", "| After | Div |", "|---|---|", "| a | b | extra |")
+                text = "".join(prefix + line + "\n" for line in lines)
+                native = subprocess.run(["pandoc", "-f", "gfm", "-t", "native"],
+                                        input=text, capture_output=True, encoding="utf-8", check=True).stdout
+                self.assertIn('RawBlock (Format "html")', native)
+                self.assertIn("~~~", native)
+                self.assertIn("Table", native)
+                self.assertNotIn("CodeBlock", native)
+                result, html = self.build(text, "gfm", "html", "--table-repair", "header")
+                self.assertIn("WARN  table-repair: doc.md, line 7: cut the row from 3 cells to 2", result.stdout)
+                self.assertEqual(len(self.proportions(html, "html")), 1)
+
     def test_masks_a_nested_list_fence_with_blank_lines(self):
         literal = [spelling for spelling, _ in SPELLINGS]
         code = "\n\n".join(f"        | Raw | Code |\n        {spelling}" for spelling in literal)

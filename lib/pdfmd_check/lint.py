@@ -271,7 +271,9 @@ def mask_code(body: str, *, list_fences: bool = False, container_fences: bool = 
         nonblank = bool(line.strip())
         relative, continued = continue_containers(expanded, containers) if container_fences else (line, 0)
         if raw_div_margin is not None:
-            if nonblank and indent >= raw_div_margin:
+            inside_raw_div = (continued == len(containers) and bool(relative.strip()) if container_fences
+                              else nonblank and indent >= raw_div_margin)
+            if inside_raw_div:
                 out.append(blank(line))
                 continue
             raw_div_margin = None

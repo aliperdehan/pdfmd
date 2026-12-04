@@ -59,7 +59,8 @@ def pipe_contexts(text: str, reader: str | None):
         fenced_lines = set()
         # The opening fence fixes the container. Deeper quote markers in
         # its body are literal and must be masked before splitting by depth.
-        mask_code(blank_matches(FRONT, text), container_fences=True, fenced_lines=fenced_lines)
+        mask_code(blank_matches(FRONT, text), container_fences=True, fenced_lines=fenced_lines,
+                  raw_divs=reader_family(reader) == "gfm")
         for number in fenced_lines:
             visible[number - 1] = ""
     containers = []

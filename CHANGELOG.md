@@ -1,5 +1,13 @@
 # Changelog — pdfmd.py
 
+## v3.34.482 — 2026-12-04
+
+Pre-edit state: commit `2162b6bd`. [tables] A literal fence line in a GFM raw HTML div
+could mask the following pipe table and suppress its repair. Use the raw div mask in
+the container-aware fence pass and check for the blank line relative to the container.
+The HTML regressions failed before and pass with Pandoc 3.13 and 3.1.3, both outside a
+quote and two blockquotes deep.
+
 ## v3.34.481 — 2026-12-04
 
 Pre-edit state: commit `dbefc0cd`. A four-space line after prose in the same quote
