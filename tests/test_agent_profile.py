@@ -188,6 +188,56 @@ class AgentProfile(unittest.TestCase):
                 self.assertEqual(allowed.returncode, 0, allowed.stdout + allowed.stderr)
                 self.assertIn("writer reached: pdf", allowed.stdout)
 
+    @unittest.skipIf(os.name == "nt", "creating symlinks on Windows requires additional privileges")
+    def test_explicit_picture_output_refuses_a_linked_page_folder(self):
+        elsewhere = self.root / "elsewhere"
+        elsewhere.mkdir()
+        (self.root / "dest").symlink_to(elsewhere, target_is_directory=True)
+        args = ("--profile", "agent", self.source, "--to", "png", "-e", "inkmd", "-o", self.root / "dest.png")
+        for flags in ((), ("--rewrite",)):
+            with self.subTest(flags=flags):
+                done = self.call(*args, *flags, script=WRITER_PROBE)
+                self.assertEqual(done.returncode, 2, done.stdout + done.stderr)
+                self.assertIn("linked picture page folder", done.stderr)
+                self.assertEqual(list(elsewhere.iterdir()), [])
+
+    def test_explicit_picture_output_preserves_a_page_created_during_rendering(self):
+        output = self.root / "dest.png"
+        script = """
+import sys
+from pathlib import Path
+from unittest.mock import patch
+sys.path.insert(0, sys.argv.pop(1))
+import pdfmd
+from pdfmd_crop import CropError, images
+
+def convert(source, *args, export, **kwargs):
+    target = Path(sys.argv[sys.argv.index("-o") + 1])
+
+    def draw(pdf, draft, *args):
+        target.write_bytes(b"other writer")
+        draft.write_bytes(b"rendered")
+
+    with patch.object(images, "_pages", return_value=1), patch.object(images.rendering, "png", side_effect=draw):
+        try:
+            export.finish(source, target, source, [])
+        except CropError as error:
+            print(error, file=sys.stderr)
+            raise SystemExit(1)
+        raise SystemExit(0)
+
+with patch.object(pdfmd, "convert_one", side_effect=convert):
+    pdfmd.main()
+"""
+        args = ("--profile", "agent", self.source, "--to", "png", "-e", "inkmd", "-o", output)
+        done = self.call(*args, script=script)
+        self.assertEqual(output.read_bytes(), b"other writer")
+        self.assertEqual(done.returncode, 1, done.stdout + done.stderr)
+        self.assertIn("already exists", done.stderr)
+        allowed = self.call(*args, "--rewrite", script=script)
+        self.assertEqual(allowed.returncode, 0, allowed.stdout + allowed.stderr)
+        self.assertEqual(output.read_bytes(), b"rendered")
+
     def test_streaming_requires_a_path_before_discovering_or_reading_input(self):
         for flags in (("--view", "--no-pager"), ("-o", "-", "-e", "inkmd")):
             for paths in ((), ("-",), (self.root,), (self.source.stem,), (self.source, self.source)):

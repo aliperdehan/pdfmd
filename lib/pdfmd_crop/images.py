@@ -16,13 +16,20 @@ DEFAULT_QUALITY = 90   # JPEG quality, 1-100; `--image-quality`
 PAGE_NUMBER_WIDTH = 3
 
 
-def existing_page(target: Path, kind: str, folder: bool) -> Path | None:
+def check_page_folder(directory: Path) -> None:
+    if directory.is_symlink():
+        raise CropError(f"linked picture page folder {directory.name!r} is refused")
+
+
+def existing_page(target: Path, kind: str, folder: bool, *, protected=False, check_existing=True) -> Path | None:
     """Find a destination shaped like one of a multi-page export's files."""
     if kind not in KINDS or kind in ONE_FILE:
         return None
     directory = target.with_suffix("") if folder else target.parent
     prefix = "" if folder else target.stem + "-"
-    if not directory.is_dir():
+    if folder and protected:
+        check_page_folder(directory)
+    if not check_existing or not directory.is_dir():
         return None
     for path in directory.iterdir():
         number = path.stem[len(prefix):]
@@ -49,7 +56,7 @@ def _pages(pdf: Path) -> int:
 
 
 def pictures(pdf: Path, target: Path, kind: str, dpi: float = DEFAULT_DPI, quality: int = DEFAULT_QUALITY,
-             folder: bool = True, *, background=None) -> list[Path]:
+             folder: bool = True, *, background=None, protected=False, rewrite=True) -> list[Path]:
     """Draw every page of `pdf` as `kind` ("png", "jpg" or "svg"). One page is written to `target`; several go into a folder
     named like `target` without its suffix, as `001.png`, `002.png`... (zero-padded so they sort); with `folder` off
     they are written beside it as `NAME-001.png`... Returns the files written. Raises CropError."""
@@ -68,8 +75,12 @@ def pictures(pdf: Path, target: Path, kind: str, dpi: float = DEFAULT_DPI, quali
         names = [folder_of_pages / f"{number:0{width}d}{target.suffix}" for number in range(1, count + 1)]
     else:
         names = [target.with_name(f"{target.stem}-{number:0{width}d}{target.suffix}") for number in range(1, count + 1)]
+    from pdfmd_base import atomic_file
     from pdfmd_output import stale
 
+    derived_folder = protected and names[0].parent != target.parent
+    if derived_folder:
+        check_page_folder(folder_of_pages)
     for name in names:
         stale.remember(name, sources=(pdf,))
     with tempfile.TemporaryDirectory(prefix="pdfmd-pictures-") as scratch:
@@ -112,8 +123,18 @@ def pictures(pdf: Path, target: Path, kind: str, dpi: float = DEFAULT_DPI, quali
                                       "-dTextAlphaBits=4", "-dGraphicsAlphaBits=4", f"-r{dpi:g}")
         for source, name in zip(made, names):
             try:
+                if derived_folder:
+                    check_page_folder(name.parent)
                 name.parent.mkdir(parents=True, exist_ok=True)
-                shutil.move(str(source), str(name))
+                if protected:
+                    with atomic_file(name, replace=rewrite, follow_symlinks=False) as temporary:
+                        shutil.copyfile(source, temporary)
+                        if derived_folder:
+                            check_page_folder(name.parent)
+                else:
+                    shutil.move(str(source), str(name))
             except OSError as error:
+                if protected and isinstance(error, FileExistsError):
+                    raise CropError(f"{name.name} already exists. Use --rewrite to replace it or choose another -o path.") from error
                 raise CropError(f"could not write {name}: {error}") from error
     return names

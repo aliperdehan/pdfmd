@@ -1,5 +1,14 @@
 # Changelog — pdfmd.py
 
+## v3.34.507 — 2026-12-04
+
+Pre-edit state: commit `a41abd88`. The agent's explicit picture export could
+scan through a derived directory link and overwrite a page created after
+its preflight. Refuse linked page folders and use the existing atomic
+no-replacement writer for protected pictures unless `--rewrite` is given.
+Stand-in regressions cover a linked page folder and another writer creating
+the destination just before publication.
+
 ## v3.34.506 — 2026-12-04
 
 Pre-edit state: commit `cbcc854b`. Studio filtered its main-file candidates

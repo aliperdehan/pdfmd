@@ -41,7 +41,8 @@ other engine-free exports can omit it. For ODT, select one engine with
 the engine-free ODT route.
 An engine failure exits 1 without trying another engine. For an existing
 `-o` destination or one of its numbered picture pages, add `--rewrite` to allow replacement. From Python, pass it
-in `extra_args`. Refused requests exit 2
+in `extra_args`. Use a real directory for a derived picture page folder.
+Refused requests exit 2
 and a successful build exits 0 by default. Use `--profile off` for the regular
 build modes. Use `--log FILE` or `--json` to request diagnostics. To keep a
 build record, use `--build-log on|failed --cache-location global|document`.

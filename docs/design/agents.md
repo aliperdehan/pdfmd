@@ -1,4 +1,5 @@
 # Design: pdfmd for agents and the one result format (draft 1, public-safe body)
+True as of pdfmd 3.34.507 (2026-12-04; guarded picture destinations).
 True as of pdfmd 3.34.504 (2026-12-04; ODT validation and fixed TeX writer planning).
 True as of pdfmd 3.34.494 (2026-12-04; cache record checks at each write or prune).
 True as of pdfmd 3.34.474 (2026-12-04; build record cache confinement).
@@ -146,6 +147,9 @@ ODT requires choosing Pandoc or LibreOffice. An explicit Pandoc writer
 setting is sufficient. A supplied `-e` uses the same single-engine check.
 The existing `--rewrite` switch authorises replacing an existing explicit
 `-o` or pages derived from it.
+Derived picture page folders must be real directories. Each page is
+published without replacing a file created during rendering unless the
+caller passed `--rewrite`.
 Python API callers pass that switch in `extra_args`.
 The atomic-write change in v3.30.18 protects completed outputs during
 replacement. The existing stale-output report identifies a preserved previous

@@ -79,6 +79,7 @@ class Export:
 
     formats: tuple[str, ...]
     keep_pdf: bool
+    protected: bool = False
 
     @property
     def primary(self) -> str:
@@ -93,14 +94,14 @@ class Export:
     def destinations(self, destination):
         return target_paths(destination, self.formats, exact=not self.keep_pdf and len(self.formats) == 1)
 
-    def existing_destination(self, destination, document, metadata):
+    def existing_destination(self, destination, document, metadata, *, check_existing=True):
         from pdfmd_crop.images import existing_page
 
         folder = page_folder(document, metadata)
         for kind, target in self.destinations(destination).items():
-            if os.path.lexists(target):
+            if check_existing and os.path.lexists(target):
                 return target
-            if page := existing_page(target, kind, folder):
+            if page := existing_page(target, kind, folder, protected=self.protected, check_existing=check_existing):
                 return page
         return None
 
@@ -108,7 +109,7 @@ class Export:
         """Return the main visible output (a folder for some paged exports)."""
         written = draw_targets(pdf, destination, self.formats, document, metadata,
                                exact=not self.keep_pdf and len(self.formats) == 1,
-                               sources=sources, recorder=recorder)
+                               sources=sources, recorder=recorder, protected=self.protected)
         if self.keep_pdf:
             return pdf
         return written[0] if len(written) == 1 or written[0].parent == destination.parent else written[0].parent
@@ -132,7 +133,8 @@ def page_folder(document, metadata):
     return core.option_flag(setting(document, metadata, "page-folder", core.POLISH_CLI.get("page-folder"))) is not False
 
 
-def draw_targets(pdf, destination, formats, document, metadata, *, exact=False, sources=(), recorder=None) -> list[Path]:
+def draw_targets(pdf, destination, formats, document, metadata, *, exact=False, sources=(), recorder=None,
+                 protected=False) -> list[Path]:
     from pdfmd_config import option_layers
     from pdfmd_config.limits import first_number, number_parser
     from pdfmd_crop.images import DEFAULT_DPI, DEFAULT_QUALITY, pictures
@@ -150,6 +152,7 @@ def draw_targets(pdf, destination, formats, document, metadata, *, exact=False, 
     previous = {}
     planned = target_paths(destination, formats, exact=exact)
     reserved = {path.resolve() for path in (*planned.values(), pdf, *sources)}
+    protection = {"protected": True, "rewrite": core.REWRITE_CLI is True} if protected else {}
     for target, target_path in planned.items():
         if target in CROPPED_OFFICE:
             from pdfmd_routing.output import cropped_office
@@ -159,7 +162,7 @@ def draw_targets(pdf, destination, formats, document, metadata, *, exact=False, 
             previous[target_path] = fingerprint
             office[target] = target_path
             continue
-        made = pictures(pdf, target_path, target, dpi, quality, folder, background=background)
+        made = pictures(pdf, target_path, target, dpi, quality, folder, background=background, **protection)
         if len(made) > 1:
             where = "beside it" if made[0].parent == target_path.parent else f"in {core.display_path(made[0].parent)}/"
             emit("note", None, f"NOTE  {len(made)} pages: one {target} each, {where}", file=sys.stderr)

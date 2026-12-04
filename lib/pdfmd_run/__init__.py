@@ -1157,8 +1157,17 @@ def _run_main(tools, document_tools, argv, excerpts) -> None:
             final = (core.load_package("pdfmd_routing.output").job_target(convert_job["final"], source, convert_job["goal"])
                      if convert_job is not None else output)
             profiles.check_destination(final, args.rewrite)
-            if export is not None and args.rewrite is not True:
-                profiles.check_destination(export.existing_destination(output, source, source_metadata), args.rewrite)
+            if export is not None:
+                from dataclasses import replace
+                from pdfmd_crop import CropError
+
+                export = replace(export, protected=True)
+                try:
+                    existing = export.existing_destination(output, source, source_metadata,
+                                                           check_existing=args.rewrite is not True)
+                except CropError as error:
+                    profiles.reject(str(error))
+                profiles.check_destination(existing, args.rewrite)
         if reserved_output is not None or export is None or export.keep_pdf:
             output = core.load_package("pdfmd_routing.output").single(
                 source, output, convert_job, target_format, metadata_for, reserved_output=reserved_output, export=export)

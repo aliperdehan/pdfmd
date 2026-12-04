@@ -2122,6 +2122,8 @@ Pandoc writer setting, including `converters.odt: [pandoc]`, also selects the
 engine-free ODT route. If you supply `-e` for ODT, give one engine name once.
 A trailing comma in `--to odt,` still selects a single ODT output.
 Numbered picture files derived from an explicit `-o` also require `--rewrite`.
+The agent profile refuses linked page folders and protects picture files
+that appear during rendering unless the caller passed `--rewrite`.
 An existing explicit `-o` destination requires `--rewrite`, including when the
 document already asks for rewriting. Python API callers pass `--rewrite` in
 `extra_args` to replace an existing destination. A refused request exits 2. When a failed

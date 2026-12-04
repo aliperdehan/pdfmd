@@ -145,11 +145,12 @@ def write_text_lf(path: Path, text: str) -> None:
 # mode of the file it replaces is kept; text is written as write_text() would (newline=None: the platform's, "\n" for
 # write_text_lf). Not used for scratch files in a temporary folder, nor for a cache that is only ever replaced whole.
 @contextmanager
-def atomic_file(path: Path, *, replace: bool = True) -> Iterator[Path]:
+def atomic_file(path: Path, *, replace: bool = True, follow_symlinks: bool = True) -> Iterator[Path]:
     """The path of a temporary file beside ``path`` to write into; on leaving the block it is renamed over ``path``, or removed
-    when the block raised (``path`` is then untouched). With replace=False, publishing fails if the target already exists."""
+    when the block raised (``path`` is then untouched). With replace=False, publishing fails if the target already exists.
+    With follow_symlinks=False, publishing replaces the directory entry itself."""
     path = Path(path)
-    target = Path(os.path.realpath(path)) if replace and path.is_symlink() else path
+    target = Path(os.path.realpath(path)) if replace and follow_symlinks and path.is_symlink() else path
     temporary = target.with_name(f".{target.name}.{os.getpid()}.{os.urandom(4).hex()}.part")
     try:
         yield temporary
