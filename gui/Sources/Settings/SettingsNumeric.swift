@@ -19,14 +19,14 @@ extension Settings {
         switch key {
         case "lineNumberMinDigits", "statusSliceChars", "pdfContentsOpenLevels", "pdfReloadRetries",
              "popFormatKeep", "popErrorsListed", "popPdfmdLines", "popLogLookahead", "highlightMarginLines",
-             "pdfSidebarWidth", "pdfThumbnailWidth", "popPngScale", "popInkScale":
+             "pdfSidebarWidth", "pdfThumbnailWidth", "popPngScale", "popInkScale", "studioRestartLimit":
             upper = intMax
         case "statusDelayMs", "highlightDelayMs", "scrollDelayMs", "htmlReloadDebounceMs", "htmlCoverMs",
              "studioPreviewDelayMs", "studioScrollDelayMs", "pdfReloadDebounceMs", "pdfReloadCoverMs",
              "diskChangeDelayMs", "popRenderDelayMs", "popPreambleDelayMs":
             // Dispatch converts milliseconds (including Int milliseconds) to signed 64-bit nanoseconds.
             upper = (Double(Int64.max) / 1_000_000).nextDown
-        case "studioRenderTimeout", "studioServerTimeout", "buildTimeout", "buildStopGrace",
+        case "studioRenderTimeout", "studioServerTimeout", "buildTimeout", "buildStopGrace", "toolDiscoveryTimeout",
              "popTimeoutS", "popPdfmdTimeoutS", "popFormatTimeoutS":
             upper = (Double(Int64.max) / 1_000_000_000).nextDown
         case "popWarmWaitS":
@@ -38,7 +38,8 @@ extension Settings {
         switch key {
         case "statusSliceChars", "popFormatKeep":
             lower = 1 // these counts are consumed as Ints; truncation must still leave a positive count
-        case "fontSize", "buildStopGrace", "studioServerTimeout", "popTimeoutS", "popPdfmdTimeoutS",
+        case "fontSize", "buildStopGrace", "studioServerTimeout", "toolDiscoveryTimeout", "studioRestartWindowSeconds",
+             "popTimeoutS", "popPdfmdTimeoutS",
              "popFormatTimeoutS", "popMaxWidthCm", "popPngScale", "popInkScale", "popWidth", "popHeight",
              "popPaneHeight", "popEditorHeight", "popPreviewMinHeight", "studioPaneWidth",
              "studioMinEditorWidth", "studioMinPaneWidth", "pdfZoomMinPercent", "pdfZoomMaxPercent",
@@ -48,6 +49,9 @@ extension Settings {
         }
         guard value.isFinite, exclusiveLower ? value > lower : value >= lower, value <= upper else {
             return "\(key): valid range is \(exclusiveLower ? "greater than" : "from") \(formatNumber(lower)) to \(formatNumber(upper)) (finite)"
+        }
+        if key == "studioRestartLimit", Int(exactly: value) == nil {
+            return "\(key): enter a whole number of restarts"
         }
         return nil
     }

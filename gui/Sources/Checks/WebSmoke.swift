@@ -70,6 +70,13 @@ enum WebSmoke {
         guard let root = WebStudioController.webRoot() else { print("FAIL no web root"); exit(1) }
         check("the page is found", FileManager.default.fileExists(atPath: root.appendingPathComponent("index.html").path), root.path.replacingOccurrences(of: NSHomeDirectory(), with: "~"))
         check("settings are isolated at check entry", Settings.checking && Settings.store !== UserDefaults.standard && !PdfmdTool.persistDiscovery)
+        check("the server announcement refuses non-loopback HTTP and other schemes",
+              StudioServer.announced(in: #"{"url":"http://example.invalid:8123/"}"#) == nil
+              && StudioServer.announced(in: #"{"url":"https://localhost:8123/"}"#) == nil)
+        for address in ["127.0.0.1", "[::1]", "localhost"] {
+            check("the server announcement accepts \(address)", StudioServer.announced(
+                in: "{\"url\":\"http://\(address):8123/\"}") != nil)
+        }
 
         WebStudioController.unthrottled = true
         let c = WebStudioController.open()
@@ -233,10 +240,15 @@ enum WebSmoke {
               live.failure ?? "")
         let same = WebStudioController.open(folder: dir)
         check("the same folder again brings the same window forward", same === live)
-        let pid = live.server?.lastPid
+        let restartedPage = live.web
+        let replacementPid = live.server?.lastPid
+        if let replacementPid { PdfmdBuild.killTree(replacementPid) }
+        check("the restart budget refuses a second restart inside the incident window",
+              replacementPid != nil && PDFSmoke.wait(5) { live.failure?.contains("restart limit") == true }
+                  && live.server == nil && live.web === restartedPage
+                  && (live.state["dirty"] as? Bool) == true,
+              live.failure ?? "")
         live.window?.close()
-        check("closing the window stops the server", pid != nil && PDFSmoke.wait(5) { kill(pid!, 0) != 0 }, "pid \(pid.map(String.init) ?? "nil")")
-        check("intentional close does not restart the server", live.server == nil)
 
         let failedFolder = dir.appendingPathComponent("failed")
         try! fm.createDirectory(at: failedFolder, withIntermediateDirectories: true)
@@ -264,7 +276,10 @@ enum WebSmoke {
         check("the first file opens and is created in the empty folder",
               PDFSmoke.wait(8) { empty.currentFileURL?.lastPathComponent == "untitled.md" }
               && fm.fileExists(atPath: emptyFolder.appendingPathComponent("untitled.md").path))
+        let pid = empty.server?.lastPid
         empty.window?.close()
+        check("closing the window stops the server", pid != nil && PDFSmoke.wait(5) { kill(pid!, 0) != 0 }, "pid \(pid.map(String.init) ?? "nil")")
+        check("intentional close does not restart the server", empty.server == nil)
 
         // the page's own self-test, in WebKit
         let t = WebStudioController.open(hash: "selftest-slow4")

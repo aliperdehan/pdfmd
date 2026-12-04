@@ -1,5 +1,15 @@
 # Changelog — pdfmd.py
 
+## v3.34.477 — 2026-12-04
+
+Pre-edit state: commit `197b2547`. The Studio launcher accepted arbitrary URLs
+from stdout, and a successful replacement reset the one-restart check.
+Accept only loopback HTTP announcements and count restart attempts in a
+rolling window. The native settings table supplies one attempt per 60
+seconds by default and keeps the existing 8-second discovery timeout
+configurable. Swift compiled with the two new smoke assertions for origin
+filtering and a second crash. The smoke command was not run in the sandbox.
+
 ## v3.34.476 — 2026-12-04
 
 Pre-edit state: commit `8593afd5`. Studio checked the final choice's path after

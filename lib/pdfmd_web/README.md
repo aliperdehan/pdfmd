@@ -21,7 +21,8 @@ use the file endpoint above. The native editor’s separate preview pane stores 
 window’s HTML in a temporary directory that closes with the window.
 
 The Mac shell waits for the page to acknowledge a requested file before closing its
-editor window. If the local server exits unexpectedly, the shell tries one restart. The
+editor window. If the local server exits unexpectedly, the shell allows one restart
+per rolling 60-second window by default. The shell accepts loopback HTTP origins. The
 page transfers open buffers and their disk versions to the replacement, so later saves
 still detect changes made on disk during the restart. About in the Mac shell compares
 the running app with the selected pdfmd tool’s checkout when its app version is known.

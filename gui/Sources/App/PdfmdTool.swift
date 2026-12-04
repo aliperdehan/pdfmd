@@ -34,7 +34,7 @@ enum PdfmdTool {
     }
 
     /// Every pdfmd command the shell knows, the alias first.
-    static func candidates(timeout: Double = 8) -> [(command: String, shown: String)] {
+    static func candidates(timeout: Double? = nil) -> [(command: String, shown: String)] {
         let out = discovery(#"if (( ${+aliases[pdfmd]} )); then print -r -- "pdfmd=${aliases[pdfmd]}"; fi; whence -ap pdfmd 2>/dev/null"#, command: "", interactive: true, timeout: timeout)
         var list: [(String, String)] = []
         var seen = Set<String>()
@@ -55,7 +55,7 @@ enum PdfmdTool {
     }
 
     /// Runs `command --version` and reads the number out of the answer (nil when it does not answer with one).
-    static func probe(_ command: String, timeout: Double = 8) -> String? {
+    static func probe(_ command: String, timeout: Double? = nil) -> String? {
         let out = discovery("eval \"$PDFMD_CMD --version\" 2>&1", command: command, interactive: false, timeout: timeout)
         return out.range(of: #"\d+\.\d+\.\d+\S*"#, options: .regularExpression).map { String(out[$0]) }
     }
@@ -112,7 +112,7 @@ enum PdfmdTool {
 
     /// Where programs are, for `colophon check`: the first of each name on the login shell's PATH.
     static func locate(_ names: [String]) -> [String: String] {
-        let out = discovery(names.map { "print -r -- \($0)=$(whence -p \($0) 2>/dev/null)" }.joined(separator: "; "), command: "", interactive: true, timeout: 8)
+        let out = discovery(names.map { "print -r -- \($0)=$(whence -p \($0) 2>/dev/null)" }.joined(separator: "; "), command: "", interactive: true)
         var found: [String: String] = [:]
         for line in out.split(separator: "\n") {
             let parts = line.split(separator: "=", maxSplits: 1).map(String.init)
@@ -123,7 +123,7 @@ enum PdfmdTool {
 
     /// The first line of `program --version`, for `colophon check`.
     static func versionLine(_ path: String) -> String {
-        let out = discovery("\"$PDFMD_CMD\" --version 2>&1 | head -1", command: path, interactive: false, timeout: 8)
+        let out = discovery("\"$PDFMD_CMD\" --version 2>&1 | head -1", command: path, interactive: false)
         return out.trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
@@ -140,7 +140,7 @@ enum PdfmdTool {
             let expanded = (named as NSString).expandingTildeInPath
             path = FileManager.default.isExecutableFile(atPath: expanded) ? expanded : nil
         } else {
-            let out = discovery("whence -p pandoc 2>/dev/null", command: "", interactive: true, timeout: 8)
+            let out = discovery("whence -p pandoc 2>/dev/null", command: "", interactive: true)
             path = out.split(separator: "\n").map { $0.trimmingCharacters(in: .whitespaces) }.first { $0.hasPrefix("/") }
         }
         pandocCache = (Date(), named, path)
@@ -205,9 +205,10 @@ enum PdfmdTool {
         return lines
     }
 
-    private static func discovery(_ script: String, command: String, interactive: Bool, timeout: Double) -> String {
+    private static func discovery(_ script: String, command: String, interactive: Bool, timeout: Double? = nil) -> String {
         let marker = "colophon-\(UUID().uuidString)"
-        let out = run("print -r -- \(marker)-begin\n\(script)\nprint -r -- \(marker)-end", command: command, interactive: interactive, timeout: timeout)
+        let out = run("print -r -- \(marker)-begin\n\(script)\nprint -r -- \(marker)-end", command: command, interactive: interactive,
+                      timeout: timeout ?? Settings.number("toolDiscoveryTimeout"))
         let lines = out.split(separator: "\n", omittingEmptySubsequences: false)
         guard let start = lines.firstIndex(of: Substring(marker + "-begin")),
               let end = lines[(start + 1)...].firstIndex(of: Substring(marker + "-end")) else { return "" }

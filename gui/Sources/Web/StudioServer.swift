@@ -25,11 +25,13 @@ final class StudioServer {
         return dir.lastPathComponent == "parts" ? dir.deletingLastPathComponent() : dir
     }
 
-    /// The first JSON object among the lines pdfmd printed, as `url`; a login shell may print other things before it.
+    /// The first loopback HTTP URL announced by pdfmd. The login shell may print other lines before it.
     static func announced(in text: String) -> URL? {
         for line in text.split(whereSeparator: \.isNewline) where line.hasPrefix("{") {
             if let data = line.data(using: .utf8), let o = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
-               let s = o["url"] as? String, let u = URL(string: s) { return u }
+               let s = o["url"] as? String, let u = URL(string: s),
+               u.scheme?.lowercased() == "http", let host = u.host?.lowercased(),
+               ["127.0.0.1", "::1", "[::1]", "localhost"].contains(host) { return u }
         }
         return nil
     }

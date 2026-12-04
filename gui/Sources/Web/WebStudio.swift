@@ -48,6 +48,7 @@ final class WebStudioController: NSWindowController, WKScriptMessageHandler, WKN
     private var closed = false
     private var ready = false
     private var restarting = false
+    private var recentRestarts: [TimeInterval] = []
     private var restoringTabs = false
     private var replacement: (web: WKWebView, url: URL)?
     private var pendingReady: [(Bool) -> Void] = []
@@ -162,6 +163,15 @@ final class WebStudioController: NSWindowController, WKScriptMessageHandler, WKN
             } else {
                 self.ready = false
                 self.restarting = true
+                let now = ProcessInfo.processInfo.systemUptime
+                let window = Settings.number("studioRestartWindowSeconds")
+                self.recentRestarts.removeAll { now - $0 >= window }
+                let maximum = Int(Settings.number("studioRestartLimit"))
+                guard self.recentRestarts.count < maximum else {
+                    self.serverFailed("The studio server stopped (status \(status)). The restart limit was reached (Settings > Studio).")
+                    return
+                }
+                self.recentRestarts.append(now)
                 self.window?.subtitle = "The studio server stopped (status \(status)). Restarting…"
                 self.startServer()
             }

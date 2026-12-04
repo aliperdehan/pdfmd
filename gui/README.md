@@ -74,8 +74,12 @@ this is **not tested yet** in this alpha.
   The folder picker accepts any folder. An empty project offers to create its first
   Markdown file. If pdfmd’s ranking leaves a tie, choose the main file for this
   Studio server session.
-  If the Studio server exits after announcing its address, the window reports it and tries
-  one restart. Open tabs and their unsaved edits carry over when the replacement page is ready.
+  Studio accepts server announcements over HTTP on loopback only. If the server
+  exits after readiness, the window allows `studioRestartLimit` restarts (default 1)
+  in a rolling `studioRestartWindowSeconds` window (default 60 seconds). Open
+  tabs and their unsaved edits carry over when the replacement page is ready.
+  Each login-shell tool discovery or version check has a separate
+  `toolDiscoveryTimeout` (default 8 seconds).
   The old page stays available if recovery fails. Studio saves preserve mixed LF and CRLF
   separators. Inserted lines use the nearest existing separator. Colophon checks use
   isolated settings. The Web Studio preview uses the build’s title, author and date
