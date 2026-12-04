@@ -1,5 +1,13 @@
 # Changelog — pdfmd.py
 
+## v3.34.461a — 2026-12-04
+
+Pre-edit state: commit `b68b1d4b`. Since 3.34.457 the server names its token cookie after
+its port, so the request handler reads `server.server_address`. The test of the source
+route builds its server from a bare namespace without one and failed with an
+`AttributeError`. The namespace now carries an address, as the other handler test does.
+No shipped code changes.
+
 ## v3.34.461 — 2026-12-04
 
 Pre-edit state: commit `b76dc773`. Pandoc 3.1.3 warned that the new live preview

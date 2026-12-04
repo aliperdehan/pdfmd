@@ -354,7 +354,8 @@ class ExcerptHandlers(Folder):
         self.core.handle("POST", "/api/excerpts/sources", {"key": "a", "file": "named.pdf"})
         request = Handler.__new__(Handler)
         request.path, request.command, request.wfile = "/api/source?key=a", "GET", io.BytesIO()
-        request.server = SimpleNamespace(core=self.core, token="test", hosts={"localhost:1234"})
+        request.server = SimpleNamespace(core=self.core, token="test", hosts={"localhost:1234"},
+                                         server_address=("127.0.0.1", 1234))
         request.headers = {"Host": "localhost:1234", "Range": "bytes=1-4"}
         request.send_head, request.send_json, request.send = mock.Mock(), mock.Mock(), mock.Mock()
         request.handle_any()
