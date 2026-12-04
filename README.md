@@ -3308,6 +3308,11 @@ blocks that follow prose without a blank line. It also reads a leading `+++` TOM
 or later. On older Python it drops the block with a note. The default `basic` retains the usual reader and warns
 if a leading TOML block will be printed as text.
 
+Use `--rst-constructs` or `pdfmd-options: {rst-constructs: true}` for selected
+reStructuredText directives and roles in Markdown, including `.. note::` callouts
+and `:math:` roles. Every flavour defaults to off. The native tier leaves the
+constructs literal. See the [reference](docs/reference.md#restructuredtext-constructs-in-markdown).
+
 What the flavours read so far (the rest of Obsidian's syntax, and pdfmd's own, arrives piece by piece):
 
 - **Note embeds** (Obsidian flavour). `![[Note]]` inserts another note without its

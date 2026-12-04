@@ -429,7 +429,7 @@ def scaffold_inputs(files: list[Path], active: bool,
                     markers: dict[Path, str] | None = None,
                     select: "set[Path] | None" = None,
                     transform: "Callable[..., str] | None" = None,
-                    metadata_files=(), *, pandoc_source: bool = True, prepare_part=None) -> Iterator[list[Path]]:
+                    metadata_files=(), *, pandoc_source: bool = True, prepare_part=None, reader=None) -> Iterator[list[Path]]:
     """Yield the files to hand Pandoc: the scaffold as is, each part with its
     front matter removed (a hidden temp copy beside it, deleted afterwards;
     a part with nothing to remove is passed through untouched). ``markers``
@@ -467,7 +467,7 @@ def scaffold_inputs(files: list[Path], active: bool,
             if pandoc_source:
                 keep_links = "[[" in repaired and obsidian_input(part, metadata_files, first_obsidian)
                 repaired = core.obsidian_source(repaired, part, metadata_files, keep_wikilinks=keep_links,
-                                               embed_directory=files[0].parent)
+                                               embed_directory=files[0].parent, rst_reader=reader, rst_report=True)
             else:
                 repaired = comment_source(repaired, part, metadata_files)
             cleaned = core.strip_part_front_matter(repaired)

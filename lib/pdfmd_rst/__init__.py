@@ -1,0 +1,211 @@
+"""Lower opt-in rst markup to Markdown before Pandoc reads it.
+
+The seam uses core.display_path and the shared literal-source mask.
+"""
+
+from __future__ import annotations
+
+import re
+import sys
+from urllib.parse import quote
+
+from pdfmd_base import core
+from pdfmd_base.markdown import container_lines, continue_containers, escaped_opener, front_block_end
+from pdfmd_log import emit
+
+
+ADMONITIONS = frozenset(("note", "warning", "tip", "important", "caution", "danger", "hint",
+                         "attention", "error", "seealso"))
+DIRECTIVES = ADMONITIONS | {"math", "code-block", "code", "image"}
+READERS = frozenset(("markdown", "markdown_strict", "markdown_mmd", "markdown_phpextra",
+                     "gfm", "commonmark", "commonmark_x"))
+DIRECTIVE = re.compile(r"\.\.[ \t]+([a-z][a-z-]*)::(?:[ \t]+(.*?))?[ \t]*$", re.I)
+COMMENT = re.compile(r"\.\.[ \t]+comment[ \t]*$", re.I)
+OPTION = re.compile(r":([a-z][a-z-]*):(?:[ \t]+(.*?))?[ \t]*$", re.I)
+ROLE = re.compile(r":(math|code|kbd|sub|sup|ref|doc|class):`([^`\n]+)`(?!`)", re.I)
+INDENT = re.compile(r"[ \t]*")
+TRIGGERS = re.compile(r"\.\.[ \t]|:[a-z]+:`", re.I)
+
+
+def markdown_reader(reader):
+    return reader is None or re.split(r"[+-]", reader, maxsplit=1)[0] in READERS
+
+
+def reader_for(reader):
+    """Supply the Markdown extensions used by the translated constructs."""
+    base = re.split(r"[+-]", reader or "markdown", maxsplit=1)[0]
+    additions = ["fenced_divs", "bracketed_spans", "tex_math_dollars", "subscript", "superscript"]
+    if base in ("gfm", "commonmark", "commonmark_x"):
+        additions.append("attributes")
+    if base.startswith("markdown") and base != "markdown":
+        additions.extend(("backtick_code_blocks", "fenced_code_blocks"))
+    return (reader or "markdown") + "".join("+" + name for name in additions
+                                           if re.findall(r"([+-])" + name + r"(?=[+-]|$)", reader or "")[-1:] != ["+"])
+
+
+def _extent(lines, start, containers):
+    """Use the first nonblank body's indent as the directive's margin."""
+    end = start
+    margin = None
+    contents = []
+    for index in range(start, len(lines)):
+        line = lines[index]
+        relative, continued = continue_containers(line, containers)
+        if continued < len(containers):
+            break
+        if relative.strip():
+            indent = len(INDENT.match(relative)[0].expandtabs(4))
+            if not indent or margin is not None and indent < margin:
+                break
+            if margin is None:
+                margin = indent
+            lead = INDENT.match(relative)[0]
+            contents.append(lead.expandtabs(4)[margin:] + relative[len(lead):])
+            end = start + len(contents)
+        else:
+            contents.append("")
+    return end, contents[:end - start]
+
+
+def _options(body):
+    """Take the option field list from the beginning of the directive body."""
+    start = next((i for i, line in enumerate(body) if line.strip()), len(body))
+    options = {}
+    while start < len(body) and (match := OPTION.fullmatch(body[start])):
+        options[match[1].casefold()] = match[2] or ""
+        start += 1
+    rest = body[start:]
+    return options, rest
+
+
+def _render(kind, argument, body, notes):
+    if kind in ADMONITIONS:
+        title = quote(argument or kind.capitalize(), safe="")
+        return [f'::: {{.pdfmd-mkdocs-callout kind="{kind}" title="{title}" fold="none" rst="true"}}', "",
+                *body, "", ":::"]
+    if kind == "math":
+        start = next(i for i, line in enumerate(body) if line.strip())
+        return ["$$", *body[start:], "$$"]
+    options, body = _options(body)
+    if kind == "image":
+        alt = re.sub(r"([\\\[\]])", r"\\\1", options.get("alt", ""))
+        url = quote(argument, safe="/:?&=%#@+;,~!$'*-._")
+        return [f"![{alt}](<{url}>)"]
+    if options:
+        notes["options"].update(options)
+    start = next((i for i, line in enumerate(body) if line.strip()), None)
+    if start is None:
+        return []
+    body = body[start:]
+    backticks = max((len(run) for line in body for run in re.findall(r"`+", line)), default=2)
+    fence = "`" * max(3, backticks + 1)
+    language = argument if re.fullmatch(r"[A-Za-z0-9_+.-]+", argument) else ""
+    return [fence + language, *body, fence]
+
+
+def _blocks(text, mode, notes):
+    mask_source = core.deferred("pdfmd_check.lint", "mask_source")
+    lines = text.split("\n")
+    visible = mask_source(text).split("\n")
+    result = []
+    skip = 0
+    after_directive = False
+    for i, (line, (content, containers, starts)) in enumerate(zip(lines, container_lines(lines))):
+        if i < skip:
+            continue
+        opening = len(line) - len(content)
+        eligible = (starts or after_directive) and visible[i][opening:].startswith("..")
+        match = DIRECTIVE.fullmatch(content) if eligible else None
+        kind = match[1].casefold() if match else ""
+        comment = eligible and COMMENT.fullmatch(content)
+        after_directive = False
+        if not comment and (kind not in DIRECTIVES or mode == "comments"):
+            result.append(line)
+            continue
+        end, body = _extent(lines, i + 1, containers)
+        if comment:
+            result.extend("" if not row.strip() else " " * len(row) for row in lines[i:end])
+            skip, after_directive = end, True
+            continue
+        argument = (match[2] or "").strip()
+        complete = bool(argument) if kind == "image" else any(body)
+        rendered = _render(kind, argument, body, notes) if complete else []
+        if not rendered:
+            notes["empty"].add(kind)
+            result.append(line)
+            continue
+        prefix = line[:opening]
+        # Subsequent lines retain the surrounding quote and list, including
+        # when the opener itself began a new list item.
+        continuation = re.sub(r"(?:[-+*]|[0-9]+[.)])(?= +)", lambda marker: " " * len(marker[0]), prefix)
+        if mode == "check":
+            if kind in ADMONITIONS:
+                retained = [continuation + row if row else continuation.rstrip() for row in body]
+                result.extend((prefix.rstrip(), *retained))
+            elif kind == "image":
+                result.extend((prefix + rendered[0], *[""] * (end - i - 1)))
+            else:
+                result.extend((prefix.rstrip(), *[""] * (end - i - 1)))
+        else:
+            if not prefix and result and result[-1].strip():
+                result.append("")
+            result.extend((prefix + rendered[0], *(continuation + row if row else continuation.rstrip()
+                                                   for row in rendered[1:]), continuation.rstrip()))
+        skip, after_directive = end, True
+    return "\n".join(result)
+
+
+def _roles(text, notes):
+    if ":`" not in text:
+        return text
+    visible = core.deferred("pdfmd_check.lint", "mask_source")(text)
+    pieces = []
+    end = 0
+    for role in ROLE.finditer(text):
+        start = role.start()
+        if visible[start] != ":":
+            continue
+        kind, value = role[1].casefold(), role[2]
+        if escaped_opener(text, start):
+            replacement = re.sub(r"([\\`*_\[\]<>$~^])", r"\\\1", role[0])
+        elif kind == "math":
+            replacement = "$" + value.strip() + "$"
+        elif kind == "code":
+            replacement = "`" + value + "`"
+        elif kind == "kbd":
+            replacement = "[" + re.sub(r"([\\\[\]])", r"\\\1", value) + "]{.kbd}"
+        elif kind in ("sub", "sup"):
+            marker = "~" if kind == "sub" else "^"
+            replacement = marker + re.sub(r"([\\~^ ])", r"\\\1", value) + marker
+        else:
+            notes["unresolved"].add(kind)
+            replacement = re.sub(r"([\\`*_\[\]<>$~^])", r"\\\1", role[0])
+        pieces.extend((text[end:start], replacement))
+        end = role.end()
+    return "".join((*pieces, text[end:]))
+
+
+def convert(text, mode="pandoc", *, path=None):
+    """Apply the stage-one subset to an already selected Markdown source."""
+    if not TRIGGERS.search(text):
+        return text
+    newline = "\r\n" if "\r\n" in text else "\n"
+    normal = text.replace("\r\n", "\n")
+    start = front_block_end(normal)
+    notes = {"empty": set(), "options": set(), "unresolved": set()}
+    body = _blocks(normal[start:], mode, notes)
+    if mode != "comments":
+        body = _roles(body, notes)
+    if path is not None:
+        label = core.display_path(path)
+        if notes["empty"]:
+            names = ", ".join(sorted(notes["empty"]))
+            emit("note", "rst-empty-directive", f"NOTE  {label}: rst directive has no body or image path: {names}", file=sys.stderr, source=path)
+        if notes["options"]:
+            names = ", ".join(sorted(notes["options"]))
+            emit("note", "rst-code-options", f"NOTE  {label}: rst code options ignored: {names}", file=sys.stderr, source=path)
+        if notes["unresolved"]:
+            names = ", ".join(sorted(notes["unresolved"]))
+            emit("note", "rst-unresolved-roles", f"NOTE  {label}: unresolved rst roles kept literal: {names}", file=sys.stderr, source=path)
+    result = normal[:start] + body
+    return text if result == normal else result.replace("\n", newline)

@@ -56,6 +56,9 @@ Literal IDs in diagnostic calls and the Lua warning bridge.
 | `project-template-symlink` | [lib/pdfmd_config/project_styles.py](../../lib/pdfmd_config/project_styles.py) |
 | `restore-bundle-size` | [lib/pdfmd_restore/__init__.py](../../lib/pdfmd_restore/__init__.py) |
 | `restore-resource-data` | [lib/pdfmd_restore/__init__.py](../../lib/pdfmd_restore/__init__.py) |
+| `rst-code-options` | [lib/pdfmd_rst/__init__.py](../../lib/pdfmd_rst/__init__.py) |
+| `rst-empty-directive` | [lib/pdfmd_rst/__init__.py](../../lib/pdfmd_rst/__init__.py) |
+| `rst-unresolved-roles` | [lib/pdfmd_rst/__init__.py](../../lib/pdfmd_rst/__init__.py) |
 | `spreadsheet-path-refused` | [lib/pdfmd_tables/command.py](../../lib/pdfmd_tables/command.py) |
 | `table-ascii` | [lib/pdfmd_tables/settings.py](../../lib/pdfmd_tables/settings.py) |
 | `table-measure-shape` | [lib/pdfmd_tables/settings.py](../../lib/pdfmd_tables/settings.py) |

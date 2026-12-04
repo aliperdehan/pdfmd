@@ -206,12 +206,14 @@ def flavour_default(md_path: Path, metadata_files, column: str) -> str:
 
 def obsidian_source(text: str, md_path: Path, metadata_files=(), show: bool | None = None,
                     keep_wikilinks: bool = False, *, embed_directory: Path | None = None,
-                    native: bool = False, transclude: bool = True) -> str:
+                    native: bool = False, transclude: bool = True, rst_reader=None, rst_report=False) -> str:
     """``text`` as Pandoc should read it in the flavour's own syntax: %%comments%% hidden (obsidian, pdfmd), or (``show``, by default
     `show-comments`) turned into HTML comments the writers draw as Comment boxes; then each `![[picture|300]]` written as a Markdown
     image (see embed_source). Unchanged when the flavour has neither or the text has none of them. A `%%` that never closes is told
     once (see unclosed_comment_mode for what becomes of it)."""
     text = block_comment_source(text, md_path, metadata_files)
+    if not native:
+        text = rst_source(text, md_path, metadata_files, reader=rst_reader, report=rst_report)
     text = mkdocs_source(text, md_path, metadata_files, "native" if native else "pandoc")
     preset = effective_preset(md_path, metadata_files) if ("%%" in text or "[[" in text) else None
     if preset is None:
@@ -231,6 +233,23 @@ def obsidian_source(text: str, md_path: Path, metadata_files=(), show: bool | No
             text = wikilinks_as_text(text).text
         except ImportError:
             pass
+    return text
+
+
+def rst_enabled(path: Path, metadata_files=(), reader=None) -> bool:
+    if path.suffix.lower() not in core.MARKDOWN_LIKE_SUFFIXES or core.RST_CLI["enabled"] is False:
+        return False
+    value = core.RST_CLI["enabled"]
+    if value is None:
+        value = core.first_pdfmd_option(path, list(metadata_files), "rst-constructs")
+    if core.option_flag(value) is not True:
+        return False
+    return core.deferred("pdfmd_rst", "markdown_reader")(reader or core.RST_CLI["reader"])
+
+
+def rst_source(text: str, path: Path, metadata_files=(), mode="pandoc", *, reader=None, report=False) -> str:
+    if (".. " in text or "..\t" in text or ":`" in text) and rst_enabled(path, metadata_files, reader):
+        return core.deferred("pdfmd_rst", "convert")(text, mode, path=path if report else None)
     return text
 
 
@@ -298,11 +317,13 @@ def markup_kinds(md_path: Path, metadata_files: list[Path]) -> list[str]:
     return kinds
 
 
-def markup_filter_args(sources: Path | list[Path], metadata_files: list[Path]) -> list[str]:
+def markup_filter_args(sources: Path | list[Path], metadata_files: list[Path], *, rst_sources=()) -> list[str]:
     """``--lua-filter markup.lua`` with the kinds that take part (`-M pdfmd-markup=callouts`), when any."""
     files = sources if isinstance(sources, list) else [sources]
     fit = core.embed_filter_args(sources, metadata_files) + core.figure_filter_args(sources, metadata_files)   # before markup.lua, so a markup filter stays the last argument
     kinds = [kind for kind in markup_kinds(files[0], metadata_files) if kind != "excerpts"] if files else []
+    if any(rst_enabled(file, metadata_files) for file in (rst_sources or files)):
+        kinds.append("rst-callouts")
     if not kinds:
         return fit
     try:
@@ -394,6 +415,8 @@ def markup_header_args(sources: Path | list[Path], metadata_files: list[Path], b
     pdfmd_tex.markup)."""
     files = sources if isinstance(sources, list) else [sources]
     kinds = [kind for kind in markup_kinds(files[0], metadata_files) if kind != "excerpts"] if files else []
+    if any(rst_enabled(file, metadata_files) for file in files):
+        kinds.append("callouts")
     if "spans" in kinds and not any(re.search(r"\]\{[^}]*\b(?:wavy|dotted)\b", core.read_text_best_effort(path)) for path in files):
         kinds.remove("spans")
     pieces = core.markup_header_pieces(files[0], metadata_files, kinds, before) if kinds else []     # the box is one piece

@@ -200,9 +200,10 @@ def _run(core, *, records,
     recorder = records.enter_context(build_record(files[0], metadata_files))
     report_capture = warning_capture()
     report_seen = report_capture.__enter__()       # --strict: the warnings of this build (closed before the OK lines)
+    rst_parts = [file for file in files[1:] if core.rst_enabled(file, metadata_files, args.from_format)]
     report_from, report_reader_reason = (
         (args.from_format, None) if auto_disabled(report_no_auto, "reader")
-        else resolve_from_format(files[0], args.from_format, metadata_files)
+        else resolve_from_format(files[0], args.from_format, metadata_files, parts=rst_parts)
     )
     if report_reader_reason:
         report_note("READER", report_reader_reason)

@@ -121,6 +121,7 @@ def calc_check_records(files: list[Path], metadata_files: list[Path]) -> "tuple[
             original = core.read_text_best_effort(file)
             masked = core.block_comment_source(original, file, metadata_files)
             masked = core.mkdocs_source(masked, file, metadata_files, "check")
+            masked = core.rst_source(masked, file, metadata_files, "check")
             if masked != original:
                 file = Path(scratch) / f"{index}-{file.name}"
                 file.write_text(masked, encoding="utf-8")
@@ -224,6 +225,7 @@ def check_command(args, pandoc_options: list[str]) -> int:
                 try:
                     text = core.block_comment_source(path.read_text(encoding="utf-8-sig"), path, metadata_files)
                     text = core.mkdocs_source(text, path, metadata_files, "check")
+                    text = core.rst_source(text, path, metadata_files, "check", reader=args.from_format, report=True)
                     inputs.append((path, check.Source(core.display_path(path), path.parent, text)))
                 except (OSError, UnicodeDecodeError) as error:
                     emit("error", None, f"{core.display_path(path)}: cannot read it ({error})", file=sys.stderr)

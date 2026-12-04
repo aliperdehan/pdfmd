@@ -1777,6 +1777,37 @@ without an indented body and literal examples stay as written. Escape the first
 punctuation mark to keep a literal opener, for example `\!!! note`.
 `markup: false` leaves the MkDocs spelling in the source Pandoc reads.
 
+#### reStructuredText constructs in Markdown
+
+`--rst-constructs`, `pdfmd-options: {rst-constructs: true}` or the
+**Read reStructuredText constructs in Markdown** setup row enables this subset
+for Pandoc-backed Markdown builds. All flavours default to off.
+`--no-rst-constructs` overrides a saved setting. The native tier leaves these
+constructs literal. Pandoc's rst reader handles `.rst` files.
+
+```markdown
+.. note:: Optional title
+
+  The indented body can contain several paragraphs.
+
+Use :kbd:`Enter` when :math:`x^2` is ready.
+```
+
+A directive starts a paragraph at column zero relative to its list or block quote.
+Names are case-insensitive. The first nonblank body line sets the indentation and
+a nonblank line with less indentation ends the body. Admonitions support
+`note`, `warning`, `tip`, `important`, `caution`, `danger`, `hint`,
+`attention`, `error` and `seealso`, using the same callouts as Obsidian.
+`math` makes a display formula. `code-block` and `code` take a language and an
+indented body and issue a note for ignored options such as `:linenos:`.
+`image` takes a path and accepts `:alt:`. A bare `.. comment` drops its
+indented body. A body-required directive without one stays literal and issues a note.
+
+Inline roles support `math`, `code`, `kbd`, `sub` and `sup`.
+`ref`, `doc` and `class` stay literal and issue one note listing the unresolved
+roles. Escape the opener with a backslash to show a supported directive or role
+as written. Code, maths, raw blocks, HTML comments and front matter are protected.
+
 #### Obsidian note embeds
 
 In the Obsidian flavour, `![[Note]]` inserts another Markdown note without its

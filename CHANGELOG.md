@@ -1,5 +1,17 @@
 # Changelog — pdfmd.py
 
+## v3.34.489 — 2026-12-04
+
+Pre-edit state: commit `877e1b2b`. Add opt-in reStructuredText directives and
+roles to Pandoc-backed Markdown builds. The source pass respects Markdown
+containers and protects literal source regions. It lowers admonitions to the
+shared callout Div and reports empty bodies, ignored code options and unresolved
+roles. Check mode keeps the original line numbers and the native tier leaves
+rst literal. The launchpad gains one line for the CLI override carried to
+batch workers. The regression corpus covers CLI and metadata selection, CRLF,
+containers and literal examples through HTML, LaTeX, DOCX and native AST export.
+All nine focused tests passed with Pandoc 3.1.3 and 3.13.
+
 ## v3.34.488b — 2026-12-04
 
 Pre-edit state: commit `b7bdf8fd`. Record the December 2 per-route security study

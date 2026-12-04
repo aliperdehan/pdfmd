@@ -696,6 +696,7 @@ def embedded_resources(md_path: Path, metadata_files=()) -> Iterator[None]:
     added: list[Path] = []
     try:
         source = core.block_comment_source(md_path.read_text(encoding="utf-8-sig"), md_path, metadata_files)
+        source = core.rst_source(source, md_path, metadata_files, "comments")
         blocks = [block for block in parse_embedded_blocks(source)
                   if block["type"] in ("bibliography", "csl", "file")]
     except (OSError, UnicodeDecodeError):

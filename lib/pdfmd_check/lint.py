@@ -132,6 +132,9 @@ LIST_PREFIX_RE = re.compile(r"^[ \t]*(?:[-+*]|\d+[.)])[ \t]+")
 RAW_BLOCK_RE = re.compile(
     r"(?ims)^ {0,3}(?:<(?P<tag>script|style|textarea)\b[^>]*>.*?</(?P=tag)\s*>"
     r"|\\begin\{(?P<env>[\w*]+)\}.*?\\end\{(?P=env)\})")
+RAW_HTML_BLOCK_RE = re.compile(
+    r"(?ims)^ {0,3}<(?P<tag>address|article|aside|blockquote|details|div|figure|footer|form|header|main|nav|"
+    r"section|table|ul|ol|p|[a-z][a-z0-9]*-[a-z0-9-]+)(?=[ \t\n>/])[^>]*>.*?</(?P=tag)\s*>")
 IMAGE_RE = re.compile(
     r"!\[[^\]]*\]\(\s*<?([^)\s>]+)>?(?:\s+(?:\"[^\"]*\"|'[^']*'))?\s*\)|<img\b[^>]*?\bsrc=[\"']([^\"']+)[\"']",
     re.IGNORECASE)
@@ -228,7 +231,7 @@ def mask_code(body: str, *, list_fences: bool = False, container_fences: bool = 
               fenced_lines: set[int] | None = None,
               keep_comment_openers: bool = False,
               expose_fences: tuple[str, ...] = (),
-              maths_lines: dict[int, int] | None = None) -> tuple[str, list[tuple[int, str]]]:
+              maths_lines: dict[int, int] | None = None, container_indents: bool = False) -> tuple[str, list[tuple[int, str]]]:
     """``body`` with its fenced code, inline code (across a line break too) and comments blanked, and the
     (line, code) of what is never closed. The table pre-pass also follows list-relative fences
     and, for GFM, the raw HTML div blocks that end at a blank line. Citation scans follow quote and list containers.
@@ -238,6 +241,7 @@ def mask_code(body: str, *, list_fences: bool = False, container_fences: bool = 
     If given, fenced_lines collects the one-based line numbers of fence markers and their contents.
     maths_lines maps a display-maths opener to the last line of its block.
     keep_comment_openers leaves the opening delimiter of real HTML comments visible.
+    container_indents also masks code indented relative to a list.
     Leave the contents of closed fences with matching info strings visible to a caller that reads them."""
     lines = body.split("\n")
     out: list[str] = []
@@ -330,7 +334,7 @@ def mask_code(body: str, *, list_fences: bool = False, container_fences: bool = 
                 del containers[continued:]
                 content = open_containers(relative, containers, paragraph_open=container_paragraph and same_container)
                 trimmed = content.strip()
-                quoted_indent = None in containers and content.startswith("    ")
+                quoted_indent = (None in containers or container_indents) and content.startswith("    ")
                 if quoted_indent:
                     # Indented code cannot interrupt a paragraph in the same quote.
                     quoted_code = not (container_paragraph and same_container and continued == len(containers))
@@ -389,6 +393,42 @@ def mask_code(body: str, *, list_fences: bool = False, container_fences: bool = 
     if in_comment:
         open_things.append((comment_line, "comment-open"))
     return "\n".join(out), open_things
+
+
+def mask_source(body: str) -> str:
+    """Mask code, comments, maths and raw material without moving source offsets."""
+    from pdfmd_base.markdown import container_lines
+
+    lines = body.split("\n")
+    contents = [content for content, _, _ in container_lines(lines)]
+    widths = [len(line) - len(content) for line, content in zip(lines, contents)]
+    relative = "\n".join(contents)
+    masked, _ = mask_code(body, container_fences=True, container_indents=True)
+    views = masked.split("\n")
+    literal = {}
+    for display in DISPLAY_MATH_RE.finditer(body):
+        if masked[display.start():display.start() + 2] == "$$":
+            line = body.count("\n", 0, display.start()) + 1
+            literal[line] = line + display[0].count("\n")
+    for pattern in (RAW_BLOCK_RE, PRE_BLOCK_RE, RAW_HTML_BLOCK_RE):
+        for block in pattern.finditer(relative):
+            line = relative.count("\n", 0, block.start())
+            opening = block[0].lstrip()[0]
+            if views[line][widths[line]:].lstrip().startswith(opening):
+                literal[line + 1] = line + 1 + block[0].count("\n")
+    if literal:
+        # A code-looking line in a raw or maths block cannot start a fence.
+        last = 0
+        blocks = {}
+        for start, end in sorted(literal.items()):
+            if start > last:
+                blocks[start] = last = end
+        masked, _ = mask_code(body, container_fences=True, maths_lines=blocks, container_indents=True)
+        views = masked.split("\n")
+    visible = "\n".join(view[width:] for view, width in zip(views, widths))
+    for pattern in (INLINE_MATH_RE, HTML_TAG_RE, LINK_TARGET_RE):
+        visible = blank_matches(pattern, visible)
+    return "\n".join(line[:width] + rest for line, width, rest in zip(views, widths, visible.split("\n")))
 
 
 def plain_heading(text: str) -> str:

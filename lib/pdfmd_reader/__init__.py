@@ -33,7 +33,7 @@ def markdown_features(md_path: Path, metadata_files=()) -> tuple[bool, bool] | N
         stat = md_path.stat()
         preset = core.effective_preset(md_path, metadata_files)
         key = (str(md_path), stat.st_mtime_ns, stat.st_size, preset,
-               core.unclosed_comment_mode(md_path, metadata_files),
+               core.unclosed_comment_mode(md_path, metadata_files), core.rst_enabled(md_path, metadata_files),
                core.option_flag(core.first_pdfmd_option(md_path, list(metadata_files), "comment-blocks")))
     except OSError:
         return None
@@ -331,8 +331,15 @@ def resolve_from_format(md_path: Path, cli_from: str | None,
     ``.md``/``.markdown`` source, matching what Pandoc's own extension-
     based reader inference would have picked anyway.
     """
+    def rst_reader(reader):
+        if core.rst_enabled(md_path, metadata_files, reader) or (
+                md_path.suffix.lower() in MARKDOWN_LIKE_SUFFIXES
+                and any(core.rst_enabled(part, metadata_files, reader) for part in parts)):
+            return core.deferred("pdfmd_rst", "reader_for")(reader)
+        return reader
+
     if cli_from:
-        return markdown_reader_alias(cli_from), None
+        return rst_reader(markdown_reader_alias(cli_from)), None
     suffix = md_path.suffix.lower()
     if suffix in SUFFIX_READERS:
         # said outright: an extension Pandoc does not know is read as Markdown, and an old Pandoc that has no
@@ -343,6 +350,10 @@ def resolve_from_format(md_path: Path, cli_from: str | None,
     if suffix not in (".md", ".markdown"):
         return None, None
     reader, note = flavour_reader(md_path, metadata_files, parts=parts)
+    with_rst = rst_reader(reader)
+    if with_rst != reader:
+        note = _effective_reader_note(note, reader, with_rst)
+        reader = with_rst
     if reader and lua_reader_parts(reader):
         return reader, note
     if core.FLAVOUR_PRESETS and core.single_newline_mode(md_path, metadata_files) == "hard" and "hard_line_breaks" not in (reader or ""):
@@ -603,7 +614,8 @@ def prepared_title_source(md_path: Path, metadata_files: list[Path] = (),
         if transform is not None:
             text = transform(text, md_path)
         defer_links = keep_wikilinks and "[[" in text and core.flavour_base(md_path, metadata_files) == "obsidian"
-        text = core.obsidian_source(text, md_path, metadata_files, keep_wikilinks=defer_links)
+        text = core.obsidian_source(text, md_path, metadata_files, keep_wikilinks=defer_links,
+                                    rst_reader=reader, rst_report=True)
         if override is None and not disabled:
             text, shifted = promote_bare_title(text, has_external_metadata=bool(metadata_files))
         text = core.repair_ascii_text(text, core.table_ascii_mode(md_path, list(metadata_files)), core.display_path(md_path),

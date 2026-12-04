@@ -444,7 +444,7 @@ def _convert_one_core(md_path: Path, out_dir: Path | None, presentation: bool, f
                             if part_markers and parts_root else None,
                             selection if isinstance(selection, (set, frozenset)) else None,
                             numbered.part_transform(references, transform_part),
-                            metadata_files=metadata_files,
+                            metadata_files=metadata_files, reader=effective_from,
                             prepare_part=lambda text, part, insertions: table_source(
                                 text, core.display_path(part), colons=colons, reader=effective_from,
                                 repair=repair, source=part, columns=table_columns, insertions=insertions)) as scaffold_files, \

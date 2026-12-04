@@ -909,7 +909,8 @@ function Pandoc(doc)
       if on("landscape") and is_landscape_div(div) then
         return make_landscape(div.content)
       end
-      if not on("callouts") then return nil end
+      if not on("callouts") and not (on("rst-callouts") and div.attributes.rst == "true"
+          and div.classes:includes("pdfmd-mkdocs-callout")) then return nil end
       local kind, title, body, fold, untitled = callout_of_div(div)
       if not kind then return nil end
       used.callouts = true

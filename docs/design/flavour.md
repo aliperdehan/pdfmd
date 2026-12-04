@@ -1,4 +1,5 @@
 # Design: flavours and extra syntax (draft 1, public-safe body)
+True as of pdfmd 3.34.489 (2026-12-04, opt-in rst directives and roles).
 True as of pdfmd 3.34.487 (2026-12-04; private page-break controls and marker validation).
 True as of pdfmd 3.34.486 (2026-12-04; normalise CLI Lua reader paths before validation).
 True as of pdfmd 3.34.469 (2026-12-04; user preset Lua reader paths).
@@ -108,7 +109,7 @@ probe fails or times out, pdfmd leaves the defaults to Pandoc. [docs; 3.34.334]
 Obsidian has no headless mode: its CLI needs the running app; so "render through Obsidian" would always be opt-in and never in CI.
 
 ## 5. Dialects and ideas that exist only as proposals (nothing here is built unless marked)
-MyST, MkDocs Material/pymdown abbreviations and keys (`*[ABBR]:`, `++keys++`), CriticMarkup, Logseq/Roam, Quarto extras, MultiMarkdown, Djot (Pandoc reads Djot and `markdown_mmd` already), rst constructs inside Markdown (`.. note::`, `:math:`), text shorthands (`+/-`, `->`, `(c)`: D44, postponed by the author, never inside code/maths), underline/caps shorthands (`++x++`, `!!x!!`: the second set clashes with prose "Wow!!"), the `! ` attention bullet (a lazy continuation today), the `&command&` / `&& wrapped &&` syntax with kit commands and R-style masking (`&kit:name&`), `[x]{.caps}` style spans.
+MyST, MkDocs Material/pymdown abbreviations and keys (`*[ABBR]:`, `++keys++`), CriticMarkup, Logseq/Roam, Quarto extras, MultiMarkdown, Djot (Pandoc reads Djot and `markdown_mmd` already), text shorthands (`+/-`, `->`, `(c)`: D44, postponed by the author, never inside code/maths), underline/caps shorthands (`++x++`, `!!x!!`: the second set clashes with prose "Wow!!"), the `! ` attention bullet (a lazy continuation today), the `&command&` / `&& wrapped &&` syntax with kit commands and R-style masking (`&kit:name&`), `[x]{.caps}` style spans.
 The Pandoc extension survey (what is OFF by default and could join the `pdfmd` flavour) lives in entry 3eo; the audit lists the same.
 
 ## 6. Collisions: the same characters, different meanings (condensed from the audit; how each is handled TODAY)
@@ -128,14 +129,14 @@ The Pandoc extension survey (what is OFF by default and could join the `pdfmd` f
 | `#tag`, `^block-id`, `x^2^`, `snake_case` | prose vs tag/anchor; paired carets = superscript | tags/anchors only in the Obsidian layer; `short_subsuperscripts` NOT enabled |
 | `Term` + `: Results`, `[Heading]`, a lone `![cap](x.png)` | definition vs table caption; implicit header link; figure | `table-caption-colon-words`; `implicit_figures` on both adaptive paths |
 | leading `---`, `% title`, `+++`, `--`/`---`/`...` | YAML vs rule; title block; TOML; smart punctuation | Pandoc's real front-matter rule; `dialect-detect`; `smart` on |
-| rst `.. note::`, `:ref:`, field lists, `Title` + `====`, `+---+`, simple-table rulers | rst vs Markdown prose, setext levels, tilde fences, grid/console-table repair | NOT handled: the rst toggler does not exist; `.rst` FILES go to Pandoc's rst reader |
+| rst `.. note::`, `:ref:`, field lists, `Title` + `====`, `+---+`, simple-table rulers | rst vs Markdown prose, setext levels, tilde fences, grid/console-table repair | Opt-in stage 1: directives and roles. A case-insensitive known `.. name::` starts at column zero of a paragraph, including relative to a list or quote. The exact bare `.. comment` line is also reserved. Other two-period prose stays literal. Escape the first period or the role's opening colon. Code, maths, raw blocks, HTML comments and front matter win over rst. `.rst` files go to Pandoc's rst reader. |
 | `&mc&` | table cell tag vs the proposed `&command&` | decided in the sketch: cell tags win inside table cells |
 No precedence policy exists for "all dialects at once"; every collision above is settled one by one.
 
 ## 7. Open work and decisions pending (kept OUT of "Current truth")
 Open work (TODO.md, "Obsidian flavour" and related): inter-note links, properties, community-plugin report, Obsidian plugin; other flavours one at a time; double/dashed underline spans then shorthands; the Typst-route inline-maths WARNs; `strip-comments` and `show-comments` coverage of the new Obsidian forms [unverified].
 Decisions pending (question / options / recommendation / what it blocks):
-1. rst toggler (audit I3 #5): recommendation: stage it: first explicit directives and roles (`.. note::`, `:math:`) with code and front matter protected; a flag, a `pdfmd-options` key and a `--setup` row; default ON in `pdfmd` and off elsewhere ONLY once mixed-input cases agree across Pandoc writers, the native tier and `--check`.
+1. rst toggler (D207 #34, audit I3 #5): stage 1 ships with `--rst-constructs`, `pdfmd-options.rst-constructs` and a setup row. The Markdown pre-pass reuses the existing callout Div and source masks. Every preset defaults off and the native tier leaves rst literal. Stages 2+ would consider field lists, rst setext levels (`Title` + `====`), grid and simple tables, and resolving `:ref:`. Preset defaults remain open.
 2. Wikilink resolution default (it can add missing-link warnings and `--strict` failures): resolve by default or only in the `obsidian` flavour? Recommendation: only in `obsidian` (today).
 3. `&command&`, `! ` bullet, text shorthands, caps/underline shorthands: each needs its collision rule (section 6 style) and a probe corpus before code, and starts opt-in (section 8); the shorthands list is the author's to bring.
 

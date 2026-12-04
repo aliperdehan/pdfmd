@@ -336,6 +336,7 @@ def embedded_lua_filters(md_path: Path, allowed: bool, trust_all: bool, metadata
         return
     try:
         source = core.block_comment_source(md_path.read_text(encoding="utf-8-sig"), md_path, metadata_files)
+        source = core.rst_source(source, md_path, metadata_files, "comments")
         blocks = [block for block in core.parse_embedded_blocks(source)
                   if block["type"] == "lua-filter"]
     except (OSError, UnicodeDecodeError):

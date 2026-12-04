@@ -905,6 +905,11 @@ def build_parser() -> argparse.ArgumentParser:
                              "With pdfmd-options.comment-blocks: true, ::: comment blocks are removed before filters run.")
     parser.add_argument("--no-show-comments", dest="show_comments", action="store_false",
                         help="do not show comments in this run, whatever pdfmd-options.show-comments says")
+    parser.add_argument("--rst-constructs", action="store_true", default=None,
+                        help="read opt-in reStructuredText directives and roles in Markdown with Pandoc "
+                             "(off in all flavours). Also pdfmd-options.rst-constructs and pdfmd --setup")
+    parser.add_argument("--no-rst-constructs", dest="rst_constructs", action="store_false",
+                        help="leave reStructuredText constructs in Markdown literal for this run")
     parser.add_argument(*spelling.flags("flavour"), dest="flavour", metavar="NAME",
                         type=core.deferred("pdfmd_reader", "cli_flavour"),
                         help="the flavour of Markdown the files are written in: obsidian (%%%%comments%%%% hidden, [[wikilinks]] "

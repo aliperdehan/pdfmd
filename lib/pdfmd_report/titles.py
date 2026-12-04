@@ -253,6 +253,7 @@ class Hidden:
                 if transform is not None:
                     text = transform(text, original)
                 text = comment_source(text, original, metadata_files)
+                text = core.rst_source(text, original, metadata_files, reader=reader, report=True)
             if original in chapters:
                 text = apply(core, text, chapters[original])
             if text == raw:
