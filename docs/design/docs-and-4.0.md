@@ -1,4 +1,5 @@
 # Design: the documentation programme and the road to 4.0 (draft 1, public-safe body)
+True as of pdfmd 3.34.488 (2026-12-04; generated reference reads and destinations).
 True as of pdfmd 3.34.463 (2026-12-04; first generated reference).
 Marks: [exists] found in the checkout by that script; [docs] documented in the repository; [entry] only in an old entry, never re-checked.
 History: notes entries 3dg (programme), 3di UPDATE 4 and 3dl (the docs wishes and the ambiguous-names rule), N152 (a searchable wiki), D142 (no debut before 4.0), D153 (order of work), D63 (changelog's future), D128 (DOI), D69/D84 (default flips), 3ff (the agent reading), 3dx (lean install), D62 (pytest), N144 (what "TODO cleared" means), D164 #4 (built, moved to a kit, or kept as is), N154 (reusable tests), the memory note "Windows user guide draft".
@@ -21,7 +22,9 @@ History: notes entries 3dg (programme), 3di UPDATE 4 and 3dl (the docs wishes an
 
 - `python3 scripts/gen_reference.py --write` generates the [reference index](../generated/README.md)
   and its pages from the argument parser, setup and option inventories, help topics and named
-  diagnostic calls. `--check` compares the pages in memory and runs in `tests/test_gen_reference.py`.
+  diagnostic calls. `--check` compares page bytes and runs in `tests/test_gen_reference.py`.
+  Developer-side reads use a fixed 8 MiB per-file ceiling. The generator ignores Git
+  environment overrides and refuses symlinked output folders and pages.
 - Coverage counts exact words in the working copies of Git-tracked guides, design files and test
   files. Stage a new source file before regenerating. The gaps page shows options without a guide
   or design mention and keys without a test mention. Remove resolved gaps from

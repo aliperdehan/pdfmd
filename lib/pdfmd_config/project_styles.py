@@ -156,14 +156,18 @@ def bundled_template_options(document: Path, metadata: list[Path], target: str, 
     name = explicit if explicit is not None else core.first_pdfmd_option(document, metadata, "template")
     if not isinstance(name, str) or name.strip() != "eisvogel":
         return engines, options
+
+    def check(path):
+        return template_path_allowed(document, path, explicit=True)
+
     if explicit is None:
-        if (document.parent / "eisvogel").is_file():
+        if template_candidate_file(document.parent / "eisvogel", check):
             return engines, options
     else:
         writer = pdf_writer(engines[0], presentation) if target == "pdf" and engines else target
         extensions = template_extensions(writer) or (writer,)
         try:
-            template_source(explicit, cwd, options, "." + extensions[0], local_only=True)
+            template_source(explicit, cwd, options, "." + extensions[0], local_only=True, check_path=check)
             return engines, options
         except (OSError, ValueError):
             pass

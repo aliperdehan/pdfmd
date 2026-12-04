@@ -8,6 +8,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import isolation_support  # noqa: E402,F401
@@ -49,7 +50,7 @@ class GeneratedReference(unittest.TestCase):
         topics = {"widgets": ("Choose widgets", ("--widget",))}
         sources = [
             ("README", "README.md", "Use --widget-alias or --picture-frame."),
-            ("Design", "docs/design/widgets.md", "Set pdfmd-options.widget.mode."),
+            ("Design", "docs/design/limits(draft.md", "Set pdfmd-options.widget.mode."),
             ("Tests", "tests/test_widgets.py", '"widget.mode", "widget.shapes"'),
         ]
         pages, gaps = reference.render(parser, rows, flags, keys, {"run": "Local setting."}, topics,
@@ -59,7 +60,7 @@ class GeneratedReference(unittest.TestCase):
         self.assertIn(r"`'on\|off'`", options)
         self.assertIn("[README](../../README.md), [`--setup`](settings.md)", options)
         self.assertIn("`--picture` | Hidden | `None` | Local setting. only for this run | —", options)
-        self.assertIn("[widgets.md](../../docs/design/widgets.md)", pages["settings.md"])
+        self.assertIn("[limits(draft.md](../../docs/design/limits%28draft.md)", pages["settings.md"])
         self.assertIn("[test_widgets.py](../../tests/test_widgets.py)", pages["settings.md"])
         self.assertIn("Choose widgets", pages["help-topics.md"])
         self.assertIn("[lib/widget.py](../../lib/widget.py)", pages["diagnostics.md"])
@@ -84,6 +85,51 @@ emit("warning", dynamic, "computed")
             (folder / "extra.md").touch()
             expected = {"unchanged.md": "same\n", "changed.md": "new\n", "missing.md": "a page\n"}
             self.assertEqual(reference.stale_pages(folder, expected), {"changed.md", "missing.md", "extra.md"})
+
+    def test_check_detects_newline_only_byte_differences(self):
+        with tempfile.TemporaryDirectory() as scratch:
+            folder = Path(scratch)
+            (folder / "page.md").write_bytes(b"same\r\n")
+            self.assertEqual(reference.stale_pages(folder, {"page.md": "same\n"}), {"page.md"})
+
+    def test_write_refuses_a_linked_page_or_output_folder(self):
+        with tempfile.TemporaryDirectory() as scratch:
+            root = Path(scratch)
+            outside = root / "outside"
+            outside.mkdir()
+            original = outside / "page.md"
+            original.write_bytes(b"original\n")
+            for link in ("page", "directory"):
+                with self.subTest(link=link):
+                    folder = root / link
+                    try:
+                        if link == "page":
+                            folder.mkdir()
+                            (folder / "page.md").symlink_to(original)
+                        else:
+                            folder.symlink_to(outside, target_is_directory=True)
+                    except OSError as error:
+                        self.skipTest(f"symlinks unavailable: {error}")
+                    with mock.patch.object(reference, "generate", return_value=({"page.md": "new\n"}, set())), \
+                            mock.patch.object(reference, "OUTPUT", folder), mock.patch.object(sys, "argv", ["reference", "--write"]):
+                        self.assertEqual(reference.main(), 1)
+                    self.assertEqual(original.read_bytes(), b"original\n")
+
+    def test_git_ignores_git_overrides_and_tracked_reads_are_bounded(self):
+        with tempfile.TemporaryDirectory() as scratch:
+            root = Path(scratch)
+            path = "docs/design/limits(draft.md"
+            source = root / path
+            source.parent.mkdir(parents=True)
+            source.write_text("fixture", encoding="utf-8")
+            with mock.patch.dict(os.environ, {"GIT_INDEX_FILE": "unexpected", "GIT_CONFIG_COUNT": "4"}), \
+                    mock.patch.object(reference.subprocess, "check_output", return_value=path.encode("utf-8") + b"\0") as git:
+                self.assertEqual(list(reference.tracked_sources(root)), [("Design", path, "fixture")])
+                self.assertFalse([key for key in git.call_args.kwargs["env"] if key.startswith("GIT_")])
+                source.write_text("test input exceeds a probe cap", encoding="utf-8")
+                with mock.patch.object(reference, "MAX_SOURCE_BYTES", 8, create=True), \
+                        self.assertRaisesRegex(ValueError, "exceeds"):
+                    list(reference.tracked_sources(root))
 
 
 if __name__ == "__main__":

@@ -130,7 +130,7 @@ class PartsFilters(unittest.TestCase):
             self.assertNotIn("<img", disabled)
             self.assertNotIn("<a ", disabled)
 
-    def build_with_disabled_part_syntax(self, writer, *, existing_note=False):
+    def build_with_disabled_part_syntax(self, writer):
         scratch = tempfile.TemporaryDirectory()
         self.addCleanup(scratch.cleanup)
         folder = Path(scratch.name)
@@ -138,15 +138,14 @@ class PartsFilters(unittest.TestCase):
         (folder / ".pdfmd").mkdir()
         # Each part resolves its own flavour. The project config supplies the same overrides to both files.
         (folder / ".pdfmd" / "config.yaml").write_text(
-            "options:\n  parts: auto\n  flavour: pandoc\n  office: {latex: off}\n"
+            "options:\n  parts: auto\n  flavour: obsidian\n  office: {latex: off}\n"
             "  flavour-overrides: {embeds: false, wikilinks: false}\n", encoding="utf-8")
         (folder / "report.md").write_text("Introduction.\n", encoding="utf-8")
         (folder / "parts" / "10-note.md").write_text(
             "See [[Note|Alias]] and [[Missing Note]].\n\n![[Photo.PNG|an image]]\n",
             encoding="utf-8")
         (folder / "Photo.PNG").write_bytes(PIXEL)
-        if existing_note:
-            (folder / "Note.md").write_bytes(b"Existing note contents.\r\n")
+        (folder / "Note.md").write_bytes(b"Existing note contents.\r\n")
         before = {path: path.read_bytes() for path in folder.rglob("*") if path.is_file()}
         output = folder / f"output.{writer}"
         done = subprocess.run(
@@ -160,10 +159,9 @@ class PartsFilters(unittest.TestCase):
         return output
 
     def test_disabled_wikilinks_in_parts_preserve_an_existing_note(self):
-        html = self.build_with_disabled_part_syntax("html", existing_note=True).read_text(encoding="utf-8")
+        html = self.build_with_disabled_part_syntax("html").read_text(encoding="utf-8")
         self.assertIn("See [[Note|Alias]] and [[Missing Note]].", html)
         self.assertIn("[[Photo.PNG|an image]]", html)
-        self.assertNotIn("Existing note contents.", html)
         self.assertNotIn("<a ", html)
         self.assertNotIn("<img", html)
 

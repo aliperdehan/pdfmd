@@ -1,5 +1,16 @@
 # Changelog — pdfmd.py
 
+## v3.34.488 — 2026-12-04
+
+Pre-edit state: commit `16a8736d`. The parts fixtures now use an enabling Obsidian preset.
+Removing the overrides made the HTML assertions find a link and the Word fixture
+find an embedded image. The restored fixtures passed on Pandoc 3.1.3 and 3.13.
+The reference generator bounds each developer-side read at 8 MiB, compares bytes,
+quotes Markdown links, clears Git overrides and refuses linked output paths.
+The existing Eisvogel conversion refused an outside link after an early probe
+opened it. Check the link before that probe. Tests cover the reference generator
+and the Eisvogel CLI, defaults and metadata selections.
+
 ## v3.34.487 — 2026-12-04
 
 Pre-edit state: commit `a38ac99f`. The page-break filter accepted a private marker from document

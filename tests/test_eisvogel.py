@@ -8,12 +8,14 @@ import subprocess
 import sys
 import tempfile
 import unittest
+import unittest.mock
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import isolation_support  # noqa: E402,F401
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
 PANDOC = shutil.which("pandoc")
 
 
@@ -70,6 +72,58 @@ class Eisvogel(unittest.TestCase):
                 else:
                     self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
                     self.assertIn("<main>Local template:", (self.folder / "out.html").read_text(encoding="utf-8"))
+
+    def test_a_project_symlink_named_eisvogel_is_refused(self):
+        project = self.folder / "project"
+        project.mkdir()
+        outside = self.folder / "outside.latex"
+        outside.write_text("% Outside template\n$body$\n", encoding="utf-8")
+        try:
+            (project / "eisvogel").symlink_to(outside)
+        except OSError as error:
+            self.skipTest(f"symlinks unavailable: {error}")
+        config = self.folder / "config.yaml"
+        config.write_text("options: {project-template-symlink: refuse}\n", encoding="utf-8")
+        self.folder = project
+        self.source = project / "report.md"
+        for source in ("cli", "defaults", "metadata"):
+            with self.subTest(source=source), unittest.mock.patch.dict(os.environ, {"PDFMD_CONFIG": str(config)}):
+                front = "---\npdfmd-options: {template: eisvogel}\n---\n\n" if source == "metadata" else ""
+                self.source.write_text(front + "Prose.\n", encoding="utf-8")
+                (project / "defaults.yaml").write_text("template: eisvogel\n", encoding="utf-8")
+                flags = {"cli": ("--template", "eisvogel"), "defaults": ("--defaults", "defaults.yaml"), "metadata": ()}
+                done = self.build("--to", "latex", "-o", "out.tex", "--json", *flags[source])
+                self.assertEqual(done.returncode, 2, done.stdout + done.stderr)
+                self.assertIn("project-template-symlink", done.stderr)
+                self.assertFalse((project / "out.tex").exists())
+
+    def test_bundled_selection_checks_the_link_before_opening_it(self):
+        import pdfmd
+        from pdfmd_base import UsageError
+
+        bundled_template_options = pdfmd.load_package("pdfmd_config.project_styles").bundled_template_options
+
+        outside = self.folder / "outside.latex"
+        outside.write_text("% Outside template\n", encoding="utf-8")
+        project = self.folder / "project"
+        project.mkdir()
+        link = project / "eisvogel"
+        try:
+            link.symlink_to(outside)
+        except OSError as error:
+            self.skipTest(f"symlinks unavailable: {error}")
+        document = project / "doc.md"
+        document.write_text("Text.\n", encoding="utf-8")
+        original_read = Path.read_text
+
+        def read(path, *args, **kwargs):
+            self.assertNotEqual(path, link, "the template probe opened the refused link")
+            return original_read(path, *args, **kwargs)
+
+        with unittest.mock.patch("pdfmd_config.project_styles.user_option", return_value="refuse"), \
+                unittest.mock.patch.object(Path, "read_text", read):
+            with self.assertRaisesRegex(UsageError, "project-template-symlink"):
+                bundled_template_options(document, [], "latex", [], False, ["--template", "eisvogel"])
 
     def test_other_writers_refuse_the_bundle_with_one_message(self):
         for writer, suffix in (("typst", "typ"), ("html", "html"), ("docx", "docx"), ("pdf", "pdf")):
