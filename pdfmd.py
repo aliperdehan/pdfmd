@@ -47,7 +47,7 @@ from __future__ import annotations
 # (2026-09-16, the author's call) as an honest baseline: this is where real
 # changelog tracking begins, not a claim about how many changes preceded it.
 
-PDFMD_VERSION = "3.34.446"
+PDFMD_VERSION = "3.34.447"
 import importlib.util
 import json  # noqa: F401 -- retained for the unchanged start-up module set (phase 2 move 17)
 import platform  # noqa: F401 -- preserve startup and the public module attribute
@@ -442,6 +442,7 @@ PATH_UP = 2
 
 # Whether --no-citeproc disables citation processing.
 CITEPROC_DISABLED = False
+NUMBERED_REFERENCES_CLI: bool | None = None
 
 # Command-line comment stripping override; None defers to the document.
 STRIP_COMMENTS_CLI: bool | None = None

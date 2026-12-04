@@ -286,7 +286,9 @@ def inspect(sources: list[Path], texts: list[str], metadata, arguments=(), reade
         terminal_line = texts[last].rstrip().rsplit("\n", 1)[-1]
         if not ROW_PREFIX.match(terminal_line) or not URL.search(terminal_line):
             return None, None
-    setting = core.option_flag(core.first_pdfmd_option(document, metadata, KEY))
+    setting = core.NUMBERED_REFERENCES_CLI
+    if setting is None:
+        setting = core.option_flag(core.first_pdfmd_option(document, metadata, KEY))
     if not (preset and preset.numbered_references) and setting is not True:
         return None, None
     enabled = setting is not False

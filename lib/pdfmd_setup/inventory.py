@@ -106,6 +106,7 @@ FLAGS: dict[str, str | Omitted] = {
     "show_hidden": "options.show-hidden",
     "show_comments": "options.show-comments",
     "flavour": "options.flavour",
+    "numbered_references": "options.numbered-references",
     "unclosed_comment": "options.unclosed-comment",
     "calc": "options.calc.enabled", "calc_digits": "options.calc.digits", "calc_round": "options.calc.round", "calc_subs": "options.calc.subs", "calc_typeset": "options.calc.typeset", "calc_typeset_upright": "options.calc.typeset-upright", "calc_typeset_italic": "options.calc.typeset-italic", "calc_noindent": "options.calc.noindent", "calc_space": "options.calc.space", "calc_align": "options.calc.align", "calc_constants": "options.calc.constants", "calc_export": "options.calc.export",
     "raw_for": Omitted("document", "per output family: pdfmd-options.raw as a mapping"),

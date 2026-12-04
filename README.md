@@ -3270,6 +3270,9 @@ pdfmd-options:
     gfm-extensions: [smart]
 ```
 
+An explicit `numbered-references: on` in the document or config enables numbered sources in strict flavours too.
+Use `--numbered-references on` or `off` to override the setting for one run.
+
 See [Flavour preset overrides](docs/reference.md#flavour-preset-overrides) for the fields and how they combine across settings.
 
 For a document with front matter, `pdfmd-options: {dialect-detect: deep}` (also in `--setup`) reads GFM-style

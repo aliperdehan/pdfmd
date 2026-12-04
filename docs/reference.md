@@ -1033,7 +1033,8 @@ Set `pdfmd-options: {numbered-references: off}` in the document or use
 the global config. With the setting off, `--check` reports
 `numbered-references-off` when the full shape matches. The pandoc, gfm and
 commonmark flavours leave numbered source lists alone by default. Set
-`pdfmd-options: {numbered-references: on}` to enable them in those flavours.
+`pdfmd-options: {numbered-references: on}` in the document or `options.numbered-references: on` in
+config to enable them in those flavours. `--numbered-references on` or `off` takes precedence for one run.
 When the conversion needs citation parsing, pdfmd uses Pandoc's Markdown reader.
 
 `embed: true` means all four kinds; `embed: [metadata, lua]` names kinds;

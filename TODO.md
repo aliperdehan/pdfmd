@@ -40,7 +40,7 @@ wait for an answer before any code.
 - [ ] Pandoc-gap audit: the user guide's "does not" sentences and closed won't-fix requests, each marked done / worth doing / refused; before the Eisvogel line [3dk]
 - [ ] Eisvogel LaTeX template: a bundled pinned copy with its licence, `--install eisvogel` for the latest, a `template` key; LaTeX only [3dk]
 - [ ] Term-paper gaps: decide the backend and dictionary for opt-in en-GB/en-US spelling [N123]
-- [ ] Strict-flavour `numbered-references`, check codes, parts warnings, error reporting and `--restore` front matter [N123]
+- [ ] Check codes, parts warnings, error reporting and `--restore` front matter [N123]
 - [ ] Record what pdfmd wrote instead of guessing output paths [D33 D84]
 - [ ] Target PDF version and truthful header after shrinking; a metadata-file Lua filter in `pdfmd-options` [D51]
 - [ ] Verify `lof` and `lot` through pdfmd and write a recipe [3en]

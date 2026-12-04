@@ -8,6 +8,7 @@ import tempfile
 import unittest
 import zipfile
 from pathlib import Path
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import isolation_support  # noqa: E402,F401
@@ -123,6 +124,20 @@ class NumberedReferences(unittest.TestCase):
                     html = output.read_text(encoding="utf-8")
                     self.assertEqual('data-cites="example-org-7"' in html, setting == "on")
                     self.assertIn("Named source", html)
+
+    def test_strict_flavours_respect_config_and_command_line(self):
+        base = "Claim [7].\n\n7. [Named source](https://example.org/)\n"
+        config = self.folder / "config.yaml"
+        # Use a real user config separate from the document's own directory settings.
+        with mock.patch.dict(os.environ, {"PDFMD_CONFIG": str(config)}):
+            for flavour in ("pandoc", "gfm", "commonmark"):
+                for setting, command, enabled in (("on", (), True),
+                                                   ("off", ("--numbered-references", "on"), True),
+                                                   ("on", ("--numbered-references", "off"), False)):
+                    with self.subTest(flavour=flavour, config=setting, command=command):
+                        config.write_text(f"options: {{numbered-references: {setting}}}\n", encoding="utf-8")
+                        output, _ = self.build("html", base, "--flavour", flavour, *command)
+                        self.assertEqual(b'data-cites="example-org-7"' in output.read_bytes(), enabled)
 
     def test_off_in_folder_metadata_or_document_and_check_code(self):
         base = "Claim [1].\n\n1. https://example.org/\n"

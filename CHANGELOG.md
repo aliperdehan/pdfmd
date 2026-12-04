@@ -1,5 +1,14 @@
 # Changelog — pdfmd.py
 
+## v3.34.447 — 2026-12-04
+
+Pre-edit state: commit `b2e56f63`. The document and config could enable numbered references in
+strict flavours, but the command line had no equivalent. Add `--numbered-references on|off`
+above the existing option cascade. Keep the preset defaults and document the switch in help
+and in the reference. The HTML regression for pandoc, gfm and commonmark failed with
+"Unknown option --numbered-references" before the change and now passes. The existing
+document cases also pass. pdfmd.py gains one line of state for batch workers.
+
 ## v3.34.446 — 2026-12-04
 
 Pre-edit state: commit `7033774d`. The attribution of Lua warnings (3.34.437) walks

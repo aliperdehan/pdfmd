@@ -19,7 +19,7 @@ from pdfmd_base import RESULT_LISTENER
 TOPICS: dict[str, tuple[str, tuple[str, ...]]] = {
     "output": ("where the result goes, in what format, with which engine. "
                "Style and preamble discovery skip selected inputs and recorded outputs.", (
-        "-o", "-d", "--rewrite", "--no-rewrite", "-e", "--converter", "--engine-fallback", "-t", "--from", "--flavour", "--unclosed-comment", "--edit", "--init-vscode", "-f", "--editor", "-y", "--metadata-precedence", "--preset", "--presets", "--kit", "--kit-stack", "--kits", "--global-metadata", "-V", "--css", "--css-scope", "--open", "--bopen", "-w", "--keep-aux", "--self-contained",
+        "-o", "-d", "--rewrite", "--no-rewrite", "-e", "--converter", "--engine-fallback", "-t", "--from", "--flavour", "--numbered-references", "--unclosed-comment", "--edit", "--init-vscode", "-f", "--editor", "-y", "--metadata-precedence", "--preset", "--presets", "--kit", "--kit-stack", "--kits", "--global-metadata", "-V", "--css", "--css-scope", "--open", "--bopen", "-w", "--keep-aux", "--self-contained",
         "--no-self-contained", "--paper", "--paragraph-spacing", "--pdf-title", "--pdf-subject", "--pdf-author", "--pdf-keywords",
         "--bookmarks", "--header", "--footer", "--page-numbers", "--no-page-numbers", "--attach-links", "--shrink", "--no-shrink", "--no-citeproc", "--pagecite", "--fullcite-list", "--bibliography-indent", "--bibliography", "--extract", "--text-to-markdown",
         "--stylesheet", "--style", "--css-file", "--format", "--page-size", "--orientation", "--border",
@@ -215,7 +215,7 @@ CITATION_ALIASES_HELP = ("pdfmd-options.citation-aliases: map short keys to bibl
 
 NUMBERED_REFERENCES_HELP = ("pdfmd-options.numbered-references: trailing numbered source lists become Pandoc citations "
                             "when every marker matches. On by default in pdfmd and obsidian, off in pandoc, gfm and "
-                            "commonmark. Set on or off to override the flavour. "
+                            "commonmark. Set on or off to override the flavour. Use --numbered-references on or off for one run. "
                             "With a citeproc bibliography, web sources keep their own list and numbers. "
                             "--check reports numbered-references-off for a matching document with conversion off. "
                             "--to md writes the converted citations and references. Also in --setup.\n")

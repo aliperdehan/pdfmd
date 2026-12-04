@@ -436,6 +436,7 @@ def _run_main(tools, document_tools, argv, excerpts) -> None:
     core.SHOW_COMMENTS_CLI["on"] = args.show_comments
     core.SHOW_HIDDEN_CLI = args.show_hidden
     core.FLAVOUR_CLI["name"] = args.flavour
+    core.NUMBERED_REFERENCES_CLI = core.option_flag(args.numbered_references)
     core.UNCLOSED_CLI["mode"] = args.unclosed_comment
     core.GFM_CLI.update({"scripts": args.gfm_scripts, "math": args.gfm_math})
     core.ASCII_CLI["missing"] = args.ascii_missing
