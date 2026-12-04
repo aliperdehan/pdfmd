@@ -10,6 +10,10 @@ Open `index.html` in a browser, or `python3 -m http.server -d lib/pdfmd_web` and
 project tree, the files (a save sends the `mtime` it read and is refused with 409 when the file changed on disk), the outline and the live view
 through `/api/...`. Opened from disk, in the Mac app's window, or with `#selftest` in the URL, it runs on `fixtures/fixtures.js` (the demo project).
 Everything else (history, checks, build, settings values, the export table) is still fixtures in either mode: those endpoints come in later slices.
+In Colophon’s native editor, opening a symlink opens its target, a UTF-8 BOM survives
+saves and reverts, and caret movement and edits keep CRLF pairs together. Studio saves
+use the file endpoint above.
+
 The placeholder `APP` stands for the product name (undecided).
 
 ## What is in it

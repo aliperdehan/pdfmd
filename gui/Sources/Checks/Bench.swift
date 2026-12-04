@@ -457,6 +457,79 @@ enum Smoke {
         exit(failures == 0 ? 0 : 1)
     }
 
+    private static func saveLineEndings(in base: URL) -> Int {
+        var failures = 0
+        func check(_ description: String, _ ok: Bool) {
+            print("\(ok ? "ok  " : "FAIL") \(description)")
+            if !ok { failures += 1 }
+        }
+        func save(_ doc: EditorDocument, to url: URL) -> Data? {
+            var result: Result<Data, Error>?
+            spin(0.2)
+            doc.save(to: url, ofType: "Markdown and text", for: .saveOperation) { error in
+                result = Result { if let error { throw error }; return try Data(contentsOf: url) }
+            }
+            while result == nil { spin(0.05) }
+            return try? result!.get()
+        }
+        let target = base.appendingPathComponent("marked.md")
+        let link = base.appendingPathComponent("linked.md")
+        let bom = Data([0xef, 0xbb, 0xbf])
+        try! (bom + Data("first\n".utf8)).write(to: target)
+        let fm = FileManager.default
+        if (try? fm.destinationOfSymbolicLink(atPath: link.path)) == nil {
+            try! fm.createSymbolicLink(atPath: link.path, withDestinationPath: target.lastPathComponent)
+        }
+        if let doc = open(link), let tv = doc.controller?.parts.textView, let url = doc.fileURL {
+            check("opening a symlink opens its target", url == target.resolvingSymlinksInPath())
+            check("BOM is hidden in the editor", tv.string == "first\n")
+            tv.insertText("EDIT ", replacementRange: NSRange(location: 0, length: 0))
+            check("saving through a symlink preserves the BOM in the target",
+                  save(doc, to: url) == bom + Data("EDIT first\n".utf8) &&
+                  (try? Data(contentsOf: target)) == bom + Data("EDIT first\n".utf8))
+            check("the symlink still exists", (try? fm.destinationOfSymbolicLink(atPath: link.path)) == target.lastPathComponent)
+            try! Data("reverted\n".utf8).write(to: target)
+            doc.loadFromDisk(url)
+            check("reverting to BOM-free UTF-8 leaves the next save BOM-free", save(doc, to: url) == Data("reverted\n".utf8))
+            doc.close()
+        } else {
+            check("open document through a symlink", false)
+        }
+
+        for engine in [1, 2] {
+            let url = base.appendingPathComponent("crlf-\(engine).md")
+            let source = "A\r\nB\r\nC"
+            try! Data(source.utf8).write(to: url)
+            let old = Settings.store.volatileDomain(forName: UserDefaults.argumentDomain)
+            var settings = old
+            settings["textKit"] = engine
+            Settings.store.setVolatileDomain(settings, forName: UserDefaults.argumentDomain)
+            let opened = open(url)
+            Settings.store.setVolatileDomain(old, forName: UserDefaults.argumentDomain)
+            guard let doc = opened, let tv = doc.controller?.parts.textView else {
+                check("open CRLF document in TextKit \(engine)", false)
+                continue
+            }
+            tv.setSelectedRange(NSRange(location: 3, length: 0))
+            tv.moveLeft(nil)
+            tv.insertText("X", replacementRange: NSRange(location: NSNotFound, length: 0))
+            check("TextKit \(engine): Left and type preserve both separators", save(doc, to: url) == Data("AX\r\nB\r\nC".utf8))
+            tv.string = source
+            tv.setSelectedRange(NSRange(location: 3, length: 0))
+            tv.moveLeftAndModifySelection(nil)
+            check("TextKit \(engine): Shift-Left selects the entire CRLF", tv.selectedRange() == NSRange(location: 1, length: 2))
+            tv.deleteBackward(nil)
+            check("TextKit \(engine): deleting the selection removes the entire CRLF", save(doc, to: url) == Data("AB\r\nC".utf8))
+            tv.string = source
+            tv.setSelectedRange(NSRange(location: 1, length: 0))
+            tv.deleteForward(nil)
+            check("TextKit \(engine): forward delete removes the entire CRLF", save(doc, to: url) == Data("AB\r\nC".utf8))
+            check("editing kept TextKit \(engine)", (tv.textLayoutManager == nil ? 1 : 2) == engine)
+            doc.close()
+        }
+        return failures
+    }
+
     static func save(_ dir: String) {
         NSApplication.shared.setActivationPolicy(.prohibited)
         let base = URL(fileURLWithPath: dir)
@@ -469,7 +542,7 @@ enum Smoke {
             ("c_noext", utf8Text.data(using: .utf8)!, ("EDIT " + utf8Text).data(using: .utf8)!),
             ("e.yaml.bak", "key: value\n".data(using: .utf8)!, "EDIT key: value\n".data(using: .utf8)!),
         ]
-        var failures = 0
+        var failures = saveLineEndings(in: base)
         for (name, original, expected) in cases {
             let url = base.appendingPathComponent(name)
             try! original.write(to: url)

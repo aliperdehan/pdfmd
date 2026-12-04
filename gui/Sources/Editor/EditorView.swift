@@ -30,12 +30,11 @@ func monospacedFamilies() -> [String] {
 /// takes the colours as rendering attributes. The colouring supports both; the benchmark compares them.
 func makeEditor(frame: NSRect, highlight: Bool, textKit2: Bool = Settings.int("textKit") == 2) -> EditorParts {
     let font = editorFont()
-    let scroll: NSScrollView
-    let tv: NSTextView
+    let scroll = NSScrollView(frame: frame)
+    let tv: EditorTextView
     if textKit2 {
-        scroll = NSTextView.scrollableTextView()
-        tv = scroll.documentView as! NSTextView
-        scroll.frame = frame
+        tv = EditorTextView(usingTextLayoutManager: true)
+        tv.frame = NSRect(origin: .zero, size: frame.size)
     } else {
         let storage = NSTextStorage()
         let layout = NSLayoutManager()
@@ -43,15 +42,13 @@ func makeEditor(frame: NSRect, highlight: Bool, textKit2: Bool = Settings.int("t
         storage.addLayoutManager(layout)
         let container = NSTextContainer(size: NSSize(width: frame.width, height: CGFloat.greatestFiniteMagnitude))
         layout.addTextContainer(container)
-        tv = NSTextView(frame: NSRect(origin: .zero, size: frame.size), textContainer: container)
-        scroll = NSScrollView(frame: frame)
-        scroll.documentView = tv
-        scroll.hasVerticalScroller = true
-        tv.minSize = NSSize(width: 0, height: frame.height)
-        tv.maxSize = NSSize(width: CGFloat.greatestFiniteMagnitude, height: CGFloat.greatestFiniteMagnitude)
-        tv.isVerticallyResizable = true
-        tv.autoresizingMask = [.width]
+        tv = EditorTextView(frame: NSRect(origin: .zero, size: frame.size), textContainer: container)
     }
+    scroll.documentView = tv
+    scroll.hasVerticalScroller = true
+    tv.minSize = NSSize(width: 0, height: frame.height)
+    tv.maxSize = NSSize(width: CGFloat.greatestFiniteMagnitude, height: CGFloat.greatestFiniteMagnitude)
+    tv.isVerticallyResizable = true
     scroll.autoresizingMask = [.width, .height]
     scroll.borderType = .noBorder
 
@@ -147,6 +144,8 @@ final class EditorDocument: NSDocument {
     private var diskBaseline: DiskVersion?
     private var acknowledgedDiskVersion: DiskVersion?
     private var dataBeingSaved: Data?
+    private static let utf8BOM = Data([0xef, 0xbb, 0xbf])
+    private var hasUTF8BOM = false
 
     override var fileURL: URL? {
         didSet {
@@ -244,8 +243,10 @@ final class EditorDocument: NSDocument {
         lineEnding = detectLineEnding(data)
         if let s = String(data: data, encoding: .utf8) {
             text = s; encoding = .utf8; notUTF8 = false
+            hasUTF8BOM = data.starts(with: Self.utf8BOM)
         } else if let s = String(data: data, encoding: .isoLatin1) {
             text = s; encoding = .isoLatin1; notUTF8 = true
+            hasUTF8BOM = false
         } else {
             throw NSError(domain: NSCocoaErrorDomain, code: NSFileReadInapplicableStringEncodingError)
         }
@@ -290,7 +291,7 @@ final class EditorDocument: NSDocument {
         if let dataBeingSaved { return dataBeingSaved }
         let s = controller?.currentString() ?? text
         guard let d = s.data(using: encoding) else { throw NSError(domain: NSCocoaErrorDomain, code: NSFileWriteInapplicableStringEncodingError) }
-        return d
+        return hasUTF8BOM ? Self.utf8BOM + d : d
     }
 
     override func writeSafely(to url: URL, ofType typeName: String, for saveOperation: NSDocument.SaveOperationType) throws {
@@ -517,6 +518,10 @@ final class EditorWindowController: NSWindowController, NSMenuItemValidation {
 
 /// Opens anything the author points it at, not only the types the Info.plist names.
 final class DocController: NSDocumentController {
+    override func openDocument(withContentsOf url: URL, display: Bool, completionHandler: @escaping (NSDocument?, Bool, Error?) -> Void) {
+        super.openDocument(withContentsOf: url.resolvingSymlinksInPath(), display: display, completionHandler: completionHandler)
+    }
+
     override var defaultType: String? { "Markdown and text" }
     override func typeForContents(of url: URL) throws -> String {
         if isPDFFile(url) { return "PDF document" }

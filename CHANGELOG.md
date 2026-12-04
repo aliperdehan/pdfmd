@@ -1,5 +1,14 @@
 # Changelog — pdfmd.py
 
+## v3.34.454 — 2026-12-04
+
+Pre-edit state: commit `105bf480`. Colophon lost a UTF-8 BOM when saving, opened a
+symlink as the file to save, and could split a CRLF separator during editing. Track
+the BOM separately, open the symlink target, and keep caret and edit ranges outside
+CRLF pairs in both TextKit engines. The disk regression checks save and revert with
+and without a BOM. `--smoke-save` adds exact bytes for the symlink target and CRLF
+edits. App smoke checks and real keystrokes were deferred to the orchestrator.
+
 ## v3.34.453a — 2026-12-04
 
 Pre-edit state: commit `383eb006`. The newline test lists every flavour preset with its

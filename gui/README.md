@@ -27,7 +27,9 @@ this is **not tested yet** in this alpha.
 
 - Opens any file (the Open panel is not limited to known types) as UTF-8; a file that is not UTF-8 (Latin-1, UTF-16, Shift-JIS) is
   shown read-only, read as Latin-1, with a message and "read-only" in the status bar, and is never saved back (reading other encodings
-  is a later step). A reload of a file changed on disk that fails says why. Tested without a window: real saves of `.tex`, `.hst`,
+  is a later step). A UTF-8 BOM survives saving and reverting. Opening a symlink opens
+  its target, and a save keeps the link. Both text engines treat CRLF as one unit for
+  navigation, selection and edits. A reload of a file changed on disk that fails says why. Tested without a window: real saves of `.tex`, `.hst`,
   `.yaml.bak` and a file without extension; a Latin-1 and a UTF-16 file refused. It is an `NSDocument` app, so autosave in place, versions, Revert, Open Recent and the Find bar
   come with it, but those were **not exercised** by a person yet.
 - Colours Markdown (headings, lists, quotes, emphasis, links, code spans and fences, `$math$`, comments) and a

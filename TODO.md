@@ -117,7 +117,7 @@ is low priority. [3di]
 
 - [ ] The editor takes its own autosave (and a file that is only touched) for another program's change: a false "changed by another program" sheet while typing; compare the disk with what the document last read or wrote; a self-test that types across an autosave [3fu B1, 3fw H4]
 - [ ] `--smoke-prefs` hangs on its own "Invalid setting" alert since 0.3.20; the self-tests' output line-buffered; `gui.yml` has never run [3fu B12]
-- [ ] Silent file damage: a UTF-8 BOM dropped at the first save; a save through a symlink to a file fails; a CRLF pair split by the caret (a lone CR written); two spaces becoming ". ", after a look in a window [3fw H1 H2 H3 L2]
+- [ ] Check whether typing two spaces inserts ". " in a real editor window [3fw L2]
 - [ ] The installed app can be older than the checkout (0.3.0 vs 0.3.24): the About box says so [3fu B2 N144]
 - [ ] Typing parity with CotEditor: a line-height setting (1.3, the same for every line), wrapped lines indented, tab width and spaces for Tab, Return keeps the indent, Shift Left/Right, Go to Line, font size keys; then the status bar (selection counts, words, graphemes); a TextKit 2 spike first [3fu B, 3fw D]
 - [ ] Find and Replace with regular expressions (Find All, Replace All) [3fu B]
