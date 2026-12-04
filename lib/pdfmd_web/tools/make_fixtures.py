@@ -30,6 +30,7 @@ tree = [{"name": n, "kind": {"md": "markdown", "bib": "bib", "yaml": "metadata"}
 project = {
     "name": "demo", "root": "demo", "main": "report.md",
     "mainWhy": "has a title, a bibliography and the most text",
+    "mainCandidates": [],
     "discovered": [{"role": "metadata", "file": "metadata.yaml"}, {"role": "bibliography", "file": "refs.bib"}],
     "tree": tree,
 }

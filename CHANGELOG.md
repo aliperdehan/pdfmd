@@ -1,5 +1,15 @@
 # Changelog — pdfmd.py
 
+## v3.34.460 — 2026-12-04
+
+Pre-edit state: commit `8dbb605e`. An empty Studio folder had no starting
+action and an unresolved ranking tie had no main-file chooser. Offer to create
+the first Markdown file, expose the ranking finalists, and keep a chosen main
+file in the running server’s memory. Bare pdfmd still uses its own ranking.
+The Mac folder picker now describes a generic project folder. The API regression
+covers creation, excluded candidates, selection and a fresh session. Node checks
+the two page actions. The Mac smoke assertions are in `--smoke-web`.
+
 ## v3.34.459 — 2026-12-04
 
 Pre-edit state: commit `fa63a8f1`. Preview renders shared persistent filenames

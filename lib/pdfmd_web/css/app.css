@@ -96,7 +96,7 @@ body.preview-only #work { grid-template-columns: 0 0 minmax(0,1fr); }
 #live #title-block-header { margin-bottom: 1.6em; text-align: center; }
 #live #title-block-header h1 { border: 0; }
 #live #title-block-header p { margin: .25em 0; }
-#diskConflict:not([hidden]) { display: flex; align-items: center; flex-wrap: wrap; gap: .5em; padding: .5em; border-bottom: 1px solid var(--line); }
+#diskConflict:not([hidden]), .project-start:not([hidden]) { display: flex; align-items: center; flex-wrap: wrap; gap: .5em; padding: .5em; border-bottom: 1px solid var(--line); }
 #live code { font: .85em var(--mono); background: var(--bg2); padding: 1px 4px; border-radius: 3px; } #live pre { background: var(--bg2); padding: 10px 12px; border-radius: var(--r); overflow: auto; }
 #live table { border-collapse: collapse; margin: 1em auto; } #live th, #live td { border-bottom: 1px solid var(--line); padding: 3px 12px; } #live thead th { border-bottom: 2px solid var(--fg); }
 #live blockquote { margin-left: 0; padding-left: 14px; border-left: 3px solid var(--line); color: var(--dim); }

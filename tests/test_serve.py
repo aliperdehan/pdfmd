@@ -81,6 +81,35 @@ class Folder(unittest.TestCase):
 
 
 class Handlers(Folder):
+    def test_empty_folders_and_tied_main_choices_are_session_only(self):
+        from pdfmd_serve.commands import serve_core
+
+        folder = self.root / "empty"
+        folder.mkdir()
+        here = Path.cwd()
+        self.addCleanup(os.chdir, here)
+        session = serve_core(folder)
+        status, answer = session.handle("GET", "/api/project")
+        self.assertEqual((status, answer["main"], answer["tree"]), (200, None, []))
+        self.assertEqual(answer["mainCandidates"], [])
+        for name, text in (("alpha.md", "# Alpha\n"), ("beta.md", "# Beta\n"), ("excluded.md", "---\npriority: never\n---\n")):
+            status, _ = session.handle("POST", "/api/file", {"path": name, "text": text})
+            self.assertEqual(status, 201)
+        (folder / ".pdfmd").mkdir()
+        (folder / ".pdfmd" / "ranking.yaml").write_text("by: [priority]\n", encoding="utf-8")
+        _, project = session.handle("GET", "/api/project")
+        self.assertIsNone(project["main"])
+        self.assertEqual(project["mainCandidates"], ["alpha.md", "beta.md"])
+        self.assertEqual(session.handle("PUT", "/api/project", {"main": "excluded.md"})[0], 400)
+        self.assertEqual(session.handle("PUT", "/api/project", {"main": "beta.md"})[0], 200)
+        self.assertEqual(session.handle("GET", "/api/project")[1]["main"], "beta.md")
+        self.assertIsNone(serve_core(folder).handle("GET", "/api/project")[1]["main"])
+        bare = subprocess.run([sys.executable, str(ROOT / "scripts" / "pdfmd"), "--which"], cwd=folder,
+                              env={**os.environ}, capture_output=True, text=True, encoding="utf-8")
+        self.assertIn("tie for first place", bare.stdout + bare.stderr)
+        (folder / "beta.md").unlink()
+        self.assertEqual(session.handle("GET", "/api/project")[1]["main"], "alpha.md")
+
     def test_filesystem_failures_are_structured_api_errors(self):
         with mock.patch.object(Path, "read_bytes", side_effect=PermissionError("denied")):
             status, answer = self.get("/api/file?path=report.md")

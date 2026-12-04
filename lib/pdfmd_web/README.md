@@ -26,6 +26,11 @@ page transfers open buffers and their disk versions to the replacement, so later
 still detect changes made on disk during the restart. About in the Mac shell compares
 the running app with the selected pdfmd tool’s checkout when its app version is known.
 
+An empty folder offers to create a Markdown file. When the ranking leaves a tie,
+`GET /api/project` supplies the eligible names in `mainCandidates`. The chooser
+sends `PUT /api/project` with `{"main":"name.md"}`. The running Studio server holds
+the selection in memory for its session. Bare pdfmd uses its ranking as usual.
+
 The placeholder `APP` stands for the product name (undecided).
 
 ## What is in it

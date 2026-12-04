@@ -189,6 +189,35 @@ class WebApp(unittest.TestCase):
 })().catch(e => {console.error(e); process.exitCode = 1;});
 ''')
 
+    def test_an_empty_project_can_start_a_document_and_a_tied_project_can_choose(self):
+        self.run_js(r'''
+(async () => {
+  let text = "";
+  S.editor = {getText: () => text, setText(t) { text = t; },
+    setSelection() {}, selection: () => ({from: 0}), focus() {}};
+  S.project = {main: null, mainCandidates: [], tree: []};
+  showProjectStart();
+  assert.equal(document.querySelector("#projectEmpty").hidden, false);
+  context.api.createFile = async name => { assert.equal(name, "untitled.md"); };
+  context.api.project = async () => ({main: "untitled.md", tree: [{name: "untitled.md", kind: "markdown"}]});
+  context.api.readFile = async p => ({text: p});
+  await newFile();
+  assert.equal(S.cur, "untitled.md");
+  assert.equal(document.querySelector("#projectEmpty").hidden, true);
+  const tree = [{name: "one.md"}, {name: "two.md"}];
+  S.project = {main: null, mainCandidates: ["one.md", "two.md"], tree};
+  showProjectStart();
+  assert.equal(document.querySelector("#projectTie").hidden, false);
+  const select = document.querySelector("#mainCandidates");
+  assert.deepEqual(select.children.map(option => option.value), ["one.md", "two.md"]);
+  select.value = "two.md";
+  context.api.chooseMain = async name => ({main: name, mainCandidates: [], tree});
+  await chooseMain();
+  assert.equal(S.cur, "two.md");
+  assert.equal(document.querySelector("#projectTie").hidden, true);
+})().catch(e => {console.error(e); process.exitCode = 1;});
+''')
+
     def test_the_native_quit_saves_every_changed_tab_and_says_what_stays_unsaved(self):
         # Colophon asks the page before the app quits (appDirty) and saves it all (appSaveAll): a refused save keeps the app open
         self.run_js(r'''

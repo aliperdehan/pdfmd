@@ -18,27 +18,30 @@ from typing import Iterator
 
 from pdfmd_base import core
 
-def serve_main_document(folder: Path) -> tuple[Path | None, str]:
+def serve_main_document(folder: Path) -> tuple[Path | None, str, list[Path]]:
     """The document a bare `pdfmd` builds in ``folder`` and why, for the web UI's project view (the data of `which_command`, not its text)."""
     files = sorted(folder.glob("*.md"), key=lambda path: path.name.casefold())
     if not files:
-        return None, "there is no Markdown file in the folder"
+        return None, "there is no Markdown file in the folder", []
     if len(files) == 1:
-        return files[0], "the only Markdown file in the folder"
+        return files[0], "the only Markdown file in the folder", []
     from pdfmd_ranking import Ranking, RankingError, choose
     try:
         layers, own = core.ranking_layers(files)
         ranking = Ranking.from_layers(layers)
     except RankingError as error:
-        return None, f"ranking: {error}"
+        return None, f"ranking: {error}", []
     ranking.warnings += core.ranking_clashes(layers, own)
     if not core.priority_enabled(folder):
-        return None, "bare pdfmd stops with the list of Markdown files here (--no-auto priority)"
+        return None, "bare pdfmd stops with the list of Markdown files here (--no-auto priority)", []
     sources = core.source_markdown(files)
-    choice = choose(core.priority_candidates(sources or files), ranking, show=core.display_path)
+    if not sources:
+        return None, "there is no source Markdown file in the folder", []
+    choice = choose(core.priority_candidates(sources), ranking, show=core.display_path)
     if choice.winner is None:
-        return None, choice.error or "no document is ranked first"
-    return choice.winner, "ranked first by pdfmd's rules" + (f" ({choice.settled_by} settled a tie)" if choice.settled_by else "")
+        return None, choice.error or "no document is ranked first", choice.tied
+    reason = "ranked first by pdfmd's rules" + (f" ({choice.settled_by} settled a tie)" if choice.settled_by else "")
+    return choice.winner, reason, []
 
 
 def serve_discovered(folder: Path, main: Path | None) -> list[dict]:
@@ -94,9 +97,6 @@ def serve_core(folder: Path):
     folder = folder.expanduser().resolve()
     os.chdir(folder)
 
-    def pick(root: Path):
-        main, why = serve_main_document(root)
-        return main, why
     def render_text(document, metadata, text):
         # CommonMark supplies source positions and has no Cite nodes. Show the same plain citations as a source export.
         from pdfmd_excerpts.detach import preview_text
@@ -109,7 +109,7 @@ def serve_core(folder: Path):
         _, shifted = core.promote_bare_title(text, has_external_metadata=bool(metadata))
         return ["--shift-heading-level-by=-1"] if shifted else []
 
-    return Core(folder, pick_main=pick, discover=serve_discovered, write_bytes=core.atomic_write_bytes,
+    return Core(folder, pick_main=serve_main_document, discover=serve_discovered, write_bytes=core.atomic_write_bytes,
                 display=lambda path: str(path).replace(str(Path.home()), "~", 1), filters=serve_live_filters,
                 places=lambda: [core.cache_root()], render_text=render_text,
                 metadata_order=core.pandoc_metadata_order, title_options=title_options)

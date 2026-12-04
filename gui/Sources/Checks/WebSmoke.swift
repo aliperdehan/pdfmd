@@ -252,6 +252,20 @@ enum WebSmoke {
         failedStudio.window?.close()
         kept?.close()
 
+        let emptyFolder = dir.appendingPathComponent("empty")
+        try! fm.createDirectory(at: emptyFolder, withIntermediateDirectories: true)
+        check("the Open Folder panel accepts a generic project folder", AppDelegate.studioFolderHint == "Choose a folder to open as a project.")
+        let empty = WebStudioController.open(folder: emptyFolder)
+        check("an empty Studio project offers to create its first file",
+              PDFSmoke.wait(Settings.number("studioServerTimeout") + 15) {
+                  js(empty, "document.querySelector('#projectEmpty')?.hidden") as? Bool == false || empty.failure != nil
+              } && empty.failure == nil)
+        _ = js(empty, "document.querySelector('#createFirstFile')?.click(); 0")
+        check("the first file opens and is created in the empty folder",
+              PDFSmoke.wait(8) { empty.currentFileURL?.lastPathComponent == "untitled.md" }
+              && fm.fileExists(atPath: emptyFolder.appendingPathComponent("untitled.md").path))
+        empty.window?.close()
+
         // the page's own self-test, in WebKit
         let t = WebStudioController.open(hash: "selftest-slow4")
         _ = PDFSmoke.wait(60) { (js(t, "document.title") as? String).map { $0 == "OK" || $0 == "FAILED" } ?? false }

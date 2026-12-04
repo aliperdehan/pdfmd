@@ -1,6 +1,6 @@
 const fs = require("fs"), vm = require("vm"), assert = require("assert"), path = require("path");
 const nodes = new Map();
-const element = () => ({textContent: "", hidden: false, append() {}, addEventListener() {}, classList: {add() {}, remove() {}}, style: {}});
+const element = () => ({textContent: "", hidden: false, append() {}, replaceChildren(...kids) { this.children = kids; }, addEventListener() {}, classList: {add() {}, remove() {}}, style: {}});
 const document = {body: element(), addEventListener() {}, querySelector(s) { if (!nodes.has(s)) nodes.set(s, element()); return nodes.get(s); }, querySelectorAll: () => [], createElement: element};
 const window = {addEventListener() {}};
 const context = {window, document, location: {hash: "", search: ""}, navigator: {platform: "test"}, api: {}, console, clearTimeout() {}, setTimeout() {}, confirm: () => true};
@@ -8,7 +8,7 @@ let source = fs.readFileSync(path.join(process.argv[1], "js/app.js"), "utf8");
 source = source.replace("  start();", `
   renderTabs = renderSide = refreshAll = onSelection = () => {};
   showViewer = async () => {};
-  window.test = {S, openFile, closeTab, save, mountEditor, anyDirty, checkDisk, resolveConflict, scheduleDiskCheck};
+  window.test = {S, openFile, closeTab, save, mountEditor, anyDirty, checkDisk, resolveConflict, scheduleDiskCheck, newFile, showProjectStart, chooseMain};
 `);
 vm.runInNewContext(source, context);
-const {S, openFile, closeTab, save, mountEditor, anyDirty, checkDisk, resolveConflict, scheduleDiskCheck} = window.test;
+const {S, openFile, closeTab, save, mountEditor, anyDirty, checkDisk, resolveConflict, scheduleDiskCheck, newFile, showProjectStart, chooseMain} = window.test;

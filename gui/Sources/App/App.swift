@@ -262,11 +262,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
         WebStudioController.open(folder: folder, file: markdown ? relative : nil, done: done)
     }
 
+    static let studioFolderHint = "Choose a folder to open as a project."
+
     /// The folder panel of File > Open Folder in Studio…; nil when it is cancelled.
     func pickStudioFolder() -> URL? {
         let panel = NSOpenPanel()
         panel.canChooseDirectories = true; panel.canChooseFiles = false; panel.allowsMultipleSelection = false
-        panel.prompt = "Open"; panel.message = "The folder of the project (the one with report.md in it)"
+        panel.prompt = "Open"; panel.message = Self.studioFolderHint
         if let last = Settings.store.string(forKey: "studioLastFolder") { panel.directoryURL = URL(fileURLWithPath: last) }
         return panel.runModal() == .OK ? panel.url : nil
     }

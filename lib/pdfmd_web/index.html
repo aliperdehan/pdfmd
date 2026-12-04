@@ -50,6 +50,14 @@
   <main id="work">
     <section id="editorPane">
       <div id="tabs"></div>
+      <div id="projectEmpty" class="project-start" hidden>
+        <span>This folder is empty.</span>
+        <button type="button" class="btn" id="createFirstFile">Create Markdown File</button>
+      </div>
+      <div id="projectTie" class="project-start" hidden>
+        <label>Choose a main file <select id="mainCandidates"></select></label>
+        <button type="button" class="btn" id="chooseMain">Open as Main</button>
+      </div>
       <div id="diskConflict" hidden>
         <span role="status"></span>
         <button type="button" class="btn" id="keepMine">Keep Mine</button>

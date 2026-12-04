@@ -182,7 +182,7 @@ def headings(text: str) -> list[dict]:
 
 
 class Core:
-    """One project folder. `pick_main(root)` -> (relative path or None, why); `discover(root, main)` -> [{"role", "file"}];
+    """One project folder. `pick_main(root)` -> (path or None, why[, tied paths]); `discover(root, main)` -> [{"role", "file"}];
     `write_bytes(path, data)` is an atomic write; `filters(source, metadata)` is a context manager that yields the Pandoc arguments (the
     filters) pdfmd puts on the document in ``source``, a file holding the text being rendered: the very list a build writes (entry 3do);
     `places()` names the folders outside the project that those filters may open (pdfmd's cache; see contain.py)."""
@@ -204,6 +204,7 @@ class Core:
         self.metadata_order = metadata_order or list
         self.title_options = title_options
         self.lock = threading.Lock()
+        self.session_main: str | None = None
 
     # ---- dispatch ---------------------------------------------------------------------------------------------------------------
 
@@ -272,15 +273,38 @@ class Core:
 
     # ---- endpoints --------------------------------------------------------------------------------------------------------------
 
-    def project(self, query: dict, body: dict) -> tuple[int, dict]:
-        main, why = self.pick_main(self.root)
-        main = Path(main) if main else None
+    def _project_name(self, path: Path | None) -> str | None:
+        if path is None:
+            return None
         try:
-            main_name = main.resolve().relative_to(self.root).as_posix() if main else None
+            resolved = (self.root / path).resolve()
+            return resolved.relative_to(self.root).as_posix() if resolved.is_file() else None
         except ValueError:
-            main_name = None
-        return 200, {"name": self.root.name, "root": self.display(self.root), "main": main_name, "mainWhy": why,
-                     "discovered": self.discover(self.root, main), "tree": self.tree()}
+            return None
+
+    def _main(self) -> tuple[str | None, str, list[str]]:
+        main, why, *tie = self.pick_main(self.root)
+        names = list(dict.fromkeys(n for path in (tie[0] if tie else []) if (n := self._project_name(path)) is not None))
+        selected = self.session_main
+        if selected is not None and self._project_name(Path(selected)) == selected:
+            return selected, "chosen for this Studio session", []
+        return self._project_name(main), why, names
+
+    def project(self, query: dict, body: dict) -> tuple[int, dict]:
+        main, why, candidates = self._main()
+        return 200, {"name": self.root.name, "root": self.display(self.root), "main": main, "mainWhy": why,
+                     "mainCandidates": candidates, "discovered": self.discover(self.root, self.root / main if main else None),
+                     "tree": self.tree()}
+
+    def choose_main(self, query: dict, body: dict) -> tuple[int, dict]:
+        name = body.get("main")
+        with self.lock:
+            main, _, candidates = self._main()
+            already_chosen = main is not None and name == main == self.session_main
+            if not isinstance(name, str) or (name not in candidates and not already_chosen):
+                raise ApiError(400, "main", "choose one of the project's tied main files")
+            self.session_main = name
+            return self.project(query, body)
 
     def read_file(self, query: dict, body: dict) -> tuple[int, dict]:
         path, name = self.resolve(query.get("path"))
@@ -376,9 +400,9 @@ class Core:
             path, source = self.resolve(body.get("path"))
             folder = path.parent if path.parent.is_dir() else self.root
         command = [pandoc, "-f", "commonmark_x+sourcepos+tex_math_dollars", "-t", "html", "--mathml", "--wrap=none"]
-        main, _ = self.pick_main(self.root)
+        main = self._main()[0] if path is None else None
         metadata = []
-        for item in self.discover(self.root, path or (Path(main) if main else None)):
+        for item in self.discover(self.root, path or (self.root / main if main else None)):
             if item["role"] == "metadata" and not item.get("outside"):
                 metadata.append(self.root / item["file"])
         for item in self.metadata_order(metadata):
@@ -560,6 +584,7 @@ class Core:
 
 ROUTES: dict = {
     ("GET", "/api/project"): Core.project,
+    ("PUT", "/api/project"): Core.choose_main,
     ("GET", "/api/file"): Core.read_file,
     ("PUT", "/api/file"): Core.put_file,
     ("POST", "/api/file"): Core.create_file,

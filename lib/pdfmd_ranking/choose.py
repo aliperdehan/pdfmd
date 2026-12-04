@@ -38,6 +38,7 @@ class Choice:
     warnings: list[str] = field(default_factory=list)                  # full `WARN  ...` lines
     error: str | None = None
     settled_by: str | None = None                                      # "newest" ... when equal priorities were settled
+    tied: list[Path] = field(default_factory=list)                     # finalists of an unresolved tie
 
     def beaten(self, show: Callable[[Path], str]) -> str:
         """`a.md [name: draft], b.md [priority: never]`: what lost and why, for the AUTO line."""
@@ -65,8 +66,8 @@ def _stamp(nanoseconds: int) -> str:
     return time.strftime("%Y-%m-%d %H:%M", time.localtime(nanoseconds / 1e9))
 
 
-def _settle(pool: Sequence[_Item], tail: Sequence[str]) -> tuple[_Item | None, str | None]:
-    """The one of `pool` the criteria after `priority` pick, and the criterion that did, or (None, None)."""
+def _settle(pool: Sequence[_Item], tail: Sequence[str]) -> tuple[list[_Item], str | None]:
+    """The remaining candidates and the criterion that settled the tie, if one did."""
     pool = list(pool)
     for criterion in tail:
         if criterion == "newest":
@@ -79,8 +80,8 @@ def _settle(pool: Sequence[_Item], tail: Sequence[str]) -> tuple[_Item | None, s
             last = max(_natural(item.cand.path.name) for item in pool)
             pool = [item for item in pool if _natural(item.cand.path.name) == last]
         if len(pool) == 1:
-            return pool[0], criterion
-    return None, None
+            return pool, criterion
+    return pool, None
 
 
 def explain(candidates: Sequence[Candidate], ranking: Ranking, choice: Choice,
@@ -153,9 +154,10 @@ def choose(candidates: Sequence[Candidate], ranking: Ranking, by: Sequence[str] 
 
     def tie(pool: Sequence[_Item], what: str, by_name: bool = False) -> _Item | None:
         """One of equal documents, picked by the criteria after `priority` (a warning), or None with the error set."""
-        winner, how = _settle(pool, tail)
+        finalists, how = _settle(pool, tail)
         names = ", ".join(show(item.cand.path) for item in pool)
-        if winner is None:
+        if how is None:
+            choice.tied = [item.cand.path for item in finalists]
             lines = [f"Several Markdown files tie for first place ({what}): {names}."]
             lines += [f"  {show(item.cand.path)}: {describe(item, by_name)}" for item in pool]
             if tail:
@@ -165,6 +167,7 @@ def choose(candidates: Sequence[Candidate], ranking: Ranking, by: Sequence[str] 
                              "(`ranking: {by: [priority, newest]}`).")
             choice.error = "\n".join(lines)
             return None
+        winner = finalists[0]
         reason = {"newest": f"the newest ({_stamp(winner.cand.mtime_ns)})", "oldest": f"the oldest ({_stamp(winner.cand.mtime_ns)})",
                   "name": "the last by name"}[how]
         if what == "no priority":
@@ -188,12 +191,14 @@ def choose(candidates: Sequence[Candidate], ranking: Ranking, by: Sequence[str] 
         if len(live) == 1:
             choice.winner = live[0].cand.path
             return choice
-        winner, how = _settle(live, tail)
-        if winner is None:
+        finalists, how = _settle(live, tail)
+        if how is None:
+            choice.tied = [item.cand.path for item in finalists]
             names = ", ".join(show(item.cand.path) for item in live)
             choice.error = (f"Several Markdown files are equal ({names}) and nothing is left to choose by: "
                             f"{'they were last changed at the same moment' if tail else '`ranking: {by: []}` names no criterion'}.")
             return choice
+        winner = finalists[0]
         choice.winner = winner.cand.path
         choice.settled_by = how
         choice.skipped += [(item.cand.path, {"newest": "older", "oldest": "newer", "name": "earlier by name"}[how])

@@ -125,7 +125,6 @@ is low priority. [3di]
 - [ ] Web studio polish: no second menu row in the Mac window, the toolbar’s wrap and one icon set [3fu C]
 - [ ] Window checks: the preview pane’s width on a small screen, Save As forcing an extension, a second window exactly over the first and the scroll place after a reload [3fu, 3fw]
 - [ ] Colophon beside CotEditor on a real screen: the same file in both windows at one size, a picture of each state (and the PDF window beside Skim); with it the checks that need a window (the studio's line-number gutter, the Settings tabs, the status bar in dark mode) [3fu G, 3fw, 3fh]
-- [ ] Any folder opens as a project: an empty one offers its first file, a tie lets the author pick the main document; a generic folder-panel hint [D129]
 - [ ] PDF viewer: Skim's background (the system under-page colour, resolved once per appearance), a colour setting; the sidebar collapses when dragged past its minimum; Horizontal Continuous [D129]
 
 ## Investigate first, no commitment
