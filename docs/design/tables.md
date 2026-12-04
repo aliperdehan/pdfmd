@@ -1,6 +1,6 @@
 True as of pdfmd 3.34.513 (2026-12-04; GFM raw divs, list padding and quoted tables).# Design: tables (PILOT, third version)
 # Design: tables (PILOT, third version)
-True as of pdfmd 3.34.506 (2026-12-04; shared CSV path approval and sheet-map validation).
+True as of pdfmd 3.34.519 (2026-12-04; cell tags and attribute lines inside blockquotes).
 True as of pdfmd 3.34.497 (2026-12-04; raw GFM divs at the start of nested list items).
 True as of pdfmd 3.34.491 (2026-12-04; a rejected measurement pass falls back to count).
 True as of pdfmd 3.34.486 (2026-12-04; checked header copies in measurement).
@@ -141,7 +141,8 @@ their table styles and report one note per build when a requested style is skipp
 
 ### What tags promise
 
-The source pre-pass recognises pipe tables. Grid tables use Pandoc's own syntax and span model, and the native
+The source pre-pass recognises pipe tables, including inside blockquotes. It keeps
+their quote markers and skips quoted code fences (3.34.519). Grid tables use Pandoc's own syntax and span model, and the native
 tier reads the pipe-table tags and the attribute line as ordinary source text. A pipe table with tags for
 horizontal alignment and spans reaches later Lua filters as a Pandoc table with the spans already in its cells.
 Per-cell horizontal alignment is also expressed in raw LaTeX where Pandoc's LaTeX writer needs it.
@@ -191,7 +192,7 @@ even without an attribute line.
 
 ## 10. Entries behind this file (history; read only for the story)
 3dj (plan 2026-10-26: 9 decisions), 3dl (word floor/ceiling/outlier, nine additions, raw-TeX kludge), 3cf (table-keep), 3ge (measure design, mechanical choices of 2026-11-17), 3el (ASCII repair), 3fa and 3ez (cell tags, prototype answers), 3dc (`\md{}` inside cells: Markdown in a raw TeX wrapper is parsed),
-v3.34.381 (layered table and measurement notes), D207, v3.34.349 (absolute widths) and v3.34.350 (vertical layout), v3.34.350a (tag compatibility), v3.34.351 (zebra and rules), v3.34.351a (width modes), N145 (measured widths took a multiword inline-code cell as one word: fixed 3.34.54), N144 #10-13, D84 #4, D103 #5 (measure as opt-in, kludge kept as fast mode), D106 #1 (built overnight).
+v3.34.512 (quoted cell tags), v3.34.381 (layered table and measurement notes), D207, v3.34.349 (absolute widths) and v3.34.350 (vertical layout), v3.34.350a (tag compatibility), v3.34.351 (zebra and rules), v3.34.351a (width modes), N145 (measured widths took a multiword inline-code cell as one word: fixed 3.34.54), N144 #10-13, D84 #4, D103 #5 (measure as opt-in, kludge kept as fast mode), D106 #1 (built overnight).
 
 ## 11. Documentation coverage check, 2026-11-30 (input for the documentation programme; the three sources compared)
 - No VALUE contradiction found between README, reference.md and the registry for the settings that two of them mention (`column-outlier` 2/4/30, `column-word-floor-limit` 16, `table-chars` 95, `table-colons` ignore, `column-ceil-margin` 25 %, `table-row-spacing` 1.4, `table-style` off). This was a sample check, not exhaustive.

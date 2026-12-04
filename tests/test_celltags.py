@@ -150,6 +150,14 @@ class Spellings(unittest.TestCase):
         front = "---\ntitle: T\nnote: '| a |'\n---\n\n| a |\n|---|\n| &c& |\n"
         self.assertIn("<pc hc>", normalise(front).text)
 
+    def test_a_quoted_table_keeps_its_prefixes_and_ignores_a_quoted_fence(self):
+        literal = "> ```\r\n> | h |\r\n>> |---|\r\n> | &mc& sample |\r\n> ```\r\n"
+        table = ">> | h |\r\n> > |---|\r\n>>| &R& value |\r\n> > {row2.height=1cm}\r\n"
+        result = normalise(literal + ">\r\n" + table)
+        self.assertEqual(result.text, literal + ">\r\n" +
+                         ">> | <pt r2ht=1cm> h |\r\n> > |---|\r\n>>| <pc hr> value |\r\n")
+        self.assertEqual(result.notes, [])
+
     def test_rows_without_outer_bars_are_rewritten_with_them(self):
         out = normalise("a | b\n--|--\n&c& 1 | 2\n").text
         self.assertEqual(out.splitlines()[2], "| <pc hc> 1 | 2|")
@@ -251,6 +259,13 @@ class Build(unittest.TestCase):
         self.assertRegex(tex, r"\\multicolumn\{2\}\{c(?:@\{\})?\}\{(?:%\n)?12\}")
         self.assertNotIn("<pc", tex)
         self.assertNotIn("&<<&", tex)
+
+    def test_tags_and_attributes_in_a_blockquote_reach_the_writer(self):
+        body = "> | h | i |\n> |---|---|\n> | &mc& value | << |\n> {row2.height=1cm}\n"
+        done, html = self.build(body, "html")
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.assertRegex(html, r'<td colspan="2"[^>]*vertical-align: middle; height: 1cm;[^>]*>value</td>')
+        self.assertNotIn("row2.height", html)
 
     def test_a_small_table_with_tags_keeps_its_natural_width(self):
         done, tex = self.build(self.TABLE)

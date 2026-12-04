@@ -1,5 +1,14 @@
 # Changelog — pdfmd.py
 
+## v3.34.519 — 2026-12-04
+
+Pre-edit state: commit `a4102621`. [tables] The cell-tag pre-pass required the pipe
+separator to start at the left of its scan, so tags and attribute lines inside a
+blockquote stayed visible as text. It now uses the table pre-pass's blockquote and
+literal-block scan, keeping each original quote prefix on edited rows. A nested-quote
+test covers mixed prefixes, CRLF and a literal fence. The HTML regression checks a
+spanning cell with vertical alignment and a row minimum on Pandoc 3.13 and 3.1.3.
+
 ## v3.34.518a — 2026-12-05
 
 Pre-edit state: commit `1471d47d`. The gate of the 3.34.518 batch went red in

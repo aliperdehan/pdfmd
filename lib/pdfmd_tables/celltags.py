@@ -50,6 +50,8 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass, field
 
+from .prepass import grid_lines, pipe_blocks, pipe_contexts
+
 KINDS = ("angle", "amp", "brace", "guillemet")
 DEFAULT_KINDS = ("angle", "amp")
 TAG = "pc"
@@ -67,8 +69,6 @@ _CHUNK_LETTERS = re.compile(r"[lrctmb]+")
 _SPLIT = re.compile(r"[,;\s]+")
 _ARROW_ONLY = re.compile(r"\s*(?:(?:<<|>>|\^\^|vv)\s*)+", re.IGNORECASE)
 _ARROW_FIND = re.compile(r"<<|>>|\^\^|vv", re.IGNORECASE)
-_SEPARATOR_ROW = re.compile(r"^ {0,3}\|?[ \t]*:?-+:?[ \t]*(?:\|[ \t]*:?-+:?[ \t]*)*\|?[ \t]*$")
-_FENCE = re.compile(r"^ {0,3}(`{3,}|~{3,})")
 _CODE = re.compile(r"(?<!`)(`+)(?!`).+?(?<!`)\1(?!`)", re.DOTALL)
 _MATH = re.compile(r"\$\$.+?\$\$|(?<![\\$])\$(?=[^\s$])(?:[^$\\\n]|\\.)+?(?<=[^\s\\])\$(?![\d$])|\\\(.+?\\\)", re.DOTALL)
 _ANGLE = re.compile(r"<([A-Za-z][A-Za-z\-_., ;]*)>")
@@ -546,74 +546,45 @@ def rows_label(rows: list[tuple[int, str]], top: int, bottom: int) -> str:
     return f"{top + 1}-{bottom + 1}" if top != bottom else str(top + 1)
 
 
-def normalise(text: str, kinds: tuple[str, ...] = DEFAULT_KINDS) -> Result:
-    """``text`` with every cell tag of its pipe tables rewritten to the canonical tag; notes for what could not be done."""
-    if "\n" not in text and "|" not in text:
-        return Result(text)
-    lines = text.split("\n")
+def normalise(text: str, kinds: tuple[str, ...] = DEFAULT_KINDS, *, reader: str | None = None) -> Result:
+    """Rewrite cell tags to their canonical form, with notes for what could not be done."""
     result = Result(text)
-    index = 0
-    fence = ""
-    if lines and lines[0].strip() == "---":
-        for end in range(1, len(lines)):
-            if lines[end].strip() in ("---", "..."):
-                index = end + 1
-                break
+    if "|" not in text:
+        return result
+    source = text.split("\n")
     changed: dict[int, str] = {}
-    removals: list[int] = []
-    while index < len(lines):
-        line = lines[index].rstrip("\r")
-        match = _FENCE.match(line)
-        if fence:
-            if match and match.group(1)[0] == fence[0] and len(match.group(1)) >= len(fence) and not line.strip(match.group(1)[0]).strip():
-                fence = ""
-            index += 1
-            continue
-        if match:
-            fence = match.group(1)
-            index += 1
-            continue
-        if "|" in line and not line.startswith("    ") and index + 1 < len(lines) and "|" in lines[index + 1] \
-                and _SEPARATOR_ROW.match(lines[index + 1].rstrip("\r")):
-            rows = [(index, lines[index])]
-            end = index + 2
-            while end < len(lines) and lines[end].strip() and "|" in lines[end] and not _FENCE.match(lines[end]):
-                rows.append((end, lines[end]))
-                end += 1
+    removals: set[int] = set()
+    for offset, lines, visible, prefixes in pipe_contexts(text, reader):
+        for start, end, separator in pipe_blocks(visible, grid_lines(visible)):
+            if separator != start + 1:
+                continue
+            rows = [(start, lines[start]), *((n, lines[n]) for n in range(separator + 1, end))]
             notes: list[Note] = []
             attributes: list[str] = []
             drop = _find_attribute_line(lines, end)
             if drop is not None:
-                attributes, problems = parse_attribute_line(_ATTR_LINE.match(lines[drop].rstrip("\r")).group(1),
-                                                            len(_split_row(rows[0][1])[1]))
+                content = _ATTR_LINE.fullmatch(lines[drop].rstrip("\r"))[1]
+                attributes, problems = parse_attribute_line(content, len(_split_row(lines[start])[1]))
                 notes.extend(Note(drop, problem) for problem in problems)
-                removals.append(drop)
+                removals.add(offset + drop)
+                if drop + 1 < len(lines) and not lines[drop + 1].strip() and not lines[drop - 1].strip():
+                    removals.add(offset + drop - 1)
             table_changes = _process_table(rows, kinds, notes, attributes)
-            numbers = range(index, end)
+            numbers = range(start, end)
             if table_changes and _longest(lines, numbers, {}) <= PANDOC_COLUMNS < _longest(lines, numbers, table_changes):
-                table_changes = {number: _compact(text) if number in table_changes else text for number, text in table_changes.items()}
+                table_changes = {number: _compact(row) for number, row in table_changes.items()}
                 if _longest(lines, numbers, table_changes) > PANDOC_COLUMNS:
-                    table_changes = {number: _compact(text) for number, text in
+                    table_changes = {number: _compact(row) for number, row in
                                      _process_table(rows, kinds, [], [*attributes, "nw"]).items()}
-            for note in notes:
-                result.notes.append(Note(note.line + 1, note.message))
+            result.notes.extend(Note(offset + note.line + 1, note.message) for note in notes)
             if table_changes:
                 result.tables += 1
                 result.cells += sum(piece.count(f"<{TAG}") + piece.count(f"<{_ATTR_CARRIER} ") for piece in table_changes.values())
                 result.tblr += sum(len(re.findall(rf"<{TAG} [^>]*\bv[tmb]\b", piece)) + len(re.findall(r"<pt [^>]*>", piece))
                                    for piece in table_changes.values())
-                changed.update(table_changes)
-            index = end
-            continue
-        index += 1
-    if not changed and not result.notes and not removals:
-        return result
-    for number, new in changed.items():
-        lines[number] = new + ("\r" if lines[number].endswith("\r") else "")
-    for number in sorted(removals, reverse=True):
-        # the attribute line goes, and the blank line before it when a blank line follows it (two blank lines in a row are one)
-        del lines[number]
-        if number < len(lines) and not lines[number].strip() and number > 0 and not lines[number - 1].strip():
-            del lines[number]
-    result.text = "\n".join(lines)
+                for number, row in table_changes.items():
+                    ending = "\r" if lines[number].endswith("\r") else ""
+                    changed[offset + number] = prefixes[number] + row + ending
+    if changed or removals:
+        result.text = "\n".join(changed.get(number, line) for number, line in enumerate(source) if number not in removals)
     return result

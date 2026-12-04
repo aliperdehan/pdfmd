@@ -646,7 +646,7 @@ def table_defaults(md_path: Path, metadata_files: list[Path]) -> dict[str, str]:
     return found
 
 
-def cell_tags_text(text: str, md_path: Path, metadata_files: list[Path], label: str) -> str:
+def cell_tags_text(text: str, md_path: Path, metadata_files: list[Path], label: str, *, reader: str | None = None) -> str:
     """``text`` with the cell tags of its pipe tables written as canonical tags (a WARN for each thing that could not be done)."""
     if "|" not in text or not cell_align_on(md_path, list(metadata_files)):
         return text
@@ -654,7 +654,7 @@ def cell_tags_text(text: str, md_path: Path, metadata_files: list[Path], label: 
         from pdfmd_tables.celltags import normalise
     except ImportError:
         return text
-    result = normalise(text, cell_tag_kinds(md_path, list(metadata_files)))
+    result = normalise(text, cell_tag_kinds(md_path, list(metadata_files)), reader=reader)
     for note in result.notes:
         emit("warning", "cell-tags", f"WARN  cell-tags: {label}, line {note.line}: {note.message}")
     return result.text

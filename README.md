@@ -2484,7 +2484,8 @@ Also a `--setup` row, at the config and folder levels.
 #### Cell tags: one cell's alignment, and merged cells
 
 A pipe table sets the alignment of a whole column in its separator row, and cannot merge cells at all. A **tag** in a cell does both for
-that cell. The tag can sit anywhere in the cell; it is cut out, with one space next to it.
+that cell. The tag can sit anywhere in the cell and is removed with one adjacent space. Tags and the attribute line
+also work in pipe tables inside blockquotes.
 
 ```markdown
 | Name   | Scores       | << |

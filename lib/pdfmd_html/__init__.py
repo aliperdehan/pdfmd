@@ -212,7 +212,7 @@ def ascii_table_transform(md_path: Path, metadata_files: list[Path], parts: list
             text = core.deferred("pdfmd_excerpts.pagecite", "protect_escapes")(text, md_path, metadata_files)
         if mode != "off":
             text = core.repair_ascii_text(text, mode, core.display_path(part), reader=reader, line_shifts=line_shifts)
-        return core.cell_tags_text(text, md_path, metadata_files, core.display_path(part))
+        return core.cell_tags_text(text, md_path, metadata_files, core.display_path(part), reader=reader)
     return transform
 
 
