@@ -113,6 +113,35 @@ class Handlers(Folder):
         self.assertEqual(accessed, [])
 
     @unittest.skipIf(os.name == "nt", "creating symlinks on Windows requires additional privileges")
+    def test_main_ranking_does_not_reopen_a_replaced_candidate(self):
+        import pdfmd
+        from pdfmd_serve.commands import serve_main_document
+
+        self.tied_session()
+        candidate = self.root / "other.md"
+        outside = self.root.parent / "outside.md"
+        outside.write_text("Outside fixture.\n", encoding="utf-8")
+        original_layers = pdfmd.ranking_layers
+        original_open = Path.open
+        reopened = []
+
+        def replace_candidate(*args, **kwargs):
+            candidate.unlink()
+            candidate.symlink_to(outside)
+            return original_layers(*args, **kwargs)
+
+        def track(path, *args, **kwargs):
+            if path == candidate and path.is_symlink():
+                reopened.append(path.name)
+                return io.StringIO("Replacement fixture.\n")
+            return original_open(path, *args, **kwargs)
+
+        with mock.patch.object(pdfmd, "ranking_layers", side_effect=replace_candidate), \
+                mock.patch.object(Path, "open", new=track):
+            serve_main_document(self.root)
+        self.assertEqual(reopened, [])
+
+    @unittest.skipIf(os.name == "nt", "creating symlinks on Windows requires additional privileges")
     def test_main_ranking_excludes_the_direct_routes_private_folders(self):
         session = self.tied_session()
         for directory in (".git", "node_modules"):

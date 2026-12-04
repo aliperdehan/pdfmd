@@ -261,10 +261,12 @@ def priority_enabled(folder: Path) -> bool:
     return not core.auto_disabled(core.resolve_auto(layers, len(above)), "priority")
 
 
-def source_markdown(files: list[Path]) -> list[Path]:
+def source_markdown(files: list[Path], *, is_assembled=None) -> list[Path]:
     """``files`` without what pdfmd wrote itself (GENERATED_MARKDOWN_ENDINGS beside their source, any assembled file, any
     hidden file such as the temporary `.name.pdfmd-*.md`). All of them are kept if that leaves none."""
     names = {file.name.casefold() for file in files}
+    if is_assembled is None:
+        is_assembled = core.is_assembled_document
     kept = []
     for file in files:
         if file.name.startswith("."):
@@ -273,23 +275,24 @@ def source_markdown(files: list[Path]) -> list[Path]:
         if any(lowered.endswith(ending) and len(lowered) > len(ending) and lowered[:-len(ending)] + ".md" in names
                for ending in GENERATED_MARKDOWN_ENDINGS):
             continue
-        if core.is_assembled_document(file):
+        if is_assembled(file):
             continue
         kept.append(file)
     return kept or files
 
 
-def document_priority(path: Path):
+def document_priority(path: Path, *, head: str | None = None):
     """(value, where) of the priority a document's front matter sets: `pdfmd-options: {priority: ...}` or a root `priority:`
     (the first wins, with a WARN when they differ); (MISSING, "") when it sets none. Only the head of the file is read."""
     from pdfmd_ranking import MISSING
     if core.yaml is None:
         return MISSING, ""
-    try:
-        with path.open(encoding="utf-8-sig", errors="replace") as handle:
-            head = handle.read(LOOKUP_HEAD_BYTES)
-    except OSError:
-        return MISSING, ""
+    if head is None:
+        try:
+            with path.open(encoding="utf-8-sig", errors="replace") as handle:
+                head = handle.read(LOOKUP_HEAD_BYTES)
+        except OSError:
+            return MISSING, ""
     front = re.match(r"^---[ \t]*\n(.*?)\n(?:---|\.\.\.)[ \t]*(?:\n|$)", head, re.DOTALL)
     if not front:
         return MISSING, ""

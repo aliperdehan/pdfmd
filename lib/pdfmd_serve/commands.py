@@ -9,9 +9,9 @@ they were, so this module stays light.
 
 from __future__ import annotations
 
-import io
 import json
 import os
+import stat
 import sys
 from contextlib import contextmanager
 from pathlib import Path
@@ -20,43 +20,66 @@ from typing import Iterator
 from pdfmd_base import core
 
 
-def _project_markdown(folder: Path, candidate: Path) -> Path | None:
+def _project_markdown(folder: Path, candidate: Path) -> tuple[Path, str, int] | None:
     from .core import ApiError, project_path
 
     try:
         path, _ = project_path(folder, candidate.name)
-        if path.suffix.casefold() not in (".md", ".markdown") or not path.is_file():
+        if path.suffix.casefold() not in (".md", ".markdown"):
             return None
-        with path.open(encoding="utf-8-sig") as stream:
-            while stream.read(io.DEFAULT_BUFFER_SIZE):
-                pass
+        extra_flags = getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_NONBLOCK", 0)
+        with open(path, encoding="utf-8-sig", opener=lambda name, flags: os.open(name, flags | extra_flags)) as stream:
+            opened = os.fstat(stream.fileno())
+            if not stat.S_ISREG(opened.st_mode) or project_path(folder, candidate.name)[0] != path:
+                return None
+            if not os.path.samestat(opened, path.stat()):
+                return None
+            return path, stream.read(), opened.st_mtime_ns
     except (ApiError, OSError, UnicodeError, RuntimeError):
         return None
-    return path
 
 
 def serve_main_document(folder: Path) -> tuple[Path | None, str, list[Path]]:
     """The document a bare `pdfmd` builds in ``folder`` and why, for the web UI's project view (the data of `which_command`, not its text)."""
     folder = folder.resolve()
     candidates = sorted(folder.glob("*.md"), key=lambda path: path.name.casefold())
-    files = list(dict.fromkeys(path for candidate in candidates if (path := _project_markdown(folder, candidate)) is not None))
+    options, heads, modified, assembled = {}, {}, {}, set()
+    head_size = core.load_package("pdfmd_lookup").LOOKUP_HEAD_BYTES
+    for candidate in candidates:
+        observed = _project_markdown(folder, candidate)
+        if observed is None:
+            continue
+        path, text, mtime = observed
+        if path in modified:
+            continue
+        modified[path] = mtime
+        if len(candidates) > 1:
+            options[path] = core.frontmatter_pdfmd_options(path, text=text)
+            heads[path] = text[:head_size]
+            if core.is_assembled_text(text):
+                assembled.add(path)
+    files = list(modified)
     if not files:
         return None, "there is no Markdown file in the folder", []
     if len(files) == 1:
         return files[0], "the only Markdown file in the folder", []
-    from pdfmd_ranking import Ranking, RankingError, choose
+    from pdfmd_ranking import Candidate, Ranking, RankingError, choose
     try:
-        layers, own = core.ranking_layers(files)
+        layers, own = core.ranking_layers(files, document_options=options, modified=modified)
         ranking = Ranking.from_layers(layers)
     except RankingError as error:
         return None, f"ranking: {error}", []
     ranking.warnings += core.ranking_clashes(layers, own)
     if not core.priority_enabled(folder):
         return None, "bare pdfmd stops with the list of Markdown files here (--no-auto priority)", []
-    sources = core.source_markdown(files)
+    sources = core.source_markdown(files, is_assembled=lambda path: path in assembled)
     if not sources:
         return None, "there is no source Markdown file in the folder", []
-    choice = choose(core.priority_candidates(sources), ranking, show=core.display_path)
+    ranked = []
+    for path in sources:
+        value, where = core.document_priority(path, head=heads[path])
+        ranked.append(Candidate(path, value, where or "priority", modified[path]))
+    choice = choose(ranked, ranking, show=core.display_path)
     if choice.winner is None:
         return None, choice.error or "no document is ranked first", choice.tied
     reason = "ranked first by pdfmd's rules" + (f" ({choice.settled_by} settled a tie)" if choice.settled_by else "")

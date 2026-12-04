@@ -163,7 +163,7 @@ def tex_search_env(document_directory: Path, pandoc_cwd: Path, document: Path | 
     return env
 
 
-def frontmatter_pdfmd_options(md_path: Path) -> dict:
+def frontmatter_pdfmd_options(md_path: Path, *, text: str | None = None) -> dict:
     """Parse a document's own ``pdfmd-options:`` front-matter block.
 
     A real YAML parse (not the regex sniffing the rest of this script uses
@@ -183,7 +183,8 @@ def frontmatter_pdfmd_options(md_path: Path) -> dict:
     """
     if core.yaml is None or md_path.suffix.lower() in {".pdf", *core.OFFICE_INPUT_EXTENSIONS}:
         return {}
-    text = md_path.read_text(encoding="utf-8-sig")
+    if text is None:
+        text = md_path.read_text(encoding="utf-8-sig")
     front_matter = re.match(r"^---\s*\n(.*?)\n(?:---|\.\.\.)\s*(?:\n|$)", text, re.DOTALL)
     if not front_matter:
         return {}

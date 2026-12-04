@@ -1,4 +1,5 @@
 # Design: Colophon, the GUI, its API and what is planned around it (draft 1, public-safe body)
+True as of pdfmd 3.34.506 (2026-12-04; Studio ranks the content it checked).
 True as of pdfmd 3.34.477 (2026-12-04; Studio origin and restart budget).
 True as of pdfmd 3.34.476 (2026-12-04; Studio ranking candidate checks).
 True as of pdfmd 3.34.461 (2026-12-04; older Pandoc titleless preview).
@@ -14,6 +15,8 @@ WARNING: the NAME "Colophon" is probably going to be given up (another well-main
 
 The main-file chooser ranks only canonical, in-project regular UTF-8 files.
 It shares the direct API routes' private-folder exclusions.
+Ranking uses the front matter, generated-file check and modification time
+from the same checked read of each candidate.
 Colophon accepts loopback HTTP from the server's readiness announcement.
 The native settings table controls the rolling restart budget (one per 60
 seconds by default) and the separate 8-second shell tool discovery timeout.

@@ -1,5 +1,14 @@
 # Changelog — pdfmd.py
 
+## v3.34.506 — 2026-12-04
+
+Pre-edit state: commit `cbcc854b`. Studio filtered its main-file candidates
+before ranking, then reopened the paths for front matter and other ranking
+inputs. Use the checked file's contents and modification time for those
+inputs. Verify the opened file's identity before reading it. The regression
+replaces a candidate with a link between validation and ranking and detects
+the attempted reopens. The chooser still checks the whole file for UTF-8.
+
 ## v3.34.505 — 2026-12-04
 
 Pre-edit state: commit `983c54c9`. Template preflight stopped examining partials

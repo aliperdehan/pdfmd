@@ -51,7 +51,7 @@ def ranking_for_document(mapping: dict, where: str) -> dict:
     return {key: value for key, value in mapping.items() if key in RANKING_DOCUMENT_KEYS}
 
 
-def ranking_layers(files: list[Path]) -> tuple[list[tuple[str, dict]], set[str]]:
+def ranking_layers(files: list[Path], *, document_options=None, modified=None) -> tuple[list[tuple[str, dict]], set[str]]:
     """The `ranking` mappings in force for these documents, NEAREST FIRST (the order Ranking.from_layers takes): the documents' own
     (front matter, then a metadata file named after the document; the newest document first), then, folder by folder from theirs
     upward, `.pdfmd/ranking.yaml`, the folder's `metadata.yaml`, the folder settings' `options.ranking`; then the per-install
@@ -64,10 +64,13 @@ def ranking_layers(files: list[Path]) -> tuple[list[tuple[str, dict]], set[str]]
     layers: list[tuple[str, dict]] = []
     seen: set[Path] = set()
     shared: list[tuple[str, dict]] = []
-    newest_first = sorted(files, key=lambda file: (-file.stat().st_mtime_ns if file.exists() else 0, file.name.casefold()))
+    if modified is None:
+        modified = {file: file.stat().st_mtime_ns if file.exists() else 0 for file in files}
+    newest_first = sorted(files, key=lambda file: (-modified[file], file.name.casefold()))
     for file in newest_first:
         try:
-            mapping = ranking_of_options(core.frontmatter_pdfmd_options(file))
+            options = core.frontmatter_pdfmd_options(file) if document_options is None else document_options[file]
+            mapping = ranking_of_options(options)
         except UnicodeDecodeError:
             continue
         if mapping is not None:
