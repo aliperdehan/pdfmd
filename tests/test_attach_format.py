@@ -93,6 +93,40 @@ class Format(unittest.TestCase):
             self.assertIn("restore exceeds bundle-max-mb", errors.getvalue())
             self.assertFalse((self.root / "too-large").exists())
 
+    def test_pdf_budget_counts_decoded_attachments_before_layout(self):
+        attachments = {**self.attachments, "unreferenced.bin": b"x" * 8192}
+        pdfmd.write_pdf_attachments(self.pdf, attachments)
+        with mock.patch.object(pdfmd, "config_options", return_value={"bundle-max-mb": 0.004}), \
+                mock.patch("pdfmd_restore.layout_from_source", side_effect=AssertionError("entered restore scratch")), \
+                contextlib.redirect_stderr(io.StringIO()) as errors:
+            self.assertEqual(pdfmd.restore_from_pdf(self.pdf, self.root / "too-large"), 1)
+            self.assertIn("restore exceeds bundle-max-mb", errors.getvalue())
+        self.assertFalse((self.root / "too-large").exists())
+
+    def test_embedded_binary_is_capped_before_scratch_and_restores_its_alias(self):
+        payload = b"\xff\x00" * 256
+        block = pdfmd.render_embedded_file("data.bin", "data.bin", payload)
+        block = block.replace("path: data.bin\n", "path: data.bin\nalso: second.bin\n")
+        source = self.attachments[pdfmd.ATTACH_SOURCE].decode("utf-8") + "\n" + block
+        self.attachments[pdfmd.ATTACH_SOURCE] = source.encode("utf-8")
+        manifest = {**self.manifest, "sha256": pdfmd.sha256_text(source)}
+        with mock.patch.object(pdfmd, "config_options", return_value={"bundle-max-mb": 0.0004}), \
+                mock.patch("pdfmd_restore.mkdtemp", side_effect=AssertionError("created restore scratch")), \
+                contextlib.redirect_stderr(io.StringIO()) as errors:
+            self.assertEqual(self.restore(manifest, "too-large"), 1)
+            self.assertIn("restore exceeds bundle-max-mb", errors.getvalue())
+        with mock.patch.object(pdfmd, "config_options", return_value={"bundle-max-mb": 0.004}):
+            self.assertEqual(self.restore(manifest, "fits"), 0)
+        for name in ("data.bin", "second.bin"):
+            self.assertEqual((self.root / "fits" / name).read_bytes(), payload)
+
+    def test_malformed_manifest_types_are_reported(self):
+        for updates in ({"format": "3"}, {"source": []}, {"extras": ["a.txt"]}, {"layers": []}):
+            with self.subTest(updates=updates), contextlib.redirect_stderr(io.StringIO()) as errors:
+                self.assertEqual(self.restore({**self.manifest, **updates}, "invalid"), 1)
+                self.assertIn("invalid source manifest", errors.getvalue())
+                self.assertFalse((self.root / "invalid").exists())
+
     def test_a_newer_format_is_refused_with_the_versions(self):
         with self.assertRaises(SystemExit) as raised:
             self.restore({**self.manifest, "format": 4, "pdfmd": "9.9.9"}, "out4")

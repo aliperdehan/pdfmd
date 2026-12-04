@@ -291,8 +291,8 @@ def safe_relative_path(name: str) -> str:
     return str(path)
 
 
-def parse_embedded_blocks(text: str, *, kinds=None, file_budget=None) -> list[dict]:
-    """Read the requested kinds. In a bundle, leave an oversized binary payload encoded."""
+def parse_embedded_blocks(text: str, *, kinds=None, file_budget=None, decoded_budget=None) -> list[dict]:
+    """Read the requested kinds, leaving oversized binary payloads encoded."""
     blocks = []
     for match in core.EMBED_BLOCK_RE.finditer(text):
         head, separator, rest = match.group("body").partition("\n\n")
@@ -311,12 +311,15 @@ def parse_embedded_blocks(text: str, *, kinds=None, file_budget=None) -> list[di
         block = {"type": kind, "name": fields.get("name") or "filter.lua", "path": fields.get("path"),
                  "also": also, "declared": fields.get("sha256")}
         binary = fields.get("encoding") == "base64"
-        if binary and kind == "file" and file_budget is not None:
+        budgets = [value for value in (file_budget if kind == "file" else None, decoded_budget) if value is not None]
+        if binary and budgets:
             # b64decode ignores non-alphabet characters. Two or three alphabet characters
             # in the final group encode one or two bytes respectively.
             size = sum(len(chunk[0]) for chunk in re.finditer(r"[A-Za-z0-9+/]+", rest)) * 3 // 4
-            if size > file_budget:
+            if size > min(budgets):
                 blocks.append({**block, "skipped_size": size})
+                if decoded_budget is not None:
+                    break
                 file_budget = 0
                 continue
         source = rest + "\n"
@@ -338,6 +341,12 @@ def parse_embedded_blocks(text: str, *, kinds=None, file_budget=None) -> list[di
             digest = core.sha256_text(source)
         if kind == "file" and file_budget is not None:
             file_budget -= len(data)
+        if decoded_budget is not None:
+            size = len(data if data is not None else source.encode("utf-8"))
+            if size > decoded_budget:
+                blocks.append({**block, "skipped_size": size})
+                break
+            decoded_budget -= size
         blocks.append({**block, "source": source, "bytes": data, "sha256": digest})
     return blocks
 
@@ -394,7 +403,7 @@ def split_preamble_parts(preamble_text: str, record: list) -> list[tuple[str, st
 
 
 def unpack_assembled(path: Path, out_dir: Path | None, slim: bool = False, *, portable_names: bool = False,
-                     check_bytes=None) -> int:
+                     check_bytes=None, parsed_blocks=None, file_entries=None) -> int:
     """--unpack: write what an assembled file embeds back out as files, and
     check each embedded filter's hash. Never overwrites. With ``slim`` it
     then rewrites the file itself without what was unpacked -- the original
@@ -425,7 +434,7 @@ def unpack_assembled(path: Path, out_dir: Path | None, slim: bool = False, *, po
     def payload_basename(name: str) -> str:
         return PurePosixPath(name.replace("\\", "/")).name if portable_names else Path(name).name
 
-    all_blocks = parse_embedded_blocks(text)
+    all_blocks = parse_embedded_blocks(text) if parsed_blocks is None else parsed_blocks
     blocks = [block for block in all_blocks if block["type"] == "lua-filter"]
     data_blocks = [block for block in all_blocks if block["type"] in ("bibliography", "csl")]
     history_blocks = [block for block in all_blocks if block["type"] == "hst"]
@@ -439,6 +448,8 @@ def unpack_assembled(path: Path, out_dir: Path | None, slim: bool = False, *, po
         for place in [block["path"] or block["name"], *block.get("also", [])]:
             name = unique(core.block_relative_path(place))
             files[name] = block["bytes"] if block.get("bytes") is not None else block["source"]
+            if file_entries is not None:
+                file_entries.add(name)
             notes.append(f"FILE      {name}  ({state})")
     for block in history_blocks:
         name = unique(payload_basename(block["name"]) or f"{path.stem}.hst")

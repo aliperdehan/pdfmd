@@ -1,4 +1,5 @@
 # Design: trust and security (draft 1, public-safe body)
+True as of pdfmd 3.34.495 (2026-12-04; decoded restore budgets and manifest validation).
 True as of pdfmd 3.34.494 (2026-12-04; cache record checks at each write or prune).
 True as of pdfmd 3.34.491 (2026-12-04; CSV path permission and sheet-map validation).
 True as of pdfmd 3.34.492 (2026-12-04; project Office profile permissions).
@@ -77,9 +78,12 @@ records and base64 overhead are outside it. The attachment pass checks
 embedded binary file sizes before decoding them. It omits out-of-root image references before
 hashing, including symlinks, and reports skipped names in one `attachment-outside` note.
 embedded binary file sizes before decoding them.
-The restore cap uses the same setting and measures all restored output bytes,
-including the source and each additional destination named by `also:`.
-Restore checks the intermediate unpack plan before materialising its payload.
+The restore cap uses the same setting for decoded PDF attachments,
+embedded payloads and all restored output bytes. Decoded inputs are checked
+before the restore scratch directory is created. The unpack and output plans
+include each additional destination named by `also:`. Restoring a binary
+block preserves its bytes and aliases. Restore validates source manifest
+fields before using them.
 Project bundle collection checks where file links resolve before reading them.
 
 The table measurement reader checks the same confined regular-file rule in

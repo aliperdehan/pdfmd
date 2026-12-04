@@ -209,8 +209,18 @@ def restore_from_pdf(pdf_path: Path, out_dir: Path | None, list_only: bool = Fal
         raise SystemExit("--restore needs pypdf (pip install pypdf)")
     if not pdf_path.is_file():
         raise SystemExit(f"{pdf_path}: no such file")
+    limit = core.bundle_limit_bytes(pdf_path, [])
+    remaining = limit
+
+    def check_attachments(items):
+        nonlocal remaining
+        check_restore_bytes(items, remaining)
+        remaining -= sum(map(len, items))
+
     try:
-        attachments = core.read_pdf_attachments(pdf_path)
+        attachments = core.read_pdf_attachments(pdf_path, check_bytes=check_attachments)
+    except RestoreSizeError:
+        return restore_size_refusal(pdf_path, limit)
     except Exception as error:  # noqa: BLE001
         raise SystemExit(f"{core.display_path(pdf_path)}: not readable as a PDF ({error})")
     odf_name = next((name for name in sorted(attachments)
@@ -221,11 +231,6 @@ def restore_from_pdf(pdf_path: Path, out_dir: Path | None, list_only: bool = Fal
             print(f"ODF       {odf_name}  ({len(attachments[odf_name])} bytes; LibreOffice opens this PDF as it)")
             if list_only:
                 return 0
-            limit = core.bundle_limit_bytes(pdf_path, [])
-            try:
-                check_restore_bytes((attachments[odf_name],), limit)
-            except RestoreSizeError:
-                return restore_size_refusal(pdf_path, limit)
             target = restore_root(pdf_path, out_dir)
             destination = restore_destination(target, f"{pdf_path.stem}.{odf_name[9:]}")
             if destination.exists():
@@ -242,19 +247,89 @@ def restore_from_pdf(pdf_path: Path, out_dir: Path | None, list_only: bool = Fal
     return restore_attachments(pdf_path, attachments, out_dir, list_only, odf_name, single)
 
 
+def read_source_manifest(pdf_path, attachments):
+    """Reject malformed fields before path, layout or attachment handling."""
+    def require(condition, field):
+        if not condition:
+            raise ValueError(f"invalid {field}")
+
+    try:
+        manifest = json.loads(attachments[core.ATTACH_MANIFEST].decode("utf-8"))
+        require(isinstance(manifest, dict), "mapping")
+        require(type(manifest.get("format", 0)) is int, "format")
+        for key in ("name", "source", "sha256", "front_matter_text"):
+            if key in manifest:
+                allow_none = key in ("sha256", "front_matter_text")
+                require(isinstance(manifest[key], str) or (allow_none and manifest[key] is None), key)
+        for key in ("layout", "chunks", "images", "extras"):
+            entries = manifest.get(key)
+            if entries is None:
+                continue
+            require(isinstance(entries, list), key)
+            for entry in entries:
+                require(isinstance(entry, dict) and isinstance(entry.get("path"), str), key)
+                if key == "layout":
+                    require(isinstance(entry.get("kind"), str), "layout kind")
+                if key == "chunks":
+                    require(type(entry.get("lines")) is int and entry["lines"] >= 0
+                            and type(entry.get("lead", 0)) is int and entry.get("lead", 0) >= 0
+                            and isinstance(entry.get("head", ""), str), "chunk layout")
+                if key == "extras" and "size" in entry:
+                    require(type(entry.get("size")) is int and entry["size"] >= 0, "extra size")
+        for key in ("bibliography", "csl_left", "data_files", "chain"):
+            items = manifest.get(key)
+            if items is not None:
+                require(isinstance(items, list) and all(isinstance(item, str) for item in items), key)
+        for key in ("layers", "metadata_texts", "private_excerpts", "requirements"):
+            if manifest.get(key) is not None:
+                require(isinstance(manifest[key], dict), key)
+        if (layers := manifest.get("layers")) and layers.get("options") is not None:
+            require(isinstance(layers["options"], dict), "layer options")
+        require(all(isinstance(value, str) for value in (manifest.get("metadata_texts") or {}).values()),
+                "metadata source")
+        requirements = manifest.get("requirements") or {}
+        for key in ("fonts", "tex"):
+            if requirements.get(key) is not None:
+                require(isinstance(requirements[key], list), f"{key} requirements")
+        require(all(isinstance(font, str) for font in requirements.get("fonts") or []), "font requirement")
+        require(all(isinstance(item, dict) and isinstance(item.get("kind"), str) and isinstance(item.get("name"), str)
+                    for item in requirements.get("tex") or []), "TeX requirement")
+        for key in ("producer", "texlive", "platform", "created"):
+            if requirements.get(key) is not None:
+                require(isinstance(requirements[key], str), f"{key} requirement")
+        if (kits := manifest.get("kits")) is not None:
+            require(isinstance(kits, list), "kits")
+            require(all(isinstance(kit, dict) and isinstance(kit.get("name"), str)
+                        and isinstance(kit.get("carried", []), (list, type(None))) for kit in kits), "kit entry")
+        if isinstance(stripped := manifest.get("comments_stripped"), list):
+            require(all(isinstance(kind, str) for kind in stripped), "stripped comment kinds")
+        return manifest
+    except (KeyError, ValueError, UnicodeError, RecursionError) as error:
+        emit("error", "restore-manifest-invalid",
+             f"ERROR  {core.display_path(pdf_path)}: invalid source manifest ({error}); restore refused",
+             file=sys.stderr, source=pdf_path)
+        return None
+
+
 def restore_attachments(pdf_path: Path, attachments: dict[str, bytes], out_dir: Path | None, list_only: bool,
                         odf_name: str | None = None, single: bool = False) -> int:
     """The part of --restore that does not care where the source came from: a PDF's attachments or a Markdown file's
     kept source (``pdf_path`` is that file). ``single``: the source as the one file it is (`--edit`), not split back
     into the files it was made from: the text with its embedded metadata, preamble, text files, bibliography and style,
     and beside it the files that are not part of the text (a package, files in sibling folders, pictures)."""
-    with restore_chain(json.loads(attachments[core.ATTACH_MANIFEST].decode("utf-8"))):
-        return restore_attachments_in_place(pdf_path, attachments, out_dir, list_only, odf_name, single)
+    manifest = read_source_manifest(pdf_path, attachments)
+    if manifest is None:
+        return 1
+    with restore_chain(manifest):
+        return restore_attachments_in_place(pdf_path, attachments, out_dir, list_only, odf_name, single, manifest=manifest)
 
 
 def restore_attachments_in_place(pdf_path: Path, attachments: dict[str, bytes], out_dir: Path | None, list_only: bool,
-                                 odf_name: str | None = None, single: bool = False) -> int:
-    manifest = json.loads(attachments[core.ATTACH_MANIFEST].decode("utf-8"))
+                                 odf_name: str | None = None, single: bool = False, *, manifest=None) -> int:
+    if manifest is None:
+        manifest = read_source_manifest(pdf_path, attachments)
+        if manifest is None:
+            return 1
     if manifest.get("format", 0) > core.ATTACH_FORMAT:
         raise SystemExit(f"{core.display_path(pdf_path)} was made by a newer pdfmd (pdfmd {manifest.get('pdfmd', '?')}, attachment "
                          f"format {manifest.get('format')}; this pdfmd {core.PDFMD_VERSION} reads up to {core.ATTACH_FORMAT}); "
@@ -266,6 +341,11 @@ def restore_attachments_in_place(pdf_path: Path, attachments: dict[str, bytes], 
         return 1
     is_pdf = pdf_path.suffix.lower() == ".pdf"
     merged = attachments.get(manifest.get("source", core.ATTACH_SOURCE), b"").decode("utf-8")
+    limit = core.bundle_limit_bytes(pdf_path, [])
+    try:
+        blocks = restore_embedded_blocks(merged, limit)
+    except RestoreSizeError:
+        return restore_size_refusal(pdf_path, limit)
     status = 0
     if core.sha256_text(merged) != manifest.get("sha256"):
         emit("warning", None, "WARN  the attached source does not match its recorded hash (edited since it was attached)",
@@ -274,7 +354,7 @@ def restore_attachments_in_place(pdf_path: Path, attachments: dict[str, bytes], 
     chunks = manifest.get("chunks") or []
     print(f"SOURCE    {manifest.get('name', '?')}  (pdfmd {manifest.get('pdfmd', '?')}, "
           f"{len(chunks)} file{'s' if len(chunks) != 1 else ''}, "
-          f"{core.held_comments_note(manifest, merged)})")
+          f"{core.held_comments_note(manifest, merged, parsed_blocks=blocks)})")
     for line in manifest.get("bibliography") or []:
         print(f"          bibliography {line}")
     if manifest.get("csl_left"):
@@ -308,17 +388,16 @@ def restore_attachments_in_place(pdf_path: Path, attachments: dict[str, bytes], 
               + (f" and {len(absent) - 3} more (--verbose)" if len(absent) > 3 else ""))
     for item in extras:
         if not compact:
-            print(f"FILE      {item['path']}  ({item['size']} bytes{', from ' + ('a kit' if item.get('from') == 'kit' else 'a TeX tree') if item.get('from') else ''})")
+            print(f"FILE      {item['path']}  ({item.get('size', '?')} bytes{', from ' + ('a kit' if item.get('from') == 'kit' else 'a TeX tree') if item.get('from') else ''})")
     if list_only:
         return status
     main_name = restore_target_name(manifest.get("name", "")) or PurePosixPath("document.md")
     target = restore_root(pdf_path, out_dir)
-    limit = core.bundle_limit_bytes(pdf_path, [])
     try:
         files: dict[str, str | bytes] = (
             {str(main_name): core.with_location_markers(merged)} if single else layout_from_source(
                 core.strip_location_markers(merged), manifest, main_name,
-                core.sha256_text(merged) == manifest.get("sha256"), byte_limit=limit))
+                core.sha256_text(merged) == manifest.get("sha256"), byte_limit=limit, parsed_blocks=blocks))
     except RestoreSizeError:
         return restore_size_refusal(pdf_path, limit)
     for item in extras:
@@ -563,12 +642,21 @@ def assembled_origin(text: str) -> dict:
     return origin if isinstance(origin, dict) else {}
 
 
+def restore_embedded_blocks(merged, limit):
+    blocks = core.parse_embedded_blocks(merged, decoded_budget=limit)
+    if any("skipped_size" in block for block in blocks):
+        raise RestoreSizeError
+    return blocks
+
+
 def layout_from_source(merged: str, manifest: dict, main_name: PurePosixPath,
-                       unedited: bool | None = None, *, byte_limit=None) -> dict[str, str | bytes]:
+                       unedited: bool | None = None, *, byte_limit=None, parsed_blocks=None) -> dict[str, str | bytes]:
     """The files of the original layout, as {relative path: text}, from the
     attached assembled text: --unpack --slim does the splitting of the embedded
     metadata, preamble, filters and bibliography; the manifest says where each
     sat, where a part began, and what a part's own front matter was."""
+    clean = core.strip_location_markers(merged)
+    blocks = restore_embedded_blocks(clean, byte_limit) if parsed_blocks is None else parsed_blocks
     origin = assembled_origin(merged)
     work = Path(mkdtemp(prefix="pdfmd-restore-"))
     try:
@@ -580,29 +668,29 @@ def layout_from_source(merged: str, manifest: dict, main_name: PurePosixPath,
             if byte_limit is not None:
                 check_restore_bytes(contents, byte_limit)
 
+        file_entries: set[str] = set()
         with contextlib.redirect_stdout(io.StringIO()):
-            core.unpack_assembled(assembled, unpacked, slim=True, portable_names=True, check_bytes=check_bytes)
+            core.unpack_assembled(assembled, unpacked, slim=True, portable_names=True, check_bytes=check_bytes,
+                                  parsed_blocks=blocks, file_entries=file_entries)
         text = assembled.read_text(encoding="utf-8")
         found = {}
         if unpacked.is_dir():
             for item in sorted(unpacked.rglob("*")):
-                if item.is_file():
-                    found[item.relative_to(unpacked).as_posix()] = item.read_text(encoding="utf-8")
+                name = item.relative_to(unpacked).as_posix()
+                if name not in file_entries and item.is_file():
+                    found[name] = item.read_text(encoding="utf-8")
     finally:
         shutil.rmtree(work, ignore_errors=True)
     # the text files the source holds as `type: file` blocks come back at their own paths (not under NAME.unpacked/)
     placed: dict[str, str | bytes] = {}
-    block_names: set[str] = set()
-    for block in core.parse_embedded_blocks(merged):
+    for block in blocks:
         if block["type"] != "file":
             continue
         data = block["bytes"] if block.get("bytes") is not None else block["source"].encode("utf-8")
         for place in [block["path"] or block["name"], *block.get("also", [])]:
-            block_names.add(core.block_relative_path(place))
             where = restore_target_name(place)
             if where is not None:
                 placed[str(where)] = data
-    found = {name: content for name, content in found.items() if name not in block_names}
     layout = [dict(entry) for entry in manifest.get("layout") or []]
     metadata_entries = [entry for entry in layout if entry["kind"] == "metadata"]
     if not metadata_entries:

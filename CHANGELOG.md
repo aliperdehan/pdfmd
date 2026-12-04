@@ -1,5 +1,15 @@
 # Changelog — pdfmd.py
 
+## v3.34.495 — 2026-12-04
+
+Pre-edit state: commit `d938cc21`. The final restore budget did not cover decoded
+inputs before restore scratch was created. Apply the same limit to decoded PDF
+attachments and embedded blocks and keep the cap on every planned output. Carry
+binary file blocks and their aliases as bytes without reopening their scratch
+copies as text. Invalid manifest fields produce `restore-manifest-invalid`.
+Tests cover oversized decoded attachments, preflight before scratch creation,
+a binary alias and invalid manifest types.
+
 ## v3.34.494 — 2026-12-04
 
 Pre-edit state: commit `ee1edb37`. A link replaced after the build-record preflight

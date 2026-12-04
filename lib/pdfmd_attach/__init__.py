@@ -716,7 +716,7 @@ def attachment_manifest(md_path: Path, parts: list[Path], plan: "core.EmbedPlan 
             **({"front_matter_text": front_text} if front_text else {})}
 
 
-def held_comments_note(manifest: dict, merged: str) -> str:
+def held_comments_note(manifest: dict, merged: str, *, parsed_blocks=None) -> str:
     """`comments_note` for the kinds of source the attached text holds (v3.33.48). The manifest's `comments_stripped` is the
     policy, every kind for --strip-comments; the note names only what is there: the Markdown always, the metadata when there is
     front matter or a metadata file, a preamble file, and the bibliography and CSL the text carries as blocks."""
@@ -724,7 +724,9 @@ def held_comments_note(manifest: dict, merged: str) -> str:
     if not isinstance(stripped, list):
         return core.comments_note(manifest)
     layout = {item.get("kind") for item in manifest.get("layout") or []}
-    blocks = {block["type"] for block in core.parse_embedded_blocks(merged, kinds={"bibliography", "csl"})}
+    if parsed_blocks is None:
+        parsed_blocks = core.parse_embedded_blocks(merged, kinds={"bibliography", "csl"})
+    blocks = {block["type"] for block in parsed_blocks}
     held = {"markdown", *(kind for kind in ("bibliography", "csl") if kind in blocks)}
     if "metadata" in layout or any(chunk.get("front_matter") for chunk in manifest.get("chunks") or []):
         held.add("metadata")
@@ -819,7 +821,7 @@ def write_pdf_attachments(pdf_path: Path, files: dict[str, bytes]) -> None:
         pypdf_logger.setLevel(previous_level)
 
 
-def read_pdf_attachments(pdf_path: Path) -> dict[str, bytes]:
+def read_pdf_attachments(pdf_path: Path, *, check_bytes=None) -> dict[str, bytes]:
     pypdf_logger = logging.getLogger("pypdf")
     previous_level = pypdf_logger.level
     pypdf_logger.setLevel(logging.ERROR)
@@ -827,8 +829,13 @@ def read_pdf_attachments(pdf_path: Path) -> dict[str, bytes]:
         with warnings.catch_warnings():
             warnings.simplefilter("ignore")
             reader = core.pypdf.PdfReader(pdf_path)
-            return {name: b"".join(items) if len(items) > 1 else items[0]
-                    for name, items in reader.attachments.items() if items}
+            files = {}
+            for name, items in reader.attachments.items():
+                if items:
+                    if check_bytes is not None:
+                        check_bytes(items)
+                    files[name] = b"".join(items) if len(items) > 1 else items[0]
+            return files
     finally:
         pypdf_logger.setLevel(previous_level)
 

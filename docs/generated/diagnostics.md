@@ -56,6 +56,7 @@ Literal IDs in diagnostic calls and the Lua warning bridge.
 | `profile-ignored-in-document` | [lib/pdfmd_profile/__init__.py](../../lib/pdfmd_profile/__init__.py) |
 | `project-template-symlink` | [lib/pdfmd_config/project_styles.py](../../lib/pdfmd_config/project_styles.py) |
 | `restore-bundle-size` | [lib/pdfmd_restore/__init__.py](../../lib/pdfmd_restore/__init__.py) |
+| `restore-manifest-invalid` | [lib/pdfmd_restore/__init__.py](../../lib/pdfmd_restore/__init__.py) |
 | `restore-resource-data` | [lib/pdfmd_restore/__init__.py](../../lib/pdfmd_restore/__init__.py) |
 | `rst-code-options` | [lib/pdfmd_rst/__init__.py](../../lib/pdfmd_rst/__init__.py) |
 | `rst-empty-directive` | [lib/pdfmd_rst/__init__.py](../../lib/pdfmd_rst/__init__.py) |

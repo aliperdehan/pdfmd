@@ -1236,9 +1236,11 @@ including kit files, embedded file blocks and the attached template. It excludes
 the source text, manifest, excerpt records and base64 overhead. Kit files are
 counted before project bundle files. Oversized embedded binary payloads are
 checked before decoding for attachment. Over the cap bundle files are omitted
-with a warning. `--restore` uses the same setting to cap the total bytes of
-all restored files, including the source and each `also:` output. The restore
-refuses an oversized set before writing to its destination. It checks each
+with a warning. `--restore` checks decoded PDF attachment bytes and embedded
+payloads against the same setting before creating restore scratch files. It
+also checks the total bytes of all restored files, including the source and
+each `also:` output, before writing to the destination. A malformed source
+manifest is reported as `restore-manifest-invalid`. It checks each
 hash and refuses to overwrite an existing file. With it a restored
 folder builds the same PDF text as the original (checked on a parts report).
 (v3.22.5) A stored text file is read in turn for the files it points at (a
