@@ -1,4 +1,5 @@
 # Design: the documentation programme and the road to 4.0 (draft 1, public-safe body)
+True as of pdfmd 3.34.528a (2026-12-05, D224 Git listing cap).
 True as of pdfmd 3.34.508a (2026-12-04; contain generated reference source reads).
 True as of pdfmd 3.34.488 (2026-12-04; generated reference reads and destinations).
 True as of pdfmd 3.34.463 (2026-12-04; first generated reference).
@@ -24,7 +25,9 @@ History: notes entries 3dg (programme), 3di UPDATE 4 and 3dl (the docs wishes an
 - `python3 scripts/gen_reference.py --write` generates the [reference index](../generated/README.md)
   and its pages from the argument parser, setup and option inventories, help topics and named
   diagnostic calls. `--check` compares page bytes and runs in `tests/test_gen_reference.py`.
-  Developer-side reads use a fixed 8 MiB per-file ceiling. The generator ignores Git
+  Developer-side reads use a fixed 8 MiB per-file ceiling. The Git tracked-file
+  listing is streamed and defaults to 50,000 entries. Pass `--max-tracked-files N`
+  to raise the cap. The generator ignores Git
   environment overrides, confines source reads to the checkout and refuses
   symlinked output folders and pages. Malformed Python diagnostics name the
   source in the generator's error.

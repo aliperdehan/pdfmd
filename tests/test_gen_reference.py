@@ -2,7 +2,9 @@
 from __future__ import annotations
 
 import argparse
+import io
 import os
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -22,6 +24,14 @@ from scripts import gen_reference as reference  # noqa: E402
 
 BASELINE = Path(__file__).with_name("generated_gaps.txt")
 BASELINE_COUNT = 98
+
+
+def git_listing(*paths):
+    process = mock.MagicMock()
+    process.stdout = io.BytesIO(b"".join(path.encode("utf-8") + b"\0" for path in paths))
+    process.wait.return_value = 0
+    process.__enter__.return_value = process
+    return process
 
 
 class GeneratedReference(unittest.TestCase):
@@ -121,6 +131,29 @@ emit("warning", dynamic, "computed")
                         self.assertEqual(reference.main(), 1)
                     self.assertEqual(original.read_bytes(), b"original\n")
 
+    @unittest.skipUnless(shutil.which("git"), "needs Git")
+    def test_tracked_file_limit_is_adjustable_and_gives_a_one_line_hint(self):
+        command = [sys.executable, str(ROOT / "scripts" / "gen_reference.py"), "--check", "--max-tracked-files"]
+        done = subprocess.run([*command, "1"], cwd=ROOT, capture_output=True, encoding="utf-8", timeout=30)
+        self.assertEqual(done.returncode, 1, done.stdout + done.stderr)
+        self.assertEqual(len(done.stderr.splitlines()), 1)
+        self.assertIn("Raise it with --max-tracked-files N", done.stderr)
+        done = subprocess.run([*command, "50000"], cwd=ROOT, capture_output=True, encoding="utf-8", timeout=30)
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+
+    def test_tracked_file_limit_includes_non_reference_files_and_stops_git(self):
+        for limit, exceeds in ((1, True), (2, False), (3, False)):
+            with self.subTest(limit=limit):
+                process = git_listing("README.md", "unrelated.bin")
+                with mock.patch.object(reference.subprocess, "Popen", return_value=process):
+                    if exceeds:
+                        with self.assertRaisesRegex(ValueError, "tracked file listing exceeds 1"):
+                            reference.tracked_paths(ROOT, limit)
+                        process.kill.assert_called_once()
+                    else:
+                        self.assertEqual(reference.tracked_paths(ROOT, limit), ["README.md", "unrelated.bin"])
+                        process.kill.assert_not_called()
+
     def test_tracked_source_resolving_outside_the_checkout_is_refused(self):
         with tempfile.TemporaryDirectory() as scratch:
             parent = Path(scratch)
@@ -132,7 +165,7 @@ emit("warning", dynamic, "computed")
                 (root / "README.md").symlink_to(outside)
             except OSError as error:
                 self.skipTest(f"symlinks unavailable: {error}")
-            with mock.patch.object(reference.subprocess, "check_output", return_value=b"README.md\0"), \
+            with mock.patch.object(reference.subprocess, "Popen", return_value=git_listing("README.md")), \
                     self.assertRaisesRegex(ValueError, "source resolves outside the checkout"):
                 list(reference.tracked_sources(root))
 
@@ -151,7 +184,7 @@ emit("warning", dynamic, "computed")
             source.parent.mkdir(parents=True)
             source.write_text("fixture", encoding="utf-8")
             with mock.patch.dict(os.environ, {"GIT_INDEX_FILE": "unexpected", "GIT_CONFIG_COUNT": "4"}), \
-                    mock.patch.object(reference.subprocess, "check_output", return_value=path.encode("utf-8") + b"\0") as git:
+                    mock.patch.object(reference.subprocess, "Popen", side_effect=lambda *a, **kw: git_listing(path)) as git:
                 self.assertEqual(list(reference.tracked_sources(root)), [("Design", path, "fixture")])
                 self.assertFalse([key for key in git.call_args.kwargs["env"] if key.startswith("GIT_")])
                 source.write_text("test input exceeds a probe cap", encoding="utf-8")

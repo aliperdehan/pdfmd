@@ -1,5 +1,13 @@
 # Changelog — pdfmd.py
 
+## v3.34.528a — 2026-12-05
+
+Pre-edit state: commit `a5942daf`. D224 bounds the offline reference generator's
+Git listing. Stream NUL-delimited paths, stop Git on the first excess entry, and
+name `--max-tracked-files N` in the one-line refusal. The default is 50,000
+entries. Tests cover the CLI and the boundary, including tracked files outside
+the reference corpus. The development script changes no shipped code.
+
 ## v3.34.528 — 2026-12-05
 
 Pre-edit state: commit `fc9a4537`. D224 preserves explicitly disabled reader

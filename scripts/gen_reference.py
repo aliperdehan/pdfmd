@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import argparse
 import ast
+import io
 from collections import defaultdict
 from contextlib import contextmanager
 import locale
@@ -24,6 +25,7 @@ GUIDES = {"README.md": "README", "docs/reference.md": "docs/reference.md", "docs
 WORDS = re.compile(r"[\w-]+(?:\.[\w-]+)*")
 # Bound developer-side reads independently of pdfmd's conversion settings.
 MAX_SOURCE_BYTES = 8 * 1024 * 1024
+MAX_TRACKED_FILES = 50000
 
 
 def name_of(node):
@@ -75,14 +77,40 @@ def source_kind(path):
     return None
 
 
-def tracked_sources(root):
+def tracked_paths(root, limit):
+    """Read NUL-delimited paths in chunks and stop Git at the first excess entry."""
+    environment = {key: value for key, value in os.environ.items() if not key.startswith("GIT_")}
+    command = ["git", "ls-files", "-z"]
+    count = 0
+    paths = set()
+    fragment = bytearray()
+    with subprocess.Popen(command, cwd=root, env=environment, stdout=subprocess.PIPE) as git:
+        try:
+            while chunk := git.stdout.read1(io.DEFAULT_BUFFER_SIZE):
+                rows = chunk.split(b"\0")
+                fragment.extend(rows[0])
+                if len(rows) == 1:
+                    continue
+                for row in (fragment, *rows[1:-1]):
+                    count += 1
+                    if count > limit:
+                        raise ValueError(f"tracked file listing exceeds {limit} entries. "
+                                         "Raise it with --max-tracked-files N.")
+                    paths.add(row.decode("utf-8"))
+                fragment = bytearray(rows[-1])
+        except BaseException:
+            git.kill()
+            raise
+        if status := git.wait():
+            raise subprocess.CalledProcessError(status, command)
+    if fragment:
+        raise ValueError("Git returned an unterminated tracked path")
+    return sorted(paths)
+
+
+def tracked_sources(root, max_tracked_files=MAX_TRACKED_FILES):
     # Worktree contents of tracked paths, including newly staged source files.
-    environment = {**os.environ}
-    for key in os.environ:
-        if key.startswith("GIT_"):
-            environment.pop(key)
-    tracked = subprocess.check_output(["git", "ls-files", "-z"], cwd=root, env=environment).decode("utf-8")
-    for path in sorted(set(tracked.split("\0"))):
+    for path in tracked_paths(root, max_tracked_files):
         if (kind := source_kind(path)) and (source := root / path).is_file():
             yield kind, path, bounded_bytes(source, root=root).decode("utf-8")
 
@@ -282,7 +310,7 @@ def reference_environment():
                 os.environ[key] = value
 
 
-def generate():
+def generate(max_tracked_files=MAX_TRACKED_FILES):
     with reference_environment():
         sys.path.insert(0, str(ROOT))
         import pdfmd
@@ -315,7 +343,7 @@ def generate():
         for ident, name in LUA_WARNING_FILTERS.items():
             diagnostics[ident].add(f"lib/pdfmd_lua/{name}")
         return render(parser, settings_for(pdfmd.NO_AUTO_KINDS), inventory.FLAGS, inventory.OPTIONS,
-                      inventory.REASONS, topics, help_text, diagnostics, tracked_sources(ROOT))
+                      inventory.REASONS, topics, help_text, diagnostics, tracked_sources(ROOT, max_tracked_files))
 
 
 def stale_pages(folder, pages):
@@ -353,9 +381,13 @@ def main():
     mode = parser.add_mutually_exclusive_group(required=True)
     mode.add_argument("--write", action="store_true", help="regenerate the Markdown pages")
     mode.add_argument("--check", action="store_true", help="check the pages without writing")
+    parser.add_argument("--max-tracked-files", type=int, default=MAX_TRACKED_FILES, metavar="N",
+                        help=f"stop after N entries in the Git tracked-file listing (default {MAX_TRACKED_FILES})")
     args = parser.parse_args()
+    if args.max_tracked_files < 1:
+        parser.error("--max-tracked-files must be positive")
     try:
-        pages, _ = generate()
+        pages, _ = generate(args.max_tracked_files)
         if args.write:
             write_pages(OUTPUT, pages)
             stale = {path.name for path in OUTPUT.iterdir()} - pages.keys()
