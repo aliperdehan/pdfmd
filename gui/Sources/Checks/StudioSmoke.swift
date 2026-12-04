@@ -85,7 +85,7 @@ enum StudioSmoke {
         _ = js(page(), "document.querySelector(\"a[href$='#the-end']\").click()")
         spin(0.6)
         check("an anchor link scrolls the preview", ((js(page(), "window.scrollY") as? Double) ?? 0) > 1000)
-        check("and it is still the same page", page().web.url?.pathExtension == "html" && page().web.url?.path.contains("/preview/") == true, page().web.url?.absoluteString ?? "nil")
+        check("and it is still the same page", page().web.url?.path == s.lastOutput?.file?.path, page().web.url?.absoluteString ?? "nil")
 
         // following the text's scrolling
         _ = js(page(), "window.scrollTo(0, 0)")
@@ -137,9 +137,17 @@ enum StudioSmoke {
         guard let doc2 = Smoke.open(second), let c2 = doc2.controller else { print("FAIL open 2"); exit(1) }
         check("startupWindow = 1 opens the studio", c2.studio.isShown)
         check("and it renders", PDFSmoke.wait(20) { c2.studio.renders >= 1 && c2.studio.pane?.html.loads ?? 0 >= 1 })
-        c2.studio.hide()
-
-        doc2.close(); doc.close()
+        let firstCache = s.previewCache.directory.path
+        let secondCache = c2.studio.previewCache.directory.path
+        check("each editor owns a separate preview directory", firstCache != secondCache && fm.fileExists(atPath: firstCache) && fm.fileExists(atPath: secondCache))
+        c2.studio.render()
+        check("a render is in flight at close", c2.studio.rendering)
+        doc2.close()
+        check("closing one editor clears only its preview directory", !fm.fileExists(atPath: secondCache) && fm.fileExists(atPath: firstCache))
+        check("a late render cannot recreate the closed editor's preview directory",
+              PDFSmoke.wait(20) { !c2.studio.rendering } && !fm.fileExists(atPath: secondCache))
+        doc.close()
+        check("closing the other editor clears its preview directory", !fm.fileExists(atPath: firstCache))
         print(failures == 0 ? "STUDIO SMOKE OK" : "STUDIO SMOKE FAILED (\(failures))")
         exit(failures == 0 ? 0 : 1)
     }

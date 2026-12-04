@@ -415,6 +415,7 @@ final class EditorWindowController: NSWindowController, NSMenuItemValidation {
         builder.owner = self
         exporter.owner = self
         studio.owner = self
+        NotificationCenter.default.addObserver(self, selector: #selector(closeStudio(_:)), name: NSWindow.willCloseNotification, object: window)
         NotificationCenter.default.addObserver(forName: NSText.didChangeNotification, object: parts.textView, queue: .main) { [weak self] _ in
             self?.builder.textEdited()
             self?.exporter.textEdited()
@@ -423,6 +424,8 @@ final class EditorWindowController: NSWindowController, NSMenuItemValidation {
     }
 
     deinit { NotificationCenter.default.removeObserver(self) }
+
+    @objc private func closeStudio(_ notification: Notification) { studio.close() }
 
     /// A setting was changed in the Preferences window: apply what can be applied to this open window (the text engine cannot).
     @objc func settingsChanged() {

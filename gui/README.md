@@ -44,7 +44,8 @@ this is **not tested yet** in this alpha.
   changeable. No preview; no pdfmd build.
 - Line numbers in the margin (View > Hide/Show Line Numbers, ⌥⌘N; setting `lineNumbers`): only the visible lines are numbered, a wrapped line once,
   the caret's line at full strength. The number of the first visible line is counted from an anchor kept between draws, so
-  scrolling and typing never count from the top again. Width, size, opacity and padding are settings (`lineNumber*`).
+  scrolling and typing never count from the top again. CRLF and stray CR each advance
+  the ruler by one line. Width, size, opacity and padding are settings (`lineNumber*`).
 
 - A PDF viewer (0.2.0), opened by File > Open, by `pdfmdedit FILE.pdf` and by Open With (the app is only an "Alternate" handler of
   PDFs, so Preview keeps its place): PDFKit, pages one below the other, a sidebar (⌥⌘T shows or hides it) with the page thumbnails (⌥⌘2) or the table of contents (⌥⌘3, the PDF's outline as a tree that follows the page being read; a segmented control at its top does the same), a divider that is easy to catch (`pdfDividerGrabPt`), that resizes the thumbnails with it and that a double click (or View > Reset Sidebar Width) sets back to the default width, a file that changes on disk is shown again by itself (View > Reload Automatically turns that off: the window then says "file changed" and View > Reload, ⌘R, does it), zoom (⌘= ⌘- ⌘0, ⌘9 fit page,
@@ -118,7 +119,8 @@ top chooses HTML or PDF (View > Preview as HTML / PDF). *HTML* is made by pandoc
 (about 0.15 s for a page; `pdfmd -t html` takes 3 s and a PDF 20 s), after the typing has paused (`studioPreviewDelayMs`), and it scrolls to the same
 fraction of the page as the text (`studioFollow`). It is a preview: pandoc's own Markdown, not pdfmd's defaults, filters or fonts (`htmlPreviewArguments`
 adds pandoc words, `htmlPreviewCSS` a style sheet); math is MathML, scripts in the text do not run, pictures beside the document load. A pandoc
-error shows in the pane's status line and the old page stays. *PDF* shows the last build: ⌘R builds, and while the pane is open the PDF appears in it
+error shows in the pane's status line and the old page stays. Each window’s temporary
+preview files are removed when it closes, including when a render is still running. *PDF* shows the last build: ⌘R builds, and while the pane is open the PDF appears in it
 instead of a window of its own. `startupWindow` = 1 (Settings > Studio) opens every new editor window as a studio; the plain editor stays the default,
 because the studio costs a pandoc run after every pause in the typing.
 

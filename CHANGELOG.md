@@ -1,5 +1,14 @@
 # Changelog — pdfmd.py
 
+## v3.34.459 — 2026-12-04
+
+Pre-edit state: commit `fa63a8f1`. Preview renders shared persistent filenames
+and left files behind when the window closed. Give each editor window its own
+temporary directory. Closing the window removes it and prevents pending renders
+from recreating it. The ruler counts CRLF pairs and stray CRs as single breaks.
+The Swift build completed. Headless regressions exercise cache closure and mixed
+line endings. The in-app assertions are in `--smoke-studio` and `--smoke-prefs`.
+
 ## v3.34.458 — 2026-12-04
 
 Pre-edit state: commit `4c71e384`. Studio omitted the title block and only told

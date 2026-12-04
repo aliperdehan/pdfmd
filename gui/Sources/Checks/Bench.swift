@@ -843,6 +843,10 @@ enum PrefsSmoke {
             check("\(name): a text ending in a line break has its empty last line numbered", tiny.map(\.line) == [1, 2, 3], "(\(tiny.map(\.line)))")
             let gaps = zip(tiny, tiny.dropFirst()).map { $1.baseline - $0.baseline }
             check("\(name): the empty last line sits one line below the one above it", gaps.count == 2 && abs(gaps[0] - gaps[1]) < 1.5, "(gaps \(gaps))")
+            own.string = "a\r\nb\rc\nd"
+            Smoke.spin(0.1)
+            let mixed = ruler.visibleRows().map(\.line)
+            check("\(name): CRLF and stray CR each advance the ruler once", mixed == [1, 2, 3, 4], "(\(mixed))")
             own.string = ""
             Smoke.spin(0.1)
             check("\(name): an empty text has line 1", ruler.visibleRows().map(\.line) == [1], "(\(ruler.visibleRows().map(\.line)))")

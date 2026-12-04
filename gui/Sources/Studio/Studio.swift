@@ -36,19 +36,6 @@ enum HTMLRender {
         var seconds = 0.0
     }
 
-    static var cacheFolder: URL {
-        let base = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]
-        return base.appendingPathComponent("io.github.aliperdehan.pdfmdedit/preview", isDirectory: true)
-    }
-
-    /// A short stable name for a file's preview (djb2 of its path).
-    static func key(for url: URL?, fallback: String) -> String {
-        guard let url else { return fallback }
-        var h: UInt64 = 5381
-        for b in url.standardizedFileURL.path.utf8 { h = (h &* 33) &+ UInt64(b) }
-        return String(h, radix: 16)
-    }
-
     static let builtInStyle = """
     :root { color-scheme: light dark; }
     body { font: 16px/1.55 -apple-system, "SF Pro Text", "Helvetica Neue", sans-serif; max-width: 46rem; margin: 2rem auto; padding: 0 1.4rem 4rem; }
@@ -88,7 +75,7 @@ enum HTMLRender {
     }
 
     /// Renders on a background queue; `done` runs on the main thread.
-    static func render(_ text: String, source: URL?, name: String, key: String, done: @escaping (Output) -> Void) {
+    static func render(_ text: String, source: URL?, name: String, cache: PreviewCache, done: @escaping (Output) -> Void) {
         DispatchQueue.global(qos: .userInitiated).async {
             let started = Date()
             var out = Output()
@@ -97,8 +84,6 @@ enum HTMLRender {
                 out.error = "pandoc was not found (install it, or name it in Settings > Studio)"
                 return
             }
-            let fm = FileManager.default
-            try? fm.createDirectory(at: cacheFolder, withIntermediateDirectories: true)
             var head = "<style>\n\(builtInStyle)\n</style>\n"
             if let base = source?.deletingLastPathComponent() {
                 head = "<base href=\"\(base.absoluteString.hasSuffix("/") ? base.absoluteString : base.absoluteString + "/")\">\n" + head
@@ -107,9 +92,11 @@ enum HTMLRender {
             if !css.isEmpty, let extra = try? String(contentsOfFile: (css as NSString).expandingTildeInPath, encoding: .utf8) {
                 head += "<style>\n\(extra)\n</style>\n"
             }
-            let headFile = cacheFolder.appendingPathComponent("\(key).head.html")
-            let htmlFile = cacheFolder.appendingPathComponent("\(key).html")
-            do { try head.write(to: headFile, atomically: true, encoding: .utf8) } catch { out.error = "cannot write \(headFile.path)"; return }
+            let headFile: URL
+            do {
+                guard let written = try cache.write(Data(head.utf8), named: "head.html") else { return }
+                headFile = written
+            } catch { out.error = "cannot write the preview header: \(error.localizedDescription)"; return }
 
             let p = Process()
             p.executableURL = URL(fileURLWithPath: pandoc)
@@ -139,7 +126,8 @@ enum HTMLRender {
                 if out.error.isEmpty { out.error = "pandoc exited with status \(p.terminationStatus)" }
                 return
             }
-            do { try html.write(to: htmlFile, options: .atomic); out.file = htmlFile } catch { out.error = "cannot write \(htmlFile.path)" }
+            do { out.file = try cache.write(html, named: "preview.html") }
+            catch { out.error = "cannot write the preview: \(error.localizedDescription)"; return }
             let warnings = String(decoding: err, as: UTF8.self).trimmingCharacters(in: .whitespacesAndNewlines)
             if !warnings.isEmpty { out.error = warnings }   // a warning: the page is there all the same
         }
@@ -212,11 +200,12 @@ final class StudioController: NSObject, NSSplitViewDelegate {
     private var pdfURL: URL?
     private var renderWork: DispatchWorkItem?
     private var scrollWork: DispatchWorkItem?
-    private var rendering = false
+    private(set) var rendering = false
+    private var closed = false
     private var again = false
     private var editedSinceRender = true
     private var observers: [NSObjectProtocol] = []
-    private let untitledKey = "untitled-\(UInt32.random(in: 0...UInt32.max))"
+    let previewCache = PreviewCache()
     /// For the self-test.
     private(set) var renders = 0
     private(set) var lastOutput: HTMLRender.Output?
@@ -289,6 +278,15 @@ final class StudioController: NSObject, NSSplitViewDelegate {
         window.makeFirstResponder(owner.parts.textView)
     }
 
+    func close() {
+        closed = true
+        renderWork?.cancel()
+        scrollWork?.cancel()
+        for o in observers { NotificationCenter.default.removeObserver(o) }
+        observers = []
+        previewCache.close()
+    }
+
     private var minEditor: CGFloat { CGFloat(Settings.number("studioMinEditorWidth")) }
     private var minPane: CGFloat { CGFloat(Settings.number("studioMinPaneWidth")) }
 
@@ -340,16 +338,17 @@ final class StudioController: NSObject, NSSplitViewDelegate {
     // MARK: HTML
 
     func render() {
-        guard let owner, !showsPDF, isShown else { return }
+        guard !closed, let owner, !showsPDF, isShown else { return }
         if rendering { again = true; return }
         rendering = true
         again = false
         editedSinceRender = false
         let name = owner.document?.displayName ?? "preview"
         let fraction = Settings.flag("studioFollow") ? editorFraction() : nil
-        HTMLRender.render(owner.currentString(), source: source, name: name, key: HTMLRender.key(for: source, fallback: untitledKey)) { [weak self] out in
+        HTMLRender.render(owner.currentString(), source: source, name: name, cache: previewCache) { [weak self] out in
             guard let self else { return }
             self.rendering = false
+            guard !self.closed else { return }
             self.renders += 1
             self.lastOutput = out
             if let pane = self.pane {

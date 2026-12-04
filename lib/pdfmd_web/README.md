@@ -17,7 +17,8 @@ the disk version and leaves the draft unsaved, or Load from Disk. Opened from di
 Everything else (history, checks, build, settings values, the export table) is still fixtures in either mode: those endpoints come in later slices.
 In Colophon’s native editor, opening a symlink opens its target, a UTF-8 BOM survives
 saves and reverts, and caret movement and edits keep CRLF pairs together. Studio saves
-use the file endpoint above.
+use the file endpoint above. The native editor’s separate preview pane stores each
+window’s HTML in a temporary directory that closes with the window.
 
 The Mac shell waits for the page to acknowledge a requested file before closing its
 editor window. If the local server exits unexpectedly, the shell tries one restart. The

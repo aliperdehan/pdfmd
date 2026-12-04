@@ -94,13 +94,17 @@ final class LineNumberRuler: NSRulerView {
     // MARK: which lines are on the screen
 
     private func newlines(in range: NSRange, of ns: NSString) -> Int {
-        let lb = stats.lineBreak
         var buffer = [unichar](repeating: 0, count: min(1 << 16, max(range.length, 1)))
         var position = range.location, total = 0
+        var afterCR = position > 0 && ns.character(at: position - 1) == 13
         while position < NSMaxRange(range) {
             let n = min(buffer.count, NSMaxRange(range) - position)
             ns.getCharacters(&buffer, range: NSRange(location: position, length: n))
-            for i in 0..<n where buffer[i] == lb { total += 1 }
+            for i in 0..<n {
+                let unit = buffer[i]
+                if unit == 13 || (unit == 10 && !afterCR) { total += 1 }
+                afterCR = unit == 13
+            }
             position += n
         }
         return total
