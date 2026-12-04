@@ -1,5 +1,14 @@
 # Changelog — pdfmd.py
 
+## v3.34.463a — 2026-12-04
+
+Pre-edit state: commit `6c733cb7`. Add the first generated reference from the argument
+parser, setup and option inventories, help topics and named diagnostics. The pages
+index exact mentions of options and keys in the existing help, documentation and
+tests. The tests check generated files for drift and reject coverage gaps beyond
+the recorded baseline. A miniature registry exercises rendering, alias boundaries
+and missing coverage. The generated pages live in the repository.
+
 ## v3.34.463 — 2026-12-04
 
 Pre-edit state: commit `858c2858`. [kits] Bundle Eisvogel 3.5.1 with its BSD-3-Clause

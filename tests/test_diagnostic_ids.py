@@ -18,28 +18,16 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import isolation_support  # noqa: E402,F401
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "lib"))
 from pdfmd_log import LUA_WARNING_FILTERS, MUTED, is_muted, parse_mutes  # noqa: E402
+from scripts.gen_reference import argument, choices, diagnostic_calls, diagnostic_sources  # noqa: E402
 
 ALLOWLIST = Path(__file__).with_name("unnamed_diagnostics.txt")
 
 BASELINE_COUNT = 456
 LEVELS = {"warning", "note", "error"}
 LABEL = re.compile(r"^\s*(?:\[pdfmd\]\s*)?(?:WARN(?:ING)?\b|NOTE\b|ERROR\b|\[WARNING\])")
-
-
-def name_of(node):
-    if isinstance(node, ast.Name):
-        return node.id
-    if isinstance(node, ast.Attribute):
-        return node.attr
-    return None
-
-
-def choices(node):
-    if isinstance(node, ast.IfExp):
-        return choices(node.body) | choices(node.orelse)
-    return {node.value} if isinstance(node, ast.Constant) else {None}
 
 
 def prefix(node):
@@ -50,12 +38,6 @@ def prefix(node):
     if isinstance(node, ast.BinOp) and isinstance(node.op, (ast.Add, ast.Mod)):
         return prefix(node.left)
     return ""
-
-
-def argument(call, index, name):
-    if len(call.args) > index:
-        return call.args[index]
-    return next((item.value for item in call.keywords if item.arg == name), None)
 
 
 def fingerprint(node):
@@ -70,10 +52,7 @@ def fingerprint(node):
 
 
 def python_diagnostics(text):
-    for node in ast.walk(ast.parse(text)):
-        if not isinstance(node, ast.Call):
-            continue
-        name = name_of(node.func)
+    for name, node in diagnostic_calls(text):
         if name == "emit" and (message := argument(node, 2, "text")) is not None:
             level = choices(argument(node, 0, "level"))
             ident = choices(argument(node, 1, "id"))
@@ -125,12 +104,7 @@ def lua_diagnostics(text, filename=None):
 
 
 def unnamed_diagnostics():
-    lib = ROOT / "lib"
-    sources = [ROOT / "pdfmd.py", *lib.glob("pdfmd_*/**/*.py"), *lib.glob("pdfmd_*/**/*.lua")]
-    generated = {lib / "pdfmd_inkmd", lib / "pdfmd_yaml"}
-    for path in sorted(sources):
-        if generated.intersection(path.parents):
-            continue
+    for path in diagnostic_sources(ROOT):
         text = path.read_text(encoding="utf-8")
         diagnostics = lua_diagnostics(text, path.name) if path.suffix == ".lua" else python_diagnostics(text)
         lines = text.splitlines()
