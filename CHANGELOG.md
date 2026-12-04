@@ -1,5 +1,16 @@
 # Changelog — pdfmd.py
 
+## v3.34.521 — 2026-12-05
+
+Pre-edit state: commit `453f0cb9`. [tables] NotebookLM boxes with a full-width title
+were read with just one column, cutting the rest, and boxes pasted onto one line stayed
+as text. Read complete Unicode boxes, and unambiguous flattened Unicode or ASCII boxes,
+inside lists and quotes as well as at the top level. Use a spanning header and preserve
+Markdown in the cells. The scanner skips literal blocks and code spans. Both builds and
+`--fix-tables` use `table-ascii`; saved repairs use the public cell-span tags. Regressions
+cover both spellings in HTML, LaTeX and Word, wrapped cells, consecutive boxes, CRLF,
+heavy and double rules, literal input, opt-out and saving the source with both Pandocs.
+
 ## v3.34.520 — 2026-12-05
 
 Pre-edit state: commit `d20d7ab2`. [tables] Pipe and ASCII repairs can create a pipe

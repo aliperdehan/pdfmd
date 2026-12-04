@@ -674,11 +674,11 @@ def tabularray_available() -> bool:
     return bool(found.strip())
 
 
-def cell_tag_counts(sources: Path | list[Path], metadata_files: list[Path]) -> tuple[int, int]:
+def cell_tag_counts(sources: Path | list[Path], metadata_files: list[Path], *, reader: str | None = None) -> tuple[int, int]:
     """(cells with a tag or tables with settings, those LaTeX draws only with tabularray: a vertical alignment, a width, a height) in the
     pipe tables of the sources; (0, 0) when `cell-align` is off."""
     files = sources if isinstance(sources, list) else [sources]
-    if not files or not cell_align_on(files[0], metadata_files):
+    if not files:
         return 0, 0
     try:
         from pdfmd_tables.ascii import repair_ascii_tables
@@ -686,29 +686,34 @@ def cell_tag_counts(sources: Path | list[Path], metadata_files: list[Path]) -> t
         from pdfmd_tables.prepass import normalise_separators, repair_pipe_tables, table_repair
     except ImportError:
         return 0, 0
-    kinds = cell_tag_kinds(files[0], metadata_files)
-    mode = table_repair(files[0], metadata_files)
+    tags_on = cell_align_on(files[0], metadata_files)
+    kinds = cell_tag_kinds(files[0], metadata_files) if tags_on else ()
+    mode = table_repair(files[0], metadata_files) if tags_on else "pandoc"
     ascii_mode = table_ascii_mode(files[0], metadata_files)
-    found = []
+    tagged = vertical = 0
     for file in files:
         text = core.EMBED_BLOCK_RE.sub("", core.read_text_best_effort(file))
-        if "|" in text:
-            text, _ = normalise_separators(text)
-            text, _ = repair_pipe_tables(text, mode)
+        if tags_on and "|" in text:
+            text, _ = normalise_separators(text, reader=reader)
+            text, _ = repair_pipe_tables(text, mode, reader=reader)
         if ascii_mode == "repair":
-            text, _ = repair_ascii_tables(text)
-        found.append(normalise(text, kinds))
-    return sum(result.cells for result in found), sum(result.tblr for result in found)
+            text, repairs = repair_ascii_tables(text, reader=reader, canonical_spans=True, boxes_only=not tags_on)
+            tagged += sum(repair.spanning for repair in repairs)
+        if tags_on:
+            result = normalise(text, kinds, reader=reader)
+            tagged += result.cells
+            vertical += result.tblr
+    return tagged, vertical
 
 
 TABLAY_NOTED: set[str] = set()
 
 
-def cellalign_args(sources: Path | list[Path], metadata_files: list[Path]) -> list[str]:
+def cellalign_args(sources: Path | list[Path], metadata_files: list[Path], *, reader: str | None = None) -> list[str]:
     """``--lua-filter cellalign.lua`` for a document with a cell tag in a pipe table, unless `cell-align` is off. Vertical
     alignment is drawn in LaTeX with tabularray; without it the filter is told (`-M pdfmd-tblr=off`) and says so once."""
     files = sources if isinstance(sources, list) else [sources]
-    tagged, vertical = cell_tag_counts(files, metadata_files)
+    tagged, vertical = cell_tag_counts(files, metadata_files, reader=reader)
     defaults = table_defaults(files[0], metadata_files) if files and cell_align_on(files[0], metadata_files) else {}
     if not tagged and not defaults:
         return []
@@ -734,11 +739,11 @@ def cellalign_args(sources: Path | list[Path], metadata_files: list[Path]) -> li
     return arguments
 
 
-def tblr_header_args(sources: Path | list[Path], metadata_files: list[Path]) -> list[str]:
+def tblr_header_args(sources: Path | list[Path], metadata_files: list[Path], *, reader: str | None = None) -> list[str]:
     """`--include-in-header` with tabularray for a LaTeX build of a document with a vertical alignment in a cell, or [] (a filter's
     `header-includes` is dropped by every header file of pdfmd's, so the package goes in a file of its own)."""
     files = sources if isinstance(sources, list) else [sources]
-    _, vertical = cell_tag_counts(files, metadata_files)
+    _, vertical = cell_tag_counts(files, metadata_files, reader=reader)
     if files and cell_align_on(files[0], metadata_files) and "v" in table_defaults(files[0], metadata_files):
         vertical += 1
     if not vertical or not core.tabularray_available():
@@ -830,7 +835,7 @@ def table_ascii_mode(md_path: Path, metadata_files: list[Path]) -> str:
 
 
 def repair_ascii_text(text: str, mode: str, label: str, *, reader: str | None = None, source=None,
-                      line_shifts: list[tuple[int, int]] | None = None) -> str:
+                      line_shifts: list[tuple[int, int]] | None = None, boxes_only: bool = False) -> str:
     """``text`` with its ASCII tables turned into pipe tables (mode `repair`), or unchanged with a NOTE for each (`note`);
     ``label`` names the file in the messages. Nothing to say, and nothing done, when there is no such table."""
     if mode == "off":
@@ -839,7 +844,8 @@ def repair_ascii_text(text: str, mode: str, label: str, *, reader: str | None = 
         from pdfmd_tables.ascii import repair_ascii_tables
     except ImportError:
         return text
-    fixed, repairs = repair_ascii_tables(text, reader=reader, line_shifts=line_shifts if mode == "repair" else None)
+    fixed, repairs = repair_ascii_tables(text, reader=reader, line_shifts=line_shifts if mode == "repair" else None,
+                                         canonical_spans=not boxes_only, boxes_only=boxes_only)
     for repair in repairs:
         if repair.kind == "extras":          # a pipe table that was fine: only the `#+` lines around it were dealt with
             if mode != "note":

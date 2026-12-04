@@ -552,6 +552,17 @@ The setting is also in `--setup`. With Pandoc 3.8.2 or later a caption can carry
 (or `{column-estimate=count}` to override the document). `column-widths: keep`, fixed CSV widths and
 `--no-auto tablewidth` still win. See [the reference](reference.md) for the character-based limits.
 
+### 4.6 A pasted NotebookLM table
+
+Copy the whole box, including its corners. pdfmd also reads the box when the paste puts it on one line:
+
+```markdown
+┌──────────────────┐ │ Results &amp; notes │ ├────┬────┤ │ Mass │ 0.18 │ └────┴────┘
+```
+
+The title spans both columns. To save the equivalent pipe table, preview the change with
+`pdfmd --fix-tables report.md --dry-run`, then repeat without `--dry-run`.
+
 ---
 
 ## 5. Code, images and pieces that are not Markdown

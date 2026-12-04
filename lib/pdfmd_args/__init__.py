@@ -977,7 +977,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--table-repair", choices=("pandoc", "header", "widest"), metavar="MODE",
                         help="pipe rows: pandoc (default), header (pad or cut), widest (pad, keep every cell)")
     parser.add_argument("--fix-tables", type=Path, metavar="FILE",
-                        help="save normalised pipe tables with a backup. Keeps code fences inside lists "
+                        help="save normalised pipe and box-drawing tables with a backup. Keeps code fences inside lists "
                              "and raw HTML div blocks under GFM")
     parser.add_argument("--csv", action=argparse.BooleanOptionalAction, default=None,
                         help="build a table from a `::: {.csv}` div (on by default); --no-csv leaves the div as written, "

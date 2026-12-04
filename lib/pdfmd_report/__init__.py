@@ -437,7 +437,7 @@ def _run(core, *, records,
                     else:
                         cmd += writer_width_filter_args(width_filter, target_format, files[0], linked_reader,
                                                         metadata_files=metadata_files)
-                cmd += cellalign_args(files, metadata_files)
+                cmd += cellalign_args(files, metadata_files, reader=linked_reader)
                 if target_format in core.OFFICE_REFERENCE_EXTENSIONS:
                     cmd += image_filter_args(report_no_auto, list(files), metadata_files, format="png")
                 if is_tex_target:
@@ -619,7 +619,7 @@ def _run(core, *, records,
                             measure = engine == "typst" and requested(list(files), metadata_files)
                             cmd += writer_width_filter_args(width_filter, engine, files[0], linked_reader, measure=measure,
                                                             metadata_files=metadata_files)
-                    cmd += cellalign_args(files, metadata_files)
+                    cmd += cellalign_args(files, metadata_files, reader=linked_reader)
                     if engine in LATEX_ENGINES:
                         cmd += code_filter_args(report_no_auto, list(files), metadata_files) + image_filter_args(report_no_auto, list(files), metadata_files)
                         cmd += page_numbers.arguments(engine, files[0], metadata_files)

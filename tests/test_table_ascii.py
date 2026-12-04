@@ -11,6 +11,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+import zipfile
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # tests/, for isolation_support
@@ -33,6 +34,18 @@ SLOPPY = f"""{RULE}
 | (Brauer)           | ~100-40 ka       |
 {RULE}
 """
+
+
+NOTEBOOK = r"""┌─────────────────────┐
+│ Episode &amp; notes │
+├───────┬─────────────┤
+│ **1** │ Dispersals (\~50m) │
+│       │ next `a│b` │
+├───────┼─────────────┤
+│ 2 │ café &#x03B1; │
+└───────┴─────────────┘
+"""
+NOTEBOOK_FLAT = " ".join(line for line in NOTEBOOK.splitlines() if "next" not in line)
 
 
 class Repair(unittest.TestCase):
@@ -139,6 +152,56 @@ class Forms(unittest.TestCase):
             lines, repairs = self.table(text)
             self.assertEqual(lines, ["| id | nm |", "| --- | --- |", "| 1 | a |", "| 2 | b |"], text)
             self.assertEqual(repairs[0].kind, "box")
+
+    def test_a_box_title_sets_the_span_and_keeps_body_cells(self):
+        for source in (NOTEBOOK, NOTEBOOK_FLAT):
+            with self.subTest(source=source):
+                lines, repairs = self.table(source)
+                self.assertEqual(len(repairs), 1)
+                self.assertEqual((repairs[0].columns, repairs[0].rows, repairs[0].problems), (2, 2, []))
+                self.assertEqual(lines[0], "| Episode &amp; notes | << |")
+                self.assertEqual(lines[-1], "| 2 | café &#x03B1; |")
+        self.assertIn("Dispersals (\\~50m) next `a│b`", self.table(NOTEBOOK)[0][2])
+
+    def test_heavy_double_and_flat_ascii_boxes_have_the_same_title(self):
+        variants = (
+            str.maketrans("┌─┐│├┬┤┼└┴┘", "┏━┓┃┣┳┫╋┗┻┛"),
+            str.maketrans("┌─┐│├┬┤┼└┴┘", "╔═╗║╠╦╣╬╚╩╝"),
+            str.maketrans("┌─┐│├┬┤┼└┴┘", "+-+|+++++++"),
+        )
+        for variant in variants:
+            text = NOTEBOOK_FLAT.translate(variant)
+            with self.subTest(text=text):
+                self.assertEqual(self.table(text)[0], self.table(NOTEBOOK_FLAT)[0])
+        self.assertEqual(self.table("┌───┐ │ Only │ └───┘")[0], ["| Only |", "| --- |"])
+
+    def test_consecutive_box_tables_are_separate_inside_nested_quotes_and_lists(self):
+        quoted = lambda box: "\r\n".join("> > " + line for line in box.splitlines()) + "\r\n"
+        source = quoted(NOTEBOOK) + quoted(NOTEBOOK_FLAT)
+        lines, repairs = self.table(source)
+        self.assertEqual([repair.line for repair in repairs], [1, 9])
+        self.assertEqual(lines.count("> > | Episode &amp; notes | << |"), 2)
+        fixed, _ = repair_ascii_tables(source)
+        self.assertNotIn("\n", fixed.replace("\r\n", ""))
+        source = "- " + NOTEBOOK.replace("\n", "\n  ").rstrip() + "\n"
+        lines, repairs = self.table(source)
+        self.assertEqual(len(repairs), 1)
+        self.assertEqual(lines[0], "- | Episode &amp; notes | << |")
+        self.assertTrue(all(line.startswith("  |") for line in lines[1:]))
+
+    def test_flat_boxes_require_matching_corners_and_cells_outside_literal_blocks(self):
+        for text in (
+            "`" + NOTEBOOK_FLAT + "`",
+            "A sentence with │ a │ b │ and a border └───────┴───────┘.",
+            NOTEBOOK_FLAT.replace("┘", "┐"),
+            NOTEBOOK_FLAT.replace("│ 2 │", "│ 2 "),
+            NOTEBOOK_FLAT + " in the prose",
+            "> ~~~\r\n>> " + NOTEBOOK_FLAT + "\r\n> ~~~\r\n",
+            "- example\n\n  ```\n  " + NOTEBOOK_FLAT + "\n  ```\n",
+            "- example\n\n      " + NOTEBOOK_FLAT + "\n",
+        ):
+            with self.subTest(text=text):
+                self.assertEqual(repair_ascii_tables(text), (text, []))
 
     def test_a_bar_inside_a_box_cell_is_escaped(self):
         text = "┌───┬───┐\n│ a │ b │\n├───┼───┤\n│ x|y │ z │\n└───┴───┘\n"
@@ -329,6 +392,80 @@ class Build(unittest.TestCase):
                 self.assertIn("WARN  table-ascii: d.md, line", done.stdout, name)
                 self.assertIn(kind, done.stdout, name)
             self.assertEqual(len(self.columns(tex)), 2, name)
+
+    def test_notebook_tables_keep_a_spanning_title_in_three_writers(self):
+        paths = {"html": "out.html", "latex": "out.tex", "docx": "out.docx"}
+        markers = {"html": 'colspan="2"', "latex": r"\multicolumn{2}", "docx": '<w:gridSpan w:val="2"'}
+        for source in (NOTEBOOK, NOTEBOOK_FLAT):
+            for writer, name in paths.items():
+                with self.subTest(writer=writer, flattened=source == NOTEBOOK_FLAT):
+                    document = self.root / "notebook.md"
+                    document.write_text(source, encoding="utf-8")
+                    out = self.root / name
+                    done = subprocess.run(
+                        [sys.executable, str(ROOT / "scripts" / "pdfmd"), document.name, "--to", writer,
+                         "--no-stamp", "--no-backup", "-o", name],
+                        cwd=self.root, capture_output=True, text=True,
+                    )
+                    self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+                    if writer == "docx":
+                        with zipfile.ZipFile(out) as archive:
+                            result = archive.read("word/document.xml").decode("utf-8")
+                    else:
+                        result = out.read_text(encoding="utf-8")
+                    self.assertIn(markers[writer], result)
+                    self.assertIn("Episode", result)
+                    self.assertIn("Dispersals", result)
+                    self.assertNotIn("&amp;amp;", result)
+                    self.assertNotIn("│ 2", result)
+                    self.assertNotIn("<pc", result)
+
+    def test_box_spans_survive_cell_align_off_and_a_literal_fence_in_a_gfm_div(self):
+        document = self.root / "notebook.md"
+        for prefix in ("---\npdfmd-options: {cell-align: off}\n---\n\n",
+                       "<div>\n```\n</div>\n\n"):
+            with self.subTest(prefix=prefix):
+                document.write_text(prefix + NOTEBOOK_FLAT, encoding="utf-8")
+                done = subprocess.run(
+                    [sys.executable, str(ROOT / "scripts" / "pdfmd"), document.name, "--from", "gfm", "--to", "html",
+                     "--no-stamp", "--no-backup", "-o", "out.html"],
+                    cwd=self.root, capture_output=True, text=True,
+                )
+                self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+                result = (self.root / "out.html").read_text(encoding="utf-8")
+                self.assertIn('<th colspan="2">Episode &amp; notes</th>', result)
+
+    def test_a_saved_box_table_keeps_its_list_and_can_be_built_again(self):
+        document = self.root / "notebook.md"
+        document.write_text("- " + NOTEBOOK_FLAT + "\n", encoding="utf-8")
+        cli = [sys.executable, str(ROOT / "scripts" / "pdfmd")]
+        for arguments in (["--fix-tables", document.name],
+                          [document.name, "--from", "gfm", "--to", "html", "--no-stamp", "-o", "out.html"]):
+            done = subprocess.run([*cli, *arguments], cwd=self.root, capture_output=True, text=True)
+            self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        result = (self.root / "out.html").read_text(encoding="utf-8")
+        self.assertRegex(result, r"<li>\s*<table>")
+        self.assertIn('<th colspan="2">Episode &amp; notes</th>', result)
+
+    def test_fix_tables_saves_flat_notebook_boxes_and_honours_off(self):
+        document = self.root / "notebook.md"
+        for option in ("off", "note", "repair"):
+            with self.subTest(option=option):
+                source = ("---\r\npdfmd-options:\r\n  table-ascii: " + option + "\r\n---\r\n\r\n"
+                          + NOTEBOOK_FLAT + "\r\n")
+                document.write_bytes(source.encode("utf-8"))
+                done = subprocess.run(
+                    [sys.executable, str(ROOT / "scripts" / "pdfmd"), "--fix-tables", document.name],
+                    cwd=self.root, capture_output=True, text=True,
+                )
+                self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+                fixed = document.read_bytes().decode("utf-8")
+                if option == "repair":
+                    self.assertIn("| Episode &amp; notes | << |\r\n", fixed)
+                    self.assertIn("| 2 | café &#x03B1; |\r\n", fixed)
+                    self.assertNotIn("\n", fixed.replace("\r\n", ""))
+                else:
+                    self.assertEqual(fixed, source)
 
     def test_org_tables_build_as_tables_under_gfm_and_markdown(self):
         for body in ("| Name | Qty |\n|------+-----|\n| a    |   1 |\n", "| Name | Qty |\n| a | 1 |\n| b | 2 |\n"):

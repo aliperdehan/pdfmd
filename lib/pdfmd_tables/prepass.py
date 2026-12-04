@@ -30,14 +30,15 @@ MARKDOWN_READERS = frozenset({"markdown", "markdown_strict", "markdown_mmd", "ma
                               "commonmark_x", "commonmark"})
 
 
-def visible_lines(text: str, reader: str | None = None, *, loose_fences: bool = False) -> list[str]:
+def visible_lines(text: str, reader: str | None = None, *, loose_fences: bool = False,
+                  container_fences: bool = False) -> list[str]:
     """Keep line indices while blanking the places whose text is literal or hidden."""
     from pdfmd_check.lint import blank_matches, mask_code
 
     prose = blank_matches(FRONT, text)
     gfm = reader_family(reader) == "gfm"
-    prose, _ = mask_code(prose, list_fences=not gfm, container_fences=gfm, container_indents=gfm,
-                         raw_divs=gfm, loose_fences=loose_fences)
+    prose, _ = mask_code(prose, list_fences=not gfm, container_fences=gfm or container_fences,
+                         container_indents=gfm or container_fences, raw_divs=gfm, loose_fences=loose_fences)
     return mask_literal_lines(prose)
 
 

@@ -308,6 +308,11 @@ def _canon(spec: Spec | None, colspan: int = 1, rowspan: int = 1, covered: str =
     return f"<{TAG}{' ' if words else ''}{' '.join(words)}>"
 
 
+def spanning_header(text: str, columns: int) -> list[str]:
+    """Use the usual cell carriers for a span already established by the source format."""
+    return [f"{_canon(None, colspan=columns)} {text}".rstrip(), *([_canon(None, covered="l")] * (columns - 1))]
+
+
 _LENGTH = re.compile(r"(\d+(?:\.\d+)?)(cm|mm|in|pt|em|ex)")
 _PERCENT = re.compile(r"(\d+(?:\.\d+)?)%")
 # TeX's absolute dimension range, in points. Relative units have the same multiplier bound.

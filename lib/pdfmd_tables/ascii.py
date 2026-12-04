@@ -43,6 +43,8 @@ from dataclasses import dataclass
 
 from pdfmd_base.markdown import ATX_START_RE
 
+from . import box
+
 # a border: one rule, no inner `+` (a real grid table has one at every column boundary); `=` marks the header rule
 BORDER = re.compile(r"^ {0,3}\+([-=]+)\+[ \t]*$")
 GRID_RULE = re.compile(r"^ {0,3}\+[-=]+(?:\+[-=]+)+\+[ \t]*$")           # a real grid rule (inner `+`): MySQL's shape only
@@ -51,10 +53,6 @@ PSQL_RULE = re.compile(r"^ {0,3}-+(?:\+-+)+[ \t]*$")
 PSQL_FOOTER = re.compile(r"^\(\d+ rows?\)[ \t]*$")
 BAR = re.compile(r"(?<!\\)\|")
 FENCE = re.compile(r"^[ \t]*(`{3,}|~{3,})")
-BOX_VERTICAL = "│┃║"
-BOX_OTHER_VERTICAL = "╎╏┆┇┊┋"
-BOX_HORIZONTAL = "─━═┄┅┈┉╌╍"
-BOX_HEAVY = "═━"
 LOOKS_LIKE_ONE = re.compile(r"^ {0,3}(?:\+[-=]|[─-╿]|-+\+|\||#\+)|:?-+:?\|", re.MULTILINE)
 ORG_ROW = re.compile(r"^ {0,3}\|")
 ORG_RULE = re.compile(r"^ {0,3}\|[-+]*-[-+]*\|?[ \t]*$")           # `|---+---|`, `|-`: an Org rule (no inner bar)
@@ -81,6 +79,7 @@ class Repair:
     rows: int                 # body rows
     problems: list[str]       # what had to be fitted (a row with another number of cells), for the warning
     kind: str = "ascii"       # a key of KINDS
+    spanning: bool = False   # the border opens more columns below an undivided title
 
     @property
     def what(self) -> str:
@@ -105,29 +104,6 @@ def psql_cells(line: str) -> list[str]:
     return [cell.strip() for cell in BAR.split(line.strip())]
 
 
-def split_box_cells(line: str) -> list[str]:
-    """The cells of one box-drawing row: split on the vertical lines; a plain `|` inside a cell is escaped."""
-    body = line.strip()
-    parts = re.split("[" + BOX_VERTICAL + "]", body)
-    if parts and not parts[0].strip():
-        parts = parts[1:]
-    if parts and not parts[-1].strip():
-        parts = parts[:-1]
-    return [BAR.sub("\\|", part.strip()) for part in parts]
-
-
-def is_box_rule(line: str) -> bool:
-    text = line.strip()
-    return (bool(text) and not line.startswith("    ") and not line.startswith("\t")
-            and all("─" <= char <= "╿" and char not in BOX_VERTICAL + BOX_OTHER_VERTICAL for char in text)
-            and any(char in BOX_HORIZONTAL for char in text))
-
-
-def is_box_row(line: str) -> bool:
-    text = line.strip()
-    return bool(text) and not line.startswith("    ") and not line.startswith("\t") and text[0] in BOX_VERTICAL
-
-
 def split_rows(lines: list[list[str]]) -> list[list[list[str]]]:
     """Lines with no border between them as rows: a line whose first cell is empty continues the row above."""
     rows: list[list[list[str]]] = []
@@ -139,7 +115,8 @@ def split_rows(lines: list[list[str]]) -> list[list[list[str]]]:
     return rows
 
 
-def assemble(items: list[Item], first_line: int, kind: str, aligns: list[str] | None = None) -> tuple[list[str], Repair] | None:
+def assemble(items: list[Item], first_line: int, kind: str, aligns: list[str] | None = None, *,
+             spanning: int = 0, canonical_spans: bool = False) -> tuple[list[str], Repair] | None:
     """The pipe-table lines for the items of one table (rules and rows, the first and the last a rule), or None."""
     groups: list[list[list[str]]] = [[]]      # each group = the lines between two rules, each line = its cells
     header_end: int | None = None             # the index of the last group of the header, when a header rule says so
@@ -154,7 +131,7 @@ def assemble(items: list[Item], first_line: int, kind: str, aligns: list[str] | 
         groups[-1].append(value)              # type: ignore[arg-type]
     if not groups[-1]:
         groups.pop()
-    if not groups or not any(len(cells) >= 2 for group in groups for cells in group):
+    if not groups or (kind != "box" and not any(len(cells) >= 2 for group in groups for cells in group)):
         return None
     if header_end is not None:
         head, body = [line for group in groups[:header_end + 1] for line in group], groups[header_end + 1:]
@@ -165,9 +142,9 @@ def assemble(items: list[Item], first_line: int, kind: str, aligns: list[str] | 
         head, body = split[0], split[1:]
     else:
         head, body = groups[0], groups[1:]
-        if len(body) == 1:
+        if len(body) == 1 and not spanning:
             body = split_rows(body[0])
-    width = max(len(cells) for cells in head)
+    width = spanning or max(len(cells) for cells in head)
 
     def merge(group: list[list[str]]) -> list[str]:
         cells = ["" for _ in range(width)]
@@ -179,6 +156,13 @@ def assemble(items: list[Item], first_line: int, kind: str, aligns: list[str] | 
 
     problems: list[str] = []
     rows = [merge(head)]
+    if spanning:
+        if canonical_spans:
+            from .celltags import spanning_header
+
+            rows[0] = spanning_header(rows[0][0], spanning)
+        else:
+            rows[0][1:] = ["<<"] * (spanning - 1)
     for number, group in enumerate(body, 1):
         widest = max(len(cells) for cells in group)
         if widest != width:
@@ -191,7 +175,7 @@ def assemble(items: list[Item], first_line: int, kind: str, aligns: list[str] | 
                  if aligns and any(aligns) else ["---"] * width)
     lines = ["| " + " | ".join(rows[0]) + " |", "| " + " | ".join(separator) + " |"]
     lines += ["| " + " | ".join(row) + " |" for row in rows[1:]]
-    return lines, Repair(first_line, width, len(rows) - 1, problems, kind)
+    return lines, Repair(first_line, width, len(rows) - 1, problems, kind, bool(spanning))
 
 
 def one_row_each(rows: list[list[str]]) -> list[Item]:
@@ -336,17 +320,19 @@ def pipe_table_end(lines: list[str], index: int) -> int | None:
     return end
 
 
-def repair_ascii_tables(text: str, *, reader: str | None = None,
-                        line_shifts: list[tuple[int, int]] | None = None) -> tuple[str, list[Repair]]:
+def repair_ascii_tables(text: str, *, reader: str | None = None, line_shifts: list[tuple[int, int]] | None = None,
+                        canonical_spans: bool = False, boxes_only: bool = False) -> tuple[str, list[Repair]]:
     """``text`` with every table of the kinds in the module docstring turned into a pipe table, and one Repair for
     each. Not inside code (fenced or indented), HTML comments, YAML front matter or raw blocks."""
     newline = "\r\n" if "\r\n" in text else "\n"
     lines = text.split(newline)
-    if not LOOKS_LIKE_ONE.search(text):
+    has_box = box.BOX_START.search(text)
+    if not has_box and (boxes_only or not LOOKS_LIKE_ONE.search(text)):
         return text, []
     from .prepass import visible_lines
 
-    visible = visible_lines(text, reader, loose_fences=True)
+    visible = visible_lines(text, reader, loose_fences=True) if not boxes_only else []
+    box_lines = box.source_lines(text, reader) if has_box else []
     out: list[str] = []
     repairs: list[Repair] = []
     changed = False                       # a caption or a `#+` line was taken from a table that needed no repair
@@ -364,12 +350,12 @@ def repair_ascii_tables(text: str, *, reader: str | None = None,
         if line_shifts is not None:
             line_shifts.append((end, len(out) - end))
 
-    def put(table: list[str], repair: Repair, end: int) -> int:
+    def put(table: list[str], repair: Repair, end: int, blank: str = "") -> int:
         if out and out[-1].strip():
-            out.append("")
+            out.append(blank)
         out.extend(table)
         if end < len(lines) and lines[end].strip():
-            out.append("")
+            out.append(blank)
         repairs.append(repair)
         record_shift(end)
         return end
@@ -377,6 +363,33 @@ def repair_ascii_tables(text: str, *, reader: str | None = None,
     while index < len(lines):
         line = lines[index]
         bare = line.rstrip("\r")
+        if box_lines and (bordered := box.match_box(box_lines, index)) is not None:
+            spanning = bordered.spanning_columns()
+            items = [("rule", False)]
+            for section, rule in zip(bordered.groups, bordered.rules[1:]):
+                items.extend(("row", [BAR.sub("\\|", cell) for cell in row]) for row in section)
+                items.append(("rule", not spanning and any(char in "═━=" for char in rule[0])))
+            built = assemble(items, index + 1, "box", spanning=spanning, canonical_spans=canonical_spans)
+            if built is not None:
+                table, repair = built
+                context = box_lines[index]
+                # A saved header with public cell tags must start after the
+                # list marker for the cell-tag source scan to read it back.
+                if boxes_only and context.starts and context.prefix != context.continuation:
+                    table = [context.prefix, *(context.continuation + row for row in table)]
+                else:
+                    table = [context.prefix + table[0], *(context.continuation + row for row in table[1:])]
+                blank = context.continuation.rstrip()
+                if context.starts and context.prefix != context.continuation:
+                    # A new list marker belongs to the header, not a blank line before it.
+                    if out and out[-1].strip():
+                        out.append("")
+                index = put(table, repair, bordered.end, blank)
+                continue
+        if boxes_only:
+            out.append(line)
+            index += 1
+            continue
         if not visible[index].strip() and bare.strip():
             out.append(line)
             index += 1
@@ -416,17 +429,6 @@ def repair_ascii_tables(text: str, *, reader: str | None = None,
                 out.extend(lines[index:skip])
                 index = skip
                 continue
-        elif is_box_rule(bare) or is_box_row(bare):                    # box-drawing
-            end = index
-            while end < len(lines) and (is_box_rule(lines[end].rstrip("\r")) or is_box_row(lines[end].rstrip("\r"))):
-                end += 1
-            items = []
-            for item in lines[index:end]:
-                item = item.rstrip("\r")
-                items.append(("rule", any(char in BOX_HEAVY for char in item)) if is_box_rule(item)
-                             else ("row", split_box_cells(item)))
-            built = (assemble(items, index + 1, "box")
-                     if items and items[0][0] == "rule" and items[-1][0] == "rule" else None)
         elif pipe_table_end(lines, index) is not None:                 # a pipe table as Pandoc reads it: only its `#+` lines are taken
             end = pipe_table_end(lines, index)
             keys = peek_keywords(out)

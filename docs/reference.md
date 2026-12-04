@@ -2685,6 +2685,16 @@ to see the diff. Use `--table-repair header` or `--table-repair widest` to save 
 and dash counts in the saved source continue to express the original proportions for the reader.
 `--init-vscode` includes a **pdfmd: fix tables** task for the active file.
 
+`table-ascii: repair` (the default) also reads closed box-drawing tables, including heavy, double and
+rounded boxes. For a box with a single title over a rule that opens several columns, the title becomes
+a spanning header. A complete box pasted on one line can use Unicode box drawing or `+---+` rules and
+`|` dividers. The flattened form needs a rule between each row and matching column counts. Wrapped
+cell lines in a multiline title box are joined with a space. Cell text keeps Markdown escapes and entities
+for the reader. List and blockquote prefixes and literal code are preserved.
+
+`table-ascii: note` reports the box and leaves it as written. `table-ascii: off` skips the scan.
+`--fix-tables` uses the same setting and saves a pipe table with regular `<<` tags for a spanning title.
+
 Pipe-table column widths (v3.25.0): a `---|---` separator says nothing about the columns, so a table whose
 lines run long is laid out by pdfmd_lua/table_width.lua -- the widths that give the fewest lines within the text
 width, each column at least as wide as its longest word -- and a table that fits is left at its natural width.

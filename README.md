@@ -2445,7 +2445,9 @@ the page. pdfmd reads it as a pipe table instead. Six spellings are repaired:
 - **ASCII tables without the inner `+`**, the lazy forms too: a border as short as `+-+`, rows without outer bars (`1 | 2`), middle
   borders left out. The table must be bordered at both ends and have a line with two cells, so a one-column grid table is not touched.
 - **Box-drawing tables** (`┌─┬─┐ │ ├─┼─┤ └─┴─┘`; double, rounded and heavy lines): what a terminal, Rich, pandas or tabulate prints.
-  A rule with `═` or `━` under the first row is the header rule.
+  A rule with `═` or `━` under the first row is the header rule. When a single title cell sits above a rule that
+  opens several columns, the title becomes a header spanning those columns. Complete boxes pasted onto one line work
+  too, including the equivalent `+---+` shape with `|` dividers. Boxes can sit in a list or blockquote.
 - **psql output**: `id | name`, a rule `----+------`, the rows, and the `(2 rows)` line, which goes with the table.
 - **MySQL console output**: a real grid table (`+----+------+`) with no header rule and three rules only. Pandoc reads its body
   lines as one row, so pdfmd takes each line as a row. A body line with an empty first cell (a wrapped line of a real grid table)
@@ -2479,7 +2481,8 @@ pdfmd-options:
   table-ascii: repair         # repair (default), note (leave it, say so), off
 ```
 
-Also a `--setup` row, at the config and folder levels.
+Also a `--setup` row, at the config and folder levels. Use `--fix-tables FILE --dry-run` to preview a saved box repair.
+Without `--dry-run` it backs up the source and writes the pipe table. A saved spanning title uses the `<<` cell tags below.
 
 #### Cell tags: one cell's alignment, and merged cells
 
