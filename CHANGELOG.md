@@ -1,5 +1,15 @@
 # Changelog — pdfmd.py
 
+## v3.34.465 — 2026-12-04
+
+Pre-edit state: commit `efae3003`. The md2pdf compatibility translator dropped
+`--body-class`, and plain pdfmd forwarded it to Pandoc, which has no such option.
+It now adds classes to the body of a complete HTML page, including self-contained
+HTML. Values can repeat or contain a space-separated list. Other writers leave
+the option out with the usual note. Tests cover both HTML routes, attribute
+escaping, the compatibility translator and the note for Word. The upstream tool's
+accepted argument forms were not compared.
+
 ## v3.34.464 — 2026-12-04
 
 Pre-edit state: commit `cbc27e2f`. The compatibility spelling `--document-title`

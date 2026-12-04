@@ -1289,7 +1289,10 @@ geometry sides (CSS pixels are converted to points). `--document-title TEXT`
 sets Pandoc title metadata like `-M title=TEXT`, overriding the source title.
 Without the flag, put `title:` in the source or its metadata defaults. The title
 reaches PDF properties, the HTML `<title>` and Word and OpenDocument properties.
-The flag makes HTML a full page. `--pdf-title`, `--subject`, `--author` and
+The flag makes HTML a full page. For HTML output, `--body-class CLASS` makes
+a full page and appends to the body element’s classes, including for
+`--self-contained`. Repeat it or pass a space-separated list. Other outputs
+leave the classes out with a note. `--pdf-title`, `--subject`, `--author` and
 `--keywords` set the corresponding PDF properties. The `mdpdf` command's automatic bookmarks, linked attachments
 and report mode belong to that command.
 

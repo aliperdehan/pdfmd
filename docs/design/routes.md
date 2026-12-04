@@ -1,5 +1,5 @@
 # Design: output routes, engines and pictures (draft 1, public-safe body)
-True as of pdfmd 3.34.464 (2026-12-04; document title compatibility).
+True as of pdfmd 3.34.465 (2026-12-04; title and body classes for standalone HTML).
 True as of pdfmd 3.34.431 (2026-12-03; Apply the profile engine rule to converter and ODT routes).
 True as of pdfmd 3.34.333 (2026-12-03).
 True as of pdfmd 3.34.277 (2026-12-01; fact-parity audit that day). Re-check: names, files and versions against the checkout (the maintainer's script).
@@ -20,6 +20,7 @@ History: notes entries 3ac-3bg (3.28-3.29 releases), D15/D25/D27 (Typst parity, 
 ## 1. Current truth (one screen)
 - Compatibility (D207 #40): `--document-title` overrides source title metadata on the CLI,
   makes HTML standalone and reaches PDF, HTML, Word and OpenDocument titles.
+  `--body-class` appends classes in standalone or self-contained HTML and is ignored with a note elsewhere.
 - Default ODT conversion uses Pandoc for OpenDocument when LibreOffice is missing.
   A failing DOCX build or LibreOffice conversion stops the route.
   Under the agent profile, ODT requires selecting one of the two writers.

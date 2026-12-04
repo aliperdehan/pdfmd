@@ -205,6 +205,11 @@ class Md2pdfKeys(unittest.TestCase):
         self.assertEqual(self.translate("x.md", "--css", "body { color: red }"), ["x.md"])        # a string of styles, not a file
         self.assertIn("--css body { color: red }", self.noted)
 
+    def test_md_to_pdf_passes_body_classes_to_the_writer(self):
+        self.assertEqual(self.translate("x.md", "--body-class=first second", "--body-class", "third", "--as-html"),
+                         ["x.md", "--body-class", "first second", "--body-class", "third", "--to", "html"])
+        self.assertEqual(self.noted, "")
+
     def test_a_theme_is_a_style_sheet_only_when_it_is_a_css_file(self):
         self.assertEqual(self.translate("x.md", "--theme=mine.css"), ["-e", "html", "x.md", "--css", "mine.css"])
         self.assertEqual(self.translate("x.md", "--theme", "github"), ["x.md"])
@@ -248,6 +253,34 @@ class DocumentTitle(unittest.TestCase):
                                     ".//{http://purl.org/dc/elements/1.1/}title")
                             self.assertIsNotNone(title)
                             self.assertEqual(title.text, "Explicit title")
+
+
+@unittest.skipUnless(shutil.which("pandoc"), "needs Pandoc")
+class BodyClass(unittest.TestCase):
+    def test_body_class_in_both_html_routes(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            (root / "doc.md").write_text("---\ntitle: Test\n---\n\nBody.\n", encoding="utf-8")
+            for option in ("--standalone", "--self-contained"):
+                with self.subTest(option=option):
+                    out = root / "out.html"
+                    done = subprocess.run(
+                        [sys.executable, str(ROOT / "scripts" / "pdfmd"), "doc.md", "--as-html", "-o", str(out),
+                         "--body-class", 'one a"b', "--body-class=three", "--rewrite", option],
+                        cwd=root, capture_output=True, text=True, encoding="utf-8")
+                    self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+                    self.assertIn('<body class="one a&quot;b three">', out.read_text(encoding="utf-8"))
+
+    def test_body_class_ignored_for_other_writers(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            (root / "doc.md").write_text("Body.\n", encoding="utf-8")
+            done = subprocess.run(
+                [sys.executable, str(ROOT / "scripts" / "pdfmd"), "doc.md", "-o", "out.docx", "--body-class", "test",
+                 "--no-stamp"], cwd=root, capture_output=True, text=True, encoding="utf-8")
+            self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+            self.assertEqual(done.stderr.count("pdfmd has no use for --body-class test; left out"), 1)
+            self.assertTrue((root / "out.docx").is_file())
 
 
 class PlainCompatibility(unittest.TestCase):

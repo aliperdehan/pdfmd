@@ -42,8 +42,9 @@ MDPDF_NPM_FLAGS = ("--gh-style", "--no-emoji", "--debug")
 # (--stylesheet --css --pdf-options --config-file ... and a file as the only argument) and kxxoling's (--theme). The keys do not
 # collide in meaning, so one table answers all three; what pdfmd has no use for is named on stderr and left out, never silently.
 MD2PDF_VALUE_KEYS = {"-i": "", "--input": "", "-o": "--out", "--output": "--out", "-c": "--css", "--css-file": "--css",
-                     "--stylesheet": "--css", "-W": "-j", "--workers": "-j", "--document-title": "--document-title"}
-MD2PDF_IGNORED_VALUE_KEYS = ("-e", "--extras", "-C", "--config", "--config-file", "--body-class", "--page-media-type",
+                     "--stylesheet": "--css", "-W": "-j", "--workers": "-j", "--document-title": "--document-title",
+                     "--body-class": "--body-class"}
+MD2PDF_IGNORED_VALUE_KEYS = ("-e", "--extras", "-C", "--config", "--config-file", "--page-media-type",
                              "--highlight-style", "--marked-options", "--pdf-options", "--launch-options",
                              "--gray-matter-options", "--port", "--md-file-encoding", "--stylesheet-encoding",
                              "--watch-options", "--basedir", "--theme")

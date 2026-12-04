@@ -10,7 +10,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Callable
 
-from pdfmd_base import UsageError, core
+from pdfmd_base import UsageError, atomic_write_text, core
 
 
 KATEX_VERSION = "0.18.9"
@@ -300,8 +300,9 @@ def html_pandoc_args(md_path: Path, metadata_files: list[Path], pandoc_options: 
     truthy = lambda value: value is True or str(value).casefold() in {"true", "yes", "on"}
     self_contained = (cli_self_contained if cli_self_contained is not None
                       else truthy(settings.get("self-contained", False)))
-    document_title = core.POLISH_CLI.get("document-title")
-    standalone = self_contained or truthy(settings.get("standalone", False)) or document_title is not None
+    document_title = core.HTML_CLI.get("title")
+    standalone = (self_contained or truthy(settings.get("standalone", False))
+                  or document_title is not None or any(value.strip() for value in core.HTML_CLI.get("body_classes", [])))
     out: list[str] = []
     if standalone and not core.has_standalone_option(pandoc_options):
         out.append("--standalone")
@@ -320,3 +321,35 @@ def html_pandoc_args(md_path: Path, metadata_files: list[Path], pandoc_options: 
                        for item in metadata_files)):
             out += ["--metadata", f"pagetitle={md_path.stem}"]
     return out
+
+
+def finish_body_classes(output: Path, values: list[str]) -> None:
+    """Append classes to the actual body tag, preserving the rest of the generated page."""
+    from html import escape
+    from html.parser import HTMLParser
+
+    classes = " ".join(" ".join(values).split())
+    if not classes:
+        return
+    source = output.read_text(encoding="utf-8")
+
+    class Body(HTMLParser):
+        replacement = None
+
+        def handle_starttag(self, tag, attrs):
+            if tag != "body" or self.replacement is not None:
+                return
+            existing = next((value for name, value in attrs if name == "class"), None)
+            attributes = [(name, value) for name, value in attrs if name != "class"]
+            attributes.append(("class", f"{existing} {classes}" if existing else classes))
+            rendered = "".join(f' {name}="{escape(value, quote=True)}"' if value is not None else f" {name}"
+                               for name, value in attributes)
+            line, column = self.getpos()
+            start = column + sum(len(part) + 1 for part in source.split("\n", line)[:line - 1])
+            self.replacement = (start, start + len(self.get_starttag_text()), f"<body{rendered}>")
+
+    body = Body()
+    body.feed(source)
+    if body.replacement is not None:
+        start, end, tag = body.replacement
+        atomic_write_text(output, source[:start] + tag + source[end:])

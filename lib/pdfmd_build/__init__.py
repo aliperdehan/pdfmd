@@ -173,6 +173,10 @@ def _convert_one_core(md_path: Path, out_dir: Path | None, presentation: bool, f
     from pdfmd_tables.settings import writer_width_filter_args
 
     stamp_overrides = stamp_overrides or {}
+    body_classes = core.HTML_CLI.get("body_classes", [])
+    if body_classes and target_format not in core.HTML_TARGETS:
+        ignored = ", ".join(f"--body-class {value}" for value in body_classes)
+        emit("note", "body-class-ignored", f"NOTE  md2pdf: pdfmd has no use for {ignored}; left out", file=sys.stderr)
     parts_inputs = list(extra_inputs or [])
     if partial:      # for the history (stamp_build): which parts this build is made of, or the text of the sections
         chosen = ([item for item in parts_inputs if item in selection]
@@ -753,6 +757,10 @@ def _convert_one_core(md_path: Path, out_dir: Path | None, presentation: bool, f
                         ansi_scratch.cleanup()
                 core.office_finish(office_arguments, md_path, verbose, written=result.returncode == 0)
             if result.returncode == 0 and not ascii_problem:
+                if body_classes and target_format in core.HTML_TARGETS:
+                    from pdfmd_html import finish_body_classes
+
+                    finish_body_classes(output, body_classes)
                 core.stamp_build(partial, skip_stamp, md_path, metadata_files, preamble_files or [], stamp_overrides, output, verbose)
             flush_summary()
             return md_path, result.returncode == 0 and not ascii_problem, ascii_problem or WriterDiagnostics(result.stderr)

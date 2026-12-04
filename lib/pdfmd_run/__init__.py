@@ -316,6 +316,7 @@ def _run_main(tools, document_tools, argv, excerpts) -> None:
     if args.no_code_wrap:
         core.CODE_CLI["code-wrap"] = False
     core.POLISH_CLI.clear()
+    core.HTML_CLI.update(title=args.document_title, body_classes=args.body_class)
     configured = core.config_options()          # the config file's defaults (pdfmd --setup); the command line wins
     core.POLISH_CLI.update(header=args.header or configured.get("header") or None,
                       footer=args.footer or configured.get("footer") or None,
@@ -323,7 +324,7 @@ def _run_main(tools, document_tools, argv, excerpts) -> None:
                       attach_links=args.attach_links or bool(configured.get("attach-links")),
                       crop=(args.crop, args.crop_pad, args.crop_ignore_bottom, args.crop_page),
                       **{"image-quality": args.image_quality, "image-background": args.image_background,
-                         "page-folder": args.page_folder, "document-title": args.document_title},
+                         "page-folder": args.page_folder},
                       info={POLISH_INFO_KEYS[name]: getattr(args, f"pdf_{name}")
                             for name in POLISH_INFO_KEYS if getattr(args, f"pdf_{name}")})
     if args.document_title:

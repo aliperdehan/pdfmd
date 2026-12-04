@@ -24,7 +24,7 @@ TOPICS: dict[str, tuple[str, tuple[str, ...]]] = {
         "--bookmarks", "--header", "--footer", "--page-numbers", "--no-page-numbers", "--attach-links", "--shrink", "--no-shrink", "--no-citeproc", "--pagecite", "--fullcite-list", "--bibliography-indent", "--bibliography", "--extract", "--text-to-markdown",
         "--stylesheet", "--style", "--css-file", "--format", "--page-size", "--orientation", "--border",
         "--border-top", "--border-left", "--border-bottom", "--border-right", "--as-html",
-        "--document-title", "--subject", "--author", "--keywords", "--input", "--workers")),
+        "--document-title", "--body-class", "--subject", "--author", "--keywords", "--input", "--workers")),
     "modes": ("several files, one report, slides, a long document in parts", (
         "-p", "--no-presentation", "--slide-level", "-b", "-r", "--recursive", "-j", "-i", "--exclude-unnumbered", "--section",
         "--split", "--split-depth", "--list-parts", "--newest", "--all", "--include-never", "--which")),

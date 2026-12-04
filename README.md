@@ -2055,6 +2055,8 @@ select an HTML PDF engine when you leave the engine unspecified.
 sets the orientation, and `--border` and its four side forms set the margins.
 `--document-title TEXT` sets title metadata for PDF, HTML, Word and OpenDocument.
 On the command line it overrides the source title and makes HTML a full page.
+`--body-class CLASS` adds classes to the HTML body and makes it a full page too.
+Repeat the option or give a space-separated list. Other outputs leave it out with a note.
 `--pdf-title`, `--subject`, `--author` and `--keywords` set PDF properties.
 Plain `pdfmd` keeps its existing meanings for `-h`, `-s`, `-c`, `-e`, `--css`,
 and `--header`.
