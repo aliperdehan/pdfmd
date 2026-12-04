@@ -1,5 +1,5 @@
 # Design: tables (PILOT, third version)
-True as of pdfmd 3.34.436 (2026-12-03; confined measurements and resolved table dimensions).
+True as of pdfmd 3.34.463 (2026-12-04; missing measurement ordinal coverage).
 Marks: [exists] = the named setting/file/test was found in the checkout by that script (says nothing about behaviour); [docs] = behaviour stated in README / docs/reference.md / the `--setup` registry; [entry] = only in an old entry, never re-checked (may be stale). An unmarked statement is from entries.
 
 What this file is: the DESIGN of how pdfmd treats tables: the decisions, the reasons, the traps, what was measured and what was refused. It is NOT the user
@@ -98,6 +98,8 @@ their table styles and report one note per build when a requested style is skipp
 - Cache: the measurement by hash of generated source + engine identity + options; balanced widths per table in `column-widths` of pdfmd's cache folder. An unchanged table costs one extra Pandoc pass, no engine run. `--verbose` reports measured/cached, line width, padding/gaps.
 - Auxiliary-cache LaTeX PDF builds measure with the engine being tried. A fallback engine gets its own measurement and LaTeX export (3.34.327).
 - Fallbacks: exports that run no engine (`--to latex`, Word, ODT, HTML, EPUB) keep `count` with one NOTE; a failed measurement keeps `count` for that build with ONE WARN naming the cause. A missing cell array, a malformed row, or a mismatch in row or cell counts triggers the same count fallback and note for the affected table. An empty or malformed measurement file, or one without a table map, also uses count and reports the mismatch. The cache hand-off uses a hash-named JSON file from pdfmd's own cache and rejects files above the fixed 16 MiB format ceiling. Every measured cell must contain valid numbers.
+- A missing ordinal affects only its table. The regression covers a missing first record followed
+  by a second table with valid measurements.
 - `column-outlier-length` and `column-word-floor-limit` KEEP their character meaning (they decide which cells are judged); the floor's cap in points = limit x the column's measured points per character. (Decided mechanically by Claude 2026-11-17, told to the author.)
 - Not built: Word/ODT through LibreOffice; making `measure` the default (4.0 at the earliest) and retiring the kludge.
 

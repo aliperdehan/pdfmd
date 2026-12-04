@@ -334,6 +334,24 @@ class MeasuredAlgorithm(unittest.TestCase):
         self.assertIn("measurement shape did not match 1 table(s)", log)
         self.assertIn("column-estimate: count", log)
 
+    def test_missing_first_measurement_keeps_the_second_tables_widths(self):
+        from tests.test_table_widths import widths
+
+        first = "| A | B |\n|---|---|\n| first | table |\n"
+        second = "| C | D |\n|---|---|\n| second | table |\n"
+        text = first + "\n" + second
+        count = widths(text)
+        small = {"width": 5, "word": 5}
+        wide = {"width": 150, "word": 20}
+        second_record = {"line": 100, "sep": 2, "cells": [[small, small], [small, wide]]}
+        with tempfile.TemporaryDirectory() as folder, self.measurement_file(
+                folder, json.dumps({"tables": {"2": second_record}})) as cache:
+            measured = widths(text, "-M", "pdfmd-column-estimate=measure", *cache)
+        self.assertEqual(len(measured), 2)
+        self.assertEqual(measured[0], count[0])
+        self.assertNotEqual(measured[1], count[1])
+        self.assertEqual(measured[1], self.apply(second, second_record))
+
     def test_oversized_measurement_file_yields_to_count(self):
         from tests.test_table_widths import widths
         from pdfmd_tables.measure import CACHE_BYTES

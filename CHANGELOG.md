@@ -1,5 +1,11 @@
 # Changelog — pdfmd.py
 
+## v3.34.463b — 2026-12-04
+
+Pre-edit state: commit `5b252ad2`. [tables] Cover a missing first table measurement
+followed by a valid second record. The first table keeps its count-based widths
+and the second keeps the widths it would receive from its measurements alone.
+
 ## v3.34.463a — 2026-12-04
 
 Pre-edit state: commit `6c733cb7`. Add the first generated reference from the argument
