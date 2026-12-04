@@ -206,9 +206,11 @@ sys.stdout.write("yes" if allowed else "no")
 
 def trusted_places(root: Path, command: list[str], places: list) -> list[str]:
     """The places outside the project that the filters of a live render may open: the folder of each `--lua-filter` (pdfmd's own
-    filters `dofile` their helpers there) and ``places``, which the caller names (pdfmd's cache: the pictures of LaTeX pieces, diagrams
-    and structures). Nothing the document says is among them; a place inside the project is left out, as the real path decides there."""
+    filters `dofile` their helpers there), the approval map file and ``places``, which the caller names (pdfmd's cache: the pictures of
+    LaTeX pieces, diagrams and structures). A place inside the project is left out, as the real path decides there."""
     named = [str(Path(value).parent) for flag, value in zip(command, command[1:]) if flag == "--lua-filter"] + [str(item) for item in places]
+    named += [value.partition("=")[2] for flag, value in zip(command, command[1:])
+              if flag == "-V" and value.startswith("pdfmd-csv-paths=")]
     found = []
     for item in named:
         if not item or not os.path.isabs(item):

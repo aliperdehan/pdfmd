@@ -1,8 +1,8 @@
 # Design: trust and security (draft 1, public-safe body)
+True as of pdfmd 3.34.503 (2026-12-04; shared CSV path approval and sheet-map validation).
 True as of pdfmd 3.34.498 (2026-12-04; bundle paths for extensionless graphics).
 True as of pdfmd 3.34.495 (2026-12-04; decoded restore budgets and manifest validation).
 True as of pdfmd 3.34.494 (2026-12-04; cache record checks at each write or prune).
-True as of pdfmd 3.34.491 (2026-12-04; CSV path permission and sheet-map validation).
 True as of pdfmd 3.34.492 (2026-12-04; project Office profile permissions).
 True as of pdfmd 3.34.491 (2026-12-04; Lua warning attribution from Pandoc defaults).
 True as of pdfmd 3.34.487 (2026-12-04; private Pandoc metadata guard).
@@ -123,9 +123,14 @@ command with the original arguments. Profiles from the user's installed kits,
 bundled kits and packages in the user's own TeX tree (TEXMFHOME, TEXMFLOCAL, a linked folder
 included: a document cannot place files there) are allowed. A relative profile in user settings starts
 beside those settings.
-Pandoc spreadsheet conversion confines input paths to the document folder
-unless the tool-path permission or folder trust allows them. The converted
-CSV map is a writer variable and the private metadata guard removes source maps.
+Builds and extraction checks share the same path approval for Pandoc's CSV
+filter. Direct CSVs and workbooks resolve inside the document folder unless
+the tool-path permission or folder trust permits the file. Builds can use the
+private copy of a resource embedded in their source. The live view instead
+uses the served project and the caller's approved asset locations. Lua reads
+the paths in pdfmd's writer-variable maps. Reused sheet maps are checked
+against the build's map in Python and against its digest and cache root in Lua.
+The private metadata guard removes source maps.
 The agent profile ignores project tool pins even if they name a bare
 executable or the project would otherwise have permission. CLI pins remain available.
 

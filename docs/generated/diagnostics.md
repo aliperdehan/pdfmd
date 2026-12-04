@@ -24,6 +24,7 @@ Literal IDs in diagnostic calls and the Lua warning bridge.
 | `crop-failed` | [lib/pdfmd_crop/targets.py](../../lib/pdfmd_crop/targets.py) |
 | `crop-input-missing` | [lib/pdfmd_crop/targets.py](../../lib/pdfmd_crop/targets.py) |
 | `crop-written` | [lib/pdfmd_crop/targets.py](../../lib/pdfmd_crop/targets.py) |
+| `csv-path-refused` | [lib/pdfmd_tables/command.py](../../lib/pdfmd_tables/command.py) |
 | `document-header-path` | [lib/pdfmd_tex/inputs.py](../../lib/pdfmd_tex/inputs.py) |
 | `document-limit-clamped` | [lib/pdfmd_config/limits.py](../../lib/pdfmd_config/limits.py) |
 | `document-limit-invalid` | [lib/pdfmd_config/limits.py](../../lib/pdfmd_config/limits.py) |
@@ -62,6 +63,7 @@ Literal IDs in diagnostic calls and the Lua warning bridge.
 | `rst-empty-directive` | [lib/pdfmd_rst/__init__.py](../../lib/pdfmd_rst/__init__.py) |
 | `rst-unresolved-roles` | [lib/pdfmd_rst/__init__.py](../../lib/pdfmd_rst/__init__.py) |
 | `spreadsheet-path-refused` | [lib/pdfmd_tables/command.py](../../lib/pdfmd_tables/command.py) |
+| `spreadsheet-unreadable` | [lib/pdfmd_tables/command.py](../../lib/pdfmd_tables/command.py) |
 | `table-ascii` | [lib/pdfmd_tables/settings.py](../../lib/pdfmd_tables/settings.py) |
 | `table-measure-shape` | [lib/pdfmd_tables/settings.py](../../lib/pdfmd_tables/settings.py) |
 | `table-option-invalid` | [lib/pdfmd_tables/settings.py](../../lib/pdfmd_tables/settings.py) |

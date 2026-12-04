@@ -410,7 +410,6 @@ lib/pdfmd_tables/command.py	3479146f5242db3c	emit("error", None, "ERROR  --fix-t
 lib/pdfmd_tables/command.py	46060dff27baaa05	emit("error", None, f"ERROR  {core.display_path(document)}: Pandoc would read different tables after the change "
 lib/pdfmd_tables/command.py	7251ebbd564caa06	emit("error", None, "ERROR  --extract-tables and --expand-tables are opposites; pick one.", file=sys.stderr)
 lib/pdfmd_tables/command.py	7e0f8051dcb40642	emit("error", None, "ERROR  --extract-tables needs the pdfmd_tables package (a full install of pdfmd-cli).", file=sys.stderr)
-lib/pdfmd_tables/command.py	7f5cf6a432486f8d	emit("warning", None, f"WARN  {core.display_path(Path(source))}: {name}: {said}", file=sys.stderr)
 lib/pdfmd_tables/command.py	82ddb3b642452df9	emit("error", None, f"ERROR  --fix-tables needs a Markdown file: {core.display_path(document)}", file=sys.stderr)
 lib/pdfmd_tables/command.py	8bc7ce4663cd6163	emit("error", None, f"ERROR  {core.display_path(document)}: not changed, since its backup could not be made.", file=sys.stderr)
 lib/pdfmd_tables/command.py	bea8b056ce636127	emit("error", None, f"ERROR  {error}", file=sys.stderr)

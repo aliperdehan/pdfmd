@@ -873,7 +873,8 @@ end
                 status, answer = core.handle("POST", "/api/render", {"path": "report.md", "text": f'::: {{.csv file="{name}"}}\n:::\n'})
                 self.assertEqual(status, 200, answer)
                 self.assertNotIn("SECRET-OUTSIDE", answer["html"])
-                self.assertTrue(any("outside the project folder" in line for line in answer["warnings"]), answer["warnings"])
+                self.assertEqual(sum("ignored csv file" in line and "outside the project folder" in line
+                                     for line in answer["warnings"]), 1, answer["warnings"])
         for document, name in (("sub/n.md", "../inside.csv"), ("report.md", (self.root / "inside.csv").as_posix())):
             with self.subTest(inside=name):
                 status, answer = core.handle("POST", "/api/render", {"path": document, "text": f'::: {{.csv file="{name}"}}\n:::\n'})

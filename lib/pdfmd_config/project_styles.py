@@ -208,10 +208,18 @@ def _refuse_template(candidate: Path, explicit: bool, reason: str) -> bool:
     return False
 
 
-def _inside_template_project(path: Path, project: Path) -> bool:
+def inside_project(path: Path, project: Path) -> bool:
+    """Check ancestors of a resolved path, including filesystem case aliases."""
     spelling = os.path.normcase(project)
-    return any(os.path.normcase(parent) == spelling or parent.samefile(project)
-               for parent in (path, *path.parents))
+    for parent in (path, *path.parents):
+        if os.path.normcase(parent) == spelling:
+            return True
+        try:
+            if parent.samefile(project):
+                return True
+        except (FileNotFoundError, NotADirectoryError):
+            continue
+    return False
 
 
 def template_path_allowed(document: Path, candidate: Path, *, explicit=False) -> bool:
@@ -227,9 +235,9 @@ def template_path_allowed(document: Path, candidate: Path, *, explicit=False) ->
     try:
         project = document.parent.resolve(strict=True)
         target = candidate.resolve(strict=True)
-        if _inside_template_project(target, project):
+        if inside_project(target, project):
             return True
-        if not any(_inside_template_project(parent.resolve(strict=True), project)
+        if not any(inside_project(parent.resolve(strict=True), project)
                    for parent in candidate.absolute().parents):
             return True
     except (OSError, RuntimeError, ValueError):

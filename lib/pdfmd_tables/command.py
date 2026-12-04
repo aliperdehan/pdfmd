@@ -1,5 +1,5 @@
 """The tables' commands and settings: the cap and cell reader of a `.csv` table (`csv_defaults`, with `CSV_CUTS`), the `.csv` filter's
-arguments (`csv_table_filter_args`, `spreadsheet_args`), the table-keep row count Pandoc gets (`table_keep_metadata`), and
+arguments (`csv_table_filter_args`, `csv_file_args`), the table-keep row count Pandoc gets (`table_keep_metadata`), and
 `--extract-tables` / `--expand-tables` (`tables_command`).
 
 Moved out of `pdfmd.py` unchanged (v3.33.24, SPLIT.md), with `CSV_CUTS`. `core` is the `pdfmd` module, bound when the module is first
@@ -23,10 +23,12 @@ import io
 import json
 import os
 import re
+import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
-from pdfmd_base import UsageError, core
+from pdfmd_base import EMBEDDED_RESOURCE_ROOT, LIVE_PROJECT, UsageError, core
 from pdfmd_log import emit
 
 
@@ -94,67 +96,146 @@ def table_keep_metadata(md_path: Path | None, metadata_files: list[Path] = ()) -
     return ["-M", f"tablekeep={found}"]
 
 
-def spreadsheet_args(files: list[Path], document: Path) -> list[str]:
-    """Writer variable with the CSV each spreadsheet a `.csv` block names was turned into (v3.29.23: `::: {.csv file="a.xlsx"
-    sheet="Run 2"}`), or []. A sheet that cannot be read is a WARN naming what to install."""
-    from pdfmd_config import ISOLATED
-    from pdfmd_config.limits import TOOL_PATHS, _first_report, granted, permission_advice, trusted_roots, trusted_source
+def csv_resource_folders(document, files, metadata, no_auto, options):
+    """Match the CSV filter's search order, including Pandoc's resource directories."""
+    from pdfmd_config.pandoc_defaults import defaults_value, option_arguments
 
-    try:
-        from pdfmd_tables import scan, sheets
-    except ImportError:
-        return []
-    base = document.resolve().parent
-    isolated = ISOLATED.get()
-    allow = not isolated and granted(TOOL_PATHS)
-    roots = trusted_roots(document) if not (isolated or allow) else ()
-    cache = core.cache_root() / "sheets"
-    mapping: dict[str, str] = {}
-    for source in files:
-        text = core.read_text_best_effort(Path(source))
-        if not any(suffix in text.lower() for suffix in sheets.SUFFIXES):
-            continue
-        for block in scan.find_csv_blocks(text):
-            name = block.attributes.get("file", "")
-            if not name or not sheets.is_spreadsheet(name):
-                continue
-            key = f"{name}|{block.attributes.get('sheet', '')}"
-            if key in mapping:
-                continue
-            try:
-                path = (Path(source).parent / name).resolve()
-                if not (path.is_relative_to(base) or allow or trusted_source(path, roots)):
-                    if _first_report(document, "spreadsheet-path", str(path)):
-                        advice = ("Use --profile off to allow project paths through the usual permissions."
-                                  if isolated else permission_advice(document, document, TOOL_PATHS, once_only=True))
-                        emit("warning", "spreadsheet-path-refused",
-                             f"WARN  {core.display_path(document)}: ignored spreadsheet {name!r} outside the "
-                             "document folder. " + advice, file=sys.stderr, source=document)
-                    continue
-                if not path.is_file():
-                    raise FileNotFoundError(path)
-                csv = sheets.cached_csv(path, block.attributes.get("sheet") or None, cache).resolve()
-                if csv.is_relative_to(cache.resolve()) and csv.is_file():
-                    mapping[key] = csv.as_posix()
-            except (OSError, RuntimeError, ValueError, sheets.SheetError) as error:
-                said = "no such file" if isinstance(error, FileNotFoundError) else error
-                emit("warning", None, f"WARN  {core.display_path(Path(source))}: {name}: {said}", file=sys.stderr)
+    live = LIVE_PROJECT.get()
+    if live is not None:
+        project, cwd, _ = live
+        return (cwd, project)
+    cwd = core.pandoc_working_directory(core.metadata_cwd(metadata, document.parent))
+    automatic = core.resource_path_option(document.parent, cwd, metadata, document=document, no_auto=no_auto)
+    explicit = [value for flag, value in option_arguments(options) if flag == "--resource-path" and value]
+    resources = [part for value in reversed(explicit) for part in value.split(os.pathsep)]
+    if automatic:
+        resources = [*automatic[1].split(os.pathsep), *resources]
+    elif not resources:
+        try:
+            defaults = defaults_value("resource-path", options, cwd)
+        except (UsageError, OSError, ValueError, RuntimeError, subprocess.SubprocessError):
+            defaults = None
+        resources = defaults if isinstance(defaults, list) else str(defaults or "").split(os.pathsep)
+    return tuple(dict.fromkeys([cwd, *(file.parent for file in files),
+                               *(cwd / item for item in resources if isinstance(item, str))]))
+
+
+def sheet_map_args(cache, mapping):
+    """Only reuse a cache map whose contents match this build's checked paths."""
     if not mapping:
         return []
-    encoded = json.dumps(mapping, sort_keys=True, ensure_ascii=False)
-    digest = hashlib.sha1(encoded.encode("utf-8")).hexdigest()[:16]
-    target = cache / "maps" / f"{digest}.json"
+    payload = (json.dumps(mapping, sort_keys=True, ensure_ascii=False) + "\n").encode("utf-8")
+    digest = hashlib.sha1(payload).hexdigest()
+    name = hashlib.sha1(payload[:-1]).hexdigest()[:16]
+    target = cache / "maps" / f"{name}.json"
     try:
-        if not target.is_file():
-            target.parent.mkdir(parents=True, exist_ok=True)
-            core.atomic_write_text(target, encoded + "\n")
+        if target.parent.resolve() != target.parent:
+            return []
+        target.parent.mkdir(parents=True, exist_ok=True)
+        matches = False
+        if not target.is_symlink() and target.is_file():
+            with target.open("rb") as stream:
+                matches = stream.read(len(payload) + 1) == payload
+        if not matches:
+            # Replacing a link replaces the directory entry, without writing to its referent.
+            stream = tempfile.NamedTemporaryFile(dir=target.parent, delete=False)
+            temporary = Path(stream.name)
+            try:
+                with stream:
+                    stream.write(payload)
+                temporary.replace(target)
+            finally:
+                temporary.unlink(missing_ok=True)
     except OSError:
         return []
-    return ["-V", f"pdfmd-sheet-map={target}"]
+    return ["-V", f"pdfmd-sheet-map={target}", "-V", f"pdfmd-sheet-root={cache}",
+            "-V", f"pdfmd-sheet-map-sha1={digest}"]
+
+
+def csv_file_args(files, document, metadata=(), no_auto=None, options=(), *, folders=None):
+    """Approve direct CSVs and convert workbook sheets under the same path policy."""
+    from pdfmd_config import ISOLATED
+    from pdfmd_config.limits import TOOL_PATHS, _first_report, granted, permission_advice, trusted_roots
+    from pdfmd_config.project_styles import inside_project
+    from . import scan, sheets
+
+    live = LIVE_PROJECT.get()
+    base = live[0] if live else document.resolve().parent
+    isolated = ISOLATED.get()
+    allow = live is None and not isolated and granted(TOOL_PATHS)
+    roots = [base]
+    if live:
+        roots.extend(Path(place).resolve() for place in live[2])
+    if live is None and not (isolated or allow):
+        roots.extend(trusted_roots(document))
+    embedded = EMBEDDED_RESOURCE_ROOT.get()
+    if live is None and embedded and embedded[0] == document:
+        roots.append(embedded[1])
+    cache = core.cache_root().resolve() / "sheets"
+    direct, mapping, seen = {}, {}, set()
+    search_folders = folders
+    for source in files:
+        for name, sheet in scan.csv_file_references(core.read_text_best_effort(source)):
+            workbook = sheets.is_spreadsheet(name)
+            key = f"{name}|{sheet}" if workbook else name
+            if (workbook, key) in seen:
+                continue
+            seen.add((workbook, key))
+            try:
+                if workbook:
+                    origin = live[1] if live else folders[0] if folders else source.parent
+                    path = (origin / name).resolve()
+                else:
+                    if search_folders is None:
+                        search_folders = csv_resource_folders(document, files, metadata, no_auto, options)
+                    path = next((candidate.resolve() for folder in search_folders
+                                 if (candidate := folder / name).is_file()), None)
+                    if path is None:
+                        continue
+                permitted = allow or any(inside_project(path, root) for root in roots)
+                if live and inside_project(path, base / ".git"):
+                    permitted = False
+                if not permitted:
+                    kind = "spreadsheet" if workbook else "csv"
+                    if not workbook:
+                        direct[key] = ""
+                    if _first_report(document, f"{kind}-path", str(path)):
+                        boundary = "project folder" if live else "document folder"
+                        message = f"ignored {kind} file {name!r} outside the {boundary}."
+                        if not live:
+                            advice = ("Use --profile off to allow project paths through the usual permissions."
+                                      if isolated else permission_advice(document, document, TOOL_PATHS, once_only=True,
+                                                                         preserve_command=True))
+                            message += " " + advice
+                        emit("warning", "spreadsheet-path-refused" if workbook else "csv-path-refused",
+                             f"WARN  {core.display_path(document)}: {message}", file=sys.stderr, source=document)
+                    continue
+                if workbook:
+                    if not path.is_file():
+                        raise FileNotFoundError(path)
+                    if cache.resolve() != cache:
+                        continue
+                    csv = sheets.cached_csv(path, sheet or None, cache).resolve()
+                    if inside_project(csv, cache) and csv.is_file():
+                        mapping[key] = csv.as_posix()
+                else:
+                    direct[key] = path.as_posix()
+            except (OSError, RuntimeError, ValueError, sheets.SheetError) as error:
+                if workbook:
+                    said = "no such file" if isinstance(error, FileNotFoundError) else error
+                    emit("warning", "spreadsheet-unreadable", f"WARN  {core.display_path(source)}: {name}: {said}",
+                         file=sys.stderr, source=source)
+    args = sheet_map_args(cache, mapping)
+    if direct:
+        scratch = core.load_package("pdfmd_filters").temporary_filter_directory("pdfmd-csv-")
+        target = Path(scratch) / "paths.json"
+        target.write_text(json.dumps(direct, ensure_ascii=False), encoding="utf-8")
+        args += ["-V", f"pdfmd-csv-paths={target}"]
+    return args
 
 
 def csv_table_filter_args(sources: Path | list[Path], no_auto: list[str] | None,
-                          csv_filter_path: Path, metadata_files: list[Path] = (), *, document: Path | None = None) -> list[str]:
+                          csv_filter_path: Path, metadata_files: list[Path] = (), *, document: Path | None = None, pandoc_options: list[str] = ()) -> list[str]:
     """``--lua-filter`` for CSV_TABLE_LUA_FILTER, only when actually needed.
 
     Mirrors crossref_filter_args()'s own shape and reasoning: silently a
@@ -171,7 +252,7 @@ def csv_table_filter_args(sources: Path | list[Path], no_auto: list[str] | None,
     if core.csv_is_off(files[0], metadata_files):               # `csv: off`: the div stays as written
         return []
     args = ["--lua-filter", str(csv_filter_path)]
-    args += spreadsheet_args(files, document or files[0])
+    args += csv_file_args(files, document or files[0], metadata_files, no_auto, pandoc_options)
     chosen = csv_defaults(files[0], metadata_files)
     for key, value in chosen.items():            # only what differs: the filter's own defaults are the same
         if key == "delimiter":
@@ -303,7 +384,7 @@ def tables_command(args) -> int:
                             target.parent.mkdir(parents=True, exist_ok=True)
                             target.write_text(data, encoding="utf-8")
                             scratch_files.append(target)
-                    problems = tables.same_tables(pandoc, text, result.text, base, csv_filter, reader)
+                    problems = tables.same_tables(pandoc, text, result.text, base, csv_filter, reader, document=owner)
                     if not problems:
                         result.report.append("checked: Pandoc reads the same tables from the new document")
                 finally:

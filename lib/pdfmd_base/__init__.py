@@ -105,6 +105,10 @@ core = _Core()
 RESULT_LISTENER = ContextVar("build_result", default=None)
 # The live view checks citation inputs before its Python passes can open them.
 LIVE_CITATION_PATH = ContextVar("live_citation_path", default=None)
+# The live render's project, working folder and caller-approved asset locations.
+LIVE_PROJECT = ContextVar("live_project", default=None)
+# The private folder populated from a single file's embedded resources for this build.
+EMBEDDED_RESOURCE_ROOT = ContextVar("embedded_resource_root", default=None)
 
 
 class UsageError(SystemExit):

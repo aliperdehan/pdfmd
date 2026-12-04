@@ -79,6 +79,57 @@ class CsvTables(unittest.TestCase):
 
 
 @unittest.skipUnless(shutil.which("pandoc"), "needs Pandoc")
+class CsvPaths(unittest.TestCase):
+    def test_parent_absolute_symlink_and_resource_paths_require_permission(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            project = root / "project"
+            project.mkdir()
+            outside = root / "outside.csv"
+            outside.write_text("label,value\nOUTSIDEFIXTURE,12\n", encoding="utf-8")
+            paths = [("../outside.csv", ()), (outside.as_posix(), ()), ("outside.csv", ("--resource-path", ".."))]
+            link = project / "link.csv"
+            try:
+                link.symlink_to(outside)
+            except OSError:
+                pass
+            else:
+                paths.append((link.name, ()))
+            for path, options in paths:
+                with self.subTest(path=path):
+                    (project / "d.md").write_text(f'::: {{.csv file="{path}"}}\n:::\n', encoding="utf-8")
+                    command = [sys.executable, str(ROOT / "scripts/pdfmd"), "d.md", "-o", "out.html",
+                               "--rewrite", "--no-stamp", "--json", *options]
+                    for allow in ((), ("--allow-document-limits", "tool-paths")):
+                        done = subprocess.run([*command, *allow], cwd=project, capture_output=True,
+                                              encoding="utf-8", timeout=30)
+                        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+                        output = (project / "out.html").read_text(encoding="utf-8")
+                        if allow:
+                            self.assertIn("OUTSIDEFIXTURE", output)
+                        else:
+                            self.assertNotIn("OUTSIDEFIXTURE", output)
+                            self.assertIn("csv-path-refused", done.stdout)
+                            self.assertIn("--allow-document-limits tool-paths", done.stderr)
+
+    def test_case_folded_absolute_parent_can_name_an_inside_csv(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            project = root / "Project"
+            project.mkdir()
+            variant = root / "PROJECT"
+            if not variant.is_dir():
+                self.skipTest("requires a case-insensitive volume")
+            (project / "data.csv").write_text("label,value\nLOCALFIXTURE,12\n", encoding="utf-8")
+            (project / "d.md").write_text(f'::: {{.csv file="{variant.as_posix()}/data.csv"}}\n:::\n',
+                                         encoding="utf-8")
+            done = subprocess.run([sys.executable, str(ROOT / "scripts/pdfmd"), "d.md", "-o", "d.html"],
+                                  cwd=project, capture_output=True, encoding="utf-8", timeout=30)
+            self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+            self.assertIn("LOCALFIXTURE", (project / "d.html").read_text(encoding="utf-8"))
+
+
+@unittest.skipUnless(shutil.which("pandoc"), "needs Pandoc")
 class InlineData(CsvTables):
     """Data written inside the div (no file=), delimiters, alignment and widths."""
 

@@ -346,6 +346,18 @@ class FilesEndToEnd(Env):
         files = self.run_pdfmd("doc.md", "--assemble-only", "--embed-metadata", "files", "-o", "files.md", cwd=source)
         self.assertEqual((source / "files.md").read_text(encoding="utf-8").count("type: file"), 4, files.stdout)
 
+    @unittest.skipUnless(PANDOC, "needs Pandoc")
+    def test_the_single_file_builds_a_csv_from_its_embedded_copy(self):
+        source = self.make_source()
+        assembled = self.run_pdfmd("doc.md", "--assemble-only", "--embed-metadata", "files", "-o", "one.md", cwd=source)
+        self.assertEqual(assembled.returncode, 0, assembled.stdout + assembled.stderr)
+        alone = self.directory / "alone"
+        alone.mkdir()
+        shutil.copy(source / "one.md", alone / "one.md")
+        done = self.run_pdfmd("one.md", "-o", "out.html", cwd=alone)
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.assertRegex((alone / "out.html").read_text(encoding="utf-8"), r"<td[^>]*>Ink</td>")
+
     @unittest.skipUnless(PANDOC and LATEX and shutil.which("pdfimages"), "needs Pandoc, a LaTeX engine and pdfimages")
     def test_the_single_file_builds_alone_with_its_table_and_both_images(self):
         source = self.make_source()

@@ -702,6 +702,8 @@ def embedded_resources(md_path: Path, metadata_files=()) -> Iterator[None]:
     ``NAME.unpacked/``, if there is one) in EMBEDDED_RESOURCE_DIRS. A nested
     call for the same document (the cache route re-enters the converter) is a
     no-op; one for another document gives the outer one back on exit. These are data, not code, so -- unlike filters -- no trust is asked."""
+    from pdfmd_base import EMBEDDED_RESOURCE_ROOT
+
     if core._RESOURCE_OWNER == md_path or md_path.suffix.lower() not in (".md", ".markdown"):
         yield
         return
@@ -749,9 +751,11 @@ def embedded_resources(md_path: Path, metadata_files=()) -> Iterator[None]:
     outer_owner = core._RESOURCE_OWNER          # a nested call for another document hands the outer one back on exit
     core._RESOURCE_OWNER = md_path
     core.EMBEDDED_RESOURCE_DIRS.extend(added)
+    token = EMBEDDED_RESOURCE_ROOT.set((md_path, folder.resolve()) if folder is not None else None)
     try:
         yield
     finally:
+        EMBEDDED_RESOURCE_ROOT.reset(token)
         for item in added:
             if item in core.EMBEDDED_RESOURCE_DIRS:
                 core.EMBEDDED_RESOURCE_DIRS.remove(item)

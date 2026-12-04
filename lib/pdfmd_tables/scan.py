@@ -382,3 +382,25 @@ def find_csv_blocks(text: str) -> list[CsvBlock]:
     if "pdfmd" in text:
         _mark_ignored(text, _scan_tables(text), blocks)
     return blocks
+
+
+def csv_file_references(text: str):
+    """Find source attributes for the paths that Pandoc's CSV divs can request."""
+    from pdfmd_base.markdown import PARAGRAPH_BOUNDARY_RE, continue_containers, open_containers
+    from pdfmd_check.lint import blank_matches, mask_code
+    from .prepass import FRONT, LITERAL
+
+    text, _ = mask_code(blank_matches(FRONT, text), container_fences=True)
+    containers = []
+    paragraph = False
+    for line in blank_matches(LITERAL, text).splitlines():
+        relative, continued = continue_containers(line.expandtabs(4), containers)
+        paragraph = paragraph and continued == len(containers)
+        del containers[continued:]
+        content = open_containers(relative, containers, paragraph_open=paragraph)
+        match = CSV_OPEN_RE.fullmatch(content)
+        if match and match[3] is not None:
+            _, classes, attributes = parse_attributes(match[3])
+            if "csv" in classes and attributes.get("file"):
+                yield attributes["file"], attributes.get("sheet", "")
+        paragraph = bool(content.strip() and not PARAGRAPH_BOUNDARY_RE.match(content.strip()))

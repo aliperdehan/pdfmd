@@ -168,6 +168,20 @@ class RoundTrip(unittest.TestCase):
         self.assertIn("table3.csv", result.text)                  # no caption: table<position>
         self.assertIn("| not | a table |", result.text)            # the one inside code stays
 
+    def test_extraction_checks_local_csv_and_reports_a_refused_csv_once(self):
+        project = self.directory / "project"
+        project.mkdir()
+        (self.directory / "outside.csv").write_text("k,v\nOutsideFixture,1\n", encoding="utf-8")
+        (project / "local.csv").write_text("k,v\nLocalFixture,2\n", encoding="utf-8")
+        (project / "d.md").write_text(
+            DOCUMENT + '\n\n::: {.csv file="local.csv"}\n:::\n\n::: {.csv file="../outside.csv"}\n:::\n',
+            encoding="utf-8")
+        done = subprocess.run([sys.executable, str(ROOT / "scripts/pdfmd"), "--extract-tables", "d.md"],
+                              cwd=project, capture_output=True, encoding="utf-8", timeout=30)
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.assertIn("checked: Pandoc reads the same tables", done.stdout)
+        self.assertEqual(done.stderr.count("ignored csv file '../outside.csv'"), 1, done.stderr)
+
     def test_inline_data_round_trips_too(self):
         result = self.extract(inline=True)
         self.assertEqual(result.files, {})
@@ -655,6 +669,16 @@ class BareCsv(unittest.TestCase):
         self.assertIn("| name | qty |\n|---|---|\n| water | 3 |\n| acid | 4 |\n", done.text)
         self.assertIn(": Fruit {#tbl:fruit}", done.text)
         self.assertNotIn("::: csv", done.text)
+
+    @unittest.skipUnless(PANDOC, "needs Pandoc")
+    def test_standalone_csv_uses_pandocs_reader(self):
+        with tempfile.TemporaryDirectory() as folder:
+            directory = Path(folder)
+            (directory / "data.csv").write_text("k,v\nBareFixture,2\n", encoding="utf-8")
+            done = subprocess.run([sys.executable, str(ROOT / "scripts/pdfmd"), "data.csv", "-o", "out.html"],
+                                  cwd=directory, capture_output=True, encoding="utf-8", timeout=30)
+            self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+            self.assertIn("<td>BareFixture</td>", (directory / "out.html").read_text(encoding="utf-8"))
 
     @unittest.skipUnless(PANDOC, "needs Pandoc")
     def test_the_command_lines_and_check(self):

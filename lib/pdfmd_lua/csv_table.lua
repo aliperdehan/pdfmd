@@ -257,21 +257,7 @@ local function inline_data(div)
 end
 
 local function read_file(path)
-  -- Pandoc runs in the folder of the document's metadata file, so a relative name is tried as given, then beside the
-  -- document, then along the resource path
   local file = io.open(path, "r")
-  if not file and not path:match("^/") and not path:match("^%a:[\\/]") then
-    local candidates = {}
-    for _, input in ipairs(PANDOC_STATE.input_files or {}) do
-      local folder = input:match("^(.*)[/\\][^/\\]*$")
-      if folder then candidates[#candidates + 1] = folder .. "/" .. path end
-    end
-    for _, folder in ipairs(PANDOC_STATE.resource_path or {}) do candidates[#candidates + 1] = folder .. "/" .. path end
-    for _, candidate in ipairs(candidates) do
-      file = io.open(candidate, "r")
-      if file then break end
-    end
-  end
   if not file then return nil end
   local text = file:read("a")
   file:close()
@@ -370,6 +356,7 @@ end
 
 -- a spreadsheet (v3.29.23): pdfmd has turned each sheet a .csv div names into a CSV file and says where in `pdfmd-sheet-map`
 local sheet_map = {}
+local csv_paths = {}
 local function is_spreadsheet(path)
   local lower = path:lower()
   return lower:match("%.xlsx$") or lower:match("%.xlsm$") or lower:match("%.xls$") or lower:match("%.ods$")
@@ -391,7 +378,9 @@ local function csv_blocks(div)
       return {}
     end
   elseif path and path ~= "" then
-    text = read_file(path)
+    local approved = csv_paths[path]
+    if approved == "" then return {} end  -- Python has already reported the refusal.
+    text = approved and read_file(approved)
     label = path
     if not text then
       io.stderr:write("WARN  .csv: could not open '" .. path .. "'; leaving it empty\n")
@@ -653,6 +642,21 @@ function Blocks(blocks)
 end
 
 
+local function read_path_map(map, accept, digest)
+  if not map then return {} end
+  local file = io.open(tostring(map), "rb")
+  if not file then return {} end
+  local content = file:read("a")
+  file:close()
+  if not content or (digest and pandoc.utils.sha1(content) ~= digest) then return {} end
+  local ok, decoded = pcall(pandoc.json.decode, content)
+  if not ok or type(decoded) ~= "table" then return {} end
+  for key, path in pairs(decoded) do
+    if type(key) ~= "string" or type(path) ~= "string" or not accept(path) then return {} end
+  end
+  return decoded
+end
+
 local function read_defaults(meta)
   local changed = false
   local function take(key)
@@ -663,16 +667,18 @@ local function read_defaults(meta)
     if type(value) == "boolean" then return tostring(value) end
     return pandoc.utils.stringify(value)
   end
-  local map = PANDOC_WRITER_OPTIONS.variables["pdfmd-sheet-map"]
-  if map then
-    local file = io.open(tostring(map), "r")
-    if file then
-      local content = file:read("*a")
-      file:close()
-      local ok, decoded = pcall(pandoc.json.decode, content)
-      if ok and type(decoded) == "table" then sheet_map = decoded end
-    end
+  local variables = PANDOC_WRITER_OPTIONS.variables
+  local root = variables["pdfmd-sheet-root"]
+  local digest = variables["pdfmd-sheet-map-sha1"]
+  if root and digest then
+    root = pandoc.path.normalize(tostring(root))
+    sheet_map = read_path_map(variables["pdfmd-sheet-map"], function(path)
+      return pandoc.path.is_absolute(path) and pandoc.path.directory(pandoc.path.normalize(path)) == root
+    end, tostring(digest))
   end
+  csv_paths = read_path_map(variables["pdfmd-csv-paths"], function(path)
+    return path == "" or pandoc.path.is_absolute(path)
+  end)
   local rows, cols, header, reader = take("rows"), take("cols"), take("header"), take("reader")
   local delimiter, cut, note = take("delimiter"), take("cut"), take("note")
   if note and note ~= "" then defaults.note = note:lower() end

@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import datetime
+import hashlib
+import json
 import os
 import shutil
 import subprocess
@@ -109,6 +111,38 @@ class Names(unittest.TestCase):
 
 @unittest.skipUnless(PANDOC, "needs Pandoc")
 class SheetMap(unittest.TestCase):
+    def test_lua_discards_a_map_with_invalid_keys_values_or_paths(self):
+        from pdfmd_lua import path as lua_filter
+
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            cache = root / "sheets"
+            cache.mkdir()
+            outside = root / "outside.csv"
+            outside.write_text("name,value\nOUTSIDEFIXTURE,42\n", encoding="utf-8")
+            inside = cache / "inside.csv"
+            inside.write_text("name,value\nINSIDEFIXTURE,12\n", encoding="utf-8")
+            target = cache / "map.json"
+            payloads = (
+                (["not a mapping"], False),
+                ({"t.xlsx|": ["not a path"]}, False),
+                ({"t.xlsx|": outside.as_posix()}, False),
+                ({"t.xlsx|": inside.as_posix()}, True),
+            )
+            for payload, valid in payloads:
+                with self.subTest(payload=payload):
+                    content = json.dumps(payload).encode("utf-8")
+                    target.write_bytes(content)
+                    done = subprocess.run(
+                        [PANDOC, "-f", "markdown", "-t", "html", "--lua-filter", str(lua_filter("csv_table")),
+                         "-V", f"pdfmd-sheet-map={target}", "-V", f"pdfmd-sheet-root={cache}",
+                         "-V", f"pdfmd-sheet-map-sha1={hashlib.sha1(content).hexdigest()}"],
+                        cwd=root, input='::: {.csv file="t.xlsx"}\n:::\n', capture_output=True,
+                        encoding="utf-8", timeout=30)
+                    self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+                    self.assertNotIn("OUTSIDEFIXTURE", done.stdout)
+                    self.assertEqual("INSIDEFIXTURE" in done.stdout, valid)
+
     def test_document_map_cannot_select_a_csv(self):
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)
@@ -182,6 +216,29 @@ class Build(unittest.TestCase):
         text = (self.root / "o.md").read_text(encoding="utf-8")
         self.assertIn("| alpha | 1.5   |", text)
         self.assertIn("| x   | y   |", text)
+
+    def test_invalid_cache_map_is_replaced_with_the_checked_sheet_paths(self):
+        cache = self.root / "cache"
+        self.env.update(XDG_CACHE_HOME=str(cache), LOCALAPPDATA=str(cache))
+        document = '::: {.csv file="t.xlsx"}\n:::\n'
+        args = ("-o", "o.html", "--rewrite")
+        done = self.run_pdfmd(document, *args)
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        maps = list(cache.rglob("sheets/maps/*.json"))
+        self.assertEqual(len(maps), 1)
+        target = maps[0]
+        good = json.loads(target.read_text(encoding="utf-8"))
+        outside = self.root / "outside.csv"
+        outside.write_text("name,value\nOUTSIDEFIXTURE,42\n", encoding="utf-8")
+        for payload in ({"t.xlsx|": outside.as_posix()}, {"t.xlsx|": ["wrong type"]}):
+            with self.subTest(payload=payload):
+                target.write_text(json.dumps(payload), encoding="utf-8")
+                done = self.run_pdfmd(document, *args)
+                self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+                body = (self.root / "o.html").read_text(encoding="utf-8")
+                self.assertNotIn("OUTSIDEFIXTURE", body)
+                self.assertIn("alpha", body)
+                self.assertEqual(json.loads(target.read_text(encoding="utf-8")), good)
 
     def test_a_missing_spreadsheet_is_a_warning_and_an_empty_block(self):
         done = self.run_pdfmd('::: {.csv file="gone.xlsx"}\n:::\n', "--to", "gfm", "-o", "o.md")

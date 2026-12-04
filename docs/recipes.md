@@ -491,6 +491,10 @@ line `: Caption {#tbl:id}` after the block. `pdfmd-options: {csv: off}` (or `--n
 plain div with its text, for a document that shows CSV lines as text; `csv: {rows: 30}` as a mapping keeps the tables. This works for every output format. A table whose lines run long gets its
 columns sized by content automatically (`--no-auto tablewidth` to stop).
 
+For Pandoc builds and extraction checks, a `file=` outside the document folder
+needs folder trust or `--allow-document-limits tool-paths`. The live preview uses
+the served project folder and pdfmd's approved asset locations.
+
 ### 4.2 Turn the tables you already have into CSV files
 
 ```sh

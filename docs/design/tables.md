@@ -1,6 +1,6 @@
 # Design: tables (PILOT, third version)
+True as of pdfmd 3.34.503 (2026-12-04; shared CSV path approval and sheet-map validation).
 True as of pdfmd 3.34.497 (2026-12-04; raw GFM divs at the start of nested list items).
-True as of pdfmd 3.34.491 (2026-12-04; CSV path permission and sheet-map validation).
 True as of pdfmd 3.34.491 (2026-12-04; a rejected measurement pass falls back to count).
 True as of pdfmd 3.34.486 (2026-12-04; checked header copies in measurement).
 True as of pdfmd 3.34.485 (2026-12-04; Pandoc spreadsheet path checks).
@@ -160,9 +160,11 @@ even without an attribute line.
 - Known limits [entry 3cf]: grid tables (nulabreport `tablestyle: grid`) cannot be kept whole (longtable's own break after every `\hline`; needs a `labtabular` change in nulabreport.sty); the limit counts ROWS, not height; no Word effect.
 - Proposed and NOT built: tier A orphan/widow control for every table (default on? UNANSWERED), tier B keep-whole by a table's estimated height (working name table-keep-height, NOT in code; the author found 35-40 % already a lot; Claude's pick 25 %; D84 #4: not now). A forced `\\*` run longer than a page overflows. Mechanics unspiked (Pandoc ends rows with `\\`; a RawBlock wrapper steals the table from project filters).
 - Spreadsheet expansion honours the document limit policy and any tighter enclosing build limit (3.34.362).
-- In Pandoc builds, spreadsheet paths resolve within the document or a trusted
+- In Pandoc builds, CSV and spreadsheet paths resolve within the document or a trusted
   folder by default. The tool-path permission allows outside paths. Only pdfmd's
   writer variable supplies the map of converted CSV files to the Lua filter.
+  Extraction checks and live rendering use the same approval step. A standalone
+  CSV input goes through Pandoc's CSV reader.
 - CSV tables (`::: {.csv file=… widths=…}`, lib/pdfmd_lua/csv_table.lua): auto width unless `widths="5,1,1"`/`30%,60%` or a second data row of unequal dashes; a `widths=` count that differs from the column count is repaired: the filter accepts `*` for a free column, fills unspecified widths and WARNS (lib/pdfmd_lua/csv_table.lua; verified in the 2026-12-01 audit; that the repair never drops data in every case is still unchecked).
 
 ## 8. Open items (TODO.md "Tables line" and related; nothing is promised)

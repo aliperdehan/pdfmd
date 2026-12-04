@@ -28,7 +28,7 @@ from urllib.parse import parse_qs, unquote, urlencode, urlsplit
 
 from .contain import contained
 
-from pdfmd_base import LIVE_CITATION_PATH, pandoc_run
+from pdfmd_base import LIVE_CITATION_PATH, LIVE_PROJECT, pandoc_run
 from pdfmd_log import emit
 
 if TYPE_CHECKING:
@@ -438,6 +438,8 @@ class Core:
                         return None
 
                 stack.callback(LIVE_CITATION_PATH.reset, LIVE_CITATION_PATH.set(citation_path))
+                places = list(self.places())
+                stack.callback(LIVE_PROJECT.reset, LIVE_PROJECT.set((self.root, folder, places)))
                 with contextlib.redirect_stderr(said):
                     arguments = stack.enter_context(self.filters(document, metadata))
                     rendered_text, remap = self.render_text(document, metadata, text) if self.render_text else (text, None)
@@ -456,7 +458,7 @@ class Core:
                 # template. This writer variable leaves the optional title block alone.
                 command += ["--template", str(template), "--variable", "pagetitle=Studio preview"]
                 # the filters open only what is inside the project (and pdfmd's own places): a name in the text is not a way out of it
-                extra, environment = stack.enter_context(contained(self.root, command, list(self.places())))
+                extra, environment = stack.enter_context(contained(self.root, command, places))
                 done = pandoc_run(command + extra, input=rendered_text.encode("utf-8"), capture_output=True, cwd=str(folder),
                                       timeout=RENDER_TIMEOUT, env=environment)
         except subprocess.TimeoutExpired:

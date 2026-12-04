@@ -1,5 +1,16 @@
 # Changelog — pdfmd.py
 
+## v3.34.503 — 2026-12-04
+
+Pre-edit state: commit `834a4ce7`. [tables] The Pandoc CSV filter could read a path
+outside the document folder and could reuse a changed workbook map. Resolve and approve
+CSV paths in Python, check the saved sheet map against the build and pass only approved
+paths to Lua. Extraction checks, live renders and builds share the approval step. Account
+for the live project's asset locations and the private files extracted from an assembled
+document. A refused direct CSV emits one `csv-path-refused` diagnostic. The fixtures cover
+the round trip, live view, single-file embed, standalone CSV reader, resource paths, case
+aliases, symlinks and invalid sheet maps. LibreOffice and Calibre were excluded.
+
 ## v3.34.502 — 2026-12-04
 
 Pre-edit state: commit `ded757fe`. The same CI run failed `test_office_latex`
