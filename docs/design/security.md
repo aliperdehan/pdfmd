@@ -1,4 +1,5 @@
 # Design: trust and security (draft 1, public-safe body)
+True as of pdfmd 3.34.530a (2026-12-05, D224 restore decoder guidance).
 True as of pdfmd 3.34.530 (2026-12-05, D224 optional read budgets).
 True as of pdfmd 3.34.529 (2026-12-05, D224 Office profile fallback).
 True as of pdfmd 3.34.518 (2026-12-04; wikilink heading scans follow the document limit policy).
@@ -90,7 +91,8 @@ plus the stored payload length for names and separators. The Markdown file
 containing the trailer is read before applying that cap. When pypdf exposes
 attachment size declarations, restore checks those before decoding. Actual
 decoded sizes are checked afterwards. The library can still allocate a
-stream before returning its decoded bytes. The unpack and output plans
+stream before returning its decoded bytes. Use `--restore` on PDFs you made
+yourself. D224 parks a decoder-level budget. The unpack and output plans
 include each additional destination named by `also:`. Restoring a binary
 block preserves its bytes and aliases. Restore validates source manifest
 fields, including PDF image records, and checks padding before expanding chunks.

@@ -1256,7 +1256,7 @@ then checks decoded attachments, kept Markdown trailer entries and embedded
 payloads against the same setting before creating restore scratch files. Packed
 trailers also cap expansion of the compressed JSON envelope. A PDF stream with
 missing or inaccurate size information can still be decoded by pypdf before its
-actual size is checked. Restore checks chunk padding before allocating it and
+actual size is checked. Use `--restore` on PDFs you made yourself. Restore checks chunk padding before allocating it and
 counts the total restored files, including the source and each `also:` output,
 before writing to the destination. A malformed source
 manifest is reported as `restore-manifest-invalid`. It checks each
@@ -2537,8 +2537,9 @@ written as `~` in the file. If the build record path resolves outside the
 cache root's resolved parent, pdfmd skips the record and reports
 `build-log-cache-path`. pdfmd rechecks marker paths even when the marker exists,
 and rechecks paths before
-writing records and deleting old records. Fix the cache links or choose another
-`--cache-location`.
+writing records and deleting old records. The check, write and prune sequence
+is non-atomic. Pruning can refuse after the new record has been written.
+Fix the cache links or choose another `--cache-location`.
 Direct Typst and HTML builds, Quarto, and both report routes also leave records. Quarto sources can set the build-log options
 in their front matter. A report's record is filed under its
 first source. For LaTeX, the record includes the TeX Live year and the dates and versions of the packages reported by
@@ -3493,8 +3494,9 @@ with `package:`. A standalone sidecar takes precedence for package helper lookup
 chosen kit and helper source, warns about kits shadowed in other folders and reports when a sidecar supersedes the kit's helper blocks.
 Values for `latex-keys` follow the build’s metadata layers. From weakest to strongest,
 pdfmd reads the ordered metadata files (including kit and inherited folder metadata),
-the document, Pandoc defaults’ `metadata:`, and command-line `-M` values. The value
-is passed to the LaTeX macro as written for LaTeX, so escape special characters
+the document, Pandoc defaults’ `metadata:`, and command-line `-M` values. Package
+values enter the LaTeX macro as raw TeX under the same trust rule as
+`header-includes`. Escape special characters
 such as `\&` and `\%` in any layer. A winning null or empty string suppresses
 the lower layer's definition.
 

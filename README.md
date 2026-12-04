@@ -1546,7 +1546,8 @@ defaults and reference document automatically. Lua profiles from project package
 
 `<package>-pdfmd.yaml` holds `latex-keys:`, the metadata keys the package's macros are filled from
 (`experiment: LabExperiment` turns `experiment: Titration` into `\renewcommand{\LabExperiment}{Titration}` after the
-preamble), and an optional `office:` section, the same as `<package>-office.yaml`, for a package that wants one file:
+preamble). The values are raw TeX, like the contents of `header-includes`.
+A package can also put its `office:` section here to keep those settings in one file:
 
 ```yaml
 latex-keys:
@@ -1755,7 +1756,7 @@ file you can edit again. Ask for it, on the command line or in the document:
 ```sh
 pdfmd report --attach-source     # the source goes into report.pdf as an attachment
 pdfmd report --bundle            # ... and the image files too (the data and LaTeX inputs are carried anyway)
-pdfmd --restore report.pdf       # write the folder back into report.restored/
+pdfmd --restore report.pdf       # restore a PDF you made into report.restored/
 pdfmd --check-source             # which PDFs in this folder carry their source (a file or folder works too)
 ```
 

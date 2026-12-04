@@ -74,7 +74,7 @@ pdfmd report.md --verbose           # the exact Pandoc command and every automat
 pdfmd report.md --stop-at tex       # stop at the .tex Pandoc made, to read what LaTeX will see
 pdfmd --install full                # also core, core:typst: Pandoc, Typst and fonts:core (about 58 MB)
 pdfmd --install core:tex            # also cortex: Pandoc, Tectonic and fonts:core (about 53 to 65 MB)
-pdfmd --restore report.pdf          # write back attached source (may normalise front matter)
+pdfmd --restore report.pdf          # recover attached source from a PDF you made
 pdfmd --check-source report.pdf     # does this PDF carry its source? (reads the attachment list only)
 ```
 

@@ -1,5 +1,13 @@
 # Changelog — pdfmd.py
 
+## v3.34.530a — 2026-12-05
+
+Pre-edit state: commit `f96506d1`. Document the raw TeX trust boundary for
+package metadata, use of restore on PDFs the caller made, and the separate
+cache checks, record write and pruning. The LaTeX export probe confirmed that
+package values reach macro definitions as written. The PDF decoder budget
+remains parked. No shipped code changed.
+
 ## v3.34.530 — 2026-12-05
 
 Pre-edit state: commit `db0324b5`. D224 gives Pandoc defaults warning attribution,

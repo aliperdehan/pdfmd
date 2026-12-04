@@ -1,4 +1,5 @@
 # Design: pdfmd for agents and the one result format (draft 1, public-safe body)
+True as of pdfmd 3.34.530a (2026-12-05, D224 build record update order).
 True as of pdfmd 3.34.527 (2026-12-05, D224 additive build facts and notes).
 True as of pdfmd 3.34.517 (2026-12-04; cache record checks for existing markers).
 True as of pdfmd 3.34.474 (2026-12-04; build record cache confinement).
@@ -125,8 +126,9 @@ and the remembered Lua notice are suppressed. Feature and tool caches for
 profile builds and doctor are temporary. The output follows normal build
 chatter.
 An unsafe cache link, including a marker pointing outside the cache boundary,
-skips the record with `build-log-cache-path`. A failed
-build removes its own temporary cache tree.
+produces `build-log-cache-path`. The cache path checks, record write and
+pruning are separate operations. A prune refusal can occur after the new
+record has been written. A failed build removes its own temporary cache tree.
 Reusable LaTeX exports can use an explicit `--cache-location` for generated
 bibliographies or converted graphics. The build refuses to publish an
 export that would refer to one of those files in a temporary cache.
