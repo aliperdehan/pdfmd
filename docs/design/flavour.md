@@ -1,4 +1,5 @@
 # Design: flavours and extra syntax (draft 1, public-safe body)
+True as of pdfmd 3.34.512 (2026-12-04; rst literal boundaries, image options and writer routing).
 True as of pdfmd 3.34.511 (2026-12-04; authenticate authored heading markers).
 True as of pdfmd 3.34.496 (2026-12-04; consecutive lazy lines in hidden blocks).
 True as of pdfmd 3.34.493 (2026-12-04; embedded notes, inert comments and MkDocs masks).
@@ -152,7 +153,7 @@ No precedence policy exists for "all dialects at once"; every collision above is
 ## 7. Open work and decisions pending (kept OUT of "Current truth")
 Open work (TODO.md, "Obsidian flavour" and related): inter-note links, properties, community-plugin report, Obsidian plugin; other flavours one at a time; double/dashed underline spans then shorthands; the Typst-route inline-maths WARNs; `strip-comments` and `show-comments` coverage of the new Obsidian forms [unverified].
 Decisions pending (question / options / recommendation / what it blocks):
-1. rst toggler (D207 #34, audit I3 #5): stage 1 ships with `--rst-constructs`, `pdfmd-options.rst-constructs` and a setup row. The Markdown pre-pass reuses the existing callout Div and source masks. Every preset defaults off and the native tier leaves rst literal. Stages 2+ would consider field lists, rst setext levels (`Title` + `====`), grid and simple tables, and resolving `:ref:`. Preset defaults remain open.
+1. rst toggler (D207 #34, audit I3 #5): stage 1 ships with `--rst-constructs`, `pdfmd-options.rst-constructs` and a setup row. The Markdown pre-pass reuses the existing callout Div and source masks. Every preset defaults off and the native tier leaves rst literal. Non-leading Pandoc YAML and blank-terminated GFM divs are protected. An image consumes its options and leaves the following prose in place. Stages 2+ would consider field lists, rst setext levels (`Title` + `====`), grid and simple tables, and resolving `:ref:`. Preset defaults remain open.
 2. Wikilink resolution default (it can add missing-link warnings and `--strict` failures): resolve by default or only in the `obsidian` flavour? Recommendation: only in `obsidian` (today).
 3. `&command&`, `! ` bullet, text shorthands, caps/underline shorthands: each needs its collision rule (section 6 style) and a probe corpus before code, and starts opt-in (section 8); the shorthands list is the author's to bring.
 

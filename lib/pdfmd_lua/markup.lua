@@ -101,7 +101,8 @@ end
 -- (kind, title inlines or nil, body blocks) of a div that is a callout, else nil
 local function callout_of_div(div)
   if div.classes:includes("pdfmd-mkdocs-callout") then
-    if not PANDOC_WRITER_OPTIONS.variables["pdfmd-mkdocs-callouts"] then return nil end
+    if not PANDOC_WRITER_OPTIONS.variables["pdfmd-mkdocs-callouts"]
+        and not (on("rst-callouts") and div.attributes.rst == "true") then return nil end
     local word = div.attributes.kind or "note"
     local title = (div.attributes.title or ""):gsub("%%(%x%x)", function(hex)
       return string.char(tonumber(hex, 16))

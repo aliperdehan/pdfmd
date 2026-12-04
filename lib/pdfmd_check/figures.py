@@ -76,7 +76,7 @@ def options(args, engines: list[str], pandoc_options: list[str]) -> list[str]:
         if value:
             option = "from" if flag == "from_format" else flag.replace("_", "-")
             result.append(f"--{option}={value}")
-    for flag in ("global_metadata", "strict"):
+    for flag in ("global_metadata", "strict", "rst_constructs"):
         value = getattr(args, flag)
         if value is not None:
             result.append(("--" if value else "--no-") + flag.replace("_", "-"))

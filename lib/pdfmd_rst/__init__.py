@@ -25,6 +25,8 @@ OPTION = re.compile(r":([a-z][a-z-]*):(?:[ \t]+(.*?))?[ \t]*$", re.I)
 ROLE = re.compile(r":(math|code|kbd|sub|sup|ref|doc|class):`([^`\n]+)`(?!`)", re.I)
 INDENT = re.compile(r"[ \t]*")
 TRIGGERS = re.compile(r"\.\.[ \t]|:[a-z]+:`", re.I)
+YAML_OPEN = re.compile(r"---[ \t]*$")
+YAML_CLOSE = re.compile(r"(?:---|\.\.\.)[ \t]*$")
 
 
 def markdown_reader(reader):
@@ -103,10 +105,40 @@ def _render(kind, argument, body, notes):
     return [fence + language, *body, fence]
 
 
-def _blocks(text, mode, notes):
+def _visible(text, reader):
     mask_source = core.deferred("pdfmd_check.lint", "mask_source")
+    base, *extensions = re.split(r"(?=[+-])", reader or "markdown")
+    commonmark = base in ("commonmark", "commonmark_x", "gfm")
+    visible = mask_source(text, raw_divs=commonmark)
+    yaml_enabled = next((mode[0] == "+" for mode in reversed(extensions) if mode[1:] == "yaml_metadata_block"),
+                        base in ("markdown", "commonmark_x", "gfm"))
+    if not yaml_enabled or "---" not in visible or core.yaml is None:
+        return visible
+
+    from pdfmd_yaml_support import safe_load_settings
+
+    original = text.split("\n")
+    masked = visible.split("\n")
+    start = None
+    for index, line in enumerate(masked):
+        if start is not None and YAML_CLOSE.fullmatch(line):
+            try:
+                metadata = safe_load_settings(core.yaml, "\n".join(original[start + 1:index]))
+            except core.yaml.YAMLError:
+                metadata = None
+            if isinstance(metadata, dict):
+                masked[start:index + 1] = [" " * len(row) for row in masked[start:index + 1]]
+                start = None
+                continue
+            start = None
+        if start is None and YAML_OPEN.fullmatch(line) and (index == 0 or not original[index - 1].strip()):
+            start = index
+    return "\n".join(masked)
+
+
+def _blocks(text, mode, notes, reader):
     lines = text.split("\n")
-    visible = mask_source(text).split("\n")
+    visible = _visible(text, reader).split("\n")
     result = []
     skip = 0
     after_directive = False
@@ -134,6 +166,9 @@ def _blocks(text, mode, notes):
             notes["empty"].add(kind)
             result.append(line)
             continue
+        if kind == "image":
+            _, following = _options(body)
+            end -= len(following)
         prefix = line[:opening]
         # Subsequent lines retain the surrounding quote and list, including
         # when the opener itself began a new list item.
@@ -155,10 +190,10 @@ def _blocks(text, mode, notes):
     return "\n".join(result)
 
 
-def _roles(text, notes):
+def _roles(text, notes, reader):
     if ":`" not in text:
         return text
-    visible = core.deferred("pdfmd_check.lint", "mask_source")(text)
+    visible = _visible(text, reader)
     pieces = []
     end = 0
     for role in ROLE.finditer(text):
@@ -169,6 +204,8 @@ def _roles(text, notes):
         if escaped_opener(text, start):
             replacement = re.sub(r"([\\`*_\[\]<>$~^])", r"\\\1", role[0])
         elif kind == "math":
+            if not value.strip():
+                continue
             replacement = "$" + value.strip() + "$"
         elif kind == "code":
             replacement = "`" + value + "`"
@@ -185,7 +222,7 @@ def _roles(text, notes):
     return "".join((*pieces, text[end:]))
 
 
-def convert(text, mode="pandoc", *, path=None):
+def convert(text, mode="pandoc", *, path=None, reader=None):
     """Apply the stage-one subset to an already selected Markdown source."""
     if not TRIGGERS.search(text):
         return text
@@ -193,9 +230,9 @@ def convert(text, mode="pandoc", *, path=None):
     normal = text.replace("\r\n", "\n")
     start = front_block_end(normal)
     notes = {"empty": set(), "options": set(), "unresolved": set()}
-    body = _blocks(normal[start:], mode, notes)
+    body = _blocks(normal[start:], mode, notes, reader)
     if mode != "comments":
-        body = _roles(body, notes)
+        body = _roles(body, notes, reader)
     if path is not None:
         label = core.display_path(path)
         if notes["empty"]:

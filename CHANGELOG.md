@@ -1,5 +1,15 @@
 # Changelog — pdfmd.py
 
+## v3.34.512 — 2026-12-04
+
+Pre-edit state: commit `0d27bca8`. Opt-in rst could rewrite roles in literal
+blocks, consume prose after image options or turn an empty maths role into
+a display delimiter. Keep the literal regions and following prose intact.
+Allow rst callouts independently of the MkDocs gate and forward the rst
+switch to figure checks. The regressions cover CRLF, tabs, YAML, GFM raw
+divs, empty maths and both figure-check switch values. The writer corpus
+also exercises HTML, LaTeX, DOCX and native Pandoc output.
+
 ## v3.34.511 — 2026-12-04
 
 Pre-edit state: commit `7608dbe3`. The live preview could treat a document's

@@ -1814,13 +1814,15 @@ a nonblank line with less indentation ends the body. Admonitions support
 `attention`, `error` and `seealso`, using the same callouts as Obsidian.
 `math` makes a display formula. `code-block` and `code` take a language and an
 indented body and issue a note for ignored options such as `:linenos:`.
-`image` takes a path and accepts `:alt:`. A bare `.. comment` drops its
+`image` takes a path and accepts `:alt:`. The indented option lines are
+consumed and the following prose is kept. A bare `.. comment` drops its
 indented body. A body-required directive without one stays literal and issues a note.
 
 Inline roles support `math`, `code`, `kbd`, `sub` and `sup`.
 `ref`, `doc` and `class` stay literal and issue one note listing the unresolved
 roles. Escape the opener with a backslash to show a supported directive or role
-as written. Code, maths, raw blocks, HTML comments and front matter are protected.
+as written. Code, maths, raw blocks, HTML comments and Pandoc metadata blocks
+are protected.
 
 #### Obsidian note embeds
 

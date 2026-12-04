@@ -129,6 +129,15 @@ class RstSyntax(unittest.TestCase):
         self.assertTrue(parser.parse_args(["--rst-constructs"]).rst_constructs)
         self.assertFalse(parser.parse_args(["--no-rst-constructs"]).rst_constructs)
 
+    def test_figure_measurement_forwards_the_rst_switch(self):
+        from pdfmd_check.figures import options
+
+        parser = pdfmd.build_parser()
+        for flag in ("--rst-constructs", "--no-rst-constructs"):
+            with self.subTest(flag=flag):
+                args = parser.parse_args(["--check", flag, "source.md"])
+                self.assertIn(flag, options(args, ["typst"], []))
+
     def test_protected_sources_and_crlf(self):
         from pdfmd_rst import convert
 
@@ -152,6 +161,33 @@ class RstSyntax(unittest.TestCase):
         self.assertEqual(lowered.count(".pdfmd-mkdocs-callout"), 3)
         self.assertIn("\nBody\n", lowered)
         self.assertIn("\n LessIndent\n", lowered)
+
+    def test_image_options_leave_following_tab_indented_prose_in_crlf_source(self):
+        from pdfmd_rst import convert
+
+        text = ".. image:: pixel.png\r\n\t:alt: Label\r\n\tFollowing prose.\r\n\r\nPublic.\r\n"
+        lowered = convert(text)
+        self.assertIn("![Label](<pixel.png>)\r\n", lowered)
+        self.assertIn("\r\n\tFollowing prose.\r\n\r\nPublic.\r\n", lowered)
+
+    def test_empty_math_role_is_literal(self):
+        from pdfmd_rst import convert
+
+        text = "Before :math:`   ` after."
+        self.assertEqual(convert(text), text)
+
+    def test_a_role_in_nonleading_yaml_is_literal(self):
+        from pdfmd_rst import convert
+
+        text = "Prose.\n\n---\nabstract: ':math:`literal`'\n---\n\nVisible :math:`x`.\n"
+        self.assertEqual(convert(text), text.replace(":math:`x`", "$x$"))
+        self.assertIn("abstract: '$literal$'", convert(text, reader="markdown-yaml_metadata_block"))
+
+    def test_roles_and_directives_in_blank_terminated_gfm_divs_are_literal(self):
+        from pdfmd_rst import convert
+
+        literal = "<div>\n:math:`literal`\n.. image:: literal.png\n"
+        self.assertEqual(convert(literal + "\nVisible :math:`x`.\n", reader="gfm"), literal + "\nVisible $x$.\n")
 
     def test_fence_spelling_in_a_raw_block_does_not_swallow_following_rst(self):
         from pdfmd_rst import convert
