@@ -1,5 +1,13 @@
 # Changelog — pdfmd.py
 
+## v3.34.494 — 2026-12-04
+
+Pre-edit state: commit `ee1edb37`. A link replaced after the build-record preflight
+could redirect a cache marker write or the deletion of an old record. Retain the
+preflight boundary and recheck each operation against it. A changed path reports
+`build-log-cache-path`; marker creation uses exclusive writes. The fixtures insert
+an outside marker link after validation and replace the record directory after listing.
+
 ## v3.34.493 — 2026-12-04
 
 Pre-edit state: commit `b505c69b`. Obsidian note embeds now read regular files, confine

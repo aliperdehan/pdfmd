@@ -1,4 +1,6 @@
 # Design: trust and security (draft 1, public-safe body)
+True as of pdfmd 3.34.494 (2026-12-04; cache record checks at each write or prune).
+True as of pdfmd 3.34.491 (2026-12-04; CSV path permission and sheet-map validation).
 True as of pdfmd 3.34.492 (2026-12-04; project Office profile permissions).
 True as of pdfmd 3.34.491 (2026-12-04; Lua warning attribution from Pandoc defaults).
 True as of pdfmd 3.34.487 (2026-12-04; private Pandoc metadata guard).
@@ -91,7 +93,8 @@ Restore, unpack and kit extraction recheck destination links after creating
 parent folders, before writing. Dangling final links are refused even when
 their referent would be inside. This check and the write are separate operations.
 Build record writes and retention are confined to the resolved parent of the
-selected cache root. A cache link that leaves that parent emits
+selected cache root. Each cache marker write, record write and prune checks
+its path again before acting. A cache link that leaves the boundary emits
 `build-log-cache-path` and the record is skipped.
 
 PDF backup retention prunes only when writing a distinct copy. A zero cap

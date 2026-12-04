@@ -188,8 +188,10 @@ def header_rows(path: Path) -> dict[str, str]:
     return rows
 
 
-def prune(folder: Path, keep: int) -> None:
+def prune(folder: Path, keep: int, *, check_path=None) -> None:
     """Keep the newest ``keep`` records and the newest failed one; delete the rest, by name."""
+    if check_path is not None:
+        check_path(folder)
     everything = records(folder)
     survivors = set(everything[:max(1, keep)])
     latest_failure = next((path for path in everything if path.name.endswith("-failed.log")), None)
@@ -198,13 +200,15 @@ def prune(folder: Path, keep: int) -> None:
     for path in everything:
         if path not in survivors:
             try:
+                if check_path is not None:
+                    check_path(path)
                 path.unlink()
             except OSError:
                 pass
 
 
-def cache_destination(folder: Path) -> tuple[Path, Path]:
-    """Resolve the cache root and record directory before creating or pruning either."""
+def cache_destination(folder: Path):
+    """Resolve the cache and record directory and retain their boundary for subsequent writes."""
     root = folder.parent.parent
 
     def resolve(path):
@@ -229,20 +233,24 @@ def cache_destination(folder: Path) -> tuple[Path, Path]:
     inside(cache / "CACHEDIR.TAG")
     if cache.parent.name == ".cache":
         inside(cache.parent / ".gitignore")
-    return cache, destination
+    return cache, destination, inside
 
 
 def write(folder: Path, text: str, ok: bool, keep: int, limit: int, when: datetime | None = None,
-          home: str | None = None) -> Path:
+          home: str | None = None, *, check_path=None) -> Path:
     """Store ``text`` as the newest record of ``folder`` and prune the older ones; the path. May raise OSError."""
     when = when or datetime.now()
     home = str(Path.home()) if home is None else home
+    if check_path is not None:
+        check_path(folder)
     folder.mkdir(parents=True, exist_ok=True)
     text = scrub_home(clip(text, limit), home)
     while True:
         path = folder / file_name(when, ok, folder)
         temporary = folder / (path.name + ".tmp")
         try:
+            if check_path is not None:
+                check_path(temporary)
             handle = temporary.open("x", encoding="utf-8", errors="replace", newline="\n")
         except FileExistsError:
             continue
@@ -252,12 +260,22 @@ def write(folder: Path, text: str, ok: bool, keep: int, limit: int, when: dateti
                 if not taken:
                     handle.write(text)
             if taken:
+                if check_path is not None:
+                    check_path(temporary)
                 temporary.unlink()
                 continue
+            if check_path is not None:
+                check_path(path)
+                check_path(temporary)
             os.replace(temporary, path)
         except BaseException:
-            temporary.unlink(missing_ok=True)
+            try:
+                if check_path is not None:
+                    check_path(temporary)
+                temporary.unlink(missing_ok=True)
+            except (OSError, ValueError):
+                pass
             raise
         break
-    prune(folder, keep)
+    prune(folder, keep, check_path=check_path)
     return path

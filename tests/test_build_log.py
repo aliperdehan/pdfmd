@@ -142,6 +142,65 @@ class Pure(unittest.TestCase):
         self.assertEqual(record.newest(self.path).name, "20261029-140005-ok.log")
         self.assertEqual(record.newest(self.path, failed=True).name, "20261029-140000-failed.log")
 
+    def test_cache_marker_is_checked_again_before_writing(self):
+        from pdfmd_buildinfo.build import BuildRecorder
+
+        folder = self.path / "cache" / "pdfmd" / "builds" / "doc"
+        folder.mkdir(parents=True)
+        tag = folder.parent.parent / "CACHEDIR.TAG"
+        outside = self.path / "outside-tag"
+        destination = record.cache_destination
+
+        def redirect(path):
+            checked = destination(path)
+            tag.symlink_to(outside)
+            return checked
+
+        self.require_symlinks()
+        with mock.patch.object(BuildRecorder, "build_folder", return_value=folder), \
+                mock.patch.object(record, "cache_destination", side_effect=redirect), \
+                contextlib.redirect_stderr(io.StringIO()) as errors:
+            entry = BuildRecorder(self.path / "doc.md", [], "on", 1, 1).finish()
+        self.assertFalse(outside.exists(), "cache marker was written through the replacement link")
+        self.assertIsNone(entry)
+        self.assertIn("build log refused", errors.getvalue())
+
+    def test_prune_checks_each_record_after_the_directory_is_listed(self):
+        from pdfmd_buildinfo.build import BuildRecorder
+
+        folder = self.path / "cache" / "pdfmd" / "builds" / "doc"
+        outside = self.path / "outside"
+        folder.mkdir(parents=True)
+        outside.mkdir()
+        name = "20260101-080000-ok.log"
+        (folder / name).write_text("old record", encoding="utf-8")
+        extra = outside / name
+        extra.write_text("unrelated file", encoding="utf-8")
+        self.require_symlinks()
+        records = record.records
+
+        def redirect(path):
+            listed = records(path)
+            folder.rename(folder.with_name("held"))
+            folder.symlink_to(outside, target_is_directory=True)
+            return listed
+
+        with mock.patch.object(BuildRecorder, "build_folder", return_value=folder), \
+                mock.patch.object(record, "records", side_effect=redirect), \
+                contextlib.redirect_stderr(io.StringIO()) as errors:
+            entry = BuildRecorder(self.path / "doc.md", [], "on", 1, 1).finish()
+        self.assertTrue(extra.is_file(), "prune removed a file outside the cache")
+        self.assertIsNone(entry)
+        self.assertIn("build log refused", errors.getvalue())
+
+    def require_symlinks(self):
+        probe = self.path / "symlink-probe"
+        try:
+            probe.symlink_to(self.path, target_is_directory=True)
+        except (OSError, NotImplementedError):
+            self.skipTest("cannot create symlinks")
+        probe.unlink()
+
     def test_the_newest_of_several_folders(self):
         other = self.path / "other"
         record.write(self.path, "a", True, 5, 1000, datetime(2026, 10, 29, 14, 0, 0), "")

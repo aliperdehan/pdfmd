@@ -1,4 +1,5 @@
 # Design: pdfmd for agents and the one result format (draft 1, public-safe body)
+True as of pdfmd 3.34.494 (2026-12-04; cache record checks at each write or prune).
 True as of pdfmd 3.34.474 (2026-12-04; build record cache confinement).
 True as of pdfmd 3.34.473 (2026-12-04; profile output and engine checks).
 True as of pdfmd 3.34.431 (2026-12-03; Apply the profile engine rule to converter and ODT routes).

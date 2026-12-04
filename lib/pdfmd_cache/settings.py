@@ -109,17 +109,28 @@ CACHE_MANIFEST = ".pdfmd-source.json"
 LOCAL_CACHE_DIRNAME = Path(".cache") / "pdfmd"
 
 
-def prepare_cache_root(root: Path) -> None:
+def prepare_cache_root(root: Path, *, check_path=None) -> None:
     """Mark a cache folder as one: CACHEDIR.TAG (backup tools skip it) and, for a `.cache/pdfmd`
     beside a document, a .gitignore so the cache is not committed."""
+    def marker(path, text):
+        if path.exists():
+            return
+        if check_path is not None:
+            check_path(path)
+        try:
+            with path.open("x", encoding="utf-8") as stream:
+                stream.write(text)
+        except FileExistsError:
+            pass
+
     try:
+        if check_path is not None:
+            check_path(root)
         root.mkdir(parents=True, exist_ok=True)
-        tag = root / "CACHEDIR.TAG"
-        if not tag.exists():
-            tag.write_text("Signature: 8a477f597d28d172789f06886806bc55\n"
-                           "# This is a cache directory made by pdfmd (safe to delete).\n", encoding="utf-8")
-        if root.parent.name == ".cache" and not (root.parent / ".gitignore").exists():
-            (root.parent / ".gitignore").write_text("*\n", encoding="utf-8")
+        marker(root / "CACHEDIR.TAG", "Signature: 8a477f597d28d172789f06886806bc55\n"
+               "# This is a cache directory made by pdfmd (safe to delete).\n")
+        if root.parent.name == ".cache":
+            marker(root.parent / ".gitignore", "*\n")
     except OSError:
         pass
 

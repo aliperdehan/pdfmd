@@ -345,14 +345,14 @@ class BuildRecorder:
                               *(["----- what the build answered (the last 3000 characters of Pandoc's messages) -----", answer, ""]
                                 if answer else [])])
             try:
-                cache, folder = record.cache_destination(self.build_folder())
+                cache, folder, check_path = record.cache_destination(self.build_folder())
+                core.prepare_cache_root(cache, check_path=check_path)
+                where = record.write(folder, text, ok, self.keep, self.kilobytes * 1024, check_path=check_path)
             except ValueError as error:
                 emit("warning", "build-log-cache-path",
                      f"WARN  build log refused: {error}. Choose another --cache-location or fix the cache links.",
                      file=sys.stderr, source=self.md_path)
                 return None
-            core.prepare_cache_root(cache)
-            where = record.write(folder, text, ok, self.keep, self.kilobytes * 1024)
             result_event("log_file", where)
             return where
         except Exception:

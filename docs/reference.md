@@ -2439,7 +2439,9 @@ printed whatever --verbose said, what the engines answered, the steps and their 
 and `--setup` rows. Document-local records are kept per source filename, including its extension. The home folder is
 written as `~` in the file. If the build record path resolves outside the
 cache root's resolved parent, pdfmd skips the record and reports
-`build-log-cache-path`. Fix the cache links or choose another `--cache-location`.
+`build-log-cache-path`. pdfmd rechecks paths before creating cache markers,
+writing records and deleting old records. Fix the cache links or choose another
+`--cache-location`.
 Direct Typst and HTML builds, Quarto, and both report routes also leave records. Quarto sources can set the build-log options
 in their front matter. A report's record is filed under its
 first source. For LaTeX, the record includes the TeX Live year and the dates and versions of the packages reported by
