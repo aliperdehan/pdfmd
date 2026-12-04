@@ -14,6 +14,7 @@ import unittest
 import zipfile
 import zlib
 from pathlib import Path
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # tests/, for isolation_support
 import isolation_support  # noqa: E402,F401  (the run's own cache, config and data folders: never the real ones)
@@ -387,6 +388,95 @@ MINIMAL_PDF = (b"%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n2 0 obj<<
 
 @unittest.skipUnless(PANDOC, "needs Pandoc")
 class Profile(unittest.TestCase):
+    def test_installed_kit_profile_can_be_selected(self):
+        import pdfmd
+        from pdfmd_kits.discovery import Location
+
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            installed = root / "installed"
+            package = installed / "house"
+            package.mkdir(parents=True)
+            profile = package / "house-office.lua"
+            profile.touch()
+            document = root / "project" / "report.md"
+            with mock.patch.object(pdfmd, "kit_locations", return_value=[Location("user kits", installed)]):
+                self.assertEqual(pdfmd.find_office_profile(document, [], {}, [(package, "house")]),
+                                 profile.resolve())
+
+    def test_project_package_and_automatic_profile_require_permission(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "d.md").write_text(
+                "---\npdfmd-options: {office: {labels: off}}\n---\n\nBody.\n", encoding="utf-8")
+            (root / "metadata.yml").write_text("title: Test\n", encoding="utf-8")
+            (root / "preamble.tex").write_text("\\usepackage{house}\n", encoding="utf-8")
+            (root / "house.sty").write_text("% Local package\n", encoding="utf-8")
+            defaults = root / "house-office.yaml"
+            profile = root / "house-office.lua"
+            profile.write_text('return {pandoc = function(doc)\n'
+                               'doc.blocks:insert(pandoc.Para{pandoc.Str("PROFILEMARKER")})\n'
+                               'return doc end}\n', encoding="utf-8")
+            build = ("d.md", "-o", "custom.docx", "-y", "metadata.yml", "--json", "--rewrite", "--no-stamp")
+
+            def run(*extra):
+                done = subprocess.run([sys.executable, str(ROOT / "scripts/pdfmd"), *build, *extra],
+                                      cwd=root, capture_output=True, encoding="utf-8", timeout=30)
+                self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+                with zipfile.ZipFile(root / "custom.docx") as output:
+                    return done, output.read("word/document.xml").decode("utf-8")
+
+            for selection in ("defaults", "discovery", "unknown user", "folder settings"):
+                with self.subTest(selection=selection):
+                    if selection == "discovery":
+                        defaults.unlink()
+                    elif selection == "folder settings":
+                        defaults.unlink()
+                        (root / ".pdfmd").mkdir()
+                        (root / ".pdfmd" / "config.yaml").write_text(
+                            "options: {office: {profile: house-office.lua}}\n", encoding="utf-8")
+                    else:
+                        name = "house-office.lua" if selection == "defaults" else "~pdfmd_no_user_fixture/profile.lua"
+                        defaults.write_text(f"profile: {name}\n", encoding="utf-8")
+                    done, body = run()
+                    self.assertNotIn("PROFILEMARKER", body)
+                    self.assertIn("office-profile-refused", done.stdout)
+                    self.assertEqual(done.stderr.count("Allow this time with"), 1, done.stderr)
+                    self.assertIn("-o custom.docx -y metadata.yml", done.stderr)
+                    if selection != "unknown user":
+                        self.assertIn("PROFILEMARKER", run("--allow-document-limits", "tool-paths")[1])
+
+    def test_shared_profile_metadata_in_batch_and_parts(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            for name in ("a.md", "b.md"):
+                (root / name).write_text(f"# {name}\n\nBody.\n", encoding="utf-8")
+            (root / "shared.yml").write_text(
+                "pdfmd-options: {office: {profile: local.lua, labels: off}}\n", encoding="utf-8")
+            (root / "local.lua").write_text("return {}\n", encoding="utf-8")
+            (root / "parts.md").write_text(
+                "---\npdfmd-options: {parts: auto}\n---\n\n# Main\n", encoding="utf-8")
+            (root / "parts").mkdir()
+            (root / "parts" / "part.md").write_text("# PARTMARKER\n", encoding="utf-8")
+
+            def run(*args):
+                return subprocess.run([sys.executable, str(ROOT / "scripts/pdfmd"), *args,
+                                       "-y", "shared.yml", "--to", "docx", "--no-stamp", "--rewrite"],
+                                      cwd=root, capture_output=True, encoding="utf-8", timeout=40)
+
+            for jobs in ("1", "2"):
+                with self.subTest(jobs=jobs):
+                    done = run("-b", "-j", jobs, "a.md", "b.md")
+                    self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+                    self.assertEqual(done.stderr.count("used the default Office profile"), 2, done.stderr)
+                    self.assertEqual(done.stderr.count("Allow this time with"), 1, done.stderr)
+                    self.assertIn(f"-b -j {jobs} a.md b.md", done.stderr)
+            done = run("parts.md")
+            self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+            self.assertEqual(done.stderr.count("Allow this time with"), 1, done.stderr)
+            with zipfile.ZipFile(root / "parts.docx") as output:
+                self.assertIn(b"PARTMARKER", output.read("word/document.xml"))
+
     def test_named_profile_uses_the_tool_path_permission(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
@@ -473,7 +563,8 @@ class Profile(unittest.TestCase):
                 'return {pandoc.Strong({pandoc.Str("[tag " .. args[1] .. "]")})} end}}\n', encoding="utf-8")
             (root / "d.md").write_text("---\ntitle: T\npdfmd-options:\n  office: {labels: off}\n---\n\n"
                                        "A \\tag{7} and \\Hidden here.\n\n\\Hidden\n", encoding="utf-8")
-            done = subprocess.run([sys.executable, str(ROOT / "pdfmd.py"), "d.md", "-o", "d.docx", "-v"], cwd=root,
+            done = subprocess.run([sys.executable, str(ROOT / "pdfmd.py"), "d.md", "-o", "d.docx", "-v",
+                                   "--allow-document-limits", "tool-paths"], cwd=root,
                                   capture_output=True, text=True, env={**os.environ, "PDFMD_CONFIG": ""})
             self.assertEqual(done.returncode, 0, done.stderr)
             text = re.sub(r"<[^>]+>", "", zipfile.ZipFile(root / "d.docx").read("word/document.xml").decode())
@@ -919,7 +1010,7 @@ class Properties(unittest.TestCase):
                 self.assertNotIn(tempfile.gettempdir(), text, name)
 
     def test_word_and_opendocument(self):
-        self.pdfmd("d.md", "-o", "d.docx")
+        self.pdfmd("d.md", "-o", "d.docx", "--allow-document-limits", "tool-paths")
         with zipfile.ZipFile(self.root / "d.docx") as archive:
             core = archive.read("docProps/core.xml").decode()
             self.assertIn("COVER", archive.read("word/document.xml").decode())
@@ -928,7 +1019,7 @@ class Properties(unittest.TestCase):
         self.assert_private(self.root / "d.docx")
         # title_meta.lua's title-meta repeats the Title: not a custom property of its own (v3.28.6)
         self.assertNotIn("title-meta", zipfile.ZipFile(self.root / "d.docx").read("docProps/custom.xml").decode())
-        self.pdfmd("d.md", "-o", "d.odt")
+        self.pdfmd("d.md", "-o", "d.odt", "--allow-document-limits", "tool-paths")
         meta = zipfile.ZipFile(self.root / "d.odt").read("meta.xml").decode()
         # compared as XML values: LibreOffice (the default .odt route since v3.33.180) writes `"` as `&quot;`, Pandoc does not
         import xml.etree.ElementTree as ET
@@ -1034,7 +1125,7 @@ class Properties(unittest.TestCase):
             self.skipTest("needs pypdf")
         if not shutil.which("ebook-convert"):
             self.skipTest("needs Calibre")
-        self.pdfmd("d.md", "-e", "calibre", "-o", "d.pdf")
+        self.pdfmd("d.md", "-e", "calibre", "-o", "d.pdf", "--allow-document-limits", "tool-paths")
         info = pypdf.PdfReader(str(self.root / "d.pdf")).metadata
         self.assertEqual(info.get("/Title"), COVERED_TITLE)        # was "d", by "Unknown"
         self.assertIn("A. One", info.get("/Author", ""))

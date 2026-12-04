@@ -1,4 +1,5 @@
 # Design: trust and security (draft 1, public-safe body)
+True as of pdfmd 3.34.492 (2026-12-04; project Office profile permissions).
 True as of pdfmd 3.34.491 (2026-12-04; Lua warning attribution from Pandoc defaults).
 True as of pdfmd 3.34.487 (2026-12-04; private Pandoc metadata guard).
 True as of pdfmd 3.34.486 (2026-12-04; checked header copies in the measurement prepass).
@@ -20,7 +21,7 @@ History: notes entries 3bt/3bu (Quarto trust model), 3du point 8 and 18 (kit tru
 
 ## 1. Current truth (one screen)
 - pdfmd builds documents someone else may have written; what it will believe is governed by a handful of SEPARATE switches and rules, not one policy. There is NO `--security` flag yet (D126 decided it will be ONE common policy that every renderer enforces; default = today's behaviour). [exists: no `--security` in code]
-- What is already guarded: remote files and images and raw HTML on the NATIVE renderer only (`--allow-remote-images`, `--allow-unsafe-urls` and `--no-html` set the native renderer's options; on the Pandoc routes pdfmd has `--no-auto remoteimages` for its own SVG fetch and nothing general; survey 2026-12-02), embedded Lua filters (trusted by hash: `--trust-embedded`, `trusted-filters.txt` in the config folder), discovered and named Lua filters (`--trust-lua FOLDER|FILE`, `known-lua.txt`, `trusted-lua-folders.txt`: a NOTE when a filter is new or edited, it ALWAYS runs, `--strict` skips it), folder-level options (`folder_options_safe` removes ONE code-naming key, `office.profile`, with a warning in both the generic and Office settings readers; document limit grants are also rejected, so "a folder layer can never name code" holds only for that key; survey 2026-12-02), the local server (`--serve`: 127.0.0.1 only, port 0, token cookie, Host and Origin checks, paths contained in the project, body cap `serve-max-request-mb`, a CSP). The live view checks the project boundary before its Python citation passes read excerpt records or bibliographies. [exists; docs]
+- What is already guarded: remote files and images and raw HTML on the NATIVE renderer only (`--allow-remote-images`, `--allow-unsafe-urls` and `--no-html` set the native renderer's options; on the Pandoc routes pdfmd has `--no-auto remoteimages` for its own SVG fetch and nothing general; survey 2026-12-02), embedded Lua filters (trusted by hash: `--trust-embedded`, `trusted-filters.txt` in the config folder), discovered and named Lua filters (`--trust-lua FOLDER|FILE`, `known-lua.txt`, `trusted-lua-folders.txt`: a NOTE when a filter is new or edited, it ALWAYS runs, `--strict` skips it), folder-level options (`folder_options_safe` removes project permission grants and user-only settings; Office checks profile selections against the tool-path permission), the local server (`--serve`: 127.0.0.1 only, port 0, token cookie, Host and Origin checks, paths contained in the project, body cap `serve-max-request-mb`, a CSP). The live view checks the project boundary before its Python citation passes read excerpt records or bibliographies. [exists; docs]
 - The calculator runs no code (its own parser), `\md{}` runs none; diagrams run EXTERNAL tools under a time limit ONLY when the timeout runner and Python are found (otherwise a note says the limit is not applied; 3.32.3); the whole-file `.qmd` route (Quarto) BUILT and runs code chunks (README; docs/reference.md), while Quarto islands/streams and their trust prompt are not built (TODO; routes.md); kits today contain a Lua filter at most; a code-running kit kind does not exist.
 - Reading policy of an agent's own: pdfmd is called by non-interactive agents on files of any origin; a question to the user is not possible there, so the defaults must be safe without one.
 
@@ -105,10 +106,12 @@ config or the command line. The shared permission `allow-document-tool-paths`
 allows paths from project layers, as do `--allow-document-limits tool-paths`
 and explicit folder trust for the document and settings file.
 A relative Lua reader in a user preset is anchored to the config file's folder.
-Under D212, a named Office Lua profile in a document or linked metadata uses
-the same permission. Folder trust also covers the resolved profile. Refusal
-uses the default profile and gives the same one-run command as the Lua reader
-hint. A relative profile in user settings starts beside those settings.
+Under D212, Office Lua profiles selected by projects use the same permission,
+including package defaults and discovered profiles. Folder trust also covers
+the resolved profile. Refusal uses the default profile and gives one retry
+command with the original arguments. Profiles from the user's installed kits
+and bundled kits are allowed. A relative profile in user settings starts
+beside those settings.
 Pandoc spreadsheet conversion confines input paths to the document folder
 unless the tool-path permission or folder trust allows them. The converted
 CSV map is a writer variable and the private metadata guard removes source maps.

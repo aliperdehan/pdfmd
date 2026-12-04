@@ -9,6 +9,7 @@ import os
 import shlex
 import subprocess
 import sys
+import tempfile
 from contextlib import contextmanager
 from contextvars import ContextVar
 from pathlib import Path
@@ -27,6 +28,7 @@ PREFIX = "allow-document-"
 USER_ONLY = ("outside-project-bibliography", "tex-safe-cache-dir", "project-template-symlink", "engine-error-scan-kib")
 MISSING = object()
 _REPORTED: ContextVar[set | None] = ContextVar("document_limit_warnings", default=None)
+_HINT_DIRECTORY = "PDFMD_COMMAND_HINT_DIRECTORY"
 
 # subprocess.communicate can pass the timeout in signed milliseconds to poll.
 _WAIT_SECONDS = (2**31 - 1) / 1000
@@ -110,6 +112,34 @@ def _first_report(path: Path, kind: str, name: str) -> bool:
     return True
 
 
+@contextmanager
+def shared_command_hints():
+    """Let batch workers and writer subprocesses share a command's one-time hints."""
+    if os.environ.get(_HINT_DIRECTORY):
+        yield
+        return
+    with tempfile.TemporaryDirectory(prefix="pdfmd-hints-") as directory:
+        os.environ[_HINT_DIRECTORY] = directory
+        try:
+            yield
+        finally:
+            del os.environ[_HINT_DIRECTORY]
+
+
+def first_command_hint(name: str) -> bool:
+    directory = os.environ.get(_HINT_DIRECTORY)
+    if directory:
+        try:
+            (Path(directory) / name).touch(exist_ok=False)
+        except FileExistsError:
+            return False
+        except OSError:
+            pass
+        else:
+            return True
+    return _first_report(Path.cwd(), "command-hint", name)
+
+
 def project_options(path: Path, options: dict) -> dict:
     if "flavour-presets" in options:
         if _first_report(path, "user-option", "flavour-presets"):
@@ -177,9 +207,14 @@ def trusted_source(path: Path, roots) -> bool:
 
 
 def permission_advice(document: Path, source: Path, name: str, *, setting: str = "",
-                      once_only: bool = False) -> str:
+                      once_only: bool = False, preserve_command: bool = False) -> str:
     quote = subprocess.list2cmdline if os.name == "nt" else shlex.join
-    once = quote(["pdfmd", "--allow-document-limits", name, str(document.resolve())])
+    original = os.environ.get("PDFMD_COMMAND_LINE") if preserve_command else None
+    try:
+        arguments = shlex.split(original) if original else [str(document.resolve())]
+    except ValueError:
+        arguments = [str(document.resolve())]
+    once = quote(["pdfmd", "--allow-document-limits", name, *arguments])
     if once_only:
         return f"Allow this time with `{once}`."
     folder = source.resolve().parent

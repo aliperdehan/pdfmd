@@ -149,6 +149,7 @@ def run(core, *,
     from functools import cache, partial
 
     from pdfmd_buildinfo import record
+    from pdfmd_config.limits import shared_command_hints
     from pdfmd_config.project_styles import input_scope
     from pdfmd_crop.build import CROPPED_OFFICE, build_target, crop_requested, pdf_formats
     from pdfmd_crop.targets import build_batch_writers
@@ -390,7 +391,7 @@ def run(core, *,
                 outputs.failed = not built[1]
                 built.log_path = log_path
                 return built
-    with input_scope(sources):
+    with input_scope(sources), shared_command_hints():
         if jobs > 1:
             with ProcessPoolExecutor(max_workers=jobs, initializer=start_worker,
                                      initargs=({**worker_state(), "DISPLAY_ALIAS": core.DISPLAY_ALIAS},

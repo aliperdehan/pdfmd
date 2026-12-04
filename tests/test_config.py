@@ -137,17 +137,15 @@ class Precedence(ConfigCase):
         self.addCleanup(patch.stop)
         return path
 
-    def test_folder_office_profile_is_removed_from_both_option_readers(self):
+    def test_folder_option_readers_retain_the_office_profile_for_the_office_gate(self):
         self.write_config("options: {office: {profile: user.lua}}\n")
         document = self.document()
         folder = self.root / ".pdfmd" / "config.yaml"
         folder.parent.mkdir()
         folder.write_text("options: {office: {profile: layout.lua, latex: auto}}\n", encoding="utf-8")
-        with contextlib.redirect_stderr(io.StringIO()) as errors:
-            self.assertEqual(pdfmd.config_options(document)["office"], {"profile": "user.lua", "latex": "auto"})
-            self.assertEqual(pdfmd.cascaded_option(document, [], "office"), {"profile": "user.lua", "latex": "auto"})
-            self.assertEqual(pdfmd.first_pdfmd_option(document, [], "office"), {"profile": "user.lua", "latex": "auto"})
-        self.assertEqual(errors.getvalue().count("office.profile names code"), 1)
+        self.assertEqual(pdfmd.config_options(document)["office"], {"profile": "layout.lua", "latex": "auto"})
+        self.assertEqual(pdfmd.cascaded_option(document, [], "office"), {"profile": "layout.lua", "latex": "auto"})
+        self.assertEqual(pdfmd.first_pdfmd_option(document, [], "office"), {"profile": "layout.lua", "latex": "auto"})
 
     def test_off_leaves_the_per_install_config_active(self):
         self.write_config("options: {parts: auto}\n")

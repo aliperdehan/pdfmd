@@ -67,47 +67,78 @@ def office_defaults_sources(folder: Path, package: str, no_auto: list[str] | Non
     return sources
 
 
+def installed_profile_file(document: Path, path: Path, no_auto=None) -> bool:
+    """A profile or its settings from a user or bundled kit, including its resolved target."""
+    from pdfmd_kits.discovery import bundled_card_location
+
+    locations = [*core.kit_locations(document.parent, no_auto, project=False), bundled_card_location()]
+    try:
+        return any(path.absolute().is_relative_to(place.folder.absolute())
+                   and path.resolve().is_relative_to(place.folder.resolve()) for place in locations)
+    except (OSError, RuntimeError, ValueError):
+        return False
+
+
 def find_office_profile(md_path: Path, metadata_files: list[Path], options: dict,
-                        packages: list[tuple[Path, str]] = (), *, source=None) -> Path | None:
+                        packages: list[tuple[Path, str]] = (), *, source=None, no_auto=None) -> Path | None:
     """A house style's Word profile: `office: {profile: FILE}`, else `<name>-office.lua`, `office.lua` or
     `<package>-office.lua` (of a package the document loads) beside the document, in its metadata/ folder or beside its
     metadata files, else in the config folder. A Lua file that says which of the style's own macros mean what in a Word file."""
+    from pdfmd_config import ISOLATED
+    from pdfmd_config.limits import (TOOL_PATHS, _first_report, first_command_hint, granted, permission_advice,
+                                     trusted_roots, trusted_source)
+    from pdfmd_log import is_muted, visible
+
+    def choose(path, origin, named, user_layer):
+        isolated = ISOLATED.get()
+        roots = () if isolated or user_layer or path is None else trusted_roots(md_path)
+        allowed = user_layer or not isolated and (granted(TOOL_PATHS)
+                  or path is not None and trusted_source(origin, roots) and trusted_source(path, roots))
+        if path is not None and allowed:
+            if not path.is_file():
+                raise UsageError(f"{md_path}: office.profile {named!r} does not exist")
+            return path.resolve()
+        origin = origin or md_path
+        if _first_report(md_path, f"office-profile:{origin}", named):
+            advice = ""
+            if path is None and allowed:
+                advice = " Use an existing path in office.profile."
+            elif visible("warning") and not is_muted("office-profile-refused") and first_command_hint("office-profile"):
+                advice = " " + ("Use --profile off to allow project profiles through the usual permissions."
+                                if isolated else permission_advice(md_path, origin, TOOL_PATHS, once_only=True,
+                                                                   preserve_command=True))
+            emit("warning", "office-profile-refused",
+                 f"WARN  {core.display_path(md_path)}: {core.display_path(origin)} selected Office profile {named!r}. "
+                 "pdfmd ignored it and used the default Office profile." + advice, file=sys.stderr, source=origin)
+        return None
+
     named = options.get("profile")
     if isinstance(named, str) and named.strip():
-        from pdfmd_config import ISOLATED
-        from pdfmd_config.limits import TOOL_PATHS, _first_report, granted, permission_advice, trusted_roots, trusted_source
-
-        origin, global_layer = source if source is not None else (None, True)
-        base = origin.parent if origin is not None and global_layer else core.metadata_cwd(metadata_files, md_path.parent)
-        path = base / Path(named).expanduser()
-        if not global_layer:
-            isolated = ISOLATED.get()
-            roots = () if isolated else trusted_roots(md_path)
-            allowed = not isolated and (granted(TOOL_PATHS)
-                                        or trusted_source(origin, roots) and trusted_source(path, roots))
-            if not allowed:
-                if _first_report(origin, "office-profile", named):
-                    advice = ("Use --profile off to allow project profiles through the usual permissions."
-                              if isolated else permission_advice(md_path, origin, TOOL_PATHS, once_only=True))
-                    emit("warning", "office-profile-refused",
-                         f"WARN  {core.display_path(origin)}: The document asked to run Office profile {named!r}. "
-                         "pdfmd ignored it and used the default Office profile. " + advice,
-                         file=sys.stderr, source=origin)
-                return None
-        if not path.is_file():
-            raise UsageError(f"{md_path}: office.profile {named!r} does not exist")
-        return path.resolve()
+        origin, user_layer = source if source is not None else (None, True)
+        base = origin.parent if origin is not None and user_layer else core.metadata_cwd(metadata_files, md_path.parent)
+        try:
+            path = base / Path(named).expanduser()
+        except RuntimeError:       # unknown ~user
+            path = None
+        if user_layer and origin is not None and installed_profile_file(md_path, origin, no_auto):
+            user_layer = path is not None and installed_profile_file(md_path, path, no_auto)
+        return choose(path, origin, named, user_layer)
     folders = [*core.accessory_directories(md_path.parent, md_path.stem)]
     folders += [path.parent for path in metadata_files if path.parent not in folders]
-    folders.append(core.config_root())
+    config = core.config_root()
+    folders.append(config)
     for folder in folders:
         for name in (f"{md_path.stem}-office.lua", "office.lua", *(f"{package}-office.lua" for _, package in packages)):
-            if (folder / name).is_file():
-                return (folder / name).resolve()
+            path = folder / name
+            if path.is_file():
+                user_layer = (folder == config and path.resolve().is_relative_to(config.resolve())
+                              or installed_profile_file(md_path, path, no_auto))
+                return choose(path, path, name, user_layer)
     for folder, package in packages:
         for subfolder in core.package_places(folder):
-            if (subfolder / f"{package}-office.lua").is_file():
-                return (subfolder / f"{package}-office.lua").resolve()
+            path = subfolder / f"{package}-office.lua"
+            if path.is_file():
+                return choose(path, path, path.name, installed_profile_file(md_path, path, no_auto))
     return None
 
 

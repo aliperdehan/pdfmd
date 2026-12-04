@@ -221,19 +221,8 @@ def merge_options(base: dict, layer: dict) -> dict:
     return merged
 
 
-FOLDER_CODE_KEYS = (("office", "profile"),)         # a Lua file that runs in the Word route: a folder cannot name one
-
-
 def folder_options_safe(path: str, options: dict) -> dict:
-    """A folder layer's options without what names code (FOLDER_CODE_KEYS), said once."""
-    for outer, inner in FOLDER_CODE_KEYS:
-        if isinstance(options.get(outer), dict) and inner in options[outer]:
-            if f"{path}:{outer}.{inner}" not in FOLDER_WARNED:
-                FOLDER_WARNED.add(f"{path}:{outer}.{inner}")
-                emit("warning", "folder-code-option",
-                     f"WARN  {path}: {outer}.{inner} names code and cannot be set by a folder; ignored. "
-                     f"Set options.{outer}.{inner} in the user config.", file=sys.stderr, source=path)
-            options = {**options, outer: {key: value for key, value in options[outer].items() if key != inner}}
+    """Remove permissions and user-only options from a folder layer."""
     from .limits import project_options
 
     return project_options(Path(path), options)

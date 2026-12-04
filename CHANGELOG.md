@@ -1,5 +1,15 @@
 # Changelog — pdfmd.py
 
+## v3.34.492 — 2026-12-04
+
+Pre-edit state: commit `7fb748c9`. A project package's defaults and Office profile
+discovery could bypass the tool-paths permission. Keep the profile's source through
+selection and apply the permission to project profiles, including folder settings.
+User and bundled kit profiles keep their existing permission. An unresolvable home
+directory gets a plain refusal. Each affected batch document reports the refusal and
+the command prints one retry hint with the original arguments. The fixtures exercise
+package defaults, discovery, folder settings, serial and parallel batch, and parts.
+
 ## v3.34.491 — 2026-12-04
 
 Pre-edit state: commit `6e45d1a2`. [tables] In structured builds the checked Pandoc

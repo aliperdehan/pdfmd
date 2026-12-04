@@ -132,7 +132,8 @@ def office_options(md_path: Path, metadata_files: list[Path], no_auto: list[str]
 
 
 def _office_options(md_path, metadata_files, no_auto):
-    from pdfmd_config import global_option_layers, merge_option_dicts, option_layers
+    from pdfmd_config import folder_layer_files, global_option_layers, merge_option_dicts, option_layers
+    from .build import installed_profile_file
 
     mappings = []
     profile_source = None
@@ -144,7 +145,8 @@ def _office_options(md_path, metadata_files, no_auto):
             break
         mappings.append(value)
         if profile_source is None and "profile" in value:
-            profile_source = source, global_layer
+            profile_source = (source, global_layer or source in core.KIT_METADATA
+                              and installed_profile_file(md_path, source, no_auto))
     value = merge_option_dicts(mappings)
     options = dict(value)
     for folder, package, chosen in reversed(core.office_packages(md_path, metadata_files, no_auto)):
@@ -166,11 +168,13 @@ def _office_options(md_path, metadata_files, no_auto):
                     data[extra_key] = ({**data.get(extra_key, {}), **extra_value}
                                        if isinstance(extra_value, dict) and isinstance(data.get(extra_key), dict)
                                        else extra_value)
+            if "profile" not in options and "profile" in data:
+                profile_source = candidate, installed_profile_file(md_path, candidate, no_auto)
+                if isinstance(data["profile"], str) and not data["profile"].startswith("~"):
+                    data["profile"] = str(candidate.parent / data["profile"])
             options = {**data, **options}
-            # a package's relative reference-doc / profile paths are relative to its folder
-            for key in ("reference-doc", "profile"):
-                if isinstance(data.get(key), str) and key not in value:
-                    options[key] = str((candidate.parent / data[key]).resolve())
+            if isinstance(data.get("reference-doc"), str) and "reference-doc" not in value:
+                options["reference-doc"] = str((candidate.parent / data["reference-doc"]).resolve())
             if isinstance(options.get("media"), dict) and "media" not in value:
                 options["media"] = {name: str((candidate.parent / file).resolve())
                                     for name, file in options["media"].items()}
@@ -179,10 +183,12 @@ def _office_options(md_path, metadata_files, no_auto):
     configured = core.config_options(md_path).get("office")
     if isinstance(configured, dict):
         if "profile" not in options and "profile" in configured:
-            for _, source, layer in global_option_layers():
+            layers = [(Path(path), layer, False) for path, layer in folder_layer_files(str(md_path.resolve().parent))]
+            layers.extend((path, data, True) for _, path, data in global_option_layers())
+            for source, layer, global_layer in layers:
                 office = layer.get("office")
                 if isinstance(office, dict) and "profile" in office:
-                    profile_source = source, True
+                    profile_source = source, global_layer
                     break
         options = {**configured, **options}
     return options, profile_source
@@ -300,7 +306,7 @@ def office_reference(md_path: Path, metadata_files: list[Path], variables: list[
                                    for variable in variables)
             profile = None if explicit_profile or core.auto_disabled(no_auto, "officeprofile") else core.find_office_profile(
                 md_path, metadata_files, options, core.office_package_folders(md_path, metadata_files, no_auto),
-                source=profile_source)
+                source=profile_source, no_auto=no_auto)
             if profile is not None:
                 note("OFFICE", f"{md_path}: profile {core.display_path(profile)}")
             arguments.filter_arguments = ["-V", f"pdfmd-office-latex={'images' if latex == 'images' else 'auto'}",

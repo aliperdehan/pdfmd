@@ -820,13 +820,16 @@ PDF/EPS pictures) is compiled in the document's own preamble (fragments.py: one 
 ~/.cache/pdfmd/office/) between two runs of the filter, and a .docx is finished by docx_post.py (SVG
 beside the PNG, baseline, width). A house style's macros are declared in `office.lua` / `<name>-office.lua`
 with `ignore = {...}`, `commands = {name = function(args)...}` or `pandoc = function(doc)`.
-To name a Lua profile, set `office: {profile: F}`. In document or linked metadata this needs
-`--allow-document-limits tool-paths` for one run, `allow-document-tool-paths` in the user config,
-or a trusted folder containing the document, metadata and profile. A refusal uses the default
-Office profile. Project-relative paths follow the same working folder as the Pandoc reader.
-Paths in user settings start in the settings file's folder. The CLI writer variable
-`-V pdfmd-office-profile=F` can select a profile directly. Use `--no-auto officeprofile`
-to disable automatic selection. Folder config cannot set `office.profile`.
+To name a Lua profile, set `office: {profile: F}`. A project can select a profile through
+the document, metadata, folder config, package defaults or automatic discovery.
+Every project selection needs `--allow-document-limits tool-paths` for one run,
+`allow-document-tool-paths` in the user config, or a trusted folder containing the
+document, settings and profile. A refusal uses the default Office profile and gives
+one retry command per invocation. Profiles from the user's installed kits and bundled
+kits still work automatically. Relative paths start in the Pandoc working folder for
+project document and folder settings, or beside the defining file for package and user
+settings. The CLI writer variable `-V pdfmd-office-profile=F` selects a profile directly.
+Use `--no-auto officeprofile` to disable discovery and settings-based selection.
 The office replace mapping may use metadata in its values:
 `office: {replace: {NULAB-KICKER: "$course$ $term$"}}`. Word XML parts (headers and footers included) and
 OpenDocument content/styles use the built document's metadata, including an office profile's changes;

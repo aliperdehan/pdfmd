@@ -183,6 +183,7 @@ def kept_arguments(argv, options, paths=()):
 def multi_target_command(args, *, formats=None, source=None, batch_file=False, original=None, cropped=False,
                          output_overrides=None) -> int:
     """Build unrelated writer targets separately. Pin a resolved default to its input."""
+    from pdfmd_config.limits import shared_command_hints
     from pdfmd_config.project_styles import writer_environment
 
     if RESULT_LISTENER.get() is not None:
@@ -203,7 +204,7 @@ def multi_target_command(args, *, formats=None, source=None, batch_file=False, o
     status = 0
     degraded = False
     stdin_source = getattr(args, "stdin_source", None)
-    with writer_environment() as environment:
+    with shared_command_hints(), writer_environment() as environment:
         for targets in [[name] for name in others] + ([pdf_targets] if pdf_targets else []):
             options = removed if targets == pdf_targets else {**removed, **_PICTURE_OPTIONS}
             destination = (output_overrides or {}).get(tuple(targets))

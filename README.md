@@ -1540,8 +1540,8 @@ headers and footers (including the Pandoc ODT route).
 **A LaTeX package can tell pdfmd about itself.** Beside a package's `.sty` (or in an `office/` or `pdfmd/` folder there)
 pdfmd looks for `<package>-pdfmd.yaml`, and for its Word support: `<package>-reference.docx`/`.dotx`,
 `<package>-office.lua` (the profile above) and `<package>-office.yaml` (the `office:` defaults, with `by-option:`
-entries for what an option of `\usepackage[opt]{package}` adds). A document that loads the package gets all of it with
-no setting of its own, and a package without these files behaves exactly as before.
+entries for what an option of `\usepackage[opt]{package}` adds). A document that loads the package gets its
+defaults and reference document automatically. Lua profiles from project packages need the tool-path permission.
 
 `<package>-pdfmd.yaml` holds `latex-keys:`, the metadata keys the package's macros are filled from
 (`experiment: LabExperiment` turns `experiment: Titration` into `\renewcommand{\LabExperiment}{Titration}` after the
@@ -1599,8 +1599,8 @@ LaTeX. For `.docx` and `.odt` pdfmd adds a filter that makes it native where it 
   (`pdfmd --clear-cache` empties it). A fragment that will not compile is named in a warning and left out; the rest of
   the document is built. Needs `pdftocairo` (Poppler) and a LaTeX engine; without them the fragments are reported only.
 - **a house style's own macros** can be told to pdfmd: `office.lua` (or `<name>-office.lua`) beside the document, in its
-  `metadata/` folder or in `~/.config/pdfmd/`, is a small Lua file. A document that names one with
-  `office: {profile: FILE}` needs the tool-path permission. To allow it for one run, add
+  `metadata/` folder or in `~/.config/pdfmd/`, is a small Lua file. Project selections, including automatic
+  discovery and `office: {profile: FILE}`, need the tool-path permission. To allow one for a run, add
   `--allow-document-limits tool-paths`.
   `return {ignore = {"\\LabCaptionBegin"}, commands = {prelab = function(args) return {pandoc.Strong{pandoc.Str("[pre-lab " .. args[1] .. "]")}} end}}`
   says which macros to drop and what the others mean in a Word file (a command may return text, or blocks such as a
