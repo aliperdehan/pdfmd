@@ -815,6 +815,12 @@ class Registry(unittest.TestCase):
                     registry.put(config, f"options.{feature}.enabled", True)
                     self.assertIs(config["options"][feature]["enabled"], True)
 
+    def test_table_help_describes_box_titles_and_current_vertical_alignment(self):
+        by_key = {setting.key: setting for setting in SETTINGS}
+        self.assertIn("spanning header", by_key["options.table-ascii"].help)
+        self.assertIn("--fix-tables", by_key["options.table-ascii"].help)
+        self.assertIn("Word and ODT store the alignment", by_key["options.table-valign"].help)
+
     def test_every_setting_has_a_key_a_kind_and_choices(self):
         for setting in SETTINGS:
             self.assertIn(setting.kind, ("choice", "multi", "text", "action"))

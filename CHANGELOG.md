@@ -1,5 +1,13 @@
 # Changelog — pdfmd.py
 
+## v3.34.526 — 2026-12-05
+
+Pre-edit state: commit `f3495906`. [tables] The setup help still described the old
+box repair and said Typst and Word lacked cell vertical alignment. Bring both rows
+up to date. Name the outlier row threshold in the reference and check the reference
+against the table and column keys in the inventory. The setup and reference tests
+cover the updated descriptions.
+
 ## v3.34.525 — 2026-12-05
 
 Pre-edit state: commit `2b0d78fa`. [tables] A repaired box needs the span filter even

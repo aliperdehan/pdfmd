@@ -478,12 +478,11 @@ def _settings(choice, text, no_auto_kinds, setup_ui_choices, on_off) -> list[Set
              "A whole number, 0 to let every table break. For a Lua filter that reads tablekeep (nulabreport.lua). Per run: --table-keep.",
              "Tables", "config", "nonnegative"),
         choice("options.table-ascii", "A text table Pandoc cannot read (ASCII without inner `+`, box-drawing, psql, MySQL, Org-mode), as a pipe table",
-               (("repair", "rewrite it as a pipe table (a temporary copy, the file is not touched), with a WARN for each"),
+               (("repair", "rewrite it as a pipe table in a temporary copy, with a WARN for each"),
                 ("note", "leave it, and say so"), ("off", "leave it, silently")), "repair",
-               "What chat models write for a plain-text table (`+-----+` borders, no inner `+`; `+-+` and `1 | 2` rows work too), a "
-               "box-drawing table (`┌─┬─┐ │ ├─┼─┤`), psql output (`a | b`, `---+---`), MySQL console output (no header rule), Org-mode tables (`|---+---|`, `<r>` cookies, `#+CAPTION:`) and `|` lines with no separator row. The first "
-               "row is the header, wrapped cell lines are joined, bar positions are not trusted. A real grid table (`+---+---+`) is "
-               "never touched.", "Tables"),
+               "Loose ASCII borders, box drawing, psql, MySQL, Org tables and pipe rows without a separator. A closed "
+               "box can be pasted on one line, and an undivided title becomes a spanning header. Use --fix-tables to "
+               "save a box repair. A real grid table is left alone except for the MySQL console shape.", "Tables"),
         choice("options.cell-align", "Cell tags in a pipe table: one cell's alignment, and merged cells",
                (("on", "read the tags: `<c>`, `&mc&`, `&<<&`, a bare `<<` or `^^`"), ("off", "leave the cells as written")), "on",
                "`| <c> total | &r& 12 | << |`: a tag anywhere in a cell sets that cell's alignment, whatever its column's; an arrow "
@@ -498,7 +497,8 @@ def _settings(choice, text, no_auto_kinds, setup_ui_choices, on_off) -> list[Set
                (("", "the top (the baseline of the row)"), ("top", "the top of the row"), ("middle", "the middle of the row"),
                 ("bottom", "the bottom of the row")), "",
                "Setting it draws every table of a LaTeX build as a tabularray `longtblr`; a cell's tag (`&b&`), a row's or column's "
-               "`{row2.valign=m}` and the table's own `{valign=m}` win over it. HTML gets `vertical-align`; Typst and Word do not draw it yet.", "Tables"),
+               "`{row2.valign=m}` and the table's own `{valign=m}` win over it. HTML uses `vertical-align`, Typst uses "
+               "native cell alignment, and Word and ODT store the alignment in the cell properties.", "Tables"),
         text("options.table-tag-brackets", "Which spellings of a cell tag are read",
              "Words separated by commas: `angle` (`<c>`, `<merge-up, top>`), `amp` (`&mc&`, the form that never clashes), `brace` "
              "(`{mc}`) and `guillemet` (`\u00abmc\u00bb`). The default is `angle, amp`; `brace` is off because `K_{c}` or `\\textbf{b}` can "

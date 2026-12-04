@@ -2792,8 +2792,10 @@ With `column-word-ceil: on` (the default), a chosen column wider than its longes
 gives the excess room to columns with cells that need it. The default margin is `25%` of the line. Use a percentage
 or a fraction from 0 to 1. `0`, `off` or `column-word-ceil: off` disables the ceiling. Use `{word-ceil=off}` or
 `{column-ceil-margin=40%}` after a table's caption (Pandoc 3.8.2 or newer) to override it for that table.
-A cell more than `column-outlier` (2) times longer than the next one in its column, at least 30 characters, in a
-column of four rows or more, does not size its column: it wraps and the others keep their room (0 switches it off).
+A cell more than `column-outlier` times as long as the next longest cell (default 2) does not set the
+column's target width. The column needs at least `column-outlier-rows` nonempty cells (default 4), and the
+outlier needs at least `column-outlier-length` characters (default 30). Set `column-outlier: 0` to switch
+off the rule. Set these options in `--setup` or as caption attributes with Pandoc 3.8.2 or newer.
 Explicit widths and heights must fit the writer's range. Absolute sizes are capped
 at 16383 pt after resolving relative lengths, and percentage widths at 100%.
 The table filter checks relative lengths against the document font size. In

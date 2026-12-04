@@ -124,6 +124,15 @@ class AgentGuide(unittest.TestCase):
 
 
 class Reference(unittest.TestCase):
+    def test_the_reference_names_table_options_including_aliases(self):
+        from pdfmd_setup.inventory import OPTIONS
+
+        reference = (ROOT / "docs" / "reference.md").read_text(encoding="utf-8")
+        for key in OPTIONS:
+            if key == "cell-align" or key.startswith(("table-", "column-")):
+                with self.subTest(key=key):
+                    self.assertRegex(reference, rf"(?<![\w-]){re.escape(key)}(?![\w-])")
+
     def test_untrust_describes_relative_paths_and_deleted_aliases(self):
         text = pdfmd.document_file("reference").read_text(encoding="utf-8")
         section = text.split("### Trusted folders\n", 1)[1].split("\n### ", 1)[0]
