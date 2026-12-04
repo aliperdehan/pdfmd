@@ -26,8 +26,6 @@ from urllib.parse import parse_qsl, urlencode, urlsplit
 from .core import API_VERSION, ApiError, Core
 from pdfmd_log import emit
 
-COOKIE = "pdfmd_token"
-
 # Written out: on Windows `mimetypes` reads the registry, where a program may have set .js to text/plain.
 MIME = {
     ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8",
@@ -164,6 +162,10 @@ class Handler(BaseHTTPRequestHandler):
 
     # ---- checks -----------------------------------------------------------------------------------------------------------------
 
+    @property
+    def cookie_name(self) -> str:
+        return f"pdfmd_token_{self.server.server_address[1]}"
+
     def authorised(self) -> bool:
         given = self.headers.get("Authorization", "")
         if given.startswith("Bearer "):
@@ -173,7 +175,7 @@ class Handler(BaseHTTPRequestHandler):
             jar.load(self.headers.get("Cookie", ""))
         except Exception:
             return False
-        morsel = jar.get(COOKIE)
+        morsel = jar.get(self.cookie_name)
         return morsel is not None and hmac.compare_digest(morsel.value.encode(), self.server.token.encode())
 
     def origin_ok(self) -> bool:
@@ -185,9 +187,10 @@ class Handler(BaseHTTPRequestHandler):
     # ---- verbs ------------------------------------------------------------------------------------------------------------------
 
     def handle_any(self) -> None:
-        # the body is read before anything is answered: a refusal that left it in the socket would have the next request on this
-        # keep-alive connection start in the middle of it
+        # Reject malformed or oversized lengths using headers alone. Refusals with
+        # unread bytes close the connection after the bounded transport cleanup.
         self.body = b""
+        size = 0
         length = self.headers.get("Content-Length")
         if length:
             try:
@@ -203,25 +206,32 @@ class Handler(BaseHTTPRequestHandler):
             if limit is not None and size > limit:           # refused unread: the connection cannot carry another request
                 return self.refuse_unread(413, "too_large", f"the request body is {size} bytes, over the limit of {limit} "
                                                      "(the setting serve-max-request-mb)")
+        reject = self.refuse_unread if size else self.refuse
+        if self.headers.get("Host", "") not in self.server.hosts:
+            return reject(403, "host", "this server answers only to 127.0.0.1 and localhost")
+        if not self.origin_ok():
+            return reject(403, "origin", "a request from another origin")
+        parts = urlsplit(self.path)
+        query = dict(parse_qsl(parts.query, keep_blank_values=True))
+        exchange = "t" in query and self.command in ("GET", "HEAD")
+        if exchange:
+            if not hmac.compare_digest(query["t"].encode(), self.server.token.encode()):
+                return reject(403, "token", "wrong token")
+        elif not self.authorised():
+            message = "Open the URL that `pdfmd --serve` printed: it carries the token."
+            if size:
+                return self.refuse_unread(403, "token", message)
+            return self.send(403, (message + "\n").encode("utf-8"), MIME[".txt"])
+        if size:
             try:
                 self.body = self.rfile.read(size)
             except OSError:
                 return self.refuse_unread(400, "length", "a bad Content-Length")
-        if self.headers.get("Host", "") not in self.server.hosts:
-            return self.refuse(403, "host", "this server answers only to 127.0.0.1 and localhost")
-        parts = urlsplit(self.path)
-        query = dict(parse_qsl(parts.query, keep_blank_values=True))
-        if "t" in query and self.command in ("GET", "HEAD"):          # the printed URL: trade the token for the cookie
-            if not hmac.compare_digest(query["t"].encode(), self.server.token.encode()):
-                return self.refuse(403, "token", "wrong token")
+        if exchange:                                               # the printed URL: trade the token for the cookie
             rest = urlencode([(k, v) for k, v in query.items() if k != "t"])
             return self.send(302, b"", MIME[".txt"], {
                 "Location": parts.path + ("?" + rest if rest else ""),
-                "Set-Cookie": f"{COOKIE}={self.server.token}; HttpOnly; SameSite=Strict; Path=/"})
-        if not self.authorised():
-            return self.send(403, b"Open the URL that `pdfmd --serve` printed: it carries the token.\n", MIME[".txt"])
-        if not self.origin_ok():
-            return self.refuse(403, "origin", "a request from another origin")
+                "Set-Cookie": f"{self.cookie_name}={self.server.token}; HttpOnly; SameSite=Strict; Path=/"})
         if parts.path == "/api/raw" and self.command in ("GET", "HEAD"):       # a picture or a PDF as it is, not JSON
             try:
                 data, mime = self.server.core.raw(query)

@@ -158,6 +158,24 @@ class Handlers(Folder):
         self.core.handle("PUT", "/api/file", {"path": "win.md", "text": read["text"] + "more\n", "mtime": read["mtime"]})
         self.assertEqual((self.root / "win.md").read_bytes(), b"\xef\xbb\xbf# A\r\n\r\ntext\r\nmore\r\n")
 
+    def test_a_save_keeps_mixed_line_endings_and_inherits_the_nearest(self):
+        path = self.root / "mixed.md"
+        original = b"\xef\xbb\xbffirst\r\nsecond\nthird\r\nlast"
+        for text, expected in (
+            ("first\nsecond\nthird\nlast", original),
+            ("first\nsecond edited\nthird\nlast", b"\xef\xbb\xbffirst\r\nsecond edited\nthird\r\nlast"),
+            ("first\none\ntwo\nthree\nsecond\nthird\nlast\nend",
+             b"\xef\xbb\xbffirst\r\none\r\ntwo\r\nthree\nsecond\nthird\r\nlast\r\nend"),
+            ("first\nthird\nlast", b"\xef\xbb\xbffirst\r\nthird\r\nlast"),
+        ):
+            with self.subTest(text=text):
+                path.write_bytes(original)
+                status, opened = self.get("/api/file?path=mixed.md")
+                self.assertEqual(status, 200)
+                status, result = self.core.handle("PUT", "/api/file", {"path": path.name, "text": text, "mtime": opened["mtime"]})
+                self.assertEqual(status, 200, result)
+                self.assertEqual(path.read_bytes(), expected)
+
     def test_a_new_file_never_overwrites(self):
         status, made = self.core.handle("POST", "/api/file", {"path": "deep/new.md", "text": "a\nb"})
         self.assertEqual(status, 201)
@@ -822,8 +840,10 @@ class UnreadRefusals(unittest.TestCase):
     def handler(self, length="100000", limit=64):
         from pdfmd_serve.shell import Handler
         handler = Handler.__new__(Handler)
-        handler.headers = {"Content-Length": length}
-        handler.server = SimpleNamespace(max_body=limit)
+        handler.headers = {"Content-Length": length, "Host": "localhost:1234", "Authorization": "Bearer tok-123"}
+        handler.server = SimpleNamespace(max_body=limit, token="tok-123", hosts={"localhost:1234"}, server_address=("127.0.0.1", 1234))
+        handler.command = "PUT"
+        handler.path = "/api/file"
         handler.connection = mock.Mock()
         handler.rfile = mock.Mock()
         handler.rfile.read1.return_value = b""
@@ -891,6 +911,38 @@ class UnreadRefusals(unittest.TestCase):
         handler.handle_any()
         self.assertEqual(handler.refuse.call_args.args[0], 400)
         handler.connection.shutdown.assert_called_once_with(socket.SHUT_WR)
+
+    def test_a_body_with_no_token_or_a_wrong_token_is_refused_before_reading(self):
+        for token in ("", "Bearer wrong"):
+            with self.subTest(token=token):
+                handler = self.handler(length="32")
+                handler.headers["Authorization"] = token
+                handler.send = mock.Mock()
+                handler.handle_any()
+                handler.rfile.read.assert_not_called()
+                handler.refuse.assert_called_once()
+                self.assertEqual(handler.refuse.call_args.args[0], 403)
+                self.assertTrue(handler.close_connection)
+
+    def test_a_cookie_for_each_port_can_coexist(self):
+        cookies = []
+        for port, token in ((1234, "tok-123"), (5678, "tok-456")):
+            handler = self.handler(length="0")
+            handler.server.server_address = ("127.0.0.1", port)
+            handler.server.hosts = {f"localhost:{port}"}
+            handler.server.token = token
+            handler.headers["Host"] = f"localhost:{port}"
+            handler.command = "GET"
+            handler.path = f"/?t={token}"
+            handler.send = mock.Mock()
+            handler.handle_any()
+            cookies.append(handler.send.call_args.args[3]["Set-Cookie"].split(";")[0])
+        self.assertNotEqual(cookies[0].split("=")[0], cookies[1].split("=")[0])
+        handler.headers = {"Cookie": "; ".join(cookies)}
+        self.assertTrue(handler.authorised())
+        handler.server.server_address = ("127.0.0.1", 1234)
+        handler.server.token = "tok-123"
+        self.assertTrue(handler.authorised())
 
     def test_the_client_still_requires_a_response_after_each_os_send_error(self):
         response = b"HTTP/1.1 413 Request Entity Too Large\r\n\r\n"

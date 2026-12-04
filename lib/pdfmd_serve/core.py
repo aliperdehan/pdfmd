@@ -81,6 +81,52 @@ def filesystem_error(error: OSError) -> ApiError:
     return ApiError(500, "filesystem", "a filesystem operation failed")
 
 
+def restore_line_endings(old: bytes, text: bytes) -> bytes:
+    """Restore the separator after each retained line, then fill inserted separators."""
+    if b"\r\n" not in old:
+        return text
+    normal = old.replace(b"\r\n", b"\n")
+    if normal == text:
+        return old
+    if old.count(b"\r\n") == normal.count(b"\n"):
+        return text.replace(b"\n", b"\r\n")
+
+    from bisect import bisect_left
+    from difflib import SequenceMatcher
+
+    original, changed = normal.split(b"\n"), text.split(b"\n")
+    separators = [b"\r\n" if line.endswith(b"\r") else b"\n" for line in old.split(b"\n")[:-1]]
+    # Diff the changed span only. In a replacement, pair the edited lines in order.
+    start, old_end, new_end = 0, len(original), len(changed)
+    while start < min(old_end, new_end) and original[start] == changed[start]:
+        start += 1
+    while start < min(old_end, new_end) and original[old_end - 1] == changed[new_end - 1]:
+        old_end -= 1
+        new_end -= 1
+    matches = {i: separators[i] for i in range(min(start, len(separators), len(changed) - 1))}
+    diff = SequenceMatcher(None, original[start:old_end], changed[start:new_end], autojunk=False)
+    for _, a, b, c, d in diff.get_opcodes():
+        for i, j in zip(range(start + a, start + b), range(start + c, start + d)):
+            if i < len(separators) and j < len(changed) - 1:
+                matches[j] = separators[i]
+    for i, j in zip(range(old_end, len(separators)), range(new_end, len(changed) - 1)):
+        matches[j] = separators[i]
+
+    anchors = list(matches)
+    result = bytearray()
+    for i, line in enumerate(changed[:-1]):
+        result.extend(line)
+        if not anchors:
+            result.extend(separators[0])
+            continue
+        right = bisect_left(anchors, i)
+        before = anchors[max(0, right - 1)]
+        after = anchors[min(right, len(anchors) - 1)]
+        result.extend(matches[before if abs(i - before) <= abs(after - i) else after])
+    result.extend(changed[-1])
+    return bytes(result)
+
+
 def kind_of(name: str) -> str:
     return KINDS.get(os.path.splitext(name)[1].lower(), "other")
 
@@ -257,7 +303,6 @@ class Core:
         if not isinstance(text, str):
             raise ApiError(400, "text", "`text` (the whole file) is needed")
         with self.lock:
-            bom, crlf = False, False
             if path.exists():
                 if not path.is_file():
                     raise ApiError(400, "path", f"{name} is not a file")
@@ -266,12 +311,11 @@ class Core:
                     raise ApiError(409, "conflict", f"{name} changed on disk since it was read (or no `mtime` was sent): read it again",
                                    mtime=current)
                 old = path.read_bytes()
-                bom, crlf = old.startswith(b"\xef\xbb\xbf"), b"\r\n" in old
             else:
                 raise ApiError(404, "no_file", f"{name} does not exist: create it with POST /api/file")
-            text = text.replace("\r\n", "\n")
-            data = (text.replace("\n", "\r\n") if crlf else text).encode("utf-8")
-            self.write_bytes(path, (b"\xef\xbb\xbf" if bom else b"") + data)
+            bom = b"\xef\xbb\xbf" if old.startswith(b"\xef\xbb\xbf") else b""
+            data = restore_line_endings(old[len(bom):], text.replace("\r\n", "\n").encode("utf-8"))
+            self.write_bytes(path, bom + data)
             return 200, {"path": name, "mtime": str(path.stat().st_mtime_ns)}
 
     def create_file(self, query: dict, body: dict) -> tuple[int, dict]:

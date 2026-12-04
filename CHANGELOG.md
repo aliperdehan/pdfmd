@@ -1,5 +1,15 @@
 # Changelog — pdfmd.py
 
+## v3.34.457 — 2026-12-04
+
+Pre-edit state: commit `f3372123`. Browser sessions on different ports shared a
+cookie name, and a request could be read before the server checked its token.
+Name the cookie for the port and check the headers before reading the body.
+Refusals still send the response and perform bounded transport cleanup. Saving
+a file with mixed LF and CRLF now preserves each retained separator and uses the
+nearest for inserted lines. Byte and socket-free handler regressions reproduce
+all three faults and pass with the fix.
+
 ## v3.34.456 — 2026-12-04
 
 Pre-edit state: commit `ff293601`. About named the selected pdfmd but could not

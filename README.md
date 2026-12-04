@@ -1966,8 +1966,9 @@ the browser (a file tree, a Markdown editor, a live view rendered by Pandoc), fr
 and nothing is fetched from the network. Ctrl-C stops it. The Mac app's web window uses the same page.
 
 The server is meant to be safe on a shared machine: it listens on 127.0.0.1 only, on a random port; every request needs the token (the
-printed URL trades it for a cookie once, a script sends `Authorization: Bearer TOKEN`); a request is refused when its `Host` is not
-`127.0.0.1` or `localhost` (DNS rebinding) or, for a write, when its `Origin` is another site; files are reached only below the project folder
+printed URL trades it for a cookie named for that port, and a script sends `Authorization: Bearer TOKEN`). The server checks the token
+before reading the request body. A request is refused when its `Host` is not
+`127.0.0.1` or `localhost` (DNS rebinding) or when its `Origin` is another site; files are reached only below the project folder
 (`..`, absolute paths and links out of the folder are refused) and the page is sent with a policy that stops a script in a document's raw
 HTML from running. No CORS header is sent, so no other site can read an answer. A request body over `serve-max-request-mb` (in the setup's options, 100 MB by default; 0 = request bodies switched off, so the studio is read-only and every save, new file or render is refused (403);
 a negative number = no limit) is refused (413)
