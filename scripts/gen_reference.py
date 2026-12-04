@@ -165,6 +165,11 @@ def coverage_cell(labels):
     return ", ".join(entries) or "—"
 
 
+def join_hyphen_wraps(text):
+    """Join a name that argparse wrapped at a hyphen ("excerpt-quote-min-" newline "words")."""
+    return re.sub(r"(?<=[A-Za-z0-9])-\n[ \t]+(?=[a-z0-9])", "-", text)
+
+
 def cell(value):
     return " ".join(str(value).split()).replace("|", r"\|")
 
@@ -297,6 +302,9 @@ def generate():
                 topics[topic] = ("—", all_flags if topic == "all" else all_flags - listed)
         help_text = "\n".join([_full(parser), _short(parser),
                                *(_topic(parser, topic) for topic in sorted(topics.keys() - {"all"}))])
+        # Python before 3.13 wraps argparse help at a hyphen ("excerpt-quote-min-" / "words"): join such breaks so a
+        # key is found whichever Python generates the pages.
+        help_text = join_hyphen_wraps(help_text)
         diagnostics = defaultdict(set)
         for path in diagnostic_sources(ROOT):
             if path.suffix == ".py":

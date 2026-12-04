@@ -67,6 +67,12 @@ class GeneratedReference(unittest.TestCase):
         self.assertEqual(gaps, {"option-doc --picture", "key-test widget.shape"})
         self.assertIn("`key-test widget.shape`", pages["gaps.md"])
 
+    def test_a_name_wrapped_at_a_hyphen_is_joined(self):
+        # Python before 3.13 wraps help text at a hyphen; the pages must not depend on which Python wrote them.
+        wrapped = "  --x  Checks use excerpt-quote-min-\n       words (3) and a - b."
+        self.assertEqual(reference.join_hyphen_wraps(wrapped),
+                         "  --x  Checks use excerpt-quote-min-words (3) and a - b.")
+
     def test_diagnostic_ids_are_literal_emit_arguments(self):
         source = """
 fake("warning", "ignored", "text")
@@ -80,8 +86,8 @@ emit("warning", dynamic, "computed")
     def test_missing_changed_and_extra_pages_are_stale(self):
         with tempfile.TemporaryDirectory() as scratch:
             folder = Path(scratch)
-            (folder / "unchanged.md").write_text("same\n", encoding="utf-8")
-            (folder / "changed.md").write_text("old\n", encoding="utf-8")
+            (folder / "unchanged.md").write_bytes(b"same\n")       # bytes: write_text would make CRLF on Windows
+            (folder / "changed.md").write_bytes(b"old\n")
             (folder / "extra.md").touch()
             expected = {"unchanged.md": "same\n", "changed.md": "new\n", "missing.md": "a page\n"}
             self.assertEqual(reference.stale_pages(folder, expected), {"changed.md", "missing.md", "extra.md"})

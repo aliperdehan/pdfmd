@@ -786,7 +786,8 @@ class BundleReach(unittest.TestCase):
                 self.assertEqual([item.name for item in kept], [inside.name])
                 self.assertEqual([Path(item).resolve() for item in skipped], [outside.resolve()])
 
-    @unittest.skipUnless(can_symlink(), "needs symbolic links")
+    @unittest.skipUnless(can_symlink() and os.name != "nt",
+                         "needs symbolic links, and Windows folds `alias/..` lexically before it follows the link")
     def test_parent_step_after_a_graphic_directory_link_uses_the_resolved_target(self):
         project = self.root / "project"
         document = project / "chapter" / "doc.md"

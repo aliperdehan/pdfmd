@@ -142,6 +142,8 @@ class Pure(unittest.TestCase):
         self.assertEqual(record.newest(self.path).name, "20261029-140005-ok.log")
         self.assertEqual(record.newest(self.path, failed=True).name, "20261029-140000-failed.log")
 
+    @unittest.skipIf(os.name == "nt" and sys.version_info < (3, 10),
+                     "Path.resolve does not follow a dangling Windows symlink before Python 3.10")
     def test_cache_marker_is_checked_again_before_writing(self):
         from pdfmd_buildinfo.build import BuildRecorder
 

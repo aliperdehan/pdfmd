@@ -1,5 +1,23 @@
 # Changelog — pdfmd.py
 
+## v3.34.512b — 2026-12-04
+
+Pre-edit state: commit `8c13accd`. The first full CI run of the 3.34 line (run 47375258660)
+also failed on Python 3.9 and 3.10 and on Windows, in tests and scripts only. (1) The
+generated settings page differed by Python: before 3.13 `argparse` wraps help text at a
+hyphen ("excerpt-quote-min-" newline "words"), so the generator did not find a key in the
+help and left out its `--help` link; the generator now joins such wraps (this also adds
+the `--help` link for `dot-path`, `image-background` and `json-paths`, which were missing
+on every Python), and `docs/generated/settings.md` is regenerated. (2) Windows checks
+files out with CRLF, and the generated pages are compared byte for byte, so every page
+looked stale: `.gitattributes` keeps `docs/generated/*.md` at LF, and the stale-pages test
+writes bytes instead of `write_text` (which wrote CRLF on Windows). (3) Two tests assumed
+POSIX or newer Python: `alias/..` after a directory link (Windows folds `..` lexically
+before it follows the link) and a dangling-symlink cache marker (Python before 3.10 does
+not resolve a dangling Windows link); both now skip there with the reason. Tests: the new
+hyphen-join test fails before and passes after; `scripts/gen_reference.py --check` is
+clean on 3.14 and 3.10. Not verified: Windows itself (the next CI run).
+
 ## v3.34.512a — 2026-12-04
 
 Pre-edit state: the dr38 landing. The branch was written against 3.34.499 and landed as

@@ -1,3 +1,5 @@
 # Preserve the bytes of the pinned upstream template and its licence.
 lib/pdfmd_config/templates/eisvogel.latex -text
 lib/pdfmd_config/templates/EISVOGEL-LICENSE -text
+# The generated reference pages are compared byte for byte: keep LF on every platform (Windows checkouts).
+docs/generated/*.md text eol=lf
