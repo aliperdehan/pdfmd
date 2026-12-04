@@ -829,8 +829,13 @@ To name a Lua profile, set `office: {profile: F}`. A project can select a profil
 the document, metadata, folder config, package defaults or automatic discovery.
 Every project selection needs `--allow-document-limits tool-paths` for one run,
 `allow-document-tool-paths` in the user config, or a trusted folder containing the
-document, settings and profile. A refusal uses the default Office profile and gives
-one retry command per invocation. Profiles from the user's installed kits, bundled
+document, settings and profile. A refusal normally uses the built-in Office
+profile and gives one retry command per invocation. To use your own configured
+`options.office.profile` after a named project profile is refused, set
+`options.office-profile-fallback: true` in the user config or turn on the
+corresponding setup row. It defaults to off. The agent profile ignores it.
+If the user config names no usable profile, pdfmd uses the built-in one.
+Profiles from the user's installed kits, bundled
 kits and packages in the user's own TeX tree (`TEXMFHOME`, `TEXMFLOCAL`, including a folder
 linked there) still work automatically. Relative paths start in the Pandoc working folder for
 project document and folder settings, or beside the defining file for package and user

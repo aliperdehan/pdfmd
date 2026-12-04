@@ -108,6 +108,7 @@ UNSET = {
     "options.chatter": "normal", "options.mute": "none", "options.log": "none", "options.summary": "off",
     "options.check-ignore": "none",
     "options.html.standalone": "off (a page fragment)", "options.html.css": "none",
+    "options.office-profile-fallback": "off",
     "options.office.reference-doc": "one beside the document, else Pandoc's",
     "options.keep-source": "off",
     "options.stamp.packages": "none", "options.stamp.include-output": "off", "options.stamp.pdf-metadata": "on", "options.stamp.partial": "off (a partial build leaves no entry)",
@@ -131,7 +132,8 @@ UNSET = {
 # Settings that belong to this computer, not to a folder: a folder's setup (pdfmd --setup DIR) cannot set them.
 MACHINE = frozenset({*(f"options.{permission(name)}" for name in PERMISSIONS),"setup-ui", "translit", "disabled", "user-path", "kits", "options.cache.max-mb",
                      "options.version-check", "options.version-check-cache-hours", "options.outside-project-bibliography",
-                     "options.tex-safe-cache-dir", "options.project-template-symlink", "options.engine-error-scan-kib"})
+                     "options.tex-safe-cache-dir", "options.project-template-symlink", "options.engine-error-scan-kib",
+                     "options.office-profile-fallback"})
 
 # What `pdfmd --setup DIR` offers (v3.29.29), by the key of the row: the `options:` a document's build reads through its folder
 # layers (first_pdfmd_option / option_sources, or config_options(document)), and the metadata rows below. A row that is not here
@@ -616,6 +618,9 @@ def _settings(choice, text, no_auto_kinds, setup_ui_choices, on_off) -> list[Set
         choice("options.office.labels", "Reference numbers in Word files",
                (("auto", "build the PDF once and read LaTeX's numbers"), ("off", "count them instead")), "auto",
                "Where \"Figure 3\" and \"Equation 2\" come from.", "Word and OpenDocument"),
+        choice("options.office-profile-fallback", "Use my Office profile after a project profile is refused",
+               on_off, "", "Off by default. Use the user config's office.profile when a named project profile lacks "
+               "permission. Only the user config can enable this. The agent profile ignores it.", "Word and OpenDocument"),
         text("options.office.reference-doc", "Word/ODT template (reference document)",
              "A .docx/.dotx or .odt/.ott whose styles Word and ODT files take; an absolute path.", "Word and OpenDocument"),
         # -- plain Markdown and text

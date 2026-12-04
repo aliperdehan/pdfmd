@@ -105,10 +105,21 @@ def find_office_profile(md_path: Path, metadata_files: list[Path], options: dict
     metadata files, else in the config folder. A Lua file that says which of the style's own macros mean what in a Word file."""
     from pdfmd_config import ISOLATED
     from pdfmd_config.limits import (TOOL_PATHS, _first_report, first_command_hint, granted, permission_advice,
-                                     trusted_roots, trusted_source)
+                                     trusted_roots, trusted_source, user_option)
     from pdfmd_log import is_muted, visible
 
-    def choose(path, origin, named, user_layer):
+    def user_profile():
+        name = user_option("office.profile")
+        config = core.config_path()
+        if config is None or not isinstance(name, str) or not name.strip():
+            return None
+        try:
+            path = config.parent / Path(name).expanduser()
+            return path.resolve() if path.is_file() else None
+        except (OSError, RuntimeError, ValueError):
+            return None
+
+    def choose(path, origin, named, user_layer, *, project_named=False):
         isolated = ISOLATED.get()
         roots = () if isolated or user_layer or path is None else trusted_roots(md_path)
         allowed = user_layer or not isolated and (granted(TOOL_PATHS)
@@ -117,6 +128,10 @@ def find_office_profile(md_path: Path, metadata_files: list[Path], options: dict
             if not path.is_file():
                 raise UsageError(f"{md_path}: office.profile {named!r} does not exist")
             return path.resolve()
+        fallback = None
+        if project_named and not isolated and not user_layer:
+            if core.option_flag(user_option("office-profile-fallback")) is True:
+                fallback = user_profile()
         origin = origin or md_path
         if _first_report(md_path, f"office-profile:{origin}", named):
             advice = ""
@@ -126,10 +141,14 @@ def find_office_profile(md_path: Path, metadata_files: list[Path], options: dict
                 advice = " " + ("Use --profile off to allow project profiles through the usual permissions."
                                 if isolated else permission_advice(md_path, origin, TOOL_PATHS, once_only=True,
                                                                    preserve_command=True))
+                if project_named and not isolated and not user_layer and fallback is None:
+                    advice += (" In the user config, set office-profile-fallback: true under options "
+                               "to use your own profile instead.")
+            using = "the configured user Office profile" if fallback is not None else "the default Office profile"
             emit("warning", "office-profile-refused",
                  f"WARN  {core.display_path(md_path)}: {core.display_path(origin)} selected Office profile {named!r}. "
-                 "pdfmd ignored it and used the default Office profile." + advice, file=sys.stderr, source=origin)
-        return None
+                 f"pdfmd ignored it and used {using}." + advice, file=sys.stderr, source=origin)
+        return fallback
 
     named = options.get("profile")
     if isinstance(named, str) and named.strip():
@@ -141,7 +160,7 @@ def find_office_profile(md_path: Path, metadata_files: list[Path], options: dict
             path = None
         if user_layer and origin is not None and installed_profile_file(md_path, origin, no_auto):
             user_layer = path is not None and installed_profile_file(md_path, path, no_auto)
-        return choose(path, origin, named, user_layer)
+        return choose(path, origin, named, user_layer, project_named=True)
     folders = [*core.accessory_directories(md_path.parent, md_path.stem)]
     folders += [path.parent for path in metadata_files if path.parent not in folders]
     config = core.config_root()

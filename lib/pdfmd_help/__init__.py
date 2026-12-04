@@ -289,10 +289,14 @@ def _topic(parser: argparse.ArgumentParser, topic: str) -> str:
                      "pdfmd-options.header-max-kib: per-file size limit in the LaTeX header merger (default 1024 KiB). "
                      "The merger skips non-regular and oversized files. Project files can tighten the limit.\n"
                      "pdfmd-options.office.profile: a Lua Office profile. A project selection needs the tool-paths permission "
-                     "or a trusted folder, including package defaults and automatic discovery. A refusal uses the default profile.\n"
+                     "or a trusted folder, including package defaults and automatic discovery. A refusal uses the default profile "
+                     "unless the user enables office-profile-fallback.\n"
                      "pdfmd-options.indent (or indent:): false/unset = writer default; true = the writer's standard indent; lengths: 0.5in, 3em, 1cm. LaTeX and Beamer reject percentages, including 0%.\n"
                      + FIGURE_FIT_HELP + PRE_CITEPROC_HELP + CITATION_ALIASES_HELP + NUMBERED_REFERENCES_HELP + PROPERTIES_HELP
                      + ENGINE_CARD_HELP)
+        if topic == "office":
+            text += ("\noptions.office-profile-fallback (user config): off by default. Set it to true to use your own "
+                     "options.office.profile when a named project profile is refused. The agent profile ignores it.\n")
         if topic == "cache":
             text += ("\noptions.tex-safe-cache-dir (user config): absolute writable folder for reusable LaTeX "
                      "assets. Avoid characters such as % and #. Cache children must resolve inside it. "

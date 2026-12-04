@@ -495,10 +495,14 @@ class Profile(unittest.TestCase):
             (root / "parts").mkdir()
             (root / "parts" / "part.md").write_text("# PARTMARKER\n", encoding="utf-8")
 
+            config = root / "user.yaml"
+            config.write_text("{}", encoding="utf-8")
+
             def run(*args):
                 return subprocess.run([sys.executable, str(ROOT / "scripts/pdfmd"), *args,
                                        "-y", "shared.yml", "--to", "docx", "--no-stamp", "--rewrite"],
-                                      cwd=root, capture_output=True, encoding="utf-8", timeout=40)
+                                      cwd=root, env={**os.environ, "PDFMD_CONFIG": str(config)},
+                                      capture_output=True, encoding="utf-8", timeout=40)
 
             for jobs in ("1", "2"):
                 with self.subTest(jobs=jobs):
@@ -512,6 +516,76 @@ class Profile(unittest.TestCase):
             self.assertEqual(done.stderr.count("Allow this time with"), 1, done.stderr)
             with zipfile.ZipFile(root / "parts.docx") as output:
                 self.assertIn(b"PARTMARKER", output.read("word/document.xml"))
+
+            config.write_text("options: {office-profile-fallback: true, office: {profile: fallback.lua}}",
+                              encoding="utf-8")
+            (root / "fallback.lua").write_text(
+                'return {pandoc = function(doc) doc.blocks:insert(pandoc.Para{pandoc.Str("FALLBACKMARKER")})'
+                ' return doc end}\n', encoding="utf-8")
+            for args, files in ((("-b", "-j", "2", "a.md", "b.md"), ("a.docx", "b.docx")),
+                                (("parts.md",), ("parts.docx",))):
+                with self.subTest(args=args):
+                    done = run(*args)
+                    self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+                    self.assertEqual(done.stderr.count("used the configured user Office profile"), len(files), done.stderr)
+                    self.assertEqual(done.stderr.count("Allow this time with"), 1, done.stderr)
+                    for name in files:
+                        with zipfile.ZipFile(root / name) as output:
+                            self.assertIn(b"FALLBACKMARKER", output.read("word/document.xml"))
+
+    def test_refused_profile_falls_back_only_to_an_explicit_user_profile(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            project = root / "project"
+            project.mkdir()
+            settings = root / "settings"
+            settings.mkdir()
+            config = settings / "config.yaml"
+            document = project / "d.md"
+            named = "office: {labels: off, profile: local.lua}"
+            document.write_text(f"---\npdfmd-options: {{{named}, office-profile-fallback: true}}\n---\n\nBody.\n",
+                                encoding="utf-8")
+            (project / ".pdfmd").mkdir()
+            (project / ".pdfmd" / "config.yaml").write_text("options: {office-profile-fallback: true}\n", encoding="utf-8")
+            for folder, marker in ((project, "PROJECTPROFILE"), (settings, "USERPROFILE")):
+                (folder / "local.lua").write_text(
+                    f'return {{pandoc = function(doc) doc.blocks:insert(pandoc.Para{{pandoc.Str("{marker}")}})'
+                    ' return doc end}\n', encoding="utf-8")
+            env = {**os.environ, "PDFMD_CONFIG": str(config), "XDG_CONFIG_HOME": str(settings),
+                   "APPDATA": str(settings)}
+
+            def build(user, *flags):
+                config.write_text(user, encoding="utf-8")
+                done = subprocess.run([sys.executable, str(ROOT / "scripts/pdfmd"), "d.md", "-o", "d.docx",
+                                       "--no-stamp", "--rewrite", *flags],
+                                      cwd=project, capture_output=True, encoding="utf-8", env=env, timeout=40)
+                self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+                with zipfile.ZipFile(project / "d.docx") as output:
+                    return done.stderr, output.read("word/document.xml")
+
+            settings_off = "options: {office: {profile: local.lua}}"
+            settings_on = "options: {office: {profile: local.lua}, office-profile-fallback: true}"
+            messages, body = build(settings_off)
+            self.assertNotIn(b"USERPROFILE", body)
+            self.assertNotIn(b"PROJECTPROFILE", body)
+            line = next(line for line in messages.splitlines() if "used the default Office profile" in line)
+            self.assertIn("office-profile-fallback: true", line)
+            self.assertIn("to use your own profile instead", line)
+
+            messages, body = build(settings_on)
+            self.assertIn("used the configured user Office profile", messages)
+            self.assertIn(b"USERPROFILE", body)
+            self.assertNotIn(b"PROJECTPROFILE", body)
+
+            messages, body = build("options: {office-profile-fallback: true}")
+            self.assertIn("used the default Office profile", messages)
+            self.assertNotIn(b"USERPROFILE", body)
+            self.assertNotIn(b"PROJECTPROFILE", body)
+
+            messages, body = build(settings_on, "--profile", "agent")
+            self.assertIn("used the default Office profile", messages)
+            self.assertNotIn(b"USERPROFILE", body)
+            self.assertNotIn(b"PROJECTPROFILE", body)
 
     def test_named_profile_uses_the_tool_path_permission(self):
         with tempfile.TemporaryDirectory() as directory:

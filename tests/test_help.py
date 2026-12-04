@@ -116,6 +116,9 @@ class TieredHelp(unittest.TestCase):
         for topic in ("output", "all"):
             self.assertIn("options.engine-error-scan-kib", run("--help", topic).stdout)
 
+    def test_office_profile_fallback_has_a_help_topic(self):
+        self.assertIn("options.office-profile-fallback", run("--help", "office").stdout)
+
     def test_profile_defaults_limit_has_a_help_topic(self):
         for topic in ("setup", "all"):
             self.assertIn("--agent-defaults-max-kib", run("--help", topic).stdout)

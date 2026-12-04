@@ -1,5 +1,14 @@
 # Changelog — pdfmd.py
 
+## v3.34.529 — 2026-12-05
+
+Pre-edit state: commit `6f13407a`. D224 adds a user-only, opt-in Office profile
+fallback. A refused named project profile can use the user's configured profile,
+resolved beside the user config. The built-in profile remains the default and
+the agent profile continues to isolate user configuration. The refusal's retry
+hint names the fallback setting. Fixtures cover document and folder settings,
+missing user profile, the agent profile, parallel batch and parts.
+
 ## v3.34.528a — 2026-12-05
 
 Pre-edit state: commit `a5942daf`. D224 bounds the offline reference generator's

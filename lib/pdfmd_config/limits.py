@@ -25,7 +25,8 @@ LIMITS = (
 TOOL_PATHS = "tool-paths"
 PERMISSIONS = (*LIMITS, TOOL_PATHS)
 PREFIX = "allow-document-"
-USER_ONLY = ("outside-project-bibliography", "tex-safe-cache-dir", "project-template-symlink", "engine-error-scan-kib")
+USER_ONLY = ("outside-project-bibliography", "tex-safe-cache-dir", "project-template-symlink",
+             "engine-error-scan-kib", "office-profile-fallback")
 MISSING = object()
 _REPORTED: ContextVar[set | None] = ContextVar("document_limit_warnings", default=None)
 _HINT_DIRECTORY = "PDFMD_COMMAND_HINT_DIRECTORY"

@@ -1602,7 +1602,9 @@ LaTeX. For `.docx` and `.odt` pdfmd adds a filter that makes it native where it 
 - **a house style's own macros** can be told to pdfmd: `office.lua` (or `<name>-office.lua`) beside the document, in its
   `metadata/` folder or in `~/.config/pdfmd/`, is a small Lua file. Project selections, including automatic
   discovery and `office: {profile: FILE}`, need the tool-path permission. To allow one for a run, add
-  `--allow-document-limits tool-paths`.
+  `--allow-document-limits tool-paths`. Set `options.office-profile-fallback: true`
+  in the user config to use your own configured profile after a named project
+  profile is refused. It defaults to off.
   `return {ignore = {"\\LabCaptionBegin"}, commands = {prelab = function(args) return {pandoc.Strong{pandoc.Str("[pre-lab " .. args[1] .. "]")}} end}}`
   says which macros to drop and what the others mean in a Word file (a command may return text, or blocks such as a
   native table); an optional `pandoc = function(doc, helpers)` hook may restructure the whole document. The helpers

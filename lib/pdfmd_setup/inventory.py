@@ -263,6 +263,7 @@ OPTIONS: dict[str, str | Omitted] = {
     "auto": "options.auto.explicit-only", "auto.explicit-only": "options.auto.explicit-only", "auto.on": "options.auto.on",
     "office.latex": "options.office.latex", "office.labels": "options.office.labels",
     "office.reference-doc": "options.office.reference-doc",
+    "office-profile-fallback": "options.office-profile-fallback",
     "office.profile": Omitted("document", "a house style's Word profile, named by the style's own metadata"),
     "office.fonts": WORD_ONLY, "office.style": WORD_ONLY, "office.styles": WORD_ONLY, "office.replace": WORD_ONLY,
     "office.title-page": WORD_ONLY, "office.media": WORD_ONLY, "office.papersize": WORD_ONLY,
@@ -337,7 +338,7 @@ OPTIONS: dict[str, str | Omitted] = {
 # features are all switched off (`disabled:`) leaves the setup screen.
 ROW_TOPICS = {
     "options.pagecite": "output", "options.figure-fit": "output",
-    "options.office.": "office", "options.gfm.": "markdown", "options.txt.": "markdown", "options.ascii.": "markdown",
+    "options.office-profile-fallback": "office", "options.office.": "office", "options.gfm.": "markdown", "options.txt.": "markdown", "options.ascii.": "markdown",
     "options.csv.": "tables", "options.table-keep": "tables", "options.table-caption": "tables", "options.calc.": "markdown", "options.smiles.": "markdown", "options.pager": "view", "options.stamp.": "history", "options.backup.": "history", "options.line-number-step": "code",
     "options.bundle-max-mb": "source", "options.cache.": "cache", "options.unicode": "fonts",
 }

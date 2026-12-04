@@ -1,4 +1,5 @@
 # Design: trust and security (draft 1, public-safe body)
+True as of pdfmd 3.34.529 (2026-12-05, D224 Office profile fallback).
 True as of pdfmd 3.34.518 (2026-12-04; wikilink heading scans follow the document limit policy).
 True as of pdfmd 3.34.498 (2026-12-04; bundle paths for extensionless graphics).
 True as of pdfmd 3.34.495 (2026-12-04; decoded restore budgets and manifest validation).
@@ -128,7 +129,10 @@ A relative Lua reader in a user preset is anchored to the config file's folder.
 Under D212, Office Lua profiles selected by projects use the same permission,
 including package defaults and discovered profiles. Folder trust also covers
 the resolved profile. Refusal uses the default profile and gives one retry
-command with the original arguments. Profiles from the user's installed kits,
+command with the original arguments. D224 lets the user opt into their own
+configured `office.profile` as a fallback for a named project selection via
+`options.office-profile-fallback`. It is off by default and only reads the user
+configuration. The agent profile keeps the built-in fallback. Profiles from the user's installed kits,
 bundled kits and packages in the user's own TeX tree (TEXMFHOME, TEXMFLOCAL, a linked folder
 included: a document cannot place files there) are allowed. A relative profile in user settings starts
 beside those settings. On the Office route, an explicit CLI writer variable or
