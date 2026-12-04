@@ -663,11 +663,15 @@ local function read_defaults(meta)
     if type(value) == "boolean" then return tostring(value) end
     return pandoc.utils.stringify(value)
   end
-  local map = meta["pdfmd-sheet-map"]
-  if map ~= nil then
-    for key, value in pairs(map) do sheet_map[key] = pandoc.utils.stringify(value) end
-    meta["pdfmd-sheet-map"] = nil
-    changed = true
+  local map = PANDOC_WRITER_OPTIONS.variables["pdfmd-sheet-map"]
+  if map then
+    local file = io.open(tostring(map), "r")
+    if file then
+      local content = file:read("*a")
+      file:close()
+      local ok, decoded = pcall(pandoc.json.decode, content)
+      if ok and type(decoded) == "table" then sheet_map = decoded end
+    end
   end
   local rows, cols, header, reader = take("rows"), take("cols"), take("header"), take("reader")
   local delimiter, cut, note = take("delimiter"), take("cut"), take("note")

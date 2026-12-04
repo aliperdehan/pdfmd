@@ -1,5 +1,14 @@
 # Changelog — pdfmd.py
 
+## v3.34.485 — 2026-12-04
+
+Pre-edit state: commit `870cf8bb`. [tables] Project metadata could redirect a converted sheet to
+an unrelated CSV. The Lua filter now reads only pdfmd's writer-side map, and the
+spreadsheet prepass checks the resolved input path before opening it. The tool-path
+permission and folder trust can authorise outside paths. A refusal gives a one-run
+command. Tests reproduced the redirect and the outside read, and checked refusal
+and ordinary conversion with Pandoc 3.1.3 and 3.13.
+
 ## v3.34.484 — 2026-12-04
 
 Pre-edit state: commit `c41a979a`. Document and linked metadata could load an Office Lua

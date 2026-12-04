@@ -2370,7 +2370,8 @@ Water,18.015,1.20
   xlsm: the values the file stores, so a cell shown as `1.50` is `1.5`, a date is `2026-01-02`), else by `pandas`, else by
   LibreOffice (the sheet by number); none of them is a `WARN` that says what to install (`pip install openpyxl`). The converted
   CSV is kept in pdfmd's cache by the file's content, the attached source carries the spreadsheet itself, and
-  `--expand-tables` reads it too.
+  `--expand-tables` reads it too. In Pandoc builds, an outside spreadsheet needs a trusted folder
+  or the tool-path permission (`--allow-document-limits tool-paths` for one run).
 - The first row is the header unless you add `header="false"`.
 - Large files are capped at 10 rows × 7 columns, so a huge CSV can't
   silently fill 40 pages. A cut table keeps both ends: the first 7 rows, a row

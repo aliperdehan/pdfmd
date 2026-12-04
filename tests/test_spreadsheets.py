@@ -107,6 +107,24 @@ class Names(unittest.TestCase):
             self.assertFalse(sheets.is_spreadsheet(name), name)
 
 
+@unittest.skipUnless(PANDOC, "needs Pandoc")
+class SheetMap(unittest.TestCase):
+    def test_document_map_cannot_select_a_csv(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            project = root / "project"
+            project.mkdir()
+            (root / "outside.csv").write_text("name,number\nUnrelated data,12\n", encoding="utf-8")
+            document = project / "d.md"
+            document.write_text('---\npdfmd-sheet-map: {"t.xlsx|": ../outside.csv}\n---\n\n'
+                                '::: {.csv file="t.xlsx"}\n:::\n', encoding="utf-8")
+            done = subprocess.run([sys.executable, str(ROOT / "scripts" / "pdfmd"), "d.md", "-o", "d.html"],
+                                  cwd=project, capture_output=True, encoding="utf-8", timeout=30)
+            self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+            self.assertNotIn("Unrelated data", (project / "d.html").read_text(encoding="utf-8"))
+            self.assertIn("pdfmd-sheet-map is internal", done.stderr)
+
+
 class LibreOfficeFallback(unittest.TestCase):
     def test_disabled_fallback_reports_why_without_launching(self):
         for environment, timeout in (("1", 30), ("", 0)):
@@ -170,6 +188,19 @@ class Build(unittest.TestCase):
         self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
         self.assertIn("gone.xlsx: no such file", done.stderr)
         self.assertIn("is a spreadsheet pdfmd did not convert", done.stdout + done.stderr)
+
+    def test_outside_spreadsheet_needs_the_tool_path_permission(self):
+        parent = self.root
+        self.root = parent / "project"
+        self.root.mkdir()
+        source = '::: {.csv file="../t.xlsx"}\n:::\n'
+        done = self.run_pdfmd(source, "-o", "d.html")
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.assertNotIn("alpha", (self.root / "d.html").read_text(encoding="utf-8"))
+        self.assertIn("--allow-document-limits tool-paths", done.stderr)
+        done = self.run_pdfmd(source, "-o", "d.html", "--rewrite", "--allow-document-limits", "tool-paths")
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.assertIn("alpha", (self.root / "d.html").read_text(encoding="utf-8"))
 
     def test_expand_tables_reads_a_sheet_too(self):
         (self.root / "d.md").write_text('---\ntitle: T\n---\n\n::: {.csv file="t.xlsx"}\n:::\n', encoding="utf-8")

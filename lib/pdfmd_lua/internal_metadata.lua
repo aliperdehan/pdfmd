@@ -44,6 +44,7 @@ local protected = {
   {"pdfmd-width-cache-layout", "pdfmd manages table measurement"},
   {"pdfmd-pagecite-config", "set pdfmd-options.pagecite"},
   {"pdfmd-calc-seed", "pdfmd seeds calculator parts"},
+  {"pdfmd-sheet-map", "name spreadsheets with file= on a .csv block"},
 }
 
 function Meta(meta)

@@ -1,4 +1,5 @@
 # Design: trust and security (draft 1, public-safe body)
+True as of pdfmd 3.34.485 (2026-12-04; Pandoc spreadsheet path checks).
 True as of pdfmd 3.34.484 (2026-12-04; permission for named Office profiles).
 True as of pdfmd 3.34.478 (2026-12-04; restore budget and bundle links).
 True as of pdfmd 3.34.475 (2026-12-04; template path and partial checks).
@@ -104,6 +105,9 @@ Under D212, a named Office Lua profile in a document or linked metadata uses
 the same permission. Folder trust also covers the resolved profile. Refusal
 uses the default profile and gives the same one-run command as the Lua reader
 hint. A relative profile in user settings starts beside those settings.
+Pandoc spreadsheet conversion confines input paths to the document folder
+unless the tool-path permission or folder trust allows them. The converted
+CSV map is a writer variable and the private metadata guard removes source maps.
 The agent profile ignores project tool pins even if they name a bare
 executable or the project would otherwise have permission. CLI pins remain available.
 

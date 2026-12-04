@@ -1799,6 +1799,9 @@ escapes an embed. Code, maths, front matter and comments keep literal examples.
 The spreadsheet reader for `.csv` blocks uses the configured
 `soffice-timeout` when it falls back to LibreOffice. A zero timeout or
 `PDFMD_NO_SOFFICE=1` disables that fallback and suppresses LibreOffice version probes.
+For Pandoc builds, a spreadsheet path must resolve inside the document folder
+or a trusted folder containing the document. Use `--allow-document-limits tool-paths`
+to allow an outside spreadsheet for one run. pdfmd supplies the map of converted sheets.
 `--expand-tables` uses the tightest LibreOffice limit from the source, its report and their configuration.
 
 A fenced Div with class `csv` --

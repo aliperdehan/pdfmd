@@ -747,7 +747,7 @@ def document_filter_args(inputs: Path | list[Path], md_path: Path | list[Path], 
     args += md_macro_args(inputs, metadata_files)
     args += core.deferred("pdfmd_filters.hidden", "mark_args")(inputs, metadata_files)
     args += core.calc_filter_args(inputs, metadata_files)
-    args += core.csv_table_filter_args(inputs, no_auto, csv_filter, metadata_files)
+    args += core.csv_table_filter_args(inputs, no_auto, csv_filter, metadata_files, document=header_sources[0])
     args += pagebreak_filter_args(md_path, metadata_files)
     args += strip_build_comments_args(md_path, metadata_files)
     args += indent_filter_args(inputs, metadata_files)

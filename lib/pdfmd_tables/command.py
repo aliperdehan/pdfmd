@@ -94,13 +94,21 @@ def table_keep_metadata(md_path: Path | None, metadata_files: list[Path] = ()) -
     return ["-M", f"tablekeep={found}"]
 
 
-def spreadsheet_args(files: list[Path]) -> list[str]:
-    """`--metadata-file` with the CSV each spreadsheet a `.csv` block names was turned into (v3.29.23: `::: {.csv file="a.xlsx"
+def spreadsheet_args(files: list[Path], document: Path) -> list[str]:
+    """Writer variable with the CSV each spreadsheet a `.csv` block names was turned into (v3.29.23: `::: {.csv file="a.xlsx"
     sheet="Run 2"}`), or []. A sheet that cannot be read is a WARN naming what to install."""
+    from pdfmd_config import ISOLATED
+    from pdfmd_config.limits import TOOL_PATHS, _first_report, granted, permission_advice, trusted_roots, trusted_source
+
     try:
         from pdfmd_tables import scan, sheets
     except ImportError:
         return []
+    base = document.resolve().parent
+    isolated = ISOLATED.get()
+    allow = not isolated and granted(TOOL_PATHS)
+    roots = trusted_roots(document) if not (isolated or allow) else ()
+    cache = core.cache_root() / "sheets"
     mapping: dict[str, str] = {}
     for source in files:
         text = core.read_text_best_effort(Path(source))
@@ -113,28 +121,40 @@ def spreadsheet_args(files: list[Path]) -> list[str]:
             key = f"{name}|{block.attributes.get('sheet', '')}"
             if key in mapping:
                 continue
-            path = (Path(source).parent / name).resolve()
             try:
-                csv = sheets.cached_csv(path, block.attributes.get("sheet") or None, core.cache_root() / "sheets")
-                mapping[key] = csv.as_posix()  # Pandoc reads metadata as Markdown: a backslash would go
-            except (OSError, sheets.SheetError) as error:
+                path = (Path(source).parent / name).resolve()
+                if not (path.is_relative_to(base) or allow or trusted_source(path, roots)):
+                    if _first_report(document, "spreadsheet-path", str(path)):
+                        advice = ("Use --profile off to allow project paths through the usual permissions."
+                                  if isolated else permission_advice(document, document, TOOL_PATHS, once_only=True))
+                        emit("warning", "spreadsheet-path-refused",
+                             f"WARN  {core.display_path(document)}: ignored spreadsheet {name!r} outside the "
+                             "document folder. " + advice, file=sys.stderr, source=document)
+                    continue
+                if not path.is_file():
+                    raise FileNotFoundError(path)
+                csv = sheets.cached_csv(path, block.attributes.get("sheet") or None, cache).resolve()
+                if csv.is_relative_to(cache.resolve()) and csv.is_file():
+                    mapping[key] = csv.as_posix()
+            except (OSError, RuntimeError, ValueError, sheets.SheetError) as error:
                 said = "no such file" if isinstance(error, FileNotFoundError) else error
                 emit("warning", None, f"WARN  {core.display_path(Path(source))}: {name}: {said}", file=sys.stderr)
     if not mapping:
         return []
-    digest = hashlib.sha1(json.dumps(mapping, sort_keys=True).encode("utf-8")).hexdigest()[:16]
-    target = core.cache_root() / "sheets" / "maps" / f"{digest}.yaml"
+    encoded = json.dumps(mapping, sort_keys=True, ensure_ascii=False)
+    digest = hashlib.sha1(encoded.encode("utf-8")).hexdigest()[:16]
+    target = cache / "maps" / f"{digest}.json"
     try:
         if not target.is_file():
             target.parent.mkdir(parents=True, exist_ok=True)
-            target.write_text("pdfmd-sheet-map: " + json.dumps(mapping, ensure_ascii=False) + "\n", encoding="utf-8")
+            core.atomic_write_text(target, encoded + "\n")
     except OSError:
         return []
-    return ["--metadata-file", str(target)]
+    return ["-V", f"pdfmd-sheet-map={target}"]
 
 
 def csv_table_filter_args(sources: Path | list[Path], no_auto: list[str] | None,
-                          csv_filter_path: Path, metadata_files: list[Path] = ()) -> list[str]:
+                          csv_filter_path: Path, metadata_files: list[Path] = (), *, document: Path | None = None) -> list[str]:
     """``--lua-filter`` for CSV_TABLE_LUA_FILTER, only when actually needed.
 
     Mirrors crossref_filter_args()'s own shape and reasoning: silently a
@@ -151,7 +171,7 @@ def csv_table_filter_args(sources: Path | list[Path], no_auto: list[str] | None,
     if core.csv_is_off(files[0], metadata_files):               # `csv: off`: the div stays as written
         return []
     args = ["--lua-filter", str(csv_filter_path)]
-    args += spreadsheet_args(files)
+    args += spreadsheet_args(files, document or files[0])
     chosen = csv_defaults(files[0], metadata_files)
     for key, value in chosen.items():            # only what differs: the filter's own defaults are the same
         if key == "delimiter":
