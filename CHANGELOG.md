@@ -1,5 +1,17 @@
 # Changelog — pdfmd.py
 
+## v3.34.488a — 2026-12-04
+
+Pre-edit state: commit `12aec2d3`. Three tests of the hardening run still asserted the old
+behaviour. The two Office header-replacement tests named a Lua profile in the document;
+since 3.34.484 that needs the tool-path permission, so they now pass
+`--allow-document-limits tool-paths`. The two-SVG checkout test looked for the image map
+as `maps/*.yaml`; 3.34.487 writes it as JSON, so it looks for `maps/*.json`. The embed
+depth, embed size and header size permissions of 3.34.468 and 3.34.471 were named in no
+test (the generated-reference gap check failed); one test now checks that each is a
+registered permission. The generated reference pages are regenerated for the new permissions
+and diagnostics. No shipped code changes.
+
 ## v3.34.488 — 2026-12-04
 
 Pre-edit state: commit `16a8736d`. The parts fixtures now use an enabling Obsidian preset.

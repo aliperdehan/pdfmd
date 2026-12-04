@@ -304,6 +304,7 @@ class Discovery(unittest.TestCase):
                     (self.root / "values.yaml").write_text(metadata)
                     arguments = ["-y", "values.yaml"]
                 if origin == "profile":
+                    arguments = ["--allow-document-limits", "tool-paths"]
                     front = 'course: Old\nterm: Old\n'
                     (self.root / "profile.lua").write_text(
                         'return {pandoc = function(doc) doc.meta.course = "A & B < C > D"; '
@@ -342,7 +343,7 @@ class Discovery(unittest.TestCase):
         (self.root / "doc.md").write_text(
             '---\ncourse: Old\npdfmd-options:\n  office:\n    profile: profile.lua\n'
             '    replace: {KICKER: "$course$ $absent$ $$"}\n---\n\nText.\n')
-        result = self.build("-o", "doc.odt")
+        result = self.build("-o", "doc.odt", "--allow-document-limits", "tool-paths")
         self.assertEqual(result.returncode, 0, result.stderr)
         with zipfile.ZipFile(self.root / "doc.odt") as archive:
             styles = archive.read("styles.xml").decode()

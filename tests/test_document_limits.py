@@ -269,6 +269,14 @@ class Mechanism(LimitProject):
         with mock.patch.dict(os.environ, self.env):
             self.assertEqual(resolve(self.source, [outside], "diagram-timeout", 120, float), 10)
 
+    def test_embed_and_header_limits_are_named_permissions(self):
+        from pdfmd_config.limits import PERMISSIONS, PREFIX
+
+        for name in ("allow-document-embed-depth", "allow-document-embed-max-bytes", "allow-document-header-max-kib"):
+            with self.subTest(name=name):
+                self.assertTrue(name.startswith(PREFIX))
+                self.assertIn(name[len(PREFIX):], PERMISSIONS)
+
     def test_worker_state_has_an_empty_default_permission(self):
         self.assertEqual(pdfmd.worker_state()["ALLOW_DOCUMENT_LIMITS_CLI"], ())
 

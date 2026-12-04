@@ -97,7 +97,7 @@ class Scan(unittest.TestCase):
             done = subprocess.run([sys.executable, str(ROOT / "scripts/pdfmd"), "doc.md", "--to", "latex", "-o", "out.tex", "--verbose"],
                                   cwd=root, env=env, stdin=subprocess.DEVNULL, capture_output=True, text=True)
             self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
-            maps = list((root / "cache").rglob("maps/*.yaml"))
+            maps = list((root / "cache").rglob("maps/*.json"))
             self.assertEqual(len(maps), 1, done.stdout + done.stderr)
             contents = maps[0].read_text(encoding="utf-8")
             self.assertIn("x.svg", contents)

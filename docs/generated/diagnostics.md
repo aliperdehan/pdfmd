@@ -8,6 +8,7 @@ Literal IDs in diagnostic calls and the Lua warning bridge.
 | --- | --- |
 | `agent-profile-usage` | [lib/pdfmd_profile/__init__.py](../../lib/pdfmd_profile/__init__.py) |
 | `asset-large` | [lib/pdfmd_build/results.py](../../lib/pdfmd_build/results.py) |
+| `attachment-outside` | [lib/pdfmd_attach/__init__.py](../../lib/pdfmd_attach/__init__.py) |
 | `body-class-ignored` | [lib/pdfmd_build/__init__.py](../../lib/pdfmd_build/__init__.py) |
 | `build-log-cache-path` | [lib/pdfmd_buildinfo/build.py](../../lib/pdfmd_buildinfo/build.py) |
 | `bundle-link-outside` | [lib/pdfmd_attach/__init__.py](../../lib/pdfmd_attach/__init__.py) |
