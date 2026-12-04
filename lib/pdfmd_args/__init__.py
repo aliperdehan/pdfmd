@@ -901,7 +901,8 @@ def build_parser() -> argparse.ArgumentParser:
                              "With pdfmd-options.comment-blocks: true, ::: comment blocks are removed before filters run.")
     parser.add_argument("--no-show-comments", dest="show_comments", action="store_false",
                         help="do not show comments in this run, whatever pdfmd-options.show-comments says")
-    parser.add_argument(*spelling.flags("flavour"), dest="flavour", metavar="NAME", type=str.casefold,
+    parser.add_argument(*spelling.flags("flavour"), dest="flavour", metavar="NAME",
+                        type=core.deferred("pdfmd_reader", "cli_flavour"),
                         help="the flavour of Markdown the files are written in: obsidian (%%%%comments%%%% hidden, [[wikilinks]] "
                              "resolved, ![[note]] expanded subject to embed-depth and embed-max-bytes, ^block ids anchored with a span-capable reader, "
                              "#tags visible, foldable callouts and extra task statuses), pdfmd "
@@ -911,6 +912,8 @@ def build_parser() -> argparse.ArgumentParser:
                              ".obsidian/ above the document, pdfmd elsewhere). A Pandoc reader such as gfm+smart is taken as the reader "
                              "with the flavour on auto, like --from. Also pdfmd-options.flavour (or reader) and pdfmd --setup. "
                              "User presets come from the top-level flavour-presets mapping in the user config, with one built-in base each. "
+                             "A relative Lua reader in a user preset is relative to its config file. "
+                             "A Lua path given directly to --flavour must be absolute. "
                              "Use pdfmd-options.flavour-overrides for individual preset settings, e.g. {comments: false}. "
                              "A Lua reader selected through settings uses the same trust check as Lua filters. "
                              "With an automatic reader, pdfmd-options.dialect-detect: deep checks for GFM-style blocks "

@@ -252,6 +252,16 @@ def lua_reader_parts(value: str) -> tuple[str, str] | None:
     return match.groups() if match else None
 
 
+def cli_flavour(value: str) -> str:
+    if lua := lua_reader_parts(value):
+        if not Path(lua[0]).is_absolute():
+            from argparse import ArgumentTypeError
+
+            raise ArgumentTypeError("--flavour needs an absolute Lua reader path. Use --from for a relative path.")
+        return value
+    return value.casefold()
+
+
 def _effective_reader_note(note: str | None, detected: str | None, effective: str) -> str | None:
     if not note or detected == effective:
         return note

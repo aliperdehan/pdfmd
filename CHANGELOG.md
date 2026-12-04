@@ -1,5 +1,16 @@
 # Changelog — pdfmd.py
 
+## v3.34.469 — 2026-12-04
+
+Pre-edit state: commit `83f766cf`. Selecting a user-config flavour preset in a
+document could run a same-named Lua reader from the document's folder. D210 #2
+requires permission for a document-selected Lua file. Anchor a relative
+reader in a user preset to the config file's folder, retaining that reader's
+extensions and trust check. A Lua path supplied directly to --flavour must
+be absolute and keeps its case. --from still accepts relative paths.
+Reader tests select one preset in two folders, including a local shadow,
+and cover explicit Lua paths and the document tool-path permission.
+
 ## v3.34.468 — 2026-12-04
 
 Pre-edit state: commit `6f0fa7b0`. Obsidian note embeds used the first option

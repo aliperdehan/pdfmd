@@ -3278,6 +3278,7 @@ folder's settings or the config file, `--flavour obsidian` (`--flavor`) for one 
 | `mkdocs` | GFM with fenced divs | MkDocs `!!!`, `???` and `???+` admonitions |
 
 A name in the user config's `flavour-presets` selects a preset built from one of the presets above.
+Relative Lua reader paths in a user preset start at the folder containing that config file.
 Any other value is a Pandoc reader, with `+`/`-` extensions (`markdown`, `gfm+smart`, `commonmark_x`): that reader is used for the
 file (it is `--from` for one document) and the flavour stays `auto`. `--from` on the command line wins over the setting.
 

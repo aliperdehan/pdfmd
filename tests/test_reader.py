@@ -182,6 +182,37 @@ class CommandLine(unittest.TestCase):
         self.assertEqual(known.returncode, 0, known.stdout + known.stderr)
         self.assertNotIn("the Lua reader Fixture.lua", known.stderr)
 
+    def test_user_preset_reader_uses_its_config_folder(self):
+        for folder in ("config", "plain", "shadow"):
+            (self.directory / folder).mkdir(exist_ok=True)
+        config = self.directory / "config" / "preset.yaml"
+        self.env["PDFMD_CONFIG"] = str(config)
+        self.write("config/preset.yaml", "flavour-presets:\n  house:\n    base: pdfmd\n"
+                   "    overrides: {reader: Custom.lua+smart}\n")
+        reader = ('Extensions = {smart = true}\n'
+                  'function Reader() return pandoc.Pandoc({pandoc.Para({pandoc.Str("Config reader")})}) end\n')
+        self.write("config/Custom.lua", reader)
+        self.write("shadow/Custom.lua", 'local marker = assert(io.open("ran-shadow", "w"))\n'
+                   "marker:close()\n" + reader.replace("Config reader", "Shadow reader"))
+        for folder in ("shadow", "plain"):
+            with self.subTest(folder=folder):
+                self.write(f"{folder}/a.md", "---\nflavour: house\n---\n\nOrdinary source.\n")
+                done = self.run_pdfmd(f"{folder}/a.md", "--to", "html")
+                self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+                self.assertIn("Config reader", (self.directory / folder / "a.html").read_text(encoding="utf-8"))
+                self.assertEqual(list(self.directory.rglob("ran-shadow")), [])
+
+    def test_cli_lua_flavour_needs_an_absolute_path(self):
+        self.write("a.md", "Ordinary source.\n")
+        self.write("reader.lua", 'function Reader() return pandoc.Pandoc({pandoc.Para({pandoc.Str("Lua output")})}) end\n')
+        relative = self.run_pdfmd("a.md", "--to", "html", "--flavour", "reader.lua")
+        self.assertEqual(relative.returncode, 2, relative.stdout + relative.stderr)
+        self.assertIn("--flavour needs an absolute Lua reader path", relative.stderr)
+        (self.directory / "reader.lua").rename(self.directory / "Custom.lua")
+        absolute = self.run_pdfmd("a.md", "--to", "html", "--flavour", str(self.directory / "Custom.lua"))
+        self.assertEqual(absolute.returncode, 0, absolute.stdout + absolute.stderr)
+        self.assertIn("Lua output", (self.directory / "a.html").read_text(encoding="utf-8"))
+
     def test_project_bare_lua_reader_requires_the_tool_path_permission(self):
         self.write("Fixture.lua", 'function Reader() return pandoc.Pandoc({pandoc.Para({pandoc.Str("Lua output")})}) end\n')
         options = ("reader: Fixture.lua", "flavour: Fixture.lua", "flavour-overrides: {reader: Fixture.lua}")

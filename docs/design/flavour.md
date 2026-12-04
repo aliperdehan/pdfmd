@@ -1,4 +1,5 @@
 # Design: flavours and extra syntax (draft 1, public-safe body)
+True as of pdfmd 3.34.469 (2026-12-04; user preset Lua reader paths).
 True as of pdfmd 3.34.468 (2026-12-04; note embed limits).
 True as of pdfmd 3.34.452 (2026-12-04).
 True as of pdfmd 3.34.419 (2026-12-03; Respect literal comment delimiters in source scans).
@@ -36,6 +37,8 @@ The CLI's `md` alias expands a complete Markdown reader specification such as `m
 Project layers need the tool-path permission to select a custom Lua reader by
 filename, including one beside the document. The named Lua trust check still
 applies after the permission is granted.
+Relative Lua paths in user presets start at the config file's folder.
+An explicit Lua reader given to `--flavour` requires an absolute path.
 
 1. YAML front matter (Pandoc's own rule: blank lines first allowed, `---` followed by a non-blank line, a closing `---` or `...`; a lone `---` thematic rule is NOT front matter), a `%` title block, or a metadata file BESIDE the document -> Pandoc's Markdown reader.
    A GLOBAL metadata file, the folder layers and presets do NOT count as "linked" (since 3.32.4); before that, on a machine with a global file every document was read as Pandoc markdown.

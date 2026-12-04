@@ -1,4 +1,5 @@
 # Design: trust and security (draft 1, public-safe body)
+True as of pdfmd 3.34.469 (2026-12-04; user preset Lua reader paths).
 True as of pdfmd 3.34.468 (2026-12-04; note embed limits).
 True as of pdfmd 3.34.444 (2026-12-03; raw internal metadata, file boundaries and Lua reader permissions).
 True as of pdfmd 3.34.412 (2026-12-03; restore confinement checks the atomic writer's link target).
@@ -80,6 +81,7 @@ Lua trust checks. Paths can come from the user
 config or the command line. The shared permission `allow-document-tool-paths`
 allows paths from project layers, as do `--allow-document-limits tool-paths`
 and explicit folder trust for the document and settings file.
+A relative Lua reader in a user preset is anchored to the config file's folder.
 The agent profile ignores project tool pins even if they name a bare
 executable or the project would otherwise have permission. CLI pins remain available.
 

@@ -157,6 +157,11 @@ def user_presets():
         if invalid:
             warn(f"{name!r} has invalid overrides ({', '.join(invalid)}); ignored")
             continue
+        from pdfmd_reader import lua_reader_parts
+
+        if lua := lua_reader_parts(fields.get("reader", "")):
+            script, extensions = lua
+            fields["reader"] = str(path.absolute().parent / script) + extensions
         result[word] = base._replace(base=base_name, **fields)
     return result
 
