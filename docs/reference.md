@@ -1245,10 +1245,14 @@ counted before project bundle files. Image manifest hashing reads in chunks
 and applies the same cap to the total bytes hashed. An image that exceeds
 the remaining budget is omitted from the manifest with a warning. Oversized
 embedded binary payloads are checked before decoding for attachment. Over the cap bundle files are omitted
-with a warning. `--restore` checks decoded PDF attachment bytes and embedded
-payloads against the same setting before creating restore scratch files. It
-also checks the total bytes of all restored files, including the source and
-each `also:` output, before writing to the destination. A malformed source
+with a warning. `--restore` checks PDF attachment size declarations when available,
+then checks decoded attachments, kept Markdown trailer entries and embedded
+payloads against the same setting before creating restore scratch files. Packed
+trailers also cap expansion of the compressed JSON envelope. A PDF stream with
+missing or inaccurate size information can still be decoded by pypdf before its
+actual size is checked. Restore checks chunk padding before allocating it and
+counts the total restored files, including the source and each `also:` output,
+before writing to the destination. A malformed source
 manifest is reported as `restore-manifest-invalid`. It checks each
 hash and refuses to overwrite an existing file. With it a restored
 folder builds the same PDF text as the original (checked on a parts report).

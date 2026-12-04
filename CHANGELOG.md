@@ -1,5 +1,16 @@
 # Changelog — pdfmd.py
 
+## v3.34.516 — 2026-12-04
+
+Pre-edit state: commit `7de40207`. Restore expanded manifest chunk padding
+before checking final size, and malformed PDF picture records could reach extraction.
+Check padding before making scratch or allocating it, and validate the picture records
+with the manifest. Check declared PDF attachment sizes before decoding when pypdf
+exposes them. Its API can still allocate a stream before reporting the decoded size.
+Both kept-Markdown trailer encodings now check aggregate decoded bytes, and packed
+trailers cap zlib's expansion before reading JSON. Regressions cover all four cases,
+including a packed trailer that reaches the expansion limit before JSON parsing.
+
 ## v3.34.515 — 2026-12-04
 
 Pre-edit state: commit `03d17856`. A blank Office profile in package defaults

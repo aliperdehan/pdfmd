@@ -103,6 +103,37 @@ class Format(unittest.TestCase):
             self.assertIn("restore exceeds bundle-max-mb", errors.getvalue())
         self.assertFalse((self.root / "too-large").exists())
 
+    def test_pdf_budget_checks_reported_sizes_before_decoding(self):
+        if not hasattr(pypdf.PdfReader, "attachment_list"):
+            self.skipTest("needs pypdf's attachment list")
+        pdfmd.write_pdf_attachments(self.pdf, {**self.attachments, "data.bin": b"x" * 8192})
+        with mock.patch.object(pdfmd, "config_options", return_value={"bundle-max-mb": 0.004}), \
+                mock.patch("pypdf.generic.EmbeddedFile.content", new_callable=mock.PropertyMock,
+                           side_effect=AssertionError("decoded an attachment")), \
+                contextlib.redirect_stderr(io.StringIO()) as errors:
+            self.assertEqual(pdfmd.restore_from_pdf(self.pdf, self.root / "too-large"), 1)
+            self.assertIn("restore exceeds bundle-max-mb", errors.getvalue())
+
+    def test_chunk_padding_is_bounded_before_creating_scratch(self):
+        chunk = self.manifest["chunks"][0]
+        manifest = {**self.manifest, "chunks": [
+            {**chunk, "lead": 10**30}, {**chunk, "path": "part.md", "lead": 0},
+        ]}
+        with mock.patch("pdfmd_restore.mkdtemp", side_effect=AssertionError("created restore scratch")), \
+                contextlib.redirect_stderr(io.StringIO()) as errors:
+            self.assertEqual(self.restore(manifest, "too-large"), 1)
+            self.assertIn("restore exceeds bundle-max-mb", errors.getvalue())
+        self.assertFalse((self.root / "too-large").exists())
+
+    def test_malformed_pdf_picture_records_are_reported(self):
+        for record in ([1], {"kind": "image"}, {"kind": "image", "sha256": "a", "width": "bad", "height": 1}):
+            with self.subTest(record=record), contextlib.redirect_stderr(io.StringIO()) as errors, \
+                    mock.patch("pdfmd_restore.extract_pdf_images", side_effect=AssertionError("read pictures")):
+                manifest = {**self.manifest, "images": [{"path": "a.svg", "pdf": record}]}
+                self.assertEqual(self.restore(manifest, "invalid"), 1)
+                self.assertIn("invalid source manifest (invalid image pdf)", errors.getvalue())
+                self.assertFalse((self.root / "invalid").exists())
+
     def test_embedded_binary_is_capped_before_scratch_and_restores_its_alias(self):
         payload = b"\xff\x00" * 256
         block = pdfmd.render_embedded_file("data.bin", "data.bin", payload)

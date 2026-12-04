@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+import contextlib
+import io
+import json
 import os
 import random
 import shutil
@@ -10,6 +13,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # tests/, for isolation_support
 import isolation_support  # noqa: E402,F401  (the run's own cache, config and data folders: never the real ones)
@@ -31,6 +35,34 @@ NASTY = ("---\ntitle: T\n---\n\n<!-- a <!-- b --> c -->\r\n\n```\n--> and --!> a
 
 
 class Trailer(unittest.TestCase):
+    def test_packed_restore_bounds_the_json_before_parsing(self):
+        trailer = keep.find(keep.pack({"large": b"x" * 64_000}, "Body.\n"))
+        self.assertIsNotNone(trailer)
+        with patch.object(keep.json, "loads", side_effect=AssertionError("parsed oversized JSON")):
+            with self.assertRaises(keep.KeepSizeError):
+                keep.unpack(trailer, byte_limit=1024)
+
+    def test_restore_limits_the_aggregate_trailer_before_layout(self):
+        import pdfmd
+
+        source = b"Body.\n"
+        manifest = json.dumps({"name": "doc.md", "sha256": pdfmd.sha256_text(source.decode("utf-8"))})
+        entries = {"pdfmd-source.md": source, "pdfmd-manifest.json": manifest.encode("utf-8"),
+                   "one.bin": b"\xff" * 600, "two.txt": b"x" * 600}
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            for mode in keep.MODES:
+                with self.subTest(mode=mode):
+                    built = root / f"{mode}.md"
+                    body = "Output.\n"
+                    built.write_text(keep.append(body, keep.pack(entries, body, mode)), encoding="utf-8")
+                    with patch.object(pdfmd, "config_options", return_value={"bundle-max-mb": 0.001}), \
+                            patch("pdfmd_restore.layout_from_source", side_effect=AssertionError("entered layout")), \
+                            contextlib.redirect_stderr(io.StringIO()) as errors:
+                        self.assertEqual(pdfmd.restore_from_markdown(built, root / "out"), 1)
+                        self.assertIn("restore exceeds bundle-max-mb", errors.getvalue())
+                    self.assertFalse((root / "out").exists())
+
     def roundtrip(self, entries: dict[str, bytes], body: str = "Body.\n", mode: str = "packed"):
         trailer = keep.pack(entries, body, mode, "doc.md", "3.26.4")
         self.assertEqual(trailer.count("-->"), 1, "only the closing -->")

@@ -879,14 +879,16 @@ def write_pdf_attachments(pdf_path: Path, files: dict[str, bytes]) -> None:
         pypdf_logger.setLevel(previous_level)
 
 
-def read_pdf_attachments(pdf_path: Path, *, check_bytes=None) -> dict[str, bytes]:
+def read_pdf_attachments(pdf_path: Path, *, check_bytes=None, check_sizes=None) -> dict[str, bytes]:
     pypdf_logger = logging.getLogger("pypdf")
     previous_level = pypdf_logger.level
     pypdf_logger.setLevel(logging.ERROR)
     try:
-        with warnings.catch_warnings():
+        with warnings.catch_warnings(), pdf_path.open("rb") as stream:
             warnings.simplefilter("ignore")
-            reader = core.pypdf.PdfReader(pdf_path)
+            reader = core.pypdf.PdfReader(stream)
+            if check_sizes is not None:
+                check_sizes(entry.size for entry in getattr(reader, "attachment_list", ()))
             files = {}
             for name, items in reader.attachments.items():
                 if items:

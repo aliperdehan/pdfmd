@@ -23,6 +23,7 @@ import base64
 import hashlib
 import json
 import re
+import sys
 import zlib
 
 MARKER = "<!-- pdfmd-source"
@@ -34,6 +35,10 @@ SECTION = "== "
 
 class KeepError(ValueError):
     pass
+
+
+class KeepSizeError(KeepError):
+    """The decoded trailer would exceed the restore budget."""
 
 
 def digest(body: str) -> str:
@@ -138,25 +143,68 @@ def find(text: str) -> Trailer | None:
     return Trailer(start, header, payload)
 
 
-def unpack(trailer: Trailer) -> dict[str, bytes]:
-    """The entries a trailer carries."""
+def unpack(trailer: Trailer, *, byte_limit: int | None = None) -> dict[str, bytes]:
+    """The entries a trailer carries, checking aggregate decoded bytes when limited."""
+    entries: dict[str, bytes] = {}
+    remaining = byte_limit
+
+    def store(name: str, text: str, kind: str) -> None:
+        nonlocal remaining
+        if kind == "base64":
+            encoded = "".join(text.split())
+            if remaining is not None and len(encoded.rstrip("=")) * 3 // 4 > remaining:
+                raise KeepSizeError
+            data = base64.b64decode(encoded)
+        else:
+            plain = unescape(text)
+            if remaining is not None and len(plain) > remaining:
+                raise KeepSizeError
+            data = plain.encode("utf-8")
+        if remaining is not None:
+            remaining -= len(data)
+            if remaining < 0:
+                raise KeepSizeError
+        entries[name] = data
+
     if trailer.mode == "packed":
         try:
-            document = json.loads(zlib.decompress(base64.b64decode("".join(trailer.payload.split()))).decode("utf-8"))
-            return {name: base64.b64decode(data) for name, data in document.items()}
-        except (ValueError, zlib.error) as error:
+            compressed = base64.b64decode("".join(trailer.payload.split()))
+            if byte_limit is None:
+                raw = zlib.decompress(compressed)
+            else:
+                # Base64 needs at most four characters for a decoded byte,
+                # including padding. Allow the stored payload length again
+                # for JSON names and separators.
+                ceiling = min(4 * byte_limit + len(trailer.payload), sys.maxsize - 1)
+                decoder = zlib.decompressobj()
+                raw = decoder.decompress(compressed, ceiling + 1)
+                if len(raw) > ceiling:
+                    raise KeepSizeError
+                if not decoder.eof:
+                    raise KeepError("incomplete compressed stream")
+            document = json.loads(raw.decode("utf-8"))
+            if not isinstance(document, dict):
+                raise KeepError("expected a mapping of entries")
+            for name, data in document.items():
+                store(name, data, "base64")
+            return entries
+        except KeepSizeError:
+            raise
+        except (ValueError, TypeError, AttributeError, zlib.error) as error:
             raise KeepError(f"the packed source in this file is damaged ({error})")
     if trailer.mode == "readable":
-        entries: dict[str, bytes] = {}
         name = kind = None
         buffer: list[str] = []
 
         def close() -> None:
             if name is None:
                 return
-            text = "\n".join(buffer)
-            entries[name] = (base64.b64decode("".join(text.split())) if kind == "base64"
-                             else unescape(text).encode("utf-8"))
+            try:
+                store(name, "\n".join(buffer), kind)
+            except KeepSizeError:
+                raise
+            except ValueError as error:
+                raise KeepError(f"the readable source in this file is damaged ({error})")
 
         for line in trailer.payload.split("\n"):
             if line.startswith(SECTION):

@@ -1,5 +1,5 @@
 # Design: kits, templates and themes (draft 1, public-safe body)
-True as of pdfmd 3.34.514 (2026-12-04; bundle graphics discovery and manifest hashing).
+True as of pdfmd 3.34.516 (2026-12-04; PDF and kept-source restore budgets).
 True as of pdfmd 3.34.495 (2026-12-04; decoded restore budgets and manifest validation).
 True as of pdfmd 3.34.488 (2026-12-04; Eisvogel link policy before opening a local candidate).
 True as of pdfmd 3.34.478 (2026-12-04; bundle collection and restore budgets).
@@ -57,7 +57,8 @@ it after the configured engine or converter choices for its outputs. See
 The image manifest hashes pictures in chunks within the same size cap. It skips an
 entry if the image would exceed the remaining hashing budget.
 KNOWN: pdfmd RESOLVES symlinked document paths, so a build in a symlinked `done/LR*` folder does not see the parent's `.pdfmd/` (observed; unresolved) [entry].
-Restore checks decoded attachments and embedded payloads before creating scratch files.
+Restore checks decoded attachments, kept-source entries and embedded payloads before
+creating scratch files. It checks chunk padding before expanding it.
 It also uses `bundle-max-mb` for the total size it writes, including restored
 settings and file aliases. Project collection skips links leaving its root.
 

@@ -1,4 +1,5 @@
 # Design: trust and security (draft 1, public-safe body)
+True as of pdfmd 3.34.516 (2026-12-04; restore padding, manifests and trailer budgets).
 True as of pdfmd 3.34.515 (2026-12-04; Office writer-variable precedence).
 True as of pdfmd 3.34.514 (2026-12-04; graphics discovery and manifest hashing).
 True as of pdfmd 3.34.495 (2026-12-04; decoded restore budgets and manifest validation).
@@ -79,12 +80,17 @@ records and base64 overhead are outside it. The attachment pass checks
 embedded binary file sizes before decoding them. It omits out-of-root image references before
 hashing, including symlinks, and reports skipped names in one `attachment-outside` note.
 Manifest image hashing reads in chunks within one `bundle-max-mb` budget.
-The restore cap uses the same setting for decoded PDF attachments,
-embedded payloads and all restored output bytes. Decoded inputs are checked
-before the restore scratch directory is created. The unpack and output plans
+The restore cap uses the same setting for decoded PDF attachments, kept-source
+trailers, embedded payloads and all restored output bytes. A packed trailer's
+JSON envelope can expand to four bytes per payload byte (base64 with padding)
+plus the stored payload length for names and separators. The Markdown file
+containing the trailer is read before applying that cap. When pypdf exposes
+attachment size declarations, restore checks those before decoding. Actual
+decoded sizes are checked afterwards. The library can still allocate a
+stream before returning its decoded bytes. The unpack and output plans
 include each additional destination named by `also:`. Restoring a binary
 block preserves its bytes and aliases. Restore validates source manifest
-fields before using them.
+fields, including PDF image records, and checks padding before expanding chunks.
 Project bundle collection checks where file links resolve before reading them.
 Its graphic check covers extensionless, starred and space-separated LaTeX
 references surfaced by the generic scan. Graphics must resolve inside the

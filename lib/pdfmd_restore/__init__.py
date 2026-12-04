@@ -11,6 +11,7 @@ import contextlib
 import hashlib
 import io
 import json
+import math
 import os
 import posixpath
 import re
@@ -217,8 +218,13 @@ def restore_from_pdf(pdf_path: Path, out_dir: Path | None, list_only: bool = Fal
         check_restore_bytes(items, remaining)
         remaining -= sum(map(len, items))
 
+    def check_attachment_sizes(sizes):
+        if sum(size for size in sizes if isinstance(size, int) and size > 0) > limit:
+            raise RestoreSizeError
+
     try:
-        attachments = core.read_pdf_attachments(pdf_path, check_bytes=check_attachments)
+        attachments = core.read_pdf_attachments(pdf_path, check_bytes=check_attachments,
+                                               check_sizes=check_attachment_sizes)
     except RestoreSizeError:
         return restore_size_refusal(pdf_path, limit)
     except Exception as error:  # noqa: BLE001
@@ -276,6 +282,13 @@ def read_source_manifest(pdf_path, attachments):
                             and isinstance(entry.get("head", ""), str), "chunk layout")
                 if key == "extras" and "size" in entry:
                     require(type(entry.get("size")) is int and entry["size"] >= 0, "extra size")
+                if key == "images" and "pdf" in entry:
+                    picture = entry["pdf"]
+                    require(isinstance(picture, dict) and isinstance(picture.get("kind"), str)
+                            and isinstance(picture.get("sha256"), str), "image pdf")
+                    for dimension in ("width", "height"):
+                        size = picture.get(dimension)
+                        require(type(size) is int or (type(size) is float and math.isfinite(size)), "image pdf")
         for key in ("bibliography", "csl_left", "data_files", "chain"):
             items = manifest.get(key)
             if items is not None:
@@ -521,6 +534,7 @@ def restore_from_markdown(path: Path, out_dir: Path | None, list_only: bool = Fa
         raise SystemExit("--restore of a Markdown file needs the pdfmd_flat package (install pdfmd-cli)")
     if not path.is_file():
         raise SystemExit(f"{path}: no such file")
+    limit = core.bundle_limit_bytes(path, [])
     raw = path.read_bytes()
     try:
         text = raw.decode("utf-8-sig")
@@ -528,7 +542,9 @@ def restore_from_markdown(path: Path, out_dir: Path | None, list_only: bool = Fa
         if trailer is None:
             raise SystemExit(f"{core.display_path(path)} keeps no pdfmd source; build it with --keep-source "
                              "or pdfmd-options.keep-source")
-        attachments = keep.unpack(trailer)
+        attachments = keep.unpack(trailer, byte_limit=int(limit))
+    except keep.KeepSizeError:
+        return restore_size_refusal(path, limit)
     except keep.KeepError as error:
         raise SystemExit(f"{core.display_path(path)}: {error}")
     except UnicodeDecodeError:
@@ -655,6 +671,9 @@ def layout_from_source(merged: str, manifest: dict, main_name: PurePosixPath,
     attached assembled text: --unpack --slim does the splitting of the embedded
     metadata, preamble, filters and bibliography; the manifest says where each
     sat, where a part began, and what a part's own front matter was."""
+    chunks = manifest.get("chunks") or []
+    if byte_limit is not None and len(chunks) > 1 and sum(chunk.get("lead", 0) for chunk in chunks) > byte_limit:
+        raise RestoreSizeError
     clean = core.strip_location_markers(merged)
     blocks = restore_embedded_blocks(clean, byte_limit) if parsed_blocks is None else parsed_blocks
     origin = assembled_origin(merged)
@@ -771,7 +790,6 @@ def layout_from_source(merged: str, manifest: dict, main_name: PurePosixPath,
     held = any(text_holds_parts(extras[entry["restored"]]) for entry in own)
     text = restore_front_matter(text.rstrip("\n") + "\n", manifest, held)
     files: dict[str, str] = {}
-    chunks = manifest.get("chunks") or []
     if len(chunks) > 1:
         front = re.match(r"^---[ \t]*\n.*?\n(?:---|\.\.\.)[ \t]*(?:\n|$)", text, re.DOTALL)
         header = front.group(0) if front else ""
@@ -784,9 +802,14 @@ def layout_from_source(merged: str, manifest: dict, main_name: PurePosixPath,
             position += chunk["lines"]
             if chunk["lines"] == 0:
                 piece = ""
-            piece = "\n" * chunk.get("lead", 0) + piece
+            head = header if index == 0 else chunk.get("head", "")
+            lead = chunk.get("lead", 0)
+            if byte_limit is not None:
+                byte_limit -= lead + len(piece.encode("utf-8")) + len(head.encode("utf-8"))
+                if byte_limit < 0:
+                    raise RestoreSizeError
             where = restore_target_name(chunk["path"]) or PurePosixPath(f"part-{index}.md")
-            files[str(where)] = (header + piece) if index == 0 else (chunk.get("head", "") + piece)
+            files[str(where)] = head + "\n" * lead + piece
     else:
         files[str(main_name)] = text
     files.update(extras)
