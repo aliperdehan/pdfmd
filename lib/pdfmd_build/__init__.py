@@ -1200,10 +1200,10 @@ def finish_build(result, seen: list[str], md_path: Path, metadata_files: list[Pa
 
 def set_soffice_limit(md_path: Path, metadata_files: list[Path]) -> None:
     """The `soffice-timeout` of the document about to be built: its `pdfmd-options`, its metadata files', the config's."""
-    from pdfmd_config.limits import resolve, timeout_rank
+    from pdfmd_config.limits import number_parser, resolve, timeout_rank
 
     core.SOFFICE_TIMEOUT_NOW = resolve(md_path, metadata_files, "soffice-timeout",
-                                       core.SOFFICE_TIMEOUT, core.soffice_timeout_from, rank=timeout_rank,
+                                       core.SOFFICE_TIMEOUT, number_parser("soffice-timeout"), rank=timeout_rank,
                                        include_metadata=md_path.suffix.lower() in (".md", ".markdown"))
 
 

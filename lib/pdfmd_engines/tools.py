@@ -336,8 +336,12 @@ SOFFICE_DISABLED = "LibreOffice is turned off by the setting `soffice-timeout: 0
 def soffice_timeout_from(value) -> float:
     """The `soffice-timeout` setting as seconds: 0 = LibreOffice is never run, a negative number = no limit, not set or
     not a number = SOFFICE_TIMEOUT."""
-    number = core.option_flag_number(value)
-    return SOFFICE_TIMEOUT if number is None else number
+    from pdfmd_config.limits import MISSING, checked_number, number_parser
+
+    if value is None:
+        return SOFFICE_TIMEOUT
+    number = checked_number(None, value, "soffice-timeout", SOFFICE_TIMEOUT, number_parser("soffice-timeout"))
+    return SOFFICE_TIMEOUT if number is MISSING else number
 
 
 def soffice_limit() -> float:
@@ -349,18 +353,12 @@ def soffice_limit() -> float:
         return core.SOFFICE_TIMEOUT_NOW
 
     from pdfmd_config import global_option_layers
-    from pdfmd_config.limits import LimitValueError, first_number
-
-    def parse(value):
-        number = core.option_flag_number(value)
-        if number is None and value is not None:
-            raise LimitValueError("must be a number")
-        return SOFFICE_TIMEOUT if number is None else number
+    from pdfmd_config.limits import first_number, number_parser
 
     layers = [(kind, path, options, True) for kind, path, options in global_option_layers()]
     if not layers:
         layers.append(("config", None, core.config_options(), True))
-    return first_number(layers, "soffice-timeout", SOFFICE_TIMEOUT, parse)
+    return first_number(layers, "soffice-timeout", SOFFICE_TIMEOUT, number_parser("soffice-timeout"))
 
 
 def run_soffice(command: list[str], **options) -> subprocess.CompletedProcess:

@@ -1,4 +1,5 @@
 # Design: trust and security (draft 1, public-safe body)
+True as of pdfmd 3.34.472 (2026-12-04; shared bounded numeric readers).
 True as of pdfmd 3.34.471 (2026-12-04; bounded LaTeX header reads).
 True as of pdfmd 3.34.470 (2026-12-04; Lua warning attribution).
 True as of pdfmd 3.34.469 (2026-12-04; user preset Lua reader paths).
@@ -53,11 +54,12 @@ set by pdfmd. Reserved keys in a document or linked metadata emit
 The generated metadata merge also uses a writer variable to select its YAML
 file, so document metadata cannot substitute a different merge.
 
-The bundle budget must remain finite after conversion to bytes, and positive
-shrink timeouts are bounded by one year to keep them in range for process
-waits. Oversized YAML integers reach the limits resolver without discarding
-neighbouring settings. Standalone soffice timeout and image DPI validation
-use the same diagnostic and try lower settings layers.
+Bundle size, shrink and LibreOffice timeouts, and SVG and page DPI use one
+parser. Bundle bytes must fit in a platform-sized integer, process waits are
+limited to signed 32-bit milliseconds and scan resolution is capped at 2400
+dpi. Invalid values report `document-limit-invalid` and yield to lower settings
+layers. Oversized YAML integers reach the resolver without discarding
+neighbouring settings.
 The bundle cap measures selected file payload. Source text, manifest, excerpt
 records and base64 overhead are outside it. The attachment pass checks
 embedded binary file sizes before decoding them.

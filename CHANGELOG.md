@@ -1,5 +1,18 @@
 # Changelog — pdfmd.py
 
+## v3.34.472 — 2026-12-04
+
+Pre-edit state: commit `cbd14067`. Finite but unusable values could reach a process
+wait or a raster exporter, and an invalid bundle limit could silently replace
+a valid user limit. One numeric parser now keeps the lower valid value with
+the shared diagnostic. D206 #3 still allows documents only to tighten the
+user's ceiling. The format ceiling for bundles is sys.maxsize // 1048576 MiB,
+and raster resolution is bounded at 2400 dpi. Shrink and LibreOffice waits
+can reach 2147483.647 seconds, the signed 32-bit millisecond process-wait
+ceiling. Their documented zero and negative cases are retained. The tests
+exercise booleans, zero, negative numbers, 1e308, NaN and values with units
+through bundle, LibreOffice, shrink and both raster resolution readers.
+
 ## v3.34.471 — 2026-12-04
 
 Pre-edit state: commit `ee5ed328`. The LaTeX header merger read numbered files

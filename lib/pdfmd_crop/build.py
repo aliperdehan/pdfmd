@@ -33,16 +33,15 @@ def setting(document: Path, metadata: list[Path], key: str, cli=None):
     return core.first_pdfmd_option(document, metadata, key)
 
 
-def number(document, metadata, key, cli, default, minimum, *, integer=False, maximum=None, exclusive=False):
+def number(document, metadata, key, cli, default, minimum, *, integer=False, maximum=None):
     value = setting(document, metadata, key, cli)
     if value is None:
         return default
     parsed = core.option_flag_number(value)
-    if (parsed is None or not math.isfinite(parsed) or parsed < minimum or (exclusive and parsed == minimum)
+    if (parsed is None or not math.isfinite(parsed) or parsed < minimum
             or (maximum is not None and parsed > maximum) or (integer and not parsed.is_integer())):
         invalid_option(f"--{key} / pdfmd-options.{key}: expected "
                        + (f"a whole number from {minimum} to {maximum}" if maximum is not None else
-                          f"a finite number above {minimum}" if exclusive else
                           f"{'a whole number' if integer else 'a finite number'} of {minimum} or more"))
     return int(parsed) if integer else parsed
 
@@ -118,9 +117,14 @@ def target_paths(destination, formats, *, exact=False):
 
 
 def draw_targets(pdf, destination, formats, document, metadata, *, exact=False, sources=(), recorder=None) -> list[Path]:
+    from pdfmd_config import option_layers
+    from pdfmd_config.limits import first_number, number_parser
     from pdfmd_crop.images import DEFAULT_DPI, DEFAULT_QUALITY, pictures
     from pdfmd_output import stale
-    dpi = number(document, metadata, "image-dpi", core.IMAGE_DPI_CLI, DEFAULT_DPI, 0, exclusive=True)
+    layers = option_layers(document, metadata)
+    if core.IMAGE_DPI_CLI is not None:
+        layers.insert(0, ("command line", document, {"image-dpi": core.IMAGE_DPI_CLI}, True))
+    dpi = first_number(layers, "image-dpi", DEFAULT_DPI, number_parser("image-dpi"))
     quality = number(document, metadata, "image-quality", core.POLISH_CLI.get("image-quality"),
                      DEFAULT_QUALITY, 1, integer=True, maximum=100)
     folder = core.option_flag(setting(document, metadata, "page-folder", core.POLISH_CLI.get("page-folder"))) is not False

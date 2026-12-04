@@ -259,7 +259,7 @@ You can also install the tools through your system:
   [tool-path permission](docs/reference.md#document-limits).
   `pdfmd --doctor FILE` reports where the document's chosen paths came from.
   **LibreOffice time limit:** Office, spreadsheet and standalone SVG conversions may take `soffice-timeout` seconds
-  (default 300). A run that takes longer is stopped with its child processes and reports the setting. Zero disables
+  (default 300, maximum 2,147,483.647). A run that takes longer is stopped with its child processes and reports the setting. Zero disables
   LibreOffice, and a negative value removes the limit. Set it in `pdfmd-options`, the config or `pdfmd --setup`
   (Checks and limits). `PDFMD_NO_SOFFICE=1` disables LibreOffice for the process. Project limits may only tighten by default.
   The LibreOffice diagram converter follows `diagram-timeout`.
@@ -2795,7 +2795,7 @@ is unavailable and there is no cached copy, pdfmd warns and the image's descript
 `--install typst` or `--install full` puts in pdfmd’s tools folder; conversion uses pdfmd’s fonts folder.
 The `image-dpi` option (`pdfmd-options: {image-dpi: 192}`, `--image-dpi N`, or `--setup`) controls raster SVG
 conversion and Graphviz PNGs; default 192, preserving the existing diagrams. Exported pages (`--to png|jpg|tiff`)
-keep their default 300. Vector PDFs keep their size.
+keep their default 300. The maximum resolution is 2400 dpi. Vector PDFs keep their size.
 
 ### Diagrams written as code
 

@@ -819,7 +819,8 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--crop-ignore-bottom", type=float, default=None, metavar="PT",
                         help="with --crop: ignore the bottom PT points of each page (default 0); also pdfmd-options.crop-ignore-bottom and --setup")
     parser.add_argument("--image-dpi", type=float, default=None, metavar="DPI",
-                        help="pixels per inch: SVG images and raster diagrams (default 192), exported png, jpg, tiff or webp pages (300); "
+                        help="pixels per inch, above 0 and up to 2400: SVG images and raster diagrams (default 192), "
+                             "exported png, jpg, tiff or webp pages (300); "
                              "also pdfmd-options: {image-dpi: N} and --setup")
     parser.add_argument("--image-quality", type=int, default=None, metavar="1-100",
                         help="JPEG or WebP export quality (default 90); also pdfmd-options.image-quality and --setup")
@@ -1085,7 +1086,7 @@ def build_parser() -> argparse.ArgumentParser:
                              "deflated again), through qpdf, pikepdf or mutool, whichever is installed first. On by default; "
                              "--no-shrink leaves the PDF as the engine and pdfmd wrote it. `pdfmd-options: {shrink: true | fast "
                              "| false}` (fast: object streams only), or --setup, sets it for a document or every document. "
-                             "shrink-timeout takes finite seconds up to one year, defaults to 120, and only tightens in project files by default")
+                             "shrink-timeout takes finite seconds up to 2147483.647, defaults to 120, and only tightens in project files by default")
     parser.add_argument("--doctor", action="store_true",
                         help="one report on everything pdfmd uses (Pandoc and engines, fonts, emoji, PDF "
                              "reading, OCR, diagram SVG converters, config, cache) and the command that fixes each missing piece; "

@@ -79,6 +79,41 @@ class LimitProject(unittest.TestCase):
 
 
 class Mechanism(LimitProject):
+    def test_numeric_consumers_keep_the_lower_layer_for_invalid_values(self):
+        from pdfmd_crop.build import draw_targets
+        from pdfmd_filters import image_dpi_for
+        from pdfmd_shrink import timeout_for
+
+        def export_dpi():
+            target = self.project / "page.png"
+            with mock.patch("pdfmd_crop.images.pictures", return_value=[target]) as draw:
+                draw_targets(self.project / "in.pdf", target, ["png"], self.source, [])
+            return draw.call_args.args[3]
+
+        def office_timeout():
+            with mock.patch.object(pdfmd, "SOFFICE_TIMEOUT_NOW", None):
+                pdfmd.set_soffice_limit(self.source, [])
+                return pdfmd.SOFFICE_TIMEOUT_NOW
+
+        cases = (
+            ("bundle-max-mb", 2, lambda: pdfmd.bundle_limit_bytes(self.source, []) / 1048576, False),
+            ("soffice-timeout", 7, office_timeout, True),
+            ("shrink-timeout", 7, lambda: timeout_for(self.source, []), True),
+            ("image-dpi", 144, lambda: image_dpi_for(self.source), False),
+            ("image-dpi", 144, export_dpi, False),
+        )
+        with mock.patch.dict(os.environ, self.env):
+            for key, baseline, read, is_timeout in cases:
+                self.configure(f"{{{key}: {baseline}}}")
+                for bad in ("true", "0", "-1", "1e308", ".nan", "'7 seconds'"):
+                    if is_timeout and bad in ("0", "-1"):
+                        continue
+                    with self.subTest(key=key, reader=read.__name__, bad=bad), contextlib.redirect_stderr(io.StringIO()) as errors:
+                        self.put(f"{{{key}: {bad}}}")
+                        self.assertEqual(read(), baseline)
+                        self.assertIn(f"{key} must", errors.getvalue())
+                        self.assertIn("ignoring it", errors.getvalue())
+
     def test_embed_limits_follow_layer_policy(self):
         from pdfmd_obsidian.notes import NoteEmbeds
 
@@ -112,7 +147,7 @@ class Mechanism(LimitProject):
         with mock.patch("pdfmd_config.install_config_path", return_value=install), \
                 mock.patch.dict(os.environ, self.env), contextlib.redirect_stderr(io.StringIO()) as errors:
             self.assertEqual(pdfmd.bundle_limit_bytes(self.source, []), 4 * 1048576)
-        self.assertIn("bundle-max-mb must be finite and in range", errors.getvalue())
+        self.assertRegex(errors.getvalue(), r"bundle-max-mb must be at most .*platform-sized integer.*ignoring it")
         self.assertIn(install.name, errors.getvalue())
 
     def test_permission_flag_accepts_named_limits_only(self):

@@ -164,7 +164,7 @@ def csv_table_filter_args(sources: Path | list[Path], no_auto: list[str] | None,
 @contextlib.contextmanager
 def expansion_soffice_limit(document: Path, owner: Path, metadata: list[Path]):
     """Keep the ambient cap and the resolved limits of the source and report."""
-    from pdfmd_config.limits import MISSING, option_value, resolve, timeout_rank
+    from pdfmd_config.limits import MISSING, number_parser, option_value, resolve, timeout_rank
 
     previous = core.SOFFICE_TIMEOUT_NOW
     if os.environ.get("PDFMD_NO_SOFFICE"):
@@ -172,7 +172,7 @@ def expansion_soffice_limit(document: Path, owner: Path, metadata: list[Path]):
         return
     key = "soffice-timeout"
     part_limit = option_value(core.frontmatter_pdfmd_options(document), key) if document != owner else MISSING
-    limit = resolve(owner, metadata, key, core.SOFFICE_TIMEOUT, core.soffice_timeout_from,
+    limit = resolve(owner, metadata, key, core.SOFFICE_TIMEOUT, number_parser(key),
                     rank=timeout_rank, extra=() if part_limit is MISSING else [(document, part_limit)])
     core.SOFFICE_TIMEOUT_NOW = min(previous, limit, key=timeout_rank) if previous is not None else limit
     try:

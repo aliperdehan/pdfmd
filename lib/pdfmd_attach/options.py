@@ -41,10 +41,10 @@ IMAGE_REF_RE = re.compile(
 
 
 def bundle_limit_bytes(md_path: Path, metadata_files: list[Path]) -> float:
-    from pdfmd_config.limits import budget_number, resolve
+    from pdfmd_config.limits import number_parser, resolve
 
     return resolve(md_path, metadata_files, "bundle-max-mb", BUNDLE_MAX_MB,
-                   lambda value: budget_number(core.option_flag_number(value) or BUNDLE_MAX_MB)) * 1048576
+                   number_parser("bundle-max-mb")) * 1048576
 
 
 def resolve_attach(md_path: Path, metadata_files: list[Path]) -> bool:

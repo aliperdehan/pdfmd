@@ -28,9 +28,38 @@ USER_ONLY = ("outside-project-bibliography", "tex-safe-cache-dir", "project-temp
 MISSING = object()
 _REPORTED: ContextVar[set | None] = ContextVar("document_limit_warnings", default=None)
 
+# subprocess.communicate can pass the timeout in signed milliseconds to poll.
+_WAIT_SECONDS = (2**31 - 1) / 1000
+_MIB = 1024 * 1024
+_NUMERIC_RANGES = {
+    "bundle-max-mb": (0, sys.maxsize // _MIB, "the maximum byte count fits in a platform-sized integer"),
+    "image-dpi": (0, 2400, "the maximum scan resolution is 2400 dpi"),
+    "shrink-timeout": (-sys.float_info.max, _WAIT_SECONDS, "the process wait ceiling is 2147483.647 seconds"),
+    "soffice-timeout": (-sys.float_info.max, _WAIT_SECONDS, "the process wait ceiling is 2147483.647 seconds"),
+}
+
 
 class LimitValueError(ValueError):
     """A limit reader's explanation for ignoring a value outside its range."""
+
+
+def number_parser(name):
+    """Return the shared numeric reader for a bounded size, resolution or timeout."""
+    minimum, ceiling, reason = _NUMERIC_RANGES[name]
+
+    def parse(value):
+        number = core.option_flag_number(value)
+        if number is None:
+            raise LimitValueError("must be a finite number")
+        if not math.isfinite(number):
+            raise OverflowError
+        if number < minimum or (minimum == 0 and number == 0):
+            raise LimitValueError("must be a number above 0")
+        if number > ceiling:
+            raise LimitValueError(f"must be at most {ceiling} ({reason})")
+        return number
+
+    return parse
 
 
 def permission(name: str) -> str:

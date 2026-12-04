@@ -2128,13 +2128,18 @@ or the user config.
 - `embed-depth` caps nested Obsidian note embeds. Zero disables note expansion.
 - `embed-max-bytes` caps the size of each embedded Obsidian note in bytes.
 - `header-max-kib` caps each file read by the LaTeX header merger.
-- `shrink-timeout` counts seconds, up to one year (31,536,000 seconds).
+- `shrink-timeout` counts seconds, up to 2,147,483.647 seconds.
   Zero and negative values request an unlimited shrink run.
-- `soffice-timeout` counts seconds. Zero disables LibreOffice and a negative value requests an unlimited run.
+- `soffice-timeout` counts seconds, up to 2,147,483.647 seconds. Zero disables
+  LibreOffice and a negative value requests an unlimited run. Both process
+  timeout ceilings come from the signed 32-bit millisecond wait limit.
 - `max-asset-mb` limits the size of an image or data file before a warning. Explicit CLI zero turns the budget off.
 - `max-output-mb` limits output size before a warning. Explicit CLI zero turns the budget off.
-- `bundle-max-mb` caps attached resources, including during assembly. It must fit
-  in a finite number of bytes. Zero requests the default of 100 MB.
+- `bundle-max-mb` caps attached resources, including during assembly. Give a
+  positive size, up to the largest whole MiB fitting in a platform-sized byte
+  count (`sys.maxsize // 1048576`). The default is 100 MB.
+- `image-dpi` takes a positive resolution up to 2400 dpi for rasterised SVGs,
+  diagrams and exported pages. Invalid settings yield to a valid lower layer.
 - `build-log-keep` caps the number of ordinary build records retained per document.
 - `build-log-max-size` caps individual build records in KiB, including the cut marker. The minimum is 1 KiB.
 - `backup.keep` caps source snapshots. Negative values and `all` request unlimited retention.

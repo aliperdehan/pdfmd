@@ -128,17 +128,17 @@ class Setting(unittest.TestCase):
                     document.write_text(
                         f"---\npdfmd-options: {{shrink-timeout: {value}}}\n---\n\nText\n", encoding="utf-8")
                     self.assertEqual(shrink.timeout_for(document, []), shrink.SHRINK_TIMEOUT)
-                    self.assertIn("shrink-timeout must be a finite number; using 120 seconds", err.getvalue())
+                    self.assertRegex(err.getvalue(), r"shrink-timeout must be (a )?finite (number|and in range); ignoring it")
 
 
 class Limits(LimitProject):
-    def test_positive_timeout_above_one_year_is_invalid(self):
-        self.configure("{shrink-timeout: 1e300}")
+    def test_positive_timeout_above_the_process_wait_ceiling_is_invalid(self):
+        self.configure("{shrink-timeout: 2147483.648}")
         self.put("{}")
         with mock.patch.dict(os.environ, self.env), contextlib.redirect_stderr(io.StringIO()) as errors:
             self.assertEqual(shrink.timeout_for(self.source, []), shrink.SHRINK_TIMEOUT)
         self.assertIn("shrink-timeout", errors.getvalue())
-        self.assertIn("one year", errors.getvalue())
+        self.assertIn("the process wait ceiling is 2147483.647 seconds", errors.getvalue())
 
     def test_nonfinite_project_timeout_keeps_the_user_ceiling_with_one_warning(self):
         self.configure("{shrink-timeout: 7}")
@@ -146,7 +146,7 @@ class Limits(LimitProject):
         with mock.patch.dict(os.environ, self.env), mock.patch.object(shrink, "_SAID", set()), \
                 contextlib.redirect_stderr(io.StringIO()) as err:
             self.assertEqual(shrink.timeout_for(self.source, []), 7)
-        self.assertEqual(err.getvalue().count("must be a finite number"), 1)
+        self.assertEqual(err.getvalue().count("shrink-timeout must be finite and in range; ignoring it"), 1)
         self.assertNotIn("cannot exceed the user limit", err.getvalue())
 
     def test_shrink_timeout_cannot_be_removed_without_permission(self):

@@ -659,7 +659,7 @@ def _settings(choice, text, no_auto_kinds, setup_ui_choices, on_off) -> list[Set
                "is touched, and the file is replaced only when it is valid, has the same pages and is smaller. Without one of "
                "the tools nothing happens. Per run: --shrink / --no-shrink.", "PDF finishing"),
         text("options.shrink-timeout", "Time limit of one shrink run (seconds)",
-             "A run that takes longer is stopped and the PDF stays as it was built. The longest limit is one year. "
+             "A run that takes longer is stopped and the PDF stays as it was built. Maximum 2147483.647 seconds. "
              "Invalid values fall back to a lower setting or the 120-second default. "
              "A finite value of 0 or less removes the limit.", "PDF finishing", "config", "number"),
         # -- build history
@@ -719,7 +719,8 @@ def _settings(choice, text, no_auto_kinds, setup_ui_choices, on_off) -> list[Set
         choice("options.bundle-packages", "Attach the LaTeX packages too", on_off, "",
                "The .sty/.cls files the build used that are not in TeX Live.", "Source inside the PDF"),
         text("options.bundle-max-mb", "Size limit of the bundle's file payload (MB)",
-             "Default 100, including kit and project files. Excludes the source text, manifest, excerpt record and encoding overhead.", "Source inside the PDF",
+             "A positive number, default 100, including kit and project files. The byte count must fit in a platform-sized integer. "
+             "Excludes the source text, manifest, excerpt record and encoding overhead.", "Source inside the PDF",
              "config", "number"),
         choice("options.strip-comments", "Drop comments from build/assembled/attached source (hidden: assembled/attached only)",
                (("true", "strip comment kinds"), ("false", "keep comments"),
@@ -1025,7 +1026,7 @@ def _settings(choice, text, no_auto_kinds, setup_ui_choices, on_off) -> list[Set
              "number"),
         text("options.soffice-timeout", "Time limit of one LibreOffice run (seconds)",
              "A run that takes longer is stopped, with the process it started, and its file fails with this setting named; the "
-             "other files go on. Default 300. 0: LibreOffice is never run (it counts as not installed). A negative number "
+             "other files go on. Default 300, maximum 2147483.647 seconds. 0: LibreOffice is never run (it counts as not installed). A negative number "
              "(-1): no limit. Per document: `soffice-timeout` in `pdfmd-options`.", "Checks and limits", "config", "number"),
         text("options.engine-card-timeout", "Default time limit of one engine card run (seconds)",
              "A positive number of seconds, default 300. A card's own timeout takes precedence. "
@@ -1034,7 +1035,7 @@ def _settings(choice, text, no_auto_kinds, setup_ui_choices, on_off) -> list[Set
              "A positive integer, default 64. Regex rules match the first and last parts of long stderr separately. "
              "The whole stderr remains available for diagnostics.", "Checks and limits", "config", "number"),
         text("options.image-dpi", "Raster image resolution (pixels per inch)",
-             "A number above 0. SVG images and raster diagrams default to 192 (the existing diagram resolution); "
+             "A number above 0 and up to 2400. SVG images and raster diagrams default to 192 (the existing diagram resolution); "
              "exported pages (--to png, jpg, tiff, webp) default to 300. Per run: --image-dpi. "
              "Per document: image-dpi in pdfmd-options. Vector PDFs keep their size.", "Output", "config", "number"),
         text("options.diagram-timeout", "Time limit of one diagram tool run (seconds)",

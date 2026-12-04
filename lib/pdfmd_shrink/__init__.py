@@ -33,7 +33,6 @@ from __future__ import annotations
 import functools
 import importlib.util
 import json
-import math
 import os
 import re
 import subprocess
@@ -111,28 +110,17 @@ def resolve_mode(md_path: Path, metadata_files: list[Path]) -> str:
 
 def timeout_for(md_path: Path, metadata_files: list[Path]) -> float | None:
     """Seconds one run of the tool may take, or None for no limit."""
-    from pdfmd_config.limits import MISSING, LimitValueError, resolve
+    from pdfmd_config.limits import number_parser, resolve
+
+    numeric = number_parser("shrink-timeout")
 
     def parse(value):
-        try:
-            number = core.option_flag_number(value)
-        except OverflowError:
-            number = None
-        if number is not None and math.isfinite(number):
-            # A bound for the process timeout, even when the user grants a project override.
-            if number > 365 * 24 * 60 * 60:
-                raise LimitValueError("cannot be longer than one year")
-            return number if number > 0 else None
-        if value is not None and "timeout" not in _SAID:
-            _SAID.add("timeout")
-            emit("warning", "shrink-timeout-invalid",
-                 f"WARN  shrink: shrink-timeout must be a finite number; using {SHRINK_TIMEOUT:g} seconds by default",
-                 file=sys.stderr, source=md_path)
-        return SHRINK_TIMEOUT if value is None else MISSING
+        number = numeric(value)
+        return number if number > 0 else None
 
     return resolve(md_path, metadata_files, "shrink-timeout", SHRINK_TIMEOUT, parse,
                    rank=lambda value: float("inf") if value is None else value,
-                   include_metadata=md_path.suffix.lower() in (".md", ".markdown"), check_number=False)
+                   include_metadata=md_path.suffix.lower() in (".md", ".markdown"))
 
 
 # -- What is installed --------------------------------------------------------------------------------------------------
