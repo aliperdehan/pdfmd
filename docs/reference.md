@@ -1138,8 +1138,9 @@ and excerpts (the markers and record file in PDF source).
 --strip-comments-in KINDS / --keep-comments-in KINDS do the same per run.
 The additional kind `hidden` (alias `hide`) removes plain hide divs and spans from the assembled or attached
 copy, including divs whose opener ends with decorative colons (`::: hide :::`). An unclosed quoted hide
-ends with its blockquote. An unmarked paragraph line can continue the quote. A quoted blank ends that
-continuation, as does an unmarked heading, fence, thematic break or list item that starts a new block.
+ends with its blockquote. An unmarked paragraph line can continue the quote,
+including after a Setext underline. A quoted blank ends that continuation,
+as does an unmarked ATX heading, fence, thematic break or list item that starts a new block.
 Calc-hide statement blocks stay. It is off by default, including with
 `strip-comments: true` and
 `--strip-comments`: name it explicitly (`[markdown, hidden]`, `{hidden: true}`, `--strip-comments-in hidden`);
@@ -2465,7 +2466,8 @@ printed whatever --verbose said, what the engines answered, the steps and their 
 and `--setup` rows. Document-local records are kept per source filename, including its extension. The home folder is
 written as `~` in the file. If the build record path resolves outside the
 cache root's resolved parent, pdfmd skips the record and reports
-`build-log-cache-path`. pdfmd rechecks paths before creating cache markers,
+`build-log-cache-path`. pdfmd rechecks marker paths even when the marker exists,
+and rechecks paths before
 writing records and deleting old records. Fix the cache links or choose another
 `--cache-location`.
 Direct Typst and HTML builds, Quarto, and both report routes also leave records. Quarto sources can set the build-log options

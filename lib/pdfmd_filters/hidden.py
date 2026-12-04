@@ -144,7 +144,7 @@ def ranges(text, *, comment_blocks=False, unclosed=None):
     Keep source offsets (and hence the spelling of everything outside a removed
     container). Balance nested divs and brackets; do not parse a code example.
     """
-    from pdfmd_check.lint import mask_code
+    from pdfmd_check.lint import SETEXT_RE, mask_code
 
     if comment_blocks:
         front = re.match(r"(?ms)\A(?:[ \t]*\r?\n)*(?:---[ \t]*\r?\n(?=[ \t]*\S).*?^(?:---|\.\.\.)"
@@ -177,6 +177,8 @@ def ranges(text, *, comment_blocks=False, unclosed=None):
         # that starts a new block cannot continue a quote without its marker.
         block_content = raw[prefix.end():].expandtabs(4)
         content = block_content.strip()
+        # Pandoc collects the lazy quote lines before parsing a Setext heading.
+        setext = bool(lazy_depth and markers <= lazy_depth and SETEXT_RE.fullmatch(block_content.rstrip("\r")))
         depth = markers
         if content and markers < lazy_depth:
             last_marker = prefix[0].rfind(">")
@@ -186,7 +188,7 @@ def ranges(text, *, comment_blocks=False, unclosed=None):
             block = block.expandtabs(4).rstrip("\r")
             fence = FENCE_RE.match(block)
             starts_fence = fence and (fence[2][0] == "~" or "`" not in fence[3])
-            if not (ATX_START_RE.match(block) or starts_fence
+            if setext or not (ATX_START_RE.match(block) or starts_fence
                     or len(block) - len(block.lstrip(" ")) <= 3
                     and THEMATIC_BREAK_RE.fullmatch(block.lstrip(" "))
                     or open_containers(block, [], paragraph_open=True) != block):
@@ -194,7 +196,8 @@ def ranges(text, *, comment_blocks=False, unclosed=None):
         if block_content.startswith("    "):
             continuation = bool(content and depth == lazy_depth)
         else:
-            continuation = bool(content and not DIV.fullmatch(content) and not PARAGRAPH_BOUNDARY_RE.match(content))
+            continuation = setext or bool(content and not DIV.fullmatch(content)
+                                          and not PARAGRAPH_BOUNDARY_RE.match(content))
         lazy_depth = depth if continuation and number not in fenced_lines else 0
         while stack and stack[-1][2] > depth:
             opening, hidden, _, _ = stack.pop()

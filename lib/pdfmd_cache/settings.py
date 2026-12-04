@@ -113,10 +113,10 @@ def prepare_cache_root(root: Path, *, check_path=None) -> None:
     """Mark a cache folder as one: CACHEDIR.TAG (backup tools skip it) and, for a `.cache/pdfmd`
     beside a document, a .gitignore so the cache is not committed."""
     def marker(path, text):
-        if path.exists():
-            return
         if check_path is not None:
             check_path(path)
+        if path.exists():
+            return
         try:
             with path.open("x", encoding="utf-8") as stream:
                 stream.write(text)

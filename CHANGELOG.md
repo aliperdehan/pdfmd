@@ -1,5 +1,16 @@
 # Changelog — pdfmd.py
 
+## v3.34.517 — 2026-12-04
+
+Pre-edit state: commit `da66f192`. Pandoc defaults attribution missed the
+grouped short form after standalone. Read the group with the shared option parser.
+The hidden-source scan dropped quote depth after a Setext underline; Pandoc still
+takes the next unmarked line into the quote. Retain that depth through the underline.
+The cache marker check now runs before the existing-file shortcut, so a link to an
+existing outside target reports build-log-cache-path. Regression tests cover both
+Pandoc versions, nested quotes with LF and CRLF, and both existing and missing marker
+targets.
+
 ## v3.34.516 — 2026-12-04
 
 Pre-edit state: commit `7de40207`. Restore expanded manifest chunk padding

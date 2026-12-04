@@ -337,6 +337,24 @@ class Hidden(unittest.TestCase):
         text = "> ::: hide\n> ## Hidden heading\nPublic prose.\n"
         self.assertEqual(strip_hidden(text), "Public prose.\n")
 
+    @unittest.skipUnless(shutil.which("pandoc"), "needs Pandoc")
+    def test_a_quoted_setext_underline_keeps_the_lazy_continuation_in_the_hide(self):
+        from pdfmd_filters.hidden import strip_hidden
+
+        for newline in ("\n", "\r\n"):
+            for depth in (1, 2, 3):
+                for mark in ("===", "---"):
+                    with self.subTest(newline=newline, depth=depth, mark=mark):
+                        quote = "> " * depth
+                        body = newline.join((quote + "::: hide", quote + "Secret",
+                                             "> " * (depth - 1) + mark, "Outer",
+                                             quote + ":::", "", "Public", ""))
+                        native = subprocess.run(["pandoc", "-f", "markdown", "-t", "native"], input=body,
+                                                capture_output=True, encoding="utf-8", check=True).stdout
+                        self.assertRegex(native, r'(?s)Div\s+\( "" , \[ "hide" \] , \[\] \)\s+'
+                                                 r'\[ Header .*?, Para \[ Str "Outer" \]')
+                        self.assertEqual(strip_hidden(body), newline + "Public" + newline)
+
     def test_source_ranges_preserve_calc_hide_code_and_other_attributes(self):
         from pdfmd_filters.hidden import strip_hidden
         text = ("::: {.calc .hide}\nx = 2\n:::\n\n::: hide\nAnswer\n:::\n\n"

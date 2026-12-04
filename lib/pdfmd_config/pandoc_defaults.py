@@ -85,24 +85,13 @@ def option_arguments(command):
                 if key in _REQUIRED_SHORT:
                     yield "-" + key, word[index:] or next(words, None)
                     break
-                if key not in "Cvh":
-                    break  # May have an optional attached argument (-s, -N, -p, -i).
+                if key not in "Cshv":
+                    break  # May have an optional attached argument.
 
 
 def option_values(command: list[str], long: str, short: str = "") -> list[str]:
     """Values of a Pandoc option, including equals and attached short forms."""
-    values = []
-    for index, word in enumerate(command):
-        if word == "--":
-            break
-        if word == long or (short and word == short):
-            if index + 1 < len(command):
-                values.append(command[index + 1])
-        elif word.startswith(long + "="):
-            values.append(word.partition("=")[2])
-        elif short and word.startswith(short) and word != short:
-            values.append(word[len(short):])
-    return values
+    return [value for option, value in option_arguments(command) if option in (long, short) and value is not None]
 
 
 def template_candidate_file(path: Path, check_path=None) -> bool:

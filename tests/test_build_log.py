@@ -159,13 +159,21 @@ class Pure(unittest.TestCase):
             return checked
 
         self.require_symlinks()
-        with mock.patch.object(BuildRecorder, "build_folder", return_value=folder), \
-                mock.patch.object(record, "cache_destination", side_effect=redirect), \
-                contextlib.redirect_stderr(io.StringIO()) as errors:
-            entry = BuildRecorder(self.path / "doc.md", [], "on", 1, 1).finish()
-        self.assertFalse(outside.exists(), "cache marker was written through the replacement link")
-        self.assertIsNone(entry)
-        self.assertIn("build log refused", errors.getvalue())
+        for existing in (False, True):
+            with self.subTest(existing=existing):
+                if existing:
+                    outside.write_text("existing marker", encoding="utf-8")
+                with mock.patch.object(BuildRecorder, "build_folder", return_value=folder), \
+                        mock.patch.object(record, "cache_destination", side_effect=redirect), \
+                        contextlib.redirect_stderr(io.StringIO()) as errors:
+                    entry = BuildRecorder(self.path / "doc.md", [], "on", 1, 1).finish()
+                tag.unlink()
+                if existing:
+                    self.assertEqual(outside.read_text(encoding="utf-8"), "existing marker")
+                else:
+                    self.assertFalse(outside.exists(), "cache marker was written through the replacement link")
+                self.assertIsNone(entry)
+                self.assertIn("build log refused", errors.getvalue())
 
     def test_prune_checks_each_record_after_the_directory_is_listed(self):
         from pdfmd_buildinfo.build import BuildRecorder

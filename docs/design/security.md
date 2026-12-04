@@ -1,4 +1,5 @@
 # Design: trust and security (draft 1, public-safe body)
+True as of pdfmd 3.34.517 (2026-12-04; grouped Pandoc defaults flags and cache marker checks).
 True as of pdfmd 3.34.516 (2026-12-04; restore padding, manifests and trailer budgets).
 True as of pdfmd 3.34.515 (2026-12-04; Office writer-variable precedence).
 True as of pdfmd 3.34.514 (2026-12-04; graphics discovery and manifest hashing).
@@ -102,13 +103,14 @@ counts. Table dimensions are bounded in points after relative lengths resolve.
 The stderr bridge checks the leading marker of a named Lua warning against the
 shipped filter paths supplied to that invocation. Text containing a marker
 mid-line remains ordinary Pandoc stderr.
+Grouped Pandoc flags such as `-sdsettings.yaml` count as defaults arguments.
 
 Restore, unpack and kit extraction recheck destination links after creating
 parent folders, before writing. Dangling final links are refused even when
 their referent would be inside. This check and the write are separate operations.
 Build record writes and retention are confined to the resolved parent of the
-selected cache root. Each cache marker write, record write and prune checks
-its path again before acting. A cache link that leaves the boundary emits
+selected cache root. Each cache marker, record write and prune checks
+its path again before acting, including a marker that already exists. A cache link that leaves the boundary emits
 `build-log-cache-path` and the record is skipped.
 
 PDF backup retention prunes only when writing a distinct copy. A zero cap

@@ -185,14 +185,15 @@ class DiagnosticIds(unittest.TestCase):
             shipped = ROOT / "lib" / "pdfmd_lua" / "cellalign.lua"
             (root / "settings.yaml").write_text(
                 "filters:\n  - " + json.dumps(shipped.as_posix()) + "\n", encoding="utf-8")
-            with mock.patch("pdfmd_log.emit") as emit:
-                done = pandoc_run(
-                    ["pandoc", "-f", "markdown", "-t", "latex", "--defaults", "settings.yaml"],
-                    cwd=root, input="| <pt w=boguscm> A | B |\n|---|---|\n| X | Y |\n",
-                    capture_output=True, encoding="utf-8", timeout=20)
-            self.assertEqual(done.returncode, 0, done.stderr)
-            self.assertNotIn("[pdfmd-lua:cellalign.lua]", done.stderr)
-            self.assertTrue(any(call.args[:2] == ("warning", "cell-tag-length") for call in emit.call_args_list))
+            for options in (["--defaults", "settings.yaml"], ["-sdsettings.yaml"]):
+                with self.subTest(options=options), mock.patch("pdfmd_log.emit") as emit:
+                    done = pandoc_run(
+                        ["pandoc", "-f", "markdown", "-t", "latex", *options],
+                        cwd=root, input="| <pt w=boguscm> A | B |\n|---|---|\n| X | Y |\n",
+                        capture_output=True, encoding="utf-8", timeout=20)
+                    self.assertEqual(done.returncode, 0, done.stderr)
+                    self.assertNotIn("[pdfmd-lua:cellalign.lua]", done.stderr)
+                    self.assertTrue(any(call.args[:2] == ("warning", "cell-tag-length") for call in emit.call_args_list))
 
     @unittest.skipIf(os.name == "nt", "Windows filenames cannot contain the marker's colon")
     @unittest.skipUnless(shutil.which("pandoc"), "requires Pandoc")
