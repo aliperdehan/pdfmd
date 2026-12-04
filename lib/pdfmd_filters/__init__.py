@@ -184,13 +184,18 @@ def image_filter_args(no_auto: list[str] | None, sources: list[Path], metadata_f
                 mapping[reference.path] = converted
     args: list[str] = []
     if mapping:
+        from pdfmd_base.path_maps import store_path_map
+
         mapping = {name: Path(path).as_posix() if path else "" for name, path in mapping.items()}      # LaTeX reads a backslash as a command
-        digest = hashlib.sha1(json.dumps(mapping, sort_keys=True).encode("utf-8")).hexdigest()[:16]
-        map_file = core.cache_root() / "images" / "maps" / f"{digest}.json"
-        if not map_file.is_file():
-            map_file.parent.mkdir(parents=True, exist_ok=True)
-            core.atomic_write_text(map_file, json.dumps(mapping, ensure_ascii=False) + "\n")
-        args += ["--lua-filter", str(shipped), "-V", f"pdfmd-image-map={map_file}"]
+        payload = (json.dumps(mapping, sort_keys=True, ensure_ascii=False) + "\n").encode("utf-8")
+        digest = hashlib.sha1(payload).hexdigest()
+        map_file = core.cache_root().resolve() / "images" / "maps" / f"{digest[:16]}.json"
+        if store_path_map(map_file, payload):
+            args += ["--lua-filter", str(shipped), "-V", f"pdfmd-image-map={map_file}",
+                     "-V", f"pdfmd-image-map-sha1={digest}", "-V", f"pdfmd-image-map-bytes={len(payload)}"]
+        else:
+            emit("warning", "image-map-unavailable", "WARN  could not prepare the converted-image map",
+                 file=sys.stderr)
     if raw_graphics and graphicx.is_file():
         args += ["--include-in-header", str(graphicx)]
     return args

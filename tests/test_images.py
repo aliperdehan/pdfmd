@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import io
 import os
 import shutil
@@ -502,6 +503,18 @@ class Arguments(unittest.TestCase):
     def test_nothing_is_added_for_a_document_without_such_images(self):
         self.assertEqual(pdfmd.image_filter_args(None, [self.document("Just text ![p](photo.png)\n")]), [])
 
+    def test_a_cached_map_must_match_the_current_conversion(self):
+        source = self.document("\\includegraphics{a.svg}\n")
+        converted = self.directory / "a.pdf"
+        converted.write_bytes(b"converted fixture")
+        with mock.patch("pdfmd_images.convert_svg", return_value=(converted, None)):
+            args = pdfmd.image_filter_args(None, [source])
+            map_path = Path(next(arg.partition("=")[2] for arg in args if arg.startswith("pdfmd-image-map=")))
+            wanted = map_path.read_bytes()
+            map_path.write_text('{"a.svg": "unrelated.pdf"}\n', encoding="utf-8")
+            pdfmd.image_filter_args(None, [source])
+            self.assertEqual(map_path.read_bytes(), wanted)
+
     def test_a_raw_includegraphics_gets_graphicx_even_for_a_raster(self):
         args = pdfmd.image_filter_args(None, [self.document("\\includegraphics{photo.png}\n")])
         self.assertEqual(args[0], "--include-in-header")
@@ -673,13 +686,18 @@ class Remote(unittest.TestCase):
 
 @unittest.skipUnless(PANDOC, "needs Pandoc")
 class Filter(unittest.TestCase):
+    def map_args(self, path):
+        data = path.read_bytes()
+        return ["-V", f"pdfmd-image-map={path}", "-V", f"pdfmd-image-map-sha1={hashlib.sha1(data).hexdigest()}",
+                "-V", f"pdfmd-image-map-bytes={len(data)}"]
+
     def test_gfm_space_in_reference_destination_matches_encoded_map(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             (root / "map.json").write_text('{"plot%20one.svg": "/cache/plot.pdf"}\n', encoding="utf-8")
             source = "![Ref][p]\n\n[p]: <plot one.svg>\n"
             done = subprocess.run([PANDOC, "-f", "gfm", "-t", "latex", "--lua-filter",
-                                   str(ROOT / "lib" / "pdfmd_lua" / "images.lua"), "-V", f"pdfmd-image-map={root / 'map.json'}"],
+                                   str(ROOT / "lib" / "pdfmd_lua" / "images.lua"), *self.map_args(root / "map.json")],
                                   input=source, capture_output=True, text=True)
             self.assertEqual(done.returncode, 0, done.stderr)
             self.assertIn("/cache/plot.pdf", done.stdout)
@@ -691,12 +709,26 @@ class Filter(unittest.TestCase):
         (directory / "d.md").write_text("![x](a.svg)\n\n\\includegraphics[width=2cm]{a.svg} \\includesvg[scale=2]{b} "
                                         "\\includegraphics{other.png}\n", encoding="utf-8")
         done = subprocess.run([PANDOC, "d.md", "-t", "latex", "--lua-filter", str(ROOT / "lib" / "pdfmd_lua" / "images.lua"),
-                               "-V", "pdfmd-image-map=map.json"], cwd=directory, capture_output=True, text=True)
+                               *self.map_args((directory / "map.json").absolute())],
+                              cwd=directory, capture_output=True, text=True)
         self.assertEqual(done.returncode, 0, done.stderr)
         self.assertIn("{/c/a-1.pdf}", done.stdout)
         self.assertIn("\\includegraphics[width=2cm]{/c/a-1.pdf}", done.stdout)
         self.assertIn("\\includegraphics[scale=2]{/c/b 2.pdf}", done.stdout)
         self.assertIn("{other.png}", done.stdout)
+
+    def test_a_map_changed_after_preparation_is_ignored(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = (Path(folder) / "map.json").absolute()
+            path.write_text('{"a.svg": "/cache/local.pdf"}\n', encoding="utf-8")
+            options = self.map_args(path)
+            for payload in ('{"a.svg": "/cache/other.pdf"}\n', '{"a.svg": "/cache/different.pdf"}\n'):
+                path.write_text(payload, encoding="utf-8")
+                done = subprocess.run([PANDOC, "-f", "markdown", "-t", "latex", "--lua-filter",
+                                       str(ROOT / "lib/pdfmd_lua/images.lua"), *options],
+                                      input="![test](a.svg)\n", capture_output=True, encoding="utf-8")
+                self.assertEqual(done.returncode, 0, done.stderr)
+                self.assertIn("{a.svg}", done.stdout)
 
 
 LATEX = shutil.which("lualatex") or shutil.which("xelatex") or shutil.which("pdflatex")

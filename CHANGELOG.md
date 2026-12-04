@@ -1,5 +1,13 @@
 # Changelog — pdfmd.py
 
+## v3.34.508 — 2026-12-04
+
+Pre-edit state: commit `367b538f`. Converted-image maps were reused without
+checking their contents. Share the checked write already used for workbook
+maps, and limit the Lua read to the expected size and verify its digest.
+Fixtures check changed cache entries and a map changed after preparation,
+alongside the existing Markdown and raw LaTeX image substitutions.
+
 ## v3.34.507 — 2026-12-04
 
 Pre-edit state: commit `a41abd88`. The agent's explicit picture export could

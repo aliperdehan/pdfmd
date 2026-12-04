@@ -35,6 +35,7 @@ Literal IDs in diagnostic calls and the Lua warning bridge.
 | `flavour-preset-invalid` | [lib/pdfmd_flavours/markup.py](../../lib/pdfmd_flavours/markup.py) |
 | `flavour-preset-scope` | [lib/pdfmd_config/limits.py](../../lib/pdfmd_config/limits.py) |
 | `header-file-unreadable` | [lib/pdfmd_log/__init__.py](../../lib/pdfmd_log/__init__.py), [lib/pdfmd_lua/header_merge.lua](../../lib/pdfmd_lua/header_merge.lua), [lib/pdfmd_tex/inputs.py](../../lib/pdfmd_tex/inputs.py) |
+| `image-map-unavailable` | [lib/pdfmd_filters/__init__.py](../../lib/pdfmd_filters/__init__.py) |
 | `internal-key-ignored` | [lib/pdfmd_log/__init__.py](../../lib/pdfmd_log/__init__.py), [lib/pdfmd_lua/internal_metadata.lua](../../lib/pdfmd_lua/internal_metadata.lua) |
 | `kit-check` | [lib/pdfmd_kits/locate.py](../../lib/pdfmd_kits/locate.py) |
 | `kit-helper-path` | [lib/pdfmd_kits/locate.py](../../lib/pdfmd_kits/locate.py) |

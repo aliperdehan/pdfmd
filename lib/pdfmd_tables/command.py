@@ -25,7 +25,6 @@ import os
 import re
 import subprocess
 import sys
-import tempfile
 from pathlib import Path
 
 from pdfmd_base import EMBEDDED_RESOURCE_ROOT, LIVE_PROJECT, UsageError, core
@@ -122,31 +121,15 @@ def csv_resource_folders(document, files, metadata, no_auto, options):
 
 def sheet_map_args(cache, mapping):
     """Only reuse a cache map whose contents match this build's checked paths."""
+    from pdfmd_base.path_maps import store_path_map
+
     if not mapping:
         return []
     payload = (json.dumps(mapping, sort_keys=True, ensure_ascii=False) + "\n").encode("utf-8")
     digest = hashlib.sha1(payload).hexdigest()
     name = hashlib.sha1(payload[:-1]).hexdigest()[:16]
     target = cache / "maps" / f"{name}.json"
-    try:
-        if target.parent.resolve() != target.parent:
-            return []
-        target.parent.mkdir(parents=True, exist_ok=True)
-        matches = False
-        if not target.is_symlink() and target.is_file():
-            with target.open("rb") as stream:
-                matches = stream.read(len(payload) + 1) == payload
-        if not matches:
-            # Replacing a link replaces the directory entry, without writing to its referent.
-            stream = tempfile.NamedTemporaryFile(dir=target.parent, delete=False)
-            temporary = Path(stream.name)
-            try:
-                with stream:
-                    stream.write(payload)
-                temporary.replace(target)
-            finally:
-                temporary.unlink(missing_ok=True)
-    except OSError:
+    if not store_path_map(target, payload):
         return []
     return ["-V", f"pdfmd-sheet-map={target}", "-V", f"pdfmd-sheet-root={cache}",
             "-V", f"pdfmd-sheet-map-sha1={digest}"]

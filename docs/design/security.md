@@ -1,4 +1,5 @@
 # Design: trust and security (draft 1, public-safe body)
+True as of pdfmd 3.34.508 (2026-12-04; verify converted-image maps).
 True as of pdfmd 3.34.505 (2026-12-04; the template preflight checks later partials after a load error).
 True as of pdfmd 3.34.503 (2026-12-04; shared CSV path approval and sheet-map validation).
 True as of pdfmd 3.34.498 (2026-12-04; bundle paths for extensionless graphics).
@@ -154,6 +155,8 @@ folder metadata. Public document keys still reach the build. Private metadata
 supplied by the build's command arguments and the header snapshot are kept
 for their filters. The custom page-break marker and converted image map use
 writer variables.
+Python checks cached image-map bytes and replaces changed files or links.
+Lua reads the expected byte count and checks the digest before using the map.
 
 ### Outside-project bibliographies (D207 #5)
 

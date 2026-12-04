@@ -1,5 +1,5 @@
 -- pdfmd: the images a LaTeX engine cannot read. pdfmd converts each SVG a document names (once, kept by content) and
--- passes the map, as written in the document -> the PDF/PNG, in the metadata field `pdfmd-image-map`; this filter puts the
+-- passes the map, as written in the document -> the PDF/PNG, in the writer variable `pdfmd-image-map`; this filter puts the
 -- result where the document named the SVG: a Markdown image, a raw `\includegraphics{a.svg}`, a raw `\includesvg{a}`.
 -- Word builds use the same map with PNGs for Markdown images.
 
@@ -56,11 +56,17 @@ local function raw(element)
 end
 
 function Pandoc(doc)
-  local variable = PANDOC_WRITER_OPTIONS.variables["pdfmd-image-map"]
-  local file = variable and io.open(tostring(variable), "r")
+  local variables = PANDOC_WRITER_OPTIONS.variables
+  local path = tostring(variables["pdfmd-image-map"] or "")
+  local size = math.tointeger(tonumber(tostring(variables["pdfmd-image-map-bytes"] or "")))
+  local digest = tostring(variables["pdfmd-image-map-sha1"] or "")
+  if not pandoc.path.is_absolute(path) or not size or size < 1 or #digest ~= 40 then return nil end
+  local file = io.open(path, "rb")
   if not file then return nil end
-  local content = file:read("*a")
+  local content = file:read(size)
+  local extra = file:read(1)
   file:close()
+  if not content or extra or #content ~= size or pandoc.utils.sha1(content) ~= digest then return nil end
   local ok, given = pcall(pandoc.json.decode, content)
   if not ok then return nil end
   if type(given) ~= "table" then return nil end

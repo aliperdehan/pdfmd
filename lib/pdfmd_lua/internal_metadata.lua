@@ -50,6 +50,8 @@ local protected = {
   {"pdfmd-csv-paths", "name CSV files with file= on a .csv block"},
   {"pdfmd-mkdocs-callouts", "choose the mkdocs flavour for MkDocs callouts"},
   {"pdfmd-image-map", "pdfmd prepares converted images"},
+  {"pdfmd-image-map-sha1", "pdfmd prepares converted images"},
+  {"pdfmd-image-map-bytes", "pdfmd prepares converted images"},
   {"pdfmd-pagebreak-marker", "set pdfmd-options.pagebreak-marker or use --pagebreak-marker"},
 }
 
