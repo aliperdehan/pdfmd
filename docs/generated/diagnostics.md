@@ -75,3 +75,4 @@ Literal IDs in diagnostic calls and the Lua warning bridge.
 | `tex-bibliography-cache-copy` | [lib/pdfmd_bibliography/sources.py](../../lib/pdfmd_bibliography/sources.py) |
 | `tex-cache-directory` | [lib/pdfmd_cache/__init__.py](../../lib/pdfmd_cache/__init__.py) |
 | `tool-pin-missing` | [lib/pdfmd_engines/tools.py](../../lib/pdfmd_engines/tools.py) |
+| `wikilink-embed-depth` | [lib/pdfmd_obsidian/links.py](../../lib/pdfmd_obsidian/links.py) |

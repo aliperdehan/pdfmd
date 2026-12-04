@@ -1,5 +1,16 @@
 # Changelog — pdfmd.py
 
+## v3.34.518a — 2026-12-05
+
+Pre-edit state: commit `1471d47d`. The gate of the 3.34.518 batch went red in
+`test_gen_reference` for two reasons that no code change caused. The generated pages
+under `docs/generated/` were written before 3.34.512b taught the generator to join
+hyphen-wrapped names, so they were regenerated (`scripts/gen_reference.py --write`).
+The new `allow-document-wikilink-embed-depth` permission key had no test naming it, so
+the coverage check listed it as a gap: the permission-name test beside its two siblings
+now names it too. No shipped code changed. `test_gen_reference` and
+`test_document_limits` were re-run.
+
 ## v3.34.518 — 2026-12-04
 
 Pre-edit state: commit `aa1a2cb5`. Resolving `[[Note#Heading]]` skipped note embeds in

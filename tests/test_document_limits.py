@@ -272,7 +272,8 @@ class Mechanism(LimitProject):
     def test_embed_and_header_limits_are_named_permissions(self):
         from pdfmd_config.limits import PERMISSIONS, PREFIX
 
-        for name in ("allow-document-embed-depth", "allow-document-embed-max-bytes", "allow-document-header-max-kib"):
+        for name in ("allow-document-embed-depth", "allow-document-embed-max-bytes", "allow-document-header-max-kib",
+                     "allow-document-wikilink-embed-depth"):
             with self.subTest(name=name):
                 self.assertTrue(name.startswith(PREFIX))
                 self.assertIn(name[len(PREFIX):], PERMISSIONS)
