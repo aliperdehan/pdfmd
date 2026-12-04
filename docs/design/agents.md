@@ -1,4 +1,5 @@
 # Design: pdfmd for agents and the one result format (draft 1, public-safe body)
+True as of pdfmd 3.34.467 (2026-12-04; diagnostic ownership for child checks).
 True as of pdfmd 3.34.431 (2026-12-03; Apply the profile engine rule to converter and ODT routes).
 Marks: [exists] found in the checkout by that script; [docs] documented (docs/agents.md, README, docs/reference.md, `--help`, the `--setup` registry); [entry] only in an old entry, never re-checked.
 History: notes entries 3ff (two reviews by an outside agent), 3fk (a second hands-on review), 3dn (build time and record), 3dj item 5 + N146 (the chatter ladder), 3bh (`--show-config`/`--doctor --json`), 3do S3 (`--serve`/`--api`), 3dg (agent surfaces), D155/N157 (the Colophon API and plug-ins), D158 (assistant), N156.
@@ -44,7 +45,13 @@ Context cost measured (bytes, stdout/stderr): `--version` 13/0; a successful bui
 
 ## 6. Open work
 The shared result shape across the CLI and API; `--explain CODE`; `--help agent` (40 lines) and help topics sized for small contexts; a stale-output fix; per-code `--strict`; `--doctor --json` exists (versioned JSON reports); open is its `{missing:[{need, why, cmd}]}` shape and `--fix`; `--dry-run --json`; `--verify` (reopen the PDF: pages, extractable text, fonts embedded); hosted `llms.txt` and an agent page; (package versions and the TeX year, and the .qmd/direct/report builds, ARE in the build record already: README, CHANGELOG 3.33.x; audit 2026-12-01); the event log behind it all (`emit`: the print sites move, a static test asserts no raw `print(f"WARN` is left: built? partly, see below); an `--api` build-result shape shared with `--json`.
-`emit` status: the chatter ladder, `--log`, `--summary` and `--mute` are built (3.34.x); the remaining direct prints and the "early-return routes" (standalone PDF export, split, check, watch, Word checks, PDF reading) are listed in TODO "Before 4.0" [entry].
+`emit` status: the chatter ladder, `--log`, `--summary` and `--mute` are built (3.34.x); early-return transcript work for standalone PDF export, split and check remains in TODO "Before 4.0".
+
+D207 #47 settles diagnostic ownership. Each watch rebuild owns its transcript and summary.
+The Word check relays child output and collects structured counts once, with any requested summary
+printed by the parent. Parallel batch workers return counts to the parent, which prints one summary.
+Split and merge count their own diagnostics in the running invocation. PDF reading leaves
+batchocr’s streams and exit status with batchocr. The pdfmd summary counts pdfmd’s own diagnostics.
 
 ## 7. Decisions pending
 1. Decision A: ANSWERED 2026-12-01 (D170): option (1) one schema for everything, additive-only, starting small; exit 3 = degraded is OPT-IN only (a separate setting). [was: options (1) one schema (recommended), (2) a shape per feature, (3) wait for 4.0; exit 3 opt-in or never]

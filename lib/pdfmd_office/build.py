@@ -36,7 +36,7 @@ except ImportError:                                # pragma: no cover -- incompl
 from pdfmd_base import UsageError, core
 
 from pdfmd_base import pandoc_run
-from pdfmd_log import emit
+from pdfmd_log import emit, summary
 
 
 def office_package_folders(md_path: Path, metadata_files: list[Path], no_auto: list[str] | None = None
@@ -413,7 +413,8 @@ def check_docx_command(args, pandoc_options: list[str]) -> int:
             if args.no_auto is not None:
                 command += ["--no-auto", *args.no_auto]
             command += pandoc_options
-            done = subprocess.run(command, env={**os.environ, "PDFMD_OFFICE_CHECK": "1"}, capture_output=True, encoding="utf-8", errors="replace")
+            with summary.child_environment(PDFMD_OFFICE_CHECK="1") as environment:
+                done = subprocess.run(command, env=environment, capture_output=True, encoding="utf-8", errors="replace")
             print(done.stdout.rstrip())
             sys.stderr.write(done.stderr)
             status = max(status, done.returncode)

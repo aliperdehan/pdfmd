@@ -114,23 +114,32 @@ def collect(result):
         tally.counts.update(getattr(result, "diagnostic_counts", {}))
 
 
-
-def run_child(command) -> int:
-    """Run pdfmd with its diagnostic totals returned to this invocation."""
+@contextmanager
+def child_environment(*, child_visibility=False, **overrides):
+    """Ask a pdfmd child for structured totals instead of its own summary line."""
     import json
-    import subprocess
     from pathlib import Path
     from tempfile import TemporaryDirectory
 
+    environment = {**os.environ, **overrides}
     tally = CURRENT.get()
     if tally is None:
-        return subprocess.run(command).returncode
+        yield environment
+        return
     with TemporaryDirectory(prefix="pdfmd-summary-") as folder:
         result = Path(folder) / "summary.json"
-        status = subprocess.run(command, env={**os.environ, _CHILD_SUMMARY: str(result)}).returncode
+        yield {**environment, _CHILD_SUMMARY: str(result)}
         if result.is_file():
             counts, requested, visible = json.loads(result.read_text(encoding="utf-8"))
             tally.counts.update(counts)
             tally.requested |= requested
-            tally.include_result(visible)
-    return status
+            if child_visibility:
+                tally.include_result(visible)
+
+
+def run_child(command) -> int:
+    """Run pdfmd with its diagnostic totals returned to this invocation."""
+    import subprocess
+
+    with child_environment(child_visibility=True) as environment:
+        return subprocess.run(command, env=environment).returncode

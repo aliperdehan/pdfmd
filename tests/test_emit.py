@@ -93,6 +93,32 @@ class BuildRoutes(unittest.TestCase):
                     self.assertEqual("missing.md" in done.stderr, level != "result")
                     self.assertEqual(done.stdout, "1 error\n" if level != "off" else "")
 
+    def test_word_check_counts_the_child_diagnostics_once(self):
+        for name in ("one.md", "two.md"):
+            (self.folder / name).write_text("Word check.\n", encoding="utf-8")
+        child = self.folder / "child.py"
+        child.write_text(
+            "import sys\n"
+            f"sys.path.insert(0, {str(ROOT)!r})\n"
+            "import pdfmd\n"
+            "from pdfmd_log import emit, summary\n"
+            "with summary.scope(display=True) as tally:\n"
+            "    tally.requested = True\n"
+            "    emit('warning', 'check-test-warning', 'WARN  child warning', file=sys.stderr)\n"
+            "    emit('error', 'check-test-error', 'ERROR child error', file=sys.stderr)\n"
+            "    print('CHECK  child output')\n"
+            "    raise SystemExit(7)\n", encoding="utf-8")
+        launcher = (
+            f"import sys; sys.path.insert(0, {str(ROOT)!r}); import pdfmd; "
+            "pdfmd.__file__ = sys.argv.pop(1); pdfmd.main()")
+        done = subprocess.run(
+            [sys.executable, "-c", launcher, str(child), "--check-docx", "--summary", "one.md", "two.md"],
+            cwd=self.folder, capture_output=True, text=True, encoding="utf-8", timeout=60)
+        self.assertEqual(done.returncode, 7, done.stdout + done.stderr)
+        self.assertEqual(done.stderr.count("WARN  child warning"), 2)
+        self.assertEqual(done.stderr.count("ERROR child error"), 2)
+        self.assertEqual(done.stdout.splitlines(), ["CHECK  child output", "CHECK  child output", "2 warnings, 2 errors"])
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -15,6 +15,8 @@ A late transcript write error is reported after output bookkeeping completes.
 For `--merge`, combine it with `-qq` to keep assembly and embedding progress in the log and show the final OK line.
 For `--split`, use chatter `result` in the selected metadata to show the verification result without split progress.
 Use `--summary` to count unmuted warnings, notes and errors after the last build result. In a batch, the line counts every document and is hidden if all use chatter `off`.
+`--check-docx` combines the counts from all checked documents, and watch rebuilds each have their own summary.
+For PDF reading, batchocr keeps its own streams and exit status.
 `--fix-tables` preserves code fences inside lists and raw HTML div blocks under GFM.
 `--mute ID[,ID]` accepts named warnings under `--strict`.
 Use `pdfmd-options.flavour-overrides` to adjust a named flavour. For example, `{comments: false}` keeps `%%` comments in the text.

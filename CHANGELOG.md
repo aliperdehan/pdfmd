@@ -1,5 +1,15 @@
 # Changelog — pdfmd.py
 
+## v3.34.467 — 2026-12-04
+
+Pre-edit state: commit `d9d3acbb`. The Word check relayed its child runs' output
+but lacked their counts, so its requested summary could be empty while the children
+printed individual totals. The child summary file already used by multi-target
+builds now returns each Word check's counts to its parent. The parent relays the
+child streams and prints one combined total when requested. A Python stand-in
+proves the counts, single summary and exit status through the command. The Pandoc
+Word check tests still pass. This change leaves early-return transcript work open.
+
 ## v3.34.466 — 2026-12-04
 
 Pre-edit state: commit `20ecdbb2`. The page-break filter accepted fixed spelling
