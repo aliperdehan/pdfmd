@@ -1,5 +1,13 @@
 # Changelog — pdfmd.py
 
+## v3.34.525 — 2026-12-05
+
+Pre-edit state: commit `2b0d78fa`. [tables] A repaired box needs the span filter even
+when `cell-align` is off. That also re-enabled legacy alignment tags in the box and in
+other tables. Mark imported spans and restrict the filter to them when tags are off.
+The HTML regression checks literal alignment tags inside and outside the repaired box
+and the spanning title on Pandoc 3.13 and 3.1.3.
+
 ## v3.34.524 — 2026-12-05
 
 Pre-edit state: commit `f4f6d9ce`. [tables] A flattened box with wrapped cells carries

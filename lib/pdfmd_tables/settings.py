@@ -723,7 +723,8 @@ def cellalign_args(sources: Path | list[Path], metadata_files: list[Path], *, re
     alignment is drawn in LaTeX with tabularray; without it the filter is told (`-M pdfmd-tblr=off`) and says so once."""
     files = sources if isinstance(sources, list) else [sources]
     tagged, vertical = cell_tag_counts(files, metadata_files, reader=reader)
-    defaults = table_defaults(files[0], metadata_files) if files and cell_align_on(files[0], metadata_files) else {}
+    tags_on = files and cell_align_on(files[0], metadata_files)
+    defaults = table_defaults(files[0], metadata_files) if tags_on else {}
     if not tagged and not defaults:
         return []
     try:
@@ -735,6 +736,8 @@ def cellalign_args(sources: Path | list[Path], metadata_files: list[Path], *, re
     if shipped is None:
         return []
     arguments = ["--lua-filter", str(shipped)]
+    if not tags_on:
+        arguments += ["-V", "pdfmd-box-spans-only=true"]
     for key, option in (("h", "pdfmd-table-align"), ("v", "pdfmd-table-valign")):
         if key in defaults:
             arguments = ["-M", f"{option}={defaults[key]}"] + arguments

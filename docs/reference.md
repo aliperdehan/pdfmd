@@ -2736,7 +2736,9 @@ cell keeps its text when the paste retains each line’s opening and closing bar
 for the reader. List and blockquote prefixes and literal code are preserved.
 
 `table-ascii: note` reports the box and leaves it as written. `table-ascii: off` skips the scan.
-`--fix-tables` uses the same setting and saves a pipe table with regular `<<` tags for a spanning title.
+In a build, `table-ascii` controls the original box's structure even when `cell-align` is off.
+`--fix-tables` uses `table-ascii` and saves a pipe table with regular `<<` tags for a spanning title.
+Those saved tags follow the ordinary `cell-align` setting on subsequent builds.
 
 The same setting covers loose ASCII borders, psql and MySQL output, Org tables, and equal-length
 `|` rows with outer bars and a missing separator. With `#+CAPTION:` and `#+NAME: tbl:id` above an

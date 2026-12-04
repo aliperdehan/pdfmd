@@ -443,6 +443,22 @@ class Build(unittest.TestCase):
                 result = (self.root / "out.html").read_text(encoding="utf-8")
                 self.assertIn('<th colspan="2">Episode &amp; notes</th>', result)
 
+    def test_cell_align_off_keeps_literal_tags_when_a_box_enables_spans(self):
+        source = self.root / "notebook.md"
+        table = "| H | I |\n|---|---|\n| <c> Regular | Other |\n\n"
+        box = NOTEBOOK_FLAT.replace("│ 2 │", "│ <c> Box │")
+        source.write_text("---\npdfmd-options: {cell-align: off}\n---\n\n" + table + box, encoding="utf-8")
+        done = subprocess.run(
+            [sys.executable, str(ROOT / "scripts" / "pdfmd"), source.name, "--to", "html",
+             "--no-stamp", "--no-backup", "-o", "out.html"],
+            cwd=self.root, capture_output=True, text=True,
+        )
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        html = (self.root / "out.html").read_text(encoding="utf-8")
+        self.assertIn('<th colspan="2">Episode &amp; notes</th>', html)
+        self.assertIn("<td><c> Regular</td>", html)
+        self.assertIn("<td><c> Box</td>", html)
+
     def test_a_saved_box_table_keeps_its_list_and_can_be_built_again(self):
         document = self.root / "notebook.md"
         document.write_text("- " + NOTEBOOK_FLAT + "\n", encoding="utf-8")

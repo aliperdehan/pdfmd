@@ -293,9 +293,10 @@ def _split_row(line: str) -> tuple[str, list[str], str]:
     return lead + opening, cells, closing
 
 
-def _canon(spec: Spec | None, colspan: int = 1, rowspan: int = 1, covered: str = "") -> str:
+def _canon(spec: Spec | None, colspan: int = 1, rowspan: int = 1, covered: str = "", *, box: bool = False) -> str:
+    suffix = " box" if box else ""
     if covered:
-        return f"<{TAG} x{covered}>"
+        return f"<{TAG} x{covered}{suffix}>"
     words = []
     if colspan > 1:
         words.append(f"c{colspan}")
@@ -305,12 +306,13 @@ def _canon(spec: Spec | None, colspan: int = 1, rowspan: int = 1, covered: str =
         words.append(f"h{spec.h}")
     if spec is not None and spec.v:
         words.append(f"v{spec.v}")
-    return f"<{TAG}{' ' if words else ''}{' '.join(words)}>"
+    return f"<{TAG}{' ' if words else ''}{' '.join(words)}{suffix}>"
 
 
 def spanning_header(text: str, columns: int) -> list[str]:
     """Use the usual cell carriers for a span already established by the source format."""
-    return [f"{_canon(None, colspan=columns)} {text}".rstrip(), *([_canon(None, covered="l")] * (columns - 1))]
+    return [f"{_canon(None, colspan=columns, box=True)} {text}".rstrip(),
+            *([_canon(None, covered="l", box=True)] * (columns - 1))]
 
 
 _LENGTH = re.compile(r"(\d+(?:\.\d+)?)(cm|mm|in|pt|em|ex)")

@@ -43,6 +43,7 @@ local TYPST_H = {AlignLeft = "left", AlignCenter = "center", AlignRight = "right
 local USE_TBLR = true      -- `-M pdfmd-tblr=off` (pdfmd sets it when LaTeX has no tabularray): vertical letters and sizes are then ignored in LaTeX
 local GRID = false         -- `tablestyle: grid` in the metadata (nulabreport's key): a rebuilt table has every rule drawn, like the style's own tables
 local DEFAULTS = {}        -- `-M pdfmd-table-align=` / `pdfmd-table-valign=`: the lowest tier
+local BOX_ONLY = PANDOC_WRITER_OPTIONS.variables["pdfmd-box-spans-only"] ~= nil
 local OFFICE = {docx = "openxml", odt = "opendocument"}
 local html_table_number = 0
 
@@ -50,6 +51,7 @@ local html_table_number = 0
 local function read_tag(inline)
   if not inline or inline.t ~= "RawInline" or not inline.format:match("^html") then return nil end
   local body = inline.text:match("^<pc([^>]*)>$")
+  if BOX_ONLY and not (body and body:match(" box$")) then return nil end
   if body then
     local tag = {colspan = 1, rowspan = 1}
     for word in body:gmatch("%S+") do
@@ -722,6 +724,12 @@ local function attribute_line(spec)
 end
 
 local function handle_table(tbl)
+  if BOX_ONLY then
+    local row = tbl.head.rows[1]
+    local cell = row and row.cells[1]
+    local block = cell and cell.contents[1]
+    if not (block and (block.t == "Plain" or block.t == "Para") and read_tag(block.content[1])) then return tbl end
+  end
   local spec = take_settings(tbl)
   if spec and spec.natural then
     -- the tags made a line longer than Pandoc's column limit, and it read the dashes as widths: the table as it would have been without them

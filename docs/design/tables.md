@@ -1,4 +1,5 @@
 # Design: tables (PILOT, third version)
+True as of pdfmd 3.34.525 (2026-12-05; imported spans preserve the cell-tag opt-out).
 True as of pdfmd 3.34.524 (2026-12-05; wrapped lines in flattened box tables).
 True as of pdfmd 3.34.523 (2026-12-05; captions in quotes and lists).
 True as of pdfmd 3.34.522a (2026-12-05; table reference and executable examples).
@@ -60,7 +61,8 @@ All work on an in-memory COPY of the assembled text, never the file; they skip c
   The strict corner and rule scan accepts a flattened box with one rule per row, including the corresponding ASCII
   spelling. The rule fixes the column count, so paired outer bars can separate wrapped cell lines.
   It works relative to quotes and lists, and ignores dividers inside code spans. Builds put the title into
-  the existing cell-span carrier independently of the cell-tag setting. `--fix-tables` saves the span as public cell
+  the existing cell-span carrier with a marker. With cell tags off, the filter only handles the marked box spans.
+  `--fix-tables` saves the span as public cell
   tags. The repair follows `table-ascii` in both paths.
 - `--extract-tables` (to `.csv` blocks), `--expand-tables`, `--fix-tables` (writes the normalised source, backup folder, `--dry-run` diff, VS Code task "pdfmd: fix tables"). [exists]
 - Cell tags have their own pre-pass (celltags.py), see section 6. Filter detection previews
