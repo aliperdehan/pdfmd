@@ -173,7 +173,7 @@ def ranges(text, *, comment_blocks=False, unclosed=None):
                     or open_containers(block, [], paragraph_open=True) != block):
                 depth = lazy_depth
         if block_content.startswith("    "):
-            continuation = bool(content and markers == depth == lazy_depth)
+            continuation = bool(content and depth == lazy_depth)
         else:
             continuation = bool(content and not DIV.fullmatch(content) and not PARAGRAPH_BOUNDARY_RE.match(content))
         lazy_depth = depth if continuation and number not in fenced_lines else 0

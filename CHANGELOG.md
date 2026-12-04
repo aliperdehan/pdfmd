@@ -1,5 +1,12 @@
 # Changelog — pdfmd.py
 
+## v3.34.496 — 2026-12-04
+
+Pre-edit state: commit `e5bc3e7e`. The hidden-source scan accepted an under-marked
+indented line as a lazy continuation, then forgot the quote before the following
+line. Retain its depth until the paragraph ends. The regression covers LF and CRLF
+and checks that the public paragraph after the quote remains.
+
 ## v3.34.495 — 2026-12-04
 
 Pre-edit state: commit `d938cc21`. The final restore budget did not cover decoded

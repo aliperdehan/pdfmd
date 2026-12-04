@@ -337,7 +337,8 @@ blocks are removed. Other writers expand the commands that Pandoc's Markdown rea
 expand TeX definitions. A referenced hidden label produces one WARN naming it, for links,
 Pandoc cross-references and LaTeX reference commands. `--show-hidden`, `pdfmd-options.show-hidden` and its `--setup` row
 print plain hidden content as ordinary content (default off), while `::: {.calc .hide}` and `.calc .hidden` remain
-calc's silent statement forms. Plain `.hidden` divs and spans are left alone because Quarto uses them for math macros (for example,
+calc's silent statement forms. A quoted hide block includes consecutive lazy
+continuation lines until its quote ends. Plain `.hidden` divs and spans are left alone because Quarto uses them for math macros (for example,
 `$$ \def\RR{{\bf R}} $$` inside `::: {.hidden}`). The source attachment retains the original blocks and spans and
 warns that the hidden content travels in it,
 with `--strip-comments-in hidden` as the remedy. No warning with `show-hidden` on or the `hidden` kind stripped.

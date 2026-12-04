@@ -245,6 +245,7 @@ class Hidden(unittest.TestCase):
 
         for text, expected in (
             ("> ::: hide :::\n> Secret\nLazy secret\n\nPublic\n", "\nPublic\n"),
+            ("> ::: hide\n> Secret\n    Still secret\nMore secret\n\nPublic\n", "\nPublic\n"),
             ("> ::: hide\n> Secret\n>\nPublic\n", "Public\n"),
             ("> ::: hide\n> Secret\n>     [aside]{.hide}\nLazy secret\n\nPublic\n", "\nPublic\n"),
             ("> ::: hide\n> Secret\nPublic\n", ""),
