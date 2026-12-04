@@ -1,5 +1,11 @@
 # Changelog — pdfmd.py
 
+## v3.34.463e — 2026-12-04
+
+Pre-edit state: commit `c4785a3c`. Give the disabled-parts regression fixtures
+shared project settings. Each part resolves its own flavour, so settings in the
+scaffold's front matter had left the part's embeds and wikilinks enabled.
+
 ## v3.34.463d — 2026-12-04
 
 Pre-edit state: commit `6bd658cd`. Cover parts with picture embeds and wikilinks

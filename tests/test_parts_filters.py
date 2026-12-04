@@ -135,9 +135,12 @@ class PartsFilters(unittest.TestCase):
         self.addCleanup(scratch.cleanup)
         folder = Path(scratch.name)
         (folder / "parts").mkdir()
-        (folder / "report.md").write_text(
-            "---\npdfmd-options:\n  parts: auto\n  flavour: pandoc\n  office: {latex: off}\n"
-            "  flavour-overrides: {embeds: false, wikilinks: false}\n---\n\nIntroduction.\n", encoding="utf-8")
+        (folder / ".pdfmd").mkdir()
+        # Each part resolves its own flavour. The project config supplies the same overrides to both files.
+        (folder / ".pdfmd" / "config.yaml").write_text(
+            "options:\n  parts: auto\n  flavour: pandoc\n  office: {latex: off}\n"
+            "  flavour-overrides: {embeds: false, wikilinks: false}\n", encoding="utf-8")
+        (folder / "report.md").write_text("Introduction.\n", encoding="utf-8")
         (folder / "parts" / "10-note.md").write_text(
             "See [[Note|Alias]] and [[Missing Note]].\n\n![[Photo.PNG|an image]]\n",
             encoding="utf-8")
