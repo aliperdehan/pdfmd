@@ -115,6 +115,28 @@ emit("warning", dynamic, "computed")
                         self.assertEqual(reference.main(), 1)
                     self.assertEqual(original.read_bytes(), b"original\n")
 
+    def test_tracked_source_resolving_outside_the_checkout_is_refused(self):
+        with tempfile.TemporaryDirectory() as scratch:
+            parent = Path(scratch)
+            root = parent / "checkout"
+            root.mkdir()
+            outside = parent / "outside.md"
+            outside.write_text("Unrelated source.\n", encoding="utf-8")
+            try:
+                (root / "README.md").symlink_to(outside)
+            except OSError as error:
+                self.skipTest(f"symlinks unavailable: {error}")
+            with mock.patch.object(reference.subprocess, "check_output", return_value=b"README.md\0"), \
+                    self.assertRaisesRegex(ValueError, "source resolves outside the checkout"):
+                list(reference.tracked_sources(root))
+
+    def test_invalid_diagnostic_source_gets_a_reference_error(self):
+        error = SyntaxError("invalid fixture")
+        with mock.patch.object(reference, "generate", side_effect=error), \
+                mock.patch.object(sys, "argv", ["reference", "--check"]), mock.patch("sys.stderr") as stderr:
+            self.assertEqual(reference.main(), 1)
+        self.assertIn("Generated reference: invalid fixture", "".join(call.args[0] for call in stderr.write.call_args_list))
+
     def test_git_ignores_git_overrides_and_tracked_reads_are_bounded(self):
         with tempfile.TemporaryDirectory() as scratch:
             root = Path(scratch)

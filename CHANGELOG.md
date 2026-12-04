@@ -1,5 +1,13 @@
 # Changelog — pdfmd.py
 
+## v3.34.508a — 2026-12-04
+
+Pre-edit state: commit `7b6cbcb3`. The reference generator could follow
+source links outside its checkout, and a syntax error in diagnostic sources
+escaped its error handler. Check the resolved source before reading it and
+name malformed Python files in the normal generator error. Both regressions
+are covered by the generator's tests.
+
 ## v3.34.508 — 2026-12-04
 
 Pre-edit state: commit `367b538f`. Converted-image maps were reused without

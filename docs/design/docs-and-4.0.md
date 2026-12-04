@@ -1,4 +1,5 @@
 # Design: the documentation programme and the road to 4.0 (draft 1, public-safe body)
+True as of pdfmd 3.34.508a (2026-12-04; contain generated reference source reads).
 True as of pdfmd 3.34.488 (2026-12-04; generated reference reads and destinations).
 True as of pdfmd 3.34.463 (2026-12-04; first generated reference).
 Marks: [exists] found in the checkout by that script; [docs] documented in the repository; [entry] only in an old entry, never re-checked.
@@ -24,7 +25,9 @@ History: notes entries 3dg (programme), 3di UPDATE 4 and 3dl (the docs wishes an
   and its pages from the argument parser, setup and option inventories, help topics and named
   diagnostic calls. `--check` compares page bytes and runs in `tests/test_gen_reference.py`.
   Developer-side reads use a fixed 8 MiB per-file ceiling. The generator ignores Git
-  environment overrides and refuses symlinked output folders and pages.
+  environment overrides, confines source reads to the checkout and refuses
+  symlinked output folders and pages. Malformed Python diagnostics name the
+  source in the generator's error.
 - Coverage counts exact words in the working copies of Git-tracked guides, design files and test
   files. Stage a new source file before regenerating. The gaps page shows options without a guide
   or design mention and keys without a test mention. Remove resolved gaps from

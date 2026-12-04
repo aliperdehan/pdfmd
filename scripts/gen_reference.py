@@ -53,14 +53,14 @@ def diagnostic_sources(root):
     return [path for path in sorted(sources) if not vendored.intersection(path.parents)]
 
 
-def diagnostic_calls(text):
-    for node in ast.walk(ast.parse(text)):
+def diagnostic_calls(text, filename="<unknown>"):
+    for node in ast.walk(ast.parse(text, filename=filename)):
         if isinstance(node, ast.Call):
             yield name_of(node.func), node
 
 
-def literal_ids(text):
-    for name, call in diagnostic_calls(text):
+def literal_ids(text, filename="<unknown>"):
+    for name, call in diagnostic_calls(text, filename):
         if name == "emit" and argument(call, 2, "text") is not None:
             yield from (ident for ident in choices(argument(call, 1, "id")) if isinstance(ident, str))
 
@@ -84,11 +84,17 @@ def tracked_sources(root):
     tracked = subprocess.check_output(["git", "ls-files", "-z"], cwd=root, env=environment).decode("utf-8")
     for path in sorted(set(tracked.split("\0"))):
         if (kind := source_kind(path)) and (source := root / path).is_file():
-            yield kind, path, bounded_bytes(source).decode("utf-8")
+            yield kind, path, bounded_bytes(source, root=root).decode("utf-8")
 
 
-def bounded_bytes(path):
+def bounded_bytes(path, *, root=None):
     flags = os.O_RDONLY | getattr(os, "O_BINARY", 0) | getattr(os, "O_NONBLOCK", 0)
+    if root is not None:
+        resolved = path.resolve(strict=True)
+        if not resolved.is_relative_to(root.resolve()):
+            raise ValueError(f"{path}: source resolves outside the checkout")
+        path = resolved
+        flags |= getattr(os, "O_NOFOLLOW", 0)
     with os.fdopen(os.open(path, flags), "rb") as handle:
         info = os.fstat(handle.fileno())
         if not stat.S_ISREG(info.st_mode):
@@ -294,9 +300,10 @@ def generate():
         diagnostics = defaultdict(set)
         for path in diagnostic_sources(ROOT):
             if path.suffix == ".py":
-                for ident in literal_ids(bounded_bytes(path).decode("utf-8")):
+                name = path.relative_to(ROOT).as_posix()
+                for ident in literal_ids(bounded_bytes(path, root=ROOT).decode("utf-8"), name):
                     if parse_mutes(ident) == {ident}:
-                        diagnostics[ident].add(path.relative_to(ROOT).as_posix())
+                        diagnostics[ident].add(name)
         for ident, name in LUA_WARNING_FILTERS.items():
             diagnostics[ident].add(f"lib/pdfmd_lua/{name}")
         return render(parser, settings_for(pdfmd.NO_AUTO_KINDS), inventory.FLAGS, inventory.OPTIONS,
@@ -346,7 +353,7 @@ def main():
             stale = {path.name for path in OUTPUT.iterdir()} - pages.keys()
         else:
             stale = stale_pages(OUTPUT, pages)
-    except (OSError, ValueError, subprocess.CalledProcessError) as error:
+    except (OSError, SyntaxError, ValueError, subprocess.CalledProcessError) as error:
         print(f"Generated reference: {error}", file=sys.stderr)
         return 1
     if args.check:
