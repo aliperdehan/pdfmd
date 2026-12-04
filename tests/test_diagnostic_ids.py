@@ -157,6 +157,15 @@ class DiagnosticIds(unittest.TestCase):
                 emit.assert_called_once_with("warning", "cell-tag-length", "WARN  cell-tag-length: a table warning",
                                              file=sys.stderr)
 
+    def test_a_result_without_captured_stderr_is_left_alone(self):
+        from pdfmd_log import lua_warnings
+
+        for stderr in (None, mock.Mock()):
+            with self.subTest(stderr=type(stderr).__name__):
+                result = subprocess.CompletedProcess(["pandoc"], 0, stderr=stderr)
+                lua_warnings(result)
+                self.assertIs(result.stderr, stderr)
+
     def test_all_unnamed_diagnostics_are_grandfathered(self):
         self.assert_grandfathered(ALLOWLIST.read_text(encoding="utf-8"), unnamed_diagnostics())
 

@@ -1,5 +1,15 @@
 # Changelog — pdfmd.py
 
+## v3.34.446 — 2026-12-04
+
+Pre-edit state: commit `7033774d`. The attribution of Lua warnings (3.34.437) walks
+`result.stderr` line by line. A Pandoc run whose stderr is not captured leaves it `None`
+(and a test that stands in for the run gave a mock), so the walk raised a `TypeError` or
+`AttributeError` instead of leaving the result alone. The full suite found it in
+`test_nonmath_dollars`, which answers the Pandoc call with a bare mock. `lua_warnings` now
+returns at once when `stderr` is neither text nor bytes, and a test covers `None` and a
+mock. Nothing else changes.
+
 ## v3.34.445d — 2026-12-04
 
 Pre-edit state: commit `7350478f`. The test of an unfinished Word writer used a small Lua

@@ -66,6 +66,8 @@ LUA_WARNING_FILTERS = {"internal-key-ignored": "internal_metadata.lua", "cell-ta
 
 def lua_warnings(result) -> None:
     """Record warnings carrying a shipped filter's identity and retain other writer output."""
+    if not isinstance(result.stderr, (str, bytes)):
+        return                                      # nothing was captured (stderr is None) or not text
     binary = isinstance(result.stderr, bytes)
     pending = []
     for line in result.stderr.splitlines(keepends=True):
