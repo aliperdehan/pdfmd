@@ -151,6 +151,44 @@ class WebApp(unittest.TestCase):
 })().catch(e => {console.error(e); process.exitCode = 1;});
 ''')
 
+    def test_background_disk_checks_and_explicit_conflict_choices(self):
+        self.run_js(r'''
+(async () => {
+  let text = "mine", disk = {text: "outside", mtime: "2"}, version = "1", tick;
+  const writes = [];
+  S.cur = "a.md"; S.tabs = [S.cur]; S.settings.diskCheckMs = "2000";
+  S.project = {tree: [{name: "a.md", kind: "markdown"}]};
+  const f = S.files[S.cur] = {text, saved: "old", original: "old"};
+  S.editor = {getText: () => text, setText(t) { text = t; }, forgetDocument() {},
+    setSelection() {}, selection: () => ({from: 2})};
+  context.api.live = async () => true;
+  context.api.peekFile = async () => disk;
+  context.api.restoreFileVersion = (p, v) => { version = v; };
+  context.api.writeFile = async (p, t) => { writes.push([p, t, version]); };
+  context.setTimeout = (fn, delay) => { if (delay === 2000) tick = fn; };
+  scheduleDiskCheck(); await tick();
+  assert.equal(f.conflict.text, "outside", "the timer detects an edit without a focus event");
+  assert.equal(version, "1", "before the choice the disk version stays unchanged");
+  await save(); assert.equal(writes.length, 0);
+  resolveConflict(false);
+  assert.equal(text, "mine");
+  assert.equal(anyDirty(), true);
+  await save(); assert.deepEqual(writes, [["a.md", "mine", "2"]]);
+  text = f.text = "next draft";
+  disk = {text: "newer outside", mtime: "3"};
+  await tick();
+  resolveConflict(true);
+  assert.equal(text, "newer outside");
+  assert.equal(version, "3");
+  assert.equal(anyDirty(), false);
+  context.api.renderLive = async () => "";
+  disk = {text: "clean refresh", mtime: "4"};
+  await checkDisk();
+  assert.equal(text, "clean refresh");
+  assert.equal(f.conflict, undefined);
+})().catch(e => {console.error(e); process.exitCode = 1;});
+''')
+
     def test_the_native_quit_saves_every_changed_tab_and_says_what_stays_unsaved(self):
         # Colophon asks the page before the app quits (appDirty) and saves it all (appSaveAll): a refused save keeps the app open
         self.run_js(r'''

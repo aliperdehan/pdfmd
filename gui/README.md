@@ -74,7 +74,9 @@ this is **not tested yet** in this alpha.
   one restart. Open tabs and their unsaved edits carry over when the replacement page is ready.
   The old page stays available if recovery fails. Studio saves preserve mixed LF and CRLF
   separators. Inserted lines use the nearest existing separator. Colophon checks use
-  isolated settings.
+  isolated settings. The Web Studio preview uses the build’s title, author and date
+  precedence. It checks for outside edits in the background. A changed dirty tab
+  offers Keep Mine or Load from Disk.
 - **Export As** (0.2.14): File > Export As writes the document in another format through pdfmd: **Markdown (standalone)** (`--merge`: the parts, the
   metadata, the preamble, the pictures in one file that builds anywhere), **PDF** (Auto, or an engine: LaTeX > lualatex, xelatex, pdflatex, latexmk,
   tectonic; Typst; HTML > WeasyPrint, wkhtmltopdf, Paged.js, Prince, Chrome, Chromium, Edge, Brave; Others > LibreOffice, Calibre, ConTeXt,

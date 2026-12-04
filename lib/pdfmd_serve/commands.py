@@ -46,7 +46,11 @@ def serve_discovered(folder: Path, main: Path | None) -> list[dict]:
     (the global metadata) carries `outside` and is written with `~`."""
     found: list[dict] = []
     try:
-        metadata = core.find_metadata(folder, None, document=main, document_stem=main.stem if main else None)
+        directory = main.parent if main is not None else folder
+        no_auto = core.effective_no_auto(main, None) if main is not None else None
+        metadata = core.find_metadata(directory, [] if core.auto_disabled(no_auto, "metadata") else None,
+                                      document=main, document_stem=main.stem if main else None,
+                                      discover=not core.discovery_disabled(no_auto, "metadata"), no_auto=no_auto)
     except Exception:
         metadata = None
     for path in ([] if metadata is None or metadata is core.AUTO_METADATA_DISABLED
@@ -99,9 +103,16 @@ def serve_core(folder: Path):
         text = core.block_comment_source(text, document, metadata)
         return preview_text(document, metadata, text, core.effective_no_auto(document, None))
 
+    def title_options(document, metadata, text):
+        if core.auto_disabled(core.effective_no_auto(document, None), "title"):
+            return []
+        _, shifted = core.promote_bare_title(text, has_external_metadata=bool(metadata))
+        return ["--shift-heading-level-by=-1"] if shifted else []
+
     return Core(folder, pick_main=pick, discover=serve_discovered, write_bytes=core.atomic_write_bytes,
                 display=lambda path: str(path).replace(str(Path.home()), "~", 1), filters=serve_live_filters,
-                places=lambda: [core.cache_root()], render_text=render_text)
+                places=lambda: [core.cache_root()], render_text=render_text,
+                metadata_order=core.pandoc_metadata_order, title_options=title_options)
 
 
 def serve_command(args) -> int:

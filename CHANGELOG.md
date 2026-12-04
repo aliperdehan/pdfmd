@@ -1,5 +1,14 @@
 # Changelog — pdfmd.py
 
+## v3.34.458 — 2026-12-04
+
+Pre-edit state: commit `4c71e384`. Studio omitted the title block and only told
+users a conflicting file could not be saved. The live renderer uses build
+metadata order and renders a title block when it has a title. The page checks
+open files by timer, reloads clean tabs and offers Keep Mine or Load from Disk
+for dirty ones. Tests compare live and built HTML with Pandoc 3.13 and 3.1.3.
+Node covers background checks, both choices and the disk version sent on save.
+
 ## v3.34.457 — 2026-12-04
 
 Pre-edit state: commit `f3372123`. Browser sessions on different ports shared a

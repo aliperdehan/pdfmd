@@ -55,6 +55,20 @@ POSITION = re.compile(r'data-pos="(\d+:\d+-\d+:\d+)"')      # beside every name 
 # lines of Pandoc's that say nothing about the document: the option's newer name, and its own second position on a list item (3.1.3)
 PANDOC_NOISE = ("Deprecated: --mathml", "Ignoring duplicate attribute data-pos=")
 
+LIVE_TEMPLATE = """$if(title)$
+<header id="title-block-header">
+<h1 class="title">$title$</h1>
+$for(author)$
+<p class="author">$author$</p>
+$endfor$
+$if(date)$
+<p class="date">$date$</p>
+$endif$
+</header>
+$endif$
+$body$
+"""
+
 
 def _remove_preview_copy(path: Path, identity: os.stat_result) -> None:
     """Remove this render's file, leaving any replacement at its old name alone."""
@@ -176,7 +190,8 @@ class Core:
     def __init__(self, root: Path, pick_main: Optional[Callable] = None, discover: Optional[Callable] = None,
                  write_bytes: Optional[Callable] = None, which: Callable = shutil.which, display: Optional[Callable] = None,
                  filters: Optional[Callable] = None, places: Optional[Callable] = None,
-                 render_text: Optional[Callable] = None):
+                 render_text: Optional[Callable] = None,
+                 metadata_order: Optional[Callable] = None, title_options: Optional[Callable] = None):
         self.root = Path(root).resolve()
         self.pick_main = pick_main or (lambda root: (None, "not asked"))
         self.discover = discover or (lambda root, main: [])
@@ -186,6 +201,8 @@ class Core:
         self.filters = filters or self._no_filters
         self.places = places or (lambda: [])
         self.render_text = render_text
+        self.metadata_order = metadata_order or list
+        self.title_options = title_options
         self.lock = threading.Lock()
 
     # ---- dispatch ---------------------------------------------------------------------------------------------------------------
@@ -354,22 +371,23 @@ class Core:
         pandoc = self.which("pandoc")
         if not pandoc:
             raise ApiError(503, "no_pandoc", "the live view needs Pandoc, and it is not installed (pdfmd --check-dependencies)")
-        folder, source = self.root, ""
+        folder, source, path = self.root, "", None
         if body.get("path"):
             path, source = self.resolve(body.get("path"))
             folder = path.parent if path.parent.is_dir() else self.root
         command = [pandoc, "-f", "commonmark_x+sourcepos+tex_math_dollars", "-t", "html", "--mathml", "--wrap=none"]
         main, _ = self.pick_main(self.root)
         metadata = []
-        for item in self.discover(self.root, Path(main) if main else None):
+        for item in self.discover(self.root, path or (Path(main) if main else None)):
             if item["role"] == "metadata" and not item.get("outside"):
                 metadata.append(self.root / item["file"])
-                command += ["--metadata-file", str(metadata[-1])]
+        for item in self.metadata_order(metadata):
+            command += ["--metadata-file", str(item)]
         # what a build finds: a file named in the text (a CSV, a picture) is looked for beside the document and in the project's folder
         command += ["--resource-path", os.pathsep.join(dict.fromkeys([".", str(folder), str(self.root)]))]
         started = time.monotonic()
         try:
-            with self.document_file(path if body.get("path") else None, folder, text) as document, contextlib.ExitStack() as stack:
+            with self.document_file(path, folder, text) as document, contextlib.ExitStack() as stack:
                 # the filters pdfmd runs on a document's own syntax come from pdfmd, the same list as a build's (not a copy of it here);
                 # what pdfmd has to say about them (a filter it did not run, and why) is a warning of this render, not a line on the server's console
                 said = io.StringIO()
@@ -392,12 +410,18 @@ class Core:
                 with contextlib.redirect_stderr(said):
                     arguments = stack.enter_context(self.filters(document, metadata))
                     rendered_text, remap = self.render_text(document, metadata, text) if self.render_text else (text, None)
+                    if self.title_options:
+                        command += self.title_options(document, metadata, rendered_text)
                 warning_text = said.getvalue()
                 if not body.get("path") or document != path:
                     original = path.name if body.get("path") else "document.md"
                     warning_text = warning_text.replace(str(document), original).replace(document.name, original)
                 notes = [HIDDEN_COPY.sub("", line) for line in warning_text.splitlines() if line.strip()]
                 command += [str(item) for item in (arguments or [])]
+                scratch = stack.enter_context(tempfile.TemporaryDirectory(prefix="pdfmd-live-template-"))
+                template = Path(scratch) / "live.html"
+                template.write_text(LIVE_TEMPLATE, encoding="utf-8")
+                command += ["--template", str(template)]
                 # the filters open only what is inside the project (and pdfmd's own places): a name in the text is not a way out of it
                 extra, environment = stack.enter_context(contained(self.root, command, list(self.places())))
                 done = pandoc_run(command + extra, input=rendered_text.encode("utf-8"), capture_output=True, cwd=str(folder),

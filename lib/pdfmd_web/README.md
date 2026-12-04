@@ -10,7 +10,10 @@ Open `index.html` in a browser, or `python3 -m http.server -d lib/pdfmd_web` and
 project tree, the files (a save sends the `mtime` it read and is refused with 409 when the file changed on disk), the outline and the live view
 through `/api/...`. The cookie is named for the local port. The HTTP server checks authentication
 before reading a request body. Saves preserve UTF-8 BOMs and existing LF and CRLF separators.
-Inserted lines use the nearest existing ending, preferring the preceding line on a tie. Opened from disk, in the Mac app's window, or with `#selftest` in the URL, it runs on `fixtures/fixtures.js` (the demo project).
+Inserted lines use the nearest existing ending, preferring the preceding line on a tie.
+The live page checks open files every `diskCheckMs` (2,000 ms by default, 0 for focus
+checks only). A clean tab reloads. A dirty tab offers Keep Mine, which acknowledges
+the disk version and leaves the draft unsaved, or Load from Disk. Opened from disk, in the Mac app's window, or with `#selftest` in the URL, it runs on `fixtures/fixtures.js` (the demo project).
 Everything else (history, checks, build, settings values, the export table) is still fixtures in either mode: those endpoints come in later slices.
 In Colophon’s native editor, opening a symlink opens its target, a UTF-8 BOM survives
 saves and reverts, and caret movement and edits keep CRLF pairs together. Studio saves
@@ -31,7 +34,9 @@ The placeholder `APP` stands for the product name (undecided).
   five layouts (split, editor only, preview only, preview in a browser tab, focus), a resizable splitter, light and dark from the system.
 - **The live view** (render modes auto / instant / watch / manual, their numbers are settings): headings, text, lists and tables render while you type, and an
   unfinished `**bold` is closed for display (dimmed). A selection in the source marks its block in the preview; a block under the pointer marks its lines in the source.
-  Only the demo's own text is rendered by pandoc (CommonMark with source positions); an edited text goes through a small stand-in renderer (`api.js`).
+  On a served project Pandoc uses the build’s metadata order for the title, authors and
+  date, with a title block only when a title exists. Its metadata sources stay inside
+  the project. The demo uses a stand-in renderer for edits (`api.js`).
 - **Settings** drawn from the schema (126 rows from the Mac app's table, plus the live view's), validated by a schema-driven validator; rows whose `platforms`
   lack `browser` are hidden (the stored value is kept). **History**: two lanes (git edits with a coloured diff, builds). **Checks**: sample.
 - **Toggles, not repeats**: a template pressed again takes itself out (B, I, code, link, comment, math, footnote, citation, code block wrap and unwrap the selection; a table,

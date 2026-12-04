@@ -447,6 +447,41 @@ class PreviewCopies(Folder):
 
 class Render(Folder):
     @unittest.skipUnless(PANDOC, "needs Pandoc")
+    def test_cli_live_title_uses_build_metadata_and_omits_a_titleless_block(self):
+        launcher = [sys.executable, str(ROOT / "scripts" / "pdfmd")]
+        sidecar = self.root / "report.yaml"
+        sidecar.write_text("title: Sidecar title\nauthor: [First Author, Second Author]\ndate: Sidecar date\n", encoding="utf-8")
+        text = "---\ntitle: Draft *title*\ndate: Draft date\n---\n\nBody text.\n"
+        (self.root / "report.md").write_text(text, encoding="utf-8")
+        built = subprocess.run(launcher + ["report.md", "-t", "html", "--standalone", "-o", "built.html"], cwd=self.root,
+                               env={**os.environ}, capture_output=True, check=True, text=True, encoding="utf-8")
+        self.assertEqual(built.returncode, 0)
+        built_html = (self.root / "built.html").read_text(encoding="utf-8")
+        for sample in ("Draft <em>title</em>", "First Author", "Second Author", "Draft date"):
+            self.assertIn(sample, built_html)
+        for draft, wanted, unwanted in (
+            (text, ("Draft <em>title</em>", "First Author", "Second Author", "Draft date"), ("Sidecar title", "Sidecar date")),
+            ("Body text.\n", ("Sidecar title", "First Author", "Sidecar date"), ("Draft date",)),
+            ("---\ntitle: ''\n---\n\nBody text.\n", (), ("title-block-header", "First Author")),
+        ):
+            with self.subTest(draft=draft):
+                done = subprocess.run(launcher + ["--api", "POST", "/api/render", json.dumps({"path": "report.md", "text": draft})],
+                                      cwd=self.root, env={**os.environ}, capture_output=True, check=True, text=True, encoding="utf-8")
+                html = json.loads(done.stdout)["html"]
+                self.assertEqual("title-block-header" in html, bool(wanted))
+                for sample in wanted:
+                    self.assertIn(sample, html)
+                for sample in unwanted:
+                    self.assertNotIn(sample, html)
+                self.assertIn('data-pos="report.md@', html)
+        sidecar.unlink()
+        done = subprocess.run(launcher + ["--api", "POST", "/api/render", json.dumps({"path": "report.md", "text": "# Promoted\n\n## Section\n"})],
+                              cwd=self.root, env={**os.environ}, capture_output=True, check=True, text=True, encoding="utf-8")
+        html = json.loads(done.stdout)["html"]
+        self.assertIn('<h1 class="title">Promoted</h1>', html)
+        self.assertIn('data-pos="report.md@3:1-4:1"', html)
+
+    @unittest.skipUnless(PANDOC, "needs Pandoc")
     def test_live_excerpt_resolution_checks_the_project_before_reading(self):
         from pdfmd_excerpts.detach import preview_text
         from pdfmd_excerpts.resolution import read
