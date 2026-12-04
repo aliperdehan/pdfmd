@@ -1812,8 +1812,9 @@ punctuation mark to keep a literal opener, for example `\!!! note`.
 `--rst-constructs`, `pdfmd-options: {rst-constructs: true}` or the
 **Read reStructuredText constructs in Markdown** setup row enables this subset
 for Pandoc-backed Markdown builds. All flavours default to off.
-`--no-rst-constructs` overrides a saved setting. The native tier leaves these
-constructs literal. Pandoc's rst reader handles `.rst` files.
+`--no-rst-constructs` overrides a saved setting. An extension explicitly disabled
+with `--from`, such as `markdown-tex_math_dollars`, leaves the rst forms that
+need it literal. The native tier leaves these constructs literal. Pandoc's rst reader handles `.rst` files.
 
 ```markdown
 .. note:: Optional title
@@ -1831,7 +1832,9 @@ a nonblank line with less indentation ends the body. Admonitions support
 `math` makes a display formula. `code-block` and `code` take a language and an
 indented body and issue a note for ignored options such as `:linenos:`.
 `image` takes a path and accepts `:alt:`. The indented option lines are
-consumed and the following prose is kept. A bare `.. comment` drops its
+consumed and the following prose is kept. Local rst images use the
+document and metadata resource folders. Targets resolving outside those folders
+stay literal, as do remote targets during figure checks. A bare `.. comment` drops its
 indented body. A body-required directive without one stays literal and issues a note.
 
 Inline roles support `math`, `code`, `kbd`, `sub` and `sup`.

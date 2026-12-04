@@ -11,6 +11,7 @@ import unittest
 import zipfile
 import zlib
 from pathlib import Path
+from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import isolation_support  # noqa: E402,F401
@@ -196,6 +197,59 @@ class RstSyntax(unittest.TestCase):
         self.assertTrue(convert(raw + "\n.. note::\n Visible\n").startswith(raw))
         self.assertIn(".pdfmd-mkdocs-callout", convert(raw + "\n.. note::\n Visible\n"))
 
+    def test_many_literal_blocks_do_not_recount_source_prefixes(self):
+        from pdfmd_check.lint import mask_source
+
+        class Source(str):
+            def count(self, substring, *bounds):
+                if substring == "\n" and bounds:
+                    raise AssertionError("recounted a source prefix")
+                return super().count(substring, *bounds)
+
+        text = Source(("$$\nx\n$$\n\n<script>\nliteral\n</script>\n\n" * 256)
+                      + "Visible :math:`x`.\n")
+        result = mask_source(text)
+        self.assertEqual(len(result), len(text))
+        self.assertNotIn("literal", result)
+        self.assertIn("Visible :math:", result)
+
+    def test_image_paths_use_resource_roots_and_check_rejects_outside_targets(self):
+        with tempfile.TemporaryDirectory() as scratch:
+            root = Path(scratch).resolve()
+            project = root / "project"
+            project.mkdir()
+            resource = root / "resources"
+            resource.mkdir()
+            document = project / "source.md"
+            document.write_text("---\npdfmd-options: {rst-constructs: true}\n---\n", encoding="utf-8")
+            metadata = resource / "shared.yaml"
+            metadata.write_text("title: Shared", encoding="utf-8")
+            (resource / "a b.png").touch()
+            (root / "outside.png").touch()
+            for mode in ("pandoc", "check"):
+                with self.subTest(mode=mode):
+                    local = pdfmd.rst_source(".. image:: a b.png\n", document, [metadata], mode)
+                    self.assertIn("![", local)
+                    for target in ("../outside.png", "%2E%2E/outside.png", (root / "outside.png").as_posix(),
+                                   "file:///outside.png"):
+                        text = f".. image:: {target}\n"
+                        self.assertEqual(pdfmd.rst_source(text, document, [metadata], mode), text)
+            from pdfmd_check.figures import figure_problems
+            from pdfmd_check.lint import Analysis, Source
+
+            outside = pdfmd.rst_source(".. image:: ../outside.png\n", document, mode="check")
+            analysis = Analysis(Source(document.name, document.parent, outside))
+            args = pdfmd.build_parser().parse_args(["--check", "--rst-constructs", str(document)])
+            with patch("pdfmd_check.figures.subprocess.run") as child:
+                self.assertEqual(figure_problems([analysis], document, [], args, []), [])
+                child.assert_not_called()
+
+            url = ".. image:: https://example.invalid/image.png\n"
+            self.assertIn("![", pdfmd.rst_source(url, document))
+            self.assertEqual(pdfmd.rst_source(url, document, mode="check"), url)
+            with patch.dict(os.environ, {"PDFMD_FIGURE_REPORT": str(root / "figures.json")}):
+                self.assertEqual(pdfmd.rst_source(url, document), url)
+
     def test_native_leaves_directives_literal(self):
         with tempfile.TemporaryDirectory() as scratch:
             path = Path(scratch) / "source.md"
@@ -294,6 +348,23 @@ class RstWriters(unittest.TestCase):
                 self.assertIn('class="callout callout-tip"', html)
                 self.assertIn("ReportTitle", html)
                 self.assertIn("ReportBody", html)
+
+    def test_explicit_reader_extension_disable_wins_over_project_rst_setting(self):
+        text = "Role :math:`z^2`.\n\n.. math::\n\n DisplayZ.\n\n.. note::\n\n Note body.\n"
+        for layer in ("document", "folder"):
+            with self.subTest(layer=layer):
+                if layer == "folder":
+                    folder = self.folder / ".pdfmd"
+                    folder.mkdir()
+                    (folder / "config.yaml").write_text("options: {rst-constructs: true}\n", encoding="utf-8")
+                prefix = "---\npdfmd-options: {rst-constructs: true}\n---\n\n" if layer == "document" else ""
+                self.source.write_text(prefix + text, encoding="utf-8")
+                html, _ = self.build("html", "--from", "markdown+tex_math_dollars-tex_math_dollars")
+                self.assertIn(':math:<code>z^2</code>', html)
+                self.assertIn(".. math::", html)
+                self.assertIn('class="callout callout-note"', html)
+                active, _ = self.build("html", "--from", "markdown-tex_math_dollars+tex_math_dollars")
+                self.assertIn('<math display="inline"', active)
 
     def test_metadata_and_flag_in_strict_flavour(self):
         self.source.write_text("---\npdfmd-options: {rst-constructs: true}\n---\n\n"

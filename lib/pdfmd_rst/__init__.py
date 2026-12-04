@@ -1,13 +1,16 @@
 """Lower opt-in rst markup to Markdown before Pandoc reads it.
 
-The seam uses core.display_path and the shared literal-source mask.
+The seam uses the shared literal-source mask, display_path, yaml, and the
+metadata_cwd, pandoc_working_directory and resource_path_option helpers.
 """
 
 from __future__ import annotations
 
+import os
 import re
 import sys
-from urllib.parse import quote
+from pathlib import Path
+from urllib.parse import quote, unquote, urlsplit
 
 from pdfmd_base import core
 from pdfmd_base.markdown import container_lines, continue_containers, escaped_opener, front_block_end
@@ -26,11 +29,17 @@ ROLE = re.compile(r":(math|code|kbd|sub|sup|ref|doc|class):`([^`\n]+)`(?!`)", re
 INDENT = re.compile(r"[ \t]*")
 TRIGGERS = re.compile(r"\.\.[ \t]|:[a-z]+:`", re.I)
 YAML_OPEN = re.compile(r"---[ \t]*$")
+ROLE_EXTENSIONS = {"math": "tex_math_dollars", "kbd": "bracketed_spans",
+                   "sub": "subscript", "sup": "superscript"}
 YAML_CLOSE = re.compile(r"(?:---|\.\.\.)[ \t]*$")
 
 
 def markdown_reader(reader):
     return reader is None or re.split(r"[+-]", reader, maxsplit=1)[0] in READERS
+
+
+def _extensions(reader):
+    return {name: sign for sign, name in re.findall(r"([+-])([^+-]+)", reader or "")}
 
 
 def reader_for(reader):
@@ -41,8 +50,37 @@ def reader_for(reader):
         additions.append("attributes")
     if base.startswith("markdown") and base != "markdown":
         additions.extend(("backtick_code_blocks", "fenced_code_blocks"))
-    return (reader or "markdown") + "".join("+" + name for name in additions
-                                           if re.findall(r"([+-])" + name + r"(?=[+-]|$)", reader or "")[-1:] != ["+"])
+    extensions = _extensions(reader)
+    return (reader or "markdown") + "".join("+" + name for name in additions if name not in extensions)
+
+
+def _image_policy(document, metadata, mode):
+    """Check local targets against the folders supplied to the normal reader."""
+    if document is None or mode == "comments":
+        return None
+    cwd = core.pandoc_working_directory(core.metadata_cwd(metadata, document.parent))
+    options = core.resource_path_option(document.parent, cwd, metadata, document=document)
+    folders = options[-1].split(os.pathsep) if options else ["."]
+    roots = tuple(dict.fromkeys((cwd / folder).resolve() for folder in folders))
+    check = mode == "check" or bool(os.environ.get("PDFMD_FIGURE_REPORT"))
+
+    def allowed(argument):
+        try:
+            uri = urlsplit(argument)
+            name = unquote(re.split(r"[?#]", argument, maxsplit=1)[0])
+            # Backslashes and network-path references have different meanings
+            # in the local filesystem and in Pandoc's URI handling.
+            if not name or "\\" in name or name.startswith("//") or any(ord(char) < 32 for char in name):
+                return False
+            path = Path(name)
+            if uri.scheme and not path.is_absolute():
+                return not check and uri.scheme in ("http", "https") and bool(uri.netloc)
+            return all(any(target.is_relative_to(root) for root in roots)
+                       for target in {(root / path).resolve() for root in roots})
+        except (OSError, RuntimeError, ValueError):
+            return False
+
+    return allowed
 
 
 def _extent(lines, start, containers):
@@ -136,7 +174,7 @@ def _visible(text, reader):
     return "\n".join(masked)
 
 
-def _blocks(text, mode, notes, reader):
+def _blocks(text, mode, notes, reader, extensions, image_allowed):
     lines = text.split("\n")
     visible = _visible(text, reader).split("\n")
     result = []
@@ -151,7 +189,10 @@ def _blocks(text, mode, notes, reader):
         kind = match[1].casefold() if match else ""
         comment = eligible and COMMENT.fullmatch(content)
         after_directive = False
-        if not comment and (kind not in DIRECTIVES or mode == "comments"):
+        disabled = (kind == "math" and extensions.get("tex_math_dollars") == "-"
+                    or kind in ADMONITIONS and extensions.get("fenced_divs") == "-"
+                    or kind in ("code", "code-block") and extensions.get("backtick_code_blocks") == "-")
+        if not comment and (kind not in DIRECTIVES or mode == "comments" or disabled):
             result.append(line)
             continue
         end, body = _extent(lines, i + 1, containers)
@@ -160,6 +201,10 @@ def _blocks(text, mode, notes, reader):
             skip, after_directive = end, True
             continue
         argument = (match[2] or "").strip()
+        if kind == "image" and argument and image_allowed is not None and not image_allowed(argument):
+            notes["images"] = True
+            result.append(line)
+            continue
         complete = bool(argument) if kind == "image" else any(body)
         rendered = _render(kind, argument, body, notes) if complete else []
         if not rendered:
@@ -190,7 +235,7 @@ def _blocks(text, mode, notes, reader):
     return "\n".join(result)
 
 
-def _roles(text, notes, reader):
+def _roles(text, notes, reader, extensions):
     if ":`" not in text:
         return text
     visible = _visible(text, reader)
@@ -201,6 +246,8 @@ def _roles(text, notes, reader):
         if visible[start] != ":":
             continue
         kind, value = role[1].casefold(), role[2]
+        if extensions.get(ROLE_EXTENSIONS.get(kind)) == "-":
+            continue
         if escaped_opener(text, start):
             replacement = re.sub(r"([\\`*_\[\]<>$~^])", r"\\\1", role[0])
         elif kind == "math":
@@ -222,17 +269,21 @@ def _roles(text, notes, reader):
     return "".join((*pieces, text[end:]))
 
 
-def convert(text, mode="pandoc", *, path=None, reader=None):
+def convert(text, mode="pandoc", *, path=None, reader=None, document=None, metadata=()):
     """Apply the stage-one subset to an already selected Markdown source."""
     if not TRIGGERS.search(text):
         return text
     newline = "\r\n" if "\r\n" in text else "\n"
     normal = text.replace("\r\n", "\n")
     start = front_block_end(normal)
-    notes = {"empty": set(), "options": set(), "unresolved": set()}
-    body = _blocks(normal[start:], mode, notes, reader)
+    notes = {"empty": set(), "options": set(), "unresolved": set(), "images": False}
+    extensions = _extensions(reader)
+    image_allowed = None
+    if re.search(r"\.\.[ \t]+image::", normal, re.I):
+        image_allowed = _image_policy(document, list(metadata), mode)
+    body = _blocks(normal[start:], mode, notes, reader, extensions, image_allowed)
     if mode != "comments":
-        body = _roles(body, notes, reader)
+        body = _roles(body, notes, reader, extensions)
     if path is not None:
         label = core.display_path(path)
         if notes["empty"]:
@@ -244,5 +295,9 @@ def convert(text, mode="pandoc", *, path=None, reader=None):
         if notes["unresolved"]:
             names = ", ".join(sorted(notes["unresolved"]))
             emit("note", "rst-unresolved-roles", f"NOTE  {label}: unresolved rst roles kept literal: {names}", file=sys.stderr, source=path)
+        if notes["images"]:
+            emit("warning", "rst-image-outside-resources",
+                 f"WARN  {label}: rst image target refused by the resource folder or figure-check rule",
+                 file=sys.stderr, source=path)
     result = normal[:start] + body
     return text if result == normal else result.replace("\n", newline)

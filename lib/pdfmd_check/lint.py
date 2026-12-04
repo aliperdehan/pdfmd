@@ -408,13 +408,15 @@ def mask_source(body: str, *, raw_divs=False) -> str:
     masked, _ = mask_code(body, container_fences=True, container_indents=True, raw_divs=raw_divs)
     views = masked.split("\n")
     literal = {}
+    starts = [found.end() for found in re.finditer("\n", body)]
     for display in DISPLAY_MATH_RE.finditer(body):
         if masked[display.start():display.start() + 2] == "$$":
-            line = body.count("\n", 0, display.start()) + 1
+            line = bisect.bisect_right(starts, display.start()) + 1
             literal[line] = line + display[0].count("\n")
+    relative_starts = [found.end() for found in re.finditer("\n", relative)]
     for pattern in (RAW_BLOCK_RE, PRE_BLOCK_RE, RAW_HTML_BLOCK_RE):
         for block in pattern.finditer(relative):
-            line = relative.count("\n", 0, block.start())
+            line = bisect.bisect_right(relative_starts, block.start())
             opening = block[0].lstrip()[0]
             if views[line][widths[line]:].lstrip().startswith(opening):
                 literal[line + 1] = line + 1 + block[0].count("\n")

@@ -1,5 +1,16 @@
 # Changelog — pdfmd.py
 
+## v3.34.528 — 2026-12-05
+
+Pre-edit state: commit `fc9a4537`. D224 preserves explicitly disabled reader
+extensions and leaves the dependent rst forms literal. The shared mask indexes
+newlines once per text instead of recounting a growing prefix for each literal
+block. Local rst images follow the document and metadata resource folders, and
+figure checks omit rst images outside them, including remote images. Existing
+regressions already cover CRLF image options, blank maths roles, YAML and raw
+HTML masks, and forwarding both rst switches to the figure build. New probes
+cover the reader precedence, resource checks and repeated literal blocks.
+
 ## v3.34.527 — 2026-12-05
 
 Pre-edit state: commit `0299380d`. D224 adds informational notes to the CLI JSON

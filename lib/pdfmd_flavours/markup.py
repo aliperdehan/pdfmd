@@ -249,7 +249,9 @@ def rst_enabled(path: Path, metadata_files=(), reader=None) -> bool:
 
 def rst_source(text: str, path: Path, metadata_files=(), mode="pandoc", *, reader=None, report=False) -> str:
     if (".. " in text or "..\t" in text or ":`" in text) and rst_enabled(path, metadata_files, reader):
-        return core.deferred("pdfmd_rst", "convert")(text, mode, path=path if report else None, reader=reader)
+        return core.deferred("pdfmd_rst", "convert")(
+            text, mode, path=path if report else None, reader=reader or core.RST_CLI["reader"],
+            document=path, metadata=metadata_files)
     return text
 
 

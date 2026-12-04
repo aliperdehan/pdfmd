@@ -309,7 +309,7 @@ Rows from `--setup` and keys from the `pdfmd-options` inventory.
 | `attach-links` | `options.attach-links` | [`--setup`](settings.md) |
 | `attach-source` | `options.attach-source` | `--help`, [README](../../README.md), [docs/reference.md](../../docs/reference.md), [docs/recipes.md](../../docs/recipes.md), [calc.md](../../docs/design/calc.md), [`--setup`](settings.md), [test_attach.py](../../tests/test_attach.py) |
 | `attach-template` | `options.attach-template` | `--help`, [README](../../README.md), [docs/reference.md](../../docs/reference.md), [kits.md](../../docs/design/kits.md), [`--setup`](settings.md), [test_help.py](../../tests/test_help.py) |
-| `auto` | `options.auto.explicit-only` | `--help`, [README](../../README.md), [docs/reference.md](../../docs/reference.md), [docs/recipes.md](../../docs/recipes.md), [citations.md](../../docs/design/citations.md), [`--setup`](settings.md), [test_ansi.py](../../tests/test_ansi.py) |
+| `auto` | `options.auto.explicit-only` | `--help`, [README](../../README.md), [docs/reference.md](../../docs/reference.md), [docs/recipes.md](../../docs/recipes.md), [agents.md](../../docs/design/agents.md), [`--setup`](settings.md), [test_ansi.py](../../tests/test_ansi.py) |
 | `auto.explicit-only` | `options.auto.explicit-only` | [`--setup`](settings.md), [test_auto_states.py](../../tests/test_auto_states.py) |
 | `auto.on` | `options.auto.on` | [`--setup`](settings.md), [test_auto_states.py](../../tests/test_auto_states.py) |
 | `backup.dir` | `options.backup.dir` | [`--setup`](settings.md) |
