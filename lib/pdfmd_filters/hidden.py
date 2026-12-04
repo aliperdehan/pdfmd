@@ -3,6 +3,8 @@ from __future__ import annotations
 
 import re
 import sys
+from contextlib import contextmanager
+from contextvars import ContextVar
 
 from pdfmd_base import core
 
@@ -20,7 +22,18 @@ CLASSES = re.compile(r"(?<!\S)\.(hide|calc)(?![\w-])")
 
 
 AUTHORED_HEADING_ID = "pdfmd-authored-heading-id"
+_HEADING_ID_TOKEN = ContextVar("authored_heading_id_token", default=None)
 _ATTRIBUTE_TOKEN = re.compile(r"""#[^\s{}]+|\.[^\s{}]+|[\w:-]+=(?:"[^"]*"|'[^']*'|[^\s{}]+)""")
+
+
+@contextmanager
+def heading_id_scope():
+    """Share a marker between the prepared inputs and their Pandoc command."""
+    scope = _HEADING_ID_TOKEN.set("")
+    try:
+        yield
+    finally:
+        _HEADING_ID_TOKEN.reset(scope)
 
 
 def _heading_attributes(content, *, closing_hashes=False):
@@ -50,7 +63,8 @@ def has_authored_heading_id(title):
 
 def mark_heading_ids(text, reader=None):
     """Carry authored IDs to the hide pass on the headings that own them."""
-    if not re.search(r"\{[^{}\n]*(?:#|id=)", text):
+    marker = _HEADING_ID_TOKEN.get()
+    if marker is None or not re.search(r"\{[^{}\n]*(?:#|id=)", text):
         return text
     base, *modes = re.split(r"(?=[+-])", reader or "markdown")
     if base not in ("markdown", "markdown_mmd", "markdown_phpextra", "markdown_strict", "gfm",
@@ -68,7 +82,7 @@ def mark_heading_ids(text, reader=None):
     front = front_block_end(normal)
     body = normal[front:]
     lines = body.split("\n")
-    visible = mask_source(body).split("\n")
+    visible = mask_source(body, raw_divs=commonmark).split("\n")
     contexts = list(container_lines(lines))
     needs_blank = next((mode[0] == "+" for mode in reversed(modes) if mode[1:] == "blank_before_header"),
                        not commonmark)
@@ -98,8 +112,13 @@ def mark_heading_ids(text, reader=None):
         tokens = _ATTRIBUTE_TOKEN.findall(attrs[1])
         kept = [word for word in tokens if not word.startswith(AUTHORED_HEADING_ID + "=")]
         if _authored_id(kept):
+            if not marker:
+                from secrets import token_hex
+
+                marker = token_hex()
+                _HEADING_ID_TOKEN.set(marker)
             spelling = attrs[1].rstrip() if len(kept) == len(tokens) else " ".join(kept)
-            replacement = "{" + spelling + " " + AUTHORED_HEADING_ID + "=1}"
+            replacement = "{" + spelling + " " + AUTHORED_HEADING_ID + "=" + marker + "}"
         elif kept != tokens:
             replacement = "{" + " ".join(kept) + "}" if kept else ""
         else:
@@ -297,7 +316,12 @@ def mark_args(inputs, metadata_files):
     files = inputs if isinstance(inputs, list) else [inputs]
     shown = show_hidden(files[0], metadata_files)
     path = pdfmd_lua.path("hidden_mark")
-    return ["-M", "pdfmd-show-hidden=" + str(shown).lower(), "--lua-filter", str(path)] if path else []
+    if not path:
+        return []
+    args = ["-M", "pdfmd-show-hidden=" + str(shown).lower(), "--lua-filter", str(path)]
+    if marker := _HEADING_ID_TOKEN.get():
+        args += ["-V", "pdfmd-authored-heading-token=" + marker]
+    return args
 
 
 def filter_args(name):

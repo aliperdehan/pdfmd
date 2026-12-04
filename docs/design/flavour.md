@@ -1,4 +1,5 @@
 # Design: flavours and extra syntax (draft 1, public-safe body)
+True as of pdfmd 3.34.511 (2026-12-04; authenticate authored heading markers).
 True as of pdfmd 3.34.496 (2026-12-04; consecutive lazy lines in hidden blocks).
 True as of pdfmd 3.34.493 (2026-12-04; embedded notes, inert comments and MkDocs masks).
 True as of pdfmd 3.34.490 (2026-12-04, authored heading IDs through hide).
@@ -87,8 +88,10 @@ comments in nested quoted fences, including with CRLF line endings.
 
 D207 #52 carries authorship from Markdown source to the hide filter. The source
 scan follows list and quote prefixes and marks explicit ATX and setext IDs with
-a temporary heading attribute. The attribute stays attached to its heading
-through parsing and is removed in the hide filter. Generated IDs still derive
+a build-specific heading attribute. The hide filter trusts it only when it
+matches the private writer variable. The filter removes the attribute after
+parsing. Quarto receives the same preparation and a blank-terminated GFM
+raw div keeps its literal text. Generated IDs still derive
 from the visible heading. A leading heading with an explicit ID stays in the body.
 
 ## 4. The Obsidian layer (lib/pdfmd_obsidian: comments, embeds, wikilinks, links, properties, markup, vault) [exists]

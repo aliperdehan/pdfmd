@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import hashlib
+import json
 import os
 import re
 from pathlib import Path
@@ -11,6 +12,7 @@ import sys
 import tempfile
 import unittest
 import zipfile
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import isolation_support  # noqa: E402,F401
@@ -155,8 +157,31 @@ class Hidden(unittest.TestCase):
         self.assertIn('id="span-inline"', html)
         self.assertNotIn("pdfmd-authored-heading-id", html)
 
+    @unittest.skipUnless(shutil.which("pandoc"), "needs Pandoc")
+    def test_a_document_cannot_mark_its_generated_heading_as_authored(self):
+        body = ("---\ntitle: Example\n---\n\n"
+                "## Public [Secret]{.hide} {.plain pdfmd-authored-heading-id=1}\n\n"
+                "[Jump](#public-secret).\n")
+        output, _ = self.build("html", body, "--from", "gfm+attributes+bracketed_spans")
+        self.assertIn('id="public"', output)
+        self.assertIn('href="#public">Jump', output)
+        self.assertNotIn("public-secret", output)
+        done = subprocess.run([sys.executable, str(ROOT / "scripts/pdfmd"), "--api", "POST", "/api/render",
+                               json.dumps({"text": body})], cwd=self.folder, capture_output=True, encoding="utf-8")
+        self.assertEqual(done.returncode, 0, done.stderr)
+        preview = json.loads(done.stdout)["html"]
+        self.assertIn('id="public"', preview)
+        self.assertIn('href="#public"', preview)
+        self.assertNotIn("public-secret", preview)
+
+    @unittest.skipUnless(shutil.which("pandoc"), "needs Pandoc")
+    def test_literal_heading_in_a_raw_gfm_div_receives_no_marker(self):
+        output, _ = self.build("html", "<div>\n## Plain {#plain}\n\nAfter.\n", "--from", "gfm+attributes")
+        self.assertIn("## Plain {#plain}", output)
+        self.assertNotIn("pdfmd-authored-heading-id", output)
+
     def test_heading_id_marker_preserves_literal_source(self):
-        from pdfmd_filters.hidden import mark_heading_ids
+        from pdfmd_filters.hidden import heading_id_scope, mark_heading_ids
 
         literal = ("---\nabstract: |\n  ## Metadata {#metadata}\n---\n\n"
                    "```text\n## Fence {#fence}\n```\n\n"
@@ -167,9 +192,10 @@ class Hidden(unittest.TestCase):
                    "## Escaped \\{#escape}\n\n"
                    "Continued prose\n## Still prose {#prose}\n\n")
         text = (literal + "## Heading {#heading}\n").replace("\n", "\r\n")
-        self.assertEqual(mark_heading_ids(text),
-                         text.replace("{#heading}", "{#heading pdfmd-authored-heading-id=1}"))
-        self.assertEqual(mark_heading_ids(text, "markdown-header_attributes"), text)
+        with heading_id_scope(), mock.patch("secrets.token_hex", return_value="fixture-marker"):
+            marked = mark_heading_ids(text)
+            self.assertEqual(marked, text.replace("{#heading}", "{#heading pdfmd-authored-heading-id=fixture-marker}"))
+            self.assertEqual(mark_heading_ids(text, "markdown-header_attributes"), text)
 
     @unittest.skipUnless(shutil.which("pandoc"), "needs Pandoc")
     def test_leading_authored_heading_is_kept_even_when_hidden_text_is_shown(self):

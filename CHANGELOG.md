@@ -1,5 +1,15 @@
 # Changelog — pdfmd.py
 
+## v3.34.511 — 2026-12-04
+
+Pre-edit state: commit `7608dbe3`. The live preview could treat a document's
+authorship marker as genuine and keep hidden heading text in an identifier.
+Check the marker against the build's writer variable and apply the public-ID
+rewrite to CommonMark's automatic IDs. Skip blank-terminated GFM raw divs in
+heading preparation and prepare authored IDs before Quarto runs. Tests cover
+the forged marker, raw HTML and the Quarto command with a stand-in. Real Quarto
+HTML could not open its Sass cache in the sandbox.
+
 ## v3.34.510 — 2026-12-04
 
 Pre-edit state: commit `4a5ab488`. [kits] A LaTeX document with no front matter

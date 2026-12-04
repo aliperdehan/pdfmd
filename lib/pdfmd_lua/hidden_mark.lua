@@ -1,8 +1,9 @@
 -- Preserve hidden containers around the content filters: calc and macros still read them.
 local authored_id = "pdfmd-authored-heading-id"
+local authored_token = PANDOC_WRITER_OPTIONS.variables["pdfmd-authored-heading-token"]
 
 local function authored(header)
-  return header.attributes[authored_id] == "1"
+  return authored_token and header.attributes[authored_id] == tostring(authored_token)
 end
 
 local function clear_authored(element)
@@ -21,7 +22,7 @@ local function public_heading_ids(doc)
   local reader = "markdown"
   local extensions = {}
   for _, extension in ipairs(PANDOC_READER_OPTIONS.extensions) do extensions[extension] = true end
-  if not extensions.auto_identifiers then return doc end
+  if not (extensions.auto_identifiers or extensions.gfm_auto_identifiers) then return doc end
   for _, extension in ipairs({"ascii_identifiers", "gfm_auto_identifiers"}) do
     if extensions[extension] then reader = reader .. "+" .. extension end
   end

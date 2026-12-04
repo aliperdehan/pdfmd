@@ -60,6 +60,26 @@ class QuartoWithoutPandoc(unittest.TestCase):
         done = self.run_pdfmd("analysis.qmd", "--to", "html")
         self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
 
+    def test_quarto_receives_the_prepared_heading_and_its_writer_token(self):
+        source = self.folder / "analysis.qmd"
+        text = ("---\ntitle: Analysis\n---\n\n"
+                "## Public [Secret]{.hide} {#public-secret}\n\n"
+                "## Other [Secret]{.hide} {.plain pdfmd-authored-heading-id=1}\n")
+        source.write_text(text, encoding="utf-8")
+        tool = self.bin / "quarto"
+        tool.write_text(f"#!{sys.executable}\n" +
+                        "import sys\nfrom pathlib import Path\n"
+                        "body = Path(sys.argv[2]).read_text(encoding='utf-8')\n"
+                        "token = next(arg.split('=')[1] for arg in sys.argv if arg.startswith('pdfmd-authored-heading-token='))\n"
+                        "assert token != '1' and '{#public-secret pdfmd-authored-heading-id=' + token + '}' in body\n"
+                        "assert 'pdfmd-authored-heading-id=1}' not in body\n"
+                        "Path(sys.argv[sys.argv.index('-o')+1]).write_text('<p>Visible</p>', encoding='utf-8')\n",
+                        encoding="utf-8")
+        tool.chmod(0o755)
+        done = self.run_pdfmd(source.name, "-o", "out.html")
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.assertEqual(source.read_text(encoding="utf-8"), text)
+
     def test_quarto_build_records_respect_front_matter_and_the_cli(self):
         self.env["PDFMD_BUILD_LOG"] = ""
         tool = self.bin / "quarto"

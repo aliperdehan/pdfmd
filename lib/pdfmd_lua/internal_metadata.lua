@@ -53,6 +53,7 @@ local protected = {
   {"pdfmd-image-map-sha1", "pdfmd prepares converted images"},
   {"pdfmd-image-map-bytes", "pdfmd prepares converted images"},
   {"pdfmd-pagebreak-marker", "set pdfmd-options.pagebreak-marker or use --pagebreak-marker"},
+  {"pdfmd-authored-heading-token", "set the heading's identifier in its attributes"},
 }
 
 -- Document-facing keys used by pdfmd before the filters run.

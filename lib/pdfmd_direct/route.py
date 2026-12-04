@@ -149,6 +149,7 @@ def _convert_direct(kind: str, source: Path, built: Path, output: Path, engine_r
 def quarto_paths(source: Path, output: Path, private: bool):
     original = core.read_text_best_effort(source)
     masked = core.block_comment_source(original, source)
+    masked = core.deferred("pdfmd_filters.hidden", "mark_heading_ids")(masked, "markdown")
     if not private and original == masked:
         yield source, source.parent / output.name
         return
@@ -206,7 +207,8 @@ def convert_qmd(source: Path, output: Path, target_format: str,
     # Quarto's own -o has historically wanted a bare filename in the source's
     # directory, so render there and move the result to the real destination
     # afterward (covers -o/--out pointing elsewhere, or --destination-cwd).
-    with quarto_paths(source, output, private) as (input_file, rendered):
+    heading_ids = core.deferred("pdfmd_filters.hidden", "heading_id_scope")
+    with heading_ids(), quarto_paths(source, output, private) as (input_file, rendered):
         cmd = [quarto, "render", input_file.name, "--to", target_format, "-o", rendered.name]
         # Quarto forwards these Pandoc arguments after its execution/content filters.
         cmd += core.deferred("pdfmd_filters.hidden", "mark_args")(source, [])

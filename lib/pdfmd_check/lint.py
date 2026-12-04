@@ -396,7 +396,7 @@ def mask_code(body: str, *, list_fences: bool = False, container_fences: bool = 
     return "\n".join(out), open_things
 
 
-def mask_source(body: str) -> str:
+def mask_source(body: str, *, raw_divs=False) -> str:
     """Mask code, comments, maths and raw material without moving source offsets."""
     from pdfmd_base.markdown import container_lines
 
@@ -404,7 +404,7 @@ def mask_source(body: str) -> str:
     contents = [content for content, _, _ in container_lines(lines)]
     widths = [len(line) - len(content) for line, content in zip(lines, contents)]
     relative = "\n".join(contents)
-    masked, _ = mask_code(body, container_fences=True, container_indents=True)
+    masked, _ = mask_code(body, container_fences=True, container_indents=True, raw_divs=raw_divs)
     views = masked.split("\n")
     literal = {}
     for display in DISPLAY_MATH_RE.finditer(body):
@@ -424,7 +424,7 @@ def mask_source(body: str) -> str:
         for start, end in sorted(literal.items()):
             if start > last:
                 blocks[start] = last = end
-        masked, _ = mask_code(body, container_fences=True, maths_lines=blocks, container_indents=True)
+        masked, _ = mask_code(body, container_fences=True, maths_lines=blocks, container_indents=True, raw_divs=raw_divs)
         views = masked.split("\n")
     visible = "\n".join(view[width:] for view, width in zip(views, widths))
     for pattern in (INLINE_MATH_RE, HTML_TAG_RE, LINK_TARGET_RE):

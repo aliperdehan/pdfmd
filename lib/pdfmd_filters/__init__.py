@@ -724,7 +724,9 @@ _FILTER_FILES = ContextVar("document_filter_files")
 @contextmanager
 def document_filter_scope():
     """Own any temporary files carried beside a run's filters."""
-    with ExitStack() as stack:
+    from .hidden import heading_id_scope
+
+    with ExitStack() as stack, heading_id_scope():
         token = _FILTER_FILES.set(stack)
         try:
             yield
