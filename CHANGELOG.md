@@ -1,5 +1,12 @@
 # Changelog — pdfmd.py
 
+## v3.34.453a — 2026-12-04
+
+Pre-edit state: commit `383eb006`. The newline test lists every flavour preset with its
+line-break mode and compared the whole table. The opt-in `mkdocs` preset of 3.34.451 (soft
+breaks, like the other non-Obsidian presets) was not in the expected table, so the test
+failed. The expected table now includes it. No shipped code changes.
+
 ## v3.34.453 — 2026-12-04
 
 Pre-edit state: commit `713af8ad`. A review of the note embeds of 3.34.452 found that
