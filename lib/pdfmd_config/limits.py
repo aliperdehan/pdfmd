@@ -176,9 +176,12 @@ def trusted_source(path: Path, roots) -> bool:
     return any(_in_folder(path, root) for root in roots)
 
 
-def permission_advice(document: Path, source: Path, name: str, *, setting: str = "") -> str:
+def permission_advice(document: Path, source: Path, name: str, *, setting: str = "",
+                      once_only: bool = False) -> str:
     quote = subprocess.list2cmdline if os.name == "nt" else shlex.join
     once = quote(["pdfmd", "--allow-document-limits", name, str(document.resolve())])
+    if once_only:
+        return f"Allow this time with `{once}`."
     folder = source.resolve().parent
     if folder.name == ".pdfmd":
         folder = folder.parent

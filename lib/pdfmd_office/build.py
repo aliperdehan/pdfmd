@@ -68,14 +68,32 @@ def office_defaults_sources(folder: Path, package: str, no_auto: list[str] | Non
 
 
 def find_office_profile(md_path: Path, metadata_files: list[Path], options: dict,
-                        packages: list[tuple[Path, str]] = ()) -> Path | None:
+                        packages: list[tuple[Path, str]] = (), *, source=None) -> Path | None:
     """A house style's Word profile: `office: {profile: FILE}`, else `<name>-office.lua`, `office.lua` or
     `<package>-office.lua` (of a package the document loads) beside the document, in its metadata/ folder or beside its
     metadata files, else in the config folder. A Lua file that says which of the style's own macros mean what in a Word file."""
     named = options.get("profile")
     if isinstance(named, str) and named.strip():
-        path = Path(named).expanduser()
-        path = path if path.is_absolute() else md_path.parent / path
+        from pdfmd_config import ISOLATED
+        from pdfmd_config.limits import TOOL_PATHS, _first_report, granted, permission_advice, trusted_roots, trusted_source
+
+        origin, global_layer = source if source is not None else (None, True)
+        base = origin.parent if origin is not None and global_layer else core.metadata_cwd(metadata_files, md_path.parent)
+        path = base / Path(named).expanduser()
+        if not global_layer:
+            isolated = ISOLATED.get()
+            roots = () if isolated else trusted_roots(md_path)
+            allowed = not isolated and (granted(TOOL_PATHS)
+                                        or trusted_source(origin, roots) and trusted_source(path, roots))
+            if not allowed:
+                if _first_report(origin, "office-profile", named):
+                    advice = ("Use --profile off to allow project profiles through the usual permissions."
+                              if isolated else permission_advice(md_path, origin, TOOL_PATHS, once_only=True))
+                    emit("warning", "office-profile-refused",
+                         f"WARN  {core.display_path(origin)}: The document asked to run Office profile {named!r}. "
+                         "pdfmd ignored it and used the default Office profile. " + advice,
+                         file=sys.stderr, source=origin)
+                return None
         if not path.is_file():
             raise UsageError(f"{md_path}: office.profile {named!r} does not exist")
         return path.resolve()

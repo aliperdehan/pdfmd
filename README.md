@@ -1598,7 +1598,9 @@ LaTeX. For `.docx` and `.odt` pdfmd adds a filter that makes it native where it 
   (`pdfmd --clear-cache` empties it). A fragment that will not compile is named in a warning and left out; the rest of
   the document is built. Needs `pdftocairo` (Poppler) and a LaTeX engine; without them the fragments are reported only.
 - **a house style's own macros** can be told to pdfmd: `office.lua` (or `<name>-office.lua`) beside the document, in its
-  `metadata/` folder or in `~/.config/pdfmd/`, or `office: {profile: FILE}`, is a small Lua file:
+  `metadata/` folder or in `~/.config/pdfmd/`, is a small Lua file. A document that names one with
+  `office: {profile: FILE}` needs the tool-path permission. To allow it for one run, add
+  `--allow-document-limits tool-paths`.
   `return {ignore = {"\\LabCaptionBegin"}, commands = {prelab = function(args) return {pandoc.Strong{pandoc.Str("[pre-lab " .. args[1] .. "]")}} end}}`
   says which macros to drop and what the others mean in a Word file (a command may return text, or blocks such as a
   native table); an optional `pandoc = function(doc, helpers)` hook may restructure the whole document. The helpers

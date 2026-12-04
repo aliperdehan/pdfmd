@@ -387,6 +387,70 @@ MINIMAL_PDF = (b"%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n2 0 obj<<
 
 @unittest.skipUnless(PANDOC, "needs Pandoc")
 class Profile(unittest.TestCase):
+    def test_named_profile_uses_the_tool_path_permission(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            project = root / "project"
+            project.mkdir()
+            settings = root / "settings"
+            settings.mkdir()
+            config = settings / "config.yaml"
+            config.write_text("{}\n", encoding="utf-8")
+            marker = project / "ran"
+            script = ('local marker = assert(io.open("ran", "w"))\n'
+                      'marker:write("profile ran")\nmarker:close()\nreturn {}\n')
+            (project / "profile.lua").write_text(script, encoding="utf-8")
+            document = project / "d.md"
+            env = {**os.environ, "PDFMD_CONFIG": str(config), "XDG_CONFIG_HOME": str(settings),
+                   "APPDATA": str(settings)}
+
+            def run(*args):
+                done = subprocess.run([sys.executable, str(ROOT / "scripts/pdfmd"), *args],
+                                      cwd=project, capture_output=True, encoding="utf-8", env=env, timeout=30)
+                self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+                return done
+
+            named = "pdfmd-options: {office: {labels: off, profile: profile.lua}}\n"
+            document.write_text(f"---\n{named}---\n\nText.\n", encoding="utf-8")
+            build = ("d.md", "-o", "d.docx", "--json", "--rewrite")
+            blocked = run(*build)
+            self.assertFalse(marker.exists(), blocked.stderr)
+            self.assertIn("office-profile-refused", blocked.stdout)
+            messages = [line for line in blocked.stderr.splitlines() if "ignored it" in line and "profile.lua" in line]
+            self.assertEqual(len(messages), 1, blocked.stderr)
+            self.assertIn("used the default Office profile", messages[0])
+            self.assertIn("Allow this time with", messages[0])
+            self.assertIn("--allow-document-limits tool-paths", messages[0])
+            self.assertNotIn("--trust", messages[0])
+
+            run(*build, "--allow-document-limits", "tool-paths")
+            self.assertEqual(marker.read_text(encoding="utf-8"), "profile ran")
+            marker.unlink()
+            config.write_text("options: {allow-document-tool-paths: true}\n", encoding="utf-8")
+            run(*build)
+            self.assertTrue(marker.exists())
+            marker.unlink()
+
+            config.write_text("options: {office: {profile: profile.lua}}\n", encoding="utf-8")
+            (settings / "profile.lua").write_text(script, encoding="utf-8")
+            (project / "profile.lua").write_text(script.replace("profile ran", "project profile ran"), encoding="utf-8")
+            document.write_text("---\npdfmd-options: {office: {labels: off}}\n---\n\nText.\n", encoding="utf-8")
+            run(*build)
+            self.assertEqual(marker.read_text(encoding="utf-8"), "profile ran")
+            marker.unlink()
+
+            config.write_text("{}\n", encoding="utf-8")
+            (project / "metadata.yaml").write_text(named, encoding="utf-8")
+            linked = run(*build, "-y", "metadata.yaml")
+            self.assertIn("office-profile-refused", linked.stdout)
+            self.assertFalse(marker.exists())
+            run(*build, "-y", "metadata.yaml", "-V", "pdfmd-office-profile=profile.lua")
+            self.assertEqual(marker.read_text(encoding="utf-8"), "project profile ran")
+            marker.unlink()
+            run("--trust", str(project))
+            run(*build, "-y", "metadata.yaml")
+            self.assertEqual(marker.read_text(encoding="utf-8"), "project profile ran")
+
     def test_document_cannot_supply_an_internal_profile(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)

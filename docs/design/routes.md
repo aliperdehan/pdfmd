@@ -1,4 +1,5 @@
 # Design: output routes, engines and pictures (draft 1, public-safe body)
+True as of pdfmd 3.34.484 (2026-12-04; permission for named Office profiles).
 True as of pdfmd 3.34.473 (2026-12-04; profile output and engine checks).
 True as of pdfmd 3.34.431 (2026-12-03; Apply the profile engine rule to converter and ODT routes).
 True as of pdfmd 3.34.333 (2026-12-03).
@@ -18,6 +19,8 @@ Marks: [exists] found in the checkout by that script; [docs] documented (README,
 History: notes entries 3ac-3bg (3.28-3.29 releases), D15/D25/D27 (Typst parity, engine fallback), D96 (line pitch), D101 (SVG chain), 3bs/3bt/3bu/3bv/3bn (Quarto, slides), 3dv (crop and pictures), 3dm (terminal images), 3en (diagram limit, slide notes), 3di (paper), 3do (HTML routing question), 3fj/3fk (speed), the memory notes "Stage 6: Calibre plan" and "CSS scope + router designs" (history).
 
 ## 1. Current truth (one screen)
+- Named Office profiles from documents or linked metadata use the tool-paths
+  permission. The default profile handles the document when selection is refused.
 - Compatibility (D207 #40): `--document-title` overrides source title metadata on the CLI,
   makes HTML standalone and reaches PDF, HTML, Word and OpenDocument titles.
   `--body-class` appends classes in standalone or self-contained HTML and is ignored with a note elsewhere.

@@ -128,8 +128,25 @@ def office_options(md_path: Path, metadata_files: list[Path], no_auto: list[str]
     """`pdfmd-options: {office: ...}` as the document, its metadata files and the config file give it, over the
     defaults of a package that ships them (`<name>-office.yaml`, or the `office:` of `<name>-pdfmd.yaml`); the
     document wins key by key."""
-    value = core.first_pdfmd_option(md_path, metadata_files, "office", with_config=False)
-    options = dict(value) if isinstance(value, dict) else {}
+    return _office_options(md_path, metadata_files, no_auto)[0]
+
+
+def _office_options(md_path, metadata_files, no_auto):
+    from pdfmd_config import global_option_layers, merge_option_dicts, option_layers
+
+    mappings = []
+    profile_source = None
+    for _, source, layer, global_layer in option_layers(md_path, metadata_files, with_config=False):
+        if "office" not in layer:
+            continue
+        value = layer["office"]
+        if not isinstance(value, dict):
+            break
+        mappings.append(value)
+        if profile_source is None and "profile" in value:
+            profile_source = source, global_layer
+    value = merge_option_dicts(mappings)
+    options = dict(value)
     for folder, package, chosen in reversed(core.office_packages(md_path, metadata_files, no_auto)):
         for data, candidate in core.office_defaults_sources(folder, package, no_auto):
             # `by-option:` holds what an option of \usepackage[...] adds (orgchem: footer wording...)
@@ -152,17 +169,23 @@ def office_options(md_path: Path, metadata_files: list[Path], no_auto: list[str]
             options = {**data, **options}
             # a package's relative reference-doc / profile paths are relative to its folder
             for key in ("reference-doc", "profile"):
-                if isinstance(data.get(key), str) and key not in (value or {}):
+                if isinstance(data.get(key), str) and key not in value:
                     options[key] = str((candidate.parent / data[key]).resolve())
-            if isinstance(options.get("media"), dict) and "media" not in (value or {}):
+            if isinstance(options.get("media"), dict) and "media" not in value:
                 options["media"] = {name: str((candidate.parent / file).resolve())
                                     for name, file in options["media"].items()}
     # the config file (pdfmd --setup) is below a house style's own defaults (v3.27.9): a global reference-doc must not
     # replace the department template nulabreport ships; the document and its metadata files are above both
     configured = core.config_options(md_path).get("office")
     if isinstance(configured, dict):
+        if "profile" not in options and "profile" in configured:
+            for _, source, layer in global_option_layers():
+                office = layer.get("office")
+                if isinstance(office, dict) and "profile" in office:
+                    profile_source = source, True
+                    break
         options = {**configured, **options}
-    return options
+    return options, profile_source
 
 
 OFFICE_LABEL_COMMANDS = re.compile(r"\\(?:ref|cref|Cref|eqref|autoref|pageref|labelcref|label)\s*\{"
@@ -257,7 +280,7 @@ def office_reference(md_path: Path, metadata_files: list[Path], variables: list[
         arguments.context = {"md_path": md_path, "metadata_files": metadata_files, "variables": variables,
                              "no_auto": no_auto, "target": target, "note": note, "output": output}
         module = office_module()
-        options = office_options(md_path, metadata_files, no_auto)
+        options, profile_source = _office_options(md_path, metadata_files, no_auto)
         latex = str(options.get("latex", "auto" if target in ("docx", "odt") else "")).casefold()
         ebook = target == "epub" and core.EBOOK_MATH.get("mode") == "images"      # v3.29.1: an ebook's math drawn as pictures
         if ebook:
@@ -273,8 +296,11 @@ def office_reference(md_path: Path, metadata_files: list[Path], variables: list[
             arguments.report = Path(scratch) / "report.json"
             labels = office_label_data(md_path, metadata_files, variables, no_auto, note, Path(scratch),
                                        labels or str(options.get("labels", "auto")).casefold())
-            profile = None if core.auto_disabled(no_auto, "officeprofile") else core.find_office_profile(
-                md_path, metadata_files, options, core.office_package_folders(md_path, metadata_files, no_auto))
+            explicit_profile = any(re.split(r"[:=]", variable, maxsplit=1)[0] == "pdfmd-office-profile"
+                                   for variable in variables)
+            profile = None if explicit_profile or core.auto_disabled(no_auto, "officeprofile") else core.find_office_profile(
+                md_path, metadata_files, options, core.office_package_folders(md_path, metadata_files, no_auto),
+                source=profile_source)
             if profile is not None:
                 note("OFFICE", f"{md_path}: profile {core.display_path(profile)}")
             arguments.filter_arguments = ["-V", f"pdfmd-office-latex={'images' if latex == 'images' else 'auto'}",

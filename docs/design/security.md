@@ -1,5 +1,13 @@
 # Design: trust and security (draft 1, public-safe body)
-True as of pdfmd 3.34.483 (2026-12-04; Confine attachment image reads to the project).
+True as of pdfmd 3.34.484 (2026-12-04; permission for named Office profiles).
+True as of pdfmd 3.34.478 (2026-12-04; restore budget and bundle links).
+True as of pdfmd 3.34.475 (2026-12-04; template path and partial checks).
+True as of pdfmd 3.34.474 (2026-12-04; build record cache confinement).
+True as of pdfmd 3.34.472 (2026-12-04; shared bounded numeric readers).
+True as of pdfmd 3.34.471 (2026-12-04; bounded LaTeX header reads).
+True as of pdfmd 3.34.470 (2026-12-04; Lua warning attribution).
+True as of pdfmd 3.34.469 (2026-12-04; user preset Lua reader paths).
+True as of pdfmd 3.34.468 (2026-12-04; note embed limits).
 True as of pdfmd 3.34.444 (2026-12-03; raw internal metadata, file boundaries and Lua reader permissions).
 True as of pdfmd 3.34.412 (2026-12-03; restore confinement checks the atomic writer's link target).
 True as of pdfmd 3.34.371 (2026-12-03; backup.pdfs ceiling).
@@ -92,6 +100,10 @@ config or the command line. The shared permission `allow-document-tool-paths`
 allows paths from project layers, as do `--allow-document-limits tool-paths`
 and explicit folder trust for the document and settings file.
 A relative Lua reader in a user preset is anchored to the config file's folder.
+Under D212, a named Office Lua profile in a document or linked metadata uses
+the same permission. Folder trust also covers the resolved profile. Refusal
+uses the default profile and gives the same one-run command as the Lua reader
+hint. A relative profile in user settings starts beside those settings.
 The agent profile ignores project tool pins even if they name a bare
 executable or the project would otherwise have permission. CLI pins remain available.
 

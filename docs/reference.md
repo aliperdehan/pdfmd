@@ -816,8 +816,14 @@ PDF/EPS pictures) is compiled in the document's own preamble (fragments.py: one 
 `preview`, cropped, SVG + 300 dpi PNG with the depth for baseline alignment, cached by content under
 ~/.cache/pdfmd/office/) between two runs of the filter, and a .docx is finished by docx_post.py (SVG
 beside the PNG, baseline, width). A house style's macros are declared in `office.lua` / `<name>-office.lua`
-(`office: {profile: F}`, `--no-auto officeprofile`; folder config cannot set `office.profile`): ignore = {...}, commands = {name = function(args)...},
-pandoc = function(doc).
+with `ignore = {...}`, `commands = {name = function(args)...}` or `pandoc = function(doc)`.
+To name a Lua profile, set `office: {profile: F}`. In document or linked metadata this needs
+`--allow-document-limits tool-paths` for one run, `allow-document-tool-paths` in the user config,
+or a trusted folder containing the document, metadata and profile. A refusal uses the default
+Office profile. Project-relative paths follow the same working folder as the Pandoc reader.
+Paths in user settings start in the settings file's folder. The CLI writer variable
+`-V pdfmd-office-profile=F` can select a profile directly. Use `--no-auto officeprofile`
+to disable automatic selection. Folder config cannot set `office.profile`.
 The office replace mapping may use metadata in its values:
 `office: {replace: {NULAB-KICKER: "$course$ $term$"}}`. Word XML parts (headers and footers included) and
 OpenDocument content/styles use the built document's metadata, including an office profile's changes;

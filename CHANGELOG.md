@@ -1,5 +1,15 @@
 # Changelog — pdfmd.py
 
+## v3.34.484 — 2026-12-04
+
+Pre-edit state: commit `c41a979a`. Document and linked metadata could load an Office Lua
+profile without the document tool-path permission. Apply D212 and use the default
+profile on refusal. Say which file was ignored and give the same one-run command as
+for Lua readers. Resolve user settings paths beside their settings file. The CLI
+writer variable still takes precedence. The DOCX regression ran with Pandoc 3.1.3
+and 3.13, covering the three permission routes, linked metadata and user settings.
+LibreOffice and Calibre were not used.
+
 ## v3.34.483 — 2026-12-04
 
 Pre-edit state: commit `49d88130`. Comment stripping treated a nested quoted code
