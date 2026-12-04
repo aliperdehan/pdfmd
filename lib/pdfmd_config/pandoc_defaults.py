@@ -120,12 +120,15 @@ def template_candidate_file(path: Path, check_path=None) -> bool:
     return path.is_file()
 
 
-def template_source(name: str, directory: Path, command: list[str], suffix: str = ".typst",
-                    kind: str = "templates", *, local_only: bool = False, check_path=None) -> tuple[str, Path]:
-    """Read a template/partial using its original base and Pandoc's data-file fallback."""
-    names = [Path(name)]
-    if not Path(name).suffix:
-        names.append(Path(name + suffix))
+def template_names(name: str, suffix: str) -> tuple[Path, ...]:
+    path = Path(name)
+    return (path,) if path.suffix else (path, Path(name + suffix))
+
+
+def local_template_path(name: str, directory: Path, command: list[str], suffix: str,
+                        kind: str = "templates", *, check_path=None) -> Path | None:
+    """Find a local template candidate without loading it."""
+    names = template_names(name, suffix)
     data_dirs = [directory / path for path in option_values(command, "--data-dir")]
     if not data_dirs:
         home = Path.home()
@@ -136,10 +139,18 @@ def template_source(name: str, directory: Path, command: list[str], suffix: str 
         for item in names:
             path = location / item
             if template_candidate_file(path, check_path):
-                return path.read_text(encoding="utf-8"), path.resolve()
+                return path
+    return None
+
+
+def template_source(name: str, directory: Path, command: list[str], suffix: str = ".typst",
+                    kind: str = "templates", *, local_only: bool = False, check_path=None) -> tuple[str, Path]:
+    """Read a template/partial using its original base and Pandoc's data-file fallback."""
+    if path := local_template_path(name, directory, command, suffix, kind, check_path=check_path):
+        return path.read_text(encoding="utf-8"), path.resolve()
     if local_only:
         raise FileNotFoundError(name)
-    for item in names:
+    for item in template_names(name, suffix):
         data_args = [word for path in option_values(command, "--data-dir") for word in ("--data-dir", path)]
         done = pandoc_run(["pandoc", *data_args,
                                "--print-default-data-file", kind + "/" + item.as_posix()],

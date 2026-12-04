@@ -1,5 +1,13 @@
 # Changelog — pdfmd.py
 
+## v3.34.509 — 2026-12-04
+
+Pre-edit state: commit `0a643588`. The bundled Eisvogel selector read a local
+template in full while deciding whether the name had a local candidate.
+Share the local lookup with the template reader and stop at the candidate
+path in the selector. The regression detects attempts to read the local
+template during that probe.
+
 ## v3.34.508a — 2026-12-04
 
 Pre-edit state: commit `7b6cbcb3`. The reference generator could follow

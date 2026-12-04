@@ -1,4 +1,5 @@
 # Design: trust and security (draft 1, public-safe body)
+True as of pdfmd 3.34.509 (2026-12-04; Eisvogel's local-template probe checks presence).
 True as of pdfmd 3.34.508 (2026-12-04; verify converted-image maps).
 True as of pdfmd 3.34.505 (2026-12-04; the template preflight checks later partials after a load error).
 True as of pdfmd 3.34.503 (2026-12-04; shared CSV path approval and sheet-map validation).
@@ -188,6 +189,8 @@ selection stops with the setting named. The containment check follows directory
 aliases and compares directory identity before deciding whether a template
 was reached through the project. Resolution errors refuse the path.
 An unreadable partial does not end the scan of sibling partials.
+The Eisvogel name probe checks the local candidate's path and presence
+before deciding whether to select the bundled template.
 The offline templates guide describes sharing a template through a kit or a
 pinned installation.
 

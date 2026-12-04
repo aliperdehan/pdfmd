@@ -125,6 +125,23 @@ class Eisvogel(unittest.TestCase):
             with self.assertRaisesRegex(UsageError, "project-template-symlink"):
                 bundled_template_options(document, [], "latex", [], False, ["--template", "eisvogel"])
 
+    def test_bundled_selection_does_not_read_a_permitted_local_template(self):
+        import pdfmd
+
+        template = self.folder / "eisvogel.latex"
+        template.write_text("% Local template\n$body$\n", encoding="utf-8")
+        options = ["--template", "eisvogel"]
+        original = Path.read_text
+
+        def read(path, *args, **kwargs):
+            self.assertNotEqual(path.resolve(), template.resolve(), "the presence probe read the template")
+            return original(path, *args, **kwargs)
+
+        project_styles = pdfmd.load_package("pdfmd_config.project_styles")
+        with unittest.mock.patch.object(Path, "read_text", read):
+            self.assertEqual(project_styles.bundled_template_options(self.source, [], "latex", [], False, options),
+                             ([], options))
+
     def test_other_writers_refuse_the_bundle_with_one_message(self):
         for writer, suffix in (("typst", "typ"), ("html", "html"), ("docx", "docx"), ("pdf", "pdf")):
             for selector in ("cli", "metadata"):

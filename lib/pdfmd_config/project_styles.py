@@ -16,7 +16,7 @@ from pdfmd_base import result_event
 from pdfmd_log import emit
 from .limits import user_option
 from .installed_styles import pinned_style
-from .pandoc_defaults import custom_template, defaults_value, template_candidate_file, template_source
+from .pandoc_defaults import custom_template, defaults_value, local_template_path, template_candidate_file, template_source
 
 WRITER_EXTENSIONS = {
     "html": ("html5", "html"), "html5": ("html5", "html"),
@@ -167,8 +167,8 @@ def bundled_template_options(document: Path, metadata: list[Path], target: str, 
         writer = pdf_writer(engines[0], presentation) if target == "pdf" and engines else target
         extensions = template_extensions(writer) or (writer,)
         try:
-            template_source(explicit, cwd, options, "." + extensions[0], local_only=True, check_path=check)
-            return engines, options
+            if local_template_path(explicit, cwd, options, "." + extensions[0], check_path=check):
+                return engines, options
         except (OSError, ValueError):
             pass
     supported = [engine for engine in engines if engine in EISVOGEL_ENGINES]
