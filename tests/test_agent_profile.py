@@ -18,6 +18,21 @@ import isolation_support  # noqa: E402,F401
 ROOT = Path(__file__).resolve().parent.parent
 CLI = ROOT / "scripts" / "pdfmd"
 
+WRITER_PROBE = """
+import sys
+from unittest.mock import patch
+sys.path.insert(0, sys.argv.pop(1))
+import pdfmd
+
+def convert(*args, **kwargs):
+    print("writer reached: " + kwargs["target_format"])
+    raise SystemExit(0)
+
+with patch.object(pdfmd, "convert_one", side_effect=convert), \
+     patch.object(pdfmd, "native_possible", return_value=True):
+    pdfmd.main()
+"""
+
 
 class AgentProfile(unittest.TestCase):
     def setUp(self):
@@ -104,6 +119,45 @@ class AgentProfile(unittest.TestCase):
                 done = self.call("--profile", "agent", self.source, *args)
                 self.assertEqual(done.returncode, 2, done.stderr)
                 self.assertIn("-e ENGINE", done.stderr)
+
+    def test_document_default_output_does_not_change_the_profile_target(self):
+        self.source.write_text("---\npdfmd-options: {default-output: odt}\n---\nText.\n", encoding="utf-8")
+        args = ("--profile", "agent", self.source)
+        rejected = self.call(*args, script=WRITER_PROBE)
+        self.assertEqual(rejected.returncode, 2, rejected.stdout + rejected.stderr)
+        self.assertIn("-e ENGINE", rejected.stderr)
+        selected = self.call(*args, "-e", "inkmd", script=WRITER_PROBE)
+        self.assertEqual(selected.returncode, 0, selected.stdout + selected.stderr)
+        self.assertIn("writer reached: pdf", selected.stdout)
+
+    def test_odt_validates_the_number_of_explicit_engines(self):
+        args = ("--profile", "agent", self.source, "--to", "odt")
+        for engine in (("-e", "pandoc,inkmd"), ("-e", "pandoc", "-e", "pandoc")):
+            with self.subTest(engine=engine):
+                done = self.call(*args, *engine, script=WRITER_PROBE)
+                self.assertEqual(done.returncode, 2, done.stdout + done.stderr)
+                self.assertIn("one -e ENGINE", done.stderr)
+        selected = self.call(*args, "-e", "pandoc", script=WRITER_PROBE)
+        self.assertEqual(selected.returncode, 0, selected.stdout + selected.stderr)
+        self.assertIn("writer reached: odt", selected.stdout)
+
+    def test_explicit_output_checks_derived_picture_paths(self):
+        output = self.root / "dest.png"
+        for directory, flags in ((self.root / "dest", ()), (self.root, ("--no-page-folder",))):
+            with self.subTest(directory=directory.name):
+                directory.mkdir(exist_ok=True)
+                previous = directory / ("dest-001.png" if flags else "001.png")
+                previous.write_bytes(b"previous page")
+                args = ("--profile", "agent", self.source, "--to", "png", "-e", "inkmd", "-o", output, *flags)
+                done = self.call(*args, script=WRITER_PROBE)
+                self.assertEqual(done.returncode, 2, done.stdout + done.stderr)
+                self.assertIn(previous.name, done.stderr)
+                self.assertIn("--rewrite", done.stderr)
+                self.assertEqual(previous.read_bytes(), b"previous page")
+                self.assertFalse(output.exists())
+                allowed = self.call(*args, "--rewrite", script=WRITER_PROBE)
+                self.assertEqual(allowed.returncode, 0, allowed.stdout + allowed.stderr)
+                self.assertIn("writer reached: pdf", allowed.stdout)
 
     def test_streaming_requires_a_path_before_discovering_or_reading_input(self):
         for flags in (("--view", "--no-pager"), ("-o", "-", "-e", "inkmd")):

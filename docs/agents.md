@@ -33,9 +33,11 @@ documents in parts and other input formats to keep the build tied to one source.
 It uses built-in defaults, the document, and explicit `-y FILE` and `--defaults FILE`
 settings instead of discovering user, folder or nearby metadata defaults.
 
-Use one `-e ENGINE` for PDF. HTML and other engine-free exports can omit it.
+Choose the output with `--to` or the suffix of `-o`. The profile defaults
+to PDF and ignores `default-output`. Use one `-e ENGINE` for PDF. HTML and
+other engine-free exports can omit it.
 An engine failure exits 1 without trying another engine. For an existing
-`-o` destination, add `--rewrite` to allow replacement. From Python, pass it
+`-o` destination or one of its numbered picture pages, add `--rewrite` to allow replacement. From Python, pass it
 in `extra_args`. Refused requests exit 2
 and a successful build exits 0 by default. Use `--profile off` for the regular
 build modes. Use `--log FILE` or `--json` to request diagnostics. To keep a

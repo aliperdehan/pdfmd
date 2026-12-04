@@ -1,5 +1,16 @@
 # Changelog — pdfmd.py
 
+## v3.34.473 — 2026-12-04
+
+Pre-edit state: commit `9b42ac37`. The agent profile could plan PDF, then switch
+to a document-selected default output after engine planning. Use the CLI
+target or the profile's PDF default throughout planning and dispatch. The
+existing explicit-output rule also checks the numbered page names for both
+picture layouts. When the caller supplies -e for Pandoc ODT, apply the same
+single-engine validator as in the other engine routes. Stand-in writer tests
+reproduce the late target switch, repeated or chained ODT engine flags and
+both existing page layouts, and verify the permitted cases.
+
 ## v3.34.472 — 2026-12-04
 
 Pre-edit state: commit `cbd14067`. Finite but unusable values could reach a process

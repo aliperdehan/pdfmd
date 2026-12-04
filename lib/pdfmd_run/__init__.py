@@ -883,7 +883,7 @@ def _run_main(tools, document_tools, argv, excerpts) -> None:
             if args.presentation is None:
                 metadata = None if plan_source.suffix.lower() == ".qmd" else metadata_for(plan_source)
                 presentation_request = slides.source(plan_source, metadata, args.presentation)
-            if set(requested_formats.split(",")) & set(CROPPED_OFFICE):
+            if not agent and set(requested_formats.split(",")) & set(CROPPED_OFFICE):
                 if crop_requested(plan_source, source_options):
                     target_format, cli_export = build_target(requested_formats, cropped=True)
         except (FileNotFoundError, ValueError) as error:
@@ -928,8 +928,11 @@ def _run_main(tools, document_tools, argv, excerpts) -> None:
             if args.engine is not None and not core.soffice_asked_first(args.engine):
                 emit("warning", None, f"WARN  --engine is ignored for --to {target_format}: LibreOffice writes it", file=sys.stderr)
             return "docx", core.start_soffice_job(args, goal, target_format), agent
-        if agent and target_format == "odt" and core.load_package("pdfmd_bridge.odt").engine(document, files) != "pandoc":
-            profiles.reject("for ODT, use -e pandoc or -e soffice, or use --profile off for automatic selection.")
+        if agent and target_format == "odt":
+            if core.load_package("pdfmd_bridge.odt").engine(document, files) != "pandoc":
+                profiles.reject("for ODT, use -e pandoc or -e soffice, or use --profile off for automatic selection.")
+            if args.engine is not None:
+                profiles.require_engine(args, pandoc_options, allow_pandoc=True)
         return target_format, None, False
 
     convert_job = None
@@ -945,7 +948,7 @@ def _run_main(tools, document_tools, argv, excerpts) -> None:
               "no PDF engine is involved", file=sys.stderr)
     # Explicit: the command line named a format (or a stage), so a document's
     # pdfmd-options.default-output does not apply.
-    target_explicit = (stop_at is not None or bool(args.to) or presentation
+    target_explicit = (agent or stop_at is not None or bool(args.to) or presentation
                        or bool(core.format_from_output(args.out) if args.out and not args.batch else None))
     engines: list[str] = []
     engines_error: SystemExit | None = None
@@ -1088,11 +1091,14 @@ def _run_main(tools, document_tools, argv, excerpts) -> None:
             profiles.require_markdown_reader(reader)
             profiles.check_pandoc_defaults(pandoc_options, core.metadata_cwd(source_metadata, source.parent))
         chosen = default_target(source, source_metadata)
-        cropped = crop_requested(source, source_metadata) if set(chosen.split(",")) & set(CROPPED_OFFICE) else False
+        cropped = False
+        if set(chosen.split(",")) & set(CROPPED_OFFICE):
+            cropped = args.crop is True if agent else crop_requested(source, source_metadata)
         if "," in chosen and any(name not in pdf_formats(cropped) for name in chosen.split(",")):
             named = Path(args.original_source_paths[0]) if args.original_source_paths else paths[0]
             raise SystemExit(core.multi_target_command(args, formats=chosen.split(","), source=named, cropped=cropped))
-        target_format, export = build_target(chosen, cropped=cropped)
+        if not agent:
+            target_format, export = build_target(chosen, cropped=cropped)
         if "," in chosen:
             output_folder(args.out, True)
         if export is not None and args.out and not export.keep_pdf and len(export.formats) == 1:
@@ -1130,6 +1136,8 @@ def _run_main(tools, document_tools, argv, excerpts) -> None:
             final = (core.load_package("pdfmd_routing.output").job_target(convert_job["final"], source, convert_job["goal"])
                      if convert_job is not None else output)
             profiles.check_destination(final, args.rewrite)
+            if export is not None and args.rewrite is not True:
+                profiles.check_destination(export.existing_destination(output, source, source_metadata), args.rewrite)
         if reserved_output is not None or export is None or export.keep_pdf:
             output = core.load_package("pdfmd_routing.output").single(
                 source, output, convert_job, target_format, metadata_for, reserved_output=reserved_output, export=export)

@@ -3530,7 +3530,7 @@ or citation it could not find, a LaTeX reference left undefined), is reported `F
 the exit code is 1. The output file is kept. In a batch only that file fails.
 
 Use `--profile agent` for an isolated build of one Markdown file by path. Give one `-e ENGINE`
-for PDF and add `--rewrite` to replace an existing explicit destination. See `pdfmd --doc agents`
+for PDF and add `--rewrite` to replace an existing explicit destination or its numbered picture pages. See `pdfmd --doc agents`
 for the selection layers and diagnostics. Independently, `--exit-degraded` or
 `pdfmd-options: {exit-degraded: true}` makes an otherwise successful build exit 3 if it used a
 fallback engine or substituted a font.

@@ -153,10 +153,10 @@ def check_pandoc_defaults(options, directory):
                "or use --profile off.")
 
 
-def require_engine(args, pandoc_options):
+def require_engine(args, pandoc_options, *, allow_pandoc=False):
     engine = (args.engine or "").strip().casefold().removesuffix(".exe")
     if (getattr(args, "engine_occurrences", 0) != 1 or not engine or "," in engine
-            or engine in {"pandoc", "native"}
+            or engine == "native" or (engine == "pandoc" and not allow_pandoc)
             or len(core.ENGINE_GROUPS.get(engine, ())) > 1
             or any(option.partition("=")[0] == "--pdf-engine" for option in pandoc_options)):
         reject("this output needs exactly one -e ENGINE, for example -e inkmd for PDF. "

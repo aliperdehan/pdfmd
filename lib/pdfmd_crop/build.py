@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import math
+import os
 import shutil
 import sys
 from collections.abc import Sequence
@@ -92,6 +93,17 @@ class Export:
     def destinations(self, destination):
         return target_paths(destination, self.formats, exact=not self.keep_pdf and len(self.formats) == 1)
 
+    def existing_destination(self, destination, document, metadata):
+        from pdfmd_crop.images import existing_page
+
+        folder = page_folder(document, metadata)
+        for kind, target in self.destinations(destination).items():
+            if os.path.lexists(target):
+                return target
+            if page := existing_page(target, kind, folder):
+                return page
+        return None
+
     def finish(self, pdf, destination, document, metadata, *, sources=(), recorder=None):
         """Return the main visible output (a folder for some paged exports)."""
         written = draw_targets(pdf, destination, self.formats, document, metadata,
@@ -116,6 +128,10 @@ def target_paths(destination, formats, *, exact=False):
             for target in formats}
 
 
+def page_folder(document, metadata):
+    return core.option_flag(setting(document, metadata, "page-folder", core.POLISH_CLI.get("page-folder"))) is not False
+
+
 def draw_targets(pdf, destination, formats, document, metadata, *, exact=False, sources=(), recorder=None) -> list[Path]:
     from pdfmd_config import option_layers
     from pdfmd_config.limits import first_number, number_parser
@@ -127,7 +143,7 @@ def draw_targets(pdf, destination, formats, document, metadata, *, exact=False, 
     dpi = first_number(layers, "image-dpi", DEFAULT_DPI, number_parser("image-dpi"))
     quality = number(document, metadata, "image-quality", core.POLISH_CLI.get("image-quality"),
                      DEFAULT_QUALITY, 1, integer=True, maximum=100)
-    folder = core.option_flag(setting(document, metadata, "page-folder", core.POLISH_CLI.get("page-folder"))) is not False
+    folder = page_folder(document, metadata)
     background = setting(document, metadata, "image-background", core.POLISH_CLI.get("image-background"))
     written = []
     office = {}

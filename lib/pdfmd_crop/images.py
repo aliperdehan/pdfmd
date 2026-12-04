@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 import shutil
 import tempfile
 from pathlib import Path
@@ -12,6 +13,25 @@ KINDS = ("png", "jpg", "tiff", "eps", "ps", "svg", "webp")
 ONE_FILE = ("tiff", "ps")   # formats that hold all the pages in one file
 DEFAULT_DPI = 300   # pixels per inch of a PNG or JPEG; `--image-dpi`
 DEFAULT_QUALITY = 90   # JPEG quality, 1-100; `--image-quality`
+PAGE_NUMBER_WIDTH = 3
+
+
+def existing_page(target: Path, kind: str, folder: bool) -> Path | None:
+    """Find a destination shaped like one of a multi-page export's files."""
+    if kind not in KINDS or kind in ONE_FILE:
+        return None
+    directory = target.with_suffix("") if folder else target.parent
+    prefix = "" if folder else target.stem + "-"
+    if not directory.is_dir():
+        return None
+    for path in directory.iterdir():
+        number = path.stem[len(prefix):]
+        if len(number) < PAGE_NUMBER_WIDTH or not number.isascii() or not number.isdecimal():
+            continue
+        expected = directory / f"{prefix}{number}{target.suffix}"
+        if path.name.casefold() == expected.name.casefold() and os.path.lexists(expected):
+            return expected
+    return None
 
 
 def _pages(pdf: Path) -> int:
@@ -40,7 +60,7 @@ def pictures(pdf: Path, target: Path, kind: str, dpi: float = DEFAULT_DPI, quali
     if not 1 <= quality <= 100:
         raise CropError("--image-quality takes a number from 1 to 100")
     count = _pages(pdf)
-    width = max(3, len(str(count)))
+    width = max(PAGE_NUMBER_WIDTH, len(str(count)))
     folder_of_pages = target.with_suffix("")
     if count == 1 or kind in ONE_FILE:
         names = [target]

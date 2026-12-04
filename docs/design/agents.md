@@ -1,5 +1,5 @@
 # Design: pdfmd for agents and the one result format (draft 1, public-safe body)
-True as of pdfmd 3.34.467 (2026-12-04; diagnostic ownership for child checks).
+True as of pdfmd 3.34.473 (2026-12-04; profile output and engine checks).
 True as of pdfmd 3.34.431 (2026-12-03; Apply the profile engine rule to converter and ODT routes).
 Marks: [exists] found in the checkout by that script; [docs] documented (docs/agents.md, README, docs/reference.md, `--help`, the `--setup` registry); [entry] only in an old entry, never re-checked.
 History: notes entries 3ff (two reviews by an outside agent), 3fk (a second hands-on review), 3dn (build time and record), 3dj item 5 + N146 (the chatter ladder), 3bh (`--show-config`/`--doctor --json`), 3do S3 (`--serve`/`--api`), 3dg (agent surfaces), D155/N157 (the Colophon API and plug-ins), D158 (assistant), N156.
@@ -130,12 +130,15 @@ no-write interpretation needs the author's approval.
 The profile ignores project tool location pins and pager commands and accepts
 tool flags from the caller. Document limits only tighten their baseline.
 
+The profile fixes the output target before planning, from the command line
+and the built-in PDF default. Document `default-output` is ignored.
 An engine-backed build needs one explicit `-e` and has engine fallback off.
 DOC and AZW3 bridges require `-e soffice` and `-e calibre`, respectively.
 A non-Pandoc converter list must have one entry matching the caller's `-e`.
 ODT requires choosing Pandoc or LibreOffice. An explicit Pandoc writer
-setting is sufficient. The existing `--rewrite` switch authorises replacing
-an existing explicit `-o`.
+setting is sufficient. A supplied `-e` uses the same single-engine check.
+The existing `--rewrite` switch authorises replacing an existing explicit
+`-o` or pages derived from it.
 Python API callers pass that switch in `extra_args`.
 The atomic-write change in v3.30.18 protects completed outputs during
 replacement. The existing stale-output report identifies a preserved previous

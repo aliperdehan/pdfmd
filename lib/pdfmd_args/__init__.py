@@ -734,8 +734,9 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--profile", metavar="NAME",
                         help="select a run profile (agent or off); overrides PDFMD_PROFILE and profile: in the user config. "
                              "Agent builds one named Markdown file, including with --view or -o -, with isolated defaults "
-                             "and no engine fallback. Give one -e ENGINE for PDF or a converter bridge. Explicitly pass --rewrite to replace "
-                             "an existing -o file, including in Python API extra_args. "
+                             "and no engine fallback. The command line selects the output format, default PDF. "
+                             "Give one -e ENGINE for PDF or a converter bridge. Explicitly pass --rewrite to replace "
+                             "an existing -o file or one of its numbered picture pages, including in Python API extra_args. "
                              "Document tool pins are ignored and document limits can only tighten. "
                              "Use --log FILE, or --build-log MODE with --cache-location WHERE, to save diagnostics")
     parser.add_argument("--agent-defaults-max-kib", type=int, default=1024, metavar="KIB",
