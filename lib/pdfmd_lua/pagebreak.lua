@@ -2,7 +2,7 @@
 -- its own spelling and drops the others (LaTeX the TeX commands, WeasyPrint the CSS div, Word nothing but its own XML,
 -- Typst none of them). pdfmd adds this filter when `pdfmd-options.pagebreak` or `--pagebreak` asks, with the families
 -- that take part as `-M pdfmd-pagebreak=comment,tex,...` (run by hand without it, every family does):
--- comment, tex, html, div, typst, word.
+-- comment, tex, html, div, typst, word. The opt-in pdfmd-pagebreak-marker names a plain-text paragraph.
 --
 -- A block that is nothing but a page break, in any of these spellings (case does not matter):
 --   <!-- pagebreak -->, <!-- page-break -->, <!-- newpage -->, <!-- new-page -->, <!-- pdfmd: pagebreak -->
@@ -143,6 +143,39 @@ end
 
 local filter = {RawBlock = block, Div = block, Para = block, Plain = block}
 
+local function matches_marker(element, marker)
+  if element.t ~= "Para" and element.t ~= "Plain" then return false end
+  local text = {}
+  for _, inline in ipairs(element.content) do
+    if inline.t == "Str" then
+      text[#text + 1] = inline.text
+    elseif inline.t == "Space" or inline.t == "SoftBreak" then
+      text[#text + 1] = inline.t == "Space" and " " or "\n"
+    else
+      return false
+    end
+  end
+  return trim(table.concat(text)) == marker
+end
+
+local function custom_breaks(blocks, marker)
+  local output, previous = pandoc.List(), false
+  for _, element in ipairs(blocks) do
+    local matches = matches_marker(element, marker)
+    if not matches then
+      output:insert(element)
+    elseif not previous then
+      if SLIDES[target] then
+        dropped = dropped + 1
+      else
+        output:insert(replacement("page"))
+      end
+    end
+    previous = matches
+  end
+  return output
+end
+
 return {{Pandoc = function(doc)
   local chosen = doc.meta["pdfmd-pagebreak"]
   if chosen ~= nil then
@@ -150,7 +183,19 @@ return {{Pandoc = function(doc)
     for name in pandoc.utils.stringify(chosen):gmatch("[%w]+") do enabled[name:lower()] = true end
     doc.meta["pdfmd-pagebreak"] = nil
   end
+  local marker = doc.meta["pdfmd-pagebreak-marker"]
+  doc.meta["pdfmd-pagebreak-marker"] = nil
   doc = doc:walk(filter)
+  if marker and (SLIDES[target] or replacement("page")) then
+    local text = trim(pandoc.utils.stringify(marker))
+    if text ~= "" then
+      doc.blocks = pandoc.Div(doc.blocks):walk({
+        traverse = "topdown",
+        Table = function() return nil, false end,
+        Blocks = function(blocks) return custom_breaks(blocks, text) end,
+      }).content
+    end
+  end
   if dropped > 0 then
     io.stderr:write(string.format("NOTE  pagebreak: %d page break%s left out: slides have no pages to break\n", dropped,
       dropped == 1 and "" or "s"))

@@ -365,8 +365,15 @@ def pagebreak_filter_args(sources: Path | list[Path], metadata_files: list[Path]
     each such spelling of a page break becomes the target format's own. Before raw.lua, which would otherwise draw or
     drop a raw TeX `\\newpage`."""
     files = sources if isinstance(sources, list) else [sources]
-    kinds = pagebreak_kinds(files[0], metadata_files) if files else []
-    if not kinds:
+    if not files or core.PAGEBREAK_CLI["off"]:
+        return []
+    kinds = pagebreak_kinds(files[0], metadata_files)
+    marker = core.PAGEBREAK_CLI.get("marker")
+    if marker is None:
+        marker = core.first_pdfmd_option(files[0], metadata_files, "pagebreak-marker")
+    if marker is not None and (not isinstance(marker, str) or not marker.strip()):
+        raise UsageError("pdfmd-options.pagebreak-marker needs non-empty text")
+    if not kinds and marker is None:
         return []
     try:
         import pdfmd_lua
@@ -374,7 +381,12 @@ def pagebreak_filter_args(sources: Path | list[Path], metadata_files: list[Path]
         core.pdfmd_lua_missing()
         return []
     shipped = pdfmd_lua.path("pagebreak")
-    return ["-M", "pdfmd-pagebreak=" + ",".join(kinds), "--lua-filter", str(shipped)] if shipped is not None else []
+    if shipped is None:
+        return []
+    args = ["-M", "pdfmd-pagebreak=" + ",".join(kinds)]
+    if marker is not None:
+        args += ["-M", "pdfmd-pagebreak-marker=" + marker.strip()]
+    return [*args, "--lua-filter", str(shipped)]
 
 
 # One line break for every writer (v3.31.49, entry 3el; the idea of pagebreak.lua): each writer takes its own spelling of a line

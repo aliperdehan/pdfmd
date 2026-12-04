@@ -1,5 +1,15 @@
 # Changelog — pdfmd.py
 
+## v3.34.466 — 2026-12-04
+
+Pre-edit state: commit `20ecdbb2`. The page-break filter accepted fixed spelling
+families including `.page-break`, but no custom marker. The new opt-in
+`pagebreak-marker` setting and CLI switch use the same Pandoc writer replacements
+when a whole plain-text paragraph matches. Adjacent matches produce one break.
+Tests cover CRLF, both document edges, a list item, literal examples, collisions
+with prose, precedence and refusal of empty text. The built-in renderer and
+upstream tools were not compared.
+
 ## v3.34.465 — 2026-12-04
 
 Pre-edit state: commit `efae3003`. The md2pdf compatibility translator dropped

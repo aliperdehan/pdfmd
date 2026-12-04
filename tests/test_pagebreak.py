@@ -222,6 +222,54 @@ class RealOutput(unittest.TestCase):
                 self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
                 self.assertEqual(pages(self.directory / f"{engine}.pdf"), 6)
 
+    def test_custom_marker_matches_only_whole_paragraphs(self):
+        marker = "New sheet"
+        source = (
+            f"---\ntitle: {marker}\npdfmd-options:\n  pagebreak-marker: {marker}\n---\n\n"
+            f"{marker}  \n\n"
+            f"Keep this {marker} in prose.\n\n"
+            f"`{marker}`\n\n```text\n{marker}\n```\n\n"
+            f"$$\n{marker}\n$$\n\n"
+            f"```{{=html}}\n<pre>{marker}</pre>\n```\n\n"
+            f"| Heading |\n| --- |\n| {marker} |\n\n"
+            f"- {marker}\n\n"
+            f"Ordinary prose.\n\n{marker}\n\n{marker}"
+        )
+        (self.directory / "doc.md").write_bytes(source.replace("\n", "\r\n").encode("utf-8"))
+        done = self.run_pdfmd("-o", "out.html", "--standalone")
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        html = (self.directory / "out.html").read_text(encoding="utf-8")
+        self.assertEqual(html.count("break-after: page"), 3, html)
+        for text in (f"<title>{marker}</title>", f"<td>{marker}</td>", f"<code>{marker}</code>",
+                     f"<pre>{marker}</pre>", f"Keep this {marker} in prose."):
+            self.assertIn(text, html)
+        off = self.run_pdfmd("-o", "off.html", "--no-pagebreak")
+        self.assertEqual(off.returncode, 0, off.stdout + off.stderr)
+        self.assertNotIn("break-after: page", (self.directory / "off.html").read_text(encoding="utf-8"))
+
+    def test_custom_marker_is_opt_in_and_cli_wins(self):
+        source = self.directory / "doc.md"
+        source.write_text("Ordinary prose\n\nFinal paragraph.\n", encoding="utf-8")
+        off = self.run_pdfmd("-o", "off.html")
+        self.assertEqual(off.returncode, 0, off.stdout + off.stderr)
+        self.assertIn("<p>Ordinary prose</p>", (self.directory / "off.html").read_text(encoding="utf-8"))
+        source.write_text("---\npdfmd-options:\n  pagebreak-marker: Never used\n---\n\n"
+                          "Ordinary prose\n\nFinal paragraph.\n", encoding="utf-8")
+        on = self.run_pdfmd("--pagebreak-marker", " Ordinary prose ", "-o", "on.docx")
+        self.assertEqual(on.returncode, 0, on.stdout + on.stderr)
+        with zipfile.ZipFile(self.directory / "on.docx") as word:
+            self.assertEqual(word.read("word/document.xml").decode("utf-8").count('w:type="page"'), 1)
+
+    def test_empty_custom_marker_is_refused(self):
+        (self.directory / "doc.md").write_text("---\npdfmd-options:\n  pagebreak-marker: ''\n---\n\nBody.\n",
+                                               encoding="utf-8")
+        for options in ([], ["--pagebreak-marker", "  "]):
+            with self.subTest(options=options):
+                done = self.run_pdfmd("-o", "no.html", *options)
+                self.assertNotEqual(done.returncode, 0, done.stdout + done.stderr)
+                self.assertIn("pagebreak-marker needs non-empty text", done.stderr)
+        self.assertFalse((self.directory / "no.html").exists())
+
     def test_five_breaks_in_a_word_file_fewer_without_the_option_and_the_chosen_families(self):
         done = self.run_pdfmd("-o", "doc.docx")
         self.assertEqual(done.returncode, 0, done.stdout + done.stderr)

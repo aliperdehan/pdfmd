@@ -1,4 +1,5 @@
 # Design: flavours and extra syntax (draft 1, public-safe body)
+True as of pdfmd 3.34.466 (2026-12-04; opt-in custom page-break paragraphs).
 True as of pdfmd 3.34.452 (2026-12-04).
 True as of pdfmd 3.34.419 (2026-12-03; Respect literal comment delimiters in source scans).
 True as of pdfmd 3.34.354 (2026-12-03; deep dialect fence masking).
@@ -54,6 +55,7 @@ Patch report history records the reader on the final Pandoc command, including c
 - The markup filter writes named span wrappers for wavy and dotted underlines in ODT, including on
   Pandoc 3.1.3. The ODT finisher supplies their style definitions.
 - `pagebreak`: every family (comment, tex, html, div, typst, word) is recognised, with one normaliser for all writers.
+  The opt-in `pagebreak-marker` uses that normaliser for Pandoc builds (D207 #40).
 - LaTeX and Beamer reject document-level percentage indents, including `0%`. HTML accepts them. [docs; 3.34.335]
 - `numbered-references`: `[1]` / `[1]: URL` style numbered sources read as references (3.34.30); default ON in `pdfmd`/`obsidian`; an explicit strict flavour (`pandoc`, `gfm`, `commonmark`) leaves the lists alone by default. An explicit document or config setting overrides the preset, and `--numbered-references on|off` wins for one run (D207 #36).
 - `markup` can be set to `false`/`none` (the way back for a document that uses these characters literally); `flavour: pandoc|gfm|commonmark` removes all of it. A behaviour change at 3.32.24: text that was literal (`==x==`, `> [!note]`, `[TOC]`) became markup.
@@ -102,6 +104,7 @@ The Pandoc extension survey (what is OFF by default and could join the `pdfmd` f
 | Syntax | Competing readings | Today |
 |---|---|---|
 | `%% … %%`, a lone `%%` | Obsidian comment vs literal text/TeX comment | pair hidden; lone opener hides to EOF in a vault, kept as text + WARN elsewhere; protected in code/math/HTML comments |
+| Custom `pagebreak-marker` | ordinary prose that matches the marker | only with the setting set, an exact case-sensitive match of the trimmed plain paragraph text read by Pandoc breaks, including in a list item. Table cells, code spans and fences, maths, raw blocks and front matter are protected. Adjacent markers collapse. |
 | `::: comment` | a fenced div, or an example in code, maths, front matter or HTML comments | opt-in bare lowercase opener, nested divs balance; literals win in protected text, `\::: comment` escapes it; block masking precedes percent comments |
 | `[[Note]]`, `[[x\|alias]]`, `![[img\|300]]` | pdfmd display text, Obsidian-resolved target, Pandoc's two pipe orders | display text by default; resolution gated by flavour; `|N` after an image is pixels (Pandoc would take it as alt text) |
 | `![[Note#Heading]]`, `![[Note#^block]]` | picture embed, literal Markdown, examples in code, maths, front matter or comments | picture suffixes win; note transclusion is Obsidian-only; `\![[Note]]` escapes it and an unresolved note retains its marker |

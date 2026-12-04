@@ -2917,6 +2917,10 @@ or `commonmark`; `pagebreak:` in the document, a metadata file, or `pdfmd --setu
 `false`) instead; `--pagebreak [KIND ...]` and `--no-pagebreak` decide for one run. A spelling already in the output's own language stays as written,
 and slides leave a break out with a note. The built-in renderer (no Pandoc) reads the comment and TeX spellings anyway.
 
+For Pandoc builds, set `pdfmd-options.pagebreak-marker` or pass `--pagebreak-marker TEXT`
+to make a matching plain-text paragraph a page break. The default is unset.
+A matching prose paragraph also breaks, so choose a marker that you use only at page boundaries.
+
 **Callouts in every format** (v3.29, the first kind of *universal markup* after page breaks). GitHub's and Obsidian's
 `> [!NOTE]`, a fenced `::: note` and Quarto's `::: callout-tip` are a block quote or a div to Pandoc, and print as plain text.
 Ask for them and each becomes a box of the writer's own: LaTeX a `tcolorbox` (a plain indented quote when that package is not

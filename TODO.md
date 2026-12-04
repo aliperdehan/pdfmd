@@ -99,7 +99,7 @@ batchocr's, so what is listed for it lands in batchocr. Never delegate to a copy
 is low priority. [3di]
 
 - [ ] `--security basic|default|strict`: one policy enforced by every renderer, including raw TeX and front-matter `pdfmd-options`; renderer table and first-use prompts [D126 3di 3en D173]
-- [ ] Take over, each checked first: Jinja context from the front matter for `.md.j2` (jmaupetit), `.page-break` and a custom page-break marker (`md-to-pdf`, mdPDFinator `-n`), emoji shortcodes (`:thumbsup:`), theme files and `--dump-theme` (Go `mdpdf`), `[TOC]` and `!!!` admonitions (markdown-convert)
+- [ ] Take over, each checked first: Jinja context from the front matter for `.md.j2` (jmaupetit), emoji shortcodes (`:thumbsup:`), theme files and `--dump-theme` (Go `mdpdf`), `[TOC]` and `!!!` admonitions (markdown-convert)
 
 ## Before 4.0
 

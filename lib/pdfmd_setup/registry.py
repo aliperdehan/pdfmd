@@ -89,6 +89,7 @@ UNSET = {
     "options.strip-comments": "off", "options.hybrid": "off",
     "options.shrink": "on: object streams and recompression, when qpdf, pikepdf or mutool is installed", "options.shrink-timeout": "120 seconds",
     "options.smiles.engine": "auto", "options.smiles.format": "auto", "options.smiles.office-format": "png", "options.smiles.palette": "colour", "options.smiles.cell-width": "250", "options.smiles.cell-height": "200", "options.smiles.per-row": "3", "options.smiles.bond-length": "40", "options.smiles.dpi": "300",
+    "options.pagebreak-marker": "none",
     "options.raw": "off", "options.pagebreak": "every family, in the pdfmd and obsidian flavours", "options.markup": "all but space, in the pdfmd and obsidian flavours", "options.show-comments": "off", "options.show-hidden": "off", "options.calc.enabled": "on", "options.calc.digits": "as R prints (up to 7 figures)", "options.calc.round": "even", "options.calc.subs": "off", "options.calc.typeset": "off", "options.calc.typeset-upright": "none", "options.calc.typeset-italic": "none", "options.calc.noindent": "lines", "options.calc.space": "0.75em", "options.calc.align": "left", "options.calc.constants": "none", "options.calc.export": "none", "options.attach-source": "off",
     "options.bundle": "the files the text reads (LaTeX inputs, data), not images", "options.bundle-max-mb": "100",
     "options.cache.aux": "off", "options.text-to-markdown": "off",
@@ -153,7 +154,7 @@ FOLDER_OPTIONS = frozenset({
     "options.attach-source", "options.attach-csl", "options.attach-template", "options.template", "options.bundle", "options.bundle-packages", "options.bundle-max-mb",
     "options.strip-comments", "options.cache.aux", "options.cache.plots", "options.cache.location", "options.seed-labels", "options.seed-calc",
     "options.smiles.engine", "options.smiles.format", "options.smiles.office-format", "options.smiles.palette", "options.smiles.cell-width", "options.smiles.cell-height", "options.smiles.per-row", "options.smiles.bond-length", "options.smiles.dpi",
-    "options.flavour", "options.flavour-overrides", "options.dialect-detect", "options.single-newline", "options.unclosed-comment", "options.embed-px-to-pt", "options.embed-fit", "options.embed-search", "options.embed-depth", "options.embed-max-bytes", "options.raw", "options.pagebreak", "options.show-hidden", "options.show-comments", "options.comment-blocks", "options.markup", "options.calc.enabled", "options.calc.digits", "options.calc.round", "options.calc.subs", "options.calc.typeset", "options.calc.typeset-upright", "options.calc.typeset-italic", "options.calc.noindent", "options.calc.space", "options.calc.align", "options.calc.constants", "options.calc.export", "options.page-folder", "options.report-build", "options.report-titles", "options.strict",
+    "options.flavour", "options.flavour-overrides", "options.dialect-detect", "options.single-newline", "options.unclosed-comment", "options.embed-px-to-pt", "options.embed-fit", "options.embed-search", "options.embed-depth", "options.embed-max-bytes", "options.raw", "options.pagebreak", "options.pagebreak-marker", "options.show-hidden", "options.show-comments", "options.comment-blocks", "options.markup", "options.calc.enabled", "options.calc.digits", "options.calc.round", "options.calc.subs", "options.calc.typeset", "options.calc.typeset-upright", "options.calc.typeset-italic", "options.calc.noindent", "options.calc.space", "options.calc.align", "options.calc.constants", "options.calc.export", "options.page-folder", "options.report-build", "options.report-titles", "options.strict",
     "options.exit-degraded", "options.chatter", "options.mute", "options.log", "options.summary", "options.max-asset-mb", "options.max-output-mb",
     "options.check-ignore", "options.build-time", "options.time-format",
     "options.default-output", "options.crop-pad", "options.crop-ignore-bottom", "options.crop-page",
@@ -817,6 +818,9 @@ def _settings(choice, text, no_auto_kinds, setup_ui_choices, on_off) -> list[Set
         Setting("options.pagebreak", "Page breaks carried into every format", "multi", PAGEBREAK_CHOICES, "",
                 "Each spelling of a chosen family becomes the output's own page break. Left unset: every family, in the pdfmd "
                 "and obsidian flavours (none with flavour: pandoc, gfm or commonmark). Per run: --pagebreak / --no-pagebreak.", "Universal markup"),
+        text("options.pagebreak-marker", "Custom page-break paragraph",
+             "Whole plain-text paragraph to turn into a page break in Pandoc builds. Unset: no custom marker. "
+             "Per run: --pagebreak-marker TEXT. --no-pagebreak disables it.", "Universal markup"),
         Setting("options.linebreak", "Line breaks (<br>, \\newline ...) carried into every format, everywhere", "multi", LINEBREAK_CHOICES, "",
                 "Each spelling of a chosen family becomes the output's own line break, in text as well as in table cells. Left unset, "
                 "every spelling is carried in table cells only (a cell cannot hold a blank line or \\par), and text outside a table "

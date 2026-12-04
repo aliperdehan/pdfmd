@@ -864,6 +864,9 @@ def build_parser() -> argparse.ArgumentParser:
                              "pdfmd-options.pagebreak (true, false or a list) and pdfmd --setup")
     parser.add_argument("--no-pagebreak", action="store_true",
                         help="no page-break carrying for this run, whatever pdfmd-options.pagebreak says")
+    parser.add_argument("--pagebreak-marker", metavar="TEXT",
+                        help="turn a whole plain-text paragraph matching TEXT into a page break (Pandoc writers); "
+                             "also pdfmd-options.pagebreak-marker and pdfmd --setup")
     parser.add_argument("--linebreak", nargs="*", default=None, metavar="KIND",
                         help="carry line breaks into every output format, everywhere (without it: inside table cells only): each "
                              "spelling of the named families becomes the format's own line break (LaTeX \\\\, Typst \\, a Word "

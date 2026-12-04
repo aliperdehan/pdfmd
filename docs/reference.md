@@ -396,6 +396,16 @@ the option every writer keeps only its own spelling, as before. The built-in ren
 TeX spellings itself (PAGE_BREAK_RE, PAGE_BREAK_COMMENT_RE); tests/test_pagebreak.py holds the one list both are
 checked against.
 
+`pdfmd-options.pagebreak-marker` names a custom plain-text paragraph to turn into a page
+break. It defaults to unset and is available in `--setup` under Universal markup. The
+command-line `--pagebreak-marker TEXT` takes precedence. Empty or blank text is refused.
+Matching is case-sensitive on the whole paragraph text as read by Pandoc, after trimming.
+A list item can contain a marker paragraph. Table cells, code, maths, raw blocks and
+front matter keep it literal. Repeated adjacent marker paragraphs make one break.
+Any matching ordinary prose paragraph also becomes a break. The custom marker is independent
+of the family list, and `--no-pagebreak` disables it for the run. It uses the same Pandoc
+writer filter and works with the writers listed above.
+
 ## Math in WeasyPrint (v3.27.12, v3.28.11, v3.28.46)
 
 WeasyPrint does not draw MathML, Pandoc's default HTML math: each formula printed twice as flat text. For
