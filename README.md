@@ -2488,7 +2488,7 @@ Without `--dry-run` it backs up the source and writes the pipe table. A saved sp
 
 A pipe table sets the alignment of a whole column in its separator row, and cannot merge cells at all. A **tag** in a cell does both for
 that cell. The tag can sit anywhere in the cell and is removed with one adjacent space. Tags and the attribute line
-also work in pipe tables inside blockquotes.
+also work in pipe tables inside blockquotes and lists, including a table that starts a list item.
 
 ```markdown
 | Name   | Scores       | << |

@@ -1,5 +1,6 @@
 True as of pdfmd 3.34.513 (2026-12-04; GFM raw divs, list padding and quoted tables).# Design: tables (PILOT, third version)
 # Design: tables (PILOT, third version)
+True as of pdfmd 3.34.522 (2026-12-05; pipe tables that open a list item).
 True as of pdfmd 3.34.521 (2026-12-05; NotebookLM box tables and saved box repairs).
 True as of pdfmd 3.34.520 (2026-12-05; cell-tag filter detection after table repair).
 True as of pdfmd 3.34.519 (2026-12-04; cell tags and attribute lines inside blockquotes).
@@ -150,6 +151,8 @@ their table styles and report one note per build when a requested style is skipp
 ### What tags promise
 
 The source pre-pass recognises pipe tables, including inside blockquotes. It keeps
+their quote markers and skips quoted code fences (3.34.519). A table that starts a
+list item keeps the list marker when its first row is edited (3.34.522). Grid tables use Pandoc's own syntax and span model, and the native
 their quote markers and skips quoted code fences (3.34.519). Grid tables use Pandoc's own syntax and span model, and the native
 tier reads the pipe-table tags and the attribute line as ordinary source text. A pipe table with tags for
 horizontal alignment and spans reaches later Lua filters as a Pandoc table with the spans already in its cells.

@@ -279,6 +279,19 @@ class Build(unittest.TestCase):
                 self.assertRegex(html, r'<td colspan="2"[^>]*vertical-align: middle[^>]*>value</td>')
                 self.assertNotIn("<pc", html)
 
+    def test_a_tagged_table_can_start_a_list_item(self):
+        for marker in ("- ", "12. ", "> - "):
+            with self.subTest(marker=marker):
+                continuation = ">   " if marker.startswith(">") else " " * len(marker)
+                body = (marker + "| &mc& Lead | << |\n" + continuation + "|---|---|\n"
+                        + continuation + "| First | Second |\n")
+                done, html = self.build(body, "html")
+                self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+                self.assertRegex(html, r"<li>\s*<table>")
+                self.assertRegex(html, r'<th colspan="2"[^>]*>Lead</th>')
+                self.assertIn("<td>First</td>", html)
+                self.assertIn("<td>Second</td>", html)
+
     def test_a_small_table_with_tags_keeps_its_natural_width(self):
         done, tex = self.build(self.TABLE)
         self.assertNotIn("real{", tex)

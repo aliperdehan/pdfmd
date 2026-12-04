@@ -1,5 +1,14 @@
 # Changelog — pdfmd.py
 
+## v3.34.522 — 2026-12-05
+
+Pre-edit state: commit `d3c7e455`. [tables] When a pipe table started a list item,
+the scan counted the marker as a header cell. Rewriting a tagged header moved the
+marker into the table or left a paragraph in its place. The scan keeps the marker
+as a source prefix when a separator follows at the item's indentation. The HTML
+regression covers bullets, ordered items and a list inside a quote in Pandoc 3.13
+and 3.1.3.
+
 ## v3.34.521 — 2026-12-05
 
 Pre-edit state: commit `453f0cb9`. [tables] NotebookLM boxes with a full-width title
