@@ -1,5 +1,11 @@
 # Changelog — pdfmd.py
 
+## v3.34.463d — 2026-12-04
+
+Pre-edit state: commit `6bd658cd`. Cover parts with picture embeds and wikilinks
+disabled. An existing note and the other inputs keep their bytes. HTML and DOCX
+preserve the literal text, and the build creates only the requested output.
+
 ## v3.34.463c — 2026-12-04
 
 Pre-edit state: commit `733e6c59`. Document how relative `--untrust` paths use the

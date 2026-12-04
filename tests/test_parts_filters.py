@@ -10,12 +10,14 @@ import tempfile
 import unittest
 import zipfile
 from pathlib import Path
+from xml.etree import ElementTree
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import isolation_support  # noqa: E402,F401
 
 ROOT = Path(__file__).resolve().parent.parent
 PANDOC = shutil.which("pandoc")
+PIXEL = base64.b64decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAAAAAA6fptVAAAACklEQVR4nGNgAAAAAgABSK+kcQAAAABJRU5ErkJggg==")
 
 
 @unittest.skipUnless(PANDOC, "needs Pandoc")
@@ -100,8 +102,7 @@ class PartsFilters(unittest.TestCase):
             config = folder / ".pdfmd" / "config.yaml"
             (folder / "report.md").write_text("Introduction.\n", encoding="utf-8")
             (folder / "parts" / "10-note.md").write_text("See [[Note|Alias]].\n\n![[Photo.PNG|an image]]\n", encoding="utf-8")
-            pixel = base64.b64decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAAAAAA6fptVAAAACklEQVR4nGNgAAAAAgABSK+kcQAAAABJRU5ErkJggg==")
-            (folder / "Photo.PNG").write_bytes(pixel)
+            (folder / "Photo.PNG").write_bytes(PIXEL)
 
             def build(writer, enabled):
                 state = "true" if enabled else "false"
@@ -119,7 +120,7 @@ class PartsFilters(unittest.TestCase):
             self.assertIn('src="Photo.PNG"', html)
             self.assertNotIn('href=', html)
             with zipfile.ZipFile(build("docx", True)) as archive:
-                self.assertTrue(any(archive.read(name) == pixel for name in archive.namelist() if name.startswith("word/media/")))
+                self.assertTrue(any(archive.read(name) == PIXEL for name in archive.namelist() if name.startswith("word/media/")))
             disabled = build("html", False).read_text(encoding="utf-8")
             # Pandoc 3.1.3 drops the exclamation mark before brackets that are not an image.
             plain = subprocess.run([PANDOC, "-f", "markdown", "-t", "html"],
@@ -128,6 +129,52 @@ class PartsFilters(unittest.TestCase):
             self.assertEqual(disabled, "<p>Introduction.</p>\n" + plain.stdout)
             self.assertNotIn("<img", disabled)
             self.assertNotIn("<a ", disabled)
+
+    def build_with_disabled_part_syntax(self, writer, *, existing_note=False):
+        scratch = tempfile.TemporaryDirectory()
+        self.addCleanup(scratch.cleanup)
+        folder = Path(scratch.name)
+        (folder / "parts").mkdir()
+        (folder / "report.md").write_text(
+            "---\npdfmd-options:\n  parts: auto\n  flavour: pandoc\n  office: {latex: off}\n"
+            "  flavour-overrides: {embeds: false, wikilinks: false}\n---\n\nIntroduction.\n", encoding="utf-8")
+        (folder / "parts" / "10-note.md").write_text(
+            "See [[Note|Alias]] and [[Missing Note]].\n\n![[Photo.PNG|an image]]\n",
+            encoding="utf-8")
+        (folder / "Photo.PNG").write_bytes(PIXEL)
+        if existing_note:
+            (folder / "Note.md").write_bytes(b"Existing note contents.\r\n")
+        before = {path: path.read_bytes() for path in folder.rglob("*") if path.is_file()}
+        output = folder / f"output.{writer}"
+        done = subprocess.run(
+            [sys.executable, str(ROOT / "scripts" / "pdfmd"), "report.md",
+             "--to", writer, "-o", output.name, "--no-stamp", "--no-backup"],
+            cwd=folder, capture_output=True, encoding="utf-8", timeout=60,
+        )
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.assertEqual({path for path in folder.rglob("*") if path.is_file()}, {*before, output})
+        self.assertEqual({path: path.read_bytes() for path in before}, before)
+        return output
+
+    def test_disabled_wikilinks_in_parts_preserve_an_existing_note(self):
+        html = self.build_with_disabled_part_syntax("html", existing_note=True).read_text(encoding="utf-8")
+        self.assertIn("See [[Note|Alias]] and [[Missing Note]].", html)
+        self.assertIn("[[Photo.PNG|an image]]", html)
+        self.assertNotIn("Existing note contents.", html)
+        self.assertNotIn("<a ", html)
+        self.assertNotIn("<img", html)
+
+    def test_disabled_wikilinks_and_embeds_in_docx_parts_remain_literal(self):
+        output = self.build_with_disabled_part_syntax("docx")
+        with zipfile.ZipFile(output) as archive:
+            document = ElementTree.fromstring(archive.read("word/document.xml"))
+            self.assertFalse(any(name.startswith("word/media/") for name in archive.namelist()))
+        word = {"w": "http://schemas.openxmlformats.org/wordprocessingml/2006/main"}
+        text = "".join(node.text or "" for node in document.findall(".//w:t", word))
+        self.assertIn("See [[Note|Alias]] and [[Missing Note]].", text)
+        self.assertIn("[[Photo.PNG|an image]]", text)
+        self.assertIsNone(document.find(".//w:hyperlink", word))
+        self.assertIsNone(document.find(".//w:drawing", word))
 
     def test_parts_receive_caption_and_linebreak_filters_with_scaffold_settings(self):
         for enabled in (True, False):
