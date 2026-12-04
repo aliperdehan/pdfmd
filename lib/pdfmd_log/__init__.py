@@ -263,7 +263,7 @@ def display_path(path: Path, up: int | None = None) -> str:
     if core.DISPLAY_ALIAS:                             # an ebook's Markdown in a scratch folder is shown as the book (v3.29.1)
         try:
             path = core.DISPLAY_ALIAS.get(path) or core.DISPLAY_ALIAS.get(path.resolve()) or path
-        except OSError:
+        except (OSError, RuntimeError):                # RuntimeError: a symlink loop before Python 3.13
             pass
     if core.SHOW_FULL_PATHS or core.PATH_STYLE == "full":
         return str(path)
@@ -272,16 +272,16 @@ def display_path(path: Path, up: int | None = None) -> str:
     # on Windows it can be in 8.3 short form (`RUNNER~1`) while the file's resolves to the long one.
     try:
         here = Path.cwd().resolve()
-    except OSError:
+    except (OSError, RuntimeError):
         here = Path.cwd()
     try:
         located = path.parent.resolve() / path.name
-    except OSError:
+    except (OSError, RuntimeError):
         return str(path)
     candidates = [located]
     try:
         candidates.append(path.resolve())
-    except OSError:
+    except (OSError, RuntimeError):                    # RuntimeError: a symlink loop before Python 3.13
         pass
     if core.PATH_STYLE != "home":
         for candidate in candidates:

@@ -1,5 +1,18 @@
 # Changelog — pdfmd.py
 
+## v3.34.501 — 2026-12-04
+
+Pre-edit state: commit `b210a818`. The first full CI run of the 3.34 line (run
+47375258660, branch `ci`) failed `test_project_styles`
+`test_missing_target_and_loop_fail_closed` on Python 3.9 and 3.10: `display_path`, which
+names a path in a message, called `Path.resolve()` and caught only `OSError`. Python
+before 3.13 raises `RuntimeError("Symlink loop")` for a symlink loop, so the refusal
+message of a looping template link (which names the link) escaped as an uncaught exception
+instead of the one-line refusal. All four `resolve()` calls of `display_path` now catch
+`RuntimeError` too. The regression builds a self-linking `loop.html` and expects it shown
+as written; it fails before on Python 3.10 and passes after on 3.10 and 3.14 (the loop is
+skipped on Windows, which needs a privilege to link). Not verified: Windows.
+
 ## v3.34.500a — 2026-12-04
 
 Pre-edit state: commit `786a95ca`. tests/test_setup_folder.py `test_a_folder_cannot_name_code`
