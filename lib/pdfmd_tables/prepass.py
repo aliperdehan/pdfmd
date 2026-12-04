@@ -35,8 +35,16 @@ def visible_lines(text: str, reader: str | None = None, *, loose_fences: bool = 
     from pdfmd_check.lint import blank_matches, mask_code
 
     prose = blank_matches(FRONT, text)
-    prose, _ = mask_code(prose, list_fences=True, raw_divs=reader_family(reader) == "gfm", loose_fences=loose_fences)
-    lines = blank_matches(LITERAL, prose).split("\n")
+    gfm = reader_family(reader) == "gfm"
+    prose, _ = mask_code(prose, list_fences=not gfm, container_fences=gfm, container_indents=gfm,
+                         raw_divs=gfm, loose_fences=loose_fences)
+    return mask_literal_lines(prose)
+
+
+def mask_literal_lines(text: str) -> list[str]:
+    from pdfmd_check.lint import blank_matches
+
+    lines = blank_matches(LITERAL, text).split("\n")
     csv_fence = 0
     for index, line in enumerate(lines):
         if csv_fence:
@@ -55,12 +63,12 @@ def pipe_contexts(text: str, reader: str | None):
 
     source = text.split("\n")
     visible = visible_lines(text, reader)
-    if ">" in text and ("```" in text or "~~~" in text):
+    gfm = reader_family(reader) == "gfm"
+    if not gfm and ">" in text and ("```" in text or "~~~" in text):
         fenced_lines = set()
         # The opening fence fixes the container. Deeper quote markers in
         # its body are literal and must be masked before splitting by depth.
-        mask_code(blank_matches(FRONT, text), container_fences=True, fenced_lines=fenced_lines,
-                  raw_divs=reader_family(reader) == "gfm")
+        mask_code(blank_matches(FRONT, text), container_fences=True, fenced_lines=fenced_lines)
         for number in fenced_lines:
             visible[number - 1] = ""
     containers = []
@@ -81,7 +89,12 @@ def pipe_contexts(text: str, reader: str | None):
         end = offset + len(quotes)
         lines = source[offset:end]
         masked = visible[offset:end]
-        if depth:
+        if depth and gfm:
+            lines = [line[len(prefix):] for line, prefix in zip(lines, quotes)]
+            # The code mask already followed the full container, even if it
+            # opened on a line in the preceding group.
+            masked = mask_literal_lines("\n".join(line[len(prefix):] for line, prefix in zip(masked, quotes)))
+        elif depth:
             lines = [line[len(prefix):] for line, prefix in zip(lines, quotes)]
             # The ordinary mask keeps surrounding literal blocks blank. Mask
             # again inside a quote, where fences and raw blocks start after >.

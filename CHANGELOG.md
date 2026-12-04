@@ -1,5 +1,15 @@
 # Changelog — pdfmd.py
 
+## v3.34.513 — 2026-12-04
+
+Pre-edit state: commit `2c49f501`. [tables] The GFM table mask treated excess
+padding after a list marker as the start of another list, and rewrote a pipe separator
+in indented code. A raw div in a quote started by a list item could also hide the table
+after the div. Follow quote and list containers before masking the div or an indented
+code block, and scan chains of markers by offset to avoid repeatedly copying suffixes.
+The regression fixtures compare the scanner with Pandoc 3.13 and 3.1.3, including LF,
+CRLF and nested quotes.
+
 ## v3.34.512b — 2026-12-04
 
 Pre-edit state: commit `8c13accd`. The first full CI run of the 3.34 line (run 47375258660)

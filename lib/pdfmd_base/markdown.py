@@ -4,8 +4,8 @@ from __future__ import annotations
 import re
 
 
-LIST_MARKER_RE = re.compile(r"^ {0,3}(?:[-+*]|([0-9]+)[.)]) +")
-QUOTE_MARKER_RE = re.compile(r"^ {0,3}> ?")
+LIST_MARKER_RE = re.compile(r" {0,3}(?:[-+*]|([0-9]+)[.)]) +")
+QUOTE_MARKER_RE = re.compile(r" {0,3}> ?")
 ATX_START_RE = re.compile(r"^ {0,3}#{1,6}(?:[ \t]|$)")
 FENCE_RE = re.compile(r"^( {0,3})(`{3,}|~{3,})(.*)$")
 FRONT_BLOCK_RE = re.compile(r"(?ms)\A\ufeff?(?:[ \t]*\n)*(?:---[ \t]*\n(?=[ \t]*\S).*?^(?:---|\.\.\.)"
@@ -24,41 +24,50 @@ def escaped_opener(text: str, start: int) -> bool:
 
 def continue_containers(line: str, containers: list[int | None]) -> tuple[str, int]:
     """Consume the quote markers and list indentation continued from the preceding line."""
+    position = 0
+    end = len(line.rstrip())
     for index, width in enumerate(containers):
         if width is None:
-            quote = QUOTE_MARKER_RE.match(line)
+            quote = QUOTE_MARKER_RE.match(line, position)
             if quote is None:
-                return line, index
-            line = line[quote.end():]
-        elif line.startswith(" " * width) or not line.strip():
-            line = line[width:]
+                return line[position:], index
+            position = quote.end()
+        elif position >= end or line.startswith(" " * width, position):
+            position += width
         else:
-            return line, index
-    return line, len(containers)
+            return line[position:], index
+    return line[position:], len(containers)
 
 
 def open_containers(line: str, containers: list[int | None], *, paragraph_open: bool) -> str:
     """Follow new quote and list markers to the line's content."""
-    while line:
-        if quote := QUOTE_MARKER_RE.match(line):
+    position = 0
+    # Only a suffix made from one rule character can be a thematic break.
+    # Find that suffix once so a long chain of markers is scanned in linear time.
+    rule_text = line.rstrip(" \r")
+    rule = rule_text[-1:]
+    rule_start = len(rule_text.rstrip(" " + rule)) if rule in ("-", "*", "_") else len(line)
+    end = len(line.rstrip())
+    while position < len(line):
+        if quote := QUOTE_MARKER_RE.match(line, position):
             containers.append(None)
-            line = line[quote.end():]
+            position = quote.end()
             paragraph_open = False
-        elif THEMATIC_BREAK_RE.fullmatch(line.lstrip(" ").rstrip("\r")):
+        elif position >= rule_start and THEMATIC_BREAK_RE.fullmatch(line[position:].lstrip(" ").rstrip("\r")):
             break
-        elif item := LIST_MARKER_RE.match(line):
+        elif item := LIST_MARKER_RE.match(line, position):
             ordinal = item[1]
             if paragraph_open and (ordinal is not None and ordinal.lstrip("0") != "1"
-                                   or not line[item.end():].strip()):
+                                   or item.end() >= end):
                 break
             paragraph_open = False
-            padding = item.end() - len(item[0].rstrip(" "))
-            width = item.end() - (padding - 1 if padding > 4 else 0)
-            containers.append(width)
-            line = line[width:]
+            padding = len(item[0]) - len(item[0].rstrip(" "))
+            next_position = item.end() - (padding - 1 if padding > 4 else 0)
+            containers.append(next_position - position)
+            position = next_position
         else:
             break
-    return line
+    return line[position:]
 
 
 def container_lines(lines):

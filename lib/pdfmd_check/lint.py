@@ -346,12 +346,12 @@ def mask_code(body: str, *, list_fences: bool = False, container_fences: bool = 
                     list_indents.pop()
                 if list_fences and list_indents:
                     margin = list_indents[-1]
-                while marker := LIST_MARKER_RE.match(expanded[margin:]):
+                while marker := LIST_MARKER_RE.match(expanded, margin):
                     if not list_fences:
                         list_indents.clear()
                         list_indents.append(marker.end())
                         break
-                    margin += marker.end()
+                    margin = marker.end()
                     list_indents.append(margin)
                 if margin:
                     content = expanded[margin:]
@@ -359,6 +359,7 @@ def mask_code(body: str, *, list_fences: bool = False, container_fences: bool = 
                 flush()
                 if not in_comment:
                     raw_div_margin = margin
+                    container_paragraph = False
                     out.append(blank(line))
                     continue
             after_blank = number == 1 or not lines[number - 2].strip()

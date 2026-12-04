@@ -290,6 +290,43 @@ class Writers(unittest.TestCase):
                 self.assertIn("~~~", html)
                 self.assertEqual(len(self.proportions(html, "html")), 1)
 
+    def test_list_padding_keeps_raw_div_spellings_inside_indented_code(self):
+        sys.path.insert(0, str(ROOT / "lib"))
+        self.addCleanup(sys.path.pop, 0)
+        from pdfmd_tables.prepass import normalise_separators
+
+        for newline in ("\n", "\r\n"):
+            for prefix in ("", "> > "):
+                text = newline.join(prefix + line for line in (
+                    "-     - <div>", "        ~~~", "        </div>", "",
+                    "        | A | B |", "        |---|===|", "        | a | b |")) + newline
+                for reader in ("markdown", "gfm"):
+                    with self.subTest(newline=newline, prefix=prefix, reader=reader):
+                        native = subprocess.run(["pandoc", "-f", reader, "-t", "native"], input=text,
+                                                capture_output=True, encoding="utf-8", check=True).stdout
+                        self.assertEqual(native.count("CodeBlock"), 1, native)
+                        self.assertIn("|---|===|", native)
+                        self.assertEqual(normalise_separators(text, reader=reader), (text, []))
+
+    def test_raw_div_in_a_quote_opened_by_a_list_item_keeps_the_table_visible(self):
+        sys.path.insert(0, str(ROOT / "lib"))
+        self.addCleanup(sys.path.pop, 0)
+        from pdfmd_tables.prepass import repair_pipe_tables
+
+        for newline in ("\n", "\r\n"):
+            for quote in ("> ", "> > "):
+                text = "- " + quote + "<div>" + newline + newline.join(
+                    "  " + quote + line for line in
+                    ("~~~", "</div>", "", "| A | B |", "|---|---|", "| a | b | extra |")) + newline
+                with self.subTest(newline=newline, quote=quote):
+                    native = subprocess.run(["pandoc", "-f", "gfm", "-t", "native"], input=text,
+                                            capture_output=True, encoding="utf-8", check=True).stdout
+                    self.assertIn('RawBlock (Format "html")', native)
+                    self.assertIn("Table", native)
+                    fixed, notices = repair_pipe_tables(text, "header", reader="gfm")
+                    self.assertEqual([notice[:2] for notice in notices], [(7, "table-mismatch")])
+                    self.assertEqual(fixed.replace("\r\n", "\n").splitlines()[-1], "  " + quote + "| a | b |")
+
     def test_masks_a_nested_list_fence_with_blank_lines(self):
         literal = [spelling for spelling, _ in SPELLINGS]
         code = "\n\n".join(f"        | Raw | Code |\n        {spelling}" for spelling in literal)
