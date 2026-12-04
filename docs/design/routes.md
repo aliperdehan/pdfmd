@@ -1,6 +1,6 @@
 # Design: output routes, engines and pictures (draft 1, public-safe body)
-True as of pdfmd 3.34.507 (2026-12-04; protected agent picture publication).
-True as of pdfmd 3.34.504 (2026-12-04; preserve standalone PDF target-list dispatch).
+True as of pdfmd 3.34.510 (2026-12-04; protected agent picture publication).
+True as of pdfmd 3.34.507 (2026-12-04; preserve standalone PDF target-list dispatch).
 True as of pdfmd 3.34.492 (2026-12-04; project Office profile permissions).
 True as of pdfmd 3.34.484 (2026-12-04; permission for named Office profiles).
 True as of pdfmd 3.34.473 (2026-12-04; profile output and engine checks).

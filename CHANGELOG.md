@@ -1,5 +1,12 @@
 # Changelog — pdfmd.py
 
+## v3.34.512a — 2026-12-04
+
+Pre-edit state: the dr38 landing. The branch was written against 3.34.499 and landed as
+3.34.503 to 3.34.512; ten "True as of pdfmd" stamps in the design files still named the
+numbers of the branch. They now name the versions the changes carry on `main`. No shipped
+code changed.
+
 ## v3.34.512 — 2026-12-04
 
 Pre-edit state: commit `0d27bca8`. Opt-in rst could rewrite roles in literal

@@ -1,9 +1,9 @@
 # Design: trust and security (draft 1, public-safe body)
 True as of pdfmd 3.34.510 (2026-12-04; layered LaTeX package values).
-True as of pdfmd 3.34.509 (2026-12-04; Eisvogel's local-template probe checks presence).
-True as of pdfmd 3.34.508 (2026-12-04; verify converted-image maps).
-True as of pdfmd 3.34.505 (2026-12-04; the template preflight checks later partials after a load error).
-True as of pdfmd 3.34.503 (2026-12-04; shared CSV path approval and sheet-map validation).
+True as of pdfmd 3.34.512 (2026-12-04; Eisvogel's local-template probe checks presence).
+True as of pdfmd 3.34.511 (2026-12-04; verify converted-image maps).
+True as of pdfmd 3.34.508 (2026-12-04; the template preflight checks later partials after a load error).
+True as of pdfmd 3.34.506 (2026-12-04; shared CSV path approval and sheet-map validation).
 True as of pdfmd 3.34.498 (2026-12-04; bundle paths for extensionless graphics).
 True as of pdfmd 3.34.495 (2026-12-04; decoded restore budgets and manifest validation).
 True as of pdfmd 3.34.494 (2026-12-04; cache record checks at each write or prune).

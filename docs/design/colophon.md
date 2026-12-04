@@ -1,5 +1,5 @@
 # Design: Colophon, the GUI, its API and what is planned around it (draft 1, public-safe body)
-True as of pdfmd 3.34.506 (2026-12-04; Studio ranks the content it checked).
+True as of pdfmd 3.34.509 (2026-12-04; Studio ranks the content it checked).
 True as of pdfmd 3.34.477 (2026-12-04; Studio origin and restart budget).
 True as of pdfmd 3.34.476 (2026-12-04; Studio ranking candidate checks).
 True as of pdfmd 3.34.461 (2026-12-04; older Pandoc titleless preview).

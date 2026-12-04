@@ -1,6 +1,6 @@
 # Design: pdfmd for agents and the one result format (draft 1, public-safe body)
-True as of pdfmd 3.34.507 (2026-12-04; guarded picture destinations).
-True as of pdfmd 3.34.504 (2026-12-04; ODT validation and fixed TeX writer planning).
+True as of pdfmd 3.34.510 (2026-12-04; guarded picture destinations).
+True as of pdfmd 3.34.507 (2026-12-04; ODT validation and fixed TeX writer planning).
 True as of pdfmd 3.34.494 (2026-12-04; cache record checks at each write or prune).
 True as of pdfmd 3.34.474 (2026-12-04; build record cache confinement).
 True as of pdfmd 3.34.473 (2026-12-04; profile output and engine checks).

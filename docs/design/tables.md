@@ -1,5 +1,5 @@
 # Design: tables (PILOT, third version)
-True as of pdfmd 3.34.503 (2026-12-04; shared CSV path approval and sheet-map validation).
+True as of pdfmd 3.34.506 (2026-12-04; shared CSV path approval and sheet-map validation).
 True as of pdfmd 3.34.497 (2026-12-04; raw GFM divs at the start of nested list items).
 True as of pdfmd 3.34.491 (2026-12-04; a rejected measurement pass falls back to count).
 True as of pdfmd 3.34.486 (2026-12-04; checked header copies in measurement).
