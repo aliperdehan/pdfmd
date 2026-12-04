@@ -1,6 +1,22 @@
 # Changelog — pdfmd.py
 
-## v3.34.501 — 2026-12-04
+## v3.34.502 — 2026-12-04
+
+Pre-edit state: commit `ded757fe`. The same CI run failed `test_office_latex`
+`test_project_package_and_automatic_profile_require_permission` on both Pandoc jobs: the
+refusal hint ("Allow this time with ...") named another command's arguments,
+`/tmp/.../doc.md --doctor --json -e inkmd --kit sample --no-auto
+metadata`. Every run exports its own command line in `PDFMD_COMMAND_LINE` for the hints
+and for batch workers (a parent's value wins), and with `setdefault` the FIRST in-process
+run set it for good: a later run in the same process (the Python API, a test run that
+calls pdfmd.main in the one process of `unittest discover`, as CI does) and every child it
+started inherited the first run's command line. A real command line never showed it (one
+process, one run), which is why the module alone passed locally. `export_command_line` now
+sets the variable only when none is set and removes what it set when the command ends; a
+parent's value is kept and left alone. Tests (tests/test_command_line_export.py, three
+cases) fail before and pass after. Not verified: a `-j` batch worker that outlives its
+parent (not possible by design).
+
 
 Pre-edit state: commit `b210a818`. The first full CI run of the 3.34 line (run
 47375258660, branch `ci`) failed `test_project_styles`

@@ -110,6 +110,18 @@ def _run_command(argv, excerpts) -> None:
         _run_main(tools, document_tools, argv, excerpts)
 
 
+def export_command_line(tools, argv) -> None:
+    """Tell child pdfmd processes and the permission hints which command the user typed.
+
+    A parent's value wins (a batch worker keeps the command of the run that started it). A value set here is
+    removed when the command ends, so a second run in the same process (the Python API, a test run) does not
+    inherit the first one's command line.
+    """
+    if "PDFMD_COMMAND_LINE" not in os.environ:
+        os.environ["PDFMD_COMMAND_LINE"] = shlex.join(argv)
+        tools.callback(os.environ.pop, "PDFMD_COMMAND_LINE", None)
+
+
 def _run_main(tools, document_tools, argv, excerpts) -> None:
     parser, hidden = command_line_parser()
     from pdfmd_args import normalise_metadata_options, normalise_style_options
@@ -360,7 +372,7 @@ def _run_main(tools, document_tools, argv, excerpts) -> None:
     core.BUILD_LOG_CLI = (args.build_log or "off") if agent else args.build_log
     if args.build_log:
         os.environ["PDFMD_BUILD_LOG"] = args.build_log
-    os.environ.setdefault("PDFMD_COMMAND_LINE", shlex.join(sys.argv[1:]))
+    export_command_line(tools, sys.argv[1:])
     if args.build_time is not None:
         os.environ["PDFMD_BUILD_TIME"] = "1" if args.build_time else "0"
     if args.time_format:
