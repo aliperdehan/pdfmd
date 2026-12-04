@@ -160,6 +160,7 @@ class Hidden(unittest.TestCase):
         for text, expected in (
             ("> ::: hide :::\n> Secret\nLazy secret\n\nPublic\n", "\nPublic\n"),
             ("> ::: hide\n> Secret\n>\nPublic\n", "Public\n"),
+            ("> ::: hide\n> Secret\n>     [aside]{.hide}\nLazy secret\n\nPublic\n", "\nPublic\n"),
             ("> ::: hide\n> Secret\nPublic\n", ""),
             ('> ::: hide\n> Secret\n# Public\n', '# Public\n'),
             ('> ::: hide\n> Secret\n~~~\nPublic\n~~~\n', '~~~\nPublic\n~~~\n'),
@@ -173,8 +174,29 @@ class Hidden(unittest.TestCase):
             ("> ::: hide :::\n> Secret\n\n::: note\nPublic\n:::\n",
              "\n::: note\nPublic\n:::\n"),
         ):
-            with self.subTest(text=text):
-                self.assertEqual(strip_hidden(text), expected)
+            for newline in ("\n", "\r\n"):
+                with self.subTest(text=text, newline=newline):
+                    self.assertEqual(strip_hidden(text.replace("\n", newline)), expected.replace("\n", newline))
+
+    @unittest.skipUnless(shutil.which("pandoc"), "needs Pandoc")
+    def test_quoted_paragraph_continuations_are_not_indented_code(self):
+        from pdfmd_filters.hidden import strip_hidden
+
+        for prefix, newline in ((">", "\n"), ("> >", "\r\n")):
+            with self.subTest(prefix=prefix, newline=newline):
+                prose = (f"{prefix} Paragraph\n{prefix}     [aside]{{.hide}}\n"
+                         f"{prefix}\n{prefix}     [literal]{{.hide}}\n").replace("\n", newline)
+                native = subprocess.run(["pandoc", "-f", "markdown", "-t", "native"], input=prose,
+                                        capture_output=True, encoding="utf-8", check=True).stdout
+                self.assertIn('Span ( "" , [ "hide" ] , [] ) [ Str "aside" ]', native)
+                self.assertIn('CodeBlock ( "" , [] , [] ) "[literal]{.hide}"', native)
+                self.assertEqual(strip_hidden(prose), prose.replace("[aside]{.hide}", ""))
+
+    def test_hidden_source_preserves_raw_crlf_front_matter(self):
+        from pdfmd_filters.hidden import strip_hidden
+
+        front = "---\r\ntitle: '[public]{.hide}'\r\n...\r\n\r\n"
+        self.assertEqual(strip_hidden(front + "Body [secret]{.hide}.\r\n"), front + "Body .\r\n")
 
     def test_quoted_hide_ignores_a_closer_in_fenced_code(self):
         from pdfmd_filters.hidden import strip_hidden

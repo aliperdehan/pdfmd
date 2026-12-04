@@ -1,7 +1,5 @@
 # Design: flavours and extra syntax (draft 1, public-safe body)
-True as of pdfmd 3.34.469 (2026-12-04; user preset Lua reader paths).
-True as of pdfmd 3.34.468 (2026-12-04; note embed limits).
-True as of pdfmd 3.34.452 (2026-12-04).
+True as of pdfmd 3.34.481 (2026-12-04; Preserve quoted prose and CRLF front matter in source stripping).
 True as of pdfmd 3.34.419 (2026-12-03; Respect literal comment delimiters in source scans).
 True as of pdfmd 3.34.354 (2026-12-03; deep dialect fence masking).
 True as of pdfmd 3.34.352 (2026-12-03; Obsidian code after fences).
@@ -68,7 +66,9 @@ Patch report history records the reader on the final Pandoc command, including c
   Markdown detection or transformation, build routes and `--check` (D207 #37). Filters and macros
   do not see its text. `show-comments` and `show-hidden` leave it blank.
 
-Four spaces of indentation after the quote prefix protect literal hide div markers and spans.
+Four spaces of indentation after the quote prefix protect literal hide div markers and spans in
+indented code. The same indentation continues an open paragraph, where hide spans stay active.
+The source stripper preserves front matter with LF or CRLF line endings.
 Deep dialect detection treats an escaped display-maths delimiter as literal, so it can still see a subsequent quoted fence.
 Source stripping preserves an escaped HTML comment opener and keeps pdfmd's structural markers.
 

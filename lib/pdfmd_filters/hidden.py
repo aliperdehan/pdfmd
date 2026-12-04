@@ -75,8 +75,10 @@ def ranges(text, *, comment_blocks=False):
                     and THEMATIC_BREAK_RE.fullmatch(block.lstrip(" "))
                     or open_containers(block, [], paragraph_open=True) != block):
                 depth = lazy_depth
-        continuation = (content and not block_content.startswith("    ")
-                        and not DIV.fullmatch(content) and not PARAGRAPH_BOUNDARY_RE.match(content))
+        if block_content.startswith("    "):
+            continuation = bool(content and markers == depth == lazy_depth)
+        else:
+            continuation = bool(content and not DIV.fullmatch(content) and not PARAGRAPH_BOUNDARY_RE.match(content))
         lazy_depth = depth if continuation and number not in fenced_lines else 0
         while stack and stack[-1][2] > depth:
             opening, hidden, _ = stack.pop()

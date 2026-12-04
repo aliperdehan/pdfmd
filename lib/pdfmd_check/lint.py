@@ -317,6 +317,7 @@ def mask_code(body: str, *, list_fences: bool = False, container_fences: bool = 
         margin = 0
         content = line
         if not in_comment:
+            quoted_code = False
             if indented_code and not nonblank:
                 out.append(line)
                 continue
@@ -327,7 +328,13 @@ def mask_code(body: str, *, list_fences: bool = False, container_fences: bool = 
                 del containers[continued:]
                 content = open_containers(relative, containers, paragraph_open=container_paragraph and same_container)
                 trimmed = content.strip()
-                container_paragraph = bool(trimmed and not PARAGRAPH_BOUNDARY_RE.match(trimmed))
+                quoted_indent = None in containers and content.startswith("    ")
+                if quoted_indent:
+                    # Indented code cannot interrupt a paragraph in the same quote.
+                    quoted_code = not (container_paragraph and same_container and continued == len(containers))
+                    container_paragraph = bool(trimmed and not quoted_code)
+                else:
+                    container_paragraph = bool(trimmed and not PARAGRAPH_BOUNDARY_RE.match(trimmed))
             else:
                 while nonblank and list_indents and indent < list_indents[-1]:
                     list_indents.pop()
@@ -348,7 +355,6 @@ def mask_code(body: str, *, list_fences: bool = False, container_fences: bool = 
                     out.append(blank(line))
                     continue
             after_blank = number == 1 or not lines[number - 2].strip()
-            quoted_code = container_fences and None in containers and content.startswith("    ")
             if quoted_code or (indented_code or (after_blank and indent >= 4 and not (list_indents or containers))) and nonblank:
                 flush()
                 indented_code = not quoted_code

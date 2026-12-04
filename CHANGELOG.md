@@ -1,5 +1,14 @@
 # Changelog — pdfmd.py
 
+## v3.34.481 — 2026-12-04
+
+Pre-edit state: commit `dbefc0cd`. A four-space line after prose in the same quote
+continues the paragraph, but the source scanner masked it as code and left hidden spans
+behind. Keep the paragraph open across its continuation, including inside an unclosed
+hide div. Use the shared front matter matcher so CRLF source stripping preserves
+metadata. Regressions failed before and pass with Pandoc 3.13 and 3.1.3; indented code
+after a quoted blank still keeps literal spans.
+
 ## v3.34.480 — 2026-12-04
 
 Pre-edit state: commit `eb79b27a`. [kits] Package `latex-keys` read only the source's

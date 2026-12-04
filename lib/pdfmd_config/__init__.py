@@ -70,14 +70,14 @@ def scalar_text(value) -> str:
 
 def split_front_matter(text: str) -> tuple[dict, str]:
     """(front-matter mapping, body). {} when there is none or it will not parse."""
-    match = re.match(r"^---[ \t]*\n(.*?)\n(?:---|\.\.\.)[ \t]*(?:\n|$)", text, re.DOTALL)
+    match = core.LEADING_FRONT_MATTER_RE.match(text)
     if not match:
         return {}, text
     body = text[match.end():]
     if core.yaml is None:
         return {}, body
     try:
-        data = safe_load_settings(core.yaml, match.group(1))
+        data = safe_load_settings(core.yaml, match["yaml"])
     except core.yaml.YAMLError:
         return {}, body
     return (data if isinstance(data, dict) else {}), body
