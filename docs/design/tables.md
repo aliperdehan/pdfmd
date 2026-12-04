@@ -1,4 +1,6 @@
 # Design: tables (PILOT, third version)
+True as of pdfmd 3.34.497 (2026-12-04; raw GFM divs at the start of nested list items).
+True as of pdfmd 3.34.491 (2026-12-04; CSV path permission and sheet-map validation).
 True as of pdfmd 3.34.491 (2026-12-04; a rejected measurement pass falls back to count).
 True as of pdfmd 3.34.486 (2026-12-04; checked header copies in measurement).
 True as of pdfmd 3.34.485 (2026-12-04; Pandoc spreadsheet path checks).
@@ -45,7 +47,7 @@ All work on an in-memory COPY of the assembled text, never the file; they skip c
 - "Looks like a table but was not read as one": a detector (>= 2 consecutive pipe lines, or a separator-like line) with the reason (header 3 / separator 2, a `+` separator, gfm does not read grid tables), also in `--check` (`table-unparsed`, `table-mismatch`), with inline check ignores respected. Silent failure was the author's complaint. [exists]
   `--check` honours a directive above a pipe-table header even when `table-unparsed` is reported on the separator (3.34.347). Code examples and Markdown-escaped openers keep directives literal.
   Quoted fences protect pipe rows throughout the fence, including across lines with extra literal quote markers.
-  A fence spelling in a GFM raw HTML div stays literal through the next container-relative blank.
+  A fence spelling in a GFM raw HTML div stays literal through the next container-relative blank, including at the start of a nested list item.
 - ASCII "grid" tables with no inner `+` (what NotebookLM-style tools write) are repaired into pipe tables: `table-ascii: repair|note|off`, default `repair` with a WARN (3.31.47). Valid grid tables are left alone EXCEPT the MySQL-shaped case (a valid grid table whose first cell is empty is rewritten under a conservative exception, 3.31.48; re-audit 2026-12-02). Rows = cell lines joined with a space; first row = header; a differing cell count follows `table-repair` rules. [exists]
 - `--extract-tables` (to `.csv` blocks), `--expand-tables`, `--fix-tables` (writes the normalised source, backup folder, `--dry-run` diff, VS Code task "pdfmd: fix tables"). [exists]
 - Cell tags have their own pre-pass (celltags.py), see section 6.

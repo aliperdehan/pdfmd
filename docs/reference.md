@@ -2629,7 +2629,7 @@ On the line directly below a pipe-table header, pdfmd normalises separator spell
 the source line number. En dashes become two hyphens and em dashes three. Minus signs, figure dashes, Unicode
 hyphens and non-breaking hyphens become single hyphens. `=` becomes `-`, `+` becomes `|` and `: - :` becomes
 `:-:`. Grid tables, code (including fences inside lists and quotes), comments, YAML, raw blocks, maths and `.csv` div
-data are left alone. GFM treats HTML div blocks as raw up to a blank line. A literal fence marker in such
+data are left alone. GFM treats HTML div blocks as raw up to a blank line, including at the start of a nested list item. A literal fence marker in such
 a block leaves ASCII table repair active after the block ends. The Markdown reader can parse
 tables inside a div, so separator normalisation applies to those tables.
 Builds and `--check` warn with `table-unparsed` when the source resembles a table the reader cannot read as

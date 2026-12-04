@@ -1,5 +1,12 @@
 # Changelog — pdfmd.py
 
+## v3.34.497 — 2026-12-04
+
+Pre-edit state: commit `c2f87542`. [tables] A GFM raw div starting a nested list item
+could hide the following table from repair when the div contained a literal fence
+marker. Follow all the list markers on the opening line before checking for the div.
+The checkout fixtures exercise nested bullet and ordered-item forms.
+
 ## v3.34.496 — 2026-12-04
 
 Pre-edit state: commit `e5bc3e7e`. The hidden-source scan accepted an under-marked

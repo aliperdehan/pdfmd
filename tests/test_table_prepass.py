@@ -279,6 +279,17 @@ class Writers(unittest.TestCase):
                 self.assertIn("WARN  table-repair: doc.md, line 7: cut the row from 3 cells to 2", result.stdout)
                 self.assertEqual(len(self.proportions(html, "html")), 1)
 
+    def test_raw_div_at_the_start_of_a_nested_list_item_keeps_the_next_table_visible(self):
+        for marker in ("- - ", "1. - "):
+            with self.subTest(marker=marker):
+                indent = " " * len(marker)
+                text = marker + "<div>\n" + "\n".join(indent + line if line else "" for line in (
+                    "~~~", "</div>", "", "| A | B |", "|---|---|", "| a | b | extra |", ""))
+                result, html = self.build(text, "gfm", "html", "--table-repair", "header")
+                self.assertIn("line 7: cut the row from 3 cells to 2", result.stdout)
+                self.assertIn("~~~", html)
+                self.assertEqual(len(self.proportions(html, "html")), 1)
+
     def test_masks_a_nested_list_fence_with_blank_lines(self):
         literal = [spelling for spelling, _ in SPELLINGS]
         code = "\n\n".join(f"        | Raw | Code |\n        {spelling}" for spelling in literal)
