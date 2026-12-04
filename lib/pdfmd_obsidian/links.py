@@ -182,9 +182,14 @@ class Links:
                 self.headings = _read_headings(self.texts, self.reader)
             return self.headings[index].get(key)
         if note not in self.external:
+            api = core.load_package("pdfmd_serve.core")
+            root = (core.vault_root(self.sources[0]) or self.sources[0].parent).resolve()
             try:
+                note, _ = api.project_path(root, str(note))
+                if not note.is_file():
+                    return None
                 raw = note.read_text(encoding="utf-8-sig")
-            except (OSError, UnicodeError):
+            except (api.ApiError, OSError, RuntimeError, ValueError):
                 return None
             from pdfmd_reader.controls import repair_controls
             metadata = core.scaffold_metadata_files(note, None)

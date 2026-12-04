@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import re
+import sys
 
 from pdfmd_base import core
 
@@ -118,7 +119,7 @@ def show_hidden(source, metadata_files=()):
     return core.option_flag(value) is True
 
 
-def ranges(text, *, comment_blocks=False):
+def ranges(text, *, comment_blocks=False, unclosed=None):
     """Source intervals of plain hidden divs/spans, excluding code and front matter.
 
     Keep source offsets (and hence the spelling of everything outside a removed
@@ -177,18 +178,31 @@ def ranges(text, *, comment_blocks=False):
             continuation = bool(content and not DIV.fullmatch(content) and not PARAGRAPH_BOUNDARY_RE.match(content))
         lazy_depth = depth if continuation and number not in fenced_lines else 0
         while stack and stack[-1][2] > depth:
-            opening, hidden, _ = stack.pop()
+            opening, hidden, _, _ = stack.pop()
             if hidden:
                 found.append((opening, start))
         if markers != depth or line[:prefix.end()] != raw[:prefix.end()]:
             continue
-        match = DIV.fullmatch(line[prefix.end():].rstrip("\r"))
+        block = line[prefix.end():].rstrip("\r")
+        list_column = 0
+        if comment_blocks:
+            block = block.expandtabs(4)
+            while stack and stack[-1][3] and block.strip() and not block.startswith(" " * stack[-1][3]):
+                opening, hidden, _, _ = stack.pop()
+                if hidden:
+                    found.append((opening, start))
+            list_column = stack[-1][3] if stack and stack[-1][2] == depth else 0
+            block = block[list_column:]
+            relative = open_containers(block, [], paragraph_open=False)
+            list_column += len(block) - len(relative)
+            block = relative
+        match = DIV.fullmatch(block)
         if not match:
             continue
         attrs = match[2].strip()
         if not attrs:
-            if stack and stack[-1][2] == depth:
-                opening, hidden, _ = stack.pop()
+            if stack and stack[-1][2:] == (depth, list_column):
+                opening, hidden, _, _ = stack.pop()
                 if hidden:
                     found.append((opening, min(line_start, len(text))))
             continue
@@ -200,10 +214,12 @@ def ranges(text, *, comment_blocks=False):
             plain = attrs == "comment"
         else:
             plain = attrs == "hide" or "hide" in classes and "calc" not in classes
-        stack.append((start, plain, depth))
-    for start, hidden, _ in stack:  # Pandoc closes an unclosed fenced div at EOF
+        stack.append((start, plain, depth, list_column))
+    for start, hidden, _, _ in stack:  # Pandoc closes an unclosed fenced div at EOF
         if hidden:
             found.append((start, len(text)))
+            if unclosed is not None:
+                unclosed.append(text.count("\n", 0, start) + 1)
     if not comment_blocks:
         found.extend((offset + start, offset + end) for start, close, end in spans(masked))
     merged = []
@@ -249,10 +265,20 @@ def strip_hidden(text):
     return text
 
 
-def mask_comment_blocks(text):
+def mask_comment_blocks(text, source=None):
     """Make inert comments blank before readers run, retaining line numbers and offsets."""
-    for start, end in reversed(ranges(text, comment_blocks=True)):
+    unclosed = []
+    for start, end in reversed(ranges(text, comment_blocks=True, unclosed=unclosed)):
         text = text[:start] + re.sub(r"[^\r\n]", " ", text[start:end]) + text[end:]
+    if source is not None:
+        for line in unclosed:
+            key = f"comment-block-unclosed:{source.resolve()}:{line}"
+            if key not in core._FLAVOUR_TOLD:
+                core._FLAVOUR_TOLD.add(key)
+                emit("warning", "comment-block-unclosed",
+                     f"WARN  {core.display_path(source)}:{line}: comment-block-unclosed: "
+                     "unclosed ::: comment; blanked through the end of the source",
+                     file=sys.stderr, source=source, line=line)
     return text
 
 

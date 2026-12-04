@@ -140,7 +140,8 @@ def image_filter_args(no_auto: list[str] | None, sources: list[Path], metadata_f
         return str(pdf) if pdf is not None else None
 
     for source in sources:
-        for reference in pdfmd_images.find_references(core.read_text_best_effort(source)):
+        text = core.block_comment_source(core.read_text_best_effort(source), source, metadata_files)
+        for reference in pdfmd_images.find_references(text):
             if format == "png" and reference.kind != "markdown":
                 continue
             raw_graphics = raw_graphics or reference.kind != "markdown"

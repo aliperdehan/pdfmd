@@ -103,7 +103,8 @@ def ansi_without_pandoc(md_path: Path, output: Path, metadata_files=()) -> "tupl
         from pdfmd_ansi.native import from_markdown
         from pdfmd_cite.numbered import native_text_for
 
-        source = native_text_for(core.read_text_best_effort(md_path), md_path, metadata_files)
+        source = core.block_comment_source(core.read_text_best_effort(md_path), md_path, metadata_files)
+        source = native_text_for(source, md_path, metadata_files)
         source = core.deferred("pdfmd_filters.hidden", "native_text")(source, md_path, metadata_files)
         text, _ = ansi_document_text(from_markdown(source))
     except (OSError, ImportError, ValueError) as error:

@@ -284,7 +284,7 @@ def block_comment_source(text: str, path: Path, metadata_files=()) -> str:
     """Blank the opt-in inert blocks before any further Markdown reading."""
     if ":::" in text and "comment" in text and core.option_flag(
             core.first_pdfmd_option(path, list(metadata_files), "comment-blocks")) is True:
-        return core.deferred("pdfmd_filters.hidden", "mask_comment_blocks")(text)
+        return core.deferred("pdfmd_filters.hidden", "mask_comment_blocks")(text, path)
     return text
 
 
@@ -332,7 +332,10 @@ def markup_filter_args(sources: Path | list[Path], metadata_files: list[Path], *
         core.pdfmd_lua_missing()
         return fit
     shipped = pdfmd_lua.path("markup")
-    return fit + (["-M", "pdfmd-markup=" + ",".join(kinds), "--lua-filter", str(shipped)] if shipped is not None else [])
+    if shipped is None:
+        return fit
+    mkdocs = ["-V", "pdfmd-mkdocs-callouts=true"] if flavour_base(files[0], metadata_files) == "mkdocs" else []
+    return [*fit, *mkdocs, "-M", "pdfmd-markup=" + ",".join(kinds), "--lua-filter", str(shipped)]
 
 
 MARKUP_CALLOUT_HEADER = r"""% pdfmd: the box of a callout (pdfmd-options: markup: callouts)

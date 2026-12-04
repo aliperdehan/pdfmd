@@ -144,7 +144,7 @@ def assemble_markdown_text(sources: list[Path], drop_later_front_matter: bool,
                            plan: "EmbedPlan | None" = None, partial: bool = False,
                            strip_comments: "bool | frozenset[str]" = False,
                            excerpt_state=None, excerpt_metadata=(), excerpt_diagnostics=False,
-                           *, keep_excerpt_markers=False) -> str:
+                           *, keep_excerpt_markers=False, mask_inert=False) -> str:
     """The Markdown Pandoc is given for ``sources``, as ONE text: the first
     file as it is, every later one after it. In parts mode a part's own
     leading front matter is dropped first, exactly as scaffold_inputs() does
@@ -162,6 +162,8 @@ def assemble_markdown_text(sources: list[Path], drop_later_front_matter: bool,
     chunks = []
     for index, source in enumerate(sources):
         text = core.strip_location_markers(source.read_text(encoding="utf-8-sig"))
+        if mask_inert:
+            text = core.block_comment_source(text, source, plan.metadata_files if plan else excerpt_metadata)
         if index and drop_later_front_matter:
             text = core.strip_part_front_matter(text)
         if "hidden" in kinds:
@@ -204,7 +206,7 @@ def write_assembled_markdown(sources: list[Path], output: Path,
     from pdfmd_excerpts.resolution import prepare
     excerpt_state = prepare(sources, metadata_files, no_auto=no_auto, named_reader=named_reader, diagnostics=True)
     text = assemble_markdown_text(sources, drop_later_front_matter, plan, partial, strip_comments,
-                                  excerpt_state, metadata_files, excerpt_diagnostics=True)
+                                  excerpt_state, metadata_files, excerpt_diagnostics=True, mask_inert=True)
     core.write_text_lf(output, text)
     emit("normal", None, f"ASSEMBLED  {core.display_path(output)}  ({len(sources)} file{'s' if len(sources) != 1 else ''}, "
          f"{len(text.splitlines())} lines)")
@@ -1029,7 +1031,8 @@ def embed_into_text(text: str, first: Path, plan: EmbedPlan, partial: bool = Fal
         cited: set[str] | None = None
         if plan.bib_prune:
             citation_key = excerpt_state.key if keep_excerpt_markers and excerpt_state is not None else None
-            cited = used_citation_keys([body, json.dumps(merged, default=str, ensure_ascii=False),
+            visible = core.block_comment_source(body, first, plan.metadata_files)
+            cited = used_citation_keys([visible, json.dumps(merged, default=str, ensure_ascii=False),
                                         *(item.read_text(encoding="utf-8-sig", errors="replace")
                                           for item in plan.preamble_files)], citation_key)
         search: list[Path] = []

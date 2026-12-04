@@ -6,7 +6,9 @@ Markdown source masking and the host document's comment policy.
 
 from __future__ import annotations
 
+import os
 import re
+import stat
 import string
 import sys
 from contextlib import contextmanager
@@ -18,7 +20,7 @@ from pdfmd_base.markdown import DISPLAY_MATH, escaped_opener
 from pdfmd_config import limits
 from pdfmd_log import emit
 
-from .comments import hide_comments
+from .comments import _SCAN as _COMMENTS, hide_comments
 from .embeds import IMAGE_SUFFIXES, _SCAN
 from .properties import source_matches, syntax_matches
 from .vault import _embed_distance, _embed_folder_index, embed_settings, embed_source, vault_root
@@ -33,6 +35,7 @@ _BLOCK_ID = re.compile(r" {0,3}\^([A-Za-z0-9-]+)[ \t]*$")
 _BLOCK_START = re.compile(r" {0,3}(?:#{1,6}[ \t]+|[-+*][ \t]+|[0-9]+[.)][ \t]+|>|:{3,})")
 _CONTAINER = re.compile(r"((?: {0,3}>[ \t]?)*)([ \t]*(?:[-+*]|[0-9]+[.)])[ \t]+)?([ \t]*)$")
 _PUNCTUATION = re.compile(f"[{re.escape(string.punctuation)}]")
+_YAML_BLOCK = re.compile(r"(?ms)^---[ \t]*\n(?=[ \t]*\S).*?\n^(?:---|\.\.\.)[ \t]*(?=\n|\Z)")
 
 
 _TRANSCLUDE = ContextVar("obsidian_transclude_notes", default=True)
@@ -78,6 +81,33 @@ def _source_lines(text):
     if maths:
         visible = mask(text, container_fences=True, maths_lines=maths)[0]
     return text.split("\n"), visible.split("\n")
+
+
+def _without_metadata(text):
+    front = _COMMENTS.match(text)
+    if front and front.lastgroup == "front":
+        text = text[front.end():].lstrip("\n")
+    text = core.strip_part_front_matter(text)
+    for comment in source_matches(text, _COMMENTS, container_fences=True):
+        if comment.lastgroup == "html" and not comment[0].endswith("-->"):
+            text = text[:comment.start()]
+            break
+    if "\n---" not in text and not text.startswith("---"):
+        return text
+    mask = core.deferred("pdfmd_check.lint", "mask_code")
+    visible, _ = mask(text, container_fences=True)
+    openers = list(re.finditer(r"(?m)^---[ \t]*$", visible))
+    for opening in reversed(openers):
+        start = opening.start()
+        previous = visible.rfind("\n", 0, max(0, start - 1))
+        if start and visible[previous + 1:start].strip():
+            continue
+        if not (match := _YAML_BLOCK.match(visible, start)):
+            continue
+        fragment = text[match.start():match.end()]
+        if core.front_matter_dict(fragment + "\n"):
+            text = text[:match.start()] + "\n" * fragment.count("\n") + text[match.end():]
+    return text
 
 
 def _headings(lines, visible):
@@ -198,13 +228,16 @@ class NoteEmbeds:
                     tail = tuple(part.casefold() for part in item.parts)
                     for path in index.get(item.name.casefold(), ()):
                         parts = tuple(part.casefold() for part in path.relative_to(root).parts)
-                        if parts[-len(tail):] == tail:
+                        if parts[-len(tail):] == tail and path.is_file():
                             candidates.add(path)
                 # Measure the paths as written; resolving a symlink does not
                 # give the alias a different place in the search order.
                 if candidates:
                     nearest = min(_embed_distance(origin.parent, path) for path in candidates)
                     hits = {self._guard(path) for path in candidates if _embed_distance(origin.parent, path) == nearest}
+                    hits = {path for path in hits if path.is_file()}
+                    if not hits:
+                        continue
                     if len(hits) == 1:
                         return hits.pop()
                     raise Unresolved("the name is ambiguous; use its relative path")
@@ -212,10 +245,14 @@ class NoteEmbeds:
 
     def _read(self, target):
         try:
-            size = target.stat().st_size
-            if size > self.maximum:
-                raise Unresolved(f"the note exceeds embed-max-bytes ({self.maximum})")
-            with target.open("rb") as stream:
+            flags = os.O_RDONLY | getattr(os, "O_NONBLOCK", 0) | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_BINARY", 0)
+            with os.fdopen(os.open(target, flags), "rb") as stream:
+                info = os.fstat(stream.fileno())
+                if not stat.S_ISREG(info.st_mode):
+                    raise Unresolved("the note is not a regular file")
+                size = info.st_size
+                if size > self.maximum:
+                    raise Unresolved(f"the note exceeds embed-max-bytes ({self.maximum})")
                 payload = stream.read(size + 1)
             if len(payload) > self.maximum:
                 raise Unresolved(f"the note exceeds embed-max-bytes ({self.maximum})")
@@ -224,7 +261,7 @@ class NoteEmbeds:
             text = payload.decode("utf-8-sig").replace("\r\n", "\n").replace("\r", "\n")
         except (OSError, UnicodeError):
             raise Unresolved("the note could not be read as UTF-8") from None
-        text = core.strip_part_front_matter(re.sub(r"\A(?:[ \t]*\n)+(?=---[ \t]*\n)", "", text))
+        text = _without_metadata(text)
         text = core.block_comment_source(text, self.document, self.metadata)
         if self.percent_comments and "%%" in text:
             text = hide_comments(text, self.show, core.unclosed_comment_mode(self.document, self.metadata)).text
@@ -243,7 +280,7 @@ class NoteEmbeds:
             text = _section(text, selector)
         text = self.expand(text, target, (*chain, target))
         if "![[" in text:
-            text = embed_source(text, target, relative_to=self.here, settings=self.image_settings)
+            text = embed_source(text, target, relative_to=self.here, settings=self.image_settings, check_path=self._guard)
         return text.strip("\n")
 
     def expand(self, text, origin, chain):

@@ -16,6 +16,7 @@ Literal IDs in diagnostic calls and the Lua warning bridge.
 | `cell-tag-length` | [lib/pdfmd_log/__init__.py](../../lib/pdfmd_log/__init__.py), [lib/pdfmd_lua/cellalign.lua](../../lib/pdfmd_lua/cellalign.lua) |
 | `cell-tags` | [lib/pdfmd_tables/settings.py](../../lib/pdfmd_tables/settings.py) |
 | `column-measure-failed` | [lib/pdfmd_tables/measure.py](../../lib/pdfmd_tables/measure.py) |
+| `comment-block-unclosed` | [lib/pdfmd_filters/hidden.py](../../lib/pdfmd_filters/hidden.py) |
 | `converter-missing` | [lib/pdfmd_bridge/converters.py](../../lib/pdfmd_bridge/converters.py) |
 | `converter-passed-over` | [lib/pdfmd_bridge/converters.py](../../lib/pdfmd_bridge/converters.py) |
 | `crop-already-pdf` | [lib/pdfmd_crop/targets.py](../../lib/pdfmd_crop/targets.py) |
@@ -29,6 +30,7 @@ Literal IDs in diagnostic calls and the Lua warning bridge.
 | `document-limit-permission` | [lib/pdfmd_config/limits.py](../../lib/pdfmd_config/limits.py) |
 | `document-tool-path` | [lib/pdfmd_config/tool_paths.py](../../lib/pdfmd_config/tool_paths.py) |
 | `document-user-setting` | [lib/pdfmd_config/limits.py](../../lib/pdfmd_config/limits.py) |
+| `embed-image-ambiguous` | [lib/pdfmd_obsidian/vault.py](../../lib/pdfmd_obsidian/vault.py) |
 | `flavour-preset-invalid` | [lib/pdfmd_flavours/markup.py](../../lib/pdfmd_flavours/markup.py) |
 | `flavour-preset-scope` | [lib/pdfmd_config/limits.py](../../lib/pdfmd_config/limits.py) |
 | `header-file-unreadable` | [lib/pdfmd_log/__init__.py](../../lib/pdfmd_log/__init__.py), [lib/pdfmd_lua/header_merge.lua](../../lib/pdfmd_lua/header_merge.lua), [lib/pdfmd_tex/inputs.py](../../lib/pdfmd_tex/inputs.py) |

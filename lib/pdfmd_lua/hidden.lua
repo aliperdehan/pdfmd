@@ -1,6 +1,6 @@
 -- Last content pass, before writer-specific flattening.
 local commands = {newcommand = true, renewcommand = true, providecommand = true}
-local primitives = {def = true, gdef = true, edef = true, xdef = true}
+local primitives = {def = true}
 
 local function definitions_only(text)
   if not text:match("^%s*\\") then return false end

@@ -23,15 +23,19 @@ _VAULT_ROOTS: dict[Path, Path | None] = {}
 NEWLINE_WORDS = ("hard", "soft")
 
 
-def vault_app_setting(md_path: Path, key: str):
+def vault_app_setting(md_path: Path, key: str, *, check_path=None):
     """The value of ``key`` in the vault's ``.obsidian/app.json`` (None outside a vault, or when the file or the key is missing:
     an untouched vault writes only what its user changed)."""
     vault = vault_root(md_path)
     if vault is None:
         return None
     try:
-        return json.loads((vault / ".obsidian" / "app.json").read_text(encoding="utf-8")).get(key)
-    except (OSError, ValueError, AttributeError):
+        path = vault / ".obsidian" / "app.json"
+        if check_path is not None:
+            path = check_path(path)
+        if path.is_file():
+            return json.loads(path.read_text(encoding="utf-8")).get(key)
+    except (OSError, ValueError, AttributeError, RuntimeError):
         return None
 
 
@@ -133,42 +137,54 @@ def _embed_distance(here: Path, path: Path) -> int:
     return len(here.relative_to(shared).parts) + len(path.parent.relative_to(shared).parts)
 
 
-def find_embedded_image(name: str, md_path: Path, search: str = "vault", *, directory: Path | None = None) -> Path | None:
+def find_embedded_image(name: str, md_path: Path, search: str = "vault", *, directory: Path | None = None,
+                        check_path=None) -> Path | None:
     """The file a picture name stands for: the path as written (beside the document, or from the vault's top), the vault's attachment
     folder (`attachmentFolderPath` of .obsidian/app.json), then by name anywhere below the vault (outside one: below the document's
     folder); the one nearest the document when several have that name, told once. ``search`` = folder keeps to the document's folder,
     none to the path as written. In a joined build, ``directory`` is the scaffold's folder."""
     from .embeds import IMAGE_SUFFIXES
 
+    def eligible(path):
+        try:
+            path = check_path(path) if check_path is not None else path
+            return path if path.is_file() else None
+        except (OSError, ValueError, RuntimeError):
+            return None
+
     here = directory.resolve() if directory is not None else md_path.resolve().parent
     vault = vault_root(md_path) if search == "vault" else None
     for base in (here, vault):
-        if base is not None and (base / name).is_file():
-            return base / name
+        if base is not None and (found := eligible(base / name)) is not None:
+            return found
     if vault is not None:
-        attachments = vault_app_setting(md_path, "attachmentFolderPath") or ""
+        attachments = vault_app_setting(md_path, "attachmentFolderPath", check_path=check_path) or ""
         if isinstance(attachments, str) and attachments.strip() not in ("", "/"):
             folder = here / attachments if attachments.startswith("./") else vault / attachments.strip("/")
-            if (folder / name).is_file():
-                return folder / name
+            if (found := eligible(folder / name)) is not None:
+                return found
     if search == "none":
         return None
     candidates = _embed_folder_index(vault or here, IMAGE_SUFFIXES).get(Path(name).name.lower(), [])
     wanted = Path(name).as_posix().lower()
-    candidates = [path for path in candidates if path.as_posix().lower().endswith(wanted)]
+    candidates = [(path, found) for path in candidates if path.as_posix().lower().endswith(wanted)
+                  and (found := eligible(path)) is not None]
     if not candidates:
         return None
 
-    candidates.sort(key=lambda path: (_embed_distance(here, path), str(path)))
+    candidates.sort(key=lambda item: (_embed_distance(here, item[0]), str(item[0])))
+    chosen = candidates[0][1]
     if len(candidates) > 1 and f"embed:{md_path}:{name}" not in core._FLAVOUR_TOLD:
         core._FLAVOUR_TOLD.add(f"embed:{md_path}:{name}")
-        emit("note", None, f"NOTE  {core.display_path(md_path)}: {len(candidates)} pictures are named {name}; using {core.display_path(candidates[0])}",
+        emit("note", "embed-image-ambiguous",
+             f"NOTE  {core.display_path(md_path)}: {len(candidates)} pictures are named {name}; "
+             f"using {core.display_path(candidates[0][0])}",
               file=sys.stderr)
-    return candidates[0]
+    return chosen
 
 
 def embed_source(text: str, md_path: Path, metadata_files=(), *, directory: Path | None = None,
-                 relative_to: Path | None = None, settings: dict | None = None) -> str:
+                 relative_to: Path | None = None, settings: dict | None = None, check_path=None) -> str:
     """``text`` with each `![[picture|300]]` written as a Markdown image whose path is relative to the document (absolute when it lies
     on another drive), sized in points; a picture that is not found stays a visible `[missing image: name]` and is told once.
     Parts use the scaffold's ``directory`` for lookup and relative paths."""
@@ -181,7 +197,7 @@ def embed_source(text: str, md_path: Path, metadata_files=(), *, directory: Path
     output_base = here if relative_to is None else relative_to
 
     def find(name: str) -> str | None:
-        found = find_embedded_image(name, md_path, settings["search"], directory=here)
+        found = find_embedded_image(name, md_path, settings["search"], directory=here, check_path=check_path)
         if found is None:
             return None
         try:

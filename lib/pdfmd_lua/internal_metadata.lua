@@ -45,6 +45,7 @@ local protected = {
   {"pdfmd-pagecite-config", "set pdfmd-options.pagecite"},
   {"pdfmd-calc-seed", "pdfmd seeds calculator parts"},
   {"pdfmd-sheet-map", "name spreadsheets with file= on a .csv block"},
+  {"pdfmd-mkdocs-callouts", "choose the mkdocs flavour for MkDocs callouts"},
   {"pdfmd-image-map", "pdfmd prepares converted images"},
   {"pdfmd-pagebreak-marker", "set pdfmd-options.pagebreak-marker or use --pagebreak-marker"},
 }

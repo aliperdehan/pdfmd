@@ -388,6 +388,7 @@ def referenced_kit_resources(document, parts, metadata_files, preambles, header,
             seen.add(path)
             text = core.read_text_best_effort(path)
             if not latex:
+                text = core.block_comment_source(text, path, metadata_files)
                 names.extend((urllib.parse.unquote(reference.path.split("#", 1)[0].split("?", 1)[0]),)
                              for reference in find_references(text) if reference.kind == "markdown")
                 names.extend((urllib.parse.unquote(match.group(2).split("#", 1)[0].split("?", 1)[0]),)
@@ -599,6 +600,8 @@ def bundle_files(md_path: Path, parts: list[Path], preamble_files: list[Path] | 
             text = source.read_text(encoding="utf-8-sig")
         except (OSError, UnicodeDecodeError):
             continue
+        if source.suffix.lower() in core.MARKDOWN_LIKE_SUFFIXES:
+            text = core.block_comment_source(text, source, metadata_files)
         hits: list[Path] = []
         for image in referenced_images(text, source.parent, source.suffix.lower() in TEX_SOURCE_SUFFIXES):
             if not _attachment_contains(base, image):
@@ -660,8 +663,10 @@ def attachment_manifest(md_path: Path, parts: list[Path], plan: "core.EmbedPlan 
     outside = set()
     for source, latex in [(item, False) for item in (md_path, *parts)] + [
             (item, True) for item in (plan.preamble_files if plan else [])]:
-        for image in referenced_images(source.read_text(encoding="utf-8-sig"), source.parent if not latex else base,
-                                       latex):
+        text = source.read_text(encoding="utf-8-sig")
+        if not latex:
+            text = core.block_comment_source(text, source, plan.metadata_files if plan else ())
+        for image in referenced_images(text, source.parent if not latex else base, latex):
             if not _attachment_contains(base, image):
                 outside.add(image.name)
                 continue

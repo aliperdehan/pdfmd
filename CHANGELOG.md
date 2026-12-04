@@ -1,5 +1,17 @@
 # Changelog — pdfmd.py
 
+## v3.34.493 — 2026-12-04
+
+Pre-edit state: commit `b505c69b`. Obsidian note embeds now read regular files, confine
+nested picture and linked-heading lookups, and remove metadata from inserted notes.
+An unclosed HTML comment ends at the embedded note's boundary. Inert comment blocks
+are blanked for assembly, ANSI without Pandoc and dependency discovery, while source
+attachments keep their contents for restore. List-relative comments work and a comment
+still open at end of source warns. Hidden raw TeX keeps the supported non-eager
+definitions. MkDocs callouts stay literal in list code, and conversion of their
+internal div uses the MkDocs preset. The checkout fixtures cover the affected
+readers and writer paths with local files and a stand-in for remote image fetching.
+
 ## v3.34.492 — 2026-12-04
 
 Pre-edit state: commit `7fb748c9`. A project package's defaults and Office profile

@@ -76,6 +76,12 @@ AfterAdmonitions.
 
 
 class AdmonitionSyntax(unittest.TestCase):
+    def test_a_list_code_block_keeps_admonition_spelling(self):
+        text = '- Item\n\n      !!! note "literal example"\n          Code line\n'
+        for mode in ("check", "native", "pandoc"):
+            with self.subTest(mode=mode):
+                self.assertEqual(admonitions(text, mode), text)
+
     def test_protected_examples_and_malformed_markers_stay_literal(self):
         expected = admonitions(CORPUS)
         self.assertEqual(expected.count("pdfmd-mkdocs-callout"), 4)
@@ -155,6 +161,13 @@ class MkdocsWriters(unittest.TestCase):
                 self.assertIn("!!! note", literal)
         literal = self.build("html", "---\npdfmd-options: {markup: false}\n---\n\n!!! note\n    PlainBody\n")
         self.assertIn("!!! note", literal)
+
+    def test_mkdocs_div_needs_the_preset_and_titles_are_plain_text(self):
+        div = '::: {.pdfmd-mkdocs-callout kind=note title="%3Cem%3ETitle%3C%2Fem%3E"}\nBody.\n:::\n'
+        self.assertNotIn("callout-note", self.build("html", div, flavour="pdfmd"))
+        html = self.build("html", '!!! note "<em>Title</em>"\n    Body.\n')
+        self.assertIn("&lt;em&gt;Title&lt;/em&gt;", html)
+        self.assertNotIn("<em>Title</em>", html)
 
     def test_latex_typst_word_and_opendocument(self):
         source = ('---\npdfmd-options: {office: {latex: off}}\n---\n\n'

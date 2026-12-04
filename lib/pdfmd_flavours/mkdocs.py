@@ -37,7 +37,15 @@ def _visible(text):
                 maths[number] = number + display[0].count("\n")
         if maths:
             masked, _ = mask_code(text, container_fences=True, maths_lines=maths)
-    return masked.split("\n")
+    lines = masked.split("\n")
+    indented_code = core.load_package("pdfmd_obsidian.comments")._indented_code
+    code = {start for start, _ in indented_code(text, container_fences=True)}
+    offset = 0
+    for index, line in enumerate(lines):
+        if offset in code:
+            lines[index] = ""
+        offset += len(line) + 1
+    return lines
 
 
 def _blocks(lines):

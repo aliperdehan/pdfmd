@@ -1,4 +1,5 @@
 # Design: flavours and extra syntax (draft 1, public-safe body)
+True as of pdfmd 3.34.493 (2026-12-04; embedded notes, inert comments and MkDocs masks).
 True as of pdfmd 3.34.490 (2026-12-04, authored heading IDs through hide).
 True as of pdfmd 3.34.489 (2026-12-04, opt-in rst directives and roles).
 True as of pdfmd 3.34.487 (2026-12-04; private page-break controls and marker validation).
@@ -68,11 +69,13 @@ Patch report history records the reader on the final Pandoc command, including c
 - LaTeX and Beamer reject document-level percentage indents, including `0%`. HTML accepts them. [docs; 3.34.335]
 - `numbered-references`: `[1]` / `[1]: URL` style numbered sources read as references (3.34.30); default ON in `pdfmd`/`obsidian`; an explicit strict flavour (`pandoc`, `gfm`, `commonmark`) leaves the lists alone by default. An explicit document or config setting overrides the preset, and `--numbered-references on|off` wins for one run (D207 #36).
 - `markup` can be set to `false`/`none` (the way back for a document that uses these characters literally); `flavour: pandoc|gfm|commonmark` removes all of it. A behaviour change at 3.32.24: text that was literal (`==x==`, `> [!note]`, `[TOC]`) became markup.
-- HIDE: a plain `::: hide` div and `[x]{.hide}` span (NOT plain `.hidden`: see below) are read but not printed in every writer (calc statements inside still define names; the attached source keeps them, with a one-line WARN and a strip-comments kind `hidden`); `show-hidden` prints them. A plain `.hidden` div or span is left alone (an ordinary div; Quarto's macro idiom works; docs/reference.md and tests/test_hidden.py say so); `.calc .hidden` stays calc's silent alias; `::: {.calc .hide}` is calc's silent statement form. Macro-only TeX blocks and formulae inside `hide` keep defining commands for later maths in Pandoc builds. The native tier still has no TeX macro expansion. The built-in contents skips hidden headings, automatic heading IDs omit hidden spans, authored heading IDs stay intact, citeproc skips hidden-only citations, and HTML fold titles stay as inlines until the writer. Hidden source stripping recognises the optional colon run after a div opener's attributes and confines an unclosed quoted hide to its blockquote. A quoted blank, heading or fenced code block ends lazy continuation. Literal div closers in quoted tilde and backtick fences stay inside the code. An under-marked ATX heading, fence, thematic break or interrupting list item also ends it. ANSI without Pandoc uses the selected YAML when deciding whether to show hidden text.
+- HIDE: a plain `::: hide` div and `[x]{.hide}` span (NOT plain `.hidden`: see below) are read but not printed in every writer (calc statements inside still define names; the attached source keeps them, with a one-line WARN and a strip-comments kind `hidden`); `show-hidden` prints them. A plain `.hidden` div or span is left alone (an ordinary div; Quarto's macro idiom works; docs/reference.md and tests/test_hidden.py say so); `.calc .hidden` stays calc's silent alias; `::: {.calc .hide}` is calc's silent statement form. Macro-only TeX blocks and formulae inside `hide` keep defining commands for later maths in Pandoc builds. The raw LaTeX pass keeps `\def`, `\newcommand`, `\renewcommand` and `\providecommand`. The native tier still has no TeX macro expansion. The built-in contents skips hidden headings, automatic heading IDs omit hidden spans, authored heading IDs stay intact, citeproc skips hidden-only citations, and HTML fold titles stay as inlines until the writer. Hidden source stripping recognises the optional colon run after a div opener's attributes and confines an unclosed quoted hide to its blockquote. A quoted blank, heading or fenced code block ends lazy continuation. Literal div closers in quoted tilde and backtick fences stay inside the code. An under-marked ATX heading, fence, thematic break or interrupting list item also ends it. ANSI without Pandoc uses the selected YAML when deciding whether to show hidden text.
 
 - With `comment-blocks: true` (off by default, also in `--setup`), `::: comment` is blanked before
-  Markdown detection or transformation, build routes and `--check` (D207 #37). Filters and macros
-  do not see its text. `show-comments` and `show-hidden` leave it blank.
+  Markdown detection or transformation, build routes, assembly, dependency scans and `--check`
+  (D207 #37). List-relative openers use the same masking. End-of-source closures warn with
+  `comment-block-unclosed`. `show-comments` and `show-hidden` leave it blank.
+  Source attachments retain the original block for restore.
 
 Four spaces of indentation after the quote prefix protect literal hide div markers and spans in
 indented code. The same indentation continues an open paragraph, where hide spans stay active.
@@ -96,7 +99,9 @@ Built, with the version that brought it:
 - Image embeds `![[img.png|300]]` / `|300x200` (3.32.25): found by name (relative path, the document's folder, below it (unique name wins, nearest if several, WARN), in a vault the vault root plus `attachmentFolderPath`); a missing file gives a WARN and a placeholder box; `|N` is CSS pixels, 1 px = 0.75 pt (`embed-px-to-pt`), capped at the text width (`embed-fit: text-width|none`), `embed-search`. Works in the `pdfmd` flavour too (pdfmd's own image-embed syntax).
 - Note embeds (D207 #39): `![[note]]` inserts the body without front matter, `#Heading` selects a section,
   and `#^block` selects a block. Obsidian alone enables them. Lookup shares the picture index and nearest
-  ranking, and the excerpt API's resolved-root guard confines note reads to the document folder or vault.
+  ranking, and the excerpt API's resolved-root guard confines regular note files, nested
+  picture lookups and linked heading reads to the document folder or vault. Embedded notes
+  omit YAML metadata and TOML front matter and cannot extend an unclosed HTML comment into the host.
   `embed-depth` defaults to 3 and `embed-max-bytes` to 1048576 bytes per note. Both use the
   D206 #3 ceiling and permission rules. A failure keeps the
   marker and warns once with `note-embed-unresolved`.
@@ -155,7 +160,8 @@ Decisions pending (question / options / recommendation / what it blocks):
 - Only `hide` removes drawn content. Plain `.hidden` is ordinary and calc keeps its silent alias (D207 #37).
 - Opt-in `::: comment` blocks are removed before filters and macros, independently of display switches (D207 #37).
 - Only the user config defines presets. Project layers may select them. Built-in names cannot be replaced (D207 #38).
-- MkDocs admonitions remain opt-in through `mkdocs` (D207 #33). Abbreviations and keys are postponed.
+- MkDocs admonitions and their internal callout div are gated by the `mkdocs` preset (D207 #33).
+  List-relative indented code stays literal, and titles are plain text. Abbreviations and keys are postponed.
 - Note embeds stay in the Obsidian preset family and use the excerpt API's resolved-root containment (D207 #39).
 - Unclosed `%%`: hide in an Obsidian vault, keep + WARN elsewhere (author-approved).
 - pdfmd's `markup` highlight and callouts are kept instead of Pandoc's `mark`/`alerts` (they work in every writer and have more kinds).

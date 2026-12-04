@@ -1301,9 +1301,10 @@ from the attached or assembled copy. `strip-comments: true` keeps hidden content
 define them.
 
 Set `pdfmd-options: {comment-blocks: true}` to make `::: comment` blocks inert. They are
-blanked before the reader, calculator, filters and `--check`. Nested divs and fences
-may occur inside them. `--show-comments` and `--show-hidden` leave these blocks blank.
-The setting is off by default and is available in `--setup`.
+blanked before the reader, calculator, filters, dependency discovery and
+`--check`. Nested divs and fences may occur inside them. `--show-comments` and
+`--show-hidden` leave these blocks blank. `--attach-source` keeps their text for
+restore. The setting is off by default and is available in `--setup`.
 
 
 To keep the values in one citable file, `calc: {constants: tables/constants.csv}` (or `--calc-constants FILE`) loads a CSV before the

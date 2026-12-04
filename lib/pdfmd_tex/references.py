@@ -178,11 +178,12 @@ class IncludedPaths:
 
     def source(self, path: Path, markdown: bool = False) -> Path:
         try:
-            text = path.read_text(encoding="utf-8-sig")
+            original = path.read_text(encoding="utf-8-sig")
         except (OSError, UnicodeDecodeError):
             return path
+        text = core.block_comment_source(original, path, self.metadata) if markdown else original
         revised = self.rewrite(text, path.resolve(), markdown=markdown)
-        return self.save(revised, path.name) if revised != text else path
+        return self.save(revised, path.name) if revised != original else path
 
 
 @contextmanager

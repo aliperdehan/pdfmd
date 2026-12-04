@@ -9,7 +9,7 @@ from __future__ import annotations
 from pdfmd_base import LIVE_CITATION_PATH, core
 
 
-def cited_keys(sources, layers):
+def cited_keys(sources, layers, metadata_files=()):
     """Reuse --check's code/comment/math/URL masking and citation grammar; preserve case for Pandoc."""
     from pdfmd_check.lint import Analysis, Source, CITE_RE, LATEX_CITE_RE, CROSSREF_KINDS
 
@@ -22,7 +22,8 @@ def cited_keys(sources, layers):
                 keys.add(key)
 
     for path in sources:
-        analysis = Analysis(Source(str(path), path, core.read_text_best_effort(path)))
+        text = core.block_comment_source(core.read_text_best_effort(path), path, metadata_files)
+        analysis = Analysis(Source(str(path), path, text))
         add(analysis.cited)
         for found in LATEX_CITE_RE.finditer(analysis.masked):
             keys.update(key.strip() for key in found.group(1).split(",") if key.strip() and key.strip() != "*")
@@ -85,7 +86,7 @@ def discover(sources, metadata_files, layers, read, no_auto, arguments=()):
     held = None if live else core.BUILD.get("bibliography-discovery")
     if held is not None and held[0] == scope:
         return held[1]
-    wanted = cited_keys(sources, layers)
+    wanted = cited_keys(sources, layers, metadata_files)
     known, named = set(), set()
     folders = resource_folders(sources, metadata_files)
     for _, mapping in layers:

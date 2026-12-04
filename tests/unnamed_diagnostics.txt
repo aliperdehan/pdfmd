@@ -303,7 +303,6 @@ lib/pdfmd_obsidian/vault.py	012e8d878305cca0	emit("note", None, f"NOTE  {name}: 
 lib/pdfmd_obsidian/vault.py	075ab4e83e71e0b8	emit("note", None, f"NOTE  embed-px-to-pt: {ratio!r} is not a positive number; using 0.75", file=sys.stderr)
 lib/pdfmd_obsidian/vault.py	267c830b43911d0f	emit("warning", None, f"WARN  {core.display_path(md_path)}: ![[{name}]]: no picture of that name was found "
 lib/pdfmd_obsidian/vault.py	55ca54b77c0da0b3	emit("note", None, f"NOTE  single-newline: {name} is not one of {', '.join(NEWLINE_WORDS)}; using {default}", file=sys.stderr)
-lib/pdfmd_obsidian/vault.py	5ec40f2a44e647b8	emit("note", None, f"NOTE  {core.display_path(md_path)}: {len(candidates)} pictures are named {name}; using {core.display_path(candidates[0])}",
 lib/pdfmd_office/build.py	07ea3bbd87604b8c	emit("warning", None, f"WARN  could not finish the markup of {path.name} ({error})", file=sys.stderr)
 lib/pdfmd_office/build.py	0bf04b7086587518	emit("warning", None, "WARN  LaTeX the Word output cannot express is left out: drawing it needs pdftocairo "
 lib/pdfmd_office/build.py	0cc67f2b7f0acb25	emit("warning", None, "WARN  LaTeX the Word output cannot express is left out: there is no LaTeX engine "

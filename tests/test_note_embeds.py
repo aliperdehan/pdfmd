@@ -158,10 +158,60 @@ class NoteEmbeds(unittest.TestCase):
             self.assertEqual(warnings, [])
 
     def test_external_heading_scan_does_not_expand_note_embeds(self):
-        self.write("external/target.md", "## Section\n\n![[UnwrittenSideNote]]\n")
-        html, warnings = self.build("Host.\n\nSee [[../external/target#Section]].\n")
-        self.assertIn('href="external/target.html#section"', html)
+        self.write("vault/external/target.md", "## Section\n\n![[UnwrittenSideNote]]\n")
+        html, warnings = self.build("Host.\n\nSee [[external/target#Section]].\n")
+        self.assertIn('href="vault/external/target.html#section"', html)
         self.assertEqual(warnings, [])
+
+    def test_embedded_metadata_and_comments_cannot_supply_content(self):
+        self.write("vault/Note.md", '+++\nabstract = "![[TomlNote]]"\n+++\n\n'
+                   "Visible body.\n\n---\nheader-includes: SECONDHEADER\n---\n\n"
+                   "After metadata.\n\n<!-- ![[HtmlNote]]\n")
+        self.write("vault/TomlNote.md", "TOMLNOTEBODY\n")
+        self.write("vault/HtmlNote.md", "HTMLNOTEBODY\n")
+        html, warnings = self.build("Host.\n\n![[Note]]\n", "obsidian", "--standalone")
+        self.assertEqual(warnings, [])
+        for phrase in ("Visible body.", "After metadata."):
+            self.assertIn(phrase, html)
+        for phrase in ("SECONDHEADER", "TOMLNOTEBODY", "HTMLNOTEBODY"):
+            self.assertNotIn(phrase, html)
+
+    def test_embedded_pictures_and_linked_headings_stay_within_the_vault(self):
+        self.write("outside/OutsideHeading.md", "## Outside section\n\nText.\n")
+        self.write("outside/picture.png", "placeholder\n")
+        self.write("vault/.obsidian/app.json", '{"attachmentFolderPath": "../outside"}\n')
+        self.write("vault/Note.md", "![[picture.png]]\n\n[[../outside/OutsideHeading#Outside section|Visible link text]].\n")
+        html, warnings = self.build("Host.\n\n![[Note]]\n")
+        self.assertEqual(warnings, [])
+        self.assertNotIn('src="../outside/picture.png"', html)
+        self.assertNotIn("OutsideHeading.html", html)
+        self.assertIn("Visible link text", html)
+
+    def test_lookup_ignores_non_files_and_private_repository_folders(self):
+        (self.document.parent / "nested" / "Directory.md").mkdir(parents=True)
+        self.write("vault/.GiT/RepoNote.md", "Do not include.\n")
+        html, warnings = self.build("Host.\n\n![[Directory]]\n\n![[.GiT/RepoNote]]\n")
+        self.assertIn("![[Directory]]", html)
+        self.assertIn("![[.GiT/RepoNote]]", html)
+        self.assertNotIn("Do not include.", html)
+        self.assertEqual(len(warnings), 2)
+
+    @unittest.skipUnless(hasattr(os, "mkfifo"), "named pipes unavailable")
+    def test_casefolded_note_lookup_never_opens_a_pipe(self):
+        folder = self.document.parent / "nested"
+        folder.mkdir()
+        pipe = folder / "PipeNote.md"
+        os.mkfifo(pipe)
+        self.document.write_text("![[pipenote]]\n", encoding="utf-8")
+        original = Path.open
+
+        def guarded(path, *args, **kwargs):
+            self.assertNotEqual(Path(path).resolve(), pipe.resolve(), "opened a non-regular note")
+            return original(path, *args, **kwargs)
+
+        with mock.patch.object(Path, "open", guarded):
+            prepared = pdfmd.obsidian_source("![[pipenote]]\n", self.document)
+        self.assertIn(r"\!\[\[pipenote\]\]", prepared)
 
     def test_embed_keeps_the_enclosing_list_and_quote(self):
         self.write("vault/Note.md", "Embedded paragraph.\n\nSecond paragraph.\n")

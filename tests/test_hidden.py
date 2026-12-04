@@ -391,6 +391,16 @@ class Hidden(unittest.TestCase):
         self.assertIn("R", text)
 
     @unittest.skipUnless(shutil.which("pandoc"), "needs Pandoc")
+    def test_hidden_eager_and_global_tex_definitions_do_not_reach_latex(self):
+        text = ("::: hide\n\n```{=latex}\n"
+                "\\edef\\sample{\\number\\year}\n\\xdef\\other{sentinel}\n"
+                "\\gdef\\third{sentinel}\n```\n\n:::\n\nVisible text.\n")
+        latex, _ = self.build("latex", text, "--from", "markdown-latex_macros")
+        self.assertIn("Visible text.", latex)
+        for name in (r"\sample", r"\other", r"\third", "sentinel"):
+            self.assertNotIn(name, latex)
+
+    @unittest.skipUnless(shutil.which("pandoc"), "needs Pandoc")
     def test_hidden_tex_definitions_remain_available_without_drawing_their_block(self):
         body = (r"""---
 title: T

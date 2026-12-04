@@ -328,11 +328,12 @@ Beamer get `\setlength{\parskip}` in a header file, Typst `#set par(spacing: <le
 Plain `::: hide` / `::: {.hide}` divs and `[text]{.hide}` spans are removed after pdfmd's filters
 read them, for every writer and the native tier. HTML drops the content from the file. Hidden headings are omitted
 from the generated contents. Automatic heading IDs and their contents links omit hidden spans.
-An authored Markdown heading ID such as `{#public-secret-99}` stays intact.
-Hidden-only citations do not feed citeproc, and folded HTML callout titles omit hidden spans.
-Calc names defined inside remain available outside (calculations require Pandoc). A TeX block or formula consisting only of macro definitions
-can define commands for later maths. LaTeX receives the definitions without their enclosing formula, and
-other writers expand the commands that Pandoc's Markdown reader supports. The built-in tier does not
+An authored Markdown heading ID such as `{#public-secret-99}` stays intact. Hidden-only
+citations do not feed citeproc, and folded HTML callout titles omit hidden spans. Calc names defined inside remain
+available outside (calculations require Pandoc). A TeX block or formula consisting only of macro definitions
+can define commands for later maths. LaTeX receives `\def`, `\newcommand`, `\renewcommand` and
+`\providecommand` without their enclosing formula. Hidden raw `\edef`, `\xdef` and `\gdef`
+blocks are removed. Other writers expand the commands that Pandoc's Markdown reader supports. The built-in tier does not
 expand TeX definitions. A referenced hidden label produces one WARN naming it, for links,
 Pandoc cross-references and LaTeX reference commands. `--show-hidden`, `pdfmd-options.show-hidden` and its `--setup` row
 print plain hidden content as ordinary content (default off), while `::: {.calc .hide}` and `.calc .hidden` remain
@@ -343,11 +344,14 @@ with `--strip-comments-in hidden` as the remedy. No warning with `show-hidden` o
 
 With `pdfmd-options: {comment-blocks: true}` or **Remove inert ::: comment blocks** in `--setup`,
 a bare lowercase `::: comment` opens an inert block. A bare colon fence closes it after its nested divs
-have closed. Fenced code, maths, YAML and HTML comments keep their literal markers, and
-`\::: comment` escapes an opener. As with a hide div, an unclosed block ends at its container boundary
-or the end of the source. Blanking takes place before the percent-comment policy, filters, calculator and
-checks, and keeps source line numbers. `--show-comments` and `--show-hidden` leave it blank.
-The setting is off by default. Source attachments can retain the original Markdown.
+have closed. A list item can start with `- ::: comment`. Fenced code, maths,
+front matter and HTML comments keep their literal markers, and `\::: comment`
+escapes an opener. An unclosed block ends at its container boundary or at the end
+of the source, where it emits `comment-block-unclosed`. Blanking keeps source line
+numbers and feeds the reader, checks, `--stop-at markdown`, and searches for
+bibliographies, images and referenced bundle files. `--show-comments` and
+`--show-hidden` leave it blank. The setting is off by default. `--attach-source`
+keeps the original comment block so that `--restore` can recover the source.
 
 
 ## Typst's line spacing (v3.33.73)
@@ -1821,7 +1825,10 @@ The search checks the path beside the current note and the document, then the va
 root when applicable. For a recursive search it prefers the nearest matching note
 and refuses a tie. `embed-search: folder` limits the recursive search to the document
 folder, and `none` disables broad name lookup. A candidate must resolve inside the
-document's folder tree or its vault. Symlinks pointing outside are refused.
+document's folder tree or its vault and be a regular file. Picture lookups
+and linked-heading reads from an embedded note stay within the same boundary.
+YAML metadata blocks and leading TOML front matter are removed from inserted
+notes. An unclosed HTML comment in a note ends at that note's boundary.
 
 Set `embed-depth` (default 3, or 0 to decline note embeds) and `embed-max-bytes`
 (default 1048576, 1 MiB per note) under `pdfmd-options`, or use their `--setup` rows.

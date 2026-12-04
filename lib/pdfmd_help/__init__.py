@@ -279,6 +279,9 @@ def _topic(parser: argparse.ArgumentParser, topic: str) -> str:
                                "--check reports table-unparsed.")
     try:
         text = parser.format_help()
+        if topic == "raw":
+            text += ("\npdfmd-options.comment-blocks: true blanks ::: comment blocks before builds and dependency scans. "
+                     "--attach-source keeps the original block for restore.\n")
         if topic == "output":
             text += ("\npdfmd-options.pandoc-memory: heap size (512m, 2g); unset = off. Project values can only tighten it by default.\n"
                      "pdfmd-header-file-N: extra numbered LaTeX header paths. Project paths must stay beside or below the document, "
