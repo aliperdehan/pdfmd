@@ -334,7 +334,9 @@ def markup_filter_args(sources: Path | list[Path], metadata_files: list[Path], *
     shipped = pdfmd_lua.path("markup")
     if shipped is None:
         return fit
-    mkdocs = ["-V", "pdfmd-mkdocs-callouts=true"] if flavour_base(files[0], metadata_files) == "mkdocs" else []
+    # The callout div class is internal: only the mkdocs flavour and the rst toggler write it, so only they open the gate.
+    gate = flavour_base(files[0], metadata_files) == "mkdocs" or "rst-callouts" in kinds
+    mkdocs = ["-V", "pdfmd-mkdocs-callouts=true"] if gate else []
     return [*fit, *mkdocs, "-M", "pdfmd-markup=" + ",".join(kinds), "--lua-filter", str(shipped)]
 
 

@@ -1,5 +1,20 @@
 # Changelog — pdfmd.py
 
+## v3.34.500 — 2026-12-04
+
+Pre-edit state: commit `2460a407`. 3.34.493 let the internal `pdfmd-mkdocs-callout` div
+class reach the callout converter only when the document is in the mkdocs flavour (a
+document that writes the class itself in another flavour is no longer converted). The
+opt-in rst toggler (3.34.489) writes the same class for its `note`, `tip` and `warning`
+directives in any flavour, so with the toggler on and no mkdocs flavour every rst
+callout stayed a plain `div` with `data-rst`, in every writer (test_rst_constructs: six
+failures, found by the day's full suite). The converter's gate now also opens when the
+rst callouts are active for the build, which only pdfmd itself switches on; a document's
+own div of that class in a plain flavour is still left alone. Tests: the six existing
+test_rst_constructs cases fail before and pass after. Not verified: a document that
+turns the rst toggler on and also writes the internal class by hand (the class is then
+converted, as it is for any rst callout).
+
 ## v3.34.499 — 2026-12-04
 
 Pre-edit state: commit `8bae8233`. 3.34.492 made every Lua Office profile that a project
