@@ -935,6 +935,7 @@ def normalise_gfm(text: str, engine: str, metadata_files: list[Path] = (), base_
     dropped silently (a ``<!-- pagebreak -->`` comment becomes a page break).
     """
     if source_path is not None:
+        text = core.block_comment_source(text, source_path, metadata_files)
         text = core.deferred("pdfmd_filters.hidden", "native_text")(text, source_path, metadata_files)
     front, body = core.split_front_matter(text.lstrip("﻿"))
     metadata: dict = {}
@@ -944,6 +945,8 @@ def normalise_gfm(text: str, engine: str, metadata_files: list[Path] = (), base_
     if source_path is None:
         options = metadata.get("pdfmd-options")
         options = options if isinstance(options, dict) else {}
+        if ":::" in body and core.option_flag(options.get("comment-blocks")) is True:
+            body = core.deferred("pdfmd_filters.hidden", "mask_comment_blocks")(body)
         shown = core.SHOW_HIDDEN_CLI if core.SHOW_HIDDEN_CLI is not None else options.get("show-hidden", False)
         transform = "reveal_hidden" if core.option_flag(shown) is True else "strip_hidden"
         body = core.deferred("pdfmd_filters.hidden", transform)(body)
@@ -1505,7 +1508,8 @@ def convert_native(md_path: Path, output: Path, engines: list[str], metadata_fil
     from pdfmd_cite import numbered
     from pdfmd_tables.prepass import table_colons, table_repair, table_source
 
-    text = table_source(md_path.read_text(encoding="utf-8-sig"), core.display_path(md_path),
+    text = core.block_comment_source(md_path.read_text(encoding="utf-8-sig"), md_path, metadata_files)
+    text = table_source(text, core.display_path(md_path),
                         colons=table_colons(md_path, metadata_files), reader="gfm", repair=table_repair(md_path, metadata_files), source=md_path)
     text = numbered.native_text_for(text, md_path, metadata_files, from_format)
     text = core.obsidian_source(text, md_path, metadata_files)

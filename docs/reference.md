@@ -337,6 +337,15 @@ calc's silent statement forms. Plain `.hidden` divs and spans are left alone bec
 warns that the hidden content travels in it,
 with `--strip-comments-in hidden` as the remedy. No warning with `show-hidden` on or the `hidden` kind stripped.
 
+With `pdfmd-options: {comment-blocks: true}` or **Remove inert ::: comment blocks** in `--setup`,
+a bare lowercase `::: comment` opens an inert block. A bare colon fence closes it after its nested divs
+have closed. Fenced code, maths, YAML and HTML comments keep their literal markers, and
+`\::: comment` escapes an opener. As with a hide div, an unclosed block ends at its container boundary
+or the end of the source. Blanking takes place before the percent-comment policy, filters, calculator and
+checks, and keeps source line numbers. `--show-comments` and `--show-hidden` leave it blank.
+The setting is off by default. Source attachments can retain the original Markdown.
+
+
 ## Typst's line spacing (v3.33.73)
 
 `pdfmd-options.typst-line-spacing: latex | pandoc` (also metadata files, folder settings, config and `--setup`) selects

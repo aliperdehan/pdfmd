@@ -450,7 +450,9 @@ def scaffold_inputs(files: list[Path], active: bool,
     try:
         for part in files[1:]:
             text = part.read_text(encoding="utf-8-sig")
-            repaired = repair_controls(text, part) if pandoc_source else text
+            repaired = core.block_comment_source(text, part, metadata_files)
+            if pandoc_source:
+                repaired = repair_controls(repaired, part)
             cuts = [(heading.line, heading.end) for heading in core.PART_CUTS.get(part, ())]
             if prepare_part is not None:
                 insertions = [] if cuts else None

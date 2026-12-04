@@ -679,7 +679,7 @@ def slim_assembled(path: Path, text: str, front, data: dict | None, options: dic
 
 
 @contextmanager
-def embedded_resources(md_path: Path) -> Iterator[None]:
+def embedded_resources(md_path: Path, metadata_files=()) -> Iterator[None]:
     """For the length of a build of ``md_path``: write the document's embedded
     bibliography/CSL blocks into a temporary folder at the path its metadata
     names them by, and register that folder (and the document's
@@ -692,7 +692,8 @@ def embedded_resources(md_path: Path) -> Iterator[None]:
     folder: Path | None = None
     added: list[Path] = []
     try:
-        blocks = [block for block in parse_embedded_blocks(md_path.read_text(encoding="utf-8-sig"))
+        source = core.block_comment_source(md_path.read_text(encoding="utf-8-sig"), md_path, metadata_files)
+        blocks = [block for block in parse_embedded_blocks(source)
                   if block["type"] in ("bibliography", "csl", "file")]
     except (OSError, UnicodeDecodeError):
         blocks = []

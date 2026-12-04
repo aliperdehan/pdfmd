@@ -1299,6 +1299,11 @@ from the attached or assembled copy. `strip-comments: true` keeps hidden content
 `hidden` stripped. If stripping loses calculator names used outside, a NOTE names them: the restored source will not
 define them.
 
+Set `pdfmd-options: {comment-blocks: true}` to make `::: comment` blocks inert. They are
+blanked before the reader, calculator, filters and `--check`. Nested divs and fences
+may occur inside them. `--show-comments` and `--show-hidden` leave these blocks blank.
+The setting is off by default and is available in `--setup`.
+
 
 To keep the values in one citable file, `calc: {constants: tables/constants.csv}` (or `--calc-constants FILE`) loads a CSV before the
 document is read, with the columns `name,value[,digits[,note]]` (a header row is fine; comma, semicolon or tab; `#` lines are skipped):

@@ -287,6 +287,12 @@ def build_calc_seed(md_path: Path, metadata_files: list[Path], selected: list[Pa
     started = time.time()
     try:
         with core.scaffold_inputs(inputs, True, metadata_files=metadata_files) as prepared:
+            text = core.read_text_best_effort(prepared[0])
+            masked = core.block_comment_source(text, md_path, metadata_files)
+            if text != masked:
+                first = scratch / "comment-masked.md"
+                first.write_text(masked, encoding="utf-8")
+                prepared = [first, *prepared[1:]]
             cmd[1:1 + len(inputs)] = [str(path.resolve()) for path in prepared]
             done = pandoc_run(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace", cwd=cwd)
     except OSError as error:

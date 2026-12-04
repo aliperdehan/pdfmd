@@ -1,5 +1,14 @@
 # Changelog — pdfmd.py
 
+## v3.34.449 — 2026-12-04
+
+Pre-edit state: commit `d7eeb672`. Add opt-in `comment-blocks: true` for inert
+`::: comment` containers (D207 #37). The source pass balances nested divs, skips literal
+fences, and blanks the block before a calculator, user filter or check can read it.
+Keep line numbers and leave the option off in every preset. The HTML regression exposed
+the comment to a user filter before the change. Probe nested fences, protected source,
+CRLF, native rendering and calculator checks.
+
 ## v3.34.448 — 2026-12-04
 
 Pre-edit state: commit `b8ac9e81`. Hiding a display also discarded the TeX macros it

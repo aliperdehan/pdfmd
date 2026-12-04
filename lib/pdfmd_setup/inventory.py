@@ -273,6 +273,7 @@ OPTIONS: dict[str, str | Omitted] = {
     "reader": "options.flavour",
     **dict.fromkeys(spelling.spellings("flavour"), "options.flavour"),
     "flavour-overrides": "options.flavour-overrides",
+    "comment-blocks": "options.comment-blocks",
     **dict.fromkeys(("flavour-overrides.reader", "flavour-overrides.comments", "flavour-overrides.embeds",
                      "flavour-overrides.wikilinks", "flavour-overrides.gfm-extensions",
                      "flavour-overrides.markdown-extensions"), "options.flavour-overrides"),

@@ -59,6 +59,7 @@ UNSET = {
     "options.numbered-references": "on when the markers match a trailing source list (pdfmd and obsidian flavours)",
     "options.citation-aliases": "none",
     "options.flavour-overrides": "use the selected flavour's defaults",
+    "options.comment-blocks": "off",
     "options.excerpt-prefix": "x",
     "options.excerpt-page-terms": "p., pp.",
     "options.excerpt-quote-min-words": "3 words",
@@ -150,7 +151,7 @@ FOLDER_OPTIONS = frozenset({
     "options.attach-source", "options.attach-csl", "options.attach-template", "options.template", "options.bundle", "options.bundle-packages", "options.bundle-max-mb",
     "options.strip-comments", "options.cache.aux", "options.cache.plots", "options.cache.location", "options.seed-labels", "options.seed-calc",
     "options.smiles.engine", "options.smiles.format", "options.smiles.office-format", "options.smiles.palette", "options.smiles.cell-width", "options.smiles.cell-height", "options.smiles.per-row", "options.smiles.bond-length", "options.smiles.dpi",
-    "options.flavour", "options.flavour-overrides", "options.dialect-detect", "options.single-newline", "options.unclosed-comment", "options.embed-px-to-pt", "options.embed-fit", "options.embed-search", "options.raw", "options.pagebreak", "options.show-hidden", "options.show-comments", "options.markup", "options.calc.enabled", "options.calc.digits", "options.calc.round", "options.calc.subs", "options.calc.typeset", "options.calc.typeset-upright", "options.calc.typeset-italic", "options.calc.noindent", "options.calc.space", "options.calc.align", "options.calc.constants", "options.calc.export", "options.page-folder", "options.report-build", "options.report-titles", "options.strict",
+    "options.flavour", "options.flavour-overrides", "options.dialect-detect", "options.single-newline", "options.unclosed-comment", "options.embed-px-to-pt", "options.embed-fit", "options.embed-search", "options.raw", "options.pagebreak", "options.show-hidden", "options.show-comments", "options.comment-blocks", "options.markup", "options.calc.enabled", "options.calc.digits", "options.calc.round", "options.calc.subs", "options.calc.typeset", "options.calc.typeset-upright", "options.calc.typeset-italic", "options.calc.noindent", "options.calc.space", "options.calc.align", "options.calc.constants", "options.calc.export", "options.page-folder", "options.report-build", "options.report-titles", "options.strict",
     "options.exit-degraded", "options.chatter", "options.mute", "options.log", "options.summary", "options.max-asset-mb", "options.max-output-mb",
     "options.check-ignore", "options.build-time", "options.time-format",
     "options.default-output", "options.crop-pad", "options.crop-ignore-bottom", "options.crop-page",
@@ -819,6 +820,9 @@ def _settings(choice, text, no_auto_kinds, setup_ui_choices, on_off) -> list[Set
         choice("options.show-comments", "Show the <!-- comments --> of the text in the output", on_off, "",
                "Each comment becomes a box labelled Comment (LaTeX, Typst, HTML), a real Word comment (docx). pdfmd's own "
                "markers stay invisible. Per run: --show-comments / --no-show-comments.", "Universal markup"),
+        choice("options.comment-blocks", "Remove inert ::: comment blocks", on_off, "",
+               "Off by default. When enabled, nested ::: comment blocks are blanked before document processing and checking.",
+               "Universal markup"),
         choice("options.calc.enabled", "Calculate `2 + 2`{=} and the lines of a ::: calc div", on_off, "",
                "Inline code followed by a bare {=} becomes its value; `C = n / V = {ans:4sf}` prints the text with the value in and keeps C. "
                "Pure arithmetic only, nothing is run. On unless set to off. Needs Pandoc. Per run: --calc / --no-calc.", "Calculations"),

@@ -888,7 +888,8 @@ def build_parser() -> argparse.ArgumentParser:
                         help="show HTML comments and the active flavour's %%%%comments%%%% in documents, chapters and parts: a box labelled "
                              "Comment (LaTeX, Typst, HTML, EPUB), a real Word comment (docx); the Markdown family keeps them as "
                              "they are. pdfmd's own markers (<!-- pdfmd: ... -->, <!-- pagebreak -->) stay invisible. Off by "
-                             "default; also pdfmd-options.show-comments and pdfmd --setup")
+                             "default; also pdfmd-options.show-comments and pdfmd --setup. "
+                             "With pdfmd-options.comment-blocks: true, ::: comment blocks are removed before filters run.")
     parser.add_argument("--no-show-comments", dest="show_comments", action="store_false",
                         help="do not show comments in this run, whatever pdfmd-options.show-comments says")
     parser.add_argument(*spelling.flags("flavour"), dest="flavour", metavar="NAME", type=str.casefold,

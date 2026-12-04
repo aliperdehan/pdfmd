@@ -319,3 +319,121 @@ Use $\answer{2} + \other$.
             for kept in ("24680", "13579"):
                 self.assertIn(kept, pdf)
             self.assertNotIn("Secret", pdf)
+
+    @unittest.skipUnless(shutil.which("pandoc"), "needs Pandoc")
+    def test_inert_comment_blocks_are_opt_in_and_precede_filters(self):
+        text = ("""---
+title: T
+pdfmd-options: {comment-blocks: true}
+---
+
+:::: comment
+OuterSecret
+
+::: note
+NestedSecret
+
+```text
+:::
+```
+
+:::
+
+`n = 99`{=}
+<!-- HtmlSecret -->
+AfterFenceSecret
+::::
+
+Visible `n`{=}.
+
+```markdown
+::: comment
+ExampleMarker
+:::
+```
+""")
+        self.folder.joinpath("doc.lua").write_text(
+            'return {{Pandoc = function(doc) if pandoc.utils.stringify(doc):find("OuterSecret", 1, true) '
+            'then doc.blocks:insert(pandoc.Para({pandoc.Str("FilterSawComment")})) end; return doc end}}',
+            encoding="utf-8")
+        for enabled in (True, False):
+            with self.subTest(enabled=enabled):
+                source = text if enabled else text.replace("comment-blocks: true", "comment-blocks: false")
+                html, done = self.build("html", source, "--show-hidden", "--show-comments")
+                for word in ("OuterSecret", "NestedSecret", "AfterFenceSecret", "HtmlSecret", "FilterSawComment", "99"):
+                    self.assertEqual(word in html, not enabled, (word, done.stderr))
+                self.assertIn("Visible", html)
+                self.assertIn("ExampleMarker", html)
+
+    def test_inert_comment_block_collisions_and_crlf(self):
+        from pdfmd_filters.hidden import mask_comment_blocks
+
+        text = """---
+abstract: |
+  ::: comment
+  FrontExample
+  :::
+---
+
+`::: comment`
+
+<!--
+::: comment
+HtmlExample
+:::
+-->
+
+$$
+::: comment
+MathExample
+:::
+$$
+
+    ::: comment
+    IndentedExample
+    :::
+
+::: COMMENT
+CapitalExample
+:::
+
+\\::: comment
+EscapedExample
+:::
+
+> :::   comment  :::
+> PrivateQuote
+> ::: note
+> ~~~
+> :::
+> ~~~
+> :::
+> :::
+
+::: comment
+PrivateEOF
+"""
+        for newline in ("\n", "\r\n"):
+            with self.subTest(newline=newline):
+                original = text.replace("\n", newline)
+                masked = mask_comment_blocks(original)
+                self.assertEqual(masked.count(newline), original.count(newline))
+                self.assertEqual(len(masked), len(original))
+                start = original.index("> :::   comment")
+                self.assertEqual(masked[:start], original[:start])
+                self.assertNotIn("Private", masked)
+
+    @unittest.skipUnless(shutil.which("pandoc"), "needs Pandoc for calculator checks")
+    def test_inert_comment_blocks_are_ignored_by_check_and_native(self):
+        body = ("---\ntitle: T\npdfmd-options: {comment-blocks: true}\n---\n\n"
+                "::: comment\nPrivateHeading\n\n`missing_in_comment`{=}\n\n`n = 99`{=}\n:::\n\n"
+                "Visible `n`{=}.\n")
+        self.source.write_text(body, encoding="utf-8")
+        check = subprocess.run([sys.executable, str(ROOT / "scripts/pdfmd"), str(self.source), "--check"],
+                               capture_output=True, encoding="utf-8", timeout=30)
+        self.assertNotIn("missing_in_comment", check.stdout + check.stderr)
+        self.assertIn("calc-undefined", check.stdout + check.stderr)
+        for path in (None, self.source):
+            native, _ = pdfmd.normalise_gfm(body, "inkmd", source_path=path)
+            self.assertIn("Visible", native.text)
+            self.assertNotIn("PrivateHeading", native.text)

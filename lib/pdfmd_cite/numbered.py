@@ -347,7 +347,7 @@ def inspect(sources: list[Path], texts: list[str], metadata, arguments=(), reade
 
 def prepare(sources, metadata, arguments=(), reader=None, *, native_text=None, no_auto=None):
     if native_text is None:
-        texts = [core.read_text_best_effort(path) for path in sources]
+        texts = [core.block_comment_source(core.read_text_best_effort(path), path, metadata) for path in sources]
     else:
         texts = [native_text]
     plan, issue = inspect(sources, texts, metadata, arguments, reader, native=native_text is not None, no_auto=no_auto)

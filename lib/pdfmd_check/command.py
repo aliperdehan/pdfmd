@@ -116,7 +116,15 @@ def calc_check_records(files: list[Path], metadata_files: list[Path]) -> "tuple[
         return None
     with tempfile.TemporaryDirectory(prefix="pdfmd-calc-check-") as scratch:
         report = Path(scratch) / "names.tsv"
-        command = [pandoc, *(str(file.resolve()) for file in files), "-t", "native", "-o", str(Path(scratch) / "out.native"),
+        prepared = []
+        for index, file in enumerate(files):
+            original = core.read_text_best_effort(file)
+            masked = core.block_comment_source(original, file, metadata_files)
+            if masked != original:
+                file = Path(scratch) / f"{index}-{file.name}"
+                file.write_text(masked, encoding="utf-8")
+            prepared.append(str(file.resolve()))
+        command = [pandoc, *prepared, "-t", "native", "-o", str(Path(scratch) / "out.native"),
                    *arguments, "-V", "pdfmd-calc-check=" + str(report)]
         try:
             done = pandoc_run(command, capture_output=True, text=True, encoding="utf-8", errors="replace",
@@ -213,7 +221,8 @@ def check_command(args, pandoc_options: list[str]) -> int:
             inputs = []
             for path in files:
                 try:
-                    inputs.append((path, check.Source(core.display_path(path), path.parent, path.read_text(encoding="utf-8-sig"))))
+                    text = core.block_comment_source(path.read_text(encoding="utf-8-sig"), path, metadata_files)
+                    inputs.append((path, check.Source(core.display_path(path), path.parent, text)))
                 except (OSError, UnicodeDecodeError) as error:
                     emit("error", None, f"{core.display_path(path)}: cannot read it ({error})", file=sys.stderr)
                     status = 1

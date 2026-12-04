@@ -6,7 +6,7 @@ import re
 from pdfmd_base import core
 
 from pdfmd_base import pandoc_run
-from pdfmd_base.markdown import ATX_START_RE, FENCE_RE, PARAGRAPH_BOUNDARY_RE, THEMATIC_BREAK_RE, open_containers
+from pdfmd_base.markdown import ATX_START_RE, DISPLAY_MATH, FENCE_RE, PARAGRAPH_BOUNDARY_RE, THEMATIC_BREAK_RE, open_containers
 from pdfmd_log import emit
 
 
@@ -22,7 +22,7 @@ def show_hidden(source, metadata_files=()):
     return core.option_flag(value) is True
 
 
-def ranges(text):
+def ranges(text, *, comment_blocks=False):
     """Source intervals of plain hidden divs/spans, excluding code and front matter.
 
     Keep source offsets (and hence the spelling of everything outside a removed
@@ -30,10 +30,25 @@ def ranges(text):
     """
     from pdfmd_check.lint import mask_code
 
-    _, body = core.split_front_matter(text)
+    if comment_blocks:
+        front = re.match(r"(?ms)\A(?:[ \t]*\r?\n)*(?:---[ \t]*\r?\n(?=[ \t]*\S).*?^(?:---|\.\.\.)"
+                         r"|\+\+\+[ \t]*\r?\n.*?^\+\+\+)[ \t]*(?:\r?\n|$)", text.lstrip("\ufeff"))
+        start = (front.end() if front else 0) + int(text.startswith("\ufeff"))
+        body = text[start:]
+    else:
+        _, body = core.split_front_matter(text)
     offset = len(text) - len(body)
     fenced_lines: set[int] = set()
-    masked, _ = mask_code(body, container_fences=True, fenced_lines=fenced_lines)
+    maths_lines = None
+    if comment_blocks and "$$" in body:
+        # A display may contain a div closer or the spelling of a code fence.
+        view, _ = mask_code(body, container_fences=True)
+        maths_lines = {}
+        for display in re.finditer(DISPLAY_MATH, body, re.S):
+            if view[display.start():display.start() + 2] == "$$":
+                first = body.count("\n", 0, display.start()) + 1
+                maths_lines[first] = first + display[0].count("\n")
+    masked, _ = mask_code(body, container_fences=True, fenced_lines=fenced_lines, maths_lines=maths_lines)
     found, stack = [], []
     line_start = offset
     lazy_depth = 0
@@ -83,12 +98,16 @@ def ranges(text):
         # class needs a separating space, otherwise the colons are in its name.
         attrs = re.sub(r"(?<=})[ \t]*:+$|[ \t]+:+$", "", attrs)
         classes = set(CLASSES.findall(attrs.strip("{} ")))
-        plain = attrs == "hide" or "hide" in classes and "calc" not in classes
+        if comment_blocks:
+            plain = attrs == "comment"
+        else:
+            plain = attrs == "hide" or "hide" in classes and "calc" not in classes
         stack.append((start, plain, depth))
     for start, hidden, _ in stack:  # Pandoc closes an unclosed fenced div at EOF
         if hidden:
             found.append((start, len(text)))
-    found.extend((offset + start, offset + end) for start, close, end in spans(masked))
+    if not comment_blocks:
+        found.extend((offset + start, offset + end) for start, close, end in spans(masked))
     merged = []
     for start, end in sorted(found):
         if merged and start <= merged[-1][1]:
@@ -129,6 +148,13 @@ def reveal_hidden(text):
 def strip_hidden(text):
     for start, end in reversed(ranges(text)):
         text = text[:start] + text[end:]
+    return text
+
+
+def mask_comment_blocks(text):
+    """Make inert comments blank before readers run, retaining line numbers and offsets."""
+    for start, end in reversed(ranges(text, comment_blocks=True)):
+        text = text[:start] + re.sub(r"[^\r\n]", " ", text[start:end]) + text[end:]
     return text
 
 

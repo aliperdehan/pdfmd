@@ -32,7 +32,8 @@ def markdown_features(md_path: Path, metadata_files=()) -> tuple[bool, bool] | N
     try:
         stat = md_path.stat()
         key = (str(md_path), stat.st_mtime_ns, stat.st_size, core.effective_preset(md_path, metadata_files),
-               core.unclosed_comment_mode(md_path, metadata_files))
+               core.unclosed_comment_mode(md_path, metadata_files),
+               core.option_flag(core.first_pdfmd_option(md_path, list(metadata_files), "comment-blocks")))
     except OSError:
         return None
     if key in _MARKDOWN_FEATURES:
@@ -365,7 +366,7 @@ def pdfmd_reader(md_path: Path, metadata_files: list[Path] = (), *,
     """pdfmd's own pick of reader for a Markdown file, from what the file says and uses (resolve_from_format has the reasons): gfm with
     the extensions it needs, or None for Pandoc's own Markdown."""
     from . import dialect
-    original = repair_controls(md_path.read_text(encoding="utf-8-sig"))
+    original = repair_controls(core.block_comment_source(md_path.read_text(encoding="utf-8-sig"), md_path, metadata_files))
     text = core.obsidian_source(original, md_path, metadata_files, show=False)   # hidden text decides nothing
     toml = dialect.toml_front_matter(original)
     if (toml and dialect.deep(md_path, metadata_files)) or core.has_yaml_frontmatter(original):
@@ -561,11 +562,11 @@ def prepared_title_source(md_path: Path, metadata_files: list[Path] = (),
     from . import dialect
     relax = dialect.EXTENSIONS in (reader or "")
     original = md_path.read_text(encoding="utf-8-sig")
-    text = repair_controls(original, md_path)
+    text = repair_controls(core.block_comment_source(original, md_path, metadata_files), md_path)
     shifted = False
     if override is not None:
         text, shifted = override
-        text = repair_controls(text)
+        text = repair_controls(core.block_comment_source(text, md_path, metadata_files))
     if md_path.suffix.lower() in MARKDOWN_LIKE_SUFFIXES:
         from pdfmd_tables.prepass import PANDOC_COLUMNS, table_colons, table_repair, table_source
 

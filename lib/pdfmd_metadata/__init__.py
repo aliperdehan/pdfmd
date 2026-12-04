@@ -258,7 +258,8 @@ def metadata_append_args(sources: Path | list[Path], metadata_files: list[Path],
 def calc_filter_args(sources: Path | list[Path], metadata_files: list[Path]) -> list[str]:
     """``--lua-filter calc.lua`` when a source has a `{=}` span or a `::: calc` div and `calc` is not off."""
     files = sources if isinstance(sources, list) else [sources]
-    if not any(core.CALC_SPAN_RE.search(core.EMBED_BLOCK_RE.sub("", core.read_text_best_effort(file))) for file in files):
+    if not any(core.CALC_SPAN_RE.search(core.EMBED_BLOCK_RE.sub("", core.block_comment_source(
+            core.read_text_best_effort(file), file, metadata_files))) for file in files):
         return []
     if core.calc_is_off(files[0], metadata_files):
         return []

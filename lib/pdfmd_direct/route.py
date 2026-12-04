@@ -147,7 +147,9 @@ def _convert_direct(kind: str, source: Path, built: Path, output: Path, engine_r
 
 @contextmanager
 def quarto_paths(source: Path, output: Path, private: bool):
-    if not private:
+    original = core.read_text_best_effort(source)
+    masked = core.block_comment_source(original, source)
+    if not private and original == masked:
         yield source, source.parent / output.name
         return
     # Quarto's TeX and Typst intermediates take their stem from the input
@@ -155,8 +157,12 @@ def quarto_paths(source: Path, output: Path, private: bool):
     handle = NamedTemporaryFile(dir=source.parent, prefix="pdfmd-render-", suffix=source.suffix, delete=False)
     staged = Path(handle.name)
     try:
-        with handle, source.open("rb") as original:
-            shutil.copyfileobj(original, handle)
+        with handle:
+            if original != masked:
+                handle.write(masked.encode("utf-8"))
+            else:
+                with source.open("rb") as data:
+                    shutil.copyfileobj(data, handle)
         rendered = staged.with_suffix(output.suffix)
         with rendered.open("xb"):
             pass

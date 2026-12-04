@@ -155,6 +155,7 @@ def obsidian_source(text: str, md_path: Path, metadata_files=(), show: bool | No
     `show-comments`) turned into HTML comments the writers draw as Comment boxes; then each `![[picture|300]]` written as a Markdown
     image (see embed_source). Unchanged when the flavour has neither or the text has none of them. A `%%` that never closes is told
     once (see unclosed_comment_mode for what becomes of it)."""
+    text = block_comment_source(text, md_path, metadata_files)
     preset = effective_preset(md_path, metadata_files) if ("%%" in text or "[[" in text) else None
     if preset is None:
         return text
@@ -192,9 +193,18 @@ def hidden_comments(text: str, md_path: Path, metadata_files=(), show: bool | No
     return result.text
 
 
+def block_comment_source(text: str, path: Path, metadata_files=()) -> str:
+    """Blank the opt-in inert blocks before any further Markdown reading."""
+    if ":::" in text and "comment" in text and core.option_flag(
+            core.first_pdfmd_option(path, list(metadata_files), "comment-blocks")) is True:
+        return core.deferred("pdfmd_filters.hidden", "mask_comment_blocks")(text)
+    return text
+
+
 def comment_source(text: str, path: Path, metadata_files=(), *, show: bool | None = None,
                    preserve_lines: bool = False) -> str:
     """Apply just the flavour's percent-comment rules, without rewriting links or embeds."""
+    text = block_comment_source(text, path, metadata_files)
     if "%%" not in text or not (preset := effective_preset(path, metadata_files)) or not preset.comments:
         return text
     if preserve_lines:

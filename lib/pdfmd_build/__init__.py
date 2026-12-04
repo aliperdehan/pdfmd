@@ -110,15 +110,18 @@ def run_engine_command(cmd: list[str], engine: str, output: Path, run_pandoc, pa
                                            (result.stderr or "") + printed.stderr)
 
 
-def _convert_one(md_path: Path, *args, **kwargs):
+def _convert_one(md_path: Path, out_dir, presentation, font, engines, variables, slide_level,
+                 pandoc_options, metadata_file=None, *args, **kwargs):
     """_convert_one_core, with the document's embedded bibliography files
     (and its NAME.unpacked/ folder) findable for the whole build -- the cache
     route's compile step included, which runs after the Markdown-to-.tex pass."""
-    with core.embedded_resources(md_path):
+    metadata = [metadata_file] if isinstance(metadata_file, Path) else metadata_file or []
+    arguments = (md_path, out_dir, presentation, font, engines, variables, slide_level, pandoc_options, metadata_file, *args)
+    with core.embedded_resources(md_path, metadata):
         target = kwargs.get("target_format", "pdf")
         if target not in ("pdf", core.ASSEMBLED_FORMAT):
-            return core.deferred("pdfmd_bridge.converters", "convert")(core._convert_one_core, md_path, *args, **kwargs)
-        return core._convert_one_core(md_path, *args, **kwargs)
+            return core.deferred("pdfmd_bridge.converters", "convert")(core._convert_one_core, *arguments, **kwargs)
+        return core._convert_one_core(*arguments, **kwargs)
 
 
 def _convert_one_core(md_path: Path, out_dir: Path | None, presentation: bool, font: str,
@@ -425,7 +428,7 @@ def _convert_one_core(md_path: Path, out_dir: Path | None, presentation: bool, f
                                override=source_override, reader=effective_from, keep_wikilinks=True,
                                transform=references.rewrite if references else None, table_columns=table_columns) \
             as (title_source, title_shifted), \
-            core.embedded_lua_filters(md_path, not core.auto_disabled(cli_no_auto, "lua"), trust_embedded) \
+            core.embedded_lua_filters(md_path, not core.auto_disabled(cli_no_auto, "lua"), trust_embedded, metadata_files) \
             as embedded_filters, \
             core.table_width_filter() as width_filter, \
             core.csv_table_filter() as csv_filter, \

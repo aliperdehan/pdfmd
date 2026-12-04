@@ -326,7 +326,7 @@ def with_location_markers(text: str) -> str:
 
 
 @contextmanager
-def embedded_lua_filters(md_path: Path, allowed: bool, trust_all: bool) -> Iterator[list[Path]]:
+def embedded_lua_filters(md_path: Path, allowed: bool, trust_all: bool, metadata_files=()) -> Iterator[list[Path]]:
     """Yield temp files for the Lua filters embedded in ``md_path`` (see the
     comment above EMBED_KINDS) that may run; the files are removed afterwards.
     ``allowed`` False (a CLI --no-auto lua) yields none.
@@ -335,7 +335,8 @@ def embedded_lua_filters(md_path: Path, allowed: bool, trust_all: bool) -> Itera
         yield []
         return
     try:
-        blocks = [block for block in core.parse_embedded_blocks(md_path.read_text(encoding="utf-8-sig"))
+        source = core.block_comment_source(md_path.read_text(encoding="utf-8-sig"), md_path, metadata_files)
+        blocks = [block for block in core.parse_embedded_blocks(source)
                   if block["type"] == "lua-filter"]
     except (OSError, UnicodeDecodeError):
         blocks = []

@@ -48,6 +48,8 @@ def canonical(ident, key, prefix):
 def citation_mask(text, document, metadata, include_metadata=False, *, metadata_only=False, prose=False):
     """Blank protected text without changing offsets or line numbers."""
     from pdfmd_check.lint import Analysis, Source, blank_matches, blank, mask_code
+    if not metadata_only:
+        text = core.block_comment_source(text, document, metadata)
     analysis = Analysis(Source(document.name, document, text), container_fences=True)
     scanned = analysis.plain if prose else analysis.cited
     front_end = len(text) if metadata_only else analysis.front_end if include_metadata else 0
