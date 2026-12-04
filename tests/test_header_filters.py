@@ -11,6 +11,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import threading
 import unittest
 from pathlib import Path
 
@@ -69,6 +70,77 @@ class Command(unittest.TestCase):
 
 @unittest.skipUnless(shutil.which("pandoc"), "Pandoc is not installed")
 class Pandoc(unittest.TestCase):
+    def assert_header_refused(self, make_header, reason):
+        with tempfile.TemporaryDirectory(prefix="pdfmd-bounded-header-") as folder:
+            root = Path(folder)
+            source = root / "a.md"
+            header = root / "named.tex"
+            source.write_text("---\npdfmd-header-file-1: named.tex\n"
+                              "pdfmd-options: {header-max-kib: 1}\n---\n\nStill builds.\n", encoding="utf-8")
+            with make_header(header):
+                done = subprocess.run([sys.executable, str(ROOT / "scripts" / "pdfmd"), source.name,
+                                       "--to", "latex", "--json", "--no-backup", "--no-markup"], cwd=root,
+                                      capture_output=True, encoding="utf-8", timeout=30)
+            self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+            tex = source.with_suffix(".tex").read_text(encoding="utf-8")
+            self.assertIn("Still builds.", tex)
+            self.assertNotIn("REFUSED HEADER", tex)
+            warnings = [entry["message"] for entry in json.loads(done.stdout)["warnings"]
+                        if entry["id"] == "header-file-unreadable"]
+            self.assertEqual(len(warnings), 1, done.stdout + done.stderr)
+            self.assertIn(header.name, warnings[0])
+            self.assertIn(reason, warnings[0])
+
+    def test_directory_and_oversized_headers_are_refused(self):
+        from contextlib import contextmanager
+
+        @contextmanager
+        def directory(path):
+            path.mkdir()
+            yield
+
+        @contextmanager
+        def oversized(path):
+            path.write_text("% REFUSED HEADER\n" * 100, encoding="utf-8")
+            yield
+
+        for make_header, reason in ((directory, "regular file"), (oversized, "header-max-kib")):
+            with self.subTest(header=make_header.__name__):
+                self.assert_header_refused(make_header, reason)
+
+    @unittest.skipUnless(hasattr(os, "mkfifo"), "named FIFO files are unavailable on Windows")
+    def test_fifo_header_is_refused(self):
+        from contextlib import contextmanager
+
+        @contextmanager
+        def fifo(path):
+            os.mkfifo(path)
+            done = threading.Event()
+
+            def unblock_reader():
+                # If the old reader opens the FIFO, release it without a timeout.
+                while not done.wait(0.05):
+                    try:
+                        fd = os.open(path, os.O_WRONLY | os.O_NONBLOCK)
+                    except OSError:
+                        continue
+                    try:
+                        with os.fdopen(fd, "wb") as stream:
+                            stream.write(b"% REFUSED HEADER\n")
+                    except BrokenPipeError:
+                        pass
+                    return
+
+            writer = threading.Thread(target=unblock_reader)
+            writer.start()
+            try:
+                yield
+            finally:
+                done.set()
+                writer.join()
+
+        self.assert_header_refused(fifo, "regular file")
+
     def test_document_header_paths_respect_the_tool_path_permission(self):
         with tempfile.TemporaryDirectory(prefix="pdfmd-header-policy-") as folder:
             root = Path(folder).resolve()

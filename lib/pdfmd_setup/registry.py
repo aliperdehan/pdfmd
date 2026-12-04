@@ -62,6 +62,7 @@ UNSET = {
     "options.comment-blocks": "off",
     "options.embed-depth": "3 nested notes",
     "options.embed-max-bytes": "1048576 bytes per note",
+    "options.header-max-kib": "1024 KiB per LaTeX header",
     "options.excerpt-prefix": "x",
     "options.excerpt-page-terms": "p., pp.",
     "options.excerpt-quote-min-words": "3 words",
@@ -160,6 +161,7 @@ FOLDER_OPTIONS = frozenset({
     "options.default-output", "options.crop-pad", "options.crop-ignore-bottom", "options.crop-page",
     "options.image-dpi", "options.image-quality", "options.image-background",
     "options.build-log", "options.build-log-keep", "options.build-log-max-size", "options.soffice-timeout", "options.diagram-timeout",
+    "options.header-max-kib",
     "options.engine-card-timeout",
     "options.no-auto", "options.auto.explicit-only", "options.auto.on", "options.kit", "options.kit-stack", "options.metadata-append", "options.metadata-parents",
     "options.path-style", "options.path-up", "options.ranking.by", "options.ranking.names",
@@ -982,6 +984,9 @@ def _settings(choice, text, no_auto_kinds, setup_ui_choices, on_off) -> list[Set
         text("options.image-background", "Background of exported pages", "A colour name or hex colour such as #ddeeff. "
              "Transparent uses the format's default. Per run: --image-background.", "Output"),
         # -- checks and limits
+        text("options.header-max-kib", "Size limit of a merged LaTeX header (KiB)",
+             "Default 1024 KiB per file. Project files may tighten the user limit.", "Checks and limits",
+             check="positive"),
         *(choice(f"options.{permission(name)}", f"Let project files raise {name}", on_off, "",
                  "Permission is user config only. Set lasting ceilings in the user or per-install config. "
                  "Projects can omit global metadata. For one run, use --allow-document-limits.",

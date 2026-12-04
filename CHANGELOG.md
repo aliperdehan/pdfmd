@@ -1,5 +1,19 @@
 # Changelog — pdfmd.py
 
+## v3.34.471 — 2026-12-04
+
+Pre-edit state: commit `ee5ed328`. The LaTeX header merger read numbered files
+to EOF, including FIFOs, and a directory could fail the entire Pandoc run.
+Check the opened file descriptor for regular-file status, use nonblocking
+and no-follow flags where available, and read at most the byte cap plus one.
+Give the merger only private copies of validated files. It skips rejected
+files with a named warning. D206 #3 allows project settings only to tighten
+the user limit. The new header-max-kib setting defaults to 1024 KiB per file,
+the same starting budget as local agent defaults. The maximum representable
+cap allows room for the extra byte in a Python read. The numbered-header
+order and -M precedence stay as before. Tests cover FIFOs, directories,
+oversized files and the existing permission and header ordering cases.
+
 ## v3.34.470 — 2026-12-04
 
 Pre-edit state: commit `02f27886`. The Lua stderr bridge accepted a warning's

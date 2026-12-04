@@ -206,6 +206,9 @@ and cannot contain `..` or follow a link outside it. A refusal gives the
 permission hint. The user config, `--allow-document-limits tool-paths` and
 `pdfmd --trust DIR` use the same permissions as document tool paths. You can
 also provide numbered headers directly with Pandoc's `-M` option.
+pdfmd's LaTeX header merger only reads regular files. Set `header-max-kib`
+(default 1024 KiB per file) under `pdfmd-options` or in `--setup`.
+Unreadable and oversized headers are skipped with `header-file-unreadable`.
 
 ## Inline calculator (v3.30.4, names and `::: calc` v3.30.6, {subs} v3.30.8)
 
@@ -2124,6 +2127,7 @@ or the user config.
   Set the limit through `pdfmd-options.diagram-timeout`.
 - `embed-depth` caps nested Obsidian note embeds. Zero disables note expansion.
 - `embed-max-bytes` caps the size of each embedded Obsidian note in bytes.
+- `header-max-kib` caps each file read by the LaTeX header merger.
 - `shrink-timeout` counts seconds, up to one year (31,536,000 seconds).
   Zero and negative values request an unlimited shrink run.
 - `soffice-timeout` counts seconds. Zero disables LibreOffice and a negative value requests an unlimited run.

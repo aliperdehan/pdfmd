@@ -303,7 +303,15 @@ def sha1_file(path: Path) -> str | None:
 def pandoc_run(command, **kwargs):
     """Load the optional heap-cap machinery only when a Pandoc invocation is needed."""
     from pdfmd_engines.memory import run
-    result = run(command, **kwargs)
+    header = next((index for index in range(len(command) - 1, 0, -1)
+                   if command[index - 1] == "-V" and isinstance(command[index], str)
+                   and command[index].startswith("pdfmd-header-files=")), None)
+    if header is None:
+        result = run(command, **kwargs)
+    else:
+        from pdfmd_tex.inputs import checked_header_command
+        with checked_header_command(command, header, kwargs.get("cwd")) as safe:
+            result = run(safe, **kwargs)
     # Pandoc's option, unknown reader/writer and unsupported extension errors.
     if (RESULT_LISTENER.get() is not None and result.returncode in (6, 21, 22, 23)
             and Path(command[0]).name.casefold() in ("pandoc", "pandoc.exe")):

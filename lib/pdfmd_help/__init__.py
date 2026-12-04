@@ -283,6 +283,8 @@ def _topic(parser: argparse.ArgumentParser, topic: str) -> str:
             text += ("\npdfmd-options.pandoc-memory: heap size (512m, 2g); unset = off. Project values can only tighten it by default.\n"
                      "pdfmd-header-file-N: extra numbered LaTeX header paths. Project paths must stay beside or below the document, "
                      "without .. or an outside link. Use the tool-paths permission or trusted folders for outside paths.\n"
+                     "pdfmd-options.header-max-kib: per-file size limit in the LaTeX header merger (default 1024 KiB). "
+                     "The merger skips non-regular and oversized files. Project files can tighten the limit.\n"
                      "pdfmd-options.indent (or indent:): false/unset = writer default; true = the writer's standard indent; lengths: 0.5in, 3em, 1cm. LaTeX and Beamer reject percentages, including 0%.\n"
                      + FIGURE_FIT_HELP + PRE_CITEPROC_HELP + CITATION_ALIASES_HELP + NUMBERED_REFERENCES_HELP + PROPERTIES_HELP
                      + ENGINE_CARD_HELP)

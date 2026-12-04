@@ -1,4 +1,5 @@
 # Design: trust and security (draft 1, public-safe body)
+True as of pdfmd 3.34.471 (2026-12-04; bounded LaTeX header reads).
 True as of pdfmd 3.34.470 (2026-12-04; Lua warning attribution).
 True as of pdfmd 3.34.469 (2026-12-04; user preset Lua reader paths).
 True as of pdfmd 3.34.468 (2026-12-04; note embed limits).
@@ -92,7 +93,9 @@ executable or the project would otherwise have permission. CLI pins remain avail
 Project metadata can supply `pdfmd-header-file-N`. pdfmd resolves and checks
 paths beside the primary document. Without the tool-path permission, relative
 parent components and paths resolving outside that folder are refused. The
-header merger reads only paths approved by pdfmd, passed in a writer variable.
+header merger receives private copies of approved, regular header files.
+`header-max-kib` limits each file to 1024 KiB by default and follows D206 #3.
+An unreadable or oversized file emits `header-file-unreadable` and is skipped.
 
 ### Outside-project bibliographies (D207 #5)
 

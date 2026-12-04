@@ -285,6 +285,7 @@ OPTIONS: dict[str, str | Omitted] = {
     "single-newline": "options.single-newline",
     "embed-px-to-pt": "options.embed-px-to-pt", "embed-fit": "options.embed-fit", "embed-search": "options.embed-search",
     "embed-depth": "options.embed-depth", "embed-max-bytes": "options.embed-max-bytes",
+    "header-max-kib": "options.header-max-kib",
     "seed-labels": "options.seed-labels", "seed-calc": "options.seed-calc",
     "metadata-precedence": "options.metadata-precedence",
     "metadata-append": "options.metadata-append",

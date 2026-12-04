@@ -6,6 +6,7 @@ from __future__ import annotations
 import hashlib
 import os
 import re
+import stat
 import sys
 from contextlib import contextmanager
 from pathlib import Path, PureWindowsPath
@@ -284,6 +285,19 @@ def _keep_header_includes(cmd: list[str], sources: list[Path], metadata_files: l
 
 
 HEADER_FILTER_OPTIONS = ("--lua-filter", "--filter", "-L", "--citeproc", "-C")      # where the first filter runs
+DEFAULT_HEADER_MAX_KIB = 1024
+
+
+def header_max_kib(document, metadata):
+    from pdfmd_config.limits import LimitValueError, resolve
+
+    def parse(value):
+        number = core.option_flag_number(value)
+        if number is None or not number.is_integer() or not 1 <= number <= (sys.maxsize - 1) // 1024:
+            raise LimitValueError("needs a whole number of KiB in range (at least 1)")
+        return int(number)
+
+    return resolve(document, metadata, "header-max-kib", DEFAULT_HEADER_MAX_KIB, parse)
 HEADER_FILE_KEY = re.compile(r"pdfmd-header-file-([1-9][0-9]*)")
 
 
@@ -369,8 +383,10 @@ def headers_as_metadata(cmd: list[str], *, extras_only: bool = False) -> list[st
 
     if not build_is_latex(cmd):
         return cmd
-    extras = next((json.loads(arg.split("=", 1)[1]) for arg in reversed(option_values(cmd, "--variable", "-V"))
-                   if arg.startswith("pdfmd-document-headers=")), [])
+    settings = next((json.loads(arg.split("=", 1)[1]) for arg in reversed(option_values(cmd, "--variable", "-V"))
+                     if arg.startswith("pdfmd-document-headers=")), {})
+    approved = settings.get("files", [])
+    extras = list(approved)
     cli = metadata_command_layers(cmd)[0][0]
     extras.extend(value for _, value in numbered_headers(cli) if isinstance(value, str))
     positions = core.header_argument_positions(cmd)
@@ -398,8 +414,64 @@ def headers_as_metadata(cmd: list[str], *, extras_only: bool = False) -> list[st
                   if item in HEADER_FILTER_OPTIONS or item.startswith(("--lua-filter=", "--filter="))), len(rest))
     result = [*rest[:first], "--lua-filter", str(snap), *rest[first:]]
     payload = {"files": files + extras, "keep_metadata": not positions}
+    if approved:
+        payload["approved"] = approved
+    if "max_kib" in settings:
+        payload["max_kib"] = settings["max_kib"]
     result += ["-V", "pdfmd-header-files=" + json.dumps(payload)]
     return [*result, "--lua-filter", str(merge)]
+
+
+def _read_header(path, maximum, *, approved):
+    flags = os.O_RDONLY | getattr(os, "O_BINARY", 0) | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_NONBLOCK", 0)
+    resolved = path.resolve(strict=True)
+    if approved and path != resolved:
+        raise ValueError("the approved header path changed before reading")
+    if not resolved.is_file():
+        raise ValueError("expected a regular file")
+    with os.fdopen(os.open(resolved, flags), "rb") as stream:
+        info = os.fstat(stream.fileno())
+        if not stat.S_ISREG(info.st_mode):
+            raise ValueError("expected a regular file")
+        if info.st_size > maximum:
+            raise ValueError(f"exceeds header-max-kib ({maximum // 1024} KiB)")
+        contents = stream.read(info.st_size + 1)
+    if len(contents) > maximum:
+        raise ValueError(f"exceeds header-max-kib ({maximum // 1024} KiB)")
+    if len(contents) > info.st_size:
+        raise ValueError("the file grew while reading")
+    return contents
+
+
+@contextmanager
+def checked_header_command(command, index, cwd):
+    """Give the Lua merger only private copies of the checked header bytes."""
+    import json
+    from pdfmd_config.limits import _first_report
+
+    key, _, raw = command[index].partition("=")
+    payload = json.loads(raw)
+    maximum = payload.get("max_kib", DEFAULT_HEADER_MAX_KIB) * 1024
+    approved = set(payload.pop("approved", ()))
+    with TemporaryDirectory(prefix="pdfmd-headers-") as scratch:
+        files = []
+        for number, name in enumerate(payload["files"]):
+            path = Path(cwd or ".") / name
+            try:
+                contents = _read_header(path, maximum, approved=name in approved)
+            except (OSError, RuntimeError, ValueError) as error:
+                if _first_report(Path.cwd(), "header-unreadable", str(path.absolute())):
+                    reason = (error.strerror if isinstance(error, OSError) else None) or str(error)
+                    emit("warning", "header-file-unreadable",
+                         f"WARN  header-file-unreadable: could not read {core.display_path(path)} ({reason})",
+                         file=sys.stderr, source=path)
+                continue
+            copy = Path(scratch) / str(number) / path.name  # Preserve packages-*.tex ordering in Lua.
+            copy.parent.mkdir()
+            copy.write_bytes(contents)
+            files.append(copy.as_posix())
+        payload["files"] = files
+        yield [*command[:index], key + "=" + json.dumps(payload), *command[index + 1:]]
 
 
 # LaTeX packages a document's own commands need (v3.27.16, auto kind `texpackages`): `\ce{H2O}` without mhchem, or
