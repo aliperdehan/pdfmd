@@ -20,6 +20,22 @@ PDFMD = ROOT / "pdfmd.py"
 FRUIT = "classes:\n  fruit: {words: [cherry, banana], above: numbers}\n"
 
 
+class CandidateLayers(unittest.TestCase):
+    def test_an_invalid_utf8_candidate_cannot_break_other_ranking_layers(self):
+        import pdfmd
+
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            valid, invalid = root / "valid.md", root / "invalid.md"
+            valid.write_text("---\npdfmd-options:\n  ranking:\n    ladder: [none, numbers]\n---\n\nText.\n",
+                             encoding="utf-8")
+            invalid.write_bytes(b"Text.\n\xff")
+            layers, own = pdfmd.ranking_layers([valid, invalid])
+            self.assertEqual(len(own), 1)
+            self.assertTrue(any(where in own and mapping["ladder"] == ["none", "numbers"]
+                                for where, mapping in layers))
+
+
 @unittest.skipUnless(shutil.which("pandoc"), "a build, even one that stops at Markdown, needs Pandoc")
 class Layers(unittest.TestCase):
     def setUp(self):

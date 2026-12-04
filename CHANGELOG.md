@@ -1,5 +1,15 @@
 # Changelog — pdfmd.py
 
+## v3.34.476 — 2026-12-04
+
+Pre-edit state: commit `8593afd5`. Studio checked the final choice's path after
+ranking had already read candidate files. Resolve and filter candidates
+before reading any of them, using the direct routes' private-folder
+exclusions. Invalid UTF-8 candidates are skipped, and a decode failure
+inside the ranking layer reader no longer interrupts the other layers.
+The handler tests count reads through an outside alias, try selecting
+a private file and check a tie containing an invalid UTF-8 file.
+
 ## v3.34.475 — 2026-12-04
 
 Pre-edit state: commit `9f1ca72b`. The opt-in project template guard could miss

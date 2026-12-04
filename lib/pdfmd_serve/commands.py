@@ -9,6 +9,7 @@ they were, so this module stays light.
 
 from __future__ import annotations
 
+import io
 import json
 import os
 import sys
@@ -18,9 +19,27 @@ from typing import Iterator
 
 from pdfmd_base import core
 
+
+def _project_markdown(folder: Path, candidate: Path) -> Path | None:
+    from .core import ApiError, project_path
+
+    try:
+        path, _ = project_path(folder, candidate.name)
+        if path.suffix.casefold() not in (".md", ".markdown") or not path.is_file():
+            return None
+        with path.open(encoding="utf-8-sig") as stream:
+            while stream.read(io.DEFAULT_BUFFER_SIZE):
+                pass
+    except (ApiError, OSError, UnicodeError, RuntimeError):
+        return None
+    return path
+
+
 def serve_main_document(folder: Path) -> tuple[Path | None, str, list[Path]]:
     """The document a bare `pdfmd` builds in ``folder`` and why, for the web UI's project view (the data of `which_command`, not its text)."""
-    files = sorted(folder.glob("*.md"), key=lambda path: path.name.casefold())
+    folder = folder.resolve()
+    candidates = sorted(folder.glob("*.md"), key=lambda path: path.name.casefold())
+    files = list(dict.fromkeys(path for candidate in candidates if (path := _project_markdown(folder, candidate)) is not None))
     if not files:
         return None, "there is no Markdown file in the folder", []
     if len(files) == 1:

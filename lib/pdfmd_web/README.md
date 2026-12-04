@@ -27,7 +27,8 @@ still detect changes made on disk during the restart. About in the Mac shell com
 the running app with the selected pdfmd tool’s checkout when its app version is known.
 
 An empty folder offers to create a Markdown file. When the ranking leaves a tie,
-`GET /api/project` supplies the eligible names in `mainCandidates`. The chooser
+`GET /api/project` supplies the eligible names in `mainCandidates`. Ranking reads
+only in-project UTF-8 files outside the API's private folders. The chooser
 sends `PUT /api/project` with `{"main":"name.md"}`. The running Studio server holds
 the selection in memory for its session. Bare pdfmd uses its ranking as usual.
 

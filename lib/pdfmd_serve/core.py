@@ -48,7 +48,7 @@ KINDS = {
 # What /api/raw serves as it is: what the page's viewer can show (a text file goes through /api/file, which keeps its line endings and its mtime).
 RAW_TYPES = {".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".gif": "image/gif", ".svg": "image/svg+xml",
              ".webp": "image/webp", ".pdf": "application/pdf"}
-SKIPPED_DIRS = {"__pycache__", "node_modules"}
+PROJECT_PRIVATE_DIRS = frozenset({".git", "__pycache__", "node_modules"})
 # a position from pandoc reading standard input has no file name (`5:1-6:1`); the page's source mirror wants `name@5:1-6:1`
 HIDDEN_COPY = re.compile(r"[^\s:]*\.pdfmd-live-")      # the name of the copy of an unsaved text (see document_file): a note names the document instead
 POSITION = re.compile(r'data-pos="(\d+:\d+-\d+:\d+)"')      # beside every name that starts with a dot
@@ -84,6 +84,20 @@ class ApiError(Exception):
     def __init__(self, status: int, code: str, message: str, **extra):
         super().__init__(message)
         self.status, self.code, self.message, self.extra = status, code, message, extra
+
+
+def project_path(root: Path, name: str) -> tuple[Path, str]:
+    """Share the direct routes' canonical boundary with main-file discovery."""
+    target = (root / name).resolve()
+    try:
+        relative = target.relative_to(root)
+    except ValueError:
+        raise ApiError(403, "outside", "that path is outside the project folder") from None
+    private = next((part for part in relative.parts if part.casefold() in PROJECT_PRIVATE_DIRS), None)
+    if private is not None:
+        label = "the repository's own folder" if private.casefold() == ".git" else f"the {private} folder"
+        raise ApiError(403, "outside", f"{label} is not served")
+    return target, relative.as_posix()
 
 
 def filesystem_error(error: OSError) -> ApiError:
@@ -243,14 +257,7 @@ class Core:
         """A path below the project folder: resolved on both sides (a symlink out of the folder, `..` and an absolute name are refused)."""
         if not isinstance(name, str) or not name or "\0" in name:
             raise ApiError(400, "path", "a `path` (a file of the project) is needed")
-        target = (self.root / name).resolve()
-        try:
-            relative = target.relative_to(self.root)
-        except ValueError:
-            raise ApiError(403, "outside", "that path is outside the project folder") from None
-        if ".git" in relative.parts:
-            raise ApiError(403, "outside", "the repository's own folder is not served")
-        return target, relative.as_posix()
+        return project_path(self.root, name)
 
     def tree(self) -> list[dict]:
         found = []
@@ -261,7 +268,7 @@ class Core:
             except OSError:
                 return
             for entry in entries:
-                if entry.name.startswith(".") or entry.name in SKIPPED_DIRS:
+                if entry.name.startswith(".") or entry.name.casefold() in PROJECT_PRIVATE_DIRS:
                     continue
                 if entry.is_dir(follow_symlinks=False):
                     walk(Path(entry.path), prefix + entry.name + "/")
@@ -277,9 +284,9 @@ class Core:
         if path is None:
             return None
         try:
-            resolved = (self.root / path).resolve()
-            return resolved.relative_to(self.root).as_posix() if resolved.is_file() else None
-        except ValueError:
+            resolved, name = self.resolve(str(path))
+            return name if resolved.is_file() else None
+        except (ApiError, OSError, RuntimeError, ValueError):
             return None
 
     def _main(self) -> tuple[str | None, str, list[str]]:

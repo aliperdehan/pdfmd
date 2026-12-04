@@ -81,6 +81,59 @@ class Folder(unittest.TestCase):
 
 
 class Handlers(Folder):
+    def tied_session(self):
+        from pdfmd_serve.commands import serve_core
+
+        (self.root / "other.md").write_text("Other.\n", encoding="utf-8")
+        (self.root / ".pdfmd").mkdir()
+        (self.root / ".pdfmd" / "ranking.yaml").write_text("by: [priority]\n", encoding="utf-8")
+        self.addCleanup(os.chdir, Path.cwd())
+        return serve_core(self.root)
+
+    @unittest.skipIf(os.name == "nt", "creating symlinks on Windows requires additional privileges")
+    def test_main_ranking_never_opens_an_external_alias(self):
+        session = self.tied_session()
+        outside = self.root.parent / "outside.md"
+        outside.write_text("# Outside\n", encoding="utf-8")
+        (self.root / "alias.md").symlink_to(outside)
+        accessed = []
+        original = Path.open
+
+        def track(path, *args, **kwargs):
+            if path.resolve() == outside:
+                accessed.append(path.name)
+            return original(path, *args, **kwargs)
+
+        with mock.patch.object(Path, "open", new=track):
+            status, project = session.handle("GET", "/api/project")
+            self.assertEqual(status, 200)
+            self.assertEqual(project["mainCandidates"], ["other.md", "report.md"])
+            self.assertEqual(session.handle("PUT", "/api/project", {"main": "alias.md"})[0], 400)
+            self.assertEqual(session.handle("PUT", "/api/project", {"main": "other.md"})[0], 200)
+        self.assertEqual(accessed, [])
+
+    @unittest.skipIf(os.name == "nt", "creating symlinks on Windows requires additional privileges")
+    def test_main_ranking_excludes_the_direct_routes_private_folders(self):
+        session = self.tied_session()
+        for directory in (".git", "node_modules"):
+            with self.subTest(directory=directory):
+                private = self.root / directory / "private.md"
+                private.parent.mkdir()
+                private.write_text("Private.\n", encoding="utf-8")
+                (self.root / (directory.lstrip(".") + ".md")).symlink_to(private)
+                name = private.relative_to(self.root).as_posix()
+                self.assertEqual(session.handle("PUT", "/api/project", {"main": name})[0], 400)
+                self.assertEqual(session.handle("GET", f"/api/file?path={name}")[0], 403)
+        self.assertEqual(session.handle("GET", "/api/project")[1]["mainCandidates"], ["other.md", "report.md"])
+
+    def test_non_utf8_file_is_skipped_before_ranking(self):
+        session = self.tied_session()
+        (self.root / "binary.md").write_bytes(b"Text.\n\xff")
+        status, project = session.handle("GET", "/api/project")
+        self.assertEqual(status, 200)
+        self.assertEqual(project["mainCandidates"], ["other.md", "report.md"])
+        self.assertEqual(session.handle("PUT", "/api/project", {"main": "binary.md"})[0], 400)
+
     def test_empty_folders_and_tied_main_choices_are_session_only(self):
         from pdfmd_serve.commands import serve_core
 

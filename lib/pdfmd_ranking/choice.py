@@ -66,7 +66,10 @@ def ranking_layers(files: list[Path]) -> tuple[list[tuple[str, dict]], set[str]]
     shared: list[tuple[str, dict]] = []
     newest_first = sorted(files, key=lambda file: (-file.stat().st_mtime_ns if file.exists() else 0, file.name.casefold()))
     for file in newest_first:
-        mapping = ranking_of_options(core.frontmatter_pdfmd_options(file))
+        try:
+            mapping = ranking_of_options(core.frontmatter_pdfmd_options(file))
+        except UnicodeDecodeError:
+            continue
         if mapping is not None:
             where = f"{core.display_path(file)} pdfmd-options"
             layers.append((where, ranking_for_document(mapping, where)))
