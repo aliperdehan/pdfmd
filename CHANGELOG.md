@@ -1,5 +1,13 @@
 # Changelog — pdfmd.py
 
+## v3.34.478a — 2026-12-04
+
+Pre-edit state: commit `83cb29d3`. The agent ODT regression used a stand-in
+writer but the planner still checked its real PATH for Pandoc. Make discovery
+return the Python executable for that probe, so the check reaches the
+stand-in writer on installations without Pandoc. All three profile
+regressions pass with an empty PATH.
+
 ## v3.34.478 — 2026-12-04
 
 Pre-edit state: commit `cebd007a`. Restore applied no total cap, so a single

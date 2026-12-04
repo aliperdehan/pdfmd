@@ -29,8 +29,15 @@ def convert(*args, **kwargs):
     print("writer reached: " + kwargs["target_format"])
     raise SystemExit(0)
 
+ordinary_which = pdfmd.which
+
+def which(name, *args, **kwargs):
+    # The ODT planner checks that a Pandoc program is available before it
+    # calls the stand-in writer.
+    return sys.executable if name == "pandoc" else ordinary_which(name, *args, **kwargs)
+
 with patch.object(pdfmd, "convert_one", side_effect=convert), \
-     patch.object(pdfmd, "native_possible", return_value=True):
+     patch.object(pdfmd, "which", side_effect=which):
     pdfmd.main()
 """
 
