@@ -1,4 +1,5 @@
 # Design: output routes, engines and pictures (draft 1, public-safe body)
+True as of pdfmd 3.34.504 (2026-12-04; preserve standalone PDF target-list dispatch).
 True as of pdfmd 3.34.492 (2026-12-04; project Office profile permissions).
 True as of pdfmd 3.34.484 (2026-12-04; permission for named Office profiles).
 True as of pdfmd 3.34.473 (2026-12-04; profile output and engine checks).
@@ -45,6 +46,9 @@ History: notes entries 3ac-3bg (3.28-3.29 releases), D15/D25/D27 (Typst parity, 
 - CSS translation with `--css-scope all` resolves stylesheet paths
   from Pandoc defaults against Pandoc's working directory.
 - Pictures: `--crop` and `--to png|svg|jpg|tiff|eps|ps` (several formats in one run `--to png,pdf`), cropped to the page ink (Ghostscript bbox + pypdf boxes; the PDF stays vector), a folder `NAME/001.png` for several pages (`page-folder`), `image-dpi`, `image-quality` (1–100 in both setup editors), `image-background`. [exists: lib/pdfmd_crop; docs]
+  An explicit target list for an existing PDF still goes through standalone
+  export when normalisation leaves one target. An unchanged PDF-only export
+  reports `crop-already-pdf` as an error.
 
 ## 2. Engine chain and fallback [exists; behaviour: docs/entries]
 - The default PDF engine follows the shared option layers: front matter, linked metadata, folder configuration, per-install configuration, global metadata, user configuration. Document and metadata layers still accept the legacy bare engine keys.

@@ -34,8 +34,11 @@ It uses built-in defaults, the document, and explicit `-y FILE` and `--defaults 
 settings instead of discovering user, folder or nearby metadata defaults.
 
 Choose the output with `--to` or the suffix of `-o`. The profile defaults
-to PDF and ignores `default-output`. Use one `-e ENGINE` for PDF. HTML and
-other engine-free exports can omit it.
+to PDF and ignores document `default-output` and `presentation`. Use
+`--stop-at tex -p` for Beamer TeX. Use one `-e ENGINE` for PDF. HTML and
+other engine-free exports can omit it. For ODT, select one engine with
+`-e pandoc` or `-e soffice`. A configured Pandoc converter also selects
+the engine-free ODT route.
 An engine failure exits 1 without trying another engine. For an existing
 `-o` destination or one of its numbered picture pages, add `--rewrite` to allow replacement. From Python, pass it
 in `extra_args`. Refused requests exit 2

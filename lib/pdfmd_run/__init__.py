@@ -767,7 +767,11 @@ def _run_main(tools, document_tools, argv, excerpts) -> None:
     from pdfmd_crop.build import build_target
     from pdfmd_crop.targets import check_suffix, output_folder
     from pdfmd_output import stale
-    if args.to_many and len(args.to_many) > 1:
+    # Standalone PDF dispatch above uses the presence of a target list. At
+    # document planning, a list that resolves to one writer takes its route.
+    if args.to_many and len(args.to_many) == 1:
+        args.to_many = None
+    if args.to_many:
         output_folder(args.out, True)
     requested_formats = ",".join(args.to_many or [target_format])
     target_format, cli_export = build_target(requested_formats, cropped=args.crop is True)
@@ -779,7 +783,7 @@ def _run_main(tools, document_tools, argv, excerpts) -> None:
     if stop_at == "markdown":
         target_format = core.ASSEMBLED_FORMAT
     elif stop_at == "tex":
-        target_format = "latex"
+        target_format = "beamer" if cli_presentation else "latex"
     metadata_by_dir = {}
     metadata_announced = set()
 
@@ -895,7 +899,7 @@ def _run_main(tools, document_tools, argv, excerpts) -> None:
                 raise SystemExit(core.PANDOC_MISSING)
             args.verbose = select_chatter(plan_source, source_options)
             summary.select(args.summary, plan_source, source_options)
-            if args.presentation is None:
+            if not agent and args.presentation is None:
                 metadata = None if plan_source.suffix.lower() == ".qmd" else metadata_for(plan_source)
                 presentation_request = slides.source(plan_source, metadata, args.presentation)
             if not agent and set(requested_formats.split(",")) & set(CROPPED_OFFICE):
@@ -905,7 +909,7 @@ def _run_main(tools, document_tools, argv, excerpts) -> None:
             raise UsageError(str(error)) from error
         if presentation_request:
             slides.validate(presentation_request, target_format, stop_at, document=plan_source)
-            if stop_at == "tex":
+            if stop_at == "tex" and cli_presentation is None:
                 target_format = "beamer"
     presentation = bool(presentation_request)
     if stop_at == "markdown" and args.watch:
@@ -924,6 +928,8 @@ def _run_main(tools, document_tools, argv, excerpts) -> None:
                     word = args.engine.strip().casefold()
                     if selected != [core.ENGINE_ALIASES.get(word, word)]:
                         profiles.reject("use a single converter matching -e ENGINE, or use --profile off for a list.")
+                elif agent and target_format == "odt" and args.engine is not None:
+                    profiles.require_engine(args, pandoc_options, allow_pandoc=True)
                 return target_format, None, profile_bridge
         goal = core.calibre_goal(args.engine, target_format)
         if goal:

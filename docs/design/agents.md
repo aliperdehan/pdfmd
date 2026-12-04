@@ -1,4 +1,5 @@
 # Design: pdfmd for agents and the one result format (draft 1, public-safe body)
+True as of pdfmd 3.34.504 (2026-12-04; ODT validation and fixed TeX writer planning).
 True as of pdfmd 3.34.494 (2026-12-04; cache record checks at each write or prune).
 True as of pdfmd 3.34.474 (2026-12-04; build record cache confinement).
 True as of pdfmd 3.34.473 (2026-12-04; profile output and engine checks).
@@ -135,7 +136,9 @@ The profile ignores project tool location pins and pager commands and accepts
 tool flags from the caller. Document limits only tighten their baseline.
 
 The profile fixes the output target before planning, from the command line
-and the built-in PDF default. Document `default-output` is ignored.
+and the built-in PDF default. The profile ignores document `default-output`
+and `presentation`. At `--stop-at tex`, the caller's `-p` selects Beamer.
+LaTeX is the default.
 An engine-backed build needs one explicit `-e` and has engine fallback off.
 DOC and AZW3 bridges require `-e soffice` and `-e calibre`, respectively.
 A non-Pandoc converter list must have one entry matching the caller's `-e`.

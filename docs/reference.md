@@ -2111,14 +2111,16 @@ can tighten resource limits under the profile. Folder trust and
 `--allow-document-limits` cannot let it raise them.
 
 The output format is selected before planning from `--to` or the suffix of
-`-o`, with PDF as the default. The profile ignores `default-output`.
+`-o`, with PDF as the default. The profile ignores document `default-output`
+and `presentation`; add `-p` explicitly to select Beamer.
 A PDF needs one explicit `-e ENGINE`, for example `-e inkmd`. An engine failure
 ends the build. Writers such as HTML and DOCX that need no engine can omit `-e`.
 DOC and AZW3 require one explicit `-e soffice` or `-e calibre`, respectively.
 A configured converter list using a bridge must contain one entry matching
 `-e`. For ODT, use `-e pandoc` or `-e soffice` to choose a route. An explicit
-Pandoc writer setting also selects the engine-free ODT route. If you supply
-`-e` for ODT, give one engine name once.
+Pandoc writer setting, including `converters.odt: [pandoc]`, also selects the
+engine-free ODT route. If you supply `-e` for ODT, give one engine name once.
+A trailing comma in `--to odt,` still selects a single ODT output.
 Numbered picture files derived from an explicit `-o` also require `--rewrite`.
 An existing explicit `-o` destination requires `--rewrite`, including when the
 document already asks for rewriting. Python API callers pass `--rewrite` in

@@ -149,6 +149,27 @@ class AgentProfile(unittest.TestCase):
         self.assertEqual(selected.returncode, 0, selected.stdout + selected.stderr)
         self.assertIn("writer reached: odt", selected.stdout)
 
+    def test_odt_validates_a_one_target_list_and_an_explicit_pandoc_converter(self):
+        for target, converter in (("odt,", ""), ("odt", "pdfmd-options: {converters: {odt: [pandoc]}}\n")):
+            self.source.write_text(f"---\n{converter}title: Fixture\n---\n\nText.\n", encoding="utf-8")
+            args = ("--profile", "agent", self.source, "--to", target)
+            with self.subTest(target=target, converter=converter):
+                rejected = self.call(*args, "-e", "pandoc,inkmd", script=WRITER_PROBE)
+                self.assertEqual(rejected.returncode, 2, rejected.stdout + rejected.stderr)
+                self.assertIn("one -e ENGINE", rejected.stderr)
+                selected = self.call(*args, "-e", "pandoc", script=WRITER_PROBE)
+                self.assertEqual(selected.returncode, 0, selected.stdout + selected.stderr)
+                self.assertIn("writer reached: odt", selected.stdout)
+
+    def test_document_presentation_does_not_change_the_profile_tex_writer(self):
+        self.source.write_text("---\npdfmd-options: {presentation: true}\n---\n\nText.\n", encoding="utf-8")
+        args = (self.source, "--stop-at", "tex")
+        for profile, flags, writer in (("agent", (), "latex"), ("agent", ("-p",), "beamer"), ("off", (), "beamer")):
+            with self.subTest(profile=profile, flags=flags):
+                done = self.call("--profile", profile, *args, *flags, script=WRITER_PROBE)
+                self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+                self.assertIn(f"writer reached: {writer}", done.stdout)
+
     def test_explicit_output_checks_derived_picture_paths(self):
         output = self.root / "dest.png"
         for directory, flags in ((self.root / "dest", ()), (self.root, ("--no-page-folder",))):

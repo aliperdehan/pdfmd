@@ -1,5 +1,15 @@
 # Changelog — pdfmd.py
 
+## v3.34.504 — 2026-12-04
+
+Pre-edit state: commit `76faed4d`. Agent ODT engine validation was skipped with a target
+list that reduced to one writer or a configured Pandoc converter. The document could also
+select Beamer when the agent asked for TeX. Validate ODT in both forms and select the
+profile's TeX writer from the command line. Keep the target list through standalone PDF
+dispatch, so a PDF-only list still reports the unchanged-PDF error. The regression tests
+use writer stand-ins and exercise the PDF diagnostic on the checkout. LibreOffice and
+Calibre were excluded.
+
 ## v3.34.503 — 2026-12-04
 
 Pre-edit state: commit `834a4ce7`. [tables] The Pandoc CSV filter could read a path
