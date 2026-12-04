@@ -17,6 +17,7 @@ import sys
 import tempfile
 from pathlib import Path
 
+from pdfmd_base import result_event
 from pdfmd_base import UsageError, core, pandoc_run
 from pdfmd_log import emit
 
@@ -238,6 +239,8 @@ def prepare(command: list[str], engine: str, sources: list[Path], metadata: list
             except (OSError, ValueError, KeyError, TypeError, AttributeError, OverflowError, RecursionError):
                 data = None
             cached = data is not None
+            if cached:
+                result_event("cache_hit", "table-widths")
             if data is None:
                 if engine == "typst":
                     root = [] if any(item == "--root" or item.startswith("--root=") for item in options) else ["--root", str(Path.cwd().anchor)]

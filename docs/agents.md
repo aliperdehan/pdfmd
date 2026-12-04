@@ -140,10 +140,13 @@ PDF inputs and batch inputs separately. Check the exit code and `status` before
 using `outputs`. A successful command can be `degraded`. A failed command can also report
 `stale-output`, meaning a listed destination belongs to an earlier build.
 
-Start with `status`, `error` and `degraded`. Warnings provide context and
-their IDs may be null. The `record` path points to the full text log when one
+Start with `exit_code`, `status`, `error` and `degraded`. Warnings and
+informational `notes` provide context, and their IDs may be null. The record
+also reports output bytes, stale paths, routes, engine candidates, observed
+cache hits, source attachment counts and build timings. The `record` path points to the full text log when one
 was saved. The `paths` field tells you how to read `outputs[].path`,
-`found[].path`, `warnings[].source`, `record` and any path-valued
+`found[].path`, `warnings[].source`, `attachments[].path`, `stale_outputs[]`,
+`record` and any path-valued
 `defaults[].value`. The default is absolute. With `home`, expand `~/` on
 paths under the home folder. With `typed`, pdfmd keeps matched command-line
 spellings and makes other paths relative to the invocation's working folder

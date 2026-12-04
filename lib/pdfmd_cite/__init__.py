@@ -15,7 +15,7 @@ from tempfile import mkstemp
 
 from pdfmd_base import UsageError, core
 
-from pdfmd_base import pandoc_run
+from pdfmd_base import pandoc_run, result_event
 from pdfmd_log import emit
 from pdfmd_cite.aliases import apply as apply_citation_aliases
 
@@ -174,6 +174,7 @@ def remote_csl(url: str, md_path: Path, metadata_files: list[Path]) -> Path | No
     folder = core.cache_root() / "csl"
     cached = folder / f"{hashlib.sha1(url.encode('utf-8')).hexdigest()[:12]}-{name}"
     if cached.is_file() and time.time() - cached.stat().st_mtime < CSL_FETCH_DAYS * 86400:
+        result_event("cache_hit", "csl")
         return cached
     text, why = core.fetch_csl(url)
     if text is not None:
@@ -182,6 +183,7 @@ def remote_csl(url: str, md_path: Path, metadata_files: list[Path]) -> Path | No
         emit("normal", "CSL", f"AUTO CSL   {url} -> {core.display_path(cached)}")
         return cached
     if cached.is_file():
+        result_event("cache_hit", "csl")
         when = time.strftime("%Y-%m-%d", time.localtime(cached.stat().st_mtime))
         emit("note", None, f"NOTE  {core.display_path(md_path)}: {url} could not be fetched ({why}); using the copy fetched on {when}")
         return cached

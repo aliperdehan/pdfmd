@@ -17,7 +17,8 @@ import isolation_support  # noqa: E402,F401
 ROOT = Path(__file__).resolve().parents[1]
 PANDOC = shutil.which("pandoc")
 FIELDS = {"api", "status", "paths", "outputs", "engine", "fallbacks", "found", "defaults",
-          "warnings", "degraded", "error", "timings", "record"}
+          "warnings", "degraded", "error", "timings", "record", "notes", "stale_outputs",
+          "exit_code", "routes", "engine_candidates", "auto", "cache_hits", "attachments"}
 
 
 class Result(unittest.TestCase):
@@ -44,6 +45,7 @@ class Result(unittest.TestCase):
         record = json.loads(done.stdout)
         self.assertEqual(set(record), FIELDS)
         self.assertEqual(record["api"], 1)
+        self.assertEqual(record["exit_code"], code)
         self.assertEqual(record["status"], status)
         self.assertEqual(bool(record["degraded"]), status == "degraded")
         self.assertGreaterEqual(record["timings"]["total_s"], 0)
@@ -501,11 +503,31 @@ with patch.object(pdfmd, 'picture_command', side_effect=AssertionError('reached 
                 self.assertEqual(result["outputs"], [])
 
     @unittest.skipUnless(PANDOC, "needs Pandoc")
+    def test_rst_notes_and_build_facts(self):
+        self.write("chapter.md", ".. code:: text\n :linenos:\n\n Example.\n\n"
+                                ":ref:`Missing`.\n\n.. note:: No body\n")
+        done = self.run_pdfmd("chapter.md", "-o", "out.html", "--rst-constructs",
+                              "--mute", "rst-code-options", "-qqq")
+        self.assertEqual(done.returncode, 0, done.stderr)
+        result = json.loads(done.stdout)
+        self.assertEqual({note["id"] for note in result["notes"] if note["id"]},
+                         {"rst-empty-directive", "rst-code-options", "rst-unresolved-roles"})
+        self.assertTrue(all(set(note) == {"id", "text"} for note in result["notes"]))
+        self.assertNotIn("rst code options ignored", done.stderr)
+        self.assertEqual(result["outputs"][0]["bytes"], (self.folder / "out.html").stat().st_size)
+        self.assertEqual(result["exit_code"], 0)
+        self.assertGreater(result["timings"]["build_s"], 0)
+        self.assertIsInstance(result["timings"]["steps"], list)
+        self.assertEqual(result["routes"], ["pandoc"])
+
+    @unittest.skipUnless(PANDOC, "needs Pandoc")
     def test_single_report_and_discoveries(self):
         self.write("metadata.yaml", "title: Discovered\n")
         result = self.record(self.run_pdfmd("chapter.md", "-t", "latex", "--summary", "--verbose", "--build-log", "on",
                                            "--no-auto", "mainfont", "unicode"))
-        self.assertEqual(result["outputs"], [{"path": str(self.folder / "chapter.tex"), "format": "latex"}])
+        target = self.folder / "chapter.tex"
+        self.assertEqual(result["outputs"], [{"path": str(target), "format": "latex", "bytes": target.stat().st_size}])
+        self.assertIn("YAML", result["auto"])
         self.assertIn({"kind": "metadata", "path": str(self.folder / "metadata.yaml")}, result["found"])
         self.assertTrue(any(item["name"] == "margin" for item in result["defaults"]), result)
         self.assertTrue(Path(result["record"]).is_file())
@@ -514,7 +536,10 @@ with patch.object(pdfmd, 'picture_command', side_effect=AssertionError('reached 
             with self.subTest(mode=mode):
                 self.write("metadata.yaml", f"pdfmd-options: {{report-build: {mode}}}\n")
                 report = self.record(self.run_pdfmd("-r", "chapter.md", "second.md", "-o", "report.html"))
-                self.assertEqual(report["outputs"], [{"path": str(self.folder / "report.html"), "format": "html"}])
+                target = self.folder / "report.html"
+                self.assertEqual(report["outputs"],
+                                 [{"path": str(target), "format": "html", "bytes": target.stat().st_size}])
+                self.assertIn(f"report-{mode}", report["routes"])
 
     @unittest.skipUnless(PANDOC, "needs Pandoc")
     def test_failed_and_stale_output(self):
@@ -525,6 +550,8 @@ with patch.object(pdfmd, 'picture_command', side_effect=AssertionError('reached 
         old = self.write("target.html", "earlier file")
         result = self.record(self.run_pdfmd("chapter.md", "-o", "target.html"), 1, "degraded")
         self.assertEqual([item["id"] for item in result["degraded"]], ["stale-output"])
+        self.assertEqual(result["stale_outputs"], [str(old)])
+        self.assertEqual(result["outputs"][0]["bytes"], len(b"earlier file"))
         self.assertEqual(old.read_text(encoding="utf-8"), "earlier file")
 
     @unittest.skipUnless(PANDOC, "needs Pandoc")
@@ -592,6 +619,46 @@ with patch("pdfmd_routing.find_batchocr", return_value=[sys.executable, "-c", wr
                 self.assertEqual((absolute["paths"], absolute["outputs"][0]["path"]),
                                  ("absolute", str(self.folder / "out.md")))
 
+    def test_cached_csl_is_reported_without_fetching_it(self):
+        script = """
+import hashlib
+import sys
+from pathlib import Path
+from unittest.mock import patch
+sys.path.insert(0, sys.argv.pop(1))
+import pdfmd
+from pdfmd_cite import remote_csl
+from pdfmd_result import run
+
+def build():
+    url = "https://example.invalid/test.csl"
+    folder = pdfmd.cache_root() / "csl"
+    folder.mkdir(parents=True, exist_ok=True)
+    name = hashlib.sha1(url.encode("utf-8")).hexdigest()[:12] + "-test.csl"
+    (folder / name).write_text("<style/>", encoding="utf-8")
+    with patch.object(pdfmd, "fetch_csl", side_effect=AssertionError("unexpected fetch")):
+        remote_csl(url, Path("chapter.md"), [])
+
+run(build, sys.argv[1:])
+"""
+        result = self.record(self.run_pdfmd(script=script))
+        self.assertEqual(result["cache_hits"], {"csl": 1})
+
+    def test_native_pdf_reports_attached_source(self):
+        try:
+            import pypdf
+        except ImportError:
+            self.skipTest("needs pypdf")
+        result = self.record(self.run_pdfmd("chapter.md", "-e", "inkmd", "-o", "out.pdf",
+                                           "--attach-source", "--json-paths=typed", "--no-backup"))
+        self.assertEqual(result["routes"], ["native"])
+        with (self.folder / "out.pdf").open("rb") as stream:
+            files = pypdf.PdfReader(stream).attachments
+            lines = len(files["pdfmd-source.md"][0].decode("utf-8").splitlines())
+            self.assertEqual(result["attachments"],
+                             [{"path": "out.pdf", "count": len(files), "source_lines": lines,
+                               "extra_files": 0, "extra_bytes": 0}])
+
     @unittest.skipUnless(PANDOC, "needs Pandoc")
     def test_engine_fallback(self):
         script = """
@@ -619,5 +686,6 @@ with patch.object(pdfmd, 'engine_executable', return_value=sys.executable), \\
                                            "--no-cache", "--no-shrink", "--no-backup", "--no-stamp-pdf-metadata",
                                            "--no-auto", "mainfont", "unicode", "texpackages", script=script),
                              status="degraded")
+        self.assertEqual(result["engine_candidates"], ["lualatex", "typst"])
         self.assertEqual(result["engine"], {"requested": "lualatex,typst", "used": "typst"})
         self.assertEqual(result["fallbacks"], [{"from": "lualatex", "to": "typst", "why": "engine-failed"}])

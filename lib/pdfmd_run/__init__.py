@@ -1208,6 +1208,8 @@ def _run_main(tools, document_tools, argv, excerpts) -> None:
             # document never has and can't be read as (same crash as
             # above) -- engines (from select_engines(args.engine, ...) at
             # the top of main()) is used as-is.
+            if target_format == "pdf":
+                result_event("candidates", engines)
             results = [core.convert_one(source, out_dir, False, args.font, engines, variables, args.slide_level, pandoc_options, None, output_file, [], target_format=target_format, from_format=args.from_format, no_auto=args.no_auto, verbose=args.verbose, debug=args.debug, stamp_overrides=stamp_overrides, keep_aux=args.keep_aux, backup=args.backup, backup_format=args.backup_format, output_resolved=True, export=export, convert_job=convert_job)]
         else:
             if scaffold_plan is not None or section_plan is not None:
@@ -1226,6 +1228,8 @@ def _run_main(tools, document_tools, argv, excerpts) -> None:
             file_engines = (slides.engines(source, engine_metadata_files, args.engine, presentation_request, target_format, args.verbose)
                             if presentation else core.resolve_engines(source, args.engine, engines, False,
                                                                      target_format, engine_metadata_files, args.verbose))
+            if target_format == "pdf":
+                result_event("candidates", file_engines)
             results = [core.convert_one(source, out_dir, presentation, args.font, file_engines, variables, args.slide_level, pandoc_options, metadata, output_file, preambles, target_format=target_format, from_format=args.from_format, no_auto=args.no_auto, verbose=args.verbose, debug=args.debug, stamp_overrides=stamp_overrides, keep_aux=args.keep_aux, backup=False if agent else args.backup, backup_format=args.backup_format,
                                    extra_inputs=(scaffold_plan.files[1:] if scaffold_plan is not None else None),
                                    all_parts=(scaffold_plan.parts if scaffold_plan is not None else None),

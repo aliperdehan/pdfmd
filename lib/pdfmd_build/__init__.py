@@ -239,6 +239,7 @@ def _convert_one_core(md_path: Path, out_dir: Path | None, presentation: bool, f
         raise UsageError(f"{md_path}: --stop-at markdown writes the whole document; it cannot be "
                          "combined with name#section")
     if target_format == core.ASSEMBLED_FORMAT:
+        result_event("route", "assemble")
         # --stop-at markdown: write the text Pandoc would have been given and
         # stop. Before every other branch -- no engine, reader, filter, font
         # or stamp decision below applies to it.
@@ -261,6 +262,7 @@ def _convert_one_core(md_path: Path, out_dir: Path | None, presentation: bool, f
     def render_native(choices):
         # The native tier (see the section after dependency_report()): no
         # Pandoc, no engine, none of the discovery below applies to it.
+        result_event("route", "native")
         native_source, temporaries = md_path, []
         if parts_inputs or source_override is not None:
             # The renderers read one Markdown file: the parts are joined after the document and a section is
@@ -303,6 +305,7 @@ def _convert_one_core(md_path: Path, out_dir: Path | None, presentation: bool, f
         # Compile standalone TeX directly, and use the project preamble for a fragment.
         # --no-auto texdirect or an explicit non-LaTeX reader goes through Pandoc.
         from pdfmd_tex.inputs import compile_tex_source
+        result_event("route", "tex-direct")
         ok, reason, handled_fragment = compile_tex_source(md_path, output, engines, keep_aux, verbose, debug,
                                                          list(preamble_files or []), metadata_files, pandoc_options)
         if ok or handled_fragment or not core.which("pandoc") or core.chain_stopped():
@@ -339,6 +342,7 @@ def _convert_one_core(md_path: Path, out_dir: Path | None, presentation: bool, f
                 f"and --from all have no working Pandoc-mediated route for {md_path.suffix} "
                 "input (see CHANGELOG-pdfmd.md's known-limitation note)."
             )
+        result_event("route", "office-direct")
         ok, reason = core.convert_office_direct(md_path, output, verbose, debug)
         if ok:
             core.record_engine("soffice")
@@ -346,6 +350,7 @@ def _convert_one_core(md_path: Path, out_dir: Path | None, presentation: bool, f
         return md_path, ok, reason[-3000:]
 
     if target_format == "ansi" and not core.which("pandoc") and not parts_inputs:
+        result_event("route", "native")
         ok, reason = core.ansi_without_pandoc(md_path, output, metadata_files)        # the built-in parser stands in (v3.30.3)
         flush_summary()
         return md_path, ok, reason[-3000:]
@@ -400,6 +405,7 @@ def _convert_one_core(md_path: Path, out_dir: Path | None, presentation: bool, f
             # assembled file lists `lua` there, which would hide its embedded
             # filters from that pass (they are not subject to it: see
             # embedded_lua_filters).
+            result_event("route", "tex-cache")
             return convert_via_cache(md_path, out_dir, font, tex_engines, variables, slide_level,
                                      pandoc_options, metadata_file, output, preamble_files, from_format,
                                      cli_no_auto, verbose, debug, stamp_overrides, keep_aux, parts_inputs,
@@ -412,6 +418,7 @@ def _convert_one_core(md_path: Path, out_dir: Path | None, presentation: bool, f
         preamble_files = [*(preamble_files or []), *label_scan.headers]
         part_markers = part_markers or bool(parts_inputs and label_scan.markers)
 
+    result_event("route", "pandoc")
     ascii_on = core.ASCII_CLI["on"] and target_format in core.ASCII_FORMATS     # --to ascii: no character above 127
     flat_markdown = target_format == "gfm"             # flat Markdown: pictures beside the output, relative links, one line a paragraph
     flat_target = flat_markdown or target_format == "txt"        # and flat text, which shares the pipeline (not those extras)
@@ -1572,6 +1579,7 @@ def convert_via_cache(md_path: Path, out_dir: Path | None, font: str, engines: l
         seed.unlink(missing_ok=True)
         seeded = core.seed_labels_file(full_aux, seed)
         if seeded:
+            result_event("cache_hit", "aux-labels")
             core.LAST_SEEDED = seeded
             hook = base / f"{stem}.seed-hook.tex"
             hook.write_text("\\AtBeginDocument{\\InputIfFileExists{\"%s\"}{}{}}\n" % seed.as_posix(), encoding="utf-8")

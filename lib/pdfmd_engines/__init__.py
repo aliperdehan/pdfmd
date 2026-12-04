@@ -373,6 +373,7 @@ def resolve_engines(md_path: Path, cli_engine: str | None, engines: list[str],
     result_event("requested_by_document", requested)
     resolved = select_engines(requested, presentation,
                               label=f"pdf-engine setting for {md_path.name}")
+    result_event("candidates", resolved)
     core.vprint(verbose, f"ENGINE  {md_path}: " + " -> ".join(resolved))
     return resolved
 

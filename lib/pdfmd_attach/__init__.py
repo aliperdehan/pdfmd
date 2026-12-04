@@ -58,6 +58,7 @@ from typing import TYPE_CHECKING
 if TYPE_CHECKING:     # only the annotations name it; the code reads core.pypdf
     import pypdf
 
+from pdfmd_base import result_event
 from pdfmd_base import core
 from pdfmd_base import timed
 from pdfmd_log import emit
@@ -1312,11 +1313,14 @@ def attach_source_after_success(md_path: Path, pdf_path: Path, parts: list[Path]
             records = "no excerpt records travel inside the PDF"
         emit("note", None, f"NOTE  {'source bundle' if bundled else 'attached source'}: {note}. {records}")
     kept = manifest.get("extras") or []
+    extra_bytes = sum(item["size"] for item in kept)
+    source_lines = len(merged.splitlines())
+    result_event("attached", pdf_path, len(attachments), source_lines, len(kept), extra_bytes)
     emit("normal", None, f"ATTACHED  {core.display_path(pdf_path)}: source of {core.display_path(md_path)}"
          + (f" and {len(parts)} more" if report and parts else "")
-         + f" ({len(merged.splitlines())} lines, {note}"
+         + f" ({source_lines} lines, {note}"
          + (f", plus {len(kept)} file{'s' if len(kept) != 1 else ''}, "
-            f"{sum(item['size'] for item in kept) / 1048576:.1f} MB" if kept else "")
+            f"{extra_bytes / 1048576:.1f} MB" if kept else "")
          + "); `pdfmd --restore` writes it back")
     stored = {item["path"] for item in kept}
     unstored = [image["path"] for image in manifest["images"] if image["path"] not in stored]

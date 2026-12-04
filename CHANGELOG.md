@@ -1,5 +1,14 @@
 # Changelog — pdfmd.py
 
+## v3.34.527 — 2026-12-05
+
+Pre-edit state: commit `0299380d`. D224 adds informational notes to the CLI JSON
+result, including muted rst diagnostics. Report the exit code, routes and PDF engine
+candidates, automatic decision kinds, observed cache hits, attachment counts, stale
+paths, output bytes and build and step timings. The result still links to the build
+record for full commands and tool chatter. Tests exercise rst, reports, stale output,
+cached CSL, native source attachment and fallback with a stand-in engine.
+
 ## v3.34.526a — 2026-12-05
 
 Pre-edit state: commit `6732fdc2`. Landing the table batch (3.34.519 to 3.34.526) onto the

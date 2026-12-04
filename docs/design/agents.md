@@ -1,4 +1,5 @@
 # Design: pdfmd for agents and the one result format (draft 1, public-safe body)
+True as of pdfmd 3.34.527 (2026-12-05, D224 additive build facts and notes).
 True as of pdfmd 3.34.517 (2026-12-04; cache record checks for existing markers).
 True as of pdfmd 3.34.474 (2026-12-04; build record cache confinement).
 True as of pdfmd 3.34.473 (2026-12-04; profile output and engine checks).
@@ -72,6 +73,10 @@ docs/agents.md mentions `--json` (6), `--doctor` (6), `--api`, `--serve`, `--sum
 
 ## 11. DECIDED 2026-12-02 (D191: all five questions answered; CLI result shipped separately): the result record, version 1. The shape below is the PROPOSAL; D191 changes it: ADD `found` (closed kinds) and `defaults` (open name/value), a `degraded` list (status degraded iff non-empty; warnings never change it; starting ids engine-fallback, stale-output, font-substituted, step-failed:<step>, feature-lost, asset-skipped, code-not-run, diagram-failed), absolute paths by default with a setting absolute|home|typed and a `paths` field, `id: null` allowed for now (new diagnostics must carry an id; a naming pass is owed), and ONE object for `--json` and `--api`
 The CLI result in `lib/pdfmd_result` and the reference describe the shipped schema.
+D224 adds `notes` (ID and text), `exit_code`, `routes`, `engine_candidates`,
+`auto`, `cache_hits`, `attachments`, `stale_outputs`, output byte counts and
+the build and step timings. Permission advice stays in diagnostic text.
+The separate text record holds commands, environment details and tool output.
 The text below records the earlier design discussion. Decision A (D170) agreed the principle (one versioned, additive-only record, started small) and a rough field list; it did not fix NAMES or SHAPES, and those become a permanent promise once released. So no code is written until the author has answered the questions below.
 Smallest useful record (one JSON object on stdout, nothing else; chatter stays on stderr):
 ```

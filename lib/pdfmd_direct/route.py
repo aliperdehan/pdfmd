@@ -240,6 +240,8 @@ def build_standalone(kind, source, output, metadata_files, target_format, args, 
     from pdfmd_buildinfo.build import build_record
     from pdfmd_crop.build import finish_direct
 
+    result_event("route", kind)
+
     def build(destination):
         if kind == "quarto":
             return core.convert_qmd(source, destination, target_format, variables, pandoc_options, args.verbose,

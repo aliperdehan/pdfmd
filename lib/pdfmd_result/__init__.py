@@ -79,6 +79,14 @@ class Result:
         self.found = {}
         self.defaults = {}
         self.warnings = {}
+        self.notes = {}
+        self.auto = {}
+        self.routes = {}
+        self.cache_hits = {}
+        self.attachments = []
+        self.build_seconds = None
+        self.steps = []
+        self.engine_candidates = []
         self.degraded = {}
         self.stale = {}
         self.missing_engines = {}
@@ -158,6 +166,8 @@ class Result:
     def diagnostic(self, level, ident, text, source, line):
         if level == "error" and self.error is None and (ident or text.startswith("ERROR")):
             self.error = {"id": ident or "build-failed", "message": text.strip(), "fix": None}
+        elif level == "note":
+            self.notes[_diagnostic_id(ident), text.strip()] = None
         elif level == "warning":
             message = _WARNING.sub("", text, count=1).strip()
             key = (_diagnostic_id(ident), message)
@@ -188,6 +198,21 @@ class Result:
     def default(self, name, value):
         self.defaults[name] = value
 
+    def automatic(self, kind):
+        self.auto[kind] = None
+
+    def route(self, kind):
+        self.routes[kind] = None
+
+    def cache_hit(self, kind):
+        self.cache_hits[kind] = self.cache_hits.get(kind, 0) + 1
+
+    def attached(self, output, count, source_lines, extra_files, extra_bytes):
+        self.attachments.append((output, count, source_lines, extra_files, extra_bytes))
+
+    def candidates(self, engines):
+        self.engine_candidates = list(engines)
+
     def requested_by_document(self, engine):
         if self.requested_engine is None:
             self.requested_engine = engine
@@ -202,6 +227,8 @@ class Result:
         self.outputs[self.absolute(path)] = "markdown" if format_name == "assembled" else format_name
 
     def build(self, built, format_name):
+        self.build_seconds = built.seconds
+        self.steps = built.steps
         if built.engine and self.engine != built.engine:
             self.use_engine(built.engine, built.failed)
         path = built.output
@@ -209,6 +236,14 @@ class Result:
             self.written(path, format_name)
         if not built[1] and built[2]:
             self.error = {"id": "build-failed", "message": str(built[2]).strip(), "fix": None}
+
+    def output_entry(self, path, kind):
+        try:
+            size = path.stat().st_size
+        except OSError:
+            size = None
+        return {"path": self.path(path), "format": kind or core.format_from_output(path) or path.suffix.lstrip("."),
+                "bytes": size}
 
     def log_file(self, path):
         self.log = path
@@ -254,8 +289,11 @@ class Result:
             "api": 1,
             "status": "degraded" if self.degraded else "ok" if ok else "failed",
             "paths": self.mode,
-            "outputs": [{"path": self.path(path), "format": kind or core.format_from_output(path) or path.suffix.lstrip(".")}
-                        for path, kind in self.outputs.items()],
+            "outputs": [self.output_entry(path, kind) for path, kind in self.outputs.items()],
+            "stale_outputs": [self.path(path) for path in self.stale] if not ok and status != 2 else [],
+            "exit_code": status if isinstance(status, int) else 0 if status is None else 1,
+            "routes": list(self.routes),
+            "engine_candidates": self.engine_candidates,
             "engine": {"requested": self.requested_engine, "used": self.engine},
             "fallbacks": fallbacks,
             "found": [{"kind": kind, "count": value} if kind == "parts" else {"kind": kind, "path": self.path(value)}
@@ -263,9 +301,21 @@ class Result:
             "defaults": [{"name": name, "value": self.path(value) if isinstance(value, Path) else value}
                          for name, value in self.defaults.items()],
             "warnings": warnings,
+            "notes": [{"id": ident, "text": text} for ident, text in self.notes],
+            "auto": list(self.auto),
+            "cache_hits": self.cache_hits,
+            "attachments": [
+                {"path": self.path(path), "count": count, "source_lines": lines,
+                 "extra_files": extras, "extra_bytes": size}
+                for path, count, lines, extras, size in self.attachments
+            ],
             "degraded": [{"id": ident, "message": message} for ident, message in self.degraded],
             "error": {**error, "id": _diagnostic_id(error["id"], "build-failed")} if error else None,
-            "timings": {"total_s": round(time.monotonic() - self.started, 3)},
+            "timings": {
+                "total_s": round(time.monotonic() - self.started, 3),
+                "build_s": self.build_seconds,
+                "steps": [{"name": name, "depth": depth, "seconds": seconds} for name, depth, seconds in self.steps],
+            },
             "record": None if status == 2 else self.path(self.log),
         }
 

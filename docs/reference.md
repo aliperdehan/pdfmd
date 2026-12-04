@@ -2300,9 +2300,9 @@ documents. Use separate invocations for PDF inputs, batch files or unrelated
 writers. The command needs a file destination.
 
 `--json-paths absolute|home|typed` formats the structured path fields
-`outputs[].path`, `found[].path`, `warnings[].source`, `record`, and
-`defaults[].value` when the default is a path. URLs keep their spelling.
-Warning, degradation and error messages keep their text and may still contain
+`outputs[].path`, `stale_outputs[]`, `attachments[].path`, `found[].path`,
+`warnings[].source`, `record` and `defaults[].value` when the default is a path. URLs keep their spelling.
+Notes, warnings, degradations and error messages keep their text and may still contain
 absolute paths.
 
 - `absolute` (default) uses absolute file paths.
@@ -2328,20 +2328,28 @@ and the build's metadata and folder settings enter the usual cascade.
 | --- | --- |
 | `api` | Schema version, currently `1`. The schema is additive-only. Existing fields retain their names and meaning. Ignore fields added by later versions. |
 | `status` | `ok`, `degraded` or `failed`. The status is `degraded` exactly when the `degraded` list contains an entry. |
+| `exit_code` | Process exit status, including opt-in exit 3 and interrupt status 130. |
 | `paths` | The active path form, `absolute`, `home` or `typed`. |
-| `outputs` | Entries with `path` and `format` for files written, including files retained by `--strict`. A stale destination appears here with a corresponding `stale-output` entry in `degraded`. |
+| `outputs` | Entries with `path`, `format` and `bytes` (null if the size cannot be read) for files written, including files retained by `--strict`. A stale destination appears here with a corresponding `stale-output` entry in `degraded`. |
+| `stale_outputs` | Paths to earlier files retained after a failure. |
+| `routes` | Distinct build routes in encounter order. A build can visit several, such as `report-route` then `pandoc`. An empty list means no instrumented route ran. |
+| `engine_candidates` | Resolved PDF engine candidates before build-specific fallback rules, or an empty list if unavailable. |
 | `engine` | `requested` is the explicit engine, family or ordered list, or null for automatic selection. `used` is the engine that ran successfully, or null when there is none. |
 | `fallbacks` | Entries with `from`, `to` and `why`. They identify an unavailable (`engine-missing`) or unsuccessful (`engine-failed`) alternative and the final engine. |
 | `found` | Entries with `kind` and `path` for `metadata`, `preamble`, `filter`, `kit` and `csl`. A `parts` entry gives `count` in place of `path`. Kinds may be added in later versions. |
 | `defaults` | Entries with `name` and `value`, such as the default margin or font. Ignore names you do not recognise. |
 | `warnings` | Diagnostic entries with `id`, `message`, `source` and `line`. Unknown IDs, paths and line numbers are null. Warnings are informational in this record. The existing `--strict` option still applies its own failure rules during the build. |
+| `notes` | Distinct informational diagnostics with `id` (possibly null) and `text`, including notes suppressed on the console. |
+| `auto` | Distinct automatic decision kinds from the discovery summary, in encounter order. |
+| `cache_hits` | Counts by cache kind for reused auxiliary labels, table measurements, CSL and kit lookups when recorded. |
+| `attachments` | Successful PDF source attachments with destination `path`, embedded file `count`, `source_lines`, `extra_files` and `extra_bytes`. |
 | `degraded` | Entries with `id` and `message` when pdfmd detected a worse result. Treat a new ID as degradation too. |
 | `error` | Null when the command succeeded. A failure gives `id`, `message` and `fix`. The fix is null when pdfmd has no separate command to suggest. |
-| `timings` | `total_s` is the elapsed command time in seconds. |
+| `timings` | `total_s` is elapsed command time. `build_s` is the timed build portion or null. `steps` lists timed steps with `name`, nesting `depth` (zero for a top-level step) and `seconds`. |
 | `record` | Path to the separate text build log. Null when there is no saved log, including on a usage error. |
 
 Diagnostic IDs use the spelling accepted by `--mute`. If an ID is missing or
-cannot identify one diagnostic, warnings use null, degradations use `unknown`
+cannot identify one diagnostic, notes and warnings use null, degradations use `unknown`
 and errors use `build-failed`.
 
 The degradation IDs describe existing decisions and failures in the build.

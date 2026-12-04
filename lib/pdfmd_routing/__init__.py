@@ -311,6 +311,7 @@ def route_pdf_input(args, extra: list[str]) -> int | None:
         call += ["--engine", args.engine]          # batchocr's FORMAT=ENGINE; pdfmd's own --engine is a PDF engine
     call += tesseract_option(version)
     call += extra
+    result_event("route", "batchocr")
     emit("normal", None, f"ROUTE  {', '.join(pdf.name for pdf in rest)} -> batchocr"
           + (f" {'.'.join(map(str, version))}" if version else "") + f" ({fmt})", file=sys.stderr)
     code = subprocess.run(call, env=tessdata_environment(extra)).returncode
@@ -375,6 +376,7 @@ def route_text_input(args, extra: list[str]) -> int | None:
         call = [*command, str(path), "--to", "md", "-o", str(target), "--txt-structure", structure]
         if not args.verbose:
             call.append("-q")
+        result_event("route", "text-to-markdown")
         emit("normal", None, f"ROUTE  {path.name} -> batchocr"
               + (f" {'.'.join(map(str, version))}" if version else "") + f" (txt to Markdown, {structure})", file=sys.stderr)
         code = subprocess.run(call).returncode

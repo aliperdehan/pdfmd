@@ -120,6 +120,8 @@ def find_kit(reference: str, base: Path | None = None, no_auto: list[str] | None
             raise KitError(f"no kit called `{reference}` (looked in: {', '.join(looked) or 'nowhere: --no-auto kit'})"
                            + (f"; did you mean {', '.join(near)}?" if near else "")
                            + "; a kit is a folder with a `.kit` file: name its folder in `kits:` of the config, or give its path")
+    if found.cached:
+        result_event("cache_hit", "kit")
     if core.VERBOSE_OUTPUT:
         emit("normal", "KIT", f"AUTO KIT  {reference}: {core.display_path(found.path)} ({found.source}{', cached' if found.cached else ''})")
     return found

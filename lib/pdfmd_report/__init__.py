@@ -151,6 +151,7 @@ def _run(core, *, records,
     target_format, export = build_target(chosen, cropped=cropped)
     output = route.output_path(core, args, target_format, export)
     report_build = route.resolve_build(core, files[0], metadata_files)
+    result_event("route", f"report-{report_build}")
     if report_build == "patch" and target_format != "pdf":
         converters = core.load_package("pdfmd_bridge.converters")
         if converters.configured(files[0], metadata_files, converters.output_name(target_format)):
@@ -190,6 +191,8 @@ def _run(core, *, records,
 
     degraded_module = core.load_package("pdfmd_profile.degraded")
     degraded = records.enter_context(degraded_module.observe(files[0], metadata_files))
+    if target_format == "pdf":
+        result_event("candidates", engines)
     requested_engines = engines
     BUILD.update(engine=None, failed=[], tried=[], chain=None, repaired=[], output=None)
     BUILD.pop("project-template", None)

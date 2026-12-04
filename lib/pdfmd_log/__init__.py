@@ -388,6 +388,7 @@ class AutoLog:
     def record(self, kind: str, detail: str, verbose: bool, heading: str | None = None,
                short: str | None = None) -> None:
         """One decision: printed at once with ``verbose``, else kept for ``flush``."""
+        result_event("automatic", kind)
         emit("verbose", kind, f"AUTO {kind}  {detail}", shown=verbose)
         if heading is None:
             found = self.classify(kind, detail)
@@ -419,6 +420,7 @@ class AutoLog:
 
     def record_file(self, kind: str, path: Path, verbose: bool) -> None:
         """A file pdfmd picked up (AUTO YAML / AUTO TEX): FOUND, but the global metadata is a default."""
+        result_event("automatic", kind)
         line = self.file_line(kind, path)
         emit("verbose", kind, line, shown=verbose)
         if kind == "YAML" and core.is_global_metadata(path):
