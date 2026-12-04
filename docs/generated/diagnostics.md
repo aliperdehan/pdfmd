@@ -8,6 +8,9 @@ Literal IDs in diagnostic calls and the Lua warning bridge.
 | --- | --- |
 | `agent-profile-usage` | [lib/pdfmd_profile/__init__.py](../../lib/pdfmd_profile/__init__.py) |
 | `asset-large` | [lib/pdfmd_build/results.py](../../lib/pdfmd_build/results.py) |
+| `body-class-ignored` | [lib/pdfmd_build/__init__.py](../../lib/pdfmd_build/__init__.py) |
+| `build-log-cache-path` | [lib/pdfmd_buildinfo/build.py](../../lib/pdfmd_buildinfo/build.py) |
+| `bundle-link-outside` | [lib/pdfmd_attach/__init__.py](../../lib/pdfmd_attach/__init__.py) |
 | `bundle-size` | [lib/pdfmd_attach/__init__.py](../../lib/pdfmd_attach/__init__.py) |
 | `cell-tag-length` | [lib/pdfmd_log/__init__.py](../../lib/pdfmd_log/__init__.py), [lib/pdfmd_lua/cellalign.lua](../../lib/pdfmd_lua/cellalign.lua) |
 | `cell-tags` | [lib/pdfmd_tables/settings.py](../../lib/pdfmd_tables/settings.py) |
@@ -28,7 +31,7 @@ Literal IDs in diagnostic calls and the Lua warning bridge.
 | `flavour-preset-invalid` | [lib/pdfmd_flavours/markup.py](../../lib/pdfmd_flavours/markup.py) |
 | `flavour-preset-scope` | [lib/pdfmd_config/limits.py](../../lib/pdfmd_config/limits.py) |
 | `folder-code-option` | [lib/pdfmd_config/__init__.py](../../lib/pdfmd_config/__init__.py) |
-| `header-file-unreadable` | [lib/pdfmd_log/__init__.py](../../lib/pdfmd_log/__init__.py), [lib/pdfmd_lua/header_merge.lua](../../lib/pdfmd_lua/header_merge.lua) |
+| `header-file-unreadable` | [lib/pdfmd_log/__init__.py](../../lib/pdfmd_log/__init__.py), [lib/pdfmd_lua/header_merge.lua](../../lib/pdfmd_lua/header_merge.lua), [lib/pdfmd_tex/inputs.py](../../lib/pdfmd_tex/inputs.py) |
 | `internal-key-ignored` | [lib/pdfmd_log/__init__.py](../../lib/pdfmd_log/__init__.py), [lib/pdfmd_lua/internal_metadata.lua](../../lib/pdfmd_lua/internal_metadata.lua) |
 | `kit-check` | [lib/pdfmd_kits/locate.py](../../lib/pdfmd_kits/locate.py) |
 | `kit-helper-path` | [lib/pdfmd_kits/locate.py](../../lib/pdfmd_kits/locate.py) |
@@ -40,18 +43,19 @@ Literal IDs in diagnostic calls and the Lua warning bridge.
 | `kit-resource-shadowed` | [lib/pdfmd_kitset/__init__.py](../../lib/pdfmd_kitset/__init__.py) |
 | `live-citation-outside` | [lib/pdfmd_serve/core.py](../../lib/pdfmd_serve/core.py) |
 | `math-digit` | [lib/pdfmd_build/results.py](../../lib/pdfmd_build/results.py) |
-| `note-embed-setting` | [lib/pdfmd_obsidian/notes.py](../../lib/pdfmd_obsidian/notes.py) |
 | `note-embed-unresolved` | [lib/pdfmd_obsidian/notes.py](../../lib/pdfmd_obsidian/notes.py) |
 | `odt-soffice-missing` | [lib/pdfmd_bridge/odt.py](../../lib/pdfmd_bridge/odt.py) |
 | `office-collect-missing` | [lib/pdfmd_office/build.py](../../lib/pdfmd_office/build.py) |
+| `office-profile-refused` | [lib/pdfmd_office/build.py](../../lib/pdfmd_office/build.py) |
 | `office-writer-missing` | [lib/pdfmd_office/build.py](../../lib/pdfmd_office/build.py) |
 | `outside-bibliography-raw-tex` | [lib/pdfmd_bibliography/sources.py](../../lib/pdfmd_bibliography/sources.py) |
 | `outside-bibliography-refused` | [lib/pdfmd_bibliography/sources.py](../../lib/pdfmd_bibliography/sources.py) |
 | `profile-active` | [lib/pdfmd_run/__init__.py](../../lib/pdfmd_run/__init__.py) |
 | `profile-ignored-in-document` | [lib/pdfmd_profile/__init__.py](../../lib/pdfmd_profile/__init__.py) |
 | `project-template-symlink` | [lib/pdfmd_config/project_styles.py](../../lib/pdfmd_config/project_styles.py) |
+| `restore-bundle-size` | [lib/pdfmd_restore/__init__.py](../../lib/pdfmd_restore/__init__.py) |
 | `restore-resource-data` | [lib/pdfmd_restore/__init__.py](../../lib/pdfmd_restore/__init__.py) |
-| `shrink-timeout-invalid` | [lib/pdfmd_shrink/__init__.py](../../lib/pdfmd_shrink/__init__.py) |
+| `spreadsheet-path-refused` | [lib/pdfmd_tables/command.py](../../lib/pdfmd_tables/command.py) |
 | `table-ascii` | [lib/pdfmd_tables/settings.py](../../lib/pdfmd_tables/settings.py) |
 | `table-measure-shape` | [lib/pdfmd_tables/settings.py](../../lib/pdfmd_tables/settings.py) |
 | `table-option-invalid` | [lib/pdfmd_tables/settings.py](../../lib/pdfmd_tables/settings.py) |

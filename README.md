@@ -2925,6 +2925,7 @@ and slides leave a break out with a note. The built-in renderer (no Pandoc) read
 For Pandoc builds, set `pdfmd-options.pagebreak-marker` or pass `--pagebreak-marker TEXT`
 to make a matching plain-text paragraph a page break. The default is unset.
 A matching prose paragraph also breaks, so choose a marker that you use only at page boundaries.
+The trimmed marker can use up to 1024 UTF-8 bytes.
 
 **Callouts in every format** (v3.29, the first kind of *universal markup* after page breaks). GitHub's and Obsidian's
 `> [!NOTE]`, a fenced `::: note` and Quarto's `::: callout-tip` are a block quote or a div to Pandoc, and print as plain text.

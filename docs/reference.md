@@ -401,7 +401,9 @@ checked against.
 
 `pdfmd-options.pagebreak-marker` names a custom plain-text paragraph to turn into a page
 break. It defaults to unset and is available in `--setup` under Universal markup. The
-command-line `--pagebreak-marker TEXT` takes precedence. Empty or blank text is refused.
+command-line `--pagebreak-marker TEXT` takes precedence. The marker must contain
+non-blank text, fit in 1024 UTF-8 bytes after trimming and contain no NUL.
+Set the marker through `pdfmd-options` or the command line.
 Matching is case-sensitive on the whole paragraph text as read by Pandoc, after trimming.
 A list item can contain a marker paragraph. Table cells, code, maths, raw blocks and
 front matter keep it literal. Repeated adjacent marker paragraphs make one break.

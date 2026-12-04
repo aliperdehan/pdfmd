@@ -303,6 +303,10 @@ def sha1_file(path: Path) -> str | None:
 def pandoc_run(command, **kwargs):
     """Load the optional heap-cap machinery only when a Pandoc invocation is needed."""
     from pdfmd_engines.memory import run
+    if any("internal_metadata.lua" in str(word) for word in command):
+        from pdfmd_lua import private_metadata_args
+
+        command = [*command, *private_metadata_args(map(str, command))]
     header = next((index for index in range(len(command) - 1, 0, -1)
                    if command[index - 1] == "-V" and isinstance(command[index], str)
                    and command[index].startswith("pdfmd-header-files=")), None)

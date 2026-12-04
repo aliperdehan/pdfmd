@@ -476,7 +476,7 @@ class Arguments(unittest.TestCase):
                         args = pdfmd.image_filter_args(None, [source])
                     self.assertEqual(errors.getvalue().count("WARN"), 1, errors.getvalue())
                     self.assertIn(url, errors.getvalue())
-                    self.assertIn("--metadata-file", args)
+                    self.assertTrue(any(value.startswith("pdfmd-image-map=") for value in args))
                     done = subprocess.run([PANDOC, str(source), "-t", "latex", *args], capture_output=True, text=True)
                     self.assertEqual(done.returncode, 0, done.stderr)
                     self.assertNotIn("includegraphics", done.stdout)
@@ -650,7 +650,8 @@ class Remote(unittest.TestCase):
         with mock.patch.dict(os.environ, environment), mock.patch("pdfmd_images.svg._python_module", return_value=False), \
                 mock.patch.object(pdfmd, "which", side_effect=lambda name: str(bin_dir / name) if name == "rsvg-convert" else None):
             args = pdfmd.image_filter_args(None, [source])
-        map_file = Path(args[args.index("--metadata-file") + 1]).read_text(encoding="utf-8")
+        match = next(value for value in args if value.startswith("pdfmd-image-map="))
+        map_file = Path(match.partition("=")[2]).read_text(encoding="utf-8")
         self.assertIn(f"{self.base}/badge.svg", map_file)
         self.assertIn(".pdf", map_file.split(f"{self.base}/badge.svg")[1].split(",")[0])      # the badge became a PDF
         self.assertIn(".png", map_file.split(f"{self.base}/pic")[1])                          # the photo is the file kept
@@ -667,7 +668,7 @@ class Remote(unittest.TestCase):
                 mock.patch("pdfmd_images.remote.urllib.request.urlopen", side_effect=__import__("urllib.error").error.URLError("no DNS")):
             args = pdfmd.image_filter_args(None, [source])
         self.assertEqual(errors.getvalue().count("no network"), 1)
-        self.assertIn("--metadata-file", args)
+        self.assertTrue(any(value.startswith("pdfmd-image-map=") for value in args))
 
 
 @unittest.skipUnless(PANDOC, "needs Pandoc")
@@ -675,10 +676,10 @@ class Filter(unittest.TestCase):
     def test_gfm_space_in_reference_destination_matches_encoded_map(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
-            (root / "map.yaml").write_text('pdfmd-image-map: {"plot%20one.svg": "/cache/plot.pdf"}\n')
+            (root / "map.json").write_text('{"plot%20one.svg": "/cache/plot.pdf"}\n', encoding="utf-8")
             source = "![Ref][p]\n\n[p]: <plot one.svg>\n"
             done = subprocess.run([PANDOC, "-f", "gfm", "-t", "latex", "--lua-filter",
-                                   str(ROOT / "lib" / "pdfmd_lua" / "images.lua"), "--metadata-file", str(root / "map.yaml")],
+                                   str(ROOT / "lib" / "pdfmd_lua" / "images.lua"), "-V", f"pdfmd-image-map={root / 'map.json'}"],
                                   input=source, capture_output=True, text=True)
             self.assertEqual(done.returncode, 0, done.stderr)
             self.assertIn("/cache/plot.pdf", done.stdout)
@@ -686,11 +687,11 @@ class Filter(unittest.TestCase):
     def test_the_map_is_applied_to_markdown_and_raw_latex(self):
         directory = Path(tempfile.mkdtemp(prefix="pdfmd-images-lua-"))
         self.addCleanup(shutil.rmtree, directory, True)
-        (directory / "map.yaml").write_text('pdfmd-image-map: {"a.svg": "/c/a-1.pdf", "b": "/c/b 2.pdf"}\n', encoding="utf-8")
+        (directory / "map.json").write_text('{"a.svg": "/c/a-1.pdf", "b": "/c/b 2.pdf"}\n', encoding="utf-8")
         (directory / "d.md").write_text("![x](a.svg)\n\n\\includegraphics[width=2cm]{a.svg} \\includesvg[scale=2]{b} "
                                         "\\includegraphics{other.png}\n", encoding="utf-8")
         done = subprocess.run([PANDOC, "d.md", "-t", "latex", "--lua-filter", str(ROOT / "lib" / "pdfmd_lua" / "images.lua"),
-                               "--metadata-file", "map.yaml"], cwd=directory, capture_output=True, text=True)
+                               "-V", "pdfmd-image-map=map.json"], cwd=directory, capture_output=True, text=True)
         self.assertEqual(done.returncode, 0, done.stderr)
         self.assertIn("{/c/a-1.pdf}", done.stdout)
         self.assertIn("\\includegraphics[width=2cm]{/c/a-1.pdf}", done.stdout)

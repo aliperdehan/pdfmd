@@ -9,6 +9,9 @@ Options without a mention in hand-written documentation and keys without a menti
 - `key-test allow-document-build-log-keep`
 - `key-test allow-document-build-log-max-size`
 - `key-test allow-document-bundle-max-mb`
+- `key-test allow-document-embed-depth`
+- `key-test allow-document-embed-max-bytes`
+- `key-test allow-document-header-max-kib`
 - `key-test allow-document-max-asset-mb`
 - `key-test allow-document-max-output-mb`
 - `key-test allow-document-shrink-timeout`

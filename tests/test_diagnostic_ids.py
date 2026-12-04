@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import ast
 import hashlib
+import json
 import os
 import re
 import shutil
@@ -118,6 +119,23 @@ def unnamed_diagnostics():
 
 
 class DiagnosticIds(unittest.TestCase):
+    @unittest.skipUnless(shutil.which("pandoc"), "requires Pandoc")
+    def test_private_metadata_keys_share_one_guard(self):
+        folders = [ROOT / "lib" / package for package in ("pdfmd_lua", "pdfmd_office")]
+        guard = folders[0] / "internal_metadata.lua"
+        # Discover literal private keys in the same filters that consume them.
+        key = re.compile(r"""(?:variables|meta)\s*\[\s*["'](pdfmd-[a-z0-9-]+)["']\s*\]""")
+        controls = {name for folder in folders for script in folder.glob("*.lua") if script != guard
+                    for name in key.findall(script.read_text(encoding="utf-8"))}
+        controls.add("pdfmd-csv-delimiter")  # The CSV filter constructs this key at runtime.
+        controls.discard("pdfmd-options")
+        metadata = {name: "source value" for name in controls}
+        done = subprocess.run(["pandoc", "-f", "markdown", "-t", "json", "--lua-filter", str(guard)],
+                              input=f"---\n{json.dumps(metadata)}\n---\n\nBody.\n",
+                              capture_output=True, encoding="utf-8", timeout=20)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertEqual(controls.intersection(json.loads(done.stdout)["meta"]), set())
+
     def test_inactive_filter_marker_is_ordinary_stderr(self):
         from pdfmd_base import pandoc_run
 

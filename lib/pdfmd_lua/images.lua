@@ -56,10 +56,16 @@ local function raw(element)
 end
 
 function Pandoc(doc)
-  local given = doc.meta["pdfmd-image-map"]
+  local variable = PANDOC_WRITER_OPTIONS.variables["pdfmd-image-map"]
+  local file = variable and io.open(tostring(variable), "r")
+  if not file then return nil end
+  local content = file:read("*a")
+  file:close()
+  local ok, given = pcall(pandoc.json.decode, content)
+  if not ok then return nil end
   if type(given) ~= "table" then return nil end
   for key, value in pairs(given) do
-    if type(key) == "string" then map[key] = pandoc.utils.stringify(value) end
+    if type(key) == "string" and type(value) == "string" then map[key] = value end
   end
   return doc:walk({
     Image = function(image)

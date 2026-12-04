@@ -270,6 +270,37 @@ class RealOutput(unittest.TestCase):
                 self.assertIn("pagebreak-marker needs non-empty text", done.stderr)
         self.assertFalse((self.directory / "no.html").exists())
 
+    def test_internal_marker_in_document_or_folder_metadata_is_ignored(self):
+        document = self.directory / "doc.md"
+        internal = "pdfmd-pagebreak-marker: New sheet\n"
+        document.write_text(f"---\n{internal}---\n\nNew sheet\n", encoding="utf-8")
+        for origin in ("document", "folder"):
+            with self.subTest(origin=origin):
+                if origin == "folder":
+                    document.write_text("New sheet\n", encoding="utf-8")
+                    folder = self.directory / ".pdfmd"
+                    folder.mkdir()
+                    (folder / "metadata.yaml").write_text(internal, encoding="utf-8")
+                done = self.run_pdfmd("-o", f"{origin}.html")
+                self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+                html = (self.directory / f"{origin}.html").read_text(encoding="utf-8")
+                self.assertIn("<p>New sheet</p>", html)
+                self.assertNotIn("break-after: page", html)
+                self.assertIn("pdfmd-pagebreak-marker is internal", done.stderr)
+
+    def test_marker_refuses_nul_and_a_long_utf8_value(self):
+        document = self.directory / "doc.md"
+        for value, message in ((r'"New\0sheet"', "cannot contain a NUL"),
+                               ('"' + 'é' * 513 + '"', "at most 1024 UTF-8 bytes")):
+            with self.subTest(message=message):
+                document.write_text(f"---\npdfmd-options: {{pagebreak-marker: {value}}}\n---\n\nBody.\n",
+                                    encoding="utf-8")
+                done = self.run_pdfmd("-o", "no.html")
+                self.assertNotEqual(done.returncode, 0, done.stdout + done.stderr)
+                self.assertIn(message, done.stderr)
+                self.assertNotIn("Traceback", done.stderr)
+        self.assertFalse((self.directory / "no.html").exists())
+
     def test_five_breaks_in_a_word_file_fewer_without_the_option_and_the_chosen_families(self):
         done = self.run_pdfmd("-o", "doc.docx")
         self.assertEqual(done.returncode, 0, done.stdout + done.stderr)

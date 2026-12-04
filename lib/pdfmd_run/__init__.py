@@ -435,8 +435,10 @@ def _run_main(tools, document_tools, argv, excerpts) -> None:
     core.PRESET_CLI, core.GLOBAL_METADATA_CLI = args.preset, args.global_metadata
     core.CACHE_LOCATION_CLI = args.cache_location
     core.RAW_CLI.update({"all": args.raw, "off": args.no_raw, "for": list(args.raw_for or [])})
-    if args.pagebreak_marker is not None and not args.pagebreak_marker.strip():
-        raise UsageError("--pagebreak-marker needs non-empty text")
+    if args.pagebreak_marker is not None:
+        from pdfmd_filters import validate_pagebreak_marker
+
+        args.pagebreak_marker = validate_pagebreak_marker(args.pagebreak_marker, "--pagebreak-marker")
     core.PAGEBREAK_CLI.update(kinds=args.pagebreak, off=args.no_pagebreak, marker=args.pagebreak_marker)
     core.LINEBREAK_CLI.update({"kinds": args.linebreak, "off": args.no_linebreak})
     core.MARKUP_CLI.update({"kinds": args.markup, "off": args.no_markup})

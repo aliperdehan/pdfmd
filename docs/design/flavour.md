@@ -1,4 +1,5 @@
 # Design: flavours and extra syntax (draft 1, public-safe body)
+True as of pdfmd 3.34.487 (2026-12-04; private page-break controls and marker validation).
 True as of pdfmd 3.34.486 (2026-12-04; normalise CLI Lua reader paths before validation).
 True as of pdfmd 3.34.469 (2026-12-04; user preset Lua reader paths).
 True as of pdfmd 3.34.468 (2026-12-04; note embed limits).
@@ -60,6 +61,8 @@ Patch report history records the reader on the final Pandoc command, including c
   Pandoc 3.1.3. The ODT finisher supplies their style definitions.
 - `pagebreak`: every family (comment, tex, html, div, typst, word) is recognised, with one normaliser for all writers.
   The opt-in `pagebreak-marker` uses that normaliser for Pandoc builds (D207 #40).
+  The marker is a writer variable set from validated plain text, with a fixed
+  1024-byte argument ceiling and NUL refusal.
 - LaTeX and Beamer reject document-level percentage indents, including `0%`. HTML accepts them. [docs; 3.34.335]
 - `numbered-references`: `[1]` / `[1]: URL` style numbered sources read as references (3.34.30); default ON in `pdfmd`/`obsidian`; an explicit strict flavour (`pandoc`, `gfm`, `commonmark`) leaves the lists alone by default. An explicit document or config setting overrides the preset, and `--numbered-references on|off` wins for one run (D207 #36).
 - `markup` can be set to `false`/`none` (the way back for a document that uses these characters literally); `flavour: pandoc|gfm|commonmark` removes all of it. A behaviour change at 3.32.24: text that was literal (`==x==`, `> [!note]`, `[TOC]`) became markup.

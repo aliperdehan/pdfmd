@@ -45,15 +45,35 @@ local protected = {
   {"pdfmd-pagecite-config", "set pdfmd-options.pagecite"},
   {"pdfmd-calc-seed", "pdfmd seeds calculator parts"},
   {"pdfmd-sheet-map", "name spreadsheets with file= on a .csv block"},
+  {"pdfmd-image-map", "pdfmd prepares converted images"},
+  {"pdfmd-pagebreak-marker", "set pdfmd-options.pagebreak-marker or use --pagebreak-marker"},
+}
+
+-- Document-facing keys used by pdfmd before the filters run.
+local public = {
+  ["pdfmd-options"] = true, ["pdfmd-title"] = true, ["pdfmd-assembled"] = true,
+  ["pdfmd-partial"] = true, ["pdfmd-excerpts"] = true,
 }
 
 function Meta(meta)
+  local encoded = PANDOC_WRITER_OPTIONS.variables["pdfmd-internal-meta"]
+  local allowed, hints, keys = {}, {}, {}
+  for _, key in ipairs(encoded and pandoc.json.decode(tostring(encoded)) or {}) do allowed[key] = true end
   for _, entry in ipairs(protected) do
-    local key, hint = entry[1], entry[2]
-    if meta[key] ~= nil then
-      meta[key] = nil
-      io.stderr:write("[pdfmd-lua:internal_metadata.lua] WARN  internal-key-ignored: " .. key .. " is internal; " .. hint .. "\n")
+    hints[entry[1]] = entry[2]
+  end
+  for key in pairs(meta) do
+    if key:match("^pdfmd%-") and not public[key] and not key:match("^pdfmd%-header%-file%-%d+$")
+        and (hints[key] or not allowed[key]) then
+      keys[#keys + 1] = key
     end
+  end
+  table.sort(keys)
+  for _, key in ipairs(keys) do
+    meta[key] = nil
+    local shown = key:match("^pdfmd%-[%w%-]+$") and key or string.format("%q", key)
+    local hint = hints[key] or "use the documented pdfmd options"
+    io.stderr:write("[pdfmd-lua:internal_metadata.lua] WARN  internal-key-ignored: " .. shown .. " is internal; " .. hint .. "\n")
   end
   return meta
 end

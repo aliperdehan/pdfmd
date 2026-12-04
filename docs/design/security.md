@@ -1,4 +1,5 @@
 # Design: trust and security (draft 1, public-safe body)
+True as of pdfmd 3.34.487 (2026-12-04; private Pandoc metadata guard).
 True as of pdfmd 3.34.486 (2026-12-04; checked header copies in the measurement prepass).
 True as of pdfmd 3.34.485 (2026-12-04; Pandoc spreadsheet path checks).
 True as of pdfmd 3.34.484 (2026-12-04; permission for named Office profiles).
@@ -122,6 +123,14 @@ header merger receives private copies of approved, regular header files.
 An unreadable or oversized file emits `header-file-unreadable` and is skipped.
 The table measurement run uses the same checked copies. The Lua diagnostic
 bridge finds the shipped filter only in a Lua-filter option's actual value.
+
+### Private Pandoc metadata
+
+The metadata guard drops private top-level `pdfmd-*` keys from document and
+folder metadata. Public document keys still reach the build. Private metadata
+supplied by the build's command arguments and the header snapshot are kept
+for their filters. The custom page-break marker and converted image map use
+writer variables.
 
 ### Outside-project bibliographies (D207 #5)
 

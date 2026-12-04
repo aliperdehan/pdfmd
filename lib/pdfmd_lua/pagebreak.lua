@@ -183,11 +183,10 @@ return {{Pandoc = function(doc)
     for name in pandoc.utils.stringify(chosen):gmatch("[%w]+") do enabled[name:lower()] = true end
     doc.meta["pdfmd-pagebreak"] = nil
   end
-  local marker = doc.meta["pdfmd-pagebreak-marker"]
-  doc.meta["pdfmd-pagebreak-marker"] = nil
+  local marker = PANDOC_WRITER_OPTIONS.variables["pdfmd-pagebreak-marker"]
   doc = doc:walk(filter)
   if marker and (SLIDES[target] or replacement("page")) then
-    local text = trim(pandoc.utils.stringify(marker))
+    local text = trim(tostring(marker))
     if text ~= "" then
       doc.blocks = pandoc.Div(doc.blocks):walk({
         traverse = "topdown",

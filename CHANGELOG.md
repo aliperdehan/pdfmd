@@ -1,5 +1,15 @@
 # Changelog — pdfmd.py
 
+## v3.34.487 — 2026-12-04
+
+Pre-edit state: commit `a38ac99f`. The page-break filter accepted a private marker from document
+metadata. The common guard now drops private pdfmd keys from those layers while
+retaining controls supplied by the build. The marker and converted image map use
+writer variables. Validate the marker before launch, with NUL refusal and a fixed
+1024-byte ceiling for this short command argument. The focused tests check both
+metadata origins, the internal-key inventory, real breaks and benign image maps
+with Pandoc 3.1.3 and 3.13.
+
 ## v3.34.486 — 2026-12-04
 
 Pre-edit state: commit `c0ebcd49`. [tables] The column measurement prepass could give its Lua

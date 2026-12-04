@@ -185,11 +185,11 @@ def image_filter_args(no_auto: list[str] | None, sources: list[Path], metadata_f
     if mapping:
         mapping = {name: Path(path).as_posix() if path else "" for name, path in mapping.items()}      # LaTeX reads a backslash as a command
         digest = hashlib.sha1(json.dumps(mapping, sort_keys=True).encode("utf-8")).hexdigest()[:16]
-        map_file = core.cache_root() / "images" / "maps" / f"{digest}.yaml"
+        map_file = core.cache_root() / "images" / "maps" / f"{digest}.json"
         if not map_file.is_file():
             map_file.parent.mkdir(parents=True, exist_ok=True)
-            map_file.write_text("pdfmd-image-map: " + json.dumps(mapping, ensure_ascii=False) + "\n", encoding="utf-8")
-        args += ["--lua-filter", str(shipped), "--metadata-file", str(map_file)]
+            core.atomic_write_text(map_file, json.dumps(mapping, ensure_ascii=False) + "\n")
+        args += ["--lua-filter", str(shipped), "-V", f"pdfmd-image-map={map_file}"]
     if raw_graphics and graphicx.is_file():
         args += ["--include-in-header", str(graphicx)]
     return args
@@ -354,6 +354,22 @@ def cover_header_args(sources: Path | list[Path], metadata_files: list[Path]) ->
     return ["--include-in-header", str(header)]
 
 
+def validate_pagebreak_marker(value, setting: str) -> str:
+    """Normalise plain marker text before putting it in Pandoc's argument list."""
+    if not isinstance(value, str) or not value.strip():
+        raise UsageError(f"{setting} needs non-empty text")
+    if "\x00" in value:
+        raise UsageError(f"{setting} cannot contain a NUL character")
+    marker = value.strip()
+    try:
+        size = len(marker.encode("utf-8"))
+    except UnicodeEncodeError:
+        raise UsageError(f"{setting} needs valid Unicode text") from None
+    if size > 1024:
+        raise UsageError(f"{setting} must be at most 1024 UTF-8 bytes")
+    return marker
+
+
 def pagebreak_filter_args(sources: Path | list[Path], metadata_files: list[Path]) -> list[str]:
     """``--lua-filter pagebreak.lua`` with the families it takes part in (`-M pdfmd-pagebreak=comment,tex`), when any:
     each such spelling of a page break becomes the target format's own. Before raw.lua, which would otherwise draw or
@@ -365,8 +381,8 @@ def pagebreak_filter_args(sources: Path | list[Path], metadata_files: list[Path]
     marker = core.PAGEBREAK_CLI.get("marker")
     if marker is None:
         marker = core.first_pdfmd_option(files[0], metadata_files, "pagebreak-marker")
-    if marker is not None and (not isinstance(marker, str) or not marker.strip()):
-        raise UsageError("pdfmd-options.pagebreak-marker needs non-empty text")
+        if marker is not None:
+            marker = validate_pagebreak_marker(marker, "pdfmd-options.pagebreak-marker")
     if not kinds and marker is None:
         return []
     try:
@@ -379,7 +395,7 @@ def pagebreak_filter_args(sources: Path | list[Path], metadata_files: list[Path]
         return []
     args = ["-M", "pdfmd-pagebreak=" + ",".join(kinds)]
     if marker is not None:
-        args += ["-M", "pdfmd-pagebreak-marker=" + marker.strip()]
+        args += ["-V", "pdfmd-pagebreak-marker=" + marker]
     return [*args, "--lua-filter", str(shipped)]
 
 
