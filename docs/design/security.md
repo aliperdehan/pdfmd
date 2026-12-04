@@ -1,4 +1,5 @@
 # Design: trust and security (draft 1, public-safe body)
+True as of pdfmd 3.34.505 (2026-12-04; the template preflight checks later partials after a load error).
 True as of pdfmd 3.34.503 (2026-12-04; shared CSV path approval and sheet-map validation).
 True as of pdfmd 3.34.498 (2026-12-04; bundle paths for extensionless graphics).
 True as of pdfmd 3.34.495 (2026-12-04; decoded restore budgets and manifest validation).
@@ -183,6 +184,7 @@ in automatic discovery yields to the next candidate. A refused explicit
 selection stops with the setting named. The containment check follows directory
 aliases and compares directory identity before deciding whether a template
 was reached through the project. Resolution errors refuse the path.
+An unreadable partial does not end the scan of sibling partials.
 The offline templates guide describes sharing a template through a kit or a
 pinned installation.
 

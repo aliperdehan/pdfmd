@@ -90,6 +90,17 @@ class TemplatePathPolicy(unittest.TestCase):
             pdfmd.typst_filter_args("typst", ["pandoc", "--template", link.name], self.project,
                                     document=self.document)
 
+    def test_unreadable_partial_does_not_skip_a_later_refused_link(self):
+        template = self.project / "sample.html5"
+        template.write_text("$broken.html5()$\n$shared.html5()$\n$body$\n", encoding="utf-8")
+        (self.project / "broken.html5").write_bytes(b"\xff")
+        outside = self.root / "outside.html5"
+        outside.write_text("Shared partial.\n", encoding="utf-8")
+        (self.project / "shared.html5").symlink_to(outside)
+        with self.assertRaisesRegex(SystemExit, r"shared\.html5: template symlink leaves the project"):
+            self.policy.template_args(self.document, [], "html", self.project / "out.html",
+                                      ["--template", template.name], self.project, None, False)
+
 
 @unittest.skipUnless(PANDOC, "needs Pandoc")
 class ProjectStyles(unittest.TestCase):

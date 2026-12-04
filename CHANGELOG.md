@@ -1,5 +1,13 @@
 # Changelog — pdfmd.py
 
+## v3.34.505 — 2026-12-04
+
+Pre-edit state: commit `983c54c9`. Template preflight stopped examining partials
+after a decoding or load error, so a later project link could escape the check.
+Continue the scan and keep the existing treatment of the first load error when
+all later paths pass. A regression puts an invalid UTF-8 partial before a refused
+link and checks that the explicit template selection stops at the refused link.
+
 ## v3.34.504 — 2026-12-04
 
 Pre-edit state: commit `76faed4d`. Agent ODT engine validation was skipped with a target

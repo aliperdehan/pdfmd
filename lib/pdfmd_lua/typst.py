@@ -49,16 +49,28 @@ def copy_partials(text: str, origin: Path, command: list[str], target: Path | No
     Rewriting calls rather than inlining retains mapped partials and whitespace handling. Only Pandoc
     template tokens are inspected: Typst's own function calls and escaped dollar signs stay literal.
     """
+    first_error = None
+
     def token(match):
         if match.group(0) == "$$":
             return "$$"
         content = match.group(1) or match.group(2)
 
         def partial(call):
-            source, path = template_source(call.group(1), origin.parent, command, origin.suffix, check_path=check_path)
-            if path in stack:
-                raise ValueError("recursive Typst template partial")
-            source = copy_partials(source, path, command, target, stack | {path}, check_path=check_path)
+            nonlocal first_error
+            try:
+                source, path = template_source(call.group(1), origin.parent, command, origin.suffix, check_path=check_path)
+                if path in stack:
+                    raise ValueError("recursive Typst template partial")
+                source = copy_partials(source, path, command, target, stack | {path}, check_path=check_path)
+            except (OSError, ValueError, subprocess.SubprocessError) as error:
+                if target is not None:
+                    raise
+                # Preflight still has to check the remaining links. Report the
+                # first load error afterwards if no later link was refused.
+                if first_error is None:
+                    first_error = error
+                return call[0]
             if target is None:
                 return call[0]
             name = "partial-" + hashlib.sha256((str(path) + source).encode()).hexdigest() + ".typ"
@@ -70,7 +82,10 @@ def copy_partials(text: str, origin: Path, command: list[str], target: Path | No
         rewritten = re.sub(r"([\w./\\-]+)\(\)", partial, content)
         return "${" + rewritten + "}" if match.group(1) is not None else "$" + rewritten + "$"
 
-    return re.sub(r"\$\$|\$\{([^}]+)\}|\$([^$\n]+)\$", token, text)
+    result = re.sub(r"\$\$|\$\{([^}]+)\}|\$([^$\n]+)\$", token, text)
+    if first_error is not None:
+        raise first_error
+    return result
 
 
 def css_heading_rules(document: Path, metadata_files: list[Path], no_auto, command: list[str]) -> str:
