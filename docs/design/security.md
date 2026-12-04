@@ -119,8 +119,9 @@ A relative Lua reader in a user preset is anchored to the config file's folder.
 Under D212, Office Lua profiles selected by projects use the same permission,
 including package defaults and discovered profiles. Folder trust also covers
 the resolved profile. Refusal uses the default profile and gives one retry
-command with the original arguments. Profiles from the user's installed kits
-and bundled kits are allowed. A relative profile in user settings starts
+command with the original arguments. Profiles from the user's installed kits,
+bundled kits and packages in the user's own TeX tree (TEXMFHOME, TEXMFLOCAL, a linked folder
+included: a document cannot place files there) are allowed. A relative profile in user settings starts
 beside those settings.
 Pandoc spreadsheet conversion confines input paths to the document folder
 unless the tool-path permission or folder trust allows them. The converted

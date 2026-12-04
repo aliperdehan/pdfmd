@@ -830,8 +830,9 @@ the document, metadata, folder config, package defaults or automatic discovery.
 Every project selection needs `--allow-document-limits tool-paths` for one run,
 `allow-document-tool-paths` in the user config, or a trusted folder containing the
 document, settings and profile. A refusal uses the default Office profile and gives
-one retry command per invocation. Profiles from the user's installed kits and bundled
-kits still work automatically. Relative paths start in the Pandoc working folder for
+one retry command per invocation. Profiles from the user's installed kits, bundled
+kits and packages in the user's own TeX tree (`TEXMFHOME`, `TEXMFLOCAL`, including a folder
+linked there) still work automatically. Relative paths start in the Pandoc working folder for
 project document and folder settings, or beside the defining file for package and user
 settings. The CLI writer variable `-V pdfmd-office-profile=F` selects a profile directly.
 Use `--no-auto officeprofile` to disable discovery and settings-based selection.

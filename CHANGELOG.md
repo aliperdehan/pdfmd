@@ -1,5 +1,19 @@
 # Changelog — pdfmd.py
 
+## v3.34.499 — 2026-12-04
+
+Pre-edit state: commit `8bae8233`. 3.34.492 made every Lua Office profile that a project
+names need the tool-path permission, and counted only the user's kit folders and the
+bundled kits as installed. nulabreport is installed through a link in the user's own TeX
+tree (`~/Library/texmf/tex/latex/nulabreport`), so its own Word profile was refused ("pdfmd
+ignored it and used the default") and every Word report lost its cover. A file now also
+counts as installed when it lies in a package folder directly below `tex/<format>/` of
+TEXMFHOME or TEXMFLOCAL, followed through the link the user made there. A document cannot
+place files in those trees, so the rule gives no document a way in. The regression builds
+nothing: it checks a copied package, a linked package, a project file and an unrelated file
+with the tree patched. What was not verified: TEXMFLOCAL on a machine where it is shared
+with other users.
+
 ## v3.34.498 — 2026-12-04
 
 Pre-edit state: commit `fa09ce16`. The generic referenced-bundle scan could keep

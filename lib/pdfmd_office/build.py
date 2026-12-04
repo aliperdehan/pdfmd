@@ -73,10 +73,29 @@ def installed_profile_file(document: Path, path: Path, no_auto=None) -> bool:
 
     locations = [*core.kit_locations(document.parent, no_auto, project=False), bundled_card_location()]
     try:
-        return any(path.absolute().is_relative_to(place.folder.absolute())
-                   and path.resolve().is_relative_to(place.folder.resolve()) for place in locations)
+        if any(path.absolute().is_relative_to(place.folder.absolute())
+               and path.resolve().is_relative_to(place.folder.resolve()) for place in locations):
+            return True
+        return in_user_tex_tree(path)
     except (OSError, RuntimeError, ValueError):
         return False
+
+
+def in_user_tex_tree(path: Path) -> bool:
+    """A file of a package the user put in their own TeX tree (TEXMFHOME or TEXMFLOCAL), including a folder
+    they linked there (`~/Library/texmf/tex/latex/NAME -> ~/dev/tex/NAME`): a document cannot place anything in
+    that tree, so it is installed software, not project content. Only a folder directly below `tex/<format>/`
+    counts, followed through the link the user made."""
+    from pdfmd_tex.plots import user_tex_trees
+
+    real = path.resolve()
+    for tree in user_tex_trees():
+        if real.is_relative_to(tree.resolve()):
+            return True
+        for entry in tree.glob("tex/*/*"):
+            if entry.is_dir() and real.is_relative_to(entry.resolve()):
+                return True
+    return False
 
 
 def find_office_profile(md_path: Path, metadata_files: list[Path], options: dict,

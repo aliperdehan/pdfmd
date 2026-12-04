@@ -638,3 +638,37 @@ class TypstOfficeGate(unittest.TestCase):
                 with pdfmd.office_reference(document, [], [], "typst", root / "out.typ", [], None,
                                             lambda *args: None, force_filter=True) as arguments:
                     self.assertIn("pdfmd-office-typst-document=true", arguments.filter_arguments)
+
+
+class UserTexTree(unittest.TestCase):
+    """A package in the user's own TeX tree is installed software, not project content (3.34.499)."""
+
+    def test_a_package_in_texmfhome_counts_as_installed_even_through_a_link(self):
+        from unittest import mock
+
+        from pdfmd_office.build import in_user_tex_tree
+
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            tree = root / "texmf"
+            (tree / "tex" / "latex").mkdir(parents=True)
+            copied = tree / "tex" / "latex" / "copied" / "office"
+            copied.mkdir(parents=True)
+            (copied / "x-office.lua").write_text("return {}", encoding="utf-8")
+            linked = root / "elsewhere" / "pkg" / "office"
+            linked.mkdir(parents=True)
+            (linked / "x-office.lua").write_text("return {}", encoding="utf-8")
+            project = root / "project"
+            project.mkdir()
+            (project / "x-office.lua").write_text("return {}", encoding="utf-8")
+            with mock.patch("pdfmd_tex.plots.user_tex_trees", return_value=(tree,)):
+                self.assertTrue(in_user_tex_tree(copied / "x-office.lua"))
+                self.assertFalse(in_user_tex_tree(linked / "x-office.lua"), "not linked yet")
+                self.assertFalse(in_user_tex_tree(project / "x-office.lua"))
+                try:
+                    (tree / "tex" / "latex" / "pkg").symlink_to(root / "elsewhere" / "pkg", target_is_directory=True)
+                except (OSError, NotImplementedError):
+                    return                      # a platform without symbolic links: the copied case is covered above
+                self.assertTrue(in_user_tex_tree(linked / "x-office.lua"), "linked by the user")
+                self.assertFalse(in_user_tex_tree(project / "x-office.lua"), "a project file stays a project file")
+                self.assertFalse(in_user_tex_tree(root / "elsewhere" / "other.lua"))
