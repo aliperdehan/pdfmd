@@ -1,4 +1,5 @@
 # Design: flavours and extra syntax (draft 1, public-safe body)
+True as of pdfmd 3.34.490 (2026-12-04, authored heading IDs through hide).
 True as of pdfmd 3.34.489 (2026-12-04, opt-in rst directives and roles).
 True as of pdfmd 3.34.487 (2026-12-04; private page-break controls and marker validation).
 True as of pdfmd 3.34.486 (2026-12-04; normalise CLI Lua reader paths before validation).
@@ -67,7 +68,7 @@ Patch report history records the reader on the final Pandoc command, including c
 - LaTeX and Beamer reject document-level percentage indents, including `0%`. HTML accepts them. [docs; 3.34.335]
 - `numbered-references`: `[1]` / `[1]: URL` style numbered sources read as references (3.34.30); default ON in `pdfmd`/`obsidian`; an explicit strict flavour (`pandoc`, `gfm`, `commonmark`) leaves the lists alone by default. An explicit document or config setting overrides the preset, and `--numbered-references on|off` wins for one run (D207 #36).
 - `markup` can be set to `false`/`none` (the way back for a document that uses these characters literally); `flavour: pandoc|gfm|commonmark` removes all of it. A behaviour change at 3.32.24: text that was literal (`==x==`, `> [!note]`, `[TOC]`) became markup.
-- HIDE: a plain `::: hide` div and `[x]{.hide}` span (NOT plain `.hidden`: see below) are read but not printed in every writer (calc statements inside still define names; the attached source keeps them, with a one-line WARN and a strip-comments kind `hidden`); `show-hidden` prints them. A plain `.hidden` div or span is left alone (an ordinary div; Quarto's macro idiom works; docs/reference.md and tests/test_hidden.py say so); `.calc .hidden` stays calc's silent alias; `::: {.calc .hide}` is calc's silent statement form. Macro-only TeX blocks and formulae inside `hide` keep defining commands for later maths in Pandoc builds. The native tier still has no TeX macro expansion. The built-in contents skips hidden headings, automatic heading IDs omit hidden spans, citeproc skips hidden-only citations, and HTML fold titles stay as inlines until the writer. Hidden source stripping recognises the optional colon run after a div opener's attributes and confines an unclosed quoted hide to its blockquote. A quoted blank, heading or fenced code block ends lazy continuation. Literal div closers in quoted tilde and backtick fences stay inside the code. An under-marked ATX heading, fence, thematic break or interrupting list item also ends it. ANSI without Pandoc uses the selected YAML when deciding whether to show hidden text.
+- HIDE: a plain `::: hide` div and `[x]{.hide}` span (NOT plain `.hidden`: see below) are read but not printed in every writer (calc statements inside still define names; the attached source keeps them, with a one-line WARN and a strip-comments kind `hidden`); `show-hidden` prints them. A plain `.hidden` div or span is left alone (an ordinary div; Quarto's macro idiom works; docs/reference.md and tests/test_hidden.py say so); `.calc .hidden` stays calc's silent alias; `::: {.calc .hide}` is calc's silent statement form. Macro-only TeX blocks and formulae inside `hide` keep defining commands for later maths in Pandoc builds. The native tier still has no TeX macro expansion. The built-in contents skips hidden headings, automatic heading IDs omit hidden spans, authored heading IDs stay intact, citeproc skips hidden-only citations, and HTML fold titles stay as inlines until the writer. Hidden source stripping recognises the optional colon run after a div opener's attributes and confines an unclosed quoted hide to its blockquote. A quoted blank, heading or fenced code block ends lazy continuation. Literal div closers in quoted tilde and backtick fences stay inside the code. An under-marked ATX heading, fence, thematic break or interrupting list item also ends it. ANSI without Pandoc uses the selected YAML when deciding whether to show hidden text.
 
 - With `comment-blocks: true` (off by default, also in `--setup`), `::: comment` is blanked before
   Markdown detection or transformation, build routes and `--check` (D207 #37). Filters and macros
@@ -79,6 +80,12 @@ The source stripper preserves front matter with LF or CRLF line endings.
 Deep dialect detection treats an escaped display-maths delimiter as literal, so it can still see a subsequent quoted fence.
 Source stripping preserves escaped HTML comment openers, pdfmd's structural markers, and literal
 comments in nested quoted fences, including with CRLF line endings.
+
+D207 #52 carries authorship from Markdown source to the hide filter. The source
+scan follows list and quote prefixes and marks explicit ATX and setext IDs with
+a temporary heading attribute. The attribute stays attached to its heading
+through parsing and is removed in the hide filter. Generated IDs still derive
+from the visible heading. A leading heading with an explicit ID stays in the body.
 
 ## 4. The Obsidian layer (lib/pdfmd_obsidian: comments, embeds, wikilinks, links, properties, markup, vault) [exists]
 Built, with the version that brought it:

@@ -566,7 +566,7 @@ def promote_bare_title(text: str, has_external_metadata: bool = False) -> tuple[
     if not match:
         return text, False
     title = match.group("title").strip()
-    if not title:
+    if not title or core.deferred("pdfmd_filters.hidden", "has_authored_heading_id")(title):
         return text, False
     newline = "\r\n" if lines[index].endswith("\r\n") else "\n"
     remainder_start = index + 1
@@ -626,6 +626,8 @@ def prepared_title_source(md_path: Path, metadata_files: list[Path] = (),
         # a report's first file: its title leaves the front matter and becomes a chapter heading (pdfmd_report.titles)
         import pdfmd_report.titles as report_titles
         text = report_titles.apply(core, text, chapter)
+    if md_path.suffix.lower() in MARKDOWN_LIKE_SUFFIXES:
+        text = core.deferred("pdfmd_filters.hidden", "mark_heading_ids")(text, reader)
     if override is None and not shifted and text == original:
         yield md_path, False
         return

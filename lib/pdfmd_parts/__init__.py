@@ -486,6 +486,8 @@ def scaffold_inputs(files: list[Path], active: bool,
             if part in chapters:
                 import pdfmd_report.titles as report_titles
                 cleaned = report_titles.apply(core, cleaned, chapters[part])
+            if pandoc_source and part.suffix.lower() in core.MARKDOWN_LIKE_SUFFIXES:
+                cleaned = core.deferred("pdfmd_filters.hidden", "mark_heading_ids")(cleaned, reader)
             if select is not None:
                 # every part goes in, wrapped; select.lua drops the ones (or the sections) not asked for
                 if part in select and cuts:

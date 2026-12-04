@@ -1,4 +1,16 @@
 -- Preserve hidden containers around the content filters: calc and macros still read them.
+local authored_id = "pdfmd-authored-heading-id"
+
+local function authored(header)
+  return header.attributes[authored_id] == "1"
+end
+
+local function clear_authored(element)
+  if element.attributes[authored_id] == nil then return end
+  element.attributes[authored_id] = nil
+  return element
+end
+
 local function plain(element)
   return element.classes:includes("hide")
     and not (element.tag == "Div" and element.classes:includes("calc"))
@@ -21,7 +33,7 @@ local function public_heading_ids(doc)
     return first and first.tag == "Header" and first.identifier or "section"
   end
 
-  local reserved, changes, redirects = {}, {}, {}
+  local reserved, changes, redirects, authored_ids = {}, {}, {}, {}
   local function reserve(el)
     reserved[el.identifier] = true
   end
@@ -30,6 +42,7 @@ local function public_heading_ids(doc)
     reserve(el)
   end, Header = function(el)
     reserve(el)
+    if authored(el) then authored_ids[el.identifier] = true; return end
     local removed = false
     local public = el:walk({Span = function(span)
       if plain(span) then removed = true; return {} end
@@ -53,11 +66,11 @@ local function public_heading_ids(doc)
   end
   if not next(redirects) then return doc end
   return doc:walk({Header = function(el)
-    if redirects[el.identifier] then el.identifier = redirects[el.identifier]; return el end
+    if redirects[el.identifier] and not authored(el) then el.identifier = redirects[el.identifier]; return el end
   end, Link = function(el)
     if el.target:sub(1, 1) == "#" then
       local id = el.target:sub(2):gsub("%%(%x%x)", function(hex) return string.char(tonumber(hex, 16)) end)
-      if redirects[id] then el.target = "#" .. redirects[id]; return el end
+      if redirects[id] and not authored_ids[id] then el.target = "#" .. redirects[id]; return el end
     end
   end})
 end
@@ -91,7 +104,8 @@ return {{Pandoc = function(doc)
     for _, cite in ipairs(el.citations) do used[cite.id] = true end
   end, RawInline = references, RawBlock = references})
   local function mark(element)
-    if not plain(element) then return nil end
+    local cleared = clear_authored(element)
+    if not plain(element) then return cleared end
     local classes = pandoc.List()
     for _, class in ipairs(element.classes) do
       if class ~= "hide" then classes:insert(class) end
@@ -107,7 +121,9 @@ return {{Pandoc = function(doc)
     if element.tag == "Div" then return pandoc.Div({element}, attr) end
     return pandoc.Span({element}, attr)
   end
-  doc = doc:walk({Div = mark, Span = mark})
+  -- A trailing attribute can belong to the final inline, depending on the reader.
+  doc = doc:walk({Div = mark, Span = mark, Header = clear_authored,
+                  Code = clear_authored, Link = clear_authored, Image = clear_authored})
   local dangling = {}
   for id in pairs(labels) do if used[id] then dangling[#dangling + 1] = id end end
   table.sort(dangling)

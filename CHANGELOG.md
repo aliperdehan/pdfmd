@@ -1,5 +1,18 @@
 # Changelog — pdfmd.py
 
+## v3.34.490 — 2026-12-04
+
+Pre-edit state: commit `2a06d90b`. The hide pass mistook a heading's authored
+ID for a generated slug when its spelling matched, including numbered suffixes.
+Carry a source marker on explicit Markdown IDs through Pandoc's reader and clear
+it in the hide filter. Keep the authored heading and its links, while deriving
+generated IDs from visible text as before. A leading authored heading keeps its
+anchor in the body. The regressions cover ATX and setext headings, lists and
+quotes, CRLF, duplicate slugs and protected source. HTML, LaTeX and DOCX checks
+cover the authored IDs and the generated replacements on Pandoc 3.1.3 and 3.13.
+Both report modes kept the later chapter's anchor. The existing Quarto HTML
+check hit its macOS cache restriction in the sandbox.
+
 ## v3.34.489 — 2026-12-04
 
 Pre-edit state: commit `877e1b2b`. Add opt-in reStructuredText directives and

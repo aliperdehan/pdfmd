@@ -6,13 +6,109 @@ import re
 from pdfmd_base import core
 
 from pdfmd_base import pandoc_run
-from pdfmd_base.markdown import ATX_START_RE, DISPLAY_MATH, FENCE_RE, PARAGRAPH_BOUNDARY_RE, THEMATIC_BREAK_RE, open_containers
+from pdfmd_base.markdown import (
+    ATX_START_RE, DISPLAY_MATH, FENCE_RE, PARAGRAPH_BOUNDARY_RE, THEMATIC_BREAK_RE,
+    container_lines, continue_containers, escaped_opener, front_block_end, open_containers,
+)
 from pdfmd_log import emit
 
 
 QUOTE = re.compile(r"^(?: {0,3}>[ \t]?)*")
 DIV = re.compile(r" {0,3}(:{3,})[ \t]*(.*?)[ \t]*$")
 CLASSES = re.compile(r"(?<!\S)\.(hide|calc)(?![\w-])")
+
+
+AUTHORED_HEADING_ID = "pdfmd-authored-heading-id"
+_ATTRIBUTE_TOKEN = re.compile(r"""#[^\s{}]+|\.[^\s{}]+|[\w:-]+=(?:"[^"]*"|'[^']*'|[^\s{}]+)""")
+
+
+def _heading_attributes(content, *, closing_hashes=False):
+    from pdfmd_check.lint import ATTRIBUTES_RE
+
+    for attrs in ATTRIBUTES_RE.finditer(content):
+        tail = content[attrs.end():].strip()
+        if not tail or closing_hashes and tail.strip("#") == "":
+            if not escaped_opener(content, attrs.start()):
+                return attrs
+    return None
+
+
+def _authored_id(tokens):
+    return any(word.startswith("#") or word.startswith("id=") and word[3:].strip("'\"") for word in tokens)
+
+
+def has_authored_heading_id(title):
+    """Whether a bare-title candidate has a trailing identifier attribute."""
+    attrs = _heading_attributes(title) if "{" in title else None
+    if attrs is None:
+        return False
+    preceding = title[:attrs.start()]
+    inline = preceding.endswith(("]", "`")) or re.search(r"\]\([^\n]*\)$", preceding)
+    return not inline and _authored_id(_ATTRIBUTE_TOKEN.findall(attrs[1]))
+
+
+def mark_heading_ids(text, reader=None):
+    """Carry authored IDs to the hide pass on the headings that own them."""
+    if not re.search(r"\{[^{}\n]*(?:#|id=)", text):
+        return text
+    base, *modes = re.split(r"(?=[+-])", reader or "markdown")
+    if base not in ("markdown", "markdown_mmd", "markdown_phpextra", "markdown_strict", "gfm",
+                    "commonmark", "commonmark_x"):
+        return text
+    commonmark = base in ("gfm", "commonmark", "commonmark_x")
+    extension = "attributes" if commonmark else "header_attributes"
+    default = base in ("markdown", "markdown_phpextra", "commonmark_x")
+    if next((mode[0] == "+" for mode in reversed(modes) if mode[1:] == extension), default) is False:
+        return text
+
+    from pdfmd_check.lint import SETEXT_RE, mask_source
+
+    normal = text.replace("\r\n", "\n")
+    front = front_block_end(normal)
+    body = normal[front:]
+    lines = body.split("\n")
+    visible = mask_source(body).split("\n")
+    contexts = list(container_lines(lines))
+    needs_blank = next((mode[0] == "+" for mode in reversed(modes) if mode[1:] == "blank_before_header"),
+                       not commonmark)
+    changed = False
+    for index, (content, containers, starts) in enumerate(contexts):
+        if "{" not in content:
+            continue
+        prefix = len(lines[index]) - len(content)
+        view = visible[index][prefix:]
+        atx = ATX_START_RE.match(view)
+        if atx and not commonmark and view.startswith(" "):
+            continue
+        if atx and needs_blank and not starts:
+            # A fenced or raw block may end directly before a heading.
+            previous = contexts[index - 1][0]
+            if not (FENCE_RE.match(previous) or previous.lstrip().startswith(("</", "\\end{"))):
+                continue
+        if not atx:
+            if not view.strip() or content.startswith(("    ", "\t")) or index + 1 == len(lines):
+                continue
+            following, followed = continue_containers(lines[index + 1], containers)
+            if followed != len(containers) or not SETEXT_RE.fullmatch(following) or not visible[index + 1].strip():
+                continue
+        attrs = _heading_attributes(content, closing_hashes=bool(atx and commonmark))
+        if not attrs or view[attrs.start():attrs.start() + 1] != "{":
+            continue
+        tokens = _ATTRIBUTE_TOKEN.findall(attrs[1])
+        kept = [word for word in tokens if not word.startswith(AUTHORED_HEADING_ID + "=")]
+        if _authored_id(kept):
+            spelling = attrs[1].rstrip() if len(kept) == len(tokens) else " ".join(kept)
+            replacement = "{" + spelling + " " + AUTHORED_HEADING_ID + "=1}"
+        elif kept != tokens:
+            replacement = "{" + " ".join(kept) + "}" if kept else ""
+        else:
+            continue
+        lines[index] = lines[index][:prefix + attrs.start()] + replacement + content[attrs.end():]
+        changed = True
+    if not changed:
+        return text
+    marked = normal[:front] + "\n".join(lines)
+    return marked.replace("\n", "\r\n") if "\r\n" in text else marked
 
 
 def show_hidden(source, metadata_files=()):

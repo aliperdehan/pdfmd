@@ -1,7 +1,9 @@
 """Plain hidden content is read by filters, then removed from each output."""
 from __future__ import annotations
 
+import hashlib
 import os
+import re
 from pathlib import Path
 import shutil
 import subprocess
@@ -26,7 +28,7 @@ class Hidden(unittest.TestCase):
         self.source = self.folder / "doc.md"
 
     def build(self, writer, text, *flags):
-        self.source.write_text(text, encoding="utf-8")
+        self.source.write_bytes(text.encode("utf-8"))
         output = self.folder / ("out." + writer)
         done = subprocess.run([sys.executable, str(ROOT / "scripts/pdfmd"), str(self.source),
                                "--to", writer, "--no-backup", "--no-stamp", "-o", str(output), *flags],
@@ -94,6 +96,90 @@ class Hidden(unittest.TestCase):
                         self.assertIn(f'href="#{identifier}"', html)
                     self.assertIn(f'href="#{expected[0]}">Jump', html)
                     self.assertEqual("secret" in html.lower(), shown)
+
+    @unittest.skipUnless(shutil.which("pandoc"), "needs Pandoc")
+    def test_authored_ids_survive_hidden_heading_text_in_each_writer(self):
+        body = ("---\ntitle: Authored IDs\n---\n\n"
+                "## Public [Secret]{.hide} {#public-secret-99}\n\n"
+                "## Generated [Secret]{.hide}\n\n"
+                "Setext [Secret]{.hide} {.keep #setext-secret}\n"
+                "---------------------------------------------\n\n"
+                "> ## Quoted [Secret]{.hide} {#quoted-secret}\n\n"
+                "- ## Listed [Secret]{.hide} {#listed-secret .listed}\n\n"
+                "> Quoted setext [Secret]{.hide} {#quoted-setext-secret}\n"
+                "> ---------------------------------------------------\n\n"
+                "- List setext [Secret]{.hide} {#list-setext-secret}\n"
+                "  -----------------------------------------------\n\n"
+                "[Explicit](#public-secret-99) and [Automatic](#generated-secret).\n")
+        body = body.replace("\n", "\r\n")
+        expected = ("public-secret-99", "generated", "setext-secret", "quoted-secret", "listed-secret",
+                    "quoted-setext-secret", "list-setext-secret")
+        for writer, template in (("html", 'id="{id}"'), ("latex", r"\label{{{id}}}"), ("docx", None)):
+            with self.subTest(writer=writer):
+                out, _ = self.build(writer, body, "--from", "markdown")
+                if writer == "docx":
+                    bookmarks = set(re.findall(r'<w:bookmarkStart [^>]*w:name="([^"]+)"', out))
+                    anchors = set(re.findall(r'<w:hyperlink [^>]*w:anchor="([^"]+)"', out))
+                    for identifier in expected:
+                        # Newer Pandoc makes Word-safe names, hashing IDs with hyphens.
+                        encoded = ("_" + hashlib.sha1(identifier.encode("utf-8")).hexdigest()[1:]
+                                   if "-" in identifier else "_" + identifier)
+                        matches = {identifier, encoded} & bookmarks
+                        self.assertTrue(matches, (identifier, bookmarks))
+                        if identifier in expected[:2]:
+                            self.assertTrue(matches & anchors, (identifier, anchors))
+                else:
+                    for identifier in expected:
+                        self.assertIn(template.format(id=identifier), out)
+                self.assertNotIn("generated-secret", out)
+                self.assertNotIn("pdfmd-authored-heading-id", out)
+                if writer == "html":
+                    self.assertIn('href="#public-secret-99">Explicit', out)
+                    self.assertIn('href="#generated">Automatic', out)
+                    self.assertIn('class="keep" id="setext-secret"', out)
+
+    @unittest.skipUnless(shutil.which("pandoc"), "needs Pandoc")
+    def test_gfm_authored_heading_and_automatic_heading_with_the_same_id(self):
+        body = ("## Same [Secret]{.hide}\n\n"
+                "## Same [Secret]{.hide} {#same-secret}\n\n"
+                "## Generated [Secret]{.hide} {.plain pdfmd-authored-heading-id=1}\n\n"
+                "[Jump](#same-secret).\n\n"
+                "## [Link](#same-secret){#link-inline}\n\n"
+                "## [Span]{#span-inline}\n")
+        html, _ = self.build("html", body, "--from", "gfm+attributes+bracketed_spans")
+        self.assertIn('id="same"', html)
+        self.assertIn('id="same-secret"', html)
+        self.assertIn('href="#same-secret">Jump', html)
+        self.assertIn('id="generated"', html)
+        self.assertIn('id="link-inline"', html)
+        self.assertIn('id="span-inline"', html)
+        self.assertNotIn("pdfmd-authored-heading-id", html)
+
+    def test_heading_id_marker_preserves_literal_source(self):
+        from pdfmd_filters.hidden import mark_heading_ids
+
+        literal = ("---\nabstract: |\n  ## Metadata {#metadata}\n---\n\n"
+                   "```text\n## Fence {#fence}\n```\n\n"
+                   "> ```text\n> ## Quoted fence {#quoted-fence}\n> ```\n\n"
+                   "<!--\n## Comment {#comment}\n-->\n\n"
+                   "<pre>\n## HTML {#html}\n</pre>\n\n"
+                   "    ## Indented code {#indent}\n\n"
+                   "## Escaped \\{#escape}\n\n"
+                   "Continued prose\n## Still prose {#prose}\n\n")
+        text = (literal + "## Heading {#heading}\n").replace("\n", "\r\n")
+        self.assertEqual(mark_heading_ids(text),
+                         text.replace("{#heading}", "{#heading pdfmd-authored-heading-id=1}"))
+        self.assertEqual(mark_heading_ids(text, "markdown-header_attributes"), text)
+
+    @unittest.skipUnless(shutil.which("pandoc"), "needs Pandoc")
+    def test_leading_authored_heading_is_kept_even_when_hidden_text_is_shown(self):
+        body = "# First [Secret]{.hide} {#first-secret}\n\nBody.\n"
+        for shown in ((), ("--show-hidden",)):
+            with self.subTest(shown=bool(shown)):
+                html, _ = self.build("html", body, *shown)
+                self.assertIn('<h1 id="first-secret">', html)
+                self.assertNotIn("pdfmd-authored-heading-id", html)
+                self.assertEqual("Secret" in html, bool(shown))
 
     @unittest.skipUnless(shutil.which("pandoc"), "needs Pandoc")
     def test_show_hidden_from_flag_and_metadata_keeps_calc_hide_silent(self):

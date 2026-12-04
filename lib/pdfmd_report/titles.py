@@ -256,6 +256,8 @@ class Hidden:
                 text = core.rst_source(text, original, metadata_files, reader=reader, report=True)
             if original in chapters:
                 text = apply(core, text, chapters[original])
+            if original.suffix.lower() in core.MARKDOWN_LIKE_SUFFIXES:
+                text = core.deferred("pdfmd_filters.hidden", "mark_heading_ids")(text, reader)
             if text == raw:
                 out.append(path)
                 continue
