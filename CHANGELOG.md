@@ -1,5 +1,15 @@
 # Changelog — pdfmd.py
 
+## v3.34.462 — 2026-12-04
+
+Pre-edit state: commit `ec9d940b`. The web page's disk check (3.34.458) began with a test
+for a live server and returned at once without one, so in the page's demo mode, which the
+page's own self-test and `pdfmdedit --smoke-web` use, a file changed on disk was never shown
+again in an unedited tab: the self-test check "a file changed on disk is shown again in a
+tab that has no changes" failed in WebKit. The timer that repeats the check is already
+started only for a live server, so the test inside `checkDisk` only stopped the check that
+a focus or a menu command asks for. It is removed. `--smoke-web` passes again.
+
 ## v3.34.461a — 2026-12-04
 
 Pre-edit state: commit `b68b1d4b`. Since 3.34.457 the server names its token cookie after
