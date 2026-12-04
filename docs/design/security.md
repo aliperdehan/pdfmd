@@ -1,4 +1,5 @@
 # Design: trust and security (draft 1, public-safe body)
+True as of pdfmd 3.34.530 (2026-12-05, D224 optional read budgets).
 True as of pdfmd 3.34.529 (2026-12-05, D224 Office profile fallback).
 True as of pdfmd 3.34.518 (2026-12-04; wikilink heading scans follow the document limit policy).
 True as of pdfmd 3.34.498 (2026-12-04; bundle paths for extensionless graphics).
@@ -147,6 +148,12 @@ uses the served project and the caller's approved asset locations. Lua reads
 the paths in pdfmd's writer-variable maps. Reused sheet maps are checked
 against the build's map in Python and against its digest and cache root in Lua.
 The private metadata guard removes source maps.
+D224 caps optional Lua warning attribution reads of Pandoc defaults with
+`pandoc-defaults-attribution-max-files` and `pandoc-defaults-attribution-max-bytes`.
+The optional reader visits local regular files only. Pandoc itself still
+handles its defaults. Obsidian's corresponding caps are in the
+[flavour design](flavour.md). Project values only tighten these ceilings.
+
 The agent profile ignores project tool pins even if they name a bare
 executable or the project would otherwise have permission. CLI pins remain available.
 

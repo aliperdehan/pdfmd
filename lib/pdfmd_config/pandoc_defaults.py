@@ -22,7 +22,7 @@ def bounded(root: Path, kib: int):
         _BOUNDED.reset(token)
 
 
-def _local_defaults(name: str, directory: Path, root: Path, kib: int) -> tuple[str, Path]:
+def _local_defaults(name: str, directory: Path, root: Path, kib: int, *, budget=None, seen=()) -> tuple[str | None, Path]:
     """Read only checked local files, including Pandoc's implicit .yaml suffix."""
     if "${" in name or name.startswith("~"):
         raise ValueError(f"{name}: use a literal defaults path")
@@ -43,6 +43,11 @@ def _local_defaults(name: str, directory: Path, root: Path, kib: int) -> tuple[s
         resolved = contained(path)
     if not resolved.is_file():
         raise FileNotFoundError(f"{path}: no local defaults file found")
+    if budget is not None:
+        if resolved in seen:
+            return None, path
+        raw = budget.read(resolved, max_bytes=kib * 1024)
+        return (raw.decode("utf-8-sig") if raw is not None else None), path
     with resolved.open("rb") as stream:
         size = os.fstat(stream.fileno()).st_size
         if size > kib * 1024:
@@ -157,16 +162,22 @@ def _merge_default(key: str, earlier, later):
     return later
 
 
-def defaults_option(name: str, directory: Path, command: list[str], seen: set[Path], key: str, inspect=None):
+def defaults_option(name: str, directory: Path, command: list[str], seen: set[Path], key: str, inspect=None, *, budget=None):
     """An option selected by a local defaults file (including its nested defaults)."""
     def visit(default):
         boundary = _BOUNDED.get()
-        if boundary is None:
-            text, path = template_source(default, directory, command, ".yaml", "defaults")
+        if boundary is not None:
+            text, path = _local_defaults(default, directory, *boundary, budget=budget, seen=seen)
+        elif budget is not None:
+            path = local_template_path(default, directory, command, ".yaml", "defaults")
+            if path is None or path.resolve() in seen:
+                return iter(()), {}
+            raw = budget.read(path)
+            text = raw.decode("utf-8") if raw is not None else None
         else:
-            text, path = _local_defaults(default, directory, *boundary)
+            text, path = template_source(default, directory, command, ".yaml", "defaults")
         resolved = path.resolve()
-        if resolved in seen:
+        if text is None or resolved in seen:
             return iter(()), {}
         seen.add(resolved)
         try:

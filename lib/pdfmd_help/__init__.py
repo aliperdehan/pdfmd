@@ -184,22 +184,33 @@ JSON build result
 
   api is 1. The schema is additive-only.
   status is ok, degraded or failed. Read degraded even when the exit code is 0.
-  paths names the path form. outputs lists {path, format}.
+  exit_code gives the process status. paths names the path form.
+  outputs lists {path, format, bytes}. stale_outputs lists old destinations.
+  routes and engine_candidates report the route and PDF engine choices.
+  auto lists automatic decision kinds. cache_hits counts observed reuse.
+  attachments gives destination paths and attachment counts.
   engine gives {requested, used}. Each fallback gives {from, to, why}.
   found lists {kind, path} for metadata, preamble, filter, kit and csl, and
   {kind, count} for parts. defaults lists {name, value} with open names.
   warnings lists {id, message, source, line}. Unknown IDs or locations may be
-  null. warnings alone never change status.
+  null. warnings alone never change status. notes lists {id, text}.
   degraded lists {id, message}. IDs include engine-fallback, stale-output,
   font-substituted, step-failed:polish, step-failed:shrink, step-failed:attach-source,
   step-failed:stamp, step-failed:backups, feature-lost, asset-skipped, code-not-run
   and diagram-failed.
   error is null or {id, message, fix}. Usage errors exit 2 with id usage-error.
-  timings gives {total_s} in seconds. record is the text build log path or null.
+  timings provides total_s, build_s and named steps, in seconds.
+  record is the text build log path or null.
   A stale output is degraded and the failed command still exits non-zero.
   See pdfmd --doc reference for details.
 
 """
+
+READ_CAPS_HELP = ("\npdfmd-options: pandoc-defaults-attribution-max-files and pandoc-defaults-attribution-max-bytes cap "
+                  "optional Pandoc defaults reads for warning attribution. wikilink-heading-max-files and "
+                  "wikilink-heading-max-bytes cap linked note reads. obsidian-vault-max-files and obsidian-vault-max-bytes "
+                  "cap vault settings reads. Each defaults to 64 files and 1048576 bytes per file. "
+                  "Set the baseline in --setup or the user config. Projects can only tighten these limits.\n")
 
 PROPERTIES_HELP = ("pdfmd-options.properties: show: false (default), true (ordinary non-empty keys), all, "
                    "or a list of keys. hide removes keys, labels renames them, place is top (default) or end, "
@@ -234,7 +245,7 @@ def _full(parser: argparse.ArgumentParser) -> str:
     return parser.format_help() + ("\npdfmd-options.pandoc-memory: heap size (512m, 2g); unset = off. Project values can only tighten it by default.\n"
                                  "pdfmd-options.indent (or indent:): false/unset = writer default; true = the writer's standard indent; lengths: 0.5in, 3em, 1cm. LaTeX and Beamer reject percentages, including 0%.\n"
                                  + FIGURE_FIT_HELP + PRE_CITEPROC_HELP + CITATION_ALIASES_HELP + NUMBERED_REFERENCES_HELP + PROPERTIES_HELP
-                                 + ENGINE_CARD_HELP + FAILED_BUILD_HELP + "\n" + JSON_BUILD_HELP + _check_codes())
+                                 + ENGINE_CARD_HELP + READ_CAPS_HELP + FAILED_BUILD_HELP + "\n" + JSON_BUILD_HELP + _check_codes())
 
 
 ENGINE_CARD_HELP = ("Use -e CARD or pdf-engine to name a registered PDF engine card. --kits shows cards and "
@@ -309,7 +320,7 @@ def _topic(parser: argparse.ArgumentParser, topic: str) -> str:
                      "leaving the project, including Pandoc template partials and Office reference documents. See --doc templates.\n")
             text += ("\nOn macOS, if a downloaded Calibre disk image stays attached, pdfmd prints the manual detach command.\n")
         if topic == "debug":
-            text += "\n" + FAILED_BUILD_HELP + "\n" + JSON_BUILD_HELP + _check_codes()
+            text += READ_CAPS_HELP + "\n" + FAILED_BUILD_HELP + "\n" + JSON_BUILD_HELP + _check_codes()
         return text
     finally:
         parser.description = previous

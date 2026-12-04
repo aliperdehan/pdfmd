@@ -7,6 +7,7 @@ import argparse
 import math
 import os
 import shlex
+import stat
 import subprocess
 import sys
 import tempfile
@@ -30,6 +31,15 @@ USER_ONLY = ("outside-project-bibliography", "tex-safe-cache-dir", "project-temp
 MISSING = object()
 _REPORTED: ContextVar[set | None] = ContextVar("document_limit_warnings", default=None)
 _HINT_DIRECTORY = "PDFMD_COMMAND_HINT_DIRECTORY"
+_READ_SCOPE: ContextVar[dict | None] = ContextVar("auxiliary_read_caps", default=None)
+_READ_DOCUMENT: ContextVar[tuple | None] = ContextVar("auxiliary_read_document", default=None)
+
+# Optional reads by pdfmd. These caps never grant a project permission to raise them.
+READ_CAPS = {
+    "pandoc-defaults-attribution": (64, 1048576),
+    "wikilink-heading": (64, 1048576),
+    "obsidian-vault": (64, 1048576),
+}
 
 # subprocess.communicate can pass the timeout in signed milliseconds to poll.
 _WAIT_SECONDS = (2**31 - 1) / 1000
@@ -95,9 +105,12 @@ def cli_names(text: str) -> tuple[str, ...]:
 def scope():
     """Warn once in a command, including repeated probes of the same limit."""
     token = _REPORTED.set(set()) if _REPORTED.get() is None else None
+    reads = _READ_SCOPE.set({}) if _READ_SCOPE.get() is None else None
     try:
         yield
     finally:
+        if reads is not None:
+            _READ_SCOPE.reset(reads)
         if token is not None:
             _REPORTED.reset(token)
 
@@ -269,7 +282,7 @@ def first_number(layers, name, default, parse):
 
 
 def resolve(document: Path, metadata, name: str, default, parse, *, rank=lambda value: value,
-            cli=MISSING, include_metadata=True, value=option_value, extra=(), check_number=True):
+            cli=MISSING, include_metadata=True, value=option_value, extra=(), check_number=True, allow_raise=True):
     """Apply the user ceiling, then any tighter project layers.
 
     A permitted request uses normal precedence. Unpermitted layers may only
@@ -296,19 +309,106 @@ def resolve(document: Path, metadata, name: str, default, parse, *, rank=lambda 
     if not projects:
         return baseline
     isolated = ISOLATED.get()
-    if not isolated and granted(name):
+    if allow_raise and not isolated and granted(name):
         return projects[0][1]
-    roots = [] if isolated else trusted_roots(document)
+    roots = trusted_roots(document) if allow_raise and not isolated else []
     permitted, restricted = [], []
     for path, candidate in projects:
         (permitted if trusted_source(path, roots) else restricted).append((path, candidate))
     limit = permitted[0][1] if permitted else baseline
     raised_at = next((path for path, candidate in restricted if rank(candidate) > rank(baseline)), None)
     if raised_at is not None and _first_report(document, "clamped", name):
-        advice = ("Under the agent profile, set the limit on the command line where supported, or use --profile off."
-                  if isolated else permission_advice(document, raised_at, name, setting=f"raise {name} or "))
+        if not allow_raise:
+            advice = f"Raise {name} in the user config."
+        elif isolated:
+            advice = "Under the agent profile, set the limit on the command line where supported, or use --profile off."
+        else:
+            advice = permission_advice(document, raised_at, name, setting=f"raise {name} or ")
         emit("warning", "document-limit-clamped",
              f"WARN  {core.display_path(raised_at)}: {name} cannot exceed the user limit ({baseline!s}); "
              "using the tighter limit. " + advice,
              file=sys.stderr, source=document)
     return min([*(candidate for _, candidate in restricted), limit], key=rank)
+
+
+@contextmanager
+def read_document(document, metadata):
+    """Keep the source layer for optional reads triggered in writer subprocess wrappers."""
+    token = _READ_DOCUMENT.set((document, tuple(metadata)))
+    try:
+        yield
+    finally:
+        _READ_DOCUMENT.reset(token)
+
+
+def _read_count(value):
+    try:
+        count = int(str(value))
+    except ValueError:
+        count = -1
+    if not 0 <= count < sys.maxsize:
+        raise LimitValueError("must be a non-negative integer smaller than the platform file size limit")
+    return count
+
+
+class ReadBudget:
+    """Limit distinct regular files and bytes per file in one optional scan."""
+
+    def __init__(self, prefix, document, caps, seen):
+        self.prefix, self.document, self.caps, self.seen = prefix, document, caps, seen
+
+    def refused(self, path, unit, limit):
+        key = f"{self.prefix}-max-{unit}"
+        document = self.document or path
+        if _first_report(document, "auxiliary-read-cap", key):
+            emit("warning", "auxiliary-read-limit",
+                 f"WARN  {core.display_path(path)}: optional read exceeds {key} ({limit}). "
+                 f"Raise {key} in the user config or raise a tighter project value.",
+                 file=sys.stderr, source=document)
+
+    def read(self, path, *, max_bytes=None):
+        path = path.resolve(strict=True)
+        files, size = self.caps
+        position = self.seen.get(path, len(self.seen))
+        if position >= files:
+            self.refused(path, "files", files)
+            return None
+        self.seen[path] = position
+        flags = os.O_RDONLY | getattr(os, "O_BINARY", 0) | getattr(os, "O_NONBLOCK", 0)
+        flags |= getattr(os, "O_NOFOLLOW", 0)
+        with os.fdopen(os.open(path, flags), "rb") as stream:
+            info = os.fstat(stream.fileno())
+            if not stat.S_ISREG(info.st_mode):
+                raise OSError("optional read needs a regular file")
+            if info.st_size > size:
+                self.refused(path, "bytes", size)
+                return None
+            if max_bytes is not None and info.st_size > max_bytes:
+                raise ValueError(f"{path.name}: defaults file exceeds the agent defaults size limit")
+            data = stream.read(info.st_size + 1)
+        if len(data) > size:
+            self.refused(path, "bytes", size)
+            return None
+        if len(data) != info.st_size:
+            raise OSError("file changed during optional read")
+        return data
+
+
+def read_budget(prefix, document=None, metadata=(), *, shared=False):
+    if document is None and (context := _READ_DOCUMENT.get()) is not None:
+        document, metadata = context
+    scope = _READ_SCOPE.get()
+    state = {} if scope is None else scope
+    key = prefix, document, tuple(metadata)
+    if key not in state:
+        caps = []
+        for unit, default in zip(("files", "bytes"), READ_CAPS[prefix]):
+            name = f"{prefix}-max-{unit}"
+            if document is None:
+                value = checked_number(None, core.config_options().get(name, default), name, default, _read_count)
+                caps.append(default if value is MISSING else value)
+            else:
+                caps.append(resolve(document, metadata, name, default, _read_count, allow_raise=False))
+        state[key] = tuple(caps)
+    seen = state.setdefault(prefix, {}) if shared else {}
+    return ReadBudget(prefix, document, state[key], seen)

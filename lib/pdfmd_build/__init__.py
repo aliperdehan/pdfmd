@@ -1231,9 +1231,10 @@ def convert_one(md_path: Path, *args, export=None, convert_job=None, **kwargs) -
     bound = inspect.signature(_convert_one_recorded).bind(md_path, *args, **kwargs).arguments
     given = bound.get("metadata_file")
     metadata_files = given if isinstance(given, list) else ([given] if given else [])
-    from pdfmd_config.limits import scope
+    from pdfmd_config.limits import read_document, scope
     from pdfmd_engines.tools import tool_paths
     with scope(), document_chatter(md_path, metadata_files), tool_paths(md_path, metadata_files), contextlib.ExitStack() as stack:
+        stack.enter_context(read_document(md_path, metadata_files))
         if bound.get("target_format") in core.TEX_STANDALONE_FORMATS:
             stack.enter_context(core.load_package("pdfmd_profile").tex_export(md_path))
         if parts := bound.get("extra_inputs"):

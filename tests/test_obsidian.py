@@ -158,6 +158,32 @@ class Flavour(unittest.TestCase):
         path.write_text(text, encoding="utf-8")
         return path
 
+    def test_vault_settings_file_and_byte_limits(self):
+        from pdfmd_config.limits import scope
+        from pdfmd_obsidian.vault import vault_app_setting
+
+        data = b'{"strictLineBreaks": true}'
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            for files, size, results in (
+                (1, len(data), [True, None]), (2, len(data) - 1, [None, None]),
+                (2, len(data), [True, True]), (3, len(data) + 1, [True, True]),
+            ):
+                with self.subTest(files=files, size=size), scope():
+                    notes = []
+                    for name in ("one", "two"):
+                        vault = root / name
+                        vault.mkdir(exist_ok=True)
+                        note = vault / "note.md"
+                        note.write_text("---\npdfmd-options:\n"
+                                        f"  obsidian-vault-max-files: {files}\n  obsidian-vault-max-bytes: {size}\n"
+                                        "---\n", encoding="utf-8")
+                        settings = vault / ".obsidian"
+                        settings.mkdir(exist_ok=True)
+                        (settings / "app.json").write_bytes(data)
+                        notes.append(note)
+                    self.assertEqual([vault_app_setting(note, "strictLineBreaks") for note in notes], results)
+
     def test_auto_is_obsidian_inside_a_vault_at_any_depth_and_pdfmd_outside(self):
         self.assertEqual(pdfmd.flavour_of(self.note("vault")), "obsidian")
         self.assertEqual(pdfmd.flavour_of(self.note("vault/deep/er")), "obsidian")
@@ -560,6 +586,26 @@ class CommandLine(unittest.TestCase):
         self.assertIn("Start #tag. ^sample", html)
         self.assertNotIn('id="sample"', html)
         self.assertNotIn('class="tag"', html)
+
+    def test_linked_heading_file_and_byte_limits(self):
+        first = b"## First {#first}\n"
+        second = b"## Second {#second}\n"
+        (self.directory / "vault" / "one.md").write_bytes(first)
+        (self.directory / "vault" / "two.md").write_bytes(second)
+        for files, size, reaches_second, key in (
+            (1, len(second), False, "wikilink-heading-max-files"),
+            (2, len(second) - 1, False, "wikilink-heading-max-bytes"),
+            (2, len(second), True, None), (3, len(second) + 1, True, None),
+        ):
+            with self.subTest(files=files, size=size):
+                text = ("---\npdfmd-options:\n"
+                        f"  wikilink-heading-max-files: {files}\n  wikilink-heading-max-bytes: {size}\n"
+                        "---\n\n[[one#First|First target]] and [[two#Second|Second target]].\n")
+                html, log = self.build("vault", text)
+                self.assertIn('href="one.html#first"', html)
+                self.assertEqual('href="two.html#second"' in html, reaches_second)
+                if key:
+                    self.assertIn(f"Raise {key}", log)
 
     def test_dot_only_wikilinks_use_the_missing_note_fallback(self):
         html, log = self.build("vault", "See [[.]] and [[.|Current folder]].\n")

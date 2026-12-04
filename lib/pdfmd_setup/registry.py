@@ -11,7 +11,7 @@ import re
 from dataclasses import dataclass, replace
 
 from pdfmd_base import spelling
-from pdfmd_config.limits import LIMITS, PERMISSIONS, permission
+from pdfmd_config.limits import LIMITS, PERMISSIONS, READ_CAPS, permission
 
 
 @dataclass(frozen=True)
@@ -30,11 +30,21 @@ class Setting:
     scope: str = "any"                # "machine": this computer only, never a folder's setup (see MACHINE)
 
 
+READ_CAP_LABELS = {
+    "pandoc-defaults-attribution": "Pandoc defaults files for warning attribution",
+    "wikilink-heading": "linked Obsidian notes for heading and block lookup",
+    "obsidian-vault": "Obsidian vault settings files",
+}
+READ_CAP_UNITS = ("files", "bytes")
+
+
 ON_OFF = (("on", "yes"), ("off", "no"))
 
 # What a build does when a setting is not set: the words the screens print beside "default", for every setting whose
 # `default` is not itself one of its choices. Checked by tests/test_setup.py: a setting with neither is a bug.
 UNSET = {
+    **{f"options.{prefix}-max-{unit}": str(value)
+       for prefix, values in READ_CAPS.items() for unit, value in zip(READ_CAP_UNITS, values)},
     **{f"options.{permission(name)}": "off: project files may only tighten this limit" for name in LIMITS},
     "options.allow-document-tool-paths": "off: project files may name tools by name only",
     "options.project-template-symlink": "allow links to templates outside the project",
@@ -141,6 +151,7 @@ MACHINE = frozenset({*(f"options.{permission(name)}" for name in PERMISSIONS),"s
 # to a place that is not the document's ...): the folder screen leaves it out and says so instead of offering a row that would
 # change nothing. tests/test_setup_folder.py walks this list against the folder layers.
 FOLDER_OPTIONS = frozenset({
+    *(f"options.{prefix}-max-{unit}" for prefix in READ_CAPS for unit in READ_CAP_UNITS),
     "options.pandoc-path", "options.typst-path", "options.chrome-path", "options.tesseract-path",
     "options.soffice-path", "options.dot-path", "options.mmdc-path", "options.poppler-path",
     "options.ghostscript-path", "options.mutool-path",
@@ -1033,6 +1044,10 @@ def _settings(choice, text, no_auto_kinds, setup_ui_choices, on_off) -> list[Set
         choice("options.exit-degraded", "Exit 3 after a degraded success", on_off, "",
                "A successful build used a fallback engine or substituted a font. Off by default. "
                "Per run: --exit-degraded / --no-exit-degraded.", "Checks and limits"),
+        *(text(f"options.{prefix}-max-{unit}", f"Maximum {unit} for {label}",
+               "A non-negative integer. The byte limit applies to each file. Project settings can only tighten it.",
+               "Checks and limits", "config", "nonnegative")
+          for prefix, label in READ_CAP_LABELS.items() for unit in READ_CAP_UNITS),
         text("options.max-asset-mb", "Warn about an image or data file over (MB)", "Before the build starts.",
              "Checks and limits", "config", "number"),
         text("options.max-output-mb", "Warn about an output over (MB)", "After the build.", "Checks and limits", "config",

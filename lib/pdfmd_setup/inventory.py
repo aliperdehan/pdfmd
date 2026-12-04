@@ -258,6 +258,12 @@ OPTIONS: dict[str, str | Omitted] = {
     "serve-max-request-mb": "options.serve-max-request-mb",
     "engine-card-timeout": "options.engine-card-timeout",
     "engine-error-scan-kib": "options.engine-error-scan-kib",
+    "pandoc-defaults-attribution-max-files": "options.pandoc-defaults-attribution-max-files",
+    "pandoc-defaults-attribution-max-bytes": "options.pandoc-defaults-attribution-max-bytes",
+    "wikilink-heading-max-files": "options.wikilink-heading-max-files",
+    "wikilink-heading-max-bytes": "options.wikilink-heading-max-bytes",
+    "obsidian-vault-max-files": "options.obsidian-vault-max-files",
+    "obsidian-vault-max-bytes": "options.obsidian-vault-max-bytes",
     "download-retries": "options.download-retries",
     "no-auto": "options.no-auto",
     "auto": "options.auto.explicit-only", "auto.explicit-only": "options.auto.explicit-only", "auto.on": "options.auto.on",
@@ -338,6 +344,8 @@ OPTIONS: dict[str, str | Omitted] = {
 # features are all switched off (`disabled:`) leaves the setup screen.
 ROW_TOPICS = {
     "options.pagecite": "output", "options.figure-fit": "output",
+    "options.pandoc-defaults-attribution-max-": "debug",
+    "options.wikilink-heading-max-": "markdown", "options.obsidian-vault-max-": "markdown",
     "options.office-profile-fallback": "office", "options.office.": "office", "options.gfm.": "markdown", "options.txt.": "markdown", "options.ascii.": "markdown",
     "options.csv.": "tables", "options.table-keep": "tables", "options.table-caption": "tables", "options.calc.": "markdown", "options.smiles.": "markdown", "options.pager": "view", "options.stamp.": "history", "options.backup.": "history", "options.line-number-step": "code",
     "options.bundle-max-mb": "source", "options.cache.": "cache", "options.unicode": "fonts",

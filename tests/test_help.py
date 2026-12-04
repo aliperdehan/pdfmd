@@ -119,6 +119,13 @@ class TieredHelp(unittest.TestCase):
     def test_office_profile_fallback_has_a_help_topic(self):
         self.assertIn("options.office-profile-fallback", run("--help", "office").stdout)
 
+    def test_auxiliary_read_caps_have_a_help_topic(self):
+        for topic in ("debug", "all"):
+            text = run("--help", topic).stdout
+            for name in ("pandoc-defaults-attribution", "wikilink-heading", "obsidian-vault"):
+                for unit in ("files", "bytes"):
+                    self.assertIn(f"{name}-max-{unit}", text)
+
     def test_profile_defaults_limit_has_a_help_topic(self):
         for topic in ("setup", "all"):
             self.assertIn("--agent-defaults-max-kib", run("--help", topic).stdout)

@@ -142,6 +142,7 @@ class Links:
         self.headings = None
         self.blocks = None
         self.external = {}
+        self.external_reads = {}
         self.indexes = {}
         self.embed_hint_given = False
 
@@ -191,7 +192,15 @@ class Links:
                 note, _ = api.project_path(root, str(note))
                 if not note.is_file():
                     return None
-                raw = note.read_text(encoding="utf-8-sig")
+                if path not in self.external_reads:
+                    from pdfmd_config.limits import read_budget
+
+                    self.external_reads[path] = read_budget("wikilink-heading", path, self.metadata_files)
+                payload = self.external_reads[path].read(note)
+                if payload is None:
+                    self.external[scan] = {}, False
+                    return None
+                raw = payload.decode("utf-8-sig")
             except (api.ApiError, OSError, RuntimeError, ValueError):
                 return None
             from pdfmd_reader.controls import repair_controls

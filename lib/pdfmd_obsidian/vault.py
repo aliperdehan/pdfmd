@@ -23,7 +23,7 @@ _VAULT_ROOTS: dict[Path, Path | None] = {}
 NEWLINE_WORDS = ("hard", "soft")
 
 
-def vault_app_setting(md_path: Path, key: str, *, check_path=None):
+def vault_app_setting(md_path: Path, key: str, *, check_path=None, metadata_files=()):
     """The value of ``key`` in the vault's ``.obsidian/app.json`` (None outside a vault, or when the file or the key is missing:
     an untouched vault writes only what its user changed)."""
     vault = vault_root(md_path)
@@ -34,7 +34,11 @@ def vault_app_setting(md_path: Path, key: str, *, check_path=None):
         if check_path is not None:
             path = check_path(path)
         if path.is_file():
-            return json.loads(path.read_text(encoding="utf-8")).get(key)
+            from pdfmd_config.limits import read_budget
+
+            data = read_budget("obsidian-vault", md_path, metadata_files, shared=True).read(path)
+            if data is not None:
+                return json.loads(data.decode("utf-8")).get(key)
     except (OSError, ValueError, AttributeError, RuntimeError):
         return None
 
@@ -49,7 +53,7 @@ def single_newline_mode(md_path: Path, metadata_files=()) -> str:
     value = core.first_pdfmd_option(md_path, list(metadata_files), "single-newline")
     if value is None:
         base = preset.base if preset and preset.base else flavour
-        strict = vault_app_setting(md_path, "strictLineBreaks") if base == "obsidian" else None
+        strict = vault_app_setting(md_path, "strictLineBreaks", metadata_files=metadata_files) if base == "obsidian" else None
         return default if not isinstance(strict, bool) else ("soft" if strict else "hard")
     name = str(value).strip().casefold()
     if name in NEWLINE_WORDS:
@@ -138,7 +142,7 @@ def _embed_distance(here: Path, path: Path) -> int:
 
 
 def find_embedded_image(name: str, md_path: Path, search: str = "vault", *, directory: Path | None = None,
-                        check_path=None) -> Path | None:
+                        check_path=None, metadata_files=()) -> Path | None:
     """The file a picture name stands for: the path as written (beside the document, or from the vault's top), the vault's attachment
     folder (`attachmentFolderPath` of .obsidian/app.json), then by name anywhere below the vault (outside one: below the document's
     folder); the one nearest the document when several have that name, told once. ``search`` = folder keeps to the document's folder,
@@ -158,7 +162,7 @@ def find_embedded_image(name: str, md_path: Path, search: str = "vault", *, dire
         if base is not None and (found := eligible(base / name)) is not None:
             return found
     if vault is not None:
-        attachments = vault_app_setting(md_path, "attachmentFolderPath", check_path=check_path) or ""
+        attachments = vault_app_setting(md_path, "attachmentFolderPath", check_path=check_path, metadata_files=metadata_files) or ""
         if isinstance(attachments, str) and attachments.strip() not in ("", "/"):
             folder = here / attachments if attachments.startswith("./") else vault / attachments.strip("/")
             if (found := eligible(folder / name)) is not None:
@@ -197,7 +201,8 @@ def embed_source(text: str, md_path: Path, metadata_files=(), *, directory: Path
     output_base = here if relative_to is None else relative_to
 
     def find(name: str) -> str | None:
-        found = find_embedded_image(name, md_path, settings["search"], directory=here, check_path=check_path)
+        found = find_embedded_image(name, md_path, settings["search"], directory=here, check_path=check_path,
+                                    metadata_files=metadata_files)
         if found is None:
             return None
         try:

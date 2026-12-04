@@ -2240,6 +2240,19 @@ files that try to set a permission emit `document-limit-permission`.
 An out-of-range or non-finite limit emits `document-limit-invalid` and yields
 to a valid lower layer or the setting default.
 
+Three optional readers have a file-count limit and a byte limit per file.
+Each defaults to 64 distinct files and 1,048,576 bytes per file. Set them in
+`--setup` or the user config. Front matter, project metadata and folder
+settings can only tighten them, including in trusted folders. A zero file
+limit disables the optional reads. On refusal `auxiliary-read-limit` names the
+setting to raise.
+
+| Settings | Scope and fallback |
+| --- | --- |
+| `pandoc-defaults-attribution-max-files`, `pandoc-defaults-attribution-max-bytes` | Defaults files, including locally resolved nested defaults, per Lua warning attribution pass. A skipped file's warnings keep their original Pandoc text. Pandoc still loads its own defaults. |
+| `wikilink-heading-max-files`, `wikilink-heading-max-bytes` | External note reads for headings and block IDs per linking source. A skipped anchor falls back to the unanchored link. |
+| `obsidian-vault-max-files`, `obsidian-vault-max-bytes` | Distinct vault `app.json` files per pdfmd invocation or batch worker. On refusal pdfmd uses the ordinary flavour or image-search defaults. |
+
 An explicit entry in `trusted-folders.txt` permits increases from files in that
 folder for its documents. Review the narrowest shared folder before trusting
 it. The older Lua-only trust list still applies to Lua.

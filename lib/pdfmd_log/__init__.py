@@ -66,6 +66,7 @@ _LUA_WARNING = re.compile(r"^\[pdfmd-lua:([a-z0-9_]+\.lua)\] (WARN  ([a-z0-9-]+)
 
 
 def _lua_warning_scripts(command, cwd):
+    from pdfmd_config.limits import read_budget
     from pdfmd_config.pandoc_defaults import defaults_option, option_arguments
     try:
         from pdfmd_lua import FILTERS
@@ -84,12 +85,16 @@ def _lua_warning_scripts(command, cwd):
                 if isinstance(item, str):
                     paths.append(item.replace("${.}", str(file.parent)))
 
+    budget = None
+    seen = set()
     for option, value in option_arguments(command):
         if option in ("--lua-filter", "-L") and value:
             paths.append(value)
         elif option in ("--defaults", "-d") and value:
             try:
-                defaults_option(value, directory, command, set(), "filters", inspect=inspect)
+                if budget is None:
+                    budget = read_budget("pandoc-defaults-attribution")
+                defaults_option(value, directory, command, seen, "filters", inspect=inspect, budget=budget)
             except (UsageError, OSError, ValueError, RuntimeError, subprocess.SubprocessError):
                 continue
     scripts = set()

@@ -130,7 +130,10 @@ def _run(core, *, records,
     metadata_files = ([] if metadata is AUTO_METADATA_DISABLED else
                       (metadata if isinstance(metadata, list) else ([metadata] if metadata else [])))
     result_event("source", files[0], metadata_files)
+    from pdfmd_config.limits import read_document
     from pdfmd_engines.tools import tool_paths
+
+    records.enter_context(read_document(files[0], metadata_files))
     records.enter_context(tool_paths(files[0], metadata_files))
     args.verbose = select_chatter(files[0], metadata_files)
     summary.select(args.summary, files[0], metadata_files)

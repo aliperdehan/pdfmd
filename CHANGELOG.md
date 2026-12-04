@@ -1,5 +1,14 @@
 # Changelog — pdfmd.py
 
+## v3.34.530 — 2026-12-05
+
+Pre-edit state: commit `db0324b5`. D224 gives Pandoc defaults warning attribution,
+external Obsidian heading and block lookup, and vault settings reads adjustable
+file and per-file byte caps. Projects can only tighten the user ceiling. A refusal
+names the cap and how to raise it. Optional reads fall back to the existing
+unattributed warning, unanchored link or flavour defaults. Tests put the data
+below, at and above each boundary. Pandoc's own defaults loading is separate.
+
 ## v3.34.529 — 2026-12-05
 
 Pre-edit state: commit `6f13407a`. D224 adds a user-only, opt-in Office profile
