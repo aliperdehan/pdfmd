@@ -1,4 +1,5 @@
 # Design: trust and security (draft 1, public-safe body)
+True as of pdfmd 3.34.475 (2026-12-04; template path and partial checks).
 True as of pdfmd 3.34.474 (2026-12-04; build record cache confinement).
 True as of pdfmd 3.34.472 (2026-12-04; shared bounded numeric readers).
 True as of pdfmd 3.34.471 (2026-12-04; bounded LaTeX header reads).
@@ -127,10 +128,11 @@ LaTeX export names generated bibliography or graphic assets.
 
 One helper applies `project-template-symlink: allow|refuse` to project
 templates for all writers, including Office reference documents and Pandoc's
-partials within Typst templates. The user config defaults to `allow`. A refused link
+template partials. The user config defaults to `allow`. A refused link
 in automatic discovery yields to the next candidate. A refused explicit
 selection stops with the setting named. The containment check follows directory
-aliases before deciding whether a template was reached through the project.
+aliases and compares directory identity before deciding whether a template
+was reached through the project. Resolution errors refuse the path.
 The offline templates guide describes sharing a template through a kit or a
 pinned installation.
 

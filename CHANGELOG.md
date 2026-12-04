@@ -1,5 +1,16 @@
 # Changelog — pdfmd.py
 
+## v3.34.475 — 2026-12-04
+
+Pre-edit state: commit `9f1ca72b`. The opt-in project template guard could miss
+a case alias, lose an ancestor through a parent step, or fall through when a
+path failed to resolve. Resolve strictly and check the identity of the
+project directory along the target and the original path's ancestry.
+Keep cleanly absent discovery candidates eligible for normal fallback.
+Use the same guard for Pandoc partials in every writer, the Typst loader and
+Office reference files. Tests cover a denied directory, a loop, a dangling
+link, case and parent-step aliases, partials and Office references.
+
 ## v3.34.474 — 2026-12-04
 
 Pre-edit state: commit `0ba02563`. An explicit document cache could send build

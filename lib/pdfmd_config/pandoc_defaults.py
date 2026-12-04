@@ -69,6 +69,21 @@ def option_values(command: list[str], long: str, short: str = "") -> list[str]:
     return values
 
 
+def template_candidate_file(path: Path, check_path=None) -> bool:
+    """Distinguish an absent candidate from an alias that cannot be resolved."""
+    if check_path is not None:
+        try:
+            path.resolve(strict=True)
+        except (FileNotFoundError, NotADirectoryError):
+            if not any(part.is_symlink() and not part.exists() for part in (path, *path.parents)):
+                return False
+        except (OSError, RuntimeError, ValueError):
+            pass
+        if check_path(path) is False:
+            return False
+    return path.is_file()
+
+
 def template_source(name: str, directory: Path, command: list[str], suffix: str = ".typst",
                     kind: str = "templates", *, local_only: bool = False, check_path=None) -> tuple[str, Path]:
     """Read a template/partial using its original base and Pandoc's data-file fallback."""
@@ -84,9 +99,7 @@ def template_source(name: str, directory: Path, command: list[str], suffix: str 
     for location in locations:
         for item in names:
             path = location / item
-            if path.is_file():
-                if check_path is not None:
-                    check_path(path)
+            if template_candidate_file(path, check_path):
                 return path.read_text(encoding="utf-8"), path.resolve()
     if local_only:
         raise FileNotFoundError(name)

@@ -102,7 +102,8 @@ def css_heading_rules(document: Path, metadata_files: list[Path], no_auto, comma
     return "\n".join(lines)
 
 
-def template_args(writer: str, command: list[str], directory: Path | None = None, heading_rules: str = "") -> list[str]:
+def template_args(writer: str, command: list[str], directory: Path | None = None, heading_rules: str = "",
+                  *, document: Path | None = None) -> list[str]:
     """A cached template whose default rules yield separately to every custom setting."""
     if writer != "typst" or not command:
         return []
@@ -120,8 +121,15 @@ def template_args(writer: str, command: list[str], directory: Path | None = None
         folder = core.cache_root() / "typst"
         folder.mkdir(parents=True, exist_ok=True)
         if custom is not None:
-            template, origin = template_source(custom, directory, command)
-            template = copy_partials(template, origin, command, folder, frozenset({origin}))
+            check = None
+            if document is not None:
+                from pdfmd_config.project_styles import template_path_allowed
+
+                def check(path):
+                    return template_path_allowed(document, path, explicit=True)
+
+            template, origin = template_source(custom, directory, command, check_path=check)
+            template = copy_partials(template, origin, command, folder, frozenset({origin}), check_path=check)
         else:
             template = pandoc_run(["pandoc", "-D", "typst"], capture_output=True, check=True,
                                       timeout=core.PROBE_TIMEOUT).stdout.decode("utf-8", errors="replace")

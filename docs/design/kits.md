@@ -1,5 +1,6 @@
 # Design: kits, templates and themes (draft 1, public-safe body)
-True as of pdfmd 3.34.463 (2026-12-04; bundled Eisvogel).
+True as of pdfmd 3.34.475 (2026-12-04; project template path and partial checks).
+True as of pdfmd 3.34.420 (2026-12-03; Keep kit shadow advice accurate and advisory).
 Marks: [exists] found in the checkout by that script; [docs] documented (README "Kits", docs/reference.md "Kits (--kit, --kits, --install kit:SOURCE)", the `--setup` registry); [entry] only in an old entry, never re-checked.
 History: notes entries 3du (design and build log C1-C4), 3et (kits repository, Tectonic), 3dw (three levels), 3dk (Eisvogel), 3dl (template files), D151, D153 #4, D161, D162 and the repository `~/dev/tex/kits` (published as pdfmd-kits).
 
@@ -32,6 +33,8 @@ it after the configured engine or converter choices for its outputs. See
 `pdfmd --doc kits` for the manifest example and field details.
 
 ## 3. Templates (Pandoc template files) [exists: registry `template`, `attach-template`; behaviour: docs]
+- The user setting `project-template-symlink: refuse` checks project aliases,
+  partials and Office references through the shared policy in security.md.
 - A Pandoc TEMPLATE is a whole-document skeleton named by the output format's extension (`default.latex`, `.beamer`, `.html5`, `.typst`, `.epub` …); pdfmd's `template` key discovers one beside the document, in the project root, its `templates/` folder and the config folder, for the output writer (project root first, then `templates/`). Discovery excludes build inputs and pdfmd-written files (3.34.107). `attach-template` is an attach-source kind, off by default.
 - `pdfmd --init TEMPLATE NAME` makes STARTER projects (article, report, notes, slides, book); the word "template" means two things (starter vs Pandoc template): an ambiguous-names audit is a docs-programme item.
 - D206 #49 ships pinned Eisvogel 3.5.1 with its BSD-3-Clause notice in `lib/pdfmd_config/templates/`.

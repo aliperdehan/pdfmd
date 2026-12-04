@@ -880,5 +880,5 @@ def typst_filter_args(writer: str, command: list[str] | None = None, directory: 
         return []
     from pdfmd_lua.typst import css_heading_rules, heading_args
     rules = css_heading_rules(document, metadata_files, no_auto, command or []) if document is not None else ""
-    return (heading_args() + citations + core.typst_template_args(writer, command or [], directory, rules)
+    return (heading_args() + citations + core.typst_template_args(writer, command or [], directory, rules, document=document)
             + paths + ["--lua-filter", str(shipped)])

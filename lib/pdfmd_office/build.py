@@ -96,16 +96,19 @@ def find_office_profile(md_path: Path, metadata_files: list[Path], options: dict
 def find_reference_doc(md_path: Path, metadata_files: list[Path], target: str, output: Path,
                        options: dict, packages: list[tuple[Path, str]] = ()) -> tuple[Path | None, str]:
     """(reference document, where it came from) for a docx/odt/pptx build, or (None, '')."""
+    from pdfmd_config.pandoc_defaults import template_candidate_file
     from pdfmd_config.project_styles import template_path_allowed
+
+    def eligible(path):
+        return template_candidate_file(path, lambda file: template_path_allowed(md_path, file))
 
     extensions = core.OFFICE_REFERENCE_EXTENSIONS[target]
     named = options.get("reference-doc")
     if isinstance(named, str) and named.strip():
         path = Path(named).expanduser()
         path = path if path.is_absolute() else md_path.parent / path
-        if not path.is_file():
+        if not template_candidate_file(path, lambda file: template_path_allowed(md_path, file, explicit=True)):
             raise UsageError(f"{md_path}: office.reference-doc {named!r} does not exist")
-        template_path_allowed(md_path, path, explicit=True)
         return path.resolve(), "office: reference-doc"
     folders = [*core.accessory_directories(md_path.parent, md_path.stem)]
     folders += [path.parent for path in metadata_files if path.parent not in folders]
@@ -113,19 +116,18 @@ def find_reference_doc(md_path: Path, metadata_files: list[Path], target: str, o
         for name in (f"{md_path.stem}-reference", "reference"):
             for extension in extensions:
                 candidate = folder / f"{name}.{extension}"
-                if (candidate.is_file() and candidate.resolve() != output.resolve()
-                        and template_path_allowed(md_path, candidate)):
+                if eligible(candidate) and candidate.resolve() != output.resolve():
                     return candidate.resolve(), f"found {core.display_path(candidate)}"
     for extension in extensions:
         candidate = core.config_root() / f"reference.{extension}"
-        if candidate.is_file() and template_path_allowed(md_path, candidate):
+        if eligible(candidate):
             return candidate, f"found {candidate} (the config folder)"
     for folder, package in packages:
         for subfolder in core.package_places(folder):
             for name in (f"{package}-reference", "reference"):
                 for extension in extensions:
                     candidate = subfolder / f"{name}.{extension}"
-                    if candidate.is_file() and template_path_allowed(md_path, candidate):
+                    if eligible(candidate):
                         return candidate.resolve(), f"found {candidate} (shipped with the {package} package)"
     return None, ""
 

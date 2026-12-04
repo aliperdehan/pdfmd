@@ -18,6 +18,79 @@ ROOT = Path(__file__).resolve().parents[1]
 PANDOC = shutil.which("pandoc")
 
 
+@unittest.skipIf(os.name == "nt", "creating symlinks on Windows requires additional privileges")
+class TemplatePathPolicy(unittest.TestCase):
+    def setUp(self):
+        import pdfmd
+
+        scratch = tempfile.TemporaryDirectory()
+        self.addCleanup(scratch.cleanup)
+        self.root = Path(scratch.name).resolve()
+        self.project = self.root / "Project"
+        self.project.mkdir()
+        self.document = self.project / "sample.md"
+        self.document.touch()
+        self.policy = pdfmd.load_package("pdfmd_config.project_styles")
+        setting = mock.patch.object(self.policy, "user_option", return_value="refuse")
+        setting.start()
+        self.addCleanup(setting.stop)
+
+    def assert_refused(self, path):
+        with self.assertRaisesRegex(SystemExit, "project-template-symlink: allow"):
+            self.policy.template_path_allowed(self.document, path, explicit=True)
+
+    def test_missing_target_and_loop_fail_closed(self):
+        loop = self.project / "loop.html"
+        loop.symlink_to(loop.name)
+        dangling = self.project / "dangling.html"
+        dangling.symlink_to("missing.html")
+        for path in (loop, dangling):
+            with self.subTest(path=path.name):
+                self.assert_refused(path)
+
+    @unittest.skipIf(not hasattr(os, "geteuid") or os.geteuid() == 0, "root can traverse a denied folder")
+    def test_denied_directory_fails_closed(self):
+        denied = self.project / "denied"
+        denied.mkdir()
+        candidate = denied / "chosen.html"
+        candidate.touch()
+        denied.chmod(0)
+        self.addCleanup(denied.chmod, 0o700)
+        self.assert_refused(candidate)
+
+    def test_parent_steps_keep_project_alias_in_ancestry(self):
+        elsewhere = self.root / "elsewhere"
+        elsewhere.mkdir()
+        template = elsewhere / "outside.html"
+        template.touch()
+        alias = self.root / "alias"
+        alias.symlink_to(self.project, target_is_directory=True)
+        self.assert_refused(alias / ".." / "elsewhere" / template.name)
+
+    def test_case_alias_still_enters_the_project(self):
+        alias = self.project.with_name(self.project.name.lower())
+        if not alias.exists():
+            self.skipTest("test volume is case-sensitive")
+        template = self.root / "outside.html"
+        template.touch()
+        link = self.project / "chosen.html"
+        link.symlink_to(template)
+        self.assert_refused(alias / link.name)
+
+    def test_typst_loader_checks_local_template_path(self):
+        import pdfmd
+        from pdfmd_lua import typst
+
+        external = self.root / "outside.typst"
+        external.write_text("Outside.\n$body$\n", encoding="utf-8")
+        link = self.project / "chosen.typst"
+        link.symlink_to(external)
+        with mock.patch.object(typst, "heading_args", return_value=[]), \
+                self.assertRaisesRegex(SystemExit, "project-template-symlink: allow"):
+            pdfmd.typst_filter_args("typst", ["pandoc", "--template", link.name], self.project,
+                                    document=self.document)
+
+
 @unittest.skipUnless(PANDOC, "needs Pandoc")
 class ProjectStyles(unittest.TestCase):
     def setUp(self):
@@ -178,6 +251,21 @@ class ProjectStyles(unittest.TestCase):
         self.assertNotIn("Shared partial marker", output)
         self.assertIn("project-template-symlink: allow", log)
         self.assertIn("shared.typst", log)
+
+    @unittest.skipIf(os.name == "nt", "creating symlinks on Windows requires additional privileges")
+    def test_refuse_checks_pandoc_partials_in_other_writers(self):
+        project = self.root / "project"
+        self.write("project/sample.md", "Body.\n")
+        self.write("project/sample.html5", "$shared.html5()$\n$body$\n")
+        outside = self.write("shared/content.html5", "<header>Shared partial marker.</header>\n")
+        config = self.write("user.yaml", "options: {project-template-symlink: refuse}\n")
+        self.env["PDFMD_CONFIG"] = str(config)
+        (project / "shared.html5").symlink_to(outside)
+        with mock.patch.object(self, "root", project):
+            output, log = self.build("html")
+        self.assertNotIn("Shared partial marker", output)
+        self.assertIn("project-template-symlink: allow", log)
+        self.assertIn("shared.html5", log)
 
     def test_refuse_checks_an_explicit_office_reference_link(self):
         project = self.root / "project"

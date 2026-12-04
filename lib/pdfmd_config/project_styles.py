@@ -16,7 +16,7 @@ from pdfmd_base import result_event
 from pdfmd_log import emit
 from .limits import user_option
 from .installed_styles import pinned_style
-from .pandoc_defaults import custom_template, defaults_value, template_source
+from .pandoc_defaults import custom_template, defaults_value, template_candidate_file, template_source
 
 WRITER_EXTENSIONS = {
     "html": ("html5", "html"), "html5": ("html5", "html"),
@@ -83,10 +83,14 @@ def style_folders(document: Path, accessories: bool):
         yield from core.accessory_directories(root, document.stem)[1:]
 
 
-def find_style(document: Path, filenames, *, excludes=(), accessories: bool = False, eligible=None) -> Path | None:
+def find_style(document: Path, filenames, *, excludes=(), accessories: bool = False, eligible=None,
+               check_path=None) -> Path | None:
     """First matching file, with the names ranked independently in each location."""
     folders = list(style_folders(document, accessories))
-    candidates = automatic_styles((folder / name for folder in folders for name in filenames), folders,
+    paths = (folder / name for folder in folders for name in filenames)
+    if check_path is not None:
+        paths = (path for path in paths if template_candidate_file(path, check_path))
+    candidates = automatic_styles(paths, folders,
                                   excludes=(document, *excludes), keep_spelling=eligible is not None)
     return next((path.resolve() for path in candidates if eligible is None or eligible(path)), None)
 
@@ -185,6 +189,27 @@ def defaults_csl(document: Path, metadata: list[Path], options) -> str | None:
     return value if isinstance(value, str) and value else None
 
 
+def _refuse_template(candidate: Path, explicit: bool, reason: str) -> bool:
+    message = (f"{core.display_path(candidate)}: {reason}. "
+               "Set project-template-symlink: allow under options in the user config, "
+               "or use a template kit or --install template:SOURCE.")
+    if explicit:
+        emit("error", "project-template-symlink", f"ERROR  {message}", file=sys.stderr, source=candidate)
+        raise UsageError(message)
+    seen = core.BUILD.setdefault("refused-template-links", set())
+    origin = candidate.absolute()
+    if origin not in seen:
+        seen.add(origin)
+        emit("warning", "project-template-symlink", f"WARN  {message}", file=sys.stderr, source=candidate)
+    return False
+
+
+def _inside_template_project(path: Path, project: Path) -> bool:
+    spelling = os.path.normcase(project)
+    return any(os.path.normcase(parent) == spelling or parent.samefile(project)
+               for parent in (path, *path.parents))
+
+
 def template_path_allowed(document: Path, candidate: Path, *, explicit=False) -> bool:
     """A single link policy for named and discovered templates of any writer."""
     key = "project-template-symlink"
@@ -193,25 +218,19 @@ def template_path_allowed(document: Path, candidate: Path, *, explicit=False) ->
         return True
     if policy != "refuse":
         raise UsageError(f"options.{key} in the user config must be allow or refuse")
-    origin = Path(os.path.abspath(candidate))
-    project = document.parent.resolve()
-    if candidate.resolve().is_relative_to(project):
-        return True
-    # A CLI path may enter the project under an alias, such as a Windows short path.
-    in_project = (origin.is_relative_to(document.parent.absolute()) or origin.is_relative_to(project)
-                  or any(parent.resolve().is_relative_to(project) for parent in origin.parents))
-    if not in_project:
-        return True
-    message = (f"{core.display_path(candidate)}: template symlink leaves the project; refused. "
-               f"Set {key}: allow under options in the user config, or use a template kit or --install template:SOURCE.")
-    if explicit:
-        emit("error", "project-template-symlink", f"ERROR  {message}", file=sys.stderr, source=candidate)
-        raise UsageError(message)
-    seen = core.BUILD.setdefault("refused-template-links", set())
-    if origin not in seen:
-        seen.add(origin)
-        emit("warning", "project-template-symlink", f"WARN  {message}", file=sys.stderr, source=candidate)
-    return False
+    # Path.absolute keeps parent steps, so each spelling that entered the
+    # project still takes part in the check after the final target resolves.
+    try:
+        project = document.parent.resolve(strict=True)
+        target = candidate.resolve(strict=True)
+        if _inside_template_project(target, project):
+            return True
+        if not any(_inside_template_project(parent.resolve(strict=True), project)
+                   for parent in candidate.absolute().parents):
+            return True
+    except (OSError, RuntimeError, ValueError):
+        return _refuse_template(candidate, explicit, "template path could not be resolved and was refused")
+    return _refuse_template(candidate, explicit, "template symlink leaves the project and was refused")
 
 
 def template_args(document: Path, metadata_files: list[Path], writer: str, output: Path,
@@ -222,6 +241,7 @@ def template_args(document: Path, metadata_files: list[Path], writer: str, outpu
     if not extensions:
         return []
     options = options[:options.index("--")] if "--" in options else options
+    refuse = str(user_option("project-template-symlink", "allow")).strip().casefold() == "refuse"
 
     class RefusedLink(Exception):
         pass
@@ -229,7 +249,7 @@ def template_args(document: Path, metadata_files: list[Path], writer: str, outpu
     def eligible(path, *, selected=False):
         if not template_path_allowed(document, path, explicit=selected):
             return False
-        if writer != "typst" or str(user_option("project-template-symlink", "allow")).strip().casefold() != "refuse":
+        if not refuse:
             return True
         from pdfmd_lua.typst import copy_partials
 
@@ -238,12 +258,18 @@ def template_args(document: Path, metadata_files: list[Path], writer: str, outpu
                 raise RefusedLink
 
         try:
-            origin = path.resolve()
-            copy_partials(origin.read_text(encoding="utf-8"), origin, options, None, frozenset({origin}), check_path=check)
+            origin = path.resolve(strict=True)
+            text = origin.read_text(encoding="utf-8")
+        except (OSError, RuntimeError, ValueError):
+            return _refuse_template(path, selected, "template could not be read and was refused")
+        try:
+            copy_partials(text, origin, options, None, frozenset({origin}), check_path=check)
         except RefusedLink:
             return False
-        except (OSError, ValueError, subprocess.SubprocessError):
-            pass  # Pandoc reports missing, invalid or recursive partials.
+        except (ValueError, subprocess.SubprocessError):
+            pass  # Pandoc reports invalid or recursive partials.
+        except OSError:
+            return _refuse_template(path, selected, "a template partial could not be read and was refused")
         return True
 
     try:
@@ -255,7 +281,7 @@ def template_args(document: Path, metadata_files: list[Path], writer: str, outpu
         try:
             _, path = template_source(explicit, cwd, options, "." + extensions[0], local_only=True,
                                       check_path=lambda path: eligible(path, selected=True))
-        except (OSError, ValueError):
+        except FileNotFoundError:
             if path := pinned_style("template", explicit):
                 eligible(path, selected=True)
                 core.BUILD["project-template"] = path
@@ -272,7 +298,7 @@ def template_args(document: Path, metadata_files: list[Path], writer: str, outpu
             raise UsageError(f"{core.display_path(document)}: pdfmd-options.template must be a template path")
         name = Path(named.strip()).expanduser()
         path = document.parent / name
-        if not path.is_file():
+        if not template_candidate_file(path, lambda path: template_path_allowed(document, path, explicit=True)):
             path = pinned_style("template", named.strip())
             if path is None:
                 raise UsageError(f"{core.display_path(document)}: template {named!r} does not exist")
@@ -280,7 +306,8 @@ def template_args(document: Path, metadata_files: list[Path], writer: str, outpu
         path = path.resolve()
     elif not core.discovery_disabled(no_auto, "template"):
         names = [f"{stem}.{extension}" for stem in (document.stem, "template") for extension in extensions]
-        path = find_style(document, names, excludes=(output,), eligible=eligible)
+        guard = (lambda path: template_path_allowed(document, path)) if refuse else None
+        path = find_style(document, names, excludes=(output,), eligible=eligible, check_path=guard)
         if path is None:
             return []
     else:
