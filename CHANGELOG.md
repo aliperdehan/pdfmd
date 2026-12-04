@@ -1,5 +1,13 @@
 # Changelog — pdfmd.py
 
+## v3.34.488b — 2026-12-04
+
+Pre-edit state: commit `b7bdf8fd`. Record the December 2 per-route security study
+and recheck the current pdfmd hand-offs. The table covers remote resources, raw
+markup, Lua, document options and code-running blocks. Source traces and a Pandoc
+3.13 HTML/LaTeX export probe confirm the marked cells. External engine enforcement
+remains unknown. All 15 documentation consistency tests passed.
+
 ## v3.34.488a — 2026-12-04
 
 Pre-edit state: commit `12aec2d3`. Three tests of the hardening run still asserted the old

@@ -99,7 +99,7 @@ what pdfmd lacks. Plain `pdfmd` keeps its own meanings (`-p` is slides, `-s`, `-
 batchocr's, so what is listed for it lands in batchocr. Never delegate to a copy of another tool. The quick ones first; the rest
 is low priority. [3di]
 
-- [ ] `--security basic|default|strict`: one policy enforced by every renderer, including raw TeX and front-matter `pdfmd-options`; renderer table and first-use prompts [D126 3di 3en D173]
+- [ ] `--security basic|default|strict`: one policy enforced by every renderer, including raw TeX and front-matter `pdfmd-options`; enforcement by route and first-use prompts [D126 3di 3en D173]
 - [ ] Take over, each checked first: Jinja context from the front matter for `.md.j2` (jmaupetit), emoji shortcodes (`:thumbsup:`), theme files and `--dump-theme` (Go `mdpdf`), `[TOC]` and `!!!` admonitions (markdown-convert)
 
 ## Before 4.0

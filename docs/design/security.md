@@ -1,4 +1,5 @@
 # Design: trust and security (draft 1, public-safe body)
+True as of pdfmd 3.34.488 (2026-12-04, checked the per-route security map).
 True as of pdfmd 3.34.487 (2026-12-04; private Pandoc metadata guard).
 True as of pdfmd 3.34.486 (2026-12-04; checked header copies in the measurement prepass).
 True as of pdfmd 3.34.485 (2026-12-04; Pandoc spreadsheet path checks).
@@ -31,7 +32,8 @@ History: notes entries 3bt/3bu (Quarto trust model), 3du point 8 and 18 (kit tru
 - For FETCHED kits the same first-use prompt is reserved (not built); a kit named by a path, found in the search places or listed in `kits:` is trusted.
 
 ## 3. `--security basic|default|strict` (decided shape; NOT built)
-- D126: ONE common policy enforced by EVERY renderer (HTML, remote files, scripts, raw TeX), not a switch composing the existing switches; default = today's behaviour; a wkhtmltopdf / untrusted-input warning stays in the docs and `--doctor`. Which renderer honours which level is not designed.
+- D126: ONE common policy enforced by EVERY renderer (HTML, remote files, scripts, raw TeX), not a switch composing the existing switches; default = today's behaviour; a wkhtmltopdf / untrusted-input warning stays in the docs and `--doctor`. The per-route security map below records current behaviour.
+  Mapping the levels to enforceable restrictions and refusals remains open.
 - Inputs to the design (all recorded; the policies below are not built; the whole-file `.qmd` execution is the one code-running surface that exists): the markdown-convert tool's levels (basic: inline HTML free, remote only https images/fonts; default: no inline HTML, local files only inside the base folder; strict: no JS, no remote, no inline HTML); wkhtmltopdf's SSRF problem (Pandoc's manual warns; CVE-2022-35583; the old Qt WebKit, unmaintained); untrusted documents for AGENTS (3ff: the surface is in-document `pdfmd-options`, Lua filters, raw LaTeX, raw HTML; `--safe`-like mode ignoring all three; "the natural home is `--security`"); remote CSS/fonts in HTML routes; raw TeX under `--strict`.
 - Pandoc memory cap: the `pandoc-memory` key (an optional GHC heap cap, `+RTS -M<n> -RTS`, default OFF; approved D84 #6; the report cited Pandoc at about 20 GB in a Quarto issue); Project values obey the user ceiling, including attempts to unset it [tests/test_pandoc_memory.py]. `--max-asset-mb` and `--max-output-mb` exist as size limits, not process caps.
 - Diagram and soffice time limits (`diagram-timeout` 120 s, `soffice-timeout` 300 s) and the Pandoc/engine process-tree kill are process-level guards. The diagram timeout follows the user ceiling.
@@ -171,6 +173,70 @@ settings, missing measurement entries, missing tool pins, folder Office
 profiles and LaTeX bibliography cache-copy failures. Their diagnostics identify
 the affected setting or path and say how to use a different input.
 
+### Per-route security map (study of 2026-12-02)
+
+The map combines the route study and the partial security survey, checked against 3.34.488.
+**UNKNOWN** marks behaviour that the source trace or export probes did not establish.
+A verified hand-off describes what pdfmd supplies to the next program. The program's
+file access, requests and execution may still be unknown.
+
+| Route | Remote files and images | Raw HTML | Raw LaTeX | Lua filters | Front-matter `pdfmd-options` | Code-running blocks |
+|---|---|---|---|---|---|---|
+| Built-in PDF (`inkmd`) | HTTP(S) image opt-in. Absolute and parent-relative image reads are accepted [1]. Other remote access UNKNOWN. | `--no-html` reaches the built-in parser [1]. Complete HTML coverage UNKNOWN. | Effects UNKNOWN. | Pandoc filter chain bypassed [1]. | Native preparation reads document options, e.g. CSV settings [1]. | Rendering uses the built-in parser and writer [1]. Finishers and fallback need separate checks. |
+| Native `md2pdf` | UNKNOWN | UNKNOWN | UNKNOWN | Pandoc filter chain bypassed [1]. | Shared native preparation [1]. Library behaviour UNKNOWN. | Receives the source path and prepared text [1]. Library behaviour UNKNOWN. |
+| Pandoc export without a PDF engine | HTML retains a remote image URL. LaTeX retains it in an image command [2]. Fetches beyond the shared prep UNKNOWN. | HTML export retains a raw inline tag [2]. Other writers UNKNOWN. | LaTeX export retains a raw block [2]. Other writers UNKNOWN. | Shared Pandoc guards [3]. | Shared option layers. `show-comments` honoured by HTML and LaTeX export [2, 3]. | A Python fence is displayed by the export probe [2]. Shipped diagram and raw-fragment helpers can start tools [4]. |
+| Pandoc → LaTeX PDF, including Beamer and cached TeX | Shared prep [3]. Engine file and network behaviour UNKNOWN. | UNKNOWN after Pandoc. | Raw LaTeX reaches the TeX writer [2]. Engine restrictions UNKNOWN. | Shared Pandoc guards [3]. | Shared option layers [3]. | Builds TeX [5]. Shell and helper restrictions UNKNOWN. |
+| Direct `.tex` → PDF | TeX receives the source and search paths [5]. Actual access UNKNOWN. | UNKNOWN | Compiles TeX directly [5]. | Ordinary Pandoc checks bypassed [5]. | Markdown option handling bypassed [5]. | Can launch BibTeX or Biber [5]. TeX shell restrictions UNKNOWN. |
+| Pandoc → Typst PDF | Shared prep and a broad Typst root by default [3, 6]. Package fetching UNKNOWN. | UNKNOWN | Raw conversion has separate helper paths [4]. Complete handling UNKNOWN. | Shared Pandoc guards [3]. | Shared option layers [3]. | Evaluates generated Typst [6]. Runtime restrictions UNKNOWN. |
+| Direct `.typ` or `.typst` → PDF | Source and working directory reach Typst [6]. Actual access UNKNOWN. | UNKNOWN | UNKNOWN | Ordinary Pandoc checks bypassed [6]. | Optional discovered defaults follow the direct route [6]. Markdown options bypassed. | Runs `typst compile` [6]. Runtime restrictions UNKNOWN. |
+| Pandoc or direct HTML → WeasyPrint | Shared prep on Pandoc path [3]. Printer access UNKNOWN. | Direct passes the HTML page [7]. | Shared raw-fragment path on Pandoc routes [4]. Writer effects UNKNOWN. | Shared Pandoc guards upstream. Direct route bypasses them [3, 7]. | Shared layers upstream. Direct HTML optionally applies its own defaults [3, 7]. | Pandoc preparation can invoke maths helpers [7]. Printer handling UNKNOWN. |
+| Pandoc or direct HTML → wkhtmltopdf | Direct launch enables local file access [7]. Actual access and remote fetching UNKNOWN. | Direct passes the HTML page [7]. | UNKNOWN | Shared Pandoc guards upstream. Direct route bypasses them [3, 7]. | Shared layers upstream. Direct HTML optionally applies its own defaults [3, 7]. | Script execution and restrictions UNKNOWN. |
+| Pandoc or direct HTML → Prince or pagedjs-cli | Printer access UNKNOWN. | Direct passes the HTML page [7]. | UNKNOWN | Shared Pandoc guards upstream. Direct route bypasses them [3, 7]. | Shared layers upstream. Direct HTML optionally applies its own defaults [3, 7]. | Script execution and restrictions UNKNOWN. |
+| Pandoc or direct HTML → Edge, Chrome, Chromium or Brave | Pandoc requests embedded resources. Direct opens a local page [7]. Browser access UNKNOWN. | Browser receives the HTML page [7]. | UNKNOWN | Shared Pandoc guards upstream. Direct route bypasses them [3, 7]. | Shared layers upstream. Direct HTML optionally applies its own defaults [3, 7]. | Script-bearing HTML can select a browser [7]. Browser execution and access limits UNKNOWN. |
+| LibreOffice bridge | Shared prep and references on Pandoc path [3, 8]. LibreOffice access UNKNOWN. | Direct HTML fallback can pass the page to LibreOffice [7, 8]. | Office fragment preparation can run TeX [8]. | Shared guards upstream, with separate Office profile permission [3, 8]. | Shared option layers upstream [3, 8]. | Office macro and linked-object behaviour UNKNOWN. |
+| Direct binary Office → PDF | Original Office document reaches LibreOffice [8]. Actual access UNKNOWN. | UNKNOWN | UNKNOWN | Ordinary Pandoc checks bypassed [8]. | Markdown options bypassed [8]. | Macro and linked-object behaviour UNKNOWN. |
+| Calibre PDF, reader, writer and fallback | HTML PDF path asks Pandoc to embed resources [9]. Calibre access UNKNOWN. | HTML PDF route passes a prepared page [9]. | UNKNOWN | Shared guards where Pandoc prepares Markdown [3, 9]. Other paths UNKNOWN. | PDF paths read page options [9]. Other paths UNKNOWN. | Script and active-content behaviour UNKNOWN. |
+| Whole-file Quarto `.qmd` | Source reaches Quarto in its project context [10]. Actual access UNKNOWN. | UNKNOWN | UNKNOWN | Ordinary Pandoc checks bypassed. pdfmd can forward specific shipped filters [10]. | Separate dispatch. Downstream Quarto metadata handling UNKNOWN [10]. | Launches `quarto render` without a pdfmd execution prompt [10]. Exact chunk behaviour UNKNOWN. |
+| Pandoc → ConTeXt, groff or pdfroff | Shared prep [3]. Engine access UNKNOWN. | UNKNOWN | UNKNOWN | Shared Pandoc guards [3]. | Shared option layers [3]. | Engine and helper behaviour UNKNOWN. |
+| Template and engine kits | Template resources reach the selected build. Engine program access UNKNOWN [11]. | UNKNOWN | Template kits can supply TeX resources [11]. | Template kits can supply Lua to Pandoc discovery [11]. | Document options can select a registered engine [11]. | Engine adapter launches the declared program. Program behaviour UNKNOWN [11]. |
+| PDF input and PDF finishing (crop, pictures, shrink, hybrid) | Selected PDF reaches the derivative tool. Further access UNKNOWN [12]. | UNKNOWN | UNKNOWN | No ordinary Markdown filter checks at this hand-off [12]. | Separate route and finishing settings [12]. | Can start extraction, rendering or conversion tools. Runtime restrictions UNKNOWN [12]. |
+
+What is verified and what remains unknown:
+
+- **[1] Native source trace.** `pdfmd_native.render_native` passes `INKMD_CLI` to inkmd
+  and invokes `md2pdf.Pipeline` separately. `pdfmd_run` sets the native switches.
+  `pdfmd_inkmd.image_loader` gates HTTP(S) and reads filesystem paths.
+  `pdfmd_native.normalise_gfm` dispatches CSV preparation.
+- **[2] Export probe.** A Markdown file with `show-comments: true` under
+  `pdfmd-options`, a raw HTML tag, a fenced raw LaTeX block, an HTML comment,
+  an HTTPS PNG reference and a Python fence was exported with Pandoc 3.13
+  through pdfmd. With `--no-auto remoteimages`, the HTML and TeX files retained
+  the URL, displayed the comment and Python source, and passed their matching raw markup.
+- **[3] Shared Pandoc preparation.** `pdfmd_build` calls `check_lua_filters`.
+  New or edited discovered filters normally run with a note. Existing `--strict`
+  skips such filters outside trusted folders when a digest is available.
+  Embedded Lua has its own hash gate in `pdfmd_assemble.embed`. Explicit filter
+  arguments and Office profiles have separate paths. `pdfmd_config.first_pdfmd_option`
+  resolves document and project settings. `pdfmd_filters.image_filter_args` and
+  `pdfmd_cite.csl_args` gate pdfmd's own remote SVG and CSL fetches separately.
+- **[4–12] Route and helper source traces.** [4] `pdfmd_lua/raw.lua` and
+  `diagram.lua` call external helpers. [5] `pdfmd_build` and `pdfmd_tex` dispatch
+  direct, cached and Pandoc TeX builds. [6] `pdfmd_bibliography` sets the Typst
+  root option and `pdfmd_direct.typst` compiles the original input. [7]
+  `pdfmd_direct.html`, `pdfmd_html` and `pdfmd_bridge` prepare pages, choose
+  printers and launch them. [8] `pdfmd_build`, `pdfmd_bridge` and
+  `pdfmd_office` dispatch Office and check named profiles. [9] `pdfmd_bridge`
+  and `pdfmd_bridge.goals` prepare Calibre inputs. [10] `pdfmd_direct.route.convert_qmd`
+  builds the Quarto command. [11] `pdfmd_kitset`, `pdfmd_filters.lua` and
+  `pdfmd_kits.engine` load templates, select filters and dispatch engine cards.
+  [12] `pdfmd_routing`, `pdfmd_crop`, `pdfmd_shrink` and `pdfmd_hybrid`
+  dispatch PDF derivatives and finishers.
+- **UNKNOWN.** Most downstream engine cells, including actual network requests,
+  TeX shell restrictions, Typst package downloads, Office and Calibre active content,
+  browser behaviour, and controls across retries and finishers. The map establishes
+  no complete D173 strict route. A later design must specify the checks or refusal
+  for every stage before claiming support for a level.
+
 ## 4. Gaps, known and measured
 - SURVEY 2026-12-02 (Terra, read-only; notes/design/audit/reports-2026-12-02/security-survey.md): a PARTIAL per-route inventory; most engine cells are STILL UNKNOWN, so a `strict` level cannot yet be promised per route. Verified gaps: the native renderer's local image loader joins relative paths to the base folder without a containment check (an image `../outside.png` is read); direct `.tex` and direct Office routes skip the Pandoc Lua checks; the whole-file `.qmd` route runs Quarto with none of pdfmd's trust machinery; diagram timeouts apply only when the runner and Python are found. Suggested design starting point: refuse a route when pdfmd cannot VERIFY the requested restriction, naming the fix.
 - A document can ask for raw LaTeX; pdfmd's TeX route runs with Pandoc's defaults (no shell escape is enabled by pdfmd; not re-verified); the safety of an `--install` fetch is SHA-256 pinning, not a signature.
@@ -178,10 +244,10 @@ the affected setting or path and say how to use a different input.
 - `pdfmd --serve` is a local API: a request body is read before the token is checked (by design, for keep-alive); two projects served at once in ONE browser overwrite each other's token cookie (fix: name the cookie after the port; TODO Colophon line); a server that dies is not noticed by the Mac app.
 
 ## 5. Open work
-`--security` (design which renderer honours which level, then build); the Quarto first-use prompt and placeholders; kit first-use prompt for fetched kits; raw TeX and front-matter `pdfmd-options` under strict; a `--check` pass for untrusted input; docs: an untrusted-input page and the `--doctor` hint; agent profile that refuses guessing and discovery (agents.md).
+`--security` (use the route map to design and verify what each level enforces, then build); the Quarto first-use prompt and placeholders; kit first-use prompt for fetched kits; raw TeX and front-matter `pdfmd-options` under strict; a `--check` pass for untrusted input; docs: an untrusted-input page and the `--doctor` hint; agent profile that refuses guessing and discovery (agents.md).
 
 ## 6. Decisions pending
-DECISION B ANSWERED 2026-12-01 (D173), so items 1-3 below are DECIDED (their old "whether" and "recommendation" wording is kept as the record): yes to all five points (levels, document can only tighten, refuse with the fix, one mechanism with `--trust`, raw TeX and `pdfmd-options` under `--security`, same first-use prompt for fetched kits). What is left is the DESIGN: the per-renderer table of what each level blocks.
+DECISION B ANSWERED 2026-12-01 (D173), so items 1-3 below are DECIDED (their old "whether" and "recommendation" wording is kept as the record): yes to all five points (levels, document can only tighten, refuse with the fix, one mechanism with `--trust`, raw TeX and `pdfmd-options` under `--security`, same first-use prompt for fetched kits). The route study records current behaviour. What each level can enforce on each route remains open.
 1. The levels (decision B): recommendation: three levels `basic` (today's behaviour with the checks that already exist), `default` (today's default; the name is kept for compatibility), `strict` (no remote, no raw HTML, no discovered or embedded Lua, no raw TeX, no `pdfmd-options` from the document that can change engines/tools) — to be reduced to what every renderer can really enforce; and trust only in the user config; refuse with a fix message when nobody can answer.
 2. Whether trusted-folder trust (`--trust`) replaces `--trust-lua` for filters too (one mechanism). Recommendation: yes, with `--trust-lua` kept as an alias.
 3. Whether raw LaTeX and in-document `pdfmd-options` are inside `--security` (the existing TODO line does not name them). Recommendation: yes.
