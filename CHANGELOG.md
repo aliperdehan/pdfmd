@@ -1,5 +1,15 @@
 # Changelog — pdfmd.py
 
+## v3.34.479 — 2026-12-04
+
+Pre-edit state: commit `31cf2e68`. The mechanical gate of the security run (3.34.468 and
+the commits after it) failed `test_scope_does_not_load_for_version`: `lib/pdfmd_attach`,
+which every run imports, took `scope` and `_first_report` from `pdfmd_config.limits` at
+module level, so `pdfmd --version` loaded the limits code. The attach package now carries
+a small `limits_scope()` decorator that imports the limits scope when a bundling function
+runs, and imports `_first_report` where it is used. `--version` no longer loads
+`pdfmd_config.limits`; the bundle, restore and limits tests are unchanged.
+
 ## v3.34.478a — 2026-12-04
 
 Pre-edit state: commit `83cb29d3`. The agent ODT regression used a stand-in

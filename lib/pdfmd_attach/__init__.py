@@ -35,6 +35,7 @@ package loads, a copy here, `_timed`, looked `core.timed` up at each call).
 
 from __future__ import annotations
 
+import functools
 import contextlib
 import hashlib
 import io
@@ -59,8 +60,20 @@ if TYPE_CHECKING:     # only the annotations name it; the code reads core.pypdf
 
 from pdfmd_base import core
 from pdfmd_base import timed
-from pdfmd_config.limits import _first_report, scope as limits_scope
 from pdfmd_log import emit
+
+
+def limits_scope():
+    """``pdfmd_config.limits.scope()`` as a decorator that imports the limits code when the
+    function runs, so a run that never bundles (``--version``) does not load it."""
+    def decorate(function):
+        @functools.wraps(function)
+        def wrapper(*args, **kwargs):
+            from pdfmd_config.limits import scope
+            with scope():
+                return function(*args, **kwargs)
+        return wrapper
+    return decorate
 
 
 def folder_options_in_force(md_path: Path) -> dict:
@@ -502,6 +515,8 @@ def bundle_member_allowed(path: Path, root: Path) -> bool:
         reason = "resolves outside the collection folder"
     except (OSError, RuntimeError, ValueError):
         reason = "could not be resolved inside the collection folder"
+    from pdfmd_config.limits import _first_report
+
     if _first_report(root, "bundle-link", str(path.absolute())):
         emit("note", "bundle-link-outside",
              f"NOTE  bundle: {core.display_path(path)} {reason} and was skipped.",
