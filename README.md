@@ -3261,6 +3261,7 @@ folder's settings or the config file, `--flavour obsidian` (`--flavor`) for one 
 | `pdfmd` | pdfmd's own pick of reader | `%%comments%%` hidden |
 | `pandoc` | Pandoc's own default reader for the file, as `pandoc` would | none: strict Pandoc |
 | `gfm`, `commonmark` | that reader, as it stands | none |
+| `mkdocs` | GFM with fenced divs | MkDocs `!!!`, `???` and `???+` admonitions |
 
 A name in the user config's `flavour-presets` selects a preset built from one of the presets above.
 Any other value is a Pandoc reader, with `+`/`-` extensions (`markdown`, `gfm+smart`, `commonmark_x`): that reader is used for the

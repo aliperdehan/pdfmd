@@ -84,7 +84,7 @@ wait for an answer before any code.
 ## Obsidian flavour, 3.32.x patches (no minor bump yet) [3ee]
 
 - [ ] The rest of Obsidian's syntax: note embeds, links between notes and properties [3ee]
-- [ ] Other flavours as `flavour` values, one at a time after Obsidian: MyST, MkDocs/pymdown, CriticMarkup, Logseq/Roam, Quarto extras, MultiMarkdown, Djot; each syntax starts opt-in with a collision rule and probe corpus [3eo D167]
+- [ ] Other flavours as `flavour` values, one at a time after Obsidian: MyST, MkDocs/pymdown abbreviations and keys, CriticMarkup, Logseq/Roam, Quarto extras, MultiMarkdown, Djot; each syntax starts opt-in with a collision rule and probe corpus [3eo D167]
 - [ ] Double and dashed underline spans, then the shorthand (`++x++`, `!!x!!`, `??x??`) as opt-in `markup` kinds; CriticMarkup and abbreviations later [3eq]
 - [ ] Typst route: inline-maths WARNs on a source that the LaTeX engines build (seen with the control-character note) [3es D85]
 - [ ] Community plugins: a vault report from `.obsidian/community-plugins.json`, adapters for plain-text plugin formats, rendering through Obsidian for the rest (never headless: the CLI needs the running app); unknown stays as code with one note; the other tiers settled when built [3er D85]

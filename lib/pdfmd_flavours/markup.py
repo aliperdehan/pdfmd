@@ -200,12 +200,13 @@ def flavour_default(md_path: Path, metadata_files, column: str) -> str:
 
 
 def obsidian_source(text: str, md_path: Path, metadata_files=(), show: bool | None = None,
-                    keep_wikilinks: bool = False, *, embed_directory: Path | None = None) -> str:
+                    keep_wikilinks: bool = False, *, embed_directory: Path | None = None, native: bool = False) -> str:
     """``text`` as Pandoc should read it in the flavour's own syntax: %%comments%% hidden (obsidian, pdfmd), or (``show``, by default
     `show-comments`) turned into HTML comments the writers draw as Comment boxes; then each `![[picture|300]]` written as a Markdown
     image (see embed_source). Unchanged when the flavour has neither or the text has none of them. A `%%` that never closes is told
     once (see unclosed_comment_mode for what becomes of it)."""
     text = block_comment_source(text, md_path, metadata_files)
+    text = mkdocs_source(text, md_path, metadata_files, "native" if native else "pandoc")
     preset = effective_preset(md_path, metadata_files) if ("%%" in text or "[[" in text) else None
     if preset is None:
         return text
@@ -219,6 +220,12 @@ def obsidian_source(text: str, md_path: Path, metadata_files=(), show: bool | No
             text = wikilinks_as_text(text).text
         except ImportError:
             pass
+    return text
+
+
+def mkdocs_source(text: str, path: Path, metadata_files=(), mode="pandoc") -> str:
+    if "!!!" in text or "???" in text:
+        return core.deferred("pdfmd_flavours.mkdocs", "source")(text, path, metadata_files, mode)
     return text
 
 

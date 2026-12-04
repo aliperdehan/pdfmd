@@ -100,6 +100,15 @@ end
 
 -- (kind, title inlines or nil, body blocks) of a div that is a callout, else nil
 local function callout_of_div(div)
+  if div.classes:includes("pdfmd-mkdocs-callout") then
+    local word = div.attributes.kind or "note"
+    local title = (div.attributes.title or ""):gsub("%%(%x%x)", function(hex)
+      return string.char(tonumber(hex, 16))
+    end)
+    local fold = div.attributes.fold
+    return CALLOUT[word] or "note", pandoc.Inlines({pandoc.Str(title)}), div.content,
+           (fold == "open" or fold == "closed") and fold or nil, title == ""
+  end
   local kind
   for _, class in ipairs(div.classes) do
     local name = class:lower():gsub("^callout%-", "")
@@ -123,36 +132,39 @@ local function write_inlines(inlines, format)
   return pandoc.write(pandoc.Pandoc({pandoc.Plain(inlines)}), format):gsub("%s+$", "")
 end
 
-local function make_callout(kind, title, body, fold)
+local function make_callout(kind, title, body, fold, untitled)
   local format = FORMAT or ""
   local heading = pandoc.Para({pandoc.Strong(title or pandoc.Inlines({pandoc.Str(TITLE[kind])}))})
   local out = pandoc.Blocks({})
   if format:match("^latex") then
     out[#out + 1] = pandoc.RawBlock("latex", "\\begin{pdfmdcallout}{pdfmd-" .. kind .. "}")
-    out[#out + 1] = heading
+    if not untitled then out[#out + 1] = heading end
     out:extend(body)
     out[#out + 1] = pandoc.RawBlock("latex", "\\end{pdfmdcallout}")
   elseif format:match("^typst") then
     out[#out + 1] = pandoc.RawBlock("typst", '#block(width: 100%, inset: 8pt, radius: 2pt, fill: rgb("#' .. EDGE[kind]
       .. '").lighten(92%), stroke: (left: 2pt + rgb("#' .. EDGE[kind] .. '")))[')
-    out[#out + 1] = heading
+    if not untitled then out[#out + 1] = heading end
     out:extend(body)
     out[#out + 1] = pandoc.RawBlock("typst", "]")
   elseif format:match("^html") and fold then
     local open = fold == "open" and " open" or ""
-    out[#out + 1] = pandoc.Plain({
+    local summary = pandoc.Inlines({
       pandoc.RawInline("html", '<details class="callout callout-' .. kind .. '"' .. open .. '>\n<summary>'),
-      heading.content[1],
-      pandoc.RawInline("html", "</summary>"),
     })
+    if not untitled then summary:insert(heading.content[1]) end
+    summary:insert(pandoc.RawInline("html", "</summary>"))
+    out[#out + 1] = pandoc.Plain(summary)
     out:extend(body)
     out[#out + 1] = pandoc.RawBlock("html", "</details>")
   elseif format:match("^html") or format:match("^epub") then
-    local inner = pandoc.Blocks({pandoc.Div({heading}, pandoc.Attr("", {"callout-title"}))})
+    local inner = pandoc.Blocks({})
+    if not untitled then inner:insert(pandoc.Div({heading}, pandoc.Attr("", {"callout-title"}))) end
     inner:extend(body)
     out[#out + 1] = pandoc.Div(inner, pandoc.Attr("", {"callout", "callout-" .. kind}))
   else
-    local inner = pandoc.Blocks({heading})
+    local inner = pandoc.Blocks({})
+    if not untitled then inner:insert(heading) end
     inner:extend(body)
     out[#out + 1] = pandoc.BlockQuote(inner)
   end
@@ -898,10 +910,10 @@ function Pandoc(doc)
         return make_landscape(div.content)
       end
       if not on("callouts") then return nil end
-      local kind, title, body = callout_of_div(div)
+      local kind, title, body, fold, untitled = callout_of_div(div)
       if not kind then return nil end
       used.callouts = true
-      return make_callout(kind, title, body)
+      return make_callout(kind, title, body, fold, untitled)
     end,
   })
   if on("appendix") then

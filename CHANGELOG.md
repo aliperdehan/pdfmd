@@ -1,5 +1,14 @@
 # Changelog — pdfmd.py
 
+## v3.34.451 — 2026-12-04
+
+Pre-edit state: commit `4edede73`. Add the opt-in `mkdocs` preset for GFM with fenced
+divs, and translate `!!!`, `???` and `???+` admonitions into the existing callout
+renderer. Preserve nested bodies, custom and suppressed titles, and the HTML fold
+state. The native tier uses block quotes, and the check reads the indented body.
+Previously the CLI passed `mkdocs` to Pandoc as an unknown input format. The corpus
+covers literal and malformed syntax, the preset off, and writer builds.
+
 ## v3.34.450 — 2026-12-04
 
 Pre-edit state: commit `ed5963a3`. Users could override individual flavour settings but

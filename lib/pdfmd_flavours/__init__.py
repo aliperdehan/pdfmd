@@ -50,6 +50,7 @@ PRESETS: dict[str, Preset] = {
     "pandoc": Preset("default", False, "keep"),
     "gfm": Preset("gfm", False, "keep"),
     "commonmark": Preset("commonmark", False, "keep"),
+    "mkdocs": Preset("gfm+fenced_divs", False, "keep", markup="callouts"),
     "pdfmd": Preset("auto", True, "keep", "+smart+implicit_figures", "+autolink_bare_uris+emoji", OWN_SYNTAX, "all", True, True, "soft", numbered_references=True),
     "obsidian": Preset("auto", True, "hide", "+smart+implicit_figures", "+autolink_bare_uris+emoji", OWN_SYNTAX, "all", True, True, "hard", numbered_references=True),
 }

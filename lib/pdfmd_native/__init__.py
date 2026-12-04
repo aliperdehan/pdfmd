@@ -936,6 +936,7 @@ def normalise_gfm(text: str, engine: str, metadata_files: list[Path] = (), base_
     """
     if source_path is not None:
         text = core.block_comment_source(text, source_path, metadata_files)
+        text = core.mkdocs_source(text, source_path, metadata_files, "native")
         text = core.deferred("pdfmd_filters.hidden", "native_text")(text, source_path, metadata_files)
     front, body = core.split_front_matter(text.lstrip("﻿"))
     metadata: dict = {}
@@ -1512,7 +1513,7 @@ def convert_native(md_path: Path, output: Path, engines: list[str], metadata_fil
     text = table_source(text, core.display_path(md_path),
                         colons=table_colons(md_path, metadata_files), reader="gfm", repair=table_repair(md_path, metadata_files), source=md_path)
     text = numbered.native_text_for(text, md_path, metadata_files, from_format)
-    text = core.obsidian_source(text, md_path, metadata_files)
+    text = core.obsidian_source(text, md_path, metadata_files, native=True)
     if core.flavour_base(md_path, metadata_files) == "obsidian":
         from pdfmd_obsidian.markup import callouts_and_tasks
         from pdfmd_obsidian.properties import without_block_ids

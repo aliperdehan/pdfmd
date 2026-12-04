@@ -1721,6 +1721,26 @@ field by field. `--from` still wins for the reader. The built-in names and `auto
 reserved, and a preset cannot use another custom preset as its base. Documents and folder
 settings can select presets. Definitions belong in the user config.
 
+#### MkDocs admonitions
+
+Choose `--flavour mkdocs` or `flavour: mkdocs` for GFM with fenced divs and MkDocs
+admonitions. Indent the body four columns, including each nested admonition's body.
+
+```markdown
+!!! note "Custom title"
+    Body text.
+
+    ???+ tip
+        This nested callout starts open in HTML.
+```
+
+Omit the quoted title for the kind's default title. Use `""` to suppress the title.
+`???` starts closed in HTML, and `???+` starts open. Other writers draw regular
+callouts, and the built-in tier uses plain block quotes. Invalid markers, a marker
+without an indented body and literal examples stay as written. Escape the first
+punctuation mark to keep a literal opener, for example `\!!! note`.
+`markup: false` leaves the MkDocs spelling in the source Pandoc reads.
+
 ## CSV/TSV table inclusion
 
 The spreadsheet reader for `.csv` blocks uses the configured
