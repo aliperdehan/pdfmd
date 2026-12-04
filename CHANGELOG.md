@@ -1,5 +1,14 @@
 # Changelog — pdfmd.py
 
+## v3.34.464 — 2026-12-04
+
+Pre-edit state: commit `cbc27e2f`. The compatibility spelling `--document-title`
+only set PDF Info. It now passes title metadata to Pandoc, overriding the source
+like `-M title=TEXT`. It requests a complete HTML page and sets the Word and
+OpenDocument titles. PDF Info finishing still supplies the title to PDF engines
+that need it. The regression covers each writer with and without a source title.
+LibreOffice and Calibre were not run.
+
 ## v3.34.463e — 2026-12-04
 
 Pre-edit state: commit `c4785a3c`. Give the disabled-parts regression fixtures

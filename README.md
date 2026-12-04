@@ -2053,7 +2053,9 @@ Repeat `--input` or mix it with positional files and folders in command-line ord
 select an HTML PDF engine when you leave the engine unspecified.
 `--format SIZE` and `--page-size SIZE` are paper sizes. `--orientation portrait|landscape`
 sets the orientation, and `--border` and its four side forms set the margins.
-`--document-title`, `--subject`, `--author`, and `--keywords` set PDF properties.
+`--document-title TEXT` sets title metadata for PDF, HTML, Word and OpenDocument.
+On the command line it overrides the source title and makes HTML a full page.
+`--pdf-title`, `--subject`, `--author` and `--keywords` set PDF properties.
 Plain `pdfmd` keeps its existing meanings for `-h`, `-s`, `-c`, `-e`, `--css`,
 and `--header`.
 

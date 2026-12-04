@@ -300,7 +300,8 @@ def html_pandoc_args(md_path: Path, metadata_files: list[Path], pandoc_options: 
     truthy = lambda value: value is True or str(value).casefold() in {"true", "yes", "on"}
     self_contained = (cli_self_contained if cli_self_contained is not None
                       else truthy(settings.get("self-contained", False)))
-    standalone = self_contained or truthy(settings.get("standalone", False))
+    document_title = core.POLISH_CLI.get("document-title")
+    standalone = self_contained or truthy(settings.get("standalone", False)) or document_title is not None
     out: list[str] = []
     if standalone and not core.has_standalone_option(pandoc_options):
         out.append("--standalone")
@@ -314,7 +315,7 @@ def html_pandoc_args(md_path: Path, metadata_files: list[Path], pandoc_options: 
     for name in ([css] if isinstance(css, str) else css if isinstance(css, list) else []):
         out += ["--css", str((md_path.parent / str(name)).resolve())]
     if standalone and not any(item.startswith(("--metadata=pagetitle", "-Mpagetitle")) for item in pandoc_options):
-        if not (core.frontmatter_value(md_path, "title") or core.frontmatter_value(md_path, "pagetitle")
+        if not (document_title or core.frontmatter_value(md_path, "title") or core.frontmatter_value(md_path, "pagetitle")
                 or any(core.metadata_file_yaml(item).get("title") or core.metadata_file_yaml(item).get("pagetitle")
                        for item in metadata_files)):
             out += ["--metadata", f"pagetitle={md_path.stem}"]

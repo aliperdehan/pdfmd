@@ -13,8 +13,10 @@ import subprocess
 import sys
 import tempfile
 import unittest
+import zipfile
 from unittest import mock
 from pathlib import Path
+from xml.etree import ElementTree
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # tests/, for isolation_support
 import isolation_support  # noqa: E402,F401  (the run's own cache, config and data folders: never the real ones)
@@ -215,6 +217,39 @@ class Md2pdfKeys(unittest.TestCase):
         self.assertIn('md2pdf = "pdfmd:md2pdf_main"', (ROOT / "pyproject.toml").read_text(encoding="utf-8"))
 
 
+@unittest.skipUnless(shutil.which("pandoc"), "needs Pandoc")
+class DocumentTitle(unittest.TestCase):
+    def test_document_title_in_each_writer(self):
+        engines = [name for name in ("typst", "xelatex") if shutil.which(name)]
+        writers = ["html", "docx", "odt"]
+        if engines and pypdf is not None:
+            writers.append("pdf")
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            for writer in writers:
+                for source_title in ("", "---\ntitle: Source title\n---\n\n"):
+                    with self.subTest(writer=writer, source_title=bool(source_title)):
+                        (root / "doc.md").write_text(source_title + "Body.\n", encoding="utf-8")
+                        options = ["-e", engines[0]] if writer == "pdf" else []
+                        out = root / f"out.{writer}"
+                        done = subprocess.run(
+                            [sys.executable, str(ROOT / "scripts" / "pdfmd"), "doc.md", "-o", str(out),
+                             "--document-title", "Explicit title", "--no-stamp", "--rewrite", *options],
+                            cwd=root, capture_output=True, text=True, encoding="utf-8")
+                        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+                        if writer == "html":
+                            self.assertIn("<title>Explicit title</title>", out.read_text(encoding="utf-8"))
+                        elif writer == "pdf":
+                            self.assertEqual(pypdf.PdfReader(out).metadata.title, "Explicit title")
+                        else:
+                            member = "docProps/core.xml" if writer == "docx" else "meta.xml"
+                            with zipfile.ZipFile(out) as archive:
+                                title = ElementTree.fromstring(archive.read(member)).find(
+                                    ".//{http://purl.org/dc/elements/1.1/}title")
+                            self.assertIsNotNone(title)
+                            self.assertEqual(title.text, "Explicit title")
+
+
 class PlainCompatibility(unittest.TestCase):
     def test_mixed_named_and_positional_inputs_keep_their_order(self):
         parser = pdfmd.build_parser()
@@ -257,7 +292,7 @@ class PlainCompatibility(unittest.TestCase):
         self.assertEqual(args.path, [Path("one.md"), Path("two.md"), Path("three.md")])
         self.assertEqual(args.paper, "letter,landscape")
         self.assertEqual(args.variable, ["geometry:margin=20mm", "geometry:top=7.5pt", "geometry:right=1in"])
-        self.assertEqual((args.jobs, args.pdf_title), (2, "Example"))
+        self.assertEqual((args.jobs, args.document_title), (2, "Example"))
         self.assertFalse(args.bookmarks or args.attach_links or args.report)
 
     def test_stylesheets_keep_order_and_an_explicit_engine(self):

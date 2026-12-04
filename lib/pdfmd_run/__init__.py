@@ -206,6 +206,8 @@ def _run_main(tools, document_tools, argv, excerpts) -> None:
     if not (args.path and all(path.suffix.lower() == ".pdf" for path in args.path)):
         from pdfmd_args.paths import invocation_paths
         pandoc_options = invocation_paths(pandoc_options, Path.cwd())
+        if args.document_title is not None:
+            pandoc_options.append(f"-Mtitle={args.document_title}")
     if agent:
         if args.doctor:
             tools.enter_context(profiles.scratch_state())
@@ -321,9 +323,11 @@ def _run_main(tools, document_tools, argv, excerpts) -> None:
                       attach_links=args.attach_links or bool(configured.get("attach-links")),
                       crop=(args.crop, args.crop_pad, args.crop_ignore_bottom, args.crop_page),
                       **{"image-quality": args.image_quality, "image-background": args.image_background,
-                         "page-folder": args.page_folder},
+                         "page-folder": args.page_folder, "document-title": args.document_title},
                       info={POLISH_INFO_KEYS[name]: getattr(args, f"pdf_{name}")
                             for name in POLISH_INFO_KEYS if getattr(args, f"pdf_{name}")})
+    if args.document_title:
+        core.POLISH_CLI["info"].setdefault("/Title", args.document_title)
     if args.restore is not None:
         restorer = (core.restore_from_markdown if args.restore.suffix.lower() in (".md", ".markdown")
                     else core.restore_from_pdf)

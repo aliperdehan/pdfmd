@@ -1,4 +1,5 @@
 # Design: output routes, engines and pictures (draft 1, public-safe body)
+True as of pdfmd 3.34.464 (2026-12-04; document title compatibility).
 True as of pdfmd 3.34.431 (2026-12-03; Apply the profile engine rule to converter and ODT routes).
 True as of pdfmd 3.34.333 (2026-12-03).
 True as of pdfmd 3.34.277 (2026-12-01; fact-parity audit that day). Re-check: names, files and versions against the checkout (the maintainer's script).
@@ -17,6 +18,8 @@ Marks: [exists] found in the checkout by that script; [docs] documented (README,
 History: notes entries 3ac-3bg (3.28-3.29 releases), D15/D25/D27 (Typst parity, engine fallback), D96 (line pitch), D101 (SVG chain), 3bs/3bt/3bu/3bv/3bn (Quarto, slides), 3dv (crop and pictures), 3dm (terminal images), 3en (diagram limit, slide notes), 3di (paper), 3do (HTML routing question), 3fj/3fk (speed), the memory notes "Stage 6: Calibre plan" and "CSS scope + router designs" (history).
 
 ## 1. Current truth (one screen)
+- Compatibility (D207 #40): `--document-title` overrides source title metadata on the CLI,
+  makes HTML standalone and reaches PDF, HTML, Word and OpenDocument titles.
 - Default ODT conversion uses Pandoc for OpenDocument when LibreOffice is missing.
   A failing DOCX build or LibreOffice conversion stops the route.
   Under the agent profile, ODT requires selecting one of the two writers.

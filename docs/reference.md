@@ -1285,9 +1285,12 @@ engine was named. `--format SIZE` and `--page-size SIZE` mean `--paper SIZE`.
 `--orientation portrait|landscape` sets that paper's orientation.
 `--border LENGTH` supplies `geometry:margin` and `--border-top`,
 `--border-left`, `--border-bottom` and `--border-right` supply the matching
-geometry sides (CSS pixels are converted to points). `--document-title`,
-`--subject`, `--author` and `--keywords` set the corresponding `--pdf-*`
-properties. The `mdpdf` command's automatic bookmarks, linked attachments
+geometry sides (CSS pixels are converted to points). `--document-title TEXT`
+sets Pandoc title metadata like `-M title=TEXT`, overriding the source title.
+Without the flag, put `title:` in the source or its metadata defaults. The title
+reaches PDF properties, the HTML `<title>` and Word and OpenDocument properties.
+The flag makes HTML a full page. `--pdf-title`, `--subject`, `--author` and
+`--keywords` set the corresponding PDF properties. The `mdpdf` command's automatic bookmarks, linked attachments
 and report mode belong to that command.
 
 With `--css-scope all`, Word and Typst take colour, font size, family,

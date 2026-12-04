@@ -218,7 +218,9 @@ def add_persona_aliases(parser: argparse.ArgumentParser) -> None:
     group.add_argument("--as-html", dest="to", default=argparse.SUPPRESS, action="store_const", const="html",
                        help="write HTML, like --to html (the last target switch wins)")
     group.add_argument("--workers", dest="jobs", default=argparse.SUPPRESS, type=int, metavar="N", help="alias for --jobs")
-    for flag, name in (("--document-title", "title"), ("--subject", "subject"), ("--author", "author"), ("--keywords", "keywords")):
+    group.add_argument("--document-title", metavar="TEXT",
+                       help="override title metadata; write a full page for HTML output")
+    for flag, name in (("--subject", "subject"), ("--author", "author"), ("--keywords", "keywords")):
         group.add_argument(flag, dest=f"pdf_{name}", default=argparse.SUPPRESS, metavar="TEXT", help=f"alias for --pdf-{name}")
 
 
