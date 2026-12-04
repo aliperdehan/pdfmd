@@ -138,7 +138,7 @@ class PyprojectTests(unittest.TestCase):
             self.assertTrue((ROOT / "lib" / "pdfmd_inkmd" / name).is_file(), name)
 
     def test_pdfmd_is_dual_licensed_in_the_distribution_metadata(self):
-        self.assertEqual(self.project["license"], "(MIT OR Apache-2.0) AND MIT AND Apache-2.0")
+        self.assertEqual(self.project["license"], "(MIT OR Apache-2.0) AND MIT AND Apache-2.0 AND BSD-3-Clause")
         licences = set(self.project["license-files"])
         self.assertTrue({"LICENSE-MIT", "LICENSE-APACHE", "lib/pdfmd_yaml/LICENSE", "lib/pdfmd_mhchem/LICENSE"} <= licences)
         self.assertTrue((ROOT / "LICENSE-MIT").read_text(encoding="utf-8").startswith("MIT License\n"))
@@ -173,6 +173,36 @@ class PyprojectTests(unittest.TestCase):
         self.assertEqual(sorted(module.PACKAGES), sorted(self.setuptools["packages"]))
         folders = sorted(path.name for path in (ROOT / "lib").glob("pdfmd_*") if (path / "__init__.py").is_file())
         self.assertEqual(sorted(self.setuptools["packages"]), folders)
+
+    def test_eisvogel_is_pinned_and_shipped_with_its_licence(self):
+        import importlib.util
+        import io
+        import zipfile
+
+        package = ROOT / "lib" / "pdfmd_config"
+        template, notice, provenance = ("templates/eisvogel.latex", "templates/EISVOGEL-LICENSE",
+                                        "templates/EISVOGEL-PROVENANCE.txt")
+        details = dict(line.split(": ", 1) for line in (package / provenance).read_text(encoding="utf-8").splitlines())
+        self.assertEqual(details["Name"], "Eisvogel")
+        self.assertEqual(details["Version"], "3.5.1")
+        self.assertEqual(details["Licence"], "BSD-3-Clause")
+        self.assertEqual(details["Release archive SHA-256"],
+                         "321ff753b4017e331575651bf97ba51004650762fe116be97a4c60a68c570181")
+        self.assertEqual(hashlib.sha256((package / template).read_bytes()).hexdigest(), details["eisvogel.latex SHA-256"])
+        self.assertIn("lib/pdfmd_config/" + notice, self.project["license-files"])
+        wheel_data = {path.relative_to(package).as_posix()
+                      for pattern in self.setuptools["package-data"]["pdfmd_config"] for path in package.glob(pattern)}
+        self.assertTrue({template, notice, provenance} <= wheel_data)
+        spec = importlib.util.spec_from_file_location("build_zipapp", ROOT / "scripts" / "build_zipapp.py")
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        self.assertIn("pdfmd_config", module.PACKAGES)
+        archive = io.BytesIO()
+        with zipfile.ZipFile(archive, "w") as bundle:
+            module.add_tree(bundle, package, package.parent)
+        with zipfile.ZipFile(archive) as bundle:
+            for name in (template, notice, provenance):
+                self.assertEqual(bundle.read("pdfmd_config/" + name), (package / name).read_bytes())
 
     def test_every_package_is_mapped_to_lib_and_the_root_holds_none(self):
         # v3.32.28: the packages moved to lib/; a package missing from [tool.setuptools.package-dir] would import in a

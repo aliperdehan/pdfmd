@@ -204,6 +204,7 @@ class TieredHelp(unittest.TestCase):
     def test_template_discovery_and_attachment_have_help(self):
         self.assertIn("pdfmd-options.template", run("--help", "debug").stdout)
         self.assertIn("pdfmd-options.attach-template", run("--help", "source").stdout)
+        self.assertIn("bundled eisvogel template", " ".join(run("--help", "output").stdout.split()))
 
     def test_pinned_styles_have_install_help(self):
         text = " ".join(run("--help", "setup").stdout.split())

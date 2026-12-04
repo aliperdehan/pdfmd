@@ -2678,7 +2678,9 @@ position.
 
 ### Project Pandoc templates and citation styles
 
-Use `--template FILE` or `pdfmd-options: {template: FILE}` to set a Pandoc template.
+Use `--template SOURCE` or `pdfmd-options: {template: SOURCE}` to set a Pandoc template.
+Try `pdfmd report.md --template eisvogel -e pdflatex` for the bundled Eisvogel 3.5.1
+layout. It needs TeX packages and also works with XeLaTeX and LuaLaTeX.
 With no explicit template, pdfmd checks `<name>.<writer>` and `template.<writer>`
 in the project root, `templates/` and user config.
 A PDF uses the writer of its engine, for example `template.latex`,

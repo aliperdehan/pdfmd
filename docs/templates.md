@@ -5,6 +5,12 @@ installing a pinned copy. pdfmd selects the writer's template for LaTeX,
 Beamer, Typst, HTML, ConTeXt, ms and the other Pandoc text writers. Word,
 OpenDocument and PowerPoint use reference documents.
 
+## Use bundled Eisvogel
+
+For a bundled LaTeX layout, run `pdfmd report.md --template eisvogel -e pdflatex`.
+The pinned Eisvogel template also works with XeLaTeX and LuaLaTeX. See the
+[template reference](reference.md#project-templates-csl-and-css) for package requirements.
+
 ## Keep a template in a kit
 
 Put the template and any partials together in your shared template kit. For

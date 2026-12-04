@@ -1,0 +1,3 @@
+# Preserve the bytes of the pinned upstream template and its licence.
+lib/pdfmd_config/templates/eisvogel.latex -text
+lib/pdfmd_config/templates/EISVOGEL-LICENSE -text

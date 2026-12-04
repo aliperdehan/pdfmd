@@ -1,5 +1,16 @@
 # Changelog — pdfmd.py
 
+## v3.34.463 — 2026-12-04
+
+Pre-edit state: commit `858c2858`. [kits] Bundle Eisvogel 3.5.1 with its BSD-3-Clause
+licence and hashes for the release archive and the unchanged template. Select it with
+`--template eisvogel` or `pdfmd-options.template`. Existing local files keep precedence.
+The bundled template takes LaTeX output or a PDF via pdflatex, xelatex or lualatex.
+Other writers get one usage error with the remedy. Tests cover named selection, local
+precedence, refusal for Typst, HTML, Word and native PDF, package contents, and a
+pdflatex build with the required TeX files, using Pandoc 3.1.3 and 3.13. Pandoc 3.1.3
+still adds a writer suffix when it opens a local extensionless template.
+
 ## v3.34.462 — 2026-12-04
 
 Pre-edit state: commit `ec9d940b`. The web page's disk check (3.34.458) began with a test

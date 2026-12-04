@@ -1,0 +1,6 @@
+Name: Eisvogel
+Version: 3.5.1
+Project: https://github.com/Wandmalfarbe/pandoc-latex-template
+Release archive SHA-256: 321ff753b4017e331575651bf97ba51004650762fe116be97a4c60a68c570181
+eisvogel.latex SHA-256: 9c72efea2e34a87f7c5c1e7b4bb5a0148dd0f5ee0c2f752967a56263665c4566
+Licence: BSD-3-Clause

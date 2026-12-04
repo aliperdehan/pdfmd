@@ -115,10 +115,13 @@ def _convert_one(md_path: Path, out_dir, presentation, font, engines, variables,
     """_convert_one_core, with the document's embedded bibliography files
     (and its NAME.unpacked/ folder) findable for the whole build -- the cache
     route's compile step included, which runs after the Markdown-to-.tex pass."""
+    from pdfmd_config.project_styles import bundled_template_options
+
     metadata = [metadata_file] if isinstance(metadata_file, Path) else metadata_file or []
+    target = kwargs.get("target_format", "pdf")
+    engines, pandoc_options = bundled_template_options(md_path, metadata, target, engines, presentation, pandoc_options)
     arguments = (md_path, out_dir, presentation, font, engines, variables, slide_level, pandoc_options, metadata_file, *args)
     with core.embedded_resources(md_path, metadata):
-        target = kwargs.get("target_format", "pdf")
         if target not in ("pdf", core.ASSEMBLED_FORMAT):
             return core.deferred("pdfmd_bridge.converters", "convert")(core._convert_one_core, *arguments, **kwargs)
         return core._convert_one_core(*arguments, **kwargs)

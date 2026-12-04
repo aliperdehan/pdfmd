@@ -1,5 +1,5 @@
 # Design: kits, templates and themes (draft 1, public-safe body)
-True as of pdfmd 3.34.420 (2026-12-03; Keep kit shadow advice accurate and advisory).
+True as of pdfmd 3.34.463 (2026-12-04; bundled Eisvogel).
 Marks: [exists] found in the checkout by that script; [docs] documented (README "Kits", docs/reference.md "Kits (--kit, --kits, --install kit:SOURCE)", the `--setup` registry); [entry] only in an old entry, never re-checked.
 History: notes entries 3du (design and build log C1-C4), 3et (kits repository, Tectonic), 3dw (three levels), 3dk (Eisvogel), 3dl (template files), D151, D153 #4, D161, D162 and the repository `~/dev/tex/kits` (published as pdfmd-kits).
 
@@ -34,7 +34,14 @@ it after the configured engine or converter choices for its outputs. See
 ## 3. Templates (Pandoc template files) [exists: registry `template`, `attach-template`; behaviour: docs]
 - A Pandoc TEMPLATE is a whole-document skeleton named by the output format's extension (`default.latex`, `.beamer`, `.html5`, `.typst`, `.epub` …); pdfmd's `template` key discovers one beside the document, in the project root, its `templates/` folder and the config folder, for the output writer (project root first, then `templates/`). Discovery excludes build inputs and pdfmd-written files (3.34.107). `attach-template` is an attach-source kind, off by default.
 - `pdfmd --init TEMPLATE NAME` makes STARTER projects (article, report, notes, slides, book); the word "template" means two things (starter vs Pandoc template): an ambiguous-names audit is a docs-programme item.
-- NOT built: Eisvogel (bundled pinned copy + licence, `pdfmd --install eisvogel` fetching the latest; BSD-3-Clause; needs many TeX packages; README of Eisvogel uses `--syntax-highlighting idiomatic`, CI Pandoc 3.1.3 needs the old spelling); (BUILT, audit 2026-12-01: `--install template:SOURCE` and `--install csl:SOURCE` take an index ID, a GitHub `owner/repo` or a direct link, and show source, revision and licence before accepting; docs/reference.md; what is still missing is the first-use CONFIRMATION of the trust model, below).
+- D206 #49 ships pinned Eisvogel 3.5.1 with its BSD-3-Clause notice in `lib/pdfmd_config/templates/`.
+  `--template eisvogel` and `pdfmd-options.template` give local paths precedence.
+  The bundled name precedes an installed name and selects the LaTeX writer, with PDF
+  engines restricted to pdflatex, xelatex and lualatex. `--install eisvogel` and the
+  marketplace route for newer versions remain open.
+- `--install template:SOURCE` and `--install csl:SOURCE` take an index ID, a GitHub
+  `owner/repo` or a direct link, and show source, revision and licence before
+  accepting. First-use trust confirmation is open.
 
 ## 4. The `.pdfmd/` course layer and appending metadata [docs]
 `.pdfmd/metadata.yaml` (Pandoc metadata) and `.pdfmd/config.yaml` (`options:`) in the document's folder or ANY folder above it, nearest first; `inherit: false` ends the walk. Winning order for metadata, lowest to highest: global, folder layers (farthest first), the document's `metadata/` or beside-document files, front matter; lists REPLACE. `key+:` appends (`author+: [B, C]` = inherited, then B, C) and `metadata-append: [author]` makes a key append by default. A `kit:` in a layer is by name. Carrying the layers in attach-source/bundle: `layers: {options}` in the manifest, restored into `.pdfmd/config.yaml` (an existing file is kept, a NOTE lists differences). Project `bundle-max-mb` caps the total of carried kit resources and project bundle files and follows the user ceiling. Kit files use the budget first.
@@ -54,7 +61,7 @@ D174 (2026-12-01): the author: everything we want needs a container regardless, 
 00. D175 (2026-12-01): decision E ANSWERED (engine split agreed; native renderer leans opt-in). The container design (C) now has to carry: engine kits (N165), the chemistry kit (D174), GUI kits (N166), presets and a first-run setup (N167), Quarto, fetched templates.
 0. N165 (D171): should engines (soffice, calibre, wordcraft, maybe the TeX engines) become KITS, so a user installs only the outputs they want? Part of the kit-kind model (decision C) and of E (built / moved / kept). Decided in part by D174/D175 (2026-12-01): soffice, Calibre and wordcraft-cli are engine kits; TeX and Typst stay in the core; the container design is decision C (container.md).
 1. The kit-kind model (decision C of the roadmap): which kinds exist (template, code-running, theme, dialect) and which tier each lives in. Recommendation: define three kinds now (template = no code; filter = Lua only, today's trust rules; code = flagged, stricter), build NOTHING for `code` until the trust design (security.md) is settled.
-2. Eisvogel: a core `template: eisvogel` key or "a template kit"? Recommendation: a template kit in the official repository (BSD licence notice kept, no endorsement wording), fetched by `--install kit:`.
+2. Eisvogel updates and distribution through the template-kit tier, including the marketplace route.
 3. Which built-ins become bundled kits and when (D164 #4: "built, moved to a kit, or kept as is" per feature): recommendation: do nothing until the kit mechanism can carry Python; then move heavy or optional ones first (chemistry engines, Quarto), keep calc/tables/excerpts/Obsidian flavour in the core.
 4. Where themes live (data in a kit vs a core setting) and the CONTRIBUTING details (DCO, disclosure).
 

@@ -2666,8 +2666,8 @@ or put the attribute on a `.csv` div. `--no-auto tablewidth` disables these styl
 
 ## Project templates, CSL and CSS
 
-For a Pandoc build, use `--template FILE`, a Pandoc defaults file with a template, or
-`pdfmd-options: {template: FILE}` to select a template explicitly. A path in
+For a Pandoc build, use `--template SOURCE`, a Pandoc defaults file with a template, or
+`pdfmd-options: {template: SOURCE}` to select a template explicitly. A path in
 `pdfmd-options.template` is relative to the document. Otherwise pdfmd looks for
 `<name>.<writer>` and `template.<writer>`, where `<name>` is the document stem
 and `<writer>` is the Pandoc output writer. HTML5 also accepts `.html`.
@@ -2704,6 +2704,17 @@ This also applies when the template path uses an alias for the project directory
 Automatic discovery reports the refusal and continues. An explicit selection
 through metadata, `--template` or Pandoc defaults stops the build.
 See `pdfmd --doc templates` for sharing a template with a kit or `--install`.
+
+Use `--template eisvogel` or `pdfmd-options: {template: eisvogel}` for the bundled
+Eisvogel 3.5.1 template. An existing local file wins, then the bundled name, then
+an installed name. Give the installed file's path to select it explicitly.
+Use an explicit path with the writer's extension for a local template if your
+Pandoc version adds a suffix to extensionless paths.
+Eisvogel works with LaTeX output and restricts PDF builds to pdflatex, xelatex
+and lualatex. For other writers, remove the template selection. A minimal PDF needs
+KOMA-Script, the Source Sans and Source Code Pro fonts, and packages including
+`footnotebackref`, `caption` and `mdframed`. The document's features can require
+further packages.
 
 When attaching source to a PDF, add `--attach-template` or
 `pdfmd-options: {attach-template: true}` to include the local template the
@@ -3225,3 +3236,9 @@ alpha engine.
 
 pdfmd is available under your choice of the MIT License or the Apache License 2.0. The licence texts are in
 `LICENSE-MIT` and `LICENSE-APACHE` in the source distribution. Vendored components carry their own licences.
+
+### Bundled third-party files
+
+Eisvogel 3.5.1 is distributed under the BSD 3-Clause License. The [full licence and
+copyright notice](../lib/pdfmd_config/templates/EISVOGEL-LICENSE) is shipped as
+`pdfmd_config/templates/EISVOGEL-LICENSE` along with the template and its provenance.

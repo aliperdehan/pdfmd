@@ -37,7 +37,7 @@ wait for an answer before any code.
 - [ ] Result record v1 and its JSON, agent, explanation, fix and opt-in degraded-exit surfaces [D170 D191]
 - [ ] Name every diagnostic, then forbid `id: null` in the result record; require ids for new diagnostics [D191]
 - [ ] Pandoc-gap audit: the user guide's "does not" sentences and closed won't-fix requests, each marked done / worth doing / refused; before the Eisvogel line [3dk]
-- [ ] Eisvogel LaTeX template: a bundled pinned copy with its licence, `--install eisvogel` for the latest, a `template` key; LaTeX only [3dk]
+- [ ] Eisvogel LaTeX template: pinned 3.5.1 is bundled with its licence; `--install eisvogel` and the marketplace route for newer versions remain [3dk D206]
 - [ ] Term-paper gaps: decide the backend and dictionary for opt-in en-GB/en-US spelling [N123]
 - [ ] Check codes, parts warnings, error reporting and `--restore` front matter [N123]
 - [ ] Record what pdfmd wrote instead of guessing output paths [D33 D84]

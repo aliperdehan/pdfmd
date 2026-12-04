@@ -26,6 +26,8 @@ WRITER_EXTENSIONS = {
 }
 # Pandoc uses reference documents for these binary office formats.
 NO_TEMPLATES = frozenset({"ansi", "docx", "json", "native", "odt", "pptx"})
+EISVOGEL_ENGINES = ("pdflatex", "xelatex", "lualatex")
+EISVOGEL_PATH = Path(__file__).resolve().parent / "templates" / "eisvogel.latex"
 
 SELECTED_INPUTS: ContextVar[frozenset[Path]] = ContextVar("style_selected_inputs", default=frozenset())
 _INPUTS_FILE = "PDFMD_WRITER_INPUTS_FILE"
@@ -135,6 +137,40 @@ def pdf_writer(engine: str, presentation: bool) -> str:
 def template_extensions(writer: str) -> tuple[str, ...]:
     writer = writer.split("+", 1)[0].split("-", 1)[0]
     return () if writer in NO_TEMPLATES else WRITER_EXTENSIONS.get(writer, (writer,))
+
+
+def bundled_template_options(document: Path, metadata: list[Path], target: str, engines: list[str],
+                             presentation: bool, options: list[str]) -> tuple[list[str], list[str]]:
+    """Turn the bundled name into an ordinary Pandoc template path before selecting a writer."""
+    if target == core.ASSEMBLED_FORMAT:
+        return engines, options
+    cwd = core.pandoc_working_directory(core.metadata_cwd(metadata, document.parent))
+    try:
+        explicit = custom_template(options, cwd)
+    except (OSError, ValueError, subprocess.SubprocessError):
+        return engines, options  # Pandoc reports unreadable defaults.
+    name = explicit if explicit is not None else core.first_pdfmd_option(document, metadata, "template")
+    if not isinstance(name, str) or name.strip() != "eisvogel":
+        return engines, options
+    if explicit is None:
+        if (document.parent / "eisvogel").is_file():
+            return engines, options
+    else:
+        writer = pdf_writer(engines[0], presentation) if target == "pdf" and engines else target
+        extensions = template_extensions(writer) or (writer,)
+        try:
+            template_source(explicit, cwd, options, "." + extensions[0], local_only=True)
+            return engines, options
+        except (OSError, ValueError):
+            pass
+    supported = [engine for engine in engines if engine in EISVOGEL_ENGINES]
+    if target == "pdf" and not presentation and supported:
+        engines = supported
+    elif target != "latex":
+        raise UsageError("The bundled Eisvogel template requires LaTeX output or PDF via pdflatex, xelatex or lualatex. "
+                         "Choose one of those engines, or remove --template eisvogel or pdfmd-options.template.")
+    position = options.index("--") if "--" in options else len(options)
+    return engines, [*options[:position], f"--template={EISVOGEL_PATH}", *options[position:]]
 
 
 def defaults_csl(document: Path, metadata: list[Path], options) -> str | None:

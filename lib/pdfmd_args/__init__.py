@@ -654,7 +654,8 @@ def build_parser() -> argparse.ArgumentParser:
                              "an explicit --to always wins. png, jpg, tiff, eps, ps, svg and webp are made from a PDF build. "
                              "For a comma-separated list (e.g. --to pdf,png,docx), the PDF and pictures share a build, "
                              "and -o names a folder. Also pdfmd-options.default-output and --setup. "
-                             "For Pandoc writers use --template FILE or pdfmd-options.template to override template discovery")
+                             "Use --template SOURCE or pdfmd-options.template to override Pandoc template discovery. "
+                             "Use the bundled eisvogel template for LaTeX output or PDF via pdflatex, xelatex or lualatex")
     parser.add_argument("--from", dest="from_format", default=None, metavar="FORMAT",
                         type=lambda reader: core.load_package("pdfmd_reader").markdown_reader_alias(reader),
                         help="Pandoc source format override (no short flag: -f is --font). Only needed "

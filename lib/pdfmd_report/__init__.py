@@ -183,7 +183,10 @@ def _run(core, *, records,
                     stamp_overrides=stamp_overrides, embed_request=embed_request, no_auto=report_no_auto,
                     chapters=report_chapters, notes=title_notes, output=output, export=export)
         return
-    from pdfmd_config.project_styles import pdf_writer, template_args
+    from pdfmd_config.project_styles import bundled_template_options, pdf_writer, template_args
+
+    engines, pandoc_options = bundled_template_options(files[0], metadata_files, target_format, engines,
+                                                       False, pandoc_options)
 
     degraded_module = core.load_package("pdfmd_profile.degraded")
     degraded = records.enter_context(degraded_module.observe(files[0], metadata_files))
