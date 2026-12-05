@@ -1,4 +1,5 @@
 # Design: trust and security (draft 1, public-safe body)
+True as of pdfmd 3.34.531 (2026-12-05, D227 optional read ceilings).
 True as of pdfmd 3.34.530a (2026-12-05, D224 restore decoder guidance).
 True as of pdfmd 3.34.530 (2026-12-05, D224 optional read budgets).
 True as of pdfmd 3.34.529 (2026-12-05, D224 Office profile fallback).
@@ -155,6 +156,10 @@ D224 caps optional Lua warning attribution reads of Pandoc defaults with
 The optional reader visits local regular files only. Pandoc itself still
 handles its defaults. Obsidian's corresponding caps are in the
 [flavour design](flavour.md). Project values only tighten these ceilings.
+A project metadata switch can change what reaches the writer. The optional
+reads still apply any tighter cap from the configured global metadata file
+and emit `global-metadata-read-cap` once per source when the choice would
+otherwise have raised a cap.
 
 The agent profile ignores project tool pins even if they name a bare
 executable or the project would otherwise have permission. CLI pins remain available.

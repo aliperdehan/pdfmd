@@ -1,4 +1,5 @@
 # Design: flavours and extra syntax (draft 1, public-safe body)
+True as of pdfmd 3.34.531 (2026-12-05, D227 Obsidian read budgets).
 True as of pdfmd 3.34.530 (2026-12-05, D224 Obsidian read budgets).
 True as of pdfmd 3.34.528 (2026-12-05, D224 rst reader and resource rules).
 True as of pdfmd 3.34.518 (2026-12-04; opt-in wikilink heading scan depth).
@@ -121,7 +122,9 @@ Built, with the version that brought it:
   and `wikilink-heading-max-bytes` per linking source. The vault settings lookup
   uses `obsidian-vault-max-files` and `obsidian-vault-max-bytes` per invocation
   or batch worker. Both default to 64 files and 1,048,576 bytes per file.
-  A project can tighten the cap. A skipped read follows the normal fallback.
+  A project can tighten the cap. A capped heading or block-ID read leaves the
+  external note link without its fragment. The vault settings file and paths
+  found through its attachment folder must resolve inside the vault.
 - Single newline (3.32.27): `single-newline: hard|soft`; in a vault read from `.obsidian/app.json` `strictLineBreaks` (missing key = Obsidian's default = hard); `pdfmd` preset = soft (hard-wrapped sources). Built as Pandoc's `+hard_line_breaks`, not a text rewrite.
 - Block identifiers and visible inline tags (3.34.28), callout folds (`> [!note]-` / `+`) and custom callout types, nonstandard task checkboxes (`- [/]`, `- [-]`, `- [?]`, `- [!]`) (3.34.29): all behind the flavour-name gate.
   With a reader that lacks bracketed spans, block identifiers remain literal and

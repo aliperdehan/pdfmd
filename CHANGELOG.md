@@ -1,5 +1,14 @@
 # Changelog — pdfmd.py
 
+## v3.34.531 — 2026-12-05
+
+Pre-edit state: commit `3e82d158`. Keep tighter optional-read caps from configured global
+metadata even when a project opts out of that metadata (D227). A note names where to
+change the cap. Refused external anchor reads preserve the unanchored note link, and
+vault settings and attachment-folder lookups stay inside the vault. Repeated reads of
+an admitted path share its file slot and still check its size. Regression probes cover
+both cap dimensions, metadata opt-out and the vault settings symlink.
+
 ## v3.34.530a — 2026-12-05
 
 Pre-edit state: commit `f96506d1`. Document the raw TeX trust boundary for

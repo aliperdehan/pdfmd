@@ -2244,14 +2244,17 @@ Three optional readers have a file-count limit and a byte limit per file.
 Each defaults to 64 distinct files and 1,048,576 bytes per file. Set them in
 `--setup` or the user config. Front matter, project metadata and folder
 settings can only tighten them, including in trusted folders. A zero file
-limit disables the optional reads. On refusal `auxiliary-read-limit` names the
-setting to raise.
+limit disables the optional reads. Switching off or replacing global metadata
+from a project still keeps any tighter limit from the configured global file.
+`global-metadata-read-cap` explains where to change it. On refusal
+`auxiliary-read-limit` names the setting to raise. A repeated read of an
+admitted path uses the same file slot and checks its size again.
 
 | Settings | Scope and fallback |
 | --- | --- |
 | `pandoc-defaults-attribution-max-files`, `pandoc-defaults-attribution-max-bytes` | Defaults files, including locally resolved nested defaults, per Lua warning attribution pass. A skipped file's warnings keep their original Pandoc text. Pandoc still loads its own defaults. |
 | `wikilink-heading-max-files`, `wikilink-heading-max-bytes` | External note reads for headings and block IDs per linking source. A skipped anchor falls back to the unanchored link. |
-| `obsidian-vault-max-files`, `obsidian-vault-max-bytes` | Distinct vault `app.json` files per pdfmd invocation or batch worker. On refusal pdfmd uses the ordinary flavour or image-search defaults. |
+| `obsidian-vault-max-files`, `obsidian-vault-max-bytes` | Distinct vault `app.json` files per pdfmd invocation or batch worker. The settings file and paths found through its attachment folder must resolve inside the vault. On refusal pdfmd uses the ordinary flavour or image-search defaults. |
 
 An explicit entry in `trusted-folders.txt` permits increases from files in that
 folder for its documents. Review the narrowest shared folder before trusting

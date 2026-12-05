@@ -184,6 +184,16 @@ class Flavour(unittest.TestCase):
                         notes.append(note)
                     self.assertEqual([vault_app_setting(note, "strictLineBreaks") for note in notes], results)
 
+    def test_newline_lookup_skips_vault_settings_symlinked_outside(self):
+        outside = self.directory / "outside.json"
+        outside.write_text('{"strictLineBreaks": true}', encoding="utf-8")
+        settings = self.directory / "vault" / ".obsidian" / "app.json"
+        try:
+            settings.symlink_to(outside)
+        except (OSError, NotImplementedError) as error:
+            self.skipTest(f"symlinks unavailable: {error}")
+        self.assertEqual(pdfmd.single_newline_mode(self.note("vault")), "hard")
+
     def test_auto_is_obsidian_inside_a_vault_at_any_depth_and_pdfmd_outside(self):
         self.assertEqual(pdfmd.flavour_of(self.note("vault")), "obsidian")
         self.assertEqual(pdfmd.flavour_of(self.note("vault/deep/er")), "obsidian")
@@ -606,6 +616,7 @@ class CommandLine(unittest.TestCase):
                 self.assertEqual('href="two.html#second"' in html, reaches_second)
                 if key:
                     self.assertIn(f"Raise {key}", log)
+                    self.assertIn('href="two.html">Second target', html)
 
     def test_dot_only_wikilinks_use_the_missing_note_fallback(self):
         html, log = self.build("vault", "See [[.]] and [[.|Current folder]].\n")

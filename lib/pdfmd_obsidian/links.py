@@ -198,8 +198,8 @@ class Links:
                     self.external_reads[path] = read_budget("wikilink-heading", path, self.metadata_files)
                 payload = self.external_reads[path].read(note)
                 if payload is None:
-                    self.external[scan] = {}, False
-                    return None
+                    self.external[scan] = None, False
+                    return ""
                 raw = payload.decode("utf-8-sig")
             except (api.ApiError, OSError, RuntimeError, ValueError):
                 return None
@@ -223,6 +223,8 @@ class Links:
                 identifiers = blocks[0]
             self.external[scan] = identifiers, skipped_embeds
         identifiers, skipped_embeds = self.external[scan]
+        if identifiers is None:
+            return ""  # The read budget permits the link, but the fragment is unverified.
         identifier = identifiers.get(key)
         if not identifier and skipped_embeds and not self.embed_hint_given:
             self.embed_hint_given = True
@@ -243,9 +245,9 @@ class Links:
             note = path
         if heading:
             identifier = self.identifier(path, note, heading)
-            if not identifier:
+            if identifier is None:
                 return None
-            fragment = "#" + identifier
+            fragment = "#" + identifier if identifier else ""
         else:
             fragment = ""
         if note not in self.sources:

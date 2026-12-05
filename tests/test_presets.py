@@ -91,6 +91,23 @@ class Presets(unittest.TestCase):
         (self.home / "config.yaml").unlink()
 
     @unittest.skipUnless(shutil.which("pandoc"), "needs Pandoc (the CI native job has none)")
+    def test_document_global_metadata_opt_out_keeps_read_caps(self):
+        self.write("metadata.yaml", "author: Default Author\n"
+                   "pdfmd-options: {wikilink-heading-max-files: 0, wikilink-heading-max-bytes: 0}\n", self.home)
+        self.write("d.md", "---\npdfmd-options: {global-metadata: false, flavour: obsidian}\n---\n\n"
+                   "[[linked#Results|Link one]], [[linked#^point|Link two]].\n")
+        self.write("linked.md", "## Results\n\nA paragraph. ^point\n")
+        done = self.run_pdfmd("d.md", "-o", "out.html", "--json", config="options: {}\n")
+        html = (self.doc / "out.html").read_text(encoding="utf-8")
+        self.assertNotIn('href="linked.html#', html)
+        self.assertEqual(html.count('href="linked.html"'), 2)
+        self.assertNotIn("Default Author", html)
+        self.assertIn('"global-metadata-read-cap"', done.stdout)
+        self.assertEqual(done.stderr.count("keeps its tighter optional-read limits"), 1)
+        self.run_pdfmd("d.md", "-o", "out.html", "--no-global-metadata")
+        self.assertIn('href="linked.html#results"', (self.doc / "out.html").read_text(encoding="utf-8"))
+
+    @unittest.skipUnless(shutil.which("pandoc"), "needs Pandoc (the CI native job has none)")
     def test_an_unknown_preset_stops_and_names_the_ones_there_are(self):
         done = self.run_pdfmd("d.md", "--to", "latex", "--preset", "nowhere", ok=False)
         self.assertNotEqual(done.returncode, 0)

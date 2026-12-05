@@ -15,7 +15,7 @@ from contextlib import contextmanager
 from contextvars import ContextVar
 from pathlib import Path
 
-from pdfmd_base import core, spelling
+from pdfmd_base import UsageError, core, spelling
 from pdfmd_log import emit
 
 LIMITS = (
@@ -282,7 +282,8 @@ def first_number(layers, name, default, parse):
 
 
 def resolve(document: Path, metadata, name: str, default, parse, *, rank=lambda value: value,
-            cli=MISSING, include_metadata=True, value=option_value, extra=(), check_number=True, allow_raise=True):
+            cli=MISSING, include_metadata=True, value=option_value, extra=(), check_number=True, allow_raise=True,
+            layers=None):
     """Apply the user ceiling, then any tighter project layers.
 
     A permitted request uses normal precedence. Unpermitted layers may only
@@ -296,7 +297,8 @@ def resolve(document: Path, metadata, name: str, default, parse, *, rank=lambda 
         return checked_number(path or core.config_path() or document, given, name, default, parse,
                               check_number=check_number)
 
-    layers = option_layers(document, metadata, include_metadata=include_metadata)
+    if layers is None:
+        layers = option_layers(document, metadata, include_metadata=include_metadata)
     baseline = cli
     if baseline is MISSING:
         baseline = next((candidate for _, path, options, global_layer in layers if global_layer
@@ -352,7 +354,7 @@ def _read_count(value):
 
 
 class ReadBudget:
-    """Limit distinct regular files and bytes per file in one optional scan."""
+    """Limit distinct paths and bytes per read. Reading an admitted path again uses the same slot."""
 
     def __init__(self, prefix, document, caps, seen):
         self.prefix, self.document, self.caps, self.seen = prefix, document, caps, seen
@@ -394,6 +396,44 @@ class ReadBudget:
         return data
 
 
+def _read_caps(prefix, document, metadata):
+    from . import option_layers
+    from pdfmd_metadata import chosen_global_metadata
+
+    try:
+        retained = chosen_global_metadata(document, [], with_project=False)
+    except UsageError:
+        # A preset name that was bypassed by the build must not fail this lookup.
+        retained = None
+    layers = option_layers(document, metadata)
+    retained_layers = []
+    if retained is not None and not any(path == retained for _, path, _, _ in layers):
+        data = core.metadata_file_yaml(retained)
+        retained_layers = [(retained.name, retained, data.get("pdfmd-options"), True)]
+    caps = []
+    for unit, default in zip(("files", "bytes"), READ_CAPS[prefix]):
+        name = f"{prefix}-max-{unit}"
+        ceilings = [value for _, path, options, global_layer in layers if global_layer
+                    and (given := option_value(options, name)) is not MISSING
+                    and (value := checked_number(path, given, name, default, _read_count)) is not MISSING]
+        selected = min(ceilings, default=default)
+        retained_cap = first_number(retained_layers, name, None, _read_count)
+        baseline = min(selected, retained_cap) if retained_cap is not None else selected
+        cap = resolve(document, metadata, name, default, _read_count, cli=baseline,
+                      allow_raise=False, layers=layers)
+        if retained_cap is not None and baseline < selected and cap == baseline:
+            # A project can also tighten this value explicitly, without relying on the retained file.
+            project_cap = resolve(document, metadata, name, default, _read_count, cli=selected,
+                                  allow_raise=False, layers=layers)
+            if cap < project_cap and _first_report(document, "auxiliary-read-cap", "global-metadata"):
+                emit("note", "global-metadata-read-cap",
+                     f"NOTE  Omitting {core.display_path(retained)} keeps its tighter optional-read limits in force. "
+                     "To raise them, edit that global metadata file and check the limits in the user config.",
+                     file=sys.stderr, source=document)
+        caps.append(cap)
+    return tuple(caps)
+
+
 def read_budget(prefix, document=None, metadata=(), *, shared=False):
     if document is None and (context := _READ_DOCUMENT.get()) is not None:
         document, metadata = context
@@ -401,14 +441,14 @@ def read_budget(prefix, document=None, metadata=(), *, shared=False):
     state = {} if scope is None else scope
     key = prefix, document, tuple(metadata)
     if key not in state:
-        caps = []
-        for unit, default in zip(("files", "bytes"), READ_CAPS[prefix]):
-            name = f"{prefix}-max-{unit}"
-            if document is None:
+        if document is None:
+            caps = []
+            for unit, default in zip(("files", "bytes"), READ_CAPS[prefix]):
+                name = f"{prefix}-max-{unit}"
                 value = checked_number(None, core.config_options().get(name, default), name, default, _read_count)
                 caps.append(default if value is MISSING else value)
-            else:
-                caps.append(resolve(document, metadata, name, default, _read_count, allow_raise=False))
-        state[key] = tuple(caps)
+            state[key] = tuple(caps)
+        else:
+            state[key] = _read_caps(prefix, document, metadata)
     seen = state.setdefault(prefix, {}) if shared else {}
     return ReadBudget(prefix, document, state[key], seen)

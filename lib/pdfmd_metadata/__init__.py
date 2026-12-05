@@ -430,7 +430,7 @@ def presets_report(path: Path | None = None) -> bool:
     return True
 
 
-def chosen_global_metadata(document: Path | None, local_files: list[Path]) -> Path | None:
+def chosen_global_metadata(document: Path | None, local_files: list[Path], *, with_project=True) -> Path | None:
     """The global metadata file this document gets: None when it gets none. See the section above for the order."""
     def decide(preset, enabled):
         if enabled is False or (preset is not None and str(preset).strip().casefold() in PRESET_OFF):
@@ -441,7 +441,7 @@ def chosen_global_metadata(document: Path | None, local_files: list[Path]) -> Pa
     chosen = decide(core.PRESET_CLI, core.GLOBAL_METADATA_CLI)
     if chosen is None:
         try:
-            if document is not None:
+            if document is not None and with_project:
                 preset = core.first_pdfmd_option(document, local_files, "preset")
                 enabled = core.first_pdfmd_option(document, local_files, "global-metadata")
             else:

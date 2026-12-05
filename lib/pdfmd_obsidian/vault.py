@@ -30,7 +30,9 @@ def vault_app_setting(md_path: Path, key: str, *, check_path=None, metadata_file
     if vault is None:
         return None
     try:
-        path = vault / ".obsidian" / "app.json"
+        path = (vault / ".obsidian" / "app.json").resolve()
+        if not path.is_relative_to(vault):
+            return None
         if check_path is not None:
             path = check_path(path)
         if path.is_file():
@@ -149,8 +151,12 @@ def find_embedded_image(name: str, md_path: Path, search: str = "vault", *, dire
     none to the path as written. In a joined build, ``directory`` is the scaffold's folder."""
     from .embeds import IMAGE_SUFFIXES
 
-    def eligible(path):
+    def eligible(path, *, root=None):
         try:
+            if root is not None:
+                path = path.resolve()
+                if not path.is_relative_to(root):
+                    return None
             path = check_path(path) if check_path is not None else path
             return path if path.is_file() else None
         except (OSError, ValueError, RuntimeError):
@@ -165,7 +171,7 @@ def find_embedded_image(name: str, md_path: Path, search: str = "vault", *, dire
         attachments = vault_app_setting(md_path, "attachmentFolderPath", check_path=check_path, metadata_files=metadata_files) or ""
         if isinstance(attachments, str) and attachments.strip() not in ("", "/"):
             folder = here / attachments if attachments.startswith("./") else vault / attachments.strip("/")
-            if (found := eligible(folder / name)) is not None:
+            if (found := eligible(folder / name, root=vault)) is not None:
                 return found
     if search == "none":
         return None
