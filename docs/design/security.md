@@ -1,4 +1,5 @@
 # Design: trust and security (draft 1, public-safe body)
+True as of pdfmd 3.34.532 (2026-12-05, D227 backup destinations).
 True as of pdfmd 3.34.531 (2026-12-05, D227 optional read ceilings).
 True as of pdfmd 3.34.530a (2026-12-05, D224 restore decoder guidance).
 True as of pdfmd 3.34.530 (2026-12-05, D224 optional read budgets).
@@ -120,6 +121,10 @@ its path again before acting, including a marker that already exists. A cache li
 
 PDF backup retention prunes only when writing a distinct copy. A zero cap
 turns off new copies and leaves existing backups in place.
+Project backup destinations resolve inside the document folder or a
+user-configured backup folder unless the source and document share explicit
+folder trust. `backup-path-ignored` reports a refused directory or format.
+The fallback is `.backups/` for a directory and the default name for a format.
 ### Executable pins (D207 #4)
 
 Tool location keys and engine selections in project layers take bare names

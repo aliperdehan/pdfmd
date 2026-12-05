@@ -707,7 +707,8 @@ def _settings(choice, text, no_auto_kinds, setup_ui_choices, on_off) -> list[Set
         choice("options.backup.enabled", "A backup of the source after each build", on_off, "",
                "Into .backups/ beside the document, when it changed. Off unless set.", "Backups"),
         text("options.backup.dir", "Backup folder", "Where the copies go, beside the document (or an absolute path). Without "
-             "one: .backups, a hidden folder, or a backup/ folder that is already there.", "Backups"),
+             "one: .backups, a hidden folder, or a backup/ folder that is already there. Project settings may use "
+             "this location or a path inside the document folder. An outside path requires folder trust.", "Backups"),
         text("options.backup.format", "Backup file names",
              "compact, dashed, stem, suffix, short, or a template with {name} {stem} {ext} and strftime codes.",
              "Backups"),

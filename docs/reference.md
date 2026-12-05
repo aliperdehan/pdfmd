@@ -3409,6 +3409,13 @@ custom   any mix of {name} {stem} {ext} and strftime codes,
          e.g. "{stem}-v%Y%m%d-%H%M%S{ext}"
 ```
 
+For a document or folder setting, the destination must resolve inside the
+document folder or a user-configured backup folder. A refused `backup.dir`
+uses `.backups/` beside the document, and a refused `backup.format` uses the
+default snapshot name. The `backup-path-ignored` note names the setting and
+how to allow it through the user config, `--setup`, an applicable command-line
+option or folder trust. This also applies to the snapshot before `--fix-tables`.
+
 Switching format never orphans older snapshots: every one of those
 shapes (plus pdfmd's own `.bak-YYYYMMDD[letter]` and hand-tagged names
 like `report.md.pre-irstack.20260923-211848.bak`) counts as a snapshot

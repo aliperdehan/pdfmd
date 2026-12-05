@@ -5,12 +5,14 @@ from __future__ import annotations
 
 import contextlib
 import io
+import json
 import os
 import sys
 import tempfile
 import unittest
 from datetime import datetime, timedelta
 from pathlib import Path
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # tests/, for isolation_support
 import isolation_support  # noqa: E402,F401  (the run's own cache, config and data folders: never the real ones)
@@ -113,6 +115,70 @@ class KeepLimit(LimitProject):
         self.put("{backup: {keep: 20}}")
         self.assert_clamped_build("backup.keep", "--backup")
         self.assertTrue((self.project / ".backups").is_dir())
+
+
+class BackupPaths(LimitProject):
+    def test_project_paths_fall_back_but_user_paths_and_trust_work(self):
+        outside = self.root / "outside"
+        (self.project / "backups").mkdir()  # a refusal uses .backups even when a legacy name exists
+        local = self.project / ".pdfmd"
+        local.mkdir()
+        folder_config = local / "config.yaml"
+        native_expand = os.path.expanduser
+        def expand(path):
+            return str(outside) if path == "~/snapshots" else native_expand(path)
+
+        with mock.patch.dict(os.environ, self.env), mock.patch("os.path.expanduser", side_effect=expand):
+            for layer in ("document", "folder", "metadata"):
+                for path in (str(outside), "../outside", "~/snapshots", "inside"):
+                    with self.subTest(layer=layer, path=path), contextlib.redirect_stderr(io.StringIO()) as log:
+                        options = f'{{backup: {{enabled: true, dir: {json.dumps(path)}, format: dashed}}}}'
+                        linked = []
+                        self.put(options if layer == "document" else "{}")
+                        folder_config.write_text(f"options: {options if layer == 'folder' else '{}'}\n", encoding="utf-8")
+                        if layer == "metadata":
+                            metadata = self.project / "doc.yaml"
+                            metadata.write_text(f"pdfmd-options: {options}\n", encoding="utf-8")
+                            linked.append(metadata)
+                        pdfmd.folder_walk.cache_clear()
+                        result = pdfmd.resolve_backup_options(self.source, linked, True, "stem")
+                        expected = self.project / ("inside" if path == "inside" else ".backups")
+                        self.assertEqual(pdfmd.backup_directory(self.source, result), expected)
+                        self.assertEqual(result["format"], "stem")
+                        self.assertEqual("ignored backup.dir" in log.getvalue(), path != "inside")
+                        self.assertEqual(pdfmd.resolve_backup_options(self.source, linked, None)["format"], "dashed")
+            self.put("{}")
+            self.configure(f'{{backup: {{dir: {json.dumps(str(outside))}, format: dashed}}}}')
+            config = pdfmd.resolve_backup_options(self.source, [], True)
+            self.assertEqual(pdfmd.backup_directory(self.source, config), outside)
+            self.assertEqual(config["format"], "dashed")
+            self.put("{backup: {dir: ../outside/subfolder}}")
+            config = pdfmd.resolve_backup_options(self.source, [], True)
+            self.assertEqual(pdfmd.backup_directory(self.source, config).resolve(), outside / "subfolder")
+            self.put("{backup: {dir: ../trusted}}")
+            self.trust()
+            config = pdfmd.resolve_backup_options(self.source, [], True)
+            self.assertEqual(pdfmd.backup_directory(self.source, config).resolve(), self.root / "trusted")
+
+    def test_fix_tables_keeps_the_snapshot_inside_with_a_symlink_or_format(self):
+        outside = self.root / "outside"
+        outside.mkdir()
+        try:
+            (self.project / "shortcut").symlink_to(outside, target_is_directory=True)
+        except (OSError, NotImplementedError) as error:
+            self.skipTest(f"symlinks unavailable: {error}")
+        for field, value in (("dir", "shortcut"), ("format", "../../outside/{stem}-%Y.bak")):
+            with self.subTest(field=field):
+                body = (f'---\npdfmd-options: {{backup: {{{field}: "{value}"}}}}\n---\n\n'
+                        "| Name | Result |\n|---|---|\n| Alpha | Beta | Extra |\n")
+                self.source.write_text(body, encoding="utf-8")
+                done = self.command("--fix-tables", self.source, "--from", "markdown", "--table-repair", "widest")
+                self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+                self.assertEqual(done.stderr.count(f"ignored backup.{field}"), 1, done.stdout + done.stderr)
+                self.assertFalse(list(outside.iterdir()))
+                self.assertNotEqual(self.source.read_text(encoding="utf-8"), body)
+                self.assertIn(body, [path.read_text(encoding="utf-8")
+                                     for path in (self.project / ".backups").iterdir()])
 
 
 if __name__ == "__main__":

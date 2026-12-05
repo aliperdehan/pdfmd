@@ -231,17 +231,20 @@ def permission_advice(document: Path, source: Path, name: str, *, setting: str =
     once = quote(["pdfmd", "--allow-document-limits", name, *arguments])
     if once_only:
         return f"Allow this time with `{once}`."
+    return (f"Allow this time with `{once}`, {setting}set {permission(name)} in the user config, "
+            f"or use {trust_advice(document, source)}.")
+
+
+def trust_advice(document: Path, source: Path) -> str:
+    quote = subprocess.list2cmdline if os.name == "nt" else shlex.join
     folder = source.resolve().parent
     if folder.name == ".pdfmd":
         folder = folder.parent
     try:
         common = os.path.commonpath([document.resolve().parent, folder])
     except ValueError:       # different Windows drives
-        trust = "`pdfmd --trust DIR` once the document and its metadata share a folder, review before trusting it"
-    else:
-        trust = f"`{quote(['pdfmd', '--trust', common])}` (narrowest shared folder; review before trusting)"
-    return (f"Allow this time with `{once}`, {setting}set {permission(name)} in the user config, "
-            f"or use {trust}.")
+        return "`pdfmd --trust DIR` once the document and its metadata share a folder, review before trusting it"
+    return f"`{quote(['pdfmd', '--trust', common])}` (narrowest shared folder; review before trusting)"
 
 
 def timeout_rank(seconds):

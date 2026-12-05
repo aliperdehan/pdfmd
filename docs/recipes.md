@@ -832,7 +832,7 @@ PDF). Use `--bundle` to carry the original image files as well.
 pdfmd report --backup                          # a copy in .backups/ after each successful build (skipped if unchanged)
 pdfmd report --backup-format dashed            # report.md.bak.20261009-151826 (compact, dashed, stem, suffix, short, or a template)
 pdfmd --init-backups report.md                 # backups + a history file for this document
-pdfmd --init-backups report.md --backup-folder ~/backups/reports
+pdfmd --init-backups --global --backup-folder ~/backups/reports
 pdfmd --init-backups report.md --global        # for every document
 ```
 
@@ -840,6 +840,11 @@ pdfmd --init-backups report.md --global        # for every document
 pdfmd-options:
   backup: {dir: .backups, format: dashed, keep: 30}
 ```
+
+Set a shared backup folder in `--setup` or the user config. A document or
+folder setting can choose a destination inside the document folder or a
+user-configured backup folder. Review the folder before trusting it to choose
+another destination.
 
 ### 9.2 Look back, compare, restore
 

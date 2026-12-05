@@ -402,7 +402,7 @@ def tables_command(args) -> int:
             for name in result.files:
                 print(f"  would write {name}")
             continue
-        backup = core.backup_before_edit(document)
+        backup = core.backup_before_edit(document, linked if args.fix_tables is not None else None)
         if backup is None:
             status = 1
             emit("error", None, f"ERROR  {core.display_path(document)}: not changed, since its backup could not be made.", file=sys.stderr)

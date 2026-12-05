@@ -4233,6 +4233,10 @@ pdfmd-options:
   backup: { dir: .backups, keep: 30 }
 ```
 
+Use the user config or `--setup` to choose a shared backup folder outside the document's folder.
+Project settings can use that configured folder or a path inside the document's folder. Explicit folder trust also permits
+outside destinations.
+
 **History in a file instead of in the document.** `--stamp-store file` (or `stamp: {store: file}`; `history:` is the same setting under another name, 3.30.24, so `history: {store: file, partial: true}` works as well) writes each compile
 to `NAME.hst` in the backup folder, and the document itself is not edited by a build. The file is one line per entry,
 newest first, so it reads in any editor, two of them join with `cat`, and `pdfmd --merge-history a.hst b.hst -o all.hst`

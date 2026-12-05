@@ -1,5 +1,14 @@
 # Changelog — pdfmd.py
 
+## v3.34.532 — 2026-12-05
+
+Pre-edit state: commit `4047feb8`. Project backup directories and name formats could
+send snapshots outside the document folder, including while saving `--fix-tables`.
+Keep the option's origin and check resolved destinations against the document and
+user-configured backup folders (D227). Refusals name the setting and the existing
+ways to authorise it. The probes cover absolute and relative paths, home expansion,
+symlinks, document and folder layers, user options, CLI format and folder trust.
+
 ## v3.34.531 — 2026-12-05
 
 Pre-edit state: commit `3e82d158`. Keep tighter optional-read caps from configured global

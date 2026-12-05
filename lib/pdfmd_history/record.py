@@ -42,10 +42,10 @@ def note_entry(line: str, meta: tuple = ()):
 compile_entry = note_entry
 
 
-def history_file(md_path: Path, metadata_files: list[Path] = (), existing: bool = False) -> Path:
+def history_file(md_path: Path, metadata_files: list[Path] = (), existing: bool = False, *, cli_directory=None) -> Path:
     """Where md_path's NAME.hst is: in its backup folder (see backup_directory), or -- reading only -- in the
     NAME.unpacked/ folder --unpack made, when there is none in the backup folder."""
-    options = core.resolve_backup_options(md_path, list(metadata_files), None)
+    options = core.resolve_backup_options(md_path, list(metadata_files), None, cli_directory=cli_directory)
     path = core.backup_directory(md_path, options) / f"{md_path.stem}.hst"
     if existing and not path.is_file():
         folder = md_path.with_name(f"{md_path.stem}{core.UNPACKED_SUFFIX}")
@@ -213,12 +213,22 @@ def backup_notice(backup_dir: Path, options: dict) -> None:
                     "`pdfmd --setup` or `pdfmd-options: {backup: {dir: ...}}` changes the place.")
 
 
-def backup_target(backup_dir: Path, template: str, md_path: Path) -> Path:
+def backup_target(backup_dir: Path, template: str, md_path: Path, *, options=None) -> Path:
     """First free snapshot path for `template` right now."""
-    rendered = datetime.now().strftime(core.fill_backup_template(template, md_path))
+    now = datetime.now()
+    rendered = now.strftime(core.fill_backup_template(template, md_path))
     target = backup_dir / rendered
+    origin = (options or {}).get("_project_backup_format")
+    if origin is not None:
+        from pdfmd_config.limits import trusted_source
+
+        source, roots = origin
+        if not trusted_source(target, (*roots, backup_dir)):
+            _backup_path_note(md_path, source, "format", options["format"], "the default name format")
+            rendered = now.strftime(core.fill_backup_template(core.backup_template(DEFAULT_BACKUP_OPTIONS["format"]), md_path))
+            target = backup_dir / rendered
     counter = 2
-    while target.exists():
+    while target.exists() or target.is_symlink():
         head, tail = rendered, ""
         for candidate in (md_path.suffix, ".bak"):
             if candidate and rendered.endswith(candidate):
@@ -291,19 +301,37 @@ def backup_count(name: str, given) -> int:
         raise UsageError(f"pdfmd-options.backup.{name} must be a whole number (negative: all, 0: none) or all/none, got {given!r}")
 
 
+def _backup_path_note(document, source, field, value, fallback):
+    from pdfmd_config.limits import _first_report, trust_advice
+
+    if _first_report(document, "backup-path", field):
+        cli = "Use --backup-format for this run, " if field == "format" else ""
+        emit("note", "backup-path-ignored",
+             f"NOTE  {core.display_path(source)}: ignored backup.{field} {value!r} because it points outside "
+             f"the document folder and the configured backup folders. Using {fallback}. "
+             f"{cli}set backup.{field} in the user config or --setup, or use {trust_advice(document, source)}.",
+             file=sys.stderr, source=document)
+
+
 def resolve_backup_options(md_path: Path, metadata_files: list[Path], cli_enabled: bool | None,
-                           cli_format: str | None = None) -> dict:
+                           cli_format: str | None = None, *, cli_directory=None) -> dict:
     """Document front matter first, then each metadata file in order (same
     cascade as frontmatter_stamp), then --backup/--no-backup and
     --backup-format on top.
     """
-    merged: dict = {}
-    for where, own in core.option_sources(md_path, metadata_files):       # field by field since v3.27.1
+    from pdfmd_config import ISOLATED, option_layers
+    from pdfmd_config.limits import MISSING, option_value, resolve, trusted_roots, trusted_source
+
+    merged, origins, user_folders = {}, {}, []
+    layers = option_layers(md_path, metadata_files)
+    for where, source, own, user_layer in layers:                  # field by field since v3.27.1
         for name in ("backup", "backups"):                           # both spellings (v3.32.43); `backup` first where both are set
             if name in own:
                 for key, value in backup_fields(own[name], implied_on=not core.is_setup_layer(where)).items():
                     merged.setdefault(key, value)
-    from pdfmd_config.limits import MISSING, option_value, resolve
+                    origins.setdefault(key, None if user_layer else source)
+                    if user_layer and key == "dir":
+                        user_folders.append(core.backup_directory(md_path, {"dir": value}))
 
     def count(layer, name):
         for key in (name, f"backups.{name.split('.')[1]}"):
@@ -313,30 +341,41 @@ def resolve_backup_options(md_path: Path, metadata_files: list[Path], cli_enable
         return MISSING
 
     options = {**DEFAULT_BACKUP_OPTIONS, **merged}
+    roots = (md_path.parent, *user_folders)
+    trust = trusted_roots(md_path) if any(origins.get(key) is not None for key in ("dir", "format")) and not ISOLATED.get() else ()
+    if cli_directory:
+        options["dir"] = cli_directory
+    elif (source := origins.get("dir")) is not None and not trusted_source(source, trust):
+        wanted = core.backup_directory(md_path, options)
+        if not trusted_source(wanted, roots):
+            _backup_path_note(md_path, source, "dir", options["dir"], f"{DEFAULT_BACKUP_DIR}/ beside the document")
+            options["dir"] = DEFAULT_BACKUP_DIR
     options["keep"] = resolve(md_path, metadata_files, "backup.keep", DEFAULT_BACKUP_OPTIONS["keep"],
                               lambda value: backup_count("keep", value),
-                              rank=lambda count: float("inf") if count < 0 else count, value=count)
+                              rank=lambda count: float("inf") if count < 0 else count, value=count, layers=layers)
     # With no setting, PDF copies are opt-in. An explicit user zero is a ceiling.
     pdfs = resolve(md_path, metadata_files, "backup.pdfs", None,
                    lambda value: backup_count("pdfs", value),
-                   rank=lambda count: float("inf") if count is None or count < 0 else count, value=count)
+                   rank=lambda count: float("inf") if count is None or count < 0 else count, value=count, layers=layers)
     options["pdfs"] = DEFAULT_BACKUP_OPTIONS["pdfs"] if pdfs is None else pdfs
     if cli_enabled is not None:
         options["enabled"] = cli_enabled
     if cli_format:
         options["format"] = cli_format
+    elif (source := origins.get("format")) is not None and not trusted_source(source, trust):
+        options["_project_backup_format"] = source, roots
     return options
 
 
-def backup_before_edit(md_path: Path, metadata_files: list[Path] | None = None) -> Path | None:
+def backup_before_edit(md_path: Path, metadata_files: list[Path] | None = None, *, cli_directory=None) -> Path | None:
     """A snapshot of md_path before pdfmd rewrites it (`--extract-tables`...): in the backup folder, named by the
     configured format, whether or not backups are switched on for compiles. The path, or None if it failed."""
-    options = core.resolve_backup_options(md_path, metadata_files or [], None)
+    options = core.resolve_backup_options(md_path, metadata_files or [], None, cli_directory=cli_directory)
     backup_dir = core.backup_directory(md_path, options)
     try:
         backup_dir.mkdir(parents=True, exist_ok=True)
         backup_notice(backup_dir, options)
-        target = backup_target(backup_dir, core.backup_template(options["format"]), md_path)
+        target = backup_target(backup_dir, core.backup_template(options["format"]), md_path, options=options)
         shutil.copy2(md_path, target)
         return target
     except OSError as error:

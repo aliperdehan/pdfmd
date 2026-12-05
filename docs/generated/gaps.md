@@ -17,7 +17,6 @@ Options without a mention in hand-written documentation and keys without a menti
 - `key-test attach-bib`
 - `key-test attach-csl`
 - `key-test attach-links`
-- `key-test backup.dir`
 - `key-test backup.enabled`
 - `key-test calc.align`
 - `key-test calc.constants`

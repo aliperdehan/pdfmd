@@ -471,10 +471,11 @@ def init_backups_command(args) -> int:
         backup_dir = backup_directory(document, {**options_now, **({"dir": folder} if folder != core.DEFAULT_BACKUP_DIR else {})})
         backup_dir.mkdir(parents=True, exist_ok=True)
         first = saved if saved is not None and target == document else core.backup_before_edit(
-            document, linked_metadata(document, args.metadata_file))
+            document, linked_metadata(document, args.metadata_file), cli_directory=args.backup_folder)
         history = core.history_module()
         if history is not None:
-            history.add_entry(core.history_file(document, linked_metadata(document, args.metadata_file)),
+            history.add_entry(core.history_file(document, linked_metadata(document, args.metadata_file),
+                                                cli_directory=args.backup_folder),
                               history.Entry(datetime.now().strftime("%Y-%m-%d %H:%M:%S"), "note",
                                             "history kept from here (pdfmd --init-backups)"), document.name)
         print(f"{core.display_path(document)}:")
@@ -751,7 +752,7 @@ def backup_after_success(md_path: Path, metadata_files: list[Path], cli_enabled:
             emit("verbose", "BACKUP", f"AUTO BACKUP  {core.display_path(md_path)}: unchanged since "
                   f"{core.display_path(every[-1])}; skipped", shown=verbose)
             return
-        target = core.backup_target(backup_dir, template, md_path)
+        target = core.backup_target(backup_dir, template, md_path, options=options)
         shutil.copy2(md_path, target)
         if collect is None:
             emit("normal", None, f"BACKUP  {core.display_path(target)}")
