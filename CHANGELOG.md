@@ -1,5 +1,14 @@
 # Changelog — pdfmd.py
 
+## v3.34.543 — 2026-12-05
+
+Pre-edit state: commit `d1ae5bae`. Treat the Office filter's error field as a
+failed profile load even when Lua supplied an empty string. A fallback with
+that result now reports `office-profile-unusable`. A missing directly selected
+profile keeps its usage error and explains how to correct the file or skip
+profile selection. D224 covers fallback for refused named project profiles.
+DOCX regressions exercise both cases without LibreOffice.
+
 ## v3.34.542 — 2026-12-05
 
 Pre-edit state: commit `74d5ddbc`. Check rst images in the same explicit and

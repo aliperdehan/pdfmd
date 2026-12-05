@@ -834,7 +834,10 @@ profile and gives one retry command per invocation. To use your own configured
 `options.office.profile` after a named project profile is refused, set
 `options.office-profile-fallback: true` in the user config or turn on the
 corresponding setup row. It defaults to off. The agent profile ignores it.
-If the user config names no usable profile, pdfmd uses the built-in one.
+If the configured fallback has no usable file, pdfmd uses the built-in profile.
+If a directly selected `office.profile` file is missing, the build stops.
+Restore it, correct the setting, use `--no-auto officeprofile` for the built-in
+profile, or select a file for the run with the CLI writer variable below.
 `office-profile-unusable` reports a selected file that cannot be loaded or
 that returns unusable fields. `office-profile-used` confirms a configured
 fallback after the Office filter has checked what the file returned.

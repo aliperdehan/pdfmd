@@ -614,15 +614,36 @@ class Profile(unittest.TestCase):
             self.assertNotIn(b"PROJECTPROFILE", body)
 
             fallback = settings / "local.lua"
-            fallback.write_text("return {ignore = true}\n", encoding="utf-8")
-            messages, body = build(settings_on)
-            self.assertEqual(messages.count("office-profile-unusable"), 1, messages)
-            self.assertNotIn("used the configured user Office profile", messages)
-            self.assertIn(b"Body.", body)
+            for contents in ("return {ignore = true}\n", 'error("", 0)\n'):
+                with self.subTest(contents=contents):
+                    fallback.write_text(contents, encoding="utf-8")
+                    messages, body = build(settings_on)
+                    self.assertEqual(messages.count("office-profile-unusable"), 1, messages)
+                    self.assertNotIn("used the configured user Office profile", messages)
+                    self.assertIn(b"Body.", body)
             fallback.unlink()
             messages, body = build(settings_on)
             self.assertEqual(messages.count("office-profile-unusable"), 1, messages)
             self.assertIn("used the default Office profile", messages)
+
+    def test_directly_configured_missing_profile_gives_a_fix_and_keeps_the_usage_error(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            config = root / "config.yaml"
+            config.write_text("options: {office: {profile: deleted.lua}, office-profile-fallback: true}\n",
+                              encoding="utf-8")
+            (root / "d.md").write_text("Body.\n", encoding="utf-8")
+            env = {**os.environ, "PDFMD_CONFIG": str(config)}
+            command = [sys.executable, str(ROOT / "scripts/pdfmd"), "d.md", "-o", "d.docx",
+                       "--no-stamp", "--no-backup"]
+            failed = subprocess.run(command, cwd=root, capture_output=True, encoding="utf-8", env=env, timeout=40)
+            self.assertEqual(failed.returncode, 1, failed.stdout + failed.stderr)
+            self.assertIn("office.profile 'deleted.lua' does not exist", failed.stderr)
+            self.assertIn("--no-auto officeprofile", failed.stderr)
+            self.assertNotIn("used the configured user Office profile", failed.stderr)
+            fixed = subprocess.run([*command, "--no-auto", "officeprofile"], cwd=root, capture_output=True,
+                                   encoding="utf-8", env=env, timeout=40)
+            self.assertEqual(fixed.returncode, 0, fixed.stdout + fixed.stderr)
 
     def test_named_profile_uses_the_tool_path_permission(self):
         with tempfile.TemporaryDirectory() as directory:

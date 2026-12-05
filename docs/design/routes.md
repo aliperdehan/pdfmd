@@ -1,4 +1,5 @@
 # Design: output routes, engines and pictures (draft 1, public-safe body)
+True as of pdfmd 3.34.543 (2026-12-05, Office profile load errors).
 True as of pdfmd 3.34.538 (2026-12-05, Office profile validation).
 True as of pdfmd 3.34.515 (2026-12-04; Office profile selection and Pandoc defaults).
 True as of pdfmd 3.34.484 (2026-12-04; permission for named Office profiles).
@@ -69,6 +70,8 @@ History: notes entries 3ac-3bg (3.28-3.29 releases), D15/D25/D27 (Typst parity, 
 The Office filter validates profile fields inside the protected load and reports
 the result through its build report. An unusable file leaves the built-in profile
 in effect. A configured fallback is announced after the filter validates it.
+An empty Lua error still means the load failed. A directly configured
+missing profile stops the build with ways to correct or bypass its selection.
 - Cropped Word and ODT exports use the build's resolved metadata for crop
   and output planning, including metadata selected by the document class.
 - Batch metadata lookup caches each resolved source path with its case

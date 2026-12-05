@@ -1,4 +1,5 @@
 # Design: trust and security (draft 1, public-safe body)
+True as of pdfmd 3.34.543 (2026-12-05, direct Office profile selection).
 True as of pdfmd 3.34.541 (2026-12-05, backup snapshot fallback).
 True as of pdfmd 3.34.540 (2026-12-05, D228 optional read cap overrides).
 True as of pdfmd 3.34.538 (2026-12-05, Office profile validation).
@@ -160,7 +161,9 @@ the empty selection that leaves the built-in profile in use.
 A protected Lua load checks the returned Office profile fields before use.
 `office-profile-unusable` reports a bad profile and the built-in fallback.
 `office-profile-used` confirms the opt-in user fallback after validation.
-beside those settings.
+A directly selected missing file gives a usage error and names the setting and
+CLI switches that can correct the selection. D224 applies the user fallback to
+refused named project selections.
 Builds and extraction checks share the same path approval for Pandoc's CSV
 filter. Direct CSVs and workbooks resolve inside the document folder unless
 the tool-path permission or folder trust permits the file. Builds can use the

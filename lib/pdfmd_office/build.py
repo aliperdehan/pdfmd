@@ -146,7 +146,10 @@ def select_office_profile(md_path, metadata_files, options, packages, *, source,
                   or path is not None and trusted_source(origin, roots) and trusted_source(path, roots))
         if path is not None and allowed:
             if not path.is_file():
-                raise UsageError(f"{md_path}: office.profile {named!r} does not exist")
+                settings = f" in {core.display_path(origin)}" if origin is not None else ""
+                raise UsageError(f"{md_path}: office.profile {named!r} does not exist. Restore the file or correct "
+                                 f"office.profile{settings}. Use --no-auto officeprofile for the built-in profile "
+                                 "or -V pdfmd-office-profile=FILE to select a file for this run.")
             return path.resolve(), False
         fallback = None
         if project_named and not isolated and not user_layer:
@@ -313,8 +316,8 @@ def office_finish(arguments, md_path: Path, verbose: bool, *, written: bool) -> 
     if isinstance(profile, dict) and isinstance(profile.get("path"), str):
         path = Path(profile["path"])
         context = getattr(arguments, "context", {})
-        if error := profile.get("error"):
-            _profile_unusable(md_path, path, error)
+        if "error" in profile:
+            _profile_unusable(md_path, path, profile["error"] or "the Lua loader gave no error message")
         elif context.get("user_profile_fallback"):
             from pdfmd_config.limits import _first_report
 
