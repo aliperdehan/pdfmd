@@ -135,7 +135,7 @@ def sheet_map_args(cache, mapping):
             "-V", f"pdfmd-sheet-map-sha1={digest}"]
 
 
-def csv_file_args(files, document, metadata=(), no_auto=None, options=(), *, folders=None):
+def csv_file_args(files, document, metadata=(), no_auto=None, options=(), *, folders=None, workbook_folder=None):
     """Approve direct CSVs and convert workbook sheets under the same path policy."""
     from pdfmd_config import ISOLATED
     from pdfmd_config.limits import TOOL_PATHS, _first_report, granted, permission_advice, trusted_roots
@@ -166,7 +166,7 @@ def csv_file_args(files, document, metadata=(), no_auto=None, options=(), *, fol
             seen.add((workbook, key))
             try:
                 if workbook:
-                    origin = live[1] if live else folders[0] if folders else source.parent
+                    origin = live[1] if live else workbook_folder or source.parent
                     path = (origin / name).resolve()
                 else:
                     if search_folders is None:
@@ -265,7 +265,7 @@ def expansion_soffice_limit(document: Path, owner: Path, metadata: list[Path]):
         core.SOFFICE_TIMEOUT_NOW = previous
 
 
-def tables_command(args) -> int:
+def tables_command(args, pandoc_options=()) -> int:
     """Rewrite tables as `.csv` blocks, expand them, or save normalised pipe tables."""
     try:
         import pdfmd_tables as tables
@@ -298,7 +298,7 @@ def tables_command(args) -> int:
     except ImportError:
         pass
     documents: list[Path] = []
-    scaffolds: dict[Path, Path] = {}        # a part -> the report it belongs to: its paths are relative to the report's folder
+    scaffolds = {}        # a part -> the report plan it belongs to
     if args.fix_tables is not None:
         document = args.fix_tables.resolve()
         if not document.is_file() or document.suffix.lower() not in core.MARKDOWN_LIKE_SUFFIXES:
@@ -317,7 +317,7 @@ def tables_command(args) -> int:
             if item not in documents:
                 documents.append(item)
             if plan:
-                scaffolds[item] = plan.scaffold
+                scaffolds[item] = plan
     if names and len(documents) > 1:       # a part given by name: the report's own file has no tables to name
         holding = [item for item in documents if tables.find_tables(item.read_text(encoding="utf-8"))]
         if len(holding) != 1:
@@ -335,7 +335,8 @@ def tables_command(args) -> int:
                 text = source.read()
         else:
             text = document.read_text(encoding="utf-8")
-        owner = scaffolds.get(document, document)       # the report a part is built into: its folder and reader
+        plan = scaffolds.get(document)
+        owner = plan.scaffold if plan else document    # the report a part is built into: its folder and reader
         base = owner.parent
         found = core.find_metadata(base.resolve(), args.metadata_file, document_stem=owner.stem, document=owner)
         linked = [] if found is core.AUTO_METADATA_DISABLED or found is None else (found if isinstance(found, list) else [found])
@@ -371,7 +372,10 @@ def tables_command(args) -> int:
                             target.parent.mkdir(parents=True, exist_ok=True)
                             target.write_text(data, encoding="utf-8")
                             scratch_files.append(target)
-                    problems = tables.same_tables(pandoc, text, result.text, base, csv_filter, reader, document=owner)
+                    folders = csv_resource_folders(owner, plan.files if plan else [document], linked,
+                                                   core.effective_no_auto(owner, args.no_auto), pandoc_options)
+                    problems = tables.same_tables(pandoc, text, result.text, base, csv_filter, reader, document=owner,
+                                                  folders=folders, workbook_folder=document.parent)
                     if not problems:
                         result.report.append("checked: Pandoc reads the same tables from the new document")
                 finally:

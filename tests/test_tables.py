@@ -124,6 +124,40 @@ class RoundTrip(unittest.TestCase):
             (self.directory / name).write_text(data, encoding="utf-8")
         return result
 
+    def test_verification_reads_direct_csv_from_the_build_resource_path(self):
+        from pdfmd_tables.command import csv_resource_folders
+
+        resources = self.directory / "assets"
+        resources.mkdir()
+        (resources / "data.csv").write_text("label,value\nresource,12\n", encoding="utf-8")
+        document = self.directory / "doc.md"
+        text = '::: {.csv file="data.csv"}\n:::\n'
+        document.write_text(text, encoding="utf-8")
+        folders = csv_resource_folders(document, [document], (), None, [f"--resource-path={resources}"])
+        actual = tables.pandoc_tables(PANDOC, text, self.directory, csv_filter=FILTER, document=document,
+                                      folders=folders)
+        expected = tables.pandoc_tables(PANDOC, "| label | value |\n|---|---|\n| resource | 12 |\n", self.directory)
+        self.assertEqual(actual, expected)
+
+    def test_verification_opens_the_workbook_beside_its_part(self):
+        part = self.directory / "parts"
+        part.mkdir()
+        workbook = part / "data.xlsx"
+        workbook.touch()
+        cache = self.directory / "generated" / "sheets"
+        cache.mkdir(parents=True)
+        converted = cache / "sheet.csv"
+        converted.write_text("label,value\nworkbook,12\n", encoding="utf-8")
+        document = self.directory / "report.md"
+        text = '::: {.csv file="data.xlsx" sheet="Run 2"}\n:::\n'
+        with mock.patch.object(pdfmd, "cache_root", return_value=cache.parent), \
+                mock.patch("pdfmd_tables.sheets.cached_csv", return_value=converted) as convert:
+            actual = tables.pandoc_tables(PANDOC, text, self.directory, csv_filter=FILTER, document=document,
+                                          workbook_folder=part)
+        expected = tables.pandoc_tables(PANDOC, "| label | value |\n|---|---|\n| workbook | 12 |\n", self.directory)
+        self.assertEqual(actual, expected)
+        convert.assert_called_once_with(workbook.resolve(), "Run 2", cache.resolve())
+
     def test_only_the_chosen_tables_are_extracted_and_named(self):
         text = ("| a | b |\n|--|--|\n| 1 | 2 |\n\nbetween\n\n| c | d |\n|--|--|\n| 3 | 4 |\n\nand\n\n"
                 "| e | f |\n|--|--|\n| 5 | 6 |\n")

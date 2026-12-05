@@ -1,5 +1,15 @@
 # Changelog — pdfmd.py
 
+## v3.34.550 — 2026-12-06
+
+Pre-edit state: commit `c5ba91b4`. [tables] Extraction verification previously searched only
+the report directory for file-backed tables, silently missing a CSV that an ordinary build
+loaded from a resource directory. The check now uses the build's CSV search order, including
+Pandoc's resource options. A workbook still resolves beside the source part as it does in a
+build. The fixture compares the file-backed table with Pandoc's pipe-table AST.
+Preview's project-path check already runs before conversion; a stand-in confirmed that
+parent, symlink and private Git paths never reached the workbook converter.
+
 ## v3.34.549 — 2026-12-06
 
 Pre-edit state: commit `49f4b186`. Restore could scan all PDF pictures for a manifest entry

@@ -1,4 +1,5 @@
 # Design: trust and security (draft 1, public-safe body)
+True as of pdfmd 3.34.550 (2026-12-06; CSV extraction resource paths).
 True as of pdfmd 3.34.549 (2026-12-06, invalid PDF picture records).
 True as of pdfmd 3.34.544 (2026-12-05, bounded retained global metadata).
 True as of pdfmd 3.34.543 (2026-12-05, direct Office profile selection).
@@ -169,7 +170,9 @@ A directly selected missing file gives a usage error and names the setting and
 CLI switches that can correct the selection. D224 applies the user fallback to
 refused named project selections.
 Builds and extraction checks share the same path approval for Pandoc's CSV
-filter. Direct CSVs and workbooks resolve inside the document folder unless
+filter. Extraction checks also use the build's resource directories for CSVs
+and the source part's directory for workbook files. Direct CSVs and workbooks
+resolve inside the document folder unless
 the tool-path permission or folder trust permits the file. Builds can use the
 private copy of a resource embedded in their source. The live view instead
 uses the served project and the caller's approved asset locations. Lua reads

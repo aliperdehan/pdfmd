@@ -32,8 +32,9 @@ def _normal(table: dict) -> dict:
 
 
 def pandoc_tables(pandoc: str, text: str, directory: Path, *filters: Path, reader: str = "markdown",
-                  csv_filter: Path | None = None, document: Path | None = None) -> list[dict]:
-    """The tables Pandoc reads from `text` with paths resolved against the document directory."""
+                  csv_filter: Path | None = None, document: Path | None = None,
+                  folders: tuple[Path, ...] | None = None, workbook_folder: Path | None = None) -> list[dict]:
+    """The tables Pandoc reads from `text` with the build's asset lookup when supplied."""
     from .command import csv_file_args
     from pdfmd_filters import document_filter_scope
     from pdfmd_lua import path as shipped_filter
@@ -45,7 +46,8 @@ def pandoc_tables(pandoc: str, text: str, directory: Path, *filters: Path, reade
         for item in (*([csv_filter] if csv_filter is not None else []), *filters):
             command += ["--lua-filter", str(item)]
             if item == csv_filter or item.resolve() == shipped_filter("csv_table"):
-                command += csv_file_args([scratch], document or directory / scratch.name, folders=(directory,))
+                command += csv_file_args([scratch], document or directory / scratch.name,
+                                         folders=folders or (directory,), workbook_folder=workbook_folder or directory)
         done = pandoc_run(command + [str(scratch)], capture_output=True, text=True, encoding="utf-8", cwd=directory)
     if done.returncode != 0:
         raise TablesError("Pandoc could not read the result: " + done.stderr.strip())
@@ -55,15 +57,18 @@ def pandoc_tables(pandoc: str, text: str, directory: Path, *filters: Path, reade
 
 
 def same_tables(pandoc: str, before: str, after: str, directory: Path, csv_filter: Path | None,
-                reader: str = "markdown", *, document: Path | None = None) -> list[str]:
+                reader: str = "markdown", *, document: Path | None = None, folders: tuple[Path, ...] | None = None,
+                workbook_folder: Path | None = None) -> list[str]:
     """What differs between the tables of `before` and of `after` (read with the CSV filter): [] when nothing."""
     from pdfmd_config.limits import scope
 
     # a document read as gfm is built as gfm+fenced_divs once it has a `.csv` block, so that is how it is read back
     after_reader = reader + "+fenced_divs" if reader.casefold().startswith("gfm") and "fenced_divs" not in reader else reader
     with scope():
-        old = pandoc_tables(pandoc, before, directory, reader=reader, csv_filter=csv_filter, document=document)
-        new = pandoc_tables(pandoc, after, directory, reader=after_reader, csv_filter=csv_filter, document=document)
+        old = pandoc_tables(pandoc, before, directory, reader=reader, csv_filter=csv_filter, document=document,
+                            folders=folders, workbook_folder=workbook_folder)
+        new = pandoc_tables(pandoc, after, directory, reader=after_reader, csv_filter=csv_filter, document=document,
+                            folders=folders, workbook_folder=workbook_folder)
     if len(old) != len(new):
         return [f"{len(old)} tables before, {len(new)} after"]
     problems = []

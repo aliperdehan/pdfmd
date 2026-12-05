@@ -1,4 +1,5 @@
 # Design: tables (PILOT, third version)
+True as of pdfmd 3.34.550 (2026-12-06; CSV extraction verification).
 True as of pdfmd 3.34.547 (2026-12-05, D228 caption settings and entity labels).
 True as of pdfmd 3.34.546 (2026-12-05, Office bridge scans prepared parts).
 True as of pdfmd 3.34.545 (2026-12-05, raw box carriers and effective columns).
@@ -203,7 +204,9 @@ even without an attribute line.
 - In Pandoc builds, CSV and spreadsheet paths resolve within the document or a trusted
   folder by default. The tool-path permission allows outside paths. Only pdfmd's
   writer variable supplies the map of converted CSV files to the Lua filter.
-  Extraction checks and live rendering use the same approval step. A standalone
+  Extraction checks and live rendering use the same approval step. Extraction checks
+  search the build's resource directories for direct CSVs and the source part's
+  directory for workbook files. A standalone
   CSV input goes through Pandoc's CSV reader.
 - Captions: `table-captions`, `table-caption-label`, `table-caption-need-label`, `table-caption-words` and
   `table-caption-colon-words` are listed in the reference. The caption filter consumes an adjacent single
