@@ -1,4 +1,5 @@
 # Design: trust and security (draft 1, public-safe body)
+True as of pdfmd 3.34.541 (2026-12-05, backup snapshot fallback).
 True as of pdfmd 3.34.540 (2026-12-05, D228 optional read cap overrides).
 True as of pdfmd 3.34.538 (2026-12-05, Office profile validation).
 True as of pdfmd 3.34.533 (2026-12-05, D227 box span provenance).
@@ -131,6 +132,9 @@ Project backup destinations resolve inside the document folder or a
 user-configured backup folder unless the source and document share explicit
 folder trust. `backup-path-ignored` reports a refused directory or format.
 The fallback is `.backups/` for a directory and the default name for a format.
+The fallback folder must pass the same check or the snapshot is skipped.
+Automatic backups check the folder when enabled. The pre-edit snapshot
+path always checks it and permits the edit only after saving a copy.
 ### Executable pins (D207 #4)
 
 Tool location keys and engine selections in project layers take bare names

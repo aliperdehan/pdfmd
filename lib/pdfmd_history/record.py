@@ -213,7 +213,8 @@ def backup_notice(backup_dir: Path, options: dict) -> None:
                     "`pdfmd --setup` or `pdfmd-options: {backup: {dir: ...}}` changes the place.")
 
 
-def backup_target(backup_dir: Path, template: str, md_path: Path, *, options=None) -> Path:
+def backup_target(backup_dir: Path, template: str, md_path: Path, *, options=None,
+                  format_cli=True) -> Path:
     """First free snapshot path for `template` right now."""
     now = datetime.now()
     rendered = now.strftime(core.fill_backup_template(template, md_path))
@@ -224,7 +225,8 @@ def backup_target(backup_dir: Path, template: str, md_path: Path, *, options=Non
 
         source, roots = origin
         if not trusted_source(target, (*roots, backup_dir)):
-            _backup_path_note(md_path, source, "format", options["format"], "the default name format")
+            _backup_path_note(md_path, source, "format", options["format"], "Using the default name format.",
+                              format_cli=format_cli)
             rendered = now.strftime(core.fill_backup_template(core.backup_template(DEFAULT_BACKUP_OPTIONS["format"]), md_path))
             target = backup_dir / rendered
     counter = 2
@@ -301,20 +303,20 @@ def backup_count(name: str, given) -> int:
         raise UsageError(f"pdfmd-options.backup.{name} must be a whole number (negative: all, 0: none) or all/none, got {given!r}")
 
 
-def _backup_path_note(document, source, field, value, fallback):
+def _backup_path_note(document, source, field, value, result, *, format_cli=False, degraded=None):
     from pdfmd_config.limits import _first_report, trust_advice
 
     if _first_report(document, "backup-path", field):
-        cli = "Use --backup-format for this run, " if field == "format" else ""
+        cli = "Use --backup-format for this run. " if format_cli else ""
         emit("note", "backup-path-ignored",
              f"NOTE  {core.display_path(source)}: ignored backup.{field} {value!r} because it points outside "
-             f"the document folder and the configured backup folders. Using {fallback}. "
-             f"{cli}set backup.{field} in the user config or --setup, or use {trust_advice(document, source)}.",
-             file=sys.stderr, source=document)
+             f"the document folder and the configured backup folders. {result} "
+             f"{cli}Set backup.{field} in the user config or --setup, or use {trust_advice(document, source)}.",
+             file=sys.stderr, source=document, degraded=degraded)
 
 
 def resolve_backup_options(md_path: Path, metadata_files: list[Path], cli_enabled: bool | None,
-                           cli_format: str | None = None, *, cli_directory=None) -> dict:
+                           cli_format: str | None = None, *, cli_directory=None, automatic=False) -> dict:
     """Document front matter first, then each metadata file in order (same
     cascade as frontmatter_stamp), then --backup/--no-backup and
     --backup-format on top.
@@ -341,15 +343,23 @@ def resolve_backup_options(md_path: Path, metadata_files: list[Path], cli_enable
         return MISSING
 
     options = {**DEFAULT_BACKUP_OPTIONS, **merged}
+    if cli_enabled is not None:
+        options["enabled"] = cli_enabled
     roots = (md_path.parent, *user_folders)
     trust = trusted_roots(md_path) if any(origins.get(key) is not None for key in ("dir", "format")) and not ISOLATED.get() else ()
     if cli_directory:
         options["dir"] = cli_directory
-    elif (source := origins.get("dir")) is not None and not trusted_source(source, trust):
+    elif ((options["enabled"] or not automatic) and (source := origins.get("dir")) is not None
+          and not trusted_source(source, trust)):
         wanted = core.backup_directory(md_path, options)
         if not trusted_source(wanted, roots):
-            _backup_path_note(md_path, source, "dir", options["dir"], f"{DEFAULT_BACKUP_DIR}/ beside the document")
+            refused = not trusted_source(md_path.parent / DEFAULT_BACKUP_DIR, roots)
+            result = (f"The fallback {DEFAULT_BACKUP_DIR}/ also points outside those folders. Skipping the snapshot."
+                      if refused else f"Using {DEFAULT_BACKUP_DIR}/ beside the document.")
+            _backup_path_note(md_path, source, "dir", options["dir"], result,
+                              degraded="step-failed:backups" if refused and automatic else None)
             options["dir"] = DEFAULT_BACKUP_DIR
+            options["_backup_dir_refused"] = refused
     options["keep"] = resolve(md_path, metadata_files, "backup.keep", DEFAULT_BACKUP_OPTIONS["keep"],
                               lambda value: backup_count("keep", value),
                               rank=lambda count: float("inf") if count < 0 else count, value=count, layers=layers)
@@ -358,8 +368,6 @@ def resolve_backup_options(md_path: Path, metadata_files: list[Path], cli_enable
                    lambda value: backup_count("pdfs", value),
                    rank=lambda count: float("inf") if count is None or count < 0 else count, value=count, layers=layers)
     options["pdfs"] = DEFAULT_BACKUP_OPTIONS["pdfs"] if pdfs is None else pdfs
-    if cli_enabled is not None:
-        options["enabled"] = cli_enabled
     if cli_format:
         options["format"] = cli_format
     elif (source := origins.get("format")) is not None and not trusted_source(source, trust):
@@ -370,12 +378,15 @@ def resolve_backup_options(md_path: Path, metadata_files: list[Path], cli_enable
 def backup_before_edit(md_path: Path, metadata_files: list[Path] | None = None, *, cli_directory=None) -> Path | None:
     """A snapshot of md_path before pdfmd rewrites it (`--extract-tables`...): in the backup folder, named by the
     configured format, whether or not backups are switched on for compiles. The path, or None if it failed."""
-    options = core.resolve_backup_options(md_path, metadata_files or [], None, cli_directory=cli_directory)
+    options = core.resolve_backup_options(md_path, metadata_files or [], True, cli_directory=cli_directory)
+    if options.get("_backup_dir_refused"):
+        return None
     backup_dir = core.backup_directory(md_path, options)
     try:
         backup_dir.mkdir(parents=True, exist_ok=True)
         backup_notice(backup_dir, options)
-        target = backup_target(backup_dir, core.backup_template(options["format"]), md_path, options=options)
+        target = backup_target(backup_dir, core.backup_template(options["format"]), md_path, options=options,
+                               format_cli=False)
         shutil.copy2(md_path, target)
         return target
     except OSError as error:

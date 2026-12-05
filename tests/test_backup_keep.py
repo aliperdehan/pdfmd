@@ -118,6 +118,43 @@ class KeepLimit(LimitProject):
 
 
 class BackupPaths(LimitProject):
+    def test_an_outside_fallback_is_unusable_and_disabled_backups_do_not_check_it(self):
+        from pdfmd_config.limits import scope
+
+        outside = self.root / "outside"
+        outside.mkdir()
+        try:
+            (self.project / ".backups").symlink_to(outside, target_is_directory=True)
+        except (OSError, NotImplementedError) as error:
+            self.skipTest(f"symlinks unavailable: {error}")
+
+        self.put("{backup: {dir: ../requested, pdfs: 1}}")
+        pdf = self.project / "doc.pdf"
+        pdf.write_bytes(b"PDF snapshot stand-in")
+        with mock.patch.dict(os.environ, self.env), contextlib.redirect_stdout(io.StringIO()):
+            with self.subTest("disabled"), scope(), contextlib.redirect_stderr(io.StringIO()) as log:
+                pdfmd.backup_after_success(self.source, [], False, False)
+                self.assertNotIn("ignored backup.dir", log.getvalue())
+            with self.subTest("fallback"), scope(), contextlib.redirect_stderr(io.StringIO()) as log:
+                pdfmd.backup_after_success(self.source, [], None, False)
+                pdfmd.backup_pdf_after_success(self.source, pdf, [], None, False)
+                self.assertFalse(list(outside.iterdir()))
+                self.assertEqual(log.getvalue().count("ignored backup.dir"), 1)
+                self.assertIn(".backups/", log.getvalue())
+                self.assertIn("--trust", log.getvalue())
+                self.assertIn("--setup", log.getvalue())
+            with scope(), contextlib.redirect_stderr(io.StringIO()):
+                self.assertIsNone(pdfmd.backup_before_edit(self.source))
+                self.assertFalse(list(outside.iterdir()))
+            cli = pdfmd.backup_before_edit(self.source, cli_directory=outside)
+            self.assertEqual(cli.parent, outside)
+            self.configure("{backup: {dir: ../outside}}")
+            self.put("{}")
+            self.assertEqual(pdfmd.backup_before_edit(self.source).parent.resolve(), outside)
+            self.put("{backup: {dir: .backups}}")
+            self.trust()
+            self.assertEqual(pdfmd.backup_before_edit(self.source).parent.resolve(), outside)
+
     def test_project_paths_fall_back_but_user_paths_and_trust_work(self):
         outside = self.root / "outside"
         (self.project / "backups").mkdir()  # a refusal uses .backups even when a legacy name exists
@@ -175,6 +212,8 @@ class BackupPaths(LimitProject):
                 done = self.command("--fix-tables", self.source, "--from", "markdown", "--table-repair", "widest")
                 self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
                 self.assertEqual(done.stderr.count(f"ignored backup.{field}"), 1, done.stdout + done.stderr)
+                if field == "format":
+                    self.assertNotIn("--backup-format", done.stderr)
                 self.assertFalse(list(outside.iterdir()))
                 self.assertNotEqual(self.source.read_text(encoding="utf-8"), body)
                 self.assertIn(body, [path.read_text(encoding="utf-8")

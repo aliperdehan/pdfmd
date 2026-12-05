@@ -736,8 +736,8 @@ def backup_after_success(md_path: Path, metadata_files: list[Path], cli_enabled:
     already succeeded. ``collect``: the snapshot is added to this list instead of announced (a parts build announces its
     files in one line, see backup_summary()).
     """
-    options = core.resolve_backup_options(md_path, metadata_files, cli_enabled, cli_format)
-    if not options["enabled"]:
+    options = core.resolve_backup_options(md_path, metadata_files, cli_enabled, cli_format, automatic=True)
+    if not options["enabled"] or options.get("_backup_dir_refused"):
         return
     if options["keep"] == 0:
         emit("verbose", "BACKUP", f"AUTO BACKUP  {core.display_path(md_path)}: keep is 0; no copy made", shown=verbose)
@@ -781,9 +781,9 @@ def backup_pdf_after_success(md_path: Path, pdf: Path, metadata_files: list[Path
     source copy cannot replace. Named `STEM_YYYYMMDD-HHMMSS.pdf`, the stamp of the source copy of the same run (``when``) so the two pair
     up. Skipped when the newest copy is byte for byte this PDF; then the oldest copies beyond N are removed (N negative: none is).
     Best-effort like the source copy: an OSError warns and the build stands."""
-    options = core.resolve_backup_options(md_path, metadata_files, cli_enabled)
+    options = core.resolve_backup_options(md_path, metadata_files, cli_enabled, automatic=True)
     keep = options["pdfs"]
-    if not options["enabled"] or keep == 0 or not pdf.is_file():
+    if not options["enabled"] or options.get("_backup_dir_refused") or keep == 0 or not pdf.is_file():
         return None
     backup_dir = backup_directory(md_path, options)
     try:

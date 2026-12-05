@@ -1,5 +1,15 @@
 # Changelog — pdfmd.py
 
+## v3.34.541 — 2026-12-05
+
+Pre-edit state: commit `0614b988`. Apply the project backup directory check to
+the `.backups/` fallback before writing a snapshot. A symlink outside the allowed
+folders now skips the snapshot with one `backup-path-ignored` note. Disabled
+automatic backups do not check the directory. The pre-edit format diagnostic
+lists settings and folder trust, which work for `--fix-tables`. Regression tests
+cover source and PDF snapshot refusal, the pre-edit snapshot, and the existing
+user, CLI and trusted-folder allowances.
+
 ## v3.34.540 — 2026-12-05
 
 Pre-edit state: commit `b0e8ee33`. D228 gives users a way to raise each optional read

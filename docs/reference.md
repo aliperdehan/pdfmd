@@ -3429,8 +3429,10 @@ custom   any mix of {name} {stem} {ext} and strftime codes,
 
 For a document or folder setting, the destination must resolve inside the
 document folder or a user-configured backup folder. A refused `backup.dir`
-uses `.backups/` beside the document, and a refused `backup.format` uses the
-default snapshot name. The `backup-path-ignored` note names the setting and
+uses `.backups/` beside the document when it resolves inside an allowed folder.
+If it also resolves outside, pdfmd skips the snapshot. An edit such as
+`--fix-tables` requires a snapshot before saving. A refused `backup.format`
+uses the default snapshot name. The `backup-path-ignored` note names the setting and
 how to allow it through the user config, `--setup`, an applicable command-line
 option or folder trust. This also applies to the snapshot before `--fix-tables`.
 
