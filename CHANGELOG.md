@@ -1,5 +1,11 @@
 # Changelog — pdfmd.py
 
+## v3.34.538a — 2026-12-05
+
+Pre-edit state: commit `6ac2fe85`. Remove the grandfathered Lua message replaced by
+`office-profile-unusable`. The diagnostic inventory test rejects stale exceptions.
+No shipped code changed.
+
 ## v3.34.538 — 2026-12-05
 
 Pre-edit state: commit `dd4e97b8`. Validate Office profile fields inside the protected

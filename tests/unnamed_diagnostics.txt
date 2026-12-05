@@ -321,7 +321,6 @@ lib/pdfmd_office/office.lua	6552785bed2f3d90	warn = function(message) io.stderr:
 lib/pdfmd_office/office.lua	a317c5f62b3d9796	io.stderr:write("[pdfmd] WARN pdfmd_lua/chem_client.lua could not be loaded (" .. tostring(chem_client)
 lib/pdfmd_office/office.lua	bda7a5d697cd96bd	elseif not ok then io.stderr:write("[pdfmd] the office profile's pandoc hook failed: " .. tostring(result) .. "\n") end
 lib/pdfmd_office/office.lua	e8a898d80648a984	io.stderr:write("[pdfmd] profile command \\" .. name .. " failed: " .. tostring(result) .. "\n")
-lib/pdfmd_office/office.lua	f146bb22dc3eafaa	io.stderr:write("[pdfmd] the office profile " .. path .. " could not be loaded: " .. tostring(loaded) .. "\n")
 lib/pdfmd_office/route.py	adca54267b735cb7	emit("warning", None, f"WARN  {md_path}: office.media {file}: {error}", file=sys.stderr)
 lib/pdfmd_office/route.py	d52b944e2c081803	emit("warning", None, f"WARN  {md_path}: could not prepare the {target} reference document ({error}); "
 lib/pdfmd_output/__init__.py	ce2f04f614594508	emit("warning", None, f"WARN  rewrite-name '{template}' needs {{n}} and no folder; using {REWRITE_NAME}", file=sys.stderr)
