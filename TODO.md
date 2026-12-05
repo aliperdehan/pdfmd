@@ -166,7 +166,10 @@ is low priority. [3di]
 - [ ] Rewrite the README opening as a short readable pitch drawn from the design files, with kits, the calculator, the routes and the PDF round trip first [D225]
 - [ ] At the v4 transition, review which opt-in toggles become defaults, so the v3 line stays unchanged [D224 #5]
 - [ ] Stop the other variables set in `_run_main` (`PDFMD_STRICT` and the like) leaking between in-process runs, as `PDFMD_COMMAND_LINE` no longer does [3.34.502]
-- [ ] Fix the open items of the second reads of the 3.34.500-3.34.530 batches (restore allocation before the budget check, preview-only gaps, scanner raw-block names, the parser's grouped short options) [second reads 2026-12-05]
+- [ ] Fix the open items of the second reads of the 3.34.500-3.34.547 batches (restore allocation before the budget check, preview-only gaps, scanner raw-block names, the parser's grouped short options) [second reads 2026-12-05]
+- [ ] Make the two Colophon timeout tests (`tests/test_colophon_tool_timeout.py`, `tests/test_colophon_svg_timeout.py`) end their fake converter even when a test run is interrupted: 15 orphaned sleep loops, up to 23 days old, were found on 2026-12-05 [test hygiene]
+- [ ] Add a size cap, as a setting, for the Unicode box tables the scanner reads (none exists today) [D229 3.34.514]
+- [ ] v4 candidates, nothing removed before v4: stay in core the read-cap provenance and path policy; move out the Obsidian transforms (a dialect kit) and the Office bridge (an engine kit) once their fallbacks can travel; later fix runs add their lines here [D229 D224 #5]
 
 
 ## In other repositories
