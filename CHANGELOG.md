@@ -1,5 +1,14 @@
 # Changelog — pdfmd.py
 
+## v3.34.558 — 2026-12-06
+
+Pre-edit state: commit `9e4211f2`. A heading link and a block link into the same
+external note could read it twice and rerun Pandoc on identical text. The resolver
+now shares the bounded read and base parse. An embed-expanded heading scan still
+has its own parse when its input differs. The new regression counted two reads
+before the fix and one read and one parse afterwards with both Pandocs. The
+existing depth-zero hint remains as specified by D213.
+
 ## v3.34.557 — 2026-12-06
 
 Pre-edit state: commit `52c7e45d`. The shared defaults parser stopped before a

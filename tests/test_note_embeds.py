@@ -163,6 +163,19 @@ class NoteEmbeds(unittest.TestCase):
         self.assertIn('href="vault/external/target.html#section"', html)
         self.assertEqual(warnings, [])
 
+    def test_external_heading_and_block_share_the_same_read_and_parse(self):
+        from pdfmd_config.limits import ReadBudget
+        from pdfmd_obsidian import links
+
+        linked = self.write("vault/external.md", "## Section\n\nA paragraph. ^local\n")
+        resolver = links.Links([self.document], [""], "markdown", "html", self.root / "out.html", False, [])
+        with mock.patch.object(ReadBudget, "read", autospec=True, side_effect=ReadBudget.read) as read, \
+                mock.patch.object(links, "_read_headings", wraps=links._read_headings) as parse:
+            self.assertEqual(resolver.identifier(self.document, linked, "Section"), "section")
+            self.assertEqual(resolver.identifier(self.document, linked, "^local"), "local")
+        read.assert_called_once()
+        parse.assert_called_once()
+
     def wikilink_chain(self):
         # The linked source and both embedded notes use CRLF.
         for name, text in (("one", "## First\r\n\r\n![[two]]\r\n"),

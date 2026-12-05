@@ -1,4 +1,5 @@
 # Design: flavours and extra syntax (draft 1, public-safe body)
+True as of pdfmd 3.34.558 (2026-12-06; sharing linked-note scans).
 True as of pdfmd 3.34.555 (2026-12-06; named GFM HTML blocks).
 True as of pdfmd 3.34.554 (2026-12-06; rst image alt continuations).
 True as of pdfmd 3.34.544 (2026-12-05, vault containment diagnostics).
@@ -122,7 +123,8 @@ Built, with the version that brought it:
   A target with an empty filename, such as `[[.]]`, follows the missing-note fallback.
   External heading scans use `wikilink-embed-depth` (D213). Its default of 0 reads only the linked note.
   A positive value searches note embeds using the linking document's byte limit per note and the build's
-  existing project boundary. Local targets and block links use their existing scans. The build hints once
+  existing project boundary. Heading and block links share the linked note's bounded read
+  and base parse. A changed embed-expanded body needs a separate parse. The build hints once
   with `wikilink-embed-depth` when an external heading is missing and depth 0 skipped a note embed.
 - D224 caps optional linked-heading and block-ID reads with `wikilink-heading-max-files`
   and `wikilink-heading-max-bytes` per linking source. The vault settings lookup

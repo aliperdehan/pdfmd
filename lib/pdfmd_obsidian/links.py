@@ -8,6 +8,7 @@ import re
 import subprocess
 import sys
 from contextlib import ExitStack, contextmanager
+from dataclasses import dataclass, field
 from pathlib import Path
 from tempfile import NamedTemporaryFile
 from urllib.parse import quote
@@ -128,6 +129,15 @@ def _span_reader(reader):
     return reader
 
 
+@dataclass
+class _LinkedNote:
+    text: str | None
+    metadata: list[Path]
+    root: Path
+    base_headings: list | None = None
+    identifiers: dict = field(default_factory=dict)
+
+
 class Links:
     def __init__(self, sources, texts, reader, target, output, title_auto, metadata_files):
         self.sources = [path.resolve() for path in sources]
@@ -174,6 +184,29 @@ class Links:
         matches.update(source for source in self.sources if source.name.casefold() in {n.name.casefold() for n in names})
         return (matches.pop(), False) if len(matches) == 1 else (None, bool(matches))
 
+    def read_linked_note(self, path, note):
+        api = core.load_package("pdfmd_serve.core")
+        root = (core.vault_root(self.sources[0]) or self.sources[0].parent).resolve()
+        try:
+            note, _ = api.project_path(root, str(note))
+            if not note.is_file():
+                return None
+            if path not in self.external_reads:
+                from pdfmd_config.limits import read_budget
+
+                self.external_reads[path] = read_budget("wikilink-heading", path, self.metadata_files)
+            payload = self.external_reads[path].read(note)
+            if payload is None:
+                return _LinkedNote(None, [], root)
+            raw = payload.decode("utf-8-sig")
+        except (api.ApiError, OSError, RuntimeError, ValueError):
+            return None
+        from pdfmd_reader.controls import repair_controls
+
+        metadata = core.scaffold_metadata_files(note, None)
+        text = core.obsidian_source(repair_controls(raw), note, metadata, show=False, transclude=False)
+        return _LinkedNote(text, metadata, root)
+
     def identifier(self, path, note, heading):
         is_block = heading.startswith("^")
         key = heading[1:] if is_block else heading.casefold()
@@ -184,47 +217,39 @@ class Links:
             if self.headings is None:
                 self.headings = _read_headings(self.texts, self.reader)
             return self.headings[index].get(key)
-        scan = (path, note, is_block)
+        scan = (path, note)
         if scan not in self.external:
-            api = core.load_package("pdfmd_serve.core")
-            root = (core.vault_root(self.sources[0]) or self.sources[0].parent).resolve()
-            try:
-                note, _ = api.project_path(root, str(note))
-                if not note.is_file():
-                    return None
-                if path not in self.external_reads:
-                    from pdfmd_config.limits import read_budget
-
-                    self.external_reads[path] = read_budget("wikilink-heading", path, self.metadata_files)
-                payload = self.external_reads[path].read(note)
-                if payload is None:
-                    self.external[scan] = None, False
-                    return ""
-                raw = payload.decode("utf-8-sig")
-            except (api.ApiError, OSError, RuntimeError, ValueError):
-                return None
-            from pdfmd_reader.controls import repair_controls
+            self.external[scan] = self.read_linked_note(path, note)
+        linked = self.external[scan]
+        if linked is None:
+            return None
+        if linked.text is None:
+            return ""  # The read budget permits the link, but the fragment is unverified.
+        if is_block not in linked.identifiers:
             from .notes import wikilink_heading_source, without_transclusion
 
-            metadata = core.scaffold_metadata_files(note, None)
-            text = core.obsidian_source(repair_controls(raw), note, metadata, show=False, transclude=False)
+            metadata = linked.metadata
+            text = linked.text
             skipped_embeds = False
             if not is_block:
-                text, skipped_embeds = wikilink_heading_source(text, note, metadata, path, self.metadata_files, root)
+                text, skipped_embeds = wikilink_heading_source(text, note, metadata, path, self.metadata_files, linked.root)
+            base = text == linked.text
             if self.title_auto:
                 text, _ = core.promote_bare_title(text, bool(metadata))
             with without_transclusion():
                 reader, _ = core.resolve_from_format(note, None, metadata)
-            headings = _read_headings([text], reader)
+            headings = linked.base_headings if base else None
+            if headings is None:
+                headings = _read_headings([text], reader)
+                if base:
+                    linked.base_headings = headings
             identifiers = headings[0]
             if is_block:
                 matches = list(syntax_matches(text)) if _allows_spans(reader) else []
                 _, blocks = _block_syntax([text], [matches], headings)
                 identifiers = blocks[0]
-            self.external[scan] = identifiers, skipped_embeds
-        identifiers, skipped_embeds = self.external[scan]
-        if identifiers is None:
-            return ""  # The read budget permits the link, but the fragment is unverified.
+            linked.identifiers[is_block] = identifiers, skipped_embeds
+        identifiers, skipped_embeds = linked.identifiers[is_block]
         identifier = identifiers.get(key)
         if not identifier and skipped_embeds and not self.embed_hint_given:
             self.embed_hint_given = True
