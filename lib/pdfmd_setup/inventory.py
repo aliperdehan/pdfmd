@@ -79,6 +79,7 @@ FLAGS: dict[str, str | Omitted] = {
     "unpack": CMD, "slim": RUN,
     "trust_embedded": Omitted("trust", "the filters embedded in one file, for one run"),
     "allow_document_limits": Omitted("run", "permits selected limit increases for this invocation only"),
+    "read_cap": Omitted("run", "overrides an optional read cap for this invocation only. The six cap rows persist values"),
     "trust": Omitted("trust", "adds a folder to the user trust list"),
     "untrust": Omitted("trust", "removes a folder from the user trust lists"),
     "trust_lua": Omitted("trust", "alias for --trust for folders that also accepts Lua files"),

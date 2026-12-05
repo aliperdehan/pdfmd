@@ -1,5 +1,14 @@
 # Changelog — pdfmd.py
 
+## v3.34.540 — 2026-12-05
+
+Pre-edit state: commit `b0e8ee33`. D228 gives users a way to raise each optional read
+cap for one invocation with `--read-cap NAME=COUNT`. The smallest global cap still wins.
+Existing folder trust can authorise a project increase. Report the effective cap and
+its layer, with the relevant command, trust and settings to raise it. An extra CLI state
+line in pdfmd.py carries the override into spawned batch workers. Tests cover all six
+CLI names, cap provenance, folder trust, and a build which omits its global metadata.
+
 ## v3.34.539 — 2026-12-05
 
 Pre-edit state: commit `20aebe26`. [tables] Restore the horizontal Unicode box forms

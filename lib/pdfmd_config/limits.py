@@ -34,7 +34,7 @@ _HINT_DIRECTORY = "PDFMD_COMMAND_HINT_DIRECTORY"
 _READ_SCOPE: ContextVar[dict | None] = ContextVar("auxiliary_read_caps", default=None)
 _READ_DOCUMENT: ContextVar[tuple | None] = ContextVar("auxiliary_read_document", default=None)
 
-# Optional reads by pdfmd. These caps never grant a project permission to raise them.
+# Optional reads by pdfmd. The command line or existing folder trust can raise these caps.
 READ_CAPS = {
     "pandoc-defaults-attribution": (64, 1048576),
     "wikilink-heading": (64, 1048576),
@@ -364,27 +364,48 @@ def _read_count(value):
     return count
 
 
+def cli_read_cap(text: str) -> tuple[str, int]:
+    name, equals, value = text.partition("=")
+    if not equals or name not in {f"{prefix}-max-{unit}" for prefix in READ_CAPS for unit in ("files", "bytes")}:
+        raise argparse.ArgumentTypeError("expected an optional read cap NAME=COUNT (see --help debug)")
+    try:
+        return name, _read_count(value)
+    except LimitValueError as error:
+        raise argparse.ArgumentTypeError(f"{name} {error}") from None
+
+
+def read_cap_advice(name, document, source):
+    from . import ISOLATED
+
+    advice = f"Raise with `--read-cap {name}=COUNT`."
+    if not ISOLATED.get():
+        advice += f" Edit `{name}` in the settings file or use `--setup` for the user config."
+        if document is not None:
+            advice += f" To allow a project value, use {trust_advice(document, source or document)}."
+    return advice
+
+
 class ReadBudget:
     """Limit distinct paths and bytes per read. Reading an admitted path again uses the same slot."""
 
     def __init__(self, prefix, document, caps, seen):
         self.prefix, self.document, self.caps, self.seen = prefix, document, caps, seen
 
-    def refused(self, path, unit, limit):
+    def refused(self, path, unit, limit, layer):
         key = f"{self.prefix}-max-{unit}"
         document = self.document or path
         if _first_report(document, "auxiliary-read-cap", key):
             emit("warning", "auxiliary-read-limit",
-                 f"WARN  {core.display_path(path)}: optional read exceeds {key} ({limit}). "
-                 f"Raise {key} in the user config or raise a tighter project value.",
+                 f"WARN  {core.display_path(path)}: optional read exceeds {key} ({limit}, set by {layer}). "
+                 + read_cap_advice(key, self.document, None),
                  file=sys.stderr, source=document)
 
     def read(self, path, *, max_bytes=None):
         path = path.resolve(strict=True)
-        files, size = self.caps
+        (files, files_layer), (size, size_layer) = self.caps
         position = self.seen.get(path, len(self.seen))
         if position >= files:
-            self.refused(path, "files", files)
+            self.refused(path, "files", files, files_layer)
             return None
         self.seen[path] = position
         flags = os.O_RDONLY | getattr(os, "O_BINARY", 0) | getattr(os, "O_NONBLOCK", 0)
@@ -394,13 +415,13 @@ class ReadBudget:
             if not stat.S_ISREG(info.st_mode):
                 raise OSError("optional read needs a regular file")
             if info.st_size > size:
-                self.refused(path, "bytes", size)
+                self.refused(path, "bytes", size, size_layer)
                 return None
             if max_bytes is not None and info.st_size > max_bytes:
                 raise ValueError(f"{path.name}: defaults file exceeds the agent defaults size limit")
             data = stream.read(info.st_size + 1)
         if len(data) > size:
-            self.refused(path, "bytes", size)
+            self.refused(path, "bytes", size, size_layer)
             return None
         if len(data) != info.st_size:
             raise OSError("file changed during optional read")
@@ -408,40 +429,67 @@ class ReadBudget:
 
 
 def _read_caps(prefix, document, metadata):
-    from . import option_layers
+    from . import ISOLATED, global_option_layers, option_layers
     from pdfmd_metadata import chosen_global_metadata
 
-    try:
-        retained = chosen_global_metadata(document, [], with_project=False)
-    except UsageError:
-        # A preset name that was bypassed by the build must not fail this lookup.
-        retained = None
-    layers = option_layers(document, metadata)
-    retained_layers = []
-    if retained is not None and not any(path == retained for _, path, _, _ in layers):
-        data = core.metadata_file_yaml(retained)
-        retained_layers = [(retained.name, retained, data.get("pdfmd-options"), True)]
+    defaults = READ_CAPS[prefix]
+    names = [f"{prefix}-max-{unit}" for unit in ("files", "bytes")]
+    cli = core.READ_CAP_CLI
+    if all(name in cli for name in names):
+        return tuple((cli[name], "the command line") for name in names)
+
+    retained, retained_options = None, None
+    if document is None:
+        layers = [(kind, path, options, True) for kind, path, options in global_option_layers()]
+    else:
+        layers = option_layers(document, metadata)
+        try:
+            retained = chosen_global_metadata(document, [], with_project=False)
+        except UsageError:
+            # A preset name that was bypassed by the build must not fail this lookup.
+            pass
+        if retained is not None and not any(path == retained for _, path, _, _ in layers):
+            retained_options = core.metadata_file_yaml(retained).get("pdfmd-options")
+    roots = trusted_roots(document) if document is not None and not ISOLATED.get() else ()
+
     caps = []
-    for unit, default in zip(("files", "bytes"), READ_CAPS[prefix]):
-        name = f"{prefix}-max-{unit}"
-        ceilings = [value for _, path, options, global_layer in layers if global_layer
-                    and (given := option_value(options, name)) is not MISSING
-                    and (value := checked_number(path, given, name, default, _read_count)) is not MISSING]
-        selected = min(ceilings, default=default)
-        retained_cap = first_number(retained_layers, name, None, _read_count)
-        baseline = min(selected, retained_cap) if retained_cap is not None else selected
-        cap = resolve(document, metadata, name, default, _read_count, cli=baseline,
-                      allow_raise=False, layers=layers)
-        if retained_cap is not None and baseline < selected and cap == baseline:
-            # A project can also tighten this value explicitly, without relying on the retained file.
-            project_cap = resolve(document, metadata, name, default, _read_count, cli=selected,
-                                  allow_raise=False, layers=layers)
-            if cap < project_cap and _first_report(document, "auxiliary-read-cap", "global-metadata"):
+    for name, default in zip(names, defaults):
+        if name in cli:
+            caps.append((cli[name], "the command line"))
+            continue
+        global_caps, trusted_caps, project_caps = [], [], []
+        for _, path, options, global_layer in layers:
+            given = option_value(options, name)
+            if given is MISSING:
+                continue
+            path = path or core.config_path()
+            count = checked_number(path, given, name, default, _read_count)
+            if count is MISSING:
+                continue
+            choices = global_caps if global_layer else trusted_caps if trusted_source(path, roots) else project_caps
+            choices.append((count, path))
+        baseline = min(global_caps, default=(default, None), key=lambda entry: entry[0])
+        retained_cap = option_value(retained_options, name)
+        if retained_cap is not MISSING:
+            retained_cap = checked_number(retained, retained_cap, name, default, _read_count)
+            if retained_cap is not MISSING and retained_cap < baseline[0]:
+                baseline = (retained_cap, retained)
+        ceiling = trusted_caps[0] if trusted_caps else baseline
+        cap, origin = min([*project_caps, ceiling], key=lambda entry: entry[0])
+        layer = core.display_path(origin) if origin is not None else "the built-in default"
+        if origin == retained and retained_options is not None and document is not None:
+            if _first_report(document, "auxiliary-read-cap", "global-metadata"):
                 emit("note", "global-metadata-read-cap",
-                     f"NOTE  Omitting {core.display_path(retained)} keeps its tighter optional-read limits in force. "
-                     "To raise them, edit that global metadata file and check the limits in the user config.",
+                     f"NOTE  Omitting {layer} keeps its tighter optional-read limits in force "
+                     f"({name}={cap}, set by {layer}). " + read_cap_advice(name, document, None),
                      file=sys.stderr, source=document)
-        caps.append(cap)
+        raised_at = next((path for count, path in project_caps if count > ceiling[0]), None)
+        if raised_at is not None and _first_report(document, "clamped", name):
+            emit("warning", "document-limit-clamped",
+                 f"WARN  {core.display_path(raised_at)}: {name} cannot exceed the user limit "
+                 f"({ceiling[0]}). The effective value is {cap}, set by {layer}. "
+                 + read_cap_advice(name, document, raised_at), file=sys.stderr, source=document)
+        caps.append((cap, layer))
     return tuple(caps)
 
 
@@ -452,14 +500,6 @@ def read_budget(prefix, document=None, metadata=(), *, shared=False):
     state = {} if scope is None else scope
     key = prefix, document, tuple(metadata)
     if key not in state:
-        if document is None:
-            caps = []
-            for unit, default in zip(("files", "bytes"), READ_CAPS[prefix]):
-                name = f"{prefix}-max-{unit}"
-                value = checked_number(None, core.config_options().get(name, default), name, default, _read_count)
-                caps.append(default if value is MISSING else value)
-            state[key] = tuple(caps)
-        else:
-            state[key] = _read_caps(prefix, document, metadata)
+        state[key] = _read_caps(prefix, document, metadata)
     seen = state.setdefault(prefix, {}) if shared else {}
     return ReadBudget(prefix, document, state[key], seen)

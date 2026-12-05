@@ -3836,7 +3836,9 @@ say in `pdfmd-options:` or its front matter, for every document:
   metadata, `default` is `metadata.yaml`. `pdfmd --setup --preset lab` edits that preset's rows (it makes the file), and
   `pdfmd --presets` lists them and marks the one a build here would use. The command line wins, then the document, then the
   folder's metadata, then the config. A project that switches off or replaces global metadata still obeys any tighter
-  optional-read limits from the configured global file.
+  optional-read limits from the configured global file in its global settings. A trusted folder can
+  raise optional-read limits for its files. Set one for a single run with `--read-cap NAME=COUNT`
+  (see `--help debug` for the names).
 - characters a font lacks or none draws, fonts for other scripts, romanization packs;
 - the citation engine; output (the PDF engine, the default output format, defaults for `.typ` and `.html` files);
   HTML (full page, one file, style sheet, math method); tables (the rows, columns, cut and delimiter of `.csv` tables,

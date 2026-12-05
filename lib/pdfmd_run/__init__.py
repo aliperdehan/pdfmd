@@ -200,6 +200,8 @@ def _run_main(tools, document_tools, argv, excerpts) -> None:
     previous_permissions = core.ALLOW_DOCUMENT_LIMITS_CLI
     tools.callback(setattr, core, "ALLOW_DOCUMENT_LIMITS_CLI", previous_permissions)
     core.ALLOW_DOCUMENT_LIMITS_CLI = tuple(args.allow_document_limits or ())
+    tools.callback(setattr, core, "READ_CAP_CLI", core.READ_CAP_CLI)
+    core.READ_CAP_CLI = dict(args.read_cap or ())
     core.MUTE_CLI = parse_mutes(args.mute) if args.mute is not None else None
     if core.MUTE_CLI is not None:
         MUTED.set(core.MUTE_CLI)

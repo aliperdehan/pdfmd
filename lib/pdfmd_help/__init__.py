@@ -75,7 +75,7 @@ TOPICS: dict[str, tuple[str, tuple[str, ...]]] = {
     "debug": ("seeing what pdfmd decided, and turning decisions off. Project diagram-timeout values only tighten by default. "
               "Use pdfmd-options.diagram-timeout in front matter. Private Lua helper paths and controls in metadata emit internal-key-ignored", (
         "-v", "-q", "--no-auto", "--full-paths", "--path-style", "--path-up", "--debug", "--keep-aux", "--strict", "--exit-degraded", "--chatter", "--mute", "--log", "--summary", "--check", "--check-ignore",
-        "--json", "--json-paths", "--max-asset-mb", "--max-output-mb", "--build-time", "--no-build-time", "--time-format", "--build-log", "--last-build", "--failed")),
+        "--json", "--json-paths", "--max-asset-mb", "--max-output-mb", "--read-cap", "--build-time", "--no-build-time", "--time-format", "--build-log", "--last-build", "--failed")),
 }
 
 COMMON = {
@@ -210,7 +210,8 @@ READ_CAPS_HELP = ("\npdfmd-options: pandoc-defaults-attribution-max-files and pa
                   "optional Pandoc defaults reads for warning attribution. wikilink-heading-max-files and "
                   "wikilink-heading-max-bytes cap linked note reads. obsidian-vault-max-files and obsidian-vault-max-bytes "
                   "cap vault settings reads. Each defaults to 64 files and 1048576 bytes per file. "
-                  "Set the baseline in --setup or the user config. Projects can only tighten these limits.\n")
+                  "The lowest global value wins. Set it in --setup or the user config. Projects can only tighten it "
+                  "unless the folder is trusted. Use --read-cap NAME=COUNT to set a cap for one run.\n")
 
 PROPERTIES_HELP = ("pdfmd-options.properties: show: false (default), true (ordinary non-empty keys), all, "
                    "or a list of keys. hide removes keys, labels renames them, place is top (default) or end, "

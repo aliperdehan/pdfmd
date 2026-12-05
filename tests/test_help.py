@@ -122,6 +122,7 @@ class TieredHelp(unittest.TestCase):
     def test_auxiliary_read_caps_have_a_help_topic(self):
         for topic in ("debug", "all"):
             text = run("--help", topic).stdout
+            self.assertIn("--read-cap", text)
             for name in ("pandoc-defaults-attribution", "wikilink-heading", "obsidian-vault"):
                 for unit in ("files", "bytes"):
                     self.assertIn(f"{name}-max-{unit}", text)

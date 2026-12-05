@@ -79,6 +79,70 @@ class LimitProject(unittest.TestCase):
 
 
 class Mechanism(LimitProject):
+    def test_auxiliary_read_cap_precedence_and_source_diagnostics(self):
+        from pdfmd_config.limits import read_budget, scope
+
+        prefix = "obsidian-vault"
+        key = f"{prefix}-max-bytes"
+        install = self.root / "install.yaml"
+        shared = self.root / "shared.yaml"
+        outside = self.root / "outside.yaml"
+        folder = self.project / ".pdfmd" / "config.yaml"
+        folder.parent.mkdir()
+        payload = self.project / "test.json"
+        payload.write_bytes(b"123456789")
+        self.configure(f"{{{key}: 6}}")
+        install.write_text(f"options: {{{key}: 5}}\n", encoding="utf-8")
+        shared.write_text(f"pdfmd-options: {{{key}: 4}}\n", encoding="utf-8")
+        folder.write_text(f"options: {{{key}: 3}}\n", encoding="utf-8")
+        self.put(f"{{{key}: 2}}")
+        with (mock.patch.dict(os.environ, self.env),
+              mock.patch("pdfmd_config.install_config_path", return_value=install),
+              mock.patch.object(pdfmd, "is_global_metadata", side_effect=lambda path: path == shared)):
+            for setting, layer, metadata in (
+                (2, self.source, [shared]), (3, folder, [shared]),
+                (4, shared, [shared]), (5, install, []), (6, self.config, []),
+            ):
+                with self.subTest(layer=layer), scope(), contextlib.redirect_stderr(io.StringIO()) as errors:
+                    self.assertIsNone(read_budget(prefix, self.source, metadata).read(payload))
+                    self.assertIn(f"{key} ({setting}", errors.getvalue())
+                    self.assertIn(f"set by {pdfmd.display_path(layer)}", errors.getvalue())
+                    self.assertIn(f"--read-cap {key}=COUNT", errors.getvalue())
+                    self.assertIn("--trust", errors.getvalue())
+                    self.assertIn("--setup", errors.getvalue())
+                if layer == self.source:
+                    self.put("{}")
+                elif layer == folder:
+                    folder.unlink()
+                    pdfmd.folder_walk.cache_clear()
+                elif layer == install:
+                    install.unlink()
+                    pdfmd.load_config.cache_clear()
+            self.put(f"{{{key}: 9}}")
+            with scope(), contextlib.redirect_stderr(io.StringIO()) as errors:
+                self.assertIsNone(read_budget(prefix, self.source).read(payload))
+                self.assertIn(f"set by {pdfmd.display_path(self.config)}", errors.getvalue())
+                self.assertIn(f"--read-cap {key}=COUNT", errors.getvalue())
+            self.trust()
+            with scope():
+                self.assertEqual(read_budget(prefix, self.source).read(payload), b"123456789")
+            outside.write_text(f"pdfmd-options: {{{key}: 1}}\n", encoding="utf-8")
+            with scope(), contextlib.redirect_stderr(io.StringIO()):
+                self.assertIsNone(read_budget(prefix, self.source, [outside]).read(payload))
+
+    def test_read_cap_cli_validates_the_six_named_counts(self):
+        from pdfmd_config.limits import READ_CAPS
+
+        args = [argument for prefix in READ_CAPS for unit in ("files", "bytes")
+                for argument in ("--read-cap", f"{prefix}-max-{unit}=1")]
+        done = self.command(*args, "--version")
+        self.assertEqual(done.returncode, 0, done.stderr)
+        for bad in ("unknown-max-bytes=2", "obsidian-vault-max-files", "obsidian-vault-max-files=-1"):
+            with self.subTest(bad=bad):
+                done = self.command("--read-cap", bad, "--version")
+                self.assertEqual(done.returncode, 2, done.stdout + done.stderr)
+                self.assertIn("--read-cap", done.stderr)
+
     def test_numeric_consumers_keep_the_lower_layer_for_invalid_values(self):
         from pdfmd_crop.build import draw_targets
         from pdfmd_filters import image_dpi_for

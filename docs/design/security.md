@@ -1,4 +1,5 @@
 # Design: trust and security (draft 1, public-safe body)
+True as of pdfmd 3.34.540 (2026-12-05, D228 optional read cap overrides).
 True as of pdfmd 3.34.538 (2026-12-05, Office profile validation).
 True as of pdfmd 3.34.533 (2026-12-05, D227 box span provenance).
 True as of pdfmd 3.34.532 (2026-12-05, D227 backup destinations).
@@ -168,11 +169,14 @@ D224 caps optional Lua warning attribution reads of Pandoc defaults with
 `pandoc-defaults-attribution-max-files` and `pandoc-defaults-attribution-max-bytes`.
 The optional reader visits local regular files only. Pandoc itself still
 handles its defaults. Obsidian's corresponding caps are in the
-[flavour design](flavour.md). Project values only tighten these ceilings.
+[flavour design](flavour.md). D228 keeps the smallest configured global
+cap. Project settings within a folder trusted for the document can raise
+the cap outside the agent profile. Other project settings can tighten it.
+The repeatable `--read-cap NAME=COUNT` overrides all file layers for one run.
 A project metadata switch can change what reaches the writer. The optional
-reads still apply any tighter cap from the configured global metadata file
-and emit `global-metadata-read-cap` once per source when the choice would
-otherwise have raised a cap.
+reader keeps any tighter cap from the configured global metadata file in
+the global layers. It emits `global-metadata-read-cap` once per source when
+that cap wins. Cap diagnostics identify the effective setting and its source.
 
 The agent profile ignores project tool pins even if they name a bare
 executable or the project would otherwise have permission. CLI pins remain available.

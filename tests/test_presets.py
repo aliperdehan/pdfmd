@@ -97,13 +97,18 @@ class Presets(unittest.TestCase):
         self.write("d.md", "---\npdfmd-options: {global-metadata: false, flavour: obsidian}\n---\n\n"
                    "[[linked#Results|Link one]], [[linked#^point|Link two]].\n")
         self.write("linked.md", "## Results\n\nA paragraph. ^point\n")
-        done = self.run_pdfmd("d.md", "-o", "out.html", "--json", config="options: {}\n")
+        done = self.run_pdfmd("d.md", "-o", "out.html", "--json", "--full-paths", config="options: {}\n")
         html = (self.doc / "out.html").read_text(encoding="utf-8")
         self.assertNotIn('href="linked.html#', html)
         self.assertEqual(html.count('href="linked.html"'), 2)
         self.assertNotIn("Default Author", html)
         self.assertIn('"global-metadata-read-cap"', done.stdout)
         self.assertEqual(done.stderr.count("keeps its tighter optional-read limits"), 1)
+        self.assertIn("set by " + str(self.home / "metadata.yaml"), done.stderr)
+        self.assertIn("--read-cap wikilink-heading-max-files=COUNT", done.stderr)
+        self.run_pdfmd("d.md", "-o", "out.html",
+                       "--read-cap", "wikilink-heading-max-files=1", "--read-cap", "wikilink-heading-max-bytes=1024")
+        self.assertIn('href="linked.html#results"', (self.doc / "out.html").read_text(encoding="utf-8"))
         self.run_pdfmd("d.md", "-o", "out.html", "--no-global-metadata")
         self.assertIn('href="linked.html#results"', (self.doc / "out.html").read_text(encoding="utf-8"))
 

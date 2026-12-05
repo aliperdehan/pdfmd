@@ -2246,14 +2246,22 @@ An out-of-range or non-finite limit emits `document-limit-invalid` and yields
 to a valid lower layer or the setting default.
 
 Three optional readers have a file-count limit and a byte limit per file.
-Each defaults to 64 distinct files and 1,048,576 bytes per file. Set them in
-`--setup` or the user config. Front matter, project metadata and folder
-settings can only tighten them, including in trusted folders. A zero file
-limit disables the optional reads. Switching off or replacing global metadata
-from a project still keeps any tighter limit from the configured global file.
-`global-metadata-read-cap` explains where to change it. On refusal
-`auxiliary-read-limit` names the setting to raise. A repeated read of an
-admitted path uses the same file slot and checks its size again.
+Each defaults to 64 distinct files and 1,048,576 bytes per file. The smallest
+configured value across the global layers wins. Set the caps in `--setup` or
+under `options:` in the user config. Front matter, project metadata and folder
+settings can tighten them. A settings file and document within the same
+folder trusted with `pdfmd --trust DIR` can also raise them. Under the agent
+profile, project settings can only tighten the caps.
+
+For one invocation, `--read-cap NAME=COUNT` sets any of the six caps below
+above all file settings. Repeat the flag to set several caps. The last value
+for a name wins. For example, `--read-cap obsidian-vault-max-files=128` raises
+the file count from its built-in default. A zero file limit disables that
+optional read. Switching off or replacing global metadata from a project
+keeps any tighter cap from the configured global file in the global layers.
+`global-metadata-read-cap` reports when that file sets the effective cap.
+`auxiliary-read-limit` identifies the layer and explains how to raise it.
+A repeated read of an admitted path uses the same file slot and checks its size again.
 
 | Settings | Scope and fallback |
 | --- | --- |

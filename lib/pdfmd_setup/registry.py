@@ -1046,7 +1046,8 @@ def _settings(choice, text, no_auto_kinds, setup_ui_choices, on_off) -> list[Set
                "A successful build used a fallback engine or substituted a font. Off by default. "
                "Per run: --exit-degraded / --no-exit-degraded.", "Checks and limits"),
         *(text(f"options.{prefix}-max-{unit}", f"Maximum {unit} for {label}",
-               "A non-negative integer. The byte limit applies to each file. Project settings can only tighten it.",
+               "A non-negative integer. The byte limit applies to each file. The lowest global value wins. "
+               "A trusted folder can raise its caps. Per run: --read-cap NAME=COUNT.",
                "Checks and limits", "config", "nonnegative")
           for prefix, label in READ_CAP_LABELS.items() for unit in READ_CAP_UNITS),
         text("options.max-asset-mb", "Warn about an image or data file over (MB)", "Before the build starts.",
