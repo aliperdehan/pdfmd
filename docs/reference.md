@@ -2270,6 +2270,9 @@ in the global config or `--setup`. The lowest configured value wins.
 Oversized files emit `auxiliary-read-limit` and invalid UTF-8 emits
 `document-limit-invalid`. The other cap layers still apply.
 `auxiliary-read-limit` identifies the layer and explains how to raise it.
+Pandoc's own `--read FORMAT` (the input format, like `--from`) is not an
+abbreviation of `--read-cap`: pdfmd names it, so `--read FORMAT` and
+`--read=FORMAT` reach Pandoc as written, as `--bibliography` does.
 A repeated read of an admitted path uses the same file slot and checks its size again.
 
 | Settings | Scope and fallback |

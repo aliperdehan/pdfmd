@@ -31,7 +31,7 @@ from pdfmd_base import RESULT_LISTENER, result_event
 from pdfmd_base import spelling
 
 
-PASS_THROUGH = ("--bibliography",)      # Pandoc's options that are a unique start of a pdfmd one (tests/test_bibliography_indent.py)
+PASS_THROUGH = ("--bibliography", "--read")      # Pandoc's options that are a unique start of a pdfmd one (tests/test_bibliography_indent.py)
 PERSONA_ALIASES = "long aliases from mdpdf, md2pdf and inkmd"
 
 
@@ -558,6 +558,9 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--bibliography", action=PassThrough, dest="pandoc_bibliography", metavar="FILE", default=argparse.SUPPRESS,
                         help="Pandoc's own option, passed to it as written (both `--bibliography FILE` and `--bibliography=FILE`); "
                              "pdfmd names it so that it is never read as a shortened --bibliography-indent")
+    parser.add_argument("--read", action=PassThrough, dest="pandoc_read", metavar="FORMAT", default=argparse.SUPPRESS,
+                        help="Pandoc's own option (the input format, like --from), passed to it as written (both `--read FORMAT` and "
+                             "`--read=FORMAT`); pdfmd names it so that it is never read as a shortened --read-cap")
     parser.add_argument("--pagecite", choices=("off", "auto", "style", "page", "drop", "bare", "full"), default=None, metavar="MODE",
                         help="bare [p. 5] after a citation: off (default), auto (CSL chooses), style (real citation), "
                              "page (pages in the style’s brackets), drop; bare/full mean page/style. "

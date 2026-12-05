@@ -1,5 +1,20 @@
 # Changelog — pdfmd.py
 
+## v3.34.548 — 2026-12-06
+
+Pre-edit state: commit `8b06b839`. The full suite after the 3.34.539-547 batch found one
+failure: `--read-cap` (3.34.540) made argparse take Pandoc's `--read FORMAT` for an abbreviation
+of it, so a build that passed `--read` to Pandoc stopped or swallowed the option. `--read` joins
+`PASS_THROUGH` (DECISION 82) like `--bibliography`; `--read-cap` stays pdfmd's own. The test
+`test_a_pandoc_option_that_starts_a_pdfmd_one_is_a_pass_through` failed before and passes; a new
+test covers both spellings (`--read markdown`, `--read=gfm`) beside `--read-cap`. The 3.34.540
+batch gate ran only the touched modules, which is why this reached the full suite.
+`--read` is registered like `--bibliography` (help topic, `--setup` inventory as omitted, a
+sentence in docs/reference.md; the generated pages regenerate). Before: `pdfmd t.md -o t.html
+--read markdown` stopped with "argument --read-cap: expected an optional read cap"; after, it
+builds, and `--read=markdown --read-cap NAME=COUNT` together build too. Both Pandoc options
+were tried on the real build; 232 tests in the nine related modules passed.
+
 ## v3.34.547b — 2026-12-05
 
 Pre-edit state: commit `990d6ad4`. Regenerate `docs/generated/*.md` after the

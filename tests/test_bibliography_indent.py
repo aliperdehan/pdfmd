@@ -161,6 +161,14 @@ class NoAbbreviation(unittest.TestCase):
         with self.assertRaises(SystemExit), contextlib.redirect_stderr(io.StringIO()):
             pdfmd.build_parser().parse_known_args(["--bib", "a.bib"])           # two options start so: ambiguous
 
+    def test_pandocs_read_option_is_not_taken_for_the_read_cap(self):
+        """`--read-cap` (3.34.540) made argparse read Pandoc's `--read FORMAT` as an abbreviation of it (a build that
+        worked stopped); `--read` is a pass-through, and `--read-cap` stays pdfmd's own."""
+        named, pandoc = pdfmd.build_parser().parse_known_args(["d.md", "--read", "markdown", "--read-cap", "pandoc-defaults-attribution-max-files=3",
+                                                                "--read=gfm"])
+        self.assertEqual(pandoc, ["--read", "markdown", "--read=gfm"])
+        self.assertEqual(named.read_cap, [("pandoc-defaults-attribution-max-files", 3)])
+
 
 @unittest.skipUnless(PANDOC, "needs Pandoc")
 class Filter(unittest.TestCase):
