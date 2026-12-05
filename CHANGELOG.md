@@ -1,5 +1,14 @@
 # Changelog — pdfmd.py
 
+## v3.34.554 — 2026-12-06
+
+Pre-edit state: commit `42cf5b21`. The rst image pre-pass left a deeper continuation
+of `:alt:` in the Markdown body. It now joins adjacent, further-indented lines into
+the image alt text. It retains a blank or a return to the option's indentation as
+the end of the value, preserving following prose and other fields. Regressions
+cover the HTML writer against Pandoc's rst reader and nested quotes with CRLF in
+both build and check modes.
+
 ## v3.34.553 — 2026-12-06
 
 Pre-edit state: commit `12f027b6`. [kits] Unrelated Pandoc pass-through options such as

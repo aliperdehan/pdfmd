@@ -172,6 +172,17 @@ class RstSyntax(unittest.TestCase):
         self.assertIn("![Label](<pixel.png>)\r\n", lowered)
         self.assertIn("\r\n\tFollowing prose.\r\n\r\nPublic.\r\n", lowered)
 
+    def test_image_alt_accepts_deeper_continuations_in_a_nested_quote(self):
+        from pdfmd_rst import convert
+
+        text = ("> > .. image:: pixel.png\r\n> >   :alt: First line\r\n"
+                "> >     second line.\r\n> >   Following prose.\r\n")
+        for mode in ("pandoc", "check"):
+            with self.subTest(mode=mode):
+                lowered = convert(text, mode)
+                self.assertIn("> > ![First line second line.](<pixel.png>)\r\n", lowered)
+                self.assertIn("> >   Following prose.\r\n", lowered)
+
     def test_empty_math_role_is_literal(self):
         from pdfmd_rst import convert
 
@@ -315,6 +326,18 @@ class RstWriters(unittest.TestCase):
             with zipfile.ZipFile(result) as archive:
                 return archive.read("word/document.xml").decode("utf-8"), done
         return result.read_text(encoding="utf-8"), done
+
+    def test_continued_alt_text_agrees_with_pandocs_rst_reader(self):
+        import shutil
+
+        source = ".. image:: pixel.png\n   :alt: First line\n      second line.\n\nFollowing.\n"
+        rst = subprocess.run([shutil.which("pandoc"), "-f", "rst", "-t", "native"], input=source,
+                             capture_output=True, encoding="utf-8", check=True, timeout=30)
+        self.assertIn(r'Str "First line\nsecond line."', rst.stdout)
+        self.source.write_text(source, encoding="utf-8")
+        html, _ = self.build("html", "--rst-constructs")
+        self.assertIn('alt="First line second line."', html)
+        self.assertIn("<p>Following.</p>", html)
 
     def test_all_directives_and_roles_in_writers(self):
         self.source.write_bytes(CORPUS.replace("\n", "\r\n").encode("utf-8"))

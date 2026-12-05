@@ -139,13 +139,19 @@ def _extent(lines, start, containers):
     return end, contents[:end - start]
 
 
-def _options(body):
+def _options(body, *, image=False):
     """Take the option field list from the beginning of the directive body."""
     start = next((i for i, line in enumerate(body) if line.strip()), len(body))
     options = {}
     while start < len(body) and (match := OPTION.fullmatch(body[start])):
-        options[match[1].casefold()] = match[2] or ""
+        key = match[1].casefold()
+        value = [match[2]] if match[2] else []
         start += 1
+        if image and key == "alt":
+            while start < len(body) and body[start].strip() and body[start][0] in " \t":
+                value.append(body[start].strip())
+                start += 1
+        options[key] = " ".join(value)
     rest = body[start:]
     return options, rest
 
@@ -158,7 +164,7 @@ def _render(kind, argument, body, notes):
     if kind == "math":
         start = next(i for i, line in enumerate(body) if line.strip())
         return ["$$", *body[start:], "$$"]
-    options, body = _options(body)
+    options, body = _options(body, image=kind == "image")
     if kind == "image":
         alt = re.sub(r"([\\\[\]])", r"\\\1", options.get("alt", ""))
         url = quote(argument, safe="/:?&=%#@+;,~!$'*-._")
@@ -244,7 +250,7 @@ def _blocks(text, mode, notes, reader, extensions, image_allowed):
             result.append(line)
             continue
         if kind == "image":
-            _, following = _options(body)
+            _, following = _options(body, image=True)
             end -= len(following)
         prefix = line[:opening]
         # Subsequent lines retain the surrounding quote and list, including

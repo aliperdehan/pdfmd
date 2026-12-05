@@ -1845,7 +1845,9 @@ a nonblank line with less indentation ends the body. Admonitions support
 `attention`, `error` and `seealso`, using the same callouts as Obsidian.
 `math` makes a display formula. `code-block` and `code` take a language and an
 indented body and issue a note for ignored options such as `:linenos:`.
-`image` takes a path and accepts `:alt:`. The indented option lines are
+`image` takes a path and accepts `:alt:`, with adjacent, deeper-indented continuation
+lines joined with spaces. A blank line or a return to the option's indentation
+ends the alt value. The indented option lines are
 consumed and the following prose is kept. Local rst images use the
 writer's search order, with explicit `--resource-path` entries before the
 automatic document and metadata folders. The first

@@ -1,4 +1,5 @@
 # Design: flavours and extra syntax (draft 1, public-safe body)
+True as of pdfmd 3.34.554 (2026-12-06; rst image alt continuations).
 True as of pdfmd 3.34.544 (2026-12-05, vault containment diagnostics).
 True as of pdfmd 3.34.542 (2026-12-05, explicit rst image resource roots).
 True as of pdfmd 3.34.540 (2026-12-05, D228 optional read cap overrides).
@@ -174,7 +175,7 @@ No precedence policy exists for "all dialects at once"; every collision above is
 ## 7. Open work and decisions pending (kept OUT of "Current truth")
 Open work (TODO.md, "Obsidian flavour" and related): inter-note links, properties, community-plugin report, Obsidian plugin; other flavours one at a time; double/dashed underline spans then shorthands; the Typst-route inline-maths WARNs; `strip-comments` and `show-comments` coverage of the new Obsidian forms [unverified].
 Decisions pending (question / options / recommendation / what it blocks):
-1. rst toggler (D207 #34, audit I3 #5): stage 1 ships with `--rst-constructs`, `pdfmd-options.rst-constructs` and a setup row. The Markdown pre-pass reuses the existing callout Div and source masks. Every preset defaults off and the native tier leaves rst literal. Non-leading Pandoc YAML and blank-terminated GFM divs are protected. An image consumes its options and leaves the following prose in place. Local
+1. rst toggler (D207 #34, audit I3 #5): stage 1 ships with `--rst-constructs`, `pdfmd-options.rst-constructs` and a setup row. The Markdown pre-pass reuses the existing callout Div and source masks. Every preset defaults off and the native tier leaves rst literal. Non-leading Pandoc YAML and blank-terminated GFM divs are protected. An image consumes its options, including adjacent deeper continuations of `:alt:`, and leaves the following prose in place. Local
    image targets resolve within the writer's resource folders. Later
    `--resource-path` flags take precedence over earlier flags and automatic roots.
    The first existing candidate in the writer's resource order determines containment.
