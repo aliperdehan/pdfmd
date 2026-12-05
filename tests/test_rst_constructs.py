@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import base64
 import os
 import struct
 import subprocess
@@ -250,6 +251,29 @@ class RstSyntax(unittest.TestCase):
             with patch.dict(os.environ, {"PDFMD_FIGURE_REPORT": str(root / "figures.json")}):
                 self.assertEqual(pdfmd.rst_source(url, document), url)
 
+    def test_image_path_check_uses_the_first_existing_resource(self):
+        with tempfile.TemporaryDirectory() as scratch:
+            root = Path(scratch).resolve()
+            project = root / "project"
+            notes = project / "notes"
+            notes.mkdir(parents=True)
+            assets = project / "images"
+            assets.mkdir()
+            document = notes / "source.md"
+            document.write_text("---\npdfmd-options: {rst-constructs: true}\n---\n", encoding="utf-8")
+            metadata = project / "shared.yaml"
+            metadata.write_text("title: Shared\n", encoding="utf-8")
+            (assets / "logo.png").write_bytes(pixel())
+            (root / "outside.png").write_bytes(pixel())
+            for mode in ("pandoc", "check"):
+                for target in ("../images/logo.png", "images/logo.png", "../images/missing.png"):
+                    with self.subTest(mode=mode, target=target):
+                        self.assertIn("![", pdfmd.rst_source(f".. image:: {target}\n", document, [metadata], mode))
+                for target in ("../../outside.png", "../im%5Cages/logo.png", "../images/l%00ogo.png",
+                               "//example.invalid/image.png"):
+                    text = f".. image:: {target}\n"
+                    self.assertEqual(pdfmd.rst_source(text, document, [metadata], mode), text)
+
     def test_native_leaves_directives_literal(self):
         with tempfile.TemporaryDirectory() as scratch:
             path = Path(scratch) / "source.md"
@@ -259,13 +283,13 @@ class RstSyntax(unittest.TestCase):
             self.assertIn(".. note::", source.text)
 
 
-def pixel():
+def pixel(colour=b"\xff\x00\x00"):
     def chunk(tag, content):
         return (struct.pack(">I", len(content)) + tag + content
                 + struct.pack(">I", zlib.crc32(tag + content)))
 
     return (b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", 1, 1, 8, 2, 0, 0, 0))
-            + chunk(b"IDAT", zlib.compress(b"\x00\xff\x00\x00")) + chunk(b"IEND", b""))
+            + chunk(b"IDAT", zlib.compress(b"\x00" + colour)) + chunk(b"IEND", b""))
 
 
 @needs_pandoc(3, 1, 3)
@@ -335,6 +359,26 @@ class RstWriters(unittest.TestCase):
         checked = self.run_pdfmd("--check", "--check-ignore", "figure-too-tall", "--rst-constructs")
         self.assertEqual(checked.returncode, 0, checked.stdout + checked.stderr)
         self.assertNotIn("missing.png", checked.stdout)
+
+    def test_embedded_image_uses_the_document_root_before_metadata_root(self):
+        notes = self.folder / "notes"
+        notes.mkdir()
+        source = notes / "d.md"
+        metadata = self.folder / "linked.yaml"
+        metadata.write_text("title: Shared\n", encoding="utf-8")
+        images = self.folder / "images"
+        images.mkdir()
+        logo = pixel()
+        (images / "logo.png").write_bytes(logo)
+        (images / "only.png").write_bytes(logo)
+        (notes / "images").mkdir()
+        (notes / "images" / "both.png").write_bytes(logo)
+        (images / "both.png").write_bytes(pixel(b"\x00\x00\xff"))
+        source.write_text(".. image:: ../images/logo.png\n\n.. image:: images/only.png\n\n.. image:: images/both.png\n",
+                          encoding="utf-8")
+        html, _ = self.build("html", "--rst-constructs", "--from", "markdown", "--metadata-file", str(metadata),
+                             "--standalone", "--embed-resources", sources=[source])
+        self.assertEqual(html.count("data:image/png;base64," + base64.b64encode(logo).decode("ascii")), 3)
 
     def test_reports_read_an_opted_in_later_chapter(self):
         second = self.folder / "second.md"

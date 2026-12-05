@@ -1,5 +1,13 @@
 # Changelog — pdfmd.py
 
+## v3.34.537 — 2026-12-05
+
+Pre-edit state: commit `e7f1fae8`. Resolve rst images in the writer's resource order.
+A mixed-root lookup could reject a contained file because the same spelling escaped
+from another root. The first existing candidate now determines containment. A missing
+target with a contained candidate can reach the ordinary figure check. Source probes
+and embedded HTML cover the document root, a metadata-only image and search order.
+
 ## v3.34.536 — 2026-12-05
 
 Pre-edit state: commit `c5b26992`. [tables] Detect underscore-delimited bold captions

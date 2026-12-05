@@ -1,4 +1,5 @@
 # Design: flavours and extra syntax (draft 1, public-safe body)
+True as of pdfmd 3.34.537 (2026-12-05, rst image resource order).
 True as of pdfmd 3.34.531 (2026-12-05, D227 Obsidian read budgets).
 True as of pdfmd 3.34.530 (2026-12-05, D224 Obsidian read budgets).
 True as of pdfmd 3.34.528 (2026-12-05, D224 rst reader and resource rules).
@@ -168,6 +169,8 @@ Open work (TODO.md, "Obsidian flavour" and related): inter-note links, propertie
 Decisions pending (question / options / recommendation / what it blocks):
 1. rst toggler (D207 #34, audit I3 #5): stage 1 ships with `--rst-constructs`, `pdfmd-options.rst-constructs` and a setup row. The Markdown pre-pass reuses the existing callout Div and source masks. Every preset defaults off and the native tier leaves rst literal. Non-leading Pandoc YAML and blank-terminated GFM divs are protected. An image consumes its options and leaves the following prose in place. Local
    image targets stay within the normal document and metadata resource folders.
+   The first existing candidate in the writer's resource order determines containment.
+   A missing image can proceed to the ordinary figure check when a candidate is contained.
    Figure checks only use local rst images. Reader extensions explicitly disabled
    with `--from` leave dependent rst forms literal. Maths roles in pipe cells
    still convert. Stages 2+ would consider field lists, rst setext levels (`Title` + `====`), grid and simple tables, and resolving `:ref:`. Preset defaults remain open.

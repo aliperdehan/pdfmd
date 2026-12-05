@@ -70,13 +70,23 @@ def _image_policy(document, metadata, mode):
             name = unquote(re.split(r"[?#]", argument, maxsplit=1)[0])
             # Backslashes and network-path references have different meanings
             # in the local filesystem and in Pandoc's URI handling.
-            if not name or "\\" in name or name.startswith("//") or any(ord(char) < 32 for char in name):
+            if not name or "\\" in name or name.startswith("//") or any(
+                    ord(char) < 32 or 127 <= ord(char) < 160 for char in name):
                 return False
             path = Path(name)
             if uri.scheme and not path.is_absolute():
                 return not check and uri.scheme in ("http", "https") and bool(uri.netloc)
-            return all(any(target.is_relative_to(root) for root in roots)
-                       for target in {(root / path).resolve() for root in roots})
+            contained = False
+            for root in roots:
+                try:
+                    target = (root / path).resolve()
+                    inside = any(target.is_relative_to(allowed_root) for allowed_root in roots)
+                    if target.is_file():
+                        return inside
+                    contained |= inside
+                except (OSError, RuntimeError):
+                    continue
+            return contained
         except (OSError, RuntimeError, ValueError):
             return False
 
