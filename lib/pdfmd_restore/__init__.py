@@ -267,6 +267,7 @@ def read_source_manifest(pdf_path, attachments):
             if key in manifest:
                 allow_none = key in ("sha256", "front_matter_text")
                 require(isinstance(manifest[key], str) or (allow_none and manifest[key] is None), key)
+        suspect_pictures = []
         for key in ("layout", "chunks", "images", "extras"):
             entries = manifest.get(key)
             if entries is None:
@@ -289,6 +290,9 @@ def read_source_manifest(pdf_path, attachments):
                     for dimension in ("width", "height"):
                         size = picture.get(dimension)
                         require(type(size) is int or (type(size) is float and math.isfinite(size)), "image pdf")
+                    has_digest = re.fullmatch(r"[0-9a-f]{64}", picture["sha256"]) is not None
+                    if not has_digest or picture["width"] < 0 or picture["height"] < 0:
+                        suspect_pictures.append((entry, has_digest))
         for key in ("bibliography", "csl_left", "data_files", "chain"):
             items = manifest.get(key)
             if items is not None:
@@ -316,6 +320,13 @@ def read_source_manifest(pdf_path, attachments):
                         and isinstance(kit.get("carried", []), (list, type(None))) for kit in kits), "kit entry")
         if isinstance(stripped := manifest.get("comments_stripped"), list):
             require(all(isinstance(kind, str) for kind in stripped), "stripped comment kinds")
+        for entry, has_digest in suspect_pictures:
+            if not has_digest:
+                del entry["pdf"]
+            action = "will try the recorded digest" if has_digest else "skipped extraction"
+            emit("warning", "restore-picture-invalid",
+                 f"WARN  {entry['path']}: invalid PDF picture record; {action}.",
+                 file=sys.stderr, source=pdf_path)
         return manifest
     except (KeyError, ValueError, UnicodeError, RecursionError) as error:
         emit("error", "restore-manifest-invalid",

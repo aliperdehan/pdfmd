@@ -1265,7 +1265,10 @@ missing or inaccurate size information can still be decoded by pypdf before its
 actual size is checked. Use `--restore` on PDFs you made yourself. Restore checks chunk padding before allocating it and
 counts the total restored files, including the source and each `also:` output,
 before writing to the destination. A malformed source
-manifest is reported as `restore-manifest-invalid`. It checks each
+manifest is reported as `restore-manifest-invalid`. For a picture with an
+invalid digest, `restore-picture-invalid` reports that extraction was skipped.
+Negative picture dimensions give the same warning and retain the digest-based
+fallback. Restore checks each
 hash and refuses to overwrite an existing file. With it a restored
 folder builds the same PDF text as the original (checked on a parts report).
 (v3.22.5) A stored text file is read in turn for the files it points at (a

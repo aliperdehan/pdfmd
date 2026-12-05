@@ -134,6 +134,16 @@ class Format(unittest.TestCase):
                 self.assertIn("invalid source manifest (invalid image pdf)", errors.getvalue())
                 self.assertFalse((self.root / "invalid").exists())
 
+    def test_a_picture_without_a_digest_does_not_trigger_pdf_extraction(self):
+        record = {"kind": "image", "sha256": "", "width": -1, "height": -2}
+        manifest = {**self.manifest, "images": [{"path": "a.svg", "pdf": record}]}
+        with mock.patch("pdfmd_pdfimages.pdf_pictures") as pictures, \
+                contextlib.redirect_stderr(io.StringIO()) as errors:
+            self.assertEqual(self.restore(manifest, "restored"), 0)
+        pictures.assert_not_called()
+        self.assertIn("a.svg: invalid PDF picture record", errors.getvalue())
+        self.assertIn("Text.", (self.root / "restored" / "doc.md").read_text(encoding="utf-8"))
+
     def test_embedded_binary_is_capped_before_scratch_and_restores_its_alias(self):
         payload = b"\xff\x00" * 256
         block = pdfmd.render_embedded_file("data.bin", "data.bin", payload)

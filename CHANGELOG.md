@@ -1,5 +1,15 @@
 # Changelog — pdfmd.py
 
+## v3.34.549 — 2026-12-06
+
+Pre-edit state: commit `49f4b186`. Restore could scan all PDF pictures for a manifest entry
+whose digest could never match, such as an empty digest with negative dimensions. It now
+warns with `restore-picture-invalid` and keeps that entry as a recorded file without opening
+the PDF for it. A valid digest still works with negative dimensions as a legacy fallback.
+The attachment-format regression failed on the PDF picture scan before the fix and passes
+afterwards. An undeclared stream still reaches pypdf's decoder before the decoded size is
+known; a decoder-level budget remains deferred by D224.
+
 ## v3.34.548 — 2026-12-06
 
 Pre-edit state: commit `8b06b839`. The full suite after the 3.34.539-547 batch found one

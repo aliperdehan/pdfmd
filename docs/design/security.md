@@ -1,4 +1,5 @@
 # Design: trust and security (draft 1, public-safe body)
+True as of pdfmd 3.34.549 (2026-12-06, invalid PDF picture records).
 True as of pdfmd 3.34.544 (2026-12-05, bounded retained global metadata).
 True as of pdfmd 3.34.543 (2026-12-05, direct Office profile selection).
 True as of pdfmd 3.34.541 (2026-12-05, backup snapshot fallback).
@@ -107,6 +108,8 @@ yourself. D224 parks a decoder-level budget. The unpack and output plans
 include each additional destination named by `also:`. Restoring a binary
 block preserves its bytes and aliases. Restore validates source manifest
 fields, including PDF image records, and checks padding before expanding chunks.
+A picture with an invalid digest stays recorded but cannot trigger extraction.
+Negative dimensions warn and keep the digest-based fallback.
 Project bundle collection checks where file links resolve before reading them.
 Its graphic check covers extensionless, starred and space-separated LaTeX
 references surfaced by the generic scan. Graphics must resolve inside the
