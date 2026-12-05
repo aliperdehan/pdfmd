@@ -2801,7 +2801,9 @@ In a build, `table-ascii` controls the original box's structure even when `cell-
 `--fix-tables` uses `table-ascii` and saves a pipe table with regular `<<` tags for a spanning title.
 Those saved tags follow the ordinary `cell-align` setting on subsequent builds.
 Pasted internal box carriers stay visible as text and emit
-`box-carrier-ignored`. Use the public cell tags for spans in a pipe table.
+`box-carrier-ignored`, including inside raw HTML blocks. The imported
+carriers preserve Pandoc's natural-width decision at the effective `--columns`.
+Use the public cell tags for spans in a pipe table.
 
 The same setting covers loose ASCII borders, psql and MySQL output, Org tables, and equal-length
 `|` rows with outer bars and a missing separator. With `#+CAPTION:` and `#+NAME: tbl:id` above an

@@ -1,5 +1,15 @@
 # Changelog — pdfmd.py
 
+## v3.34.545 — 2026-12-05
+
+Pre-edit state: commit `81701317`. [tables] Check pasted box carriers in raw HTML
+blocks as well as inline tags. The filter reports one note and escapes the carrier
+while preserving the HTML around it. Use the effective Pandoc column limit when
+correcting widths introduced by imported spans. Detect pasted carriers during
+the existing tag scan to avoid a second source read. Also preserve the cap
+diagnostic's setting-name wording and config fallback when warning attribution
+runs without a document context, as covered by the existing full modules.
+
 ## v3.34.544 — 2026-12-05
 
 Pre-edit state: commit `a406660e`. Name refused Obsidian vault settings and

@@ -198,7 +198,7 @@ def weasyprint_math_args(engine: str, pandoc_options: list[str], body_font: str 
 
 
 def ascii_table_transform(md_path: Path, metadata_files: list[Path], parts: list[Path], named_reader=None,
-                          *, reader: str | None = None) -> "Callable[..., str] | None":
+                          *, reader: str | None = None, columns: int | None = None) -> "Callable[..., str] | None":
     """The ``transform`` of scaffold_inputs() that repairs the ASCII tables of a part (the document's own setting), or None."""
     if not parts:
         return None
@@ -211,7 +211,8 @@ def ascii_table_transform(md_path: Path, metadata_files: list[Path], parts: list
         if "\\[" in text:
             text = core.deferred("pdfmd_excerpts.pagecite", "protect_escapes")(text, md_path, metadata_files)
         if mode != "off":
-            text = core.repair_ascii_text(text, mode, core.display_path(part), reader=reader, line_shifts=line_shifts)
+            text = core.repair_ascii_text(text, mode, core.display_path(part), reader=reader,
+                                          line_shifts=line_shifts, columns=columns)
         return core.cell_tags_text(text, md_path, metadata_files, core.display_path(part), reader=reader)
     return transform
 

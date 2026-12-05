@@ -690,26 +690,29 @@ def tabularray_available() -> bool:
     return bool(found.strip())
 
 
-def cell_tag_counts(sources: Path | list[Path], metadata_files: list[Path], *, reader: str | None = None) -> tuple[int, int]:
-    """(cells with a tag or tables with settings, those LaTeX draws only with tabularray: a vertical alignment, a width, a height) in the
-    pipe tables of the sources; (0, 0) when `cell-align` is off."""
+def cell_tag_counts(sources: Path | list[Path], metadata_files: list[Path], *,
+                    reader: str | None = None) -> tuple[int, int, bool]:
+    """Count tagged cells and tabularray features, and detect any pasted box carrier."""
     files = sources if isinstance(sources, list) else [sources]
     if not files:
-        return 0, 0
+        return 0, 0, False
     try:
         from pdfmd_tables.ascii import repair_ascii_tables
-        from pdfmd_tables.celltags import normalise
+        from pdfmd_tables.celltags import BOX_CARRIER, normalise
         from pdfmd_tables.prepass import table_colons, table_repair, table_source
     except ImportError:
-        return 0, 0
+        return 0, 0, False
     tags_on = cell_align_on(files[0], metadata_files)
     kinds = cell_tag_kinds(files[0], metadata_files) if tags_on else ()
     mode = table_repair(files[0], metadata_files) if tags_on else "pandoc"
     colons = table_colons(files[0], metadata_files) if tags_on else None
     ascii_mode = table_ascii_mode(files[0], metadata_files)
     tagged = vertical = 0
+    carrier = False
     for file in files:
-        text = core.EMBED_BLOCK_RE.sub("", core.read_text_best_effort(file))
+        original = core.read_text_best_effort(file)
+        carrier = carrier or BOX_CARRIER.search(original) is not None
+        text = core.EMBED_BLOCK_RE.sub("", original)
         has_tags = tags_on and "|" in text and re.search(r"[<>&{«]|\^\^|vv", text, re.I)
         if has_tags:
             text = table_source(text, "", colons=colons, reader=reader, repair=mode, report=False)
@@ -720,23 +723,24 @@ def cell_tag_counts(sources: Path | list[Path], metadata_files: list[Path], *, r
             result = normalise(text, kinds, reader=reader)
             tagged += result.cells
             vertical += result.tblr
-    return tagged, vertical
+    return tagged, vertical, carrier
 
 
 TABLAY_NOTED: set[str] = set()
 
 
 def cellalign_args(sources: Path | list[Path], metadata_files: list[Path], *, reader: str | None = None) -> list[str]:
-    """``--lua-filter cellalign.lua`` for a document with a cell tag in a pipe table, unless `cell-align` is off. Vertical
+    """Load the filter for cell tags, defaults and imported box spans. With `cell-align` off, it
+    still handles imported spans and reports pasted internal carriers, leaving public tags literal. Vertical
     alignment is drawn in LaTeX with tabularray; without it the filter is told (`-M pdfmd-tblr=off`) and says so once."""
-    from .celltags import BOX_CARRIER, box_span_token
+    from .celltags import box_span_token
 
     files = sources if isinstance(sources, list) else [sources]
-    tagged, vertical = cell_tag_counts(files, metadata_files, reader=reader)
+    tagged, vertical, carrier = cell_tag_counts(files, metadata_files, reader=reader)
     tags_on = files and cell_align_on(files[0], metadata_files)
     defaults = table_defaults(files[0], metadata_files) if tags_on else {}
     token = box_span_token()
-    if not (tagged or defaults or token or any(BOX_CARRIER.search(core.read_text_best_effort(file)) for file in files)):
+    if not (tagged or defaults or token or carrier):
         return []
     try:
         import pdfmd_lua
@@ -768,7 +772,7 @@ def tblr_header_args(sources: Path | list[Path], metadata_files: list[Path], *, 
     """`--include-in-header` with tabularray for a LaTeX build of a document with a vertical alignment in a cell, or [] (a filter's
     `header-includes` is dropped by every header file of pdfmd's, so the package goes in a file of its own)."""
     files = sources if isinstance(sources, list) else [sources]
-    _, vertical = cell_tag_counts(files, metadata_files, reader=reader)
+    _, vertical, _ = cell_tag_counts(files, metadata_files, reader=reader)
     if files and cell_align_on(files[0], metadata_files) and "v" in table_defaults(files[0], metadata_files):
         vertical += 1
     if not vertical or not core.tabularray_available():
@@ -860,7 +864,8 @@ def table_ascii_mode(md_path: Path, metadata_files: list[Path]) -> str:
 
 
 def repair_ascii_text(text: str, mode: str, label: str, *, reader: str | None = None, source=None,
-                      line_shifts: list[tuple[int, int]] | None = None, boxes_only: bool = False) -> str:
+                      line_shifts: list[tuple[int, int]] | None = None, boxes_only: bool = False,
+                      columns: int | None = None) -> str:
     """``text`` with its ASCII tables turned into pipe tables (mode `repair`), or unchanged with a NOTE for each (`note`);
     ``label`` names the file in the messages. Nothing to say, and nothing done, when there is no such table."""
     if mode == "off":
@@ -870,7 +875,7 @@ def repair_ascii_text(text: str, mode: str, label: str, *, reader: str | None = 
     except ImportError:
         return text
     fixed, repairs = repair_ascii_tables(text, reader=reader, line_shifts=line_shifts if mode == "repair" else None,
-                                         canonical_spans=not boxes_only, boxes_only=boxes_only)
+                                         canonical_spans=not boxes_only, boxes_only=boxes_only, columns=columns)
     for repair in repairs:
         if repair.kind == "extras":          # a pipe table that was fine: only the `#+` lines around it were dealt with
             if mode != "note":

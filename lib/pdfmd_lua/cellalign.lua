@@ -54,15 +54,30 @@ local function box_carrier(body)
   return body and (body:match("%sbox=([^%s]+)%s*$") or body:match("%s(box)%s*$"))
 end
 
-local function authored_box_carrier(inline)
-  if not inline.format:match("^html") then return nil end
-  local marker = box_carrier(inline.text:match("^<pc([^>]*)>$"))
-  if not marker or marker == BOX_TOKEN then return nil end
+local function authored_box_carrier(tag)
+  local marker = box_carrier(tag:match("^<pc(%s[^>]*)>$"))
+  if not marker or marker == BOX_TOKEN then return false end
   if not box_carrier_noted then
     box_carrier_noted = true
     io.stderr:write("[pdfmd-lua:cellalign.lua] NOTE  box-carrier-ignored: ignored an internal box span in the source; use public cell tags with cell-align on.\n")
   end
-  return pandoc.Str(inline.text)
+  return true
+end
+
+local function authored_box_inline(inline)
+  if inline.format:match("^html") and authored_box_carrier(inline.text) then
+    return pandoc.Str(inline.text)
+  end
+end
+
+local function authored_box_block(block)
+  if not block.format:match("^html") then return nil end
+  block.text = block.text:gsub("<pc%s[^>]*>", function(tag)
+    if authored_box_carrier(tag) then
+      return (tag:gsub("&", "&amp;"):gsub("<", "&lt;"):gsub(">", "&gt;"))
+    end
+  end)
+  return block
 end
 
 -- the words of a `<pc ...>` raw tag, or an old `<l>`, `<c>`, `<r>`: {colspan, rowspan, halign, valign, covered}
@@ -795,7 +810,7 @@ local function handle_table(tbl)
 end
 
 return {
-  {RawInline = authored_box_carrier},
+  {RawInline = authored_box_inline, RawBlock = authored_box_block},
   {
     Pandoc = function(doc)
       local function setting(name)

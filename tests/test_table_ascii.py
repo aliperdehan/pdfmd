@@ -557,6 +557,38 @@ class Build(unittest.TestCase):
         self.assertIn('"box-carrier-ignored"', done.stdout)
         self.assertEqual(done.stderr.count("box-carrier-ignored"), 1)
 
+    def test_fenced_raw_html_box_carriers_stay_visible_with_cell_align_off(self):
+        source = self.root / "notebook.md"
+        source.write_text("---\npdfmd-options: {cell-align: off}\n---\n\n"
+                          "```{=html}\n<div><pc c2 box> Pasted</div>\n"
+                          "<div><pc xl box=deadbeef> Also pasted</div>\n```\n", encoding="utf-8")
+        done = subprocess.run(
+            [sys.executable, str(ROOT / "scripts" / "pdfmd"), source.name, "--from", "markdown", "--to", "html",
+             "--no-stamp", "--no-backup", "-o", "out.html"],
+            cwd=self.root, capture_output=True, encoding="utf-8",
+        )
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        html = (self.root / "out.html").read_text(encoding="utf-8")
+        self.assertIn("<div>&lt;pc c2 box&gt; Pasted</div>", html)
+        self.assertIn("<div>&lt;pc xl box=deadbeef&gt; Also pasted</div>", html)
+        self.assertEqual(done.stderr.count("box-carrier-ignored"), 1, done.stderr)
+
+    def test_imported_box_widths_follow_pandoc_columns(self):
+        source = self.root / "notebook.md"
+        source.write_text(NOTEBOOK, encoding="utf-8")
+        for columns, widths in ((24, True), (120, False)):
+            with self.subTest(columns=columns):
+                done = subprocess.run(
+                    [sys.executable, str(ROOT / "scripts" / "pdfmd"), source.name, "--from", "markdown",
+                     "--to", "html", "--columns", str(columns), "--no-auto", "tablewidth",
+                     "--no-stamp", "--no-backup", "--rewrite", "-o", "out.html"],
+                    cwd=self.root, capture_output=True, encoding="utf-8",
+                )
+                self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+                html = (self.root / "out.html").read_text(encoding="utf-8")
+                self.assertIn('colspan="2"', html)
+                self.assertEqual("<colgroup>" in html, widths, html)
+
     def test_a_saved_box_table_keeps_its_list_and_can_be_built_again(self):
         document = self.root / "notebook.md"
         document.write_text("- " + NOTEBOOK_FLAT + "\n", encoding="utf-8")

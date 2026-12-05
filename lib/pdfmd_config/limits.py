@@ -379,7 +379,7 @@ def cli_read_cap(text: str) -> tuple[str, int]:
 def read_cap_advice(name, document, source):
     from . import ISOLATED
 
-    advice = f"Raise with `--read-cap {name}=COUNT`."
+    advice = f"Raise {name} with `--read-cap {name}=COUNT`."
     if not ISOLATED.get():
         advice += f" Edit `{name}` in the settings file or use `--setup` for the user config."
         if document is not None:
@@ -477,6 +477,7 @@ def _read_caps(prefix, document, metadata):
     retained, retained_options = None, None
     if document is None:
         layers = [(kind, path, options, True) for kind, path, options in global_option_layers()]
+        layers.append(("config", core.config_path(), core.config_options(), True))
     else:
         layers = option_layers(document, metadata)
         try:

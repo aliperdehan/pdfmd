@@ -57,7 +57,7 @@ from .prepass import grid_lines, pipe_blocks, pipe_contexts
 KINDS = ("angle", "amp", "brace", "guillemet")
 DEFAULT_KINDS = ("angle", "amp")
 TAG = "pc"
-BOX_CARRIER = re.compile(r"<pc\s[^>\n]*\bbox(?:=[^\s>]+)?\s*>")
+BOX_CARRIER = re.compile(r"<pc\s[^>]*\bbox(?:=[^\s>]+)?\s*>")
 _BOX_TOKEN = ContextVar("box_span_token", default=None)
 
 

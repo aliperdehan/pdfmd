@@ -1,4 +1,5 @@
 # Design: tables (PILOT, third version)
+True as of pdfmd 3.34.545 (2026-12-05, raw box carriers and effective columns).
 True as of pdfmd 3.34.539 (2026-12-05, D228 horizontal Unicode box rules).
 True as of pdfmd 3.34.536 (2026-12-05, caption detection and settings).
 True as of pdfmd 3.34.535 (2026-12-05, flattened rows and mixed line endings).
@@ -74,7 +75,9 @@ All work on an in-memory COPY of the assembled text, never the file; they skip c
   A rewritten box uses its opening line's ending and leaves endings outside the replacement intact.
   It works relative to quotes and lists, and ignores dividers inside code spans. Builds put the title into
   the existing cell-span carrier with a build token passed separately to the filter. With cell tags off,
-  the filter only handles box spans carrying that token. A pasted box carrier stays visible as text.
+  the filter only handles box spans carrying that token. A pasted box carrier stays visible as text,
+  including in raw HTML blocks. The effective Pandoc column limit decides whether a carrier alone
+  would make Pandoc assign explicit widths.
   `--fix-tables` saves the span as public cell
   tags. The repair follows `table-ascii` in both paths.
 - `--extract-tables` (to `.csv` blocks), `--expand-tables`, `--fix-tables` (writes the normalised source, backup folder, `--dry-run` diff, VS Code task "pdfmd: fix tables"). [exists]

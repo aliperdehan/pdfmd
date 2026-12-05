@@ -434,9 +434,10 @@ def _convert_one_core(md_path: Path, out_dir: Path | None, presentation: bool, f
     numbered_source = numbered_citations and target_format == "markdown"
     if numbered_citations:
         effective_from = numbered.reader_for(effective_from)
-    transform_part = core.ascii_table_transform(md_path, metadata_files, parts_inputs, from_format, reader=effective_from)
     table_columns = pandoc_column_limit(pandoc_options, core.pandoc_working_directory(
         core.metadata_cwd(metadata_files, md_path.parent)))
+    transform_part = core.ascii_table_transform(md_path, metadata_files, parts_inputs, from_format,
+                                                reader=effective_from, columns=table_columns)
     colons = table_colons(md_path, metadata_files) if parts_inputs else "ignore"
     repair = table_repair(md_path, metadata_files) if parts_inputs else "pandoc"
     with contextlib.ExitStack() as reference_files, document_filter_scope(), \

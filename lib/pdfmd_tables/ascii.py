@@ -116,7 +116,8 @@ def split_rows(lines: list[list[str]]) -> list[list[list[str]]]:
 
 
 def assemble(items: list[Item], first_line: int, kind: str, aligns: list[str] | None = None, *,
-             spanning: int = 0, canonical_spans: bool = False, flattened: bool = False) -> tuple[list[str], Repair] | None:
+             spanning: int = 0, canonical_spans: bool = False, flattened: bool = False,
+             columns: int | None = None) -> tuple[list[str], Repair] | None:
     """The pipe-table lines for the items of one table (rules and rows, the first and the last a rule), or None."""
     groups: list[list[list[str]]] = [[]]      # each group = the lines between two rules, each line = its cells
     header_end: int | None = None             # the index of the last group of the header, when a header rule says so
@@ -180,7 +181,8 @@ def assemble(items: list[Item], first_line: int, kind: str, aligns: list[str] | 
         from .prepass import PANDOC_COLUMNS
 
         token = box_span_token()
-        if token and max(len(line) for line in lines) > PANDOC_COLUMNS >= max(
+        limit = PANDOC_COLUMNS if columns is None else columns
+        if token and max(len(line) for line in lines) > limit >= max(
                 len(line.replace(" box=" + token, " box")) for line in lines):
             lines[0] = lines[0].replace(" box=" + token, " nw box=" + token, 1)
     return lines, Repair(first_line, width, len(rows) - 1, problems, kind, bool(spanning))
@@ -329,7 +331,8 @@ def pipe_table_end(lines: list[str], index: int) -> int | None:
 
 
 def repair_ascii_tables(text: str, *, reader: str | None = None, line_shifts: list[tuple[int, int]] | None = None,
-                        canonical_spans: bool = False, boxes_only: bool = False) -> tuple[str, list[Repair]]:
+                        canonical_spans: bool = False, boxes_only: bool = False,
+                        columns: int | None = None) -> tuple[str, list[Repair]]:
     """``text`` with every table of the kinds in the module docstring turned into a pipe table, and one Repair for
     each. Not inside code (fenced or indented), HTML comments, YAML front matter or raw blocks."""
     lines = text.split("\n")
@@ -378,7 +381,7 @@ def repair_ascii_tables(text: str, *, reader: str | None = None, line_shifts: li
                 items.extend(("row", [BAR.sub("\\|", cell) for cell in row]) for row in section)
                 items.append(("rule", not spanning and any(char in "═━=" for char in rule[0])))
             built = assemble(items, index + 1, "box", spanning=spanning, canonical_spans=canonical_spans,
-                             flattened=bordered.flattened)
+                             flattened=bordered.flattened, columns=columns)
             if built is not None:
                 table, repair = built
                 context = box_lines[index]
