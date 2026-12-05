@@ -1,4 +1,5 @@
 # Design: trust and security (draft 1, public-safe body)
+True as of pdfmd 3.34.551 (2026-12-06; iterative template link preflight).
 True as of pdfmd 3.34.550 (2026-12-06; CSV extraction resource paths).
 True as of pdfmd 3.34.549 (2026-12-06, invalid PDF picture records).
 True as of pdfmd 3.34.544 (2026-12-05, bounded retained global metadata).

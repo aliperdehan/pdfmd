@@ -1,4 +1,5 @@
 # Design: kits, templates and themes (draft 1, public-safe body)
+True as of pdfmd 3.34.551 (2026-12-06; iterative template link preflight).
 True as of pdfmd 3.34.516 (2026-12-04; PDF and kept-source restore budgets).
 True as of pdfmd 3.34.495 (2026-12-04; decoded restore budgets and manifest validation).
 True as of pdfmd 3.34.488 (2026-12-04; Eisvogel link policy before opening a local candidate).
@@ -39,7 +40,8 @@ it after the configured engine or converter choices for its outputs. See
 
 ## 3. Templates (Pandoc template files) [exists: registry `template`, `attach-template`; behaviour: docs]
 - The user setting `project-template-symlink: refuse` checks project aliases,
-  partials and Office references through the shared policy in security.md.
+  partials and Office references through the shared policy in security.md. The
+  partial link check uses an iterative walk and checks siblings after a load error.
 - A Pandoc TEMPLATE is a whole-document skeleton named by the output format's extension (`default.latex`, `.beamer`, `.html5`, `.typst`, `.epub` …); pdfmd's `template` key discovers one beside the document, in the project root, its `templates/` folder and the config folder, for the output writer (project root first, then `templates/`). Discovery excludes build inputs and pdfmd-written files (3.34.107). `attach-template` is an attach-source kind, off by default.
 - `pdfmd --init TEMPLATE NAME` makes STARTER projects (article, report, notes, slides, book); the word "template" means two things (starter vs Pandoc template): an ambiguous-names audit is a docs-programme item.
 - D206 #49 ships pinned Eisvogel 3.5.1 with its BSD-3-Clause notice in `lib/pdfmd_config/templates/`.

@@ -101,6 +101,22 @@ class TemplatePathPolicy(unittest.TestCase):
             self.policy.template_args(self.document, [], "html", self.project / "out.html",
                                       ["--template", template.name], self.project, None, False)
 
+    def test_deep_partial_chain_does_not_skip_a_later_refused_link(self):
+        template = self.project / "sample.html5"
+        template.write_text("$partial0.html5()$\n$shared.html5()$\n$body$\n", encoding="utf-8")
+        depth = sys.getrecursionlimit()
+        for index in range(depth):
+            child = f"$partial{index + 1}.html5()$\n" if index + 1 < depth else "End.\n"
+            (self.project / f"partial{index}.html5").write_text(child, encoding="utf-8")
+        outside = self.root / "outside.html5"
+        outside.write_text("Shared partial.\n", encoding="utf-8")
+        (self.project / "shared.html5").symlink_to(outside)
+        with mock.patch.object(self.policy, "template_path_allowed", wraps=self.policy.template_path_allowed) as check, \
+                self.assertRaisesRegex(SystemExit, r"shared\.html5: template symlink leaves the project"):
+            self.policy.template_args(self.document, [], "html", self.project / "out.html",
+                                      ["--template", template.name], self.project, None, False)
+        check.assert_any_call(self.document, self.project / f"partial{depth - 1}.html5", explicit=True)
+
 
 @unittest.skipUnless(PANDOC, "needs Pandoc")
 class ProjectStyles(unittest.TestCase):

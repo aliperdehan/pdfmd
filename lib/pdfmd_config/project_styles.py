@@ -263,7 +263,7 @@ def template_args(document: Path, metadata_files: list[Path], writer: str, outpu
             return False
         if not refuse:
             return True
-        from pdfmd_lua.typst import copy_partials
+        from pdfmd_lua.typst import check_partials
 
         def check(partial):
             if not template_path_allowed(document, partial, explicit=selected):
@@ -275,7 +275,7 @@ def template_args(document: Path, metadata_files: list[Path], writer: str, outpu
         except (OSError, RuntimeError, ValueError):
             return _refuse_template(path, selected, "template could not be read and was refused")
         try:
-            copy_partials(text, origin, options, None, frozenset({origin}), check_path=check)
+            check_partials(text, origin, options, check_path=check)
         except RefusedLink:
             return False
         except (ValueError, subprocess.SubprocessError):

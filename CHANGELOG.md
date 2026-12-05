@@ -1,5 +1,13 @@
 # Changelog — pdfmd.py
 
+## v3.34.551 — 2026-12-06
+
+Pre-edit state: commit `dc3c84ce`. The project-template link preflight hit Python's
+recursion limit in a long partial chain and never reached a later sibling. It now
+walks the partials iteratively and preserves the first ordinary load error while
+checking the remaining links. The path-policy regression raised RecursionError
+before the change and reports the refused sibling afterwards. It needs no Pandoc.
+
 ## v3.34.550 — 2026-12-06
 
 Pre-edit state: commit `c5ba91b4`. [tables] Extraction verification previously searched only

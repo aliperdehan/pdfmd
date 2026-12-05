@@ -18,6 +18,8 @@ from pdfmd_config.pandoc_defaults import custom_template, option_values, templat
 
 
 _HEADING_WRAP: dict[tuple[int, ...], bool] = {}
+_TEMPLATE_TOKEN = re.compile(r"\$\$|\$\{([^}]+)\}|\$([^$\n]+)\$")
+_PARTIAL_CALL = re.compile(r"([\w./\\-]+)\(\)")
 
 
 def heading_args() -> list[str]:
@@ -42,50 +44,67 @@ def line_spacing_mode(md_path: Path, metadata_files: list[Path]) -> str:
     return mode
 
 
-def copy_partials(text: str, origin: Path, command: list[str], target: Path | None,
+def partial_names(text):
+    for token in _TEMPLATE_TOKEN.finditer(text):
+        content = token[1] or token[2]
+        if content:
+            for call in _PARTIAL_CALL.finditer(content):
+                yield call[1]
+
+
+def check_partials(text: str, origin: Path, command: list[str], *, check_path) -> None:
+    """Visit partial links in order, keeping the first load error until all links have been checked."""
+    frames = [(origin, partial_names(text))]
+    active = {origin}
+    first_error = None
+    while frames:
+        parent, names = frames[-1]
+        name = next(names, None)
+        if name is None:
+            frames.pop()
+            active.remove(parent)
+            continue
+        try:
+            source, path = template_source(name, parent.parent, command, parent.suffix, check_path=check_path)
+            if path in active:
+                raise ValueError("recursive template partial")
+        except (OSError, ValueError, subprocess.SubprocessError) as error:
+            if first_error is None:
+                first_error = error
+            continue
+        frames.append((path, partial_names(source)))
+        active.add(path)
+    if first_error is not None:
+        raise first_error
+
+
+def copy_partials(text: str, origin: Path, command: list[str], target: Path,
                   stack: frozenset[Path] = frozenset(), *, check_path=None) -> str:
     """Keep Pandoc partial calls and their context, changing only their names to cached copies.
 
     Rewriting calls rather than inlining retains mapped partials and whitespace handling. Only Pandoc
     template tokens are inspected: Typst's own function calls and escaped dollar signs stay literal.
     """
-    first_error = None
-
     def token(match):
         if match.group(0) == "$$":
             return "$$"
         content = match.group(1) or match.group(2)
 
         def partial(call):
-            nonlocal first_error
-            try:
-                source, path = template_source(call.group(1), origin.parent, command, origin.suffix, check_path=check_path)
-                if path in stack:
-                    raise ValueError("recursive Typst template partial")
-                source = copy_partials(source, path, command, target, stack | {path}, check_path=check_path)
-            except (OSError, ValueError, subprocess.SubprocessError) as error:
-                if target is not None:
-                    raise
-                # Preflight still has to check the remaining links. Report the
-                # first load error afterwards if no later link was refused.
-                if first_error is None:
-                    first_error = error
-                return call[0]
-            if target is None:
-                return call[0]
+            source, path = template_source(call.group(1), origin.parent, command, origin.suffix, check_path=check_path)
+            if path in stack:
+                raise ValueError("recursive Typst template partial")
+            source = copy_partials(source, path, command, target, stack | {path}, check_path=check_path)
             name = "partial-" + hashlib.sha256((str(path) + source).encode()).hexdigest() + ".typ"
             destination = target / name
             if not destination.is_file():
                 destination.write_text(source, encoding="utf-8")
             return name + "()"
 
-        rewritten = re.sub(r"([\w./\\-]+)\(\)", partial, content)
+        rewritten = _PARTIAL_CALL.sub(partial, content)
         return "${" + rewritten + "}" if match.group(1) is not None else "$" + rewritten + "$"
 
-    result = re.sub(r"\$\$|\$\{([^}]+)\}|\$([^$\n]+)\$", token, text)
-    if first_error is not None:
-        raise first_error
-    return result
+    return _TEMPLATE_TOKEN.sub(token, text)
 
 
 def css_heading_rules(document: Path, metadata_files: list[Path], no_auto, command: list[str]) -> str:
