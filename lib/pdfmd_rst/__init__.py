@@ -1,7 +1,8 @@
 """Lower opt-in rst markup to Markdown before Pandoc reads it.
 
 The seam uses the shared literal-source mask, display_path, yaml, and the
-metadata_cwd, pandoc_working_directory and resource_path_option helpers.
+metadata_cwd, pandoc_working_directory, resource_path_option and Pandoc option
+scanner. Writer routes scope their primary document and options during preparation.
 """
 
 from __future__ import annotations
@@ -9,6 +10,8 @@ from __future__ import annotations
 import os
 import re
 import sys
+from contextlib import contextmanager
+from contextvars import ContextVar
 from pathlib import Path
 from urllib.parse import quote, unquote, urlsplit
 
@@ -32,6 +35,7 @@ YAML_OPEN = re.compile(r"---[ \t]*$")
 ROLE_EXTENSIONS = {"math": "tex_math_dollars", "kbd": "bracketed_spans",
                    "sub": "subscript", "sup": "superscript"}
 YAML_CLOSE = re.compile(r"(?:---|\.\.\.)[ \t]*$")
+_IMAGE_RESOURCES = ContextVar("rst_image_resources", default=None)
 
 
 def markdown_reader(reader):
@@ -54,14 +58,32 @@ def reader_for(reader):
     return (reader or "markdown") + "".join("+" + name for name in additions if name not in extensions)
 
 
+@contextmanager
+def image_resources(document, metadata, pandoc_options, no_auto):
+    token = _IMAGE_RESOURCES.set((document, tuple(metadata), pandoc_options, no_auto))
+    try:
+        yield
+    finally:
+        _IMAGE_RESOURCES.reset(token)
+
+
 def _image_policy(document, metadata, mode):
     """Check local targets against the folders supplied to the normal reader."""
     if document is None or mode == "comments":
         return None
+    document, metadata, options, no_auto = _IMAGE_RESOURCES.get() or (document, metadata, (), None)
     cwd = core.pandoc_working_directory(core.metadata_cwd(metadata, document.parent))
-    options = core.resource_path_option(document.parent, cwd, metadata, document=document)
-    folders = options[-1].split(os.pathsep) if options else ["."]
-    roots = tuple(dict.fromkeys((cwd / folder).resolve() for folder in folders))
+    automatic = core.resource_path_option(document.parent, cwd, metadata, document=document, no_auto=no_auto)
+    values = core.deferred("pdfmd_config.pandoc_defaults", "option_values")(
+        [*automatic, *options], "--resource-path")
+    # Pandoc searches repeated resource-path flags from last to first.
+    folders = [folder for value in reversed(values) for folder in value.split(os.pathsep)] if values else ["."]
+    roots = {}
+    for folder in folders:
+        try:
+            roots[(cwd / folder).resolve()] = None
+        except (OSError, RuntimeError, ValueError):
+            continue
     check = mode == "check" or bool(os.environ.get("PDFMD_FIGURE_REPORT"))
 
     def allowed(argument):

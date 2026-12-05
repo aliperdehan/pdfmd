@@ -260,6 +260,9 @@ def _run(core, *, records,
     from pdfmd_filters.properties import arguments as properties_arguments
     from pdfmd_filters.properties import prepare_headers as properties_headers
     from pdfmd_obsidian.links import linked_inputs
+    from pdfmd_rst import image_resources
+
+    records.enter_context(image_resources(files[0], metadata_files, pandoc_options, report_no_auto))
     any_citations = core.deferred("pdfmd_excerpts.resolution", "citation_use")(
         files, metadata_files, pandoc_options, report_no_auto, args.from_format)
     if any_citations is None:

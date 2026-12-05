@@ -426,6 +426,7 @@ def _convert_one_core(md_path: Path, out_dir: Path | None, presentation: bool, f
     from pdfmd_cite import numbered
     from pdfmd_filters import document_filter_scope
     from pdfmd_obsidian.links import linked_inputs
+    from pdfmd_rst import image_resources
     from pdfmd_tables.prepass import pandoc_column_limit, table_colons, table_repair, table_source
 
     references = numbered.prepare([md_path, *parts_inputs], metadata_files, pandoc_options, from_format, no_auto=no_auto)
@@ -438,7 +439,9 @@ def _convert_one_core(md_path: Path, out_dir: Path | None, presentation: bool, f
         core.metadata_cwd(metadata_files, md_path.parent)))
     colons = table_colons(md_path, metadata_files) if parts_inputs else "ignore"
     repair = table_repair(md_path, metadata_files) if parts_inputs else "pandoc"
-    with contextlib.ExitStack() as reference_files, document_filter_scope(), core.prepared_title_source(md_path, metadata_files, disabled=core.auto_disabled(no_auto, "title") or flat_target or target_format == "ansi",
+    with contextlib.ExitStack() as reference_files, document_filter_scope(), \
+            image_resources(md_path, metadata_files, pandoc_options, no_auto), \
+            core.prepared_title_source(md_path, metadata_files, disabled=core.auto_disabled(no_auto, "title") or flat_target or target_format == "ansi",
                                override=source_override, reader=effective_from, keep_wikilinks=True,
                                transform=references.rewrite if references else None, table_columns=table_columns) \
             as (title_source, title_shifted), \

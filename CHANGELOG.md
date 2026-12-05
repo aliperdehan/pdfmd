@@ -1,5 +1,15 @@
 # Changelog — pdfmd.py
 
+## v3.34.542 — 2026-12-05
+
+Pre-edit state: commit `74d5ddbc`. Check rst images in the same explicit and
+automatic resource order as the Pandoc writer. Previously a missing automatic
+candidate could admit an image that the writer found through an out-of-root
+symlink on an explicit path. Use the primary document's working directory and
+resource options during preparation, including report builds. Tests exercise
+explicit path order, the document-first automatic order, a missing image and
+refusal of a symlink outside all the writer's roots.
+
 ## v3.34.541 — 2026-12-05
 
 Pre-edit state: commit `0614b988`. Apply the project backup directory check to

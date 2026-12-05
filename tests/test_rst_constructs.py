@@ -380,6 +380,40 @@ class RstWriters(unittest.TestCase):
                              "--standalone", "--embed-resources", sources=[source])
         self.assertEqual(html.count("data:image/png;base64," + base64.b64encode(logo).decode("ascii")), 3)
 
+    def test_explicit_resource_roots_match_pandocs_image_lookup(self):
+        notes = self.folder / "notes"
+        notes.mkdir()
+        source = notes / "d.md"
+        source.write_text(".. image:: only.png\n\n.. image:: both.png\n\n"
+                          ".. image:: escape.png\n\n.. image:: missing.png\n", encoding="utf-8")
+        metadata = self.folder / "metadata" / "linked.yaml"
+        metadata.parent.mkdir()
+        metadata.write_text("title: Shared\n", encoding="utf-8")
+        older = self.folder / "older"
+        explicit = self.folder / "explicit"
+        outside = self.folder / "outside"
+        for folder in (older, explicit, outside):
+            folder.mkdir()
+        red, green, blue = pixel(b"\xff\0\0"), pixel(b"\0\xff\0"), pixel(b"\0\0\xff")
+        (explicit / "only.png").write_bytes(green)
+        (explicit / "both.png").write_bytes(green)
+        (older / "both.png").write_bytes(red)
+        (notes / "both.png").write_bytes(red)
+        (outside / "escape.png").write_bytes(blue)
+        try:
+            (explicit / "escape.png").symlink_to(outside / "escape.png")
+        except (OSError, NotImplementedError) as error:
+            self.skipTest(f"symlinks unavailable: {error}")
+        html, done = self.build("html", "--rst-constructs", "--from", "markdown",
+                                "--metadata-file", str(metadata), "--resource-path", str(older),
+                                f"--resource-path={explicit}", "--standalone", "--embed-resources",
+                                sources=[source])
+        self.assertEqual(html.count("data:image/png;base64," + base64.b64encode(green).decode("ascii")), 2)
+        self.assertNotIn(base64.b64encode(blue).decode("ascii"), html)
+        self.assertIn(".. image:: escape.png", html)
+        self.assertIn("rst image target refused", done.stderr)
+        self.assertIn('src="missing.png"', html)
+
     def test_reports_read_an_opted_in_later_chapter(self):
         second = self.folder / "second.md"
         second.write_text("---\nchapter: 2\npdfmd-options: {rst-constructs: true}\n---\n\n"

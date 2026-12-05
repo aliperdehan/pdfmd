@@ -1841,7 +1841,8 @@ a nonblank line with less indentation ends the body. Admonitions support
 indented body and issue a note for ignored options such as `:linenos:`.
 `image` takes a path and accepts `:alt:`. The indented option lines are
 consumed and the following prose is kept. Local rst images use the
-document and metadata resource folders in the writer's search order. The first
+writer's search order, with explicit `--resource-path` entries before the
+automatic document and metadata folders. The first
 existing image determines containment. For a missing image, any contained
 candidate allows the normal missing-image check. Targets outside the resource
 folders stay literal, as do remote targets during figure checks. A bare `.. comment` drops its
