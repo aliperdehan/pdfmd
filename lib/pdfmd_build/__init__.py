@@ -934,7 +934,7 @@ def _convert_one_core(md_path: Path, out_dir: Path | None, presentation: bool, f
                     pandoc_cwd = core.pandoc_working_directory(core.metadata_cwd(metadata_files, md_path.parent))
                     cmd += core.resource_path_option(md_path.parent, pandoc_cwd, metadata_files, document=md_path, no_auto=no_auto)
                     template = template_args(md_path, metadata_files, pdf_writer(engine, presentation), output,
-                                             pandoc_options, pandoc_cwd, no_auto, verbose)
+                                             pandoc_options, pandoc_cwd, no_auto, verbose, engine=engine)
                     if presentation:
                         cmd += ["-t", "beamer"]
                         if slide_level is not None:

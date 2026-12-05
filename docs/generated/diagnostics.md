@@ -34,6 +34,7 @@ Literal IDs in diagnostic calls and the Lua warning bridge.
 | `document-limit-permission` | [lib/pdfmd_config/limits.py](../../lib/pdfmd_config/limits.py) |
 | `document-tool-path` | [lib/pdfmd_config/tool_paths.py](../../lib/pdfmd_config/tool_paths.py) |
 | `document-user-setting` | [lib/pdfmd_config/limits.py](../../lib/pdfmd_config/limits.py) |
+| `eisvogel-local-unreadable` | [lib/pdfmd_config/project_styles.py](../../lib/pdfmd_config/project_styles.py) |
 | `embed-image-ambiguous` | [lib/pdfmd_obsidian/vault.py](../../lib/pdfmd_obsidian/vault.py) |
 | `flavour-preset-invalid` | [lib/pdfmd_flavours/markup.py](../../lib/pdfmd_flavours/markup.py) |
 | `flavour-preset-scope` | [lib/pdfmd_config/limits.py](../../lib/pdfmd_config/limits.py) |

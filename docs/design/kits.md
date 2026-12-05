@@ -1,4 +1,5 @@
 # Design: kits, templates and themes (draft 1, public-safe body)
+True as of pdfmd 3.34.552 (2026-12-06; unreadable local Eisvogel).
 True as of pdfmd 3.34.551 (2026-12-06; iterative template link preflight).
 True as of pdfmd 3.34.516 (2026-12-04; PDF and kept-source restore budgets).
 True as of pdfmd 3.34.495 (2026-12-04; decoded restore budgets and manifest validation).
@@ -46,7 +47,9 @@ it after the configured engine or converter choices for its outputs. See
 - `pdfmd --init TEMPLATE NAME` makes STARTER projects (article, report, notes, slides, book); the word "template" means two things (starter vs Pandoc template): an ambiguous-names audit is a docs-programme item.
 - D206 #49 ships pinned Eisvogel 3.5.1 with its BSD-3-Clause notice in `lib/pdfmd_config/templates/`.
   A project candidate named `eisvogel` passes the template-link policy before pdfmd opens it.
-  `--template eisvogel` and `pdfmd-options.template` give local paths precedence.
+  `--template eisvogel` and `pdfmd-options.template` give readable local paths precedence.
+  An unreadable or non-UTF-8 local Eisvogel falls back to the bundle for LaTeX
+  with `eisvogel-local-unreadable`.
   The bundled name precedes an installed name and selects the LaTeX writer, with PDF
   engines restricted to pdflatex, xelatex and lualatex. `--install eisvogel` and the
   marketplace route for newer versions remain open.

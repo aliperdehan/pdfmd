@@ -1,5 +1,14 @@
 # Changelog — pdfmd.py
 
+## v3.34.552 — 2026-12-06
+
+Pre-edit state: commit `7f66a9e3`. [kits] A local file named Eisvogel could pass the
+presence probe and then fail to open or decode. LaTeX template selection now uses the
+bundled copy and emits `eisvogel-local-unreadable` when the local file cannot be read.
+The presence probe still reads no template and the link policy still runs first.
+Invalid UTF-8 failed before the fix through the CLI, Pandoc defaults and document
+metadata; all three now produce the bundled LaTeX template.
+
 ## v3.34.551 — 2026-12-06
 
 Pre-edit state: commit `dc3c84ce`. The project-template link preflight hit Python's

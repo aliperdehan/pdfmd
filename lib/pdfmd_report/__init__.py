@@ -565,7 +565,7 @@ def _run(core, *, records,
                             cmd += ["--metadata-file", str(metadata_file)]
                     cmd += [*reference_args, *report_resource_path]
                     template = template_args(files[0], metadata_files, pdf_writer(engine, False), output,
-                                             pandoc_options, pandoc_cwd, report_no_auto, args.verbose)
+                                             pandoc_options, pandoc_cwd, report_no_auto, args.verbose, engine=engine)
                     if geometry_needed and engine in LATEX_ENGINES:
                         cmd += ["-V", f"geometry:margin={DEFAULT_MARGIN}"]
                     elif margin_options and engine in LATEX_ENGINES:

@@ -3128,8 +3128,10 @@ through metadata, `--template` or Pandoc defaults stops the build.
 See `pdfmd --doc templates` for sharing a template with a kit or `--install`.
 
 Use `--template eisvogel` or `pdfmd-options: {template: eisvogel}` for the bundled
-Eisvogel 3.5.1 template. An existing local file wins, then the bundled name, then
-an installed name. Give the installed file's path to select it explicitly.
+Eisvogel 3.5.1 template. A readable local file wins, then the bundled name, then
+an installed name. LaTeX template selection uses the bundle with
+`eisvogel-local-unreadable` when a local file cannot be read as UTF-8.
+Give the installed file's path to select it explicitly.
 Use an explicit path with the writer's extension for a local template if your
 Pandoc version adds a suffix to extensionless paths.
 Eisvogel works with LaTeX output and restricts PDF builds to pdflatex, xelatex

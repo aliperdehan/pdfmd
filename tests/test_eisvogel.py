@@ -73,6 +73,23 @@ class Eisvogel(unittest.TestCase):
                     self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
                     self.assertIn("<main>Local template:", (self.folder / "out.html").read_text(encoding="utf-8"))
 
+    def test_invalid_utf8_local_eisvogel_falls_back_to_the_bundle(self):
+        (self.folder / "eisvogel.latex").write_bytes(b"$body$\n\xff\n")
+        defaults = self.folder / "defaults.yaml"
+        defaults.write_text("template: eisvogel\n", encoding="utf-8")
+        for selector, options in (("CLI", ("--template=eisvogel",)),
+                                  ("defaults", ("--defaults", defaults.name)),
+                                  ("metadata", ())):
+            with self.subTest(selector=selector):
+                if selector == "metadata":
+                    (self.folder / "eisvogel").write_bytes(b"$body$\n\xff\n")
+                    self.source.write_text("---\npdfmd-options: {template: eisvogel}\n---\n\nProse.\n", encoding="utf-8")
+                done = self.build("--to", "latex", "-o", "out.tex", "--json", *options)
+                self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+                self.assertIn("eisvogel-local-unreadable", done.stdout)
+                self.assertIn(r"\newpairofpagestyles{eisvogel-header-footer}",
+                              (self.folder / "out.tex").read_text(encoding="utf-8"))
+
     def test_a_project_symlink_named_eisvogel_is_refused(self):
         project = self.folder / "project"
         project.mkdir()

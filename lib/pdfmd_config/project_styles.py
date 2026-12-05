@@ -143,6 +143,11 @@ def template_extensions(writer: str) -> tuple[str, ...]:
     return () if writer in NO_TEMPLATES else WRITER_EXTENSIONS.get(writer, (writer,))
 
 
+def eisvogel_writer_error():
+    return UsageError("The bundled Eisvogel template requires LaTeX output or PDF via pdflatex, xelatex or lualatex. "
+                      "Choose one of those engines, or remove --template eisvogel or pdfmd-options.template.")
+
+
 def bundled_template_options(document: Path, metadata: list[Path], target: str, engines: list[str],
                              presentation: bool, options: list[str]) -> tuple[list[str], list[str]]:
     """Turn the bundled name into an ordinary Pandoc template path before selecting a writer."""
@@ -175,8 +180,7 @@ def bundled_template_options(document: Path, metadata: list[Path], target: str, 
     if target == "pdf" and not presentation and supported:
         engines = supported
     elif target != "latex":
-        raise UsageError("The bundled Eisvogel template requires LaTeX output or PDF via pdflatex, xelatex or lualatex. "
-                         "Choose one of those engines, or remove --template eisvogel or pdfmd-options.template.")
+        raise eisvogel_writer_error()
     position = options.index("--") if "--" in options else len(options)
     return engines, [*options[:position], f"--template={EISVOGEL_PATH}", *options[position:]]
 
@@ -246,7 +250,8 @@ def template_path_allowed(document: Path, candidate: Path, *, explicit=False) ->
 
 
 def template_args(document: Path, metadata_files: list[Path], writer: str, output: Path,
-                  options: list[str], cwd: Path, no_auto: list[str] | None, verbose: bool) -> list[str]:
+                  options: list[str], cwd: Path, no_auto: list[str] | None, verbose: bool, *,
+                  engine: str | None = None) -> list[str]:
     """Select the template for this attempt and remember the local file for source attachment."""
     core.BUILD.pop("project-template", None)
     extensions = template_extensions(writer)
@@ -258,7 +263,7 @@ def template_args(document: Path, metadata_files: list[Path], writer: str, outpu
     class RefusedLink(Exception):
         pass
 
-    def eligible(path, *, selected=False):
+    def eligible(path, *, selected=False, bundle_on_read_error=False):
         if not template_path_allowed(document, path, explicit=selected):
             return False
         if not refuse:
@@ -273,6 +278,8 @@ def template_args(document: Path, metadata_files: list[Path], writer: str, outpu
             origin = path.resolve(strict=True)
             text = origin.read_text(encoding="utf-8")
         except (OSError, RuntimeError, ValueError):
+            if bundle_on_read_error:
+                raise
             return _refuse_template(path, selected, "template could not be read and was refused")
         try:
             check_partials(text, origin, options, check_path=check)
@@ -284,6 +291,16 @@ def template_args(document: Path, metadata_files: list[Path], writer: str, outpu
             return _refuse_template(path, selected, "a template partial could not be read and was refused")
         return True
 
+    def eisvogel_fallback():
+        if writer != "latex" or (engine is not None and engine not in EISVOGEL_ENGINES):
+            raise eisvogel_writer_error()
+        emit("warning", "eisvogel-local-unreadable",
+             f"WARN  {core.display_path(document)}: local Eisvogel template could not be read as UTF-8; "
+             "using the bundled template.", file=sys.stderr, source=document)
+        core.BUILD["project-template"] = EISVOGEL_PATH
+        discovered("TEMPLATE", EISVOGEL_PATH, verbose)
+        return ["--template", str(EISVOGEL_PATH)]
+
     try:
         explicit = custom_template(options, cwd)
     except (OSError, ValueError, subprocess.SubprocessError):
@@ -292,7 +309,8 @@ def template_args(document: Path, metadata_files: list[Path], writer: str, outpu
     if explicit is not None:
         try:
             _, path = template_source(explicit, cwd, options, "." + extensions[0], local_only=True,
-                                      check_path=lambda path: eligible(path, selected=True))
+                                      check_path=lambda path: eligible(path, selected=True,
+                                                                      bundle_on_read_error=explicit == "eisvogel"))
         except FileNotFoundError:
             if path := pinned_style("template", explicit):
                 eligible(path, selected=True)
@@ -300,6 +318,10 @@ def template_args(document: Path, metadata_files: list[Path], writer: str, outpu
                 discovered("TEMPLATE", path, verbose)
                 return ["--template", str(path)]
             discovered("TEMPLATE", explicit, verbose)
+        except (OSError, UnicodeError):
+            if explicit != "eisvogel":
+                raise
+            return eisvogel_fallback()
         else:
             core.BUILD["project-template"] = path
             discovered("TEMPLATE", path, verbose)
@@ -314,7 +336,14 @@ def template_args(document: Path, metadata_files: list[Path], writer: str, outpu
             path = pinned_style("template", named.strip())
             if path is None:
                 raise UsageError(f"{core.display_path(document)}: template {named!r} does not exist")
-        eligible(path, selected=True)
+        try:
+            eligible(path, selected=True, bundle_on_read_error=name == Path("eisvogel"))
+            if name == Path("eisvogel") and not refuse:
+                path.read_text(encoding="utf-8")
+        except (OSError, UnicodeError):
+            if name != Path("eisvogel"):
+                raise
+            return eisvogel_fallback()
         path = path.resolve()
     elif not core.discovery_disabled(no_auto, "template"):
         names = [f"{stem}.{extension}" for stem in (document.stem, "template") for extension in extensions]
