@@ -73,6 +73,7 @@ _REQUIRED_LONG = frozenset("""
     track-changes typst-input variable variable-json wrap write
 """.split())
 _REQUIRED_SHORT = frozenset("frtwoMdVHBAFLTcD")
+_BOOLEAN_SHORT = frozenset("sNpi")
 
 
 def option_arguments(command):
@@ -90,8 +91,11 @@ def option_arguments(command):
                 if key in _REQUIRED_SHORT:
                     yield "-" + key, word[index:] or next(words, None)
                     break
-                if key not in "Cshv":
-                    break  # May have an optional attached argument.
+                if key in _BOOLEAN_SHORT:
+                    if word[index:] in ("true", "false"):
+                        break
+                elif key not in "Chv":
+                    break
 
 
 def option_values(command: list[str], long: str, short: str = "") -> list[str]:

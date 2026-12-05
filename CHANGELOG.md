@@ -1,5 +1,14 @@
 # Changelog — pdfmd.py
 
+## v3.34.557 — 2026-12-06
+
+Pre-edit state: commit `52c7e45d`. The shared defaults parser stopped before a
+defaults flag grouped after section numbering, tab preservation or incremental
+output. It now follows the group through those switches and recognises an
+attached boolean value as the end of the group. Both Pandocs accepted the groups
+before the fix, but pdfmd missed their Lua warning attribution. The same builds
+now attribute the shipped filter's warning.
+
 ## v3.34.556 — 2026-12-06
 
 Pre-edit state: commit `d8d418cb`. The image manifest depended on the generic

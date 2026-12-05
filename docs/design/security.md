@@ -1,4 +1,5 @@
 # Design: trust and security (draft 1, public-safe body)
+True as of pdfmd 3.34.557 (2026-12-06; grouped short defaults options).
 True as of pdfmd 3.34.556 (2026-12-06; reference-style attachment images).
 True as of pdfmd 3.34.551 (2026-12-06; iterative template link preflight).
 True as of pdfmd 3.34.550 (2026-12-06; CSV extraction resource paths).
@@ -126,7 +127,7 @@ counts. Table dimensions are bounded in points after relative lengths resolve.
 The stderr bridge checks the leading marker of a named Lua warning against the
 shipped filter paths supplied to that invocation. Text containing a marker
 mid-line remains ordinary Pandoc stderr.
-Grouped Pandoc flags such as `-sdsettings.yaml` count as defaults arguments.
+Grouped Pandoc flags such as `-sdsettings.yaml` and `-Ndsettings.yaml` count as defaults arguments.
 
 Restore, unpack and kit extraction recheck destination links after creating
 parent folders, before writing. Dangling final links are refused even when

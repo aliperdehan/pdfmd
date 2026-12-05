@@ -211,7 +211,8 @@ class DiagnosticIds(unittest.TestCase):
             shipped = ROOT / "lib" / "pdfmd_lua" / "cellalign.lua"
             (root / "settings.yaml").write_text(
                 "filters:\n  - " + json.dumps(shipped.as_posix()) + "\n", encoding="utf-8")
-            for options in (["--defaults", "settings.yaml"], ["-sdsettings.yaml"]):
+            for options in (["--defaults", "settings.yaml"], ["-sdsettings.yaml"],
+                            ["-Ndsettings.yaml"], ["-pNid", "settings.yaml"]):
                 with self.subTest(options=options), mock.patch("pdfmd_log.emit") as emit:
                     done = pandoc_run(
                         ["pandoc", "-f", "markdown", "-t", "latex", *options],
