@@ -1,4 +1,5 @@
 # Design: tables (PILOT, third version)
+True as of pdfmd 3.34.547 (2026-12-05, D228 caption settings and entity labels).
 True as of pdfmd 3.34.546 (2026-12-05, Office bridge scans prepared parts).
 True as of pdfmd 3.34.545 (2026-12-05, raw box carriers and effective columns).
 True as of pdfmd 3.34.539 (2026-12-05, D228 horizontal Unicode box rules).
@@ -207,7 +208,10 @@ even without an attribute line.
 - Captions: `table-captions`, `table-caption-label`, `table-caption-need-label`, `table-caption-words` and
   `table-caption-colon-words` are listed in the reference. The caption filter consumes an adjacent single
   bold span and can take a short colon caption under GFM. Candidate detection follows list and quote
-  prefixes (3.34.523). The filter preserves the caption's inline markup.
+  prefixes (3.34.523). The scan considers decoded character references and the filter decides from the AST.
+  A fractional YAML count is truncated towards zero and reports `table-caption-colon-words-truncated`.
+  `table-caption-words` and `table-caption-colon-words` are typographic settings with ordinary precedence,
+  so a document or folder may raise them above the user's values (D228).
 - The CSV display cap is independent from table repair. The default `ends` retains the first items and
   the last ⌊√cap⌋; caps below three and `head` keep the first items only.
 - CSV tables (`::: {.csv file=… widths=…}`, lib/pdfmd_lua/csv_table.lua): auto width unless `widths="5,1,1"`/`30%,60%` or a second data row of unequal dashes; a `widths=` count that differs from the column count is repaired: the filter accepts `*` for a free column, fills unspecified widths and WARNS (lib/pdfmd_lua/csv_table.lua; verified in the 2026-12-01 audit; that the repair never drops data in every case is still unchecked).

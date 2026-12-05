@@ -1,5 +1,15 @@
 # Changelog — pdfmd.py
 
+## v3.34.547 — 2026-12-05
+
+Pre-edit state: commit `542b2e6f`. [tables] Open the caption filter's source gate
+when a decoded reference completes the bold label. Pandoc's AST still decides
+whether the paragraph is a caption. Restore truncation of fractional YAML word
+counts with `table-caption-colon-words-truncated` and keep the settings error
+for malformed types. Document the ordinary precedence of both typographic
+caption settings (D228). Tests cover nested CRLF input, Markdown and GFM,
+and a saved fraction in builds with and without a caption.
+
 ## v3.34.546 — 2026-12-05
 
 Pre-edit state: commit `a989e297`. [tables] Scan all the Office bridge's prepared

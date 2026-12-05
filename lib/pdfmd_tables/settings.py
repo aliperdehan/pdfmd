@@ -10,6 +10,7 @@ import os
 import re
 import shutil
 import subprocess
+import sys
 import tempfile
 from contextlib import contextmanager
 from pathlib import Path
@@ -531,7 +532,7 @@ TABLE_CAPTION_NEED = ("on", "off")
 
 def table_caption_settings(md_path: Path, metadata_files: list[Path]) -> dict:
     """The table-caption options as they stand (documented above), checked: a word that is not one of the choices stops the build."""
-    from pdfmd_config.limits import LimitValueError, nonnegative_integer
+    from pdfmd_config.limits import LimitValueError, _first_report, nonnegative_integer
 
     def switch(value, name, choices, default):
         if value is None:
@@ -545,10 +546,15 @@ def table_caption_settings(md_path: Path, metadata_files: list[Path]) -> dict:
     need = switch(core.first_pdfmd_option(md_path, metadata_files, "table-caption-need-label"), "table-caption-need-label", TABLE_CAPTION_NEED, "on")
     colon = core.first_pdfmd_option(md_path, metadata_files, "table-caption-colon-words")
     try:
-        count = int(colon) if isinstance(colon, float) and colon.is_integer() else colon
+        count = int(colon) if isinstance(colon, float) and math.isfinite(colon) else colon
         colon_words = 0 if count is None or count is False else nonnegative_integer(count)
     except LimitValueError:
         raise UsageError(f"pdfmd-options table-caption-colon-words: {colon!r} must be a whole number of words (0 is off)") from None
+    if count != colon and _first_report(md_path, "caption-option", "table-caption-colon-words"):
+        emit("warning", "table-caption-colon-words-truncated",
+             f"WARN  table-caption-colon-words-truncated: {core.display_path(md_path)}: "
+             f"table-caption-colon-words {colon} is fractional. Using {colon_words}.",
+             file=sys.stderr, source=md_path)
     extra = core.first_pdfmd_option(md_path, metadata_files, "table-caption-words")
     if extra is None or extra is False:
         extra = []
@@ -583,6 +589,12 @@ def table_caption_args(sources: Path | list[Path], metadata_files: list[Path]) -
     pattern = re.compile(start, re.MULTILINE | re.IGNORECASE)
     for file in files:
         text = core.EMBED_BLOCK_RE.sub("", core.read_text_best_effort(file))
+        if "&" in text:
+            from html import unescape
+
+            # This only opens the gate. Pandoc's AST still decides which
+            # references and markup make a caption.
+            text = unescape(text)
         if pattern.search(text):
             break
         if "**" in text or "__" in text or settings["colon"] > 0 and ": " in text:

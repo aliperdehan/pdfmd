@@ -2932,7 +2932,10 @@ label and number. `keep` preserves them. `table-caption-need-label: on` (default
 requires a label such as Table or the equivalent in the document language. `off`
 allows any adjacent bold paragraph. Add labels with `table-caption-words`.
 For GFM, set `table-caption-colon-words` to accept a `: Caption` paragraph up to that
-word count. The default is zero. These keys have `--setup` rows.
+word count. The default is zero. A fractional YAML number is truncated towards zero
+and warns with `table-caption-colon-words-truncated`. These keys have `--setup` rows.
+`table-caption-words` and `table-caption-colon-words` are typographic settings with ordinary
+precedence, so a document or folder may raise them above the user's values.
 
 <!-- table example: caption -->
 ```markdown

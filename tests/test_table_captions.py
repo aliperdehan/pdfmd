@@ -39,12 +39,13 @@ class Captions(unittest.TestCase):
         self.addCleanup(self.temporary.cleanup)
         self.root = Path(self.temporary.name).resolve()
 
-    def build(self, body: str, options: str = "", head: str = "", name: str = "d.md"):
+    def build(self, body: str, options: str = "", head: str = "", name: str = "d.md", config: Path | None = None):
         front = "title: T\n" + head + (f"pdfmd-options: {{{options}}}\n" if options else "")
         (self.root / name).write_text(f"---\n{front}---\n\n{body}", encoding="utf-8")
         done = subprocess.run([sys.executable, str(ROOT / "pdfmd.py"), name, "--to", "tex", "-o", "out.tex", "--no-stamp",
                                "--no-backup", "--no-auto", "crossref"], cwd=self.root, capture_output=True, text=True,
-                              env={**os.environ, "PDFMD_CONFIG": "", "PDFMD_BUILD_LOG": "off", "XDG_CACHE_HOME": str(self.root / "cache")})
+                              env={**os.environ, "PDFMD_CONFIG": str(config) if config else "", "PDFMD_BUILD_LOG": "off",
+                                   "XDG_CACHE_HOME": str(self.root / "cache")})
         tex = (self.root / "out.tex").read_text(encoding="utf-8") if (self.root / "out.tex").exists() else ""
         return done, tex
 
@@ -152,21 +153,33 @@ class Captions(unittest.TestCase):
 
     def test_lone_underscore_caption_in_a_nested_quote(self):
         for reader in ("markdown", "gfm"):
-            with self.subTest(reader=reader):
-                body = "\r\n".join("> > " + line for line in
-                                   ("__Table 1: Results__", "", *TABLE.splitlines(), ""))
-                native = subprocess.run(["pandoc", "-f", reader, "-t", "native"], input=body,
-                                        capture_output=True, encoding="utf-8", check=True).stdout
-                self.assertIn("Strong", native)
-                self.assertIn("TableHead", native)
-                done, tex = self.build(body, f"table-captions: on, reader: {reader}", name=f"{reader}.md")
+            for label in ("Table", "T&#97;ble"):
+                with self.subTest(reader=reader, label=label):
+                    body = "\r\n".join("> > " + line for line in
+                                       (f"__{label} 1: Results__", "", *TABLE.splitlines(), ""))
+                    native = subprocess.run(["pandoc", "-f", reader, "-t", "native"], input=body,
+                                            capture_output=True, encoding="utf-8", check=True).stdout
+                    self.assertIn("Strong", native)
+                    self.assertIn('Str "Table"', native)
+                    self.assertIn("TableHead", native)
+                    done, tex = self.build(body, f"table-captions: on, reader: {reader}", name=f"{reader}.md")
+                    self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+                    self.assertEqual(self.captions(tex), ["Results"])
+
+    def test_fractional_caption_setting_in_user_config_truncates_and_warns(self):
+        config = self.root / "config.yaml"
+        config.write_text("options: {table-caption-colon-words: 1.75}\n", encoding="utf-8")
+        for body, expected in (("Unrelated prose.", []), (f": Results\n\n{TABLE}\n: Too long\n\n{TABLE}", ["Results"])):
+            with self.subTest(body=body):
+                done, tex = self.build(body, "table-captions: on, reader: gfm", config=config)
                 self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
-                self.assertEqual(self.captions(tex), ["Results"])
+                self.assertIn("table-caption-colon-words-truncated", done.stdout + done.stderr)
+                self.assertEqual(self.captions(tex), expected)
 
     def test_yaml_type_errors_are_settings_messages(self):
         for key, value in (("table-captions", "[]"), ("table-caption-label", "{keep: true}"),
                            ("table-caption-need-label", "[]"), ("table-caption-words", "true"),
-                           ("table-caption-words", "{Label: true}"), ("table-caption-colon-words", "1.5"),
+                           ("table-caption-words", "{Label: true}"),
                            ("table-caption-colon-words", ".inf"), ("table-caption-colon-words", "[]")):
             with self.subTest(key=key, value=value):
                 done, _ = self.build(f"**Table 1: Results**\n\n{TABLE}", f"{key}: {value}")
