@@ -26,8 +26,10 @@ LIMITS = (
 TOOL_PATHS = "tool-paths"
 PERMISSIONS = (*LIMITS, TOOL_PATHS)
 PREFIX = "allow-document-"
+RETAINED_METADATA_CAP = "retained-global-metadata-max-bytes"
+RETAINED_METADATA_DEFAULT = 1048576
 USER_ONLY = ("outside-project-bibliography", "tex-safe-cache-dir", "project-template-symlink",
-             "engine-error-scan-kib", "office-profile-fallback")
+             "engine-error-scan-kib", "office-profile-fallback", RETAINED_METADATA_CAP)
 MISSING = object()
 _REPORTED: ContextVar[set | None] = ContextVar("document_limit_warnings", default=None)
 _HINT_DIRECTORY = "PDFMD_COMMAND_HINT_DIRECTORY"
@@ -408,24 +410,58 @@ class ReadBudget:
             self.refused(path, "files", files, files_layer)
             return None
         self.seen[path] = position
-        flags = os.O_RDONLY | getattr(os, "O_BINARY", 0) | getattr(os, "O_NONBLOCK", 0)
-        flags |= getattr(os, "O_NOFOLLOW", 0)
-        with os.fdopen(os.open(path, flags), "rb") as stream:
-            info = os.fstat(stream.fileno())
-            if not stat.S_ISREG(info.st_mode):
-                raise OSError("optional read needs a regular file")
-            if info.st_size > size:
-                self.refused(path, "bytes", size, size_layer)
-                return None
-            if max_bytes is not None and info.st_size > max_bytes:
-                raise ValueError(f"{path.name}: defaults file exceeds the agent defaults size limit")
-            data = stream.read(info.st_size + 1)
-        if len(data) > size:
+        data = _read_capped_file(path, size, max_bytes=max_bytes)
+        if data is None:
             self.refused(path, "bytes", size, size_layer)
-            return None
-        if len(data) != info.st_size:
-            raise OSError("file changed during optional read")
         return data
+
+
+def _read_capped_file(path, size, *, max_bytes=None):
+    flags = os.O_RDONLY | getattr(os, "O_BINARY", 0) | getattr(os, "O_NONBLOCK", 0)
+    flags |= getattr(os, "O_NOFOLLOW", 0)
+    with os.fdopen(os.open(path, flags), "rb") as stream:
+        info = os.fstat(stream.fileno())
+        if not stat.S_ISREG(info.st_mode):
+            raise OSError("optional read needs a regular file")
+        if info.st_size > size:
+            return None
+        if max_bytes is not None and info.st_size > max_bytes:
+            raise ValueError(f"{path.name}: defaults file exceeds the agent defaults size limit")
+        data = stream.read(info.st_size + 1)
+    if len(data) > size:
+        return None
+    if len(data) != info.st_size:
+        raise OSError("file changed during optional read")
+    return data
+
+
+def _retained_read_options(path, document):
+    from . import global_option_layers
+
+    name, default = RETAINED_METADATA_CAP, RETAINED_METADATA_DEFAULT
+    caps = [(value, origin) for _, origin, options in global_option_layers()
+            if (given := option_value(options, name)) is not MISSING
+            and (value := checked_number(origin, given, name, default, _read_count)) is not MISSING]
+    size, origin = min(caps, default=(default, None), key=lambda entry: entry[0])
+    try:
+        payload = _read_capped_file(path.resolve(strict=True), size)
+        if payload is not None:
+            return core.metadata_file_yaml(path, text=payload.decode("utf-8-sig")).get("pdfmd-options")
+    except UnicodeDecodeError as error:
+        if _first_report(document, "invalid-retained-metadata", str(path)):
+            emit("warning", "document-limit-invalid",
+                 f"WARN  {core.display_path(path)}: invalid UTF-8 in retained global metadata ({error}); ignoring it.",
+                 file=sys.stderr, source=document)
+        return None
+    except (OSError, RuntimeError):
+        return None
+    if _first_report(document, "auxiliary-read-cap", name):
+        layer = core.display_path(origin) if origin is not None else "the built-in default"
+        emit("warning", "auxiliary-read-limit",
+             f"WARN  {core.display_path(path)}: retained global metadata exceeds {name} ({size}, set by {layer}). "
+             f"Raise `{name}` under `options` in the limiting config file or use `--setup` for the user config.",
+             file=sys.stderr, source=document)
+    return None
 
 
 def _read_caps(prefix, document, metadata):
@@ -449,7 +485,7 @@ def _read_caps(prefix, document, metadata):
             # A preset name that was bypassed by the build must not fail this lookup.
             pass
         if retained is not None and not any(path == retained for _, path, _, _ in layers):
-            retained_options = core.metadata_file_yaml(retained).get("pdfmd-options")
+            retained_options = _retained_read_options(retained, document)
     roots = trusted_roots(document) if document is not None and not ISOLATED.get() else ()
 
     caps = []

@@ -112,6 +112,24 @@ class Presets(unittest.TestCase):
         self.run_pdfmd("d.md", "-o", "out.html", "--no-global-metadata")
         self.assertIn('href="linked.html#results"', (self.doc / "out.html").read_text(encoding="utf-8"))
 
+    @unittest.skipUnless(shutil.which("pandoc"), "needs Pandoc")
+    def test_retained_global_metadata_read_is_bounded_and_decoding_errors_are_reported(self):
+        self.write("d.md", "---\npdfmd-options: {global-metadata: false, flavour: obsidian}\n---\n\n"
+                   "[[linked#Results|Link]].\n")
+        self.write("linked.md", "## Results\n")
+        metadata = self.home / "metadata.yaml"
+        for payload, diagnostic in (
+            (b"pdfmd-options: {wikilink-heading-max-files: 0}\n", "auxiliary-read-limit"),
+            (b"\xff\n", "document-limit-invalid"),
+        ):
+            with self.subTest(diagnostic=diagnostic):
+                metadata.write_bytes(payload)
+                done = self.run_pdfmd("d.md", "-o", "out.html", "--rewrite", "--json", "--full-paths",
+                                      config="options: {retained-global-metadata-max-bytes: 16}\n")
+                self.assertIn('href="linked.html#results"', (self.doc / "out.html").read_text(encoding="utf-8"))
+                self.assertIn(f'"{diagnostic}"', done.stdout)
+                self.assertEqual(sum(str(metadata) in line for line in done.stderr.splitlines()), 1, done.stderr)
+
     @unittest.skipUnless(shutil.which("pandoc"), "needs Pandoc (the CI native job has none)")
     def test_an_unknown_preset_stops_and_names_the_ones_there_are(self):
         done = self.run_pdfmd("d.md", "--to", "latex", "--preset", "nowhere", ok=False)

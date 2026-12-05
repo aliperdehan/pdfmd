@@ -11,7 +11,7 @@ import re
 from dataclasses import dataclass, replace
 
 from pdfmd_base import spelling
-from pdfmd_config.limits import LIMITS, PERMISSIONS, READ_CAPS, permission
+from pdfmd_config.limits import LIMITS, PERMISSIONS, READ_CAPS, RETAINED_METADATA_CAP, RETAINED_METADATA_DEFAULT, permission
 
 
 @dataclass(frozen=True)
@@ -45,6 +45,7 @@ ON_OFF = (("on", "yes"), ("off", "no"))
 UNSET = {
     **{f"options.{prefix}-max-{unit}": str(value)
        for prefix, values in READ_CAPS.items() for unit, value in zip(READ_CAP_UNITS, values)},
+    f"options.{RETAINED_METADATA_CAP}": str(RETAINED_METADATA_DEFAULT),
     **{f"options.{permission(name)}": "off: project files may only tighten this limit" for name in LIMITS},
     "options.allow-document-tool-paths": "off: project files may name tools by name only",
     "options.project-template-symlink": "allow links to templates outside the project",
@@ -143,7 +144,7 @@ UNSET = {
 MACHINE = frozenset({*(f"options.{permission(name)}" for name in PERMISSIONS),"setup-ui", "translit", "disabled", "user-path", "kits", "options.cache.max-mb",
                      "options.version-check", "options.version-check-cache-hours", "options.outside-project-bibliography",
                      "options.tex-safe-cache-dir", "options.project-template-symlink", "options.engine-error-scan-kib",
-                     "options.office-profile-fallback"})
+                     "options.office-profile-fallback", f"options.{RETAINED_METADATA_CAP}"})
 
 # What `pdfmd --setup DIR` offers (v3.29.29), by the key of the row: the `options:` a document's build reads through its folder
 # layers (first_pdfmd_option / option_sources, or config_options(document)), and the metadata rows below. A row that is not here
@@ -1050,6 +1051,10 @@ def _settings(choice, text, no_auto_kinds, setup_ui_choices, on_off) -> list[Set
                "A trusted folder can raise its caps. Per run: --read-cap NAME=COUNT.",
                "Checks and limits", "config", "nonnegative")
           for prefix, label in READ_CAP_LABELS.items() for unit in READ_CAP_UNITS),
+        text(f"options.{RETAINED_METADATA_CAP}", "Maximum bytes for reading caps from omitted global metadata",
+             "A non-negative integer. Reads one omitted global metadata file for its optional-read settings. "
+             "The smallest configured value wins across the global config files.", "Checks and limits", "config",
+             "nonnegative"),
         text("options.max-asset-mb", "Warn about an image or data file over (MB)", "Before the build starts.",
              "Checks and limits", "config", "number"),
         text("options.max-output-mb", "Warn about an output over (MB)", "After the build.", "Checks and limits", "config",

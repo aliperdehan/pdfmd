@@ -32,6 +32,14 @@ def vault_app_setting(md_path: Path, key: str, *, check_path=None, metadata_file
     try:
         path = (vault / ".obsidian" / "app.json").resolve()
         if not path.is_relative_to(vault):
+            from pdfmd_config.limits import _first_report
+
+            if _first_report(md_path, "obsidian-vault-settings-outside", str(vault)):
+                emit("note", "obsidian-vault-settings-outside",
+                     f"NOTE  obsidian-vault-settings-outside: {core.display_path(md_path)}: "
+                     "ignored .obsidian/app.json because it points outside "
+                     "the vault. Put app.json inside the vault or point the link to a file inside it.",
+                     file=sys.stderr, source=md_path)
             return None
         if check_path is not None:
             path = check_path(path)
@@ -151,11 +159,23 @@ def find_embedded_image(name: str, md_path: Path, search: str = "vault", *, dire
     none to the path as written. In a joined build, ``directory`` is the scaffold's folder."""
     from .embeds import IMAGE_SUFFIXES
 
+    def outside_attachment(path):
+        from pdfmd_config.limits import _first_report
+
+        if _first_report(md_path, "obsidian-attachment-folder-outside", str(vault)):
+            emit("note", "obsidian-attachment-folder-outside",
+                 f"NOTE  obsidian-attachment-folder-outside: {core.display_path(md_path)}: "
+                 f"ignored {core.display_path(path)} from "
+                 "attachmentFolderPath because it points outside the vault. Set attachmentFolderPath in "
+                 ".obsidian/app.json to a folder inside the vault and keep its picture links inside it.",
+                 file=sys.stderr, source=md_path)
+
     def eligible(path, *, root=None):
         try:
             if root is not None:
                 path = path.resolve()
                 if not path.is_relative_to(root):
+                    outside_attachment(path)
                     return None
             path = check_path(path) if check_path is not None else path
             return path if path.is_file() else None
@@ -167,18 +187,29 @@ def find_embedded_image(name: str, md_path: Path, search: str = "vault", *, dire
     for base in (here, vault):
         if base is not None and (found := eligible(base / name)) is not None:
             return found
+    attachment_root = None
     if vault is not None:
         attachments = vault_app_setting(md_path, "attachmentFolderPath", check_path=check_path, metadata_files=metadata_files) or ""
         if isinstance(attachments, str) and attachments.strip() not in ("", "/"):
             folder = here / attachments if attachments.startswith("./") else vault / attachments.strip("/")
-            if (found := eligible(folder / name, root=vault)) is not None:
-                return found
+            try:
+                folder = folder.resolve()
+            except (OSError, RuntimeError, ValueError):
+                folder = None
+            if folder is not None:
+                if not folder.is_relative_to(vault):
+                    outside_attachment(folder)
+                else:
+                    attachment_root = folder
+                    if (found := eligible(folder / name, root=vault)) is not None:
+                        return found
     if search == "none":
         return None
     candidates = _embed_folder_index(vault or here, IMAGE_SUFFIXES).get(Path(name).name.lower(), [])
     wanted = Path(name).as_posix().lower()
     candidates = [(path, found) for path in candidates if path.as_posix().lower().endswith(wanted)
-                  and (found := eligible(path)) is not None]
+                  and (found := eligible(path, root=vault if attachment_root is not None
+                                         and path.is_relative_to(attachment_root) else None)) is not None]
     if not candidates:
         return None
 

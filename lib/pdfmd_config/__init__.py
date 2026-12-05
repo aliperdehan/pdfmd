@@ -327,7 +327,7 @@ def frontmatter_value(md_path: Path, key: str) -> str | None:
     return match.group(1).strip().strip("'\"") if match else None
 
 
-def metadata_file_yaml(path: Path) -> dict:
+def metadata_file_yaml(path: Path, *, text: str | None = None) -> dict:
     """Parse a --metadata-file's own YAML content as a plain dict.
 
     A --metadata-file accepts bare YAML or a front-matter fence ending
@@ -340,7 +340,8 @@ def metadata_file_yaml(path: Path) -> dict:
     if core.yaml is None:
         return {}
     try:
-        text = path.read_text(encoding="utf-8-sig")
+        if text is None:
+            text = path.read_text(encoding="utf-8-sig")
         data = front_matter_dict(text) if LEADING_FRONT_MATTER_RE.match(text) else safe_load_settings(core.yaml, text)
     except (core.yaml.YAMLError, OSError):
         return {}

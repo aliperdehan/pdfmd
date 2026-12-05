@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import contextlib
+import io
 import os
 import shutil
 import subprocess
@@ -185,6 +187,9 @@ class Flavour(unittest.TestCase):
                     self.assertEqual([vault_app_setting(note, "strictLineBreaks") for note in notes], results)
 
     def test_newline_lookup_skips_vault_settings_symlinked_outside(self):
+        from pdfmd_config.limits import scope
+        from pdfmd_obsidian.vault import vault_app_setting
+
         outside = self.directory / "outside.json"
         outside.write_text('{"strictLineBreaks": true}', encoding="utf-8")
         settings = self.directory / "vault" / ".obsidian" / "app.json"
@@ -192,7 +197,35 @@ class Flavour(unittest.TestCase):
             settings.symlink_to(outside)
         except (OSError, NotImplementedError) as error:
             self.skipTest(f"symlinks unavailable: {error}")
-        self.assertEqual(pdfmd.single_newline_mode(self.note("vault")), "hard")
+        note = self.note("vault")
+        with scope(), contextlib.redirect_stderr(io.StringIO()) as log:
+            self.assertEqual(pdfmd.single_newline_mode(note), "hard")
+            self.assertIsNone(vault_app_setting(note, "attachmentFolderPath"))
+        self.assertEqual(log.getvalue().count("obsidian-vault-settings-outside"), 1)
+        self.assertIn(".obsidian", log.getvalue())
+        self.assertIn("inside the vault", log.getvalue())
+
+    def test_outside_attachment_folder_is_reported_once_before_ordinary_lookup(self):
+        from pdfmd_config.limits import scope
+        from pdfmd_obsidian.vault import find_embedded_image
+
+        vault = self.directory / "vault"
+        outside = self.directory / "plain"
+        (outside / "logo.png").touch()
+        fallback = vault / "deep" / "logo.png"
+        fallback.touch()
+        try:
+            (vault / "attachments").symlink_to(outside, target_is_directory=True)
+        except (OSError, NotImplementedError) as error:
+            self.skipTest(f"symlinks unavailable: {error}")
+        (vault / ".obsidian" / "app.json").write_text('{"attachmentFolderPath": "attachments"}', encoding="utf-8")
+        note = self.note("vault")
+        with scope(), contextlib.redirect_stderr(io.StringIO()) as log:
+            self.assertEqual(find_embedded_image("logo.png", note), fallback.resolve())
+            self.assertIsNone(find_embedded_image("missing.png", note))
+        self.assertEqual(log.getvalue().count("obsidian-attachment-folder-outside"), 1)
+        self.assertIn("attachmentFolderPath", log.getvalue())
+        self.assertIn("inside the vault", log.getvalue())
 
     def test_auto_is_obsidian_inside_a_vault_at_any_depth_and_pdfmd_outside(self):
         self.assertEqual(pdfmd.flavour_of(self.note("vault")), "obsidian")

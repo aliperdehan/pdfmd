@@ -2264,6 +2264,11 @@ the file count from its built-in default. A zero file limit disables that
 optional read. Switching off or replacing global metadata from a project
 keeps any tighter cap from the configured global file in the global layers.
 `global-metadata-read-cap` reports when that file sets the effective cap.
+The optional read of an omitted global file has its own
+`retained-global-metadata-max-bytes` cap, 1,048,576 bytes by default. Set it
+in the global config or `--setup`. The lowest configured value wins.
+Oversized files emit `auxiliary-read-limit` and invalid UTF-8 emits
+`document-limit-invalid`. The other cap layers still apply.
 `auxiliary-read-limit` identifies the layer and explains how to raise it.
 A repeated read of an admitted path uses the same file slot and checks its size again.
 
@@ -2272,6 +2277,9 @@ A repeated read of an admitted path uses the same file slot and checks its size 
 | `pandoc-defaults-attribution-max-files`, `pandoc-defaults-attribution-max-bytes` | Defaults files, including locally resolved nested defaults, per Lua warning attribution pass. A skipped file's warnings keep their original Pandoc text. Pandoc still loads its own defaults. |
 | `wikilink-heading-max-files`, `wikilink-heading-max-bytes` | External note reads for headings and block IDs per linking source. A skipped anchor falls back to the unanchored link. |
 | `obsidian-vault-max-files`, `obsidian-vault-max-bytes` | Distinct vault `app.json` files per pdfmd invocation or batch worker. The settings file and paths found through its attachment folder must resolve inside the vault. On refusal pdfmd uses the ordinary flavour or image-search defaults. |
+
+`obsidian-vault-settings-outside` and `obsidian-attachment-folder-outside`
+name the refused vault setting and how to make its path resolve inside the vault.
 
 An explicit entry in `trusted-folders.txt` permits increases from files in that
 folder for its documents. Review the narrowest shared folder before trusting

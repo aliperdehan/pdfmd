@@ -211,7 +211,9 @@ READ_CAPS_HELP = ("\npdfmd-options: pandoc-defaults-attribution-max-files and pa
                   "wikilink-heading-max-bytes cap linked note reads. obsidian-vault-max-files and obsidian-vault-max-bytes "
                   "cap vault settings reads. Each defaults to 64 files and 1048576 bytes per file. "
                   "The lowest global value wins. Set it in --setup or the user config. Projects can only tighten it "
-                  "unless the folder is trusted. Use --read-cap NAME=COUNT to set a cap for one run.\n")
+                  "unless the folder is trusted. Use --read-cap NAME=COUNT to set one of these six caps for one run.\n"
+                  "Set retained-global-metadata-max-bytes in --setup or the user config to cap the optional read "
+                  "of an omitted global metadata file. The default is 1048576 bytes.\n")
 
 PROPERTIES_HELP = ("pdfmd-options.properties: show: false (default), true (ordinary non-empty keys), all, "
                    "or a list of keys. hide removes keys, labels renames them, place is top (default) or end, "

@@ -1,5 +1,15 @@
 # Changelog — pdfmd.py
 
+## v3.34.544 — 2026-12-05
+
+Pre-edit state: commit `a406660e`. Name refused Obsidian vault settings and
+attachment paths once per source, with ways to keep them inside the vault.
+Use the same bounded regular-file reader for caps retained from omitted
+global metadata. The new global config setting `retained-global-metadata-max-bytes`
+limits that read without depending on the contents of the file it guards.
+Invalid UTF-8 becomes a one-line diagnostic. Tests cover both vault symlinks,
+ordinary image lookup after refusal, oversized YAML and invalid UTF-8.
+
 ## v3.34.543 — 2026-12-05
 
 Pre-edit state: commit `d1ae5bae`. Treat the Office filter's error field as a

@@ -123,6 +123,7 @@ class TieredHelp(unittest.TestCase):
         for topic in ("debug", "all"):
             text = run("--help", topic).stdout
             self.assertIn("--read-cap", text)
+            self.assertIn("retained-global-metadata-max-bytes", text)
             for name in ("pandoc-defaults-attribution", "wikilink-heading", "obsidian-vault"):
                 for unit in ("files", "bytes"):
                     self.assertIn(f"{name}-max-{unit}", text)

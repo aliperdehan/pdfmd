@@ -1,4 +1,5 @@
 # Design: flavours and extra syntax (draft 1, public-safe body)
+True as of pdfmd 3.34.544 (2026-12-05, vault containment diagnostics).
 True as of pdfmd 3.34.542 (2026-12-05, explicit rst image resource roots).
 True as of pdfmd 3.34.540 (2026-12-05, D228 optional read cap overrides).
 True as of pdfmd 3.34.537 (2026-12-05, rst image resource order).
@@ -129,6 +130,9 @@ Built, with the version that brought it:
   `--read-cap NAME=COUNT` sets it for one run. A capped heading or block-ID read leaves the
   external note link without its fragment. The vault settings file and paths
   found through its attachment folder must resolve inside the vault.
+  `obsidian-vault-settings-outside` and `obsidian-attachment-folder-outside`
+  explain refusals once per source. The usual flavour or eligible image
+  lookup continues after a refusal.
 - Single newline (3.32.27): `single-newline: hard|soft`; in a vault read from `.obsidian/app.json` `strictLineBreaks` (missing key = Obsidian's default = hard); `pdfmd` preset = soft (hard-wrapped sources). Built as Pandoc's `+hard_line_breaks`, not a text rewrite.
 - Block identifiers and visible inline tags (3.34.28), callout folds (`> [!note]-` / `+`) and custom callout types, nonstandard task checkboxes (`- [/]`, `- [-]`, `- [?]`, `- [!]`) (3.34.29): all behind the flavour-name gate.
   With a reader that lacks bracketed spans, block identifiers remain literal and

@@ -1,4 +1,5 @@
 # Design: trust and security (draft 1, public-safe body)
+True as of pdfmd 3.34.544 (2026-12-05, bounded retained global metadata).
 True as of pdfmd 3.34.543 (2026-12-05, direct Office profile selection).
 True as of pdfmd 3.34.541 (2026-12-05, backup snapshot fallback).
 True as of pdfmd 3.34.540 (2026-12-05, D228 optional read cap overrides).
@@ -184,6 +185,10 @@ A project metadata switch can change what reaches the writer. The optional
 reader keeps any tighter cap from the configured global metadata file in
 the global layers. It emits `global-metadata-read-cap` once per source when
 that cap wins. Cap diagnostics identify the effective setting and its source.
+An omitted global file is an optional regular-file read with its own
+`retained-global-metadata-max-bytes` setting. Its smallest global config
+value wins. The file being read cannot set its own read cap. Invalid UTF-8
+reports `document-limit-invalid` and the remaining cap layers apply.
 
 The agent profile ignores project tool pins even if they name a bare
 executable or the project would otherwise have permission. CLI pins remain available.
