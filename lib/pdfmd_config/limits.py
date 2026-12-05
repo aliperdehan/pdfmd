@@ -346,12 +346,20 @@ def read_document(document, metadata):
         _READ_DOCUMENT.reset(token)
 
 
-def _read_count(value):
+def nonnegative_integer(value):
+    """Parse a whole count without rounding a fractional setting."""
     try:
         count = int(str(value))
     except ValueError:
-        count = -1
-    if not 0 <= count < sys.maxsize:
+        raise LimitValueError("must be a non-negative integer") from None
+    if count < 0:
+        raise LimitValueError("must be a non-negative integer")
+    return count
+
+
+def _read_count(value):
+    count = nonnegative_integer(value)
+    if count >= sys.maxsize:
         raise LimitValueError("must be a non-negative integer smaller than the platform file size limit")
     return count
 

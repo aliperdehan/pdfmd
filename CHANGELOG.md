@@ -1,5 +1,13 @@
 # Changelog — pdfmd.py
 
+## v3.34.536 — 2026-12-05
+
+Pre-edit state: commit `c5b26992`. [tables] Detect underscore-delimited bold captions
+even when they are the only caption candidate inside a quote. Validate malformed
+caption settings with the usual one-line settings error. The shared integer reader
+rejects fractions instead of truncating them. Caption settings keep their ordinary
+precedence. Probes compare Pandoc's Strong nodes and check malformed YAML settings.
+
 ## v3.34.535 — 2026-12-05
 
 Pre-edit state: commit `8850b6a1`. [tables] Keep all wrapped segments between one

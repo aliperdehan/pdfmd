@@ -2405,7 +2405,7 @@ This works for every output format.
 
 #### A caption typed by hand
 
-Many documents caption a table with a bold line next to it, `**Table 1: Results**`. gfm has no table caption at all, and in
+Many documents caption a table with a bold line next to it, `**Table 1: Results**` or `__Table 1: Results__`. gfm has no table caption at all, and in
 Pandoc Markdown only `: Results` (or `Table: Results`) is one, so the engine numbers the table itself and the typed label is lost
 or printed twice. pdfmd can read such a line as the table's caption. It does so for any reader (the filter works on the parsed
 document), and only for a paragraph that is *entirely one bold span*, that starts with a label word (`Table`, and the word of

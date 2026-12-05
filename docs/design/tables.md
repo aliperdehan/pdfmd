@@ -1,4 +1,5 @@
 # Design: tables (PILOT, third version)
+True as of pdfmd 3.34.536 (2026-12-05, caption detection and settings).
 True as of pdfmd 3.34.535 (2026-12-05, flattened rows and mixed line endings).
 True as of pdfmd 3.34.534 (2026-12-05, reader-aware cell-tag preview).
 True as of pdfmd 3.34.533 (2026-12-05, D227 imported box spans).

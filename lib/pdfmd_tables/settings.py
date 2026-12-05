@@ -531,10 +531,12 @@ TABLE_CAPTION_NEED = ("on", "off")
 
 def table_caption_settings(md_path: Path, metadata_files: list[Path]) -> dict:
     """The table-caption options as they stand (documented above), checked: a word that is not one of the choices stops the build."""
+    from pdfmd_config.limits import LimitValueError, nonnegative_integer
+
     def switch(value, name, choices, default):
         if value is None:
             return default
-        word = {True: "on", False: "off"}.get(value, str(value).strip().casefold())
+        word = {True: "on", False: "off"}[value] if isinstance(value, bool) else str(value).strip().casefold()
         if word not in choices:
             raise UsageError(f"pdfmd-options {name}: {value!r} is not one of {', '.join(choices)}")
         return word
@@ -543,14 +545,18 @@ def table_caption_settings(md_path: Path, metadata_files: list[Path]) -> dict:
     need = switch(core.first_pdfmd_option(md_path, metadata_files, "table-caption-need-label"), "table-caption-need-label", TABLE_CAPTION_NEED, "on")
     colon = core.first_pdfmd_option(md_path, metadata_files, "table-caption-colon-words")
     try:
-        colon_words = 0 if colon in (None, False) else int(colon)
-    except (TypeError, ValueError):
-        colon_words = -1
-    if colon_words < 0:
-        raise UsageError(f"pdfmd-options table-caption-colon-words: {colon!r} must be a whole number of words (0 is off)")
+        count = int(colon) if isinstance(colon, float) and colon.is_integer() else colon
+        colon_words = 0 if count is None or count is False else nonnegative_integer(count)
+    except LimitValueError:
+        raise UsageError(f"pdfmd-options table-caption-colon-words: {colon!r} must be a whole number of words (0 is off)") from None
     extra = core.first_pdfmd_option(md_path, metadata_files, "table-caption-words")
-    extra = [part for part in re.split(r"[,;]", extra)] if isinstance(extra, str) else list(extra or [])
-    return {"mode": mode, "label": label, "need": need, "colon": colon_words, "extra": [str(word) for word in extra]}
+    if extra is None or extra is False:
+        extra = []
+    elif isinstance(extra, str):
+        extra = re.split(r"[,;]", extra)
+    elif not isinstance(extra, list) or not all(isinstance(word, str) for word in extra):
+        raise UsageError(f"pdfmd-options table-caption-words: {extra!r} must be text or a list of words")
+    return {"mode": mode, "label": label, "need": need, "colon": colon_words, "extra": extra}
 
 
 def table_caption_args(sources: Path | list[Path], metadata_files: list[Path]) -> list[str]:
@@ -568,9 +574,10 @@ def table_caption_args(sources: Path | list[Path], metadata_files: list[Path]) -
     except ImportError:
         return []
     words = label_words(core.document_font_setting("lang", files, metadata_files, []), settings["extra"])
-    start = r"^[ \t]*\*\*[ \t]*(?:" + "|".join(re.escape(word) for word in words) + ")"
+    bold = r"^[ \t]*(?:\*\*|__)"
+    start = bold + r"[ \t]*(?:" + "|".join(re.escape(word) for word in words) + ")"
     if settings["need"] == "off":
-        start = r"^[ \t]*\*\*\S"
+        start = bold + r"\S"
     if settings["colon"] > 0:
         start = "(?:" + start + r")|(?:^[ \t]*: \S)"
     pattern = re.compile(start, re.MULTILINE | re.IGNORECASE)
@@ -578,7 +585,7 @@ def table_caption_args(sources: Path | list[Path], metadata_files: list[Path]) -
         text = core.EMBED_BLOCK_RE.sub("", core.read_text_best_effort(file))
         if pattern.search(text):
             break
-        if "**" in text or settings["colon"] > 0 and ": " in text:
+        if "**" in text or "__" in text or settings["colon"] > 0 and ": " in text:
             if any(containers and pattern.match(content)
                    for content, containers, _ in container_lines(line.expandtabs(4) for line in text.splitlines())):
                 break

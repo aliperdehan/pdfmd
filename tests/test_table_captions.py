@@ -150,6 +150,30 @@ class Captions(unittest.TestCase):
         self.assertNotEqual(done.returncode, 0)
         self.assertIn("table-caption-colon-words", done.stderr)
 
+    def test_lone_underscore_caption_in_a_nested_quote(self):
+        for reader in ("markdown", "gfm"):
+            with self.subTest(reader=reader):
+                body = "\r\n".join("> > " + line for line in
+                                   ("__Table 1: Results__", "", *TABLE.splitlines(), ""))
+                native = subprocess.run(["pandoc", "-f", reader, "-t", "native"], input=body,
+                                        capture_output=True, encoding="utf-8", check=True).stdout
+                self.assertIn("Strong", native)
+                self.assertIn("TableHead", native)
+                done, tex = self.build(body, f"table-captions: on, reader: {reader}", name=f"{reader}.md")
+                self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+                self.assertEqual(self.captions(tex), ["Results"])
+
+    def test_yaml_type_errors_are_settings_messages(self):
+        for key, value in (("table-captions", "[]"), ("table-caption-label", "{keep: true}"),
+                           ("table-caption-need-label", "[]"), ("table-caption-words", "true"),
+                           ("table-caption-words", "{Label: true}"), ("table-caption-colon-words", "1.5"),
+                           ("table-caption-colon-words", ".inf"), ("table-caption-colon-words", "[]")):
+            with self.subTest(key=key, value=value):
+                done, _ = self.build(f"**Table 1: Results**\n\n{TABLE}", f"{key}: {value}")
+                self.assertEqual(done.returncode, 1, done.stdout + done.stderr)
+                self.assertIn(f"pdfmd-options {key}", done.stderr)
+                self.assertNotIn("Traceback", done.stderr)
+
     def test_a_document_without_such_a_line_gets_no_filter(self):
         plain = self.root / "plain.md"
         plain.write_text("---\ntitle: T\n---\n\n**Notes**\n\n" + TABLE, encoding="utf-8")

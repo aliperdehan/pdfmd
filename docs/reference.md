@@ -2896,7 +2896,7 @@ are written back as tags. The Pandoc 3.1.3 Typst writer flattens spans.
 ### Captions and labels
 
 Pandoc Markdown reads `: Caption` or `Table: Caption` next to a table. With
-`table-captions: on`, pdfmd can also take a paragraph consisting of one bold span
+`table-captions: on`, pdfmd can also take a paragraph consisting of one bold span (`**` or `__`)
 directly above or below an uncaptioned table, including inside a list or quote. The default `note` reports a candidate.
 `off` disables detection. `table-caption-label: strip` (default) removes a typed
 label and number. `keep` preserves them. `table-caption-need-label: on` (default)
