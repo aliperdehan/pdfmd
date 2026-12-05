@@ -1,4 +1,5 @@
 # Design: flavours and extra syntax (draft 1, public-safe body)
+True as of pdfmd 3.34.555 (2026-12-06; named GFM HTML blocks).
 True as of pdfmd 3.34.554 (2026-12-06; rst image alt continuations).
 True as of pdfmd 3.34.544 (2026-12-05, vault containment diagnostics).
 True as of pdfmd 3.34.542 (2026-12-05, explicit rst image resource roots).

@@ -1,5 +1,14 @@
 # Changelog — pdfmd.py
 
+## v3.34.555 — 2026-12-06
+
+Pre-edit state: commit `136029ee`. [tables] A literal fence inside a GFM HTML block
+such as `<section>` could mask a real table that followed. The source mask now
+recognises the named blank-terminated blocks and the raw-text tags that end at a
+closing tag. The fixture checks each name against Pandoc's native AST inside
+nested CRLF quotes. `<search>` is recognised at a block boundary, where both
+supported readers agree. The existing div and Markdown-reader cases still run.
+
 ## v3.34.554 — 2026-12-06
 
 Pre-edit state: commit `42cf5b21`. The rst image pre-pass left a deeper continuation

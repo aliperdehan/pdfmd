@@ -279,6 +279,38 @@ class Writers(unittest.TestCase):
                 self.assertIn("WARN  table-repair: doc.md, line 7: cut the row from 3 cells to 2", result.stdout)
                 self.assertEqual(len(self.proportions(html, "html")), 1)
 
+    def test_named_gfm_html_blocks_protect_literal_fences(self):
+        sys.path.insert(0, str(ROOT / "lib"))
+        self.addCleanup(sys.path.pop, 0)
+        from pdfmd_tables.prepass import repair_pipe_tables
+
+        names = """address article aside base basefont blockquote body caption center col colgroup
+            dd details dialog dir div dl dt fieldset figcaption figure footer form frame frameset
+            h1 h2 h3 h4 h5 h6 head header hr html iframe legend li link main menu menuitem nav noframes
+            ol optgroup option p param search section summary table tbody td tfoot th thead title tr track ul"""
+        raw_text = {"pre", "script", "style", "textarea"}
+        for name in [*names.split(), *sorted(raw_text)]:
+            with self.subTest(tag=name):
+                # <search> cannot interrupt a paragraph in the oldest reader.
+                lines = (["Prose.", ""] if name == "search" else ["Prose."])
+                lines += [f"<{name.upper()}>"]
+                if name in raw_text:
+                    lines.append("")
+                lines += ["~~~", f"</{name}>"]
+                if name not in raw_text:
+                    lines.append("")
+                lines += ["| A | B |", "|---|---|", "| a | b | extra |"]
+                text = "".join(f"> > {line}\r\n" if line else "> >\r\n" for line in lines)
+                native = subprocess.run(["pandoc", "-f", "gfm", "-t", "native"], input=text, capture_output=True,
+                                        encoding="utf-8", check=True, timeout=30).stdout
+                self.assertRegex(native, r'RawBlock\s+\(Format "html"\)')
+                self.assertIn("~~~", native)
+                self.assertIn("Table", native)
+                self.assertNotIn("CodeBlock", native)
+                fixed, _ = repair_pipe_tables(text, "header", reader="gfm")
+                self.assertIn("~~~", fixed)
+                self.assertNotIn("extra", fixed)
+
     def test_raw_div_at_the_start_of_a_nested_list_item_keeps_the_next_table_visible(self):
         for marker in ("- - ", "1. - "):
             with self.subTest(marker=marker):
