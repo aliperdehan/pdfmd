@@ -18,8 +18,12 @@ CORNERS = (
     ("└┕┖┗╘╙╚╰", "┘┙┚┛╛╜╝╯"),
 )
 JOINS = "┬┭┮┯┰┱┲┳┴┵┶┷┸┹┺┻┼┽┾┿╀╁╂╃╄╅╆╇╈╉╊╋╤╥╦╧╨╩╪╫╬"
-BOX_START = re.compile(r"[" + CORNERS[0][0] + r"]|\+[-=]+\+(?=[ \t]+\|)")
+BOX_START = re.compile(r"[" + CORNERS[0][0] + HORIZONTAL + r"]|\+[-=]+\+(?=[ \t]+\|)")
 BOX_LINE = re.compile(r"^ {0,3}(?:[" + CORNERS[0][0] + r"]|\+[-=])")
+_CLOSED_EDGES = "".join(left + right for left, right in CORNERS)
+_HORIZONTAL_EDGE = "".join(chr(code) for code in range(ord("─"), ord("╿") + 1)
+                           if chr(code) not in VERTICAL + "╎╏┆┇┊┋" + _CLOSED_EDGES)
+BARE_RULE = re.compile(rf"(?=[{_HORIZONTAL_EDGE}]*[{HORIZONTAL}])(?P<bare>[{_HORIZONTAL_EDGE}]+)")
 RULE = re.compile(
     "|".join(rf"(?P<r{index}>[{left}][{HORIZONTAL}]+(?:[{JOINS}][{HORIZONTAL}]+)*[{right}])"
              for index, (left, right) in enumerate(CORNERS))
@@ -46,7 +50,7 @@ class Box:
 
     def spanning_columns(self) -> int:
         """An unpartitioned title followed by a rule that opens several columns."""
-        if len(self.rules) < 3 or rule_columns(self.rules[0]) != 1:
+        if len(self.rules) < 3 or self.rules[0].lastgroup == "bare" or rule_columns(self.rules[0]) != 1:
             return 0
         count = rule_columns(self.rules[1])
         return count if count > 1 and all(len(line) == 1 for line in self.groups[0]) else 0
@@ -131,11 +135,58 @@ def flattened(line: BoxLine, index: int) -> Box | None:
     return Box(rules, groups, index + 1, flattened=True)
 
 
+def bare_rule(line: BoxLine) -> re.Match | None:
+    text = line.text.strip()
+    if line.visible.strip() == text:
+        return BARE_RULE.fullmatch(text)
+    return None
+
+
+def bare_row(line: BoxLine) -> list[str] | None:
+    text = line.text.rstrip()
+    start = len(text) - len(text.lstrip())
+    if start >= len(line.visible) or line.visible[start] not in VERTICAL:
+        return None
+    bars = [i for i, char in enumerate(line.visible[:len(text)]) if char in VERTICAL]
+    cells = [text[left + 1:right].strip() for left, right in zip(bars, [*bars[1:], len(text)])]
+    if not cells[-1]:
+        cells.pop()
+    return cells or None
+
+
+def horizontal_box(lines: list[BoxLine], start: int, top: re.Match) -> Box | None:
+    """Read the older multi-line form with horizontal rules and a leading Unicode divider per row."""
+    first = lines[start]
+    if start and not first.starts:
+        previous = lines[start - 1]
+        if previous.continuation == first.continuation and (bare_rule(previous) or bare_row(previous)):
+            return None
+    rules, groups, group = [top], [], []
+    for index in range(start + 1, len(lines)):
+        line = lines[index]
+        if line.starts or line.continuation != first.continuation:
+            break
+        if rule := bare_rule(line):
+            rules.append(rule)
+            groups.append(group)
+            group = []
+        elif (cells := bare_row(line)) is not None:
+            group.append(cells)
+        else:
+            break
+    else:
+        index = len(lines)
+    if not group and any(len(row) >= 2 for section in groups for row in section):
+        return Box(rules, groups, index)
+    return None
+
+
 def match_box(lines: list[BoxLine], start: int) -> Box | None:
     first = lines[start]
     visible = first.visible.rstrip()
     if not BOX_LINE.match(visible):
-        return None
+        top = bare_rule(first)
+        return horizontal_box(lines, start, top) if top is not None else None
     top = RULE.fullmatch(visible.lstrip())
     if top is None:
         return flattened(first, start)

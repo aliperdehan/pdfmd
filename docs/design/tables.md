@@ -1,4 +1,5 @@
 # Design: tables (PILOT, third version)
+True as of pdfmd 3.34.539 (2026-12-05, D228 horizontal Unicode box rules).
 True as of pdfmd 3.34.536 (2026-12-05, caption detection and settings).
 True as of pdfmd 3.34.535 (2026-12-05, flattened rows and mixed line endings).
 True as of pdfmd 3.34.534 (2026-12-05, reader-aware cell-tag preview).
@@ -63,6 +64,10 @@ All work on an in-memory COPY of the assembled text, never the file; they skip c
   inside a list item's quote. When list padding makes the div indented code, the entire code block stays literal.
 - ASCII "grid" tables with no inner `+` (what NotebookLM-style tools write) are repaired into pipe tables: `table-ascii: repair|note|off`, default `repair` with a WARN (3.31.47). Valid grid tables are left alone EXCEPT the MySQL-shaped case (a body line with an empty first cell protects the grid table from the MySQL exception, 3.31.48; re-audit 2026-12-02). Rows = cell lines joined with a space; first row = header; a differing cell count is fitted to the header with a warning. The pipe-row repair is separate. [exists]
 - Unicode boxes with a single title above a rule that opens several columns become pipe tables with a spanning header.
+  D228 restores multi-line boxes with horizontal Unicode rules and leading and interior Unicode dividers.
+  A trailing divider is optional. These boxes keep the old header width, including its warning when a
+  body row is wider than a one-cell title. The scan uses the same literal masks and list and quote
+  prefixes as closed corner boxes.
   The strict corner and rule scan accepts a flattened box with one rule per row, including the corresponding ASCII
   spelling. The rule fixes the column count, so paired outer bars can separate wrapped cell lines.
   Each segment between rules produces one row, even if both wrapped lines have text in the first cell.

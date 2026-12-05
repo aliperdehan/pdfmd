@@ -2767,7 +2767,9 @@ and dash counts in the saved source continue to express the original proportions
 `--init-vscode` includes a **pdfmd: fix tables** task for the active file.
 
 `table-ascii: repair` (the default) also reads closed box-drawing tables, including heavy, double and
-rounded boxes. For a box with a single title over a rule that opens several columns, the title becomes
+rounded boxes. A multi-line box can also use horizontal Unicode rules without corners and start each
+row with a Unicode divider such as `│`. Use the same dividers between cells. The final divider is optional.
+For a closed corner box with a single title over a rule that opens several columns, the title becomes
 a spanning header. A complete box pasted on one line can use Unicode box drawing or `+---+` rules and
 `|` dividers. The flattened form needs a rule between rows and matching column counts. A wrapped
 cell keeps its text when the paste retains each line’s opening and closing bar. Cell text keeps Markdown escapes and entities

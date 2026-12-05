@@ -1,5 +1,15 @@
 # Changelog — pdfmd.py
 
+## v3.34.539 — 2026-12-05
+
+Pre-edit state: commit `20aebe26`. [tables] Restore the horizontal Unicode box forms
+that the corner parser stopped reading in 3.34.514 (D228). Match rules without corners
+and rows with leading Unicode dividers, then use the existing row assembler and literal
+masks. Keep the previous treatment of optional trailing dividers, wraps, heavy rules and
+over-wide rows. Preserve list and quote prefixes. The old checkout and both Pandocs
+agree on the probe corpus. The regression tests compare the pipe text and exercise
+the Markdown and GFM readers with the setting on and off.
+
 ## v3.34.538a — 2026-12-05
 
 Pre-edit state: commit `6ac2fe85`. Remove the grandfathered Lua message replaced by

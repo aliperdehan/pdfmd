@@ -46,6 +46,7 @@ NOTEBOOK = r"""┌────────────────────�
 └───────┴─────────────┘
 """
 NOTEBOOK_FLAT = " ".join(line for line in NOTEBOOK.splitlines() if "next" not in line)
+HORIZONTAL_BOX = "─────────\n│ A │ B │\n─────────\n│ x │ y │\n─────────\n"
 
 
 class Repair(unittest.TestCase):
@@ -152,6 +153,45 @@ class Forms(unittest.TestCase):
             lines, repairs = self.table(text)
             self.assertEqual(lines, ["| id | nm |", "| --- | --- |", "| 1 | a |", "| 2 | b |"], text)
             self.assertEqual(repairs[0].kind, "box")
+
+    def test_horizontal_unicode_box_corpus_matches_the_old_repair(self):
+        box = HORIZONTAL_BOX
+        expected = "| A | B |\n| --- | --- |\n| x | y |\n"
+        for source, pipe in (
+            (box, expected),
+            (box.replace(" │\n", "\n"), expected),
+            (box.replace("─────────", "────┼────"), expected),
+            (box.replace("│ x", "─────────\n│ x"), expected),
+            (box.replace("B │\n─────────\n", "B │\n━━━━━━━━━\n"), expected),
+            (box.replace("B │\n─────────\n", "B │\n"), expected),
+            (box.replace("│ x", "│ x|z"), expected.replace("x", r"x\|z")),
+            (box.replace("│ x │ y │", "│ x │ y │\n│   │ tail │"), expected.replace("y", "y tail")),
+            (box.replace("│ A │ B │", "│ Title │"), "| Title |\n| --- |\n| x |\n"),
+            (box.replace("\n", "\r\n"), expected.replace("\n", "\r\n")),
+        ):
+            with self.subTest(source=source):
+                fixed, repairs = repair_ascii_tables(source, reader="markdown", boxes_only=True)
+                self.assertEqual(fixed, pipe)
+                self.assertEqual([repair.kind for repair in repairs], ["box"])
+                if "Title" in source:
+                    self.assertEqual(repairs[0].problems, ["row 1 has 2 cells, the header 1 (cut)"])
+
+    def test_horizontal_unicode_box_masks_and_unrecognised_forms(self):
+        box = HORIZONTAL_BOX
+        for source in (
+            box.replace("\n│ ", "\n"),
+            box.replace("\n│ ", "\n").replace(" │\n", "\n"),
+            box.replace("│", "|"),
+            box.replace("│", " "),
+            box.replace(" │ ", "   "),
+            " ".join(box.splitlines()) + "\n",
+            box + "│ unclosed │\n",
+            box.replace("─────────", "---"),
+            "```\n" + box + "```\n",
+            "> > - Item\n> >\n" + "".join("> >       " + line + "\n" for line in box.splitlines()),
+        ):
+            with self.subTest(source=source):
+                self.assertEqual(repair_ascii_tables(source, reader="gfm", boxes_only=True), (source, []))
 
     def test_a_box_title_sets_the_span_and_keeps_body_cells(self):
         for source in (NOTEBOOK, NOTEBOOK_FLAT):
@@ -402,6 +442,27 @@ class Build(unittest.TestCase):
         done, tex = self.build(body="+------+------+\n| a    | b    |\n+======+======+\n| 1    | 2    |\n+------+------+\n")
         self.assertNotIn("table-ascii", done.stdout)
         self.assertEqual(len(self.columns(tex)), 2)
+
+    def test_horizontal_unicode_box_builds_inside_a_nested_quote_and_list(self):
+        source = "> > - Item\n> >\n" + "".join(
+            "> >   " + line + "\r\n" for line in HORIZONTAL_BOX.splitlines()
+        )
+        path = self.root / "box.md"
+        for reader in ("markdown", "gfm"):
+            for mode in ("repair", "off"):
+                with self.subTest(reader=reader, mode=mode):
+                    front = f"---\npdfmd-options: {{table-ascii: {mode}}}\n---\n\n"
+                    path.write_bytes((front + source).encode("utf-8"))
+                    done = subprocess.run(
+                        [sys.executable, str(ROOT / "scripts" / "pdfmd"), path.name, "--from", reader,
+                         "--to", "native", "--no-stamp", "--no-backup", "-o", "box.native"],
+                        cwd=self.root, capture_output=True, text=True,
+                    )
+                    self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+                    native = (self.root / "box.native").read_text(encoding="utf-8")
+                    self.assertIn("BulletList", native)
+                    self.assertEqual(native.count("BlockQuote"), 2)
+                    self.assertEqual("Table" in native, mode == "repair")
 
     def test_box_psql_and_mysql_tables_build_as_tables(self):
         for name, body, kind in (("box", "┌────┬────┐\n│ id │ nm │\n├────┼────┤\n│ 1  │ a  │\n└────┴────┘\n", "box-drawing"),
