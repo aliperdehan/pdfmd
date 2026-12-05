@@ -82,6 +82,16 @@ class Plain(unittest.TestCase):
                 plain.edit(stores, setting, lambda prompt: answer, lambda line: None)
                 self.assertEqual(registry.read(stores, setting), expected)
 
+    @unittest.skipUnless(getattr(sys, "get_int_max_str_digits", lambda: 0)(), "needs an integer conversion limit")
+    def test_wikilink_depth_conversion_limit_keeps_the_existing_setup_value(self):
+        key = "wikilink-embed-depth"
+        row = str(number("options." + key))
+        digits = "9" * (sys.get_int_max_str_digits() + 1)
+        done, path = self.run_setup([row, digits, "s"], "options: {wikilink-embed-depth: 1}\n")
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertIn("A non-negative whole number, please.", done.stdout)
+        self.assertEqual(yaml.safe_load(path.read_text(encoding="utf-8"))["options"][key], 1)
+
     def test_version_check_and_cache_hours_are_global_settings(self):
         screen, _ = self.run_setup(["q"])
         numbers = re.findall(r"(?m)^ +([0-9]+)\. (?:Check PyPI for a newer pdfmd release|"
@@ -863,6 +873,15 @@ class Fancy(unittest.TestCase):
         self.assertEqual(stores["config"]["options"]["table-row-spacing"], 1.4)
         self.assertTrue(self.drive(down + "\rs", stores, ask=lambda setting, now: "1.0"))
         self.assertEqual(stores["config"]["options"]["table-row-spacing"], 1)
+
+    @unittest.skipUnless(getattr(sys, "get_int_max_str_digits", lambda: 0)(), "needs an integer conversion limit")
+    def test_wikilink_depth_conversion_limit_keeps_the_fancy_setup_value(self):
+        key = "wikilink-embed-depth"
+        down = "j" * (number("options." + key) - 1)
+        digits = "9" * (sys.get_int_max_str_digits() + 1)
+        stores = {"config": {"options": {key: 1}}}
+        self.assertTrue(self.drive(down + "\rs", stores, ask=lambda setting, now: digits))
+        self.assertEqual(stores["config"]["options"][key], 1)
 
     def test_image_quality_checks_the_export_range(self):
         down = "j" * (number("options.image-quality") - 1)

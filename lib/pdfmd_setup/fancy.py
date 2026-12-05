@@ -5,7 +5,7 @@ from __future__ import annotations
 import builtins
 
 from .registry import (Setting, from_stored, parse_citation_aliases, parse_flavour_overrides, parse_properties_value,
-                       parse_table_row_spacing, read, shown, to_stored, write)
+                       parse_table_row_spacing, parse_whole_number, read, shown, to_stored, write)
 
 
 def available() -> bool:
@@ -273,11 +273,10 @@ def run(stores: dict, settings: list[Setting], path: str, input=None, output=Non
                 elif setting.check == "list":
                     value = [item.strip() for item in value.split(",") if item.strip()]
                 elif setting.check in ("nonnegative", "positive"):
-                    if value.isdecimal() and (setting.check == "nonnegative" or int(value) > 0):
-                        value = int(value)
-                    else:
-                        kind = "non-negative" if setting.check == "nonnegative" else "positive"
-                        state["message"] = f"A {kind} whole number, please."
+                    try:
+                        value = parse_whole_number(value, setting.check)
+                    except ValueError as error:
+                        state["message"] = str(error)
                         continue
                 elif setting.check == "quality":
                     if value.isdecimal() and 1 <= int(value) <= 100:

@@ -1159,6 +1159,20 @@ def _settings(choice, text, no_auto_kinds, setup_ui_choices, on_off) -> list[Set
     ]
 
 
+def parse_whole_number(text: str, check: str) -> int:
+    """Read a decimal setup value and report failed integer conversion as an input error."""
+    if text.isdecimal():
+        try:
+            number = int(text)
+        except ValueError:
+            pass
+        else:
+            if number > 0 or check == "nonnegative":
+                return number
+    kind = "non-negative" if check == "nonnegative" else "positive"
+    raise ValueError(f"A {kind} whole number, please.")
+
+
 def parse_table_row_spacing(text: str) -> int | float:
     """Read a decimal that the LaTeX row-spacing filter can use."""
     if re.fullmatch(r"[0-9]+(?:\.[0-9]*)?", text):

@@ -1,5 +1,14 @@
 # Changelog — pdfmd.py
 
+## v3.34.559 — 2026-12-06
+
+Pre-edit state: commit `e5622b21`. Pasting a decimal wikilink depth beyond
+Python's integer-string conversion limit stopped both setup interfaces. The
+positive and non-negative setup fields now use the same integer parser and keep
+the existing setting on a conversion error. Both setup regressions raised a
+ValueError before the fix and now leave the prior value in place. They skip when
+the interpreter has no integer-string conversion limit.
+
 ## v3.34.558 — 2026-12-06
 
 Pre-edit state: commit `9e4211f2`. A heading link and a block link into the same

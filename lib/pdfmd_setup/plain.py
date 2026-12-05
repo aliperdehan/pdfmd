@@ -5,7 +5,7 @@ from __future__ import annotations
 from typing import Callable
 
 from .registry import (Setting, from_stored, parse_citation_aliases, parse_flavour_overrides, parse_properties_value,
-                       parse_table_row_spacing, read, to_stored, write)
+                       parse_table_row_spacing, parse_whole_number, read, to_stored, write)
 from .registry import shown as shown_value
 
 
@@ -128,11 +128,10 @@ def edit(stores: dict, setting: Setting, read_line: Callable[[str], str], say: C
         elif setting.check == "list":
             answer = [item.strip() for item in answer.split(",") if item.strip()]
         elif setting.check in ("nonnegative", "positive"):
-            if answer.isdecimal() and (setting.check == "nonnegative" or int(answer) > 0):
-                answer = int(answer)
-            else:
-                kind = "non-negative" if setting.check == "nonnegative" else "positive"
-                say(f"A {kind} whole number, please.")
+            try:
+                answer = parse_whole_number(answer, setting.check)
+            except ValueError as error:
+                say(str(error))
                 return False
         elif setting.check == "quality":
             if answer.isdecimal() and 1 <= int(answer) <= 100:

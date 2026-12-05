@@ -1,4 +1,5 @@
 # Design: flavours and extra syntax (draft 1, public-safe body)
+True as of pdfmd 3.34.559 (2026-12-06; setup validation of wikilink depth).
 True as of pdfmd 3.34.558 (2026-12-06; sharing linked-note scans).
 True as of pdfmd 3.34.555 (2026-12-06; named GFM HTML blocks).
 True as of pdfmd 3.34.554 (2026-12-06; rst image alt continuations).
@@ -121,7 +122,7 @@ Built, with the version that brought it:
   marker and warns once with `note-embed-unresolved`.
 - Wikilinks as text (3.32.26): `[[A|alias]]` -> alias, `[[A#H]]` -> "A > H", `[[#H]]` -> H; `![[x]]`, `[[_TOC_]]`, `[[fullcite:key]]`, `[[1]](url)` untouched. Resolution to real links of the same document or build (3.34.25, links.py) is gated by the flavour name.
   A target with an empty filename, such as `[[.]]`, follows the missing-note fallback.
-  External heading scans use `wikilink-embed-depth` (D213). Its default of 0 reads only the linked note.
+  External heading scans use `wikilink-embed-depth` (D213). Its default of 0 reads only the linked note. Setup keeps the old depth if Python cannot convert the new number.
   A positive value searches note embeds using the linking document's byte limit per note and the build's
   existing project boundary. Heading and block links share the linked note's bounded read
   and base parse. A changed embed-expanded body needs a separate parse. The build hints once
