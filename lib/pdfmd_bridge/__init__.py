@@ -128,7 +128,7 @@ def convert_via_soffice_bridge(md_path: Path, output: Path, effective_from: str 
                 cmd += ["-V", variable]
             sources = [md_path, *part_files]
             cmd += core.document_filter_args(sources, md_path, metadata_files, no_auto, csv_filter, pandoc_options,
-                                            cellalign_early=True, named_reader=named_reader)
+                                            cellalign_early=True, cellalign_reader=effective_from, named_reader=named_reader)
             cmd += before_citeproc
             cmd += core.select_filter_args(selection)
             any_citations = core.deferred("pdfmd_excerpts.resolution", "citation_use")(

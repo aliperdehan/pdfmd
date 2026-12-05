@@ -1,4 +1,5 @@
 # Design: tables (PILOT, third version)
+True as of pdfmd 3.34.534 (2026-12-05, reader-aware cell-tag preview).
 True as of pdfmd 3.34.533 (2026-12-05, D227 imported box spans).
 True as of pdfmd 3.34.526 (2026-12-05; table setup descriptions and reference coverage).
 True as of pdfmd 3.34.525 (2026-12-05; imported spans preserve the cell-tag opt-out).
@@ -69,7 +70,9 @@ All work on an in-memory COPY of the assembled text, never the file; they skip c
   tags. The repair follows `table-ascii` in both paths.
 - `--extract-tables` (to `.csv` blocks), `--expand-tables`, `--fix-tables` (writes the normalised source, backup folder, `--dry-run` diff, VS Code task "pdfmd: fix tables"). [exists]
 - Cell tags have their own pre-pass (celltags.py), see section 6. Filter detection previews
-  separator, pipe-row and ASCII repairs so tags in repaired tables reach the writer.
+  separator, pipe-row and ASCII repairs with the build's reader, including in the Office bridge.
+  Tags in repaired tables reach the writer. Two quoted blank lines leave a following attribute
+  paragraph separate from the table.
 
 ## 3. Stage 2: what Pandoc's READER does to widths (measured; the root of most surprises)
 - The `markdown` reader reads dash widths only when a row LINE is longer than 72 columns; the `gfm` reader gives every column `ColWidthDefault`. pdfmd reads a file with no front matter and no linked metadata as gfm UNLESS Pandoc-only syntax is detected, which switches it to Pandoc Markdown (3eo, README; re-audit 2026-12-02), so the SAME table behaves

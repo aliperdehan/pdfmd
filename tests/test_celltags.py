@@ -279,6 +279,44 @@ class Build(unittest.TestCase):
                 self.assertRegex(html, r'<td colspan="2"[^>]*vertical-align: middle[^>]*>value</td>')
                 self.assertNotIn("<pc", html)
 
+    def test_office_bridge_uses_the_effective_reader_for_the_repair_preview(self):
+        from pdfmd_filters import document_filter_scope
+
+        path = self.root / "d.md"
+        source = ("<div>\n~~~\n</div>\n\n| A | B |\n|—|—|\n| Merged | << |\n\n~~~\n")
+        path.write_text(source, encoding="utf-8")
+
+        def inspect_docx(intermediate, output, verbose):
+            with zipfile.ZipFile(intermediate) as archive:
+                xml = archive.read("word/document.xml").decode("utf-8")
+            return subprocess.CompletedProcess([], 0, xml, "")
+
+        canonical = source.replace("|—|—|", "|---|---|")
+        for reader in ("gfm", "markdown"):
+            with self.subTest(reader=reader):
+                native = subprocess.run(["pandoc", "-f", reader, "-t", "native"], input=canonical,
+                                        capture_output=True, encoding="utf-8", check=True).stdout
+                self.assertEqual("TableHead" in native, reader == "gfm", native)
+                self.assertEqual("CodeBlock" in native and "TableHead" not in native, reader == "markdown", native)
+                with document_filter_scope(), pdfmd.prepared_title_source(path, reader=reader) as (prepared, _), \
+                        pdfmd.csv_table_filter() as csv_filter:
+                    result = pdfmd.convert_via_soffice_bridge(path, self.root / "out.pdf", reader, [], [], [], [],
+                                                             csv_filter, [], False, title_source=prepared,
+                                                             converter=inspect_docx)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertEqual('<w:gridSpan w:val="2"' in result.stdout, reader == "gfm", result.stdout)
+
+    def test_two_quoted_blank_lines_leave_an_attribute_paragraph(self):
+        source = "> > | A | B |\r\n> > |---|---|\r\n> > | Data | << |\r\n> >\r\n> >\r\n> > {row2.height=1cm}\r\n"
+        for reader in ("gfm", "markdown"):
+            with self.subTest(reader=reader):
+                native = subprocess.run(["pandoc", "-f", reader, "-t", "native"], input=source,
+                                        capture_output=True, encoding="utf-8", check=True).stdout
+                self.assertIn('Para [ Str "{row2.height=1cm}" ]', native)
+                fixed = normalise(source, reader=reader).text
+                self.assertIn("<pc c2>", fixed)
+                self.assertIn("> >\r\n> >\r\n> > {row2.height=1cm}\r\n", fixed)
+
     def test_a_tagged_table_can_start_a_list_item(self):
         for marker in ("- ", "12. ", "> - "):
             with self.subTest(marker=marker):

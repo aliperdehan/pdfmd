@@ -1,5 +1,14 @@
 # Changelog — pdfmd.py
 
+## v3.34.534 — 2026-12-05
+
+Pre-edit state: commit `d0eb6c0c`. [tables] Pass the effective reader to the Office
+bridge's cell-tag scan. The scan now previews the same separator and pipe-row repair
+as the rewrite, which fixes filter selection for a tagged table after a fence spelling
+inside a GFM raw div. A Pandoc DOCX plus stand-in verifies the bridge without
+LibreOffice. Native reader probes also keep an attribute paragraph separate after two
+quoted blank lines.
+
 ## v3.34.533 — 2026-12-05
 
 Pre-edit state: commit `abb6cd55`. [tables] Require a fresh build token for imported

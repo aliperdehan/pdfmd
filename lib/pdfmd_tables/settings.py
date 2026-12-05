@@ -692,23 +692,24 @@ def cell_tag_counts(sources: Path | list[Path], metadata_files: list[Path], *, r
     try:
         from pdfmd_tables.ascii import repair_ascii_tables
         from pdfmd_tables.celltags import normalise
-        from pdfmd_tables.prepass import normalise_separators, repair_pipe_tables, table_repair
+        from pdfmd_tables.prepass import table_colons, table_repair, table_source
     except ImportError:
         return 0, 0
     tags_on = cell_align_on(files[0], metadata_files)
     kinds = cell_tag_kinds(files[0], metadata_files) if tags_on else ()
     mode = table_repair(files[0], metadata_files) if tags_on else "pandoc"
+    colons = table_colons(files[0], metadata_files) if tags_on else None
     ascii_mode = table_ascii_mode(files[0], metadata_files)
     tagged = vertical = 0
     for file in files:
         text = core.EMBED_BLOCK_RE.sub("", core.read_text_best_effort(file))
-        if tags_on and "|" in text:
-            text, _ = normalise_separators(text, reader=reader)
-            text, _ = repair_pipe_tables(text, mode, reader=reader)
+        has_tags = tags_on and "|" in text and re.search(r"[<>&{«]|\^\^|vv", text, re.I)
+        if has_tags:
+            text = table_source(text, "", colons=colons, reader=reader, repair=mode, report=False)
         if ascii_mode == "repair":
             text, repairs = repair_ascii_tables(text, reader=reader, canonical_spans=True, boxes_only=not tags_on)
             tagged += sum(repair.spanning for repair in repairs)
-        if tags_on:
+        if has_tags:
             result = normalise(text, kinds, reader=reader)
             tagged += result.cells
             vertical += result.tblr
