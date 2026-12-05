@@ -62,6 +62,18 @@ class Arguments(unittest.TestCase):
                     source = self.source(f"---\nexperiment: {value}\n---\n\nBody.\n")
                     self.assertEqual(pdfmd.document_latex_definitions(source, [metadata]), "")
 
+    def test_unrelated_pandoc_options_do_not_trigger_package_key_discovery(self):
+        source = self.source("Plain prose.\n")
+        tex = pdfmd.load_package("pdfmd_tex")
+        with mock.patch.object(tex, "package_latex_keys", return_value={"experiment": "LabExperiment"}) as probe:
+            self.assertEqual(pdfmd.document_latex_definitions(source, pandoc_options=["--wrap=none"]), "")
+            probe.assert_not_called()
+            expected = r"\renewcommand{\LabExperiment}{Fixture}"
+            self.assertEqual(pdfmd.document_latex_definitions(source, pandoc_options=["-Mexperiment=Fixture"]), expected)
+            defaults = self.directory / "defaults.yaml"
+            defaults.write_text("metadata: {experiment: Fixture}\n", encoding="utf-8")
+            self.assertEqual(pdfmd.document_latex_definitions(source, pandoc_options=["-d", str(defaults)]), expected)
+
     def test_a_header_file(self):
         arguments = pdfmd.tex_package_args(self.source(CHEMISTRY), None)
         self.assertEqual(arguments[0], "--include-in-header")

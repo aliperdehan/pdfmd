@@ -1,4 +1,5 @@
 # Design: kits, templates and themes (draft 1, public-safe body)
+True as of pdfmd 3.34.553 (2026-12-06; package-key discovery shortcut).
 True as of pdfmd 3.34.552 (2026-12-06; unreadable local Eisvogel).
 True as of pdfmd 3.34.551 (2026-12-06; iterative template link preflight).
 True as of pdfmd 3.34.516 (2026-12-04; PDF and kept-source restore budgets).

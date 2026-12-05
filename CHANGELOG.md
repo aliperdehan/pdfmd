@@ -1,5 +1,13 @@
 # Changelog — pdfmd.py
 
+## v3.34.553 — 2026-12-06
+
+Pre-edit state: commit `12f027b6`. [kits] Unrelated Pandoc pass-through options such as
+`--wrap=none` disabled the metadata-free shortcut for LaTeX package keys. The shortcut
+now checks whether the options can supply metadata. The unit regression counted one
+needless discovery before the fix and none afterwards; `-M` and defaults metadata still
+produce the package's macro.
+
 ## v3.34.552 — 2026-12-06
 
 Pre-edit state: commit `7f66a9e3`. [kits] A local file named Eisvogel could pass the

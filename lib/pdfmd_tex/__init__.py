@@ -150,10 +150,14 @@ def document_latex_definitions(md_path: Path, metadata_files: list[Path] | None 
     """Return \\renewcommand lines for the metadata keys of the document's packages."""
     files = metadata_files or []
     document_only = None
-    if not files and not pandoc_options:
-        document_only = core.front_matter_dict(core.read_text_best_effort(md_path))
-        if not document_only:
-            return ""
+    if not files:
+        from pdfmd_config.pandoc_defaults import option_arguments
+
+        metadata_options = {"-M", "-d", "--metadata", "--metadata-file", "--defaults"}
+        if not any(flag in metadata_options for flag, _ in option_arguments(pandoc_options)):
+            document_only = core.front_matter_dict(core.read_text_best_effort(md_path))
+            if not document_only:
+                return ""
     keys = package_latex_keys(md_path, metadata_files, no_auto)
     if not keys:
         return ""
