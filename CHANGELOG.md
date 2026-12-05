@@ -1,5 +1,13 @@
 # Changelog — pdfmd.py
 
+## v3.34.547a — 2026-12-05
+
+Pre-edit state: commit `1049523c`. [tables] Compare a mixed-ending flattened
+box on a list continuation inside nested GFM quotes with Pandoc's native AST
+for its expected pipe table. Both Pandoc versions keep the wrapped cells and
+the following paragraph inside the list item. The backup fallback regression
+already covers the `.backups/` symlink. No shipped code changed.
+
 ## v3.34.547 — 2026-12-05
 
 Pre-edit state: commit `542b2e6f`. [tables] Open the caption filter's source gate

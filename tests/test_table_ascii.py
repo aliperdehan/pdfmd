@@ -464,6 +464,27 @@ class Build(unittest.TestCase):
                     self.assertEqual(native.count("BlockQuote"), 2)
                     self.assertEqual("Table" in native, mode == "repair")
 
+    def test_a_flattened_box_on_a_mixed_ending_nested_gfm_list_continuation(self):
+        box = ("┌─┬─┐ │ A │ B │ ├─┼─┤ │ left │ right │ "
+               "│ continued │ tail │ └─┴─┘")
+        lead = "> > - Item\r\n> >\n"
+        tail = "> >\n> >   After the table.\n"
+        source = self.root / "box.md"
+        source.write_bytes((lead + "> >   " + box + "\r\n" + tail).encode("utf-8"))
+        pipe = (lead + "> >   | A | B |\r\n> >   | --- | --- |\r\n"
+                "> >   | left continued | right tail |\r\n" + tail)
+        expected = subprocess.run(["pandoc", "-f", "gfm", "-t", "native"], input=pipe,
+                                  capture_output=True, encoding="utf-8", check=True).stdout
+        self.assertIn("BulletList", expected)
+        self.assertIn("TableHead", expected)
+        done = subprocess.run(
+            [sys.executable, str(ROOT / "scripts" / "pdfmd"), source.name, "--from", "gfm", "--to", "native",
+             "--no-stamp", "--no-backup", "-o", "box.native"],
+            cwd=self.root, capture_output=True, encoding="utf-8",
+        )
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.assertEqual((self.root / "box.native").read_text(encoding="utf-8"), expected)
+
     def test_box_psql_and_mysql_tables_build_as_tables(self):
         for name, body, kind in (("box", "┌────┬────┐\n│ id │ nm │\n├────┼────┤\n│ 1  │ a  │\n└────┴────┘\n", "box-drawing"),
                                  ("psql", " id | nm\n----+----\n  1 | a\n(1 row)\n", "psql"),
