@@ -1,5 +1,13 @@
 # Changelog — pdfmd.py
 
+## v3.34.535 — 2026-12-05
+
+Pre-edit state: commit `8850b6a1`. [tables] Keep all wrapped segments between one
+pair of flattened border rules in the same logical row, even when both first cells
+contain text. Scan and rewrite mixed LF and CRLF on the same line boundaries. The
+replacement follows the opening border's ending and preserves neighbouring lines.
+Probes cover Unicode and ASCII wraps and mixed endings with and without a final LF.
+
 ## v3.34.534 — 2026-12-05
 
 Pre-edit state: commit `d0eb6c0c`. [tables] Pass the effective reader to the Office

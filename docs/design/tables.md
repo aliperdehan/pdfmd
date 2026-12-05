@@ -1,4 +1,5 @@
 # Design: tables (PILOT, third version)
+True as of pdfmd 3.34.535 (2026-12-05, flattened rows and mixed line endings).
 True as of pdfmd 3.34.534 (2026-12-05, reader-aware cell-tag preview).
 True as of pdfmd 3.34.533 (2026-12-05, D227 imported box spans).
 True as of pdfmd 3.34.526 (2026-12-05; table setup descriptions and reference coverage).
@@ -63,6 +64,8 @@ All work on an in-memory COPY of the assembled text, never the file; they skip c
 - Unicode boxes with a single title above a rule that opens several columns become pipe tables with a spanning header.
   The strict corner and rule scan accepts a flattened box with one rule per row, including the corresponding ASCII
   spelling. The rule fixes the column count, so paired outer bars can separate wrapped cell lines.
+  Each segment between rules produces one row, even if both wrapped lines have text in the first cell.
+  A rewritten box uses its opening line's ending and leaves endings outside the replacement intact.
   It works relative to quotes and lists, and ignores dividers inside code spans. Builds put the title into
   the existing cell-span carrier with a build token passed separately to the filter. With cell tags off,
   the filter only handles box spans carrying that token. A pasted box carrier stays visible as text.

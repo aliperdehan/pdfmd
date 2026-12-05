@@ -2766,7 +2766,8 @@ rounded boxes. For a box with a single title over a rule that opens several colu
 a spanning header. A complete box pasted on one line can use Unicode box drawing or `+---+` rules and
 `|` dividers. The flattened form needs a rule between rows and matching column counts. A wrapped
 cell keeps its text when the paste retains each line’s opening and closing bar. Cell text keeps Markdown escapes and entities
-for the reader. List and blockquote prefixes and literal code are preserved.
+for the reader. List and blockquote prefixes and literal code are preserved. A repaired box uses the opening line's ending,
+and untouched lines keep their original endings in a file with mixed LF and CRLF.
 
 `table-ascii: note` reports the box and leaves it as written. `table-ascii: off` skips the scan.
 In a build, `table-ascii` controls the original box's structure even when `cell-align` is off.

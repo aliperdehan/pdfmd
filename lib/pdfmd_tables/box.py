@@ -42,6 +42,7 @@ class Box:
     rules: list[re.Match]
     groups: list[list[list[str]]]
     end: int
+    flattened: bool = False
 
     def spanning_columns(self) -> int:
         """An unpartitioned title followed by a rule that opens several columns."""
@@ -127,7 +128,7 @@ def flattened(line: BoxLine, index: int) -> Box | None:
         if wraps is None:
             return None
         groups.append(wraps)
-    return Box(rules, groups, index + 1)
+    return Box(rules, groups, index + 1, flattened=True)
 
 
 def match_box(lines: list[BoxLine], start: int) -> Box | None:

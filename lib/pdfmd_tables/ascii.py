@@ -116,7 +116,7 @@ def split_rows(lines: list[list[str]]) -> list[list[list[str]]]:
 
 
 def assemble(items: list[Item], first_line: int, kind: str, aligns: list[str] | None = None, *,
-             spanning: int = 0, canonical_spans: bool = False) -> tuple[list[str], Repair] | None:
+             spanning: int = 0, canonical_spans: bool = False, flattened: bool = False) -> tuple[list[str], Repair] | None:
     """The pipe-table lines for the items of one table (rules and rows, the first and the last a rule), or None."""
     groups: list[list[list[str]]] = [[]]      # each group = the lines between two rules, each line = its cells
     header_end: int | None = None             # the index of the last group of the header, when a header rule says so
@@ -135,14 +135,14 @@ def assemble(items: list[Item], first_line: int, kind: str, aligns: list[str] | 
         return None
     if header_end is not None:
         head, body = [line for group in groups[:header_end + 1] for line in group], groups[header_end + 1:]
-        if len(body) == 1:
+        if len(body) == 1 and not flattened:
             body = [group for group in split_rows(body[0])]
-    elif len(groups) == 1:
+    elif len(groups) == 1 and not flattened:
         split = split_rows(groups[0])
         head, body = split[0], split[1:]
     else:
         head, body = groups[0], groups[1:]
-        if len(body) == 1 and not spanning:
+        if len(body) == 1 and not (spanning or flattened):
             body = split_rows(body[0])
     width = spanning or max(len(cells) for cells in head)
 
@@ -277,11 +277,11 @@ def peek_keywords(out: list[str]) -> Keywords:
     """The ``#+CAPTION:``, ``#+NAME:`` and ``#+ATTR_*:`` lines right above the table about to be written (the run of ``#+`` lines
     at the end of ``out``). ``out`` is not changed: the caller puts ``out[start:] = kept`` when it uses them."""
     start = len(out)
-    while start and ORG_KEYWORD.match(out[start - 1]):
+    while start and ORG_KEYWORD.match(out[start - 1].rstrip("\r")):
         start -= 1
     found = Keywords(start, [], [], "", [], [])
     for line in out[start:]:
-        match = ORG_KEYWORD.match(line)
+        match = ORG_KEYWORD.match(line.rstrip("\r"))
         word = match.group(1).upper() if match else ""
         value = match.group(2) if match else ""
         if word == "CAPTION":
@@ -332,8 +332,7 @@ def repair_ascii_tables(text: str, *, reader: str | None = None, line_shifts: li
                         canonical_spans: bool = False, boxes_only: bool = False) -> tuple[str, list[Repair]]:
     """``text`` with every table of the kinds in the module docstring turned into a pipe table, and one Repair for
     each. Not inside code (fenced or indented), HTML comments, YAML front matter or raw blocks."""
-    newline = "\r\n" if "\r\n" in text else "\n"
-    lines = text.split(newline)
+    lines = text.split("\n")
     has_box = box.BOX_START.search(text)
     if not has_box and (boxes_only or not LOOKS_LIKE_ONE.search(text)):
         return text, []
@@ -359,11 +358,12 @@ def repair_ascii_tables(text: str, *, reader: str | None = None, line_shifts: li
             line_shifts.append((end, len(out) - end))
 
     def put(table: list[str], repair: Repair, end: int, blank: str = "") -> int:
+        ending = "\r" if lines[index].endswith("\r") else ""
         if out and out[-1].strip():
-            out.append(blank)
-        out.extend(table)
+            out.append(blank + ending)
+        out.extend(row + ending for row in table)
         if end < len(lines) and lines[end].strip():
-            out.append(blank)
+            out.append(blank + ending)
         repairs.append(repair)
         record_shift(end)
         return end
@@ -377,7 +377,8 @@ def repair_ascii_tables(text: str, *, reader: str | None = None, line_shifts: li
             for section, rule in zip(bordered.groups, bordered.rules[1:]):
                 items.extend(("row", [BAR.sub("\\|", cell) for cell in row]) for row in section)
                 items.append(("rule", not spanning and any(char in "═━=" for char in rule[0])))
-            built = assemble(items, index + 1, "box", spanning=spanning, canonical_spans=canonical_spans)
+            built = assemble(items, index + 1, "box", spanning=spanning, canonical_spans=canonical_spans,
+                             flattened=bordered.flattened)
             if built is not None:
                 table, repair = built
                 context = box_lines[index]
@@ -391,7 +392,7 @@ def repair_ascii_tables(text: str, *, reader: str | None = None, line_shifts: li
                 if context.starts and context.prefix != context.continuation:
                     # A new list marker belongs to the header, not a blank line before it.
                     if out and out[-1].strip():
-                        out.append("")
+                        out.append("\r" if line.endswith("\r") else "")
                 index = put(table, repair, bordered.end, blank)
                 continue
         if boxes_only:
@@ -448,9 +449,10 @@ def repair_ascii_tables(text: str, *, reader: str | None = None, line_shifts: li
                 out[keys.start:] = keys.kept
                 changed = True
                 out.extend(lines[index:end])
-                out.extend(keys.caption_lines())
+                ending = "\r" if lines[index].endswith("\r") else ""
+                out.extend(row + ending for row in keys.caption_lines())
                 if keys.caption and end + len(formulas) < len(lines) and lines[end + len(formulas)].strip():
-                    out.append("")
+                    out.append(ending)
                 if problems:
                     repairs.append(Repair(index + 1, 0, 0, problems, "extras"))
                 index = end + len(formulas)
@@ -497,4 +499,6 @@ def repair_ascii_tables(text: str, *, reader: str | None = None, line_shifts: li
         index += 1
     if not repairs and not changed:
         return text, []
-    return newline.join(out), repairs
+    if out and not text.endswith(("\n", "\r")):
+        out[-1] = out[-1].removesuffix("\r")
+    return "\n".join(out), repairs

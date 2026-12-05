@@ -169,6 +169,23 @@ class Forms(unittest.TestCase):
         self.assertEqual(lines, self.table(NOTEBOOK)[0])
         self.assertEqual(len(repairs), 1)
 
+    def test_flattened_last_row_wrap_keeps_both_nonempty_first_cells(self):
+        for edge, middle, bottom, side in (("┌─┬─┐", "├─┼─┤", "└─┴─┘", "│"), ("+-+-+", "+-+-+", "+-+-+", "|")):
+            row = f"{side} left {side} right {side} {side} continued {side} tail {side}"
+            text = f"{edge} {side} A {side} B {side} {middle} {row} {bottom}\n"
+            with self.subTest(side=side):
+                lines, repairs = self.table(text)
+                self.assertEqual(lines, ["| A | B |", "| --- | --- |", "| left continued | right tail |"])
+                self.assertEqual(repairs[0].rows, 1)
+
+    def test_mixed_endings_keep_scanner_positions_and_untouched_lines(self):
+        text = "Before\n\n┌─┬─┐\r\n│ A │ B │\n├─┼─┤\r\n│ x │ y │\n└─┴─┘\r\n\nAfter\r\n"
+        result, repairs = repair_ascii_tables(text, reader="markdown", boxes_only=True)
+        self.assertEqual(result, "Before\n\n| A | B |\r\n| --- | --- |\r\n| x | y |\r\n\nAfter\r\n")
+        self.assertEqual([repair.line for repair in repairs], [3])
+        text = "┌─┬─┐\r\n│ A │ B │\n└─┴─┘"
+        self.assertEqual(repair_ascii_tables(text, boxes_only=True)[0], "| A | B |\r\n| --- | --- |")
+
     def test_heavy_double_and_flat_ascii_boxes_have_the_same_title(self):
         variants = (
             str.maketrans("┌─┐│├┬┤┼└┴┘", "┏━┓┃┣┳┫╋┗┻┛"),
