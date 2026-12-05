@@ -691,22 +691,24 @@ def tabularray_available() -> bool:
 
 
 def cell_tag_counts(sources: Path | list[Path], metadata_files: list[Path], *,
-                    reader: str | None = None) -> tuple[int, int, bool]:
+                    reader: str | None = None, document: Path | None = None,
+                    prepared: bool = False) -> tuple[int, int, bool]:
     """Count tagged cells and tabularray features, and detect any pasted box carrier."""
     files = sources if isinstance(sources, list) else [sources]
     if not files:
         return 0, 0, False
     try:
         from pdfmd_tables.ascii import repair_ascii_tables
-        from pdfmd_tables.celltags import BOX_CARRIER, normalise
+        from pdfmd_tables.celltags import BOX_CARRIER, PREPARED_CARRIER, normalise
         from pdfmd_tables.prepass import table_colons, table_repair, table_source
     except ImportError:
         return 0, 0, False
-    tags_on = cell_align_on(files[0], metadata_files)
-    kinds = cell_tag_kinds(files[0], metadata_files) if tags_on else ()
-    mode = table_repair(files[0], metadata_files) if tags_on else "pandoc"
-    colons = table_colons(files[0], metadata_files) if tags_on else None
-    ascii_mode = table_ascii_mode(files[0], metadata_files)
+    document = document or files[0]
+    tags_on = cell_align_on(document, metadata_files)
+    kinds = cell_tag_kinds(document, metadata_files) if tags_on else ()
+    mode = table_repair(document, metadata_files) if tags_on else "pandoc"
+    colons = table_colons(document, metadata_files) if tags_on else None
+    ascii_mode = table_ascii_mode(document, metadata_files)
     tagged = vertical = 0
     carrier = False
     for file in files:
@@ -714,6 +716,10 @@ def cell_tag_counts(sources: Path | list[Path], metadata_files: list[Path], *,
         carrier = carrier or BOX_CARRIER.search(original) is not None
         text = core.EMBED_BLOCK_RE.sub("", original)
         has_tags = tags_on and "|" in text and re.search(r"[<>&{«]|\^\^|vv", text, re.I)
+        if prepared and has_tags and PREPARED_CARRIER.search(text):
+            # The rewrite already handled these tags. The Lua table walk
+            # decides whether the writer's reader placed them in cells.
+            tagged += 1
         if has_tags:
             text = table_source(text, "", colons=colons, reader=reader, repair=mode, report=False)
         if ascii_mode == "repair":
@@ -729,16 +735,19 @@ def cell_tag_counts(sources: Path | list[Path], metadata_files: list[Path], *,
 TABLAY_NOTED: set[str] = set()
 
 
-def cellalign_args(sources: Path | list[Path], metadata_files: list[Path], *, reader: str | None = None) -> list[str]:
+def cellalign_args(sources: Path | list[Path], metadata_files: list[Path], *, reader: str | None = None,
+                   document: Path | None = None, prepared: bool = False) -> list[str]:
     """Load the filter for cell tags, defaults and imported box spans. With `cell-align` off, it
     still handles imported spans and reports pasted internal carriers, leaving public tags literal. Vertical
     alignment is drawn in LaTeX with tabularray; without it the filter is told (`-M pdfmd-tblr=off`) and says so once."""
     from .celltags import box_span_token
 
     files = sources if isinstance(sources, list) else [sources]
-    tagged, vertical, carrier = cell_tag_counts(files, metadata_files, reader=reader)
-    tags_on = files and cell_align_on(files[0], metadata_files)
-    defaults = table_defaults(files[0], metadata_files) if tags_on else {}
+    document = document or (files[0] if files else None)
+    tagged, vertical, carrier = cell_tag_counts(files, metadata_files, reader=reader, document=document,
+                                                prepared=prepared)
+    tags_on = document is not None and cell_align_on(document, metadata_files)
+    defaults = table_defaults(document, metadata_files) if tags_on else {}
     token = box_span_token()
     if not (tagged or defaults or token or carrier):
         return []
@@ -760,7 +769,7 @@ def cellalign_args(sources: Path | list[Path], metadata_files: list[Path], *, re
             arguments = ["-M", f"{option}={defaults[key]}"] + arguments
     if (vertical or "v" in defaults) and not core.tabularray_available():
         arguments = ["-M", "pdfmd-tblr=off"] + arguments
-        label = core.display_path(files[0])
+        label = core.display_path(document)
         if label not in core.TABLAY_NOTED:
             core.TABLAY_NOTED.add(label)
             emit("note", None, f"NOTE  cell-tags: {label}: a table has a vertical alignment, a width or a height, which LaTeX draws with its "

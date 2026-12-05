@@ -104,6 +104,21 @@ class BridgeDocument(unittest.TestCase):
         self.assertLess(xml.index("In the part"), xml.index("The Part Title"))
         self.assertLess(xml.index("The Part Title"), xml.index("followed by text."))
 
+    def test_early_cell_filter_reads_a_tagged_table_in_the_second_part(self):
+        import pdfmd
+
+        source = self.root / "report.md"
+        first = self.root / "10-first.md"
+        second = self.root / "20-second.md"
+        source.write_text("Scaffold.\n", encoding="utf-8")
+        first.write_text("First part.\n", encoding="utf-8")
+        table = "| A | B |\n|---|---|\n| <c> Centred | Value |\n"
+        for text in (table, pdfmd.cell_tags_text(table, source, [], "second", reader="markdown")):
+            with self.subTest(text=text):
+                second.write_text(text, encoding="utf-8")
+                xml = self.docx(source, [], [first, second])
+                self.assertRegex(xml, r'(?s)<w:jc w:val="center"\s*/>.*?Centred')
+
 
 @unittest.skipUnless(shutil.which("pdftotext"), "needs pdftotext")
 class NativeParts(unittest.TestCase):

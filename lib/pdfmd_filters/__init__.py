@@ -744,7 +744,7 @@ def document_filter_args(inputs: Path | list[Path], md_path: Path | list[Path], 
                          flat_pictures: Path | None = None, preamble: list[Path] | None = None, flat_text: bool = False,
                          cellalign_early: bool = False, cellalign_reader: str | None = None,
                          label: str | None = None, citation_engine: str | None = None,
-                         named_reader: str | None = None) -> list[str]:
+                         named_reader: str | None = None, cellalign_sources: list[Path] | None = None) -> list[str]:
     """The filters pdfmd puts on what a document SAYS (its own syntax: the metadata that appends, `\\md{}`, calc, the CSV tables, page
     breaks, indent, callouts and the other markup, table captions, line breaks, the title, the cover, raw pieces and diagrams, the
     cross-references), in the order they run. Every build writes this one list, whatever the writer is, and so does the live view of
@@ -783,7 +783,8 @@ def document_filter_args(inputs: Path | list[Path], md_path: Path | list[Path], 
     args += core.table_caption_args(inputs, metadata_files)
     args += linebreak_args(inputs, metadata_files)
     if cellalign_early:
-        args += core.cellalign_args(md_path, metadata_files, reader=cellalign_reader)
+        args += core.cellalign_args(cellalign_sources or sources, metadata_files, reader=cellalign_reader,
+                                   document=md_path, prepared=cellalign_sources is not None)
     args += title_filter_args(md_path, metadata_files, pandoc_options, no_auto)
     args += cover_filter_args(md_path, metadata_files)
     args += raw_filter_args(inputs, no_auto, metadata_files, flat_pictures=flat_pictures, preamble=preamble, flat_text=flat_text)

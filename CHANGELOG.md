@@ -1,5 +1,14 @@
 # Changelog — pdfmd.py
 
+## v3.34.546 — 2026-12-05
+
+Pre-edit state: commit `a989e297`. [tables] Scan all the Office bridge's prepared
+inputs for cell tags using the main document's settings. Previously the early
+scan looked at the original main file only, so a tagged table in a later part
+could reach Pandoc without its cell filter. A regression inspects the bridge's
+DOCX with a tagged table in the second part, including after source rewriting.
+The converter is a test stand-in and no LibreOffice binary runs.
+
 ## v3.34.545 — 2026-12-05
 
 Pre-edit state: commit `81701317`. [tables] Check pasted box carriers in raw HTML

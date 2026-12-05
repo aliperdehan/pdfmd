@@ -58,6 +58,7 @@ KINDS = ("angle", "amp", "brace", "guillemet")
 DEFAULT_KINDS = ("angle", "amp")
 TAG = "pc"
 BOX_CARRIER = re.compile(r"<pc\s[^>]*\bbox(?:=[^\s>]+)?\s*>")
+PREPARED_CARRIER = re.compile(r"<p[ct](?:[ \t]|>)")
 _BOX_TOKEN = ContextVar("box_span_token", default=None)
 
 

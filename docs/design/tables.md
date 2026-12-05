@@ -1,4 +1,5 @@
 # Design: tables (PILOT, third version)
+True as of pdfmd 3.34.546 (2026-12-05, Office bridge scans prepared parts).
 True as of pdfmd 3.34.545 (2026-12-05, raw box carriers and effective columns).
 True as of pdfmd 3.34.539 (2026-12-05, D228 horizontal Unicode box rules).
 True as of pdfmd 3.34.536 (2026-12-05, caption detection and settings).
@@ -82,7 +83,8 @@ All work on an in-memory COPY of the assembled text, never the file; they skip c
   tags. The repair follows `table-ascii` in both paths.
 - `--extract-tables` (to `.csv` blocks), `--expand-tables`, `--fix-tables` (writes the normalised source, backup folder, `--dry-run` diff, VS Code task "pdfmd: fix tables"). [exists]
 - Cell tags have their own pre-pass (celltags.py), see section 6. Filter detection previews
-  separator, pipe-row and ASCII repairs with the build's reader, including in the Office bridge.
+  separator, pipe-row and ASCII repairs with the build's reader. The Office bridge scans its
+  prepared main file and every prepared part with the same reader and document settings.
   Tags in repaired tables reach the writer. Two quoted blank lines leave a following attribute
   paragraph separate from the table.
 
