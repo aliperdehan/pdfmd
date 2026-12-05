@@ -1,5 +1,13 @@
 # Changelog — pdfmd.py
 
+## v3.34.547b — 2026-12-05
+
+Pre-edit state: commit `990d6ad4`. Regenerate `docs/generated/*.md` after the
+3.34.539-547 batch added the `--read-cap` flag, the read-cap and vault notes and the
+caption-truncation note: `test_gen_reference` failed on the unlanded pages (the
+branch was cut before the pages were regenerated). `diagnostics.md`,
+`help-topics.md`, `options.md` and `settings.md` change; no shipped code.
+
 ## v3.34.547a — 2026-12-05
 
 Pre-edit state: commit `1049523c`. [tables] Compare a mixed-ending flattened
