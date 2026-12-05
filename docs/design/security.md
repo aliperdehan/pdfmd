@@ -1,4 +1,5 @@
 # Design: trust and security (draft 1, public-safe body)
+True as of pdfmd 3.34.533 (2026-12-05, D227 box span provenance).
 True as of pdfmd 3.34.532 (2026-12-05, D227 backup destinations).
 True as of pdfmd 3.34.531 (2026-12-05, D227 optional read ceilings).
 True as of pdfmd 3.34.530a (2026-12-05, D224 restore decoder guidance).
@@ -74,6 +75,9 @@ set by pdfmd. Reserved keys in a document or linked metadata emit
 `internal-key-ignored` and are removed.
 The generated metadata merge also uses a writer variable to select its YAML
 file, so document metadata cannot substitute a different merge.
+Imported box spans carry a build token verified against a Pandoc writer
+variable. `box-carrier-ignored` reports a pasted or legacy box carrier and
+the build renders it as text. Public cell tags follow `cell-align`.
 
 Bundle size, shrink and LibreOffice timeouts, and SVG and page DPI use one
 parser. Bundle bytes must fit in a platform-sized integer, process waits are

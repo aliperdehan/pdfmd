@@ -100,7 +100,7 @@ def lua_diagnostics(text, filename=None):
                 break
         call = words[start:end + 1]
         if call[:6] == ["io", ".", "stderr", ":", "write", "("]:
-            literal = re.match(r"""["']\[pdfmd-lua:([a-z0-9_]+\.lua)\] WARN  ([a-z0-9-]+): """, call[6])
+            literal = re.match(r"""["']\[pdfmd-lua:([a-z0-9_]+\.lua)\] (?:WARN|NOTE)  ([a-z0-9-]+): """, call[6])
             if literal and LUA_WARNING_FILTERS.get(literal[2]) == literal[1] == filename:
                 continue  # The Pandoc stderr bridge records this literal ID for that filter.
         if word != "print" or any(LABEL.match(piece[1:]) for piece in call if piece.startswith(('"', "'"))):

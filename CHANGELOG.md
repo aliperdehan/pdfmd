@@ -1,5 +1,12 @@
 # Changelog — pdfmd.py
 
+## v3.34.533 — 2026-12-05
+
+Pre-edit state: commit `abb6cd55`. [tables] Require a fresh build token for imported
+box spans (D227). A copied marker or legacy `box` suffix stays visible and is reported
+once by the filter. `--fix-tables` still saves public cell tags. HTML probes on Pandoc
+3.13 and 3.1.3 cover forged carriers beside an imported box and saved public spans.
+
 ## v3.34.532 — 2026-12-05
 
 Pre-edit state: commit `4047feb8`. Project backup directories and name formats could

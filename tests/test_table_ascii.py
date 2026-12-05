@@ -459,6 +459,26 @@ class Build(unittest.TestCase):
         self.assertIn("<td><c> Regular</td>", html)
         self.assertIn("<td><c> Box</td>", html)
 
+    def test_imported_box_spans_ignore_document_carriers(self):
+        document = self.root / "notebook.md"
+        prefix = "---\npdfmd-options: {cell-align: off}\n---\n\n"
+        table = ("| <pc c2 box> Old carrier | <pc xl box> |\n|---|---|\n| a | b |\n\n"
+                 "| <pc c2 box=deadbeef> Guessed token | <pc xl box=deadbeef> |\n|---|---|\n| c | d |\n\n")
+        document.write_text(prefix + table + NOTEBOOK_FLAT, encoding="utf-8")
+        done = subprocess.run(
+            [sys.executable, str(ROOT / "scripts" / "pdfmd"), document.name, "--from", "gfm", "--to", "html",
+             "--no-stamp", "--no-backup", "-o", "out.html", "--json"],
+            cwd=self.root, capture_output=True, text=True,
+        )
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        html = (self.root / "out.html").read_text(encoding="utf-8")
+        self.assertEqual(html.count('colspan="2"'), 1, html)
+        self.assertIn('<th colspan="2">Episode &amp; notes</th>', html)
+        self.assertIn("&lt;pc c2 box&gt; Old carrier", html)
+        self.assertIn("&lt;pc c2 box=deadbeef&gt; Guessed token", html)
+        self.assertIn('"box-carrier-ignored"', done.stdout)
+        self.assertEqual(done.stderr.count("box-carrier-ignored"), 1)
+
     def test_a_saved_box_table_keeps_its_list_and_can_be_built_again(self):
         document = self.root / "notebook.md"
         document.write_text("- " + NOTEBOOK_FLAT + "\n", encoding="utf-8")

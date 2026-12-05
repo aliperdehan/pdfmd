@@ -175,6 +175,14 @@ def assemble(items: list[Item], first_line: int, kind: str, aligns: list[str] | 
                  if aligns and any(aligns) else ["---"] * width)
     lines = ["| " + " | ".join(rows[0]) + " |", "| " + " | ".join(separator) + " |"]
     lines += ["| " + " | ".join(row) + " |" for row in rows[1:]]
+    if spanning and canonical_spans:
+        from .celltags import box_span_token
+        from .prepass import PANDOC_COLUMNS
+
+        token = box_span_token()
+        if token and max(len(line) for line in lines) > PANDOC_COLUMNS >= max(
+                len(line.replace(" box=" + token, " box")) for line in lines):
+            lines[0] = lines[0].replace(" box=" + token, " nw box=" + token, 1)
     return lines, Repair(first_line, width, len(rows) - 1, problems, kind, bool(spanning))
 
 

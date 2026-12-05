@@ -54,6 +54,7 @@ local protected = {
   {"pdfmd-image-map-bytes", "pdfmd prepares converted images"},
   {"pdfmd-pagebreak-marker", "set pdfmd-options.pagebreak-marker or use --pagebreak-marker"},
   {"pdfmd-authored-heading-token", "set the heading's identifier in its attributes"},
+  {"pdfmd-box-span-token", "use public cell tags to set spans in a pipe table"},
 }
 
 -- Document-facing keys used by pdfmd before the filters run.

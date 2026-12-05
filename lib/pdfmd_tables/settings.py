@@ -721,11 +721,14 @@ TABLAY_NOTED: set[str] = set()
 def cellalign_args(sources: Path | list[Path], metadata_files: list[Path], *, reader: str | None = None) -> list[str]:
     """``--lua-filter cellalign.lua`` for a document with a cell tag in a pipe table, unless `cell-align` is off. Vertical
     alignment is drawn in LaTeX with tabularray; without it the filter is told (`-M pdfmd-tblr=off`) and says so once."""
+    from .celltags import BOX_CARRIER, box_span_token
+
     files = sources if isinstance(sources, list) else [sources]
     tagged, vertical = cell_tag_counts(files, metadata_files, reader=reader)
     tags_on = files and cell_align_on(files[0], metadata_files)
     defaults = table_defaults(files[0], metadata_files) if tags_on else {}
-    if not tagged and not defaults:
+    token = box_span_token()
+    if not (tagged or defaults or token or any(BOX_CARRIER.search(core.read_text_best_effort(file)) for file in files)):
         return []
     try:
         import pdfmd_lua
@@ -738,6 +741,8 @@ def cellalign_args(sources: Path | list[Path], metadata_files: list[Path], *, re
     arguments = ["--lua-filter", str(shipped)]
     if not tags_on:
         arguments += ["-V", "pdfmd-box-spans-only=true"]
+    if token:
+        arguments = ["-V", "pdfmd-box-span-token=" + token] + arguments
     for key, option in (("h", "pdfmd-table-align"), ("v", "pdfmd-table-valign")):
         if key in defaults:
             arguments = ["-M", f"{option}={defaults[key]}"] + arguments

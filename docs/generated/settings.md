@@ -352,7 +352,7 @@ Rows from `--setup` and keys from the `pdfmd-options` inventory.
 | `calc.typeset` | `options.calc.typeset` | [calc.md](../../docs/design/calc.md), [`--setup`](settings.md), [test_calc.py](../../tests/test_calc.py) |
 | `calc.typeset-italic` | `options.calc.typeset-italic` | [`--setup`](settings.md) |
 | `calc.typeset-upright` | `options.calc.typeset-upright` | [`--setup`](settings.md) |
-| `cell-align` | `options.cell-align` | [README](../../README.md), [docs/reference.md](../../docs/reference.md), [tables.md](../../docs/design/tables.md), [`--setup`](settings.md), [test_cellalign.py](../../tests/test_cellalign.py) |
+| `cell-align` | `options.cell-align` | [README](../../README.md), [docs/reference.md](../../docs/reference.md), [security.md](../../docs/design/security.md), [`--setup`](settings.md), [test_cellalign.py](../../tests/test_cellalign.py) |
 | `chatter` | `options.chatter` | `--help`, [README](../../README.md), [docs/reference.md](../../docs/reference.md), [INDEX.md](../../docs/design/INDEX.md), [`--setup`](settings.md), [test_chatter.py](../../tests/test_chatter.py) |
 | `check-ignore` | `options.check-ignore` | `--help`, [README](../../README.md), [docs/reference.md](../../docs/reference.md), [`--setup`](settings.md), [test_check.py](../../tests/test_check.py) |
 | `chrome-path` | `options.chrome-path` | `--help`, [README](../../README.md), [docs/reference.md](../../docs/reference.md), [install.md](../../docs/design/install.md), [`--setup`](settings.md), [test_tool_locations.py](../../tests/test_tool_locations.py) |

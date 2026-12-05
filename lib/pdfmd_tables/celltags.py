@@ -48,6 +48,8 @@ Functions are pure: text in, text and notes out.
 from __future__ import annotations
 
 import re
+from contextlib import contextmanager
+from contextvars import ContextVar
 from dataclasses import dataclass, field
 
 from .prepass import grid_lines, pipe_blocks, pipe_contexts
@@ -55,6 +57,28 @@ from .prepass import grid_lines, pipe_blocks, pipe_contexts
 KINDS = ("angle", "amp", "brace", "guillemet")
 DEFAULT_KINDS = ("angle", "amp")
 TAG = "pc"
+BOX_CARRIER = re.compile(r"<pc\s[^>\n]*\bbox(?:=[^\s>]+)?\s*>")
+_BOX_TOKEN = ContextVar("box_span_token", default=None)
+
+
+@contextmanager
+def box_span_scope():
+    scope = _BOX_TOKEN.set("")
+    try:
+        yield
+    finally:
+        _BOX_TOKEN.reset(scope)
+
+
+def box_span_token(*, create=False):
+    token = _BOX_TOKEN.get()
+    if token == "" and create:
+        from secrets import token_hex
+
+        token = token_hex(16)
+        _BOX_TOKEN.set(token)
+    return token
+
 
 _ARROWS = {"<<": "left", ">>": "right", "^^": "up", "vv": "down"}
 _STEP = {"left": (0, -1), "right": (0, 1), "up": (-1, 0), "down": (1, 0)}
@@ -293,8 +317,8 @@ def _split_row(line: str) -> tuple[str, list[str], str]:
     return lead + opening, cells, closing
 
 
-def _canon(spec: Spec | None, colspan: int = 1, rowspan: int = 1, covered: str = "", *, box: bool = False) -> str:
-    suffix = " box" if box else ""
+def _canon(spec: Spec | None, colspan: int = 1, rowspan: int = 1, covered: str = "", *, box_token=None) -> str:
+    suffix = f" box={box_token}" if box_token else ""
     if covered:
         return f"<{TAG} x{covered}{suffix}>"
     words = []
@@ -311,8 +335,9 @@ def _canon(spec: Spec | None, colspan: int = 1, rowspan: int = 1, covered: str =
 
 def spanning_header(text: str, columns: int) -> list[str]:
     """Use the usual cell carriers for a span already established by the source format."""
-    return [f"{_canon(None, colspan=columns, box=True)} {text}".rstrip(),
-            *([_canon(None, covered="l", box=True)] * (columns - 1))]
+    token = box_span_token(create=True)
+    return [f"{_canon(None, colspan=columns, box_token=token)} {text}".rstrip(),
+            *([_canon(None, covered="l", box_token=token)] * (columns - 1))]
 
 
 _LENGTH = re.compile(r"(\d+(?:\.\d+)?)(cm|mm|in|pt|em|ex)")

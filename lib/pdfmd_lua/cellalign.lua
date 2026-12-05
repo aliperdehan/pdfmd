@@ -44,14 +44,33 @@ local USE_TBLR = true      -- `-M pdfmd-tblr=off` (pdfmd sets it when LaTeX has 
 local GRID = false         -- `tablestyle: grid` in the metadata (nulabreport's key): a rebuilt table has every rule drawn, like the style's own tables
 local DEFAULTS = {}        -- `-M pdfmd-table-align=` / `pdfmd-table-valign=`: the lowest tier
 local BOX_ONLY = PANDOC_WRITER_OPTIONS.variables["pdfmd-box-spans-only"] ~= nil
+local BOX_TOKEN = PANDOC_WRITER_OPTIONS.variables["pdfmd-box-span-token"]
+BOX_TOKEN = BOX_TOKEN and tostring(BOX_TOKEN)
 local OFFICE = {docx = "openxml", odt = "opendocument"}
 local html_table_number = 0
+local box_carrier_noted = false
+
+local function box_carrier(body)
+  return body and (body:match("%sbox=([^%s]+)%s*$") or body:match("%s(box)%s*$"))
+end
+
+local function authored_box_carrier(inline)
+  if not inline.format:match("^html") then return nil end
+  local marker = box_carrier(inline.text:match("^<pc([^>]*)>$"))
+  if not marker or marker == BOX_TOKEN then return nil end
+  if not box_carrier_noted then
+    box_carrier_noted = true
+    io.stderr:write("[pdfmd-lua:cellalign.lua] NOTE  box-carrier-ignored: ignored an internal box span in the source; use public cell tags with cell-align on.\n")
+  end
+  return pandoc.Str(inline.text)
+end
 
 -- the words of a `<pc ...>` raw tag, or an old `<l>`, `<c>`, `<r>`: {colspan, rowspan, halign, valign, covered}
 local function read_tag(inline)
   if not inline or inline.t ~= "RawInline" or not inline.format:match("^html") then return nil end
   local body = inline.text:match("^<pc([^>]*)>$")
-  if BOX_ONLY and not (body and body:match(" box$")) then return nil end
+  local marker = box_carrier(body)
+  if marker and marker ~= BOX_TOKEN or BOX_ONLY and not marker then return nil end
   if body then
     local tag = {colspan = 1, rowspan = 1}
     for word in body:gmatch("%S+") do
@@ -60,7 +79,8 @@ local function read_tag(inline)
       elseif kind == "c" and tonumber(value) then tag.colspan = tonumber(value)
       elseif kind == "r" and tonumber(value) then tag.rowspan = tonumber(value)
       elseif kind == "h" and #value == 1 then tag.halign = value
-      elseif kind == "v" and #value == 1 then tag.valign = value end
+      elseif kind == "v" and #value == 1 then tag.valign = value
+      elseif word == "nw" and marker then tag.natural = true end
     end
     return tag
   end
@@ -724,14 +744,13 @@ local function attribute_line(spec)
 end
 
 local function handle_table(tbl)
-  if BOX_ONLY then
-    local row = tbl.head.rows[1]
-    local cell = row and row.cells[1]
-    local block = cell and cell.contents[1]
-    if not (block and (block.t == "Plain" or block.t == "Para") and read_tag(block.content[1])) then return tbl end
-  end
+  local row = tbl.head.rows[1]
+  local cell = row and row.cells[1]
+  local block = cell and cell.contents[1]
+  local first_tag = block and (block.t == "Plain" or block.t == "Para") and read_tag(block.content[1])
+  if BOX_ONLY and not first_tag then return tbl end
   local spec = take_settings(tbl)
-  if spec and spec.natural then
+  if spec and spec.natural or first_tag and first_tag.natural then
     -- the tags made a line longer than Pandoc's column limit, and it read the dashes as widths: the table as it would have been without them
     for index, colspec in ipairs(tbl.colspecs) do tbl.colspecs[index] = {colspec[1]} end
   end
@@ -776,6 +795,7 @@ local function handle_table(tbl)
 end
 
 return {
+  {RawInline = authored_box_carrier},
   {
     Pandoc = function(doc)
       local function setting(name)
