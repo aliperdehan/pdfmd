@@ -310,6 +310,17 @@ def rewrite_image_paths(text: str, renamed: dict[str, str]) -> str:
     if not renamed:
         return text
 
+    from pdfmd_base.markdown import image_reference_targets
+    from pdfmd_check.lint import mask_code
+
+    if "![" in text and "]:" in text:
+        visible, _ = mask_code(text, container_fences=True, container_indents=True)
+        definitions = {(begin, end): target for _, begin, end, target in image_reference_targets(visible)}
+        for (begin, end), target in sorted(definitions.items(), reverse=True):
+            new = renamed.get(urllib.parse.unquote(target.split("#")[0].split("?")[0]))
+            if new is not None:
+                text = text[:begin] + urllib.parse.quote(new, safe="/") + text[end:]
+
     def swap(match: "re.Match[str]") -> str:
         group = 1 if match.group(1) else 2
         target = match.group(group)

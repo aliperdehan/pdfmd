@@ -1,4 +1,5 @@
 # Design: trust and security (draft 1, public-safe body)
+True as of pdfmd 3.34.556 (2026-12-06; reference-style attachment images).
 True as of pdfmd 3.34.551 (2026-12-06; iterative template link preflight).
 True as of pdfmd 3.34.550 (2026-12-06; CSV extraction resource paths).
 True as of pdfmd 3.34.549 (2026-12-06, invalid PDF picture records).
@@ -98,6 +99,8 @@ records and base64 overhead are outside it. The attachment pass checks
 embedded binary file sizes before decoding them. It omits out-of-root image references before
 hashing, including symlinks, and reports skipped names in one `attachment-outside` note.
 Manifest image hashing reads in chunks within one `bundle-max-mb` budget.
+Reference images with an unambiguous single-line definition follow the same
+approval. Opening the file and checking its path are separate operations.
 The restore cap uses the same setting for decoded PDF attachments, kept-source
 trailers, embedded payloads and all restored output bytes. A packed trailer's
 JSON envelope can expand to four bytes per payload byte (base64 with padding)

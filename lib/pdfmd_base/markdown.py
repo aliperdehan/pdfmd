@@ -13,6 +13,10 @@ FRONT_BLOCK_RE = re.compile(r"(?ms)\A\ufeff?(?:[ \t]*\n)*(?:---[ \t]*\n(?=[ \t]*
 DISPLAY_MATH = r"(?<![\\$])(?:\\\\)*\$\$.*?(?<![\\$])(?:\\\\)*\$\$"
 THEMATIC_BREAK_RE = re.compile(r"^(?:(?:- *){3,}|(?:\* *){3,}|(?:_ *){3,})$")
 PARAGRAPH_BOUNDARY_RE = re.compile(r"(?:#{1,6}(?: |$)|(?:=+|-+) *$|" + THEMATIC_BREAK_RE.pattern[1:] + ")")
+REFERENCE_DEFINITION_RE = re.compile(
+    r"""^ {0,3}\[([^\[\]\n]+)\]:[ \t]*(?:<([^<>\n]+)>|([^\s<>]+))"""
+    r"""(?:[ \t]+(?:"[^"\n]*"|'[^'\n]*'|\([^)\n]*\)))?[ \t]*$""")
+REFERENCE_IMAGE_RE = re.compile(r"!\[([^\[\]\n]+)\](?:\[([^\[\]\n]*)\])?(?![\[(])")
 
 
 def escaped_opener(text: str, start: int) -> bool:
@@ -89,3 +93,38 @@ def front_block_end(text: str) -> int:
     """End of leading YAML or TOML, including its closing delimiter."""
     front = FRONT_BLOCK_RE.match(text)
     return front.end() if front else 0
+
+
+def image_reference_targets(text: str):
+    """Yield (image offset, definition target span, target) from masked Markdown."""
+    if "![" not in text or "]:" not in text:
+        return
+    front = front_block_end(text.replace("\r\n", "\n"))
+    lines = text.splitlines(keepends=True)
+    content_lines = [line.rstrip("\r\n") for line in lines]
+    definitions = {}
+    offset = normal_offset = front_offset = 0
+    previous_definition = None
+    for line, content_line, (content, containers, starts) in zip(lines, content_lines, container_lines(content_lines)):
+        if normal_offset < front:
+            front_offset = offset + len(line)
+        match = REFERENCE_DEFINITION_RE.fullmatch(content) if normal_offset >= front else None
+        if match and (starts or previous_definition == containers):
+            label = " ".join(match[1].split()).casefold()
+            group = 2 if match[2] is not None else 3
+            begin, end = match.span(group)
+            start = offset + len(content_line) - len(content)
+            target = (start + begin, start + end, match[group])
+            # Pandoc Markdown and GFM disagree on which duplicate wins.
+            definitions[label] = target if label not in definitions else None
+            previous_definition = containers
+        else:
+            previous_definition = None
+        offset += len(line)
+        normal_offset += len(line.replace("\r\n", "\n"))
+    for match in REFERENCE_IMAGE_RE.finditer(text):
+        if match.start() < front_offset or escaped_opener(text, match.start()):
+            continue
+        label = " ".join((match[2] or match[1]).split()).casefold()
+        if target := definitions.get(label):
+            yield match.start(), *target

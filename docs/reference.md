@@ -1210,7 +1210,9 @@ PNG or other raster as a PNG of the PDF's pixels (alpha kept, the file is
 not the original's), an SVG or PDF figure as a one-page vector PDF -- a
 restored `fig.svg` is `fig.pdf`, and the restored Markdown points at it
 (restore says so). A picture the PDF does not hold (TikZ, pgfplots) is only
-recorded. Raw LaTeX `\includegraphics{...}` in the Markdown or the preamble counts
+recorded. Images with a single-line Markdown reference definition also count.
+Restore updates the definition if the extracted picture gets a new name.
+Raw LaTeX `\includegraphics{...}` in the Markdown or the preamble counts
 like a Markdown image (v3.22.8), including a star or spaces before the argument.
 Code examples are ignored. A graphic in a stored .tex file is stored with --bundle.
 (v3.28.13) The global metadata file (pdfmd --setup) is the building machine's, not

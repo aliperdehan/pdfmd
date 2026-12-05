@@ -248,9 +248,16 @@ def referenced_images(text: str, base: Path, latex: bool = False) -> list[Path]:
 
 
 def _referenced_images(visible: str, base: Path, latex: bool) -> list[Path]:
+    from pdfmd_base.markdown import image_reference_targets
+
     found: list[Path] = []
-    for match in ([] if latex else core.IMAGE_REF_RE.finditer(visible)):
-        target = (match.group(1) or match.group(2) or "").split("#")[0].split("?")[0]
+    targets = []
+    if not latex:
+        targets = [(match.start(), match.group(1) or match.group(2) or "")
+                   for match in core.IMAGE_REF_RE.finditer(visible)]
+        targets.extend((position, target) for position, _, _, target in image_reference_targets(visible))
+    for _, target in sorted(targets):
+        target = target.split("#")[0].split("?")[0]
         if not target or "://" in target or target.startswith(("data:", "mailto:")):
             continue
         path = reference_path(base, urllib.parse.unquote(target))

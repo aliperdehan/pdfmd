@@ -1,5 +1,15 @@
 # Changelog — pdfmd.py
 
+## v3.34.556 — 2026-12-06
+
+Pre-edit state: commit `d8d418cb`. The image manifest depended on the generic
+bundle scan to find a Markdown reference image. With bundling off it could miss
+the picture, and restore did not update the definition when a vector picture
+came back as PDF. The image pass now follows unambiguous reference definitions
+and restore updates their destinations. The nested CRLF round trip failed before
+and passes after the fix. Both Pandocs read the fixture as an image. Filesystem
+approval and later reads can still race a concurrent path change.
+
 ## v3.34.555 — 2026-12-06
 
 Pre-edit state: commit `136029ee`. [tables] A literal fence inside a GFM HTML block

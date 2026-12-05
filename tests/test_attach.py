@@ -1154,6 +1154,28 @@ class PicturesFromThePdf(unittest.TestCase):
         self.assertFalse((out / "fig" / "v.svg").exists())
         self.assertIn("![c](fig/v.pdf)", (out / "r.md").read_text(encoding="utf-8"))      # the Markdown follows
 
+    def test_reference_style_picture_is_recorded_and_its_definition_is_restored(self):
+        logo = self.root / "logo.svg"
+        logo.write_text('<svg width="100" height="60"></svg>', encoding="utf-8")
+        document = self.root / "r.md"
+        text = ("---\r\npdfmd-options: {bundle: false}\r\n---\r\n\r\n"
+                "> > ![Logo][label]\r\n\r\n[label]: <logo.svg> \"An image\"\r\n\r\n"
+                "`![Example][unused]`\r\n\r\n[unused]: unused.svg\r\n")
+        document.write_bytes(text.encode("utf-8"))
+        (self.root / "unused.svg").write_bytes(logo.read_bytes())
+        pdf = self.pdf_with("r.pdf", [{"kind": "form", "bbox": [0, 0, 75, 45], "data": b"0 0 1 rg 0 0 75 45 re f"}])
+        with contextlib.redirect_stdout(io.StringIO()):
+            pdfmd.attach_source_after_success(document, pdf, [], [], [], None, False)
+        manifest = json.loads(pdfmd.read_pdf_attachments(pdf)[pdfmd.ATTACH_MANIFEST])
+        self.assertEqual([picture["path"] for picture in manifest["images"]], ["logo.svg"])
+        out = self.root / "out"
+        with contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(pdfmd.restore_from_pdf(pdf, out), 0)
+        self.assertTrue((out / "logo.pdf").is_file())
+        restored = (out / "r.md").read_text(encoding="utf-8")
+        self.assertIn('[label]: <logo.pdf> "An image"', restored)
+        self.assertIn("[unused]: unused.svg", restored)
+
     def test_restore_recovers_an_image_and_redirects_the_private_record(self):
         pixels = bytes(range(12))
         image = self.root / "pic.png"
