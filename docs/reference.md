@@ -835,6 +835,9 @@ profile and gives one retry command per invocation. To use your own configured
 `options.office-profile-fallback: true` in the user config or turn on the
 corresponding setup row. It defaults to off. The agent profile ignores it.
 If the user config names no usable profile, pdfmd uses the built-in one.
+`office-profile-unusable` reports a selected file that cannot be loaded or
+that returns unusable fields. `office-profile-used` confirms a configured
+fallback after the Office filter has checked what the file returned.
 Profiles from the user's installed kits, bundled
 kits and packages in the user's own TeX tree (`TEXMFHOME`, `TEXMFLOCAL`, including a folder
 linked there) still work automatically. Relative paths start in the Pandoc working folder for

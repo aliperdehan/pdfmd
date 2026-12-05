@@ -29,6 +29,7 @@ local settings = {latex = "auto", report = nil, path = {}}
 local equation_block, centred   -- defined below
 local current_meta     -- the document's metadata, for a profile
 local profile = {ignore = {}, commands = {}}   -- a house style's own macros (office.lua beside the document)
+local profile_result
 local labels, crefnames, caption_sep, cref_capital = {}, {}, ". ", true
 local counters_by = {equation = 0, figure = 0, table = 0}
 local left_over = {}      -- {kind=, tex=}
@@ -1155,6 +1156,38 @@ local function without_latex(value)
   return value
 end
 
+local function load_profile(path)
+  local function require_field(ok, reason)
+    if not ok then error(reason, 0) end
+  end
+  local loaded = dofile(path)
+  require_field(type(loaded) == "table", "the profile must return a table")
+  local ignore, commands = {}, {}
+  if loaded.ignore ~= nil then
+    local message = "ignore must be a list of command names"
+    require_field(type(loaded.ignore) == "table", message)
+    local count = 0
+    for key, name in pairs(loaded.ignore) do
+      require_field(type(key) == "number" and key >= 1 and key % 1 == 0 and key <= #loaded.ignore
+                    and type(name) == "string", message)
+      count = count + 1
+      ignore[(name:gsub("^\\", ""))] = true
+    end
+    require_field(count == #loaded.ignore, message)
+  end
+  if loaded.commands ~= nil then
+    local message = "commands must map command names to functions"
+    require_field(type(loaded.commands) == "table", message)
+    for name, handler in pairs(loaded.commands) do
+      require_field(type(name) == "string" and type(handler) == "function", message)
+      commands[name] = handler
+    end
+  end
+  require_field(loaded.pandoc == nil or type(loaded.pandoc) == "function", "pandoc must be a function")
+  require_field(loaded.name == nil or type(loaded.name) == "string", "name must be text")
+  return {ignore = ignore, commands = commands, pandoc = loaded.pandoc, name = loaded.name or path}
+end
+
 function Meta(meta)
   local variables = PANDOC_WRITER_OPTIONS.variables
   current_meta = meta
@@ -1174,15 +1207,12 @@ function Meta(meta)
   if type(selected) == "table" then selected = selected[#selected] end
   local path = selected and tostring(selected) or ""
   if path ~= "" then
-    local ok, loaded = pcall(dofile, path)
-    if ok and type(loaded) == "table" then
-      profile.ignore = {}
-      for _, name in ipairs(loaded.ignore or {}) do profile.ignore[(name:gsub("^\\", ""))] = true end
-      profile.commands = loaded.commands or {}
-      profile.pandoc = loaded.pandoc
-      profile.name = loaded.name or path
+    local ok, loaded = pcall(load_profile, path)
+    profile_result = {path = path}
+    if ok then
+      profile = loaded
     else
-      io.stderr:write("[pdfmd] the office profile " .. path .. " could not be loaded: " .. tostring(loaded) .. "\n")
+      profile_result.error = tostring(loaded)
     end
   end
   if variables["pdfmd-office-preamble"] then settings.preamble = tostring(variables["pdfmd-office-preamble"]) end
@@ -1218,7 +1248,7 @@ local function write_report()
   local file = io.open(settings.report, "w")
   if not file then return end
   file:write(pandoc.json and pandoc.json.encode and pandoc.json.encode({
-    left_over = left_over, math = counters.math, native = counters.native, properties = properties,
+    left_over = left_over, math = counters.math, native = counters.native, properties = properties, profile = profile_result,
     chem_calls = chem.client and chem.client.calls or 0}) or "")
   file:close()
 end

@@ -1,5 +1,14 @@
 # Changelog — pdfmd.py
 
+## v3.34.538 — 2026-12-05
+
+Pre-edit state: commit `dd4e97b8`. Validate Office profile fields inside the protected
+Lua load. Invalid profiles formerly reached the filter unchecked, after the route had
+reported that it used the fallback. Keep the built-in profile and issue one note when
+loading or validation fails. Report the configured user fallback only after validation.
+Pandoc filter and DOCX probes cover malformed fields, absent files and a working profile.
+No LibreOffice run was needed for these probes.
+
 ## v3.34.537 — 2026-12-05
 
 Pre-edit state: commit `e7f1fae8`. Resolve rst images in the writer's resource order.

@@ -102,7 +102,24 @@ def find_office_profile(md_path: Path, metadata_files: list[Path], options: dict
                         packages: list[tuple[Path, str]] = (), *, source=None, no_auto=None) -> Path | None:
     """A house style's Word profile: `office: {profile: FILE}`, else `<name>-office.lua`, `office.lua` or
     `<package>-office.lua` (of a package the document loads) beside the document, in its metadata/ folder or beside its
-    metadata files, else in the config folder. A Lua file that says which of the style's own macros mean what in a Word file."""
+    metadata files, else in the config folder. A refused named project profile can fall back to the user's profile
+    when office-profile-fallback is enabled. The Office filter validates what the file returns."""
+    return select_office_profile(md_path, metadata_files, options, packages, source=source, no_auto=no_auto)[0]
+
+
+def _profile_unusable(document, path, reason):
+    from pdfmd_config.limits import _first_report
+
+    if _first_report(document, "office-profile-result", str(path)):
+        emit("note", "office-profile-unusable",
+             f"NOTE  office-profile-unusable: {core.display_path(document)}: Office profile "
+             f"{core.display_path(path)} could not be loaded or validated ({reason}). "
+             "Using the built-in Office profile. Choose a usable profile in the user config or --setup.",
+             file=sys.stderr, source=document)
+
+
+def select_office_profile(md_path, metadata_files, options, packages, *, source, no_auto):
+    """Return the selected file and whether it is the opt-in user fallback."""
     from pdfmd_config import ISOLATED
     from pdfmd_config.limits import (TOOL_PATHS, _first_report, first_command_hint, granted, permission_advice,
                                      trusted_roots, trusted_source, user_option)
@@ -115,9 +132,12 @@ def find_office_profile(md_path: Path, metadata_files: list[Path], options: dict
             return None
         try:
             path = config.parent / Path(name).expanduser()
-            return path.resolve() if path.is_file() else None
+            if path.is_file():
+                return path.resolve()
         except (OSError, RuntimeError, ValueError):
-            return None
+            path = config.parent / name
+        _profile_unusable(md_path, path, "expected a regular file")
+        return None
 
     def choose(path, origin, named, user_layer, *, project_named=False):
         isolated = ISOLATED.get()
@@ -127,7 +147,7 @@ def find_office_profile(md_path: Path, metadata_files: list[Path], options: dict
         if path is not None and allowed:
             if not path.is_file():
                 raise UsageError(f"{md_path}: office.profile {named!r} does not exist")
-            return path.resolve()
+            return path.resolve(), False
         fallback = None
         if project_named and not isolated and not user_layer:
             if core.option_flag(user_option("office-profile-fallback")) is True:
@@ -144,11 +164,12 @@ def find_office_profile(md_path: Path, metadata_files: list[Path], options: dict
                 if project_named and not isolated and not user_layer and fallback is None:
                     advice += (" In the user config, set office-profile-fallback: true under options "
                                "to use your own profile instead.")
-            using = "the configured user Office profile" if fallback is not None else "the default Office profile"
+            using = ("will try the configured user Office profile" if fallback is not None
+                     else "used the default Office profile")
             emit("warning", "office-profile-refused",
                  f"WARN  {core.display_path(md_path)}: {core.display_path(origin)} selected Office profile {named!r}. "
-                 f"pdfmd ignored it and used {using}." + advice, file=sys.stderr, source=origin)
-        return fallback
+                 f"pdfmd ignored it and {using}." + advice, file=sys.stderr, source=origin)
+        return fallback, fallback is not None
 
     named = options.get("profile")
     if isinstance(named, str) and named.strip():
@@ -177,7 +198,7 @@ def find_office_profile(md_path: Path, metadata_files: list[Path], options: dict
             path = subfolder / f"{package}-office.lua"
             if path.is_file():
                 return choose(path, path, path.name, installed_profile_file(md_path, path, no_auto))
-    return None
+    return None, False
 
 
 def find_reference_doc(md_path: Path, metadata_files: list[Path], target: str, output: Path,
@@ -288,6 +309,20 @@ def office_finish(arguments, md_path: Path, verbose: bool, *, written: bool) -> 
         office_properties(arguments, md_path, data)
     if not data:
         return
+    profile = data.get("profile")
+    if isinstance(profile, dict) and isinstance(profile.get("path"), str):
+        path = Path(profile["path"])
+        context = getattr(arguments, "context", {})
+        if error := profile.get("error"):
+            _profile_unusable(md_path, path, error)
+        elif context.get("user_profile_fallback"):
+            from pdfmd_config.limits import _first_report
+
+            if _first_report(md_path, "office-profile-result", str(path)):
+                emit("note", "office-profile-used", f"NOTE  {core.display_path(md_path)}: used the configured user Office "
+                     f"profile {core.display_path(path)}.", file=sys.stderr, source=md_path)
+        else:
+            core.vprint(verbose, f"OFFICE  {md_path}: profile {core.display_path(path)}")
     left = data.get("left_over") or []
     done = int(data.get("math", 0)) + int(data.get("native", 0))
     if done:

@@ -55,6 +55,8 @@ Literal IDs in diagnostic calls and the Lua warning bridge.
 | `odt-soffice-missing` | [lib/pdfmd_bridge/odt.py](../../lib/pdfmd_bridge/odt.py) |
 | `office-collect-missing` | [lib/pdfmd_office/build.py](../../lib/pdfmd_office/build.py) |
 | `office-profile-refused` | [lib/pdfmd_office/build.py](../../lib/pdfmd_office/build.py) |
+| `office-profile-unusable` | [lib/pdfmd_office/build.py](../../lib/pdfmd_office/build.py) |
+| `office-profile-used` | [lib/pdfmd_office/build.py](../../lib/pdfmd_office/build.py) |
 | `office-writer-missing` | [lib/pdfmd_office/build.py](../../lib/pdfmd_office/build.py) |
 | `outside-bibliography-raw-tex` | [lib/pdfmd_bibliography/sources.py](../../lib/pdfmd_bibliography/sources.py) |
 | `outside-bibliography-refused` | [lib/pdfmd_bibliography/sources.py](../../lib/pdfmd_bibliography/sources.py) |

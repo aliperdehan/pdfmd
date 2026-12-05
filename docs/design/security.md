@@ -1,4 +1,5 @@
 # Design: trust and security (draft 1, public-safe body)
+True as of pdfmd 3.34.538 (2026-12-05, Office profile validation).
 True as of pdfmd 3.34.533 (2026-12-05, D227 box span provenance).
 True as of pdfmd 3.34.532 (2026-12-05, D227 backup destinations).
 True as of pdfmd 3.34.531 (2026-12-05, D227 optional read ceilings).
@@ -151,6 +152,9 @@ included: a document cannot place files there) are allowed. A relative profile i
 beside those settings. On the Office route, an explicit CLI writer variable or
 pdfmd's validated selection wins over values in Pandoc defaults. This includes
 the empty selection that leaves the built-in profile in use.
+A protected Lua load checks the returned Office profile fields before use.
+`office-profile-unusable` reports a bad profile and the built-in fallback.
+`office-profile-used` confirms the opt-in user fallback after validation.
 beside those settings.
 Builds and extraction checks share the same path approval for Pandoc's CSV
 filter. Direct CSVs and workbooks resolve inside the document folder unless

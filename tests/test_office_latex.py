@@ -388,6 +388,32 @@ MINIMAL_PDF = (b"%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n2 0 obj<<
 
 @unittest.skipUnless(PANDOC, "needs Pandoc")
 class Profile(unittest.TestCase):
+    def test_lua_load_validates_the_entire_profile(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            profile = root / "user.lua"
+            report = root / "report.json"
+            for contents, expected in (("return {ignore = true}", "ignore"), ("return 'text'", "table"),
+                                       ("return {commands = {label = true}}", "commands"),
+                                       ("return {pandoc = 'text'}", "pandoc"), (None, "user.lua"),
+                                       ("return {ignore = {'\\\\label'}, commands = {}, name = 'Example'}", None)):
+                with self.subTest(contents=contents):
+                    if contents is None:
+                        profile.unlink()
+                    else:
+                        profile.write_text(contents, encoding="utf-8")
+                    done = subprocess.run([PANDOC, "-f", "markdown", "-t", "plain", "--lua-filter", str(FILTER),
+                                           "-V", f"pdfmd-office-profile={profile}",
+                                           "-V", f"pdfmd-office-report={report}"], input="Body.\n",
+                                          cwd=root, capture_output=True, encoding="utf-8", timeout=40)
+                    self.assertEqual(done.returncode, 0, done.stderr)
+                    result = json.loads(report.read_text(encoding="utf-8"))["profile"]
+                    if expected is None:
+                        self.assertEqual(result, {"path": str(profile)})
+                    else:
+                        self.assertIn(expected, result["error"])
+                    self.assertIn("Body.", done.stdout)
+
     def test_blank_package_profile_never_becomes_a_directory(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
@@ -586,6 +612,17 @@ class Profile(unittest.TestCase):
             self.assertIn("used the default Office profile", messages)
             self.assertNotIn(b"USERPROFILE", body)
             self.assertNotIn(b"PROJECTPROFILE", body)
+
+            fallback = settings / "local.lua"
+            fallback.write_text("return {ignore = true}\n", encoding="utf-8")
+            messages, body = build(settings_on)
+            self.assertEqual(messages.count("office-profile-unusable"), 1, messages)
+            self.assertNotIn("used the configured user Office profile", messages)
+            self.assertIn(b"Body.", body)
+            fallback.unlink()
+            messages, body = build(settings_on)
+            self.assertEqual(messages.count("office-profile-unusable"), 1, messages)
+            self.assertIn("used the default Office profile", messages)
 
     def test_named_profile_uses_the_tool_path_permission(self):
         with tempfile.TemporaryDirectory() as directory:

@@ -305,11 +305,14 @@ def office_reference(md_path: Path, metadata_files: list[Path], variables: list[
                                        labels or str(options.get("labels", "auto")).casefold())
             explicit_profile = next((variable for variable in reversed(variables)
                                      if re.split(r"[:=]", variable, maxsplit=1)[0] == "pdfmd-office-profile"), None)
-            profile = None if explicit_profile is not None or core.auto_disabled(no_auto, "officeprofile") else core.find_office_profile(
-                md_path, metadata_files, options, core.office_package_folders(md_path, metadata_files, no_auto),
-                source=profile_source, no_auto=no_auto)
-            if profile is not None:
-                note("OFFICE", f"{md_path}: profile {core.display_path(profile)}")
+            profile = None
+            if explicit_profile is None and not core.auto_disabled(no_auto, "officeprofile"):
+                from .build import select_office_profile
+
+                profile, fallback = select_office_profile(
+                    md_path, metadata_files, options, core.office_package_folders(md_path, metadata_files, no_auto),
+                    source=profile_source, no_auto=no_auto)
+                arguments.context["user_profile_fallback"] = fallback
             arguments.filter_arguments = ["-V", f"pdfmd-office-latex={'images' if latex == 'images' else 'auto'}",
                                           "-V", f"pdfmd-office-report={arguments.report}"]
             if target == "typst":
