@@ -118,6 +118,34 @@ class KeepLimit(LimitProject):
 
 
 class BackupPaths(LimitProject):
+    def test_global_empty_shorthand_enables_backups_without_approving_discovery(self):
+        from pdfmd_config.limits import scope
+
+        outside = self.root / "outside"
+        outside.mkdir()
+        link = self.project / "backups"
+        link.mkdir()
+        self.put("{}")
+        self.configure('{backup: ""}')
+        with mock.patch.dict(os.environ, self.env), contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(pdfmd.backup_before_edit(self.source).parent, link)
+            for snapshot in link.iterdir():
+                snapshot.unlink()
+            link.rmdir()
+            try:
+                link.symlink_to(outside, target_is_directory=True)
+            except (OSError, NotImplementedError) as error:
+                self.skipTest(f"symlinks unavailable: {error}")
+            with scope(), contextlib.redirect_stderr(io.StringIO()) as log:
+                pdfmd.backup_after_success(self.source, [], None, False)
+                self.assertEqual(list(outside.iterdir()), [])
+                self.assertEqual(len(list((self.project / ".backups").iterdir())), 1)
+                self.assertEqual(log.getvalue().count("ignored backup.dir 'backups'"), 1)
+            with scope():
+                self.configure('{backup: backups}')
+                # The explicit user path still approves the otherwise discovered directory.
+                self.assertEqual(pdfmd.backup_before_edit(self.source).parent.resolve(), outside)
+
     def test_default_and_legacy_backup_directories_require_containment(self):
         from pdfmd_config.limits import scope
 

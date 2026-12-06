@@ -332,7 +332,9 @@ def resolve_backup_options(md_path: Path, metadata_files: list[Path], cli_enable
                 for key, value in backup_fields(own[name], implied_on=not core.is_setup_layer(where)).items():
                     merged.setdefault(key, value)
                     origins.setdefault(key, None if user_layer else source)
-                    if user_layer and key == "dir":
+                    # Only an explicit path can approve a root. An empty
+                    # shorthand enables backups with ordinary discovery.
+                    if user_layer and key == "dir" and value:
                         user_folders.append(core.backup_directory(md_path, {"dir": value}))
 
     def count(layer, name):

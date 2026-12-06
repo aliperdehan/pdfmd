@@ -1,7 +1,5 @@
 # Design: trust and security (draft 1, public-safe body)
-True as of pdfmd 3.34.573 (2026-12-06; grouped and extensionless Pandoc defaults).
-True as of pdfmd 3.34.571 (2026-12-06; Eisvogel engine fallback).
-True as of pdfmd 3.34.570 (2026-12-06; shared template partial preflight).
+True as of pdfmd 3.34.574 (2026-12-06, backup discovery with global shorthand).
 True as of pdfmd 3.34.569 (2026-12-06; reference-image budget checks).
 True as of pdfmd 3.34.564 (2026-12-06, Office profile recovery selectors).
 True as of pdfmd 3.34.556 (2026-12-06; reference-style attachment images).
@@ -153,7 +151,9 @@ Project backup destinations resolve inside the document folder or a
 user-configured backup folder unless the source and document share explicit
 folder trust. `backup-path-ignored` reports a refused directory or format.
 The fallback is `.backups/` for a directory and the default name for a format.
-Discovered default and legacy directories also pass this check. The fallback
+Discovered default and legacy directories also pass this check. The global
+`backup: ""` shorthand enables discovery, and only an explicit path from a
+user layer adds a configured root. The fallback
 folder must be allowed or the snapshot is skipped.
 Automatic backups check the folder when enabled. The pre-edit snapshot
 path always checks it and permits the edit only after saving a copy.

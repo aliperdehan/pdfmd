@@ -1,5 +1,15 @@
 # Changelog — pdfmd.py
 
+## v3.34.574 — 2026-12-06
+
+Pre-edit state: commit `aa2b61d8`. The global empty-string backup shorthand
+enabled discovery and also treated the discovered directory as an approved
+root. An outside-pointing legacy link could therefore receive snapshots.
+Only explicit user paths now add roots. The regression wrote outside the
+project before the change and now writes to the local fallback with one
+`backup-path-ignored` note. Local discovery and explicit user approval still
+work. All 16 backup retention and path tests passed.
+
 ## v3.34.573b — 2026-12-06
 
 Pre-edit state: commit `2e1ded55`. Exercise image alt text with an empty first
