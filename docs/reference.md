@@ -41,6 +41,9 @@ are based at the starting folder when the literal path exists there.
 keeps its meaning relative to the build's working folder. A relative defaults
 name in a short-option group such as `-sdsettings.yaml` also uses that folder.
 An extensionless defaults name follows the selected Pandoc's `.yaml` lookup rule.
+If Pandoc selects a local YAML sibling over a local extensionless file,
+`pandoc-defaults-suffix` names the chosen file. Give the intended defaults file
+an explicit extension and include it in the option to make the choice portable.
 A path with an unresolved home directory such as `~someone` is passed to Pandoc as written.
 
 .qmd (Quarto) is a special case: it's handed off to the `quarto` CLI

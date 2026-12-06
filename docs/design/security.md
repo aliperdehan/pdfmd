@@ -1,4 +1,5 @@
 # Design: trust and security (draft 1, public-safe body)
+True as of pdfmd 3.34.585 (2026-12-07, Pandoc defaults suffix note).
 True as of pdfmd 3.34.584 (2026-12-07, D242 rst defaults byte cap).
 True as of pdfmd 3.34.583 (2026-12-06, context-free attribution note compatibility).
 True as of pdfmd 3.34.582 (2026-12-06, retained YAML parser failures).
@@ -139,8 +140,9 @@ The stderr bridge checks the leading marker of a named Lua warning against the
 shipped filter paths supplied to that invocation. Text containing a marker
 mid-line remains ordinary Pandoc stderr.
 Grouped Pandoc flags such as `-sdsettings.yaml` and `-Ndsettings.yaml` count as defaults arguments.
-An ordinary shared defaults lookup uses the selected Pandoc's extensionless-name
-rule. The agent profile still requires an explicit suffix when an extensionless
+An ordinary shared defaults lookup probes the Pandoc selected by the same
+scoped tool settings as the build. A YAML sibling winning over the literal
+file emits `pandoc-defaults-suffix`. The agent profile still requires an explicit suffix when an extensionless
 file exists before allowing the defaults read.
 
 Restore, unpack and kit extraction recheck destination links after creating

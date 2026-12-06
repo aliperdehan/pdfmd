@@ -66,6 +66,7 @@ Literal IDs in diagnostic calls and the Lua warning bridge.
 | `office-writer-missing` | [lib/pdfmd_office/build.py](../../lib/pdfmd_office/build.py) |
 | `outside-bibliography-raw-tex` | [lib/pdfmd_bibliography/sources.py](../../lib/pdfmd_bibliography/sources.py) |
 | `outside-bibliography-refused` | [lib/pdfmd_bibliography/sources.py](../../lib/pdfmd_bibliography/sources.py) |
+| `pandoc-defaults-suffix` | [lib/pdfmd_config/pandoc_defaults.py](../../lib/pdfmd_config/pandoc_defaults.py) |
 | `profile-active` | [lib/pdfmd_run/__init__.py](../../lib/pdfmd_run/__init__.py) |
 | `profile-ignored-in-document` | [lib/pdfmd_profile/__init__.py](../../lib/pdfmd_profile/__init__.py) |
 | `project-template-symlink` | [lib/pdfmd_config/project_styles.py](../../lib/pdfmd_config/project_styles.py) |

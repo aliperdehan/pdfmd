@@ -164,6 +164,7 @@ def local_template_path(name: str, directory: Path, command: list[str], suffix: 
                         kind: str = "templates", *, check_path=None) -> Path | None:
     """Find a local template candidate without loading it."""
     names = template_names(name, suffix, kind)
+    literal = Path(name)
     data_dirs = [directory / path for path in option_values(command, "--data-dir")]
     if not data_dirs:
         home = Path.home()
@@ -174,6 +175,16 @@ def local_template_path(name: str, directory: Path, command: list[str], suffix: 
         for item in names:
             path = location / item
             if template_candidate_file(path, check_path):
+                if kind == "defaults" and len(names) == 1 and item != literal and os.path.isfile(location / literal):
+                    from .limits import _first_report
+                    from pdfmd_log import emit
+
+                    if _first_report(path, "pandoc-defaults-suffix", ""):
+                        emit("note", "pandoc-defaults-suffix",
+                             f"NOTE  pandoc-defaults-suffix: Pandoc uses {core.display_path(path)} for "
+                             f"{name!r}. To select the extensionless file, give it an explicit suffix "
+                             "and name that file in the defaults option.",
+                             file=sys.stderr, source=path)
                 return path
     return None
 

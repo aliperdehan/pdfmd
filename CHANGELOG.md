@@ -1,5 +1,14 @@
 # Changelog — pdfmd.py
 
+## v3.34.585 — 2026-12-07
+
+Pre-edit state: commit `70a9f3a2`. Older Pandoc versions can prefer a defaults YAML
+sibling to an extensionless file. The lookup already followed the build's scoped
+Pandoc selection. Report the selected sibling once with `pandoc-defaults-suffix`
+and explain how to select the other file explicitly. The note regression uses
+Pandoc 3.1.3 and 3.13 as the writer oracle. The executable-pin regression checks
+that both probe and writer use an allowed pin, and that a refused pin runs neither.
+
 ## v3.34.584 — 2026-12-07
 
 Pre-edit state: commit `ff3b2c49`. D242 raises the rst image pre-check's default

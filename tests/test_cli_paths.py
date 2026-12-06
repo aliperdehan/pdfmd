@@ -263,6 +263,13 @@ class Builds(unittest.TestCase):
                 templates = [line for line in actual.stdout.splitlines() if line.startswith("AUTO TEMPLATE")]
                 self.assertEqual(len(templates), 1, actual.stdout)
                 self.assertEqual(Path(templates[0].removeprefix("AUTO TEMPLATE").strip()).name, f"{marker}.html")
+                notes = [line for line in actual.stderr.splitlines() if "pandoc-defaults-suffix:" in line]
+                if spelling == ("-sd", "settings") and marker == "Suffixed":
+                    self.assertEqual(len(notes), 1, actual.stderr)
+                    self.assertIn("settings.yaml", notes[0])
+                    self.assertIn("explicit suffix", notes[0])
+                else:
+                    self.assertEqual(notes, [])
 
     def test_a_bare_cli_csl_still_uses_pandocs_user_data_folder(self):
         self.write("doc/c.md", "Cite @k.\n")

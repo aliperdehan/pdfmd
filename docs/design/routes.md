@@ -1,4 +1,5 @@
 # Design: output routes, engines and pictures (draft 1, public-safe body)
+True as of pdfmd 3.34.585 (2026-12-07, Pandoc defaults suffix note).
 True as of pdfmd 3.34.581 (2026-12-06, kit preambles for Office profiles).
 True as of pdfmd 3.34.573 (2026-12-06; grouped and extensionless Pandoc defaults).
 True as of pdfmd 3.34.571 (2026-12-06; Eisvogel engine fallback).
@@ -56,6 +57,8 @@ History: notes entries 3ac-3bg (3.28-3.29 releases), D15/D25/D27 (Typst parity, 
   selected formats use the `stdin` basename when `-o` is omitted.
 - A relative defaults path in a short-option group uses Pandoc's working
   directory. Shared defaults lookups follow the selected Pandoc's suffix rule.
+  A YAML sibling chosen over the extensionless file produces one
+  `pandoc-defaults-suffix` note naming the selected file.
 - CSS translation with `--css-scope all` resolves stylesheet paths
   from Pandoc defaults against Pandoc's working directory.
 - Pictures: `--crop` and `--to png|svg|jpg|tiff|eps|ps` (several formats in one run `--to png,pdf`), cropped to the page ink (Ghostscript bbox + pypdf boxes; the PDF stays vector), a folder `NAME/001.png` for several pages (`page-folder`), `image-dpi`, `image-quality` (1–100 in both setup editors), `image-background`. [exists: lib/pdfmd_crop; docs]

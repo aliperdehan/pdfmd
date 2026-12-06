@@ -68,22 +68,30 @@ class DocumentPins(unittest.TestCase):
             program.write_text(f"#!{sys.executable}\n"
                                "from pathlib import Path\n"
                                "import subprocess, sys\n"
-                               f"Path({str(marker)!r}).touch()\n"
+                               f"with Path({str(marker)!r}).open('a', encoding='utf-8') as log:\n"
+                               "    if '--dump-args' in sys.argv:\n"
+                               "        log.write('suffix probe\\n')\n"
+                               "    if '-o' in sys.argv and any(arg.endswith('input.md') for arg in sys.argv):\n"
+                               "        log.write('writer\\n')\n"
                                f"sys.exit(subprocess.call([{pandoc!r}, *sys.argv[1:]]))\n", encoding="utf-8")
             program.chmod(0o755)
             config = root / "config.yaml"
             env = {**os.environ, "PDFMD_CONFIG": str(config), "XDG_CONFIG_HOME": str(root / "config"),
                    "PATH": str(bin_dir) + os.pathsep + os.environ["PATH"]}
             source = project / "input.md"
+            for name in ("settings", "settings.yaml"):
+                (project / name).write_text("standalone: false\n", encoding="utf-8")
 
             def build(value, *flags):
                 marker.unlink(missing_ok=True)
                 options = pdfmd.yaml.safe_dump({"pdfmd-options": {"pandoc-path": value} if value is not None else {}})
                 source.write_text(f"---\n{options}---\n\nExample.\n", encoding="utf-8")
                 done = subprocess.run([sys.executable, str(ROOT / "scripts/pdfmd"), source, "-t", "html",
-                                       "--no-stamp", "--no-backup", *flags], cwd=project, env=env,
+                                       "--defaults=settings", "--no-stamp", "--no-backup", *flags], cwd=project, env=env,
                                       capture_output=True, encoding="utf-8")
                 self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+                if marker.exists():
+                    self.assertEqual(set(marker.read_text(encoding="utf-8").splitlines()), {"suffix probe", "writer"})
                 return done.stderr
 
             denied = build(str(program))
