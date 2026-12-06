@@ -366,16 +366,19 @@ def resolve_backup_options(md_path: Path, metadata_files: list[Path], cli_enable
                               degraded="step-failed:backups" if refused and automatic else None)
             options["dir"] = DEFAULT_BACKUP_DIR
             options["_backup_dir_refused"] = refused
+    alternatives = {}
     options["keep"] = resolve(md_path, metadata_files, "backup.keep", DEFAULT_BACKUP_OPTIONS["keep"],
                               lambda value: backup_count("keep", value),
                               rank=lambda count: float("inf") if count < 0 else count, value=count, layers=layers,
-                              smallest_global=True)
+                              smallest_global=True, global_alternative=alternatives if automatic else None)
     # With no setting, PDF copies are opt-in. An explicit user zero is a ceiling.
     pdfs = resolve(md_path, metadata_files, "backup.pdfs", None,
                    lambda value: backup_count("pdfs", value),
                    rank=lambda count: float("inf") if count is None or count < 0 else count, value=count, layers=layers,
-                   smallest_global=True)
+                   smallest_global=True, global_alternative=alternatives if automatic else None)
     options["pdfs"] = DEFAULT_BACKUP_OPTIONS["pdfs"] if pdfs is None else pdfs
+    if alternatives:
+        options["_retention_alternatives"] = alternatives
     if cli_format:
         options["format"] = cli_format
     elif (source := origins.get("format")) is not None and not trusted_source(source, trust):

@@ -3549,7 +3549,9 @@ like `report.md.pre-irstack.20260923-211848.bak`) counts as a snapshot
 of that file for the "unchanged since" check, ordered by the date in
 its name (mtime when there isn't one). `keep:` only prunes plain-
 timestamp snapshots; a tagged name (`.pre-...`, `.before-...`, any
-extra label) is a deliberate milestone and is never deleted. A .qmd
+extra label) is a deliberate milestone and is never deleted. When a smaller
+global source or PDF retention count causes extra pruning,
+`backup-retention-pruned` names the setting and the file where it can be raised. A .qmd
 only reads its own front matter (no metadata.yaml, same as the rest
 of the Quarto path).
 

@@ -297,13 +297,15 @@ def first_number(layers, name, default, parse):
 
 def resolve(document: Path, metadata, name: str, default, parse, *, rank=lambda value: value,
             cli=MISSING, include_metadata=True, value=option_value, extra=(), check_number=True, allow_raise=True,
-            layers=None, smallest_global=False):
+            layers=None, smallest_global=False, global_alternative=None):
     """Apply the user ceiling, then any tighter project layers.
 
     A permitted request uses normal precedence. Unpermitted layers may only
     tighten that result. The parser distinguishes an explicit unlimited value
     from the absence of a setting. Rank puts unlimited above any finite cap.
     A reader that checks and reports its own numeric failures may return MISSING.
+    When requested, record the source of the tighter global value and the
+    result the largest configured global value would allow.
     """
     from . import ISOLATED, option_layers
 
@@ -327,21 +329,30 @@ def resolve(document: Path, metadata, name: str, default, parse, *, rank=lambda 
                 continue
             if candidate is not MISSING:
                 found = True
-                yield candidate
+                yield candidate, path
         if first_error is not None and not found:
             raise first_error
 
     if layers is None:
         layers = option_layers(document, metadata, include_metadata=include_metadata)
     baseline = cli
+    comparison = None
     if baseline is MISSING:
         candidates = global_values()
-        baseline = min(candidates, key=rank, default=default) if smallest_global else next(candidates, default)
+        if smallest_global:
+            if global_alternative is not None:
+                candidates = list(candidates)
+                comparison = max(candidates, key=lambda entry: rank(entry[0]), default=None)
+            baseline, baseline_path = min(candidates, key=lambda entry: rank(entry[0]), default=(default, None))
+        else:
+            baseline, _ = next(candidates, (default, None))
     requests = [*extra, *((path, given) for _, path, options, global_layer in layers if not global_layer
                          and (given := value(options, name)) is not MISSING)]
     projects = [(path, candidate) for path, given in requests
                 if (candidate := checked(path, given)) is not MISSING]
     if not projects:
+        if comparison is not None and rank(comparison[0]) > rank(baseline):
+            global_alternative[name] = (baseline_path, comparison[0])
         return baseline
     isolated = ISOLATED.get()
     if allow_raise and not isolated and granted(name):
@@ -363,7 +374,13 @@ def resolve(document: Path, metadata, name: str, default, parse, *, rank=lambda 
              f"WARN  {core.display_path(raised_at)}: {name} cannot exceed the user limit ({baseline!s}); "
              "using the tighter limit. " + advice,
              file=sys.stderr, source=document)
-    return min([*(candidate for _, candidate in restricted), limit], key=rank)
+    restrictions = [candidate for _, candidate in restricted]
+    effective = min([*restrictions, limit], key=rank)
+    if comparison is not None and not permitted:
+        larger = min([*restrictions, comparison[0]], key=rank)
+        if rank(larger) > rank(effective):
+            global_alternative[name] = (baseline_path, larger)
+    return effective
 
 
 @contextmanager

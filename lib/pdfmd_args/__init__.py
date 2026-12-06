@@ -1455,7 +1455,8 @@ def build_parser() -> argparse.ArgumentParser:
                                     "newest backup is already identical). Off by default; also "
                                     "settable via pdfmd-options.backup in a document's own front "
                                     "matter or a --metadata-file (with dir:/keep: there), which this "
-                                    "overrides when given")
+                                    "overrides when given. backup-retention-pruned identifies a smaller "
+                                    "global count that caused extra pruning")
     backup_enable.add_argument("--no-backup", action="store_false", dest="backup", default=None,
                                help="force backups off for this run, overriding pdfmd-options.backup")
     parser.add_argument("--backup-format", default=None, metavar="FORMAT",

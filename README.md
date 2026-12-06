@@ -4241,7 +4241,9 @@ Source stamps, history files and backups are off by default. PDF metadata stampi
   and `keep: 30` limits how many are kept. With `pdfs: 5` the built PDF is copied beside it too (`report_20260924-091500.pdf`,
   the same stamp), because a rebuilt source cannot give an old PDF back: the newest five are kept, `pdfs: -1` keeps every one,
   and `pdfs: 0` (the default) writes none. A lower cap prunes existing PDFs after the next distinct copy.
-  The smallest configured global value for each retention count wins.
+  The smallest configured global value for each retention count wins. If that count
+  prunes snapshots that a larger configured count would keep, a note names the
+  setting and where to raise it.
   `pdfmd --setup` has the rows.
 
 Both can be turned on for a whole folder from `metadata.yaml`:

@@ -1,4 +1,5 @@
 # Design: trust and security (draft 1, public-safe body)
+True as of pdfmd 3.34.589 (2026-12-07, backup pruning note).
 True as of pdfmd 3.34.588 (2026-12-07, size budgets and absolute rst images).
 True as of pdfmd 3.34.587 (2026-12-07, smallest global backup retention).
 True as of pdfmd 3.34.586 (2026-12-07, bounded Eisvogel preflight).
@@ -158,7 +159,9 @@ its path again before acting, including a marker that already exists. A cache li
 `build-log-cache-path` and the record is skipped.
 
 Backup retention uses the smallest valid global value for each of `backup.keep`
-and `backup.pdfs`, with unlimited counts ranked above finite counts.
+and `backup.pdfs`, with unlimited counts ranked above finite counts. When a smaller global count
+causes an additional deletion, `backup-retention-pruned` names the setting
+and the file to edit.
 PDF backup retention prunes only when writing a distinct copy. A zero cap
 turns off new copies and leaves existing backups in place.
 Project backup destinations resolve inside the document folder or a

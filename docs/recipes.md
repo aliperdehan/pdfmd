@@ -848,7 +848,8 @@ Set a shared backup folder in `--setup` or the user config. A document or
 folder setting can choose a destination inside the document folder or a
 user-configured backup folder. Review the folder before trusting it to choose
 another destination. The smallest configured global count applies to each
-of `backup.keep` and `backup.pdfs`.
+of `backup.keep` and `backup.pdfs`. A `backup-retention-pruned` note identifies
+the setting to raise if the smaller count caused extra pruning.
 
 ### 9.2 Look back, compare, restore
 

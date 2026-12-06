@@ -1,4 +1,5 @@
 # Design: Colophon, the GUI, its API and what is planned around it (draft 1, public-safe body)
+True as of pdfmd 3.34.589 (2026-12-07, backup pruning note).
 True as of pdfmd 3.34.532 (2026-12-05, backup destination checks).
 True as of pdfmd 3.34.509 (2026-12-04; Studio ranks the content it checked).
 True as of pdfmd 3.34.477 (2026-12-04; Studio origin and restart budget).
@@ -23,6 +24,9 @@ from the same checked read of each candidate.
 Colophon accepts loopback HTTP from the server's readiness announcement.
 The native settings table controls the rolling restart budget (one per 60
 seconds by default) and the separate 8-second shell tool discovery timeout.
+
+Source and PDF history pruning reports `backup-retention-pruned` when a smaller
+global retention count removes a copy a larger configured count would keep.
 
 ## 2. What the 3fu review found (Colophon 0.3.24; fixes are TODO lines; the author-approved ORDER in 3fu puts typing parity, Find/Replace and menus before the settings hygiene, which the numbering below does not) [entry]
 1. Since 3.34.350 the editor compares the disk's byte digest and size with the last successful read

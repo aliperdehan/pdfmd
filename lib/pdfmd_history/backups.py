@@ -725,6 +725,30 @@ def backup_unchanged(previous: Path, current: Path) -> bool:
     return BACKUP_IGNORED_LINE_RE.sub("", old_text) == BACKUP_IGNORED_LINE_RE.sub("", new_text)
 
 
+def _prune_snapshots(snapshots, document, options, field, verbose):
+    keep = options[field]
+    if keep <= 0 or len(snapshots) <= keep:
+        return
+    setting = f"backup.{field}"
+    alternative = options.get("_retention_alternatives", {}).get(setting)
+    # Count deletions that would already have happened with the larger limit.
+    ordinary = len(snapshots)
+    if alternative is not None:
+        _, larger = alternative
+        ordinary = max(0, len(snapshots) - larger) if larger >= 0 else 0
+    for index, old in enumerate(snapshots[:-keep]):
+        old.unlink()
+        if alternative is not None and index == ordinary:
+            source = alternative[0] or core.config_path()
+            emit("note", "backup-retention-pruned",
+                 f"NOTE  backup-retention-pruned: {core.display_path(document)} pruned more snapshots with "
+                 f"{setting}: {keep} from {core.display_path(source) if source else 'global settings'}. "
+                 f"To keep more next time, raise {setting} in that file or use --setup when it is your user config.",
+                 file=sys.stderr, source=document)
+        emit("verbose", "BACKUP",
+             f"AUTO BACKUP  pruned {core.display_path(old)} ({field}: {keep})", shown=verbose)
+
+
 @timed("backup (source)")
 def backup_after_success(md_path: Path, metadata_files: list[Path], cli_enabled: bool | None,
                          verbose: bool, cli_format: str | None = None, collect: "list[Path] | None" = None) -> None:
@@ -759,10 +783,7 @@ def backup_after_success(md_path: Path, metadata_files: list[Path], cli_enabled:
         else:
             collect.append(target)
         prunable.append(target)
-        if options["keep"] > 0 and len(prunable) > options["keep"]:
-            for old in prunable[:-options["keep"]]:
-                old.unlink()
-                emit("verbose", "BACKUP", f"AUTO BACKUP  pruned {core.display_path(old)} (keep: {options['keep']})", shown=verbose)
+        _prune_snapshots(prunable, md_path, options, "keep", verbose)
     except OSError as error:
         emit("warning", None, f"WARN  {core.display_path(md_path)}: backup failed: {error}", file=sys.stderr, degraded="step-failed:backups")
 
@@ -802,10 +823,7 @@ def backup_pdf_after_success(md_path: Path, pdf: Path, metadata_files: list[Path
         shutil.copy2(pdf, target)
         emit("normal", None, f"BACKUP  {core.display_path(target)}")
         kept.append(target)
-        if keep > 0 and len(kept) > keep:
-            for old in kept[:-keep]:
-                old.unlink()
-                emit("verbose", "BACKUP", f"AUTO BACKUP  pruned {core.display_path(old)} (pdfs: {keep})", shown=verbose)
+        _prune_snapshots(kept, pdf, options, "pdfs", verbose)
         return target
     except OSError as error:
         emit("warning", None, f"WARN  {core.display_path(pdf)}: PDF backup failed: {error}", file=sys.stderr, degraded="step-failed:backups")

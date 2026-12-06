@@ -1,5 +1,14 @@
 # Changelog — pdfmd.py
 
+## v3.34.589 — 2026-12-07
+
+Pre-edit state: commit `af7a4314`. A smaller global backup retention count could
+prune extra snapshots with only verbose output. Report the effective setting and
+its source once after an extra copy is deleted. The same rule applies to source
+and PDF copies. Zero still skips copying, and tagged milestones stay outside
+pruning. The third-snapshot regression failed before with a missing note and
+passes afterwards with the same retained copies and intact milestone.
+
 ## v3.34.588g — 2026-12-07
 
 Pre-edit state: commit `63b54ec3`. The 3.34.588a entry quoted an HTML comment opener, which

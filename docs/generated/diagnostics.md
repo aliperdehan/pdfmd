@@ -11,6 +11,7 @@ Literal IDs in diagnostic calls and the Lua warning bridge.
 | `attachment-outside` | [lib/pdfmd_attach/__init__.py](../../lib/pdfmd_attach/__init__.py) |
 | `auxiliary-read-limit` | [lib/pdfmd_config/limits.py](../../lib/pdfmd_config/limits.py) |
 | `backup-path-ignored` | [lib/pdfmd_history/record.py](../../lib/pdfmd_history/record.py) |
+| `backup-retention-pruned` | [lib/pdfmd_history/backups.py](../../lib/pdfmd_history/backups.py) |
 | `body-class-ignored` | [lib/pdfmd_build/__init__.py](../../lib/pdfmd_build/__init__.py) |
 | `box-carrier-ignored` | [lib/pdfmd_log/__init__.py](../../lib/pdfmd_log/__init__.py), [lib/pdfmd_lua/cellalign.lua](../../lib/pdfmd_lua/cellalign.lua) |
 | `budget-image-path-refused` | [lib/pdfmd_build/results.py](../../lib/pdfmd_build/results.py) |

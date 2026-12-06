@@ -117,6 +117,37 @@ class KeepLimit(LimitProject):
             options = pdfmd.resolve_backup_options(self.source, [], None)
         self.assertEqual((options["keep"], options["pdfs"]), (2, 0))
 
+    def test_conflicting_global_counts_report_on_the_first_extra_prune(self):
+        from pdfmd_config.limits import scope
+        from pdfmd_log import chatter_scope
+
+        install = self.root / "install.yaml"
+        install.write_text("options: {backup: {keep: all}}\n", encoding="utf-8")
+        self.configure("{backup: {keep: 2}}")
+        folder = self.project / ".backups"
+        folder.mkdir()
+        milestone = folder / "doc.md.before-submission.20010101-000000.bak"
+        milestone.write_text("Milestone", encoding="utf-8")
+        snapshots = []
+        with mock.patch.dict(os.environ, self.env), \
+                mock.patch("pdfmd_config.install_config_path", return_value=install), \
+                chatter_scope("normal", frozenset()), contextlib.redirect_stdout(io.StringIO()):
+            for number in range(3):
+                self.put(f"{{backup: true, test-revision: {number}}}")
+                with scope(), contextlib.redirect_stderr(io.StringIO()) as notes:
+                    pdfmd.backup_after_success(self.source, [], None, False)
+                every, plain = pdfmd.backup_snapshots(folder, self.source, pdfmd.backup_template("compact"))
+                self.assertIn(milestone, every)
+                self.assertNotIn(milestone, plain)
+                self.assertEqual(len(plain), min(number + 1, 2))
+                snapshots.append(notes.getvalue())
+        self.assertEqual(snapshots[:2], ["", ""])
+        self.assertEqual(snapshots[2].count("backup-retention-pruned"), 1, snapshots[2])
+        self.assertIn("backup.keep: 2", snapshots[2])
+        self.assertIn(pdfmd.display_path(self.config), snapshots[2])
+        self.assertIn("--setup", snapshots[2])
+        self.assertEqual(milestone.read_text(encoding="utf-8"), "Milestone")
+
     def test_project_cannot_keep_unlimited_source_copies(self):
         self.assert_policy("backup.keep", "{backup: {keep: 2}}", "{backup: {keep: 0}}",
                            "{backups: {keep: all}}", (2, 0, -1),
