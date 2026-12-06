@@ -327,14 +327,15 @@ def frontmatter_value(md_path: Path, key: str) -> str | None:
     return match.group(1).strip().strip("'\"") if match else None
 
 
-def metadata_file_yaml(path: Path, *, text: str | None = None) -> dict:
+def metadata_file_yaml(path: Path, *, text: str | None = None, raise_yaml_error: bool = False) -> dict:
     """Parse a --metadata-file's own YAML content as a plain dict.
 
     A --metadata-file accepts bare YAML or a front-matter fence ending
     in ``---`` or ``...``, as Pandoc does. Returns {} on a parse
     error, a non-mapping top level, or no PyYAML -- same permissiveness as
     frontmatter_pdfmd_options, since a metadata file's pdfmd-only settings
-    are optional sugar, never a hard dependency.
+    are optional sugar, never a hard dependency. A caller recovering from
+    a refused read can request the YAML exception.
     """
     LEADING_FRONT_MATTER_RE = core.LEADING_FRONT_MATTER_RE
     if core.yaml is None:
@@ -342,8 +343,13 @@ def metadata_file_yaml(path: Path, *, text: str | None = None) -> dict:
     try:
         if text is None:
             text = path.read_text(encoding="utf-8-sig")
-        data = front_matter_dict(text) if LEADING_FRONT_MATTER_RE.match(text) else safe_load_settings(core.yaml, text)
-    except (core.yaml.YAMLError, OSError):
+        front = LEADING_FRONT_MATTER_RE.match(text)
+        data = safe_load_settings(core.yaml, front.group("yaml") if front else text)
+    except core.yaml.YAMLError:
+        if raise_yaml_error:
+            raise
+        return {}
+    except OSError:
         return {}
     return core.load_package("pdfmd_args.options").metadata_mapping(data, path)
 

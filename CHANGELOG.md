@@ -1,5 +1,15 @@
 # Changelog — pdfmd.py
 
+## v3.34.579 — 2026-12-06
+
+Pre-edit state: commit `afd7069d`. Malformed retained global metadata looked like a successfully
+read empty file, so a trusted project could raise a cap even though the
+omitted file's policy was unknown. Recover as with a refused read: use the
+tighter ceiling and emit one note naming the file, the YAML fix and the
+per-run override. Valid bare and fenced metadata keep their prior behaviour.
+The trusted-project probe rose from zero to two before the fix for both
+malformed forms. It now keeps zero, with one note across optional readers.
+
 ## v3.34.578 — 2026-12-06
 
 Pre-edit state: commit `b31cd481`. Without a document, defaults attribution used the merged

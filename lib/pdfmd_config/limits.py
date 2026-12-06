@@ -453,11 +453,14 @@ def _retained_read_options(path, document):
             and (value := checked_number(origin, given, name, default, _read_count)) is not MISSING]
     size, origin = min(caps, default=(default, None), key=lambda entry: entry[0])
     layer = core.display_path(origin) if origin is not None else "the built-in default"
+    recovery = "Using the remaining global caps and keeping the tighter defaults."
+    override = "Use `--read-cap NAME=COUNT` to set an optional-read cap for one run."
     failure = None
     try:
         payload = _read_capped_file(path.resolve(strict=True), size)
         if payload is not None:
-            return core.metadata_file_yaml(path, text=payload.decode("utf-8-sig")).get("pdfmd-options")
+            return core.metadata_file_yaml(
+                path, text=payload.decode("utf-8-sig"), raise_yaml_error=True).get("pdfmd-options")
         reason = f"retained global metadata exceeds {name} ({size}, set by {layer})."
         remedy = f"Raise `{name}` under `options` in the limiting config file or use `--setup` for the user config."
     except UnicodeDecodeError as error:
@@ -468,14 +471,19 @@ def _retained_read_options(path, document):
         failure = error
         reason = "retained global metadata could not be read."
         remedy = "Make the metadata file a readable regular file."
+    except core.yaml.YAMLError:
+        if _first_report(document, "retained-global-metadata-refused", str(path)):
+            emit("note", "retained-global-metadata-invalid-yaml",
+                 f"NOTE  retained-global-metadata-invalid-yaml: {core.display_path(path)}: retained global "
+                 f"metadata has invalid YAML. {recovery} Fix the YAML in the metadata file. {override}",
+                 file=sys.stderr, source=document)
+        return MISSING
     if _first_report(document, "retained-global-metadata-refused", str(path)):
         unreadable = isinstance(failure, (OSError, RuntimeError))
         emit("note" if unreadable else "warning",
              "auxiliary-read-limit" if failure is None else
              "document-limit-invalid" if isinstance(failure, UnicodeDecodeError) else "retained-global-metadata-unreadable",
-             f"{'NOTE' if unreadable else 'WARN'}  {core.display_path(path)}: {reason} "
-             "Using the remaining global caps and keeping the tighter defaults. "
-             f"{remedy} Use `--read-cap NAME=COUNT` to set an optional-read cap for one run.",
+             f"{'NOTE' if unreadable else 'WARN'}  {core.display_path(path)}: {reason} {recovery} {remedy} {override}",
              file=sys.stderr, source=document)
     return MISSING
 

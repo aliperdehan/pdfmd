@@ -72,6 +72,7 @@ Literal IDs in diagnostic calls and the Lua warning bridge.
 | `restore-manifest-invalid` | [lib/pdfmd_restore/__init__.py](../../lib/pdfmd_restore/__init__.py) |
 | `restore-picture-invalid` | [lib/pdfmd_restore/__init__.py](../../lib/pdfmd_restore/__init__.py) |
 | `restore-resource-data` | [lib/pdfmd_restore/__init__.py](../../lib/pdfmd_restore/__init__.py) |
+| `retained-global-metadata-invalid-yaml` | [lib/pdfmd_config/limits.py](../../lib/pdfmd_config/limits.py) |
 | `retained-global-metadata-unreadable` | [lib/pdfmd_config/limits.py](../../lib/pdfmd_config/limits.py) |
 | `rst-code-options` | [lib/pdfmd_rst/__init__.py](../../lib/pdfmd_rst/__init__.py) |
 | `rst-defaults-outside` | [lib/pdfmd_config/pandoc_defaults.py](../../lib/pdfmd_config/pandoc_defaults.py) |

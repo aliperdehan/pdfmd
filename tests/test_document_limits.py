@@ -162,6 +162,38 @@ class Mechanism(LimitProject):
                     if invalid:
                         self.assertIn(f"{pdfmd.display_path(install)}: {key}", invalid[0])
 
+    def test_malformed_retained_metadata_keeps_the_tighter_cap_even_with_trust(self):
+        from pdfmd_config.limits import read_budget, scope
+
+        prefix = "wikilink-heading"
+        key = f"{prefix}-max-files"
+        retained = self.root / "metadata.yaml"
+        self.configure(f"{{{key}: 0}}")
+        self.put(f"{{global-metadata: false, {key}: 2}}")
+        self.trust()
+        cases = (
+            ("pdfmd-options: [\n", 0),
+            ("---\npdfmd-options: [\n---\n", 0),
+            ("title: Valid metadata\n", 2),
+            ("---\ntitle: Valid metadata\n---\n", 2),
+        )
+        for text, cap in cases:
+            with self.subTest(text=text):
+                retained.write_text(text, encoding="utf-8")
+                with mock.patch.dict(os.environ, self.env), \
+                        mock.patch("pdfmd_metadata.chosen_global_metadata", return_value=retained), \
+                        scope(), contextlib.redirect_stderr(io.StringIO()) as errors:
+                    read_budget("obsidian-vault", self.source)
+                    budget = read_budget(prefix, self.source)
+                    self.assertEqual(budget.caps[0][0], cap, errors.getvalue())
+                    log = errors.getvalue()
+                    self.assertEqual(log.count("trusted-read-cap-raised"), int(cap == 2), log)
+                    self.assertEqual(log.count("retained-global-metadata-invalid-yaml"), int(cap == 0), log)
+                    if cap == 0:
+                        self.assertIn(f"NOTE  retained-global-metadata-invalid-yaml: {pdfmd.display_path(retained)}", log)
+                        self.assertIn("Fix the YAML", log)
+                        self.assertIn("--read-cap NAME=COUNT", log)
+
     @unittest.skipUnless(shutil.which("pandoc"), "needs Pandoc")
     def test_spawned_batch_workers_keep_the_last_read_cap_override(self):
         prefix = "wikilink-heading"

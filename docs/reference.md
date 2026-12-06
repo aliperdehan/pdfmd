@@ -2304,10 +2304,11 @@ The optional read of an omitted global file has its own
 `retained-global-metadata-max-bytes` cap, 1,048,576 bytes by default. Set it
 in the global config or `--setup`. The lowest configured value wins.
 Oversized files emit `auxiliary-read-limit`, unreadable files emit
-`retained-global-metadata-unreadable` and invalid UTF-8 emits
-`document-limit-invalid`. The refusal keeps the tighter of the remaining
-global cap and the built-in default. Projects can still tighten it and the
-command line can override it.
+`retained-global-metadata-unreadable`, invalid UTF-8 emits
+`document-limit-invalid` and invalid YAML produces one
+`retained-global-metadata-invalid-yaml` note. The refusal keeps the tighter
+of the remaining global cap and the built-in default, even in a trusted
+folder. Projects can still tighten it and the command line can override it.
 `auxiliary-read-limit` identifies the layer and explains how to raise it.
 Pandoc's own `--read FORMAT` (the input format, like `--from`) is not an
 abbreviation of `--read-cap`: pdfmd names it, so `--read FORMAT` and
