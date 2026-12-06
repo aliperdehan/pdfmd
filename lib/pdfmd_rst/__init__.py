@@ -74,10 +74,7 @@ def _image_policy(document, metadata, mode):
     document, metadata, options, no_auto = _IMAGE_RESOURCES.get() or (document, metadata, (), None)
     cwd = core.pandoc_working_directory(core.metadata_cwd(metadata, document.parent))
     automatic = core.resource_path_option(document.parent, cwd, metadata, document=document, no_auto=no_auto)
-    values = core.deferred("pdfmd_config.pandoc_defaults", "option_values")(
-        [*automatic, *options], "--resource-path")
-    # Pandoc searches repeated resource-path flags from last to first.
-    folders = [folder for value in reversed(values) for folder in value.split(os.pathsep)] if values else ["."]
+    folders = core.deferred("pdfmd_config.pandoc_defaults", "resource_paths")([*automatic, *options], cwd)
     roots = {}
     for folder in folders:
         try:
@@ -335,7 +332,9 @@ def convert(text, mode="pandoc", *, path=None, reader=None, document=None, metad
             emit("note", "rst-unresolved-roles", f"NOTE  {label}: unresolved rst roles kept literal: {names}", file=sys.stderr, source=path)
         if notes["images"]:
             emit("warning", "rst-image-outside-resources",
-                 f"WARN  {label}: rst image target refused by the resource folder or figure-check rule",
+                 f"WARN  {label}: rst image target refused by the resource folder or figure-check rule. "
+                 "Use a local image inside a resource folder or add its folder with --resource-path=DIR. "
+                 "For a remote image, use a local copy when checking figures.",
                  file=sys.stderr, source=path)
     result = normal[:start] + body
     return text if result == normal else result.replace("\n", newline)

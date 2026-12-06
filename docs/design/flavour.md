@@ -1,5 +1,5 @@
 # Design: flavours and extra syntax (draft 1, public-safe body)
-True as of pdfmd 3.34.560 (2026-12-06, vault image containment).
+True as of pdfmd 3.34.563 (2026-12-06, rst image roots from Pandoc defaults).
 True as of pdfmd 3.34.558 (2026-12-06; sharing linked-note scans).
 True as of pdfmd 3.34.555 (2026-12-06; named GFM HTML blocks).
 True as of pdfmd 3.34.554 (2026-12-06; rst image alt continuations).
@@ -181,7 +181,8 @@ Open work (TODO.md, "Obsidian flavour" and related): inter-note links, propertie
 Decisions pending (question / options / recommendation / what it blocks):
 1. rst toggler (D207 #34, audit I3 #5): stage 1 ships with `--rst-constructs`, `pdfmd-options.rst-constructs` and a setup row. The Markdown pre-pass reuses the existing callout Div and source masks. Every preset defaults off and the native tier leaves rst literal. Non-leading Pandoc YAML and blank-terminated GFM divs are protected. An image consumes its options, including adjacent deeper continuations of `:alt:`, and leaves the following prose in place. Local
    image targets resolve within the writer's resource folders. Later
-   `--resource-path` flags take precedence over earlier flags and automatic roots.
+   `--resource-path` flags and `--defaults` resource lists take precedence over
+   earlier entries and automatic roots. The refusal names `--resource-path=DIR`.
    The first existing candidate in the writer's resource order determines containment.
    A missing image can proceed to the ordinary figure check when a candidate is contained.
    Figure checks only use local rst images. Reader extensions explicitly disabled

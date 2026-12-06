@@ -2,6 +2,8 @@
 from __future__ import annotations
 
 import os
+import re
+import subprocess
 from contextlib import contextmanager
 from contextvars import ContextVar
 from pathlib import Path
@@ -165,6 +167,8 @@ def _merge_default(key: str, earlier, later):
         return {**earlier, **later}
     if key == "bibliography" and earlier is not None:
         return (earlier if isinstance(earlier, list) else [earlier]) + (later if isinstance(later, list) else [later])
+    if key == "resource-path" and isinstance(earlier, list) and isinstance(later, list):
+        return later + earlier
     return later
 
 
@@ -202,7 +206,13 @@ def defaults_option(name: str, directory: Path, command: list[str], seen: set[Pa
             inspect(path, data)
         parents = data.get("defaults", [])
         base = str(path.parent)
-        if isinstance(data.get(key), str):
+        if key == "resource-path":
+            directories = data.get(key)
+            if isinstance(directories, list):
+                data_dirs = option_values(command, "--data-dir")
+                data[key] = [_resource_directory(folder, base, directory, data_dirs)
+                             for folder in directories if isinstance(folder, str)]
+        elif isinstance(data.get(key), str):
             data[key] = data[key].replace("${.}", base)
         return (str(parent) if boundary else str(parent).replace("${.}", base)
                 for parent in (parents if isinstance(parents, list) else [parents])), data
@@ -233,6 +243,46 @@ def defaults_value(key: str, options: list[str], cwd: Path, *, inspect=None):
         if value is not None:
             chosen = _merge_default(key, chosen, value)
     return chosen
+
+
+def _resource_directory(folder, base, cwd, data_dirs):
+    def expand(match):
+        name = match[1]
+        if name == ".":
+            return base
+        if name == "USERDATA":
+            if data_dirs:
+                return str(cwd / data_dirs[-1])
+            home = Path.home()
+            if os.name == "nt":
+                return str(Path(os.environ.get("APPDATA", home / "AppData" / "Roaming")) / "pandoc")
+            legacy = home / ".pandoc"
+            return str(legacy if legacy.is_dir()
+                       else Path(os.environ.get("XDG_DATA_HOME", home / ".local" / "share")) / "pandoc")
+        return os.environ.get(name, "")
+
+    return re.sub(r"\$\{([^}]+)\}", expand, folder)
+
+
+def resource_paths(options, cwd):
+    """List Pandoc's local resource folders in lookup order, across flags and defaults."""
+    folders = ["."]
+    data_dir = []
+    for option, value in option_arguments(options):
+        if value is None:
+            continue
+        if option == "--data-dir":
+            data_dir = ["--data-dir", value]
+        elif option == "--resource-path":
+            folders[:0] = value.split(os.pathsep)
+        elif option in ("--defaults", "-d"):
+            try:
+                inherited = defaults_option(value, cwd, data_dir, set(), "resource-path")
+            except (OSError, ValueError, RuntimeError, subprocess.SubprocessError):
+                continue  # Pandoc reports invalid defaults itself.
+            if isinstance(inherited, list):
+                folders[:0] = inherited
+    return folders
 
 
 def custom_template(command: list[str], directory: Path) -> str | None:

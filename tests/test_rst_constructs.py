@@ -437,6 +437,42 @@ class RstWriters(unittest.TestCase):
         self.assertIn("rst image target refused", done.stderr)
         self.assertIn('src="missing.png"', html)
 
+    def test_defaults_resource_roots_follow_writer_order_in_nested_quotes(self):
+        notes = self.folder / "notes"
+        resources = notes / "defaults"
+        resources.mkdir(parents=True)
+        assets = resources / "assets"
+        assets.mkdir()
+        outside = self.folder / "outside"
+        outside.mkdir()
+        nested = resources / "images.yaml"
+        nested.write_text("resource-path: ['${.}/assets']\n", encoding="utf-8")
+        base = notes / "base.yaml"
+        base.write_text("defaults: [defaults/images.yaml]\n", encoding="utf-8")
+        (outside / "logo.png").write_bytes(pixel(b"\0\0\xff"))
+        (notes / "logo.png").write_bytes(pixel(b"\xff\0\0"))
+        try:
+            (assets / "logo.png").symlink_to(outside / "logo.png")
+        except (OSError, NotImplementedError) as error:
+            self.skipTest(f"symlinks unavailable: {error}")
+        source = notes / "d.md"
+        source.write_bytes(b"> > .. image:: logo.png\r\n> >    :alt: Nested logo\r\n")
+        common = ("--rst-constructs", "--from", "markdown", "--standalone", "--embed-resources")
+        explicit = f"--resource-path={notes}"
+        html, done = self.build("html", *common, explicit, "--defaults", str(base), sources=[source])
+        self.assertIn(".. image:: logo.png", html)
+        self.assertNotIn("data:image/png", html)
+        self.assertIn("--resource-path=DIR", done.stderr)
+        html, done = self.build("html", *common, "--defaults", str(base), explicit, sources=[source])
+        red = base64.b64encode((notes / "logo.png").read_bytes()).decode("ascii")
+        self.assertIn("data:image/png;base64," + red, html)
+        self.assertNotIn("rst image target refused", done.stderr)
+        (assets / "logo.png").unlink()
+        (assets / "logo.png").write_bytes(pixel(b"\0\xff\0"))
+        html, _ = self.build("html", *common, "--defaults", str(base), sources=[source])
+        green = base64.b64encode((assets / "logo.png").read_bytes()).decode("ascii")
+        self.assertIn("data:image/png;base64," + green, html)
+
     def test_reports_read_an_opted_in_later_chapter(self):
         second = self.folder / "second.md"
         second.write_text("---\nchapter: 2\npdfmd-options: {rst-constructs: true}\n---\n\n"

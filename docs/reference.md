@@ -1851,11 +1851,14 @@ indented body and issue a note for ignored options such as `:linenos:`.
 lines joined with spaces. A blank line or a return to the option's indentation
 ends the alt value. The indented option lines are
 consumed and the following prose is kept. Local rst images use the
-writer's search order, with explicit `--resource-path` entries before the
-automatic document and metadata folders. The first
+writer's search order. Later `--resource-path` flags and `--defaults` resource
+lists take precedence over earlier ones and the automatic document and metadata
+folders. The first
 existing image determines containment. For a missing image, any contained
 candidate allows the normal missing-image check. Targets outside the resource
-folders stay literal, as do remote targets during figure checks. A bare `.. comment` drops its
+folders stay literal, as do remote targets during figure checks. The refusal
+names `--resource-path=DIR` and suggests a local copy for a remote image. A bare
+`.. comment` drops its
 indented body. A body-required directive without one stays literal and issues a note.
 
 Inline roles support `math`, `code`, `kbd`, `sub` and `sup`.

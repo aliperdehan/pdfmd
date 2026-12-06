@@ -1,5 +1,15 @@
 # Changelog — pdfmd.py
 
+## v3.34.563 — 2026-12-06
+
+Pre-edit state: commit `b5f3d51e`. The rst image check skipped resource
+directories in Pandoc defaults. Read their ordered lists, including nested
+defaults, alongside the explicit and automatic resource paths. The refusal now
+names how to use an eligible path. The nested CRLF quote regression and the
+existing explicit-path checks passed on Pandoc 3.13 and 3.1.3. Both versions
+were also probed for repeated flags, nested defaults and the working directory
+fallback.
+
 ## v3.34.562 — 2026-12-06
 
 Pre-edit state: commit `d6b2c635`. Folder trust could raise an optional-read
