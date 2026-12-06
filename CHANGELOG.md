@@ -1,5 +1,13 @@
 # Changelog — pdfmd.py
 
+## v3.34.593a — 2026-12-07
+
+Pre-edit state: commit `d0adc4c3`. The context-free defaults attribution note
+deduplicates across passes and both cap types within the active scope. Correct
+the documentation and exercise a file-count hit followed by a byte hit. The
+test observed one note in that scope and a fresh note in a second scope, and
+failed before the documentation correction.
+
 ## v3.34.593 — 2026-12-07
 
 Pre-edit state: commit `ad595350`. [kits] The Eisvogel preflight cap note named the

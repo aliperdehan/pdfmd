@@ -2298,7 +2298,9 @@ Four optional readers have a file-count limit and a byte limit per file.
 Each defaults to 64 distinct files and 1,048,576 bytes per file. The smallest
 valid value across the global layers wins, including for warning attribution
 without a document. If a cap skips a defaults file during attribution without
-a document, one `context-free-read-cap` note names the cap and its source.
+a document, one `context-free-read-cap` note per command or independent
+build scope names the first cap hit and its source. Later attribution passes
+in that scope share the note, even if they hit a different cap.
 Either `context-free-read-cap` or `auxiliary-read-limit` mutes this note.
 Set the caps in `--setup` or
 under `options:` in the user config. Front matter, project metadata and folder

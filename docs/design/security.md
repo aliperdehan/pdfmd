@@ -1,4 +1,5 @@
 # Design: trust and security (draft 1, public-safe body)
+True as of pdfmd 3.34.593a (2026-12-07, context-free attribution note scope).
 True as of pdfmd 3.34.593 (2026-12-07, Eisvogel cap and engine chain note).
 True as of pdfmd 3.34.592 (2026-12-07, defaults suffix note containment).
 True as of pdfmd 3.34.591 (2026-12-07, Office kit preamble settlement).
@@ -236,8 +237,9 @@ When a skipped defaults file could shadow a relative image, the directive stays
 literal. An absolute target still gets checked against the verified resource roots. Obsidian's corresponding caps are in the
 [flavour design](flavour.md). D228 and D236 keep the smallest valid global cap,
 including for attribution without a document. A skipped file in that case
-reports one `context-free-read-cap` note per pass naming the effective cap and
-its source. The `auxiliary-read-limit` mute also suppresses that note.
+reports one `context-free-read-cap` note per scope naming the effective cap
+and its source. The file-count and byte refusals share this note across
+passes within the same command or independent build scope. The `auxiliary-read-limit` mute also suppresses that note.
 Project settings within
 a folder trusted for the document can raise the cap outside the agent profile
 and report `trusted-read-cap-raised`. Other project settings can tighten it.

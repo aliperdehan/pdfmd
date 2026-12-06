@@ -171,6 +171,39 @@ class Mechanism(LimitProject):
                 self.assertIsNone(read_budget(prefix).read(payload))
                 self.assertNotIn("optional read exceeds", errors.getvalue())
 
+    def test_context_free_attribution_reports_the_first_cap_hit_per_scope(self):
+        from types import SimpleNamespace
+
+        from pdfmd_config.limits import scope
+        from pdfmd_log import lua_warnings
+
+        name = "pandoc-defaults-attribution"
+        self.configure(f"{{{name}-max-files: 1, {name}-max-bytes: 32}}")
+        first, second, large = (self.project / f"{stem}.yaml" for stem in ("first", "second", "large"))
+        for path in (first, second):
+            path.write_text("toc: true\n", encoding="utf-8")
+        large.write_text("#" + "x" * 32 + "\ntoc: true\n", encoding="utf-8")
+        line = "[pdfmd-lua:cellalign.lua] WARN  cell-tag-length: test fixture\n"
+
+        def attribute(*paths):
+            command = [f"--defaults={path}" for path in paths]
+            result = SimpleNamespace(stderr=line)
+            lua_warnings(result, command, cwd=self.project)
+            self.assertEqual(result.stderr, line)
+
+        with mock.patch.dict(os.environ, self.env):
+            with scope(), contextlib.redirect_stderr(io.StringIO()) as notes:
+                attribute(first, second)
+                attribute(large)
+            self.assertEqual(notes.getvalue().count("context-free-read-cap"), 1, notes.getvalue())
+            self.assertIn(f"exceeds {name}-max-files", notes.getvalue())
+            with scope(), contextlib.redirect_stderr(io.StringIO()) as notes:
+                attribute(large)
+            self.assertEqual(notes.getvalue().count("context-free-read-cap"), 1, notes.getvalue())
+            self.assertIn(f"exceeds {name}-max-bytes", notes.getvalue())
+        security = (ROOT / "docs" / "design" / "security.md").read_text(encoding="utf-8")
+        self.assertIn("`context-free-read-cap` note per scope", security)
+
     def test_malformed_retained_metadata_keeps_the_tighter_cap_even_with_trust(self):
         from pdfmd_config.limits import read_budget, scope
 
