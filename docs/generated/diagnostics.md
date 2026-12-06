@@ -54,6 +54,7 @@ Literal IDs in diagnostic calls and the Lua warning bridge.
 | `math-digit` | [lib/pdfmd_build/results.py](../../lib/pdfmd_build/results.py) |
 | `note-embed-unresolved` | [lib/pdfmd_obsidian/notes.py](../../lib/pdfmd_obsidian/notes.py) |
 | `obsidian-attachment-folder-outside` | [lib/pdfmd_obsidian/vault.py](../../lib/pdfmd_obsidian/vault.py) |
+| `obsidian-vault-image-outside` | [lib/pdfmd_obsidian/vault.py](../../lib/pdfmd_obsidian/vault.py) |
 | `obsidian-vault-settings-outside` | [lib/pdfmd_obsidian/vault.py](../../lib/pdfmd_obsidian/vault.py) |
 | `odt-soffice-missing` | [lib/pdfmd_bridge/odt.py](../../lib/pdfmd_bridge/odt.py) |
 | `office-collect-missing` | [lib/pdfmd_office/build.py](../../lib/pdfmd_office/build.py) |
@@ -70,6 +71,7 @@ Literal IDs in diagnostic calls and the Lua warning bridge.
 | `restore-manifest-invalid` | [lib/pdfmd_restore/__init__.py](../../lib/pdfmd_restore/__init__.py) |
 | `restore-picture-invalid` | [lib/pdfmd_restore/__init__.py](../../lib/pdfmd_restore/__init__.py) |
 | `restore-resource-data` | [lib/pdfmd_restore/__init__.py](../../lib/pdfmd_restore/__init__.py) |
+| `retained-global-metadata-unreadable` | [lib/pdfmd_config/limits.py](../../lib/pdfmd_config/limits.py) |
 | `rst-code-options` | [lib/pdfmd_rst/__init__.py](../../lib/pdfmd_rst/__init__.py) |
 | `rst-empty-directive` | [lib/pdfmd_rst/__init__.py](../../lib/pdfmd_rst/__init__.py) |
 | `rst-image-outside-resources` | [lib/pdfmd_rst/__init__.py](../../lib/pdfmd_rst/__init__.py) |

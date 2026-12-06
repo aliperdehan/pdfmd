@@ -443,25 +443,32 @@ def _retained_read_options(path, document):
             if (given := option_value(options, name)) is not MISSING
             and (value := checked_number(origin, given, name, default, _read_count)) is not MISSING]
     size, origin = min(caps, default=(default, None), key=lambda entry: entry[0])
+    layer = core.display_path(origin) if origin is not None else "the built-in default"
+    failure = None
     try:
         payload = _read_capped_file(path.resolve(strict=True), size)
         if payload is not None:
             return core.metadata_file_yaml(path, text=payload.decode("utf-8-sig")).get("pdfmd-options")
+        reason = f"retained global metadata exceeds {name} ({size}, set by {layer})."
+        remedy = f"Raise `{name}` under `options` in the limiting config file or use `--setup` for the user config."
     except UnicodeDecodeError as error:
-        if _first_report(document, "invalid-retained-metadata", str(path)):
-            emit("warning", "document-limit-invalid",
-                 f"WARN  {core.display_path(path)}: invalid UTF-8 in retained global metadata ({error}); ignoring it.",
-                 file=sys.stderr, source=document)
-        return None
-    except (OSError, RuntimeError):
-        return None
-    if _first_report(document, "auxiliary-read-cap", name):
-        layer = core.display_path(origin) if origin is not None else "the built-in default"
-        emit("warning", "auxiliary-read-limit",
-             f"WARN  {core.display_path(path)}: retained global metadata exceeds {name} ({size}, set by {layer}). "
-             f"Raise `{name}` under `options` in the limiting config file or use `--setup` for the user config.",
+        failure = error
+        reason = f"invalid UTF-8 in retained global metadata ({error})."
+        remedy = "Save the metadata file as UTF-8."
+    except (OSError, RuntimeError) as error:
+        failure = error
+        reason = "retained global metadata could not be read."
+        remedy = "Make the metadata file a readable regular file."
+    if _first_report(document, "retained-global-metadata-refused", str(path)):
+        unreadable = isinstance(failure, (OSError, RuntimeError))
+        emit("note" if unreadable else "warning",
+             "auxiliary-read-limit" if failure is None else
+             "document-limit-invalid" if isinstance(failure, UnicodeDecodeError) else "retained-global-metadata-unreadable",
+             f"{'NOTE' if unreadable else 'WARN'}  {core.display_path(path)}: {reason} "
+             "Using the remaining global caps and keeping the tighter defaults. "
+             f"{remedy} Use `--read-cap NAME=COUNT` to set an optional-read cap for one run.",
              file=sys.stderr, source=document)
-    return None
+    return MISSING
 
 
 def _read_caps(prefix, document, metadata):
@@ -511,17 +518,22 @@ def _read_caps(prefix, document, metadata):
             retained_cap = checked_number(retained, retained_cap, name, default, _read_count)
             if retained_cap is not MISSING and retained_cap < baseline[0]:
                 baseline = (retained_cap, retained)
-        ceiling = trusted_caps[0] if trusted_caps else baseline
-        cap, origin = min([*project_caps, ceiling], key=lambda entry: entry[0])
+        trusted = trusted_caps[:1]
+        if retained_options is MISSING:
+            ceiling = min(baseline, (default, None), key=lambda entry: entry[0])
+            cap, origin = min([*project_caps, *trusted, ceiling], key=lambda entry: entry[0])
+        else:
+            ceiling = trusted[0] if trusted else baseline
+            cap, origin = min([*project_caps, ceiling], key=lambda entry: entry[0])
         layer = core.display_path(origin) if origin is not None else "the built-in default"
-        if origin == retained and retained_options is not None and document is not None:
+        if origin == retained and retained_options not in (None, MISSING) and document is not None:
             if _first_report(document, "auxiliary-read-cap", "global-metadata"):
                 emit("note", "global-metadata-read-cap",
                      f"NOTE  Omitting {layer} keeps its tighter optional-read limits in force "
                      f"({name}={cap}, set by {layer}). " + read_cap_advice(name, document, None),
                      file=sys.stderr, source=document)
         raised_at = next((path for count, path in project_caps if count > ceiling[0]), None)
-        if raised_at is not None and _first_report(document, "clamped", name):
+        if retained_options is not MISSING and raised_at is not None and _first_report(document, "clamped", name):
             emit("warning", "document-limit-clamped",
                  f"WARN  {core.display_path(raised_at)}: {name} cannot exceed the user limit "
                  f"({ceiling[0]}). The effective value is {cap}, set by {layer}. "

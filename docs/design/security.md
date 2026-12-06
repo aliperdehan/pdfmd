@@ -1,5 +1,5 @@
 # Design: trust and security (draft 1, public-safe body)
-True as of pdfmd 3.34.557 (2026-12-06; grouped short defaults options).
+True as of pdfmd 3.34.560 (2026-12-06, retained metadata fallback caps).
 True as of pdfmd 3.34.556 (2026-12-06; reference-style attachment images).
 True as of pdfmd 3.34.551 (2026-12-06; iterative template link preflight).
 True as of pdfmd 3.34.550 (2026-12-06; CSV extraction resource paths).
@@ -198,8 +198,11 @@ the global layers. It emits `global-metadata-read-cap` once per source when
 that cap wins. Cap diagnostics identify the effective setting and its source.
 An omitted global file is an optional regular-file read with its own
 `retained-global-metadata-max-bytes` setting. Its smallest global config
-value wins. The file being read cannot set its own read cap. Invalid UTF-8
-reports `document-limit-invalid` and the remaining cap layers apply.
+value wins. The file being read cannot set its own read cap. If the file is
+oversized, unreadable or has invalid UTF-8, the optional reads keep the tighter
+of the remaining global cap and the built-in default. Project caps can still
+tighten that value and the command line can override it. The refusal is reported
+once per source.
 
 The agent profile ignores project tool pins even if they name a bare
 executable or the project would otherwise have permission. CLI pins remain available.

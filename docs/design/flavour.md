@@ -1,5 +1,5 @@
 # Design: flavours and extra syntax (draft 1, public-safe body)
-True as of pdfmd 3.34.559 (2026-12-06; setup validation of wikilink depth).
+True as of pdfmd 3.34.560 (2026-12-06, vault image containment).
 True as of pdfmd 3.34.558 (2026-12-06; sharing linked-note scans).
 True as of pdfmd 3.34.555 (2026-12-06; named GFM HTML blocks).
 True as of pdfmd 3.34.554 (2026-12-06; rst image alt continuations).
@@ -133,9 +133,9 @@ Built, with the version that brought it:
   or batch worker. Both default to 64 files and 1,048,576 bytes per file.
   Projects can tighten a cap. A trusted folder can also raise it, and
   `--read-cap NAME=COUNT` sets it for one run. A capped heading or block-ID read leaves the
-  external note link without its fragment. The vault settings file and paths
-  found through its attachment folder must resolve inside the vault.
-  `obsidian-vault-settings-outside` and `obsidian-attachment-folder-outside`
+  external note link without its fragment. The vault settings file and all image
+  candidates must resolve inside the vault. `obsidian-vault-settings-outside`,
+  `obsidian-attachment-folder-outside` and `obsidian-vault-image-outside`
   explain refusals once per source. The usual flavour or eligible image
   lookup continues after a refusal.
 - Single newline (3.32.27): `single-newline: hard|soft`; in a vault read from `.obsidian/app.json` `strictLineBreaks` (missing key = Obsidian's default = hard); `pdfmd` preset = soft (hard-wrapped sources). Built as Pandoc's `+hard_line_breaks`, not a text rewrite.

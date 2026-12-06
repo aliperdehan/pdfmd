@@ -213,7 +213,8 @@ READ_CAPS_HELP = ("\npdfmd-options: pandoc-defaults-attribution-max-files and pa
                   "The lowest global value wins. Set it in --setup or the user config. Projects can only tighten it "
                   "unless the folder is trusted. Use --read-cap NAME=COUNT to set one of these six caps for one run.\n"
                   "Set retained-global-metadata-max-bytes in --setup or the user config to cap the optional read "
-                  "of an omitted global metadata file. The default is 1048576 bytes.\n")
+                  "of an omitted global metadata file. The default is 1048576 bytes. A refused read keeps the tighter of the "
+                  "remaining global and built-in caps.\n")
 
 PROPERTIES_HELP = ("pdfmd-options.properties: show: false (default), true (ordinary non-empty keys), all, "
                    "or a list of keys. hide removes keys, labels renames them, place is top (default) or end, "

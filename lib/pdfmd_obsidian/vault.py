@@ -170,25 +170,38 @@ def find_embedded_image(name: str, md_path: Path, search: str = "vault", *, dire
                  ".obsidian/app.json to a folder inside the vault and keep its picture links inside it.",
                  file=sys.stderr, source=md_path)
 
-    def eligible(path, *, root=None):
+    def eligible(path, *, attachment=False):
         try:
-            if root is not None:
-                path = path.resolve()
-                if not path.is_relative_to(root):
-                    outside_attachment(path)
+            if vault is not None:
+                resolved = path.resolve()
+                if not resolved.is_relative_to(vault):
+                    if attachment:
+                        outside_attachment(path)
+                    else:
+                        from pdfmd_config.limits import _first_report
+
+                        if _first_report(md_path, "obsidian-vault-image-outside", str(vault)):
+                            emit("note", "obsidian-vault-image-outside",
+                                 f"NOTE  obsidian-vault-image-outside: {core.display_path(md_path)}: "
+                                 f"ignored {core.display_path(path)} because it points outside the vault. "
+                                 "Put the picture inside the vault or point the link to a file inside it.",
+                                 file=sys.stderr, source=md_path)
                     return None
+                if attachment:
+                    path = resolved
             path = check_path(path) if check_path is not None else path
             return path if path.is_file() else None
         except (OSError, ValueError, RuntimeError):
             return None
 
     here = directory.resolve() if directory is not None else md_path.resolve().parent
-    vault = vault_root(md_path) if search == "vault" else None
-    for base in (here, vault):
+    vault = vault_root(md_path)
+    search_vault = vault if search == "vault" else None
+    for base in (here, search_vault):
         if base is not None and (found := eligible(base / name)) is not None:
             return found
     attachment_root = None
-    if vault is not None:
+    if search_vault is not None:
         attachments = vault_app_setting(md_path, "attachmentFolderPath", check_path=check_path, metadata_files=metadata_files) or ""
         if isinstance(attachments, str) and attachments.strip() not in ("", "/"):
             folder = here / attachments if attachments.startswith("./") else vault / attachments.strip("/")
@@ -201,15 +214,15 @@ def find_embedded_image(name: str, md_path: Path, search: str = "vault", *, dire
                     outside_attachment(folder)
                 else:
                     attachment_root = folder
-                    if (found := eligible(folder / name, root=vault)) is not None:
+                    if (found := eligible(folder / name, attachment=True)) is not None:
                         return found
     if search == "none":
         return None
-    candidates = _embed_folder_index(vault or here, IMAGE_SUFFIXES).get(Path(name).name.lower(), [])
+    candidates = _embed_folder_index(search_vault or here, IMAGE_SUFFIXES).get(Path(name).name.lower(), [])
     wanted = Path(name).as_posix().lower()
     candidates = [(path, found) for path in candidates if path.as_posix().lower().endswith(wanted)
-                  and (found := eligible(path, root=vault if attachment_root is not None
-                                         and path.is_relative_to(attachment_root) else None)) is not None]
+                  and (found := eligible(path, attachment=attachment_root is not None
+                                         and path.is_relative_to(attachment_root))) is not None]
     if not candidates:
         return None
 

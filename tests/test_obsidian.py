@@ -227,6 +227,27 @@ class Flavour(unittest.TestCase):
         self.assertIn("attachmentFolderPath", log.getvalue())
         self.assertIn("inside the vault", log.getvalue())
 
+    def test_direct_and_indexed_vault_images_must_resolve_inside_the_vault(self):
+        from pdfmd_config.limits import scope
+        from pdfmd_obsidian.vault import find_embedded_image
+
+        vault = self.directory / "vault"
+        outside = self.directory / "plain" / "logo.png"
+        outside.touch()
+        try:
+            (vault / "logo.png").symlink_to(outside)
+            (vault / "deep" / "indexed.png").symlink_to(outside)
+        except (OSError, NotImplementedError) as error:
+            self.skipTest(f"symlinks unavailable: {error}")
+        inside = vault / "deep" / "logo.png"
+        inside.touch()
+        note = self.note("vault")
+        with scope(), contextlib.redirect_stderr(io.StringIO()) as log:
+            self.assertEqual(find_embedded_image("logo.png", note), inside.resolve())
+            self.assertIsNone(find_embedded_image("indexed.png", note))
+        self.assertEqual(log.getvalue().count("obsidian-vault-image-outside"), 1)
+        self.assertIn("inside the vault", log.getvalue())
+
     def test_auto_is_obsidian_inside_a_vault_at_any_depth_and_pdfmd_outside(self):
         self.assertEqual(pdfmd.flavour_of(self.note("vault")), "obsidian")
         self.assertEqual(pdfmd.flavour_of(self.note("vault/deep/er")), "obsidian")

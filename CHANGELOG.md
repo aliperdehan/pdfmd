@@ -1,5 +1,15 @@
 # Changelog — pdfmd.py
 
+## v3.34.560 — 2026-12-06
+
+Pre-edit state: commit `ddb6cfe6`. A refused retained metadata read could let a
+trusted project raise an optional-read cap above the remaining global or built-in
+default. Keep the tighter fallback and report the refusal once per source. Vault
+image lookups now check ordinary direct and indexed candidates as well as
+attachment-folder candidates. The regression probes saw a raised cap and an
+outside image before the fix. They now check oversized and unreadable metadata,
+and lookups through both direct and indexed symlinks.
+
 ## v3.34.559 — 2026-12-06
 
 Pre-edit state: commit `e5622b21`. Pasting a decimal wikilink depth beyond

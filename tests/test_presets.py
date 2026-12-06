@@ -10,6 +10,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # tests/, for isolation_support
 import isolation_support  # noqa: E402,F401  (the run's own cache, config and data folders: never the real ones)
@@ -129,6 +130,33 @@ class Presets(unittest.TestCase):
                 self.assertIn('href="linked.html#results"', (self.doc / "out.html").read_text(encoding="utf-8"))
                 self.assertIn(f'"{diagnostic}"', done.stdout)
                 self.assertEqual(sum(str(metadata) in line for line in done.stderr.splitlines()), 1, done.stderr)
+
+    def test_refused_retained_metadata_keeps_the_tighter_default(self):
+        import contextlib
+        import io
+
+        from pdfmd_config import limits
+
+        key = "wikilink-heading-max-files"
+        document, retained = self.doc / "d.md", self.home / "metadata.yaml"
+        layers = [("document", document, {key: 128}, False),
+                  ("config", self.home / "config.yaml", {key: 1}, True)]
+        for error, reason in (
+            (None, "retained global metadata exceeds"),
+            (PermissionError("unreadable"), "retained global metadata could not be read"),
+        ):
+            with self.subTest(reason=reason), contextlib.ExitStack() as stack:
+                stack.enter_context(mock.patch("pdfmd_metadata.chosen_global_metadata", return_value=retained))
+                stack.enter_context(mock.patch("pdfmd_config.option_layers", return_value=layers))
+                stack.enter_context(mock.patch.object(limits, "trusted_roots", return_value=[self.doc.resolve()]))
+                stack.enter_context(mock.patch.object(limits, "_read_capped_file", return_value=None, side_effect=error))
+                stack.enter_context(limits.scope())
+                log = stack.enter_context(contextlib.redirect_stderr(io.StringIO()))
+                limits.read_budget("obsidian-vault", document)
+                budget = limits.read_budget("wikilink-heading", document)
+                self.assertEqual(budget.caps[0][0], 1)
+                self.assertEqual(log.getvalue().count("keeping the tighter defaults"), 1, log.getvalue())
+                self.assertIn(reason, log.getvalue())
 
     @unittest.skipUnless(shutil.which("pandoc"), "needs Pandoc (the CI native job has none)")
     def test_an_unknown_preset_stops_and_names_the_ones_there_are(self):

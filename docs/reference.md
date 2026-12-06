@@ -2276,8 +2276,11 @@ keeps any tighter cap from the configured global file in the global layers.
 The optional read of an omitted global file has its own
 `retained-global-metadata-max-bytes` cap, 1,048,576 bytes by default. Set it
 in the global config or `--setup`. The lowest configured value wins.
-Oversized files emit `auxiliary-read-limit` and invalid UTF-8 emits
-`document-limit-invalid`. The other cap layers still apply.
+Oversized files emit `auxiliary-read-limit`, unreadable files emit
+`retained-global-metadata-unreadable` and invalid UTF-8 emits
+`document-limit-invalid`. The refusal keeps the tighter of the remaining
+global cap and the built-in default. Projects can still tighten it and the
+command line can override it.
 `auxiliary-read-limit` identifies the layer and explains how to raise it.
 Pandoc's own `--read FORMAT` (the input format, like `--from`) is not an
 abbreviation of `--read-cap`: pdfmd names it, so `--read FORMAT` and
@@ -2288,10 +2291,11 @@ A repeated read of an admitted path uses the same file slot and checks its size 
 | --- | --- |
 | `pandoc-defaults-attribution-max-files`, `pandoc-defaults-attribution-max-bytes` | Defaults files, including locally resolved nested defaults, per Lua warning attribution pass. A skipped file's warnings keep their original Pandoc text. Pandoc still loads its own defaults. |
 | `wikilink-heading-max-files`, `wikilink-heading-max-bytes` | External note reads for headings and block IDs per linking source. A skipped anchor falls back to the unanchored link. |
-| `obsidian-vault-max-files`, `obsidian-vault-max-bytes` | Distinct vault `app.json` files per pdfmd invocation or batch worker. The settings file and paths found through its attachment folder must resolve inside the vault. On refusal pdfmd uses the ordinary flavour or image-search defaults. |
+| `obsidian-vault-max-files`, `obsidian-vault-max-bytes` | Distinct vault `app.json` files per pdfmd invocation or batch worker. The settings file and all image candidates must resolve inside the vault. On refusal pdfmd uses the ordinary flavour or image-search defaults. |
 
-`obsidian-vault-settings-outside` and `obsidian-attachment-folder-outside`
-name the refused vault setting and how to make its path resolve inside the vault.
+`obsidian-vault-settings-outside`, `obsidian-attachment-folder-outside` and
+`obsidian-vault-image-outside` identify paths that resolve outside the vault and
+explain how to keep the files inside it.
 
 An explicit entry in `trusted-folders.txt` permits increases from files in that
 folder for its documents. Review the narrowest shared folder before trusting
