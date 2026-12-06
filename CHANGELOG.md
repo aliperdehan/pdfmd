@@ -1,5 +1,10 @@
 # Changelog — pdfmd.py
 
+## v3.34.569a — 2026-12-06
+
+Pre-edit state: commit `c47c6017`. Regenerate the diagnostics page so it lists
+`budget-image-path-refused`, the diagnostic that 3.34.569 added. No shipped code changed.
+
 ## v3.34.569 — 2026-12-06
 
 Pre-edit state: commit `e73fc2a7`. A part-relative image definition kept its old

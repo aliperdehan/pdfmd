@@ -13,6 +13,7 @@ Literal IDs in diagnostic calls and the Lua warning bridge.
 | `backup-path-ignored` | [lib/pdfmd_history/record.py](../../lib/pdfmd_history/record.py) |
 | `body-class-ignored` | [lib/pdfmd_build/__init__.py](../../lib/pdfmd_build/__init__.py) |
 | `box-carrier-ignored` | [lib/pdfmd_log/__init__.py](../../lib/pdfmd_log/__init__.py), [lib/pdfmd_lua/cellalign.lua](../../lib/pdfmd_lua/cellalign.lua) |
+| `budget-image-path-refused` | [lib/pdfmd_build/results.py](../../lib/pdfmd_build/results.py) |
 | `build-log-cache-path` | [lib/pdfmd_buildinfo/build.py](../../lib/pdfmd_buildinfo/build.py) |
 | `bundle-link-outside` | [lib/pdfmd_attach/__init__.py](../../lib/pdfmd_attach/__init__.py) |
 | `bundle-size` | [lib/pdfmd_attach/__init__.py](../../lib/pdfmd_attach/__init__.py) |
