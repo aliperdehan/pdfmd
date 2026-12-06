@@ -6,6 +6,7 @@ import re
 import subprocess
 from contextlib import contextmanager
 from contextvars import ContextVar
+from functools import cache
 from pathlib import Path
 
 from pdfmd_base import core
@@ -122,15 +123,38 @@ def template_candidate_file(path: Path, check_path=None) -> bool:
     return path.is_file()
 
 
-def template_names(name: str, suffix: str) -> tuple[Path, ...]:
+@cache
+def _pandoc_appends_defaults_suffix(program: str | None) -> bool:
+    """The supported Pandocs differ when an extensionless defaults file exists."""
+    if program is None:
+        return False
+    from tempfile import TemporaryDirectory
+
+    try:
+        with TemporaryDirectory(prefix="pdfmd-defaults-probe-") as folder:
+            path = Path(folder) / "settings"
+            path.write_text("output-file: literal\n", encoding="utf-8")
+            path.with_suffix(".yaml").write_text("output-file: suffixed\n", encoding="utf-8")
+            result = core.run_probe([program, "--defaults", str(path), "--dump-args"], cwd=folder)
+    except OSError:
+        return False
+    return result is not None and result.returncode == 0 and result.stdout.partition("\n")[0] == "suffixed"
+
+
+def template_names(name: str, suffix: str, kind: str = "templates") -> tuple[Path, ...]:
     path = Path(name)
-    return (path,) if path.suffix else (path, Path(name + suffix))
+    if path.suffix:
+        return (path,)
+    suffixed = Path(name + suffix)
+    if kind == "defaults" and _pandoc_appends_defaults_suffix(core.which("pandoc")):
+        return (suffixed,)
+    return path, suffixed
 
 
 def local_template_path(name: str, directory: Path, command: list[str], suffix: str,
                         kind: str = "templates", *, check_path=None) -> Path | None:
     """Find a local template candidate without loading it."""
-    names = template_names(name, suffix)
+    names = template_names(name, suffix, kind)
     data_dirs = [directory / path for path in option_values(command, "--data-dir")]
     if not data_dirs:
         home = Path.home()
@@ -158,7 +182,7 @@ def template_source(name: str, directory: Path, command: list[str], suffix: str 
         return local_sources[origin], origin
     if local_only:
         raise FileNotFoundError(name)
-    for item in template_names(name, suffix):
+    for item in template_names(name, suffix, kind):
         data_args = [word for path in option_values(command, "--data-dir") for word in ("--data-dir", path)]
         done = pandoc_run(["pandoc", *data_args,
                                "--print-default-data-file", kind + "/" + item.as_posix()],

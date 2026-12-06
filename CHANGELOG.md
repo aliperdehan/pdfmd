@@ -1,5 +1,16 @@
 # Changelog — pdfmd.py
 
+## v3.34.573 — 2026-12-06
+
+Pre-edit state: commit `96c7caa1`. When a grouped relative defaults name found
+both an extensionless file and its YAML sibling in Pandoc's working directory,
+pdfmd reported the literal file's template even when Pandoc 3.1.3 read the YAML
+sibling. Probe the selected Pandoc with scratch defaults and use its suffix
+rule for shared defaults lookups. Agent validation still requires an explicit
+suffix for a collision. The template regression failed on 3.1.3 and now matches
+the writer in 3.1.3 and 3.13 for grouped options, with same-named YAML in the
+invocation and metadata directories.
+
 ## v3.34.572 — 2026-12-06
 
 Pre-edit state: commit `b88dd825`. [tables] The GFM source mask treated prose

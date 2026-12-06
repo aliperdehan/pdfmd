@@ -235,6 +235,35 @@ class Builds(unittest.TestCase):
         for expected in ("Header", "Before", "After", "Defaults"):
             self.assertIn(expected, html)
 
+    def test_grouped_relative_defaults_template_matches_the_writer_in_the_metadata_folder(self):
+        working = self.base / "doc" / "metadata"
+        for folder, name, marker in (
+                (self.base, "settings.yaml", "Invocation"),
+                (working, "settings.yaml", "Suffixed"),
+                (working, "settings", "Literal")):
+            relative = folder.relative_to(self.base)
+            self.write(relative / f"{marker}.html", f"<main>{marker} $body$</main>\n")
+            self.write(relative / name, f"template: {marker}.html\n")
+        for spelling in (("-sdsettings.yaml",), ("-sd", "settings")):
+            with self.subTest(spelling=spelling):
+                plain = subprocess.run(
+                    ["pandoc", "../c.md", "-t", "html", *spelling], cwd=working, env=self.env,
+                    capture_output=True, encoding="utf-8", check=True, timeout=30,
+                )
+                marker = plain.stdout.split("<main>", 1)[1].split(" ", 1)[0]
+                self.assertIn(marker, ("Suffixed", "Literal"))
+                output = self.base / "out.html"
+                actual = subprocess.run(
+                    [sys.executable, str(ROOT / "scripts" / "pdfmd"), "doc/c.md", "--to", "html", "-o", str(output),
+                     "--verbose", "--no-stamp", "--no-backup", *spelling],
+                    cwd=self.base, env=self.env, capture_output=True, encoding="utf-8", timeout=90,
+                )
+                self.assertEqual(actual.returncode, 0, actual.stdout + actual.stderr)
+                self.assertIn(f"<main>{marker} ", output.read_text(encoding="utf-8"))
+                templates = [line for line in actual.stdout.splitlines() if line.startswith("AUTO TEMPLATE")]
+                self.assertEqual(len(templates), 1, actual.stdout)
+                self.assertEqual(Path(templates[0].removeprefix("AUTO TEMPLATE").strip()).name, f"{marker}.html")
+
     def test_a_bare_cli_csl_still_uses_pandocs_user_data_folder(self):
         self.write("doc/c.md", "Cite @k.\n")
         bibliography = self.write("doc/r.bib", "@book{k, title={Passed}, year={2000}}\n")

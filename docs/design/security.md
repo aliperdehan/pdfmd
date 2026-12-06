@@ -1,4 +1,5 @@
 # Design: trust and security (draft 1, public-safe body)
+True as of pdfmd 3.34.573 (2026-12-06; grouped and extensionless Pandoc defaults).
 True as of pdfmd 3.34.571 (2026-12-06; Eisvogel engine fallback).
 True as of pdfmd 3.34.570 (2026-12-06; shared template partial preflight).
 True as of pdfmd 3.34.569 (2026-12-06; reference-image budget checks).
@@ -134,6 +135,9 @@ The stderr bridge checks the leading marker of a named Lua warning against the
 shipped filter paths supplied to that invocation. Text containing a marker
 mid-line remains ordinary Pandoc stderr.
 Grouped Pandoc flags such as `-sdsettings.yaml` and `-Ndsettings.yaml` count as defaults arguments.
+An ordinary shared defaults lookup uses the selected Pandoc's extensionless-name
+rule. The agent profile still requires an explicit suffix when an extensionless
+file exists before allowing the defaults read.
 
 Restore, unpack and kit extraction recheck destination links after creating
 parent folders, before writing. Dangling final links are refused even when

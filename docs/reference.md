@@ -38,8 +38,10 @@ Lua reader may have a filename such as `md-reader.lua`.
 Relative CLI paths passed to Pandoc, such as `--lua-filter "filters/fix [draft].lua"`,
 are based at the starting folder when the literal path exists there.
 `--epub-embed-font` also accepts a matching pattern. An absent input path
-keeps its meaning relative to the build's working folder. A path with an
-unresolved home directory such as `~someone` is passed to Pandoc as written.
+keeps its meaning relative to the build's working folder. A relative defaults
+name in a short-option group such as `-sdsettings.yaml` also uses that folder.
+An extensionless defaults name follows the selected Pandoc's `.yaml` lookup rule.
+A path with an unresolved home directory such as `~someone` is passed to Pandoc as written.
 
 .qmd (Quarto) is a special case: it's handed off to the `quarto` CLI
 instead of Pandoc, since Pandoc can't execute Quarto's R/Python/Julia
