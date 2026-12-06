@@ -638,6 +638,45 @@ class Build(unittest.TestCase):
                 self.assertEqual("&lt;pc c2 box&gt; Active" in html, active)
                 self.assertEqual(done.stderr.count("box-carrier-ignored"), int(active))
 
+    def assert_raw_text_does_not_hide_a_box_carrier(self, element):
+        source = self.root / "notebook.md"
+        comment = "<pre><!-- <pc xl box> stays a comment --></pre>"
+        active = "<div><pc c2 box> Active</div>"
+        for hostile in (False, True):
+            with self.subTest(element=element, hostile=hostile):
+                raw = f'<{element}>"<!--"</{element}>'
+                if hostile:
+                    raw = f'<{element.upper()} data-value=">">"<!--" </{element}-suffix></{element} >'
+                lines = ["```{=html}", comment, raw, active, "```", ""]
+                body = "\r\n".join("> > " + line for line in lines) if hostile else "\n".join(lines)
+                native = subprocess.run(["pandoc", "-f", "markdown", "-t", "native"], input=body,
+                                        capture_output=True, encoding="utf-8", check=True).stdout
+                self.assertEqual(native.count("RawBlock"), 1)
+                self.assertIn(active, native)
+                source.write_bytes(body.encode("utf-8"))
+                done = subprocess.run(
+                    [sys.executable, str(ROOT / "scripts" / "pdfmd"), source.name, "--from", "markdown",
+                     "--to", "html", "--no-backup", "--no-stamp", "--rewrite", "-o", "out.html"],
+                    cwd=self.root, capture_output=True, encoding="utf-8", timeout=40)
+                self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+                html = (self.root / "out.html").read_text(encoding="utf-8")
+                self.assertIn(comment, html)
+                self.assertIn(raw, html)
+                self.assertIn("<div>&lt;pc c2 box&gt; Active</div>", html)
+                self.assertEqual(done.stderr.count("box-carrier-ignored"), 1)
+
+    def test_script_text_does_not_hide_a_box_carrier(self):
+        self.assert_raw_text_does_not_hide_a_box_carrier("script")
+
+    def test_style_text_does_not_hide_a_box_carrier(self):
+        self.assert_raw_text_does_not_hide_a_box_carrier("style")
+
+    def test_textarea_text_does_not_hide_a_box_carrier(self):
+        self.assert_raw_text_does_not_hide_a_box_carrier("textarea")
+
+    def test_title_text_does_not_hide_a_box_carrier(self):
+        self.assert_raw_text_does_not_hide_a_box_carrier("title")
+
     def test_a_small_box_stays_natural_below_the_legacy_carrier_length(self):
         source = self.root / "small-box.md"
         source.write_text("┌─────┐\n│ Title │\n├─┬─┤\n│ a │ b │\n└─┴─┘\n", encoding="utf-8")

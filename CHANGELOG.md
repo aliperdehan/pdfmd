@@ -1,5 +1,15 @@
 # Changelog — pdfmd.py
 
+## v3.34.575 — 2026-12-06
+
+Pre-edit state: commit `cad22db8`. [tables] The raw HTML carrier scan treated
+comment-like text inside script, style, textarea and title as an HTML comment
+and missed the following real tag. Scan again after the element's closing tag
+and preserve ordinary comments, including inside pre. All four cases failed
+before the fix and passed afterwards on Pandoc 3.13 and 3.1.3. Each case covers
+a plain raw block and a nested CRLF quote with a similar tag name. All 69
+table ASCII tests passed on both Pandocs.
+
 ## v3.34.574 — 2026-12-06
 
 Pre-edit state: commit `aa2b61d8`. The global empty-string backup shorthand

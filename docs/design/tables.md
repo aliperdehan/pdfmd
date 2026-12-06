@@ -1,5 +1,5 @@
 # Design: tables (PILOT, third version)
-True as of pdfmd 3.34.572 (2026-12-06; GFM search blocks in fresh containers).
+True as of pdfmd 3.34.575 (2026-12-06; carrier scanning after HTML text elements).
 True as of pdfmd 3.34.568 (2026-12-06; LibreOffice time limit in extraction verification).
 True as of pdfmd 3.34.567 (2026-12-06, emphasised and literal ampersand caption labels).
 True as of pdfmd 3.34.550 (2026-12-06; CSV extraction verification).
@@ -84,7 +84,8 @@ A fresh quote or list item starts a new paragraph context for `<search>`.
   It works relative to quotes and lists, and ignores dividers inside code spans. Builds put the title into
   the existing cell-span carrier with a build token passed separately to the filter. With cell tags off,
   the filter only handles box spans carrying that token. A pasted box carrier stays visible as text,
-  including in raw HTML blocks. HTML comments keep their text. The effective
+  including in raw HTML blocks. HTML comments and the contents of `script`,
+  `style`, `textarea` and `title` keep their text. The effective
   Pandoc column limit and the length before carrier insertion determine
   whether the imported table uses natural widths.
   `--fix-tables` saves the span as public cell

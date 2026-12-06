@@ -49,6 +49,7 @@ BOX_TOKEN = BOX_TOKEN and tostring(BOX_TOKEN)
 local OFFICE = {docx = "openxml", odt = "opendocument"}
 local html_table_number = 0
 local box_carrier_noted = false
+local html_text_elements = {script = true, style = true, textarea = true, title = true}
 
 local function box_carrier(body)
   return body and (body:match("%sbox=([^%s]+)%s*$") or body:match("%s(box)%s*$"))
@@ -82,6 +83,7 @@ local function authored_box_block(block)
     end
   end
   local html, chunks, cursor = block.text, {}, 1
+  local lower_html
   while cursor <= #html do
     local opening = html:find("<", cursor, true)
     if not opening then
@@ -98,6 +100,17 @@ local function authored_box_block(block)
       tag = html:sub(opening, closing)
       if authored_box_carrier(tag) then
         tag = tag:gsub("&", "&amp;"):gsub("<", "&lt;"):gsub(">", "&gt;")
+      else
+        local name = tag:match("^<([%a][%w:_-]*)[%s/>]")
+        name = name and name:lower()
+        if html_text_elements[name] then
+          -- Comment-like text belongs to the element through its closing tag.
+          -- In pre, ordinary HTML markup and comments still apply.
+          lower_html = lower_html or html:lower()
+          local ending = lower_html:find("</" .. name .. "[%s/>]", closing + 1)
+          closing = ending and end_of_tag(html, ending + 2) or #html
+          tag = nil
+        end
       end
     else
       closing = opening
