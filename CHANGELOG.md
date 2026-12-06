@@ -1,5 +1,15 @@
 # Changelog — pdfmd.py
 
+## v3.34.562 — 2026-12-06
+
+Pre-edit state: commit `d6b2c635`. Folder trust could raise an optional-read
+cap without telling the caller. Report the changed ceiling and its source with
+the previous cap as a one-run override. Warning attribution without a document
+keeps its earlier merged configuration value and reports a difference from
+the smallest global cap. The agent defaults-size error now identifies its
+built-in or CLI limit. The three regressions failed before the fix. They and the
+repeated override in spawned batch workers passed with Pandoc 3.13 and 3.1.3.
+
 ## v3.34.561 — 2026-12-06
 
 Pre-edit state: commit `b13ad293`. Default and legacy backup directory

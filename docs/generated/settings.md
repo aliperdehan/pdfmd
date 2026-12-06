@@ -420,7 +420,7 @@ Rows from `--setup` and keys from the `pdfmd-options` inventory.
 | `fallback` | `options.fallback` | `--help`, [README](../../README.md), [docs/reference.md](../../docs/reference.md), [docs/recipes.md](../../docs/recipes.md), [INDEX.md](../../docs/design/INDEX.md), [`--setup`](settings.md), [test_agent_profile.py](../../tests/test_agent_profile.py) |
 | `figure-fit` | `options.figure-fit` | `--help`, [docs/reference.md](../../docs/reference.md), [`--setup`](settings.md), [test_engine_filters.py](../../tests/test_engine_filters.py) |
 | `flavor` | `options.flavour` | [README](../../README.md), [docs/reference.md](../../docs/reference.md), [flavour.md](../../docs/design/flavour.md), [`--setup`](settings.md), [test_obsidian.py](../../tests/test_obsidian.py) |
-| `flavour` | `options.flavour` | `--help`, [README](../../README.md), [docs/reference.md](../../docs/reference.md), [docs/recipes.md](../../docs/recipes.md), [INDEX.md](../../docs/design/INDEX.md), [`--setup`](settings.md), [test_embeds.py](../../tests/test_embeds.py) |
+| `flavour` | `options.flavour` | `--help`, [README](../../README.md), [docs/reference.md](../../docs/reference.md), [docs/recipes.md](../../docs/recipes.md), [INDEX.md](../../docs/design/INDEX.md), [`--setup`](settings.md), [test_document_limits.py](../../tests/test_document_limits.py) |
 | `flavour-overrides` | `options.flavour-overrides` | `--help`, [README](../../README.md), [docs/reference.md](../../docs/reference.md), [flavour.md](../../docs/design/flavour.md), [`--setup`](settings.md), [test_obsidian.py](../../tests/test_obsidian.py) |
 | `flavour-overrides.comments` | `options.flavour-overrides` | [`--setup`](settings.md) |
 | `flavour-overrides.embeds` | `options.flavour-overrides` | [`--setup`](settings.md) |

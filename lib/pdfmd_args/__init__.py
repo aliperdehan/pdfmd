@@ -758,7 +758,7 @@ def build_parser() -> argparse.ArgumentParser:
                              "an existing -o file or one of its numbered picture pages, including in Python API extra_args. "
                              "Document tool pins are ignored and document limits can only tighten. "
                              "Use --log FILE, or --build-log MODE with --cache-location WHERE, to save diagnostics")
-    parser.add_argument("--agent-defaults-max-kib", type=int, default=1024, metavar="KIB",
+    parser.add_argument("--agent-defaults-max-kib", type=int, metavar="KIB",
                         help="under the agent profile, cap each named or nested Pandoc defaults file at KIB "
                              "(positive integer, default 1024). Defaults must resolve inside the invocation folder")
     parser.add_argument("--setup", "--config", nargs="?", const="", metavar="SCREEN",

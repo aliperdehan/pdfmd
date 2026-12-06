@@ -402,7 +402,7 @@ class ReadBudget:
                  + read_cap_advice(key, self.document, None),
                  file=sys.stderr, source=document)
 
-    def read(self, path, *, max_bytes=None):
+    def read(self, path, *, agent_limit=None):
         path = path.resolve(strict=True)
         (files, files_layer), (size, size_layer) = self.caps
         position = self.seen.get(path, len(self.seen))
@@ -410,13 +410,13 @@ class ReadBudget:
             self.refused(path, "files", files, files_layer)
             return None
         self.seen[path] = position
-        data = _read_capped_file(path, size, max_bytes=max_bytes)
+        data = _read_capped_file(path, size, agent_limit=agent_limit)
         if data is None:
             self.refused(path, "bytes", size, size_layer)
         return data
 
 
-def _read_capped_file(path, size, *, max_bytes=None):
+def _read_capped_file(path, size, *, agent_limit=None):
     flags = os.O_RDONLY | getattr(os, "O_BINARY", 0) | getattr(os, "O_NONBLOCK", 0)
     flags |= getattr(os, "O_NOFOLLOW", 0)
     with os.fdopen(os.open(path, flags), "rb") as stream:
@@ -425,8 +425,10 @@ def _read_capped_file(path, size, *, max_bytes=None):
             raise OSError("optional read needs a regular file")
         if info.st_size > size:
             return None
-        if max_bytes is not None and info.st_size > max_bytes:
-            raise ValueError(f"{path.name}: defaults file exceeds the agent defaults size limit")
+        if agent_limit is not None:
+            kib, layer = agent_limit
+            if info.st_size > kib * 1024:
+                raise ValueError(f"{path.name}: defaults file exceeds {kib} KiB (set by {layer})")
         data = stream.read(info.st_size + 1)
     if len(data) > size:
         return None
@@ -482,9 +484,11 @@ def _read_caps(prefix, document, metadata):
         return tuple((cli[name], "the command line") for name in names)
 
     retained, retained_options = None, None
+    merged_options = {}
     if document is None:
+        merged_options = core.config_options()
         layers = [(kind, path, options, True) for kind, path, options in global_option_layers()]
-        layers.append(("config", core.config_path(), core.config_options(), True))
+        layers.append(("config", core.config_path(), merged_options, True))
     else:
         layers = option_layers(document, metadata)
         try:
@@ -513,6 +517,18 @@ def _read_caps(prefix, document, metadata):
             choices = global_caps if global_layer else trusted_caps if trusted_source(path, roots) else project_caps
             choices.append((count, path))
         baseline = min(global_caps, default=(default, None), key=lambda entry: entry[0])
+        if name in merged_options:
+            merged_origin = next(path for _, path, options, _ in layers if name in options)
+            merged_cap = checked_number(merged_origin, merged_options[name], name, default, _read_count)
+            if merged_cap is not MISSING and merged_cap != baseline[0]:
+                layer = core.display_path(merged_origin) if merged_origin else "the merged config"
+                other = core.display_path(baseline[1]) if baseline[1] else "the built-in default"
+                if _first_report(merged_origin or Path.cwd(), "context-free-read-cap", name):
+                    emit("warning", "context-free-read-cap",
+                         f"WARN  context-free-read-cap: keeping {name}={merged_cap} for attribution without a "
+                         f"document, set by {layer}. The smallest global value is {baseline[0]}, set by {other}. "
+                         + read_cap_advice(name, None, merged_origin), file=sys.stderr)
+                baseline = (merged_cap, merged_origin)
         retained_cap = option_value(retained_options, name)
         if retained_cap is not MISSING:
             retained_cap = checked_number(retained, retained_cap, name, default, _read_count)
@@ -526,6 +542,13 @@ def _read_caps(prefix, document, metadata):
             ceiling = trusted[0] if trusted else baseline
             cap, origin = min([*project_caps, ceiling], key=lambda entry: entry[0])
         layer = core.display_path(origin) if origin is not None else "the built-in default"
+        if trusted and cap > baseline[0] and _first_report(document, "trusted-read-cap-raised", name):
+            previous = core.display_path(baseline[1]) if baseline[1] is not None else "the built-in default"
+            emit("warning", "trusted-read-cap-raised",
+                 f"WARN  trusted-read-cap-raised: folder trust raised {name} from {baseline[0]} "
+                 f"(set by {previous}) to {cap} (set by {layer}). "
+                 f"Use `--read-cap {name}={baseline[0]}` to keep the previous ceiling for this run.",
+                 file=sys.stderr, source=document)
         if origin == retained and retained_options not in (None, MISSING) and document is not None:
             if _first_report(document, "auxiliary-read-cap", "global-metadata"):
                 emit("note", "global-metadata-read-cap",

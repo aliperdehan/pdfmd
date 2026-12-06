@@ -1,5 +1,5 @@
 # Design: pdfmd for agents and the one result format (draft 1, public-safe body)
-True as of pdfmd 3.34.530a (2026-12-05, D224 build record update order).
+True as of pdfmd 3.34.562 (2026-12-06, agent defaults cap provenance).
 True as of pdfmd 3.34.527 (2026-12-05, D224 additive build facts and notes).
 True as of pdfmd 3.34.517 (2026-12-04; cache record checks for existing markers).
 True as of pdfmd 3.34.474 (2026-12-04; build record cache confinement).
@@ -116,7 +116,8 @@ and folder defaults. `--config` is a setup alias, so named settings come through
 the document, `-y FILE` and Pandoc `--defaults FILE`. A defaults file cannot add an
 input or change the destination or engine via Pandoc. Named and nested defaults
 must resolve within the invocation folder and fit the per-file byte cap.
-`--agent-defaults-max-kib` changes the 1024 KiB default for one run.
+`--agent-defaults-max-kib` changes the 1024 KiB default for one run. The error
+names the built-in agent profile or the command line as the source of the cap.
 The validation accepts a suffixless name for a matching `.yaml` file when
 there is no extensionless file of that name. Nested filenames are literal.
 Disk build records require both `--build-log on|failed` and an explicit

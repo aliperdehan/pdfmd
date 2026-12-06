@@ -124,11 +124,49 @@ class Mechanism(LimitProject):
                 self.assertIn(f"set by {pdfmd.display_path(self.config)}", errors.getvalue())
                 self.assertIn(f"--read-cap {key}=COUNT", errors.getvalue())
             self.trust()
-            with scope():
+            with scope(), contextlib.redirect_stderr(io.StringIO()) as errors:
                 self.assertEqual(read_budget(prefix, self.source).read(payload), b"123456789")
+                self.assertEqual(read_budget(prefix, self.source).read(payload), b"123456789")
+                self.assertEqual(errors.getvalue().count("trusted-read-cap-raised"), 1)
+                self.assertIn(f"set by {pdfmd.display_path(self.source)}", errors.getvalue())
             outside.write_text(f"pdfmd-options: {{{key}: 1}}\n", encoding="utf-8")
             with scope(), contextlib.redirect_stderr(io.StringIO()):
                 self.assertIsNone(read_budget(prefix, self.source, [outside]).read(payload))
+
+    def test_context_free_defaults_attribution_keeps_the_merged_config_cap(self):
+        from pdfmd_config.limits import read_budget, scope
+
+        prefix = "pandoc-defaults-attribution"
+        key = f"{prefix}-max-bytes"
+        self.configure(f"{{{key}: 2}}")
+        install = self.root / "install.yaml"
+        install.write_text(f"options: {{{key}: 10}}\n", encoding="utf-8")
+        self.put("{}")
+        payload = self.project / "default.yaml"
+        payload.write_bytes(b"toc: true")
+        with mock.patch.dict(os.environ, self.env), \
+                mock.patch("pdfmd_config.install_config_path", return_value=install), \
+                scope(), contextlib.redirect_stderr(io.StringIO()) as errors:
+            self.assertEqual(read_budget(prefix).read(payload), b"toc: true")
+            self.assertEqual(read_budget(prefix).read(payload), b"toc: true")
+            self.assertEqual(errors.getvalue().count("context-free-read-cap"), 1)
+            self.assertIn(f"set by {pdfmd.display_path(install)}", errors.getvalue())
+            self.assertIsNone(read_budget(prefix, self.source).read(payload))
+
+    @unittest.skipUnless(shutil.which("pandoc"), "needs Pandoc")
+    def test_spawned_batch_workers_keep_the_last_read_cap_override(self):
+        prefix = "wikilink-heading"
+        for name in ("one", "two"):
+            (self.project / f"{name}.md").write_text(
+                "---\npdfmd-options: {flavour: obsidian}\n---\n\n[[linked#Results|Link]].\n", encoding="utf-8")
+        (self.project / "linked.md").write_text("## Results\n", encoding="utf-8")
+        done = self.command("-b", "one.md", "two.md", "-j", "2", "--to", "html", "--no-stamp",
+                            "--read-cap", f"{prefix}-max-files=0",
+                            "--read-cap", f"{prefix}-max-files=1",
+                            "--read-cap", f"{prefix}-max-bytes=128")
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        for name in ("one", "two"):
+            self.assertIn('href="linked.html#results"', (self.project / f"{name}.html").read_text(encoding="utf-8"))
 
     def test_read_cap_cli_validates_the_six_named_counts(self):
         from pdfmd_config.limits import READ_CAPS

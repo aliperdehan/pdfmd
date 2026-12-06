@@ -14,15 +14,17 @@ _BOUNDED = ContextVar("bounded_pandoc_defaults", default=None)
 
 
 @contextmanager
-def bounded(root: Path, kib: int):
-    token = _BOUNDED.set((root.resolve(), kib))
+def bounded(root: Path, kib: int | None):
+    layer = "the built-in agent profile" if kib is None else "--agent-defaults-max-kib on the command line"
+    token = _BOUNDED.set((root.resolve(), 1024 if kib is None else kib, layer))
     try:
         yield
     finally:
         _BOUNDED.reset(token)
 
 
-def _local_defaults(name: str, directory: Path, root: Path, kib: int, *, budget=None, seen=()) -> tuple[str | None, Path]:
+def _local_defaults(name: str, directory: Path, root: Path, kib: int, layer: str,
+                    *, budget=None, seen=()) -> tuple[str | None, Path]:
     """Read only checked local files, including Pandoc's implicit .yaml suffix."""
     if "${" in name or name.startswith("~"):
         raise ValueError(f"{name}: use a literal defaults path")
@@ -46,12 +48,12 @@ def _local_defaults(name: str, directory: Path, root: Path, kib: int, *, budget=
     if budget is not None:
         if resolved in seen:
             return None, path
-        raw = budget.read(resolved, max_bytes=kib * 1024)
+        raw = budget.read(resolved, agent_limit=(kib, layer))
         return (raw.decode("utf-8-sig") if raw is not None else None), path
     with resolved.open("rb") as stream:
         size = os.fstat(stream.fileno()).st_size
         if size > kib * 1024:
-            raise ValueError(f"{path.name}: defaults file exceeds {kib} KiB")
+            raise ValueError(f"{path.name}: defaults file exceeds {kib} KiB (set by {layer})")
         raw = stream.read(size + 1)
     if len(raw) != size:
         raise ValueError(f"{path.name}: defaults file changed while reading")

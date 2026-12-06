@@ -2175,7 +2175,8 @@ document, explicit `-y FILE` metadata and Pandoc `--defaults FILE`. It skips use
 per-install config defaults, folder settings and automatic metadata selection.
 Named and nested Pandoc defaults must resolve inside the invocation folder.
 Each defaults file is capped at 1024 KiB. Set a different positive cap for the
-run with `--agent-defaults-max-kib KIB`. Local defaults can use an implicit
+run with `--agent-defaults-max-kib KIB`. A refusal identifies whether the
+built-in agent profile or the command line set the limit. Local defaults can use an implicit
 `.yaml` suffix when there is no extensionless file of that name. Use literal
 paths in nested defaults. A missing, invalid or oversized defaults file is a
 usage error.
@@ -2260,10 +2261,14 @@ to a valid lower layer or the setting default.
 
 Three optional readers have a file-count limit and a byte limit per file.
 Each defaults to 64 distinct files and 1,048,576 bytes per file. The smallest
-configured value across the global layers wins. Set the caps in `--setup` or
+configured value across the global layers wins for document reads. Warning
+attribution without a document keeps the merged configuration value and reports
+a difference as `context-free-read-cap`. Set the caps in `--setup` or
 under `options:` in the user config. Front matter, project metadata and folder
 settings can tighten them. A settings file and document within the same
-folder trusted with `pdfmd --trust DIR` can also raise them. Under the agent
+folder trusted with `pdfmd --trust DIR` can also raise them.
+`trusted-read-cap-raised` names the previous cap and the source of the new one.
+Under the agent
 profile, project settings can only tighten the caps.
 
 For one invocation, `--read-cap NAME=COUNT` sets any of the six caps below

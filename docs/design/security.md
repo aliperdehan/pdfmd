@@ -1,5 +1,5 @@
 # Design: trust and security (draft 1, public-safe body)
-True as of pdfmd 3.34.561 (2026-12-06, backup discovery containment).
+True as of pdfmd 3.34.562 (2026-12-06, read cap precedence diagnostics).
 True as of pdfmd 3.34.556 (2026-12-06; reference-style attachment images).
 True as of pdfmd 3.34.551 (2026-12-06; iterative template link preflight).
 True as of pdfmd 3.34.550 (2026-12-06; CSV extraction resource paths).
@@ -190,8 +190,10 @@ D224 caps optional Lua warning attribution reads of Pandoc defaults with
 The optional reader visits local regular files only. Pandoc itself still
 handles its defaults. Obsidian's corresponding caps are in the
 [flavour design](flavour.md). D228 keeps the smallest configured global
-cap. Project settings within a folder trusted for the document can raise
-the cap outside the agent profile. Other project settings can tighten it.
+cap for document reads. Context-free attribution keeps its merged config cap
+and reports a difference as `context-free-read-cap`. Project settings within
+a folder trusted for the document can raise the cap outside the agent profile
+and report `trusted-read-cap-raised`. Other project settings can tighten it.
 The repeatable `--read-cap NAME=COUNT` overrides all file layers for one run.
 A project metadata switch can change what reaches the writer. The optional
 reader keeps any tighter cap from the configured global metadata file in
