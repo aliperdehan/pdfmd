@@ -2454,6 +2454,7 @@ the page. pdfmd reads it as a pipe table instead. Six spellings are repaired:
   borders left out. The table must be bordered at both ends and have a line with two cells, so a one-column grid table is not touched.
 - **Box-drawing tables** (`┌─┬─┐ │ ├─┼─┤ └─┴─┘`; double, rounded and heavy lines): what a terminal, Rich, pandas or tabulate prints.
   Multi-line boxes can use horizontal Unicode rules without corners and leading and interior Unicode dividers such as `│`.
+  A closed box with a bare middle rule stays literal with a note, even if a body row lacks its final divider.
   A rule with `═` or `━` under the first row is the header rule. When a closed corner box has a single title cell above a rule that
   opens several columns, the title becomes a header spanning those columns. Complete boxes pasted onto one line work
   too, including wrapped cell lines and the equivalent `+---+` shape with `|` dividers. Boxes can sit in a list or blockquote.

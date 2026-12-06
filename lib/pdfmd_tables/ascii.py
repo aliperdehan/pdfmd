@@ -374,12 +374,16 @@ def repair_ascii_tables(text: str, *, reader: str | None = None, line_shifts: li
     while index < len(lines):
         line = lines[index]
         bare = line.rstrip("\r")
-        if box_lines and (bordered := box.match_box(box_lines, index)) is not None:
-            if bordered.mixed_rules():
-                repairs.append(Repair(index + 1, 0, 0, [], "mixed-box"))
+        bordered = box.match_box(box_lines, index) if box_lines else None
+        if bordered is not None and bordered.mixed_rules():
+            repairs.append(Repair(index + 1, 0, 0, [], "mixed-box"))
+            if not bordered.missing_final_divider:
                 out.extend(lines[index:bordered.end])
                 index = bordered.end
                 continue
+            # Preserve any other interpretation that previously applied to these lines.
+            bordered = None
+        if bordered is not None:
             spanning = bordered.spanning_columns()
             items = [("rule", False)]
             for section, rule in zip(bordered.groups, bordered.rules[1:]):

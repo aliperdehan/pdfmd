@@ -1,5 +1,14 @@
 # Changelog — pdfmd.py
 
+## v3.34.580 — 2026-12-06
+
+Pre-edit state: commit `257059f5`. [tables] A box with closed corners and a bare middle rule
+missed its diagnostic when a body row lacked the final divider. Extend the
+mixed-box note to this shape and keep the existing rendering path. Repair
+and note modes now report it once. Off still skips the scan. Both missing
+notes reproduced before the fix. Pandoc 3.13 and 3.1.3 checks compare the
+unchanged native output in all three modes, with and without the final divider.
+
 ## v3.34.579 — 2026-12-06
 
 Pre-edit state: commit `afd7069d`. Malformed retained global metadata looked like a successfully

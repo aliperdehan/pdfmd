@@ -47,6 +47,7 @@ class Box:
     groups: list[list[list[str]]]
     end: int
     flattened: bool = False
+    missing_final_divider: bool = False
 
     def mixed_rules(self) -> bool:
         return self.rules[0].lastgroup == "r0" and any(rule.lastgroup == "bare" for rule in self.rules[1:])
@@ -197,6 +198,7 @@ def match_box(lines: list[BoxLine], start: int) -> Box | None:
         return None
     rules, groups = [top], []
     group = []
+    bare_middle = missing_final_divider = False
     for index in range(start + 1, len(lines)):
         line = lines[index]
         if line.starts or line.continuation != first.continuation:
@@ -207,15 +209,20 @@ def match_box(lines: list[BoxLine], start: int) -> Box | None:
             rules.append(rule)
             groups.append(group)
             if rule.lastgroup == "r2":
-                box = Box(rules, groups, index + 1)
+                box = Box(rules, groups, index + 1, missing_final_divider=missing_final_divider)
                 width = box.spanning_columns()
                 if not box.mixed_rules() and width and (any(rule_columns(edge) != width for edge in rules[1:])
                               or any(len(row) != width for section in groups[1:] for row in section)):
                     return None
                 return box
+            bare_middle |= rule.lastgroup == "bare"
             group = []
         elif (rows := cell_lines(line.text, line.visible, VERTICAL)) is not None:
             group.extend(rows)
+        elif bare_middle and (cells := bare_row(line)) is not None:
+            # Recognise this shape for the mixed-box note only.
+            group.append(cells)
+            missing_final_divider = True
         else:
             return None
     return None

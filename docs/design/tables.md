@@ -1,4 +1,5 @@
 # Design: tables (PILOT, third version)
+True as of pdfmd 3.34.580 (2026-12-06; mixed-box note for a missing body divider).
 True as of pdfmd 3.34.575a (2026-12-06; caption label emphasis limits).
 True as of pdfmd 3.34.575 (2026-12-06; carrier scanning after HTML text elements).
 True as of pdfmd 3.34.568 (2026-12-06; LibreOffice time limit in extraction verification).
@@ -77,7 +78,8 @@ A fresh quote or list item starts a new paragraph context for `<search>`.
   A trailing divider is optional. These boxes keep the old header width, including its warning when a
   body row is wider than a one-cell title. The scan uses the same literal masks and list and quote
   prefixes as closed corner boxes. A closed box with a bare middle rule is left
-  as written and reported as `table-ascii-mixed-box` when the scan is enabled.
+  as written and reported as `table-ascii-mixed-box` when the scan is enabled,
+  including a body row missing its final divider.
   The strict corner and rule scan accepts a flattened box with one rule per row, including the corresponding ASCII
   spelling. The rule fixes the column count, so paired outer bars can separate wrapped cell lines.
   Each segment between rules produces one row, even if both wrapped lines have text in the first cell.
