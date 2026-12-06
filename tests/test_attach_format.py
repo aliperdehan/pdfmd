@@ -144,6 +144,36 @@ class Format(unittest.TestCase):
         self.assertIn("a.svg: invalid PDF picture record", errors.getvalue())
         self.assertIn("Text.", (self.root / "restored" / "doc.md").read_text(encoding="utf-8"))
 
+    def test_matching_pdf_picture_digest_still_restores_with_negative_width(self):
+        from pypdf.generic import DecodedStreamObject, DictionaryObject, NameObject, NumberObject
+
+        samples = b"\xff\x00\x80"
+        image = DecodedStreamObject()
+        image.set_data(samples)
+        image.update({
+            NameObject("/Type"): NameObject("/XObject"),
+            NameObject("/Subtype"): NameObject("/Image"),
+            NameObject("/Width"): NumberObject(1),
+            NameObject("/Height"): NumberObject(1),
+            NameObject("/BitsPerComponent"): NumberObject(8),
+            NameObject("/ColorSpace"): NameObject("/DeviceRGB"),
+        })
+        writer = pypdf.PdfWriter()
+        page = writer.add_blank_page(width=100, height=100)
+        page[NameObject("/Resources")] = DictionaryObject({
+            NameObject("/XObject"): DictionaryObject({NameObject("/Im0"): writer._add_object(image)}),
+        })
+        with self.pdf.open("wb") as handle:
+            writer.write(handle)
+
+        record = {"kind": "image", "sha256": hashlib.sha256(samples).hexdigest(), "width": -1, "height": 1}
+        manifest = {**self.manifest, "images": [{"path": "picture.png", "pdf": record}]}
+        with contextlib.redirect_stderr(io.StringIO()) as errors:
+            self.assertEqual(self.restore(manifest, "restored"), 0)
+        self.assertIn("picture.png: invalid PDF picture record; will try the recorded digest", errors.getvalue())
+        self.assertEqual((self.root / "restored" / "picture.png").read_bytes(),
+                         pdfmd.encode_png(1, 1, 8, 2, samples))
+
     def test_embedded_binary_is_capped_before_scratch_and_restores_its_alias(self):
         payload = b"\xff\x00" * 256
         block = pdfmd.render_embedded_file("data.bin", "data.bin", payload)

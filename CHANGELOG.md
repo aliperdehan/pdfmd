@@ -1,5 +1,12 @@
 # Changelog — pdfmd.py
 
+## v3.34.573a — 2026-12-06
+
+Pre-edit state: commit `087ea813`. Exercise the existing restore fallback with
+a PDF image stream whose digest matches the manifest and whose recorded width
+is negative. The test verifies the warning and the restored PNG bytes. The
+fixture passes on the existing implementation.
+
 ## v3.34.573 — 2026-12-06
 
 Pre-edit state: commit `96c7caa1`. When a grouped relative defaults name found
