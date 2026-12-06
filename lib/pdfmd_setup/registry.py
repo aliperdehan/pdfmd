@@ -32,6 +32,7 @@ class Setting:
 
 READ_CAP_LABELS = {
     "pandoc-defaults-attribution": "Pandoc defaults files for warning attribution",
+    "rst-defaults": "Pandoc defaults files for the rst image check",
     "wikilink-heading": "linked Obsidian notes for heading and block lookup",
     "obsidian-vault": "Obsidian vault settings files",
 }

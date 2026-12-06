@@ -39,6 +39,7 @@ _READ_DOCUMENT: ContextVar[tuple | None] = ContextVar("auxiliary_read_document",
 # Optional reads by pdfmd. The command line or existing folder trust can raise these caps.
 READ_CAPS = {
     "pandoc-defaults-attribution": (64, 1048576),
+    "rst-defaults": (64, 1048576),
     "wikilink-heading": (64, 1048576),
     "obsidian-vault": (64, 1048576),
 }
@@ -390,15 +391,17 @@ def read_cap_advice(name, document, source):
 class ReadBudget:
     """Limit distinct paths and bytes per read. Reading an admitted path again uses the same slot."""
 
-    def __init__(self, prefix, document, caps, seen):
+    def __init__(self, prefix, document, caps, seen, refusal_level):
         self.prefix, self.document, self.caps, self.seen = prefix, document, caps, seen
+        self.refusal_level = refusal_level
 
     def refused(self, path, unit, limit, layer):
         key = f"{self.prefix}-max-{unit}"
         document = self.document or path
         if _first_report(document, "auxiliary-read-cap", key):
-            emit("warning", "auxiliary-read-limit",
-                 f"WARN  {core.display_path(path)}: optional read exceeds {key} ({limit}, set by {layer}). "
+            label = "NOTE" if self.refusal_level == "note" else "WARN"
+            emit(self.refusal_level, "auxiliary-read-limit",
+                 f"{label}  {core.display_path(path)}: optional read exceeds {key} ({limit}, set by {layer}). "
                  + read_cap_advice(key, self.document, None),
                  file=sys.stderr, source=document)
 
@@ -565,7 +568,7 @@ def _read_caps(prefix, document, metadata):
     return tuple(caps)
 
 
-def read_budget(prefix, document=None, metadata=(), *, shared=False):
+def read_budget(prefix, document=None, metadata=(), *, shared=False, refusal_level="warning"):
     if document is None and (context := _READ_DOCUMENT.get()) is not None:
         document, metadata = context
     scope = _READ_SCOPE.get()
@@ -574,4 +577,4 @@ def read_budget(prefix, document=None, metadata=(), *, shared=False):
     if key not in state:
         state[key] = _read_caps(prefix, document, metadata)
     seen = state.setdefault(prefix, {}) if shared else {}
-    return ReadBudget(prefix, document, state[key], seen)
+    return ReadBudget(prefix, document, state[key], seen, refusal_level)

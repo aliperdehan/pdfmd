@@ -1,4 +1,5 @@
 # Design: trust and security (draft 1, public-safe body)
+True as of pdfmd 3.34.577 (2026-12-06, bounded rst defaults reads).
 True as of pdfmd 3.34.574 (2026-12-06, backup discovery with global shorthand).
 True as of pdfmd 3.34.569 (2026-12-06; reference-image budget checks).
 True as of pdfmd 3.34.564 (2026-12-06, Office profile recovery selectors).
@@ -199,7 +200,14 @@ The private metadata guard removes source maps.
 D224 caps optional Lua warning attribution reads of Pandoc defaults with
 `pandoc-defaults-attribution-max-files` and `pandoc-defaults-attribution-max-bytes`.
 The optional reader visits local regular files only. Pandoc itself still
-handles its defaults. Obsidian's corresponding caps are in the
+handles its defaults. The rst image pre-check reads regular defaults within
+the document or writer working folder, the ordinary Pandoc user data folder
+or a data folder explicitly selected on the command line. The agent profile
+restricts defaults to the invocation folder. The pre-check uses
+`rst-defaults-max-files` (64) and `rst-defaults-max-bytes` (1,048,576 per file)
+and emits notes for refusals. It does not invoke Pandoc to fetch defaults.
+When a skipped defaults file could shadow a local image, the directive stays
+literal. Obsidian's corresponding caps are in the
 [flavour design](flavour.md). D228 keeps the smallest configured global
 cap for document reads. Context-free attribution keeps its merged config cap
 and reports a difference as `context-free-read-cap`. Project settings within

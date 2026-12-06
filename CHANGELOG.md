@@ -1,5 +1,18 @@
 # Changelog — pdfmd.py
 
+## v3.34.577 — 2026-12-06
+
+Pre-edit state: commit `4d0bd685`. The rst image pre-check could read Pandoc
+defaults outside the project, without a file or byte cap, and ask Pandoc to
+fetch a missing name. Bound the optional local read with two settings and
+report containment and cap refusals as notes. If an unread file could shadow
+an image, keep the directive literal. Pandoc still loads its defaults. Apply
+each defaults file's data directory after its nested defaults, as Pandoc does.
+An outside-pointing image that shadows an allowed one keeps the existing mute
+ID and reports a note with the resource-path remedy. The pre-edit probes
+showed the unbounded reads, warning and stale data directory. The rst module
+passed on Pandoc 3.13 and 3.1.3. LibreOffice and Calibre were not run.
+
 ## v3.34.576a — 2026-12-06
 
 Pre-edit state: commit `1f8302fa`. Cover a directly selected Office Lua

@@ -75,6 +75,7 @@ Literal IDs in diagnostic calls and the Lua warning bridge.
 | `restore-resource-data` | [lib/pdfmd_restore/__init__.py](../../lib/pdfmd_restore/__init__.py) |
 | `retained-global-metadata-unreadable` | [lib/pdfmd_config/limits.py](../../lib/pdfmd_config/limits.py) |
 | `rst-code-options` | [lib/pdfmd_rst/__init__.py](../../lib/pdfmd_rst/__init__.py) |
+| `rst-defaults-outside` | [lib/pdfmd_config/pandoc_defaults.py](../../lib/pdfmd_config/pandoc_defaults.py) |
 | `rst-empty-directive` | [lib/pdfmd_rst/__init__.py](../../lib/pdfmd_rst/__init__.py) |
 | `rst-image-outside-resources` | [lib/pdfmd_rst/__init__.py](../../lib/pdfmd_rst/__init__.py) |
 | `rst-unresolved-roles` | [lib/pdfmd_rst/__init__.py](../../lib/pdfmd_rst/__init__.py) |

@@ -74,16 +74,21 @@ def _image_policy(document, metadata, mode):
     document, metadata, options, no_auto = _IMAGE_RESOURCES.get() or (document, metadata, (), None)
     cwd = core.pandoc_working_directory(core.metadata_cwd(metadata, document.parent))
     automatic = core.resource_path_option(document.parent, cwd, metadata, document=document, no_auto=no_auto)
-    folders = core.deferred("pdfmd_config.pandoc_defaults", "resource_paths")([*automatic, *options], cwd)
+    folders = core.deferred("pdfmd_config.pandoc_defaults", "resource_paths")(
+        [*automatic, *options], cwd, document, metadata)
     roots = {}
     for folder in folders:
+        if folder is None:
+            roots[None] = None
+            continue
         try:
             roots[(cwd / folder).resolve()] = None
         except (OSError, RuntimeError, ValueError):
             continue
+    known_roots = [root for root in roots if root is not None]
     check = mode == "check" or bool(os.environ.get("PDFMD_FIGURE_REPORT"))
 
-    def allowed(argument):
+    def admission(argument):
         try:
             uri = urlsplit(argument)
             name = unquote(re.split(r"[?#]", argument, maxsplit=1)[0])
@@ -91,25 +96,27 @@ def _image_policy(document, metadata, mode):
             # in the local filesystem and in Pandoc's URI handling.
             if not name or "\\" in name or name.startswith("//") or any(
                     ord(char) < 32 or 127 <= ord(char) < 160 for char in name):
-                return False
+                return "refused"
             path = Path(name)
             if uri.scheme and not path.is_absolute():
-                return not check and uri.scheme in ("http", "https") and bool(uri.netloc)
+                return "allowed" if not check and uri.scheme in ("http", "https") and uri.netloc else "refused"
             contained = False
             for root in roots:
+                if root is None:
+                    return "unverified"  # A skipped defaults file could shadow the next candidate.
                 try:
                     target = (root / path).resolve()
-                    inside = any(target.is_relative_to(allowed_root) for allowed_root in roots)
+                    inside = any(target.is_relative_to(allowed_root) for allowed_root in known_roots)
                     if target.is_file():
-                        return inside
+                        return "allowed" if inside else "outside"
                     contained |= inside
                 except (OSError, RuntimeError):
                     continue
-            return contained
+            return "allowed" if contained else "refused"
         except (OSError, RuntimeError, ValueError):
-            return False
+            return "refused"
 
-    return allowed
+    return admission
 
 
 def _extent(lines, start, containers):
@@ -209,7 +216,7 @@ def _visible(text, reader):
     return "\n".join(masked)
 
 
-def _blocks(text, mode, notes, reader, extensions, image_allowed):
+def _blocks(text, mode, notes, reader, extensions, image_admission):
     lines = text.split("\n")
     visible = _visible(text, reader).split("\n")
     result = []
@@ -236,10 +243,13 @@ def _blocks(text, mode, notes, reader, extensions, image_allowed):
             skip, after_directive = end, True
             continue
         argument = (match[2] or "").strip()
-        if kind == "image" and argument and image_allowed is not None and not image_allowed(argument):
-            notes["images"] = True
-            result.append(line)
-            continue
+        if kind == "image" and argument and image_admission is not None:
+            admission = image_admission(argument)
+            if admission != "allowed":
+                if admission != "unverified":
+                    notes["images"].add(admission)
+                result.append(line)
+                continue
         complete = bool(argument) if kind == "image" else any(body)
         rendered = _render(kind, argument, body, notes) if complete else []
         if not rendered:
@@ -311,12 +321,12 @@ def convert(text, mode="pandoc", *, path=None, reader=None, document=None, metad
     newline = "\r\n" if "\r\n" in text else "\n"
     normal = text.replace("\r\n", "\n")
     start = front_block_end(normal)
-    notes = {"empty": set(), "options": set(), "unresolved": set(), "images": False}
+    notes = {"empty": set(), "options": set(), "unresolved": set(), "images": set()}
     extensions = _extensions(reader)
-    image_allowed = None
+    image_admission = None
     if re.search(r"\.\.[ \t]+image::", normal, re.I):
-        image_allowed = _image_policy(document, list(metadata), mode)
-    body = _blocks(normal[start:], mode, notes, reader, extensions, image_allowed)
+        image_admission = _image_policy(document, list(metadata), mode)
+    body = _blocks(normal[start:], mode, notes, reader, extensions, image_admission)
     if mode != "comments":
         body = _roles(body, notes, reader, extensions)
     if path is not None:
@@ -331,8 +341,9 @@ def convert(text, mode="pandoc", *, path=None, reader=None, document=None, metad
             names = ", ".join(sorted(notes["unresolved"]))
             emit("note", "rst-unresolved-roles", f"NOTE  {label}: unresolved rst roles kept literal: {names}", file=sys.stderr, source=path)
         if notes["images"]:
-            emit("warning", "rst-image-outside-resources",
-                 f"WARN  {label}: rst image target refused by the resource folder or figure-check rule. "
+            level, tag = ("warning", "WARN") if "refused" in notes["images"] else ("note", "NOTE")
+            emit(level, "rst-image-outside-resources",
+                 f"{tag}  {label}: rst image target refused by the resource folder or figure-check rule. "
                  "Use a local image inside a resource folder or add its folder with --resource-path=DIR. "
                  "For a remote image, use a local copy when checking figures.",
                  file=sys.stderr, source=path)

@@ -1858,12 +1858,24 @@ ends the alt value. The indented option lines are
 consumed and the following prose is kept. Local rst images use the
 writer's search order. Later `--resource-path` flags and `--defaults` resource
 lists take precedence over earlier ones and the automatic document and metadata
-folders. The first
-existing image determines containment. For a missing image, any contained
+folders. Nested defaults expand `${USERDATA}` before the containing file
+applies its own `data-dir` setting. The first existing image determines
+containment. For a missing image, any contained
 candidate allows the normal missing-image check. Targets outside the resource
 folders stay literal, as do remote targets during figure checks. The refusal
-names `--resource-path=DIR` and suggests a local copy for a remote image. A bare
-`.. comment` drops its
+names `--resource-path=DIR` and suggests a local copy for a remote image.
+An existing image outside the resource roots produces a
+`rst-image-outside-resources` note.
+The image pre-check reads local defaults within the document folder, the writer's
+working folder or a Pandoc data folder selected through the usual user data
+location or a `--data-dir` argument. The agent profile uses its invocation
+folder. A file outside those roots produces a `rst-defaults-outside` note.
+The `rst-defaults-max-files` and `rst-defaults-max-bytes` settings bound the
+pre-check. If a skipped file could take precedence over the first verified
+image, the directive stays literal. A later `--resource-path=DIR` can supply
+the image directly. Pandoc still loads its own defaults for the build.
+
+A bare `.. comment` drops its
 indented body. A body-required directive without one stays literal and issues a note.
 
 Inline roles support `math`, `code`, `kbd`, `sub` and `sup`.
@@ -2268,7 +2280,7 @@ files that try to set a permission emit `document-limit-permission`.
 An out-of-range or non-finite limit emits `document-limit-invalid` and yields
 to a valid lower layer or the setting default.
 
-Three optional readers have a file-count limit and a byte limit per file.
+Four optional readers have a file-count limit and a byte limit per file.
 Each defaults to 64 distinct files and 1,048,576 bytes per file. The smallest
 configured value across the global layers wins for document reads. Warning
 attribution without a document keeps the merged configuration value and reports
@@ -2280,7 +2292,7 @@ folder trusted with `pdfmd --trust DIR` can also raise them.
 Under the agent
 profile, project settings can only tighten the caps.
 
-For one invocation, `--read-cap NAME=COUNT` sets any of the six caps below
+For one invocation, `--read-cap NAME=COUNT` sets any of the eight caps below
 above all file settings. Repeat the flag to set several caps. The last value
 for a name wins. For example, `--read-cap obsidian-vault-max-files=128` raises
 the file count from its built-in default. A zero file limit disables that
@@ -2304,6 +2316,7 @@ A repeated read of an admitted path uses the same file slot and checks its size 
 | Settings | Scope and fallback |
 | --- | --- |
 | `pandoc-defaults-attribution-max-files`, `pandoc-defaults-attribution-max-bytes` | Defaults files, including locally resolved nested defaults, per Lua warning attribution pass. A skipped file's warnings keep their original Pandoc text. Pandoc still loads its own defaults. |
+| `rst-defaults-max-files`, `rst-defaults-max-bytes` | Defaults files, including locally resolved nested defaults, per rst image pre-check. A capped read emits an `auxiliary-read-limit` note. An image that depends on the skipped file stays literal. |
 | `wikilink-heading-max-files`, `wikilink-heading-max-bytes` | External note reads for headings and block IDs per linking source. A skipped anchor falls back to the unanchored link. |
 | `obsidian-vault-max-files`, `obsidian-vault-max-bytes` | Distinct vault `app.json` files per pdfmd invocation or batch worker. The settings file and all image candidates must resolve inside the vault. On refusal pdfmd uses the ordinary flavour or image-search defaults. |
 

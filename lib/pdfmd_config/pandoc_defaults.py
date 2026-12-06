@@ -4,6 +4,7 @@ from __future__ import annotations
 import os
 import re
 import subprocess
+import sys
 from contextlib import contextmanager
 from contextvars import ContextVar
 from functools import cache
@@ -14,6 +15,14 @@ from pdfmd_base import pandoc_run
 
 
 _BOUNDED = ContextVar("bounded_pandoc_defaults", default=None)
+
+
+class _DefaultsOutside(ValueError):
+    pass
+
+
+class _DefaultsSkipped(ValueError):
+    pass
 
 
 @contextmanager
@@ -202,23 +211,33 @@ def _merge_default(key: str, earlier, later):
     return later
 
 
-def defaults_option(name: str, directory: Path, command: list[str], seen: set[Path], key: str, inspect=None, *, budget=None):
+def defaults_option(name: str, directory: Path, command: list[str], seen: set[Path], key: str, inspect=None,
+                    *, budget=None, check_path=None):
     """An option selected by a local defaults file (including its nested defaults)."""
     def visit(default):
         boundary = _BOUNDED.get()
         if boundary is not None:
             text, path = _local_defaults(default, directory, *boundary, budget=budget, seen=seen)
         elif budget is not None:
-            path = local_template_path(default, directory, command, ".yaml", "defaults")
-            if path is None or path.resolve() in seen:
-                return iter(()), {}
-            raw = budget.read(path)
-            text = raw.decode("utf-8") if raw is not None else None
+            path = local_template_path(default, directory, command, ".yaml", "defaults", check_path=check_path)
+            if path is None:
+                if check_path is not None:
+                    raise FileNotFoundError(default)
+                return iter(()), {}, None
+            resolved = path.resolve()
+            if resolved in seen:
+                return iter(()), {}, None
+            if check_path is not None:
+                check_path(resolved)
+            raw = budget.read(resolved)
+            text = raw.decode("utf-8-sig") if raw is not None else None
         else:
             text, path = template_source(default, directory, command, ".yaml", "defaults")
         resolved = path.resolve()
+        if text is None and check_path is not None and resolved not in seen:
+            raise _DefaultsSkipped
         if text is None or resolved in seen:
-            return iter(()), {}
+            return iter(()), {}, None
         seen.add(resolved)
         try:
             data = core.yaml.safe_load(text) if core.yaml is not None else {}
@@ -236,32 +255,37 @@ def defaults_option(name: str, directory: Path, command: list[str], seen: set[Pa
             inspect(path, data)
         parents = data.get("defaults", [])
         base = str(path.parent)
-        if key == "resource-path":
-            directories = data.get(key)
-            if isinstance(directories, list):
-                data_dirs = option_values(command, "--data-dir")
-                data[key] = [_resource_directory(folder, base, directory, data_dirs)
-                             for folder in directories if isinstance(folder, str)]
-        elif isinstance(data.get(key), str):
+        if key != "resource-path" and isinstance(data.get(key), str):
             data[key] = data[key].replace("${.}", base)
         return (str(parent) if boundary else str(parent).replace("${.}", base)
-                for parent in (parents if isinstance(parents, list) else [parents])), data
+                for parent in (parents if isinstance(parents, list) else [parents])), data, base
 
     # Each file overrides its inherited value after all its parents have been read.
-    parents, own = visit(name)
+    parents, own, base = visit(name)
     stack = []
     chosen = None
     while True:
         parent = next(parents, None)
         if parent is not None:
-            stack.append((parents, own, chosen))
-            parents, own = visit(parent)
+            stack.append((parents, own, base, chosen))
+            parents, own, base = visit(parent)
             chosen = None
             continue
+        if key == "resource-path" and base is not None:
+            # Pandoc applies nested defaults before this file's data-dir and
+            # carries the new data directory on to subsequent defaults.
+            data_dirs = option_values(command, "--data-dir")
+            if isinstance(data_dir := own.get("data-dir"), str):
+                data_dir = _resource_directory(data_dir, base, directory, data_dirs)
+                command[:] = ["--data-dir", data_dir]
+                data_dirs = [data_dir]
+            if isinstance(directories := own.get(key), list):
+                own[key] = [_resource_directory(folder, base, directory, data_dirs)
+                            for folder in directories if isinstance(folder, str)]
         value = _merge_default(key, chosen, own[key]) if key in own else chosen
         if not stack:
             return value
-        parents, own, chosen = stack.pop()
+        parents, own, base, chosen = stack.pop()
         if value is not None:
             chosen = _merge_default(key, chosen, value)
 
@@ -294,24 +318,68 @@ def _resource_directory(folder, base, cwd, data_dirs):
     return re.sub(r"\$\{([^}]+)\}", expand, folder)
 
 
-def resource_paths(options, cwd):
-    """List Pandoc's local resource folders in lookup order, across flags and defaults."""
+def resource_paths(options, cwd, document, metadata):
+    """List resource folders in lookup order, marking unread defaults with None."""
+    from .limits import _first_report, read_budget
+    from pdfmd_log import emit
+
     folders = ["."]
-    data_dir = []
+    user_data = _resource_directory("${USERDATA}", "", cwd, [])
+    data_dir = ["--data-dir", user_data]
+    roots = set()
+    budget = None
+
+    def add_root(root):
+        try:
+            roots.add(root.resolve())
+        except (OSError, RuntimeError, ValueError):
+            pass
+
+    def check_path(path):
+        try:
+            resolved = path.resolve()
+        except (OSError, RuntimeError, ValueError):
+            raise _DefaultsOutside(path) from None
+        if not any(resolved.is_relative_to(root) for root in roots):
+            raise _DefaultsOutside(path)
+
+    for root in (cwd, document.parent, Path(user_data)):
+        add_root(root)
+
     for option, value in option_arguments(options):
         if value is None:
             continue
         if option == "--data-dir":
             data_dir = ["--data-dir", value]
+            add_root(cwd / value)
         elif option == "--resource-path":
             folders[:0] = value.split(os.pathsep)
         elif option in ("--defaults", "-d"):
+            if data_dir is None:
+                folders.insert(0, None)
+                continue
+            if budget is None:
+                budget = read_budget("rst-defaults", document, metadata, refusal_level="note")
             try:
-                inherited = defaults_option(value, cwd, data_dir, set(), "resource-path")
+                inherited = defaults_option(value, cwd, data_dir, set(), "resource-path",
+                                            budget=budget, check_path=check_path)
+            except _DefaultsOutside as error:
+                path = error.args[0]
+                if _first_report(document, "rst-defaults-outside", str(path)):
+                    emit("note", "rst-defaults-outside",
+                         f"NOTE  rst-defaults-outside: {core.display_path(path)}: rst image pre-check skipped defaults "
+                         "outside its folders. "
+                         "Move the defaults into the document or working folder, or supply the image folder "
+                         "after the defaults with --resource-path=DIR.",
+                         file=sys.stderr, source=document)
             except (OSError, ValueError, RuntimeError, subprocess.SubprocessError):
-                continue  # Pandoc reports invalid defaults itself.
-            if isinstance(inherited, list):
-                folders[:0] = inherited
+                pass  # Pandoc reports invalid defaults itself.
+            else:
+                if isinstance(inherited, list):
+                    folders[:0] = inherited
+                continue
+            folders.insert(0, None)
+            data_dir = None    # An unread defaults file may also have changed data-dir.
     return folders
 
 

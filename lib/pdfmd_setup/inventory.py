@@ -262,6 +262,8 @@ OPTIONS: dict[str, str | Omitted] = {
     "engine-error-scan-kib": "options.engine-error-scan-kib",
     "pandoc-defaults-attribution-max-files": "options.pandoc-defaults-attribution-max-files",
     "pandoc-defaults-attribution-max-bytes": "options.pandoc-defaults-attribution-max-bytes",
+    "rst-defaults-max-files": "options.rst-defaults-max-files",
+    "rst-defaults-max-bytes": "options.rst-defaults-max-bytes",
     "wikilink-heading-max-files": "options.wikilink-heading-max-files",
     "wikilink-heading-max-bytes": "options.wikilink-heading-max-bytes",
     "obsidian-vault-max-files": "options.obsidian-vault-max-files",
@@ -348,6 +350,7 @@ OPTIONS: dict[str, str | Omitted] = {
 ROW_TOPICS = {
     "options.pagecite": "output", "options.figure-fit": "output",
     "options.pandoc-defaults-attribution-max-": "debug",
+    "options.rst-defaults-max-": "debug",
     "options.wikilink-heading-max-": "markdown", "options.obsidian-vault-max-": "markdown",
     "options.retained-global-metadata-max-bytes": "debug",
     "options.office-profile-fallback": "office", "options.office.": "office", "options.gfm.": "markdown", "options.txt.": "markdown", "options.ascii.": "markdown",

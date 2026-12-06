@@ -293,6 +293,38 @@ class RstSyntax(unittest.TestCase):
             source, _ = pdfmd.normalise_gfm(text, "inkmd", source_path=path)
             self.assertIn(".. note::", source.text)
 
+    def test_image_precheck_does_not_read_outside_defaults_or_ask_pandoc_for_a_missing_name(self):
+        from pdfmd_config.limits import scope
+        from pdfmd_rst import convert, image_resources
+
+        import contextlib
+        import io
+
+        with tempfile.TemporaryDirectory() as scratch:
+            root = Path(scratch).resolve()
+            project = root / "project"
+            project.mkdir()
+            document = project / "doc.md"
+            outside = root / "outside.yaml"
+            outside.write_text("resource-path: ['.']\n", encoding="utf-8")
+            alias = project / "alias.yaml"
+            try:
+                alias.symlink_to(outside)
+            except (OSError, NotImplementedError) as error:
+                self.skipTest(f"symlinks unavailable: {error}")
+            (project / "local.png").write_bytes(pixel())
+            text = ".. image:: local.png\n"
+            document.write_text(text, encoding="utf-8")
+            for name in (alias.name, "missing.yaml"):
+                with self.subTest(name=name), scope(), image_resources(document, (), ["--defaults", name], None), \
+                        patch("pdfmd_config.pandoc_defaults.pandoc_run", side_effect=FileNotFoundError) as run, \
+                        contextlib.redirect_stderr(io.StringIO()) as errors:
+                    convert(text, path=document, document=document)
+                    run.assert_not_called()
+                    if name == alias.name:
+                        self.assertEqual(errors.getvalue().count("rst-defaults-outside"), 1)
+                        self.assertIn("--resource-path=DIR", errors.getvalue())
+
 
 def pixel(colour=b"\xff\x00\x00"):
     def chunk(tag, content):
@@ -467,10 +499,14 @@ class RstWriters(unittest.TestCase):
         source.write_bytes(b"> > .. image:: logo.png\r\n> >    :alt: Nested logo\r\n")
         common = ("--rst-constructs", "--from", "markdown", "--standalone", "--embed-resources")
         explicit = f"--resource-path={notes}"
-        html, done = self.build("html", *common, explicit, "--defaults", str(base), sources=[source])
+        html, done = self.build("html", *common, explicit, "--defaults", str(base), "--json", sources=[source])
         self.assertIn(".. image:: logo.png", html)
         self.assertNotIn("data:image/png", html)
-        self.assertIn("--resource-path=DIR", done.stderr)
+        refusals = [line for line in done.stderr.splitlines() if "rst image target refused" in line]
+        self.assertEqual(len(refusals), 1, done.stderr)
+        self.assertIn("NOTE", refusals[0])
+        self.assertIn("--resource-path=DIR", refusals[0])
+        self.assertEqual(done.stdout.count('"rst-image-outside-resources"'), 1)
         html, done = self.build("html", *common, "--defaults", str(base), explicit, sources=[source])
         red = base64.b64encode((notes / "logo.png").read_bytes()).decode("ascii")
         self.assertIn("data:image/png;base64," + red, html)
@@ -480,6 +516,59 @@ class RstWriters(unittest.TestCase):
         html, _ = self.build("html", *common, "--defaults", str(base), sources=[source])
         green = base64.b64encode((assets / "logo.png").read_bytes()).decode("ascii")
         self.assertIn("data:image/png;base64," + green, html)
+
+    def test_nested_defaults_expand_userdata_before_the_parent_changes_data_dir(self):
+        project = self.folder / "project"
+        source = project / "doc.md"
+        original = project / "original"
+        parent_data = project / "parent-data"
+        for folder in (original, parent_data):
+            (folder / "images").mkdir(parents=True)
+        (original / "images" / "logo.png").write_bytes(pixel())
+        (parent_data / "images" / "logo.png").write_bytes(pixel(b"\0\xff\0"))
+        outside = self.folder / "outside"
+        outside.mkdir()
+        (outside / "logo.png").write_bytes(pixel(b"\0\0\xff"))
+        (parent_data / "images" / "later.png").write_bytes(pixel(b"\0\xff\0"))
+        try:
+            (original / "images" / "later.png").symlink_to(outside / "logo.png")
+        except (OSError, NotImplementedError) as error:
+            self.skipTest(f"symlinks unavailable: {error}")
+        (project / "child.yaml").write_text("resource-path: ['${USERDATA}/images']\n", encoding="utf-8")
+        (project / "parent.yaml").write_text(
+            "data-dir: parent-data\ndefaults: [child.yaml]\n", encoding="utf-8")
+        (project / "later.yaml").write_text("resource-path: ['${USERDATA}/images']\n", encoding="utf-8")
+        source.write_text(".. image:: logo.png\n\n.. image:: later.png\n", encoding="utf-8")
+        common = ("--rst-constructs", "--no-auto", "metadata", "--standalone", "--embed-resources",
+                  "--data-dir=original", "--defaults=parent.yaml")
+        html, done = self.build("html", *common, sources=[source])
+        self.assertIn(base64.b64encode(pixel()).decode("ascii"), html)
+        self.assertIn(".. image:: later.png", html)
+        self.assertIn("rst image target refused", done.stderr)
+        html, done = self.build("html", *common, "--defaults=later.yaml", sources=[source])
+        self.assertEqual(html.count(base64.b64encode(pixel(b"\0\xff\0")).decode("ascii")), 2)
+        self.assertNotIn("rst image target refused", done.stderr)
+
+    def test_image_defaults_reads_stop_at_either_cap(self):
+        child = b"resource-path: ['.']\n# a longer nested defaults file\n"
+        (self.folder / "child.yaml").write_bytes(child)
+        (self.folder / "parent.yaml").write_text("defaults: child.yaml\n", encoding="utf-8")
+        common = ("--rst-constructs", "--no-auto", "metadata", "--defaults=parent.yaml")
+        for unit, count in (("files", 1), ("bytes", len(child) - 1)):
+            key = "rst-defaults-max-" + unit
+            with self.subTest(unit=unit):
+                self.source.write_text(
+                    f"---\npdfmd-options: {{{key}: {count}}}\n---\n\n.. image:: pixel.png\n", encoding="utf-8")
+                html, done = self.build("html", *common, "--json")
+                self.assertIn(".. image:: pixel.png", html)
+                self.assertEqual(done.stderr.count(f"exceeds {key} ({count}, set by source.md)"), 1)
+                self.assertIn(f"--read-cap {key}=COUNT", done.stderr)
+                self.assertEqual(done.stdout.count('"auxiliary-read-limit"'), 1)
+        html, _ = self.build("html", *common, f"--resource-path={self.folder}")
+        self.assertIn('<img src="pixel.png"', html)
+        html, _ = self.build("html", *common, "--read-cap", "rst-defaults-max-files=2",
+                             "--read-cap", f"rst-defaults-max-bytes={len(child)}")
+        self.assertIn('<img src="pixel.png"', html)
 
     def test_reports_read_an_opted_in_later_chapter(self):
         second = self.folder / "second.md"
