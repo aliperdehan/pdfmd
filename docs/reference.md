@@ -3152,6 +3152,7 @@ The user config setting `options.project-template-symlink` is `allow` by
 default. Set it to `refuse` to reject a template reached through a project
 link whose target is outside the document directory, for every writer.
 The rule includes Office reference documents and Pandoc template partials.
+During preflight, shared partials are read once per walk.
 Project directory aliases, including differently cased spellings on a
 case-insensitive disk, follow the same policy. An unresolvable link is refused.
 Automatic discovery reports the refusal and continues. An explicit selection

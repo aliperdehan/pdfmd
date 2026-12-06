@@ -54,57 +54,79 @@ def partial_names(text):
 
 def check_partials(text: str, origin: Path, command: list[str], *, check_path) -> None:
     """Visit partial links in order, keeping the first load error until all links have been checked."""
-    frames = [(origin, partial_names(text))]
+    for _ in _partial_tree(text, origin, command, check_path=check_path, defer_errors=True):
+        pass
+
+
+def _partial_tree(text, origin, command, *, check_path, defer_errors=False):
+    """Yield children before their callers, without revisiting a completed partial."""
+    frames = [(origin, text, partial_names(text), {})]
     active = {origin}
+    completed = set()
+    local_sources = {}
+    resolved = {}
     first_error = None
     while frames:
-        parent, names = frames[-1]
+        parent, text, names, children = frames[-1]
         name = next(names, None)
         if name is None:
             frames.pop()
             active.remove(parent)
+            completed.add(parent)
+            yield parent, text, children
             continue
         try:
-            source, path = template_source(name, parent.parent, command, parent.suffix, check_path=check_path)
+            key = (parent.parent, parent.suffix, name)
+            if key not in resolved:
+                source, path = template_source(name, parent.parent, command, parent.suffix,
+                                               check_path=check_path, local_sources=local_sources)
+                resolved[key] = path
+            else:
+                # A previously resolved path is active or has already been yielded.
+                path = resolved[key]
             if path in active:
                 raise ValueError("recursive template partial")
         except (OSError, ValueError, subprocess.SubprocessError) as error:
+            if not defer_errors:
+                raise
             if first_error is None:
                 first_error = error
             continue
-        frames.append((path, partial_names(source)))
-        active.add(path)
+        children[name] = path
+        if path not in completed:
+            frames.append((path, source, partial_names(source), {}))
+            active.add(path)
     if first_error is not None:
         raise first_error
 
 
-def copy_partials(text: str, origin: Path, command: list[str], target: Path,
-                  stack: frozenset[Path] = frozenset(), *, check_path=None) -> str:
+def _rewrite_calls(text, names):
+    def token(match):
+        if match.group(0) == "$$":
+            return "$$"
+        content = match.group(1) or match.group(2)
+        rewritten = _PARTIAL_CALL.sub(lambda call: names[call[1]] + "()", content)
+        return "${" + rewritten + "}" if match.group(1) is not None else "$" + rewritten + "$"
+
+    return _TEMPLATE_TOKEN.sub(token, text)
+
+
+def copy_partials(text: str, origin: Path, command: list[str], target: Path, *, check_path=None) -> str:
     """Keep Pandoc partial calls and their context, changing only their names to cached copies.
 
     Rewriting calls rather than inlining retains mapped partials and whitespace handling. Only Pandoc
     template tokens are inspected: Typst's own function calls and escaped dollar signs stay literal.
     """
-    def token(match):
-        if match.group(0) == "$$":
-            return "$$"
-        content = match.group(1) or match.group(2)
-
-        def partial(call):
-            source, path = template_source(call.group(1), origin.parent, command, origin.suffix, check_path=check_path)
-            if path in stack:
-                raise ValueError("recursive Typst template partial")
-            source = copy_partials(source, path, command, target, stack | {path}, check_path=check_path)
-            name = "partial-" + hashlib.sha256((str(path) + source).encode()).hexdigest() + ".typ"
-            destination = target / name
-            if not destination.is_file():
-                destination.write_text(source, encoding="utf-8")
-            return name + "()"
-
-        rewritten = _PARTIAL_CALL.sub(partial, content)
-        return "${" + rewritten + "}" if match.group(1) is not None else "$" + rewritten + "$"
-
-    return _TEMPLATE_TOKEN.sub(token, text)
+    cached = {}
+    for path, source, children in _partial_tree(text, origin, command, check_path=check_path):
+        rewritten = _rewrite_calls(source, {name: cached[child] for name, child in children.items()})
+        if path == origin:
+            return rewritten
+        name = "partial-" + hashlib.sha256((str(path) + rewritten).encode()).hexdigest() + ".typ"
+        destination = target / name
+        if not destination.is_file():
+            destination.write_text(rewritten, encoding="utf-8")
+        cached[path] = name
 
 
 def css_heading_rules(document: Path, metadata_files: list[Path], no_auto, command: list[str]) -> str:
@@ -163,7 +185,7 @@ def template_args(writer: str, command: list[str], directory: Path | None = None
                     return template_path_allowed(document, path, explicit=True)
 
             template, origin = template_source(custom, directory, command, check_path=check)
-            template = copy_partials(template, origin, command, folder, frozenset({origin}), check_path=check)
+            template = copy_partials(template, origin, command, folder, check_path=check)
         else:
             template = pandoc_run(["pandoc", "-D", "typst"], capture_output=True, check=True,
                                       timeout=core.PROBE_TIMEOUT).stdout.decode("utf-8", errors="replace")

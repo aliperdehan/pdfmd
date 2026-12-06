@@ -117,6 +117,40 @@ class TemplatePathPolicy(unittest.TestCase):
                                       ["--template", template.name], self.project, None, False)
         check.assert_any_call(self.document, self.project / f"partial{depth - 1}.html5", explicit=True)
 
+    def test_shared_template_partial_is_read_once(self):
+        template = self.project / "sample.html5"
+        template.write_text("$left.html5()$\n$right.html5()$\n$body$\n", encoding="utf-8")
+        shared = self.project / "shared.html5"
+        shared.write_text("<header>Shared partial.</header>\n", encoding="utf-8")
+        for name, call in (("left", "shared"), ("right", "./shared")):
+            (self.project / f"{name}.html5").write_text(f"${call}.html5()$\n", encoding="utf-8")
+        original = Path.read_text
+        reads = []
+
+        def read(path, *args, **kwargs):
+            if path.resolve() == shared:
+                reads.append(path)
+            return original(path, *args, **kwargs)
+
+        with mock.patch.object(Path, "read_text", read):
+            self.policy.template_args(self.document, [], "html", self.project / "out.html",
+                                      ["--template", template.name], self.project, None, False)
+        self.assertEqual(len(reads), 1)
+
+    def test_deep_typst_partial_chain_can_be_copied(self):
+        from pdfmd_lua import typst
+
+        depth = sys.getrecursionlimit()
+        template = self.project / "sample.typst"
+        target = self.root / "cache"
+        target.mkdir()
+        for index in range(depth):
+            child = f"$partial{index + 1}.typ()$\n" if index + 1 < depth else "End.\n"
+            (self.project / f"partial{index}.typ").write_text(child, encoding="utf-8")
+        copied = typst.copy_partials("$partial0.typ()$\n$body$\n", template, [], target)
+        self.assertRegex(copied, r"^\$partial-[a-f0-9]{64}\.typ\(\)\$")
+        self.assertEqual(len(list(target.glob("partial-*.typ"))), depth)
+
 
 @unittest.skipUnless(PANDOC, "needs Pandoc")
 class ProjectStyles(unittest.TestCase):
@@ -278,6 +312,17 @@ class ProjectStyles(unittest.TestCase):
         self.assertNotIn("Shared partial marker", output)
         self.assertIn("project-template-symlink: allow", log)
         self.assertIn("shared.typst", log)
+
+    def test_shared_typst_partial_renders_at_each_call(self):
+        self.env["PDFMD_CONFIG"] = str(
+            self.write("user.yaml", "options: {project-template-symlink: refuse}\n"))
+        template = self.write("sample.typst", "$left.typ()$\n$right.typ()$\n$body$\n")
+        for name in ("left", "right"):
+            self.write(f"{name}.typ", f"{name}: $shared.typ()$\n")
+        self.write("shared.typ", "Shared marker")
+        output, _ = self.build("typst", "--template", template.name)
+        self.assertIn("left: Shared marker", output)
+        self.assertIn("right: Shared marker", output)
 
     @unittest.skipIf(os.name == "nt", "creating symlinks on Windows requires additional privileges")
     def test_refuse_checks_pandoc_partials_in_other_writers(self):

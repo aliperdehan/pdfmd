@@ -1,4 +1,5 @@
 # Design: trust and security (draft 1, public-safe body)
+True as of pdfmd 3.34.570 (2026-12-06; shared template partial preflight).
 True as of pdfmd 3.34.569 (2026-12-06; reference-image budget checks).
 True as of pdfmd 3.34.564 (2026-12-06, Office profile recovery selectors).
 True as of pdfmd 3.34.556 (2026-12-06; reference-style attachment images).
@@ -273,7 +274,8 @@ in automatic discovery yields to the next candidate. A refused explicit
 selection stops with the setting named. The containment check follows directory
 aliases and compares directory identity before deciding whether a template
 was reached through the project. Resolution errors refuse the path.
-An unreadable partial does not end the scan of sibling partials.
+An unreadable partial does not end the scan of sibling partials. Preflight
+checks each distinct lookup before sharing a resolved partial across branches.
 The Eisvogel name probe checks the local candidate's path and presence
 before deciding whether to select the bundled template.
 The offline templates guide describes sharing a template through a kit or a

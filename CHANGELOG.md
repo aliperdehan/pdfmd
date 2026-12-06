@@ -1,5 +1,16 @@
 # Changelog — pdfmd.py
 
+## v3.34.570 — 2026-12-06
+
+Pre-edit state: commit `f5b0f200`. [kits] The template link check reread a shared
+partial on every branch, and Typst's cache copy could exhaust Python's recursion
+limit. Use one iterative walk for both, check each distinct lookup before reusing
+its source, and copy each completed partial once. A shared partial still renders
+at each call with Pandoc 3.13 and 3.1.3. Regressions count shared reads, copy a
+chain as deep as Python's recursion limit, and check that preflight still sees a
+refused sibling after a load error. The deep chain was verified in the cache
+copy itself.
+
 ## v3.34.569a — 2026-12-06
 
 Pre-edit state: commit `c47c6017`. Regenerate the diagnostics page so it lists

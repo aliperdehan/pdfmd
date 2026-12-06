@@ -146,10 +146,16 @@ def local_template_path(name: str, directory: Path, command: list[str], suffix: 
 
 
 def template_source(name: str, directory: Path, command: list[str], suffix: str = ".typst",
-                    kind: str = "templates", *, local_only: bool = False, check_path=None) -> tuple[str, Path]:
+                    kind: str = "templates", *, local_only: bool = False, check_path=None,
+                    local_sources=None) -> tuple[str, Path]:
     """Read a template/partial using its original base and Pandoc's data-file fallback."""
     if path := local_template_path(name, directory, command, suffix, kind, check_path=check_path):
-        return path.read_text(encoding="utf-8"), path.resolve()
+        origin = path.resolve()
+        if local_sources is None:
+            return path.read_text(encoding="utf-8"), origin
+        if origin not in local_sources:
+            local_sources[origin] = path.read_text(encoding="utf-8")
+        return local_sources[origin], origin
     if local_only:
         raise FileNotFoundError(name)
     for item in template_names(name, suffix):
