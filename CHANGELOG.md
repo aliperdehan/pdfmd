@@ -1,5 +1,13 @@
 # Changelog — pdfmd.py
 
+## v3.34.576a — 2026-12-06
+
+Pre-edit state: commit `1f8302fa`. Cover a directly selected Office Lua
+profile with a syntax error. Pandoc 3.13 and 3.1.3 both write a DOCX with
+the built-in profile and emit one `office-profile-unusable` note. Retrying
+with `--no-auto officeprofile` writes the DOCX without that note. The probe
+already passed. LibreOffice and Calibre were not run.
+
 ## v3.34.576 — 2026-12-06
 
 Pre-edit state: commit `d9b41393`. A direct image link outside the vault

@@ -681,6 +681,30 @@ class Profile(unittest.TestCase):
                                    encoding="utf-8", env=env, timeout=40)
             self.assertEqual(fixed.returncode, 0, fixed.stdout + fixed.stderr)
 
+    def test_builtin_profile_selector_skips_a_direct_profile_with_a_syntax_error(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            settings = root / "settings"
+            settings.mkdir()
+            config = settings / "config.yaml"
+            config.write_text("options: {office: {profile: broken.lua}}\n", encoding="utf-8")
+            (settings / "broken.lua").write_text("return {\n", encoding="utf-8")
+            (root / "d.md").write_text("Body.\n", encoding="utf-8")
+            env = {**os.environ, "PDFMD_CONFIG": str(config)}
+            command = [sys.executable, str(ROOT / "scripts/pdfmd"), "d.md", "-o", "d.docx",
+                       "--no-stamp", "--no-backup", "--rewrite"]
+            for extra, notes in (([], 1), (["--no-auto", "officeprofile"], 0)):
+                with self.subTest(extra=extra):
+                    done = subprocess.run([*command, *extra], cwd=root, capture_output=True,
+                                          encoding="utf-8", env=env, timeout=40)
+                    self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+                    self.assertEqual(done.stderr.count("office-profile-unusable"), notes, done.stderr)
+                    if notes:
+                        self.assertIn("broken.lua", done.stderr)
+                        self.assertIn("--no-auto officeprofile", done.stderr)
+                    with zipfile.ZipFile(root / "d.docx") as output:
+                        self.assertIn(b"Body.", output.read("word/document.xml"))
+
     def test_named_profile_uses_the_tool_path_permission(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
