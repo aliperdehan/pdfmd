@@ -2962,6 +2962,8 @@ directly above or below an uncaptioned table, including inside a list or quote. 
 label and number. `keep` preserves them. `table-caption-need-label: on` (default)
 requires a label such as Table or the equivalent in the document language. `off`
 allows any adjacent bold paragraph. Add labels with `table-caption-words`.
+The label can contain emphasis or character references that Pandoc decodes.
+A custom label can contain a literal ampersand.
 For GFM, set `table-caption-colon-words` to accept a `: Caption` paragraph up to that
 word count. The default is zero. A fractional YAML number is truncated towards zero
 and warns with `table-caption-colon-words-truncated`. These keys have `--setup` rows.

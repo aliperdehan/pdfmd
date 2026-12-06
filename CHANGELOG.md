@@ -1,5 +1,14 @@
 # Changelog — pdfmd.py
 
+## v3.34.567 — 2026-12-06
+
+Pre-edit state: commit `62251d7c`. [tables] A bold caption could disappear
+from candidate detection when its decoded label started inside emphasis.
+Scan for the label after emphasis markers and also keep the original spelling
+eligible for custom labels that contain a literal ampersand. Both regressions
+previously left the table uncaptioned. Pandoc's native AST and the actual
+LaTeX writer builds confirm the two cases on 3.13 and 3.1.3.
+
 ## v3.34.566 — 2026-12-06
 
 Pre-edit state: commit `5bd27ab7`. [tables] The raw HTML carrier scan

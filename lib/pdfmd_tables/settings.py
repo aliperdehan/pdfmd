@@ -581,25 +581,32 @@ def table_caption_args(sources: Path | list[Path], metadata_files: list[Path]) -
         return []
     words = label_words(core.document_font_setting("lang", files, metadata_files, []), settings["extra"])
     bold = r"^[ \t]*(?:\*\*|__)"
-    start = bold + r"[ \t]*(?:" + "|".join(re.escape(word) for word in words) + ")"
+    start = bold + r"[ \t]*(?:[*_]+[ \t]*)?(?:" + "|".join(re.escape(word) for word in words) + ")"
     if settings["need"] == "off":
         start = bold + r"\S"
     if settings["colon"] > 0:
         start = "(?:" + start + r")|(?:^[ \t]*: \S)"
     pattern = re.compile(start, re.MULTILINE | re.IGNORECASE)
+
+    def could_be_caption(text):
+        if pattern.search(text):
+            return True
+        if "**" in text or "__" in text or settings["colon"] > 0 and ": " in text:
+            return any(containers and pattern.match(content)
+                       for content, containers, _ in container_lines(line.expandtabs(4) for line in text.splitlines()))
+        return False
+
     for file in files:
         text = core.EMBED_BLOCK_RE.sub("", core.read_text_best_effort(file))
+        if could_be_caption(text):
+            break
         if "&" in text:
             from html import unescape
 
-            # This only opens the gate. Pandoc's AST still decides which
-            # references and markup make a caption.
-            text = unescape(text)
-        if pattern.search(text):
-            break
-        if "**" in text or "__" in text or settings["colon"] > 0 and ": " in text:
-            if any(containers and pattern.match(content)
-                   for content, containers, _ in container_lines(line.expandtabs(4) for line in text.splitlines())):
+            # Keep the raw spelling eligible as well. Pandoc's AST decides
+            # which references and markup are part of a caption.
+            decoded = unescape(text)
+            if decoded != text and could_be_caption(decoded):
                 break
     else:
         return []

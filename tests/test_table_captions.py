@@ -41,7 +41,7 @@ class Captions(unittest.TestCase):
 
     def build(self, body: str, options: str = "", head: str = "", name: str = "d.md", config: Path | None = None):
         front = "title: T\n" + head + (f"pdfmd-options: {{{options}}}\n" if options else "")
-        (self.root / name).write_text(f"---\n{front}---\n\n{body}", encoding="utf-8")
+        (self.root / name).write_bytes(f"---\n{front}---\n\n{body}".encode("utf-8"))
         done = subprocess.run([sys.executable, str(ROOT / "pdfmd.py"), name, "--to", "tex", "-o", "out.tex", "--no-stamp",
                                "--no-backup", "--no-auto", "crossref"], cwd=self.root, capture_output=True, text=True,
                               env={**os.environ, "PDFMD_CONFIG": str(config) if config else "", "PDFMD_BUILD_LOG": "off",
@@ -165,6 +165,30 @@ class Captions(unittest.TestCase):
                     done, tex = self.build(body, f"table-captions: on, reader: {reader}", name=f"{reader}.md")
                     self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
                     self.assertEqual(self.captions(tex), ["Results"])
+
+    def test_entity_decoded_label_with_emphasis_opens_the_caption_filter(self):
+        body = "\r\n".join("> > " + line for line in
+                           ("__*T&#97;ble* 1: Results__", "", *TABLE.splitlines(), ""))
+        for reader in ("markdown", "gfm"):
+            with self.subTest(reader=reader):
+                ast = subprocess.run(["pandoc", "-f", reader, "-t", "native"], input=body,
+                                     capture_output=True, encoding="utf-8", check=True).stdout
+                self.assertIn('Emph [ Str "Table" ]', ast)
+                self.assertIn("TableHead", ast)
+                done, tex = self.build(body, f"table-captions: on, reader: {reader}")
+                self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+                self.assertEqual(self.captions(tex), ["Results"])
+
+    def test_a_custom_label_with_a_literal_ampersand_still_opens_the_filter(self):
+        body = f"**R&not 1: Literal ampersand**\n\n{TABLE}"
+        for reader in ("markdown", "gfm"):
+            with self.subTest(reader=reader):
+                ast = subprocess.run(["pandoc", "-f", reader, "-t", "native"], input=body,
+                                     capture_output=True, encoding="utf-8", check=True).stdout
+                self.assertIn('Str "R&not"', ast)
+                done, tex = self.build(body, f"table-captions: on, table-caption-words: 'R&not', reader: {reader}")
+                self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+                self.assertEqual(self.captions(tex), ["Literal ampersand"])
 
     def test_fractional_caption_setting_in_user_config_truncates_and_warns(self):
         config = self.root / "config.yaml"

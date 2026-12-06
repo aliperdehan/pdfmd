@@ -1,5 +1,5 @@
 # Design: tables (PILOT, third version)
-True as of pdfmd 3.34.566 (2026-12-06, raw HTML comment context and carrier-free widths).
+True as of pdfmd 3.34.567 (2026-12-06, emphasised and literal ampersand caption labels).
 True as of pdfmd 3.34.550 (2026-12-06; CSV extraction verification).
 True as of pdfmd 3.34.547 (2026-12-05, D228 caption settings and entity labels).
 True as of pdfmd 3.34.546 (2026-12-05, Office bridge scans prepared parts).
@@ -214,7 +214,8 @@ even without an attribute line.
 - Captions: `table-captions`, `table-caption-label`, `table-caption-need-label`, `table-caption-words` and
   `table-caption-colon-words` are listed in the reference. The caption filter consumes an adjacent single
   bold span and can take a short colon caption under GFM. Candidate detection follows list and quote
-  prefixes (3.34.523). The scan considers decoded character references and the filter decides from the AST.
+  prefixes (3.34.523). The scan considers both literal and entity-decoded spellings
+  and allows emphasis before the label. The filter decides from the AST.
   A fractional YAML count is truncated towards zero and reports `table-caption-colon-words-truncated`.
   `table-caption-words` and `table-caption-colon-words` are typographic settings with ordinary precedence,
   so a document or folder may raise them above the user's values (D228).
