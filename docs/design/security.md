@@ -1,4 +1,5 @@
 # Design: trust and security (draft 1, public-safe body)
+True as of pdfmd 3.34.583 (2026-12-06, context-free attribution note compatibility).
 True as of pdfmd 3.34.582 (2026-12-06, retained YAML parser failures).
 True as of pdfmd 3.34.579 (2026-12-06, malformed retained metadata keeps the ceiling).
 True as of pdfmd 3.34.578 (2026-12-06, smallest global cap for context-free attribution).
@@ -213,7 +214,8 @@ When a skipped defaults file could shadow a local image, the directive stays
 literal. Obsidian's corresponding caps are in the
 [flavour design](flavour.md). D228 and D236 keep the smallest valid global cap,
 including for attribution without a document. A skipped file in that case
-reports one `auxiliary-read-limit` note naming the effective cap and its source.
+reports one `context-free-read-cap` note per pass naming the effective cap and
+its source. The `auxiliary-read-limit` mute also suppresses that note.
 Project settings within
 a folder trusted for the document can raise the cap outside the agent profile
 and report `trusted-read-cap-raised`. Other project settings can tighten it.

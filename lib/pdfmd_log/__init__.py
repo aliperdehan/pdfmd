@@ -181,7 +181,9 @@ def resolve_mutes(document: Path | None = None, metadata=()) -> frozenset[str]:
 
 
 def is_muted(id: str | None) -> bool:
-    return id is not None and id.casefold() in MUTED.get()
+    muted = MUTED.get()
+    name = id.casefold() if id is not None else None
+    return name in muted or (name == "context-free-read-cap" and "auxiliary-read-limit" in muted)
 
 
 def select_chatter(document: Path | None, metadata=()) -> bool:

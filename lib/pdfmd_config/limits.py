@@ -118,11 +118,11 @@ def scope():
             _REPORTED.reset(token)
 
 
-def _first_report(path: Path, kind: str, name: str) -> bool:
+def _first_report(path: Path | None, kind: str, name: str) -> bool:
     reports = _REPORTED.get()
     if reports is None:
         return True
-    key = (path.resolve(), kind, name)
+    key = (path.resolve() if path is not None else None, kind, name)
     if key in reports:
         return False
     reports.add(key)
@@ -398,16 +398,20 @@ class ReadBudget:
 
     def refused(self, path, unit, limit, layer):
         key = f"{self.prefix}-max-{unit}"
-        document = self.document or path
-        if (document, key) in self.refusals:
+        attribution = self.document is None and self.prefix == "pandoc-defaults-attribution"
+        document = self.document if attribution else self.document or path
+        report_key = self.prefix if attribution else key
+        if (document, report_key) in self.refusals:
             return
-        self.refusals.add((document, key))
-        if _first_report(document, "auxiliary-read-cap", key):
+        self.refusals.add((document, report_key))
+        if _first_report(document, "auxiliary-read-cap", report_key):
             label = "NOTE" if self.refusal_level == "note" else "WARN"
-            emit(self.refusal_level, "auxiliary-read-limit",
-                 f"{label}  {core.display_path(path)}: optional read exceeds {key} ({limit}, set by {layer}). "
+            prefix = "context-free-read-cap: " if attribution else ""
+            emit(self.refusal_level, "context-free-read-cap" if attribution else "auxiliary-read-limit",
+                 f"{label}  {prefix}{core.display_path(path)}: "
+                 f"optional read exceeds {key} ({limit}, set by {layer}). "
                  + read_cap_advice(key, self.document, None),
-                 file=sys.stderr, source=document)
+                 file=sys.stderr, source=self.document or path)
 
     def read(self, path, *, agent_limit=None):
         path = path.resolve(strict=True)

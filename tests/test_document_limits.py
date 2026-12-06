@@ -135,6 +135,7 @@ class Mechanism(LimitProject):
 
     def test_context_free_defaults_attribution_uses_the_smallest_valid_global_cap(self):
         from pdfmd_config.limits import read_budget, scope
+        from pdfmd_log import chatter_scope
 
         prefix = "pandoc-defaults-attribution"
         key = f"{prefix}-max-bytes"
@@ -142,6 +143,8 @@ class Mechanism(LimitProject):
         install = self.root / "install.yaml"
         payload = self.project / "default.yaml"
         payload.write_bytes(b"toc: true")
+        sibling = self.project / "other.yaml"
+        sibling.write_bytes(b"toc: false")
         for install_value in ("10", "bogus"):
             with self.subTest(install_value=install_value):
                 install.write_text(f"options: {{{key}: {install_value}}}\n", encoding="utf-8")
@@ -151,16 +154,22 @@ class Mechanism(LimitProject):
                         scope(), contextlib.redirect_stderr(io.StringIO()) as errors:
                     budget = read_budget(prefix)
                     self.assertIsNone(budget.read(payload))
+                    self.assertIsNone(budget.read(sibling))
                     self.assertIsNone(read_budget(prefix).read(payload))
                     notes = [line for line in errors.getvalue().splitlines() if "optional read exceeds" in line]
                     self.assertEqual(len(notes), 1, errors.getvalue())
-                    self.assertTrue(notes[0].startswith("NOTE"))
+                    self.assertTrue(notes[0].startswith("NOTE  context-free-read-cap:"))
                     self.assertIn(f"{key} (2, set by {pdfmd.display_path(self.config)})", notes[0])
                     self.assertIn(f"--read-cap {key}=COUNT", notes[0])
                     invalid = [line for line in errors.getvalue().splitlines() if "ignoring it" in line]
                     self.assertEqual(len(invalid), int(install_value == "bogus"), errors.getvalue())
                     if invalid:
                         self.assertIn(f"{pdfmd.display_path(install)}: {key}", invalid[0])
+        for mute in ("context-free-read-cap", "auxiliary-read-limit"):
+            with self.subTest(mute=mute), mock.patch.dict(os.environ, self.env), \
+                    scope(), chatter_scope(None, frozenset({mute})), contextlib.redirect_stderr(io.StringIO()) as errors:
+                self.assertIsNone(read_budget(prefix).read(payload))
+                self.assertNotIn("optional read exceeds", errors.getvalue())
 
     def test_malformed_retained_metadata_keeps_the_tighter_cap_even_with_trust(self):
         from pdfmd_config.limits import read_budget, scope

@@ -1,5 +1,14 @@
 # Changelog — pdfmd.py
 
+## v3.34.583 — 2026-12-06
+
+Pre-edit state: commit `af9a5909`. Defaults attribution without a document stopped
+honouring `--mute context-free-read-cap` and reported each oversized defaults file.
+Report the first refusal once per pass under the restored ID, and accept the previous
+`auxiliary-read-limit` mute for the same note. Keep the smallest global cap and report
+its source. The regression reproduced two notes where one was expected and verified
+that both mute names suppress the note while the cap still applies.
+
 ## v3.34.582 — 2026-12-06
 
 Pre-edit state: commit `e4b54f9e`. A retained global metadata read could raise a

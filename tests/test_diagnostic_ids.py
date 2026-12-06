@@ -200,7 +200,7 @@ class DiagnosticIds(unittest.TestCase):
                     self.assertEqual("cellalign.lua" in found, present)
                     if key:
                         self.assertEqual(emit.call_count, 1)
-                        self.assertEqual(emit.call_args.args[:2], ("note", "auxiliary-read-limit"))
+                        self.assertEqual(emit.call_args.args[:2], ("note", "context-free-read-cap"))
                         self.assertIn(key, emit.call_args.args[2])
                         self.assertIn("Raise", emit.call_args.args[2])
                     else:
