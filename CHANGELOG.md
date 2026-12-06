@@ -1,5 +1,15 @@
 # Changelog — pdfmd.py
 
+## v3.34.576 — 2026-12-06
+
+Pre-edit state: commit `d9b41393`. A direct image link outside the vault
+produced a containment note and a second, generic missing-image warning when
+broad lookup was off. Keep the placeholder and report the existing
+`obsidian-vault-image-outside` note once per refused path. A genuinely absent
+image keeps its warning. HTML and JSON checks failed on the duplicate and
+passed on Pandoc 3.13 and 3.1.3. Both also confirmed that refused backup
+directories already report one `backup-path-ignored` note with recovery steps.
+
 ## v3.34.575a — 2026-12-06
 
 Pre-edit state: commit `64bc5b84`. [tables] Clarify the caption label rule.

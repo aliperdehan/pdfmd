@@ -152,11 +152,12 @@ def _embed_distance(here: Path, path: Path) -> int:
 
 
 def find_embedded_image(name: str, md_path: Path, search: str = "vault", *, directory: Path | None = None,
-                        check_path=None, metadata_files=()) -> Path | None:
+                        check_path=None, metadata_files=(), outside_names: set[str] | None = None) -> Path | None:
     """The file a picture name stands for: the path as written (beside the document, or from the vault's top), the vault's attachment
     folder (`attachmentFolderPath` of .obsidian/app.json), then by name anywhere below the vault (outside one: below the document's
     folder); the one nearest the document when several have that name, told once. ``search`` = folder keeps to the document's folder,
-    none to the path as written. In a joined build, ``directory`` is the scaffold's folder."""
+    none to the path as written. In a joined build, ``directory`` is the scaffold's folder.
+    A direct-only caller can collect refused names to avoid a second missing-image diagnostic."""
     from .embeds import IMAGE_SUFFIXES
 
     def outside_attachment(path):
@@ -180,7 +181,10 @@ def find_embedded_image(name: str, md_path: Path, search: str = "vault", *, dire
                     else:
                         from pdfmd_config.limits import _first_report
 
-                        if _first_report(md_path, "obsidian-vault-image-outside", str(vault)):
+                        if outside_names is not None:
+                            outside_names.add(name)
+                        key = str(path if search == "none" else vault)
+                        if _first_report(md_path, "obsidian-vault-image-outside", key):
                             emit("note", "obsidian-vault-image-outside",
                                  f"NOTE  obsidian-vault-image-outside: {core.display_path(md_path)}: "
                                  f"ignored {core.display_path(path)} because it points outside the vault. "
@@ -249,10 +253,12 @@ def embed_source(text: str, md_path: Path, metadata_files=(), *, directory: Path
     settings = embed_settings(md_path, metadata_files) if settings is None else settings
     here = directory.resolve() if directory is not None else md_path.resolve().parent
     output_base = here if relative_to is None else relative_to
+    outside_names = set()
 
     def find(name: str) -> str | None:
         found = find_embedded_image(name, md_path, settings["search"], directory=here, check_path=check_path,
-                                    metadata_files=metadata_files)
+                                    metadata_files=metadata_files,
+                                    outside_names=outside_names if settings["search"] == "none" else None)
         if found is None:
             return None
         try:
@@ -261,6 +267,8 @@ def embed_source(text: str, md_path: Path, metadata_files=(), *, directory: Path
             return found.as_posix()
     result = embed_images(text, find, settings["px_to_pt"], settings["fit"])
     for _, name in result.missing:
+        if name in outside_names:
+            continue
         told = f"missing:{md_path}:{name}"
         if told not in core._FLAVOUR_TOLD:
             core._FLAVOUR_TOLD.add(told)

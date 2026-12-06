@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import contextlib
 import io
+import json
 import os
 import shutil
 import subprocess
@@ -408,6 +409,29 @@ class CommandLine(unittest.TestCase):
         self.assertIn("[[missing.png]]", html)
         self.assertIn('class="tag"', html)
         self.assertNotIn("no picture of that name was found", output)
+
+    @needs_pandoc(3, 1, 3)
+    def test_direct_image_outside_the_vault_reports_the_refusal_once(self):
+        outside = self.directory / "plain" / "image.png"
+        outside.touch()
+        try:
+            (self.directory / "vault" / "outside-link.png").symlink_to(outside)
+        except (OSError, NotImplementedError) as error:
+            self.skipTest(f"symlinks unavailable: {error}")
+        self.write_note("n.md", "---\npdfmd-options: {embed-search: none}\n---\n\n"
+                        "![[outside-link.png]]\n\n![[outside-link.png]]\n\n![[absent.png]]\n")
+        done = self.run_pdfmd("n.md", "--to", "html", "--no-stamp", "--no-backup", "--json")
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        html = (self.directory / "vault" / "n.html").read_text(encoding="utf-8")
+        self.assertEqual(html.count("[missing image: outside-link.png]"), 2)
+        result = json.loads(done.stdout)
+        notes = [note for note in result["notes"] if "outside-link.png" in note["text"]]
+        self.assertEqual([note["id"] for note in notes], ["obsidian-vault-image-outside"])
+        self.assertIn("Put the picture inside the vault", notes[0]["text"])
+        self.assertEqual(sum("outside-link.png" in line for line in done.stderr.splitlines()), 1, done.stderr)
+        self.assertFalse(any("outside-link.png" in warning["message"] for warning in result["warnings"]))
+        self.assertTrue(any("no picture of that name was found" in warning["message"]
+                            and "absent.png" in warning["message"] for warning in result["warnings"]))
 
     def test_file_default_reader_in_a_vault_keeps_pandoc_newlines(self):
         text = "First line\nSecond line\n"

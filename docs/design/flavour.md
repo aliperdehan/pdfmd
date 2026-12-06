@@ -1,5 +1,5 @@
 # Design: flavours and extra syntax (draft 1, public-safe body)
-True as of pdfmd 3.34.572 (2026-12-06; GFM search blocks in fresh containers).
+True as of pdfmd 3.34.576 (2026-12-06, direct image refusal diagnostics).
 True as of pdfmd 3.34.563 (2026-12-06, rst image roots from Pandoc defaults).
 True as of pdfmd 3.34.558 (2026-12-06; sharing linked-note scans).
 True as of pdfmd 3.34.555 (2026-12-06; named GFM HTML blocks).
@@ -138,8 +138,9 @@ Built, with the version that brought it:
   external note link without its fragment. The vault settings file and all image
   candidates must resolve inside the vault. `obsidian-vault-settings-outside`,
   `obsidian-attachment-folder-outside` and `obsidian-vault-image-outside`
-  explain refusals once per source. The usual flavour or eligible image
-  lookup continues after a refusal.
+  explain refusals. With `embed-search: none`, an outside path gets one
+  `obsidian-vault-image-outside` note per distinct path and the missing-image
+  placeholder. The usual flavour or eligible image lookup continues after a refusal.
 - Single newline (3.32.27): `single-newline: hard|soft`; in a vault read from `.obsidian/app.json` `strictLineBreaks` (missing key = Obsidian's default = hard); `pdfmd` preset = soft (hard-wrapped sources). Built as Pandoc's `+hard_line_breaks`, not a text rewrite.
 - Block identifiers and visible inline tags (3.34.28), callout folds (`> [!note]-` / `+`) and custom callout types, nonstandard task checkboxes (`- [/]`, `- [-]`, `- [?]`, `- [!]`) (3.34.29): all behind the flavour-name gate.
   With a reader that lacks bracketed spans, block identifiers remain literal and

@@ -2309,7 +2309,9 @@ A repeated read of an admitted path uses the same file slot and checks its size 
 
 `obsidian-vault-settings-outside`, `obsidian-attachment-folder-outside` and
 `obsidian-vault-image-outside` identify paths that resolve outside the vault and
-explain how to keep the files inside it.
+explain how to keep the files inside it. With `embed-search: none`, a refused
+image leaves its missing-image placeholder and gets one containment note per
+distinct path.
 
 An explicit entry in `trusted-folders.txt` permits increases from files in that
 folder for its documents. Review the narrowest shared folder before trusting
