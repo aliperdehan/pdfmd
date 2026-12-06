@@ -46,7 +46,6 @@ lib/pdfmd_build/__init__.py	b209e8236ce6b7d3	emit("warning", None, f"WARN  {core
 lib/pdfmd_build/__init__.py	e0416115a3e51cc5	emit("note", None, f"NOTE  calc: {core.display_path(export_target)} is not written for a part built alone with no names from the parts "
 lib/pdfmd_build/__init__.py	f50d25d142da5d93	emit("warning", None, f"WARN  calc: could not write {core.display_path(export_target)} ({error})", file=sys.stderr)
 lib/pdfmd_build/__init__.py	ff4a792304ee9e40	emit("warning", None, f"WARN  {md_path}: pdfmd-options.citation-engine: {citation_engine} needs a "
-lib/pdfmd_build/results.py	c2824493a29136f5	emit("warning", None, f"WARN  {core.display_path(md_path)}: {core.display_path(output)} is {size_text(size)}, over the {limit:g} MB output budget "
 lib/pdfmd_buildinfo/build.py	63d6b2b58e599568	emit("error", None, f"      full record: {core.under_home(where)}", file=sys.stderr, counted=False)
 lib/pdfmd_buildinfo/build.py	7df04a9b7f0646e1	emit("error", None, "ERROR  --last-build needs the pdfmd_buildinfo package (a full install of pdfmd-cli).", file=sys.stderr)
 lib/pdfmd_buildinfo/build.py	e7a8fde34aa0cbfa	emit("warning", None, f"WARN  {core.display_path(md_path)}: {problem}; using auto", file=sys.stderr)

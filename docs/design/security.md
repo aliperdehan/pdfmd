@@ -1,4 +1,5 @@
 # Design: trust and security (draft 1, public-safe body)
+True as of pdfmd 3.34.590 (2026-12-07, output budget ID and absolute rst image probes).
 True as of pdfmd 3.34.589 (2026-12-07, backup pruning note).
 True as of pdfmd 3.34.588 (2026-12-07, size budgets and absolute rst images).
 True as of pdfmd 3.34.587 (2026-12-07, smallest global backup retention).
@@ -133,7 +134,8 @@ Project bundle collection checks where file links resolve before reading them.
 Its graphic check covers extensionless, starred and space-separated LaTeX
 references surfaced by the generic scan. Graphics must resolve inside the
 document folder. Markdown code examples contribute no references.
-The size budgets use the smallest enabled global value by default. Build budget
+The size budgets use the smallest enabled global value by default.
+An oversized output emits the warning `output-large`. Build budget
 scans apply the document-folder containment check to Markdown reference
 definitions before probing for existence or size. A skipped target emits
 `budget-image-path-refused` and the writer keeps the source reference.

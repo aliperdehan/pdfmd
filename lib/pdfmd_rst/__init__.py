@@ -108,6 +108,8 @@ def _image_policy(document, metadata, mode):
                 try:
                     target = (root / path).resolve()
                     inside = any(target.is_relative_to(allowed_root) for allowed_root in known_roots)
+                    if path.is_absolute() and not inside:
+                        return "outside"
                     if target.is_file():
                         return "allowed" if inside else "outside"
                     contained |= inside

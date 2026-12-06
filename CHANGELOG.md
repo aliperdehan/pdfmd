@@ -1,5 +1,14 @@
 # Changelog — pdfmd.py
 
+## v3.34.590 — 2026-12-07
+
+Pre-edit state: commit `d330fdb1`. Give the output size warning the ID `output-large`
+so it can be muted and identified in build records. Resolve and check absolute rst
+image targets against verified resource folders before probing for a regular file.
+The regressions previously returned a null warning ID and probed the outside symlink
+target. Both pass with Pandoc 3.1.3 and 3.13, including the existing in-root image
+probe with skipped defaults.
+
 ## v3.34.589 — 2026-12-07
 
 Pre-edit state: commit `af7a4314`. A smaller global backup retention count could

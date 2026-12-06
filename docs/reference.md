@@ -1870,7 +1870,8 @@ containment. For a missing image, any contained
 candidate allows the normal missing-image check. Targets outside the resource
 folders stay literal, as do remote targets during figure checks. The refusal
 names `--resource-path=DIR` and suggests a local copy for a remote image.
-An existing image outside the resource roots produces a
+An existing relative image or any absolute target resolving outside the
+resource roots produces a
 `rst-image-outside-resources` note.
 The image pre-check reads local defaults within the document folder, the writer's
 working folder or a Pandoc data folder selected through the usual user data
@@ -1879,7 +1880,8 @@ folder. A file outside those roots produces a `rst-defaults-outside` note.
 The `rst-defaults-max-files` and `rst-defaults-max-bytes` settings bound the
 pre-check to 64 files and 8,388,608 bytes (8 MiB) per file by default. If a skipped file could take precedence over the first verified
 image, the directive stays literal. Absolute targets can still use the
-verified resource roots. A later `--resource-path=DIR` can supply
+verified resource roots, with containment checked before testing whether the
+target is a file. A later `--resource-path=DIR` can supply
 the image directly. Pandoc still loads its own defaults for the build.
 
 A bare `.. comment` drops its
@@ -2718,7 +2720,8 @@ attribute of the block; `--no-auto smiles` leaves the blocks as code. Chemfig an
 slides, book, and your own in the config folder's templates/); nothing that exists is overwritten.
 
 Size budgets (v3.26.18): `--max-asset-mb` / `--max-output-mb` (or `pdfmd-options: {max-asset-mb, max-output-mb}`) make a
-build warn about an image, or an output, over the budget; `--check` lists the images (asset-large). Off unless set.
+build warn about an image (`asset-large`) or output (`output-large`) over the budget.
+`--check` lists the images. Both budgets are off unless set.
 The smallest enabled global value applies to each budget by default. In builds, the
 containment check covers Markdown reference definitions. The budget scan checks them
 against the document folder before probing their files. Outside targets are reported and skipped

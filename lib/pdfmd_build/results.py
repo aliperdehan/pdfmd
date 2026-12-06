@@ -339,7 +339,7 @@ def check_output_budget(output: Path | None, sources: list[Path], md_path: Path,
     biggest = sorted(images.items(), key=lambda item: -item[1])[:3]
     behind = ("; the largest images: " + ", ".join(f"{core.display_path(path)} {size_text(value)}" for path, value in biggest)) \
         if biggest and biggest[0][1] > 1048576 else ""
-    emit("warning", None, f"WARN  {core.display_path(md_path)}: {core.display_path(output)} is {size_text(size)}, over the {limit:g} MB output budget "
+    emit("warning", "output-large", f"WARN  {core.display_path(md_path)}: {core.display_path(output)} is {size_text(size)}, over the {limit:g} MB output budget "
           f"(--max-output-mb, pdfmd-options.max-output-mb){behind}"
           + (core.load_package("pdfmd_shrink").budget_hint(md_path, metadata_files) if output.suffix.lower() == ".pdf" else ""), file=sys.stderr, source=md_path)
 

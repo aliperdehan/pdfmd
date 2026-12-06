@@ -326,6 +326,46 @@ class RstSyntax(unittest.TestCase):
                         self.assertIn("--resource-path=DIR", errors.getvalue())
 
 
+    def test_absolute_image_outside_verified_roots_is_not_probed(self):
+        import contextlib
+        import io
+
+        from pdfmd_config.limits import scope
+        from pdfmd_rst import convert, image_resources
+
+        with tempfile.TemporaryDirectory() as scratch:
+            root = Path(scratch).resolve()
+            project = root / "project"
+            project.mkdir()
+            document = project / "doc.md"
+            defaults = project / "settings.yaml"
+            defaults.write_text("resource-path: ['.']\n", encoding="utf-8")
+            outside = root / "outside.png"
+            outside.write_bytes(pixel())
+            alias = project / "logo.png"
+            try:
+                alias.symlink_to(outside)
+            except (OSError, NotImplementedError) as error:
+                self.skipTest(f"symlinks unavailable: {error}")
+            text = f".. image:: {alias.as_posix()}\n"
+            document.write_text(text, encoding="utf-8")
+            is_file = Path.is_file
+            probes = []
+
+            def watch(path):
+                if path in (alias, outside):
+                    probes.append(path)
+                return is_file(path)
+
+            with scope(), image_resources(document, (), ["--defaults", str(defaults)], None), \
+                    patch.object(pdfmd, "READ_CAP_CLI", {"rst-defaults-max-bytes": 1}), \
+                    patch.object(Path, "is_file", watch), contextlib.redirect_stderr(io.StringIO()) as errors:
+                self.assertEqual(convert(text, path=document, document=document), text)
+            self.assertIn("optional read exceeds", errors.getvalue())
+            self.assertIn("rst image target refused", errors.getvalue())
+            self.assertEqual(probes, [])
+
+
 def pixel(colour=b"\xff\x00\x00"):
     def chunk(tag, content):
         return (struct.pack(">I", len(content)) + tag + content

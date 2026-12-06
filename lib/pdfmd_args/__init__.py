@@ -399,7 +399,7 @@ def build_parser() -> argparse.ArgumentParser:
                              "starts, --check reports it (asset-large). Also `pdfmd-options: {max-asset-mb: 5}`; 0 turns "
                              "a document's budget off on the CLI. The smallest enabled global value applies by default")
     parser.add_argument("--max-output-mb", type=core.deferred("pdfmd_config.limits", "cli_budget"), metavar="MB",
-                        help="a size budget for the file that is made: the build warns when it is over, and names the "
+                        help="a size budget for the file that is made: the build warns when it is over (output-large), and names the "
                              "largest images behind it. Also `pdfmd-options: {max-output-mb: 20}`; 0 turns it off on the CLI. "
                              "The smallest enabled global value applies by default")
     parser.add_argument("--stop-at", choices=STOP_STAGES, default=None, metavar="STAGE",

@@ -1,4 +1,5 @@
 # Design: output routes, engines and pictures (draft 1, public-safe body)
+True as of pdfmd 3.34.590 (2026-12-07, output budget ID and absolute rst image probes).
 True as of pdfmd 3.34.588 (2026-12-07, size budgets and absolute rst images).
 True as of pdfmd 3.34.586 (2026-12-07, bounded Eisvogel preflight).
 True as of pdfmd 3.34.585 (2026-12-07, Pandoc defaults suffix note).
@@ -68,6 +69,10 @@ History: notes entries 3ac-3bg (3.28-3.29 releases), D15/D25/D27 (Typst parity, 
   An explicit target list for an existing PDF still goes through standalone
   export when normalisation leaves one target. An unchanged PDF-only export
   reports `crop-already-pdf` as an error.
+
+The rst image pre-check resolves an absolute target into the verified resource
+folders before testing whether it is a file. The size-budget pass reports an
+oversized output as `output-large`.
 
 ## 2. Engine chain and fallback [exists; behaviour: docs/entries]
 - The default PDF engine follows the shared option layers: front matter, linked metadata, folder configuration, per-install configuration, global metadata, user configuration. Document and metadata layers still accept the legacy bare engine keys.

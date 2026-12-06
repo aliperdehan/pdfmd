@@ -555,14 +555,14 @@ with patch.object(pdfmd, 'picture_command', side_effect=AssertionError('reached 
         self.assertEqual(old.read_text(encoding="utf-8"), "earlier file")
 
     @unittest.skipUnless(PANDOC, "needs Pandoc")
-    def test_warning_id_and_unnamed_warning(self):
+    def test_asset_and_output_budget_warning_ids(self):
         self.write("image.png", "data")
         self.write("chapter.md", "![Caption](image.png)\n")
         result = self.record(self.run_pdfmd("chapter.md", "-o", "target.html", "--max-asset-mb", "0.000001",
                                             "--max-output-mb", "0.000001", "-qqq"))
         self.assertTrue(any(item["id"] == "asset-large" and item["source"] == str(self.folder / "chapter.md")
                             for item in result["warnings"]), result)
-        self.assertTrue(any(item["id"] is None and "output budget" in item["message"]
+        self.assertTrue(any(item["id"] == "output-large" and "--max-output-mb" in item["message"]
                             for item in result["warnings"]), result)
 
     @unittest.skipUnless(PANDOC, "needs Pandoc")
