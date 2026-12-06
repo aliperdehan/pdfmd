@@ -90,6 +90,61 @@ class Eisvogel(unittest.TestCase):
                 self.assertIn(r"\newpairofpagestyles{eisvogel-header-footer}",
                               (self.folder / "out.tex").read_text(encoding="utf-8"))
 
+    def test_mixed_engine_chain_with_local_eisvogel(self):
+        template = self.folder / "eisvogel.latex"
+        chapter = self.folder / "chapter.md"
+        chapter.write_text("Another chapter.\n", encoding="utf-8")
+        # Exercise the PDF routes and real Pandoc, with the final TeX engine
+        # replaced by a stand-in that leaves the rendered LaTeX for inspection.
+        launcher = '''
+import sys
+from pathlib import Path
+from unittest.mock import patch
+
+root, *options = sys.argv[1:]
+sys.path.insert(0, root)
+import pdfmd
+
+def run_engine(command, engine, output, run_pandoc, *args, **kwargs):
+    Path("engine.txt").write_text(engine, encoding="utf-8")
+    tex = output.with_suffix(".tex")
+    command = [str(tex) if arg == str(output) else arg for arg in command
+               if not arg.startswith(("--pdf-engine=", "--pdf-engine-opt="))]
+    done = run_pandoc([*command, "--to=latex"], tex)
+    if done.returncode == 0:
+        output.write_bytes(b"%PDF-1.4\\n")
+    return done
+
+which = pdfmd.which
+def find(name):
+    return sys.executable if name in {"tectonic", "xelatex"} else which(name)
+
+sys.argv = ["pdfmd", *options]
+build = pdfmd.load_package("pdfmd_build")
+with patch.object(pdfmd, "which", find), patch.object(build, "run_engine_command", run_engine):
+    pdfmd.main()
+'''
+        for report in ((), ("--report", chapter.name)):
+            for invalid in (False, True):
+                with self.subTest(report=bool(report), invalid=invalid):
+                    template.write_bytes(b"$body$\n\xff\n" if invalid else b"% Local Eisvogel\n$body$\n")
+                    self.source.write_text("---\npdfmd-options: {report-build: patch}\n---\n\nProse.\n",
+                                           encoding="utf-8")
+                    done = subprocess.run(
+                        [sys.executable, "-c", launcher, str(ROOT), self.source.name, *report, "--template=eisvogel",
+                         "-e", "tectonic,xelatex", "-o", "out.pdf", "--no-backup", "--no-stamp", "--json"],
+                        cwd=self.folder, capture_output=True, encoding="utf-8", timeout=120,
+                    )
+                    self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+                    self.assertEqual((self.folder / "engine.txt").read_text(encoding="utf-8"),
+                                     "xelatex" if invalid else "tectonic")
+                    tex = (self.folder / "out.tex").read_text(encoding="utf-8")
+                    if invalid:
+                        self.assertIn("eisvogel-local-unreadable", done.stdout)
+                        self.assertIn(r"\newpairofpagestyles{eisvogel-header-footer}", tex)
+                    else:
+                        self.assertIn("% Local Eisvogel", tex)
+
     def test_a_project_symlink_named_eisvogel_is_refused(self):
         project = self.folder / "project"
         project.mkdir()

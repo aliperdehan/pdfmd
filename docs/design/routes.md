@@ -1,4 +1,5 @@
 # Design: output routes, engines and pictures (draft 1, public-safe body)
+True as of pdfmd 3.34.571 (2026-12-06; Eisvogel engine fallback).
 True as of pdfmd 3.34.569 (2026-12-06; part-relative picture restores).
 True as of pdfmd 3.34.564 (2026-12-06, Office profile recovery selectors).
 True as of pdfmd 3.34.538 (2026-12-05, Office profile validation).
@@ -23,6 +24,8 @@ Marks: [exists] found in the checkout by that script; [docs] documented (README,
 History: notes entries 3ac-3bg (3.28-3.29 releases), D15/D25/D27 (Typst parity, engine fallback), D96 (line pitch), D101 (SVG chain), 3bs/3bt/3bu/3bv/3bn (Quarto, slides), 3dv (crop and pictures), 3dm (terminal images), 3en (diagram limit, slide notes), 3di (paper), 3do (HTML routing question), 3fj/3fk (speed), the memory notes "Stage 6: Calibre plan" and "CSS scope + router designs" (history).
 
 ## 1. Current truth (one screen)
+- An unreadable local Eisvogel lets a chain starting with Tectonic use the bundled
+  template through a later compatible LaTeX engine.
 - Office profiles selected by projects, including package defaults and discovery,
   use the tool-paths permission. Refusals use the default profile and print one
   retry hint per command, retaining the original flags. Blank package settings

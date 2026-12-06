@@ -1,5 +1,16 @@
 # Changelog — pdfmd.py
 
+## v3.34.571 — 2026-12-06
+
+Pre-edit state: commit `7967b783`. [kits] With `tectonic,xelatex`, an unreadable
+local Eisvogel deferred the bundled-template decision until Tectonic rejected the
+bundle. When the first LaTeX engine cannot use the bundle and a later one can,
+check the local candidate after the link policy and keep the compatible engines
+if the read fails. The selected writer still reports `eisvogel-local-unreadable`.
+The single-document and report patch routes failed before the fix and now select
+XeLaTeX. A readable file still selects Tectonic. The regression uses real Pandoc
+and replaces final TeX compilation with a stand-in.
+
 ## v3.34.570 — 2026-12-06
 
 Pre-edit state: commit `f5b0f200`. [kits] The template link check reread a shared

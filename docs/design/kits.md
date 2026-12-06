@@ -1,4 +1,5 @@
 # Design: kits, templates and themes (draft 1, public-safe body)
+True as of pdfmd 3.34.571 (2026-12-06; Eisvogel engine fallback).
 True as of pdfmd 3.34.570 (2026-12-06; shared template partials).
 True as of pdfmd 3.34.553 (2026-12-06; package-key discovery shortcut).
 True as of pdfmd 3.34.552 (2026-12-06; unreadable local Eisvogel).
@@ -52,7 +53,8 @@ it after the configured engine or converter choices for its outputs. See
   A project candidate named `eisvogel` passes the template-link policy before pdfmd opens it.
   `--template eisvogel` and `pdfmd-options.template` give readable local paths precedence.
   An unreadable or non-UTF-8 local Eisvogel falls back to the bundle for LaTeX
-  with `eisvogel-local-unreadable`.
+  with `eisvogel-local-unreadable`. A chain starting with Tectonic can use
+  the bundle through a later compatible engine.
   The bundled name precedes an installed name and selects the LaTeX writer, with PDF
   engines restricted to pdflatex, xelatex and lualatex. `--install eisvogel` and the
   marketplace route for newer versions remain open.

@@ -165,18 +165,26 @@ def bundled_template_options(document: Path, metadata: list[Path], target: str, 
     def check(path):
         return template_path_allowed(document, path, explicit=True)
 
+    writer = pdf_writer(engines[0], presentation) if target == "pdf" and engines else target
     if explicit is None:
-        if template_candidate_file(document.parent / "eisvogel", check):
-            return engines, options
+        candidate = document.parent / "eisvogel"
+        local = candidate if template_candidate_file(candidate, check) else None
     else:
-        writer = pdf_writer(engines[0], presentation) if target == "pdf" and engines else target
         extensions = template_extensions(writer) or (writer,)
         try:
-            if local_template_path(explicit, cwd, options, "." + extensions[0], check_path=check):
-                return engines, options
+            local = local_template_path(explicit, cwd, options, "." + extensions[0], check_path=check)
         except (OSError, ValueError):
-            pass
+            local = None
     supported = [engine for engine in engines if engine in EISVOGEL_ENGINES]
+    if local is not None:
+        if target == "pdf" and writer == "latex" and supported and engines[0] != supported[0]:
+            # Both writers look up the same local file. Give a compatible
+            # engine the attempt so the unreadable-file fallback can run.
+            try:
+                local.read_text(encoding="utf-8")
+            except (OSError, UnicodeError):
+                return supported, options
+        return engines, options
     if target == "pdf" and not presentation and supported:
         engines = supported
     elif target != "latex":
