@@ -49,7 +49,10 @@ def restored_image_paths(name: str, content: "str | bytes", renamed: dict[str, s
     """A restored file's content with the image paths in ``renamed`` updated: Markdown text, and the .tex a bundle stored."""
     lower = name.lower()
     if isinstance(content, str) and lower.endswith((".md", ".markdown")):
-        return rewrite_image_paths(content, renamed)
+        # The rename map is relative to the manifest base, before the restore chain is applied.
+        base = posixpath.join(*RESTORE_CHAIN) if RESTORE_CHAIN else "."
+        folder = posixpath.relpath(PurePosixPath(name).parent, base)
+        return rewrite_image_paths(content, renamed, folder)
     if isinstance(content, bytes) and lower.endswith(".tex"):
         try:
             folder = str(PurePosixPath(name).parent) if "/" in name else ""

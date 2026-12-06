@@ -1176,6 +1176,27 @@ class PicturesFromThePdf(unittest.TestCase):
         self.assertIn('[label]: <logo.pdf> "An image"', restored)
         self.assertIn("[unused]: unused.svg", restored)
 
+    def test_restore_rewrites_a_part_relative_image_definition(self):
+        document = self.root / "report.md"
+        document.write_text("---\npdfmd-options: {parts: auto, bundle: false}\n---\n", encoding="utf-8")
+        part = self.root / "parts" / "chapter.md"
+        part.parent.mkdir()
+        part.write_bytes(
+            b'# Chapter\r\n\r\n> > ![Logo][mark]\r\n\r\n[mark]: <logo.svg> "The logo"\r\n')
+        part.with_name("logo.svg").write_text('<svg width="100" height="60"></svg>', encoding="utf-8")
+        pdf = self.pdf_with("report.pdf", [
+            {"kind": "form", "bbox": [0, 0, 75, 45], "data": b"0 0 1 rg 0 0 75 45 re f"}])
+        with contextlib.redirect_stdout(io.StringIO()):
+            pdfmd.attach_source_after_success(document, pdf, [part], [], [], None, False)
+        manifest = json.loads(pdfmd.read_pdf_attachments(pdf)[pdfmd.ATTACH_MANIFEST])
+        self.assertEqual([picture["path"] for picture in manifest["images"]], ["parts/logo.svg"])
+        out = self.root / "out"
+        with contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(pdfmd.restore_from_pdf(pdf, out), 0)
+        self.assertTrue((out / "parts" / "logo.pdf").is_file())
+        self.assertIn('[mark]: <logo.pdf> "The logo"',
+                      (out / "parts" / "chapter.md").read_text(encoding="utf-8"))
+
     def test_restore_recovers_an_image_and_redirects_the_private_record(self):
         pixels = bytes(range(12))
         image = self.root / "pic.png"

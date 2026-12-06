@@ -977,6 +977,8 @@ There is no budget unless one is set. With one, a build says which image is over
 (`WARN  report.md: figs/scan.png is 14.2 MB, over the 5 MB asset budget`) and, when the file made is over the output
 budget, names it and the three largest images behind it. They are `WARN` lines, so `--strict` fails them. `--max-asset-mb 0`
 switches a document's budget off for one run.
+Build budget scans check the sizes of reference-style images that resolve inside
+the document folder and report when they skip an outside target.
 
 ### Smaller PDFs, losslessly: `shrink`
 

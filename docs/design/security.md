@@ -1,4 +1,5 @@
 # Design: trust and security (draft 1, public-safe body)
+True as of pdfmd 3.34.569 (2026-12-06; reference-image budget checks).
 True as of pdfmd 3.34.564 (2026-12-06, Office profile recovery selectors).
 True as of pdfmd 3.34.556 (2026-12-06; reference-style attachment images).
 True as of pdfmd 3.34.551 (2026-12-06; iterative template link preflight).
@@ -120,6 +121,9 @@ Project bundle collection checks where file links resolve before reading them.
 Its graphic check covers extensionless, starred and space-separated LaTeX
 references surfaced by the generic scan. Graphics must resolve inside the
 document folder. Markdown code examples contribute no references.
+Build budget scans resolve reference-style image targets inside the document
+folder before probing for existence or size. A skipped target emits
+`budget-image-path-refused` and the writer keeps the source reference.
 
 The table measurement reader checks the same confined regular-file rule in
 Python and in the Lua filter's readback. Invalid entries fall back to character

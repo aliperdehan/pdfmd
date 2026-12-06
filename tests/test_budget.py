@@ -9,6 +9,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 import struct
 import zlib
@@ -27,6 +28,7 @@ os.environ["APPDATA"] = os.environ["XDG_CONFIG_HOME"]
 import pdfmd  # noqa: E402
 from test_document_limits import LimitProject  # noqa: E402
 from pandoc_support import PANDOC_VERSION, needs_pandoc  # noqa: E402
+from env_support import can_symlink  # noqa: E402
 
 PANDOC_OK = PANDOC_VERSION >= (3, 1, 3)
 
@@ -58,6 +60,50 @@ class Resolution(unittest.TestCase):
         self.assertEqual(pdfmd.resolve_budget(document, []), (2.0, 0.5))
         os.environ["PDFMD_MAX_ASSET_MB"] = "0"                           # 0 on the command line: off, whatever the document says
         self.assertEqual(pdfmd.resolve_budget(document, []), (None, 0.5))
+
+    def test_budget_scans_confine_reference_images_before_probing(self):
+        from pdfmd_config.limits import scope
+
+        project = self.directory / "project"
+        parts = project / "parts"
+        parts.mkdir(parents=True)
+        document = project / "doc.md"
+        document.write_text("# Report\n", encoding="utf-8")
+        part = parts / "chapter.md"
+        outside = self.directory / "outside.png"
+        inside = project / "inside.png"
+        output = project / "doc.html"
+        for target in (outside, inside, output):
+            target.write_bytes(b"\0" * (2 * 1048576))
+        text = b"> > ![outside][a] ![inside][b]\r\n\r\n[a]: ../../outside.png\r\n[b]: ../inside.png\r\n"
+        excluded = {outside}
+        if can_symlink():
+            link = parts / "link.png"
+            link.symlink_to(outside)
+            excluded.add(link)
+            text += b"\r\n![link][c]\r\n\r\n[c]: link.png\r\n"
+        part.write_bytes(text)
+        stat = Path.stat
+        for check, arguments in ((pdfmd.check_asset_budget, ([part], document, [])),
+                                 (pdfmd.check_output_budget, (output, [part], document, []))):
+            with self.subTest(check=check.__name__):
+                probed = []
+
+                def watch(path, *args, **kwargs):
+                    normal = Path(os.path.abspath(path))
+                    if normal == inside or normal in excluded:
+                        probed.append(normal)
+                    return stat(path, *args, **kwargs)
+
+                with scope(), mock.patch.dict(os.environ, {"PDFMD_MAX_ASSET_MB": "1", "PDFMD_MAX_OUTPUT_MB": "1"}), \
+                        mock.patch.object(Path, "stat", watch), mock.patch("sys.stderr") as stderr:
+                    check(*arguments)
+                self.assertIn(inside, probed)
+                self.assertTrue(excluded.isdisjoint(probed), probed)
+                notes = str(stderr.write.call_args_list)
+                self.assertIn("Point its definition at a file inside the document folder", notes)
+                self.assertIn("inside.png is 2.0 MB" if check == pdfmd.check_asset_budget
+                              else "largest images:", notes)
 
 
 class CommandLine(unittest.TestCase):

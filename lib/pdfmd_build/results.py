@@ -159,24 +159,48 @@ def size_text(size: int) -> str:
     return f"{size / 1048576:.1f} MB"
 
 
+def budget_images(sources: list[Path], document: Path) -> Iterator[Path]:
+    """Find budget candidates without probing reference definitions outside the document folder."""
+    from pdfmd_config.limits import _first_report
+
+    root = Path(os.path.realpath(document.parent))
+
+    def allow_reference(path: Path) -> bool:
+        try:
+            resolved = Path(os.path.realpath(path))
+            if resolved.is_relative_to(root):
+                return True
+        except (OSError, RuntimeError, ValueError):
+            pass
+        if _first_report(document, "budget-image", os.path.abspath(path)):
+            emit("note", "budget-image-path-refused",
+                 f"NOTE  {core.display_path(document)}: skipped the budget check for reference image "
+                 f"{path.name!r}. Point its definition at a file inside the document folder to check its size.",
+                 file=sys.stderr, source=document)
+        return False
+
+    for source in sources:
+        yield from core.referenced_images(core.read_text_best_effort(source), source.parent,
+                                          allow_reference=allow_reference)
+
+
 def check_asset_budget(sources: list[Path], md_path: Path, metadata_files: list[Path]) -> None:
     """WARN for each image the sources point at that is over the asset budget (before the build)."""
     limit, _ = resolve_budget(md_path, metadata_files)
     if limit is None or core.BUILD.get("scanning"):          # the label scan builds the same document again: say it once
         return
     seen: set[Path] = set()
-    for source in sources:
-        for image in core.referenced_images(core.read_text_best_effort(source), source.parent):
-            if image in seen:
-                continue
-            seen.add(image)
-            try:
-                size = image.stat().st_size
-            except OSError:
-                continue
-            if size > limit * 1048576:
-                emit("warning", "asset-large", f"WARN  {core.display_path(md_path)}: {core.display_path(image)} is {size_text(size)}, over the "
-                      f"{limit:g} MB asset budget (--max-asset-mb, pdfmd-options.max-asset-mb)", file=sys.stderr, source=md_path)
+    for image in budget_images(sources, md_path):
+        if image in seen:
+            continue
+        seen.add(image)
+        try:
+            size = image.stat().st_size
+        except OSError:
+            continue
+        if size > limit * 1048576:
+            emit("warning", "asset-large", f"WARN  {core.display_path(md_path)}: {core.display_path(image)} is {size_text(size)}, over the "
+                  f"{limit:g} MB asset budget (--max-asset-mb, pdfmd-options.max-asset-mb)", file=sys.stderr, source=md_path)
 
 
 NONMATH_DOLLAR_RE = re.compile(r"(?<![\\$])\$(?=[^\s$])([^$]*?)(?<=\S)\$(?=\d)(\d+(?:[.,]\d+)?)")
@@ -306,12 +330,11 @@ def check_output_budget(output: Path | None, sources: list[Path], md_path: Path,
     if size <= limit * 1048576:
         return
     images = {}
-    for source in sources:
-        for image in core.referenced_images(core.read_text_best_effort(source), source.parent):
-            try:
-                images[image] = image.stat().st_size
-            except OSError:
-                pass
+    for image in budget_images(sources, md_path):
+        try:
+            images[image] = image.stat().st_size
+        except OSError:
+            pass
     biggest = sorted(images.items(), key=lambda item: -item[1])[:3]
     behind = ("; the largest images: " + ", ".join(f"{core.display_path(path)} {size_text(value)}" for path, value in biggest)) \
         if biggest and biggest[0][1] > 1048576 else ""

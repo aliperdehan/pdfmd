@@ -1,5 +1,16 @@
 # Changelog — pdfmd.py
 
+## v3.34.569 — 2026-12-06
+
+Pre-edit state: commit `e73fc2a7`. A part-relative image definition kept its old
+extension when a picture was recovered under a different name. Look up renamed
+pictures relative to the restored part, retaining the document-relative
+lookup. Asset and output budget scans now confine reference-image targets
+before looking up their sizes and report a skipped target. A PDF round trip
+covers a quoted CRLF reference, which both Pandocs read as an image. Budget
+tests cover parent traversal, a link outside the project, and a reference from
+a part to a file inside the project.
+
 ## v3.34.568 — 2026-12-06
 
 Pre-edit state: commit `a21d1f49`. [tables] Table extraction's Pandoc verification

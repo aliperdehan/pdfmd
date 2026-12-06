@@ -1229,6 +1229,8 @@ holds the pictures and --restore takes them out of it, those only an \input'ed
 --no-bundle keeps the source alone; `true` adds the image files; a Markdown output
 (--keep-source) is not given the default. --restore and --unpack count what they
 write by folder, and --verbose lists each file (--restore --list always does).
+When a picture comes back under a new name, restore updates the Markdown image
+destination, including definitions that are relative to a restored part.
 
 (v3.28.16) A build's decisions are three lines: FOUND (the metadata, preamble, filter and
 parts picked up), DEFAULTS (the global metadata, margin, fonts and packages applied because
@@ -2687,6 +2689,9 @@ slides, book, and your own in the config folder's templates/); nothing that exis
 
 Size budgets (v3.26.18): `--max-asset-mb` / `--max-output-mb` (or `pdfmd-options: {max-asset-mb, max-output-mb}`) make a
 build warn about an image, or an output, over the budget; `--check` lists the images (asset-large). Off unless set.
+In builds, reference-style image definitions are checked against the document folder
+before the budget scan probes their files. Outside targets are reported and skipped
+by the scan. The writer still receives the original image reference.
 
 Where it lives (v3.23.12): `cache: {location: global | document}`, --cache-location,
 the config file's `options:`. global (default) is ~/.cache/pdfmd; each folder

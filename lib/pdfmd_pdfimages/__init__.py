@@ -305,7 +305,7 @@ def rewrite_tex_image_paths(text: str, renamed: dict[str, str], folder: str = ""
     return core.GRAPHIC_RE.sub(swap, text)
 
 
-def rewrite_image_paths(text: str, renamed: dict[str, str]) -> str:
+def rewrite_image_paths(text: str, renamed: dict[str, str], folder: str = ".") -> str:
     """``text`` (Markdown) with the image paths in ``renamed`` pointing at their new names."""
     if not renamed:
         return text
@@ -313,21 +313,29 @@ def rewrite_image_paths(text: str, renamed: dict[str, str]) -> str:
     from pdfmd_base.markdown import image_reference_targets
     from pdfmd_check.lint import mask_code
 
+    def replacement(target):
+        target = urllib.parse.unquote(target.split("#")[0].split("?")[0])
+        relative = renamed.get(posixpath.normpath(posixpath.join(folder, target)))
+        if relative is not None and not posixpath.isabs(target):
+            return urllib.parse.quote(posixpath.relpath(relative, folder), safe="/")
+        original = renamed.get(target)
+        return urllib.parse.quote(original, safe="/") if original is not None else None
+
     if "![" in text and "]:" in text:
         visible, _ = mask_code(text, container_fences=True, container_indents=True)
         definitions = {(begin, end): target for _, begin, end, target in image_reference_targets(visible)}
         for (begin, end), target in sorted(definitions.items(), reverse=True):
-            new = renamed.get(urllib.parse.unquote(target.split("#")[0].split("?")[0]))
+            new = replacement(target)
             if new is not None:
-                text = text[:begin] + urllib.parse.quote(new, safe="/") + text[end:]
+                text = text[:begin] + new + text[end:]
 
     def swap(match: "re.Match[str]") -> str:
         group = 1 if match.group(1) else 2
         target = match.group(group)
-        new = renamed.get(urllib.parse.unquote(target.split("#")[0].split("?")[0]))
+        new = replacement(target)
         if new is None:
             return match.group(0)
         start = match.start(group) - match.start()
-        return match.group(0)[:start] + urllib.parse.quote(new, safe="/") + match.group(0)[start + len(target):]
+        return match.group(0)[:start] + new + match.group(0)[start + len(target):]
 
     return core.IMAGE_REF_RE.sub(swap, text)

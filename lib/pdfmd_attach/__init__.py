@@ -237,30 +237,33 @@ def reference_path(base: Path, name: str) -> Path | None:
         return None
 
 
-def referenced_images(text: str, base: Path, latex: bool = False) -> list[Path]:
+def referenced_images(text: str, base: Path, latex: bool = False, *, allow_reference=None) -> list[Path]:
     """Files the text points at as images (local, existing), in order: Markdown
     `![](...)` and `<img>`, and raw LaTeX `\\includegraphics{...}` (in a Markdown file's
     raw blocks, or in ``latex`` text such as a preamble)."""
     from pdfmd_tex.references import markdown_tex
 
     visible = core.strip_tex_comments(text) if latex else markdown_tex(text)
-    return _referenced_images(visible, base, latex)
+    return _referenced_images(visible, base, latex, allow_reference=allow_reference)
 
 
-def _referenced_images(visible: str, base: Path, latex: bool) -> list[Path]:
+def _referenced_images(visible: str, base: Path, latex: bool, *, allow_reference=None) -> list[Path]:
     from pdfmd_base.markdown import image_reference_targets
 
     found: list[Path] = []
     targets = []
     if not latex:
-        targets = [(match.start(), match.group(1) or match.group(2) or "")
+        targets = [(match.start(), match.group(1) or match.group(2) or "", False)
                    for match in core.IMAGE_REF_RE.finditer(visible)]
-        targets.extend((position, target) for position, _, _, target in image_reference_targets(visible))
-    for _, target in sorted(targets):
+        targets.extend((position, target, True) for position, _, _, target in image_reference_targets(visible))
+    for _, target, definition in sorted(targets):
         target = target.split("#")[0].split("?")[0]
         if not target or "://" in target or target.startswith(("data:", "mailto:")):
             continue
-        path = reference_path(base, urllib.parse.unquote(target))
+        target = urllib.parse.unquote(target)
+        if definition and allow_reference is not None and not allow_reference(base / target):
+            continue
+        path = reference_path(base, target)
         if path is not None and path not in found:
             found.append(path)
     for match in core.GRAPHIC_RE.finditer(visible):
