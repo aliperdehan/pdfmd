@@ -1,4 +1,5 @@
 # Design: trust and security (draft 1, public-safe body)
+True as of pdfmd 3.34.584 (2026-12-07, D242 rst defaults byte cap).
 True as of pdfmd 3.34.583 (2026-12-06, context-free attribution note compatibility).
 True as of pdfmd 3.34.582 (2026-12-06, retained YAML parser failures).
 True as of pdfmd 3.34.579 (2026-12-06, malformed retained metadata keeps the ceiling).
@@ -208,7 +209,7 @@ handles its defaults. The rst image pre-check reads regular defaults within
 the document or writer working folder, the ordinary Pandoc user data folder
 or a data folder explicitly selected on the command line. The agent profile
 restricts defaults to the invocation folder. The pre-check uses
-`rst-defaults-max-files` (64) and `rst-defaults-max-bytes` (1,048,576 per file)
+`rst-defaults-max-files` (64) and `rst-defaults-max-bytes` (8,388,608 bytes per file, 8 MiB)
 and emits notes for refusals. It does not invoke Pandoc to fetch defaults.
 When a skipped defaults file could shadow a local image, the directive stays
 literal. Obsidian's corresponding caps are in the

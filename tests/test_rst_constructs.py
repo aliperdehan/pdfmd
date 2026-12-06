@@ -570,6 +570,35 @@ class RstWriters(unittest.TestCase):
                              "--read-cap", f"rst-defaults-max-bytes={len(child)}")
         self.assertIn('<img src="pixel.png"', html)
 
+    def test_image_defaults_use_the_eight_mib_default_byte_cap(self):
+        import contextlib
+        import io
+
+        from pdfmd_config.limits import scope
+        from pdfmd_rst import convert, image_resources
+
+        assets = self.folder / "assets"
+        assets.mkdir()
+        (assets / "logo.png").write_bytes(pixel())
+        source = ".. image:: logo.png\n"
+        self.source.write_text(source, encoding="utf-8")
+        defaults = self.folder / "settings" / "large.yaml"
+        defaults.parent.mkdir()
+        options = ["--defaults", str(defaults)]
+        header = b"resource-path: ['${.}/../assets']\n"
+        for size in (2 * 1024 * 1024, 8 * 1024 * 1024 + 1):
+            with self.subTest(size=size), scope(), contextlib.redirect_stderr(io.StringIO()) as errors:
+                defaults.write_bytes(header + b" " * (size - len(header)))
+                with image_resources(self.source, (), options, None):
+                    lowered = convert(source, path=self.source, document=self.source)
+                if size <= 8 * 1024 * 1024:
+                    self.assertIn("![](<logo.png>)", lowered)
+                    self.assertNotIn("optional read exceeds", errors.getvalue())
+                else:
+                    self.assertEqual(lowered, source)
+                    self.assertEqual(errors.getvalue().count("optional read exceeds"), 1)
+                    self.assertIn("rst-defaults-max-bytes (8388608,", errors.getvalue())
+
     def test_reports_read_an_opted_in_later_chapter(self):
         second = self.folder / "second.md"
         second.write_text("---\nchapter: 2\npdfmd-options: {rst-constructs: true}\n---\n\n"

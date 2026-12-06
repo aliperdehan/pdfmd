@@ -1,5 +1,14 @@
 # Changelog — pdfmd.py
 
+## v3.34.584 — 2026-12-07
+
+Pre-edit state: commit `ff3b2c49`. D242 raises the rst image pre-check's default
+Pandoc defaults byte cap from 1 MiB to 8 MiB per file. A valid 2 MiB defaults
+file can again supply an image directory. Files just above 8 MiB leave an image
+that needs their resource path literal and report `auxiliary-read-limit`. The
+64-file default still applies. The regression checks both sizes through the rst image
+pre-check. The help, setup row and settings reference give the new default.
+
 ## v3.34.583 — 2026-12-06
 
 Pre-edit state: commit `af9a5909`. Defaults attribution without a document stopped

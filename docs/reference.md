@@ -1874,7 +1874,7 @@ working folder or a Pandoc data folder selected through the usual user data
 location or a `--data-dir` argument. The agent profile uses its invocation
 folder. A file outside those roots produces a `rst-defaults-outside` note.
 The `rst-defaults-max-files` and `rst-defaults-max-bytes` settings bound the
-pre-check. If a skipped file could take precedence over the first verified
+pre-check to 64 files and 8,388,608 bytes (8 MiB) per file by default. If a skipped file could take precedence over the first verified
 image, the directive stays literal. A later `--resource-path=DIR` can supply
 the image directly. Pandoc still loads its own defaults for the build.
 

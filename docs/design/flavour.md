@@ -1,4 +1,5 @@
 # Design: flavours and extra syntax (draft 1, public-safe body)
+True as of pdfmd 3.34.584 (2026-12-07, D242 rst defaults byte cap).
 True as of pdfmd 3.34.577 (2026-12-06, bounded rst defaults reads).
 True as of pdfmd 3.34.576 (2026-12-06, direct image refusal diagnostics).
 True as of pdfmd 3.34.563 (2026-12-06, rst image roots from Pandoc defaults).
@@ -188,7 +189,8 @@ Decisions pending (question / options / recommendation / what it blocks):
    `--resource-path` flags and `--defaults` resource lists take precedence over
    earlier entries and automatic roots. Nested defaults see the data directory
    in effect before their containing file applies its own `data-dir`.
-   The defaults pre-check follows the [optional read limits](security.md).
+   The defaults pre-check follows the [optional read limits](security.md), with
+   defaults of 64 files and 8 MiB per file.
    The refusal names `--resource-path=DIR`.
    The first existing candidate in the writer's resource order determines containment.
    A missing image can proceed to the ordinary figure check when a candidate is contained.

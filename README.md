@@ -3328,7 +3328,8 @@ Use `--rst-constructs` or `pdfmd-options: {rst-constructs: true}` for selected
 reStructuredText directives and roles in Markdown, including `.. note::` callouts
 and `:math:` roles. Every flavour defaults to off. The native tier leaves the
 constructs literal. The image pre-check bounds its local reads of Pandoc defaults
-with `rst-defaults-max-files` and `rst-defaults-max-bytes`. See the
+to 64 files and 8 MiB per file by default. Set `rst-defaults-max-files` and
+`rst-defaults-max-bytes` to adjust those limits. See the
 [reference](docs/reference.md#restructuredtext-constructs-in-markdown).
 
 What the flavours read so far (the rest of Obsidian's syntax, and pdfmd's own, arrives piece by piece):

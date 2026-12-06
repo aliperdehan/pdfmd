@@ -39,7 +39,7 @@ _READ_DOCUMENT: ContextVar[tuple | None] = ContextVar("auxiliary_read_document",
 # Optional reads by pdfmd. The command line or existing folder trust can raise these caps.
 READ_CAPS = {
     "pandoc-defaults-attribution": (64, 1048576),
-    "rst-defaults": (64, 1048576),
+    "rst-defaults": (64, 8388608),
     "wikilink-heading": (64, 1048576),
     "obsidian-vault": (64, 1048576),
 }

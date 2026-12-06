@@ -1048,7 +1048,9 @@ def _settings(choice, text, no_auto_kinds, setup_ui_choices, on_off) -> list[Set
                "A successful build used a fallback engine or substituted a font. Off by default. "
                "Per run: --exit-degraded / --no-exit-degraded.", "Checks and limits"),
         *(text(f"options.{prefix}-max-{unit}", f"Maximum {unit} for {label}",
-               "A non-negative integer. The byte limit applies to each file. The lowest global value wins. "
+               "A non-negative integer. The byte limit applies to each file. "
+               + ("The default is 8 MiB per file. " if (prefix, unit) == ("rst-defaults", "bytes") else "")
+               + "The lowest global value wins. "
                "A trusted folder can raise its caps. Per run: --read-cap NAME=COUNT.",
                "Checks and limits", "config", "nonnegative")
           for prefix, label in READ_CAP_LABELS.items() for unit in READ_CAP_UNITS),
