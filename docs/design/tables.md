@@ -1,4 +1,5 @@
 # Design: tables (PILOT, third version)
+True as of pdfmd 3.34.575a (2026-12-06; caption label emphasis limits).
 True as of pdfmd 3.34.575 (2026-12-06; carrier scanning after HTML text elements).
 True as of pdfmd 3.34.568 (2026-12-06; LibreOffice time limit in extraction verification).
 True as of pdfmd 3.34.567 (2026-12-06, emphasised and literal ampersand caption labels).
@@ -221,7 +222,9 @@ even without an attribute line.
   `table-caption-colon-words` are listed in the reference. The caption filter consumes an adjacent single
   bold span and can take a short colon caption under GFM. Candidate detection follows list and quote
   prefixes (3.34.523). The scan considers both literal and entity-decoded spellings
-  and allows emphasis before the label. The filter decides from the AST.
+  and allows emphasis around the whole label word. The AST rule requires
+  a complete label word at the start, so emphasis splitting it across
+  inline nodes leaves the paragraph alone when a label is required.
   A fractional YAML count is truncated towards zero and reports `table-caption-colon-words-truncated`.
   `table-caption-words` and `table-caption-colon-words` are typographic settings with ordinary precedence,
   so a document or folder may raise them above the user's values (D228).

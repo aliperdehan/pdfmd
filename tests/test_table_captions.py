@@ -179,6 +179,17 @@ class Captions(unittest.TestCase):
                 self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
                 self.assertEqual(self.captions(tex), ["Results"])
 
+    def test_emphasis_must_keep_the_label_word_whole(self):
+        lines = ["__T*ab*le 1: Split word__", "", *TABLE.splitlines(), "", "Between.", "",
+                 "__*Table* 2: Whole word__", "", *TABLE.splitlines(), ""]
+        body = "\r\n".join("> > " + line for line in lines)
+        for reader in ("markdown", "gfm"):
+            with self.subTest(reader=reader):
+                done, tex = self.build(body, f"table-captions: on, reader: {reader}")
+                self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+                self.assertEqual(self.captions(tex), ["Whole word"])
+                self.assertIn(r"T\emph{ab}le 1: Split word", tex)
+
     def test_a_custom_label_with_a_literal_ampersand_still_opens_the_filter(self):
         body = f"**R&not 1: Literal ampersand**\n\n{TABLE}"
         for reader in ("markdown", "gfm"):

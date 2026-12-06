@@ -1,5 +1,13 @@
 # Changelog — pdfmd.py
 
+## v3.34.575a — 2026-12-06
+
+Pre-edit state: commit `64bc5b84`. [tables] Clarify the caption label rule.
+Both the Markdown and GFM readers split `T*ab*le` across AST nodes, and forcing
+the caption filter still leaves the paragraph alone. Emphasising the whole
+label works. The regression exercises both forms in one nested CRLF quote
+through the checkout. All 21 caption tests passed on Pandoc 3.13 and 3.1.3.
+
 ## v3.34.575 — 2026-12-06
 
 Pre-edit state: commit `cad22db8`. [tables] The raw HTML carrier scan treated
