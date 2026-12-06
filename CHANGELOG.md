@@ -1,5 +1,11 @@
 # Changelog — pdfmd.py
 
+## v3.34.593c — 2026-12-07
+
+Pre-edit state: commit `861b6b25`. Refresh the generated settings reference
+after adding the rst defaults summary regression. The setting now links to
+the new documentation test.
+
 ## v3.34.593b — 2026-12-07
 
 Pre-edit state: commit `3026a094`. The optional-read summary still gave every
