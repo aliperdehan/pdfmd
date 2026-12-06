@@ -61,6 +61,7 @@ Literal IDs in diagnostic calls and the Lua warning bridge.
 | `obsidian-vault-settings-outside` | [lib/pdfmd_obsidian/vault.py](../../lib/pdfmd_obsidian/vault.py) |
 | `odt-soffice-missing` | [lib/pdfmd_bridge/odt.py](../../lib/pdfmd_bridge/odt.py) |
 | `office-collect-missing` | [lib/pdfmd_office/build.py](../../lib/pdfmd_office/build.py) |
+| `office-kit-preamble-unsettled` | [lib/pdfmd_office/route.py](../../lib/pdfmd_office/route.py) |
 | `office-profile-refused` | [lib/pdfmd_office/build.py](../../lib/pdfmd_office/build.py) |
 | `office-profile-unusable` | [lib/pdfmd_office/build.py](../../lib/pdfmd_office/build.py) |
 | `office-profile-used` | [lib/pdfmd_office/build.py](../../lib/pdfmd_office/build.py) |

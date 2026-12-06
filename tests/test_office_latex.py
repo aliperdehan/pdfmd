@@ -394,7 +394,7 @@ class Profile(unittest.TestCase):
             kit = root / "kits" / "house"
             kit.mkdir(parents=True)
             (kit / ".kit").write_text(
-                "kit-format: 2\nkind: template\nname: house\npackage: house\n"
+                "kit-format: 2\nkind: template\nname: house\npackage: nulabreport\n"
                 "latex: ['\\newcommand{\\KitName}{House}']\n"
                 "modes:\n  course:\n    options: [x]\n"
                 "    latex: ['\\newcommand{\\KitCourse}{Chemistry}']\n", encoding="utf-8")
@@ -407,10 +407,12 @@ class Profile(unittest.TestCase):
                 '  return doc\n'
                 'end}\n', encoding="utf-8")
             preamble = root / "preamble.tex"
-            kit_lines = [r"\usepackage[x]{house}", r"\newcommand{\KitName}{House}",
+            kit_lines = [r"\usepackage[x]{nulabreport}", r"\newcommand{\KitName}{House}",
                          r"\newcommand{\KitCourse}{Chemistry}"]
             file_line = r"\newcommand{\LocalCourse}{Local}"
-            clash = r"\usepackage{house,xcolor}"
+            clash = r"\usepackage{nulabreport,xcolor}"
+            duplicate = r"\usepackage[x,draft]{nulabreport}"
+            large = file_line + "\n%" + "x" * 1024
             cases = (
                 ("kit only", True, "", [], kit_lines),
                 ("kit and file", True, file_line, [], [*kit_lines, file_line]),
@@ -418,6 +420,9 @@ class Profile(unittest.TestCase):
                 ("file only", False, file_line, [], [file_line]),
                 ("neither", False, "", [], []),
                 ("unsupported package line", True, clash, [], [clash]),
+                ("duplicate package", True, duplicate + "\n" + file_line, [],
+                 [duplicate, *kit_lines[1:], file_line]),
+                ("over the settlement cap", True, large, [], [*kit_lines, *large.splitlines()]),
             )
             build = [sys.executable, str(ROOT / "scripts/pdfmd"), "d.md", "-o", "d.docx",
                      "-V", f"pdfmd-office-profile={profile}", "--no-stamp", "--no-backup", "--rewrite"]
@@ -425,7 +430,7 @@ class Profile(unittest.TestCase):
                 with self.subTest(name=name):
                     choice = "  kit: house:course\n" if selected else ""
                     (root / "d.md").write_text(
-                        f"---\npdfmd-options:\n{choice}  office: {{labels: off}}\n---\n\nBody.\n",
+                        f"---\npdfmd-options:\n{choice}  header-max-kib: 1\n  office: {{labels: off}}\n---\n\nBody.\n",
                         encoding="utf-8")
                     if local:
                         preamble.write_text(local + "\n", encoding="utf-8")
@@ -438,6 +443,13 @@ class Profile(unittest.TestCase):
                     lines = [line for line in re.findall(r"<w:t[^>]*>PREAMBLE ([^<]*)</w:t>", xml)
                              if not line.startswith("% pdfmd: kit ")]
                     self.assertEqual(lines, expected)
+                    notice = "office-kit-preamble-unsettled"
+                    self.assertEqual(done.stderr.count(notice), int(local in (clash, large)), done.stderr)
+                    if local == clash:
+                        self.assertIn("could not build the kit preamble", done.stderr)
+                        self.assertIn("give it its own", done.stderr)
+                    elif local == large:
+                        self.assertIn("header-max-kib", done.stderr)
 
     def test_lua_load_validates_the_entire_profile(self):
         with tempfile.TemporaryDirectory() as directory:

@@ -297,7 +297,7 @@ def first_number(layers, name, default, parse):
 
 def resolve(document: Path, metadata, name: str, default, parse, *, rank=lambda value: value,
             cli=MISSING, include_metadata=True, value=option_value, extra=(), check_number=True, allow_raise=True,
-            layers=None, smallest_global=False, global_alternative=None):
+            layers=None, smallest_global=False, global_alternative=None, selected_source=None):
     """Apply the user ceiling, then any tighter project layers.
 
     A permitted request uses normal precedence. Unpermitted layers may only
@@ -306,6 +306,7 @@ def resolve(document: Path, metadata, name: str, default, parse, *, rank=lambda 
     A reader that checks and reports its own numeric failures may return MISSING.
     When requested, record the source of the tighter global value and the
     result the largest configured global value would allow.
+    A selected_source list receives the winning settings path, if any.
     """
     from . import ISOLATED, option_layers
 
@@ -329,13 +330,14 @@ def resolve(document: Path, metadata, name: str, default, parse, *, rank=lambda 
                 continue
             if candidate is not MISSING:
                 found = True
-                yield candidate, path
+                yield candidate, path or (core.config_path() if selected_source is not None else None)
         if first_error is not None and not found:
             raise first_error
 
     if layers is None:
         layers = option_layers(document, metadata, include_metadata=include_metadata)
     baseline = cli
+    baseline_path = None
     comparison = None
     if baseline is MISSING:
         candidates = global_values()
@@ -345,17 +347,21 @@ def resolve(document: Path, metadata, name: str, default, parse, *, rank=lambda 
                 comparison = max(candidates, key=lambda entry: rank(entry[0]), default=None)
             baseline, baseline_path = min(candidates, key=lambda entry: rank(entry[0]), default=(default, None))
         else:
-            baseline, _ = next(candidates, (default, None))
+            baseline, baseline_path = next(candidates, (default, None))
     requests = [*extra, *((path, given) for _, path, options, global_layer in layers if not global_layer
                          and (given := value(options, name)) is not MISSING)]
     projects = [(path, candidate) for path, given in requests
                 if (candidate := checked(path, given)) is not MISSING]
     if not projects:
+        if selected_source is not None:
+            selected_source.append(baseline_path)
         if comparison is not None and rank(comparison[0]) > rank(baseline):
             global_alternative[name] = (baseline_path, comparison[0])
         return baseline
     isolated = ISOLATED.get()
     if allow_raise and not isolated and granted(name):
+        if selected_source is not None:
+            selected_source.append(projects[0][0])
         return projects[0][1]
     roots = trusted_roots(document) if allow_raise and not isolated else []
     permitted, restricted = [], []
@@ -374,10 +380,12 @@ def resolve(document: Path, metadata, name: str, default, parse, *, rank=lambda 
              f"WARN  {core.display_path(raised_at)}: {name} cannot exceed the user limit ({baseline!s}); "
              "using the tighter limit. " + advice,
              file=sys.stderr, source=document)
-    restrictions = [candidate for _, candidate in restricted]
-    effective = min([*restrictions, limit], key=rank)
+    source = permitted[0][0] if permitted else baseline_path
+    effective_path, effective = min([*restricted, (source, limit)], key=lambda entry: rank(entry[1]))
+    if selected_source is not None:
+        selected_source.append(effective_path)
     if comparison is not None and not permitted:
-        larger = min([*restrictions, comparison[0]], key=rank)
+        larger = min([*(candidate for _, candidate in restricted), comparison[0]], key=rank)
         if rank(larger) > rank(effective):
             global_alternative[name] = (baseline_path, larger)
     return effective

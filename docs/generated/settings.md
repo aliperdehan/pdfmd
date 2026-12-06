@@ -442,7 +442,7 @@ Rows from `--setup` and keys from the `pdfmd-options` inventory.
 | `ghostscript-path` | `options.ghostscript-path` | `--help`, [README](../../README.md), [docs/reference.md](../../docs/reference.md), [install.md](../../docs/design/install.md), [`--setup`](settings.md), [test_tool_locations.py](../../tests/test_tool_locations.py) |
 | `global-metadata` | `options.global-metadata` | `--help`, [README](../../README.md), [`--setup`](settings.md), [test_document_limits.py](../../tests/test_document_limits.py) |
 | `header` | `options.header` | `--help`, [README](../../README.md), [docs/reference.md](../../docs/reference.md), [docs/recipes.md](../../docs/recipes.md), [agents.md](../../docs/design/agents.md), [`--setup`](settings.md), [test_ansi.py](../../tests/test_ansi.py) |
-| `header-max-kib` | `options.header-max-kib` | `--help`, [docs/reference.md](../../docs/reference.md), [security.md](../../docs/design/security.md), [`--setup`](settings.md), [test_header_filters.py](../../tests/test_header_filters.py) |
+| `header-max-kib` | `options.header-max-kib` | `--help`, [README](../../README.md), [docs/reference.md](../../docs/reference.md), [kits.md](../../docs/design/kits.md), [`--setup`](settings.md), [test_header_filters.py](../../tests/test_header_filters.py) |
 | `html.css` | `options.html.css` | [`--setup`](settings.md), [test_setup.py](../../tests/test_setup.py) |
 | `html.math` | `options.html.math` | [README](../../README.md), [`--setup`](settings.md) |
 | `html.self-contained` | `options.html.self-contained` | [`--setup`](settings.md) |

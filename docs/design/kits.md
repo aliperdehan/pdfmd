@@ -1,4 +1,5 @@
 # Design: kits, templates and themes (draft 1, public-safe body)
+True as of pdfmd 3.34.591 (2026-12-07, Office kit preamble settlement).
 True as of pdfmd 3.34.586 (2026-12-07, bounded Eisvogel preflight).
 True as of pdfmd 3.34.581 (2026-12-06, kit preambles for Office profiles).
 True as of pdfmd 3.34.571 (2026-12-06; Eisvogel engine fallback).
@@ -27,9 +28,11 @@ History: notes entries 3du (design and build log C1-C4), 3et (kits repository, T
 - Discovery by NORMALISED name (case folded; `-`, `_`, space, `.` ignored); two kits with one normalised name in the SAME location stop the build and list both; across locations the order decides. `--kits` lists; `--kits NAME-OR-PATH` shows and CHECKS one kit. `--no-auto kit` = no searching (a path and a registered `kits:` folder still count), `--no-auto kpsewhich` = no TeX tree.
 - Layers of defaults, lowest to highest: pdfmd defaults, config, preset, KIT defaults, folder metadata, document, command line (the folder tunes the kit, the document wins). A kit's inline metadata and mode metadata become metadata files between the global file and the folders'. Course-staff material never lives in a kit.
 - Package `latex-keys` read the same ordered metadata files as the build (including kit and inherited folder metadata), then the document, Pandoc defaults’ `metadata:` and `-M` in increasing priority. Values retain their LaTeX escapes.
-- Office profiles read the generated kit header from the same builder as LaTeX, before the original text of discovered
-  preamble files. `--no-auto preamble` leaves just the kit header. If header settlement fails, the Office route keeps
-  the discovered text.
+- Office profiles read the generated kit header from the same builder as LaTeX, followed by the settled
+  files. The kit wins mode conflicts, and compatible package options merge into its declaration.
+  `header-max-kib` limits each settlement input. Oversized files keep their original profile text.
+  If settlement fails, the Office route keeps the discovered text alone. Both cases emit
+  `office-kit-preamble-unsettled`. `--no-auto preamble` leaves just the kit header.
 - The PREAMBLE: the kit writes its lines first (`\usepackage[<mode options>]{pkg}`, `\input{…}`), then the user's text, which is scanned in the BUILD COPY only: the same line is dropped (KIT-SAME; the C3 build log of 3du says it shows under verbose output: not re-verified); extra options are merged into the kit's one line (KIT-MERGE, verbose); a contradiction (another mode's option) makes an auto-discovered file yield with a WARN (KIT-YIELD) and an explicit source (`header-includes:`, `-H`) STOP the build naming both sides; anything else (fonts, `\labsetup`, macros) follows with no message. Only whole-line `\usepackage[..]{..}` (options may span lines) and `\input{..}` are rewritten; a package line of an odd shape stops, naming the line, while a non-whole-line `\input` is left alone (3du C3 log; lib/pdfmd_kits/preamble.py). Message IDs are fixed so a later chatter ladder only changes the sink.
 - Carrying: `carry:` names files; a named FILE keeps its kit-relative path, a named FOLDER is carried flat beside the document (TeX looks there first). attach-source and bundle record the kit name/version/mode; a restored report gets no `kit:` selection of its own (the 3.31.38 log says the embedded source gets `kit: none` so nothing is inherited; not re-verified), everything the kit contributed is MATERIALISED (preamble in the source, defaults + Lua as embedded files), so a rebuild works without the kit. Verified pixel-identical with an empty config and TeX tree. The kit's Lua filter is not in `carry:` (the embedded one is what ran).
 - No `install.sh` needed: the kit folder goes on TEXINPUTS and BIBINPUTS (the kit folder plain, `carry:` folders recursive), the CSL resolved by path; plain `lualatex` runs outside pdfmd still need the installer. Tectonic ignores TEXINPUTS: kit folders reach it as `-Zsearch-path` (3.32.6; not recursive, so every subfolder holding files is listed).

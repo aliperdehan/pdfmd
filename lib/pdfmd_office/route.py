@@ -335,23 +335,9 @@ def office_reference(md_path: Path, metadata_files: list[Path], variables: list[
             arguments.filter_arguments += ["-V", explicit_profile or f"pdfmd-office-profile={profile or ''}"]
             # the document's preamble: a profile reads its options, the converter of \ce and siunitx its \sisetup
             # and the house packages it loads (v3.28.9: before, it was passed only with a profile)
-            parts = []
-            for item in preambles:
-                try:
-                    parts.append(item.read_text(encoding="utf-8", errors="replace"))
-                except OSError:
-                    pass
             kits = core.kit_preamble_kits(md_path, metadata_files,
                                           kits=core.active_kits(md_path, metadata_files, no_auto))
-            if kits:
-                sources = [(path, core.display_path(path), False) for path in preambles]
-                try:
-                    header, _, _ = core.kit_header_settle(md_path, kits, sources)
-                except UsageError:
-                    # An Office profile can still use the discovered text if LaTeX cannot settle the kit header.
-                    pass
-                else:
-                    parts.insert(0, header)
+            parts = _office_preamble(md_path, metadata_files, preambles, kits)
             if parts:
                 preamble_copy = Path(scratch) / "preamble.txt"
                 preamble_copy.write_text("\n".join(parts), encoding="utf-8")
@@ -365,6 +351,62 @@ def office_reference(md_path: Path, metadata_files: list[Path], variables: list[
             if ebook:
                 arguments.filter_arguments += core.ebook_filter_args()
         yield arguments
+
+
+def _office_preamble(document, metadata, preambles, kits):
+    from pdfmd_config.limits import _first_report
+
+    origin = []
+    maximum = (core.load_package("pdfmd_tex.inputs").header_max_kib(document, metadata, selected_source=origin) * 1024
+               if kits and preambles else None)
+    sources, parts, settlement, over_limit = [], [], [], []
+    for path in preambles:
+        try:
+            if maximum is None:
+                parts.append(path.read_text(encoding="utf-8", errors="replace"))
+                continue
+            data = path.read_bytes()
+        except OSError:
+            continue
+        label = core.display_path(path)
+        admitted = len(data) <= maximum
+        if not admitted:
+            over_limit.append(label)
+        try:
+            text = data.decode("utf-8", errors="strict" if admitted else "replace")
+        except UnicodeDecodeError:
+            text = data.decode("utf-8", errors="replace")
+            admitted = False
+        text = text.replace("\r\n", "\n").replace("\r", "\n")
+        sources.append((path, label, False))
+        parts.append(text)
+        settlement.append(text.removeprefix("\ufeff") if admitted else None)
+    if not kits:
+        return parts
+
+    issue = None
+    try:
+        # Keep the original Office profile input for large files. Settlement
+        # inspects only admitted text and never opens the preambles again.
+        header, texts, _ = core.kit_header_settle(
+            document, kits, sources,
+            texts=[text if text is not None else "" for text in settlement],
+            annotate=False)
+    except UsageError as error:
+        issue = f"could not build the kit preamble ({error}). Using the discovered preamble text."
+    else:
+        parts = [header, *(original if before is None else after
+                           for original, before, after in zip(parts, settlement, texts))]
+        if over_limit:
+            layer = core.display_path(origin[0]) if origin[0] is not None else "the built-in default"
+            issue = (f"could not settle the kit preamble against {', '.join(over_limit)}: "
+                     f"exceeds header-max-kib ({maximum // 1024} KiB, set by {layer}). Keeping its original text. "
+                     "Raise header-max-kib in the applicable settings or use --setup for the user config.")
+    if issue and _first_report(document, "office-kit-preamble", ""):
+        emit("note", "office-kit-preamble-unsettled",
+             f"NOTE  office-kit-preamble-unsettled: {core.display_path(document)}: {issue}",
+             file=sys.stderr, source=document)
+    return parts
 
 
 @contextmanager

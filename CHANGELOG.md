@@ -1,5 +1,16 @@
 # Changelog — pdfmd.py
 
+## v3.34.591 — 2026-12-07
+
+Pre-edit state: commit `84a90283`. [kits] Office profiles silently lost the kit header
+when settlement failed, and received duplicate declarations when it succeeded.
+Use LaTeX's settlement rules, keep a single declaration with merged compatible
+options, and report a failure with `office-kit-preamble-unsettled`. Reuse the Office
+preamble read and apply `header-max-kib` to settlement. Oversized files keep their
+original profile text and the note names the cap's source. The Word regression
+covers the silent clash, duplicate declaration and a file over the cap, as well as
+ordinary and disabled preamble discovery.
+
 ## v3.34.590 — 2026-12-07
 
 Pre-edit state: commit `d330fdb1`. Give the output size warning the ID `output-large`

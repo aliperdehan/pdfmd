@@ -289,7 +289,7 @@ HEADER_FILTER_OPTIONS = ("--lua-filter", "--filter", "-L", "--citeproc", "-C")  
 DEFAULT_HEADER_MAX_KIB = 1024
 
 
-def header_max_kib(document, metadata):
+def header_max_kib(document, metadata, *, selected_source=None):
     from pdfmd_config.limits import LimitValueError, resolve
 
     def parse(value):
@@ -298,7 +298,8 @@ def header_max_kib(document, metadata):
             raise LimitValueError("needs a whole number of KiB in range (at least 1)")
         return int(number)
 
-    return resolve(document, metadata, "header-max-kib", DEFAULT_HEADER_MAX_KIB, parse)
+    return resolve(document, metadata, "header-max-kib", DEFAULT_HEADER_MAX_KIB, parse,
+                   selected_source=selected_source)
 HEADER_FILE_KEY = re.compile(r"pdfmd-header-file-([1-9][0-9]*)")
 
 

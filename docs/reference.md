@@ -830,9 +830,13 @@ PDF/EPS pictures) is compiled in the document's own preamble (fragments.py: one 
 ~/.cache/pdfmd/office/) between two runs of the filter, and a .docx is finished by docx_post.py (SVG
 beside the PNG, baseline, width). A house style's macros are declared in `office.lua` / `<name>-office.lua`
 with `ignore = {...}`, `commands = {name = function(args)...}` or `pandoc = function(doc)`.
-The profile's `helpers.preamble()` reads the selected kit's generated header first, followed by the
-original text of discovered preamble files. If the kit header cannot be generated, the profile
-still receives the discovered text. `--no-auto preamble` skips file discovery and keeps the kit header.
+The profile's `helpers.preamble()` reads the selected kit's generated header first, followed by
+settled preamble text. The selected mode wins a conflict with a discovered declaration. Compatible
+extra options join the kit's single package declaration. The settlement pass inspects each file
+within `header-max-kib`. An oversized file still gives the profile its original text, and the
+kit header uses the files the pass could inspect. When a clash prevents settlement, the profile
+still receives the original discovered text. Both cases emit `office-kit-preamble-unsettled`.
+`--no-auto preamble` skips file discovery and keeps the kit header.
 To name a Lua profile, set `office: {profile: F}`. A project can select a profile through
 the document, metadata, folder config, package defaults or automatic discovery.
 Every project selection needs `--allow-document-limits tool-paths` for one run,
@@ -2365,7 +2369,8 @@ or the user config.
   `--wikilink-embed-depth N`, the `--setup` row or `options.wikilink-embed-depth` in the user config.
   Documents can lower it with `pdfmd-options.wikilink-embed-depth`. Permit higher project values with
   `--allow-document-limits wikilink-embed-depth`, user permission or explicit folder trust.
-- `header-max-kib` caps each file read by the LaTeX header merger.
+- `header-max-kib` caps each file read by the LaTeX header merger and each file inspected
+  when settling discovered preambles for an Office profile.
 - `shrink-timeout` counts seconds, up to 2,147,483.647 seconds.
   Zero and negative values request an unlimited shrink run.
 - `soffice-timeout` counts seconds, up to 2,147,483.647 seconds. Zero disables

@@ -83,7 +83,7 @@ def package_line(package: str, options: tuple[str, ...]) -> str:
 
 
 def resolve(label: str, package: str, options: tuple[str, ...], foreign: frozenset[str], inputs: frozenset[str],
-            sources: list[Source]) -> Resolution:
+            sources: list[Source], *, annotate: bool = True) -> Resolution:
     """Scan ``sources`` for what the kit ``label`` already writes (see the module's docstring). ``package`` may be empty (a kit
     that writes no package line); ``foreign`` are options of other modes of the kit; ``inputs`` are the names the kit
     `\\input`s. Raises PreambleClash for a contradiction in an explicit source or a package line of a shape it will not guess."""
@@ -115,7 +115,7 @@ def resolve(label: str, package: str, options: tuple[str, ...], foreign: frozens
                 extra = [item for item in given if item not in final]
                 if not extra:
                     events.append(Event("KIT-SAME", source.name, shown, f"{shown}: the kit {label} writes it already; dropped"))
-                    return f"% pdfmd: dropped, kit {label} writes {package_line(package, tuple(final))}"
+                    return f"% pdfmd: dropped, kit {label} writes {package_line(package, tuple(final))}" if annotate else ""
                 clash = [item for item in extra if item in foreign]
                 if clash:
                     both = (f"kit {label} loads {package} with [{','.join(options)}]; {source.name} loads it with "
@@ -123,11 +123,11 @@ def resolve(label: str, package: str, options: tuple[str, ...], foreign: frozens
                     if source.explicit:
                         raise PreambleClash(both + ". Keep one: remove that line, or choose the other mode (`--kit NAME:MODE`)")
                     events.append(Event("KIT-YIELD", source.name, shown, both + f"; the kit wins and `{shown}` is commented out in the build copy", True))
-                    return f"% pdfmd: commented out, it contradicts kit {label}: {shown}"
+                    return f"% pdfmd: commented out, it contradicts kit {label}: {shown}" if annotate else ""
                 final.extend(extra)
                 events.append(Event("KIT-MERGE", source.name, shown,
                                     f"{shown}: {', '.join(extra)} merged into the kit's line, {package_line(package, tuple(final))}"))
-                return f"% pdfmd: merged into the kit's line: {shown}"
+                return f"% pdfmd: merged into the kit's line: {shown}" if annotate else ""
 
             text = PACKAGE_LINE.sub(package_replacement, text)
 
@@ -136,7 +136,7 @@ def resolve(label: str, package: str, options: tuple[str, ...], foreign: frozens
                 return match.group(0)
             shown = " ".join(match.group(0).split())
             events.append(Event("KIT-SAME", source.name, shown, f"{shown}: the kit {label} writes it already; dropped"))
-            return f"% pdfmd: dropped, kit {label} writes \\input{{{match.group(1).strip()}}}"
+            return f"% pdfmd: dropped, kit {label} writes \\input{{{match.group(1).strip()}}}" if annotate else ""
 
         if inputs:
             text = INPUT_LINE.sub(input_replacement, text)

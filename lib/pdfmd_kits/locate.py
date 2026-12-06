@@ -290,11 +290,13 @@ def kit_header_insert(cmd: list[str], document: Path | None, metadata_files: lis
     return True
 
 
-def kit_header_settle(document: Path, kits: list, places: list[tuple[Path, str, bool]]) -> tuple[str, list[str], list]:
+def kit_header_settle(document: Path, kits: list, places: list[tuple[Path, str, bool]],
+                      *, texts=None, annotate=True) -> tuple[str, list[str], list]:
     """(the text of the kits' header file, the text of each of ``places`` = (path, name for messages, explicit) once what a kit
     writes is settled in it, the events). Raises SystemExit where a kit and an explicit source contradict."""
     from pdfmd_kits import preamble
-    texts = [core.read_text_best_effort(path) for path, _, _ in places]
+    if texts is None:
+        texts = [core.read_text_best_effort(path) for path, _, _ in places]
     blocks: list[str] = []
     events = []
     for item in kits:
@@ -305,7 +307,8 @@ def kit_header_settle(document: Path, kits: list, places: list[tuple[Path, str, 
         label = f"{kit.name}" + (f" {kit.version}" if kit.version else "") + (f" (mode {mode.name})" if mode else "")
         sources = [preamble.Source(name, text, explicit) for text, (_, name, explicit) in zip(texts, places)]
         try:
-            result = preamble.resolve(label, kit.package, own, foreign, preamble.kit_inputs(lines), sources)
+            result = preamble.resolve(label, kit.package, own, foreign, preamble.kit_inputs(lines), sources,
+                                      annotate=annotate)
         except preamble.PreambleClash as error:
             raise UsageError(f"{document.name}: {error}")
         texts = result.texts

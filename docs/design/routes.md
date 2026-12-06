@@ -1,4 +1,5 @@
 # Design: output routes, engines and pictures (draft 1, public-safe body)
+True as of pdfmd 3.34.591 (2026-12-07, Office kit preamble settlement).
 True as of pdfmd 3.34.590 (2026-12-07, output budget ID and absolute rst image probes).
 True as of pdfmd 3.34.588 (2026-12-07, size budgets and absolute rst images).
 True as of pdfmd 3.34.586 (2026-12-07, bounded Eisvogel preflight).
@@ -94,7 +95,10 @@ in effect. A configured fallback is announced after the filter validates it.
 An empty Lua error still means the load failed. A directly configured
 missing profile stops the build with ways to correct or bypass its selection.
 - The Office filter receives the generated kit header before discovered preamble text (D241).
-  The Office route uses the LaTeX kit header builder and preserves the discovered text.
+  The Office route uses the LaTeX kit header builder to settle the discovered text.
+  Each settlement input follows `header-max-kib`. Above the limit, the profile keeps
+  the original file text. A clash that stops settlement leaves all discovered text
+  in place. Both cases emit `office-kit-preamble-unsettled`.
   `--no-auto preamble` skips discovery and keeps the selected kit's header.
 - Cropped Word and ODT exports use the build's resolved metadata for crop
   and output planning, including metadata selected by the document class.

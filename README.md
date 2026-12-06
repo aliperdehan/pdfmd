@@ -4181,8 +4181,11 @@ mode of the same kit is a contradiction, where a `preamble.tex` found in the fol
 stays after the kit's lines. Only a whole line is rewritten: the package inside a list or behind a macro stops the build and names
 the line. `--verbose` shows the quiet outcomes (`KIT-SAME`, `KIT-MERGE`).
 
-An Office profile also reads the generated kit header, followed by the original text of any discovered preamble
-files. `--no-auto preamble` skips file discovery and still gives the profile the kit header.
+An Office profile also reads the generated kit header, followed by discovered preamble text.
+The kit takes precedence over conflicting modes, and compatible extra package options join its
+single declaration. `header-max-kib` caps what the kit settlement inspects per file.
+`office-kit-preamble-unsettled` explains a clash that prevents settlement or a cap that leaves
+a file's original text in the profile input. `--no-auto preamble` skips discovery and keeps the kit header.
 
 **A kit needs no install.** A chosen kit's folder is put on `TEXINPUTS` and `BIBINPUTS` of the LaTeX run (after the folder
 itself, before TeX's own path; the folders its `carry:` names too, searched recursively, so a logo is found by its bare name),
