@@ -176,26 +176,31 @@ class DiagnosticIds(unittest.TestCase):
                                              file=sys.stderr)
 
     def test_default_filter_attribution_caps_the_number_and_size_of_reads(self):
-        import pdfmd
+        import pdfmd  # noqa: F401 -- bind the core used by the defaults reader
         from pdfmd_log import _lua_warning_scripts
 
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)
             shipped = ROOT / "lib" / "pdfmd_lua" / "cellalign.lua"
             data = ("filters: [" + json.dumps(shipped.as_posix()) + "]\n").encode("utf-8")
-            (root / "parent.yaml").write_bytes(b"defaults: child.yaml\n")
+            (root / "parent.yaml").write_bytes(b"defaults: [child.yaml, child.yaml]\n")
             (root / "child.yaml").write_bytes(data)
             for files, size, present, key in (
                 (1, len(data), False, "pandoc-defaults-attribution-max-files"),
                 (2, len(data) - 1, False, "pandoc-defaults-attribution-max-bytes"),
                 (2, len(data), True, None), (3, len(data) + 1, True, None),
             ):
-                with self.subTest(files=files, size=size), mock.patch.object(pdfmd, "config_options", return_value={
-                    "pandoc-defaults-attribution-max-files": files, "pandoc-defaults-attribution-max-bytes": size,
-                }), mock.patch("pdfmd_config.limits.emit") as emit:
+                config = {"pandoc-defaults-attribution-max-files": files,
+                          "pandoc-defaults-attribution-max-bytes": size}
+                layers = [("user", root / "config.yaml", config)]
+                with self.subTest(files=files, size=size), \
+                        mock.patch("pdfmd_config.global_option_layers", return_value=layers), \
+                        mock.patch("pdfmd_config.limits.emit") as emit:
                     found = _lua_warning_scripts(["pandoc", "--defaults=parent.yaml"], root)
                     self.assertEqual("cellalign.lua" in found, present)
                     if key:
+                        self.assertEqual(emit.call_count, 1)
+                        self.assertEqual(emit.call_args.args[:2], ("note", "auxiliary-read-limit"))
                         self.assertIn(key, emit.call_args.args[2])
                         self.assertIn("Raise", emit.call_args.args[2])
                     else:

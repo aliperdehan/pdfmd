@@ -1,4 +1,5 @@
 # Design: trust and security (draft 1, public-safe body)
+True as of pdfmd 3.34.578 (2026-12-06, smallest global cap for context-free attribution).
 True as of pdfmd 3.34.577 (2026-12-06, bounded rst defaults reads).
 True as of pdfmd 3.34.574 (2026-12-06, backup discovery with global shorthand).
 True as of pdfmd 3.34.569 (2026-12-06; reference-image budget checks).
@@ -208,9 +209,10 @@ restricts defaults to the invocation folder. The pre-check uses
 and emits notes for refusals. It does not invoke Pandoc to fetch defaults.
 When a skipped defaults file could shadow a local image, the directive stays
 literal. Obsidian's corresponding caps are in the
-[flavour design](flavour.md). D228 keeps the smallest configured global
-cap for document reads. Context-free attribution keeps its merged config cap
-and reports a difference as `context-free-read-cap`. Project settings within
+[flavour design](flavour.md). D228 and D236 keep the smallest valid global cap,
+including for attribution without a document. A skipped file in that case
+reports one `auxiliary-read-limit` note naming the effective cap and its source.
+Project settings within
 a folder trusted for the document can raise the cap outside the agent profile
 and report `trusted-read-cap-raised`. Other project settings can tighten it.
 The repeatable `--read-cap NAME=COUNT` overrides all file layers for one run.

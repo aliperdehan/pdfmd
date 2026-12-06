@@ -2282,9 +2282,10 @@ to a valid lower layer or the setting default.
 
 Four optional readers have a file-count limit and a byte limit per file.
 Each defaults to 64 distinct files and 1,048,576 bytes per file. The smallest
-configured value across the global layers wins for document reads. Warning
-attribution without a document keeps the merged configuration value and reports
-a difference as `context-free-read-cap`. Set the caps in `--setup` or
+valid value across the global layers wins, including for warning attribution
+without a document. If a cap skips a defaults file during attribution without
+a document, one `auxiliary-read-limit` note names the winning cap and its
+source. Set the caps in `--setup` or
 under `options:` in the user config. Front matter, project metadata and folder
 settings can tighten them. A settings file and document within the same
 folder trusted with `pdfmd --trust DIR` can also raise them.

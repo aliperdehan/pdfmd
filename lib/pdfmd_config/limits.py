@@ -394,10 +394,14 @@ class ReadBudget:
     def __init__(self, prefix, document, caps, seen, refusal_level):
         self.prefix, self.document, self.caps, self.seen = prefix, document, caps, seen
         self.refusal_level = refusal_level
+        self.refusals = set()
 
     def refused(self, path, unit, limit, layer):
         key = f"{self.prefix}-max-{unit}"
         document = self.document or path
+        if (document, key) in self.refusals:
+            return
+        self.refusals.add((document, key))
         if _first_report(document, "auxiliary-read-cap", key):
             label = "NOTE" if self.refusal_level == "note" else "WARN"
             emit(self.refusal_level, "auxiliary-read-limit",
@@ -487,11 +491,8 @@ def _read_caps(prefix, document, metadata):
         return tuple((cli[name], "the command line") for name in names)
 
     retained, retained_options = None, None
-    merged_options = {}
     if document is None:
-        merged_options = core.config_options()
         layers = [(kind, path, options, True) for kind, path, options in global_option_layers()]
-        layers.append(("config", core.config_path(), merged_options, True))
     else:
         layers = option_layers(document, metadata)
         try:
@@ -520,18 +521,6 @@ def _read_caps(prefix, document, metadata):
             choices = global_caps if global_layer else trusted_caps if trusted_source(path, roots) else project_caps
             choices.append((count, path))
         baseline = min(global_caps, default=(default, None), key=lambda entry: entry[0])
-        if name in merged_options:
-            merged_origin = next(path for _, path, options, _ in layers if name in options)
-            merged_cap = checked_number(merged_origin, merged_options[name], name, default, _read_count)
-            if merged_cap is not MISSING and merged_cap != baseline[0]:
-                layer = core.display_path(merged_origin) if merged_origin else "the merged config"
-                other = core.display_path(baseline[1]) if baseline[1] else "the built-in default"
-                if _first_report(merged_origin or Path.cwd(), "context-free-read-cap", name):
-                    emit("warning", "context-free-read-cap",
-                         f"WARN  context-free-read-cap: keeping {name}={merged_cap} for attribution without a "
-                         f"document, set by {layer}. The smallest global value is {baseline[0]}, set by {other}. "
-                         + read_cap_advice(name, None, merged_origin), file=sys.stderr)
-                baseline = (merged_cap, merged_origin)
         retained_cap = option_value(retained_options, name)
         if retained_cap is not MISSING:
             retained_cap = checked_number(retained, retained_cap, name, default, _read_count)
@@ -568,7 +557,7 @@ def _read_caps(prefix, document, metadata):
     return tuple(caps)
 
 
-def read_budget(prefix, document=None, metadata=(), *, shared=False, refusal_level="warning"):
+def read_budget(prefix, document=None, metadata=(), *, shared=False, refusal_level=None):
     if document is None and (context := _READ_DOCUMENT.get()) is not None:
         document, metadata = context
     scope = _READ_SCOPE.get()
@@ -577,4 +566,4 @@ def read_budget(prefix, document=None, metadata=(), *, shared=False, refusal_lev
     if key not in state:
         state[key] = _read_caps(prefix, document, metadata)
     seen = state.setdefault(prefix, {}) if shared else {}
-    return ReadBudget(prefix, document, state[key], seen, refusal_level)
+    return ReadBudget(prefix, document, state[key], seen, refusal_level or ("note" if document is None else "warning"))

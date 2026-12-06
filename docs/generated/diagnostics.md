@@ -21,7 +21,6 @@ Literal IDs in diagnostic calls and the Lua warning bridge.
 | `cell-tags` | [lib/pdfmd_tables/settings.py](../../lib/pdfmd_tables/settings.py) |
 | `column-measure-failed` | [lib/pdfmd_tables/measure.py](../../lib/pdfmd_tables/measure.py) |
 | `comment-block-unclosed` | [lib/pdfmd_filters/hidden.py](../../lib/pdfmd_filters/hidden.py) |
-| `context-free-read-cap` | [lib/pdfmd_config/limits.py](../../lib/pdfmd_config/limits.py) |
 | `converter-missing` | [lib/pdfmd_bridge/converters.py](../../lib/pdfmd_bridge/converters.py) |
 | `converter-passed-over` | [lib/pdfmd_bridge/converters.py](../../lib/pdfmd_bridge/converters.py) |
 | `crop-already-pdf` | [lib/pdfmd_crop/targets.py](../../lib/pdfmd_crop/targets.py) |

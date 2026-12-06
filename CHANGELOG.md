@@ -1,5 +1,16 @@
 # Changelog — pdfmd.py
 
+## v3.34.578 — 2026-12-06
+
+Pre-edit state: commit `b31cd481`. Without a document, defaults attribution used the merged
+global cap even when a smaller valid value was configured. D236 applies the
+smallest valid global cap and reports a skipped file once, as a note naming
+the cap and its source. An invalid per-install value still flags its own
+file while the valid user value supplies the cap. The old code read past
+the smaller cap and warned on the invalid-value case's skipped read.
+The cap and attribution regressions pass. Pandoc still reads its own
+defaults, and the change is flagged for the v4 review.
+
 ## v3.34.577 — 2026-12-06
 
 Pre-edit state: commit `4d0bd685`. The rst image pre-check could read Pandoc

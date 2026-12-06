@@ -211,7 +211,7 @@ READ_CAPS_HELP = ("\npdfmd-options: pandoc-defaults-attribution-max-files and pa
                   "rst-defaults-max-bytes cap the rst image check's defaults reads. wikilink-heading-max-files and "
                   "wikilink-heading-max-bytes cap linked note reads. obsidian-vault-max-files and obsidian-vault-max-bytes "
                   "cap vault settings reads. Each defaults to 64 files and 1048576 bytes per file. "
-                  "The lowest global value wins for document reads. Attribution without a document keeps the merged config. "
+                  "The lowest valid global value wins, including for attribution without a document. "
                   "Set caps in --setup or the user config. A trusted project can raise a cap with a warning. "
                   "Use --read-cap NAME=COUNT to set one of these eight caps for one run.\n"
                   "Set retained-global-metadata-max-bytes in --setup or the user config to cap the optional read "
