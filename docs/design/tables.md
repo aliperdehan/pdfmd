@@ -1,4 +1,5 @@
 # Design: tables (PILOT, third version)
+True as of pdfmd 3.34.588 (2026-12-07, script carrier boundary checked).
 True as of pdfmd 3.34.580 (2026-12-06; mixed-box note for a missing body divider).
 True as of pdfmd 3.34.575a (2026-12-06; caption label emphasis limits).
 True as of pdfmd 3.34.575 (2026-12-06; carrier scanning after HTML text elements).
@@ -51,6 +52,10 @@ Rule: state what is true NOW. When tables change, update this file in the same c
 - The width filter works in CHARACTERS unless `column-estimate: measure` is set. Characters per line are COMPUTED from paper, margins and font (0.45 em per character); 95 is only the fallback (`table-chars`).
 - Remaining hardcoded guesses in `table_width.lua` (declared exception of the author; grep 2026-11-30 found FALLBACK_BUDGET 95 (= the `table-chars` default), PER_COLUMN_OVERHEAD 3, MATH_LENGTH_DIVISOR 3, SAMPLE 200; the search step sizes {1, 2, 4, 8} are in `table_width.lua`, in the width search), and the raw-TeX count kludge `column-count-raw-tex`. A true width estimator (now partly = measure mode) would replace them.
 - Every behaviour number is a setting (rule of the author); a constant that stays must be told to the author.
+
+The raw HTML carrier scan follows Pandoc Markdown's first matching script
+closing tag, including scripts containing `<!-- <script>`. That boundary
+also applies inside an explicitly fenced raw HTML block.
 
 ## 2. Stage 1: text pre-passes (lib/pdfmd_tables: prepass.py, ascii.py, scan.py, command.py) [exists; behaviour: docs/entries]
 All work on an in-memory COPY of the assembled text, never the file; they skip code fences, indented code, comments, YAML, raw blocks, math and `.csv` div data; warnings cite the source line. A heading remains a block boundary inside nested list continuations and quotes. GFM masks named HTML blocks through the next blank line, or through the closing tag for raw-text elements.

@@ -669,6 +669,26 @@ class Build(unittest.TestCase):
     def test_script_text_does_not_hide_a_box_carrier(self):
         self.assert_raw_text_does_not_hide_a_box_carrier("script")
 
+    def test_script_carrier_boundary_follows_pandocs_first_closing_tag(self):
+        script = "<script><!-- <script> <pc c3 box> --></script>"
+        following = "<div><pc c2 box> Following</div>"
+        text = f"{script}\n{following}\n</script>\n"
+        native = subprocess.run(["pandoc", "-f", "markdown", "-t", "native"], input=text,
+                                capture_output=True, encoding="utf-8", check=True, timeout=30).stdout
+        self.assertIn(f'(Format "html") "{script}"', " ".join(native.split()))
+        self.assertIn('RawInline (Format "html") "<pc c2 box>"', native)
+        source = self.root / "script.md"
+        source.write_text(text, encoding="utf-8")
+        done = subprocess.run(
+            [sys.executable, str(ROOT / "scripts" / "pdfmd"), source.name, "--from", "markdown",
+             "--to", "html", "--no-backup", "--no-stamp", "-o", "out.html"],
+            cwd=self.root, capture_output=True, encoding="utf-8", timeout=40)
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        html = (self.root / "out.html").read_text(encoding="utf-8")
+        self.assertIn(script, html)
+        self.assertIn("&lt;pc c2 box&gt; Following", html)
+        self.assertEqual(done.stderr.count("box-carrier-ignored"), 1)
+
     def test_style_text_does_not_hide_a_box_carrier(self):
         self.assert_raw_text_does_not_hide_a_box_carrier("style")
 

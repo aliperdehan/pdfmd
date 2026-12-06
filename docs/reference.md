@@ -2872,7 +2872,9 @@ Those saved tags follow the ordinary `cell-align` setting on subsequent builds.
 Pasted internal box carriers stay visible as text and emit
 `box-carrier-ignored`, including inside raw HTML blocks. HTML comments keep
 their original text, as do the contents of `script`, `style`, `textarea`
-and `title`. The imported carriers preserve Pandoc's natural-width
+and `title` through each element's closing tag. The carrier scan uses the
+first matching `</script>`, as Pandoc's Markdown reader does, including
+when the script contains `<!-- <script>`. The imported carriers preserve Pandoc's natural-width
 decision using the header length before carrier insertion and the effective
 `--columns`.
 Use the public cell tags for spans in a pipe table.

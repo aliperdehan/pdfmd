@@ -1,5 +1,14 @@
 # Changelog — pdfmd.py
 
+## v3.34.588a — 2026-12-07
+
+Pre-edit state: commit `7467dc96`. [tables] Pandoc 3.1.3 and 3.13 both end a Markdown
+script block at the first matching closing tag even after `<!-- <script>`.
+Document that boundary and pin it with a native AST and HTML regression.
+The script contents stay literal and the following carrier becomes visible text
+with `box-carrier-ignored`. Include the generated option descriptions for the
+size budgets.
+
 ## v3.34.588 — 2026-12-07
 
 Pre-edit state: commit `44d90762`. A higher-priority global value could hide a smaller
