@@ -119,6 +119,53 @@ class BridgeDocument(unittest.TestCase):
                 xml = self.docx(source, [], [first, second])
                 self.assertRegex(xml, r'(?s)<w:jc w:val="center"\s*/>.*?Centred')
 
+    def test_a_partial_bridge_build_excludes_the_only_tagged_table(self):
+        (self.root / "report.md").write_text(
+            "---\ntitle: Report\npdfmd-options: {parts: auto, office: {latex: off}}\n---\n\nScaffold.\n",
+            encoding="utf-8")
+        parts = self.root / "parts"
+        parts.mkdir()
+        (parts / "10-introduction.md").write_text("# Introduction\n\nEarlier prose.\n", encoding="utf-8")
+        (parts / "20-methods.md").write_text(
+            "# Methods\n\n## Overview\n\nSelected prose.\n\n## Results\n\n"
+            "| A | B |\n|---|---|\n| <c> Tagged result | Value |\n", encoding="utf-8")
+        script = """
+import sys
+from unittest.mock import patch
+from zipfile import ZipFile
+
+sys.path.insert(0, sys.argv.pop(1))
+import pdfmd
+import pdfmd_bridge
+
+def capture_docx(intermediate, output, verbose):
+    with ZipFile(intermediate) as archive:
+        output.with_suffix(".xml").write_bytes(archive.read("word/document.xml"))
+    output.write_bytes(b"%PDF-1.4 stand-in")
+    return True, ""
+
+with patch.object(pdfmd, "resolve_soffice", return_value=sys.executable), patch.object(
+        pdfmd_bridge, "run_soffice_convert", side_effect=capture_docx):
+    pdfmd.main()
+"""
+        for request, stem in (("report", "full"), ("report#overview", "partial")):
+            with self.subTest(request=request):
+                done = subprocess.run(
+                    [sys.executable, "-c", script, str(ROOT), request, "-e", "soffice", "-o", f"{stem}.pdf",
+                     "--no-shrink", "--no-backup", "--no-stamp", "--no-stamp-pdf-metadata"],
+                    cwd=self.root, env={**os.environ, "PDFMD_CONFIG": "off"},
+                    capture_output=True, encoding="utf-8", timeout=40)
+                self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+                xml = (self.root / f"{stem}.xml").read_text(encoding="utf-8")
+                self.assertIn("Selected prose.", xml)
+                if stem == "full":
+                    self.assertIn("Earlier prose.", xml)
+                    self.assertRegex(xml, r'(?s)<w:jc w:val="center"\s*/>.*?Tagged result')
+                else:
+                    self.assertNotIn("Earlier prose.", xml)
+                    self.assertNotIn("Tagged result", xml)
+                    self.assertNotIn("<w:tbl>", xml)
+
 
 @unittest.skipUnless(shutil.which("pdftotext"), "needs pdftotext")
 class NativeParts(unittest.TestCase):

@@ -1,5 +1,14 @@
 # Changelog — pdfmd.py
 
+## v3.34.567a — 2026-12-06
+
+Pre-edit state: commit `c967203b`. [tables] Exercise the Office bridge
+through a full parts build and a heading cut within the part that holds the
+sole tagged table. Both Pandocs write the centred cell in the full intermediate
+DOCX and omit the table from the selected section. A test stand-in captures
+the DOCX without starting LibreOffice. The probe already passed before the
+test was added.
+
 ## v3.34.567 — 2026-12-06
 
 Pre-edit state: commit `62251d7c`. [tables] A bold caption could disappear
