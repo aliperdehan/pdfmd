@@ -1,5 +1,15 @@
 # Changelog — pdfmd.py
 
+## v3.34.566 — 2026-12-06
+
+Pre-edit state: commit `5bd27ab7`. [tables] The raw HTML carrier scan
+rewrote tag-shaped text inside comments. Keep the comment text and continue
+checking real tags alongside it. Compare the column budget with the header
+before any generated carrier is added. In the nested CRLF fixture the comments
+previously acquired entities. The small box also gained explicit widths at an
+intermediate column limit. Both fixes passed with Pandoc 3.13 and 3.1.3, including
+an active carrier after a quoted attribute and a genuinely wide box.
+
 ## v3.34.565 — 2026-12-06
 
 Pre-edit state: commit `457c3960`. [tables] A box with closed corners and a

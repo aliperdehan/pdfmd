@@ -613,6 +613,50 @@ class Build(unittest.TestCase):
         self.assertIn("<div>&lt;pc xl box=deadbeef&gt; Also pasted</div>", html)
         self.assertEqual(done.stderr.count("box-carrier-ignored"), 1, done.stderr)
 
+    def test_raw_html_comments_keep_their_literal_box_carriers(self):
+        source = self.root / "notebook.md"
+        comment = "<!-- <pc c2 box>\n<pc xl box=deadbeef> -->"
+        for active in (False, True):
+            with self.subTest(active=active):
+                raw = ["```{=html}", *comment.splitlines()]
+                if active:
+                    raw.append('<div title="<!--"><pc c2 box> Active</div>')
+                raw += ["```", ""]
+                body = "\r\n".join("> > " + line for line in raw)
+                expected = subprocess.run(["pandoc", "-f", "markdown", "-t", "native"], input=body,
+                                          capture_output=True, encoding="utf-8", check=True).stdout
+                self.assertIn("RawBlock", expected)
+                self.assertIn("<pc c2 box>", expected)
+                source.write_bytes(body.encode("utf-8"))
+                done = subprocess.run(
+                    [sys.executable, str(ROOT / "scripts" / "pdfmd"), source.name, "--from", "markdown",
+                     "--to", "html", "--no-backup", "--no-stamp", "--rewrite", "-o", "out.html"],
+                    cwd=self.root, capture_output=True, encoding="utf-8", timeout=40)
+                self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+                html = (self.root / "out.html").read_text(encoding="utf-8")
+                self.assertIn(comment, html)
+                self.assertEqual("&lt;pc c2 box&gt; Active" in html, active)
+                self.assertEqual(done.stderr.count("box-carrier-ignored"), int(active))
+
+    def test_a_small_box_stays_natural_below_the_legacy_carrier_length(self):
+        source = self.root / "small-box.md"
+        source.write_text("┌─────┐\n│ Title │\n├─┬─┤\n│ a │ b │\n└─┴─┘\n", encoding="utf-8")
+        bare = "| Title |  |\n| --- | --- |\n| a | b |\n"
+        legacy = bare.replace("Title |  |", "<pc c2 box> Title | <pc xl box> |")
+        for table, natural in ((bare, True), (legacy, False)):
+            ast = subprocess.run(["pandoc", "-f", "markdown", "-t", "native", "--columns", "22"],
+                                 input=table, capture_output=True, encoding="utf-8", check=True).stdout
+            self.assertEqual("ColWidthDefault" in ast, natural, ast)
+        done = subprocess.run(
+            [sys.executable, str(ROOT / "scripts" / "pdfmd"), source.name, "--from", "markdown",
+             "--to", "html", "--columns", "22", "--no-auto", "tablewidth",
+             "--no-stamp", "--no-backup", "-o", "out.html"],
+            cwd=self.root, capture_output=True, encoding="utf-8", timeout=40)
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        html = (self.root / "out.html").read_text(encoding="utf-8")
+        self.assertRegex(html, r'<th\s+colspan="2">Title</th>')
+        self.assertNotIn("<colgroup>", html)
+
     def test_imported_box_widths_follow_pandoc_columns(self):
         source = self.root / "notebook.md"
         source.write_text(NOTEBOOK, encoding="utf-8")

@@ -71,12 +71,41 @@ local function authored_box_inline(inline)
 end
 
 local function authored_box_block(block)
-  if not block.format:match("^html") then return nil end
-  block.text = block.text:gsub("<pc%s[^>]*>", function(tag)
-    if authored_box_carrier(tag) then
-      return (tag:gsub("&", "&amp;"):gsub("<", "&lt;"):gsub(">", "&gt;"))
+  if not block.format:match("^html") or not block.text:find("<pc", 1, true) then return nil end
+  local function end_of_tag(html, cursor)
+    while cursor <= #html do
+      local position, delimiter = html:match([[()([>"'])]], cursor)
+      if not position or delimiter == ">" then return position end
+      position = html:find(delimiter, position + 1, true)
+      if not position then return nil end
+      cursor = position + 1
     end
-  end)
+  end
+  local html, chunks, cursor = block.text, {}, 1
+  while cursor <= #html do
+    local opening = html:find("<", cursor, true)
+    if not opening then
+      chunks[#chunks + 1] = html:sub(cursor)
+      break
+    end
+    chunks[#chunks + 1] = html:sub(cursor, opening - 1)
+    local closing, tag
+    if html:sub(opening, opening + 3) == "<!--" then
+      local _, comment_end = html:find("-->", opening + 4, true)
+      closing = comment_end or #html
+    elseif html:find("^</?[%a]", opening) then
+      closing = end_of_tag(html, opening + 1) or #html
+      tag = html:sub(opening, closing)
+      if authored_box_carrier(tag) then
+        tag = tag:gsub("&", "&amp;"):gsub("<", "&lt;"):gsub(">", "&gt;")
+      end
+    else
+      closing = opening
+    end
+    chunks[#chunks + 1] = tag or html:sub(opening, closing)
+    cursor = closing + 1
+  end
+  block.text = table.concat(chunks)
   return block
 end
 

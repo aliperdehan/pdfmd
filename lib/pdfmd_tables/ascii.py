@@ -161,6 +161,7 @@ def assemble(items: list[Item], first_line: int, kind: str, aligns: list[str] | 
         if canonical_spans:
             from .celltags import spanning_header
 
+            bare_header = "| " + " | ".join(rows[0]) + " |"
             rows[0] = spanning_header(rows[0][0], spanning)
         else:
             rows[0][1:] = ["<<"] * (spanning - 1)
@@ -182,8 +183,7 @@ def assemble(items: list[Item], first_line: int, kind: str, aligns: list[str] | 
 
         token = box_span_token()
         limit = PANDOC_COLUMNS if columns is None else columns
-        if token and max(len(line) for line in lines) > limit >= max(
-                len(line.replace(" box=" + token, " box")) for line in lines):
+        if token and len(lines[0]) > limit >= max(len(bare_header), max(map(len, lines[1:]))):
             lines[0] = lines[0].replace(" box=" + token, " nw box=" + token, 1)
     return lines, Repair(first_line, width, len(rows) - 1, problems, kind, bool(spanning))
 
