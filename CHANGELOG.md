@@ -1,5 +1,15 @@
 # Changelog — pdfmd.py
 
+## v3.34.593 — 2026-12-07
+
+Pre-edit state: commit `ad595350`. [kits] The Eisvogel preflight cap note named the
+limit but omitted the change to the engine chain. Report the original chain and
+which engines can try the bundled template in the same note, with the existing
+`--read-cap` override. The default stays at 8 MiB. A 9 MiB fixture with engine
+stand-ins reproduces the missing explanation and verifies that raising the cap
+restores the Tectonic attempt. Single-document and report probes passed with
+Pandoc 3.1.3 and 3.13.
+
 ## v3.34.592 — 2026-12-07
 
 Pre-edit state: commit `fa161085`. The defaults suffix advisory could probe an

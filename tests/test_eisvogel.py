@@ -97,6 +97,7 @@ class Eisvogel(unittest.TestCase):
         # Exercise the PDF routes and real Pandoc, with the final TeX engine
         # replaced by a stand-in that leaves the rendered LaTeX for inspection.
         launcher = '''
+import subprocess
 import sys
 from pathlib import Path
 from unittest.mock import patch
@@ -111,6 +112,8 @@ def run_engine(command, engine, output, run_pandoc, *args, **kwargs):
     command = [str(tex) if arg == str(output) else arg for arg in command
                if not arg.startswith(("--pdf-engine=", "--pdf-engine-opt="))]
     done = run_pandoc([*command, "--to=latex"], tex)
+    if engine == "xelatex" and Path("no-xelatex-packages").is_file():
+        return subprocess.CompletedProcess(command, 43, "", "LaTeX Error: File 'scrartcl.cls' not found.")
     if done.returncode == 0:
         output.write_bytes(b"%PDF-1.4\\n")
     return done
@@ -125,11 +128,18 @@ with patch.object(pdfmd, "which", find), patch.object(build, "run_engine_command
     pdfmd.main()
 '''
         for report in ((), ("--report", chapter.name)):
-            for state in ("local", "invalid", "over-cap", "invalid-folder"):
+            for state in ("local", "invalid", "over-cap", "invalid-folder", "over-default-cap"):
                 with self.subTest(report=bool(report), state=state):
                     local = b"% Local Eisvogel\n$body$\n"
                     if state == "over-cap":
                         local = b"% " + b"padding " * 8 + b"\n" + local
+                    marker = self.folder / "no-xelatex-packages"
+                    marker.unlink(missing_ok=True)
+                    cap = ", eisvogel-template-max-bytes: 32"
+                    if state == "over-default-cap":
+                        local += b"%" + b"x" * (9 * 1024 * 1024 - len(local) - 2) + b"\n"
+                        marker.touch()
+                        cap = ""
                     flags = ("--template=eisvogel",)
                     if state == "invalid-folder":
                         folder = self.folder / ".pdfmd"
@@ -142,13 +152,28 @@ with patch.object(pdfmd, "which", find), patch.object(build, "run_engine_command
                         (self.folder / "eisvogel").unlink(missing_ok=True)
                     template.write_bytes(b"$body$\n\xff\n" if state == "invalid" else local)
                     self.source.write_text(
-                        "---\npdfmd-options: {report-build: patch, eisvogel-template-max-bytes: 32}\n---\n\nProse.\n",
+                        f"---\npdfmd-options: {{report-build: patch{cap}}}\n---\n\nProse.\n",
                         encoding="utf-8")
-                    done = subprocess.run(
-                        [sys.executable, "-c", launcher, str(ROOT), self.source.name, *report, *flags,
-                         "-e", "tectonic,xelatex", "-o", "out.pdf", "--no-backup", "--no-stamp", "--json"],
-                        cwd=self.folder, capture_output=True, encoding="utf-8", timeout=120,
-                    )
+                    command = [sys.executable, "-c", launcher, str(ROOT), self.source.name, *report, *flags,
+                               "-e", "tectonic,xelatex", "-o", "out.pdf", "--no-backup", "--no-stamp", "--json"]
+                    done = subprocess.run(command, cwd=self.folder, capture_output=True, encoding="utf-8", timeout=120)
+                    if state == "over-default-cap":
+                        self.assertNotEqual(done.returncode, 0, done.stdout + done.stderr)
+                        self.assertEqual((self.folder / "engine.txt").read_text(encoding="utf-8"), "xelatex")
+                        notes = [item["text"] for item in json.loads(done.stdout)["notes"]
+                                 if item["id"] == "auxiliary-read-limit"]
+                        self.assertEqual(len(notes), 1, done.stdout)
+                        self.assertIn("tectonic,xelatex", notes[0])
+                        self.assertIn("trying only xelatex with the bundled Eisvogel template", notes[0])
+                        self.assertIn("--read-cap eisvogel-template-max-bytes=COUNT", notes[0])
+                        self.assertIn("8388608", notes[0])
+                        override = subprocess.run(
+                            [*command, "--read-cap", f"eisvogel-template-max-bytes={len(local)}"],
+                            cwd=self.folder, capture_output=True, encoding="utf-8", timeout=120)
+                        self.assertEqual(override.returncode, 0, override.stdout + override.stderr)
+                        self.assertEqual((self.folder / "engine.txt").read_text(encoding="utf-8"), "tectonic")
+                        self.assertIn("% Local Eisvogel", (self.folder / "out.tex").read_text(encoding="utf-8"))
+                        continue
                     self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
                     self.assertEqual((self.folder / "engine.txt").read_text(encoding="utf-8"),
                                      "tectonic" if state == "local" else "xelatex")

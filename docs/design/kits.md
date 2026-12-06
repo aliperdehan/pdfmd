@@ -1,4 +1,5 @@
 # Design: kits, templates and themes (draft 1, public-safe body)
+True as of pdfmd 3.34.593 (2026-12-07, Eisvogel cap and engine chain note).
 True as of pdfmd 3.34.591 (2026-12-07, Office kit preamble settlement).
 True as of pdfmd 3.34.586 (2026-12-07, bounded Eisvogel preflight).
 True as of pdfmd 3.34.581 (2026-12-06, kit preambles for Office profiles).
@@ -64,6 +65,7 @@ it after the configured engine or converter choices for its outputs. See
   with `eisvogel-local-unreadable`. A chain starting with Tectonic can use
   the bundle through a later compatible engine. This preflight also uses the
   bundle when `eisvogel-template-max-bytes` (8 MiB by default) caps the read.
+  One `auxiliary-read-limit` note describes the engine chain change and names the override.
   The bundled name precedes an installed name and selects the LaTeX writer, with PDF
   engines restricted to pdflatex, xelatex and lualatex. `--install eisvogel` and the
   marketplace route for newer versions remain open.

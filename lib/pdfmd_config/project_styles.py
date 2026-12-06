@@ -182,7 +182,10 @@ def bundled_template_options(document: Path, metadata: list[Path], target: str, 
 
             # Give a compatible engine the attempt if preflight cannot read the file.
             try:
-                payload = read_budget("eisvogel-template", document, metadata, refusal_level="note").read(local)
+                budget = read_budget("eisvogel-template", document, metadata, refusal_level="note")
+                payload = budget.read(
+                    local, refusal_detail=f"From the {','.join(engines)} chain, trying only "
+                    f"{','.join(supported)} with the bundled Eisvogel template. ")
                 if payload is not None:
                     payload.decode("utf-8")
             except (OSError, UnicodeError):

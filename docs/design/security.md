@@ -1,4 +1,5 @@
 # Design: trust and security (draft 1, public-safe body)
+True as of pdfmd 3.34.593 (2026-12-07, Eisvogel cap and engine chain note).
 True as of pdfmd 3.34.592 (2026-12-07, defaults suffix note containment).
 True as of pdfmd 3.34.591 (2026-12-07, Office kit preamble settlement).
 True as of pdfmd 3.34.590 (2026-12-07, output budget ID and absolute rst image probes).
@@ -323,7 +324,7 @@ before deciding whether to select the bundled template. When Tectonic precedes
 a compatible LaTeX engine, it checks readability after applying the link policy.
 The preflight applies `eisvogel-template-max-bytes` (8 MiB by default) using
 the optional-read policy. An over-cap template selects the bundle and reports
-`auxiliary-read-limit` with the effective cap, its source and override advice.
+`auxiliary-read-limit` with the effective cap, its source, the change to the engine chain and override advice.
 The offline templates guide describes sharing a template through a kit or a
 pinned installation.
 

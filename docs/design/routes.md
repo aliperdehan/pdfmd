@@ -1,4 +1,5 @@
 # Design: output routes, engines and pictures (draft 1, public-safe body)
+True as of pdfmd 3.34.593 (2026-12-07, Eisvogel cap and engine chain note).
 True as of pdfmd 3.34.591 (2026-12-07, Office kit preamble settlement).
 True as of pdfmd 3.34.590 (2026-12-07, output budget ID and absolute rst image probes).
 True as of pdfmd 3.34.588 (2026-12-07, size budgets and absolute rst images).
@@ -34,6 +35,7 @@ History: notes entries 3ac-3bg (3.28-3.29 releases), D15/D25/D27 (Typst parity, 
 - An unreadable local Eisvogel lets a chain starting with Tectonic use the bundled
   template through a later compatible LaTeX engine. Its optional preflight
   also selects the bundle when the local template exceeds `eisvogel-template-max-bytes`.
+  One `auxiliary-read-limit` note names the engines that can try the bundle and the one-run override.
 - Office profiles selected by projects, including package defaults and discovery,
   use the tool-paths permission. Refusals use the default profile and print one
   retry hint per command, retaining the original flags. Blank package settings

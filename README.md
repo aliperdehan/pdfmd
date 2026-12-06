@@ -2709,7 +2709,8 @@ Try `pdfmd report.md --template eisvogel -e pdflatex` for the bundled Eisvogel 3
 layout. It needs TeX packages and also works with XeLaTeX and LuaLaTeX.
 In a chain such as `-e tectonic,xelatex`, pdfmd uses the bundled template
 if the local Eisvogel preflight exceeds `eisvogel-template-max-bytes` (8 MiB
-by default).
+by default). One note names the engines that can try the bundle and gives the
+`--read-cap eisvogel-template-max-bytes=COUNT` override.
 With no explicit template, pdfmd checks `<name>.<writer>` and `template.<writer>`
 in the project root, `templates/` and user config.
 A PDF uses the writer of its engine, for example `template.latex`,

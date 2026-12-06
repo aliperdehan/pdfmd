@@ -212,6 +212,7 @@ READ_CAPS_HELP = ("\npdfmd-options: pandoc-defaults-attribution-max-files and pa
                   "wikilink-heading-max-bytes cap linked note reads. obsidian-vault-max-files and obsidian-vault-max-bytes "
                   "cap vault settings reads. Each file count defaults to 64. "
                   "eisvogel-template-max-bytes caps the Tectonic-to-LaTeX template preflight. "
+                  "If that cap is hit, auxiliary-read-limit describes the change to the engine chain. "
                   "The rst defaults and Eisvogel byte caps are 8388608 (8 MiB); the others are 1048576 each. "
                   "The lowest valid global value wins, including for attribution without a document. "
                   "Set caps in --setup or the user config. A trusted project can raise a cap with a warning. "

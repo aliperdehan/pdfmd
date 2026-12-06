@@ -448,7 +448,7 @@ class ReadBudget:
         self.refusal_level = refusal_level
         self.refusals = set()
 
-    def refused(self, path, unit, limit, layer):
+    def refused(self, path, unit, limit, layer, detail):
         key = f"{self.prefix}-max-{unit}"
         attribution = self.document is None and self.prefix == "pandoc-defaults-attribution"
         document = self.document if attribution else self.document or path
@@ -462,20 +462,20 @@ class ReadBudget:
             emit(self.refusal_level, "context-free-read-cap" if attribution else "auxiliary-read-limit",
                  f"{label}  {prefix}{core.display_path(path)}: "
                  f"optional read exceeds {key} ({limit}, set by {layer}). "
-                 + read_cap_advice(key, self.document, None),
+                 + detail + read_cap_advice(key, self.document, None),
                  file=sys.stderr, source=self.document or path)
 
-    def read(self, path, *, agent_limit=None):
+    def read(self, path, *, agent_limit=None, refusal_detail=""):
         path = path.resolve(strict=True)
         (files, files_layer), (size, size_layer) = self.caps
         position = self.seen.get(path, len(self.seen))
         if files is not None and position >= files:
-            self.refused(path, "files", files, files_layer)
+            self.refused(path, "files", files, files_layer, refusal_detail)
             return None
         self.seen[path] = position
         data = _read_capped_file(path, size, agent_limit=agent_limit)
         if data is None:
-            self.refused(path, "bytes", size, size_layer)
+            self.refused(path, "bytes", size, size_layer, refusal_detail)
         return data
 
 
