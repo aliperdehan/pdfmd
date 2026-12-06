@@ -1,5 +1,12 @@
 # Changelog — pdfmd.py
 
+## v3.34.573b — 2026-12-06
+
+Pre-edit state: commit `2e1ded55`. Exercise image alt text with an empty first
+`:alt:` line, a deeper tab-indented continuation, and a `:width:` field at the old
+margin. The HTML writer keeps the label and following paragraph with Pandoc
+3.13 and 3.1.3. The fixture passes on the existing implementation.
+
 ## v3.34.573a — 2026-12-06
 
 Pre-edit state: commit `087ea813`. Exercise the existing restore fallback with

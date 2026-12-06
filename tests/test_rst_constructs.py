@@ -339,6 +339,14 @@ class RstWriters(unittest.TestCase):
         self.assertIn('alt="First line second line."', html)
         self.assertIn("<p>Following.</p>", html)
 
+    def test_empty_image_alt_accepts_a_tab_continuation_before_the_next_option(self):
+        self.source.write_bytes(b".. image:: pixel.png\r\n\t:alt:\r\n\t\tImage label.\r\n"
+                                b"\t:width: 12px\r\n\r\nFollowing.\r\n")
+        html, _ = self.build("html", "--from", "markdown", "--rst-constructs")
+        self.assertIn('alt="Image label."', html)
+        self.assertNotIn(":width:", html)
+        self.assertIn("<p>Following.</p>", html)
+
     def test_all_directives_and_roles_in_writers(self):
         self.source.write_bytes(CORPUS.replace("\n", "\r\n").encode("utf-8"))
         for writer, representation in (("html", 'class="callout callout-note"'),
