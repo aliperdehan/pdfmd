@@ -160,6 +160,16 @@ def template_names(name: str, suffix: str, kind: str = "templates") -> tuple[Pat
     return path, suffixed
 
 
+def _defaults_sibling_is_file(path: Path, check_path) -> bool:
+    if check_path is not None:
+        try:
+            if check_path(path) is False:
+                return False
+        except _DefaultsOutside:
+            return False
+    return os.path.isfile(path)
+
+
 def local_template_path(name: str, directory: Path, command: list[str], suffix: str,
                         kind: str = "templates", *, check_path=None) -> Path | None:
     """Find a local template candidate without loading it."""
@@ -175,7 +185,8 @@ def local_template_path(name: str, directory: Path, command: list[str], suffix: 
         for item in names:
             path = location / item
             if template_candidate_file(path, check_path):
-                if kind == "defaults" and len(names) == 1 and item != literal and os.path.isfile(location / literal):
+                if (kind == "defaults" and len(names) == 1 and item != literal
+                        and _defaults_sibling_is_file(location / literal, check_path)):
                     from .limits import _first_report
                     from pdfmd_log import emit
 

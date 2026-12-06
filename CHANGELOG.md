@@ -1,5 +1,13 @@
 # Changelog — pdfmd.py
 
+## v3.34.592 — 2026-12-07
+
+Pre-edit state: commit `fa161085`. The defaults suffix advisory could probe an
+extensionless sibling outside the approved roots. Apply the caller's containment
+check to that sibling and keep the already selected YAML file. The regression
+observed the outside probe before the fix and now checks both inside and outside
+symlinks. The ordinary lookup agrees with real Pandoc 3.1.3 and 3.13.
+
 ## v3.34.591 — 2026-12-07
 
 Pre-edit state: commit `84a90283`. [kits] Office profiles silently lost the kit header

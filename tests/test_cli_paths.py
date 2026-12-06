@@ -84,6 +84,48 @@ class Tokens(unittest.TestCase):
                          "--", "--lua-filter", "literal.lua"]
             self.assertEqual(invocation_paths(arguments, Path(scratch)), arguments)
 
+    def test_defaults_suffix_note_checks_the_extensionless_siblings_boundary(self):
+        import contextlib
+        import io
+
+        from pdfmd_config.limits import scope
+        from pdfmd_config.pandoc_defaults import resource_paths
+
+        with tempfile.TemporaryDirectory() as scratch:
+            root = Path(scratch).resolve()
+            project = root / "project"
+            project.mkdir()
+            source = project / "doc.md"
+            source.write_text("Text.\n", encoding="utf-8")
+            (project / "settings.yaml").write_text("resource-path: ['images']\n", encoding="utf-8")
+            outside = root / "outside.yaml"
+            inside = project / "inside.yaml"
+            literal = project / "settings"
+            for path in (outside, inside):
+                path.write_text("resource-path: ['other']\n", encoding="utf-8")
+            is_file = os.path.isfile
+            for target in (outside, inside):
+                with self.subTest(target=target.name):
+                    try:
+                        literal.symlink_to(target)
+                    except (OSError, NotImplementedError) as error:
+                        self.skipTest(f"symlinks unavailable: {error}")
+                    probes = []
+
+                    def watch(path):
+                        if Path(path) == literal:
+                            probes.append(path)
+                        return is_file(path)
+
+                    with (scope(), contextlib.redirect_stderr(io.StringIO()) as notes,
+                          mock.patch("pdfmd_config.pandoc_defaults._pandoc_appends_defaults_suffix", return_value=True),
+                          mock.patch.object(os.path, "isfile", watch)):
+                        folders = resource_paths(["--defaults", "settings"], project, source, [])
+                    literal.unlink()
+                    self.assertIn("images", folders)
+                    self.assertEqual(bool(probes), target == inside, probes)
+                    self.assertEqual(notes.getvalue().count("pandoc-defaults-suffix"), int(target == inside))
+
     @needs_pandoc(3, 1, 3)
     def test_a_builtin_highlight_style_wins_over_a_same_named_local_file(self):
         with tempfile.TemporaryDirectory(prefix="pdfmd-cli-tokens-") as scratch:

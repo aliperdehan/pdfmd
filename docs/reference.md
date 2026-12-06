@@ -1877,6 +1877,7 @@ names `--resource-path=DIR` and suggests a local copy for a remote image.
 An existing relative image or any absolute target resolving outside the
 resource roots produces a
 `rst-image-outside-resources` note.
+The suffix advisory checks any extensionless sibling against the same roots.
 The image pre-check reads local defaults within the document folder, the writer's
 working folder or a Pandoc data folder selected through the usual user data
 location or a `--data-dir` argument. The agent profile uses its invocation

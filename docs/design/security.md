@@ -1,4 +1,5 @@
 # Design: trust and security (draft 1, public-safe body)
+True as of pdfmd 3.34.592 (2026-12-07, defaults suffix note containment).
 True as of pdfmd 3.34.591 (2026-12-07, Office kit preamble settlement).
 True as of pdfmd 3.34.590 (2026-12-07, output budget ID and absolute rst image probes).
 True as of pdfmd 3.34.589 (2026-12-07, backup pruning note).
@@ -154,7 +155,8 @@ mid-line remains ordinary Pandoc stderr.
 Grouped Pandoc flags such as `-sdsettings.yaml` and `-Ndsettings.yaml` count as defaults arguments.
 An ordinary shared defaults lookup probes the Pandoc selected by the same
 scoped tool settings as the build. A YAML sibling winning over the literal
-file emits `pandoc-defaults-suffix`. The agent profile still requires an explicit suffix when an extensionless
+file emits `pandoc-defaults-suffix`. A guarded lookup checks the extensionless sibling
+against the same roots before testing it for the note. The agent profile still requires an explicit suffix when an extensionless
 file exists before allowing the defaults read.
 
 Restore, unpack and kit extraction recheck destination links after creating
