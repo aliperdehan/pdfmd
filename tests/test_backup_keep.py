@@ -105,6 +105,18 @@ class Keep(unittest.TestCase):
 
 
 class KeepLimit(LimitProject):
+    def test_global_backup_retention_uses_the_smallest_counts(self):
+        from pdfmd_config.limits import scope
+
+        install = self.root / "install.yaml"
+        install.write_text("options: {backup: {keep: all, pdfs: 6}}\n", encoding="utf-8")
+        self.configure("{backup: {keep: 2, pdfs: 0}}")
+        self.put("{}")
+        with mock.patch.dict(os.environ, self.env), \
+                mock.patch("pdfmd_config.install_config_path", return_value=install), scope():
+            options = pdfmd.resolve_backup_options(self.source, [], None)
+        self.assertEqual((options["keep"], options["pdfs"]), (2, 0))
+
     def test_project_cannot_keep_unlimited_source_copies(self):
         self.assert_policy("backup.keep", "{backup: {keep: 2}}", "{backup: {keep: 0}}",
                            "{backups: {keep: all}}", (2, 0, -1),
@@ -141,6 +153,8 @@ class BackupPaths(LimitProject):
                 self.assertEqual(list(outside.iterdir()), [])
                 self.assertEqual(len(list((self.project / ".backups").iterdir())), 1)
                 self.assertEqual(log.getvalue().count("ignored backup.dir 'backups'"), 1)
+                self.assertIn("--trust", log.getvalue())
+                self.assertIn("Set backup.dir in the user config or --setup", log.getvalue())
             with scope():
                 self.configure('{backup: backups}')
                 # The explicit user path still approves the otherwise discovered directory.

@@ -2380,6 +2380,7 @@ or the user config.
 - `build-log-max-size` caps individual build records in KiB, including the cut marker. The minimum is 1 KiB.
 - `backup.keep` caps source snapshots. Negative values and `all` request unlimited retention.
 - `backup.pdfs` caps PDF snapshots when the user sets a value. With the user setting unset, projects can opt in to PDF copies.
+  Both retention counts use the smallest valid global value. A negative value ranks as unlimited.
 
 ### Installation source and updates
 

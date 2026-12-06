@@ -1,4 +1,5 @@
 # Design: trust and security (draft 1, public-safe body)
+True as of pdfmd 3.34.587 (2026-12-07, smallest global backup retention).
 True as of pdfmd 3.34.586 (2026-12-07, bounded Eisvogel preflight).
 True as of pdfmd 3.34.585 (2026-12-07, Pandoc defaults suffix note).
 True as of pdfmd 3.34.584 (2026-12-07, D242 rst defaults byte cap).
@@ -154,6 +155,8 @@ selected cache root. Each cache marker, record write and prune checks
 its path again before acting, including a marker that already exists. A cache link that leaves the boundary emits
 `build-log-cache-path` and the record is skipped.
 
+Backup retention uses the smallest valid global value for each of `backup.keep`
+and `backup.pdfs`, with unlimited counts ranked above finite counts.
 PDF backup retention prunes only when writing a distinct copy. A zero cap
 turns off new copies and leaves existing backups in place.
 Project backup destinations resolve inside the document folder or a

@@ -297,7 +297,7 @@ def first_number(layers, name, default, parse):
 
 def resolve(document: Path, metadata, name: str, default, parse, *, rank=lambda value: value,
             cli=MISSING, include_metadata=True, value=option_value, extra=(), check_number=True, allow_raise=True,
-            layers=None):
+            layers=None, smallest_global=False):
     """Apply the user ceiling, then any tighter project layers.
 
     A permitted request uses normal precedence. Unpermitted layers may only
@@ -311,13 +311,32 @@ def resolve(document: Path, metadata, name: str, default, parse, *, rank=lambda 
         return checked_number(path or core.config_path() or document, given, name, default, parse,
                               check_number=check_number)
 
+    def global_values():
+        first_error = None
+        found = False
+        for _, path, options, global_layer in layers:
+            if not global_layer or (given := value(options, name)) is MISSING:
+                continue
+            try:
+                candidate = checked(path, given)
+            except UsageError as error:
+                if not smallest_global:
+                    raise
+                if first_error is None:
+                    first_error = error
+                continue
+            if candidate is not MISSING:
+                found = True
+                yield candidate
+        if first_error is not None and not found:
+            raise first_error
+
     if layers is None:
         layers = option_layers(document, metadata, include_metadata=include_metadata)
     baseline = cli
     if baseline is MISSING:
-        baseline = next((candidate for _, path, options, global_layer in layers if global_layer
-                         and (given := value(options, name)) is not MISSING
-                         and (candidate := checked(path, given)) is not MISSING), default)
+        candidates = global_values()
+        baseline = min(candidates, key=rank, default=default) if smallest_global else next(candidates, default)
     requests = [*extra, *((path, given) for _, path, options, global_layer in layers if not global_layer
                          and (given := value(options, name)) is not MISSING)]
     projects = [(path, candidate) for path, given in requests

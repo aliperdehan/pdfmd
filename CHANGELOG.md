@@ -1,5 +1,15 @@
 # Changelog — pdfmd.py
 
+## v3.34.587 — 2026-12-07
+
+Pre-edit state: commit `79e2ff59`. An install or global metadata retention value could
+mask a smaller global count for source or PDF backups. Use the smallest valid
+global value for each count under D228, ranking unlimited above finite counts.
+An explicit zero still skips new copies and leaves existing snapshots in place.
+Existing destination checks already report one `backup-path-ignored` note when
+an empty shorthand discovers a legacy link outside its approved folders. The
+regressions check both counts and confirm the note names trust and an explicit path.
+
 ## v3.34.586 — 2026-12-07
 
 Pre-edit state: commit `182f86c7`. The Eisvogel preflight for an engine chain starting

@@ -847,7 +847,8 @@ pdfmd-options:
 Set a shared backup folder in `--setup` or the user config. A document or
 folder setting can choose a destination inside the document folder or a
 user-configured backup folder. Review the folder before trusting it to choose
-another destination.
+another destination. The smallest configured global count applies to each
+of `backup.keep` and `backup.pdfs`.
 
 ### 9.2 Look back, compare, restore
 

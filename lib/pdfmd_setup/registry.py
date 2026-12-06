@@ -714,11 +714,11 @@ def _settings(choice, text, no_auto_kinds, setup_ui_choices, on_off) -> list[Set
         text("options.backup.format", "Backup file names",
              "compact, dashed, stem, suffix, short, or a template with {name} {stem} {ext} and strftime codes.",
              "Backups"),
-        text("options.backup.keep", "Backups kept per document", "The newest n; 0 keeps none; a negative number requests every one (the default). Project values only tighten by default.", "Backups",
+        text("options.backup.keep", "Backups kept per document", "The newest n; 0 keeps none; a negative number requests every one (the default). The lowest global count wins. Project values only tighten by default.", "Backups",
              "config", "number"),
         text("options.backup.pdfs", "Built PDFs kept per document",
              "Copied into the backup folder after each PDF build (a rebuilt source cannot give an old PDF back). The newest n; "
-             "0 keeps none (the default); a negative number requests every one. A user setting caps project requests.", "Backups", "config", "number"),
+             "0 keeps none (the default); a negative number requests every one. The lowest global count caps project requests by default.", "Backups", "config", "number"),
         # -- the source inside the PDF
         choice("options.attach-source", "Attach the source to the PDF",
                (*on_off, ("private", "keep excerpt markers and attach passages and notes")), "",
