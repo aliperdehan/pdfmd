@@ -124,6 +124,18 @@ class AgentGuide(unittest.TestCase):
 
 
 class Reference(unittest.TestCase):
+    def test_optional_read_summary_distinguishes_the_rst_defaults_byte_cap(self):
+        from pdfmd_config.limits import READ_CAP_DEFAULTS
+
+        text = pdfmd.document_file("reference").read_text(encoding="utf-8")
+        summary = text.split("Four optional readers", 1)[1].split("\n\n", 1)[0]
+        summary = " ".join(summary.split())
+        for setting, label in (("rst-defaults-max-bytes", "for rst defaults"),
+                               ("pandoc-defaults-attribution-max-bytes", "for the other three")):
+            with self.subTest(setting=setting):
+                cap = READ_CAP_DEFAULTS[setting]
+                self.assertIn(f"{cap:,} bytes ({cap // (1024 * 1024)} MiB) {label}", summary)
+
     def test_the_reference_names_table_options_including_aliases(self):
         from pdfmd_setup.inventory import OPTIONS
 

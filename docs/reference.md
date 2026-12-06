@@ -2295,7 +2295,10 @@ An out-of-range or non-finite limit emits `document-limit-invalid` and yields
 to a valid lower layer or the setting default.
 
 Four optional readers have a file-count limit and a byte limit per file.
-Each defaults to 64 distinct files and 1,048,576 bytes per file. The smallest
+Each defaults to 64 distinct files. The default per-file cap is 8,388,608 bytes
+(8 MiB) for rst defaults and 1,048,576 bytes (1 MiB) for the other three.
+The agent profile separately caps each Pandoc defaults file at 1,024 KiB by
+default, adjustable with `--agent-defaults-max-kib`. The smallest
 valid value across the global layers wins, including for warning attribution
 without a document. If a cap skips a defaults file during attribution without
 a document, one `context-free-read-cap` note per command or independent

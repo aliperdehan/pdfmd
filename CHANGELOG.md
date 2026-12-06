@@ -1,5 +1,13 @@
 # Changelog — pdfmd.py
 
+## v3.34.593b — 2026-12-07
+
+Pre-edit state: commit `3026a094`. The optional-read summary still gave every
+file-count-limited reader a 1 MiB byte cap. Distinguish the 8 MiB rst defaults cap
+from the three 1 MiB caps and the agent profile's separate limit. README and
+debug help already gave the correct rst default. The reference regression
+failed on the old wording and passes against the revised summary.
+
 ## v3.34.593a — 2026-12-07
 
 Pre-edit state: commit `d0adc4c3`. The context-free defaults attribution note
