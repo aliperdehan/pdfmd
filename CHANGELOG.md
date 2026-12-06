@@ -1,5 +1,11 @@
 # Changelog — pdfmd.py
 
+## v3.34.588f — 2026-12-07
+
+Pre-edit state: commit `1593d5bc`. Exercise restore with different image rename entries
+for `logo.svg` and `parts/logo.svg`. The part's Markdown definition uses the
+part-relative entry even when the root image has a competing rename.
+
 ## v3.34.588e — 2026-12-07
 
 Pre-edit state: commit `e8a0cef1`. Cover legacy backup discovery with an empty install

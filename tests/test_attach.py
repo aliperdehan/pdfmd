@@ -1190,12 +1190,25 @@ class PicturesFromThePdf(unittest.TestCase):
             pdfmd.attach_source_after_success(document, pdf, [part], [], [], None, False)
         manifest = json.loads(pdfmd.read_pdf_attachments(pdf)[pdfmd.ATTACH_MANIFEST])
         self.assertEqual([picture["path"] for picture in manifest["images"]], ["parts/logo.svg"])
-        out = self.root / "out"
-        with contextlib.redirect_stdout(io.StringIO()):
-            self.assertEqual(pdfmd.restore_from_pdf(pdf, out), 0)
-        self.assertTrue((out / "parts" / "logo.pdf").is_file())
-        self.assertIn('[mark]: <logo.pdf> "The logo"',
-                      (out / "parts" / "chapter.md").read_text(encoding="utf-8"))
+        from pdfmd_restore import extract_pdf_images
+
+        def extract_with_root_logo(*args):
+            pictures, renamed, failed = extract_pdf_images(*args)
+            self.assertEqual(renamed["parts/logo.svg"], "parts/logo.pdf")
+            pictures["root-logo.pdf"] = pictures["parts/logo.pdf"]
+            return pictures, {"logo.svg": "root-logo.pdf", **renamed}, failed
+
+        for collision in (False, True):
+            with self.subTest(collision=collision):
+                out = self.root / f"out-{collision}"
+                extract = extract_with_root_logo if collision else extract_pdf_images
+                with contextlib.redirect_stdout(io.StringIO()), \
+                        patch("pdfmd_restore.extract_pdf_images", side_effect=extract):
+                    self.assertEqual(pdfmd.restore_from_pdf(pdf, out), 0)
+                self.assertTrue((out / "parts" / "logo.pdf").is_file())
+                self.assertEqual((out / "root-logo.pdf").is_file(), collision)
+                self.assertIn('[mark]: <logo.pdf> "The logo"',
+                              (out / "parts" / "chapter.md").read_text(encoding="utf-8"))
 
     def test_restore_recovers_an_image_and_redirects_the_private_record(self):
         pixels = bytes(range(12))
