@@ -976,9 +976,9 @@ pdfmd-options:
 There is no budget unless one is set. With one, a build says which image is over it before it starts
 (`WARN  report.md: figs/scan.png is 14.2 MB, over the 5 MB asset budget`) and, when the file made is over the output
 budget, names it and the three largest images behind it. They are `WARN` lines, so `--strict` fails them. `--max-asset-mb 0`
-switches a document's budget off for one run.
-Build budget scans check the sizes of reference-style images that resolve inside
-the document folder and report when they skip an outside target.
+switches a document's budget off for one run. Each budget uses the smallest enabled
+global value by default. For Markdown reference definitions, the budget scan checks
+containment in the document folder and reports outside targets before probing their size.
 
 ### Smaller PDFs, losslessly: `shrink`
 
@@ -3332,7 +3332,8 @@ reStructuredText directives and roles in Markdown, including `.. note::` callout
 and `:math:` roles. Every flavour defaults to off. The native tier leaves the
 constructs literal. The image pre-check bounds its local reads of Pandoc defaults
 to 64 files and 8 MiB per file by default. Set `rst-defaults-max-files` and
-`rst-defaults-max-bytes` to adjust those limits. See the
+`rst-defaults-max-bytes` to adjust those limits. An absolute image target
+can still use a verified resource folder if a defaults file was skipped. See the
 [reference](docs/reference.md#restructuredtext-constructs-in-markdown).
 
 What the flavours read so far (the rest of Obsidian's syntax, and pdfmd's own, arrives piece by piece):

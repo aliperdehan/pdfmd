@@ -1,5 +1,16 @@
 # Changelog — pdfmd.py
 
+## v3.34.588 — 2026-12-07
+
+Pre-edit state: commit `44d90762`. A higher-priority global value could hide a smaller
+asset or output budget. Apply the smallest enabled global budget under D228,
+including when a global zero leaves the budget unset. Explicit CLI zero still
+turns it off. Document that the containment check applies to Markdown reference
+definitions. An unread defaults file could also keep an absolute rst image
+literal. Evaluate that target against the known roots without going through
+the resource search order. Both regressions failed before the fix. The HTML
+probe also keeps a relative image literal and records the skipped defaults note.
+
 ## v3.34.587 — 2026-12-07
 
 Pre-edit state: commit `79e2ff59`. An install or global metadata retention value could

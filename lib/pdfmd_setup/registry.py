@@ -1060,9 +1060,10 @@ def _settings(choice, text, no_auto_kinds, setup_ui_choices, on_off) -> list[Set
              "A non-negative integer. Reads one omitted global metadata file for its optional-read settings. "
              "The smallest configured value wins across the global config files.", "Checks and limits", "config",
              "nonnegative"),
-        text("options.max-asset-mb", "Warn about an image or data file over (MB)", "Before the build starts.",
+        text("options.max-asset-mb", "Warn about an image or data file over (MB)", "Before the build starts. The smallest enabled global value applies by default.",
              "Checks and limits", "config", "number"),
-        text("options.max-output-mb", "Warn about an output over (MB)", "After the build.", "Checks and limits", "config",
+        text("options.max-output-mb", "Warn about an output over (MB)",
+             "After the build. The smallest enabled global value applies by default.", "Checks and limits", "config",
              "number"),
         text("options.soffice-timeout", "Time limit of one LibreOffice run (seconds)",
              "A run that takes longer is stopped, with the process it started, and its file fails with this setting named; the "

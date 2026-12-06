@@ -152,7 +152,8 @@ def _budget(md_path, metadata_files, variable, key):
         return cli
     return resolve(md_path, metadata_files, key, None, parse,
                    cli=cli if cli is not None else MISSING,
-                   rank=lambda value: float("inf") if value is None else value)
+                   rank=lambda value: float("inf") if value is None else value,
+                   smallest_global=True)
 
 
 def size_text(size: int) -> str:

@@ -204,6 +204,15 @@ class CommandLine(unittest.TestCase):
 
 
 class AssetLimit(LimitProject):
+    def test_global_size_budgets_use_the_smallest_positive_values(self):
+        install = self.root / "install.yaml"
+        install.write_text("options: {max-asset-mb: 9, max-output-mb: 0}\n", encoding="utf-8")
+        self.configure("{max-asset-mb: 2, max-output-mb: 1}")
+        self.put("{}")
+        with mock.patch.dict(os.environ, self.env), \
+                mock.patch("pdfmd_config.install_config_path", return_value=install):
+            self.assertEqual(pdfmd.resolve_budget(self.source, []), (2, 1))
+
     def test_authorisation_is_required_to_remove_the_budget(self):
         self.assert_policy("max-asset-mb", "{max-asset-mb: 2}", "{max-asset-mb: 1}",
                            "{max-asset-mb: 0}", (2, 1, None),

@@ -101,7 +101,8 @@ def _image_policy(document, metadata, mode):
             if uri.scheme and not path.is_absolute():
                 return "allowed" if not check and uri.scheme in ("http", "https") and uri.netloc else "refused"
             contained = False
-            for root in roots:
+            candidates = (cwd,) if path.is_absolute() else roots
+            for root in candidates:
                 if root is None:
                     return "unverified"  # A skipped defaults file could shadow the next candidate.
                 try:

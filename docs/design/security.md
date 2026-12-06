@@ -1,4 +1,5 @@
 # Design: trust and security (draft 1, public-safe body)
+True as of pdfmd 3.34.588 (2026-12-07, size budgets and absolute rst images).
 True as of pdfmd 3.34.587 (2026-12-07, smallest global backup retention).
 True as of pdfmd 3.34.586 (2026-12-07, bounded Eisvogel preflight).
 True as of pdfmd 3.34.585 (2026-12-07, Pandoc defaults suffix note).
@@ -131,8 +132,9 @@ Project bundle collection checks where file links resolve before reading them.
 Its graphic check covers extensionless, starred and space-separated LaTeX
 references surfaced by the generic scan. Graphics must resolve inside the
 document folder. Markdown code examples contribute no references.
-Build budget scans resolve reference-style image targets inside the document
-folder before probing for existence or size. A skipped target emits
+The size budgets use the smallest enabled global value by default. Build budget
+scans apply the document-folder containment check to Markdown reference
+definitions before probing for existence or size. A skipped target emits
 `budget-image-path-refused` and the writer keeps the source reference.
 
 The table measurement reader checks the same confined regular-file rule in
@@ -217,8 +219,8 @@ or a data folder explicitly selected on the command line. The agent profile
 restricts defaults to the invocation folder. The pre-check uses
 `rst-defaults-max-files` (64) and `rst-defaults-max-bytes` (8,388,608 bytes per file, 8 MiB)
 and emits notes for refusals. It does not invoke Pandoc to fetch defaults.
-When a skipped defaults file could shadow a local image, the directive stays
-literal. Obsidian's corresponding caps are in the
+When a skipped defaults file could shadow a relative image, the directive stays
+literal. An absolute target still gets checked against the verified resource roots. Obsidian's corresponding caps are in the
 [flavour design](flavour.md). D228 and D236 keep the smallest valid global cap,
 including for attribution without a document. A skipped file in that case
 reports one `context-free-read-cap` note per pass naming the effective cap and

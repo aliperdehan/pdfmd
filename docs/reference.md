@@ -1878,7 +1878,8 @@ location or a `--data-dir` argument. The agent profile uses its invocation
 folder. A file outside those roots produces a `rst-defaults-outside` note.
 The `rst-defaults-max-files` and `rst-defaults-max-bytes` settings bound the
 pre-check to 64 files and 8,388,608 bytes (8 MiB) per file by default. If a skipped file could take precedence over the first verified
-image, the directive stays literal. A later `--resource-path=DIR` can supply
+image, the directive stays literal. Absolute targets can still use the
+verified resource roots. A later `--resource-path=DIR` can supply
 the image directly. Pandoc still loads its own defaults for the build.
 
 A bare `.. comment` drops its
@@ -2718,8 +2719,9 @@ slides, book, and your own in the config folder's templates/); nothing that exis
 
 Size budgets (v3.26.18): `--max-asset-mb` / `--max-output-mb` (or `pdfmd-options: {max-asset-mb, max-output-mb}`) make a
 build warn about an image, or an output, over the budget; `--check` lists the images (asset-large). Off unless set.
-In builds, reference-style image definitions are checked against the document folder
-before the budget scan probes their files. Outside targets are reported and skipped
+The smallest enabled global value applies to each budget by default. In builds, the
+containment check covers Markdown reference definitions. The budget scan checks them
+against the document folder before probing their files. Outside targets are reported and skipped
 by the scan. The writer still receives the original image reference.
 
 Where it lives (v3.23.12): `cache: {location: global | document}`, --cache-location,

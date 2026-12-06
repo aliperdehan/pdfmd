@@ -599,6 +599,19 @@ class RstWriters(unittest.TestCase):
                     self.assertEqual(errors.getvalue().count("optional read exceeds"), 1)
                     self.assertIn("rst-defaults-max-bytes (8388608,", errors.getvalue())
 
+    def test_absolute_image_uses_known_roots_when_defaults_are_skipped(self):
+        defaults = self.folder / "settings" / "options.yaml"
+        defaults.parent.mkdir()
+        defaults.write_text("resource-path: ['.']\n", encoding="utf-8")
+        target = (self.folder / "pixel.png").as_posix()
+        self.source.write_text(f".. image:: {target}\n   :alt: Absolute logo\n\n.. image:: pixel.png\n",
+                               encoding="utf-8")
+        html, done = self.build("html", "--rst-constructs", "--defaults", str(defaults),
+                                "--read-cap", "rst-defaults-max-bytes=1", "--json")
+        self.assertIn('alt="Absolute logo"', html)
+        self.assertIn(".. image:: pixel.png", html)
+        self.assertEqual(done.stdout.count('"auxiliary-read-limit"'), 1)
+
     def test_reports_read_an_opted_in_later_chapter(self):
         second = self.folder / "second.md"
         second.write_text("---\nchapter: 2\npdfmd-options: {rst-constructs: true}\n---\n\n"

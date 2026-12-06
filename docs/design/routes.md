@@ -1,4 +1,5 @@
 # Design: output routes, engines and pictures (draft 1, public-safe body)
+True as of pdfmd 3.34.588 (2026-12-07, size budgets and absolute rst images).
 True as of pdfmd 3.34.586 (2026-12-07, bounded Eisvogel preflight).
 True as of pdfmd 3.34.585 (2026-12-07, Pandoc defaults suffix note).
 True as of pdfmd 3.34.581 (2026-12-06, kit preambles for Office profiles).
@@ -112,7 +113,9 @@ missing profile stops the build with ways to correct or bypass its selection.
 ## 4. Diagrams, SVG, images
 
 PDF restore rewrites renamed picture destinations relative to each Markdown
-part, including reference definitions.
+part, including reference definitions. Build budget scans apply folder containment
+to reference definitions before checking image sizes. The smallest enabled
+global limit supplies each budget by default.
 - Diagram fences (mermaid, d2, dot, graphviz, plus `smiles` blocks) are drawn by the tool that reads the language; tools run under `diagram-timeout` (120 s default; 0 draws nothing; negative = no limit when permitted by the user ceiling; a stopped tool leaves the fence as code with a WARN naming the setting and is not tried again in the build; the Word/ODT route runs Pandoc twice, so a hung tool costs the limit twice). PlantUML: NOT now (a second Java). [exists; entry 3en] The LibreOffice SVG adapter for diagrams uses the diagram timeout.
 - ONE SVG chain for diagrams and SVG images (D101): the existing converters first (rsvg-convert, inkscape, cairosvg), then Typst (vector PDF for LaTeX, PNG for Word), then resvg (fetched by `pdfmd --install diagram:resvg`, SHA-256 checked); `--doctor` lists the chain and a WARN names what would draw a diagram when nothing can. [entry]
   A cached PNG remains usable when its sidecar cannot be updated.
