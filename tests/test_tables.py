@@ -216,6 +216,49 @@ class RoundTrip(unittest.TestCase):
         self.assertIn("checked: Pandoc reads the same tables", done.stdout)
         self.assertEqual(done.stderr.count("ignored csv file '../outside.csv'"), 1, done.stderr)
 
+    def test_extraction_verification_uses_the_part_soffice_timeout(self):
+        from pdfmd_run import command_line_parser
+        from pdfmd_tables import sheets
+        from pdfmd_tables.command import tables_command
+
+        parser, _ = command_line_parser()
+        for timeout in (0, 3):
+            with self.subTest(timeout=timeout):
+                root = self.directory / str(timeout)
+                parts = root / "parts"
+                parts.mkdir(parents=True)
+                report = root / "report.md"
+                report.write_text("---\npdfmd-options: {parts: auto}\n---\n", encoding="utf-8")
+                (parts / "chapter.md").write_text(
+                    f"---\npdfmd-options: {{soffice-timeout: {timeout}}}\n---\n\n"
+                    "# Chapter\n\n| A | B |\n|---|---|\n| 1 | 2 |\n\n"
+                    '::: {.csv file="sheet.ods"}\n:::\n', encoding="utf-8")
+                (parts / "sheet.ods").write_bytes(f"Workbook {timeout}".encode("ascii"))
+
+                def convert(command, limit, *, cwd):
+                    output = Path(command[command.index("--outdir") + 1]) / "sheet.csv"
+                    output.write_text("X,Y\n3,4\n", encoding="utf-8")
+                    return subprocess.CompletedProcess(command, 0, "", "")
+
+                args = parser.parse_args(["--extract-tables", str(report), "--dry-run"])
+                with mock.patch.dict(os.environ, {"PDFMD_NO_SOFFICE": "", **config_env(root / "xdg")}), \
+                        mock.patch.object(pdfmd, "SOFFICE_TIMEOUT_NOW", 19), \
+                        mock.patch.object(pdfmd, "cache_root", return_value=root / "cache"), \
+                        mock.patch.object(pdfmd, "config_options", return_value={"soffice-timeout": 19}), \
+                        mock.patch.object(pdfmd, "resolve_soffice", return_value="stand-in-soffice"), \
+                        mock.patch.object(sheets, "_with_pandas", side_effect=ImportError), \
+                        mock.patch("pdfmd_base.process.run_process_tree", side_effect=convert) as process, \
+                        mock.patch("sys.stdout") as stdout, mock.patch("sys.stderr") as stderr:
+                    self.assertEqual(tables_command(args), 0)
+                    self.assertEqual(pdfmd.SOFFICE_TIMEOUT_NOW, 19)
+                self.assertIn("checked: Pandoc reads the same tables", str(stdout.write.call_args_list))
+                if timeout:
+                    process.assert_called_once()
+                    self.assertEqual(process.call_args.args[1], timeout)
+                else:
+                    process.assert_not_called()
+                    self.assertIn("soffice-timeout", str(stderr.write.call_args_list))
+
     def test_inline_data_round_trips_too(self):
         result = self.extract(inline=True)
         self.assertEqual(result.files, {})

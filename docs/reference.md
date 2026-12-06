@@ -1900,7 +1900,8 @@ For Pandoc builds and extraction checks, direct CSV and spreadsheet paths must r
 document folder or a trusted folder containing the document. This also applies to
 files found on the resource path and through symbolic links. Extraction checks
 search the same resource directories as a build for CSVs and look beside the
-source part for workbook files. Use
+source part for workbook files. Verification honours the report and part's
+LibreOffice time limits, including zero. Use
 `--allow-document-limits tool-paths` to allow an outside file for one run.
 An assembled document can also use its own embedded CSV. The live view checks
 against the served project and the asset locations supplied by pdfmd. A refused

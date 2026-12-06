@@ -246,7 +246,7 @@ def csv_table_filter_args(sources: Path | list[Path], no_auto: list[str] | None,
 
 
 @contextlib.contextmanager
-def expansion_soffice_limit(document: Path, owner: Path, metadata: list[Path]):
+def table_soffice_limit(document: Path, owner: Path, metadata: list[Path]):
     """Keep the ambient cap and the resolved limits of the source and report."""
     from pdfmd_config.limits import MISSING, number_parser, option_value, resolve, timeout_rank
 
@@ -361,7 +361,7 @@ def tables_command(args, pandoc_options=()) -> int:
                                         pandoc_version=core.pandoc_version() if pandoc else None,
                                         inline_csv=args.extract_inline_csv, prefix=prefix, only=only_tables)
             else:
-                with expansion_soffice_limit(document, owner, linked):
+                with table_soffice_limit(document, owner, linked):
                     result = tables.expand(text, base)
             if result.changed and pandoc and args.extract_tables:
                 scratch_files: list[Path] = []
@@ -374,8 +374,9 @@ def tables_command(args, pandoc_options=()) -> int:
                             scratch_files.append(target)
                     folders = csv_resource_folders(owner, plan.files if plan else [document], linked,
                                                    core.effective_no_auto(owner, args.no_auto), pandoc_options)
-                    problems = tables.same_tables(pandoc, text, result.text, base, csv_filter, reader, document=owner,
-                                                  folders=folders, workbook_folder=document.parent)
+                    with table_soffice_limit(document, owner, linked):
+                        problems = tables.same_tables(pandoc, text, result.text, base, csv_filter, reader, document=owner,
+                                                      folders=folders, workbook_folder=document.parent)
                     if not problems:
                         result.report.append("checked: Pandoc reads the same tables from the new document")
                 finally:

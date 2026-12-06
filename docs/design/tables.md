@@ -1,4 +1,5 @@
 # Design: tables (PILOT, third version)
+True as of pdfmd 3.34.568 (2026-12-06; LibreOffice time limit in extraction verification).
 True as of pdfmd 3.34.567 (2026-12-06, emphasised and literal ampersand caption labels).
 True as of pdfmd 3.34.550 (2026-12-06; CSV extraction verification).
 True as of pdfmd 3.34.547 (2026-12-05, D228 caption settings and entity labels).
@@ -87,6 +88,8 @@ All work on an in-memory COPY of the assembled text, never the file; they skip c
   `--fix-tables` saves the span as public cell
   tags. The repair follows `table-ascii` in both paths.
 - `--extract-tables` (to `.csv` blocks), `--expand-tables`, `--fix-tables` (writes the normalised source, backup folder, `--dry-run` diff, VS Code task "pdfmd: fix tables"). [exists]
+  Extraction verification and expansion share the workbook fallback time limit
+  resolved for the report and current part.
 - Cell tags have their own pre-pass (celltags.py), see section 6. Filter detection previews
   separator, pipe-row and ASCII repairs with the build's reader. The Office bridge scans its
   prepared main file and every prepared part with the same reader and document settings.

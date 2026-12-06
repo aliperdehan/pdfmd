@@ -1,5 +1,15 @@
 # Changelog — pdfmd.py
 
+## v3.34.568 — 2026-12-06
+
+Pre-edit state: commit `a21d1f49`. [tables] Table extraction's Pandoc verification
+could fall back to LibreOffice with the ambient timeout, bypassing a tighter
+limit in the report or part. Apply the same scoped limit used by expansion
+while verifying the old and new tables. With the conversion replaced at the
+process boundary, Pandoc 3.13 and 3.1.3 both verify an extraction at zero seconds
+without a launch and pass the three-second limit to an allowed launch.
+LibreOffice itself was not run.
+
 ## v3.34.567a — 2026-12-06
 
 Pre-edit state: commit `c967203b`. [tables] Exercise the Office bridge
