@@ -1,4 +1,5 @@
 # Design: flavours and extra syntax (draft 1, public-safe body)
+True as of pdfmd 3.34.572 (2026-12-06; GFM search blocks in fresh containers).
 True as of pdfmd 3.34.563 (2026-12-06, rst image roots from Pandoc defaults).
 True as of pdfmd 3.34.558 (2026-12-06; sharing linked-note scans).
 True as of pdfmd 3.34.555 (2026-12-06; named GFM HTML blocks).
@@ -94,6 +95,7 @@ Four spaces of indentation after the quote prefix protect literal hide div marke
 indented code. The same indentation continues an open paragraph, where hide spans stay active.
 The source stripper preserves front matter with LF or CRLF line endings.
 Deep dialect detection treats an escaped display-maths delimiter as literal, so it can still see a subsequent quoted fence.
+A fresh GFM quote or list item also starts a new paragraph context for `<search>`.
 Source stripping preserves escaped HTML comment openers, pdfmd's structural markers, and literal
 comments in nested quoted fences, including with CRLF line endings.
 

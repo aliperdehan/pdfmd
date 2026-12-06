@@ -2799,7 +2799,9 @@ equal-length pipe rows if needed, and add an empty header before a separator-fir
 keep their blockquote prefixes, including on inserted rows. An ATX heading ends the repair scan, even
 when the heading contains a pipe or starts at the indentation of a continued list item.
 The GFM source mask shields named HTML blocks such as `<section>` up to a
-blank line, and `pre`, `script`, `style` and `textarea` through their closing tags. Selected sections of a part keep their original boundaries through
+blank line, and `pre`, `script`, `style` and `textarea` through their closing tags.
+A `<search>` block also starts at a paragraph boundary, including a fresh
+quote or list item. Selected sections of a part keep their original boundaries through
 pipe and ASCII repairs. Repairs warn with
 the original line number. Set the default with `--setup` or override it for a run with `--table-repair MODE`.
 

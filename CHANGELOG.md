@@ -1,5 +1,14 @@
 # Changelog — pdfmd.py
 
+## v3.34.572 — 2026-12-06
+
+Pre-edit state: commit `b88dd825`. [tables] The GFM source mask treated prose
+outside a newly opened quote as a paragraph inside it. That prevented a leading
+`<search>` block from masking a literal fence and hid the next table from repair.
+Use the paragraph state of the innermost container after opening new containers.
+The regression repairs the row after the raw block in a fresh quote and a CRLF
+nested quote in a list, following the GFM reader in Pandoc 3.13 and 3.1.3.
+
 ## v3.34.571 — 2026-12-06
 
 Pre-edit state: commit `7967b783`. [kits] With `tectonic,xelatex`, an unreadable

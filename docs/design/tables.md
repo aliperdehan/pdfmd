@@ -1,4 +1,5 @@
 # Design: tables (PILOT, third version)
+True as of pdfmd 3.34.572 (2026-12-06; GFM search blocks in fresh containers).
 True as of pdfmd 3.34.568 (2026-12-06; LibreOffice time limit in extraction verification).
 True as of pdfmd 3.34.567 (2026-12-06, emphasised and literal ampersand caption labels).
 True as of pdfmd 3.34.550 (2026-12-06; CSV extraction verification).
@@ -51,6 +52,7 @@ Rule: state what is true NOW. When tables change, update this file in the same c
 
 ## 2. Stage 1: text pre-passes (lib/pdfmd_tables: prepass.py, ascii.py, scan.py, command.py) [exists; behaviour: docs/entries]
 All work on an in-memory COPY of the assembled text, never the file; they skip code fences, indented code, comments, YAML, raw blocks, math and `.csv` div data; warnings cite the source line. A heading remains a block boundary inside nested list continuations and quotes. GFM masks named HTML blocks through the next blank line, or through the closing tag for raw-text elements.
+A fresh quote or list item starts a new paragraph context for `<search>`.
 - Colons: `table-colons: ignore|count` (default `ignore`; built 3.34.58). Pandoc counts every dash AND colon in a separator cell (`:-`=`--`=2). The usual `|:---|:---:|---:|` therefore counts 4:5:4 and would be read
   as a deliberate unequal choice (kept as 31/38/31 %) instead of "equal, balance me": TRAP. Under `ignore` the pre-pass rewrites the separator so only dashes decide, alignment kept. Per table `{table-colons=count}`.
   Encoding does not grow a naturally sized table past the reader's column limit (3.34.287). Invalid

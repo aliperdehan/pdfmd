@@ -342,14 +342,14 @@ def mask_code(body: str, *, list_fences: bool = False, container_fences: bool = 
             if indented_code and indent < 4:
                 indented_code = False
             if container_fences:
-                same_container = continued == len(containers)
                 del containers[continued:]
-                content = open_containers(relative, containers, paragraph_open=container_paragraph and same_container)
+                content = open_containers(relative, containers, paragraph_open=had_paragraph)
+                had_paragraph = had_paragraph and continued == len(containers)
                 trimmed = content.strip()
                 quoted_indent = (None in containers or container_indents) and content.startswith("    ")
                 if quoted_indent:
                     # Indented code cannot interrupt a paragraph in the same quote.
-                    quoted_code = not (container_paragraph and same_container and continued == len(containers))
+                    quoted_code = not had_paragraph
                     container_paragraph = bool(trimmed and not quoted_code)
                 else:
                     container_paragraph = bool(trimmed and not PARAGRAPH_BOUNDARY_RE.match(trimmed))

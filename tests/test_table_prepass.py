@@ -311,6 +311,25 @@ class Writers(unittest.TestCase):
                 self.assertIn("~~~", fixed)
                 self.assertNotIn("extra", fixed)
 
+    def test_search_at_the_start_of_a_fresh_quote_protects_the_literal_fence(self):
+        sys.path.insert(0, str(ROOT / "lib"))
+        self.addCleanup(sys.path.pop, 0)
+        from pdfmd_tables.prepass import repair_pipe_tables
+
+        for prose, prefix, newline in (("Prose.", "> ", "\n"), ("- Prose.", "  > > ", "\r\n")):
+            with self.subTest(prefix=prefix):
+                lines = ("<search>", "~~~", "</search>", "", "| A | B |", "|---|---|", "| a | b | extra |")
+                text = prose + newline + "".join(prefix + line + newline for line in lines)
+                native = subprocess.run(["pandoc", "-f", "gfm", "-t", "native"], input=text,
+                                        capture_output=True, encoding="utf-8", check=True, timeout=30).stdout
+                self.assertRegex(native, r'RawBlock\s+\(Format "html"\)')
+                self.assertIn("~~~", native)
+                self.assertIn("Table", native)
+                self.assertNotIn("CodeBlock", native)
+                fixed, notices = repair_pipe_tables(text, "header", reader="gfm")
+                self.assertEqual([notice[:2] for notice in notices], [(8, "table-mismatch")])
+                self.assertEqual(fixed, text.replace("| a | b | extra |", "| a | b |"))
+
     def test_raw_div_at_the_start_of_a_nested_list_item_keeps_the_next_table_visible(self):
         for marker in ("- - ", "1. - "):
             with self.subTest(marker=marker):
