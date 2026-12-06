@@ -619,12 +619,48 @@ class Profile(unittest.TestCase):
                     fallback.write_text(contents, encoding="utf-8")
                     messages, body = build(settings_on)
                     self.assertEqual(messages.count("office-profile-unusable"), 1, messages)
+                    self.assertIn("--no-auto officeprofile", messages)
+                    self.assertIn("-V pdfmd-office-profile=FILE", messages)
                     self.assertNotIn("used the configured user Office profile", messages)
                     self.assertIn(b"Body.", body)
             fallback.unlink()
             messages, body = build(settings_on)
             self.assertEqual(messages.count("office-profile-unusable"), 1, messages)
             self.assertIn("used the default Office profile", messages)
+
+    def test_a_trusted_missing_profile_stays_an_error_and_cli_selection_recovers(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            project = root / "project"
+            project.mkdir()
+            config = root / "config.yaml"
+            config.write_text("options: {office: {profile: replacement.lua}, office-profile-fallback: true}\n",
+                              encoding="utf-8")
+            (root / "replacement.lua").write_text(
+                'return {pandoc = function(doc) doc.blocks:insert(pandoc.Para{pandoc.Str("CLIProfile")})'
+                ' return doc end}\n', encoding="utf-8")
+            (project / "d.md").write_text(
+                "---\npdfmd-options: {office: {profile: missing.lua, labels: off}}\n---\n\nBody.\n",
+                encoding="utf-8")
+            launcher = [sys.executable, str(ROOT / "scripts/pdfmd")]
+            env = {**os.environ, "PDFMD_CONFIG": str(config), "XDG_CONFIG_HOME": str(root), "APPDATA": str(root)}
+
+            def run(*args):
+                return subprocess.run([*launcher, *args], cwd=project, capture_output=True,
+                                      encoding="utf-8", env=env, timeout=40)
+
+            trust = run("--trust", ".")
+            self.assertEqual(trust.returncode, 0, trust.stdout + trust.stderr)
+            args = ("d.md", "-o", "d.docx", "--no-stamp", "--no-backup")
+            refused = run(*args)
+            self.assertEqual(refused.returncode, 1, refused.stdout + refused.stderr)
+            self.assertIn("office.profile 'missing.lua' does not exist", refused.stderr)
+            self.assertIn("-V pdfmd-office-profile=FILE", refused.stderr)
+            self.assertFalse((project / "d.docx").exists())
+            accepted = run(*args, "-V", "pdfmd-office-profile=../replacement.lua")
+            self.assertEqual(accepted.returncode, 0, accepted.stdout + accepted.stderr)
+            with zipfile.ZipFile(project / "d.docx") as output:
+                self.assertIn(b"CLIProfile", output.read("word/document.xml"))
 
     def test_directly_configured_missing_profile_gives_a_fix_and_keeps_the_usage_error(self):
         with tempfile.TemporaryDirectory() as directory:

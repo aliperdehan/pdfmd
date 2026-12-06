@@ -114,7 +114,9 @@ def _profile_unusable(document, path, reason):
         emit("note", "office-profile-unusable",
              f"NOTE  office-profile-unusable: {core.display_path(document)}: Office profile "
              f"{core.display_path(path)} could not be loaded or validated ({reason}). "
-             "Using the built-in Office profile. Choose a usable profile in the user config or --setup.",
+             "Using the built-in Office profile. Choose a usable profile in the user config or --setup. "
+             "For one run, use --no-auto officeprofile for the built-in profile or "
+             "-V pdfmd-office-profile=FILE to select a file.",
              file=sys.stderr, source=document)
 
 

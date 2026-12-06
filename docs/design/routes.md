@@ -1,5 +1,5 @@
 # Design: output routes, engines and pictures (draft 1, public-safe body)
-True as of pdfmd 3.34.543 (2026-12-05, Office profile load errors).
+True as of pdfmd 3.34.564 (2026-12-06, Office profile recovery selectors).
 True as of pdfmd 3.34.538 (2026-12-05, Office profile validation).
 True as of pdfmd 3.34.515 (2026-12-04; Office profile selection and Pandoc defaults).
 True as of pdfmd 3.34.484 (2026-12-04; permission for named Office profiles).
@@ -27,6 +27,8 @@ History: notes entries 3ac-3bg (3.28-3.29 releases), D15/D25/D27 (Typst parity, 
   retry hint per command, retaining the original flags. Blank package settings
   leave discovery available. The Office route applies its own selection after
   Pandoc defaults, including when the CLI supplied an explicit writer variable.
+  A directly selected missing profile stops the build. An unusable profile falls
+  back to the built-in one and names the one-run selectors in its note.
 - Compatibility (D207 #40): `--document-title` overrides source title metadata on the CLI,
   makes HTML standalone and reaches PDF, HTML, Word and OpenDocument titles.
   `--body-class` appends classes in standalone or self-contained HTML and is ignored with a note elsewhere.

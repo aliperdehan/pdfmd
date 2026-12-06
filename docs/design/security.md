@@ -1,5 +1,5 @@
 # Design: trust and security (draft 1, public-safe body)
-True as of pdfmd 3.34.562 (2026-12-06, read cap precedence diagnostics).
+True as of pdfmd 3.34.564 (2026-12-06, Office profile recovery selectors).
 True as of pdfmd 3.34.556 (2026-12-06; reference-style attachment images).
 True as of pdfmd 3.34.551 (2026-12-06; iterative template link preflight).
 True as of pdfmd 3.34.550 (2026-12-06; CSV extraction resource paths).
@@ -170,7 +170,8 @@ beside those settings. On the Office route, an explicit CLI writer variable or
 pdfmd's validated selection wins over values in Pandoc defaults. This includes
 the empty selection that leaves the built-in profile in use.
 A protected Lua load checks the returned Office profile fields before use.
-`office-profile-unusable` reports a bad profile and the built-in fallback.
+`office-profile-unusable` reports a bad profile, the built-in fallback and the
+one-run selectors `--no-auto officeprofile` and `-V pdfmd-office-profile=FILE`.
 `office-profile-used` confirms the opt-in user fallback after validation.
 A directly selected missing file gives a usage error and names the setting and
 CLI switches that can correct the selection. D224 applies the user fallback to

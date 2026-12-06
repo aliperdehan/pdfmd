@@ -1,5 +1,13 @@
 # Changelog — pdfmd.py
 
+## v3.34.564 — 2026-12-06
+
+Pre-edit state: commit `cc57d587`. The unusable Office profile note named
+only persistent settings. Include the built-in selector and the explicit CLI
+file selector for one run. The regression covers a malformed user fallback and
+a directly selected missing file in a trusted project. The missing file still
+fails with the existing error, and a CLI selection builds with the chosen file.
+
 ## v3.34.563 — 2026-12-06
 
 Pre-edit state: commit `b5f3d51e`. The rst image check skipped resource

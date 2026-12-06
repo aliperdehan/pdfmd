@@ -839,7 +839,8 @@ If a directly selected `office.profile` file is missing, the build stops.
 Restore it, correct the setting, use `--no-auto officeprofile` for the built-in
 profile, or select a file for the run with the CLI writer variable below.
 `office-profile-unusable` reports a selected file that cannot be loaded or
-that returns unusable fields. `office-profile-used` confirms a configured
+that returns unusable fields and names both one-run selectors.
+`office-profile-used` confirms a configured
 fallback after the Office filter has checked what the file returned.
 Profiles from the user's installed kits, bundled
 kits and packages in the user's own TeX tree (`TEXMFHOME`, `TEXMFLOCAL`, including a folder
