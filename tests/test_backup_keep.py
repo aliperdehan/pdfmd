@@ -118,6 +118,53 @@ class KeepLimit(LimitProject):
 
 
 class BackupPaths(LimitProject):
+    def test_default_and_legacy_backup_directories_require_containment(self):
+        from pdfmd_config.limits import scope
+
+        self.put("{backup: {pdfs: 1}}")
+        pdf = self.project / "doc.pdf"
+        pdf.write_bytes(b"PDF snapshot stand-in")
+        for name in (".backups", "backups"):
+            outside = self.root / f"outside-{name.lstrip('.')}-{len(name)}"
+            outside.mkdir()
+            link = self.project / name
+            try:
+                link.symlink_to(outside, target_is_directory=True)
+            except (OSError, NotImplementedError) as error:
+                self.skipTest(f"symlinks unavailable: {error}")
+            try:
+                with self.subTest(name=name), mock.patch.dict(os.environ, self.env), scope(), \
+                        contextlib.redirect_stderr(io.StringIO()) as log, contextlib.redirect_stdout(io.StringIO()):
+                    pdfmd.backup_after_success(self.source, [], True, False)
+                    pdfmd.backup_pdf_after_success(self.source, pdf, [], True, False)
+                    snapshot = pdfmd.backup_before_edit(self.source)
+                    self.assertFalse(list(outside.iterdir()))
+                    self.assertEqual(log.getvalue().count("ignored backup.dir"), 1)
+                    if name == ".backups":
+                        self.assertIsNone(snapshot)
+                    else:
+                        self.assertEqual(snapshot.parent, self.project / ".backups")
+            finally:
+                link.unlink()
+
+    def test_discovered_directory_works_with_folder_trust_or_an_inside_target(self):
+        outside = self.root / "outside"
+        inside = self.project / "snapshots"
+        for folder in (inside, outside):
+            folder.mkdir()
+        self.put("{}")
+        link = self.project / "backups"
+        try:
+            link.symlink_to(inside, target_is_directory=True)
+        except (OSError, NotImplementedError) as error:
+            self.skipTest(f"symlinks unavailable: {error}")
+        with mock.patch.dict(os.environ, self.env):
+            self.assertEqual(pdfmd.backup_before_edit(self.source).parent.resolve(), inside.resolve())
+            link.unlink()
+            link.symlink_to(outside, target_is_directory=True)
+            self.trust()
+            self.assertEqual(pdfmd.backup_before_edit(self.source).parent.resolve(), outside.resolve())
+
     def test_an_outside_fallback_is_unusable_and_disabled_backups_do_not_check_it(self):
         from pdfmd_config.limits import scope
 

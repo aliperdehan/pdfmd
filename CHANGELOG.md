@@ -1,5 +1,14 @@
 # Changelog — pdfmd.py
 
+## v3.34.561 — 2026-12-06
+
+Pre-edit state: commit `b13ad293`. Default and legacy backup directory
+discovery could follow a symlink outside the approved folders. Check the
+discovered path before copying a source or PDF or taking a pre-edit snapshot.
+Use a contained .backups fallback where available and permit user-configured
+destinations and trusted folders. The regression previously wrote through both
+outside links. It now checks the refusal, fallback and permitted destinations.
+
 ## v3.34.560 — 2026-12-06
 
 Pre-edit state: commit `ddb6cfe6`. A refused retained metadata read could let a

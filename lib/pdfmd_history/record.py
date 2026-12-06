@@ -349,14 +349,18 @@ def resolve_backup_options(md_path: Path, metadata_files: list[Path], cli_enable
     trust = trusted_roots(md_path) if any(origins.get(key) is not None for key in ("dir", "format")) and not ISOLATED.get() else ()
     if cli_directory:
         options["dir"] = cli_directory
-    elif ((options["enabled"] or not automatic) and (source := origins.get("dir")) is not None
-          and not trusted_source(source, trust)):
+    elif (options["enabled"] or not automatic) and (not options["dir"] or origins.get("dir") is not None):
+        source = origins.get("dir")
         wanted = core.backup_directory(md_path, options)
-        if not trusted_source(wanted, roots):
+        if not trusted_source(wanted, roots) and not (
+            trusted_source(source, trust) if source is not None else
+            not ISOLATED.get() and trusted_roots(md_path)
+        ):
             refused = not trusted_source(md_path.parent / DEFAULT_BACKUP_DIR, roots)
-            result = (f"The fallback {DEFAULT_BACKUP_DIR}/ also points outside those folders. Skipping the snapshot."
-                      if refused else f"Using {DEFAULT_BACKUP_DIR}/ beside the document.")
-            _backup_path_note(md_path, source, "dir", options["dir"], result,
+            result = "Skipping the snapshot." if refused else f"Using {DEFAULT_BACKUP_DIR}/ beside the document."
+            if refused and wanted != md_path.parent / DEFAULT_BACKUP_DIR:
+                result = f"The fallback {DEFAULT_BACKUP_DIR}/ also points outside those folders. {result}"
+            _backup_path_note(md_path, source or md_path, "dir", options["dir"] or wanted.name, result,
                               degraded="step-failed:backups" if refused and automatic else None)
             options["dir"] = DEFAULT_BACKUP_DIR
             options["_backup_dir_refused"] = refused

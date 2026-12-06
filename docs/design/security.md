@@ -1,5 +1,5 @@
 # Design: trust and security (draft 1, public-safe body)
-True as of pdfmd 3.34.560 (2026-12-06, retained metadata fallback caps).
+True as of pdfmd 3.34.561 (2026-12-06, backup discovery containment).
 True as of pdfmd 3.34.556 (2026-12-06; reference-style attachment images).
 True as of pdfmd 3.34.551 (2026-12-06; iterative template link preflight).
 True as of pdfmd 3.34.550 (2026-12-06; CSV extraction resource paths).
@@ -143,7 +143,8 @@ Project backup destinations resolve inside the document folder or a
 user-configured backup folder unless the source and document share explicit
 folder trust. `backup-path-ignored` reports a refused directory or format.
 The fallback is `.backups/` for a directory and the default name for a format.
-The fallback folder must pass the same check or the snapshot is skipped.
+Discovered default and legacy directories also pass this check. The fallback
+folder must be allowed or the snapshot is skipped.
 Automatic backups check the folder when enabled. The pre-edit snapshot
 path always checks it and permits the edit only after saving a copy.
 ### Executable pins (D207 #4)
