@@ -48,6 +48,9 @@ class Box:
     end: int
     flattened: bool = False
 
+    def mixed_rules(self) -> bool:
+        return self.rules[0].lastgroup == "r0" and any(rule.lastgroup == "bare" for rule in self.rules[1:])
+
     def spanning_columns(self) -> int:
         """An unpartitioned title followed by a rule that opens several columns."""
         if len(self.rules) < 3 or self.rules[0].lastgroup == "bare" or rule_columns(self.rules[0]) != 1:
@@ -198,15 +201,15 @@ def match_box(lines: list[BoxLine], start: int) -> Box | None:
         line = lines[index]
         if line.starts or line.continuation != first.continuation:
             return None
-        if rule := RULE.fullmatch(line.visible.strip()):
-            if not group or line.text.strip() != rule[0] or rule.lastgroup not in ("r1", "r2"):
+        if rule := RULE.fullmatch(line.visible.strip()) or bare_rule(line):
+            if not group or line.text.strip() != rule[0] or rule.lastgroup not in ("r1", "r2", "bare"):
                 return None
             rules.append(rule)
             groups.append(group)
             if rule.lastgroup == "r2":
                 box = Box(rules, groups, index + 1)
                 width = box.spanning_columns()
-                if width and (any(rule_columns(edge) != width for edge in rules[1:])
+                if not box.mixed_rules() and width and (any(rule_columns(edge) != width for edge in rules[1:])
                               or any(len(row) != width for section in groups[1:] for row in section)):
                     return None
                 return box

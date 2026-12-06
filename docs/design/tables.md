@@ -1,5 +1,5 @@
 # Design: tables (PILOT, third version)
-True as of pdfmd 3.34.555 (2026-12-06; named GFM HTML blocks).
+True as of pdfmd 3.34.565 (2026-12-06, diagnostic for mixed Unicode box rules).
 True as of pdfmd 3.34.550 (2026-12-06; CSV extraction verification).
 True as of pdfmd 3.34.547 (2026-12-05, D228 caption settings and entity labels).
 True as of pdfmd 3.34.546 (2026-12-05, Office bridge scans prepared parts).
@@ -72,7 +72,8 @@ All work on an in-memory COPY of the assembled text, never the file; they skip c
   D228 restores multi-line boxes with horizontal Unicode rules and leading and interior Unicode dividers.
   A trailing divider is optional. These boxes keep the old header width, including its warning when a
   body row is wider than a one-cell title. The scan uses the same literal masks and list and quote
-  prefixes as closed corner boxes.
+  prefixes as closed corner boxes. A closed box with a bare middle rule is left
+  as written and reported as `table-ascii-mixed-box` when the scan is enabled.
   The strict corner and rule scan accepts a flattened box with one rule per row, including the corresponding ASCII
   spelling. The rule fixes the column count, so paired outer bars can separate wrapped cell lines.
   Each segment between rules produces one row, even if both wrapped lines have text in the first cell.

@@ -1,5 +1,15 @@
 # Changelog — pdfmd.py
 
+## v3.34.565 — 2026-12-06
+
+Pre-edit state: commit `457c3960`. [tables] A box with closed corners and a
+bare middle rule stays literal and now explains how to make its rules
+consistent. Keeping the wider test row literal preserves every cell. The nested
+CRLF fixture previously gave no note and now gives one in repair or note mode.
+With the scan off, it stays silent. Both Pandocs produced the same native AST
+as the original literal input. The v3.34.539 tests cover the recorded probe
+corpus. They do not establish parity with every pre-corner-parser input.
+
 ## v3.34.564 — 2026-12-06
 
 Pre-edit state: commit `cc57d587`. The unusable Office profile note named

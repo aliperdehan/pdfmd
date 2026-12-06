@@ -80,6 +80,7 @@ Literal IDs in diagnostic calls and the Lua warning bridge.
 | `spreadsheet-path-refused` | [lib/pdfmd_tables/command.py](../../lib/pdfmd_tables/command.py) |
 | `spreadsheet-unreadable` | [lib/pdfmd_tables/command.py](../../lib/pdfmd_tables/command.py) |
 | `table-ascii` | [lib/pdfmd_tables/settings.py](../../lib/pdfmd_tables/settings.py) |
+| `table-ascii-mixed-box` | [lib/pdfmd_tables/settings.py](../../lib/pdfmd_tables/settings.py) |
 | `table-caption-colon-words-truncated` | [lib/pdfmd_tables/settings.py](../../lib/pdfmd_tables/settings.py) |
 | `table-measure-shape` | [lib/pdfmd_tables/settings.py](../../lib/pdfmd_tables/settings.py) |
 | `table-option-invalid` | [lib/pdfmd_tables/settings.py](../../lib/pdfmd_tables/settings.py) |

@@ -464,6 +464,25 @@ class Build(unittest.TestCase):
                     self.assertEqual(native.count("BlockQuote"), 2)
                     self.assertEqual("Table" in native, mode == "repair")
 
+    def test_mixed_unicode_rules_stay_literal_with_one_note(self):
+        lines = ("┌─┬─┐", "│ A │ B │", "──┼──", "│ x │ y │ wider │", "└─┴─┘")
+        source = self.root / "mixed.md"
+        for reader, mode in (("markdown", "repair"), ("gfm", "note"), ("gfm", "off")):
+            with self.subTest(reader=reader, mode=mode):
+                body = "> > - Item\r\n> >\r\n" + "".join("> >   " + line + "\r\n" for line in lines)
+                expected = subprocess.run(["pandoc", "-f", reader, "-t", "native"], input=body,
+                                          capture_output=True, encoding="utf-8", check=True).stdout
+                self.assertNotIn("TableHead", expected)
+                front = f"---\npdfmd-options: {{table-ascii: {mode}}}\n---\n\n"
+                source.write_bytes((front + body).encode("utf-8"))
+                done = subprocess.run(
+                    [sys.executable, str(ROOT / "scripts" / "pdfmd"), source.name, "--from", reader,
+                     "--to", "native", "--rewrite", "--no-stamp", "--no-backup", "-o", "mixed.native"],
+                    cwd=self.root, capture_output=True, encoding="utf-8", timeout=40)
+                self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+                self.assertEqual((self.root / "mixed.native").read_text(encoding="utf-8"), expected)
+                self.assertEqual((done.stdout + done.stderr).count("table-ascii-mixed-box"), int(mode != "off"))
+
     def test_a_flattened_box_on_a_mixed_ending_nested_gfm_list_continuation(self):
         box = ("┌─┬─┐ │ A │ B │ ├─┼─┤ │ left │ right │ "
                "│ continued │ tail │ └─┴─┘")

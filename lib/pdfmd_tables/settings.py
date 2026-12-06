@@ -898,6 +898,13 @@ def repair_ascii_text(text: str, mode: str, label: str, *, reader: str | None = 
     fixed, repairs = repair_ascii_tables(text, reader=reader, line_shifts=line_shifts if mode == "repair" else None,
                                          canonical_spans=not boxes_only, boxes_only=boxes_only, columns=columns)
     for repair in repairs:
+        if repair.kind == "mixed-box":
+            emit("note", "table-ascii-mixed-box",
+                 f"NOTE  table-ascii-mixed-box: {label}, line {repair.line}: kept a box with both closed corners "
+                 "and bare horizontal rules as written. Use closed corners throughout or bare rules throughout "
+                 "to import it as a table.",
+                 source=source, line=repair.line)
+            continue
         if repair.kind == "extras":          # a pipe table that was fine: only the `#+` lines around it were dealt with
             if mode != "note":
                 for problem in repair.problems:

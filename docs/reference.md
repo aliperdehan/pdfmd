@@ -2816,6 +2816,8 @@ and dash counts in the saved source continue to express the original proportions
 `table-ascii: repair` (the default) also reads closed box-drawing tables, including heavy, double and
 rounded boxes. A multi-line box can also use horizontal Unicode rules without corners and start each
 row with a Unicode divider such as `│`. Use the same dividers between cells. The final divider is optional.
+A box with closed corners and a bare middle rule stays literal and emits
+`table-ascii-mixed-box` in repair and note modes.
 For a closed corner box with a single title over a rule that opens several columns, the title becomes
 a spanning header. A complete box pasted on one line can use Unicode box drawing or `+---+` rules and
 `|` dividers. The flattened form needs a rule between rows and matching column counts. A wrapped

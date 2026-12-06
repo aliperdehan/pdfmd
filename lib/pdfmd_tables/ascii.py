@@ -73,7 +73,7 @@ KINDS = {
 
 @dataclass
 class Repair:
-    """One table that was (or, in `note` mode, would be) rewritten."""
+    """One table considered for repair."""
     line: int                 # 1-based line of its first line in the source
     columns: int
     rows: int                 # body rows
@@ -375,6 +375,11 @@ def repair_ascii_tables(text: str, *, reader: str | None = None, line_shifts: li
         line = lines[index]
         bare = line.rstrip("\r")
         if box_lines and (bordered := box.match_box(box_lines, index)) is not None:
+            if bordered.mixed_rules():
+                repairs.append(Repair(index + 1, 0, 0, [], "mixed-box"))
+                out.extend(lines[index:bordered.end])
+                index = bordered.end
+                continue
             spanning = bordered.spanning_columns()
             items = [("rule", False)]
             for section, rule in zip(bordered.groups, bordered.rules[1:]):
