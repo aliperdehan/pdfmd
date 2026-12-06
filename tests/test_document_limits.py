@@ -221,13 +221,13 @@ class Mechanism(LimitProject):
             self.assertIn('href="linked.html#results"', (self.project / f"{name}.html").read_text(encoding="utf-8"))
 
     def test_read_cap_cli_validates_the_named_counts(self):
-        from pdfmd_config.limits import READ_CAPS
+        from pdfmd_config.limits import READ_CAP_DEFAULTS
 
-        args = [argument for prefix in READ_CAPS for unit in ("files", "bytes")
-                for argument in ("--read-cap", f"{prefix}-max-{unit}=1")]
+        args = [argument for name in READ_CAP_DEFAULTS for argument in ("--read-cap", f"{name}=1")]
         done = self.command(*args, "--version")
         self.assertEqual(done.returncode, 0, done.stderr)
-        for bad in ("unknown-max-bytes=2", "obsidian-vault-max-files", "obsidian-vault-max-files=-1"):
+        for bad in ("unknown-max-bytes=2", "obsidian-vault-max-files", "obsidian-vault-max-files=-1",
+                    "eisvogel-template-max-files=1"):
             with self.subTest(bad=bad):
                 done = self.command("--read-cap", bad, "--version")
                 self.assertEqual(done.returncode, 2, done.stdout + done.stderr)

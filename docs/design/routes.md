@@ -1,4 +1,5 @@
 # Design: output routes, engines and pictures (draft 1, public-safe body)
+True as of pdfmd 3.34.586 (2026-12-07, bounded Eisvogel preflight).
 True as of pdfmd 3.34.585 (2026-12-07, Pandoc defaults suffix note).
 True as of pdfmd 3.34.581 (2026-12-06, kit preambles for Office profiles).
 True as of pdfmd 3.34.573 (2026-12-06; grouped and extensionless Pandoc defaults).
@@ -28,7 +29,8 @@ History: notes entries 3ac-3bg (3.28-3.29 releases), D15/D25/D27 (Typst parity, 
 
 ## 1. Current truth (one screen)
 - An unreadable local Eisvogel lets a chain starting with Tectonic use the bundled
-  template through a later compatible LaTeX engine.
+  template through a later compatible LaTeX engine. Its optional preflight
+  also selects the bundle when the local template exceeds `eisvogel-template-max-bytes`.
 - Office profiles selected by projects, including package defaults and discovery,
   use the tool-paths permission. Refusals use the default profile and print one
   retry hint per command, retaining the original flags. Blank package settings

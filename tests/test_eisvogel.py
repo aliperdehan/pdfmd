@@ -125,11 +125,15 @@ with patch.object(pdfmd, "which", find), patch.object(build, "run_engine_command
     pdfmd.main()
 '''
         for report in ((), ("--report", chapter.name)):
-            for invalid in (False, True):
-                with self.subTest(report=bool(report), invalid=invalid):
-                    template.write_bytes(b"$body$\n\xff\n" if invalid else b"% Local Eisvogel\n$body$\n")
-                    self.source.write_text("---\npdfmd-options: {report-build: patch}\n---\n\nProse.\n",
-                                           encoding="utf-8")
+            for state in ("local", "invalid", "over-cap"):
+                with self.subTest(report=bool(report), state=state):
+                    local = b"% Local Eisvogel\n$body$\n"
+                    if state == "over-cap":
+                        local = b"% " + b"padding " * 8 + b"\n" + local
+                    template.write_bytes(b"$body$\n\xff\n" if state == "invalid" else local)
+                    self.source.write_text(
+                        "---\npdfmd-options: {report-build: patch, eisvogel-template-max-bytes: 32}\n---\n\nProse.\n",
+                        encoding="utf-8")
                     done = subprocess.run(
                         [sys.executable, "-c", launcher, str(ROOT), self.source.name, *report, "--template=eisvogel",
                          "-e", "tectonic,xelatex", "-o", "out.pdf", "--no-backup", "--no-stamp", "--json"],
@@ -137,10 +141,14 @@ with patch.object(pdfmd, "which", find), patch.object(build, "run_engine_command
                     )
                     self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
                     self.assertEqual((self.folder / "engine.txt").read_text(encoding="utf-8"),
-                                     "xelatex" if invalid else "tectonic")
+                                     "tectonic" if state == "local" else "xelatex")
                     tex = (self.folder / "out.tex").read_text(encoding="utf-8")
-                    if invalid:
+                    if state == "invalid":
                         self.assertIn("eisvogel-local-unreadable", done.stdout)
+                        self.assertIn(r"\newpairofpagestyles{eisvogel-header-footer}", tex)
+                    elif state == "over-cap":
+                        self.assertEqual(done.stdout.count('"auxiliary-read-limit"'), 1)
+                        self.assertNotIn("eisvogel-local-unreadable", done.stdout)
                         self.assertIn(r"\newpairofpagestyles{eisvogel-header-footer}", tex)
                     else:
                         self.assertIn("% Local Eisvogel", tex)

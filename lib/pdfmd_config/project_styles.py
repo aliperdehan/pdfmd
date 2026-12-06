@@ -178,13 +178,19 @@ def bundled_template_options(document: Path, metadata: list[Path], target: str, 
     supported = [engine for engine in engines if engine in EISVOGEL_ENGINES]
     if local is not None:
         if target == "pdf" and writer == "latex" and supported and engines[0] != supported[0]:
-            # Both writers look up the same local file. Give a compatible
-            # engine the attempt so the unreadable-file fallback can run.
+            from .limits import read_budget
+
+            # Give a compatible engine the attempt if preflight cannot read the file.
             try:
-                local.read_text(encoding="utf-8")
+                payload = read_budget("eisvogel-template", document, metadata, refusal_level="note").read(local)
+                if payload is not None:
+                    payload.decode("utf-8")
             except (OSError, UnicodeError):
                 return supported, options
-        return engines, options
+            if payload is not None:
+                return engines, options
+        else:
+            return engines, options
     if target == "pdf" and not presentation and supported:
         engines = supported
     elif target != "latex":

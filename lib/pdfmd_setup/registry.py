@@ -11,7 +11,8 @@ import re
 from dataclasses import dataclass, replace
 
 from pdfmd_base import spelling
-from pdfmd_config.limits import LIMITS, PERMISSIONS, READ_CAPS, RETAINED_METADATA_CAP, RETAINED_METADATA_DEFAULT, permission
+from pdfmd_config.limits import (LIMITS, PERMISSIONS, READ_CAP_DEFAULTS, READ_CAP_UNITS, RETAINED_METADATA_CAP,
+                                RETAINED_METADATA_DEFAULT, permission)
 
 
 @dataclass(frozen=True)
@@ -33,10 +34,10 @@ class Setting:
 READ_CAP_LABELS = {
     "pandoc-defaults-attribution": "Pandoc defaults files for warning attribution",
     "rst-defaults": "Pandoc defaults files for the rst image check",
+    "eisvogel-template": "the local Eisvogel engine-chain preflight",
     "wikilink-heading": "linked Obsidian notes for heading and block lookup",
     "obsidian-vault": "Obsidian vault settings files",
 }
-READ_CAP_UNITS = ("files", "bytes")
 
 
 ON_OFF = (("on", "yes"), ("off", "no"))
@@ -44,8 +45,7 @@ ON_OFF = (("on", "yes"), ("off", "no"))
 # What a build does when a setting is not set: the words the screens print beside "default", for every setting whose
 # `default` is not itself one of its choices. Checked by tests/test_setup.py: a setting with neither is a bug.
 UNSET = {
-    **{f"options.{prefix}-max-{unit}": str(value)
-       for prefix, values in READ_CAPS.items() for unit, value in zip(READ_CAP_UNITS, values)},
+    **{f"options.{key}": str(value) for key, value in READ_CAP_DEFAULTS.items()},
     f"options.{RETAINED_METADATA_CAP}": str(RETAINED_METADATA_DEFAULT),
     **{f"options.{permission(name)}": "off: project files may only tighten this limit" for name in LIMITS},
     "options.allow-document-tool-paths": "off: project files may name tools by name only",
@@ -153,7 +153,7 @@ MACHINE = frozenset({*(f"options.{permission(name)}" for name in PERMISSIONS),"s
 # to a place that is not the document's ...): the folder screen leaves it out and says so instead of offering a row that would
 # change nothing. tests/test_setup_folder.py walks this list against the folder layers.
 FOLDER_OPTIONS = frozenset({
-    *(f"options.{prefix}-max-{unit}" for prefix in READ_CAPS for unit in READ_CAP_UNITS),
+    *(f"options.{key}" for key in READ_CAP_DEFAULTS),
     "options.pandoc-path", "options.typst-path", "options.chrome-path", "options.tesseract-path",
     "options.soffice-path", "options.dot-path", "options.mmdc-path", "options.poppler-path",
     "options.ghostscript-path", "options.mutool-path",
@@ -1049,11 +1049,13 @@ def _settings(choice, text, no_auto_kinds, setup_ui_choices, on_off) -> list[Set
                "Per run: --exit-degraded / --no-exit-degraded.", "Checks and limits"),
         *(text(f"options.{prefix}-max-{unit}", f"Maximum {unit} for {label}",
                "A non-negative integer. The byte limit applies to each file. "
-               + ("The default is 8 MiB per file. " if (prefix, unit) == ("rst-defaults", "bytes") else "")
+               + ("The default is 8 MiB per file. "
+                  if unit == "bytes" and prefix in ("rst-defaults", "eisvogel-template") else "")
                + "The lowest global value wins. "
                "A trusted folder can raise its caps. Per run: --read-cap NAME=COUNT.",
                "Checks and limits", "config", "nonnegative")
-          for prefix, label in READ_CAP_LABELS.items() for unit in READ_CAP_UNITS),
+          for prefix, label in READ_CAP_LABELS.items() for unit in READ_CAP_UNITS
+          if f"{prefix}-max-{unit}" in READ_CAP_DEFAULTS),
         text(f"options.{RETAINED_METADATA_CAP}", "Maximum bytes for reading caps from omitted global metadata",
              "A non-negative integer. Reads one omitted global metadata file for its optional-read settings. "
              "The smallest configured value wins across the global config files.", "Checks and limits", "config",

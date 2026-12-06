@@ -1,4 +1,5 @@
 # Design: trust and security (draft 1, public-safe body)
+True as of pdfmd 3.34.586 (2026-12-07, bounded Eisvogel preflight).
 True as of pdfmd 3.34.585 (2026-12-07, Pandoc defaults suffix note).
 True as of pdfmd 3.34.584 (2026-12-07, D242 rst defaults byte cap).
 True as of pdfmd 3.34.583 (2026-12-06, context-free attribution note compatibility).
@@ -303,6 +304,9 @@ checks each distinct lookup before sharing a resolved partial across branches.
 The Eisvogel name probe checks the local candidate's path and presence
 before deciding whether to select the bundled template. When Tectonic precedes
 a compatible LaTeX engine, it checks readability after applying the link policy.
+The preflight applies `eisvogel-template-max-bytes` (8 MiB by default) using
+the optional-read policy. An over-cap template selects the bundle and reports
+`auxiliary-read-limit` with the effective cap, its source and override advice.
 The offline templates guide describes sharing a template through a kit or a
 pinned installation.
 

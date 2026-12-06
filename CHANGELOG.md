@@ -1,5 +1,16 @@
 # Changelog — pdfmd.py
 
+## v3.34.586 — 2026-12-07
+
+Pre-edit state: commit `182f86c7`. The Eisvogel preflight for an engine chain starting
+with Tectonic could read an entire local template into memory. Use the existing
+optional-read policy with `eisvogel-template-max-bytes` (8 MiB by default) after
+applying the link policy. Above the cap, one `auxiliary-read-limit` note names
+the limit and the bundled template runs through a compatible engine. The
+single-document and report regressions use a TeX engine stand-in and real Pandoc.
+The oversized template previously ran through the first engine. Ordinary and
+invalid UTF-8 local templates are also covered.
+
 ## v3.34.585 — 2026-12-07
 
 Pre-edit state: commit `70a9f3a2`. Older Pandoc versions can prefer a defaults YAML

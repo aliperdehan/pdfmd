@@ -1,4 +1,5 @@
 # Design: kits, templates and themes (draft 1, public-safe body)
+True as of pdfmd 3.34.586 (2026-12-07, bounded Eisvogel preflight).
 True as of pdfmd 3.34.581 (2026-12-06, kit preambles for Office profiles).
 True as of pdfmd 3.34.571 (2026-12-06; Eisvogel engine fallback).
 True as of pdfmd 3.34.570 (2026-12-06; shared template partials).
@@ -58,7 +59,8 @@ it after the configured engine or converter choices for its outputs. See
   `--template eisvogel` and `pdfmd-options.template` give readable local paths precedence.
   An unreadable or non-UTF-8 local Eisvogel falls back to the bundle for LaTeX
   with `eisvogel-local-unreadable`. A chain starting with Tectonic can use
-  the bundle through a later compatible engine.
+  the bundle through a later compatible engine. This preflight also uses the
+  bundle when `eisvogel-template-max-bytes` (8 MiB by default) caps the read.
   The bundled name precedes an installed name and selects the LaTeX writer, with PDF
   engines restricted to pdflatex, xelatex and lualatex. `--install eisvogel` and the
   marketplace route for newer versions remain open.

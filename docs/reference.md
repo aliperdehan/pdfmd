@@ -2300,7 +2300,7 @@ folder trusted with `pdfmd --trust DIR` can also raise them.
 Under the agent
 profile, project settings can only tighten the caps.
 
-For one invocation, `--read-cap NAME=COUNT` sets any of the eight caps below
+For one invocation, `--read-cap NAME=COUNT` sets any of the caps below
 above all file settings. Repeat the flag to set several caps. The last value
 for a name wins. For example, `--read-cap obsidian-vault-max-files=128` raises
 the file count from its built-in default. A zero file limit disables that
@@ -2327,6 +2327,7 @@ A repeated read of an admitted path uses the same file slot and checks its size 
 | --- | --- |
 | `pandoc-defaults-attribution-max-files`, `pandoc-defaults-attribution-max-bytes` | Defaults files, including locally resolved nested defaults, per Lua warning attribution pass. A skipped file's warnings keep their original Pandoc text. Pandoc still loads its own defaults. |
 | `rst-defaults-max-files`, `rst-defaults-max-bytes` | Defaults files, including locally resolved nested defaults, per rst image pre-check. A capped read emits an `auxiliary-read-limit` note. An image that depends on the skipped file stays literal. |
+| `eisvogel-template-max-bytes` | Local Eisvogel template preflight when Tectonic precedes a compatible LaTeX engine. The default is 8,388,608 bytes (8 MiB). A capped read emits `auxiliary-read-limit` and selects the bundled template. |
 | `wikilink-heading-max-files`, `wikilink-heading-max-bytes` | External note reads for headings and block IDs per linking source. A skipped anchor falls back to the unanchored link. |
 | `obsidian-vault-max-files`, `obsidian-vault-max-bytes` | Distinct vault `app.json` files per pdfmd invocation or batch worker. The settings file and all image candidates must resolve inside the vault. On refusal pdfmd uses the ordinary flavour or image-search defaults. |
 
@@ -3198,6 +3199,10 @@ Eisvogel 3.5.1 template. A readable local file wins, then the bundled name, then
 an installed name. LaTeX template selection uses the bundle with
 `eisvogel-local-unreadable` when a local file cannot be read as UTF-8. In a chain
 such as `-e tectonic,xelatex`, the bundle uses the compatible XeLaTeX engine.
+The local template preflight in that chain reads up to `eisvogel-template-max-bytes`
+(8 MiB by default). A file above the cap selects the bundle with an
+`auxiliary-read-limit` note. Set the cap in `--setup` or override it for one
+run with `--read-cap eisvogel-template-max-bytes=COUNT`.
 Give the installed file's path to select it explicitly.
 Use an explicit path with the writer's extension for a local template if your
 Pandoc version adds a suffix to extensionless paths.

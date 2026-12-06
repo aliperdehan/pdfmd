@@ -40,8 +40,16 @@ _READ_DOCUMENT: ContextVar[tuple | None] = ContextVar("auxiliary_read_document",
 READ_CAPS = {
     "pandoc-defaults-attribution": (64, 1048576),
     "rst-defaults": (64, 8388608),
+    "eisvogel-template": (None, 8388608),
     "wikilink-heading": (64, 1048576),
     "obsidian-vault": (64, 1048576),
+}
+READ_CAP_UNITS = ("files", "bytes")
+READ_CAP_DEFAULTS = {
+    f"{prefix}-max-{unit}": value
+    for prefix, values in READ_CAPS.items()
+    for unit, value in zip(READ_CAP_UNITS, values)
+    if value is not None
 }
 
 # subprocess.communicate can pass the timeout in signed milliseconds to poll.
@@ -369,7 +377,7 @@ def _read_count(value):
 
 def cli_read_cap(text: str) -> tuple[str, int]:
     name, equals, value = text.partition("=")
-    if not equals or name not in {f"{prefix}-max-{unit}" for prefix in READ_CAPS for unit in ("files", "bytes")}:
+    if not equals or name not in READ_CAP_DEFAULTS:
         raise argparse.ArgumentTypeError("expected an optional read cap NAME=COUNT (see --help debug)")
     try:
         return name, _read_count(value)
@@ -417,7 +425,7 @@ class ReadBudget:
         path = path.resolve(strict=True)
         (files, files_layer), (size, size_layer) = self.caps
         position = self.seen.get(path, len(self.seen))
-        if position >= files:
+        if files is not None and position >= files:
             self.refused(path, "files", files, files_layer)
             return None
         self.seen[path] = position
@@ -497,10 +505,10 @@ def _read_caps(prefix, document, metadata):
     from pdfmd_metadata import chosen_global_metadata
 
     defaults = READ_CAPS[prefix]
-    names = [f"{prefix}-max-{unit}" for unit in ("files", "bytes")]
+    names = [f"{prefix}-max-{unit}" for unit in READ_CAP_UNITS]
     cli = core.READ_CAP_CLI
-    if all(name in cli for name in names):
-        return tuple((cli[name], "the command line") for name in names)
+    if all(name in cli or default is None for name, default in zip(names, defaults)):
+        return tuple((cli.get(name), "the command line") for name in names)
 
     retained, retained_options = None, None
     if document is None:
@@ -518,6 +526,9 @@ def _read_caps(prefix, document, metadata):
 
     caps = []
     for name, default in zip(names, defaults):
+        if default is None:
+            caps.append((None, None))
+            continue
         if name in cli:
             caps.append((cli[name], "the command line"))
             continue
