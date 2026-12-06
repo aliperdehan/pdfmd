@@ -1,5 +1,12 @@
 # Changelog — pdfmd.py
 
+## v3.34.588d — 2026-12-07
+
+Pre-edit state: commit `ba9f4c57`. Exercise an extensionless, invalid UTF-8 Eisvogel
+selected by folder metadata in a `tectonic,xelatex` chain. A single document
+and a report both use the bundled template through the XeLaTeX stand-in, with
+the unreadable note. Verified with Pandoc 3.1.3 and 3.13.
+
 ## v3.34.588c — 2026-12-07
 
 Pre-edit state: commit `fe208e76`. Simulate a timed-out defaults suffix probe with both

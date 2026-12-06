@@ -125,17 +125,27 @@ with patch.object(pdfmd, "which", find), patch.object(build, "run_engine_command
     pdfmd.main()
 '''
         for report in ((), ("--report", chapter.name)):
-            for state in ("local", "invalid", "over-cap"):
+            for state in ("local", "invalid", "over-cap", "invalid-folder"):
                 with self.subTest(report=bool(report), state=state):
                     local = b"% Local Eisvogel\n$body$\n"
                     if state == "over-cap":
                         local = b"% " + b"padding " * 8 + b"\n" + local
+                    flags = ("--template=eisvogel",)
+                    if state == "invalid-folder":
+                        folder = self.folder / ".pdfmd"
+                        folder.mkdir(exist_ok=True)
+                        (folder / "metadata.yaml").write_text(
+                            "pdfmd-options: {template: eisvogel}\n", encoding="utf-8")
+                        (self.folder / "eisvogel").write_bytes(b"$body$\n\xff\n")
+                        flags = ()
+                    else:
+                        (self.folder / "eisvogel").unlink(missing_ok=True)
                     template.write_bytes(b"$body$\n\xff\n" if state == "invalid" else local)
                     self.source.write_text(
                         "---\npdfmd-options: {report-build: patch, eisvogel-template-max-bytes: 32}\n---\n\nProse.\n",
                         encoding="utf-8")
                     done = subprocess.run(
-                        [sys.executable, "-c", launcher, str(ROOT), self.source.name, *report, "--template=eisvogel",
+                        [sys.executable, "-c", launcher, str(ROOT), self.source.name, *report, *flags,
                          "-e", "tectonic,xelatex", "-o", "out.pdf", "--no-backup", "--no-stamp", "--json"],
                         cwd=self.folder, capture_output=True, encoding="utf-8", timeout=120,
                     )
@@ -143,7 +153,7 @@ with patch.object(pdfmd, "which", find), patch.object(build, "run_engine_command
                     self.assertEqual((self.folder / "engine.txt").read_text(encoding="utf-8"),
                                      "tectonic" if state == "local" else "xelatex")
                     tex = (self.folder / "out.tex").read_text(encoding="utf-8")
-                    if state == "invalid":
+                    if state in ("invalid", "invalid-folder"):
                         self.assertIn("eisvogel-local-unreadable", done.stdout)
                         self.assertIn(r"\newpairofpagestyles{eisvogel-header-footer}", tex)
                     elif state == "over-cap":
