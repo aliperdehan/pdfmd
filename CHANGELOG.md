@@ -1,5 +1,11 @@
 # Changelog — pdfmd.py
 
+## v3.34.588g — 2026-12-07
+
+Pre-edit state: commit `63b54ec3`. The 3.34.588a entry quoted an HTML comment opener, which
+tests/test_doc.py forbids near the top of the changelog (the `--doc changelog` reader
+treats it as hidden text). Reword the entry without the literal opener. No code changed.
+
 ## v3.34.588f — 2026-12-07
 
 Pre-edit state: commit `1593d5bc`. Exercise restore with different image rename entries
@@ -38,7 +44,7 @@ parse the fixture as an ordered list with raw HTML and a table.
 ## v3.34.588a — 2026-12-07
 
 Pre-edit state: commit `7467dc96`. [tables] Pandoc 3.1.3 and 3.13 both end a Markdown
-script block at the first matching closing tag even after `<!-- <script>`.
+script block at the first matching closing tag even after a comment opener.
 Document that boundary and pin it with a native AST and HTML regression.
 The script contents stay literal and the following carrier becomes visible text
 with `box-carrier-ignored`. Include the generated option descriptions for the
