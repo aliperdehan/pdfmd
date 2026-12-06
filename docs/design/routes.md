@@ -1,4 +1,5 @@
 # Design: output routes, engines and pictures (draft 1, public-safe body)
+True as of pdfmd 3.34.581 (2026-12-06, kit preambles for Office profiles).
 True as of pdfmd 3.34.573 (2026-12-06; grouped and extensionless Pandoc defaults).
 True as of pdfmd 3.34.571 (2026-12-06; Eisvogel engine fallback).
 True as of pdfmd 3.34.569 (2026-12-06; part-relative picture restores).
@@ -81,6 +82,9 @@ the result through its build report. An unusable file leaves the built-in profil
 in effect. A configured fallback is announced after the filter validates it.
 An empty Lua error still means the load failed. A directly configured
 missing profile stops the build with ways to correct or bypass its selection.
+- The Office filter receives the generated kit header before discovered preamble text (D241).
+  The Office route uses the LaTeX kit header builder and preserves the discovered text.
+  `--no-auto preamble` skips discovery and keeps the selected kit's header.
 - Cropped Word and ODT exports use the build's resolved metadata for crop
   and output planning, including metadata selected by the document class.
 - Batch metadata lookup caches each resolved source path with its case

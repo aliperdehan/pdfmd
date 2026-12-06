@@ -313,7 +313,9 @@ def _topic(parser: argparse.ArgumentParser, topic: str) -> str:
                      + ENGINE_CARD_HELP)
         if topic == "office":
             text += ("\noptions.office-profile-fallback (user config): off by default. Set it to true to use your own "
-                     "options.office.profile when a named project profile is refused. The agent profile ignores it.\n")
+                     "options.office.profile when a named project profile is refused. The agent profile ignores it.\n"
+                     "The Office profile reads the selected kit's generated LaTeX preamble before discovered preamble files. "
+                     "--no-auto preamble skips those files and keeps the kit's header.\n")
         if topic == "cache":
             text += ("\noptions.tex-safe-cache-dir (user config): absolute writable folder for reusable LaTeX "
                      "assets. Avoid characters such as % and #. Cache children must resolve inside it. "

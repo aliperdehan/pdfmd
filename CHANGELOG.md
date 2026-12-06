@@ -1,5 +1,17 @@
 # Changelog — pdfmd.py
 
+## v3.34.581 — 2026-12-06
+
+Pre-edit state: commit `8ff6cf64`. [kits] Office profiles saw only discovered preamble
+files, so a kit-only Word build lost the package options and LaTeX lines that the PDF
+route supplied. Reuse the LaTeX kit header builder and pass its header before the
+discovered file text. Keep the kit header with `--no-auto preamble` and fall back to the
+discovered text if header settlement fails. DOCX regression coverage exercises kit-only,
+combined, discovery-off, file-only, empty and incompatible preambles on Pandoc 3.13 and
+3.1.3. Both versions also verified the Pandoc ODT profile, LaTeX header order and
+unsupported kit refusals. The real report needs its package folder and was not run.
+LibreOffice and Calibre were not run.
+
 ## v3.34.580 — 2026-12-06
 
 Pre-edit state: commit `257059f5`. [tables] A box with closed corners and a bare middle rule

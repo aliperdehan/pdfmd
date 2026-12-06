@@ -718,7 +718,8 @@ pdfmd-options:
 ```
 
 LaTeX in a Word build: `\ce`, `\si`, `\SI`, `\num`, equations, `\ref`/`\cref` numbers (from a PDF build's `.aux`), tikz and
-chemfig as pictures. A house style's own macros can be given a Word recipe in `office.lua`. The README has the details.
+chemfig as pictures. An `office.lua` profile can read the selected kit's package options and LaTeX lines, followed
+by the text of any discovered preamble files. The README has the details.
 
 ### 7.2 A PDF that LibreOffice opens as an editable document
 

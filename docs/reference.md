@@ -827,6 +827,9 @@ PDF/EPS pictures) is compiled in the document's own preamble (fragments.py: one 
 ~/.cache/pdfmd/office/) between two runs of the filter, and a .docx is finished by docx_post.py (SVG
 beside the PNG, baseline, width). A house style's macros are declared in `office.lua` / `<name>-office.lua`
 with `ignore = {...}`, `commands = {name = function(args)...}` or `pandoc = function(doc)`.
+The profile's `helpers.preamble()` reads the selected kit's generated header first, followed by the
+original text of discovered preamble files. If the kit header cannot be generated, the profile
+still receives the discovered text. `--no-auto preamble` skips file discovery and keeps the kit header.
 To name a Lua profile, set `office: {profile: F}`. A project can select a profile through
 the document, metadata, folder config, package defaults or automatic discovery.
 Every project selection needs `--allow-document-limits tool-paths` for one run,

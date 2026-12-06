@@ -1,5 +1,6 @@
 """Moved out of pdfmd.py in phase 2 of the split (SPLIT.md, `pdfmd_office.route`). pdfmd's own helpers, settings and
-state are read as `core.X` when the code runs (`core` is pdfmd: lib/pdfmd_base), never imported."""
+state are read as `core.X` when the code runs (`core` is pdfmd: lib/pdfmd_base), never imported.
+The kit header uses `core.active_kits`, `core.kit_preamble_kits` and `core.kit_header_settle`."""
 
 from __future__ import annotations
 
@@ -15,7 +16,7 @@ from contextlib import contextmanager
 from pathlib import Path
 from typing import Iterator
 
-from pdfmd_base import core
+from pdfmd_base import UsageError, core
 from pdfmd_log import emit
 
 
@@ -323,10 +324,10 @@ def office_reference(md_path: Path, metadata_files: list[Path], variables: list[
                 arguments.filter_arguments += ["-V", f"pdfmd-office-labels={labels}"]
             # where a file the document pulls in (\input, a package's chemicals.tex) may be: its own folder, the
             # metadata and preamble folders, as the PDF build finds them
+            preambles = ([] if core.discovery_disabled(no_auto, "preamble")
+                         else core.find_preambles(md_path.parent, md_path.stem, []))
             places = [md_path.parent, *core.accessory_directories(md_path.parent, md_path.stem),
-                      *(item.parent for item in metadata_files),
-                      *(item.parent for item in (core.find_preambles(md_path.parent, md_path.stem, [])
-                                                  if not core.discovery_disabled(no_auto, "preamble") else []))]
+                      *(item.parent for item in metadata_files), *(item.parent for item in preambles)]
             arguments.filter_arguments += ["-V", "pdfmd-office-path=" + os.pathsep.join(
                 dict.fromkeys(str(Path(item).resolve()) for item in places))]
             # The Office arguments follow Pandoc defaults. Carry the CLI
@@ -335,12 +336,22 @@ def office_reference(md_path: Path, metadata_files: list[Path], variables: list[
             # the document's preamble: a profile reads its options, the converter of \ce and siunitx its \sisetup
             # and the house packages it loads (v3.28.9: before, it was passed only with a profile)
             parts = []
-            for item in (core.find_preambles(md_path.parent, md_path.stem, [])
-                         if not core.discovery_disabled(no_auto, "preamble") else []):
+            for item in preambles:
                 try:
                     parts.append(item.read_text(encoding="utf-8", errors="replace"))
                 except OSError:
                     pass
+            kits = core.kit_preamble_kits(md_path, metadata_files,
+                                          kits=core.active_kits(md_path, metadata_files, no_auto))
+            if kits:
+                sources = [(path, core.display_path(path), False) for path in preambles]
+                try:
+                    header, _, _ = core.kit_header_settle(md_path, kits, sources)
+                except UsageError:
+                    # An Office profile can still use the discovered text if LaTeX cannot settle the kit header.
+                    pass
+                else:
+                    parts.insert(0, header)
             if parts:
                 preamble_copy = Path(scratch) / "preamble.txt"
                 preamble_copy.write_text("\n".join(parts), encoding="utf-8")

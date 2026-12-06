@@ -388,6 +388,57 @@ MINIMAL_PDF = (b"%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n2 0 obj<<
 
 @unittest.skipUnless(PANDOC, "needs Pandoc")
 class Profile(unittest.TestCase):
+    def test_profile_reads_the_kit_preamble_before_discovered_files(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            kit = root / "kits" / "house"
+            kit.mkdir(parents=True)
+            (kit / ".kit").write_text(
+                "kit-format: 2\nkind: template\nname: house\npackage: house\n"
+                "latex: ['\\newcommand{\\KitName}{House}']\n"
+                "modes:\n  course:\n    options: [x]\n"
+                "    latex: ['\\newcommand{\\KitCourse}{Chemistry}']\n", encoding="utf-8")
+            profile = root / "echo.lua"
+            profile.write_text(
+                'return {pandoc = function(doc, helpers)\n'
+                '  for line in helpers.preamble():gmatch("[^\\r\\n]+") do\n'
+                '    doc.blocks:insert(pandoc.Para{pandoc.Str("PREAMBLE " .. line)})\n'
+                '  end\n'
+                '  return doc\n'
+                'end}\n', encoding="utf-8")
+            preamble = root / "preamble.tex"
+            kit_lines = [r"\usepackage[x]{house}", r"\newcommand{\KitName}{House}",
+                         r"\newcommand{\KitCourse}{Chemistry}"]
+            file_line = r"\newcommand{\LocalCourse}{Local}"
+            clash = r"\usepackage{house,xcolor}"
+            cases = (
+                ("kit only", True, "", [], kit_lines),
+                ("kit and file", True, file_line, [], [*kit_lines, file_line]),
+                ("discovery disabled", True, file_line, ["--no-auto", "preamble"], kit_lines),
+                ("file only", False, file_line, [], [file_line]),
+                ("neither", False, "", [], []),
+                ("unsupported package line", True, clash, [], [clash]),
+            )
+            build = [sys.executable, str(ROOT / "scripts/pdfmd"), "d.md", "-o", "d.docx",
+                     "-V", f"pdfmd-office-profile={profile}", "--no-stamp", "--no-backup", "--rewrite"]
+            for name, selected, local, options, expected in cases:
+                with self.subTest(name=name):
+                    choice = "  kit: house:course\n" if selected else ""
+                    (root / "d.md").write_text(
+                        f"---\npdfmd-options:\n{choice}  office: {{labels: off}}\n---\n\nBody.\n",
+                        encoding="utf-8")
+                    if local:
+                        preamble.write_text(local + "\n", encoding="utf-8")
+                    elif preamble.exists():
+                        preamble.unlink()
+                    done = subprocess.run([*build, *options], cwd=root, capture_output=True, encoding="utf-8", timeout=30)
+                    self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+                    with zipfile.ZipFile(root / "d.docx") as archive:
+                        xml = archive.read("word/document.xml").decode("utf-8")
+                    lines = [line for line in re.findall(r"<w:t[^>]*>PREAMBLE ([^<]*)</w:t>", xml)
+                             if not line.startswith("% pdfmd: kit ")]
+                    self.assertEqual(lines, expected)
+
     def test_lua_load_validates_the_entire_profile(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
