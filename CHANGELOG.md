@@ -1,5 +1,12 @@
 # Changelog — pdfmd.py
 
+## v3.34.588b — 2026-12-07
+
+Pre-edit state: commit `82aa4320`. [tables] Exercise a literal fence in a `<search>`
+block at the start of a fresh ordered-list item. The existing repair still
+sees the next table and reports the extra cell. Both Pandoc 3.1.3 and 3.13
+parse the fixture as an ordered list with raw HTML and a table.
+
 ## v3.34.588a — 2026-12-07
 
 Pre-edit state: commit `7467dc96`. [tables] Pandoc 3.1.3 and 3.13 both end a Markdown

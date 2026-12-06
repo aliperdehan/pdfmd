@@ -330,6 +330,20 @@ class Writers(unittest.TestCase):
                 self.assertEqual([notice[:2] for notice in notices], [(8, "table-mismatch")])
                 self.assertEqual(fixed, text.replace("| a | b | extra |", "| a | b |"))
 
+    def test_search_at_the_start_of_a_fresh_ordered_item_protects_the_literal_fence(self):
+        text = ("Prose.\n1. <search>\n   ~~~\n   </search>\n\n"
+                "   | A | B |\n   |---|---|\n   | a | b | extra |\n")
+        native = subprocess.run(["pandoc", "-f", "gfm", "-t", "native"],
+                                input=text, capture_output=True, encoding="utf-8", check=True, timeout=30).stdout
+        self.assertIn("OrderedList", native)
+        self.assertRegex(native, r'RawBlock\s+\(Format "html"\)')
+        self.assertIn("~~~", native)
+        self.assertIn("Table", native)
+        self.assertNotIn("CodeBlock", native)
+        result, html = self.build(text, "gfm", "html", "--table-repair", "header")
+        self.assertIn("line 8: cut the row from 3 cells to 2", result.stdout)
+        self.assertEqual(len(self.proportions(html, "html")), 1)
+
     def test_raw_div_at_the_start_of_a_nested_list_item_keeps_the_next_table_visible(self):
         for marker in ("- - ", "1. - "):
             with self.subTest(marker=marker):
