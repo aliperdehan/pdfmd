@@ -467,17 +467,17 @@ def _retained_read_options(path, document):
         failure = error
         reason = f"invalid UTF-8 in retained global metadata ({error})."
         remedy = "Save the metadata file as UTF-8."
-    except (OSError, RuntimeError) as error:
-        failure = error
-        reason = "retained global metadata could not be read."
-        remedy = "Make the metadata file a readable regular file."
-    except core.yaml.YAMLError:
+    except (core.yaml.YAMLError, ValueError, RecursionError):
         if _first_report(document, "retained-global-metadata-refused", str(path)):
             emit("note", "retained-global-metadata-invalid-yaml",
                  f"NOTE  retained-global-metadata-invalid-yaml: {core.display_path(path)}: retained global "
                  f"metadata has invalid YAML. {recovery} Fix the YAML in the metadata file. {override}",
                  file=sys.stderr, source=document)
         return MISSING
+    except (OSError, RuntimeError) as error:
+        failure = error
+        reason = "retained global metadata could not be read."
+        remedy = "Make the metadata file a readable regular file."
     if _first_report(document, "retained-global-metadata-refused", str(path)):
         unreadable = isinstance(failure, (OSError, RuntimeError))
         emit("note" if unreadable else "warning",

@@ -1,4 +1,5 @@
 # Design: trust and security (draft 1, public-safe body)
+True as of pdfmd 3.34.582 (2026-12-06, retained YAML parser failures).
 True as of pdfmd 3.34.579 (2026-12-06, malformed retained metadata keeps the ceiling).
 True as of pdfmd 3.34.578 (2026-12-06, smallest global cap for context-free attribution).
 True as of pdfmd 3.34.577 (2026-12-06, bounded rst defaults reads).
@@ -228,7 +229,8 @@ oversized, unreadable, or has invalid UTF-8 or YAML, the optional reads keep the
 tighter of the remaining global cap and the built-in default even in a trusted
 folder. Project caps can still tighten that value and the command line can
 override it. The refusal is reported once per source. The invalid YAML note
-uses `retained-global-metadata-invalid-yaml`.
+uses `retained-global-metadata-invalid-yaml` for syntax, invalid dates and
+nesting that exceeds the parser's recursion limit.
 
 The agent profile ignores project tool pins even if they name a bare
 executable or the project would otherwise have permission. CLI pins remain available.

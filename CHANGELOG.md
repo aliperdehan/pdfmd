@@ -1,5 +1,15 @@
 # Changelog — pdfmd.py
 
+## v3.34.582 — 2026-12-06
+
+Pre-edit state: commit `e4b54f9e`. A retained global metadata read could raise a
+timestamp constructor error or misreport deep YAML as unreadable. Recover from both
+through the existing `retained-global-metadata-invalid-yaml` note and keep the tighter
+cap, even with folder trust. The regression confirmed that both the preceding release
+and the pre-recovery parser raised on the invalid date and used the unreadable-file note
+for deep nesting. The document-limit tests now cover both forms, alongside valid and
+malformed bare and fenced YAML. This change is in the Python preflight.
+
 ## v3.34.581 — 2026-12-06
 
 Pre-edit state: commit `8ff6cf64`. [kits] Office profiles saw only discovered preamble

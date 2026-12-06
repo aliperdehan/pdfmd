@@ -174,6 +174,8 @@ class Mechanism(LimitProject):
         cases = (
             ("pdfmd-options: [\n", 0),
             ("---\npdfmd-options: [\n---\n", 0),
+            ("date: 2026-13-01\n", 0),
+            ("value: " + "[" * sys.getrecursionlimit() + "0" + "]" * sys.getrecursionlimit(), 0),
             ("title: Valid metadata\n", 2),
             ("---\ntitle: Valid metadata\n---\n", 2),
         )

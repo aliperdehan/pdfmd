@@ -2308,7 +2308,8 @@ The optional read of an omitted global file has its own
 in the global config or `--setup`. The lowest configured value wins.
 Oversized files emit `auxiliary-read-limit`, unreadable files emit
 `retained-global-metadata-unreadable`, invalid UTF-8 emits
-`document-limit-invalid` and invalid YAML produces one
+`document-limit-invalid` and invalid YAML (including invalid dates and nesting
+that exceeds the parser's recursion limit) produces one
 `retained-global-metadata-invalid-yaml` note. The refusal keeps the tighter
 of the remaining global cap and the built-in default, even in a trusted
 folder. Projects can still tighten it and the command line can override it.
