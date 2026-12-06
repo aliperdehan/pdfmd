@@ -280,6 +280,48 @@ class Builds(unittest.TestCase):
         html = self.build("--bibliography", str(bibliography), "--csl", "style.csl", "--data-dir", "pandoc-data")
         self.assertIn("Passed", html)
 
+    def test_a_timed_out_defaults_probe_caches_literal_first_and_leaves_the_writer_in_charge(self):
+        working = self.base / "doc"
+        for name, marker in (("settings", "Literal"), ("settings.yaml", "Suffixed")):
+            self.write(f"doc/{name}", f"template: {marker}.html\n")
+            self.write(f"doc/{marker}.html", f"<main>{marker} $body$</main>\n")
+        arguments = ["--defaults=settings", "--to", "html"]
+        plain = subprocess.run(["pandoc", "c.md", *arguments], cwd=working, env=self.env,
+                               capture_output=True, encoding="utf-8", check=True, timeout=30)
+        marker = plain.stdout.split("<main>", 1)[1].split(" ", 1)[0]
+        self.assertIn(marker, ("Literal", "Suffixed"))
+        launcher = """
+import subprocess
+import sys
+from unittest.mock import patch
+
+sys.path.insert(0, sys.argv.pop(1))
+import pdfmd
+from pdfmd_engines import tools
+
+run = tools.pandoc_run
+def timeout(command, **kwargs):
+    if '--dump-args' in command:
+        print('suffix probe timed out', file=sys.stderr)
+        raise subprocess.TimeoutExpired(command, kwargs['timeout'])
+    return run(command, **kwargs)
+
+with patch.object(tools, 'pandoc_run', timeout):
+    pdfmd.main()
+"""
+        actual = subprocess.run(
+            [sys.executable, "-c", launcher, str(ROOT), "c.md", *arguments, "-o", "out.html",
+             "--verbose", "--no-stamp", "--no-backup", "--no-auto", "metadata"],
+            cwd=working, env=self.env, capture_output=True, encoding="utf-8", timeout=90,
+        )
+        self.assertEqual(actual.returncode, 0, actual.stdout + actual.stderr)
+        self.assertEqual(actual.stderr.count("suffix probe timed out"), 1)
+        self.assertNotIn("pandoc-defaults-suffix:", actual.stderr)
+        templates = [line for line in actual.stdout.splitlines() if line.startswith("AUTO TEMPLATE")]
+        self.assertEqual([Path(line.removeprefix("AUTO TEMPLATE").strip()).name for line in templates],
+                         ["Literal.html"])
+        self.assertIn(f"<main>{marker} ", (working / "out.html").read_text(encoding="utf-8"))
+
     @unittest.skipIf(os.name == "nt", "executable-script shebangs need POSIX")
     def test_external_filter_paths_are_anchored_and_program_names_still_use_path(self):
         script = ('#!/usr/bin/env python3\nimport json, sys\n'

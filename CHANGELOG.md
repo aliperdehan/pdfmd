@@ -1,5 +1,13 @@
 # Changelog — pdfmd.py
 
+## v3.34.588c — 2026-12-07
+
+Pre-edit state: commit `fe208e76`. Simulate a timed-out defaults suffix probe with both
+siblings present. Discovery caches the literal-first answer and the writer
+still uses its own lookup. The regression checks the rendered sibling against
+real Pandoc and confirms the probe is only attempted once. Pandoc 3.1.3 and
+3.13 both pass, including their different writer lookups.
+
 ## v3.34.588b — 2026-12-07
 
 Pre-edit state: commit `82aa4320`. [tables] Exercise a literal fence in a `<search>`
