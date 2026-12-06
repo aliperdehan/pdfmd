@@ -1,5 +1,12 @@
 # Changelog — pdfmd.py
 
+## v3.34.588e — 2026-12-07
+
+Pre-edit state: commit `e8a0cef1`. Cover legacy backup discovery with an empty install
+shorthand and an explicit user backup root. The explicit root authorises the
+legacy link even when the shorthand wins selection. A link to a different
+external folder uses the local fallback and reports the refusal once.
+
 ## v3.34.588d — 2026-12-07
 
 Pre-edit state: commit `ba9f4c57`. Exercise an extensionless, invalid UTF-8 Eisvogel

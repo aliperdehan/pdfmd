@@ -130,6 +130,35 @@ class KeepLimit(LimitProject):
 
 
 class BackupPaths(LimitProject):
+    def test_explicit_global_root_stays_approved_below_empty_shorthand(self):
+        from pdfmd_config.limits import scope
+
+        install = self.root / "install.yaml"
+        install.write_text('options: {backup: ""}\n', encoding="utf-8")
+        approved = self.root / "approved"
+        other = self.root / "other"
+        approved.mkdir()
+        other.mkdir()
+        self.configure("{backup: ../approved}")
+        self.put("{}")
+        legacy = self.project / "backups"
+        try:
+            legacy.symlink_to(approved, target_is_directory=True)
+        except (OSError, NotImplementedError) as error:
+            self.skipTest(f"symlinks unavailable: {error}")
+        with mock.patch.dict(os.environ, self.env), \
+                mock.patch("pdfmd_config.install_config_path", return_value=install):
+            with scope(), contextlib.redirect_stderr(io.StringIO()) as notes:
+                options = pdfmd.resolve_backup_options(self.source, [], None)
+                self.assertEqual(pdfmd.backup_directory(self.source, options).resolve(), approved)
+                self.assertNotIn("ignored backup.dir", notes.getvalue())
+            legacy.unlink()
+            legacy.symlink_to(other, target_is_directory=True)
+            with scope(), contextlib.redirect_stderr(io.StringIO()) as notes:
+                options = pdfmd.resolve_backup_options(self.source, [], None)
+                self.assertEqual(pdfmd.backup_directory(self.source, options), self.project / ".backups")
+                self.assertEqual(notes.getvalue().count("ignored backup.dir"), 1)
+
     def test_global_empty_shorthand_enables_backups_without_approving_discovery(self):
         from pdfmd_config.limits import scope
 
