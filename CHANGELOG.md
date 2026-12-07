@@ -1,5 +1,13 @@
 # Changelog — pdfmd.py
 
+## v3.34.615a — 2026-12-07
+
+Pre-edit state: commit `91684b59`. Check that the page-citation filter reads
+its JSON configuration through a cache path with spaces and non-ASCII text.
+The Word and OpenDocument assertions now check the exact words on each
+styled underline, including the nested emphasis. The focused cases exercise
+Pandoc 3.13 and 3.1.3. Shipped code is unchanged.
+
 ## v3.34.615 — 2026-12-07
 
 Pre-edit state: commit `9b0a595f`. A URL parsing error could interrupt

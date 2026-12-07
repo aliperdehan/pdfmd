@@ -97,12 +97,14 @@ class NamedSpans(unittest.TestCase):
                     paragraphs = document.findall(".//office:text//text:p", ODF)
                     self.assertEqual(["".join(para.itertext()) for para in paragraphs], ["CAFÉ MIXED case; a wave", "a dot"])
                     self.assertEqual(odt_italic_text(document, styles), ["MIXED", "wave"])
-                for name, line in (("PdfmdWavy", "wave"), ("PdfmdDotted", "dotted")):
+                for name, line, expected in (("PdfmdWavy", "wave", "a wave"), ("PdfmdDotted", "dotted", "a dot")):
                     if writer == "docx":
                         style = styles.find(f".//w:style[@w:styleId='{name}']/w:rPr/w:u", WORD)
                         self.assertIsNotNone(style)
                         self.assertEqual(style.get(f"{{{WORD['w']}}}val"), line)
-                        self.assertIsNotNone(document.find(f".//w:rStyle[@w:val='{name}']", WORD))
+                        runs = document.findall(f".//w:r/w:rPr/w:rStyle[@w:val='{name}']/../..", WORD)
+                        self.assertEqual("".join(text.text or "" for run in runs for text in run.findall("w:t", WORD)),
+                                         expected)
                     else:
                         style = styles.find(f".//style:style[@style:name='{name}']", ODF)
                         span = document.find(f".//text:span[@text:style-name='{name}']", ODF)
@@ -111,6 +113,7 @@ class NamedSpans(unittest.TestCase):
                         self.assertIsNotNone(properties)
                         self.assertEqual(properties.get(f"{{{ODF['style']}}}text-underline-style"), line)
                         self.assertIsNotNone(span)
+                        self.assertEqual("".join(span.itertext()), expected)
 
     def test_epub_carries_the_style_and_flat_text_keeps_the_words(self):
         with zipfile.ZipFile(self.build("epub")) as epub:

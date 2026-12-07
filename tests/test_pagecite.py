@@ -75,6 +75,13 @@ class Builds(unittest.TestCase):
         text, _ = self.build()
         self.assertIn("Next (p. 5).", text)
 
+    def test_pagecite_reads_json_from_a_cache_path_with_spaces_and_unicode(self):
+        cache = self.root / "café cache"
+        with mock.patch.dict(os.environ, {"XDG_CACHE_HOME": str(cache), "LOCALAPPDATA": str(cache)}):
+            text, _ = self.build()
+        self.assertIn("Next (p. 5).", text)
+        self.assertEqual(len(list((cache / "pdfmd" / "pagecite").glob("*.json"))), 1)
+
     def test_modes_against_each_style(self):
         for kind in ("author-date", "author", "note", "numeric", "label", "no-pages"):
             for mode in ("off", "auto", "page", "style", "drop", "bare", "full"):
