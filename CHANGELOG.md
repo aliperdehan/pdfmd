@@ -1,5 +1,13 @@
 # Changelog — pdfmd.py
 
+## v3.34.599 — 2026-12-07
+
+Pre-edit state: commit `0d753e9c`. The live preview passed inferred and authored IDs
+to the hide filter without distinguishing them. Mark authored IDs on the draft with
+the build's token and pass it to the filter. On Pandoc 3.1.3 and 3.13 the preview
+regression failed before and passed after with both CommonMark and Markdown readers.
+It checks both jumps, a forged marker and the CommonMark source position.
+
 ## v3.34.598 — 2026-12-07
 
 Pre-edit state: commit `aa1bb348`. The default Obsidian wikilink depth hint counted

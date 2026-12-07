@@ -333,7 +333,8 @@ Beamer get `\setlength{\parskip}` in a header file, Typst `#set par(spacing: <le
 Plain `::: hide` / `::: {.hide}` divs and `[text]{.hide}` spans are removed after pdfmd's filters
 read them, for every writer and the native tier. HTML drops the content from the file. Hidden headings are omitted
 from the generated contents. Automatic heading IDs and their contents links omit hidden spans.
-An authored Markdown heading ID such as `{#public-secret-99}` stays intact. Hidden-only
+An authored Markdown heading ID such as `{#public-secret-99}` stays intact, including its links
+in the live preview. Hidden-only
 citations do not feed citeproc, and folded HTML callout titles omit hidden spans. Calc names defined inside remain
 available outside (calculations require Pandoc). A TeX block or formula consisting only of macro definitions
 can define commands for later maths. LaTeX receives `\def`, `\newcommand`, `\renewcommand` and

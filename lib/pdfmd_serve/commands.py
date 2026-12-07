@@ -136,6 +136,7 @@ def serve_core(folder: Path):
     """The JSON core of `--serve` and `--api` for the project folder ``folder`` (which becomes the working folder: pdfmd's
     discovery reads it)."""
     from pdfmd_serve import Core
+    from pdfmd_filters.hidden import preview_heading_ids
     folder = folder.expanduser().resolve()
     os.chdir(folder)
 
@@ -154,7 +155,8 @@ def serve_core(folder: Path):
     return Core(folder, pick_main=serve_main_document, discover=serve_discovered, write_bytes=core.atomic_write_bytes,
                 display=lambda path: str(path).replace(str(Path.home()), "~", 1), filters=serve_live_filters,
                 places=lambda: [core.cache_root()], render_text=render_text,
-                metadata_order=core.pandoc_metadata_order, title_options=title_options)
+                metadata_order=core.pandoc_metadata_order, title_options=title_options,
+                heading_ids=preview_heading_ids)
 
 
 def serve_command(args) -> int:

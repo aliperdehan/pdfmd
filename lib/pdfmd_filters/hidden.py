@@ -321,10 +321,20 @@ def mark_args(inputs, metadata_files):
     path = pdfmd_lua.path("hidden_mark")
     if not path:
         return []
-    args = ["-M", "pdfmd-show-hidden=" + str(shown).lower(), "--lua-filter", str(path)]
-    if marker := _HEADING_ID_TOKEN.get():
-        args += ["-V", "pdfmd-authored-heading-token=" + marker]
-    return args
+    return ["-M", "pdfmd-show-hidden=" + str(shown).lower(), "--lua-filter", str(path)] + heading_id_args()
+
+
+def heading_id_args():
+    marker = _HEADING_ID_TOKEN.get()
+    return ["-V", "pdfmd-authored-heading-token=" + marker] if marker else []
+
+
+def preview_heading_ids(text, reader):
+    """Mark the draft and return its writer arguments without retaining the token."""
+    if not filter_args("hidden_mark"):
+        return text, []
+    with heading_id_scope():
+        return mark_heading_ids(text, reader), heading_id_args()
 
 
 def filter_args(name):

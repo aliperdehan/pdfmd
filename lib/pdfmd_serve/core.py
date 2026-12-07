@@ -195,6 +195,9 @@ def headings(text: str) -> list[dict]:
     return items
 
 
+LIVE_READER = "commonmark_x+sourcepos+tex_math_dollars"
+
+
 class Core:
     """One project folder. `pick_main(root)` -> (path or None, why[, tied paths]); `discover(root, main)` -> [{"role", "file"}];
     `write_bytes(path, data)` is an atomic write; `filters(source, metadata)` is a context manager that yields the Pandoc arguments (the
@@ -205,7 +208,8 @@ class Core:
                  write_bytes: Optional[Callable] = None, which: Callable = shutil.which, display: Optional[Callable] = None,
                  filters: Optional[Callable] = None, places: Optional[Callable] = None,
                  render_text: Optional[Callable] = None,
-                 metadata_order: Optional[Callable] = None, title_options: Optional[Callable] = None):
+                 metadata_order: Optional[Callable] = None, title_options: Optional[Callable] = None,
+                 heading_ids: Optional[Callable] = None):
         self.root = Path(root).resolve()
         self.pick_main = pick_main or (lambda root: (None, "not asked"))
         self.discover = discover or (lambda root, main: [])
@@ -217,6 +221,7 @@ class Core:
         self.render_text = render_text
         self.metadata_order = metadata_order or list
         self.title_options = title_options
+        self.heading_ids = heading_ids
         self.lock = threading.Lock()
         self.session_main: str | None = None
 
@@ -406,7 +411,7 @@ class Core:
         if body.get("path"):
             path, source = self.resolve(body.get("path"))
             folder = path.parent if path.parent.is_dir() else self.root
-        command = [pandoc, "-f", "commonmark_x+sourcepos+tex_math_dollars", "-t", "html", "--mathml", "--wrap=none"]
+        command = [pandoc, "-f", LIVE_READER, "-t", "html", "--mathml", "--wrap=none"]
         main = self._main()[0] if path is None else None
         metadata = []
         for item in self.discover(self.root, path or (self.root / main if main else None)):
@@ -445,6 +450,9 @@ class Core:
                     rendered_text, remap = self.render_text(document, metadata, text) if self.render_text else (text, None)
                     if self.title_options:
                         command += self.title_options(document, metadata, rendered_text)
+                    if self.heading_ids:
+                        rendered_text, heading_args = self.heading_ids(rendered_text, LIVE_READER)
+                        command += heading_args
                 warning_text = said.getvalue()
                 if not body.get("path") or document != path:
                     original = path.name if body.get("path") else "document.md"

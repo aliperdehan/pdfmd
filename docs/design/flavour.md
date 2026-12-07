@@ -1,4 +1,5 @@
 # Design: flavours and extra syntax (draft 1, public-safe body)
+True as of pdfmd 3.34.599 (2026-12-07, authored heading IDs in the live preview).
 True as of pdfmd 3.34.598 (2026-12-07, the default wikilink depth hint is a note).
 True as of pdfmd 3.34.597 (2026-12-07, Pandoc defaults parse reuse).
 True as of pdfmd 3.34.588 (2026-12-07, size budgets and absolute rst images).
