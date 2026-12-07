@@ -28,6 +28,12 @@ DOCUMENTS = {
     "reference": ("reference.md", "docs/reference.md", "the full reference for formats, settings and rendering"),
     "templates": ("templates.md", "docs/templates.md", "sharing and installing Pandoc templates"),
     "windows": ("windows.md", "docs/windows.md", "troubleshooting pdfmd on Windows"),
+    "generated": ("generated/README.md", "docs/generated/README.md", "the generated reference index"),
+    "generated/options": ("generated/options.md", "docs/generated/options.md", "command-line options and aliases"),
+    "generated/settings": ("generated/settings.md", "docs/generated/settings.md", "settings, defaults and setup rows"),
+    "generated/help-topics": ("generated/help-topics.md", "docs/generated/help-topics.md", "help topics and their flags"),
+    "generated/diagnostics": ("generated/diagnostics.md", "docs/generated/diagnostics.md", "diagnostic IDs and sources"),
+    "generated/gaps": ("generated/gaps.md", "docs/generated/gaps.md", "documentation and test coverage gaps"),
 }
 
 
@@ -131,7 +137,10 @@ def render_document(path: Path, title: str) -> Path | None:
     """The document as a web page in pdfmd's cache (made once per version and file; by Pandoc), or None without Pandoc."""
     if not core.which("pandoc"):
         return None
-    target = core.cache_root() / "docs" / core.PDFMD_VERSION / (path.stem + ".html")
+    folder = core.cache_root() / "docs" / core.PDFMD_VERSION
+    if path.parent.name == "generated":
+        folder /= "generated"
+    target = folder / (path.stem + ".html")
     if target.is_file() and target.stat().st_mtime >= path.stat().st_mtime:
         return target
     target.parent.mkdir(parents=True, exist_ok=True)
@@ -155,12 +164,13 @@ def doc_command(words: list[str], print_only: bool, path_only: bool) -> int:
             pass
     if not words:
         print(f"Documents of pdfmd {core.PDFMD_VERSION} (pdfmd --doc NAME; --print for the Markdown, --path for the file):")
+        width = max(map(len, DOCUMENTS))
         for name, (_, _, what) in DOCUMENTS.items():
             path = document_file(name)
             size = f"{path.stat().st_size // 1024} KB" if path else "not bundled"
-            print(f"  {name:<10}{size:>12}  {what}")
-        print("  kits                  the kits section of the reference")
-        print("  search WORD  the headings and lines that have the word (several words: all of them)")
+            print(f"  {name:<{width}}  {size:>12}  {what}")
+        print(f"  {'kits':<{width}}  {'':12}  the kits section of the reference")
+        print(f"  {'search WORD':<{width}}  {'':12}  the headings and lines that have the word (several words: all of them)")
         return 0
     first = words[0].casefold()
     if first == "kits":

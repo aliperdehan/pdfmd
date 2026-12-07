@@ -72,6 +72,20 @@ class Command(unittest.TestCase):
         self.assertTrue(section.stdout.startswith("## 16. Tests that need a symbolic link"))
         self.assertRegex(run("--doc", "search", "WinError 1314").stdout, r"(?m)^windows: ")
 
+    def test_generated_reference_pages_are_listed_and_readable(self):
+        listed = run("--doc")
+        for path in sorted((ROOT / "docs" / "generated").glob("*.md")):
+            name = "generated" if path.stem == "README" else f"generated/{path.stem}"
+            with self.subTest(name=name):
+                self.assertRegex(listed.stdout, rf"(?m)^\s+{re.escape(name)}\s+\d+ KB")
+                done = run("--doc", name, "--print")
+                self.assertEqual(done.returncode, 0, done.stderr)
+                self.assertEqual(done.stdout, path.read_text(encoding="utf-8"))
+                self.assertEqual(Path(run("--doc", name, "--path").stdout.strip()), path)
+        search = run("--doc", "search", "Options and aliases from pdfmd")
+        self.assertEqual(search.returncode, 0, search.stderr)
+        self.assertRegex(search.stdout, r"(?m)^generated/options: ")
+
     def test_a_section_by_number_and_by_word(self):
         by_number = run("--doc", "agents", "2").stdout          # section 1 is the agent profile (3.34.380)
         self.assertTrue(by_number.startswith("## The commands that matter"), by_number[:60])
@@ -159,6 +173,18 @@ class Contents(unittest.TestCase):
 
 @unittest.skipUnless(shutil.which("pandoc"), "needs Pandoc")
 class Render(unittest.TestCase):
+    def test_generated_index_uses_its_own_rendered_cache_file(self):
+        with tempfile.TemporaryDirectory() as folder:
+            from unittest import mock
+            cache = Path(folder)
+            with mock.patch.object(pdfmd, "cache_root", lambda: cache):
+                ordinary = pdfmd.render_document(ROOT / "README.md", "PDF manual")
+                generated = pdfmd.render_document(ROOT / "docs" / "generated" / "README.md", "Generated reference")
+            self.assertIsNotNone(ordinary)
+            self.assertIsNotNone(generated)
+            self.assertNotEqual(ordinary, generated)
+            self.assertIn("Generated reference", generated.read_text(encoding="utf-8"))
+
     def test_a_page_is_made_once_per_version(self):
         with tempfile.TemporaryDirectory() as cache:
             from unittest import mock
@@ -199,10 +225,11 @@ class Bundling(unittest.TestCase):
                                      cwd=folder, capture_output=True, text=True, encoding="utf-8", env=env)
             self.assertEqual(printed.returncode, 0, printed.stderr)
             self.assertEqual(printed.stdout, (ROOT / "docs" / "reference.md").read_text(encoding="utf-8"))
-            printed = subprocess.run([sys.executable, str(Path(folder) / "pdfmd.py"), "--doc", "windows", "--print"],
-                                     cwd=folder, capture_output=True, text=True, encoding="utf-8", env=env)
-            self.assertEqual(printed.returncode, 0, printed.stderr)
-            self.assertEqual(printed.stdout, (ROOT / "docs" / "windows.md").read_text(encoding="utf-8"))
+            for document, source in (("windows", "windows.md"), ("generated/options", "generated/options.md")):
+                printed = subprocess.run([sys.executable, str(Path(folder) / "pdfmd.py"), "--doc", document, "--print"],
+                                         cwd=folder, capture_output=True, encoding="utf-8", env=env)
+                self.assertEqual(printed.returncode, 0, printed.stderr)
+                self.assertEqual(printed.stdout, (ROOT / "docs" / source).read_text(encoding="utf-8"))
         # (the git checkout has no copies: they are made by the build)
         self.assertFalse((ROOT / "lib" / "pdfmd_docs" / "README.md").exists())
 

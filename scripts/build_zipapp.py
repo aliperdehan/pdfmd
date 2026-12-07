@@ -30,7 +30,10 @@ PACKAGES = ("pdfmd_ansi", "pdfmd_args", "pdfmd_assemble", "pdfmd_attach", "pdfmd
 # file, so the zipapp gets them from here (= setup.py's DOCUMENTS, test_packaging)
 DOCUMENTS = (("README.md", "README.md"), ("CHANGELOG.md", "CHANGELOG.md"), ("docs/recipes.md", "recipes.md"),
              ("docs/agents.md", "agents.md"), ("docs/reference.md", "reference.md"), ("docs/templates.md", "templates.md"),
-             ("docs/windows.md", "windows.md"))
+             ("docs/windows.md", "windows.md"), ("docs/generated/README.md", "generated/README.md"),
+             ("docs/generated/options.md", "generated/options.md"), ("docs/generated/settings.md", "generated/settings.md"),
+             ("docs/generated/help-topics.md", "generated/help-topics.md"),
+             ("docs/generated/diagnostics.md", "generated/diagnostics.md"), ("docs/generated/gaps.md", "generated/gaps.md"))
 DEPENDENCIES = ("pypdf",)
 SKIP_DIRS = {"__pycache__", "tests", "test", ".git"}
 SKIP_SUFFIXES = (".so", ".pyd", ".dylib", ".pyc", ".pyo")

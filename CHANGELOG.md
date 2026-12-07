@@ -1,5 +1,16 @@
 # Changelog — pdfmd.py
 
+## v3.34.613 — 2026-12-07
+
+Pre-edit state: commit `f66bb669`. The generated reference existed in the checkout
+but `--doc generated/options` returned exit 2. List all six generated pages, expose
+them by name and in search, and include their Markdown in the wheel and zipapp.
+Keep the generated index's rendered cache file separate from the manual's.
+The tests exercise checkout listing, printing, paths and search, the rendered
+cache on Pandoc 3.13 and 3.1.3, and reads from the wheel build tree and zipapp.
+A scratch source distribution and wheel each included all six pages byte for byte,
+and the wheel's command printed the option inventory.
+
 ## v3.34.612 — 2026-12-07
 
 Pre-edit state: commit `2ceb490f`. Assign IDs to nine previously unnamed

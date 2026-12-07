@@ -769,7 +769,9 @@ def build_parser() -> argparse.ArgumentParser:
                              "`--setup FOLDER` (or `.`) does it for that folder and every folder under it, in FOLDER/.pdfmd/. "
                              "--config is the same")
     parser.add_argument("--doc", nargs="*", default=None, metavar="NAME",
-                        help="the documents of this version, offline: --doc lists them (readme, recipes, agents, changelog, reference, templates, windows); --doc kits shows the kits reference; --doc NAME "
+                        help="the documents of this version, offline: --doc lists them (readme, recipes, agents, changelog, "
+                             "reference, templates, windows and the generated reference pages); --doc kits shows the kits reference; "
+                             "--doc generated shows the index and --doc generated/options lists all command-line options; --doc NAME "
                              "shows one (the Markdown when the output is not a terminal or with --print, else a web page it opens); "
                              "--doc NAME SECTION shows a part (a number counts the ## headings, else a word of the title); "
                              "--doc search WORD finds the lines that have it; --path says where the file is")

@@ -242,6 +242,9 @@ class PyprojectTests(unittest.TestCase):
         self.assertEqual({name for _, name in module.DOCUMENTS}, {packaged for packaged, _, _ in pdfmd.DOCUMENTS.values()})
         for source, _ in module.DOCUMENTS:
             self.assertTrue((ROOT / source).is_file(), source)
+        generated = {f"generated/{path.name}" for path in (ROOT / "docs" / "generated").glob("*.md")}
+        self.assertEqual({name for _, name in wheel if name.startswith("generated/")}, generated)
+        self.assertIn("generated/*.md", self.setuptools["package-data"]["pdfmd_docs"])
 
     def test_windows_guide_is_in_both_bundles_and_the_source_distribution(self):
         import ast

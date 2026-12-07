@@ -122,6 +122,10 @@ class Zipapp(unittest.TestCase):
                                    capture_output=True, text=True, encoding="utf-8", env=env)
         self.assertEqual(reference.returncode, 0, reference.stderr)
         self.assertEqual(reference.stdout, (ROOT / "docs" / "reference.md").read_text(encoding="utf-8"))
+        generated = subprocess.run([sys.executable, "-S", str(archive), "--doc", "generated/options", "--print"],
+                                   cwd=directory, capture_output=True, encoding="utf-8", env=env)
+        self.assertEqual(generated.returncode, 0, generated.stderr)
+        self.assertEqual(generated.stdout, (ROOT / "docs" / "generated" / "options.md").read_text(encoding="utf-8"))
         again = subprocess.run([sys.executable, "-S", str(archive), "--version"], cwd=directory, capture_output=True,
                                text=True, env=env)
         self.assertEqual(again.stdout, done.stdout)

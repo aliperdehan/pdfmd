@@ -543,6 +543,9 @@ first section whose title has that word, and `--path` says where the file is. `-
 lines that have every word, one per line as `document: Heading > Subheading (line N): the line` (the first 40 of them);
 `pdfmd --doc search PDFMD_NO_PROMPT` lists every line that names that variable, the agent guide's line about it among them.
 Use `pdfmd --doc windows` for the Windows troubleshooting guide.
+Use `pdfmd --doc generated` for the generated reference index or `pdfmd --doc generated/options`
+for the command-line inventory. The list also includes generated settings, help topics,
+diagnostic IDs and coverage gaps.
 The documents are those of this version, copied into the package when it is built; a checkout reads the originals, and a
 zipapp (`scripts/build_zipapp.py`) carries them too.
 

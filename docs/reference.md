@@ -2,6 +2,11 @@
 
 Convert Markdown documents to PDF (or other formats) with Pandoc.
 
+`pdfmd --doc generated` opens this version's generated reference index.
+Use `pdfmd --doc generated/options` for command-line flags, or choose
+`generated/settings`, `generated/help-topics`, `generated/diagnostics` or
+`generated/gaps` from the `--doc` list. These pages are available from a
+checkout, wheel or zipapp. `--print` writes Markdown and `--path` gives the file path.
 
 ## Examples
 

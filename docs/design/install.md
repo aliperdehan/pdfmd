@@ -1,10 +1,13 @@
 # Design: install, upgrade and distribution (draft 1, public-safe body)
+True as of pdfmd 3.34.613 (2026-12-07, generated reference in distribution).
 True as of pdfmd 3.34.195 (2026-12-01; fact-parity audit that day). Re-check: names, files and versions against the checkout (the maintainer's script).
 Marks: [exists] found in the checkout by that script; [docs] documented (README install sections, docs/reference.md, `--help`, the `--setup` registry); [entry] only in an old entry, never re-checked.
 History: notes entries 3dk (install source, `--upgrade`), 3dx (lean install), 3ei (`--install` consistency), 3ed (distribution inside the repository), 3di (batchocr install and pin), 3db (CI coverage), D127/D128 (licence, DOI), N146 decisions q61 (upgrade), 3dt (tool-path keys), 3do (Colophon install names).
 
 ## 1. Current truth (one screen)
 - pdfmd is one pure-Python wheel (`pdfmd-cli` on PyPI; command `pdfmd`) plus the pdfmd_* packages under `lib/`; a checkout runs through `pdfmd.py`/`scripts/pdfmd`; shipped forms: pip/pipx, Homebrew (the formula lives in this repository, `Formula/pdfmd.rb`, bumped by the release workflow), Scoop (`bucket/pdfmd.json`), a zipapp, Docker images (four variants, two architectures). [docs]
+- The wheel and zipapp carry the Markdown used by `--doc`, including the generated
+  reference index and its five pages.
 - `pdfmd --install KIND` fetches tools into pdfmd's own folders with pinned versions and checked downloads (SHA-256), no admin rights: Pandoc, Typst, fonts, OCR languages, diagram tools (d2, Graphviz, resvg), Calibre, batchocr, math extras, kits and more. `full`/`core` = Pandoc + Typst + the default fonts; `core:tex`/`cortex` = Pandoc + Tectonic. A bare `--install` prints the table of every kind. [docs]
 - `pdfmd --doctor` and `--check-dependencies` report what is present; the tool-path keys (`pandoc-path`, `typst-path`, `soffice-path`, `dot-path`, `mmdc-path`, `poppler-path`, `tesseract-path`, `chrome-path`) can pin a copy of a tool. [docs]
 - `pdfmd --upgrade` is GUIDANCE-ONLY: it detects how this copy was installed (pipx, pip, Homebrew, Scoop, checkout), names the owning command, and never upgrades itself; a cached opt-in "newer version exists" notice on `--version` uses `version-check` and `version-check-cache-hours` (default 24 h, a setting; the notice itself is opt-in). [exists: lib/pdfmd_install, lib/pdfmd_args; tests/test_upgrade.py]

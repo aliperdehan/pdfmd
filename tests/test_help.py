@@ -136,6 +136,9 @@ class TieredHelp(unittest.TestCase):
         for topic in ("setup", "all"):
             self.assertIn("--agent-defaults-max-kib", run("--help", topic).stdout)
 
+    def test_the_setup_help_points_to_the_generated_reference(self):
+        self.assertIn("--doc generated/options", run("--help", "setup").stdout)
+
     def test_the_output_help_names_registered_engine_cards(self):
         text = run("--help", "output").stdout
         for phrase in ("-e CARD", "converter card", "--doctor", "lower, never raise"):
