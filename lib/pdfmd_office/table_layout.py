@@ -9,6 +9,8 @@ from __future__ import annotations
 import re
 from xml.dom import Node, minidom
 
+from pdfmd_log import emit
+
 from .units import TWIPS_PER_INCH, length_to_twips
 
 
@@ -130,16 +132,17 @@ def word_widths(table, width, words):
 
 
 def word_heights(table, heights):
-    for row, height in zip(children(table, "w:tr"), heights):
-        minimum = in_twips(height)
-        if minimum is not None:
+    for row, instruction in zip(children(table, "w:tr"), heights):
+        height, _, mode = instruction.partition(":")
+        twips = in_twips(height)
+        if twips is not None:
             props = set_word_property(row, "trPr", {}, first=True)
             existing = child(props, "w:trHeight")
             if existing is None:
                 existing = props.ownerDocument.createElement("w:trHeight")
                 props.insertBefore(existing, child(props, "w:tblHeader"))
-            existing.setAttribute("w:val", str(minimum))
-            existing.setAttribute("w:hRule", "atLeast")
+            existing.setAttribute("w:val", str(twips))
+            existing.setAttribute("w:hRule", "exact" if mode == "pin" else "atLeast")
 
 
 def finish_word_tables(xml):
@@ -229,6 +232,24 @@ def odf_rows(table):
             yield from odf_rows(node)
 
 
+def odf_row_overflows(row, height):
+    """An explicitly sized inline frame alone can exceed the row track."""
+    for cell in children(row, "table:table-cell"):
+        if cell.getAttribute("table:number-rows-spanned") not in ("", "1"):
+            continue
+        for frame in cell.getElementsByTagName("draw:frame"):
+            anchor = frame.getAttribute("text:anchor-type")
+            # Pandoc 3.1.3 omits the anchor on images within a table paragraph.
+            inline = anchor == "as-char" or (
+                not anchor and child(frame, "draw:image") is not None and ancestor(frame, "text:p") is not None
+            )
+            if inline and ancestor(frame, "table:table-cell") is cell:
+                size = in_twips(frame.getAttribute("svg:height"))
+                if size is not None and size > height:
+                    return True
+    return False
+
+
 def finish_odf_tables(xml, references):
     if not any("<!--" + marker in xml for marker in MARKERS):
         return xml
@@ -259,6 +280,10 @@ def finish_odf_tables(xml, references):
             properties = child(style, tag)
             if properties is None:
                 properties = style.appendChild(document.createElement(tag))
+            if prop == "style:row-height":
+                if properties.hasAttribute("style:min-row-height"):
+                    properties.removeAttribute("style:min-row-height")
+                properties.setAttribute("style:use-optimal-row-height", "false")
             properties.setAttribute(prop, value)
             automatic.appendChild(style)
             styles[name] = style
@@ -266,6 +291,7 @@ def finish_odf_tables(xml, references):
         node.setAttribute(attribute, variants[key])
 
     changed = False
+    overflow_noted = False
     page_width = None
     for marker, data in take_markers(document, WIDTH_MARKER):
         if not changed:
@@ -279,10 +305,16 @@ def finish_odf_tables(xml, references):
         changed = True
         table = ancestor(marker, "table:table")
         if table is not None:
-            for row, height in zip(odf_rows(table), data.split(",")):
-                minimum = in_twips(height)
-                if minimum is not None:
-                    decorate(row, "table-row", "style:min-row-height", odf_length(height, minimum))
+            for row, instruction in zip(odf_rows(table), data.split(",")):
+                height, _, mode = instruction.partition(":")
+                twips = in_twips(height)
+                if twips is not None:
+                    prop = "style:row-height" if mode == "pin" else "style:min-row-height"
+                    decorate(row, "table-row", prop, odf_length(height, twips))
+                    if mode == "pin" and not overflow_noted and odf_row_overflows(row, twips):
+                        overflow_noted = True
+                        emit("note", "table-height-overflow", "NOTE  table-height-overflow: an inline object is taller "
+                             "than its pinned ODT row. The reader controls how the overflow is displayed.")
     for marker, data in take_markers(document, VALIGN_MARKER):
         changed = True
         cell = ancestor(marker, "table:table-cell")

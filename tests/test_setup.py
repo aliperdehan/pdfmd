@@ -830,6 +830,10 @@ class Registry(unittest.TestCase):
         self.assertIn("spanning header", by_key["options.table-ascii"].help)
         self.assertIn("--fix-tables", by_key["options.table-ascii"].help)
         self.assertIn("Word and ODT store the alignment", by_key["options.table-valign"].help)
+        mode = by_key["options.table-height-mode"]
+        self.assertEqual(mode.default, "grow")
+        self.assertEqual([value for value, _ in mode.choices], ["grow", "pin"])
+        self.assertIn("&pin&", mode.help)
 
     def test_every_setting_has_a_key_a_kind_and_choices(self):
         for setting in SETTINGS:

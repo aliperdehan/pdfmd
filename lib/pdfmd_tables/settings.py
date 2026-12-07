@@ -682,6 +682,19 @@ def table_defaults(md_path: Path, metadata_files: list[Path]) -> dict[str, str]:
     return found
 
 
+def table_height_mode(document: Path, metadata_files: list[Path], *, report: bool = False) -> str:
+    """The document's default for explicitly sized rows."""
+    value = core.first_pdfmd_option(document, metadata_files, "table-height-mode")
+    if value is not None:
+        word = str(value).strip().casefold()
+        if word in ("grow", "pin"):
+            return word
+        if report:
+            emit("note", "table-height-mode-invalid",
+                 f"NOTE  table-height-mode-invalid: {value!r} is not grow or pin. Using grow.")
+    return "grow"
+
+
 def cell_tags_text(text: str, md_path: Path, metadata_files: list[Path], label: str, *, reader: str | None = None) -> str:
     """``text`` with the cell tags of its pipe tables written as canonical tags (a WARN for each thing that could not be done)."""
     if "|" not in text or not cell_align_on(md_path, list(metadata_files)):
@@ -696,33 +709,37 @@ def cell_tags_text(text: str, md_path: Path, metadata_files: list[Path], label: 
     return result.text
 
 
-@functools.lru_cache(maxsize=1)
-def tabularray_available() -> bool:
-    """Whether LaTeX has the `tabularray` package, which draws a cell's vertical alignment (found with kpsewhich)."""
+@functools.cache
+def _table_tex_package(package: str) -> bool:
     kpsewhich = shutil.which("kpsewhich")
     if not kpsewhich:
         return False
     try:
-        found = subprocess.run([kpsewhich, "tabularray.sty"], capture_output=True, text=True, encoding="utf-8", errors="replace",
+        found = subprocess.run([kpsewhich, package], capture_output=True, text=True, encoding="utf-8", errors="replace",
                                timeout=20).stdout
     except (OSError, subprocess.SubprocessError):
         return False
     return bool(found.strip())
 
 
+def tabularray_available() -> bool:
+    """Whether LaTeX has the package that draws a cell's vertical alignment."""
+    return _table_tex_package("tabularray.sty")
+
+
 def cell_tag_counts(sources: Path | list[Path], metadata_files: list[Path], *,
                     reader: str | None = None, document: Path | None = None,
-                    prepared: bool = False) -> tuple[int, int, bool]:
-    """Count tagged cells and tabularray features, and detect any pasted box carrier."""
+                    prepared: bool = False) -> tuple[int, int, bool, bool]:
+    """Count tagged cells and tabularray features, and detect pasted box carriers and pinning."""
     files = sources if isinstance(sources, list) else [sources]
     if not files:
-        return 0, 0, False
+        return 0, 0, False, False
     try:
         from pdfmd_tables.ascii import repair_ascii_tables
         from pdfmd_tables.celltags import BOX_CARRIER, PREPARED_CARRIER, normalise
         from pdfmd_tables.prepass import table_colons, table_repair, table_source
     except ImportError:
-        return 0, 0, False
+        return 0, 0, False, False
     document = document or files[0]
     tags_on = cell_align_on(document, metadata_files)
     kinds = cell_tag_kinds(document, metadata_files) if tags_on else ()
@@ -730,7 +747,7 @@ def cell_tag_counts(sources: Path | list[Path], metadata_files: list[Path], *,
     colons = table_colons(document, metadata_files) if tags_on else None
     ascii_mode = table_ascii_mode(document, metadata_files)
     tagged = vertical = 0
-    carrier = False
+    carrier = pinned = False
     for file in files:
         original = core.read_text_best_effort(file)
         carrier = carrier or BOX_CARRIER.search(original) is not None
@@ -749,7 +766,8 @@ def cell_tag_counts(sources: Path | list[Path], metadata_files: list[Path], *,
             result = normalise(text, kinds, reader=reader)
             tagged += result.cells
             vertical += result.tblr
-    return tagged, vertical, carrier
+            pinned = pinned or result.pin
+    return tagged, vertical, carrier, pinned
 
 
 TABLAY_NOTED: set[str] = set()
@@ -764,12 +782,13 @@ def cellalign_args(sources: Path | list[Path], metadata_files: list[Path], *, re
 
     files = sources if isinstance(sources, list) else [sources]
     document = document or (files[0] if files else None)
-    tagged, vertical, carrier = cell_tag_counts(files, metadata_files, reader=reader, document=document,
+    tagged, vertical, carrier, _ = cell_tag_counts(files, metadata_files, reader=reader, document=document,
                                                 prepared=prepared)
     tags_on = document is not None and cell_align_on(document, metadata_files)
     defaults = table_defaults(document, metadata_files) if tags_on else {}
+    pinned_default = tags_on and table_height_mode(document, metadata_files, report=True) == "pin"
     token = box_span_token()
-    if not (tagged or defaults or token or carrier):
+    if not (tagged or defaults or pinned_default or token or carrier):
         return []
     try:
         import pdfmd_lua
@@ -784,6 +803,8 @@ def cellalign_args(sources: Path | list[Path], metadata_files: list[Path], *, re
         arguments += ["-V", "pdfmd-box-spans-only=true"]
     if token:
         arguments = ["-V", "pdfmd-box-span-token=" + token] + arguments
+    if pinned_default:
+        arguments = ["-V", "pdfmd-table-height-mode=pin"] + arguments
     for key, option in (("h", "pdfmd-table-align"), ("v", "pdfmd-table-valign")):
         if key in defaults:
             arguments = ["-M", f"{option}={defaults[key]}"] + arguments
@@ -798,13 +819,40 @@ def cellalign_args(sources: Path | list[Path], metadata_files: list[Path], *, re
     return arguments
 
 
+_TBLR_PIN_HEADER = r"""\usepackage{trimclip}
+\newsavebox{\pdfmdPinnedBox}
+\newdimen\pdfmdPinnedCut
+\newdimen\pdfmdPinnedShift
+\newcommand{\pdfmdPinnedCell}[3]{%
+  \ifinner
+    \shortstack[l]{#3}% tabularray's natural-width measuring pass
+  \else
+    \begingroup
+      \setbox\pdfmdPinnedBox=\vbox{\noindent#3\par}%
+      \pdfmdPinnedCut=\dimexpr\ht\pdfmdPinnedBox+\dp\pdfmdPinnedBox-#1\relax
+      \pdfmdPinnedShift=0pt
+      \ifdim\pdfmdPinnedCut>0pt
+        \edef\pdfmdPinnedClip{\noexpand\clipbox{0pt \the\pdfmdPinnedCut\space 0pt 0pt}}%
+        \setbox\pdfmdPinnedBox=\hbox{\pdfmdPinnedClip{\usebox{\pdfmdPinnedBox}}}%
+      \else
+        \if m#2\pdfmdPinnedShift=-.5\pdfmdPinnedCut\fi
+        \if b#2\pdfmdPinnedShift=-\pdfmdPinnedCut\fi
+      \fi
+      \raisebox{\dimexpr#1-\ht\pdfmdPinnedBox-\pdfmdPinnedShift\relax}[#1][0pt]{\usebox{\pdfmdPinnedBox}}%
+    \endgroup
+  \fi
+}
+"""
+
+
 def tblr_header_args(sources: Path | list[Path], metadata_files: list[Path], *, reader: str | None = None) -> list[str]:
     """`--include-in-header` with tabularray for a LaTeX build of a document with a vertical alignment in a cell, or [] (a filter's
     `header-includes` is dropped by every header file of pdfmd's, so the package goes in a file of its own)."""
     files = sources if isinstance(sources, list) else [sources]
-    _, vertical, _ = cell_tag_counts(files, metadata_files, reader=reader)
+    _, vertical, _, pinned = cell_tag_counts(files, metadata_files, reader=reader)
     if files and cell_align_on(files[0], metadata_files):
         defaults = table_defaults(files[0], metadata_files)
+        pinned = pinned or table_height_mode(files[0], metadata_files) == "pin"
         if "v" in defaults or defaults.get("h") == "j":
             vertical += 1
     if not vertical or not core.tabularray_available():
@@ -813,6 +861,9 @@ def tblr_header_args(sources: Path | list[Path], metadata_files: list[Path], *, 
             "% a long table repeats its header on every page, as Pandoc's own tables do, without tabularray's continuation texts\n"
             "\\DeclareTblrTemplate{contfoot-text}{pdfmd}{}\n\\SetTblrTemplate{contfoot-text}{pdfmd}\n"
             "\\DeclareTblrTemplate{conthead-text}{pdfmd}{}\n\\SetTblrTemplate{conthead-text}{pdfmd}\n")
+    pin_available = pinned and _table_tex_package("trimclip.sty")
+    if pin_available:
+        text += _TBLR_PIN_HEADER
     header = core.tex_export_cache() / "tex" / f"packages-tblr-{hashlib.sha1(text.encode('utf-8')).hexdigest()[:16]}.tex"
     try:
         if not header.is_file():
@@ -820,7 +871,10 @@ def tblr_header_args(sources: Path | list[Path], metadata_files: list[Path], *, 
             header.write_text(text, encoding="utf-8")
     except OSError:
         return []
-    return ["--include-in-header", str(header)]
+    arguments = ["--include-in-header", str(header)]
+    if pin_available:
+        arguments += ["-V", "pdfmd-table-pin-tex=true"]
+    return arguments
 
 
 CSV_DELIMITER_NAMES = {"comma": ",", "semicolon": ";", "tab": "\t", "pipe": "|", "space": " ", "colon": ":"}

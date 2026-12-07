@@ -498,6 +498,11 @@ the served project folder and pdfmd's approved asset locations.
 Use `&j&` in a pipe-table cell to justify wrapped text. The final line stays
 ragged. To justify a whole column, put `{col2.align=j}` below the table or its caption.
 
+Put `{row2.height=1.5cm row2.height-mode=pin}` below a pipe table to keep
+its first body row at 1.5 cm. To pin every row to the same height, use
+`{height=1.5cm height-mode=pin}`. Add `&grow&` inside any row that should
+expand with its content. In LaTeX, HTML and Typst, taller content is clipped.
+
 ### 4.2 Turn the tables you already have into CSV files
 
 ```sh

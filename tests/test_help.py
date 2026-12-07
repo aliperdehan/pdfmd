@@ -248,6 +248,8 @@ class TieredHelp(unittest.TestCase):
         self.assertIn("default sizing in Typst, HTML, EPUB, Word and ODT", flat)
         self.assertIn("table-align: justify", flat.replace("- ", "-"))
         self.assertIn("&j&", text)
+        self.assertIn("table-height-mode: grow (default) | pin", flat.replace("- ", "-"))
+        self.assertIn("&pin&", text)
 
     def test_every_topic_prints(self):
         for topic in [*pdfmd_help.TOPICS, "other"]:

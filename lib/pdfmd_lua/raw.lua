@@ -404,12 +404,13 @@ local function convert_block(list, index)
   return {}, index + 1
 end
 
--- Flat GFM needs the justification carriers until the cell filter can make public tags.
+-- Flat GFM needs the justification and row mode carriers until the cell filter writes them back.
 local function keep_table_carrier(item, syntax)
   if FORMAT ~= "gfm" or syntax ~= "html" or item.t ~= "RawInline" then return false end
   local text = item.text
   return text:match("^<pc%s[^>]*>$") and text:match("%f[%S]hj%f[%s>]")
     or text:match("^<pt%s[^>]*%f[%a]h=j%f[%s>]")
+    or text:match("^<pt%s[^>]*%f[%a]hm=[a-z]+%f[%s>]")
 end
 
 process = function(list, kind, convert)

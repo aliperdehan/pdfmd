@@ -1,4 +1,5 @@
 # Design: tables (PILOT, third version)
+True as of pdfmd 3.34.605 (2026-12-07, D247 pin mode in the five table writers).
 True as of pdfmd 3.34.604 (2026-12-07, justified table cells).
 True as of pdfmd 3.34.603a (2026-12-07, D247 design and writer probes).
 True as of pdfmd 3.34.588 (2026-12-07, script carrier boundary checked).
@@ -191,7 +192,7 @@ their table styles and report one note per build when a requested style is skipp
   `w:trHeight w:hRule="atLeast"`. ODT clones styles for the affected cells and rows, setting `style:vertical-align`
   and `style:min-row-height`. A row's height overrides the table height, which supplies the default minimum for each row.
 - The source and carrier readers validate each dimension and scope. Absolute lengths fit TeX's 16383 pt range. The relative multiplier is at most 16383, and a width percentage is at most 100%.
-- Open: exact row height and a tool that writes tags into the source.
+- Open: a tool that writes tags into the source.
 - nulabreport side (owed in ITS repo): `nulabreport.lua` `render_row` ignores `row_span` and forces `\multicolumn{n}{c}`: plan `\multirow` in all three writers + a smoke case. Because pdfmd's cell filter runs BEFORE `nulabreport.lua`, a valign/height table is a raw longtblr that nulabreport never styles: pdfmd draws hlines/vlines itself under `tablestyle: grid`.
 
 ### D247 justification and row height design
@@ -213,7 +214,7 @@ so a one-line cell behaves like a left-aligned cell in left-to-right text.
 | Word | paragraph `w:jc w:val="both"` | Word uses ordinary justification without stretching the final line |
 | ODT | paragraph `fo:text-align="justify"` | The ODF final-line default is `start` |
 
-**Row heights (design).** Keep `grow` as the default. An existing `height=1.5cm`
+**Row heights (built in 3.34.605).** Keep `grow` as the default. An existing `height=1.5cm`
 or `row3.height=1.5cm` is a minimum in this mode. An explicit `pin` gives
 the height to the row track and keeps content from increasing it. Table
 rules or outside borders are separate from that track. The height still
@@ -242,17 +243,23 @@ table attribute, `pdfmd-options` and configuration (`--setup`), then
 
 | Writer | Pin mechanism and probe | Taller content |
 | --- | --- | --- |
-| LaTeX | `ht` with `rowsep=0pt` alone grew in tabularray. A fixed-dimension clipped box kept a 14 pt track in XeLaTeX, LuaLaTeX and pdfLaTeX. | Clip the box visually. PDF text extraction can still see clipped text. |
+| LaTeX | `ht` with `rowsep=0pt` alone grew in tabularray. An exact track uses a fixed-dimension box and trimclip with tabularray's strut suppressed. | Clips visually. PDF text extraction can still see clipped text. |
 | HTML | A constrained inner box held its row in WeasyPrint. `height` or `overflow` on a table cell alone cannot constrain its intrinsic height. | Clip the inner box with `overflow: hidden`. Browser layout still determines borders and padding. |
-| Typst | A 15 pt native fixed row track kept its size in Typst 0.15.1. An explicitly sized inner block can clip to that track. | An unwrapped cell can paint into the next row. A percentage-height inner box did not clip in the probe. |
+| Typst | A native fixed row track with a sized, clipped inner block kept its size in Typst 0.15.1. | Clips the inner block. An unwrapped cell or percentage-height inner box did not clip in the design probe. |
 | Word | The Pandoc DOCX package was inspected. The exact form is `w:trHeight w:hRule="exact"` instead of `atLeast`. | Word's exact rule requests clipping. Application rendering was outside the probe. |
 | ODT | The Pandoc ODT package was inspected. The fixed row style uses `style:row-height` and disables `style:use-optimal-row-height`. | The reader decides how to display overflow. Application rendering was outside the probe. |
 
-Use one `table-height-overflow` note when a writer cannot contain
-overflow and pdfmd has a measurement or a definite lower bound.
-Use a separate note for an unavailable pin mechanism. Guessed wrap counts
-are insufficient evidence for an overflow note. Keep the output buildable
-when a writer cannot honour the requested layout.
+The document option and setup row are named `table-height-mode`.
+The row instructions travel in the existing table carrier. In HTML, Typst and
+LaTeX a cell spanning a pinned track gets a clipping allowance equal to the sum
+of the declared heights it spans. Growing tracks can still grow for their own
+cells. The tabularray pin macro is enabled only when the matching header was
+prepared. If trimclip is unavailable, tabularray keeps the height as a minimum.
+`table-height-pin-unavailable` records writers that cannot apply the requested
+pin. `table-height-overflow` reports one ODT note when an inline object's
+declared frame alone exceeds its pinned row. Guessed wrap counts are
+insufficient evidence for an overflow note. `table-height-mode-invalid`
+reports an invalid document mode and falls back to `grow`.
 
 **Reserved for dr56.** Reserve `table-height-shrink`, off by default,
 for the same cell, row, table and document cascade. Apply it only to a
@@ -311,7 +318,7 @@ even without an attribute line.
 
 ## 8. Open items (TODO.md "Tables line" and related; nothing is promised)
 1. True width estimator (kills the constants and the kludge): measure mode covers LaTeX/Typst; the count mode keeps its guesses on purpose as "fast, imperfect, good enough" (author, D103).
-2. Build D247 exact row heights from section 6, then opt-in shrink-to-fit.
+2. Build D247 opt-in shrink-to-fit from section 6.
    Source-writing tools for cell tags remain open.
 4. `table-keep` tiers (section 7, N144).
 5. `measure` for Word/ODT, then as default at 4.0.
@@ -336,7 +343,7 @@ v3.34.512 (quoted cell tags), v3.34.381 (layered table and measurement notes), D
 ## 11. Documentation coverage (2026-12-05)
 
 The reference covers the table settings in the setup inventory, including the two width aliases,
-pipe and foreign repair, cell tags and row minima, caption detection, filter-specific table keeping,
+pipe and foreign repair, cell tags and row-height modes, caption detection, filter-specific table keeping,
 and CSV display and spreadsheet options. The recipes include a flattened box example. A docs consistency
 test builds the marked examples in the reference and the box recipe with the checkout's pdfmd.
 The Pandoc grid, simple and multiline forms share one example. The HTML measure example exercises

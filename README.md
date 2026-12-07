@@ -2607,7 +2607,8 @@ Table: Sized {#tbl:sized}
 |---|---|
 | `widths="3cm * 15%"` | the width of every column: a length (`cm mm in pt em`), a percentage of the text width, `*` (a share of what the others leave) or `auto` (the text's own width). A column left out of an explicit list is `*` |
 | `col2.width=3cm`, `width=80%` | one column's width; the whole table's width |
-| `row3.height=1.5cm`, `height=1cm` | the least height of one row, of every row (a taller cell still grows its row). Row 1 is the header |
+| `row3.height=1.5cm`, `height=1cm` | the height of one row or of every row. Row 1 is the header |
+| `row3.height-mode=pin`, `height-mode=pin` | use exact heights for one row or the whole table. The default `grow` uses heights as minima |
 | `align=c`, `col2.align=r,m`, `row1.align=c` | the alignment of every cell, of a column's, of a row's: the words of a cell tag |
 | `valign=m`, `col1.valign=bottom` | the vertical alignment: top, middle or bottom |
 
@@ -2621,16 +2622,23 @@ LaTeX draws a table with a width, a height or a vertical alignment as a `longtbl
 also accept lengths for the whole table and its columns. In these four writers a percentage column refers to the table width
 when a width is given. HTML uses CSS table sizing for flexible columns. Typst uses a fractional track for `*` and a content-sized
 track for `auto`. Word and ODT start automatic columns from Pandoc's proportions and let the application adjust them.
-LaTeX, HTML, Typst, Word and ODT accept the minimum row heights in the attribute line. A cell that needs more space
-can grow its row. The Markdown writers write the line back. The native (no-Pandoc) renderer ignores the attribute line.
+LaTeX, HTML, Typst, Word and ODT accept row heights. To pin a single row, add
+`{row3.height=1.5cm row3.height-mode=pin}` below the table. To set the mode from a
+cell, use `&pin&` or `&grow&`. The tag sets the mode for its row and overrides the
+row, table and document settings. A row without a height stays automatic.
+In pin mode, LaTeX (with tabularray and trimclip), HTML and Typst clip taller content.
+Word stores an exact row rule, and ODT leaves the display of overflow to its reader.
+Markdown writers keep the attribute line, including row modes set by cell tags.
+The native (no-Pandoc) renderer ignores the attribute line.
 
 ```yaml
 pdfmd-options:
   table-align: right          # left, centre, right, justify: every cell with nothing more specific (default: the column's own)
   table-valign: middle        # top, middle, bottom: setting it draws every table of a LaTeX build as a longtblr
+  table-height-mode: grow     # grow (default) or pin: applies to rows with a declared height
 ```
 
-Both are also `--setup` rows. `cell-align: off` switches the attribute line off as well: it is then an ordinary paragraph of the text.
+These are also `--setup` rows. With `cell-align: off`, the attribute line remains an ordinary paragraph and the cell tags stay as text.
 
 Use `pdfmd-options: {table-style: zebra}` for alternating row backgrounds or `table-style: rules` for horizontal
 row separators in LaTeX, Typst and HTML. Choose one style. The default is `off`. The `spaced` style adds space to

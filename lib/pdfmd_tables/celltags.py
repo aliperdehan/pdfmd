@@ -6,6 +6,7 @@ A pipe table cell may carry a *tag* that says how that one cell is drawn:
 
 * horizontal alignment `l` `r` `c` `j`, vertical alignment `t` `m` `b` (a lone `c` is horizontal; with one other letter it
   takes the free axis, `cc` is both: `mc` = `cm` = `cc` = centred both ways),
+* row-height mode `grow` or `pin` for the cell's physical row,
 * merging `<<` `>>` `^^` `vv`: the cell belongs to the neighbour in that direction (the arrow points at the owner of the
   content); a chain is followed, the merged region must be a rectangle.
 
@@ -29,14 +30,15 @@ copy, the file is never changed) resolves the merges and writes ONE canonical ra
 The tag is short on purpose: Pandoc reads a pipe table whose source line is longer than its column limit as a table of
 fixed, dash-proportional widths, so a long tag would stretch a small table to the page width.
 A line `{...}` right under a table (or under its `Table:` caption) is the table's *attribute line*: sizes and defaults for the whole
-table, a column or a row, which the cell tags cannot say (step 3 of entry 3fa):
+table, a column or a row (step 3 of entry 3fa):
 
     {widths="2cm * 30%" col2.align=r,m row3.height=1.5cm valign=middle}
 
     width / widths   a length (`3cm`, `12mm`, `2in`, `40pt`, `10em`), a percentage of the text width, `*` (a share of what is left)
                      or `auto` (the text's own width); `widths="..."` lists every column, `col2.width=3cm` sets one, `width=80%`
                      alone is the whole table's
-    height           the least height of a row (`row3.height=1.5cm`), or of every row (`height=1cm`)
+    height           the height of a row (`row3.height=1.5cm`), or of every row (`height=1cm`)
+    height-mode      `grow` for a minimum height (default), `pin` for a fixed height
     align            alignment words as in a cell tag (`col2.align=r,m`, `row1.align=c`, `align=c`)
     valign           top, middle or bottom (`valign=m` = `align=m`)
 
@@ -58,6 +60,7 @@ KINDS = ("angle", "amp", "brace", "guillemet")
 DEFAULT_KINDS = ("angle", "amp")
 TAG = "pc"
 BOX_CARRIER = re.compile(r"<pc\s[^>]*\bbox(?:=[^\s>]+)?\s*>")
+PIN_CARRIER = re.compile(r"<pt [^>]*\b(?:r\d+)?hm=pin(?=\s|>)")
 PREPARED_CARRIER = re.compile(r"<p[ct](?:[ \t]|>)")
 _BOX_TOKEN = ContextVar("box_span_token", default=None)
 
@@ -82,6 +85,7 @@ def box_span_token(*, create=False):
 
 
 _ARROWS = {"<<": "left", ">>": "right", "^^": "up", "vv": "down"}
+HEIGHT_MODES = ("grow", "pin")
 _STEP = {"left": (0, -1), "right": (0, 1), "up": (-1, 0), "down": (1, 0)}
 _WORDS = {
     "left": ("h", "l"), "right": ("h", "r"), "justify": ("h", "j"), "center": ("c", ""), "centre": ("c", ""),
@@ -110,10 +114,11 @@ class Spec:
     h: str = ""
     v: str = ""
     problems: list[str] = field(default_factory=list)
+    height_mode: str = ""
 
     @property
     def empty(self) -> bool:
-        return not (self.merge or self.h or self.v)
+        return not (self.merge or self.h or self.v or self.height_mode)
 
 
 def parse_tokens(content: str, arrows: bool) -> Spec | None:
@@ -127,7 +132,9 @@ def parse_tokens(content: str, arrows: bool) -> Spec | None:
     for chunk in chunks:
         low = chunk.casefold()
         word = re.sub(r"[-_.]", "", low)
-        if word in _WORDS:
+        if low in HEIGHT_MODES:
+            letters.append(("height_mode", low))
+        elif word in _WORDS:
             letters.append(_WORDS[word])
         elif (_CHUNK_ARROWS if arrows else _CHUNK_LETTERS).fullmatch(low):
             for token in re.findall(r"<<|>>|\^\^|vv|[lrcjtmb]" if arrows else r"[lrcjtmb]", low):
@@ -143,8 +150,8 @@ def parse_tokens(content: str, arrows: bool) -> Spec | None:
         else:
             current = getattr(spec, axis)
             if current and current != value:
-                spec.problems.append(f"two {'horizontal' if axis == 'h' else 'vertical'} alignments in one tag "
-                                     f"({current}, {value}); the last one wins")
+                choice = {"h": "horizontal alignments", "v": "vertical alignments", "height_mode": "height modes"}[axis]
+                spec.problems.append(f"two {choice} in one tag ({current}, {value}); the last one wins")
             setattr(spec, axis, value)
     if centres:
         if centres > 2:
@@ -250,6 +257,10 @@ def _combine(specs: list[Spec]) -> Spec:
                     total.problems.append(f"two tags set the {'horizontal' if axis == 'h' else 'vertical'} alignment "
                                           f"({getattr(total, axis)}, {value}); the last one wins")
                 setattr(total, axis, value)
+        if spec.height_mode:
+            if total.height_mode and total.height_mode != spec.height_mode:
+                total.problems.append(f"two height modes in one cell ({total.height_mode}, {spec.height_mode}); the last wins")
+            total.height_mode = spec.height_mode
         total.problems.extend(spec.problems)
     return total
 
@@ -280,7 +291,8 @@ class Result:
     notes: list[Note] = field(default_factory=list)
     tables: int = 0                  # tables with at least one tag
     cells: int = 0                   # cells with a tag
-    tblr: int = 0                    # cells and tables LaTeX can only draw with tabularray: a vertical alignment, a width, a height
+    tblr: int = 0                    # cells and tables needing tabularray
+    pin: bool = False
 
 
 def _split_row(line: str) -> tuple[str, list[str], str]:
@@ -348,7 +360,7 @@ _PERCENT = re.compile(r"(\d+(?:\.\d+)?)%")
 _POINTS = {"cm": 72.27 / 2.54, "mm": 72.27 / 25.4, "in": 72.27, "pt": 1, "em": 1, "ex": 1}
 _ATTR_ITEM = re.compile(r"""([A-Za-z][A-Za-z0-9.\-_]*)\s*=\s*("[^"]*"|'[^']*'|[^\s"']+)""")
 _ATTR_LINE = re.compile(r"^\s{0,3}\{(.*)\}\s*$")
-_ATTR_NAMES = {"width": "w", "widths": "ws", "height": "ht", "align": "h", "valign": "v"}
+_ATTR_NAMES = {"width": "w", "widths": "ws", "height": "ht", "height-mode": "hm", "align": "h", "valign": "v"}
 _ATTR_CARRIER = "pt"
 # Pandoc reads a pipe table whose longest source line is over its column limit (`--columns`, 72 unless told otherwise) as a table of fixed
 # widths from the dashes of the separator row. The tags make lines longer, so a table that was under the limit must not cross it
@@ -386,7 +398,7 @@ def parse_attribute_line(content: str, columns: int) -> tuple[list[str], list[st
     for match in _ATTR_ITEM.finditer(content):
         key, value = match.group(1).casefold(), match.group(2).strip("\"'")
         scope = ""
-        scoped = re.fullmatch(r"(?:col|column|c)(\d+)\.(\w+)|(?:row|r)(\d+)\.(\w+)", key)
+        scoped = re.fullmatch(r"(?:col|column|c)(\d+)\.([\w-]+)|(?:row|r)(\d+)\.([\w-]+)", key)
         if scoped:
             scope, key = (f"c{scoped.group(1)}", scoped.group(2)) if scoped.group(1) else (f"r{scoped.group(3)}", scoped.group(4))
             digits = scope[1:].lstrip("0")
@@ -396,7 +408,7 @@ def parse_attribute_line(content: str, columns: int) -> tuple[list[str], list[st
                 continue
             scope = scope[0] + digits if digits else scope
         if key not in _ATTR_NAMES:
-            notes.append(f"`{match.group(1)}` is not a table setting (width, widths, height, align, valign)")
+            notes.append(f"`{match.group(1)}` is not a table setting (width, widths, height, height-mode, align, valign)")
             continue
         name = _ATTR_NAMES[key]
         if name == "ws":
@@ -413,9 +425,17 @@ def parse_attribute_line(content: str, columns: int) -> tuple[list[str], list[st
                 notes.append("a height belongs to a row (`row3.height=1cm`) or to the table, not to a column")
             elif word:
                 words.append(f"{scope}{name}={word}")
+        elif name == "hm":
+            mode = value.strip().casefold()
+            if scope.startswith("c"):
+                notes.append("a height mode belongs to a row (`row3.height-mode=pin`) or to the table, not to a column")
+            elif mode not in HEIGHT_MODES:
+                notes.append(f"`{value}` is not a height mode (grow or pin)")
+            else:
+                words.append(f"{scope}hm={mode}")
         elif name in ("h", "v"):
             spec = parse_tokens(value, False)
-            if spec is None or spec.merge:
+            if spec is None or spec.merge or spec.height_mode:
                 vertical = {"top": "t", "middle": "m", "bottom": "b"}.get(value.casefold())
                 if key == "valign" and vertical:
                     words.append(f"{scope}v={vertical}")
@@ -454,8 +474,10 @@ def _process_table(rows: list[tuple[int, str]], kinds: tuple[str, ...], notes: l
     columns = len(parsed[0][3])
     grid: list[list[_Cell]] = []
     any_tag = False
-    for number, lead, closing, cells in parsed:
+    row_modes: list[str] = []
+    for row_number, (number, lead, closing, cells) in enumerate(parsed, 1):
         row: list[_Cell] = []
+        row_mode = ""
         for raw in cells:
             tags, bare = find_tags(raw.strip(), kinds)
             if tags:
@@ -463,11 +485,19 @@ def _process_table(rows: list[tuple[int, str]], kinds: tuple[str, ...], notes: l
                 spec = _combine([tag[2] for tag in tags])
                 for problem in spec.problems:
                     notes.append(Note(number, problem))
+                if spec.height_mode:
+                    if row_mode and row_mode != spec.height_mode:
+                        notes.append(Note(number, f"two height modes in one row ({row_mode}, {spec.height_mode}); the last wins"))
+                    row_mode = spec.height_mode
                 text = "" if bare else strip_tags(raw.strip(), tags)
                 row.append(_Cell(raw, text, spec))
             else:
                 row.append(_Cell(raw, raw.strip()))
         grid.append(row)
+        if row_mode:
+            row_modes.append(f"r{row_number}hm={row_mode}")
+    if row_modes:
+        attributes = [*(attributes or []), *row_modes]
     if not any_tag and not attributes:
         return {}
     width = max(columns, *(len(row) for row in grid))
@@ -616,6 +646,7 @@ def normalise(text: str, kinds: tuple[str, ...] = DEFAULT_KINDS, *, reader: str 
                 result.cells += sum(piece.count(f"<{TAG}") + piece.count(f"<{_ATTR_CARRIER} ") for piece in table_changes.values())
                 result.tblr += sum(len(re.findall(rf"<{TAG} [^>]*\b(?:v[tmb]|hj)\b", piece)) + len(re.findall(r"<pt [^>]*>", piece))
                                    for piece in table_changes.values())
+                result.pin = result.pin or any(PIN_CARRIER.search(piece) for piece in table_changes.values())
                 for number, row in table_changes.items():
                     ending = "\r" if lines[number].endswith("\r") else ""
                     changed[offset + number] = prefixes[number] + row + ending

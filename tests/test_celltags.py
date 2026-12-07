@@ -400,6 +400,7 @@ class Build(unittest.TestCase):
 
 
 TABULARRAY = bool(shutil.which("kpsewhich") and subprocess.run(["kpsewhich", "tabularray.sty"], capture_output=True, text=True).stdout.strip())
+TRIMCLIP = TABULARRAY and bool(subprocess.run(["kpsewhich", "trimclip.sty"], capture_output=True, text=True).stdout.strip())
 VERTICAL = ("| Description | Top | Middle | Bottom |\n|:--|:--|:--|:--|\n"
             "| a long long long long long long long long long text that wraps over lines | &t& top | &m& middle | &b& bottom |\n"
             "| x | &mc& centred | y | z |\n\nTable: A caption {#tbl:v}\n")
@@ -561,6 +562,22 @@ class AttributeLine(unittest.TestCase):
         again = normalise("| a | b |\n|--|--|\n| 1 | 2 |\n\nTable: Cap {#tbl:x}\n\n{col2.width=3cm}\n").text
         self.assertEqual(again, out)                                   # under the caption too
 
+    def test_height_modes_are_row_scoped_and_use_the_existing_carrier(self):
+        words, notes = parse_attribute_line(
+            "Height-Mode = pin ROW02.Height-Mode=GROW col2.height-mode=pin row2.height=1.5cm", 2)
+        self.assertEqual(words, ["hm=pin", "r2hm=grow", "r2ht=1.5cm"])
+        self.assertEqual(len(notes), 1)
+        self.assertIn("a height mode belongs to a row", notes[0])
+
+    def test_cell_height_mode_uses_the_physical_row_even_when_covered(self):
+        source = ("A | B\n-- | --\nName | &<<, PiN& Extra\n"
+                  "Value | &grow& Text &pin&\nNext &pin& | &grow& Final\n\n{row2.height-mode=grow height=1cm}\n")
+        out = normalise(source)
+        self.assertIn("r2hm=grow ht=1cm r2hm=pin r3hm=pin r4hm=grow", out.text)
+        self.assertNotIn("&grow&", out.text)
+        for scope in ("cell", "row"):
+            self.assertTrue(any(f"two height modes in one {scope}" in note.message for note in out.notes))
+
     def test_a_braced_line_with_no_setting_is_not_an_attribute_line(self):
         for text in ("| a |\n|--|\n| 1 |\n\n{#tbl:x .unnumbered}\n", "| a |\n|--|\n| 1 |\n\nplain text {width=3cm}\n",
                      "| a |\n|--|\n| 1 |\n\n\n{width=3cm}\n"):
@@ -622,14 +639,15 @@ class Sizes(unittest.TestCase):
         self.addCleanup(self.temporary.cleanup)
         self.root = Path(self.temporary.name).resolve()
 
-    def build(self, body: str, to: str = "tex", options: str = "", *extra: str) -> tuple[subprocess.CompletedProcess, str]:
+    def build(self, body: str, to: str = "tex", options: str = "", *extra: str,
+              config: str = "off") -> tuple[subprocess.CompletedProcess, str]:
         front = f"pdfmd-options: {{{options}}}\n" if options else ""
         (self.root / "d.md").write_text(f"---\ntitle: T\n{front}---\n\n{body}", encoding="utf-8")
         out = self.root / ("out.tex" if to == "beamer" else f"out.{to}")
         out.unlink(missing_ok=True)
         done = subprocess.run([sys.executable, str(ROOT / "scripts" / "pdfmd"), "d.md", "--to", to, "-o", out.name, "--no-stamp",
                                "--no-backup", "--no-auto", "crossref", *extra], cwd=self.root, capture_output=True, text=True,
-                              env={**os.environ, "PDFMD_CONFIG": "off", "PDFMD_BUILD_LOG": "off",
+                              env={**os.environ, "PDFMD_CONFIG": config, "PDFMD_BUILD_LOG": "off",
                                    "XDG_CACHE_HOME": str(self.root / "cache"), "PDFMD_NO_SOFFICE": "1"})
         if to in ("docx", "odt") and out.exists():
             with zipfile.ZipFile(out) as archive:
@@ -687,6 +705,130 @@ class Sizes(unittest.TestCase):
         self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
         self.assertEqual(html.count("text-align: justify"), 2)
         self.assertEqual(html.count("text-align: right"), 2)
+
+    HEIGHT_MODES = ("| Name | Content |\n|---|---|\n"
+                    "| &grow& Grow | One<br>Two<br>Three |\n"
+                    "| Pin by row | One<br>Two<br>Three |\n"
+                    "| Pin by cell &pin& | One<br>Two<br>Three |\n"
+                    "| Inherit | One<br>Two<br>Three |\n\n"
+                    "{height=18pt height-mode=grow row2.height=12pt row2.height-mode=pin"
+                    " row3.height-mode=pin row4.height-mode=grow row5.height=8pt}\n")
+
+    def test_pin_mode_reaches_each_writer_and_preserves_grow(self):
+        writers = ("html", "typst", "docx", "odt", "commonmark_x", "gfm") + (("latex",) if TRIMCLIP else ())
+        for writer in writers:
+            with self.subTest(writer=writer):
+                done, output = self.build(self.HEIGHT_MODES, writer, "table-height-mode: pin, odt: {engine: pandoc}")
+                self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+                if writer == "html":
+                    self.assertEqual(output.count("overflow: hidden"), 4)
+                    self.assertIn("max-height: 18pt", output)
+                    self.assertIn('height: 12pt;">Grow', output)
+                elif writer == "typst":
+                    self.assertIn("(auto, auto, 18pt, 18pt, auto)", output)
+                    self.assertIn("clip: true", output)
+                    self.assertIn("(18pt, 12pt, 0pt, 0pt, 8pt)", output)
+                elif writer == "docx":
+                    xml = minidom.parseString(output)
+                    self.assertEqual([(h.getAttribute("w:val"), h.getAttribute("w:hRule"))
+                                      for h in xml.getElementsByTagName("w:trHeight")],
+                                     [("360", "atLeast"), ("240", "atLeast"), ("360", "exact"), ("360", "exact"),
+                                      ("160", "atLeast")])
+                elif writer == "odt":
+                    xml = minidom.parseString(output)
+                    rows = xml.getElementsByTagName("style:table-row-properties")
+                    self.assertEqual({p.getAttribute("style:min-row-height") for p in rows} - {""},
+                                     {"18pt", "12pt", "8pt"})
+                    exact = [p for p in rows if p.hasAttribute("style:row-height")]
+                    self.assertEqual([p.getAttribute("style:row-height") for p in exact], ["18pt"])
+                    self.assertEqual(exact[0].getAttribute("style:use-optimal-row-height"), "false")
+                    self.assertFalse(exact[0].hasAttribute("style:min-row-height"))
+                elif writer == "latex":
+                    self.assertIn("row{2}={ht=12pt}", output)
+                    self.assertIn("row{3}={ht=18pt,rowsep=0pt}", output)
+                    self.assertIn("row{4}={ht=18pt,rowsep=0pt}", output)
+                    self.assertIn("row{5}={ht=8pt}", output)
+                    self.assertIn(r"\pdfmdPinnedCell{18pt}", output)
+                else:
+                    self.assertIn("row4.height-mode=pin", output)
+                    self.assertIn("row2.height-mode=grow", output)
+                self.assertNotIn("pdfmd-table-height:", output)
+
+    def test_pin_markdown_round_trip(self):
+        body = "Name | Result\n--- | ---\nA &pin& | B\n\n{height=1cm}\n"
+        for writer in ("markdown", "commonmark_x", "gfm"):
+            with self.subTest(writer=writer):
+                done, exported = self.build(body, writer)
+                self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+                self.assertIn("row2.height-mode=pin", exported)
+                done, html = self.build(exported, "html")
+                self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+                self.assertEqual(html.count("overflow: hidden"), 2)
+
+    def test_pin_inherits_config_and_allows_document_override(self):
+        config = self.root / "settings.yaml"
+        config.write_text("options: {table-height-mode: pin}\n", encoding="utf-8")
+        for options, pinned in (("", True), ("table-height-mode: grow", False)):
+            with self.subTest(options=options):
+                done, html = self.build(self.HEIGHTS, "html", options, config=str(config))
+                self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+                self.assertEqual("overflow: hidden" in html, pinned)
+
+    def test_pin_after_repair_in_a_quoted_list(self):
+        body = ("> - | A | B |\n>   |—|—|\n>   | &Pin& Top | Value |\n"
+                ">   | Next | Value |\n>\n>   {row2.height=1cm}\n")
+        done, html = self.build(body, "html")
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.assertIn("<blockquote>", html)
+        self.assertRegex(html, r"<li>\s*<table>")
+        self.assertEqual(html.count("overflow: hidden"), 2)
+        self.assertIn("<td>Next</td>", html)
+
+    def test_unsupported_pin_writer_keeps_contents_and_records_one_note(self):
+        import json
+
+        body = "A | B\n--- | ---\nText | X\n\n{height=1cm height-mode=pin}\n"
+        done, output = self.build(body + "\n" + body, "rst", "", "--json")
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.assertEqual(output.count("Text"), 2)
+        notes = json.loads(done.stdout)["notes"]
+        self.assertEqual(sum(note["id"] == "table-height-pin-unavailable" for note in notes), 1)
+
+    def test_document_pin_mode_needs_a_height_and_obeys_cell_align_off(self):
+        body = "| A | B |\n|---|---|\n| Pins | X |\n| Auto | Y |\n\n{row2.height=1cm}\n"
+        for options, pinned in (("table-height-mode: PiN", True), ("table-height-mode: grow", False),
+                                ("table-height-mode: pin, cell-align: off", False), ("", False)):
+            with self.subTest(options=options):
+                done, html = self.build(body, "html", options)
+                self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+                self.assertEqual(html.count("overflow: hidden"), 2 if pinned else 0)
+                if "off" in options:
+                    self.assertIn("{row2.height=1cm}", html)
+                else:
+                    self.assertRegex(html, r"<td[^>]*>Auto</td>")
+
+    def test_invalid_document_height_mode_keeps_grow_and_reports_one_note(self):
+        done, html = self.build(self.HEIGHTS, "html", "table-height-mode: invalid", "--json")
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.assertIn("table-height-mode-invalid", done.stdout)
+        self.assertIn("height: 2cm", html)
+        self.assertNotIn("overflow: hidden", html)
+
+    def test_odt_notes_a_definite_overflow_once(self):
+        import base64
+        import json
+
+        (self.root / "one.png").write_bytes(base64.b64decode(
+            "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAAAAAA6fptVAAAACklEQVR4nGNgAAAAAgABSK+kcQAAAABJRU5ErkJggg=="))
+        body = ("| A | B |\n|---|---|\n"
+                "| ![A](one.png){height=3cm} | ![B](one.png){height=2cm} |\n"
+                "| ![C](one.png){height=3cm} | Other |\n\n{height=1cm height-mode=pin}\n")
+        done, _ = self.build(body, "odt", "odt: {engine: pandoc}", "--json", "--mute", "table-height-overflow")
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        notes = [item for item in json.loads(done.stdout)["notes"] if item["id"] == "table-height-overflow"]
+        self.assertEqual(len(notes), 1)
+        self.assertIn("taller than its pinned ODT row", notes[0]["text"])
+        self.assertNotIn("table-height-overflow", done.stderr)
 
     MIXED = ("A | B | C | D\n--- | --- | --- | ---\nJoined | << | Y | Z\n\n"
              "{Width = 12cm col1.width=25% col2.width=3CM col3.width=* col4.width=auto}\n\n"

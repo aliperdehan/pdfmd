@@ -47,8 +47,10 @@ local BOX_ONLY = PANDOC_WRITER_OPTIONS.variables["pdfmd-box-spans-only"] ~= nil
 local BOX_TOKEN = PANDOC_WRITER_OPTIONS.variables["pdfmd-box-span-token"]
 BOX_TOKEN = BOX_TOKEN and tostring(BOX_TOKEN)
 local OFFICE = {docx = "openxml", odt = "opendocument"}
+local PIN_TEX = PANDOC_WRITER_OPTIONS.variables["pdfmd-table-pin-tex"] ~= nil
 local html_table_number = 0
 local box_carrier_noted = false
+local pin_unavailable_noted = false
 local html_text_elements = {script = true, style = true, textarea = true, title = true}
 
 local function box_carrier(body)
@@ -190,6 +192,7 @@ local function carrier_setting(key, value)
   if key == "w" or key == "ht" then return valid_length(value, key) end
   if key == "h" then return value:match("^[lcrj]$") end
   if key == "v" then return value:match("^[tmb]$") end
+  if key == "hm" then return value == "grow" or value == "pin" end
   return false
 end
 
@@ -216,7 +219,7 @@ local function take_settings(tbl)
         number = tonumber(scope:sub(2))
         if scope:sub(1, 1) == "c" then
           targets, limit = spec.cols, #tbl.colspecs
-          valid = valid and key ~= "ht"
+          valid = valid and key ~= "ht" and key ~= "hm"
         elseif scope:sub(1, 1) == "r" then targets, limit = spec.rows, rows end
         valid = valid and number and limit and number >= 1 and number <= limit
       end
@@ -271,6 +274,30 @@ end
 -- the least height of row `r` (a CSS length), for the HTML writers
 local function row_height(spec, r)
   return spec and ((spec.rows[r] and spec.rows[r].ht) or spec.table.ht) or nil
+end
+
+local function pinned_height(spec, r)
+  local height = row_height(spec, r)
+  if not height then return nil end
+  local mode = (spec.rows[r] and spec.rows[r].hm) or spec.table.hm or DEFAULTS.hm
+  return mode == "pin" and height or nil
+end
+
+-- A vertical span can contribute a minimum to every row it covers. Bound
+-- its content to the known space when any of those tracks is pinned.
+local function pinned_span(spec, r, span)
+  if not spec then return nil end
+  if span == 1 then
+    local height = pinned_height(spec, r)
+    return height and {height}
+  end
+  local lengths, pinned = {}, false
+  for number = r, r + span - 1 do
+    local height = row_height(spec, number)
+    if height then lengths[#lengths + 1] = height end
+    if pinned_height(spec, number) then pinned = true end
+  end
+  return pinned and lengths
 end
 
 local function prepend_inline(cell, inline)
@@ -346,7 +373,12 @@ local function fix_cell(cell, column, ctx)
     cell.contents = {pandoc.Plain(kept)}
     return tag
   end
-  if not tag and not from_tiers and not (HTMLISH[BASE] and row_height(ctx.spec, ctx.row)) then return nil end
+  local html_height, html_clip
+  if HTMLISH[BASE] then
+    html_height = row_height(ctx.spec, ctx.row)
+    html_clip = pinned_span(ctx.spec, ctx.row, tag and tag.rowspan or cell.row_span)
+  end
+  if not tag and not from_tiers and not html_height and not html_clip then return nil end
   if rest then rest = line_breaks(rest) end
   local letter = effective.halign
   local style = {}
@@ -365,7 +397,8 @@ local function fix_cell(cell, column, ctx)
     if HTMLISH[BASE] then style[#style + 1] = "vertical-align: " .. CSS_V[effective.valign] .. ";" end
   end
   if letter == "j" and (ctx.tblr or BASE == "typst") then cell.attributes["pdfmd-justify"] = "true" end
-  if HTMLISH[BASE] and row_height(ctx.spec, ctx.row) then style[#style + 1] = "height: " .. row_height(ctx.spec, ctx.row) .. ";" end
+  if html_height then style[#style + 1] = "height: " .. html_height .. ";" end
+  if html_clip then style[#style + 1] = "padding-top: 0; padding-bottom: 0;" end
   if #style > 0 then cell.attr = pandoc.Attr("", {}, {style = table.concat(style, " ")}) end
   if letter and TEX_COMMAND[letter] and TEX[BASE] and effective.colspan == 1 and not ctx.tblr and single then
     local width = column and column[2]
@@ -377,6 +410,10 @@ local function fix_cell(cell, column, ctx)
   end
   if effective.colspan > 1 then cell.col_span = effective.colspan end
   if effective.rowspan > 1 then cell.row_span = effective.rowspan end
+  if html_clip then
+    local limit = #html_clip == 1 and html_clip[1] or ("calc(" .. table.concat(html_clip, " + ") .. ")")
+    cell.contents = {pandoc.Div(cell.contents, pandoc.Attr("", {}, {style = "max-height: " .. limit .. "; overflow: hidden;"}))}
+  end
   if OFFICE[BASE] then
     if effective.valign then office_marker(cell, "cell-valign", effective.valign) end
     if letter == "j" then office_marker(cell, "cell-justify", "j") end
@@ -388,6 +425,10 @@ end
 local function fix_rows(rows, colspecs, ctx)
   for _, row in ipairs(rows) do
     ctx.row = ctx.row + 1
+    if HTMLISH[BASE] then
+      local height = pinned_height(ctx.spec, ctx.row)
+      if height then row.attributes.style = (row.attributes.style or "") .. "height: " .. height .. ";" end
+    end
     local kept = {}
     for index, cell in ipairs(row.cells) do
       ctx.column = index
@@ -510,12 +551,17 @@ local function to_tblr(tbl, spec)
   local lines, cells, heights = {}, {}, {}
   local busy = {}
   for index = 1, ncols do busy[index] = 0 end
-  local rownumber = 0
+  local rownumber, has_pin = 0, false
   local function emit(rows)
     for _, row in ipairs(rows) do
       rownumber = rownumber + 1
-      local height = spec and ((spec.rows[rownumber] and spec.rows[rownumber].ht) or spec.table.ht)
-      if height then heights[#heights + 1] = string.format("row{%d}={ht=%s}", rownumber, tblr_length(height)) end
+      local height = row_height(spec, rownumber)
+      local pin = PIN_TEX and pinned_height(spec, rownumber)
+      if height then
+        local pad = pin and ",rowsep=0pt" or ""
+        heights[#heights + 1] = string.format("row{%d}={ht=%s%s}", rownumber, tblr_length(height), pad)
+        if pin then has_pin = true end
+      end
       if row_style == "zebra" and rownumber > #tbl.head.rows and (rownumber - #tbl.head.rows) % 2 == 1 then
         heights[#heights + 1] = string.format("row{%d}={bg=lightgray}", rownumber)
       end
@@ -544,7 +590,15 @@ local function to_tblr(tbl, spec)
             if #span > 0 or #style > 0 then
               cells[#cells + 1] = string.format("cell{%d}{%d}={%s}{%s}", rownumber, column, table.concat(span, ","), table.concat(style, ","))
             end
-            parts[#parts + 1] = "{" .. latex_of(cell.contents) .. "}"
+            local text = latex_of(cell.contents)
+            local limits = PIN_TEX and pinned_span(spec, rownumber, rowspan)
+            if limits then
+              for i, limit in ipairs(limits) do limits[i] = (tblr_length(limit):gsub("^%{(.*)%}$", "%1")) end
+              local height = #limits == 1 and limits[1] or ("\\dimexpr " .. table.concat(limits, "+") .. "\\relax")
+              local align = cell.attributes.valign or "t"
+              text = "\\pdfmdPinnedCell{" .. height .. "}{" .. align .. "}{" .. text .. "}"
+            end
+            parts[#parts + 1] = "{" .. text .. "}"
             for _ = 2, colspan do parts[#parts + 1] = "" end
             if rowspan > 1 then
               for offset = 0, colspan - 1 do busy[column + offset] = rowspan - 1 end
@@ -584,6 +638,7 @@ local function to_tblr(tbl, spec)
   elseif any_width and not explicit then
     inner[#inner + 1] = string.format("width=%.4f\\linewidth", total)
   end
+  if has_pin then inner[#inner + 1] = "stretch=0" end
   if #tbl.head.rows > 0 then inner[#inner + 1] = "rowhead=" .. #tbl.head.rows end
   if GRID then inner[#inner + 1] = "hlines,vlines"
   elseif ruled then inner[#inner + 1] = "hlines" end
@@ -705,7 +760,7 @@ local function typst_alignments(tbl)
   return plans, needs_alignment
 end
 
-local TYPST_ROW_LAYOUT = [[
+local TYPST_ROW_LAYOUT_START = [[
   let ncols = columns.len()
   let spacer(row) = table.cell(x: ncols, y: row, inset: 0pt, stroke: none, fill: none,
     align: top + start, box(height: minimums.at(row)))
@@ -726,6 +781,8 @@ local TYPST_ROW_LAYOUT = [[
         row = next-row
         index = next-index
       } else if item.func() == table.cell and row < limit {
+]]
+local TYPST_ALIGN_CELL = [[
         let align = alignments.at(row).at(index)
         if align != none {
           let fields = item.fields()
@@ -733,6 +790,26 @@ local TYPST_ROW_LAYOUT = [[
           fields.insert("align", align)
           item = table.cell(..fields, body)
         }
+]]
+local TYPST_PIN_CELL = [[
+        let alignment = alignments.at(row).at(index)
+        let fields = item.fields()
+        let body = fields.remove("body")
+        if alignment != none { fields.insert("align", alignment) }
+        let span = fields.at("rowspan", default: 1)
+        let tracks = pins.slice(row, calc.min(row + span, pins.len()))
+        if tracks.any(height => height != auto) {
+          let height = 0pt
+          for (offset, track) in tracks.enumerate() {
+            height += if track == auto { minimums.at(row + offset) } else { track }
+          }
+          fields.insert("inset", (top: 0pt, bottom: 0pt))
+          if alignment != none { body = std.align(alignment, body) }
+          body = block(height: height, clip: true, body)
+        }
+        item = table.cell(..fields, body)
+]]
+local TYPST_ROW_LAYOUT_END = [[
         index += 1
         result.push(item)
       } else { result.push(item) }
@@ -762,7 +839,7 @@ local TYPST_ROW_LAYOUT = [[
   }
 ]]
 
-local function typst_layout(tbl, width, columns, heights)
+local function typst_layout(tbl, width, columns, heights, pins)
   local before = {"#["}
   local after = {"]"}
   if not columns and width then
@@ -779,7 +856,12 @@ local function typst_layout(tbl, width, columns, heights)
     local tracks = columns and ("(" .. table.concat(lengths, ", ") .. (#lengths == 1 and "," or "") .. ")")
     for index, word in ipairs(heights or {}) do heights[index] = word == "auto" and "0pt" or typst_length(word) end
     local minimums = heights and ("(" .. table.concat(heights, ", ") .. (#heights == 1 and "," or "") .. ")")
-    local contextual = ((tracks or "") .. (minimums or "")):find("measure(", 1, true) and "context " or ""
+    local fixed
+    if pins then
+      for index, word in ipairs(pins) do pins[index] = word == "auto" and word or typst_length(word) end
+      fixed = "(" .. table.concat(pins, ", ") .. (#pins == 1 and "," or "") .. ")"
+    end
+    local contextual = ((tracks or "") .. (minimums or "") .. (fixed or "")):find("measure(", 1, true) and "context " or ""
     before[#before + 1] = "#show table: it => " .. contextual .. "{"
     before[#before + 1] = '  if it.has("label") and it.label == <pdfmd-table-layout> { return it }'
     before[#before + 1] = '  let fields = it.fields()'
@@ -791,7 +873,11 @@ local function typst_layout(tbl, width, columns, heights)
       before[#before + 1] = '  let alignments = (' .. table.concat(plans, ", ") .. ',)'
       before[#before + 1] = '  let header-rows = ' .. #tbl.head.rows
       before[#before + 1] = '  let minimums = ' .. (minimums or 'none')
-      before[#before + 1] = TYPST_ROW_LAYOUT
+      if fixed then
+        before[#before + 1] = '  let pins = ' .. fixed
+        before[#before + 1] = '  fields.insert("rows", pins)'
+      end
+      before[#before + 1] = TYPST_ROW_LAYOUT_START .. (fixed and TYPST_PIN_CELL or TYPST_ALIGN_CELL) .. TYPST_ROW_LAYOUT_END
     end
     before[#before + 1] = '  fields.insert("columns", columns)'
     before[#before + 1] = '  [#table(..fields, ..cells) <pdfmd-table-layout>]'
@@ -808,7 +894,7 @@ end
 
 -- the Markdown writers keep the attribute line the user wrote: the carrier's words back in its spelling
 local function attribute_line(spec)
-  local names = {w = "width", ht = "height", h = "align", v = "valign"}
+  local names = {w = "width", ht = "height", hm = "height-mode", h = "align", v = "valign"}
   local items = {}
   for _, word in ipairs(spec.words) do
     local scope, key, value = word:match("^([cr]?%d*)(%a+)=(.+)$")
@@ -846,22 +932,48 @@ local function handle_table(tbl)
   if KEEP[BASE] and spec then
     local line = attribute_line(spec)
     if line then
+      local has_mode = false
+      for _, word in ipairs(spec.words) do
+        if word:match("hm=") then has_mode = true end
+      end
       if BASE == "gfm" then
-        local justify = ctx.keep_justify
-        for _, word in ipairs(spec.words) do justify = justify or word:match("h=j$") end
-        if justify then return {tbl, pandoc.Para{pandoc.Str(line)}} end
+        local keep_line = ctx.keep_justify or has_mode
+        for _, word in ipairs(spec.words) do keep_line = keep_line or word:match("h=j$") end
+        if keep_line then return {tbl, pandoc.Para{pandoc.Str(line)}} end
+      elseif BASE == "markdown" and has_mode then
+        -- Pandoc otherwise prefers simple tables, which cannot carry row modes on re-import.
+        local pipes = pandoc.write(pandoc.Pandoc{tbl}, "markdown-simple_tables-multiline_tables-grid_tables",
+                                   PANDOC_WRITER_OPTIONS)
+        return pandoc.RawBlock(BASE, pipes:gsub("%s+$", "") .. "\n\n" .. line)
       end
       return {tbl, pandoc.RawBlock(BASE, line)}
     end
     return tbl
   end
+  if not (OFFICE[BASE] or HTMLISH[BASE] or BASE == "typst" or tblr and PIN_TEX) and not pin_unavailable_noted then
+    for number = 1, ctx.row do
+      if pinned_height(spec, number) then
+        pin_unavailable_noted = true
+        local hint = TEX[BASE] and " LaTeX pinning needs tabularray and trimclip." or ""
+        io.stderr:write("[pdfmd-lua:cellalign.lua] NOTE  table-height-pin-unavailable: exact row heights are unavailable for " .. BASE .. "." .. hint .. "\n")
+        break
+      end
+    end
+  end
   if tblr then return to_tblr(tbl, spec) end
-  local heights, has_heights = {}, false
+  local heights, pins, has_heights, has_pin = {}, {}, false, false
   if OFFICE[BASE] or BASE == "typst" then
     for number = 1, ctx.row do
       local height = row_height(spec, number)
+      local pin = pinned_height(spec, number)
       if height then has_heights = true end
-      heights[number] = height or "auto"
+      if pin then has_pin = true end
+      pins[number] = pin or "auto"
+      if pin then
+        heights[number] = OFFICE[BASE] and (pin .. ":pin") or "auto"
+      else
+        heights[number] = height or "auto"
+      end
     end
   end
   local width, columns, use_native = explicit_widths(tbl, spec)
@@ -877,7 +989,7 @@ local function handle_table(tbl)
     end
   end
   if not (BASE == "typst" and use_native) then percent_widths(tbl, spec) end
-  if BASE == "typst" then return typst_layout(tbl, use_native and width, columns, has_heights and heights) end
+  if BASE == "typst" then return typst_layout(tbl, use_native and width, columns, has_heights and heights, has_pin and pins) end
   return tbl
 end
 
@@ -899,6 +1011,8 @@ return {
       local h, v = setting("pdfmd-table-align"), setting("pdfmd-table-valign")
       DEFAULTS.h = h and h:sub(1, 1):lower() or nil
       DEFAULTS.v = v and v:sub(1, 1):lower() or nil
+      local mode = PANDOC_WRITER_OPTIONS.variables["pdfmd-table-height-mode"]
+      DEFAULTS.hm = mode and tostring(mode)
       return pandoc.Pandoc(doc.blocks:walk({Table = handle_table}), doc.meta)
     end,
   },

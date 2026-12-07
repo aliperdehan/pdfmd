@@ -1,5 +1,18 @@
 # Changelog — pdfmd.py
 
+## v3.34.605 — 2026-12-07
+
+Pre-edit state: commit `d928446f`. [tables] A declared pipe-table row height
+was always a minimum. Keep that behaviour as `grow` and add `pin` for exact
+heights through `table-height-mode`, table and row attributes, and cell tags.
+HTML, Typst and tabularray with trimclip constrain taller content. DOCX and ODT
+store exact row rules. A definite overflow in ODT or a missing pin mechanism
+gets a named note. Markdown exports retain row instructions. Regressions
+check the cascade, the opt-out, writer output and diagnostics. Pandoc 3.1.3
+and 3.13 produced identical grow-mode exports before and after the change.
+Rendered probes checked clipping with all three LaTeX engines, Typst and
+WeasyPrint. Office output was checked at the XML level.
+
 ## v3.34.604 — 2026-12-07
 
 Pre-edit state: commit `fbbf47a4`. [tables] Pipe tables had no way to justify

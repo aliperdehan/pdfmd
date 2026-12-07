@@ -3029,6 +3029,33 @@ past its minimum. Setting `table-valign` supplies a vertical default for every t
 LaTeX route tabularray tables reach later filters as raw LaTeX. Spans in the Markdown output
 are written back as tags. The Pandoc 3.1.3 Typst writer flattens spans.
 
+### Exact row heights
+
+`table-height-mode` is a `pdfmd-options` key and a `--setup` row. The default
+`grow` treats `height=1.5cm` as a minimum and allows the row to grow.
+With `pin`, the height fixes the row track before outside borders or rules.
+A row without a declared height stays automatic.
+
+Use `{height=1.5cm height-mode=pin row3.height-mode=grow}` to pin the table
+and let row 3 grow. A row's `row3.height=` overrides the table's `height=`
+independently of its mode. A cell tag such as `&pin&`, `&grow&` or `&j,pin&`
+sets the mode for its physical row. The last conflicting tag in that row wins
+and emits `cell-tags`. The mode cascade is cell tag, row attribute, table
+attribute, document option, configuration, then `grow`. Column height modes
+are invalid. With `cell-align: off`, both the attribute line and tags stay literal.
+
+LaTeX uses tabularray and trimclip, HTML uses a bounded inner box, and Typst
+uses a fixed track with clipped cell content. All three clip visible excess.
+Word writes an exact row height and delegates clipping to Word. ODT stores a
+fixed height with optimal sizing off, and its reader controls how excess is
+displayed. A known overflow from an inline object in a pinned ODT row reports
+`table-height-overflow`. A writer that reads the table but lacks a pin
+mechanism reports `table-height-pin-unavailable`. An invalid document mode
+reports `table-height-mode-invalid` and uses `grow`. For Markdown exports,
+cell modes are written back as row attributes on the attribute line.
+Pandoc Markdown exports keep these tables in pipe syntax so pdfmd can read
+the modes again. GFM can fall back to an HTML table for multi-line cells.
+
 ### Captions and labels
 
 Pandoc Markdown reads `: Caption` or `Table: Caption` next to a table. With
