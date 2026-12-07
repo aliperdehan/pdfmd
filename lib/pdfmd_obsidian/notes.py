@@ -96,7 +96,7 @@ def wikilink_heading_source(text, note, metadata, document, document_metadata, r
     if depth == 0:
         return text, True, None
     maximum = _limit(document, document_metadata, "embed-max-bytes", DEFAULT_MAX_BYTES, 1)
-    embeds = NoteEmbeds(note, metadata, None, preset.comments, False,
+    embeds = NoteEmbeds(note, metadata, None, preset.comments, core.show_comments_on(note, metadata),
                         wikilink_depth=min(depth, target_depth), maximum=maximum, root=root,
                         target_limited=target_depth <= depth)
     expanded = embeds.expand(text, note, (note,))
@@ -152,18 +152,26 @@ def _headings(lines, visible):
             yield index - 1, index + 1, 1 if rule[1][0] == "=" else 2, visible[index - 1].strip()
 
 
+def _heading_key(title):
+    return re.sub(r"[ \t]+\{[^{}]+\}$", "", title).strip().casefold()
+
+
 def _section(text, selector):
     lines, visible = _source_lines(text)
-    first, level = None, None
-    for start, body, rank, title in _headings(lines, visible):
-        if first is not None:
-            if rank <= level:
-                return "\n".join(lines[first:start])
-        elif re.sub(r"[ \t]+\{[^{}]+\}$", "", title).strip().casefold() == selector.casefold():
-            first, level = body, rank
-    if first is not None:
-        return "\n".join(lines[first:])
-    raise Unresolved(f"heading {selector!r} was not found")
+    headings = list(_headings(lines, visible))
+    wanted = selector.casefold()
+    chosen = next((index for index, (_, _, _, title) in enumerate(headings) if _heading_key(title) == wanted), None)
+    if chosen is None:
+        def visible_title(title):
+            return _COMMENTS.sub(lambda match: "" if match.lastgroup == "html" else match[0], title)
+
+        chosen = next((index for index, (_, _, _, title) in enumerate(headings)
+                       if " ".join(_heading_key(visible_title(title)).split()) == wanted), None)
+    if chosen is None:
+        raise Unresolved(f"heading {selector!r} was not found")
+    _, first, level, _ = headings[chosen]
+    end = next((start for start, _, rank, _ in headings[chosen + 1:] if rank <= level), len(lines))
+    return "\n".join(lines[first:end])
 
 
 def _block(text, identifier):

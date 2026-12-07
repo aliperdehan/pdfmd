@@ -120,6 +120,20 @@ def _shown(body: str) -> str:
     return "<!-- " + body.replace("-->", "-- >").strip() + " -->"
 
 
+def _unquote(body: str, prefix: str) -> str:
+    """Remove the opener's quote continuation markers from the displayed body."""
+    containers: list[int | None] = []
+    open_containers(prefix, containers, paragraph_open=False)
+    if None not in containers:
+        return body
+    first, *rest = body.split("\n")
+    lines = [first]
+    for line in rest:
+        relative, continued = continue_containers(line, containers)
+        lines.append(relative if continued == len(containers) else line)
+    return "\n".join(lines)
+
+
 def mask_comments(text: str, unclosed: str) -> str:
     """Blank percent comments for source scans that must keep the original line numbers."""
     pairs, _ = _pairs(text, unclosed)
@@ -158,6 +172,8 @@ def hide_comments(text: str, show: bool = False, unclosed: str = "hide") -> Comm
             continue
         body = text[opening + 2:closing]
         blank = re.search(r"\n[ \t]*\r?\n", body) is not None
+        if "\n" in body and ">" in text[start_of_line:opening]:
+            body = _unquote(body, text[start_of_line:opening])
         if opens_line and closes_line:
             pieces += [before, _shown(body)]
         elif opens_line:                                        # text follows the comment: an HTML block would swallow it

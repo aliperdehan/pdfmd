@@ -1,5 +1,6 @@
 # Design: flavours and extra syntax (draft 1, public-safe body)
 True as of pdfmd 3.34.601 (2026-12-07, trust checks for linked-note metadata).
+True as of pdfmd 3.34.609 (2026-12-07, comments in Obsidian callouts and embedded headings).
 True as of pdfmd 3.34.600 (2026-12-07, external wikilinks honour the destination embed depth).
 True as of pdfmd 3.34.599 (2026-12-07, authored heading IDs in the live preview).
 True as of pdfmd 3.34.598 (2026-12-07, the default wikilink depth hint is a note).
@@ -193,7 +194,13 @@ The Pandoc extension survey (what is OFF by default and could join the `pdfmd` f
 No precedence policy exists for "all dialects at once"; every collision above is settled one by one.
 
 ## 7. Open work and decisions pending (kept OUT of "Current truth")
-Open work (TODO.md, "Obsidian flavour" and related): inter-note links, properties, community-plugin report, Obsidian plugin; other flavours one at a time; double/dashed underline spans then shorthands; the Typst-route inline-maths WARNs; `strip-comments` and `show-comments` coverage of the new Obsidian forms [unverified].
+Open work (TODO.md, "Obsidian flavour" and related): inter-note links, properties, community-plugin report, Obsidian plugin; other flavours one at a time; double/dashed underline spans then shorthands; the Typst-route inline-maths WARNs.
+
+The Obsidian comment matrix covers strip and show settings in HTML with Pandoc 3.13
+and 3.1.3. It checks callouts, direct note embeds and headings found through
+external-note embeds, tables and code. Heading selection has a comment-free
+title lookup. The external scan follows the destination's display setting for its
+anchor. Shown multiline percent comments omit their container's quote prefixes.
 Decisions pending (question / options / recommendation / what it blocks):
 1. rst toggler (D207 #34, audit I3 #5): stage 1 ships with `--rst-constructs`, `pdfmd-options.rst-constructs` and a setup row. The Markdown pre-pass reuses the existing callout Div and source masks. Every preset defaults off and the native tier leaves rst literal. Non-leading Pandoc YAML and blank-terminated GFM divs are protected. An image consumes its options, including adjacent deeper continuations of `:alt:`, and leaves the following prose in place. Local
    image targets resolve within the writer's resource folders. Later

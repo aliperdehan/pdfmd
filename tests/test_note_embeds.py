@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -82,6 +83,49 @@ class NoteEmbeds(unittest.TestCase):
             self.assertIn(word, html)
         for word in ("ForeignTitle", "BeforeSection", "AfterSection", "OtherParagraph", "^chosen", "^standalone"):
             self.assertNotIn(word, html)
+
+    def test_comment_switches_across_callouts_embeds_wikilinks_code_and_tables(self):
+        self.write("vault/Direct.md",
+                   "## Direct %%heading-percent%% <!-- heading-html -->\n\n"
+                   "Direct body %%embed-percent%% <!-- embed-html -->\n\n"
+                   "```text\n%%embed-code%% <!-- embed-code-html -->\n```\n\n"
+                   "| A | B |\n| --- | --- |\n| x %%table-percent | tail%% | y <!-- table-html | tail --> |\n")
+        linked = self.write("vault/Linked.md", "## Linked\n\n![[Target]]\n")
+        self.write("vault/Target.md", "## Target %%wiki-percent%% <!-- wiki-html -->\n\nVisible target\n")
+        self.write("vault/Hidden.md", "HIDDEN-BODY\n")
+        host = self.document
+        source = (
+            "---\npdfmd-options: {comment-blocks: true}\n---\n\n"
+            "> [!note] A callout\n>\n> Visible %%callout-percent%% <!-- callout-html -->\n>\n"
+            "> %%\n> callout-multiline\n> %%\n>\n> After comment\n\n"
+            "![[Direct#Direct]]\n\n[[Linked#Target|Deep link]]\n\n"
+            "%% ![[Hidden]] %%\n\n<!-- ![[Hidden]] -->\n\n"
+            "Code `%%inline-code%% <!-- inline-code-html -->`\n\n"
+            "::: comment\nINERT-BODY ![[Hidden]]\n:::\n"
+        )
+        for strip, show in ((False, False), (True, False), (False, True), (True, True)):
+            with self.subTest(strip=strip, show=show):
+                flags = (["--strip-comments"] if strip else []) + (["--show-comments"] if show else [])
+                html, warnings = self.build(source, "obsidian", "--wikilink-embed-depth", "1", *flags)
+                self.assertEqual(warnings, [])
+                for marker in ("Direct body", "After comment", "%%embed-code%%", "embed-code-html",
+                               "%%inline-code%%", "inline-code-html", "<table>"):
+                    self.assertIn(marker, html)
+                for marker in ("HIDDEN-BODY", "INERT-BODY", "&gt; callout-multiline"):
+                    self.assertNotIn(marker, html)
+                for marker in ("callout-percent", "callout-multiline", "embed-percent", "table-percent"):
+                    self.assertEqual(marker in html, show and not strip, marker)
+                for marker in ("callout-html", "embed-html", "table-html"):
+                    self.assertEqual(marker in html, not strip, marker)
+                self.document = linked
+                try:
+                    target_html, warnings = self.build("## Linked\n\n![[Target]]\n", "obsidian", *flags)
+                finally:
+                    self.document = host
+                self.assertEqual(warnings, [])
+                heading = re.search(r'<h2 id="([^"]+)">Target', target_html)
+                self.assertIsNotNone(heading, target_html)
+                self.assertIn(f'href="vault/Linked.html#{heading[1]}">Deep link</a>', html)
 
     def test_unresolved_markers_are_literal_with_one_reason_each(self):
         self.write("vault/a/Same.md", "FirstMatch\n")

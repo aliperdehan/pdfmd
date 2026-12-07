@@ -80,6 +80,9 @@ def _read_headings(texts, reader):
             if identifier:
                 current.setdefault(_inline_text(inlines).casefold(), identifier)
                 current.setdefault(identifier.casefold(), identifier)
+    for names in headings:
+        for title, identifier in list(names.items()):
+            names.setdefault(" ".join(title.split()), identifier)
     return headings
 
 
@@ -207,7 +210,7 @@ class Links:
 
         metadata = core.scaffold_metadata_files(
             note, None, named_path_allowed=lambda candidate: self.metadata_allowed(note, candidate, root))
-        text = core.obsidian_source(repair_controls(raw), note, metadata, show=False, transclude=False)
+        text = core.obsidian_source(repair_controls(raw), note, metadata, transclude=False)
         return _LinkedNote(text, metadata, root)
 
     def metadata_allowed(self, note, candidate, root):

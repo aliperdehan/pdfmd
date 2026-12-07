@@ -1,5 +1,16 @@
 # Changelog — pdfmd.py
 
+## v3.34.609 — 2026-12-07
+
+Pre-edit state: commit `e44f595d`. Heading comments blocked Obsidian section embeds
+and external wikilinks. The heading scan uses the linked note's display policy so
+it can find the writer's anchor, and selection also accepts the title without its
+comments. Shown multiline percent comments in callouts omit the quote continuation
+markers. The Pandoc 3.13 and 3.1.3 regression exercises all four combinations of
+the strip and show switches in callouts, direct and wikilink-reached embeds, code
+and tables. Before the fix all four cases reported that the embedded heading was
+missing.
+
 ## v3.34.608 — 2026-12-07
 
 Pre-edit state: commit `567ab3aa`. [tables] The Unicode box scanner had no

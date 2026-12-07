@@ -1745,6 +1745,8 @@ An external heading scan uses `wikilink-embed-depth`, which defaults to 0 (read 
 Use `--wikilink-embed-depth 1` to include its direct note embeds, or 2 to include their embeds as well.
 The scan uses the linking document's `embed-max-bytes` limit for each embedded note and keeps note reads inside
 the same project boundary. The linked note's effective `embed-depth` also caps the scan.
+Heading names can be written without their comments. The fragment follows the anchor
+produced with the linked note's effective comment display setting.
 If that target cap stops the scan before it finds a heading, the link opens the note without a
 fragment and pdfmd emits one `wikilink-target-embed-depth` note per target.
 When a heading is unresolved at depth 0 and the linked note contains an unexpanded note embed, pdfmd
@@ -1771,7 +1773,10 @@ to keep the original callout and task syntax.
 
 The Obsidian and pdfmd flavours hide `%%comments%%` in single documents, report and book chapters, and split-document
 parts. `--show-comments` displays them as HTML comments or as the writer's comment boxes. Heading listings, section
-selection and citation detection ignore their contents. Percent delimiters in indented and fenced code stay literal,
+selection and citation detection ignore their contents. This includes section embeds and external links that search
+embedded headings. Quote continuation markers stay outside the displayed body of a multiline comment.
+In an Obsidian build that requests both switches, `--strip-comments` removes the comments before display.
+Percent delimiters in indented and fenced code stay literal,
 including inside a quote. An escaped HTML comment opener leaves subsequent percent comments active.
 For comments and excerpt scans, a bullet or an ordered list starting at 1 can interrupt a paragraph.
 An ordered marker such as `20.` immediately after paragraph text stays in the prose.
