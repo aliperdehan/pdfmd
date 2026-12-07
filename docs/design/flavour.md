@@ -1,4 +1,5 @@
 # Design: flavours and extra syntax (draft 1, public-safe body)
+True as of pdfmd 3.34.597 (2026-12-07, Pandoc defaults parse reuse).
 True as of pdfmd 3.34.588 (2026-12-07, size budgets and absolute rst images).
 True as of pdfmd 3.34.584 (2026-12-07, D242 rst defaults byte cap).
 True as of pdfmd 3.34.577 (2026-12-06, bounded rst defaults reads).
@@ -192,6 +193,7 @@ Decisions pending (question / options / recommendation / what it blocks):
    in effect before their containing file applies its own `data-dir`.
    The defaults pre-check follows the [optional read limits](security.md), with
    defaults of 64 files and 8 MiB per file.
+   Its admitted defaults can reuse a parse after a fresh read confirms the same text.
    The refusal names `--resource-path=DIR`. A skipped defaults file cannot
    shadow an absolute target within the verified roots.
    The first existing candidate in the writer's resource order determines containment.

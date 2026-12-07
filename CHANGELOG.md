@@ -1,5 +1,16 @@
 # Changelog — pdfmd.py
 
+## v3.34.597 — 2026-12-07
+
+Pre-edit state: commit `edd3708b`. Repeated inspection of nested Pandoc defaults
+spent most of the build in pure-Python YAML parsing. Keep one parse of the largest
+defaults text in the command scope and reuse it after a fresh, identical read.
+Each reader still applies its own path and size checks, and receives independent
+parsed values. The regression previously parsed the child three times and now
+parses it once. It also checks same-size edits, mutation and refused reads.
+The rst cap remains 8 MiB. Nested-defaults probes produced identical HTML, status
+and diagnostics before and after on Pandoc 3.1.3 and 3.13.
+
 ## v3.34.596 — 2026-12-07
 
 Pre-edit state: commit `41e600f8`. [kits] Preserve the original spelling of a merged

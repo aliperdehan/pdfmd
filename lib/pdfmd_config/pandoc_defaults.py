@@ -233,6 +233,32 @@ def _merge_default(key: str, earlier, later):
     return later
 
 
+def _parse_defaults(text):
+    """Reuse a parse only after the caller has read and admitted the exact text."""
+    from copy import deepcopy
+    from .limits import _DEFAULTS_PARSE
+
+    yaml = core.yaml
+    if yaml is None:
+        return {}
+    cache = _DEFAULTS_PARSE.get()
+    if cache is None:
+        return yaml.safe_load(text)
+    key = (yaml, text)
+    if key not in cache:
+        data = yaml.safe_load(text)
+        # Retain just the largest text seen so far. A small parent defaults file
+        # does not evict its large child on every traversal.
+        if cache and len(text) < len(next(iter(cache))[1]):
+            return data
+        cache.clear()
+        cache[key] = data
+    try:
+        return deepcopy(cache[key])
+    except RecursionError:
+        return yaml.safe_load(text)
+
+
 def defaults_option(name: str, directory: Path, command: list[str], seen: set[Path], key: str, inspect=None,
                     *, budget=None, check_path=None):
     """An option selected by a local defaults file (including its nested defaults)."""
@@ -262,7 +288,7 @@ def defaults_option(name: str, directory: Path, command: list[str], seen: set[Pa
             return iter(()), {}, None
         seen.add(resolved)
         try:
-            data = core.yaml.safe_load(text) if core.yaml is not None else {}
+            data = _parse_defaults(text)
         except core.yaml.YAMLError as error:
             raise ValueError(f"invalid Pandoc defaults: {path}") from error
         data = data if isinstance(data, dict) else {}

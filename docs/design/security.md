@@ -1,4 +1,5 @@
 # Design: trust and security (draft 1, public-safe body)
+True as of pdfmd 3.34.597 (2026-12-07, Pandoc defaults parse reuse).
 True as of pdfmd 3.34.593b (2026-12-07, rst defaults cap summary).
 True as of pdfmd 3.34.593a (2026-12-07, context-free attribution note scope).
 True as of pdfmd 3.34.593 (2026-12-07, Eisvogel cap and engine chain note).
@@ -235,7 +236,9 @@ restricts defaults to the invocation folder and applies its separate per-file
 `--agent-defaults-max-kib` limit (1,024 KiB by default). The pre-check uses
 `rst-defaults-max-files` (64) and `rst-defaults-max-bytes` (8,388,608 bytes per file, 8 MiB)
 and emits notes for refusals. The other optional readers with file-count caps
-default to 1 MiB per file. The pre-check reads only local defaults.
+default to 1 MiB per file. The pre-check reads only local defaults. Repeated defaults inspection
+can reuse the YAML parse of the largest text seen in the command. Each caller still checks its
+own paths and read caps, reads the file again, and gets an independent copy of the parsed values.
 When a skipped defaults file could shadow a relative image, the directive stays
 literal. An absolute target still gets checked against the verified resource roots. Obsidian's corresponding caps are in the
 [flavour design](flavour.md). D228 and D236 keep the smallest valid global cap,

@@ -23,6 +23,46 @@ from pdfmd_args.paths import invocation_paths  # noqa: E402
 
 
 class Tokens(unittest.TestCase):
+    def test_nested_defaults_reuse_parsing_without_reusing_read_admission_or_mutable_values(self):
+        from contextlib import redirect_stderr
+        from io import StringIO
+
+        from pdfmd_config.limits import scope
+        from pdfmd_config.pandoc_defaults import defaults_value, resource_paths
+
+        with tempfile.TemporaryDirectory() as scratch:
+            root = Path(scratch).resolve()
+            source = root / "doc.md"
+            source.write_text("Text.\n", encoding="utf-8")
+            other = root / "other.md"
+            other.write_text("Another document.\n", encoding="utf-8")
+            parent = root / "parent.yaml"
+            parent.write_text("defaults: child.yaml\n", encoding="utf-8")
+            child = root / "child.yaml"
+            original = "resource-path: [images]\nmetadata: {title: First, authors: [A]}\n"
+            child.write_text(original, encoding="utf-8")
+            options = ["--defaults=parent.yaml"]
+            child_reads = []
+            load = pdfmd.yaml.safe_load
+
+            def record(text):
+                if text == original:
+                    child_reads.append(text)
+                return load(text)
+
+            with scope(), mock.patch.object(pdfmd.yaml, "safe_load", side_effect=record):
+                self.assertIn("images", resource_paths(options, root, source, []))
+                value = defaults_value("metadata", options, root)
+                value["authors"].append("Only here")
+                self.assertEqual(defaults_value("metadata", options, root), {"title": "First", "authors": ["A"]})
+                with mock.patch.object(pdfmd, "READ_CAP_CLI", {"rst-defaults-max-bytes": len(original) - 1}), \
+                        redirect_stderr(StringIO()) as notes:
+                    self.assertIsNone(resource_paths(options, root, other, [])[0])
+                    self.assertIn("exceeds rst-defaults-max-bytes", notes.getvalue())
+                child.write_text(original.replace("First", "Other"), encoding="utf-8")
+                self.assertEqual(defaults_value("metadata", options, root)["title"], "Other")
+            self.assertEqual(len(child_reads), 1)
+
     def test_urls_stdin_builtins_and_path_executables_keep_their_meaning(self):
         with tempfile.TemporaryDirectory(prefix="pdfmd-cli-tokens-") as scratch:
             origin = Path(scratch)

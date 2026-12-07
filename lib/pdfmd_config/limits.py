@@ -35,6 +35,7 @@ _REPORTED: ContextVar[set | None] = ContextVar("document_limit_warnings", defaul
 _HINT_DIRECTORY = "PDFMD_COMMAND_HINT_DIRECTORY"
 _READ_SCOPE: ContextVar[dict | None] = ContextVar("auxiliary_read_caps", default=None)
 _READ_DOCUMENT: ContextVar[tuple | None] = ContextVar("auxiliary_read_document", default=None)
+_DEFAULTS_PARSE: ContextVar[dict | None] = ContextVar("pandoc_defaults_parse", default=None)
 
 # Optional reads by pdfmd. The command line or existing folder trust can raise these caps.
 READ_CAPS = {
@@ -114,12 +115,15 @@ def cli_names(text: str) -> tuple[str, ...]:
 
 @contextmanager
 def scope():
-    """Warn once in a command, including repeated probes of the same limit."""
+    """Share diagnostics, read budgets and defaults parsing within a command."""
     token = _REPORTED.set(set()) if _REPORTED.get() is None else None
     reads = _READ_SCOPE.set({}) if _READ_SCOPE.get() is None else None
+    defaults = _DEFAULTS_PARSE.set({}) if reads is not None else None
     try:
         yield
     finally:
+        if defaults is not None:
+            _DEFAULTS_PARSE.reset(defaults)
         if reads is not None:
             _READ_SCOPE.reset(reads)
         if token is not None:
