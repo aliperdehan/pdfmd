@@ -1,5 +1,14 @@
 # Changelog — pdfmd.py
 
+## v3.34.600 — 2026-12-07
+
+Pre-edit state: commit `ea737698`. An Obsidian section link could use a fragment
+beyond the destination document's own embed limit. Limit the scan to the target's
+effective depth as well and link to the note itself when that ceiling is reached
+without finding the heading. Emit one note per target. The HTML regression
+compared the home and target builds at depths zero, one and two on Pandoc
+3.1.3 and 3.13. Both failed before the fix and passed after it.
+
 ## v3.34.599 — 2026-12-07
 
 Pre-edit state: commit `0d753e9c`. The live preview passed inferred and authored IDs

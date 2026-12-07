@@ -217,6 +217,34 @@ class NoteEmbeds(unittest.TestCase):
         self.assertNotIn('href="vault/one.html#second"', html)
         self.assertEqual([entry["level"] for entry in entries], ["note"])
 
+    def test_external_heading_respects_the_target_build_depth(self):
+        target = self.write("vault/Guide.md", "")
+        self.write("vault/first.md", "## Details\n\n![[second]]\n")
+        self.write("vault/second.md", "## Appendix\n")
+        host = self.document
+        source = "[[Guide#Overview]]; [[Guide#Details]]; [[Guide#Appendix|More]]; [[Guide#Appendix]].\n"
+        for depth in (0, 1, 2):
+            with self.subTest(depth=depth):
+                body = f"---\npdfmd-options: {{embed-depth: {depth}}}\n---\n\n## Overview\n\n![[first]]\n"
+                target.write_text(body, encoding="utf-8")
+                html, notes = self.build(source, "obsidian", "--wikilink-embed-depth", "2", "--strict",
+                                         diagnostic_ids=("wikilink-target-embed-depth",))
+                self.assertIn('href="vault/Guide.html#overview"', html)
+                self.assertEqual('href="vault/Guide.html#details"' in html, depth >= 1)
+                self.assertEqual('href="vault/Guide.html#appendix"' in html, depth >= 2)
+                self.assertEqual(html.count('href="vault/Guide.html"'), (3, 2, 0)[depth])
+                self.assertEqual([note["level"] for note in notes], ["note"] if depth < 2 else [])
+                if notes:
+                    self.assertIn(f"embed-depth ({depth})", notes[0]["message"])
+                self.document = target
+                try:
+                    target_html, _ = self.build(body)
+                finally:
+                    self.document = host
+                self.assertIn('id="overview"', target_html)
+                self.assertEqual('id="details"' in target_html, depth >= 1)
+                self.assertEqual('id="appendix"' in target_html, depth >= 2)
+
     def test_wikilink_embed_depth_obeys_document_limits(self):
         self.wikilink_chain()
         option = "wikilink-embed-depth"

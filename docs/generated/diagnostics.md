@@ -102,3 +102,4 @@ Literal IDs in diagnostic calls and the Lua warning bridge.
 | `tool-pin-missing` | [lib/pdfmd_engines/tools.py](../../lib/pdfmd_engines/tools.py) |
 | `trusted-read-cap-raised` | [lib/pdfmd_config/limits.py](../../lib/pdfmd_config/limits.py) |
 | `wikilink-embed-depth` | [lib/pdfmd_obsidian/links.py](../../lib/pdfmd_obsidian/links.py) |
+| `wikilink-target-embed-depth` | [lib/pdfmd_obsidian/links.py](../../lib/pdfmd_obsidian/links.py) |

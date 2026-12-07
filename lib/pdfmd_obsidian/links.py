@@ -155,6 +155,7 @@ class Links:
         self.external_reads = {}
         self.indexes = {}
         self.embed_hint_given = False
+        self.target_depth_notes = set()
 
     def find(self, path, name):
         note = Path(name)
@@ -231,8 +232,10 @@ class Links:
             metadata = linked.metadata
             text = linked.text
             skipped_embeds = False
+            target_depth = None
             if not is_block:
-                text, skipped_embeds = wikilink_heading_source(text, note, metadata, path, self.metadata_files, linked.root)
+                text, skipped_embeds, target_depth = wikilink_heading_source(
+                    text, note, metadata, path, self.metadata_files, linked.root)
             base = text == linked.text
             if self.title_auto:
                 text, _ = core.promote_bare_title(text, bool(metadata))
@@ -248,9 +251,17 @@ class Links:
                 matches = list(syntax_matches(text)) if _allows_spans(reader) else []
                 _, blocks = _block_syntax([text], [matches], headings)
                 identifiers = blocks[0]
-            linked.identifiers[is_block] = identifiers, skipped_embeds
-        identifiers, skipped_embeds = linked.identifiers[is_block]
+            linked.identifiers[is_block] = identifiers, skipped_embeds, target_depth
+        identifiers, skipped_embeds, target_depth = linked.identifiers[is_block]
         identifier = identifiers.get(key)
+        if identifier is None and target_depth is not None:
+            if note not in self.target_depth_notes:
+                self.target_depth_notes.add(note)
+                emit("note", "wikilink-target-embed-depth",
+                     f"NOTE  {core.display_path(note)}: wikilink heading {heading!r} was not found within "
+                     f"the target's embed-depth ({target_depth}); linking to the note without a fragment.",
+                     file=sys.stderr, source=path)
+            return ""
         if not identifier and skipped_embeds and not self.embed_hint_given:
             self.embed_hint_given = True
             emit("note", "wikilink-embed-depth",

@@ -1,4 +1,5 @@
 # Design: flavours and extra syntax (draft 1, public-safe body)
+True as of pdfmd 3.34.600 (2026-12-07, external wikilinks honour the destination embed depth).
 True as of pdfmd 3.34.599 (2026-12-07, authored heading IDs in the live preview).
 True as of pdfmd 3.34.598 (2026-12-07, the default wikilink depth hint is a note).
 True as of pdfmd 3.34.597 (2026-12-07, Pandoc defaults parse reuse).
@@ -132,7 +133,10 @@ Built, with the version that brought it:
   A target with an empty filename, such as `[[.]]`, follows the missing-note fallback.
   External heading scans use `wikilink-embed-depth` (D213). Its default of 0 reads only the linked note. Setup keeps the old depth if Python cannot convert the new number.
   A positive value searches note embeds using the linking document's byte limit per note and the build's
-  existing project boundary. Heading and block links share the linked note's bounded read
+  existing project boundary. The target's own effective `embed-depth` also limits the scan. At
+  that cutoff, an unresolved section link opens the note without a fragment and one
+  `wikilink-target-embed-depth` note explains the fallback per target.
+  Heading and block links share the linked note's bounded read
   and base parse. A changed embed-expanded body needs a separate parse. The build emits one
   `wikilink-embed-depth` note when an external heading is missing and depth 0 skipped a note embed.
 - D224 caps optional linked-heading and block-ID reads with `wikilink-heading-max-files`

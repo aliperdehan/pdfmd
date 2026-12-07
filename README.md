@@ -3391,6 +3391,8 @@ What the flavours read so far (the rest of Obsidian's syntax, and pdfmd's own, a
   direct embeds for a heading. By default the heading scan reads just the linked note. Set the ceiling for future builds
   in `--setup`, or see [Document limits](docs/reference.md#document-limits) to authorise a project to raise it.
   The default-depth hint is a note and does not fail `--strict`.
+  If the target's own embed-depth limit prevents the scan from finding the heading, the link opens
+  the target note without a fragment and pdfmd explains the fallback once per target.
   `[[_TOC_]]` is a contents marker and `[[1]](url)` is an ordinary link whose text is `[1]`.
 - **Block links and tags** (Obsidian). Finish a paragraph with `^block-id`, then use `[[#^block-id]]` or
   `[[Note#^block-id]]` to link to it. Inline `#tag` stays visible and carries a `tag` span in supporting writers.

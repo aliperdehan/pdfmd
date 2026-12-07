@@ -81,21 +81,26 @@ def _note_markers(text):
 
 
 def wikilink_heading_source(text, note, metadata, document, document_metadata, root):
-    """Read a linked note's embeds within the linking document's limits and root."""
+    """Read embeds within the scan ceiling and the destination's own embed depth."""
     if "![[" not in text or next(_note_markers(text), None) is None:
-        return text, False
+        return text, False, None
     preset = core.effective_preset(note, metadata)
     if not preset or not preset.embeds or core.flavour_base(note, metadata) != "obsidian":
-        return text, False
+        return text, False, None
     cli = core.WIKILINK_EMBED_DEPTH_CLI
     depth = _limit(document, document_metadata, WIKILINK_DEPTH, 0, 0,
                    cli=limits.MISSING if cli is None else cli)
+    target_depth = _limit(note, metadata, "embed-depth", DEFAULT_DEPTH, 0)
+    if target_depth == 0:
+        return text, False, target_depth
     if depth == 0:
-        return text, True
+        return text, True, None
     maximum = _limit(document, document_metadata, "embed-max-bytes", DEFAULT_MAX_BYTES, 1)
     embeds = NoteEmbeds(note, metadata, None, preset.comments, False,
-                        wikilink_depth=depth, maximum=maximum, root=root)
-    return embeds.expand(text, note, (note,)), False
+                        wikilink_depth=min(depth, target_depth), maximum=maximum, root=root,
+                        target_limited=target_depth <= depth)
+    expanded = embeds.expand(text, note, (note,))
+    return expanded, False, target_depth if embeds.stopped_at_target_depth else None
 
 
 def _source_lines(text):
@@ -207,7 +212,7 @@ def _placement(text, match, body):
 
 class NoteEmbeds:
     def __init__(self, document, metadata, directory, percent_comments, show, *,
-                 wikilink_depth=None, maximum=None, root=None):
+                 wikilink_depth=None, maximum=None, root=None, target_limited=False):
         self.document = document.resolve()
         self.metadata = list(metadata)
         self.here = directory.resolve() if directory is not None else self.document.parent
@@ -216,6 +221,8 @@ class NoteEmbeds:
         self.search = self.image_settings["search"]
         self.depth_option = "embed-depth" if wikilink_depth is None else WIKILINK_DEPTH
         self.depth = _limit(document, self.metadata, self.depth_option, DEFAULT_DEPTH, 0) if wikilink_depth is None else wikilink_depth
+        self.target_limited = target_limited
+        self.stopped_at_target_depth = False
         self.maximum = _limit(document, self.metadata, "embed-max-bytes", DEFAULT_MAX_BYTES, 1) if maximum is None else maximum
         self.percent_comments = percent_comments
         self.show = show
@@ -321,14 +328,17 @@ class NoteEmbeds:
             try:
                 body = self._expand_one(name, selector, origin, chain)
             except (Unresolved, RecursionError) as error:
-                reason = "the note nesting is too deep" if isinstance(error, RecursionError) else str(error)
-                key = f"note-embed:{self.document}:{origin}:{match[0]}:{reason}"
-                if key not in core._FLAVOUR_TOLD:
-                    core._FLAVOUR_TOLD.add(key)
-                    line = text.count("\n", 0, match.start()) + 1
-                    emit("warning", "note-embed-unresolved",
-                         f"WARN  {core.display_path(origin)}:{line}: {match[0]}: {reason}; left as text",
-                         file=sys.stderr, source=origin, line=line)
+                if self.target_limited and len(chain) > self.depth:
+                    self.stopped_at_target_depth = True
+                else:
+                    reason = "the note nesting is too deep" if isinstance(error, RecursionError) else str(error)
+                    key = f"note-embed:{self.document}:{origin}:{match[0]}:{reason}"
+                    if key not in core._FLAVOUR_TOLD:
+                        core._FLAVOUR_TOLD.add(key)
+                        line = text.count("\n", 0, match.start()) + 1
+                        emit("warning", "note-embed-unresolved",
+                             f"WARN  {core.display_path(origin)}:{line}: {match[0]}: {reason}; left as text",
+                             file=sys.stderr, source=origin, line=line)
                 # Pandoc 3.1.3's Markdown can consume the unescaped !,
                 # and readers with wikilinks can interpret the brackets.
                 start = match.start()

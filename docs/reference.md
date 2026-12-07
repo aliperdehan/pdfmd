@@ -1744,7 +1744,9 @@ A missing note leaves the display text and produces one warning, which fails a `
 An external heading scan uses `wikilink-embed-depth`, which defaults to 0 (read the linked note alone).
 Use `--wikilink-embed-depth 1` to include its direct note embeds, or 2 to include their embeds as well.
 The scan uses the linking document's `embed-max-bytes` limit for each embedded note and keeps note reads inside
-the same project boundary. Note embeds in the document's own output continue to use `embed-depth`.
+the same project boundary. The linked note's effective `embed-depth` also caps the scan.
+If that target cap stops the scan before it finds a heading, the link opens the note without a
+fragment and pdfmd emits one `wikilink-target-embed-depth` note per target.
 When a heading is unresolved at depth 0 and the linked note contains an unexpanded note embed, pdfmd
 emits the `wikilink-embed-depth` note once per build with the command-line option. It does not fail a
 `--strict` build.
