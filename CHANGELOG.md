@@ -1,5 +1,14 @@
 # Changelog — pdfmd.py
 
+## v3.34.601 — 2026-12-07
+
+Pre-edit state: commit `375b55d9`. A linked Obsidian note could name a
+metadata file beyond its vault and drive the heading scan with the file's options.
+Check named YAML and preset paths before reading them. Keep files authorised by the
+existing user metadata or folder-trust rule and report other refusals once per
+note and file. The regression failed before and passed after on Pandoc 3.1.3 and
+3.13. It exercises local, untrusted, user-selected and folder-trusted metadata.
+
 ## v3.34.600 — 2026-12-07
 
 Pre-edit state: commit `ea737698`. An Obsidian section link could use a fragment

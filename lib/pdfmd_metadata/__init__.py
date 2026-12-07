@@ -430,7 +430,8 @@ def presets_report(path: Path | None = None) -> bool:
     return True
 
 
-def chosen_global_metadata(document: Path | None, local_files: list[Path], *, with_project=True) -> Path | None:
+def chosen_global_metadata(document: Path | None, local_files: list[Path], *, with_project=True,
+                           named_path_allowed=None) -> Path | None:
     """The global metadata file this document gets: None when it gets none. See the section above for the order."""
     def decide(preset, enabled):
         if enabled is False or (preset is not None and str(preset).strip().casefold() in PRESET_OFF):
@@ -451,6 +452,8 @@ def chosen_global_metadata(document: Path | None, local_files: list[Path], *, wi
         if isinstance(enabled, str):
             enabled = False if enabled.strip().casefold() in PRESET_OFF else True if enabled.strip().casefold() in PRESET_DEFAULT else None
         chosen = decide(preset, enabled if isinstance(enabled, bool) else None)
+        if with_project and isinstance(chosen, Path) and named_path_allowed and not named_path_allowed(chosen):
+            return chosen_global_metadata(document, [], with_project=False)
     if chosen is False:
         return None
     return chosen if isinstance(chosen, Path) else global_metadata_file()
@@ -501,12 +504,14 @@ def metadata_files_by_priority(metadata_files) -> list[Path]:
 def find_metadata(directory: Path, requested: list[str] | None, report: bool = False,
                   document_class: str | None = None,
                   document_stem: str | None = None, document: Path | None = None,
-                  discover: bool = True, kits: bool = True, *, no_auto=None) -> Path | list[Path] | object | None:
+                  discover: bool = True, kits: bool = True, *, no_auto=None,
+                  named_path_allowed=None) -> Path | list[Path] | object | None:
     """Choose metadata files (see find_local_metadata), with the folders' and the global metadata file last when the files were
     found automatically (not named with -y). The global one is the lowest in priority: pandoc_metadata_order gives it to Pandoc
     first. ``discover=False`` (explicit-only) looks for no file beside the document but keeps the folders' and the global ones.
     The defaults of the kits chosen for the document (``kits``; entry 3du) come between the global file and the folders'."""
-    found = find_local_metadata(directory, requested, report, document_class, document_stem) if discover else None
+    found = (find_local_metadata(directory, requested, report, document_class, document_stem,
+                                 named_path_allowed=named_path_allowed) if discover else None)
     if requested is not None and requested == core.METADATA_REQUEST_CLI:
         if isinstance(found, Path):
             core.EXPLICIT_METADATA_CLI.add(found)
@@ -514,7 +519,8 @@ def find_metadata(directory: Path, requested: list[str] | None, report: bool = F
             core.EXPLICIT_METADATA_CLI.update(found)
     extra, folders = None, []
     if requested is None and found is not AUTO_METADATA_DISABLED:
-        extra = chosen_global_metadata(document, [found] if isinstance(found, Path) else list(found or []))
+        extra = chosen_global_metadata(document, [found] if isinstance(found, Path) else list(found or []),
+                                       named_path_allowed=named_path_allowed)
         folders = core.folder_metadata_files(str(directory.resolve()))          # the folders' own, between the files and the global
         found = core.deferred("pdfmd_metadata", "with_metadata_parents")(found, directory, document, report, document_class, document_stem, discover, folders, extra)
     supplied: list[Path] = []
@@ -531,7 +537,8 @@ def find_metadata(directory: Path, requested: list[str] | None, report: bool = F
 
 def find_local_metadata(directory: Path, requested: list[str] | None, report: bool = False,
                         document_class: str | None = None,
-                        document_stem: str | None = None, search_dirs: list[Path] | None = None) -> Path | list[Path] | object | None:
+                        document_stem: str | None = None, search_dirs: list[Path] | None = None, *,
+                        named_path_allowed=None) -> Path | list[Path] | object | None:
     """Choose metadata files, supporting explicit stacks and automatic discovery."""
     if requested == []:
         return AUTO_METADATA_DISABLED
@@ -551,7 +558,8 @@ def find_local_metadata(directory: Path, requested: list[str] | None, report: bo
                           if item.name.lower() != "defaults.yaml" and not core.is_package_helper_yaml(item)
                           and core.yaml_autoinclude(item)]
             return order_metadata(candidates)
-        return order_metadata([resolve_yaml(directory, value) for value in requested])
+        paths = [resolve_yaml(directory, value) for value in requested]
+        return order_metadata([path for path in paths if named_path_allowed is None or named_path_allowed(path)])
     candidates = [item for folder in search_dirs
                   for item in sorted(folder.glob("*.yaml")) + sorted(folder.glob("*.yml"))
                   if item.name.lower() != "defaults.yaml" and not core.is_package_helper_yaml(item)

@@ -13,7 +13,7 @@ from pathlib import Path
 from tempfile import NamedTemporaryFile
 from urllib.parse import quote
 
-from pdfmd_base import core
+from pdfmd_base import UsageError, core
 from pdfmd_base import pandoc_run
 from pdfmd_log import emit
 from pdfmd_obsidian.properties import syntax_matches, write_syntax
@@ -156,6 +156,7 @@ class Links:
         self.indexes = {}
         self.embed_hint_given = False
         self.target_depth_notes = set()
+        self.metadata_refusals = set()
 
     def find(self, path, name):
         note = Path(name)
@@ -204,9 +205,34 @@ class Links:
             return None
         from pdfmd_reader.controls import repair_controls
 
-        metadata = core.scaffold_metadata_files(note, None)
+        metadata = core.scaffold_metadata_files(
+            note, None, named_path_allowed=lambda candidate: self.metadata_allowed(note, candidate, root))
         text = core.obsidian_source(repair_controls(raw), note, metadata, show=False, transclude=False)
         return _LinkedNote(text, metadata, root)
+
+    def metadata_allowed(self, note, candidate, root):
+        from pdfmd_config import ISOLATED
+        from pdfmd_config.limits import trust_advice, trusted_roots, trusted_source
+
+        if trusted_source(candidate, (root,)):
+            return True
+        try:
+            configured = core.deferred("pdfmd_metadata", "chosen_global_metadata")(note, [], with_project=False)
+        except UsageError:
+            configured = None
+        resolved = candidate.resolve()
+        if (core.is_global_metadata(resolved)
+                or configured is not None and resolved == configured.resolve()
+                or not ISOLATED.get() and trusted_source(candidate, trusted_roots(note))):
+            return True
+        key = note, resolved
+        if key not in self.metadata_refusals:
+            self.metadata_refusals.add(key)
+            emit("note", "wikilink-metadata-outside",
+                 f"NOTE  {core.display_path(note)}: skipped named metadata {core.display_path(candidate)} outside "
+                 f"the vault or document folder. To allow it, use {trust_advice(note, resolved)}.",
+                 file=sys.stderr, source=note)
+        return False
 
     def identifier(self, path, note, heading):
         is_block = heading.startswith("^")

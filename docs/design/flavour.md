@@ -1,4 +1,5 @@
 # Design: flavours and extra syntax (draft 1, public-safe body)
+True as of pdfmd 3.34.601 (2026-12-07, trust checks for linked-note metadata).
 True as of pdfmd 3.34.600 (2026-12-07, external wikilinks honour the destination embed depth).
 True as of pdfmd 3.34.599 (2026-12-07, authored heading IDs in the live preview).
 True as of pdfmd 3.34.598 (2026-12-07, the default wikilink depth hint is a note).
@@ -139,6 +140,8 @@ Built, with the version that brought it:
   Heading and block links share the linked note's bounded read
   and base parse. A changed embed-expanded body needs a separate parse. The build emits one
   `wikilink-embed-depth` note when an external heading is missing and depth 0 skipped a note embed.
+  A linked note's named metadata may leave the vault only through existing user or folder trust.
+  A refusal emits `wikilink-metadata-outside` once per note and file.
 - D224 caps optional linked-heading and block-ID reads with `wikilink-heading-max-files`
   and `wikilink-heading-max-bytes` per linking source. The vault settings lookup
   uses `obsidian-vault-max-files` and `obsidian-vault-max-bytes` per invocation

@@ -986,7 +986,7 @@ def split_section_requests(raw: list[str]) -> list[str]:
 
 
 def scaffold_metadata_files(document: Path, requested: list[str] | None, *, no_auto: list[str] | None = None,
-                            raise_errors: bool = False) -> list[Path]:
+                            raise_errors: bool = False, named_path_allowed=None) -> list[Path]:
     if requested is None:
         if core.auto_disabled(no_auto, "metadata"):
             return []
@@ -994,7 +994,7 @@ def scaffold_metadata_files(document: Path, requested: list[str] | None, *, no_a
     try:
         found = core.find_metadata(document.parent.resolve(), requested, document_stem=document.stem, document=document,
                                    discover=requested is not None or not core.discovery_disabled(no_auto, "metadata"),
-                                   no_auto=no_auto)
+                                   no_auto=no_auto, named_path_allowed=named_path_allowed)
     except (FileNotFoundError, ValueError):
         if raise_errors:
             raise

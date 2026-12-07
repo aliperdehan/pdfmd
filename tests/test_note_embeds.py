@@ -245,6 +245,51 @@ class NoteEmbeds(unittest.TestCase):
                 self.assertEqual('id="details"' in target_html, depth >= 1)
                 self.assertEqual('id="appendix"' in target_html, depth >= 2)
 
+    def test_linked_note_named_metadata_outside_the_vault_needs_trust(self):
+        self.write("outside.yaml", "pdfmd-options: {embed-depth: 0}\n")
+        self.write("vault/files/inside.yaml", "pdfmd-options: {embed-depth: 0}\n")
+        self.write("vault/details.md", "## Details\n")
+        config = self.write("user/settings.yaml", "{}\n")
+        source = "[[Guide#Details]]; [[Guide#Details|Again]].\n"
+        diagnostics = ("wikilink-metadata-outside",)
+        args = ("--wikilink-embed-depth", "1", "--strict")
+
+        def guide(key, file):
+            self.write("vault/Guide.md", f"---\npdfmd-options: {{{key}: {file}}}\n---\n\n![[details]]\n")
+
+        with mock.patch.dict(os.environ, {"PDFMD_CONFIG": str(config), "XDG_CONFIG_HOME": str(config.parent),
+                                          "APPDATA": str(config.parent)}):
+            for key in ("yaml", "preset"):
+                with self.subTest(key=key):
+                    guide(key, "../outside.yaml")
+                    html, entries = self.build(source, "obsidian", *args, diagnostic_ids=diagnostics)
+                    self.assertEqual(html.count('href="vault/Guide.html#details"'), 2)
+                    self.assertEqual([entry["level"] for entry in entries], ["note"])
+                    self.assertIn("outside.yaml", entries[0]["message"])
+                    self.assertIn("--trust", entries[0]["message"])
+
+            guide("yaml", "files/inside.yaml")
+            html, entries = self.build(source, "obsidian", *args, diagnostic_ids=diagnostics)
+            self.assertEqual(html.count('href="vault/Guide.html"'), 2)
+            self.assertEqual(entries, [])
+
+            config.write_text("options: {preset: ../outside.yaml}\n", encoding="utf-8")
+            guide("yaml", "../outside.yaml")
+            html, entries = self.build(source, "obsidian", *args, diagnostic_ids=diagnostics)
+            self.assertEqual(html.count('href="vault/Guide.html"'), 2)
+            self.assertEqual(entries, [])
+            config.write_text("{}\n", encoding="utf-8")
+
+            trust = subprocess.run([sys.executable, str(ROOT / "scripts" / "pdfmd"), "--trust", str(self.root)],
+                                   env={**os.environ}, cwd=self.root, capture_output=True, encoding="utf-8", timeout=60)
+            self.assertEqual(trust.returncode, 0, trust.stdout + trust.stderr)
+            for key in ("yaml", "preset"):
+                with self.subTest(trusted=key):
+                    guide(key, "../outside.yaml")
+                    html, entries = self.build(source, "obsidian", *args, diagnostic_ids=diagnostics)
+                    self.assertEqual(html.count('href="vault/Guide.html"'), 2)
+                    self.assertEqual(entries, [])
+
     def test_wikilink_embed_depth_obeys_document_limits(self):
         self.wikilink_chain()
         option = "wikilink-embed-depth"

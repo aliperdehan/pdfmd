@@ -1,4 +1,5 @@
 # Design: trust and security (draft 1, public-safe body)
+True as of pdfmd 3.34.601 (2026-12-07, trust checks for linked-note metadata).
 True as of pdfmd 3.34.597 (2026-12-07, Pandoc defaults parse reuse).
 True as of pdfmd 3.34.593b (2026-12-07, rst defaults cap summary).
 True as of pdfmd 3.34.593a (2026-12-07, context-free attribution note scope).
@@ -98,6 +99,10 @@ to a valid lower layer or the setting default. Individual adopting readers are l
 reference under Document limits, including Obsidian's note depth, per-note size and external wikilink
 heading scan depth. That last setting defaults to zero. A positive ceiling permits embedded note reads
 within the same resolved project boundary and still applies the linking source's per-note byte cap.
+An external heading or block scan checks a linked note's named YAML and preset paths before
+reading them. Outside the vault or document folder, only user-selected or user-managed global
+metadata and files covered by an explicit shared folder trust entry are available. A refusal
+emits `wikilink-metadata-outside` with folder-trust advice.
 Diagram limits, raw rendering and SMILES configuration, flat and ASCII output
 settings, Office inputs and outputs, table-cache controls, page citation
 configuration and calculator seed paths travel through Pandoc writer variables

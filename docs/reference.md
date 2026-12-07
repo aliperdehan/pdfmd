@@ -1750,6 +1750,10 @@ fragment and pdfmd emits one `wikilink-target-embed-depth` note per target.
 When a heading is unresolved at depth 0 and the linked note contains an unexpanded note embed, pdfmd
 emits the `wikilink-embed-depth` note once per build with the command-line option. It does not fail a
 `--strict` build.
+For a linked heading or block scan, a note's `yaml` or `preset` can name metadata inside the vault
+or document folder. For outside paths, pdfmd uses the existing user configuration and folder
+trust rules. It skips an unapproved file and emits `wikilink-metadata-outside` with the shared
+folder that the user can review and trust.
 The pdfmd flavour continues to render wikilinks as display text.
 
 End a paragraph with `^block-id` to give it an anchor. Link to it with `[[#^block-id]]` or `[[Note#^block-id]]`.
