@@ -1,5 +1,14 @@
 # Changelog — pdfmd.py
 
+## v3.34.594 — 2026-12-07
+
+Pre-edit state: commit `ff286b43`. [kits] The Office kit preamble size check ran
+after reading the whole file. Use the shared bounded read for settlement and stream
+oversized legacy profile text to scratch in chunks. The size cap, profile text and
+kit settlement result stay the same. The regression reproduced the unbounded read
+and verifies that the original text still reaches the profile. The Office preamble
+tests passed with Pandoc 3.1.3 and 3.13.
+
 ## v3.34.593c — 2026-12-07
 
 Pre-edit state: commit `861b6b25`. Refresh the generated settings reference

@@ -833,8 +833,8 @@ with `ignore = {...}`, `commands = {name = function(args)...}` or `pandoc = func
 The profile's `helpers.preamble()` reads the selected kit's generated header first, followed by
 settled preamble text. The selected mode wins a conflict with a discovered declaration. Compatible
 extra options join the kit's single package declaration. The settlement pass inspects each file
-within `header-max-kib`. An oversized file still gives the profile its original text, and the
-kit header uses the files the pass could inspect. When a clash prevents settlement, the profile
+within `header-max-kib`. An oversized file is copied in chunks to preserve its original profile
+text, and the kit header uses the files the pass could inspect. When a clash prevents settlement, the profile
 still receives the original discovered text. Both cases emit `office-kit-preamble-unsettled`.
 `--no-auto preamble` skips file discovery and keeps the kit header.
 To name a Lua profile, set `office: {profile: F}`. A project can select a profile through

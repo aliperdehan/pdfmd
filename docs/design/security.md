@@ -3,7 +3,7 @@ True as of pdfmd 3.34.593b (2026-12-07, rst defaults cap summary).
 True as of pdfmd 3.34.593a (2026-12-07, context-free attribution note scope).
 True as of pdfmd 3.34.593 (2026-12-07, Eisvogel cap and engine chain note).
 True as of pdfmd 3.34.592 (2026-12-07, defaults suffix note containment).
-True as of pdfmd 3.34.591 (2026-12-07, Office kit preamble settlement).
+True as of pdfmd 3.34.594 (2026-12-07, bounded Office kit preamble settlement).
 True as of pdfmd 3.34.590 (2026-12-07, output budget ID and absolute rst image probes).
 True as of pdfmd 3.34.589 (2026-12-07, backup pruning note).
 True as of pdfmd 3.34.588 (2026-12-07, size budgets and absolute rst images).
@@ -145,9 +145,9 @@ scans apply the document-folder containment check to Markdown reference
 definitions before probing for existence or size. A skipped target emits
 `budget-image-path-refused` and the writer keeps the source reference.
 
-Office kit preamble settlement reuses the Office profile's preamble read and inspects
-only files within `header-max-kib`. The legacy profile input still carries oversized
-file text, with an `office-kit-preamble-unsettled` note.
+Office kit preamble settlement uses a bounded regular-file read. The legacy
+profile input still carries oversized file text, copied to scratch in chunks
+with an `office-kit-preamble-unsettled` note.
 
 The table measurement reader checks the same confined regular-file rule in
 Python and in the Lua filter's readback. Invalid entries fall back to character

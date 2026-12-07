@@ -1,6 +1,6 @@
 # Design: kits, templates and themes (draft 1, public-safe body)
 True as of pdfmd 3.34.593 (2026-12-07, Eisvogel cap and engine chain note).
-True as of pdfmd 3.34.591 (2026-12-07, Office kit preamble settlement).
+True as of pdfmd 3.34.594 (2026-12-07, bounded Office kit preamble settlement).
 True as of pdfmd 3.34.586 (2026-12-07, bounded Eisvogel preflight).
 True as of pdfmd 3.34.581 (2026-12-06, kit preambles for Office profiles).
 True as of pdfmd 3.34.571 (2026-12-06; Eisvogel engine fallback).
@@ -31,7 +31,7 @@ History: notes entries 3du (design and build log C1-C4), 3et (kits repository, T
 - Package `latex-keys` read the same ordered metadata files as the build (including kit and inherited folder metadata), then the document, Pandoc defaults’ `metadata:` and `-M` in increasing priority. Values retain their LaTeX escapes.
 - Office profiles read the generated kit header from the same builder as LaTeX, followed by the settled
   files. The kit wins mode conflicts, and compatible package options merge into its declaration.
-  `header-max-kib` limits each settlement input. Oversized files keep their original profile text.
+  `header-max-kib` bounds each settlement read. Oversized files are copied in chunks to keep their original profile text.
   If settlement fails, the Office route keeps the discovered text alone. Both cases emit
   `office-kit-preamble-unsettled`. `--no-auto preamble` leaves just the kit header.
 - The PREAMBLE: the kit writes its lines first (`\usepackage[<mode options>]{pkg}`, `\input{…}`), then the user's text, which is scanned in the BUILD COPY only: the same line is dropped (KIT-SAME; the C3 build log of 3du says it shows under verbose output: not re-verified); extra options are merged into the kit's one line (KIT-MERGE, verbose); a contradiction (another mode's option) makes an auto-discovered file yield with a WARN (KIT-YIELD) and an explicit source (`header-includes:`, `-H`) STOP the build naming both sides; anything else (fonts, `\labsetup`, macros) follows with no message. Only whole-line `\usepackage[..]{..}` (options may span lines) and `\input{..}` are rewritten; a package line of an odd shape stops, naming the line, while a non-whole-line `\input` is left alone (3du C3 log; lib/pdfmd_kits/preamble.py). Message IDs are fixed so a later chatter ladder only changes the sink.

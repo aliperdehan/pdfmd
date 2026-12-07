@@ -378,6 +378,29 @@ if __name__ == "__main__":
     unittest.main()
 
 
+class PreambleRead(unittest.TestCase):
+    def test_oversized_profile_preamble_is_copied_without_an_unbounded_read(self):
+        from pdfmd import load_package
+
+        route = load_package("pdfmd_office.route")
+        header = r"\usepackage[x]{nulabreport}"
+        local = r"\usepackage[draft]{nulabreport}" + "\r\n%" + "é" * 1024 + "\r"
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            document = root / "d.md"
+            source = root / "preamble.tex"
+            target = root / "office.txt"
+            source.write_bytes(local.encode("utf-8"))
+            with mock.patch.object(Path, "read_bytes", side_effect=AssertionError("unbounded preamble read")), \
+                    mock.patch("pdfmd_tex.inputs.header_max_kib",
+                               side_effect=lambda *args, selected_source: selected_source.append(None) or 1), \
+                    mock.patch("pdfmd.kit_header_settle", return_value=(header, [""], [])) as settle:
+                parts = route._office_preamble(document, [], [source], [object()])
+            self.assertEqual(settle.call_args.kwargs["texts"], [""])
+            route._write_office_preamble(target, parts)
+            self.assertEqual(target.read_text(encoding="utf-8"), header + "\n" + local.replace("\r\n", "\n").replace("\r", "\n"))
+
+
 LUALATEX = shutil.which("lualatex")
 POPPLER = shutil.which("pdftocairo")
 MINIMAL_PDF = (b"%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj\n"

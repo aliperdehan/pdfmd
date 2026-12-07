@@ -9,6 +9,7 @@ import io
 import json
 import os
 import re
+import shutil
 import sys
 import tempfile
 import zipfile
@@ -340,7 +341,7 @@ def office_reference(md_path: Path, metadata_files: list[Path], variables: list[
             parts = _office_preamble(md_path, metadata_files, preambles, kits)
             if parts:
                 preamble_copy = Path(scratch) / "preamble.txt"
-                preamble_copy.write_text("\n".join(parts), encoding="utf-8")
+                _write_office_preamble(preamble_copy, parts)
                 arguments.filter_arguments += ["-V", f"pdfmd-office-preamble={preamble_copy}"]
             # pdfmd_chem runs in this Python (the one with pdfmd's packages), not whatever python3 is first on PATH
             arguments.filter_arguments += ["-V", f"pdfmd-office-python={sys.executable}"]
@@ -354,7 +355,7 @@ def office_reference(md_path: Path, metadata_files: list[Path], variables: list[
 
 
 def _office_preamble(document, metadata, preambles, kits):
-    from pdfmd_config.limits import _first_report
+    from pdfmd_config.limits import _first_report, _read_capped_file
 
     origin = []
     maximum = (core.load_package("pdfmd_tex.inputs").header_max_kib(document, metadata, selected_source=origin) * 1024
@@ -365,20 +366,23 @@ def _office_preamble(document, metadata, preambles, kits):
             if maximum is None:
                 parts.append(path.read_text(encoding="utf-8", errors="replace"))
                 continue
-            data = path.read_bytes()
-        except OSError:
+            data = _read_capped_file(path.resolve(strict=True), maximum)
+        except (OSError, RuntimeError):
             continue
         label = core.display_path(path)
-        admitted = len(data) <= maximum
-        if not admitted:
+        sources.append((path, label, False))
+        if data is None:
             over_limit.append(label)
+            parts.append(path)
+            settlement.append(None)
+            continue
+        admitted = True
         try:
-            text = data.decode("utf-8", errors="strict" if admitted else "replace")
+            text = data.decode("utf-8")
         except UnicodeDecodeError:
             text = data.decode("utf-8", errors="replace")
             admitted = False
         text = text.replace("\r\n", "\n").replace("\r", "\n")
-        sources.append((path, label, False))
         parts.append(text)
         settlement.append(text.removeprefix("\ufeff") if admitted else None)
     if not kits:
@@ -407,6 +411,24 @@ def _office_preamble(document, metadata, preambles, kits):
              f"NOTE  office-kit-preamble-unsettled: {core.display_path(document)}: {issue}",
              file=sys.stderr, source=document)
     return parts
+
+
+def _write_office_preamble(target: Path, parts: list[str | Path]) -> None:
+    """Stream text kept for legacy profiles after it has been excluded from settlement."""
+    with target.open("w", encoding="utf-8") as output:
+        separator = ""
+        for part in parts:
+            if isinstance(part, Path):
+                try:
+                    source = part.open(encoding="utf-8", errors="replace")
+                except OSError:
+                    continue
+                with source:
+                    output.write(separator)
+                    shutil.copyfileobj(source, output)
+            else:
+                output.write(separator + part)
+            separator = "\n"
 
 
 @contextmanager
