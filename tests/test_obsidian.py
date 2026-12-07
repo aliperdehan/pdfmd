@@ -701,6 +701,24 @@ class CommandLine(unittest.TestCase):
         self.assertIn("<p>See . and Current folder.</p>", html)
         self.assertEqual(log.count("wikilink note not found: ."), 1)
 
+    def test_flavour_warnings_are_named_in_the_record_and_can_be_muted(self):
+        self.write_note("n.md", "Public [[Missing]].\n\n![[absent.png]]\n\n%% unclosed\n")
+        expected = {
+            "wikilink-note-missing": "wikilink note not found:",
+            "picture-embed-missing": "no picture of that name was found",
+            "obsidian-comment-unclosed": "with no closing",
+        }
+        for mute in ([], ["--mute", ",".join(expected)]):
+            with self.subTest(mute=mute):
+                done = self.run_pdfmd("n.md", "--to", "html", "--json", "--rewrite", "--no-stamp",
+                                      "--no-backup", *mute)
+                self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+                warnings = json.loads(done.stdout)["warnings"]
+                for identifier, message in expected.items():
+                    matches = [warning for warning in warnings if message in warning["message"]]
+                    self.assertEqual([warning["id"] for warning in matches], [identifier])
+                    self.assertEqual(message in done.stderr, not mute)
+
     def test_block_wikilinks_follow_the_named_reader_span_support(self):
         source = "A paragraph. ^p\n\n[[#^p|Jump]].\n"
         for reader, supports_spans in (("markdown_strict", False), ("markdown_strict+bracketed_spans", True),

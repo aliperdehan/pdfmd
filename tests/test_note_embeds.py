@@ -165,6 +165,7 @@ class NoteEmbeds(unittest.TestCase):
         self.assertEqual(html.count('href="vault/Shared.html"'), 2)
         self.assertEqual([note["id"] for note in notes], ["note-embed-total-limit"])
         self.assertIn("--read-cap embed-max-total-bytes=COUNT", notes[0]["message"])
+        self.assertIn("allow-document-embed-max-total-bytes", notes[0]["message"])
         html, notes = self.build(source, "obsidian", "--read-cap", "embed-max-total-bytes=4096",
                                  diagnostic_ids=ids)
         self.assertEqual(html.count("CommonBody"), 12)

@@ -1,5 +1,14 @@
 # Changelog — pdfmd.py
 
+## v3.34.611 — 2026-12-07
+
+Pre-edit state: commit `4f85a3cc`. Name ten previously unnamed flavour and Obsidian
+diagnostics so they can be addressed by `--mute` and identified in build records.
+The JSON regression observed a null ID for a missing wikilink before the change.
+It checks the missing wikilink, missing picture and unclosed comment warning in
+the record, including when their terminal messages are muted. The existing
+aggregate embed-limit test also checks the user-permission advice.
+
 ## v3.34.610 — 2026-12-07
 
 Pre-edit state: commit `362a7520`. Reaching the same note through several

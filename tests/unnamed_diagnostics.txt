@@ -135,11 +135,6 @@ lib/pdfmd_filters/lua.py	c0831d5fd1c4bc7f	emit("error", None, f"FAIL  {core.disp
 lib/pdfmd_filters/lua.py	cc095bc5f179516f	emit("warning", None, f"WARN  {core.display_path(md_path)}: the Lua {role} {path.name} {what} and was not run (--strict). {advice}",
 lib/pdfmd_filters/lua.py	e21fe01cbcbed954	emit("error", None, f"FAIL  {core.display_path(path)}: no such file or folder", file=sys.stderr)
 lib/pdfmd_flat/build.py	34def12250ab2503	emit("warning", None, f"WARN  ascii: {core.display_path(md_path)}: {count} character{'s' if count != 1 else ''} with no ASCII form "
-lib/pdfmd_flavours/markup.py	229aa089e0587da1	emit("warning", None, "WARN  the pdfmd_obsidian package is missing; %%comments%% are left as they are", file=sys.stderr)
-lib/pdfmd_flavours/markup.py	6115f868822c6554	emit("warning", None, f"WARN  markup: {', '.join(unknown)} {'is' if len(unknown) == 1 else 'are'} not a kind of universal markup "
-lib/pdfmd_flavours/markup.py	76928cc22d897f1d	emit("warning", None, f"WARN  {core.display_path(md_path)}, line {line}: a `%%` with no closing `%%`: {what}", file=sys.stderr)
-lib/pdfmd_flavours/markup.py	bcceff52690c00db	emit("warning", None, f"WARN  {message}", file=sys.stderr)
-lib/pdfmd_flavours/markup.py	bd8951444afc47c6	emit("note", None, f"NOTE  unclosed-comment: {name} is not one of {', '.join(UNCLOSED_WORDS)}; using {default}", file=sys.stderr)
 lib/pdfmd_history/backups.py	04fe54e715d0f7b5	emit("error", None, f"ERROR  {core.display_path(document)}: not restored, since the file as it is could not be backed up.",
 lib/pdfmd_history/backups.py	067c52b27bdb01e6	emit("error", None, "ERROR  --history needs the pdfmd_history package (a full install of pdfmd-cli).", file=sys.stderr)
 lib/pdfmd_history/backups.py	1af2a785a7d26fad	emit("error", None, "ERROR  the config file is switched off or PyYAML is missing.", file=sys.stderr)
@@ -297,11 +292,6 @@ lib/pdfmd_native/__init__.py	29d4f9807d0411e4	emit("note", None, f"NOTE  native 
 lib/pdfmd_native/__init__.py	6ee5e8eb954f7d00	emit("note", None, f"NOTE  native ({engine}): {where}paper '{unknown}' is not a size the built-in renderers know "
 lib/pdfmd_native/__init__.py	a8677e43cd4278ab	emit("warning", None, line, file=sys.stderr)
 lib/pdfmd_native/__init__.py	af54f9557344b5dd	emit("warning", None, f"WARN  {md_path}: author entry {place} has no name: left out", file=sys.stderr)
-lib/pdfmd_obsidian/links.py	e7979c1ed5917371	emit("warning", None, f"WARN  {core.display_path(path)}: wikilink note not found: {name}", file=sys.stderr)
-lib/pdfmd_obsidian/vault.py	012e8d878305cca0	emit("note", None, f"NOTE  {name}: {word} is not one of {', '.join(words)}; using {default}", file=sys.stderr)
-lib/pdfmd_obsidian/vault.py	075ab4e83e71e0b8	emit("note", None, f"NOTE  embed-px-to-pt: {ratio!r} is not a positive number; using 0.75", file=sys.stderr)
-lib/pdfmd_obsidian/vault.py	267c830b43911d0f	emit("warning", None, f"WARN  {core.display_path(md_path)}: ![[{name}]]: no picture of that name was found "
-lib/pdfmd_obsidian/vault.py	55ca54b77c0da0b3	emit("note", None, f"NOTE  single-newline: {name} is not one of {', '.join(NEWLINE_WORDS)}; using {default}", file=sys.stderr)
 lib/pdfmd_office/build.py	07ea3bbd87604b8c	emit("warning", None, f"WARN  could not finish the markup of {path.name} ({error})", file=sys.stderr)
 lib/pdfmd_office/build.py	0bf04b7086587518	emit("warning", None, "WARN  LaTeX the Word output cannot express is left out: drawing it needs pdftocairo "
 lib/pdfmd_office/build.py	0cc67f2b7f0acb25	emit("warning", None, "WARN  LaTeX the Word output cannot express is left out: there is no LaTeX engine "

@@ -309,7 +309,7 @@ Rows from `--setup` and keys from the `pdfmd-options` inventory.
 | `allow-document-diagram-timeout` | `options.allow-document-diagram-timeout` | [`--setup`](settings.md), [test_document_limits.py](../../tests/test_document_limits.py) |
 | `allow-document-embed-depth` | `options.allow-document-embed-depth` | [`--setup`](settings.md), [test_document_limits.py](../../tests/test_document_limits.py) |
 | `allow-document-embed-max-bytes` | `options.allow-document-embed-max-bytes` | [`--setup`](settings.md), [test_document_limits.py](../../tests/test_document_limits.py) |
-| `allow-document-embed-max-total-bytes` | `options.allow-document-embed-max-total-bytes` | [docs/reference.md](../../docs/reference.md), [`--setup`](settings.md) |
+| `allow-document-embed-max-total-bytes` | `options.allow-document-embed-max-total-bytes` | [docs/reference.md](../../docs/reference.md), [`--setup`](settings.md), [test_note_embeds.py](../../tests/test_note_embeds.py) |
 | `allow-document-header-max-kib` | `options.allow-document-header-max-kib` | [`--setup`](settings.md), [test_document_limits.py](../../tests/test_document_limits.py) |
 | `allow-document-max-asset-mb` | `options.allow-document-max-asset-mb` | [`--setup`](settings.md) |
 | `allow-document-max-output-mb` | `options.allow-document-max-output-mb` | [`--setup`](settings.md) |

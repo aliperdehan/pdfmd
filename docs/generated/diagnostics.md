@@ -39,6 +39,9 @@ Literal IDs in diagnostic calls and the Lua warning bridge.
 | `document-user-setting` | [lib/pdfmd_config/limits.py](../../lib/pdfmd_config/limits.py) |
 | `eisvogel-local-unreadable` | [lib/pdfmd_config/project_styles.py](../../lib/pdfmd_config/project_styles.py) |
 | `embed-image-ambiguous` | [lib/pdfmd_obsidian/vault.py](../../lib/pdfmd_obsidian/vault.py) |
+| `embed-option-invalid` | [lib/pdfmd_obsidian/vault.py](../../lib/pdfmd_obsidian/vault.py) |
+| `embed-px-to-pt-invalid` | [lib/pdfmd_obsidian/vault.py](../../lib/pdfmd_obsidian/vault.py) |
+| `flavour-override-invalid` | [lib/pdfmd_flavours/markup.py](../../lib/pdfmd_flavours/markup.py) |
 | `flavour-preset-invalid` | [lib/pdfmd_flavours/markup.py](../../lib/pdfmd_flavours/markup.py) |
 | `flavour-preset-scope` | [lib/pdfmd_config/limits.py](../../lib/pdfmd_config/limits.py) |
 | `global-metadata-read-cap` | [lib/pdfmd_config/limits.py](../../lib/pdfmd_config/limits.py) |
@@ -56,10 +59,13 @@ Literal IDs in diagnostic calls and the Lua warning bridge.
 | `kit-resource-shadow` | [lib/pdfmd_kits/locate.py](../../lib/pdfmd_kits/locate.py) |
 | `kit-resource-shadowed` | [lib/pdfmd_kitset/__init__.py](../../lib/pdfmd_kitset/__init__.py) |
 | `live-citation-outside` | [lib/pdfmd_serve/core.py](../../lib/pdfmd_serve/core.py) |
+| `markup-kind-unknown` | [lib/pdfmd_flavours/markup.py](../../lib/pdfmd_flavours/markup.py) |
 | `math-digit` | [lib/pdfmd_build/results.py](../../lib/pdfmd_build/results.py) |
 | `note-embed-total-limit` | [lib/pdfmd_obsidian/notes.py](../../lib/pdfmd_obsidian/notes.py) |
 | `note-embed-unresolved` | [lib/pdfmd_obsidian/notes.py](../../lib/pdfmd_obsidian/notes.py) |
 | `obsidian-attachment-folder-outside` | [lib/pdfmd_obsidian/vault.py](../../lib/pdfmd_obsidian/vault.py) |
+| `obsidian-comment-support-missing` | [lib/pdfmd_flavours/markup.py](../../lib/pdfmd_flavours/markup.py) |
+| `obsidian-comment-unclosed` | [lib/pdfmd_flavours/markup.py](../../lib/pdfmd_flavours/markup.py) |
 | `obsidian-vault-image-outside` | [lib/pdfmd_obsidian/vault.py](../../lib/pdfmd_obsidian/vault.py) |
 | `obsidian-vault-settings-outside` | [lib/pdfmd_obsidian/vault.py](../../lib/pdfmd_obsidian/vault.py) |
 | `odt-soffice-missing` | [lib/pdfmd_bridge/odt.py](../../lib/pdfmd_bridge/odt.py) |
@@ -75,6 +81,7 @@ Literal IDs in diagnostic calls and the Lua warning bridge.
 | `outside-bibliography-raw-tex` | [lib/pdfmd_bibliography/sources.py](../../lib/pdfmd_bibliography/sources.py) |
 | `outside-bibliography-refused` | [lib/pdfmd_bibliography/sources.py](../../lib/pdfmd_bibliography/sources.py) |
 | `pandoc-defaults-suffix` | [lib/pdfmd_config/pandoc_defaults.py](../../lib/pdfmd_config/pandoc_defaults.py) |
+| `picture-embed-missing` | [lib/pdfmd_obsidian/vault.py](../../lib/pdfmd_obsidian/vault.py) |
 | `profile-active` | [lib/pdfmd_run/__init__.py](../../lib/pdfmd_run/__init__.py) |
 | `profile-ignored-in-document` | [lib/pdfmd_profile/__init__.py](../../lib/pdfmd_profile/__init__.py) |
 | `project-template-symlink` | [lib/pdfmd_config/project_styles.py](../../lib/pdfmd_config/project_styles.py) |
@@ -89,6 +96,7 @@ Literal IDs in diagnostic calls and the Lua warning bridge.
 | `rst-empty-directive` | [lib/pdfmd_rst/__init__.py](../../lib/pdfmd_rst/__init__.py) |
 | `rst-image-outside-resources` | [lib/pdfmd_rst/__init__.py](../../lib/pdfmd_rst/__init__.py) |
 | `rst-unresolved-roles` | [lib/pdfmd_rst/__init__.py](../../lib/pdfmd_rst/__init__.py) |
+| `single-newline-mode-invalid` | [lib/pdfmd_obsidian/vault.py](../../lib/pdfmd_obsidian/vault.py) |
 | `spreadsheet-path-refused` | [lib/pdfmd_tables/command.py](../../lib/pdfmd_tables/command.py) |
 | `spreadsheet-unreadable` | [lib/pdfmd_tables/command.py](../../lib/pdfmd_tables/command.py) |
 | `table-ascii` | [lib/pdfmd_tables/settings.py](../../lib/pdfmd_tables/settings.py) |
@@ -111,6 +119,8 @@ Literal IDs in diagnostic calls and the Lua warning bridge.
 | `tex-cache-directory` | [lib/pdfmd_cache/__init__.py](../../lib/pdfmd_cache/__init__.py) |
 | `tool-pin-missing` | [lib/pdfmd_engines/tools.py](../../lib/pdfmd_engines/tools.py) |
 | `trusted-read-cap-raised` | [lib/pdfmd_config/limits.py](../../lib/pdfmd_config/limits.py) |
+| `unclosed-comment-mode-invalid` | [lib/pdfmd_flavours/markup.py](../../lib/pdfmd_flavours/markup.py) |
 | `wikilink-embed-depth` | [lib/pdfmd_obsidian/links.py](../../lib/pdfmd_obsidian/links.py) |
 | `wikilink-metadata-outside` | [lib/pdfmd_obsidian/links.py](../../lib/pdfmd_obsidian/links.py) |
+| `wikilink-note-missing` | [lib/pdfmd_obsidian/links.py](../../lib/pdfmd_obsidian/links.py) |
 | `wikilink-target-embed-depth` | [lib/pdfmd_obsidian/links.py](../../lib/pdfmd_obsidian/links.py) |

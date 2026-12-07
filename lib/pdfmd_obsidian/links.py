@@ -307,7 +307,8 @@ class Links:
             if not note:
                 if not ambiguous and name.casefold() not in self.told:
                     self.told.add(name.casefold())
-                    emit("warning", None, f"WARN  {core.display_path(path)}: wikilink note not found: {name}", file=sys.stderr)
+                    emit("warning", "wikilink-note-missing",
+                         f"WARN  {core.display_path(path)}: wikilink note not found: {name}", file=sys.stderr)
                 return None
         else:
             note = path

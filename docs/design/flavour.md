@@ -1,4 +1,5 @@
 # Design: flavours and extra syntax (draft 1, public-safe body)
+True as of pdfmd 3.34.611 (2026-12-07, named flavour and Obsidian diagnostics).
 True as of pdfmd 3.34.601 (2026-12-07, trust checks for linked-note metadata).
 True as of pdfmd 3.34.610 (2026-12-07, aggregate note expansion cap).
 True as of pdfmd 3.34.609 (2026-12-07, comments in Obsidian callouts and embedded headings).
@@ -206,6 +207,9 @@ and 3.1.3. It checks callouts, direct note embeds and headings found through
 external-note embeds, tables and code. Heading selection has a comment-free
 title lookup. The external scan follows the destination's display setting for its
 anchor. Shown multiline percent comments omit their container's quote prefixes.
+The flavour warnings for missing notes and pictures and unclosed percent comments
+carry IDs in build records and can be muted. The generated diagnostic reference
+lists the IDs for these warnings and for invalid flavour and embed settings.
 Decisions pending (question / options / recommendation / what it blocks):
 1. rst toggler (D207 #34, audit I3 #5): stage 1 ships with `--rst-constructs`, `pdfmd-options.rst-constructs` and a setup row. The Markdown pre-pass reuses the existing callout Div and source masks. Every preset defaults off and the native tier leaves rst literal. Non-leading Pandoc YAML and blank-terminated GFM divs are protected. An image consumes its options, including adjacent deeper continuations of `:alt:`, and leaves the following prose in place. Local
    image targets resolve within the writer's resource folders. Later
