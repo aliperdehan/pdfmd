@@ -1,4 +1,5 @@
 # Design: kits, templates and themes (draft 1, public-safe body)
+True as of pdfmd 3.34.614 (2026-12-07, smallest global Office kit settlement ceiling).
 True as of pdfmd 3.34.603 (2026-12-07, offline template kit dependencies and mode pins).
 True as of pdfmd 3.34.602 (2026-12-07, versioned kit resource shadow notes).
 True as of pdfmd 3.34.593 (2026-12-07, Eisvogel cap and engine chain note).
@@ -34,7 +35,8 @@ History: notes entries 3du (design and build log C1-C4), 3et (kits repository, T
 - Office profiles read the generated kit header from the same builder as LaTeX, followed by the settled
   files. The kit wins mode conflicts, and compatible package options merge into its declaration.
   The Office copy preserves the original text of a rewritten declaration in a trailing comment.
-  `header-max-kib` bounds each settlement read. Oversized files are copied in chunks to keep their original profile text.
+  The smallest valid global `header-max-kib` bounds each settlement read. Oversized files are
+  copied in chunks to keep their original profile text.
   If settlement fails, the Office route keeps the discovered text alone. Size and clash each
   emit `office-kit-preamble-unsettled`. A discovered mode that yields emits
   `office-kit-preamble-mode-conflict`. Invalid UTF-8 encountered during settlement emits

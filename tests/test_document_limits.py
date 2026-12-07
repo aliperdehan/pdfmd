@@ -79,6 +79,33 @@ class LimitProject(unittest.TestCase):
 
 
 class Mechanism(LimitProject):
+    def test_header_size_uses_smallest_global_ceiling(self):
+        from pdfmd_config.limits import scope
+        from pdfmd_tex.inputs import header_max_kib
+
+        install = self.root / "install.yaml"
+        install.write_text("options: {header-max-kib: 8}\n", encoding="utf-8")
+        self.configure("{header-max-kib: 2}")
+        self.put("{header-max-kib: 4}")
+        with (mock.patch.dict(os.environ, self.env),
+              mock.patch("pdfmd_config.install_config_path", return_value=install),
+              contextlib.redirect_stderr(io.StringIO()) as errors, scope()):
+            origin = []
+            self.assertEqual(header_max_kib(self.source, [], selected_source=origin), 2)
+            self.assertEqual(origin, [self.config])
+            self.assertIn("header-max-kib cannot exceed the user limit (2)", errors.getvalue())
+
+            self.put("{header-max-kib: 1}")
+            origin.clear()
+            self.assertEqual(header_max_kib(self.source, [], selected_source=origin), 1)
+            self.assertEqual(origin, [self.source])
+
+            with mock.patch.object(pdfmd, "ALLOW_DOCUMENT_LIMITS_CLI", (("header-max-kib",),), create=True):
+                self.put("{header-max-kib: 4}")
+                origin.clear()
+                self.assertEqual(header_max_kib(self.source, [], selected_source=origin), 4)
+                self.assertEqual(origin, [self.source])
+
     def test_total_embed_cap_retains_the_smallest_global_setting_until_authorised(self):
         from pdfmd_config.limits import read_budget, scope
 

@@ -90,6 +90,10 @@ class Pandoc(unittest.TestCase):
             self.assertEqual(len(warnings), 1, done.stdout + done.stderr)
             self.assertIn(header.name, warnings[0])
             self.assertIn(reason, warnings[0])
+            if reason == "header-max-kib":
+                self.assertIn("1 KiB, set by", warnings[0])
+                self.assertIn(source.name, warnings[0])
+                self.assertIn("Raise header-max-kib", warnings[0])
 
     def test_directory_and_oversized_headers_are_refused(self):
         from contextlib import contextmanager

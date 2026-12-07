@@ -314,7 +314,7 @@ def _topic(parser: argparse.ArgumentParser, topic: str) -> str:
                      "without .. or an outside link. Use the tool-paths permission or trusted folders for outside paths.\n"
                      "pdfmd-options.header-max-kib: per-file size limit in the LaTeX header merger (default 1024 KiB). "
                      "The merger skips non-regular and oversized files. The limit also caps inspection during Office kit preamble settlement. "
-                     "Project files can tighten the limit.\n"
+                     "The smallest global value wins. Project files can tighten the limit.\n"
                      "pdfmd-options.office.profile: a Lua Office profile. A project selection needs the tool-paths permission "
                      "or a trusted folder, including package defaults and automatic discovery. A refusal uses the default profile "
                      "unless the user enables office-profile-fallback.\n"

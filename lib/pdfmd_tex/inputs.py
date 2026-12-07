@@ -310,7 +310,7 @@ def header_max_kib(document, metadata, *, selected_source=None):
         return int(number)
 
     return resolve(document, metadata, "header-max-kib", DEFAULT_HEADER_MAX_KIB, parse,
-                   selected_source=selected_source)
+                   smallest_global=True, selected_source=selected_source)
 HEADER_FILE_KEY = re.compile(r"pdfmd-header-file-([1-9][0-9]*)")
 
 
@@ -431,8 +431,14 @@ def headers_as_metadata(cmd: list[str], *, extras_only: bool = False) -> list[st
         payload["approved"] = approved
     if "max_kib" in settings:
         payload["max_kib"] = settings["max_kib"]
+    if "limit_layer" in settings:
+        payload["limit_layer"] = settings["limit_layer"]
     result += ["-V", "pdfmd-header-files=" + json.dumps(payload)]
     return [*result, "--lua-filter", str(merge)]
+
+
+class HeaderTooLarge(ValueError):
+    """A regular header exceeds the configured byte limit."""
 
 
 def _read_header(path, maximum, *, approved):
@@ -447,10 +453,10 @@ def _read_header(path, maximum, *, approved):
         if not stat.S_ISREG(info.st_mode):
             raise ValueError("expected a regular file")
         if info.st_size > maximum:
-            raise ValueError(f"exceeds header-max-kib ({maximum // 1024} KiB)")
+            raise HeaderTooLarge
         contents = stream.read(info.st_size + 1)
     if len(contents) > maximum:
-        raise ValueError(f"exceeds header-max-kib ({maximum // 1024} KiB)")
+        raise HeaderTooLarge
     if len(contents) > info.st_size:
         raise ValueError("the file grew while reading")
     return contents
@@ -475,8 +481,14 @@ def checked_header_command(command, index, cwd):
             except (OSError, RuntimeError, ValueError) as error:
                 if _first_report(Path.cwd(), "header-unreadable", str(path.absolute())):
                     reason = (error.strerror if isinstance(error, OSError) else None) or str(error)
+                    if isinstance(error, HeaderTooLarge):
+                        layer = payload.get("limit_layer", "the built-in default")
+                        reason = f"exceeds header-max-kib ({maximum // 1024} KiB, set by {layer})"
+                        remedy = ". Raise header-max-kib in the applicable settings or use --setup for the user config."
+                    else:
+                        remedy = ""
                     emit("warning", "header-file-unreadable",
-                         f"WARN  header-file-unreadable: could not read {core.display_path(path)} ({reason})",
+                         f"WARN  header-file-unreadable: could not read {core.display_path(path)} ({reason}){remedy}",
                          file=sys.stderr, source=path)
                 continue
             copy = Path(scratch) / str(number) / path.name  # Preserve packages-*.tex ordering in Lua.

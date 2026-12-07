@@ -1034,7 +1034,8 @@ def _settings(choice, text, no_auto_kinds, setup_ui_choices, on_off) -> list[Set
              "Transparent uses the format's default. Per run: --image-background.", "Output"),
         # -- checks and limits
         text("options.header-max-kib", "Size limit of a merged LaTeX header (KiB)",
-             "Default 1024 KiB per file. Project files may tighten the user limit.", "Checks and limits",
+             "Default 1024 KiB per file. The smallest global value wins. Project files may tighten the limit.",
+             "Checks and limits",
              check="positive"),
         *(choice(f"options.{permission(name)}", f"Let project files raise {name}", on_off, "",
                  "Permission is user config only. Set lasting ceilings in the user or per-install config. "

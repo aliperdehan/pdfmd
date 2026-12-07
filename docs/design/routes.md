@@ -1,4 +1,5 @@
 # Design: output routes, engines and pictures (draft 1, public-safe body)
+True as of pdfmd 3.34.614 (2026-12-07, smallest global preamble inspection ceiling).
 True as of pdfmd 3.34.593 (2026-12-07, Eisvogel cap and engine chain note).
 True as of pdfmd 3.34.596 (2026-12-07, Office profile declaration compatibility).
 True as of pdfmd 3.34.590 (2026-12-07, output budget ID and absolute rst image probes).
@@ -99,9 +100,9 @@ missing profile stops the build with ways to correct or bypass its selection.
 - The Office filter receives the generated kit header before discovered preamble text (D241).
   The Office route uses the LaTeX kit header builder to settle the discovered text.
   A trailing comment retains a rewritten declaration's original spelling for literal matches.
-  Each settlement read follows `header-max-kib`. Above the limit, the profile keeps
-  the original file text. A clash that stops settlement leaves all discovered text
-  in place. Each cause emits its own `office-kit-preamble-unsettled` note. The Office copy
+  Each settlement read follows `header-max-kib`, using the smallest valid global limit.
+  Above the limit, the profile keeps the original file text. A clash that stops settlement
+  leaves all discovered text in place. Each cause emits its own `office-kit-preamble-unsettled` note. The Office copy
   reports a superseded mode as `office-kit-preamble-mode-conflict` and invalid UTF-8
   encountered during settlement as `office-kit-preamble-invalid-utf8`.
   `--no-auto preamble` skips discovery and keeps the selected kit's header.

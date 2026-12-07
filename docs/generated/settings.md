@@ -142,7 +142,7 @@ Rows from `--setup` and keys from the `pdfmd-options` inventory.
 | `options.ghostscript-path` | Ghostscript | Tool locations | config | any | text | — | — | PATH, then the usual install folders | The gs program (gswin64c or gswin32c on Windows), or its folder. Without it pdfmd looks on PATH, then in the usual Windows install folders. |
 | `options.global-metadata` | Use the global metadata above | Every document (global metadata) | config | any | choice | `on` (yes), `off` (no) | — | on | Off: no document gets the rows above (nor a preset). Per run: --no-global-metadata / --global-metadata; per document: pdfmd-options.global-metadata. |
 | `options.header` | Page header | PDF finishing | config | any | text | — | — | none | A template: {title}, {page}, {pages}, {date}, {header}. |
-| `options.header-max-kib` | Size limit of a merged LaTeX header (KiB) | Checks and limits | config | any | text | — | — | 1024 KiB per LaTeX header | Default 1024 KiB per file. Project files may tighten the user limit. |
+| `options.header-max-kib` | Size limit of a merged LaTeX header (KiB) | Checks and limits | config | any | text | — | — | 1024 KiB per LaTeX header | Default 1024 KiB per file. The smallest global value wins. Project files may tighten the limit. |
 | `options.html.css` | Style sheet for HTML | HTML | config | any | text | — | — | none | A .css file; an absolute path, or one read beside each document. |
 | `options.html.math` | Math in HTML | HTML | config | any | choice | `mathml` (MathML (no network)), `mathjax` (MathJax), `katex` (KaTeX), `webtex` (WebTeX images), `plain` (plain text) | — | MathML | — |
 | `options.html.self-contained` | HTML as one file | HTML | config | any | choice | `on` (yes), `off` (no) | — | off | Everything inlined (--embed-resources). |
@@ -450,7 +450,7 @@ Rows from `--setup` and keys from the `pdfmd-options` inventory.
 | `ghostscript-path` | `options.ghostscript-path` | `--help`, [README](../../README.md), [docs/reference.md](../../docs/reference.md), [install.md](../../docs/design/install.md), [`--setup`](settings.md), [test_tool_locations.py](../../tests/test_tool_locations.py) |
 | `global-metadata` | `options.global-metadata` | `--help`, [README](../../README.md), [`--setup`](settings.md), [test_document_limits.py](../../tests/test_document_limits.py) |
 | `header` | `options.header` | `--help`, [README](../../README.md), [docs/reference.md](../../docs/reference.md), [docs/recipes.md](../../docs/recipes.md), [agents.md](../../docs/design/agents.md), [`--setup`](settings.md), [test_ansi.py](../../tests/test_ansi.py) |
-| `header-max-kib` | `options.header-max-kib` | `--help`, [README](../../README.md), [docs/reference.md](../../docs/reference.md), [kits.md](../../docs/design/kits.md), [`--setup`](settings.md), [test_header_filters.py](../../tests/test_header_filters.py) |
+| `header-max-kib` | `options.header-max-kib` | `--help`, [README](../../README.md), [docs/reference.md](../../docs/reference.md), [kits.md](../../docs/design/kits.md), [`--setup`](settings.md), [test_document_limits.py](../../tests/test_document_limits.py) |
 | `html.css` | `options.html.css` | [`--setup`](settings.md), [test_setup.py](../../tests/test_setup.py) |
 | `html.math` | `options.html.math` | [README](../../README.md), [`--setup`](settings.md) |
 | `html.self-contained` | `options.html.self-contained` | [`--setup`](settings.md) |

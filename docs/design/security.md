@@ -1,4 +1,5 @@
 # Design: trust and security (draft 1, public-safe body)
+True as of pdfmd 3.34.614 (2026-12-07, smallest global header-read ceiling).
 True as of pdfmd 3.34.612 (2026-12-07, named configuration and folder discovery diagnostics).
 True as of pdfmd 3.34.610 (2026-12-07, aggregate note expansion cap).
 True as of pdfmd 3.34.601 (2026-12-07, trust checks for linked-note metadata).
@@ -292,8 +293,10 @@ Project metadata can supply `pdfmd-header-file-N`. pdfmd resolves and checks
 paths beside the primary document. Without the tool-path permission, relative
 parent components and paths resolving outside that folder are refused. The
 header merger receives private copies of approved, regular header files.
-`header-max-kib` limits each file to 1024 KiB by default and follows D206 #3.
-An unreadable or oversized file emits `header-file-unreadable` and is skipped.
+`header-max-kib` limits each file to 1024 KiB by default. The smallest valid
+global limit wins (D228). Unreadable or oversized files are skipped with
+`header-file-unreadable`. The size diagnostic names the winning settings layer
+and how to raise the limit.
 The table measurement run uses the same checked copies. The Lua diagnostic
 bridge checks the resolved filter path against the shipped filters. It reads
 Lua filter arguments and the filter lists of Pandoc defaults files.

@@ -1,5 +1,17 @@
 # Changelog — pdfmd.py
 
+## v3.34.614 — 2026-12-07
+
+Pre-edit state: commit `1151d68f`. The first valid global `header-max-kib`
+could hide a tighter ceiling when merging LaTeX headers or inspecting an
+Office kit preamble. Use the smallest valid global value, keeping the
+existing project permissions and the original Office profile text. The
+LaTeX size diagnostic now names the effective layer and the remedy.
+The regression returned 4 KiB with an 8 KiB per-install value, a 2 KiB
+user value and a 4 KiB document request. It now selects 2 KiB and checks
+the source, tightening to 1 KiB and permitted raising. The checkout
+tests exercise the diagnostic and the Office fallback without LibreOffice.
+
 ## v3.34.613 — 2026-12-07
 
 Pre-edit state: commit `f66bb669`. The generated reference existed in the checkout

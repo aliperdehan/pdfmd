@@ -767,9 +767,13 @@ def document_filter_args(inputs: Path | list[Path], md_path: Path | list[Path], 
     header_sources = md_path if isinstance(md_path, list) else [md_path]
     tex_inputs = core.load_package("pdfmd_tex.inputs")
     headers = tex_inputs.document_header_paths(header_sources[0], header_sources, metadata_files)
-    maximum = tex_inputs.header_max_kib(header_sources[0], metadata_files)
-    if headers or maximum != tex_inputs.DEFAULT_HEADER_MAX_KIB:
-        args += ["-V", "pdfmd-document-headers=" + json.dumps({"files": headers, "max_kib": maximum})]
+    origin = []
+    maximum = tex_inputs.header_max_kib(header_sources[0], metadata_files, selected_source=origin)
+    if headers or origin[0] is not None:
+        settings = {"files": headers, "max_kib": maximum}
+        if origin[0] is not None:
+            settings["limit_layer"] = core.display_path(origin[0])
+        args += ["-V", "pdfmd-document-headers=" + json.dumps(settings)]
     args += md_macro_args(inputs, metadata_files)
     args += core.deferred("pdfmd_filters.hidden", "mark_args")(inputs, metadata_files)
     args += core.calc_filter_args(inputs, metadata_files)

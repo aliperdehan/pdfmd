@@ -218,7 +218,9 @@ permission hint. The user config, `--allow-document-limits tool-paths` and
 also provide numbered headers directly with Pandoc's `-M` option.
 pdfmd's LaTeX header merger only reads regular files. Set `header-max-kib`
 (default 1024 KiB per file) under `pdfmd-options` or in `--setup`.
-Unreadable and oversized headers are skipped with `header-file-unreadable`.
+The smallest valid global value wins. Unreadable and oversized headers are
+skipped with `header-file-unreadable`. For an oversized header, the message
+names the settings layer and how to raise its limit.
 
 ## Inline calculator (v3.30.4, names and `::: calc` v3.30.6, {subs} v3.30.8)
 
@@ -2414,7 +2416,8 @@ or the user config.
   Documents can lower it with `pdfmd-options.wikilink-embed-depth`. Permit higher project values with
   `--allow-document-limits wikilink-embed-depth`, user permission or explicit folder trust.
 - `header-max-kib` caps each file read by the LaTeX header merger and each file inspected
-  when settling discovered preambles for an Office profile.
+  when settling discovered preambles for an Office profile. The smallest valid global value
+  wins, and the existing document-limit permissions apply to project requests to raise it.
 - `shrink-timeout` counts seconds, up to 2,147,483.647 seconds.
   Zero and negative values request an unlimited shrink run.
 - `soffice-timeout` counts seconds, up to 2,147,483.647 seconds. Zero disables
