@@ -1523,6 +1523,7 @@ def convert_native(md_path: Path, output: Path, engines: list[str], metadata_fil
             text = callouts_and_tasks(text, native=True)
     text = core.deferred("pdfmd_excerpts.detach", "text_for")(
         md_path, metadata_files, text, core.effective_no_auto(md_path, core.NO_AUTO_CLI), from_format)
+    core.deferred("pdfmd_tables.settings", "note_native_shrink")(text, md_path, metadata_files)
     attempts: list[str] = []
     prepared: dict[str, tuple[NativeSource, dict[str, int]]] = {}
     global NATIVE_NOTED

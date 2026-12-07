@@ -287,17 +287,17 @@ def _topic(parser: argparse.ArgumentParser, topic: str) -> str:
     previous = parser.description
     parser.description = f"{topic}: {summary}"
     if topic == "tables":
-        parser.description += (". column-estimate: count (default) | measure (LaTeX/Typst PDF, with confined cache entries). "
+        parser.description += (". column-estimate: count (default) | measure (LaTeX/Typst PDF, confined cache). "
                                "--verbose reports measured/cached widths. table-chars: 95 (LaTeX fallback). "
-                               "table-style: off (default) | spaced (LaTeX) | zebra | rules (LaTeX, Typst, HTML). "
-                               "table-row-spacing: 1.4. "
+                               "table-row-spacing: 1.4. table-style: off (default) | spaced (LaTeX) | zebra | rules (LaTeX, Typst, HTML). "
                                "Equal dashes use default sizing in Typst, HTML, EPUB, Word and ODT. "
                                "table-colons: ignore | count, column-widths: keep, column-word-ceil: on | off, "
                                "column-ceil-margin: 25% (pdfmd-options or --setup). "
-                               "Justify cells with &j&, align=j or table-align: justify. "
-                               "table-height-mode: grow (default) | pin. Use &pin& in a sized row. "
-                               "Use decimal digits for table-chars. # headings end tables. "
-                               "Invalid settings list accepted values. Missing measurements fall back to counting. "
+                               "Justify with &j&, align=j or table-align: justify. "
+                               "table-height-mode: grow (default) | pin. Use &pin& in sized rows. "
+                               "table-height-shrink: off (default) | on (&shrink&, &no-shrink&). "
+                               "table-height-shrink-min: 50 (percent), LaTeX/Typst. "
+                               "Missing measurements fall back to count. "
                                "--check reports table-unparsed.")
     try:
         text = parser.format_help()

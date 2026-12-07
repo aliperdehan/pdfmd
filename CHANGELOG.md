@@ -1,5 +1,18 @@
 # Changelog — pdfmd.py
 
+## v3.34.606 — 2026-12-07
+
+Pre-edit state: commit `6916c9b1`. [tables] Pinned cells clipped taller content at
+its original size. Add opt-in shrinking at the document, table, row or cell,
+with a configurable scale floor of 50 percent. LaTeX with tabularray and trimclip
+and Typst measure the laid-out content and scale it only when needed. If the floor
+is reached, the pin still clips any excess. Other writers keep their existing row
+handling and report a named note. Markdown retains the instructions. Tests cover
+writer fallbacks, parts and note embeds, spans, justification and the option cascade.
+Pandoc 3.13 and 3.1.3 fed rendered LaTeX, Typst and WeasyPrint probes, and Word and
+ODT output was checked in XML. Office application rendering was outside the check.
+The flat suite's TikZ diagnostic mismatch also reproduced at the pre-edit commit.
+
 ## v3.34.605 — 2026-12-07
 
 Pre-edit state: commit `d928446f`. [tables] A declared pipe-table row height

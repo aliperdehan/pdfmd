@@ -62,7 +62,7 @@ def emit(level: str, id: str | None, text: str, *, file=None, end="\n", flush=Fa
 
 LUA_WARNING_FILTERS = {"internal-key-ignored": "internal_metadata.lua", "cell-tag-length": "cellalign.lua",
                        "header-file-unreadable": "header_merge.lua", "box-carrier-ignored": "cellalign.lua",
-                       "table-height-pin-unavailable": "cellalign.lua"}
+                       "table-height-pin-unavailable": "cellalign.lua", "table-height-shrink-unavailable": "cellalign.lua"}
 _LUA_WARNING = re.compile(r"^\[pdfmd-lua:([a-z0-9_]+\.lua)\] ((?:WARN|NOTE)  ([a-z0-9-]+): .*)")
 
 
@@ -139,6 +139,8 @@ def lua_warnings(result, command=(), *, cwd=None) -> None:
                 emit("note", "box-carrier-ignored", clean, file=sys.stderr)
             elif name == "table-height-pin-unavailable":
                 emit("note", "table-height-pin-unavailable", clean, file=sys.stderr)
+            elif name == "table-height-shrink-unavailable":
+                emit("note", "table-height-shrink-unavailable", clean, file=sys.stderr)
         else:
             pending.append(line)
     result.stderr = result.stderr[:0].join(pending)

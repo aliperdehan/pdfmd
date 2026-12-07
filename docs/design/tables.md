@@ -1,4 +1,5 @@
 # Design: tables (PILOT, third version)
+True as of pdfmd 3.34.606 (2026-12-07, D247 opt-in fitting of pinned cells).
 True as of pdfmd 3.34.605 (2026-12-07, D247 pin mode in the five table writers).
 True as of pdfmd 3.34.604 (2026-12-07, justified table cells).
 True as of pdfmd 3.34.603a (2026-12-07, D247 design and writer probes).
@@ -261,13 +262,33 @@ declared frame alone exceeds its pinned row. Guessed wrap counts are
 insufficient evidence for an overflow note. `table-height-mode-invalid`
 reports an invalid document mode and falls back to `grow`.
 
-**Reserved for dr56.** Reserve `table-height-shrink`, off by default,
-for the same cell, row, table and document cascade. Apply it only to a
-pinned cell. Word's `w:fitText` fits width. ODT has
-`style:shrink-to-fit` on table cells, with height behaviour to verify.
-HTML has no native text-to-box fit. Typst can measure then scale content.
-LaTeX can use `adjustbox` or `resizebox` with a measured box. These
-mechanisms are candidates for the next run.
+**Shrink-to-fit (built in 3.34.606).** `table-height-shrink` defaults to off.
+The table and row attribute key is `height-shrink` (`on` or `off`).
+`&shrink&` / `&no-shrink&` belongs to the owner cell alone, even for a span,
+and overrides row, table, document and configuration. Shrink does not affect
+grow mode or automatic heights. Spans use the existing sum of declared heights.
+The Pandoc 3.1.3 Typst writer flattens spans, so a fitted cell uses one track.
+`table-height-shrink-min` defaults to 50 and takes a whole percentage from
+1 to 100. The table and row key is `height-shrink-min`. The floor is a scale
+of the existing layout, which also scales line spacing and inline objects.
+Width allocation still sees the original content. Both keys have setup rows.
+
+| Writer | Capability and overflow at the floor |
+| --- | --- |
+| LaTeX and Beamer | Tabularray measures the finished paragraph box. Scale both axes with graphicx and retain the column width. Trimclip clips at the existing pin boundary once the floor is reached. Without tabularray and trimclip, use the existing pin fallback. |
+| Typst | Measure content at its available width. Use a native scale transform for overflow, include descenders, and retain the fixed track and clip box. At the floor the box still clips. |
+| HTML, HTML slides and EPUB | CSS keeps the clipped inner box. Static CSS has no automatic vertical text fit. |
+| Word | Retain the exact row rule. `w:fitText` is a width fit. |
+| ODT | Retain the fixed row style. There is no verified text-height fit in a Writer table, so pdfmd does not emit `style:shrink-to-fit`. |
+| Markdown and other Pandoc writers | No shrink. Markdown writes the cell tags and attributes back. A GFM table that becomes HTML may need conversion to pipe syntax before it can be read back. Other writers use their existing pin fallback. |
+| Native PDF | The source stays literal. No exact row heights or shrink. |
+
+`table-height-shrink-unavailable` reports one note for an active request
+on a writer without height fitting. `table-height-shrink-invalid` reports
+an invalid document switch or floor and falls back to the default. Local
+invalid values use the existing `cell-tags` diagnostics. Prepared inputs
+are checked for shrink carriers introduced by note expansion. With no
+shrink request, the previous pin code and output stay the same.
 
 ### What tags promise
 
@@ -318,8 +339,7 @@ even without an attribute line.
 
 ## 8. Open items (TODO.md "Tables line" and related; nothing is promised)
 1. True width estimator (kills the constants and the kludge): measure mode covers LaTeX/Typst; the count mode keeps its guesses on purpose as "fast, imperfect, good enough" (author, D103).
-2. Build D247 opt-in shrink-to-fit from section 6.
-   Source-writing tools for cell tags remain open.
+2. Source-writing tools for cell tags remain open.
 4. `table-keep` tiers (section 7, N144).
 5. `measure` for Word/ODT, then as default at 4.0.
 
@@ -335,6 +355,8 @@ even without an attribute line.
 - Never hardcode a behaviour number; the five declared guesses are the author's explicit exception. Long keys of the persona commands (`--border`, `--format`…) are accepted in plain pdfmd only when no downstream program has the key.
 - `table-colons` default is `ignore`; `table-repair` default is `pandoc` (today's behaviour) and every repair WARNs; the source file is never rewritten except by `--fix-tables`.
 - Push/release rules: D150 (pushes need the author's go; the old wait-for-the-tables-line rule is superseded).
+- D247 (3.34.606) keeps shrink opt-in and preserves the existing pin fallback for
+  writers without vertical fitting.
 
 ## 10. Entries behind this file (history; read only for the story)
 3dj (plan 2026-10-26: 9 decisions), 3dl (word floor/ceiling/outlier, nine additions, raw-TeX kludge), 3cf (table-keep), 3ge (measure design, mechanical choices of 2026-11-17), 3el (ASCII repair), 3fa and 3ez (cell tags, prototype answers), 3dc (`\md{}` inside cells: Markdown in a raw TeX wrapper is parsed),

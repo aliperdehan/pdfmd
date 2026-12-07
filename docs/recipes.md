@@ -502,6 +502,11 @@ Put `{row2.height=1.5cm row2.height-mode=pin}` below a pipe table to keep
 its first body row at 1.5 cm. To pin every row to the same height, use
 `{height=1.5cm height-mode=pin}`. Add `&grow&` inside any row that should
 expand with its content. In LaTeX, HTML and Typst, taller content is clipped.
+In LaTeX or Typst, put
+`{row2.height=1.5cm row2.height-mode=pin row2.height-shrink=on}`
+below the table to fit taller text in that row before clipping. Use
+`&no-shrink&` in a cell that should keep its size. The default scale floor is
+50 percent, adjustable with `row2.height-shrink-min=65`, for example.
 
 ### 4.2 Turn the tables you already have into CSV files
 

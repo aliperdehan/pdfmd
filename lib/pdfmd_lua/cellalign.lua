@@ -48,9 +48,11 @@ local BOX_TOKEN = PANDOC_WRITER_OPTIONS.variables["pdfmd-box-span-token"]
 BOX_TOKEN = BOX_TOKEN and tostring(BOX_TOKEN)
 local OFFICE = {docx = "openxml", odt = "opendocument"}
 local PIN_TEX = PANDOC_WRITER_OPTIONS.variables["pdfmd-table-pin-tex"] ~= nil
+local SHRINK_TEX = PANDOC_WRITER_OPTIONS.variables["pdfmd-table-shrink-tex"] ~= nil
 local html_table_number = 0
 local box_carrier_noted = false
 local pin_unavailable_noted = false
+local shrink_unavailable_noted = false
 local html_text_elements = {script = true, style = true, textarea = true, title = true}
 
 local function box_carrier(body)
@@ -139,6 +141,8 @@ local function read_tag(inline)
       elseif kind == "r" and tonumber(value) then tag.rowspan = tonumber(value)
       elseif kind == "h" and #value == 1 then tag.halign = value
       elseif kind == "v" and #value == 1 then tag.valign = value
+      elseif word == "s1" then tag.shrink = "on"
+      elseif word == "s0" then tag.shrink = "off"
       elseif word == "nw" and marker then tag.natural = true end
     end
     return tag
@@ -193,6 +197,8 @@ local function carrier_setting(key, value)
   if key == "h" then return value:match("^[lcrj]$") end
   if key == "v" then return value:match("^[tmb]$") end
   if key == "hm" then return value == "grow" or value == "pin" end
+  if key == "hs" then return value == "on" or value == "off" end
+  if key == "hf" then return value:match("^%d%d?%d?$") and tonumber(value) >= 1 and tonumber(value) <= 100 end
   return false
 end
 
@@ -219,7 +225,7 @@ local function take_settings(tbl)
         number = tonumber(scope:sub(2))
         if scope:sub(1, 1) == "c" then
           targets, limit = spec.cols, #tbl.colspecs
-          valid = valid and key ~= "ht" and key ~= "hm"
+          valid = valid and key ~= "ht" and key ~= "hm" and key ~= "hs" and key ~= "hf"
         elseif scope:sub(1, 1) == "r" then targets, limit = spec.rows, rows end
         valid = valid and number and limit and number >= 1 and number <= limit
       end
@@ -261,6 +267,7 @@ local function restore_text(tag)
   local words = {}
   if tag.halign then words[#words + 1] = tag.halign end
   if tag.valign then words[#words + 1] = tag.valign end
+  if tag.shrink then words[#words + 1] = tag.shrink == "on" and "shrink" or "no-shrink" end
   if #words == 0 then return nil end
   return "&" .. table.concat(words, ",") .. "&"
 end
@@ -298,6 +305,16 @@ local function pinned_span(spec, r, span)
     if pinned_height(spec, number) then pinned = true end
   end
   return pinned and lengths
+end
+
+local function shrink_floor(spec, row, tag, span)
+  if not DEFAULTS.hf then return nil end
+  local on_row = spec and spec.rows[row] or {}
+  local on_table = spec and spec.table or {}
+  local enabled = (tag and tag.shrink) or on_row.hs or on_table.hs or DEFAULTS.hs
+  if enabled == "on" and pinned_span(spec, row, span) then
+    return on_row.hf or on_table.hf or DEFAULTS.hf
+  end
 end
 
 local function prepend_inline(cell, inline)
@@ -343,6 +360,8 @@ local function fix_cell(cell, column, ctx)
     return tag
   end
   local effective = tag or {colspan = 1, rowspan = 1}
+  local floor = shrink_floor(ctx.spec, ctx.row, tag, tag and tag.rowspan or cell.row_span)
+  if floor then ctx.shrink = true end
   local from_tiers = false
   if not effective.halign then
     local letter = tier(ctx.spec, "h", ctx.row, ctx.column)
@@ -360,9 +379,9 @@ local function fix_cell(cell, column, ctx)
     local text = restore_text(tag)
     local kept = pandoc.Inlines{}
     if text then
-      if BASE == "gfm" and tag.halign == "j" then
+      if BASE == "gfm" and (tag.halign == "j" or tag.shrink) then
         -- The flat GFM writer drops raw inlines and blocks.
-        ctx.keep_justify = true
+        ctx.keep_cell_tags = true
         kept:insert(pandoc.Str(text))
       else
         kept:insert(pandoc.RawInline(BASE, text))
@@ -378,7 +397,7 @@ local function fix_cell(cell, column, ctx)
     html_height = row_height(ctx.spec, ctx.row)
     html_clip = pinned_span(ctx.spec, ctx.row, tag and tag.rowspan or cell.row_span)
   end
-  if not tag and not from_tiers and not html_height and not html_clip then return nil end
+  if not tag and not from_tiers and not html_height and not html_clip and not floor then return nil end
   if rest then rest = line_breaks(rest) end
   local letter = effective.halign
   local style = {}
@@ -410,6 +429,9 @@ local function fix_cell(cell, column, ctx)
   end
   if effective.colspan > 1 then cell.col_span = effective.colspan end
   if effective.rowspan > 1 then cell.row_span = effective.rowspan end
+  if floor and (BASE == "typst" or ctx.tblr and SHRINK_TEX) then
+    cell.attributes["pdfmd-shrink"] = floor
+  end
   if html_clip then
     local limit = #html_clip == 1 and html_clip[1] or ("calc(" .. table.concat(html_clip, " + ") .. ")")
     cell.contents = {pandoc.Div(cell.contents, pandoc.Attr("", {}, {style = "max-height: " .. limit .. "; overflow: hidden;"}))}
@@ -596,7 +618,13 @@ local function to_tblr(tbl, spec)
               for i, limit in ipairs(limits) do limits[i] = (tblr_length(limit):gsub("^%{(.*)%}$", "%1")) end
               local height = #limits == 1 and limits[1] or ("\\dimexpr " .. table.concat(limits, "+") .. "\\relax")
               local align = cell.attributes.valign or "t"
-              text = "\\pdfmdPinnedCell{" .. height .. "}{" .. align .. "}{" .. text .. "}"
+              local floor = cell.attributes["pdfmd-shrink"]
+              if floor then
+                text = "\\pdfmdShrinkPinnedCell{" .. height .. "}{" .. align .. "}{" .. (horizontal or "l") ..
+                  "}{" .. floor .. "}{" .. text .. "}"
+              else
+                text = "\\pdfmdPinnedCell{" .. height .. "}{" .. align .. "}{" .. text .. "}"
+              end
             end
             parts[#parts + 1] = "{" .. text .. "}"
             for _ = 2, colspan do parts[#parts + 1] = "" end
@@ -719,14 +747,19 @@ end
 -- Use the same order as Pandoc. Before 3.1.13 the Typst writer expands each
 -- spanned position to a placeholder, whereas later writers emit one owner.
 local function typst_alignments(tbl)
-  local plans, occupied, needs_alignment = {}, {}, false
+  local plans, floors, occupied, needs_alignment, needs_shrink = {}, {}, {}, false, false
   local legacy = PANDOC_VERSION < {3, 1, 13}
   local function scan(rows)
     for _, row in ipairs(rows) do
-      local plan, column = {}, 1
+      local plan, shrink, column = {}, {}, 1
+      local function append(alignment, floor)
+        plan[#plan + 1] = alignment
+        shrink[#shrink + 1] = floor or "none"
+        if floor then needs_shrink = true end
+      end
       local function skip()
         while (occupied[column] or 0) >= #plans + 1 do
-          if legacy then plan[#plan + 1] = "none" end
+          if legacy then append("none") end
           column = column + 1
         end
       end
@@ -736,19 +769,21 @@ local function typst_alignments(tbl)
         local colspec = tbl.colspecs[column] or {}
         local justify = cell.attributes["pdfmd-justify"] == "true"
         local horizontal = not justify and (TYPST_H[cell.alignment] or TYPST_H[colspec[1]]) or "start"
-        plan[#plan + 1] = vertical and (horizontal .. " + " .. vertical) or (justify and horizontal or "none")
+        append(vertical and (horizontal .. " + " .. vertical) or (justify and horizontal or "none"),
+          cell.attributes["pdfmd-shrink"])
         if vertical or justify then needs_alignment = true end
         for offset = 0, cell.col_span - 1 do
           occupied[column + offset] = #plans + cell.row_span
-          if legacy and offset > 0 then plan[#plan + 1] = "none" end
+          if legacy and offset > 0 then append("none") end
         end
         column = column + cell.col_span
       end
       skip()
       if legacy then
-        while #plan < #tbl.colspecs do plan[#plan + 1] = "none" end
+        while #plan < #tbl.colspecs do append("none") end
       end
       plans[#plans + 1] = "(" .. table.concat(plan, ", ") .. (#plan == 1 and "," or "") .. ")"
+      floors[#floors + 1] = "(" .. table.concat(shrink, ", ") .. (#shrink == 1 and "," or "") .. ")"
     end
   end
   scan(tbl.head.rows)
@@ -757,8 +792,20 @@ local function typst_alignments(tbl)
     scan(body.body)
   end
   scan(tbl.foot.rows)
-  return plans, needs_alignment
+  return plans, needs_alignment, needs_shrink and floors
 end
+
+local TYPST_SHRINK = [[
+  let fit(height, floor, alignment, body) = layout(size => {
+    // Include descenders in the fit. A text line's normal bottom edge can be its baseline.
+    let content = { set text(top-edge: "ascender", bottom-edge: "descender"); body }
+    let natural = measure(content, width: size.width).height
+    if natural <= height or floor == 100 { return body }
+    let factor = calc.max(floor / 100, height / natural)
+    block(height: natural * factor, above: 0pt, below: 0pt,
+      scale(x: factor * 100%, y: factor * 100%, origin: top + alignment.x, reflow: false, content))
+  })
+]]
 
 local TYPST_ROW_LAYOUT_START = [[
   let ncols = columns.len()
@@ -804,6 +851,7 @@ local TYPST_PIN_CELL = [[
             height += if track == auto { minimums.at(row + offset) } else { track }
           }
           fields.insert("inset", (top: 0pt, bottom: 0pt))
+          @SHRINK@
           if alignment != none { body = std.align(alignment, body) }
           body = block(height: height, clip: true, body)
         }
@@ -848,7 +896,7 @@ local function typst_layout(tbl, width, columns, heights, pins)
       columns[index] = col[2] and col[2] > 0 and (col[2] .. "fr") or "*"
     end
   end
-  local plans, needs_alignment = typst_alignments(tbl)
+  local plans, needs_alignment, floors = typst_alignments(tbl)
   if not (columns or heights or needs_alignment) then return tbl end
   do
     local lengths = {}
@@ -873,11 +921,25 @@ local function typst_layout(tbl, width, columns, heights, pins)
       before[#before + 1] = '  let alignments = (' .. table.concat(plans, ", ") .. ',)'
       before[#before + 1] = '  let header-rows = ' .. #tbl.head.rows
       before[#before + 1] = '  let minimums = ' .. (minimums or 'none')
+      local cell_layout = TYPST_ALIGN_CELL
       if fixed then
         before[#before + 1] = '  let pins = ' .. fixed
         before[#before + 1] = '  fields.insert("rows", pins)'
+        local fitting = ""
+        if floors then
+          before[#before + 1] = '  let shrink = (' .. table.concat(floors, ", ") .. ',)'
+          before[#before + 1] = TYPST_SHRINK
+          fitting = [[          let floor = shrink.at(row).at(index)
+          if floor != none {
+            let horizontal = fields.at("align", default: auto)
+            if type(horizontal) != std.alignment { horizontal = start }
+            body = fit(height, floor, horizontal, body)
+          }
+]]
+        end
+        cell_layout = TYPST_PIN_CELL:gsub("          @SHRINK@\n", fitting)
       end
-      before[#before + 1] = TYPST_ROW_LAYOUT_START .. (fixed and TYPST_PIN_CELL or TYPST_ALIGN_CELL) .. TYPST_ROW_LAYOUT_END
+      before[#before + 1] = TYPST_ROW_LAYOUT_START .. cell_layout .. TYPST_ROW_LAYOUT_END
     end
     before[#before + 1] = '  fields.insert("columns", columns)'
     before[#before + 1] = '  [#table(..fields, ..cells) <pdfmd-table-layout>]'
@@ -894,7 +956,8 @@ end
 
 -- the Markdown writers keep the attribute line the user wrote: the carrier's words back in its spelling
 local function attribute_line(spec)
-  local names = {w = "width", ht = "height", hm = "height-mode", h = "align", v = "valign"}
+  local names = {w = "width", ht = "height", hm = "height-mode", hs = "height-shrink", hf = "height-shrink-min",
+    h = "align", v = "valign"}
   local items = {}
   for _, word in ipairs(spec.words) do
     local scope, key, value = word:match("^([cr]?%d*)(%a+)=(.+)$")
@@ -929,15 +992,20 @@ local function handle_table(tbl)
   end
   fix_rows(tbl.foot.rows, tbl.colspecs, ctx)
   if not KEEP[BASE] and has_spans(tbl) then promote_header(tbl) end
+  if ctx.shrink and not (BASE == "typst" or tblr and SHRINK_TEX) and not shrink_unavailable_noted then
+    shrink_unavailable_noted = true
+    io.stderr:write("[pdfmd-lua:cellalign.lua] NOTE  table-height-shrink-unavailable: pinned cell content cannot shrink in " ..
+      BASE .. ". The writer keeps its usual row-height behaviour.\n")
+  end
   if KEEP[BASE] and spec then
     local line = attribute_line(spec)
     if line then
       local has_mode = false
       for _, word in ipairs(spec.words) do
-        if word:match("hm=") then has_mode = true end
+        if word:match("hm=") or word:match("hs=") or word:match("hf=") then has_mode = true end
       end
       if BASE == "gfm" then
-        local keep_line = ctx.keep_justify or has_mode
+        local keep_line = ctx.keep_cell_tags or has_mode
         for _, word in ipairs(spec.words) do keep_line = keep_line or word:match("h=j$") end
         if keep_line then return {tbl, pandoc.Para{pandoc.Str(line)}} end
       elseif BASE == "markdown" and has_mode then
@@ -1013,6 +1081,11 @@ return {
       DEFAULTS.v = v and v:sub(1, 1):lower() or nil
       local mode = PANDOC_WRITER_OPTIONS.variables["pdfmd-table-height-mode"]
       DEFAULTS.hm = mode and tostring(mode)
+      local shrink = PANDOC_WRITER_OPTIONS.variables["pdfmd-table-height-shrink"]
+      local floor = PANDOC_WRITER_OPTIONS.variables["pdfmd-table-height-shrink-min"]
+      DEFAULTS.hs = shrink and tostring(shrink)
+      floor = floor and tostring(floor)
+      DEFAULTS.hf = floor and carrier_setting("hf", floor) and floor or nil
       return pandoc.Pandoc(doc.blocks:walk({Table = handle_table}), doc.meta)
     end,
   },

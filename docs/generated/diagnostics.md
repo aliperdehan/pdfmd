@@ -96,6 +96,8 @@ Literal IDs in diagnostic calls and the Lua warning bridge.
 | `table-height-mode-invalid` | [lib/pdfmd_tables/settings.py](../../lib/pdfmd_tables/settings.py) |
 | `table-height-overflow` | [lib/pdfmd_office/table_layout.py](../../lib/pdfmd_office/table_layout.py) |
 | `table-height-pin-unavailable` | [lib/pdfmd_log/__init__.py](../../lib/pdfmd_log/__init__.py), [lib/pdfmd_lua/cellalign.lua](../../lib/pdfmd_lua/cellalign.lua) |
+| `table-height-shrink-invalid` | [lib/pdfmd_tables/settings.py](../../lib/pdfmd_tables/settings.py) |
+| `table-height-shrink-unavailable` | [lib/pdfmd_log/__init__.py](../../lib/pdfmd_log/__init__.py), [lib/pdfmd_lua/cellalign.lua](../../lib/pdfmd_lua/cellalign.lua), [lib/pdfmd_tables/settings.py](../../lib/pdfmd_tables/settings.py) |
 | `table-measure-shape` | [lib/pdfmd_tables/settings.py](../../lib/pdfmd_tables/settings.py) |
 | `table-option-invalid` | [lib/pdfmd_tables/settings.py](../../lib/pdfmd_tables/settings.py) |
 | `table-options-scalar` | [lib/pdfmd_tables/settings.py](../../lib/pdfmd_tables/settings.py) |

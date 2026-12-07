@@ -3056,6 +3056,40 @@ cell modes are written back as row attributes on the attribute line.
 Pandoc Markdown exports keep these tables in pipe syntax so pdfmd can read
 the modes again. GFM can fall back to an HTML table for multi-line cells.
 
+### Shrink content in pinned cells
+
+`table-height-shrink: on` in `pdfmd-options` or `--setup` asks the writer to fit
+content inside the declared height of pinned cells. The default is `off`.
+For one table or row, add `height-shrink=on` or `row3.height-shrink=on` to its
+attribute line. An explicit `off` overrides an inherited `on`. The cell tags
+`&shrink&` and `&no-shrink&` override the row, table and document settings for
+that cell. They combine with other tags, as in `&j,pin,shrink&`. Growing rows and
+rows without a height never shrink. With `cell-align: off` the tags and the
+attribute line stay literal.
+
+`table-height-shrink-min` is a whole percentage from 1 to 100, with a default
+of 50. Enter it in `pdfmd-options` or `--setup`. Use `height-shrink-min=65` or
+`row3.height-shrink-min=65` for a table or row override. The percentage limits
+how far the writer can scale the cell's laid-out content. At the floor, the
+row stays pinned and any remaining excess is clipped. Content that already
+fits keeps its original size. A merged cell takes its shrink settings from
+its owner and uses the existing pin allowance across the rows it spans.
+Pandoc 3.1.3 flattens spans in Typst, so the emitted cell fits within one track.
+
+| Writer | Shrink support |
+| --- | --- |
+| LaTeX and Beamer with tabularray and trimclip | Measures the paragraph box at the column width and scales the box only when needed. |
+| Typst | Measures at the cell width and scales the laid-out content only when needed. |
+| HTML, HTML slides, EPUB and HTML-based PDF | Keeps the existing pinned box and clips as before. Static CSS has no vertical text-to-box shrink. |
+| Word | Keeps the exact row rule. Word's `w:fitText` targets width. |
+| ODT | Keeps the fixed row style. Height fitting for text tables is unverified. |
+| Markdown, other Pandoc writers and the native PDF tier | No height fitting. Markdown exports preserve the instructions where they can use pipe tables. |
+
+An active request in a writer without height fitting records one
+`table-height-shrink-unavailable` note. The writer keeps its existing behaviour
+for pinning. An invalid document shrink setting records
+`table-height-shrink-invalid` and uses the setting's default.
+
 ### Captions and labels
 
 Pandoc Markdown reads `: Caption` or `Table: Caption` next to a table. With

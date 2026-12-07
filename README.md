@@ -2609,6 +2609,8 @@ Table: Sized {#tbl:sized}
 | `col2.width=3cm`, `width=80%` | one column's width; the whole table's width |
 | `row3.height=1.5cm`, `height=1cm` | the height of one row or of every row. Row 1 is the header |
 | `row3.height-mode=pin`, `height-mode=pin` | use exact heights for one row or the whole table. The default `grow` uses heights as minima |
+| `row3.height-shrink=on`, `height-shrink=on` | let tall content in pinned cells shrink in LaTeX and Typst. The default is off |
+| `row3.height-shrink-min=65`, `height-shrink-min=65` | smallest scale as a whole percentage. The default is 50 |
 | `align=c`, `col2.align=r,m`, `row1.align=c` | the alignment of every cell, of a column's, of a row's: the words of a cell tag |
 | `valign=m`, `col1.valign=bottom` | the vertical alignment: top, middle or bottom |
 
@@ -2628,6 +2630,10 @@ cell, use `&pin&` or `&grow&`. The tag sets the mode for its row and overrides t
 row, table and document settings. A row without a height stays automatic.
 In pin mode, LaTeX (with tabularray and trimclip), HTML and Typst clip taller content.
 Word stores an exact row rule, and ODT leaves the display of overflow to its reader.
+Use `&shrink&` or `&no-shrink&` to override shrinking in one cell. LaTeX and
+Typst scale taller content as needed and clip any excess at the configured
+minimum. Content that fits stays at its original size. Other writers keep
+their usual row-height behaviour and report `table-height-shrink-unavailable`.
 Markdown writers keep the attribute line, including row modes set by cell tags.
 The native (no-Pandoc) renderer ignores the attribute line.
 
@@ -2636,6 +2642,8 @@ pdfmd-options:
   table-align: right          # left, centre, right, justify: every cell with nothing more specific (default: the column's own)
   table-valign: middle        # top, middle, bottom: setting it draws every table of a LaTeX build as a longtblr
   table-height-mode: grow     # grow (default) or pin: applies to rows with a declared height
+  table-height-shrink: off    # opt in to fitting taller content in pinned cells
+  table-height-shrink-min: 50 # smallest scale as a percentage of the original
 ```
 
 These are also `--setup` rows. With `cell-align: off`, the attribute line remains an ordinary paragraph and the cell tags stay as text.

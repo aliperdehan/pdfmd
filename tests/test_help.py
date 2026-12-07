@@ -250,6 +250,8 @@ class TieredHelp(unittest.TestCase):
         self.assertIn("&j&", text)
         self.assertIn("table-height-mode: grow (default) | pin", flat.replace("- ", "-"))
         self.assertIn("&pin&", text)
+        self.assertIn("table-height-shrink: off (default) | on", flat.replace("- ", "-"))
+        self.assertIn("table-height-shrink-min: 50 (percent)", flat.replace("- ", "-"))
 
     def test_every_topic_prints(self):
         for topic in [*pdfmd_help.TOPICS, "other"]:

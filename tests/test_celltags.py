@@ -774,6 +774,116 @@ class Sizes(unittest.TestCase):
                 self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
                 self.assertEqual("overflow: hidden" in html, pinned)
 
+    SHRINK = ("| Head<br>Two | &no-shrink& Other |\n"
+              "|---|---|\n"
+              "| &j& One<br>Two | &Shrink& Short |\n"
+              "| Unchanged<br>Two | Also unchanged<br>Two |\n"
+              "| &j,shrink& Joined<br>Two | << |\n"
+              "| &shrink& Grow<br>Two | Grows |\n\n"
+              '{height=19pt height-mode=pin height-shrink=on height-shrink-min=65 '
+              'row3.height-shrink=off row4.height-shrink=off row5.height-mode=grow widths="4cm 4cm"}\n')
+
+    @unittest.skipUnless(TRIMCLIP, "needs tabularray and trimclip")
+    def test_shrink_latex_cascade_with_headers_justification_and_spans(self):
+        done, tex = self.build(self.SHRINK, "latex", "table-height-shrink: off")
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.assertEqual(tex.count(r"\pdfmdShrinkPinnedCell{19pt}"), 4)
+        self.assertIn(r"\pdfmdShrinkPinnedCell{19pt}{t}{j}{65}", tex)
+        self.assertIn(r"\pdfmdPinnedCell{19pt}{t}{Other}", tex)
+        self.assertIn(r"\pdfmdPinnedCell{19pt}{t}{Unchanged", tex)
+        self.assertIn("cell{4}{1}={c=2}{halign=j}", tex)
+        self.assertNotIn(r"\pdfmdShrinkPinnedCell{19pt}{t}{l}{65}{Grow", tex)
+
+    def test_shrink_typst_in_a_part_and_an_unsized_row(self):
+        parts = self.root / "parts"
+        parts.mkdir()
+        part = parts / "part.md"
+        part.write_text(self.SHRINK + "\nTitle | Header\n--- | ---\n&shrink& Auto | Normal\n",
+                        encoding="utf-8")
+        done, typst = self.build("Main.\n", "typst", "parts: auto")
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.assertIn("measure(", typst)
+        self.assertIn("scale(", typst)
+        self.assertIn("let shrink = ((65, none), (65, 65), (none, none), (65,", typst)
+        self.assertNotIn("&shrink&", typst)
+        self.assertIn("[Auto]", typst)
+
+    def test_shrink_in_an_obsidian_note_embed(self):
+        (self.root / "inside.md").write_text(
+            "| A | B |\n|---|---|\n| One<br>Two | X |\n\n{height=19pt height-mode=pin}\n",
+            encoding="utf-8")
+        writers = ("typst", "html") + (("latex",) if TRIMCLIP else ())
+        for writer in writers:
+            with self.subTest(writer=writer):
+                done, output = self.build("![[inside]]\n", writer, "flavour: obsidian, table-height-shrink: on")
+                self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+                if writer == "typst":
+                    self.assertIn("let shrink = ((50, 50), (50, 50),)", output)
+                elif writer == "latex":
+                    self.assertIn(r"\pdfmdShrinkPinnedCell{19pt}", output)
+                else:
+                    self.assertIn("overflow: hidden", output)
+                    self.assertEqual((done.stdout + done.stderr).count("table-height-shrink-unavailable"), 1)
+
+    def test_unsupported_shrink_writers_keep_pin_output_and_note_once(self):
+        import json
+
+        body = ("| Head | Other |\n|---|---|\n| One<br>Two<br>Three | X |\n\n"
+                "{height=10pt height-mode=pin}\n")
+        for writer in ("html", "docx", "odt", "rst", "txt"):
+            with self.subTest(writer=writer):
+                options = "odt: {engine: pandoc}"
+                previous, unshrunk = self.build(body + "\n" + body, writer, options)
+                self.assertEqual(previous.returncode, 0, previous.stdout + previous.stderr)
+                done, output = self.build(body + "\n" + body, writer,
+                                          options + ", table-height-shrink: on",
+                                          "--json", "--mute", "table-height-shrink-unavailable")
+                self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+                self.assertEqual(output, unshrunk)
+                notes = json.loads(done.stdout)["notes"]
+                self.assertEqual(sum(n["id"] == "table-height-shrink-unavailable" for n in notes), 1)
+                self.assertNotIn("table-height-shrink-unavailable", done.stderr)
+
+    def test_shrink_inherits_configuration_and_validates_floors(self):
+        import json
+
+        config = self.root / "settings.yaml"
+        config.write_text("options: {table-height-shrink: on, table-height-shrink-min: 75}\n", encoding="utf-8")
+        body = ("| Name | Result |\n|---|---|\n| One<br>Two | X |\n\n"
+                "{height=18pt height-mode=pin row2.height-shrink=ON row2.height-shrink-min=60}\n")
+        for options, header_floor in (("", "75"), ("table-height-shrink: off", "none")):
+            with self.subTest(options=options):
+                done, typst = self.build(body, "typst", options, config=str(config))
+                self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+                self.assertIn(f"let shrink = (({header_floor}, {header_floor}), (60, 60),)", typst)
+        invalid = body.replace("row2.height-shrink-min=60", "row2.height-shrink-min=0")
+        done, typst = self.build(invalid, "typst", "table-height-shrink-min: 101", "--json", config=str(config))
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.assertIn("let shrink = ((50, 50), (50, 50),)", typst)
+        record = json.loads(done.stdout)
+        self.assertTrue(any(n["id"] == "table-height-shrink-invalid" for n in record["notes"]))
+        self.assertTrue(any(w["id"] == "cell-tags" for w in record["warnings"]))
+
+    def test_shrink_markdown_preserves_the_cell_and_attribute_overrides(self):
+        for writer in ("markdown", "commonmark_x", "gfm"):
+            with self.subTest(writer=writer):
+                done, output = self.build(self.SHRINK.replace("<br>", " "), writer)
+                self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+                self.assertIn("&no-shrink&", output)
+                self.assertIn("&j,shrink&", output)
+                self.assertIn("row4.height-shrink=off", output)
+                self.assertIn("height-shrink-min=65", output)
+                self.assertIn("table-height-shrink-unavailable", done.stdout + done.stderr)
+
+    def test_shrink_does_nothing_when_a_row_can_grow_or_cell_tags_are_off(self):
+        body = "| A | B |\n|---|---|\n| One<br>Two | X |\n\n{height=10pt}\n"
+        for options in ("table-height-shrink: on", "table-height-shrink: on, cell-align: off"):
+            with self.subTest(options=options):
+                done, html = self.build(body, "html", options, "--json")
+                self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+                self.assertNotIn("overflow: hidden", html)
+                self.assertNotIn("table-height-shrink-unavailable", done.stdout)
+
     def test_pin_after_repair_in_a_quoted_list(self):
         body = ("> - | A | B |\n>   |—|—|\n>   | &Pin& Top | Value |\n"
                 ">   | Next | Value |\n>\n>   {row2.height=1cm}\n")

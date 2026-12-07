@@ -436,6 +436,17 @@ class PdfmdWithoutPandocTests(unittest.TestCase):
         return subprocess.run([sys.executable, str(ROOT / "pdfmd.py"), *arguments], cwd=cwd,
                               env=environment, capture_output=True, text=True)
 
+    def test_native_notes_pinned_shrink_once_and_still_builds(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            body = ("| A | B |\n|---|---|\n| &shrink& One<br>Two<br>Three | X |\n\n"
+                    "{height=10pt height-mode=pin}\n")
+            (root / "doc.md").write_text(body + "\n" + body, encoding="utf-8")
+            result = self.run_pdfmd("doc.md", "-e", "inkmd", cwd=root)
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+            self.assertEqual(result.stderr.count("table-height-shrink-unavailable"), 1)
+            self.assertTrue((root / "doc.pdf").is_file())
+
     @unittest.skipIf(pypdf is None, "needs pypdf")
     def test_universal_markup_without_pandoc(self):
         with tempfile.TemporaryDirectory() as directory:

@@ -695,6 +695,39 @@ def table_height_mode(document: Path, metadata_files: list[Path], *, report: boo
     return "grow"
 
 
+def table_shrink_options(document: Path, metadata_files: list[Path], *, report: bool = False) -> tuple[bool, int]:
+    from .celltags import SHRINK_MIN_DEFAULT, shrink_floor
+
+    flags = core.first_pdfmd_option(document, metadata_files, "table-height-shrink")
+    minimum = core.first_pdfmd_option(document, metadata_files, "table-height-shrink-min")
+    shrink, floor = core.option_flag(flags), shrink_floor(minimum)
+    if report:
+        if flags is not None and shrink is None:
+            emit("note", "table-height-shrink-invalid",
+                 f"NOTE  table-height-shrink-invalid: table-height-shrink {flags!r} is not on or off. Using off.")
+        if minimum is not None and floor is None:
+            emit("note", "table-height-shrink-invalid", f"NOTE  table-height-shrink-invalid: table-height-shrink-min "
+                 f"{minimum!r} is not a whole percentage from 1 to 100. Using {SHRINK_MIN_DEFAULT}.")
+    return bool(shrink), floor or SHRINK_MIN_DEFAULT
+
+
+def note_native_shrink(text: str, document: Path, metadata_files: list[Path]) -> None:
+    """The native renderer leaves the source alone, including its table layout instructions."""
+    if "|" not in text or not cell_align_on(document, metadata_files):
+        return
+    shrink, _ = table_shrink_options(document, metadata_files, report=True)
+    if not shrink and "shrink" not in text.casefold():
+        return
+    from .celltags import normalise
+
+    mode = table_height_mode(document, metadata_files)
+    result = normalise(text, cell_tag_kinds(document, metadata_files), reader="gfm",
+                       shrink_defaults=(mode, shrink))
+    if result.pinned_shrink:
+        emit("note", "table-height-shrink-unavailable", "NOTE  table-height-shrink-unavailable: "
+             "the native renderer cannot apply pinned row heights or shrink their contents.", file=sys.stderr)
+
+
 def cell_tags_text(text: str, md_path: Path, metadata_files: list[Path], label: str, *, reader: str | None = None) -> str:
     """``text`` with the cell tags of its pipe tables written as canonical tags (a WARN for each thing that could not be done)."""
     if "|" not in text or not cell_align_on(md_path, list(metadata_files)):
@@ -729,17 +762,17 @@ def tabularray_available() -> bool:
 
 def cell_tag_counts(sources: Path | list[Path], metadata_files: list[Path], *,
                     reader: str | None = None, document: Path | None = None,
-                    prepared: bool = False) -> tuple[int, int, bool, bool]:
-    """Count tagged cells and tabularray features, and detect pasted box carriers and pinning."""
+                    prepared: bool = False) -> tuple[int, int, bool, bool, bool]:
+    """Count tagged cells and tabularray features, and detect pasted box carriers, pinning and shrink requests."""
     files = sources if isinstance(sources, list) else [sources]
     if not files:
-        return 0, 0, False, False
+        return 0, 0, False, False, False
     try:
         from pdfmd_tables.ascii import repair_ascii_tables
-        from pdfmd_tables.celltags import BOX_CARRIER, PREPARED_CARRIER, normalise
+        from pdfmd_tables.celltags import BOX_CARRIER, PREPARED_CARRIER, SHRINK_CARRIER, normalise
         from pdfmd_tables.prepass import table_colons, table_repair, table_source
     except ImportError:
-        return 0, 0, False, False
+        return 0, 0, False, False, False
     document = document or files[0]
     tags_on = cell_align_on(document, metadata_files)
     kinds = cell_tag_kinds(document, metadata_files) if tags_on else ()
@@ -747,7 +780,7 @@ def cell_tag_counts(sources: Path | list[Path], metadata_files: list[Path], *,
     colons = table_colons(document, metadata_files) if tags_on else None
     ascii_mode = table_ascii_mode(document, metadata_files)
     tagged = vertical = 0
-    carrier = pinned = False
+    carrier = pinned = shrink = False
     for file in files:
         original = core.read_text_best_effort(file)
         carrier = carrier or BOX_CARRIER.search(original) is not None
@@ -757,6 +790,7 @@ def cell_tag_counts(sources: Path | list[Path], metadata_files: list[Path], *,
             # The rewrite already handled these tags. The Lua table walk
             # decides whether the writer's reader placed them in cells.
             tagged += 1
+            shrink = shrink or SHRINK_CARRIER.search(text) is not None
         if has_tags:
             text = table_source(text, "", colons=colons, reader=reader, repair=mode, report=False)
         if ascii_mode == "repair":
@@ -767,14 +801,32 @@ def cell_tag_counts(sources: Path | list[Path], metadata_files: list[Path], *,
             tagged += result.cells
             vertical += result.tblr
             pinned = pinned or result.pin
-    return tagged, vertical, carrier, pinned
+            shrink = shrink or result.shrink
+    return tagged, vertical, carrier, pinned, shrink
 
 
 TABLAY_NOTED: set[str] = set()
 
 
+def _prepared_shrink(sources: tuple[Path, ...], shrink: bool, pin: bool) -> tuple[bool, bool]:
+    """Find shrink carriers introduced by assembled text, for example an Obsidian embed."""
+    from .celltags import HEIGHT_CARRIER, PIN_CARRIER, SHRINK_CARRIER
+
+    found = False
+    for path in sources:
+        text = core.EMBED_BLOCK_RE.sub("", core.read_text_best_effort(path))
+        height = HEIGHT_CARRIER.search(text)
+        local = SHRINK_CARRIER.search(text)
+        if local or shrink and height:
+            found = True
+            if height and (pin or PIN_CARRIER.search(text)):
+                return True, True
+    return found, False
+
+
 def cellalign_args(sources: Path | list[Path], metadata_files: list[Path], *, reader: str | None = None,
-                   document: Path | None = None, prepared: bool = False) -> list[str]:
+                   document: Path | None = None, prepared: bool = False,
+                   prepared_sources: tuple[Path, ...] = ()) -> list[str]:
     """Load the filter for cell tags, defaults and imported box spans. With `cell-align` off, it
     still handles imported spans and reports pasted internal carriers, leaving public tags literal. Vertical
     alignment is drawn in LaTeX with tabularray; without it the filter is told (`-M pdfmd-tblr=off`) and says so once."""
@@ -782,11 +834,19 @@ def cellalign_args(sources: Path | list[Path], metadata_files: list[Path], *, re
 
     files = sources if isinstance(sources, list) else [sources]
     document = document or (files[0] if files else None)
-    tagged, vertical, carrier, _ = cell_tag_counts(files, metadata_files, reader=reader, document=document,
-                                                prepared=prepared)
+    tagged, vertical, carrier, _, local_shrink = cell_tag_counts(files, metadata_files, reader=reader, document=document,
+                                                               prepared=prepared)
     tags_on = document is not None and cell_align_on(document, metadata_files)
     defaults = table_defaults(document, metadata_files) if tags_on else {}
     pinned_default = tags_on and table_height_mode(document, metadata_files, report=True) == "pin"
+    shrink, floor = table_shrink_options(document, metadata_files, report=True) if tags_on else (False, None)
+    if tags_on and prepared_sources:
+        prepared_shrink, prepared_pin = _prepared_shrink(prepared_sources, shrink, pinned_default)
+        if prepared_shrink:
+            local_shrink = True
+            tagged += 1
+        if prepared_pin:
+            vertical += 1
     token = box_span_token()
     if not (tagged or defaults or pinned_default or token or carrier):
         return []
@@ -805,6 +865,10 @@ def cellalign_args(sources: Path | list[Path], metadata_files: list[Path], *, re
         arguments = ["-V", "pdfmd-box-span-token=" + token] + arguments
     if pinned_default:
         arguments = ["-V", "pdfmd-table-height-mode=pin"] + arguments
+    if shrink or local_shrink:
+        arguments = ["-V", f"pdfmd-table-height-shrink-min={floor}"] + arguments
+    if shrink:
+        arguments = ["-V", "pdfmd-table-height-shrink=on"] + arguments
     for key, option in (("h", "pdfmd-table-align"), ("v", "pdfmd-table-valign")):
         if key in defaults:
             arguments = ["-M", f"{option}={defaults[key]}"] + arguments
@@ -819,17 +883,13 @@ def cellalign_args(sources: Path | list[Path], metadata_files: list[Path], *, re
     return arguments
 
 
-_TBLR_PIN_HEADER = r"""\usepackage{trimclip}
-\newsavebox{\pdfmdPinnedBox}
-\newdimen\pdfmdPinnedCut
-\newdimen\pdfmdPinnedShift
-\newcommand{\pdfmdPinnedCell}[3]{%
-  \ifinner
+_TBLR_PIN_BOX = r"""  \ifinner
     \shortstack[l]{#3}% tabularray's natural-width measuring pass
   \else
     \begingroup
       \setbox\pdfmdPinnedBox=\vbox{\noindent#3\par}%
-      \pdfmdPinnedCut=\dimexpr\ht\pdfmdPinnedBox+\dp\pdfmdPinnedBox-#1\relax
+"""
+_TBLR_PIN_OUTPUT = r"""      \pdfmdPinnedCut=\dimexpr\ht\pdfmdPinnedBox+\dp\pdfmdPinnedBox-#1\relax
       \pdfmdPinnedShift=0pt
       \ifdim\pdfmdPinnedCut>0pt
         \edef\pdfmdPinnedClip{\noexpand\clipbox{0pt \the\pdfmdPinnedCut\space 0pt 0pt}}%
@@ -843,16 +903,43 @@ _TBLR_PIN_HEADER = r"""\usepackage{trimclip}
   \fi
 }
 """
+_TBLR_PIN_HEADER = r"""\usepackage{trimclip}
+\newsavebox{\pdfmdPinnedBox}
+\newdimen\pdfmdPinnedCut
+\newdimen\pdfmdPinnedShift
+\newcommand{\pdfmdPinnedCell}[3]{%
+""" + _TBLR_PIN_BOX + _TBLR_PIN_OUTPUT
+
+_TBLR_SHRINK_HEADER = (r"""\newcommand{\pdfmdShrinkPinnedCell}[5]{%
+""" + _TBLR_PIN_BOX.replace("#3", "#5") + r"""%
+      \pdfmdPinnedCut=\dimexpr\ht\pdfmdPinnedBox+\dp\pdfmdPinnedBox\relax
+      \ifdim\pdfmdPinnedCut>\dimexpr#1\relax
+        \edef\pdfmdFitScale{\fpeval{max(#4/100,\number\dimexpr#1\relax/\number\pdfmdPinnedCut)}}%
+        \setbox\pdfmdPinnedBox=\hbox to\hsize{%
+          \if r#3\hss\fi\if c#3\hss\fi
+          \scalebox{\pdfmdFitScale}{\usebox{\pdfmdPinnedBox}}%
+          \if r#3\else\hss\fi}%
+      \fi
+""" + _TBLR_PIN_OUTPUT)
 
 
-def tblr_header_args(sources: Path | list[Path], metadata_files: list[Path], *, reader: str | None = None) -> list[str]:
+def tblr_header_args(sources: Path | list[Path], metadata_files: list[Path], *, reader: str | None = None,
+                     prepared_sources: tuple[Path, ...] = ()) -> list[str]:
     """`--include-in-header` with tabularray for a LaTeX build of a document with a vertical alignment in a cell, or [] (a filter's
     `header-includes` is dropped by every header file of pdfmd's, so the package goes in a file of its own)."""
     files = sources if isinstance(sources, list) else [sources]
-    _, vertical, _, pinned = cell_tag_counts(files, metadata_files, reader=reader)
+    _, vertical, _, pinned, shrink = cell_tag_counts(files, metadata_files, reader=reader)
     if files and cell_align_on(files[0], metadata_files):
         defaults = table_defaults(files[0], metadata_files)
-        pinned = pinned or table_height_mode(files[0], metadata_files) == "pin"
+        pin_default = table_height_mode(files[0], metadata_files) == "pin"
+        shrink_default, _ = table_shrink_options(files[0], metadata_files)
+        pinned = pinned or pin_default
+        shrink = shrink or shrink_default
+        if prepared_sources:
+            _, prepared_pin = _prepared_shrink(prepared_sources, shrink_default, pin_default)
+            if prepared_pin:
+                vertical += 1
+                pinned = shrink = True
         if "v" in defaults or defaults.get("h") == "j":
             vertical += 1
     if not vertical or not core.tabularray_available():
@@ -864,6 +951,8 @@ def tblr_header_args(sources: Path | list[Path], metadata_files: list[Path], *, 
     pin_available = pinned and _table_tex_package("trimclip.sty")
     if pin_available:
         text += _TBLR_PIN_HEADER
+        if shrink:
+            text += _TBLR_SHRINK_HEADER
     header = core.tex_export_cache() / "tex" / f"packages-tblr-{hashlib.sha1(text.encode('utf-8')).hexdigest()[:16]}.tex"
     try:
         if not header.is_file():
@@ -874,6 +963,8 @@ def tblr_header_args(sources: Path | list[Path], metadata_files: list[Path], *, 
     arguments = ["--include-in-header", str(header)]
     if pin_available:
         arguments += ["-V", "pdfmd-table-pin-tex=true"]
+        if shrink:
+            arguments += ["-V", "pdfmd-table-shrink-tex=true"]
     return arguments
 
 

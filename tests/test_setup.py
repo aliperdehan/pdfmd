@@ -834,6 +834,12 @@ class Registry(unittest.TestCase):
         self.assertEqual(mode.default, "grow")
         self.assertEqual([value for value, _ in mode.choices], ["grow", "pin"])
         self.assertIn("&pin&", mode.help)
+        shrink = by_key["options.table-height-shrink"]
+        self.assertEqual(shrink.default, "off")
+        self.assertEqual([value for value, _ in shrink.choices], ["on", "off"])
+        self.assertIn("&no-shrink&", shrink.help)
+        floor = by_key["options.table-height-shrink-min"]
+        self.assertEqual(floor.unset, "50% of the original size")
 
     def test_every_setting_has_a_key_a_kind_and_choices(self):
         for setting in SETTINGS:

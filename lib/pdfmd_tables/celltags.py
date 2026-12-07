@@ -61,6 +61,8 @@ DEFAULT_KINDS = ("angle", "amp")
 TAG = "pc"
 BOX_CARRIER = re.compile(r"<pc\s[^>]*\bbox(?:=[^\s>]+)?\s*>")
 PIN_CARRIER = re.compile(r"<pt [^>]*\b(?:r\d+)?hm=pin(?=\s|>)")
+HEIGHT_CARRIER = re.compile(r"<pt [^>]*\b(?:r\d+)?ht=[^\s>]+")
+SHRINK_CARRIER = re.compile(r"<pc [^>]*\bs1(?=\s|>)|<pt [^>]*\b(?:r\d+)?hs=on(?=\s|>)")
 PREPARED_CARRIER = re.compile(r"<p[ct](?:[ \t]|>)")
 _BOX_TOKEN = ContextVar("box_span_token", default=None)
 
@@ -86,6 +88,8 @@ def box_span_token(*, create=False):
 
 _ARROWS = {"<<": "left", ">>": "right", "^^": "up", "vv": "down"}
 HEIGHT_MODES = ("grow", "pin")
+SHRINK_TAGS = {"shrink": "on", "no-shrink": "off"}
+SHRINK_MIN_DEFAULT = 50
 _STEP = {"left": (0, -1), "right": (0, 1), "up": (-1, 0), "down": (1, 0)}
 _WORDS = {
     "left": ("h", "l"), "right": ("h", "r"), "justify": ("h", "j"), "center": ("c", ""), "centre": ("c", ""),
@@ -115,10 +119,11 @@ class Spec:
     v: str = ""
     problems: list[str] = field(default_factory=list)
     height_mode: str = ""
+    height_shrink: str = ""
 
     @property
     def empty(self) -> bool:
-        return not (self.merge or self.h or self.v or self.height_mode)
+        return not (self.merge or self.h or self.v or self.height_mode or self.height_shrink)
 
 
 def parse_tokens(content: str, arrows: bool) -> Spec | None:
@@ -134,6 +139,8 @@ def parse_tokens(content: str, arrows: bool) -> Spec | None:
         word = re.sub(r"[-_.]", "", low)
         if low in HEIGHT_MODES:
             letters.append(("height_mode", low))
+        elif low in SHRINK_TAGS:
+            letters.append(("height_shrink", SHRINK_TAGS[low]))
         elif word in _WORDS:
             letters.append(_WORDS[word])
         elif (_CHUNK_ARROWS if arrows else _CHUNK_LETTERS).fullmatch(low):
@@ -150,7 +157,8 @@ def parse_tokens(content: str, arrows: bool) -> Spec | None:
         else:
             current = getattr(spec, axis)
             if current and current != value:
-                choice = {"h": "horizontal alignments", "v": "vertical alignments", "height_mode": "height modes"}[axis]
+                choice = {"h": "horizontal alignments", "v": "vertical alignments",
+                          "height_mode": "height modes", "height_shrink": "shrink settings"}[axis]
                 spec.problems.append(f"two {choice} in one tag ({current}, {value}); the last one wins")
             setattr(spec, axis, value)
     if centres:
@@ -261,6 +269,10 @@ def _combine(specs: list[Spec]) -> Spec:
             if total.height_mode and total.height_mode != spec.height_mode:
                 total.problems.append(f"two height modes in one cell ({total.height_mode}, {spec.height_mode}); the last wins")
             total.height_mode = spec.height_mode
+        if spec.height_shrink:
+            if total.height_shrink and total.height_shrink != spec.height_shrink:
+                total.problems.append("two shrink settings in one cell; the last wins")
+            total.height_shrink = spec.height_shrink
         total.problems.extend(spec.problems)
     return total
 
@@ -293,6 +305,8 @@ class Result:
     cells: int = 0                   # cells with a tag
     tblr: int = 0                    # cells and tables needing tabularray
     pin: bool = False
+    shrink: bool = False
+    pinned_shrink: bool = False
 
 
 def _split_row(line: str) -> tuple[str, list[str], str]:
@@ -344,6 +358,8 @@ def _canon(spec: Spec | None, colspan: int = 1, rowspan: int = 1, covered: str =
         words.append(f"h{spec.h}")
     if spec is not None and spec.v:
         words.append(f"v{spec.v}")
+    if spec is not None and spec.height_shrink:
+        words.append("s1" if spec.height_shrink == "on" else "s0")
     return f"<{TAG}{' ' if words else ''}{' '.join(words)}{suffix}>"
 
 
@@ -360,7 +376,8 @@ _PERCENT = re.compile(r"(\d+(?:\.\d+)?)%")
 _POINTS = {"cm": 72.27 / 2.54, "mm": 72.27 / 25.4, "in": 72.27, "pt": 1, "em": 1, "ex": 1}
 _ATTR_ITEM = re.compile(r"""([A-Za-z][A-Za-z0-9.\-_]*)\s*=\s*("[^"]*"|'[^']*'|[^\s"']+)""")
 _ATTR_LINE = re.compile(r"^\s{0,3}\{(.*)\}\s*$")
-_ATTR_NAMES = {"width": "w", "widths": "ws", "height": "ht", "height-mode": "hm", "align": "h", "valign": "v"}
+_ATTR_NAMES = {"width": "w", "widths": "ws", "height": "ht", "height-mode": "hm", "align": "h", "valign": "v",
+               "height-shrink": "hs", "height-shrink-min": "hf"}
 _ATTR_CARRIER = "pt"
 # Pandoc reads a pipe table whose longest source line is over its column limit (`--columns`, 72 unless told otherwise) as a table of fixed
 # widths from the dashes of the separator row. The tags make lines longer, so a table that was under the limit must not cross it
@@ -388,6 +405,14 @@ def _word(value: str, kind: str, notes: list[str]) -> str | None:
     return None
 
 
+def shrink_floor(value) -> int | None:
+    """A whole percentage of the original size, with 100 keeping the original size."""
+    digits = str(value).strip().lstrip("0")
+    if re.fullmatch(r"[0-9]{1,3}", digits) and 1 <= int(digits) <= 100:
+        return int(digits)
+    return None
+
+
 def parse_attribute_line(content: str, columns: int) -> tuple[list[str], list[str]]:
     """The words of a table's attribute line (`<pt ...>` carrier words like `c2w=3cm`) and the problems found."""
     words: list[str] = []
@@ -408,7 +433,8 @@ def parse_attribute_line(content: str, columns: int) -> tuple[list[str], list[st
                 continue
             scope = scope[0] + digits if digits else scope
         if key not in _ATTR_NAMES:
-            notes.append(f"`{match.group(1)}` is not a table setting (width, widths, height, height-mode, align, valign)")
+            notes.append(f"`{match.group(1)}` is not a table setting (width, widths, height, height-mode, height-shrink, "
+                         "height-shrink-min, align, valign)")
             continue
         name = _ATTR_NAMES[key]
         if name == "ws":
@@ -433,9 +459,20 @@ def parse_attribute_line(content: str, columns: int) -> tuple[list[str], list[st
                 notes.append(f"`{value}` is not a height mode (grow or pin)")
             else:
                 words.append(f"{scope}hm={mode}")
+        elif name in ("hs", "hf"):
+            setting = value.strip().casefold()
+            if scope.startswith("c"):
+                notes.append(f"`{key}` belongs to a row or the table.")
+            elif name == "hs" and setting in ("on", "off"):
+                words.append(f"{scope}hs={setting}")
+            elif name == "hf" and (floor := shrink_floor(setting)) is not None:
+                words.append(f"{scope}hf={floor}")
+            else:
+                allowed = "on or off" if name == "hs" else "a whole percentage from 1 to 100"
+                notes.append(f"`{value}` is not a valid {key} value ({allowed})")
         elif name in ("h", "v"):
             spec = parse_tokens(value, False)
-            if spec is None or spec.merge or spec.height_mode:
+            if spec is None or spec.merge or spec.height_mode or spec.height_shrink:
                 vertical = {"top": "t", "middle": "m", "bottom": "b"}.get(value.casefold())
                 if key == "valign" and vertical:
                     words.append(f"{scope}v={vertical}")
@@ -546,7 +583,7 @@ def _process_table(rows: list[tuple[int, str]], kinds: tuple[str, ...], notes: l
                                             "the merged cell on a new line, nothing is dropped"))
         h = next((grid[r][c].spec.h for r, c in members if grid[r][c].spec and grid[r][c].spec.h), "")
         v = next((grid[r][c].spec.v for r, c in members if grid[r][c].spec and grid[r][c].spec.v), "")
-        spec = Spec(h=h, v=v)
+        spec = Spec(h=h, v=v, height_shrink=owner.spec.height_shrink if owner.spec else "")
         owner.new = _canon(spec, right - left + 1, bottom - top + 1) + (" " + merged if merged else "")
         owner.spec = None
         for r, c in members:
@@ -557,8 +594,11 @@ def _process_table(rows: list[tuple[int, str]], kinds: tuple[str, ...], notes: l
     for row in grid:
         for cell in row:
             if cell.new is None and cell.spec is not None:
-                cell.new = (_canon(cell.spec) + (" " + cell.text if cell.text else "")) if (cell.spec.h or cell.spec.v) \
-                    else cell.text
+                spec = cell.spec
+                if spec.h or spec.v or spec.height_shrink:
+                    cell.new = _canon(spec) + (" " + cell.text if cell.text else "")
+                else:
+                    cell.new = cell.text
     if attributes:
         first = grid[0][0]
         carrier = f"<{_ATTR_CARRIER} {' '.join(attributes)}>"
@@ -610,7 +650,36 @@ def rows_label(rows: list[tuple[int, str]], top: int, bottom: int) -> str:
     return f"{top + 1}-{bottom + 1}" if top != bottom else str(top + 1)
 
 
-def normalise(text: str, kinds: tuple[str, ...] = DEFAULT_KINDS, *, reader: str | None = None) -> Result:
+def _has_pinned_shrink(rows: list[tuple[int, str]], changes: dict[int, str], mode: str, shrink: bool) -> bool:
+    """Recognise an effective request in the carriers for a route that never runs the Lua filter."""
+    first = changes.get(rows[0][0], "")
+    carrier = re.search(r"<pt ([^>]+)>", first)
+    if not carrier:
+        return False
+    attributes = dict(word.split("=", 1) for word in carrier[1].split() if "=" in word)
+    pinned = [
+        bool(attributes.get(f"r{row}ht", attributes.get("ht")))
+        and attributes.get(f"r{row}hm", attributes.get("hm", mode)) == "pin"
+        for row in range(1, len(rows) + 1)
+    ]
+    if not any(pinned):
+        return False
+    for index, (number, line) in enumerate(rows):
+        default = attributes.get(f"r{index + 1}hs", attributes.get("hs", "on" if shrink else "off"))
+        for cell in _split_row(changes.get(number, line))[1]:
+            tag = re.match(r"\s*(?:<pt [^>]+>\s*)?<pc ([^>]+)>", cell)
+            words = tag[1].split() if tag else ()
+            if "xl" in words or "xu" in words or "s0" in words or ("s1" not in words and default == "off"):
+                continue
+            span = next((int(word[1:]) for word in words if word.startswith("r") and len(word) <= len(str(len(rows))) + 1
+                         and word[1:].isascii() and word[1:].isdecimal()), 1)
+            if any(pinned[index:index + span]):
+                return True
+    return False
+
+
+def normalise(text: str, kinds: tuple[str, ...] = DEFAULT_KINDS, *, reader: str | None = None,
+              shrink_defaults: tuple[str, bool] | None = None) -> Result:
     """Rewrite cell tags to their canonical form, with notes for what could not be done."""
     result = Result(text)
     if "|" not in text:
@@ -647,6 +716,9 @@ def normalise(text: str, kinds: tuple[str, ...] = DEFAULT_KINDS, *, reader: str 
                 result.tblr += sum(len(re.findall(rf"<{TAG} [^>]*\b(?:v[tmb]|hj)\b", piece)) + len(re.findall(r"<pt [^>]*>", piece))
                                    for piece in table_changes.values())
                 result.pin = result.pin or any(PIN_CARRIER.search(piece) for piece in table_changes.values())
+                result.shrink = result.shrink or any(SHRINK_CARRIER.search(piece) for piece in table_changes.values())
+                if shrink_defaults and not result.pinned_shrink:
+                    result.pinned_shrink = _has_pinned_shrink(rows, table_changes, *shrink_defaults)
                 for number, row in table_changes.items():
                     ending = "\r" if lines[number].endswith("\r") else ""
                     changed[offset + number] = prefixes[number] + row + ending

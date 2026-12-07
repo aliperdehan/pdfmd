@@ -706,11 +706,13 @@ def _convert_one_core(md_path: Path, out_dir: Path | None, presentation: bool, f
                     else:
                         cmd += writer_width_filter_args(width_filter, target_format, md_path, effective_from,
                                                         metadata_files=metadata_files)
-                cmd += core.cellalign_args([md_path, *parts_inputs], metadata_files, reader=effective_from)
+                cmd += core.cellalign_args([md_path, *parts_inputs], metadata_files, reader=effective_from,
+                                           prepared_sources=(source, *part_files))
                 if target_format in core.OFFICE_REFERENCE_EXTENSIONS:
                     cmd += core.image_filter_args(no_auto, [md_path, *parts_inputs], metadata_files, format="png")
                 if is_tex_target:
-                    cmd += core.tblr_header_args([md_path, *parts_inputs], metadata_files, reader=effective_from)
+                    cmd += core.tblr_header_args([md_path, *parts_inputs], metadata_files, reader=effective_from,
+                                                 prepared_sources=(source, *part_files))
                     cmd += core.code_filter_args(no_auto, [md_path, *parts_inputs], metadata_files) + core.image_filter_args(no_auto, [md_path, *parts_inputs], metadata_files)
                     cmd += page_numbers.arguments(target_format, md_path, metadata_files)
                     core.hoist_code_header(cmd)
@@ -1040,9 +1042,11 @@ def _convert_one_core(md_path: Path, out_dir: Path | None, presentation: bool, f
                             measure = engine == "typst" and requested([md_path, *parts_inputs], metadata_files)
                             cmd += writer_width_filter_args(width_filter, engine, md_path, effective_from, measure=measure,
                                                             command=cmd, cwd=pandoc_cwd, metadata_files=metadata_files)
-                    cmd += core.cellalign_args([md_path, *parts_inputs], metadata_files, reader=effective_from)
+                    cmd += core.cellalign_args([md_path, *parts_inputs], metadata_files, reader=effective_from,
+                                               prepared_sources=(source, *part_files))
                     if engine in core.LATEX_ENGINES:
-                        cmd += core.tblr_header_args([md_path, *parts_inputs], metadata_files, reader=effective_from)
+                        cmd += core.tblr_header_args([md_path, *parts_inputs], metadata_files, reader=effective_from,
+                                                     prepared_sources=(source, *part_files))
                         cmd += core.code_filter_args(no_auto, [md_path, *parts_inputs], metadata_files) + core.image_filter_args(no_auto, [md_path, *parts_inputs], metadata_files)
                         cmd += page_numbers.arguments(engine, md_path, metadata_files)
                         core.hoist_code_header(cmd)
