@@ -832,7 +832,9 @@ beside the PNG, baseline, width). A house style's macros are declared in `office
 with `ignore = {...}`, `commands = {name = function(args)...}` or `pandoc = function(doc)`.
 The profile's `helpers.preamble()` reads the selected kit's generated header first, followed by
 settled preamble text. The selected mode wins a conflict with a discovered declaration. Compatible
-extra options join the kit's single package declaration. The settlement pass inspects each file
+extra options join the kit's single package declaration. A rewritten declaration also appears
+as a comment after the settled text so a profile can still find its original spelling. The
+settlement pass inspects each file
 within `header-max-kib`. An oversized file is copied in chunks to preserve its original profile
 text, and the kit header uses the files the pass could inspect. When a clash prevents settlement,
 the profile still receives the original discovered text. Each cause emits its own

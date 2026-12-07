@@ -319,6 +319,7 @@ def _topic(parser: argparse.ArgumentParser, topic: str) -> str:
             text += ("\noptions.office-profile-fallback (user config): off by default. Set it to true to use your own "
                      "options.office.profile when a named project profile is refused. The agent profile ignores it.\n"
                      "The Office profile reads the selected kit's generated LaTeX preamble before discovered preamble files. "
+                     "Comments retain the original spelling of merged package declarations. "
                      "Settlement notes name the remedy for a clash, size cap, mode conflict or invalid UTF-8. "
                      "--no-auto preamble skips those files and keeps the kit's header.\n")
         if topic == "cache":

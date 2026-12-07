@@ -403,6 +403,11 @@ def _office_preamble(document, metadata, preambles, kits):
     else:
         parts = [header, *(original if before is None else after
                            for original, before, after in zip(parts, settlement, texts))]
+        # Keep literal matches possible while leaving the merged declaration first.
+        generated = set(header.splitlines())
+        originals = dict.fromkeys(event.original for event in events if event.original is not None)
+        parts.extend("\n".join(f"% pdfmd: original {line}" for line in original.split("\n"))
+                     for original in originals if original not in generated)
         yielded = [f"`{event.line}` in {event.source}" for event in events if event.id == "KIT-YIELD"]
         if yielded and _first_report(document, "office-kit-preamble", "mode"):
             emit("note", "office-kit-preamble-mode-conflict",

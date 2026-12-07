@@ -1,5 +1,13 @@
 # Changelog — pdfmd.py
 
+## v3.34.596 — 2026-12-07
+
+Pre-edit state: commit `41e600f8`. [kits] Preserve the original spelling of a merged
+package declaration in an Office preamble comment. A stand-in profile found the
+original declaration before v3.34.591 and lost it when settlement rewrote it.
+The regression finds the literal again and still reads the merged declaration
+first on Pandoc 3.1.3 and 3.13. The real profile was unavailable for comparison.
+
 ## v3.34.595 — 2026-12-07
 
 Pre-edit state: commit `8580076d`. [kits] Report each Office preamble settlement

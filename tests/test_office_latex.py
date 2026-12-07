@@ -431,6 +431,41 @@ MINIMAL_PDF = (b"%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n2 0 obj<<
 
 @unittest.skipUnless(PANDOC, "needs Pandoc")
 class Profile(unittest.TestCase):
+    def test_profile_can_find_the_original_merged_package_declaration(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            kit = root / "kits" / "house"
+            kit.mkdir(parents=True)
+            (kit / ".kit").write_text(
+                "kit-format: 2\nkind: template\nname: house\npackage: nulabreport\n"
+                "modes:\n  course: {options: [x]}\n", encoding="utf-8")
+            (root / "d.md").write_text(
+                "---\npdfmd-options: {kit: 'house:course', office: {labels: off}}\n---\n\nBody.\n",
+                encoding="utf-8")
+            profile = root / "probe.lua"
+            profile.write_text(
+                r"""return {pandoc = function(doc, helpers)
+  local text = helpers.preamble()
+  local options = text:match([=[\usepackage%[([^%]]*)%]{nulabreport}]=])
+  doc.blocks:insert(pandoc.Para{pandoc.Str("FIRST: " .. tostring(options))})
+  if text:find([=[\usepackage[draft]{nulabreport}]=], 1, true) then
+    doc.blocks:insert(pandoc.Para{pandoc.Str("ORIGINAL FOUND")})
+  end
+  return doc
+end}
+""", encoding="utf-8")
+            preamble = root / "preamble.tex"
+            preamble.write_text(r"\usepackage[draft]{nulabreport}" + "\n", encoding="utf-8")
+            done = subprocess.run(
+                [sys.executable, str(ROOT / "scripts/pdfmd"), "d.md", "-o", "d.docx", "--no-stamp",
+                 "--no-backup", "-V", f"pdfmd-office-profile={profile}"],
+                cwd=root, capture_output=True, encoding="utf-8", timeout=30)
+            self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+            with zipfile.ZipFile(root / "d.docx") as archive:
+                xml = archive.read("word/document.xml").decode("utf-8")
+            self.assertIn("FIRST: x,draft", xml)
+            self.assertIn("ORIGINAL FOUND", xml)
+
     def test_preamble_causes_have_separate_notes(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)

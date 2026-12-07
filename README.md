@@ -4185,6 +4185,7 @@ the line. `--verbose` shows the quiet outcomes (`KIT-SAME`, `KIT-MERGE`).
 An Office profile also reads the generated kit header, followed by discovered preamble text.
 The kit takes precedence over conflicting modes, and compatible extra package options join its
 single declaration. `header-max-kib` caps what the kit settlement inspects per file.
+The Office profile can still find the original declaration text in a comment after the settled preamble.
 `office-kit-preamble-unsettled` explains a clash that prevents settlement or a cap that leaves
 a file's original text in the profile input, with a separate note for each cause.
 `office-kit-preamble-mode-conflict` explains which discovered declaration yielded to the kit.

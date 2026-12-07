@@ -47,6 +47,7 @@ class Event:
     line: str
     message: str
     warn: bool = False
+    original: str | None = None
 
 
 @dataclass
@@ -126,7 +127,8 @@ def resolve(label: str, package: str, options: tuple[str, ...], foreign: frozens
                     return f"% pdfmd: commented out, it contradicts kit {label}: {shown}" if annotate else ""
                 final.extend(extra)
                 events.append(Event("KIT-MERGE", source.name, shown,
-                                    f"{shown}: {', '.join(extra)} merged into the kit's line, {package_line(package, tuple(final))}"))
+                                    f"{shown}: {', '.join(extra)} merged into the kit's line, {package_line(package, tuple(final))}",
+                                    original=match.group(0)))
                 return f"% pdfmd: merged into the kit's line: {shown}" if annotate else ""
 
             text = PACKAGE_LINE.sub(package_replacement, text)

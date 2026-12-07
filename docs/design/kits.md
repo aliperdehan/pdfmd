@@ -1,6 +1,6 @@
 # Design: kits, templates and themes (draft 1, public-safe body)
 True as of pdfmd 3.34.593 (2026-12-07, Eisvogel cap and engine chain note).
-True as of pdfmd 3.34.595 (2026-12-07, Office kit preamble settlement notes).
+True as of pdfmd 3.34.596 (2026-12-07, Office profile declaration compatibility).
 True as of pdfmd 3.34.586 (2026-12-07, bounded Eisvogel preflight).
 True as of pdfmd 3.34.581 (2026-12-06, kit preambles for Office profiles).
 True as of pdfmd 3.34.571 (2026-12-06; Eisvogel engine fallback).
@@ -31,6 +31,7 @@ History: notes entries 3du (design and build log C1-C4), 3et (kits repository, T
 - Package `latex-keys` read the same ordered metadata files as the build (including kit and inherited folder metadata), then the document, Pandoc defaults’ `metadata:` and `-M` in increasing priority. Values retain their LaTeX escapes.
 - Office profiles read the generated kit header from the same builder as LaTeX, followed by the settled
   files. The kit wins mode conflicts, and compatible package options merge into its declaration.
+  The Office copy preserves the original text of a rewritten declaration in a trailing comment.
   `header-max-kib` bounds each settlement read. Oversized files are copied in chunks to keep their original profile text.
   If settlement fails, the Office route keeps the discovered text alone. Size and clash each
   emit `office-kit-preamble-unsettled`. A discovered mode that yields emits
