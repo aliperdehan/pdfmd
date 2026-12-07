@@ -1,5 +1,13 @@
 # Changelog — pdfmd.py
 
+## v3.34.603a — 2026-12-07
+
+Pre-edit state: commit `524f71a3`. [tables] Record D247's justification and row
+height design in the existing cell-tag and attribute-line grammar. Probe native
+and bounded rows in tabularray (XeLaTeX, LuaLaTeX and pdfLaTeX), WeasyPrint and
+Typst. Inspect the Pandoc Word and ODT XML forms. Office application rendering
+was outside the check. Reserve shrink-to-fit for dr56.
+
 ## v3.34.603 — 2026-12-07
 
 Pre-edit state: commit `c2f72f63`. [kits] Template kits could put styles on TeX's

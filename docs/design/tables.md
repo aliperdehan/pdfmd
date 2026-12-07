@@ -1,4 +1,5 @@
 # Design: tables (PILOT, third version)
+True as of pdfmd 3.34.603a (2026-12-07, D247 design and writer probes).
 True as of pdfmd 3.34.588 (2026-12-07, script carrier boundary checked).
 True as of pdfmd 3.34.580 (2026-12-06; mixed-box note for a missing body divider).
 True as of pdfmd 3.34.575a (2026-12-06; caption label emphasis limits).
@@ -192,6 +193,74 @@ their table styles and report one note per build when a requested style is skipp
 - Open: exact row height, `j`, and a tool that writes tags into the source.
 - nulabreport side (owed in ITS repo): `nulabreport.lua` `render_row` ignores `row_span` and forces `\multicolumn{n}{c}`: plan `\multirow` in all three writers + a smoke case. Because pdfmd's cell filter runs BEFORE `nulabreport.lua`, a valign/height table is a raw longtblr that nulabreport never styles: pdfmd draws hlines/vlines itself under `tablestyle: grid`.
 
+### D247 design before implementation
+
+**Justified cells.** Extend the horizontal tokens from `l r c` to `l r c j`.
+`justify` is the long name. The delimiter rules and precedence are the same.
+Separator colons still express left, centre or right. Use a cell tag such as
+`&j&`, an attribute-line entry such as `{col2.align=j}` or `{align=justify}`,
+or `table-align: justify` in `pdfmd-options` or `--setup`. Markdown writers
+write cell tags and the attribute line back. Use each writer's ordinary
+paragraph justification. Its final line starts at the normal leading edge,
+so a one-line cell behaves like a left-aligned cell in left-to-right text.
+
+| Writer | Native justification | Last line / one line |
+| --- | --- | --- |
+| LaTeX | tabularray `halign=j` | LaTeX paragraph fill leaves the final line ragged |
+| HTML | `text-align: justify` | CSS's default final-line alignment is `start` |
+| Typst | `par(justify: true)` with start alignment | Typst leaves the final line ragged |
+| Word | paragraph `w:jc w:val="both"` | Word uses ordinary justification without stretching the final line |
+| ODT | paragraph `fo:text-align="justify"` | The ODF final-line default is `start` |
+
+**Row heights.** Keep `grow` as the default. An existing `height=1.5cm`
+or `row3.height=1.5cm` is a minimum in this mode. An explicit `pin` gives
+the height to the row track and keeps content from increasing it. Table
+rules or outside borders are separate from that track. The height still
+comes from the existing table or row length. A mode without a length leaves
+the row automatic.
+
+Use `{height=1.5cm height-mode=pin row3.height-mode=grow}` and
+`{row3.height=1.5cm row3.height-mode=pin}`. The dotted spelling follows
+the current attribute-line parser, which reads independent `key=value`
+entries. Reject a bare `pin` because it cannot name its scope.
+Reject `height=1.5cm,pin` because it combines a length with an inherited
+mode and cannot reset the mode by itself. Reject `row3: height=1.5cm pin`
+because the colon-scoped form in the earlier sketch is outside the
+shipped parser. Column height modes would give conflicting instructions to
+one row, so mode scopes are table and row.
+
+A cell tag `&pin&` or `&grow&` selects the mode for its physical row.
+It can be combined with other tokens, for example `&j,pin&`. If cells in
+one row disagree, read in source order, use the last mode and report
+`cell-tags`. The pre-pass normalises a cell's row instruction into the
+table carrier, including when merging covers that cell. A Markdown export
+can express it as a row attribute. Precedence is cell tag, row attribute,
+table attribute, `pdfmd-options` and configuration (`--setup`), then
+`grow`. Height and mode cascade independently. Row 1 is the header.
+`cell-align: off` leaves the new syntax literal like other cell tags.
+
+| Writer | Pin mechanism and probe | Taller content |
+| --- | --- | --- |
+| LaTeX | `ht` with `rowsep=0pt` alone grew in tabularray. A fixed-dimension clipped box kept a 14 pt track in XeLaTeX, LuaLaTeX and pdfLaTeX. | Clip the box visually. PDF text extraction can still see clipped text. |
+| HTML | A constrained inner box held its row in WeasyPrint. `height` or `overflow` on a table cell alone cannot constrain its intrinsic height. | Clip the inner box with `overflow: hidden`. Browser layout still determines borders and padding. |
+| Typst | A 15 pt native fixed row track kept its size in Typst 0.15.1. An explicitly sized inner block can clip to that track. | An unwrapped cell can paint into the next row. A percentage-height inner box did not clip in the probe. |
+| Word | The Pandoc DOCX package was inspected. The exact form is `w:trHeight w:hRule="exact"` instead of `atLeast`. | Word's exact rule requests clipping. Application rendering was outside the probe. |
+| ODT | The Pandoc ODT package was inspected. The fixed row style uses `style:row-height` and disables `style:use-optimal-row-height`. | The reader decides how to display overflow. Application rendering was outside the probe. |
+
+Use one `table-height-overflow` note when a writer cannot contain
+overflow and pdfmd has a measurement or a definite lower bound.
+Use a separate note for an unavailable pin mechanism. Guessed wrap counts
+are insufficient evidence for an overflow note. Keep the output buildable
+when a writer cannot honour the requested layout.
+
+**Reserved for dr56.** Reserve `table-height-shrink`, off by default,
+for the same cell, row, table and document cascade. Apply it only to a
+pinned cell. Word's `w:fitText` fits width. ODT has
+`style:shrink-to-fit` on table cells, with height behaviour to verify.
+HTML has no native text-to-box fit. Typst can measure then scale content.
+LaTeX can use `adjustbox` or `resizebox` with a measured box. These
+mechanisms are candidates for the next run.
+
 ### What tags promise
 
 The source pre-pass recognises pipe tables, including inside blockquotes. It keeps
@@ -241,7 +310,8 @@ even without an attribute line.
 
 ## 8. Open items (TODO.md "Tables line" and related; nothing is promised)
 1. True width estimator (kills the constants and the kludge): measure mode covers LaTeX/Typst; the count mode keeps its guesses on purpose as "fast, imperfect, good enough" (author, D103).
-2. Exact row heights, justification and source-writing tools for cell tags (section 6).
+2. Build D247 justification and exact row heights from section 6, then opt-in shrink-to-fit.
+   Source-writing tools for cell tags remain open.
 4. `table-keep` tiers (section 7, N144).
 5. `measure` for Word/ODT, then as default at 4.0.
 
@@ -260,7 +330,7 @@ even without an attribute line.
 
 ## 10. Entries behind this file (history; read only for the story)
 3dj (plan 2026-10-26: 9 decisions), 3dl (word floor/ceiling/outlier, nine additions, raw-TeX kludge), 3cf (table-keep), 3ge (measure design, mechanical choices of 2026-11-17), 3el (ASCII repair), 3fa and 3ez (cell tags, prototype answers), 3dc (`\md{}` inside cells: Markdown in a raw TeX wrapper is parsed),
-v3.34.512 (quoted cell tags), v3.34.381 (layered table and measurement notes), D207, v3.34.349 (absolute widths) and v3.34.350 (vertical layout), v3.34.350a (tag compatibility), v3.34.351 (zebra and rules), v3.34.351a (width modes), N145 (measured widths took a multiword inline-code cell as one word: fixed 3.34.54), N144 #10-13, D84 #4, D103 #5 (measure as opt-in, kludge kept as fast mode), D106 #1 (built overnight).
+v3.34.512 (quoted cell tags), v3.34.381 (layered table and measurement notes), D207, v3.34.349 (absolute widths) and v3.34.350 (vertical layout), v3.34.350a (tag compatibility), v3.34.351 (zebra and rules), v3.34.351a (width modes), N145 (measured widths took a multiword inline-code cell as one word: fixed 3.34.54), N144 #10-13, D84 #4, D103 #5 (measure as opt-in, kludge kept as fast mode), D106 #1 (built overnight), D247 (justification and row-height modes).
 
 ## 11. Documentation coverage (2026-12-05)
 
