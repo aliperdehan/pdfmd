@@ -1,5 +1,14 @@
 # Changelog — pdfmd.py
 
+## v3.34.602 — 2026-12-07
+
+Pre-edit state: commit `8c219c1c`. [kits] A report's local package style could
+hide an installed copy without identifying it or its version. Extend the existing
+mutable resource note to declared files, include results from kpsewhich, and
+show the dates and versions the styles announce. Doctor's fixture identified both
+styles and the Lua filter, and muting removed both notes. It failed before because
+the installed style was missing from the note. Doctor did not run the kit filter.
+
 ## v3.34.601 — 2026-12-07
 
 Pre-edit state: commit `375b55d9`. A linked Obsidian note could name a

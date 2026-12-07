@@ -1,4 +1,5 @@
 # Design: kits, templates and themes (draft 1, public-safe body)
+True as of pdfmd 3.34.602 (2026-12-07, versioned kit resource shadow notes).
 True as of pdfmd 3.34.593 (2026-12-07, Eisvogel cap and engine chain note).
 True as of pdfmd 3.34.596 (2026-12-07, Office profile declaration compatibility).
 True as of pdfmd 3.34.586 (2026-12-07, bounded Eisvogel preflight).
@@ -116,3 +117,6 @@ The offline templates guide shows reuse through a kit or a pinned installation.
 
 The resource scan also reports unreadable shelves, rejected entries and later kit
 copies displaced by earlier ones. Resource resolution keeps the existing order.
+The same mutable note covers declared package styles and filters. Each style path
+includes its published date and version when present. Installed paths are looked
+up away from the report directory and honour `--no-auto kpsewhich`.

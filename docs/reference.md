@@ -3627,7 +3627,9 @@ if it cannot read a resource folder or check an entry and continues listing.
 `pdfmd --doctor FILE` names the resource folder for files it discovers in kits
 selected during metadata discovery. Its package lookup honours `--no-auto kpsewhich`.
 Doctor and verbose builds report one `kit-resource-hidden` note per bare name when a report-local
-file takes precedence over a kit resource. The note names the winning report file, other report files hiding the resource and the hidden kit copies.
+file takes precedence over a declared kit resource, such as a package style or Lua filter.
+The note names the winning report file, other report files hiding the resource, the kit copies
+and the copy that `kpsewhich` finds. It includes dates and versions from `\ProvidesPackage` where known.
 Remove or rename the named report files to use the kit resource. When a report
 search path is a symbolic link to another named report file, the note names
 the target to remove or rename.

@@ -45,6 +45,17 @@ def kpsewhich_locate(names: list[str], cwd: str | None = None) -> dict[str, Path
     return found
 
 
+def installed_resources(names):
+    """Look up shared files away from the report folder, where local copies win."""
+    from tempfile import TemporaryDirectory
+
+    if not names:
+        return {}
+    with TemporaryDirectory(prefix="pdfmd-kpse-") as empty:
+        return {name: path for name, path in core.kpsewhich_locate(sorted(names), empty).items()
+                if name in names and path.is_absolute() and path.is_file()}
+
+
 def _check_helper_path(folder: Path, root: Path, path: Path) -> None:
     try:
         check_resource_path(root, path, within=folder)

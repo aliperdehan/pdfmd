@@ -284,6 +284,33 @@ class Resources(Scratch):
             self.assertIn(str(path), note)
         self.assertIn("Remove or rename all report files", note)
 
+    def test_doctor_reports_package_and_filter_shadows_with_known_versions(self):
+        self.manifest.write_text(
+            "kit-format: 2\npackage: sample\nresources: [first, second]\nlua: filter.lua\n",
+            encoding="utf-8")
+        local_style = write(self.doc.parent / "sample.sty",
+                            "\\ProvidesPackage{sample}[2026/12/01 v1.2.0 Local]\n")
+        bundled_style = write(self.kit / "sample.sty",
+                              "\\ProvidesPackage{sample}[2026/12/02 v1.3.0 Bundled]\n")
+        installed_style = write(self.root / "texmf" / "sample.sty",
+                                "\\ProvidesPackage{sample}\n  [2026/12/03 v1.10.0 Installed]\n")
+        local_filter = write(self.doc.parent / "filter.lua", "-- local fixture\n")
+        kit_filter = write(self.first / "filter.lua", "-- kit fixture\n")
+        write(self.doc.parent / "unrelated.sty")
+        with mock.patch.object(pdfmd, "kpsewhich_locate", return_value={installed_style.name: installed_style}):
+            found = self.doctor_json("--path-style", "full")
+            muted = self.doctor_json("--mute", "kit-resource-hidden")
+        self.assertEqual({key for key in found if key.startswith("kit-resource-hidden:")},
+                         {"kit-resource-hidden:sample.sty", "kit-resource-hidden:filter.lua"})
+        package = found["kit-resource-hidden:sample.sty"]["message"]
+        for path in (local_style, bundled_style, installed_style):
+            self.assertIn(str(path), package)
+        for stamp in ("2026/12/01 v1.2.0", "2026/12/02 v1.3.0", "2026/12/03 v1.10.0"):
+            self.assertIn(stamp, package)
+        for path in (local_filter, kit_filter):
+            self.assertIn(str(path), found["kit-resource-hidden:filter.lua"]["message"])
+        self.assertFalse(any(key.startswith("kit-resource-hidden:") for key in muted))
+
     @unittest.skipUnless(can_symlink(), "needs symbolic links")
     def test_shadow_note_distinguishes_a_report_alias_from_its_target(self):
         target = write(self.doc.parent / "metadata" / "refs.bib")

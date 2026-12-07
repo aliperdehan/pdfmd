@@ -1,0 +1,36 @@
+"""Version announcements used to compare and describe kit package files."""
+
+from __future__ import annotations
+
+import re
+from dataclasses import dataclass
+
+
+_PROVIDES = re.compile(r"\\ProvidesPackage\s*\{([^{}]+)\}\s*\[([^\]]*)\]")
+_DATE = re.compile(r"\b[0-9]{4}/[0-9]{2}/[0-9]{2}\b")
+_VERSION = re.compile(r"\bv([0-9]+(?:\.[0-9]+)*[a-zA-Z]*)\b")
+
+
+@dataclass(frozen=True)
+class PackageVersion:
+    date: str = ""
+    version: str = ""
+
+    def describe(self):
+        return " ".join(part for part in (self.date, f"v{self.version}" if self.version else "") if part)
+
+
+def package_version(path):
+    """Read the date and version from the file's own TeX declaration, if present."""
+    if path.suffix.casefold() != ".sty":
+        return PackageVersion()
+    try:
+        if not path.is_file():
+            return PackageVersion()
+        text = path.read_text(encoding="utf-8-sig", errors="replace")
+    except OSError:
+        return PackageVersion()
+    text = re.sub(r"(?m)(?<!\\)%.*$", "", text)
+    announcement = next((match[2] for match in _PROVIDES.finditer(text) if match[1] == path.stem), "")
+    date, version = _DATE.search(announcement), _VERSION.search(announcement)
+    return PackageVersion(date[0] if date else "", version[1] if version else "")

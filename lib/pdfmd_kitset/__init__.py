@@ -311,18 +311,35 @@ def resource_roots(document, metadata_files, kits):
         yield from item.kit.resources
 
 
+def declared_resource_paths(item):
+    """Names directly declared by a selected kit, including unshelved files."""
+    kit = item.kit
+    if kit.package:
+        name = kit.package + ".sty"
+        yield kit.folder / name
+        yield item.package_folder / name
+    yield from kit.lua
+    yield from kit.defaults
+    if item.mode:
+        yield from item.mode.defaults
+    yield from (kit.folder / name for name in kit.carry if not name.endswith("/"))
+
+
 def resource_shadow_notes(document, metadata_files, no_auto):
-    """Report skipped scans and collisions in selected resources without opening files."""
-    kits = resource_kits(document, metadata_files, no_auto, cached_only=True)
+    """Report skipped scans and collisions in selected resources."""
+    kits = core.active_kits(document, metadata_files, no_auto, cached_only=True)
     if not kits:
         return
     from pdfmd_kits.kitfile import KitError, bare_name, check_resource_path, contains_path, resource_file
+    from pdfmd_kits.locate import installed_resources
+    from pdfmd_kits.versions import package_version
 
     folders = report_resource_folders(document, metadata_files)
     roots = {}
-    for item in kits:
-        for folder in (item.kit.folder, *item.kit.resources):
-            roots.setdefault(folder, item.kit.folder)
+    if any(item.kit.resources for item in kits):
+        for item in kits:
+            for folder in (item.kit.folder, *item.kit.resources):
+                roots.setdefault(folder, item.kit.folder)
     local_files, kit_files, hidden = {}, {}, {}
     for shelf, owner in roots.items():
         try:
@@ -348,10 +365,33 @@ def resource_shadow_notes(document, metadata_files, no_auto):
             except (KitError, OSError, RuntimeError) as error:
                 yield ("kit-resource-scan", name, f"Cannot check {core.display_path(path)} ({error}). "
                        "Restore read access or keep the resource inside its search folder.")
+    for item in kits:
+        for path in declared_resource_paths(item):
+            name = path.name
+            try:
+                if name not in local_files:
+                    local_files[name] = resource_file((Path(name),), folders)
+                local = local_files[name]
+                if local is not None and path.is_file() and path.resolve() != local.resolve() and (
+                        contains_path(item.kit.folder, path) or contains_path(item.package_folder, path)):
+                    hidden.setdefault(name, []).append(path)
+            except (KitError, OSError, RuntimeError) as error:
+                yield ("kit-resource-scan", name, f"Cannot check {core.display_path(path)} ({error}). "
+                       "Restore read access or keep the resource inside its search folder.")
+    if not core.auto_disabled(no_auto, "kpsewhich"):
+        for name, path in installed_resources({name for name, local in local_files.items() if local}).items():
+            if path.resolve() != local_files[name].resolve():
+                hidden.setdefault(name, []).append(path)
+
+    def describe(path):
+        version = package_version(path).describe()
+        display = core.display_path(path)
+        return f"{display} ({version})" if version else display
+
     for name, paths in sorted(hidden.items()):
         local = local_files[name]
-        winner = core.display_path(local or kit_files[name])
-        copies = ", ".join(core.display_path(path) for path in paths)
+        winner = describe(local or kit_files[name])
+        copies = ", ".join(describe(path) for path in dict.fromkeys(paths))
         if local is not None:
             report_files = {}
             for folder in folders:
