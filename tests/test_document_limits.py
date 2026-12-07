@@ -175,7 +175,7 @@ class Mechanism(LimitProject):
         from types import SimpleNamespace
 
         from pdfmd_config.limits import scope
-        from pdfmd_log import lua_warnings
+        from pdfmd_log import chatter_scope, lua_warnings
 
         name = "pandoc-defaults-attribution"
         self.configure(f"{{{name}-max-files: 1, {name}-max-bytes: 32}}")
@@ -199,8 +199,15 @@ class Mechanism(LimitProject):
             self.assertIn(f"exceeds {name}-max-files", notes.getvalue())
             with scope(), contextlib.redirect_stderr(io.StringIO()) as notes:
                 attribute(large)
+                attribute(first, second)
             self.assertEqual(notes.getvalue().count("context-free-read-cap"), 1, notes.getvalue())
             self.assertIn(f"exceeds {name}-max-bytes", notes.getvalue())
+            self.assertNotIn(f"exceeds {name}-max-files", notes.getvalue())
+            with scope(), chatter_scope(None, frozenset({"auxiliary-read-limit"})), \
+                    contextlib.redirect_stderr(io.StringIO()) as notes:
+                attribute(large)
+                attribute(first, second)
+                self.assertNotIn("optional read exceeds", notes.getvalue())
         security = (ROOT / "docs" / "design" / "security.md").read_text(encoding="utf-8")
         self.assertIn("`context-free-read-cap` note per scope", security)
 

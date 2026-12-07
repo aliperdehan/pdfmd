@@ -652,6 +652,25 @@ class RstWriters(unittest.TestCase):
         self.assertIn(".. image:: pixel.png", html)
         self.assertEqual(done.stdout.count('"auxiliary-read-limit"'), 1)
 
+    def test_agent_defaults_ceiling_still_applies_with_the_eight_mib_rst_cap(self):
+        assets = self.folder / "assets"
+        assets.mkdir()
+        (assets / "logo.png").write_bytes(pixel())
+        self.source.write_text(".. image:: logo.png\n   :alt: Agent logo\n", encoding="utf-8")
+        (self.folder / "parent.yaml").write_text("defaults: child.yaml\n", encoding="utf-8")
+        header = b"resource-path: [assets]\n"
+        (self.folder / "child.yaml").write_bytes(header + b" " * (2 * 1024 * 1024 - len(header)))
+        common = ("--profile", "agent", "--rst-constructs", "--defaults=parent.yaml",
+                  "--read-cap", "rst-defaults-max-bytes=8388608")
+        output = self.folder / "out.html"
+        refused = self.run_pdfmd("--to", "html", "-o", str(output), *common, "--json")
+        self.assertEqual(refused.returncode, 2, refused.stdout + refused.stderr)
+        self.assertIn("child.yaml: defaults file exceeds 1024 KiB", refused.stderr)
+        self.assertIn("--agent-defaults-max-kib", refused.stderr)
+        self.assertFalse(output.exists())
+        html, _ = self.build("html", *common, "--agent-defaults-max-kib", "2048")
+        self.assertIn('alt="Agent logo"', html)
+
     def test_reports_read_an_opted_in_later_chapter(self):
         second = self.folder / "second.md"
         second.write_text("---\nchapter: 2\npdfmd-options: {rst-constructs: true}\n---\n\n"

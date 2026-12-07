@@ -13,6 +13,7 @@ import tempfile
 import unittest
 from datetime import datetime
 from pathlib import Path
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # tests/, for isolation_support
 import isolation_support  # noqa: E402,F401  (the run's own cache, config and data folders: never the real ones)
@@ -209,6 +210,34 @@ runpy.run_path(sys.argv.pop(1), run_name='__main__')
 
 
 class PdfLimit(LimitProject):
+    def test_global_pdf_cap_prunes_one_distinct_copy_and_reports_once(self):
+        from pdfmd_config.limits import scope
+        from pdfmd_log import chatter_scope
+
+        install = self.root / "install.yaml"
+        install.write_text("options: {backup: {pdfs: all}}\n", encoding="utf-8")
+        self.configure("{backup: {pdfs: 2}}")
+        self.put("{backup: true}")
+        output = self.source.with_suffix(".pdf")
+        notes = []
+        copies = []
+        with mock.patch.dict(os.environ, self.env), \
+                mock.patch("pdfmd_config.install_config_path", return_value=install), \
+                chatter_scope("normal", frozenset()), contextlib.redirect_stdout(io.StringIO()):
+            for number in range(3):
+                output.write_bytes(f"%PDF-1.4 revision {number}\n".encode("ascii"))
+                with scope(), contextlib.redirect_stderr(io.StringIO()) as stderr:
+                    copies.append(pdfmd.backup_pdf_after_success(
+                        self.source, output, [], None, False, datetime(2026, 12, 7, 10, number)))
+                notes.append(stderr.getvalue())
+        self.assertEqual(notes[:2], ["", ""])
+        self.assertEqual(notes[2].count("backup-retention-pruned"), 1, notes[2])
+        self.assertIn("backup.pdfs: 2", notes[2])
+        self.assertIn(pdfmd.display_path(self.config), notes[2])
+        self.assertEqual(sorted(copies[1].parent.glob("*.pdf")), copies[1:])
+        self.assertEqual([path.read_bytes() for path in copies[1:]],
+                         [b"%PDF-1.4 revision 1\n", b"%PDF-1.4 revision 2\n"])
+
     def test_project_cannot_keep_unlimited_pdfs_against_a_user_cap(self):
         self.assert_policy("backup.pdfs", "{backup: {pdfs: 2}}", "{backup: {pdfs: 0}}",
                            "{backups: {pdfs: all}}", (2, 0, -1),

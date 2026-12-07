@@ -566,6 +566,16 @@ with patch.object(pdfmd, 'picture_command', side_effect=AssertionError('reached 
                             for item in result["warnings"]), result)
 
     @unittest.skipUnless(PANDOC, "needs Pandoc")
+    def test_mute_suppresses_an_oversized_html_warning_and_keeps_the_output(self):
+        self.write("chapter.md", "Visible body.\n")
+        done = self.run_pdfmd("chapter.md", "-o", "target.html", "--max-output-mb", "0.000001",
+                              "--mute", "output-large")
+        result = self.record(done)
+        self.assertEqual([item["id"] for item in result["warnings"]].count("output-large"), 1)
+        self.assertNotIn("--max-output-mb", done.stderr)
+        self.assertIn("Visible body.", (self.folder / "target.html").read_text(encoding="utf-8"))
+
+    @unittest.skipUnless(PANDOC, "needs Pandoc")
     def test_path_forms_and_precedence(self):
         self.write("metadata.yaml", "pdfmd-options: {json-paths: typed}\n")
         self.write("image.png", "data")

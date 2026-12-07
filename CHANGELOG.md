@@ -1,5 +1,13 @@
 # Changelog — pdfmd.py
 
+## v3.34.597a — 2026-12-07
+
+Pre-edit state: commit `01fbba30`. Cover three distinct PDF snapshots under
+conflicting global retention limits, a muted oversized HTML warning, broken
+extensionless defaults symlinks, the attribution alias after a byte cap then
+a file-count cap, and the agent ceiling on a nested 2 MiB defaults file.
+The targeted probes passed on Pandoc 3.1.3 and 3.13. No shipped code changed.
+
 ## v3.34.597 — 2026-12-07
 
 Pre-edit state: commit `edd3708b`. Repeated inspection of nested Pandoc defaults

@@ -144,8 +144,8 @@ class Tokens(unittest.TestCase):
             for path in (outside, inside):
                 path.write_text("resource-path: ['other']\n", encoding="utf-8")
             is_file = os.path.isfile
-            for target in (outside, inside):
-                with self.subTest(target=target.name):
+            for target in (outside, inside, root / "missing.yaml", project / "missing.yaml"):
+                with self.subTest(target=target.relative_to(root)):
                     try:
                         literal.symlink_to(target)
                     except (OSError, NotImplementedError) as error:
@@ -163,7 +163,7 @@ class Tokens(unittest.TestCase):
                         folders = resource_paths(["--defaults", "settings"], project, source, [])
                     literal.unlink()
                     self.assertIn("images", folders)
-                    self.assertEqual(bool(probes), target == inside, probes)
+                    self.assertEqual(bool(probes), target.parent == project, probes)
                     self.assertEqual(notes.getvalue().count("pandoc-defaults-suffix"), int(target == inside))
 
     @needs_pandoc(3, 1, 3)
