@@ -838,6 +838,10 @@ def _settings(choice, text, no_auto_kinds, setup_ui_choices, on_off) -> list[Set
              "A whole number. Default 3; 0 keeps note markers as written.", "Input"),
         text("options.embed-max-bytes", "Maximum bytes of an embedded Obsidian note",
              "A positive whole number. Default 1048576 (1 MiB) per file.", "Input"),
+        text("options.embed-max-total-bytes", "Total bytes admitted for Obsidian note expansion",
+             "The default is 64 MiB. Repeated and nested embeds count each time. Further embeds become links. "
+             "The smallest global value wins. Per run: --read-cap embed-max-total-bytes=COUNT.",
+             "Input", check="nonnegative"),
         text("options.wikilink-embed-depth", "Maximum note embed nesting in Obsidian wikilink heading scans",
              "A whole number. Default 0; 1 includes a linked note's direct embeds. Project files may tighten "
              "the user limit. Per run: --wikilink-embed-depth.", "Input", check="nonnegative"),

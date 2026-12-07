@@ -1,5 +1,6 @@
 # Design: flavours and extra syntax (draft 1, public-safe body)
 True as of pdfmd 3.34.601 (2026-12-07, trust checks for linked-note metadata).
+True as of pdfmd 3.34.610 (2026-12-07, aggregate note expansion cap).
 True as of pdfmd 3.34.609 (2026-12-07, comments in Obsidian callouts and embedded headings).
 True as of pdfmd 3.34.600 (2026-12-07, external wikilinks honour the destination embed depth).
 True as of pdfmd 3.34.599 (2026-12-07, authored heading IDs in the live preview).
@@ -131,6 +132,10 @@ Built, with the version that brought it:
   `embed-depth` defaults to 3 and `embed-max-bytes` to 1048576 bytes per note. Both use the
   D206 #3 ceiling and permission rules. A failure keeps the
   marker and warns once with `note-embed-unresolved`.
+  One expansion charges the selected UTF-8 note text from each occurrence against
+  `embed-max-total-bytes` (64 MiB by default), before nested expansion. On refusal it
+  keeps further valid embeds as note links and emits `note-embed-total-limit` once.
+  An external heading lookup also honours the linked note's total cap.
 - Wikilinks as text (3.32.26): `[[A|alias]]` -> alias, `[[A#H]]` -> "A > H", `[[#H]]` -> H; `![[x]]`, `[[_TOC_]]`, `[[fullcite:key]]`, `[[1]](url)` untouched. Resolution to real links of the same document or build (3.34.25, links.py) is gated by the flavour name.
   A target with an empty filename, such as `[[.]]`, follows the missing-note fallback.
   External heading scans use `wikilink-embed-depth` (D213). Its default of 0 reads only the linked note. Setup keeps the old depth if Python cannot convert the new number.

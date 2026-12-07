@@ -1745,6 +1745,8 @@ An external heading scan uses `wikilink-embed-depth`, which defaults to 0 (read 
 Use `--wikilink-embed-depth 1` to include its direct note embeds, or 2 to include their embeds as well.
 The scan uses the linking document's `embed-max-bytes` limit for each embedded note and keeps note reads inside
 the same project boundary. The linked note's effective `embed-depth` also caps the scan.
+For `embed-max-total-bytes`, the smaller effective cap of the linking and linked notes wins.
+If that cap prevents the scan from finding a heading, the link opens the note without a fragment.
 Heading names can be written without their comments. The fragment follows the anchor
 produced with the linked note's effective comment display setting.
 If that target cap stops the scan before it finds a heading, the link opens the note without a
@@ -1935,8 +1937,15 @@ Set `embed-depth` (default 3, or 0 to decline note embeds) and `embed-max-bytes`
 (default 1048576, 1 MiB per note) under `pdfmd-options`, or use their `--setup` rows.
 Document settings can lower these limits. Raising them requires the corresponding
 permission under Document limits.
-A cycle, missing or ambiguous target, missing section or block, or exceeded limit
+A cycle, missing or ambiguous target, missing section or block, or exceeded depth or per-note limit
 leaves the marker visible and reports `note-embed-unresolved` with the reason.
+`embed-max-total-bytes` caps the selected UTF-8 note text admitted by one expansion,
+including repeated and nested occurrences. The default is 67,108,864 bytes (64 MiB).
+Source is charged after front matter and section or block selection, before recursive insertion.
+At the first refusal, further valid embeds become ordinary note links. A single
+`note-embed-total-limit` note identifies the active ceiling and how to raise it.
+Zero declines all note expansion in favour of links. To change the cap for one run,
+use `--read-cap embed-max-total-bytes=COUNT`.
 Picture extensions still select the picture-embed syntax. A backslash before `!`
 escapes an embed. Code, maths, front matter and comments keep literal examples.
 
@@ -2390,6 +2399,10 @@ or the user config.
   Set the limit through `pdfmd-options.diagram-timeout`.
 - `embed-depth` caps nested Obsidian note embeds. Zero disables note expansion.
 - `embed-max-bytes` caps the size of each embedded Obsidian note in bytes.
+- `embed-max-total-bytes` caps the selected bytes across one Obsidian expansion. The smallest
+  configured global value wins. Set it in `--setup`, the user config or with `--read-cap`.
+  Untrusted projects can lower the cap. Permit a higher project value through folder trust,
+  `allow-document-embed-max-total-bytes` in the user config, or `--allow-document-limits embed-max-total-bytes`.
 - `wikilink-embed-depth` caps note nesting during external Obsidian heading scans. Set the ceiling with
   `--wikilink-embed-depth N`, the `--setup` row or `options.wikilink-embed-depth` in the user config.
   Documents can lower it with `pdfmd-options.wikilink-embed-depth`. Permit higher project values with

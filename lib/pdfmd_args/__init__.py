@@ -620,11 +620,11 @@ def build_parser() -> argparse.ArgumentParser:
                         metavar="NAME=COUNT",
                         help="set an optional read cap for this run, overriding every file layer. Repeat for more "
                              "caps. NAME ends in -max-files or -max-bytes. See --help debug for the names, "
-                             "including table-box-max-bytes")
+                             "including table-box-max-bytes and embed-max-total-bytes")
     parser.add_argument("--allow-document-limits", type=core.deferred("pdfmd_config.limits", "cli_names"),
                         action="append", metavar="NAME[,NAME]",
                         help="allow these named document limits to be raised for this run (including embed-depth, "
-                             "embed-max-bytes and wikilink-embed-depth), or use tool-paths to allow "
+                             "embed-max-bytes, embed-max-total-bytes and wikilink-embed-depth), or use tool-paths to allow "
                              "project executable paths and Lua readers (including bare Lua filenames). For future builds, "
                              "set each allow-document-NAME in the user config or use --trust DIR")
     trust = parser.add_mutually_exclusive_group()
@@ -933,7 +933,8 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument(*spelling.flags("flavour"), dest="flavour", metavar="NAME",
                         type=core.deferred("pdfmd_reader", "cli_flavour"),
                         help="the flavour of Markdown the files are written in: obsidian (%%%%comments%%%% hidden, [[wikilinks]] "
-                             "resolved, ![[note]] expanded subject to embed-depth and embed-max-bytes, ^block ids anchored with a span-capable reader, "
+                             "resolved, ![[note]] expanded subject to embed-depth, embed-max-bytes and embed-max-total-bytes "
+                             "(64 MiB across note embeds), ^block ids anchored with a span-capable reader, "
                              "#tags visible, foldable callouts and extra task statuses), pdfmd "
                              "(%%%%comments%%%% hidden; the rest of pdfmd's own syntax follows), pandoc (strict "
                              "Pandoc: nothing added), gfm, commonmark, mkdocs (GFM and !!! / ??? admonitions), "

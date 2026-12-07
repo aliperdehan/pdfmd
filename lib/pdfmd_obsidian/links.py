@@ -262,8 +262,9 @@ class Links:
             text = linked.text
             skipped_embeds = False
             target_depth = None
+            total_limited = False
             if not is_block:
-                text, skipped_embeds, target_depth = wikilink_heading_source(
+                text, skipped_embeds, target_depth, total_limited = wikilink_heading_source(
                     text, note, metadata, path, self.metadata_files, linked.root)
             base = text == linked.text
             if self.title_auto:
@@ -280,9 +281,11 @@ class Links:
                 matches = list(syntax_matches(text)) if _allows_spans(reader) else []
                 _, blocks = _block_syntax([text], [matches], headings)
                 identifiers = blocks[0]
-            linked.identifiers[is_block] = identifiers, skipped_embeds, target_depth
-        identifiers, skipped_embeds, target_depth = linked.identifiers[is_block]
+            linked.identifiers[is_block] = identifiers, skipped_embeds, target_depth, total_limited
+        identifiers, skipped_embeds, target_depth, total_limited = linked.identifiers[is_block]
         identifier = identifiers.get(key)
+        if identifier is None and total_limited:
+            return ""
         if identifier is None and target_depth is not None:
             if note not in self.target_depth_notes:
                 self.target_depth_notes.add(note)

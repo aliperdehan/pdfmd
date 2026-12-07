@@ -1,5 +1,17 @@
 # Changelog — pdfmd.py
 
+## v3.34.610 — 2026-12-07
+
+Pre-edit state: commit `362a7520`. Reaching the same note through several
+Obsidian embeds repeated its body without an aggregate limit. Admit up to
+64 MiB of selected UTF-8 note text per expansion with `embed-max-total-bytes`.
+Each occurrence is charged before recursion. Remaining embeds become links
+and one `note-embed-total-limit` note identifies the cap and its remedies.
+External heading scans use the smaller of the linking and target values.
+The repeated-path regression found twelve body markers where four fit on
+Pandoc 3.13 and 3.1.3 before the fix. It now checks the two fallback links,
+the strict exit status and the command-line override.
+
 ## v3.34.609 — 2026-12-07
 
 Pre-edit state: commit `e44f595d`. Heading comments blocked Obsidian section embeds

@@ -302,6 +302,7 @@ OPTIONS: dict[str, str | Omitted] = {
     "single-newline": "options.single-newline",
     "embed-px-to-pt": "options.embed-px-to-pt", "embed-fit": "options.embed-fit", "embed-search": "options.embed-search",
     "embed-depth": "options.embed-depth", "embed-max-bytes": "options.embed-max-bytes",
+    "embed-max-total-bytes": "options.embed-max-total-bytes",
     "wikilink-embed-depth": "options.wikilink-embed-depth",
     "header-max-kib": "options.header-max-kib",
     "seed-labels": "options.seed-labels", "seed-calc": "options.seed-calc",

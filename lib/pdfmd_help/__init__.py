@@ -216,6 +216,8 @@ READ_CAPS_HELP = ("\npdfmd-options: pandoc-defaults-attribution-max-files and pa
                   "The rst defaults and Eisvogel byte caps are 8388608 (8 MiB); the other file byte caps are 1048576 each. "
                   "table-box-max-bytes caps each Unicode box table at 16777216 bytes (16 MiB); "
                   "a larger box stays literal and emits table-box-limit. "
+                  "embed-max-total-bytes caps each Obsidian note expansion at 67108864 admitted bytes (64 MiB); "
+                  "further embeds become links and emit one note-embed-total-limit. "
                   "The lowest valid global value wins, including for attribution without a document. "
                   "Set caps in --setup or the user config. A trusted project can raise a cap with a warning. "
                   "Use --read-cap NAME=COUNT to set one of these caps for one run.\n"

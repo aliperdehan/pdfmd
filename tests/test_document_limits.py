@@ -79,6 +79,24 @@ class LimitProject(unittest.TestCase):
 
 
 class Mechanism(LimitProject):
+    def test_total_embed_cap_retains_the_smallest_global_setting_until_authorised(self):
+        from pdfmd_config.limits import read_budget, scope
+
+        key = "embed-max-total-bytes"
+        install = self.root / "install.yaml"
+        install.write_text(f"options: {{{key}: 20}}\n", encoding="utf-8")
+        self.configure(f"{{{key}: 40}}")
+        self.put(f"{{{key}: 80}}")
+        with (mock.patch.dict(os.environ, self.env),
+              mock.patch("pdfmd_config.install_config_path", return_value=install),
+              contextlib.redirect_stderr(io.StringIO()) as errors):
+            with scope():
+                self.assertEqual(read_budget("embed-total", self.source).caps[1][0], 20)
+            self.assertIn(f"set by {pdfmd.display_path(install)}", errors.getvalue())
+            self.configure(f"{{{key}: 40, allow-document-{key}: true}}")
+            with scope():
+                self.assertEqual(read_budget("embed-total", self.source).caps[1][0], 80)
+
     def test_auxiliary_read_cap_precedence_and_source_diagnostics(self):
         from pdfmd_config.limits import read_budget, scope
 

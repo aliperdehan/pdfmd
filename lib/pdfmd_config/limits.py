@@ -20,7 +20,8 @@ from pdfmd_log import emit
 
 LIMITS = (
     "backup.keep", "backup.pdfs", "build-log-keep", "build-log-max-size", "bundle-max-mb",
-    "diagram-timeout", "embed-depth", "embed-max-bytes", "header-max-kib", "max-asset-mb", "max-output-mb",
+    "diagram-timeout", "embed-depth", "embed-max-bytes", "embed-max-total-bytes", "header-max-kib",
+    "max-asset-mb", "max-output-mb",
     "pandoc-memory", "shrink-timeout", "soffice-timeout", "wikilink-embed-depth",
 )
 TOOL_PATHS = "tool-paths"
@@ -45,10 +46,17 @@ READ_CAPS = {
     "wikilink-heading": (64, 1048576),
     "obsidian-vault": (64, 1048576),
     "table-box": (None, 16777216),
+    "embed-total": (None, 67108864),
 }
 READ_CAP_UNITS = ("files", "bytes")
+
+
+def _read_cap_name(prefix, unit):
+    return "embed-max-total-bytes" if (prefix, unit) == ("embed-total", "bytes") else f"{prefix}-max-{unit}"
+
+
 READ_CAP_DEFAULTS = {
-    f"{prefix}-max-{unit}": value
+    _read_cap_name(prefix, unit): value
     for prefix, values in READ_CAPS.items()
     for unit, value in zip(READ_CAP_UNITS, values)
     if value is not None
@@ -442,6 +450,8 @@ def read_cap_advice(name, document, source):
         advice += f" Edit `{name}` in the settings file or use `--setup` for the user config."
         if document is not None:
             advice += f" To allow a project value, use {trust_advice(document, source or document)}."
+            if name in LIMITS:
+                advice += f" You can also use `--allow-document-limits {name}` or set `{permission(name)}` in the user config."
     return advice
 
 
@@ -454,7 +464,7 @@ class ReadBudget:
         self.refusals = set()
 
     def refused(self, path, unit, limit, layer, detail):
-        key = f"{self.prefix}-max-{unit}"
+        key = _read_cap_name(self.prefix, unit)
         attribution = self.document is None and self.prefix == "pandoc-defaults-attribution"
         document = self.document if attribution else self.document or path
         report_key = self.prefix if attribution else key
@@ -554,7 +564,7 @@ def _read_caps(prefix, document, metadata):
     from pdfmd_metadata import chosen_global_metadata
 
     defaults = READ_CAPS[prefix]
-    names = [f"{prefix}-max-{unit}" for unit in READ_CAP_UNITS]
+    names = [_read_cap_name(prefix, unit) for unit in READ_CAP_UNITS]
     cli = core.READ_CAP_CLI
     if all(name in cli or default is None for name, default in zip(names, defaults)):
         return tuple((cli.get(name), "the command line") for name in names)
@@ -581,6 +591,7 @@ def _read_caps(prefix, document, metadata):
         if name in cli:
             caps.append((cli[name], "the command line"))
             continue
+        permitted = name in LIMITS and not ISOLATED.get() and granted(name)
         global_caps, trusted_caps, project_caps = [], [], []
         for _, path, options, global_layer in layers:
             given = option_value(options, name)
@@ -590,7 +601,7 @@ def _read_caps(prefix, document, metadata):
             count = checked_number(path, given, name, default, _read_count)
             if count is MISSING:
                 continue
-            choices = global_caps if global_layer else trusted_caps if trusted_source(path, roots) else project_caps
+            choices = global_caps if global_layer else trusted_caps if permitted or trusted_source(path, roots) else project_caps
             choices.append((count, path))
         baseline = min(global_caps, default=(default, None), key=lambda entry: entry[0])
         retained_cap = option_value(retained_options, name)
@@ -608,8 +619,9 @@ def _read_caps(prefix, document, metadata):
         layer = core.display_path(origin) if origin is not None else "the built-in default"
         if trusted and cap > baseline[0] and _first_report(document, "trusted-read-cap-raised", name):
             previous = core.display_path(baseline[1]) if baseline[1] is not None else "the built-in default"
+            permission_source = "document-limit permission" if permitted else "folder trust"
             emit("warning", "trusted-read-cap-raised",
-                 f"WARN  trusted-read-cap-raised: folder trust raised {name} from {baseline[0]} "
+                 f"WARN  trusted-read-cap-raised: {permission_source} raised {name} from {baseline[0]} "
                  f"(set by {previous}) to {cap} (set by {layer}). "
                  f"Use `--read-cap {name}={baseline[0]}` to keep the previous ceiling for this run.",
                  file=sys.stderr, source=document)

@@ -3417,6 +3417,8 @@ What the flavours read so far (the rest of Obsidian's syntax, and pdfmd's own, a
   If the target's own embed-depth limit prevents the scan from finding the heading, the link opens
   the target note without a fragment and pdfmd explains the fallback once per target.
   Use the heading's visible title in a section embed or link, even when the source title contains comments.
+  Repeated note embeds share `embed-max-total-bytes` (64 MiB by default). Further embeds become links
+  when the cap is reached. Adjust it in `--setup` or with `--read-cap embed-max-total-bytes=COUNT`.
   `[[_TOC_]]` is a contents marker and `[[1]](url)` is an ordinary link whose text is `[1]`.
 - **Block links and tags** (Obsidian). Finish a paragraph with `^block-id`, then use `[[#^block-id]]` or
   `[[Note#^block-id]]` to link to it. Inline `#tag` stays visible and carries a `tag` span in supporting writers.

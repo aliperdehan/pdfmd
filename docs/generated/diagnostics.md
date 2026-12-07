@@ -57,6 +57,7 @@ Literal IDs in diagnostic calls and the Lua warning bridge.
 | `kit-resource-shadowed` | [lib/pdfmd_kitset/__init__.py](../../lib/pdfmd_kitset/__init__.py) |
 | `live-citation-outside` | [lib/pdfmd_serve/core.py](../../lib/pdfmd_serve/core.py) |
 | `math-digit` | [lib/pdfmd_build/results.py](../../lib/pdfmd_build/results.py) |
+| `note-embed-total-limit` | [lib/pdfmd_obsidian/notes.py](../../lib/pdfmd_obsidian/notes.py) |
 | `note-embed-unresolved` | [lib/pdfmd_obsidian/notes.py](../../lib/pdfmd_obsidian/notes.py) |
 | `obsidian-attachment-folder-outside` | [lib/pdfmd_obsidian/vault.py](../../lib/pdfmd_obsidian/vault.py) |
 | `obsidian-vault-image-outside` | [lib/pdfmd_obsidian/vault.py](../../lib/pdfmd_obsidian/vault.py) |

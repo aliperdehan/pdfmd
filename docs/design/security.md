@@ -1,4 +1,5 @@
 # Design: trust and security (draft 1, public-safe body)
+True as of pdfmd 3.34.610 (2026-12-07, aggregate note expansion cap).
 True as of pdfmd 3.34.601 (2026-12-07, trust checks for linked-note metadata).
 True as of pdfmd 3.34.597 (2026-12-07, Pandoc defaults parse reuse).
 True as of pdfmd 3.34.593b (2026-12-07, rst defaults cap summary).
@@ -99,6 +100,9 @@ to a valid lower layer or the setting default. Individual adopting readers are l
 reference under Document limits, including Obsidian's note depth, per-note size and external wikilink
 heading scan depth. That last setting defaults to zero. A positive ceiling permits embedded note reads
 within the same resolved project boundary and still applies the linking source's per-note byte cap.
+The aggregate note expansion cap uses the smallest configured global value and retains
+tighter omitted global metadata. A per-run override, user permission or a trusted project
+can authorise a higher cap. External scans use the smaller of the linking and linked notes' caps.
 An external heading or block scan checks a linked note's named YAML and preset paths before
 reading them. Outside the vault or document folder, only user-selected or user-managed global
 metadata and files covered by an explicit shared folder trust entry are available. A refusal

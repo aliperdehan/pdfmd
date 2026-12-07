@@ -147,6 +147,39 @@ class NoteEmbeds(unittest.TestCase):
         self.assertIn("InsideCycle", html)
         self.assertNotIn("LargeBody", html)
 
+    def test_total_embed_cap_counts_repeated_paths_and_keeps_links(self):
+        shared = "CommonBody 漢字" * 4
+        left = "Left branch\n\n![[../Shared]]"
+        right = "Right branch\n\n![[../Shared.md]]"
+        self.write("vault/Shared.md", shared + "\n")
+        self.write("vault/left/Left.md", left + "\n")
+        self.write("vault/right/Right.md", right + "\n")
+        cap = len((left + right + shared).encode("utf-8"))
+        source = (f"---\npdfmd-options: {{embed-max-total-bytes: {cap}}}\n---\n\n"
+                  "![[left/Left]]\n\n![[right/Right]]\n\n![[Shared]]\n")
+        ids = ("note-embed-total-limit", "note-embed-unresolved")
+        html, notes = self.build(source, "obsidian", "--strict", diagnostic_ids=ids)
+        self.assertEqual(html.count("CommonBody"), 4)
+        self.assertIn("Left branch", html)
+        self.assertIn("Right branch", html)
+        self.assertEqual(html.count('href="vault/Shared.html"'), 2)
+        self.assertEqual([note["id"] for note in notes], ["note-embed-total-limit"])
+        self.assertIn("--read-cap embed-max-total-bytes=COUNT", notes[0]["message"])
+        html, notes = self.build(source, "obsidian", "--read-cap", "embed-max-total-bytes=4096",
+                                 diagnostic_ids=ids)
+        self.assertEqual(html.count("CommonBody"), 12)
+        self.assertEqual(notes, [])
+
+    def test_linked_heading_scan_keeps_the_target_total_cap(self):
+        self.write("vault/Linked.md", "---\npdfmd-options: {embed-max-total-bytes: 0}\n---\n\n![[Target]]\n")
+        self.write("vault/Target.md", "## Target\n\nBody\n")
+        html, notes = self.build("[[Linked#Target]].\n", "obsidian", "--wikilink-embed-depth", "1", "--strict",
+                                 diagnostic_ids=("note-embed-total-limit",))
+        self.assertIn('href="vault/Linked.html"', html)
+        self.assertNotIn("Linked.html#", html)
+        self.assertEqual([note["id"] for note in notes], ["note-embed-total-limit"])
+        self.assertIn("set by vault/Linked.md", notes[0]["message"])
+
     def test_vault_boundary_and_absolute_refusal(self):
         outside = self.write("private.md", "OutsideSecret\n")
         self.document = self.write("vault/sub/host.md", "")

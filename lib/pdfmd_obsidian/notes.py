@@ -28,6 +28,7 @@ from .vault import _embed_distance, _embed_folder_index, embed_settings, embed_s
 
 DEFAULT_DEPTH = 3
 DEFAULT_MAX_BYTES = 1024 * 1024
+TOTAL_BYTES = "embed-max-total-bytes"
 WIKILINK_DEPTH = "wikilink-embed-depth"
 NOTE_SUFFIXES = (".md", ".markdown")
 _ATX = re.compile(r" {0,3}(#{1,6})[ \t]+(.+?)(?:[ \t]+#+)?[ \t]*$")
@@ -54,6 +55,14 @@ def without_transclusion():
 
 class Unresolved(ValueError):
     pass
+
+
+class TotalLimit(Exception):
+    """The target is valid, so the unexpanded embed can become a link."""
+
+
+def _total_cap(document, metadata):
+    return limits.read_budget("embed-total", document, metadata).caps[1]
 
 
 def _limit(document, metadata, name, default, minimum, *, cli=limits.MISSING):
@@ -83,24 +92,25 @@ def _note_markers(text):
 def wikilink_heading_source(text, note, metadata, document, document_metadata, root):
     """Read embeds within the scan ceiling and the destination's own embed depth."""
     if "![[" not in text or next(_note_markers(text), None) is None:
-        return text, False, None
+        return text, False, None, False
     preset = core.effective_preset(note, metadata)
     if not preset or not preset.embeds or core.flavour_base(note, metadata) != "obsidian":
-        return text, False, None
+        return text, False, None, False
     cli = core.WIKILINK_EMBED_DEPTH_CLI
     depth = _limit(document, document_metadata, WIKILINK_DEPTH, 0, 0,
                    cli=limits.MISSING if cli is None else cli)
     target_depth = _limit(note, metadata, "embed-depth", DEFAULT_DEPTH, 0)
     if target_depth == 0:
-        return text, False, target_depth
+        return text, False, target_depth, False
     if depth == 0:
-        return text, True, None
+        return text, True, None, False
     maximum = _limit(document, document_metadata, "embed-max-bytes", DEFAULT_MAX_BYTES, 1)
+    total_cap = min(_total_cap(document, document_metadata), _total_cap(note, metadata), key=lambda cap: cap[0])
     embeds = NoteEmbeds(note, metadata, None, preset.comments, core.show_comments_on(note, metadata),
                         wikilink_depth=min(depth, target_depth), maximum=maximum, root=root,
-                        target_limited=target_depth <= depth)
+                        target_limited=target_depth <= depth, total_cap=total_cap, budget_owner=document)
     expanded = embeds.expand(text, note, (note,))
-    return expanded, False, target_depth if embeds.stopped_at_target_depth else None
+    return expanded, False, target_depth if embeds.stopped_at_target_depth else None, embeds.total_note_given
 
 
 def _source_lines(text):
@@ -220,7 +230,7 @@ def _placement(text, match, body):
 
 class NoteEmbeds:
     def __init__(self, document, metadata, directory, percent_comments, show, *,
-                 wikilink_depth=None, maximum=None, root=None, target_limited=False):
+                 wikilink_depth=None, maximum=None, root=None, target_limited=False, total_cap=None, budget_owner=None):
         self.document = document.resolve()
         self.metadata = list(metadata)
         self.here = directory.resolve() if directory is not None else self.document.parent
@@ -232,6 +242,10 @@ class NoteEmbeds:
         self.target_limited = target_limited
         self.stopped_at_target_depth = False
         self.maximum = _limit(document, self.metadata, "embed-max-bytes", DEFAULT_MAX_BYTES, 1) if maximum is None else maximum
+        self.total_maximum, self.total_layer = _total_cap(document, self.metadata) if total_cap is None else total_cap
+        self.remaining = self.total_maximum
+        self.budget_owner = budget_owner or self.document
+        self.total_note_given = False
         self.percent_comments = percent_comments
         self.show = show
         self.indexes = {}
@@ -318,15 +332,40 @@ class NoteEmbeds:
         target = self._find(name, origin)
         if target in chain:
             raise Unresolved("it would create a cycle")
+        if self.remaining == 0:
+            raise TotalLimit(target)
         text = self._read(target)
         if selector.startswith("^"):
             text = _block(text, selector[1:])
         elif selector:
             text = _section(text, selector)
+        # Charge each occurrence, including nested ones, before expanding it.
+        body = text.strip("\n")
+        if len(body) > self.remaining or (size := len(body.encode("utf-8"))) > self.remaining:
+            raise TotalLimit(target)
+        self.remaining -= size
         text = self.expand(text, target, (*chain, target))
         if "![[" in text:
             text = embed_source(text, target, relative_to=self.here, settings=self.image_settings, check_path=self._guard)
         return text.strip("\n")
+
+    def _limited_link(self, target, origin, name, selector, text, start):
+        self.remaining = 0
+        if not self.total_note_given:
+            self.total_note_given = True
+            if limits._first_report(self.budget_owner, "note-embed-total-limit", TOTAL_BYTES):
+                line = text.count("\n", 0, start) + 1
+                emit("note", "note-embed-total-limit",
+                     f"NOTE  {core.display_path(origin)}:{line}: note expansion reached {TOTAL_BYTES} "
+                     f"({self.total_maximum}, set by {self.total_layer}); further note embeds stay as links. "
+                     + limits.read_cap_advice(TOTAL_BYTES, self.budget_owner, None),
+                     file=sys.stderr, source=origin, line=line)
+        relative = Path(os.path.relpath(target, self.document.parent)).as_posix()
+        fragment = "#" + selector if selector else ""
+        if any(char in relative for char in "[]|#:\\\n\r"):
+            return f"[[{name}{fragment}]]"
+        label = " > ".join(part for part in (name, selector) if part)
+        return f"[[{relative}{fragment}\\|{label}]]"
 
     def expand(self, text, origin, chain):
         pieces = []
@@ -335,6 +374,9 @@ class NoteEmbeds:
             selector = (match["heading"] or "").strip()
             try:
                 body = self._expand_one(name, selector, origin, chain)
+            except TotalLimit as error:
+                start = match.start()
+                replacement = self._limited_link(error.args[0], origin, name, selector, text, start)
             except (Unresolved, RecursionError) as error:
                 if self.target_limited and len(chain) > self.depth:
                     self.stopped_at_target_depth = True
