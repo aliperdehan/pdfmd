@@ -1,5 +1,14 @@
 # Changelog — pdfmd.py
 
+## v3.34.607a — 2026-12-07
+
+Pre-edit state: commit `ec5cb931`. The headless Colophon timeout tests killed
+the Swift launcher's group on unwind, leaving a converter in its own group alive.
+Both tests now use bounded Python stand-ins and kill the converter's published
+group as well as the launcher's. An interruption regression failed with the old
+cleanup because the converter still held the pipe open. Both Swift timeout modules
+passed after the fix, including the regression, without opening app windows.
+
 ## v3.34.607 — 2026-12-07
 
 Pre-edit state: commit `924308ae`. Command options and helper discovery left environment

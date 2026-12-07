@@ -2,7 +2,6 @@
 import os
 from pathlib import Path
 import shutil
-import signal
 import subprocess
 import sys
 import tempfile
@@ -10,6 +9,7 @@ import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import isolation_support  # noqa: E402,F401
+from colophon_timeout_support import converter_run, write_converter
 ROOT = Path(__file__).resolve().parents[1]
 
 
@@ -88,24 +88,16 @@ dispatchMain()
     def run_converter(self, name, mode):
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)
-            tool = root / name
-            tool.write_text('#!/bin/sh\n' + ('trap "" TERM\necho $$ > "$CONVERTER_PID"\nwhile :; do /bin/sleep 1; done\n' if mode == 'timeout' else 'for out do :; done\nprintf "<svg/>" > "$out"\n'))
-            tool.chmod(0o755)
-            env = dict(self.env, TMPDIR=str(root), CONVERTER_PID=str(root / 'pid'))
+            tool, settings = write_converter(root, name, mode)
+            env = {**self.env, **settings, 'TMPDIR': str(root)}
             with (root / 'output').open('w+') as output:
-                process = subprocess.Popen([str(self.binary), str(tool), mode], stdin=subprocess.DEVNULL, stdout=output, stderr=output, env=env, start_new_session=True)
-                try:
+                with converter_run([str(self.binary), str(tool), mode], root, env, stdout=output, stderr=output) as process:
                     try:
                         status = process.wait(timeout=8)
                     except subprocess.TimeoutExpired:
                         self.fail('SVG converter blocked the main queue or exceeded the existing timeout and grace')
                     output.seek(0)
                     self.assertEqual(status, 0, output.read())
-                finally:
-                    try:
-                        os.killpg(process.pid, signal.SIGKILL)
-                    except ProcessLookupError:
-                        pass
 
     def test_pdftocairo_timeout_kills_converter_and_keeps_main_queue_free(self):
         self.run_converter('pdftocairo', 'timeout')
