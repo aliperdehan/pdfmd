@@ -1,5 +1,17 @@
 # Changelog — pdfmd.py
 
+## v3.34.603 — 2026-12-07
+
+Pre-edit state: commit `c2f72f63`. [kits] Template kits could put styles on TeX's
+search path but had no way to select the newest dependency or pin an older one.
+Read declared package names and root and mode pins from the kit. Compare local,
+bundled and installed copies by their announcement date and version, with the
+installed copy winning ties. Put the selected styles first on the TeX search
+path. An unmatched pin warns once and uses the best available copy. The resolver
+uses local files only. The stand-in regression previously found the unpinned
+local file. It now checks ties, root and mode pins, fallback, stacking and shadow
+notes. The PDF launcher probes used Pandoc 3.1.3 and 3.13 with an engine stand-in.
+
 ## v3.34.602 — 2026-12-07
 
 Pre-edit state: commit `8c219c1c`. [kits] A report's local package style could

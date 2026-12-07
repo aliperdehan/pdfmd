@@ -31,13 +31,13 @@ def package_places(folder: Path) -> list[Path]:
     return [folder, folder / "office", folder / "pdfmd"]
 
 
-def kpsewhich_locate(names: list[str], cwd: str | None = None) -> dict[str, Path]:
+def kpsewhich_locate(names: list[str], cwd: str | None = None, **options) -> dict[str, Path]:
     """{name: path} of the files TeX finds, one kpsewhich call for all of them (a missing name is left out). TeX looks in the
     current folder first; `cwd` runs the search from another one."""
     kpsewhich = core.which("kpsewhich")
     if not kpsewhich or not names:
         return {}
-    done = core.run_probe([kpsewhich, *names], cwd=cwd)
+    done = core.run_probe([kpsewhich, *names], cwd=cwd, **options)
     found: dict[str, Path] = {}
     for line in (done.stdout if done else "").splitlines():
         if line.strip():
@@ -45,14 +45,14 @@ def kpsewhich_locate(names: list[str], cwd: str | None = None) -> dict[str, Path
     return found
 
 
-def installed_resources(names):
+def installed_resources(names, **options):
     """Look up shared files away from the report folder, where local copies win."""
     from tempfile import TemporaryDirectory
 
     if not names:
         return {}
     with TemporaryDirectory(prefix="pdfmd-kpse-") as empty:
-        return {name: path for name, path in core.kpsewhich_locate(sorted(names), empty).items()
+        return {name: path for name, path in core.kpsewhich_locate(sorted(names), empty, **options).items()
                 if name in names and path.is_absolute() and path.is_file()}
 
 
@@ -153,6 +153,14 @@ def _manifest_lines(kit):
                 yield field, value
         if kit.resources:
             yield "resources", ", ".join(path.relative_to(kit.folder).as_posix() for path in kit.resources)
+    if kit.dependencies:
+        yield "dependencies", ", ".join(kit.dependencies)
+    if kit.dependency_pins:
+        yield "pins", _pin_list(kit.dependency_pins)
+
+
+def _pin_list(pins):
+    return ", ".join(f"{name}: {version}" for name, version in pins.items())
 
 
 def _report_resource_duplicates(kit) -> None:
@@ -178,6 +186,8 @@ def _report_resource_duplicates(kit) -> None:
                 continue
             original = first.setdefault(path.name, shelf)
             if original != shelf:
+                if path.suffix == ".sty" and path.stem in kit.dependencies:
+                    continue
                 emit("note", "kit-resource-shadow",
                      f"  NOTE {path.name} is in {original.relative_to(kit.folder).as_posix()} and "
                      f"{shelf.relative_to(kit.folder).as_posix()}; the first resource folder wins")
@@ -225,7 +235,8 @@ def kits_report(names: list[str], no_auto: list[str] | None = None) -> bool:
             for mode in kit.modes.values():
                 names_of = f"{mode.name}" + (f" ({', '.join(mode.aliases)})" if mode.aliases else "")
                 print(f"  mode      {names_of}" + ("  [default]" if mode.name == kit.default_mode else "")
-                      + (f"  options: {', '.join(mode.options)}" if mode.options else ""))
+                      + (f"  options: {', '.join(mode.options)}" if mode.options else "")
+                      + (f"  pins: {_pin_list(mode.dependency_pins)}" if mode.dependency_pins else ""))
             for label, value in (("lua", kit.lua), ("defaults", kit.defaults)):
                 if value:
                     print(f"  {label:<9} {', '.join(item.name for item in value)}")

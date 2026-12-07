@@ -3643,6 +3643,53 @@ names, so `--restore` puts them beside the document. Report-local files take
 precedence, and the usual bibliography pruning still applies.
 `--restore` refuses a file path that resolves outside the destination folder.
 
+### Template kit dependencies
+
+A format-1 or format-2 template kit can declare TeX package names in
+`dependencies`. A key of the same name at the kit root pins that dependency for
+all modes. The same key in a mode supplies that mode's pin. `pdfmd --kits NAME`
+displays the dependencies and pins. A declaration selects the file TeX finds
+when it loads the package.
+
+```yaml
+kit-format: 2
+dependencies: [fakepkg]
+fakepkg: 0.6.5
+modes:
+  advanced:
+    fakepkg: 0.10.0
+```
+
+By default the dependency list is empty and packages have no pin. A pin key has
+meaning only for a declared package. A dependency name cannot coincide with a
+kit or mode key, such as `name`, `resources` or `options`.
+
+For each declared `NAME`, pdfmd considers the kit's `NAME.sty` at its root or
+in its declared `resources` and `carry` paths, including nested carried folders.
+It also considers the report's search path, user directories named through
+`TEXINPUTS` and the installed copy from `kpsewhich`. It compares the
+`\ProvidesPackage` date first and then the
+numeric version, so `0.10.0` is newer than `0.6.5` on the same date. Missing date
+or version information sorts below known information in that comparison. The
+installed copy wins a tie. Otherwise, tied copies keep search order. In a kit
+stack the first kit declaring the dependency supplies its pin. All declaring
+kits contribute copies.
+
+The newest copy matching the pin wins. A copy without a version cannot satisfy
+a pin. An optional `v` prefix is accepted in a pin. Quote a version such as
+`"2.10"` to preserve its spelling when YAML would read it as a number.
+If none matches, `kit-dependency-pin-missing` reports the requested
+version and what was found, and pdfmd uses the best available copy. Selected
+styles go on a build-cache search path before the ordinary TeX paths. Tectonic
+gets the same directory through its search-path option. This lookup makes no
+network requests. `--no-auto kpsewhich` skips installed-tree discovery.
+`kit-dependency-unreadable` reports a selected style that cannot be read or
+staged. The ordinary TeX search remains available. Doctor and verbose builds
+use `kit-resource-hidden` when the resolver chooses a report-local copy over
+other candidates.
+
+### Engine cards and package discovery
+
 An engine card declares a program on PATH and an argument list with input and
 output path placeholders. The adapter starts it directly. Separate writers and
 batch workers use the same card search path as the main process, before document

@@ -104,8 +104,16 @@ def tectonic_search_folders(document: Path | None) -> list[str]:
     `-Z search-path=DIR` names the folder, and that option takes one folder, not a tree. Without it the class a kit ships is never
     loaded: Tectonic builds, and says nothing, with the copy in its bundle. So the kit's folder and every folder under the entries
     that kit_search_folders gives as a tree (`carry:`, the `//` ones) are listed one by one; a hidden folder is left out."""
-    folders: list[str] = []
-    for entry in kit_search_folders(document):
+    kit_dirs = kit_search_folders(document)
+    if not kit_dirs:
+        return []
+    dependency_folder = core.dependency_search_folder(document)
+    return _tectonic_search_folders(kit_dirs, dependency_folder)
+
+
+def _tectonic_search_folders(kit_dirs, dependency_folder):
+    folders = [str(dependency_folder)] if dependency_folder is not None else []
+    for entry in kit_dirs:
         tree = entry.endswith("//")
         top = Path(entry[:-2] if tree else entry)
         folders.append(str(top))
@@ -159,7 +167,10 @@ def tex_search_env(document_directory: Path, pandoc_cwd: Path, document: Path | 
     if kit_dirs:                                              # a kit works from its folder, with no install into the TeX tree
         for name in ("TEXINPUTS", "BIBINPUTS"):
             env[name] = (((env.get(name) or ".").rstrip(os.pathsep)) + os.pathsep + os.pathsep.join(kit_dirs) + os.pathsep)
-        env[TECTONIC_SEARCH_ENV] = os.pathsep.join(tectonic_search_folders(document))
+        dependency_folder = core.dependency_search_folder(document)
+        env[TECTONIC_SEARCH_ENV] = os.pathsep.join(_tectonic_search_folders(kit_dirs, dependency_folder))
+        if dependency_folder is not None:
+            env["TEXINPUTS"] = str(dependency_folder) + os.pathsep + env["TEXINPUTS"]
     return env
 
 

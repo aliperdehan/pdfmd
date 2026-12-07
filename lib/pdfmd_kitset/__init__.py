@@ -141,8 +141,11 @@ ACTIVE_KITS: dict[tuple, list] = {}             # the kits of one document in on
 class ActiveKit:
     """A kit chosen for a document: the loaded kit, its mode (or None), where it was found, and the selection behind it."""
 
-    def __init__(self, kit, mode, found, selection):
+    def __init__(self, kit, mode, found, selection, report_folders):
         self.kit, self.mode, self.found, self.selection = kit, mode, found, selection
+        self.report_folders = report_folders
+        self.dependency_choices = None
+        self.dependency_folder = False
 
     @property
     def package_folder(self) -> Path:
@@ -246,11 +249,12 @@ def _active_kits(md_path: Path, metadata_files: list[Path] | None, no_auto: list
     except selection.SelectionError as error:
         raise UsageError(str(error))
     resolved = []
+    folders = tuple(report_resource_folders(md_path, metadata_files))
     for choice in selection.combine(layers, core.KIT_CLI, setting):
         try:
             found = find_kit(choice.ref, md_path.parent, no_auto, named_only=choice.layer == "folder")
             kit = load_kit(found.path, found.aliases, package_folder=found.package_folder,
-                           report_folders=tuple(report_resource_folders(md_path, metadata_files)))
+                           report_folders=folders)
             if kit.kind != "template":
                 raise KitError(f"{kit.path}: `kit:` selects a template kit. Use `--kits {kit.name}` to describe this engine card.")
             mode = resolve_mode(kit, choice.mode)
@@ -258,7 +262,7 @@ def _active_kits(md_path: Path, metadata_files: list[Path] | None, no_auto: list
             raise UsageError(f"{md_path.name}: kit `{choice.ref}` (chosen in the {choice.layer}): {error}")
         for warning in kit.warnings:
             emit("warning", None, f"WARN  {warning}", file=sys.stderr)
-        resolved.append(ActiveKit(kit, mode, found, choice))
+        resolved.append(ActiveKit(kit, mode, found, choice, folders))
         result_event("discovery", "kit", kit.path)
         if core.VERBOSE_OUTPUT and choice.layer == "command line":        # a KIT line with its file and how to read about it (v3.33.72)
             line = selection.command_line_line(resolved[-1].describe(), kit.name, core.display_path(kit.path))
@@ -325,6 +329,35 @@ def declared_resource_paths(item):
     yield from (kit.folder / name for name in kit.carry if not name.endswith("/"))
 
 
+def selected_dependencies(kits, no_auto):
+    if not any(item.kit.dependencies for item in kits):
+        return {}
+    first = kits[0]
+    if first.dependency_choices is None:
+        from pdfmd_kits.dependencies import choices
+
+        first.dependency_choices = choices(kits, first.report_folders, no_auto)
+    return first.dependency_choices
+
+
+def dependency_search_folder(document):
+    """The cache directory containing a document's selected dependency styles."""
+    kits = core.active_kits(document, None, None)
+    if not any(item.kit.dependencies for item in kits):
+        return None
+    kit_kinds = [kind for item in kits for kind in item.kit.no_auto]
+    no_auto = core.effective_no_auto(document, core.NO_AUTO_CLI, kit_kinds)
+    selections = selected_dependencies(kits, no_auto)
+    if not selections:
+        return None
+    first = kits[0]
+    if first.dependency_folder is False:
+        from pdfmd_kits.dependencies import search_folder
+
+        first.dependency_folder = search_folder(document, selections)
+    return first.dependency_folder
+
+
 def resource_shadow_notes(document, metadata_files, no_auto):
     """Report skipped scans and collisions in selected resources."""
     kits = core.active_kits(document, metadata_files, no_auto, cached_only=True)
@@ -378,8 +411,24 @@ def resource_shadow_notes(document, metadata_files, no_auto):
             except (KitError, OSError, RuntimeError) as error:
                 yield ("kit-resource-scan", name, f"Cannot check {core.display_path(path)} ({error}). "
                        "Restore read access or keep the resource inside its search folder.")
+    dependencies = selected_dependencies(kits, no_auto)
+    report_roots = {folder.absolute() for folder in folders} if dependencies else set()
+    for name, dependency in dependencies.items():
+        winner = dependency.winner
+        if winner is None:
+            continue
+        hidden.pop(name, None)
+        if winner.installed or winner.path.parent.absolute() not in report_roots:
+            continue
+        other_copies = ", ".join(copy.describe() for copy in dependency.copies if copy != winner)
+        if other_copies:
+            yield ("kit-resource-hidden", name,
+                   f"{winner.describe()} is the report's own file and takes precedence over {other_copies}. "
+                   "Remove or rename it to let the resolver consider the other copies. "
+                   "Mute this note with --mute kit-resource-hidden.")
     if not core.auto_disabled(no_auto, "kpsewhich"):
-        for name, path in installed_resources({name for name, local in local_files.items() if local}).items():
+        for name, path in installed_resources({name for name, local in local_files.items()
+                                                if local and name not in dependencies}).items():
             if path.resolve() != local_files[name].resolve():
                 hidden.setdefault(name, []).append(path)
 

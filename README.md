@@ -4108,6 +4108,12 @@ installed copies, including declared package styles and Lua filters. Style paths
 `\ProvidesPackage` dates and versions where available. Remove or rename those report files to
 use the shared resource. Use `--mute kit-resource-hidden` to hide the note.
 
+A template kit may declare TeX packages in `dependencies: [NAME]` and pin a
+package with `NAME: VERSION` at the kit root or inside a mode. The newest
+matching local or installed copy wins, with the installed copy winning a tie.
+See [Template kit dependencies](docs/reference.md#template-kit-dependencies)
+for the search order and unmatched pins.
+
 **A kit that sets its own page** (v3.32.8). A class has its own margins, and pdfmd's automatic margin (`geometry:margin=...`) would
 clash with them. `no-auto: [margin]` in the `.kit` switches that default off for documents that use the kit, where a kit
 that only wanted this had to write `geometry: " "` into its metadata. It may name `margin`, `mainfont`, `monofont`, `mathfont`,

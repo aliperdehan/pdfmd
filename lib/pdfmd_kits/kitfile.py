@@ -32,6 +32,8 @@ file is the data. Every path in it is relative to the kit's folder and stays ins
                                    #   about a word that is not a kind (it knows the kinds, this file does not)
 
 Format 2 adds `kind` (template by default), `requires`, `provides`, `install`, `tier` and template `resources`.
+In a template kit, `dependencies: [NAME, ...]` declares offline LaTeX package dependencies.
+A `NAME: VERSION` pin at the kit root applies to every mode. The same key in a mode overrides it.
 In format 1, `settings`, `requires` and `options` are reserved. Both formats
 warn about unknown keys and ignore them, allowing optional fields to be added.
 """
@@ -85,6 +87,7 @@ class Mode:
     metadata: dict = field(default_factory=dict)
     latex: tuple[str, ...] = ()
     description: str = ""
+    dependency_pins: dict[str, str] = field(default_factory=dict)
 
     def answers_to(self, text) -> bool:
         wanted = normalise(text)
@@ -118,6 +121,8 @@ class Kit:
     tier: str = ""
     engine: EngineCard | None = None
     resources: tuple[Path, ...] = ()          # folders inside the kit, in search order
+    dependencies: tuple[str, ...] = ()
+    dependency_pins: dict[str, str] = field(default_factory=dict)
 
     def answers_to(self, text) -> bool:
         return normalise(text) == normalise(self.name)
@@ -133,6 +138,35 @@ def _strings(value, where: str, problems: list[str]) -> tuple[str, ...]:
         return tuple(str(item) for item in value)
     problems.append(f"{where} must be a word or a list of words")
     return ()
+
+
+def _dependencies(value, problems):
+    if not isinstance(value, list):
+        problems.append("`dependencies:` must be a list of LaTeX package names")
+        return ()
+    reserved = TOP_KEYS | RESERVED_KEYS | FORMAT_TWO_KEYS | MODE_KEYS | {"dependencies", "resources", "engine", "profile"}
+    names = []
+    for name in value:
+        if not isinstance(name, str) or not re.fullmatch(r"[A-Za-z0-9_.+-]+", name) or name in (".", ".."):
+            problems.append(f"`dependencies:` contains an invalid LaTeX package name: {name!r}")
+        elif name.casefold() in reserved:
+            problems.append(f"`dependencies:` package `{name}` collides with a kit key")
+        elif name not in names:
+            names.append(name)
+    return tuple(names)
+
+
+def _dependency_pins(data, dependencies, where, problems):
+    pins = {}
+    for name in dependencies:
+        if name not in data:
+            continue
+        value = data[name]
+        if not isinstance(value, (str, int, float)) or isinstance(value, bool) or not str(value).strip():
+            problems.append(f"{where}: `{name}:` must name a package version")
+        else:
+            pins[name] = str(value).strip()
+    return pins
 
 
 def _relative(text: str, folder: Path, where: str, problems: list[str], must_exist: bool = True) -> Path | None:
@@ -297,6 +331,10 @@ def load_kit(path: Path, extra_aliases: dict | None = None, *, package_folder: P
         known_keys |= {"resources"}
     if kind == "engine":
         known_keys |= {"engine"}
+    dependencies = ()
+    if kind == "template" and "dependencies" in data:
+        dependencies = _dependencies(data["dependencies"], problems)
+        known_keys |= {"dependencies", *dependencies}
     for key in data:
         if key not in known_keys:
             warnings.append(f"{path}: unknown key `{key}` (ignored)")
@@ -345,7 +383,7 @@ def load_kit(path: Path, extra_aliases: dict | None = None, *, package_folder: P
             problems.append(f"{where} must be a mapping (options:, aliases:, defaults:, metadata:, latex:)")
             continue
         for key in raw:
-            if key not in MODE_KEYS:
+            if key not in MODE_KEYS and key not in dependencies:
                 warnings.append(f"{path}: unknown key `{key}` in {where} (ignored)")
         aliases = _strings(raw.get("aliases"), f"{where}: `aliases:`", problems)
         for given, aliased in extra.items():
@@ -368,7 +406,8 @@ def load_kit(path: Path, extra_aliases: dict | None = None, *, package_folder: P
             defaults=_files(raw.get("defaults"), folder, f"{where}: `defaults:`", problems, resources, report_folders),
             metadata=metadata,
             latex=_strings(raw.get("latex"), f"{where}: `latex:`", problems),
-            description=raw.get("description", "") if isinstance(raw.get("description", ""), str) else "")
+            description=raw.get("description", "") if isinstance(raw.get("description", ""), str) else "",
+            dependency_pins=_dependency_pins(raw, dependencies, where, problems))
     default_mode = data.get("default-mode", "")
     default_mode = "" if default_mode is None else str(default_mode)
     if default_mode:
@@ -413,6 +452,7 @@ def load_kit(path: Path, extra_aliases: dict | None = None, *, package_folder: P
     latex = _strings(data.get("latex"), "`latex:`", problems)
     lua = _files(data.get("lua"), folder, "`lua:`", problems, resources, report_folders)
     defaults = _files(data.get("defaults"), folder, "`defaults:`", problems, resources, report_folders)
+    dependency_pins = _dependency_pins(data, dependencies, "kit root", problems)
     if problems:
         raise KitError([f"{path}: {problem}" for problem in problems], path)
     if not version and package:
@@ -420,7 +460,8 @@ def load_kit(path: Path, extra_aliases: dict | None = None, *, package_folder: P
     return Kit(path=path, folder=folder, name=str(name), version=version, description=description, package=package,
                default_mode=default_mode, modes=modes, latex=latex, lua=lua, defaults=defaults, metadata=metadata,
                helper=helper, carry=tuple(carry), no_auto=tuple(no_auto), markup_off=tuple(markup_off),
-               warnings=tuple(warnings), format=declared, kind=kind, resources=resources, **manifest)
+               warnings=tuple(warnings), format=declared, kind=kind, resources=resources,
+               dependencies=dependencies, dependency_pins=dependency_pins, **manifest)
 
 
 def package_file_version(folder: Path, package: str) -> str:

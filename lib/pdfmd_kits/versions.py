@@ -19,6 +19,14 @@ class PackageVersion:
     def describe(self):
         return " ".join(part for part in (self.date, f"v{self.version}" if self.version else "") if part)
 
+    def rank(self):
+        """Compare dates first, then version components numerically within a date."""
+        match = re.fullmatch(r"([0-9.]+)([a-zA-Z]*)", self.version)
+        if not match:
+            return self.date, (), ""
+        digits = tuple(component.lstrip("0") or "0" for component in match[1].split("."))
+        return self.date, tuple((len(component), component) for component in digits), match[2].casefold()
+
 
 def package_version(path):
     """Read the date and version from the file's own TeX declaration, if present."""

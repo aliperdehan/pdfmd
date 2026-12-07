@@ -1,6 +1,7 @@
 """Lookup and portability of format-2 template resources."""
 from __future__ import annotations
 
+import ast
 import base64
 import contextlib
 import io
@@ -310,6 +311,112 @@ class Resources(Scratch):
         for path in (local_filter, kit_filter):
             self.assertIn(str(path), found["kit-resource-hidden:filter.lua"]["message"])
         self.assertFalse(any(key.startswith("kit-resource-hidden:") for key in muted))
+
+    def test_dependency_selection_reaches_tex_and_honours_mode_pins(self):
+        bundled = write(self.kit / "fakepkg.sty", "\\ProvidesPackage{fakepkg}[2026/12/02 v0.6.5 bundled]\n")
+        installed = write(self.root / "texmf" / "fakepkg.sty",
+                          "\\ProvidesPackage{fakepkg}[2026/12/02 v0.6.5 installed]\n")
+        newer = write(self.second / "fakepkg.sty", "\\ProvidesPackage{fakepkg}[2026/12/02 v0.10.0 newer]\n")
+        named = write(self.root / "named" / "fakepkg.sty", "\\ProvidesPackage{fakepkg}[2026/12/03 v0.1.0 named]\n")
+        write(self.first / "fakepkg.sty", "% no version declaration\n")
+        self.manifest.write_text(
+            "kit-format: 2\nresources: [first, second]\ndependencies: [fakepkg]\nfakepkg: 0.6.5\n"
+            "modes:\n  newer: {fakepkg: 0.10.0}\n  absent: {fakepkg: 9.9.9}\n", encoding="utf-8")
+
+        def lookup(names, cwd=None, **kwargs):
+            if "fakepkg.sty" not in names:
+                return {}
+            if kwargs.get("env", {}).get("TEXINPUTS") == "":
+                return {"fakepkg.sty": installed}
+            return {"fakepkg.sty": named}
+
+        with mock.patch.object(pdfmd, "kpsewhich_locate", side_effect=lookup), \
+                mock.patch.dict(os.environ, {"TEXINPUTS": str(named.parent)}):
+            for mode, expected in (("", installed), (":newer", newer), (":absent", named)):
+                with self.subTest(mode=mode), contextlib.redirect_stderr(io.StringIO()) as errors:
+                    pdfmd.set_kit_cli(["sample" + mode], None)
+                    env = pdfmd.tex_search_env(self.doc.parent, self.doc.parent, self.doc)
+                    repeated = pdfmd.tex_search_env(self.doc.parent, self.doc.parent, self.doc)
+                    first = Path(env["TEXINPUTS"].split(os.pathsep)[0])
+                    self.assertEqual((first / bundled.name).read_bytes(), expected.read_bytes())
+                    self.assertEqual(env["TEXINPUTS"], repeated["TEXINPUTS"])
+                    self.assertEqual(Path(env["PDFMD_TECTONIC_SEARCH"].split(os.pathsep)[0]), first)
+                    self.assertEqual(errors.getvalue().count("kit-dependency-pin-missing"), int(mode == ":absent"))
+
+            self.manifest.write_text("kit-format: 2\nresources: [first, second]\ndependencies: [fakepkg]\n",
+                                     encoding="utf-8")
+            pdfmd.set_kit_cli(["sample"], None)
+            env = pdfmd.tex_search_env(self.doc.parent, self.doc.parent, self.doc)
+            selected = Path(env["TEXINPUTS"].split(os.pathsep)[0]) / bundled.name
+            self.assertEqual(selected.read_bytes(), named.read_bytes())
+            # With no newer path, compare the numeric components on the shared date.
+            named.rename(named.with_suffix(".saved"))
+            pdfmd.set_kit_cli(["sample"], None)
+            env = pdfmd.tex_search_env(self.doc.parent, self.doc.parent, self.doc)
+            selected = Path(env["TEXINPUTS"].split(os.pathsep)[0]) / bundled.name
+            self.assertEqual(selected.read_bytes(), newer.read_bytes())
+
+    def test_only_declared_package_names_can_be_pins(self):
+        from pdfmd_kits import KitError, load_kit
+
+        self.manifest.write_text("kit-format: 2\ndependencies: [fakepkg]\nfakepkg: 0.6.5\nunknown: 1\n"
+                                 "modes: {demo: {fakepkg: 0.10.0, stray: 2}}\n", encoding="utf-8")
+        kit = load_kit(self.manifest)
+        self.assertEqual(kit.dependencies, ("fakepkg",))
+        self.assertEqual(kit.dependency_pins, {"fakepkg": "0.6.5"})
+        self.assertEqual(kit.modes["demo"].dependency_pins, {"fakepkg": "0.10.0"})
+        self.assertEqual(len(kit.warnings), 2, kit.warnings)
+        for name in ("name", "kind", "modes", "resources", "options"):
+            with self.subTest(name=name):
+                self.manifest.write_text(f"kit-format: 2\ndependencies: [{name}]\n", encoding="utf-8")
+                with self.assertRaisesRegex(KitError, rf"{name}.*kit key"):
+                    load_kit(self.manifest)
+
+    def test_stacked_kits_compare_carried_copies_and_keep_the_first_pin(self):
+        self.manifest.write_text("kit-format: 1\ndependencies: [fakepkg]\nfakepkg: v2.1\n", encoding="utf-8")
+        write(self.kit / "fakepkg.sty", "\\ProvidesPackage{fakepkg}[2026/12/04 v1.0 first]\n")
+        other = self.kit.with_name("other")
+        write(other / ".kit", "kit-format: 2\ndependencies: [fakepkg]\nfakepkg: 3.0\ncarry: [assets/]\n")
+        matching = write(other / "assets" / "sub" / "fakepkg.sty", "\\ProvidesPackage{fakepkg}[2026/12/03 v2.1 carried]\n")
+        write(other / "fakepkg.sty", "\\ProvidesPackage{fakepkg}[2026/12/04 v3.0 other]\n")
+        with mock.patch.object(pdfmd, "NO_AUTO_CLI", ["kpsewhich"]), \
+                mock.patch.object(pdfmd, "kpsewhich_locate") as lookup:
+            pdfmd.set_kit_cli(["sample", "other"], None)
+            env = pdfmd.tex_search_env(self.doc.parent, self.doc.parent, self.doc)
+            lookup.assert_not_called()
+        selected = Path(env["TEXINPUTS"].split(os.pathsep)[0]) / "fakepkg.sty"
+        self.assertEqual(selected.read_bytes(), matching.read_bytes())
+
+    def test_dependency_shadow_note_follows_the_selected_copy(self):
+        self.manifest.write_text("kit-format: 2\ndependencies: [fakepkg]\n", encoding="utf-8")
+        bundled = write(self.kit / "fakepkg.sty", "\\ProvidesPackage{fakepkg}[2026/12/01 v1.0 bundled]\n")
+        local = write(self.doc.parent / "fakepkg.sty", "\\ProvidesPackage{fakepkg}[2026/12/02 v1.1 local]\n")
+        installed = write(self.root / "texmf" / "fakepkg.sty", "\\ProvidesPackage{fakepkg}[2026/12/02 v1.1 installed]\n")
+        with mock.patch.dict(os.environ, {"TEXINPUTS": ""}), \
+                mock.patch.object(pdfmd, "kpsewhich_locate", return_value={"fakepkg.sty": installed}):
+            key = "kit-resource-hidden:fakepkg.sty"
+            self.assertNotIn(key, self.doctor_json())
+            local.write_text("\\ProvidesPackage{fakepkg}[2026/12/03 v1.2 local]\n", encoding="utf-8")
+            message = self.doctor_json("--path-style", "full")[key]["message"]
+            for path in (local, bundled, installed):
+                self.assertIn(str(path), message)
+            self.assertNotIn(key, self.doctor_json("--mute", "kit-resource-hidden"))
+
+    def test_kit_listing_shows_dependency_pins(self):
+        self.manifest.write_text("kit-format: 2\ndependencies: [fakepkg]\nfakepkg: 0.6.5\n"
+                                 "modes: {demo: {fakepkg: 0.10.0}}\n", encoding="utf-8")
+        result = self.run_pdfmd("--kits", str(self.manifest))
+        self.assertEqual(result.returncode, 0, result.stderr)
+        for line in ("dependencies fakepkg", "pins fakepkg: 0.6.5", "mode demo pins: fakepkg: 0.10.0"):
+            self.assertIn(line, " ".join(result.stdout.split()))
+
+    def test_dependency_resolver_contains_no_consumer_specific_names(self):
+        for relative in ("pdfmd_kits/dependencies.py", "pdfmd_kits/kitfile.py", "pdfmd_kits/versions.py", "pdfmd_kits/locate.py",
+                         "pdfmd_kitset/__init__.py"):
+            text = (ROOT / "lib" / relative).read_text(encoding="utf-8")
+            docstring = ast.parse(text).body[0]
+            source = "\n".join(text.splitlines()[docstring.end_lineno:])
+            self.assertNotRegex(source.casefold(), r"irspec|nulabreport", relative)
 
     @unittest.skipUnless(can_symlink(), "needs symbolic links")
     def test_shadow_note_distinguishes_a_report_alias_from_its_target(self):

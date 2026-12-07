@@ -47,7 +47,7 @@ from __future__ import annotations
 # (2026-09-16, the author's call) as an honest baseline: this is where real
 # changelog tracking begins, not a claim about how many changes preceded it.
 
-PDFMD_VERSION = "3.34.602"
+PDFMD_VERSION = "3.34.603"
 import importlib.util
 import json  # noqa: F401 -- retained for the unchanged start-up module set (phase 2 move 17)
 import platform  # noqa: F401 -- preserve startup and the public module attribute
@@ -362,7 +362,7 @@ names("pdfmd_tex.inputs", "EMBEDDED_RESOURCE_DIRS resource_path_option kit_searc
 names("pdfmd_kitset", "installed_package_folder configured_kits kit_locations find_kit kit_cache KIT_METADATA "
                       "ACTIVE_KITS set_kit_cli KIT_HEADER_PREFIX kit_preamble_kits kit_writes_preamble "
                       "header_argument_positions kit_explicit_sources kit_embedded_preambles package_helper "
-                      "office_packages active_kits kit_metadata_files")
+                      "office_packages active_kits kit_metadata_files dependency_search_folder")
 names("pdfmd_metadata", "AUTO_METADATA_DISABLED METADATA_APPEND_KEY metadata_plus_key metadata_append_keys "
                         "merge_metadata_layers metadata_append_args calc_filter_args global_metadata_file PRESET_OFF "
                         "PRESET_DEFAULT presets_report METADATA_PRECEDENCES metadata_precedence pandoc_metadata_order "

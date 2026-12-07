@@ -46,6 +46,8 @@ Literal IDs in diagnostic calls and the Lua warning bridge.
 | `image-map-unavailable` | [lib/pdfmd_filters/__init__.py](../../lib/pdfmd_filters/__init__.py) |
 | `internal-key-ignored` | [lib/pdfmd_log/__init__.py](../../lib/pdfmd_log/__init__.py), [lib/pdfmd_lua/internal_metadata.lua](../../lib/pdfmd_lua/internal_metadata.lua) |
 | `kit-check` | [lib/pdfmd_kits/locate.py](../../lib/pdfmd_kits/locate.py) |
+| `kit-dependency-pin-missing` | [lib/pdfmd_kits/dependencies.py](../../lib/pdfmd_kits/dependencies.py) |
+| `kit-dependency-unreadable` | [lib/pdfmd_kits/dependencies.py](../../lib/pdfmd_kits/dependencies.py) |
 | `kit-helper-path` | [lib/pdfmd_kits/locate.py](../../lib/pdfmd_kits/locate.py) |
 | `kit-resource-file` | [lib/pdfmd_kits/locate.py](../../lib/pdfmd_kits/locate.py) |
 | `kit-resource-folder` | [lib/pdfmd_kits/locate.py](../../lib/pdfmd_kits/locate.py) |

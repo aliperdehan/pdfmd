@@ -1,4 +1,5 @@
 # Design: kits, templates and themes (draft 1, public-safe body)
+True as of pdfmd 3.34.603 (2026-12-07, offline template kit dependencies and mode pins).
 True as of pdfmd 3.34.602 (2026-12-07, versioned kit resource shadow notes).
 True as of pdfmd 3.34.593 (2026-12-07, Eisvogel cap and engine chain note).
 True as of pdfmd 3.34.596 (2026-12-07, Office profile declaration compatibility).
@@ -116,7 +117,21 @@ The user may refuse project template symlinks that leave the document directory.
 The offline templates guide shows reuse through a kit or a pinned installation.
 
 The resource scan also reports unreadable shelves, rejected entries and later kit
-copies displaced by earlier ones. Resource resolution keeps the existing order.
+copies displaced by earlier ones. Ordinary resources follow the manifest's
+search order.
 The same mutable note covers declared package styles and filters. Each style path
 includes its published date and version when present. Installed paths are looked
 up away from the report directory and honour `--no-auto kpsewhich`.
+
+Template kits declare TeX packages in `dependencies` (empty by default). A
+`NAME: VERSION` pin at the root or in an individual mode is valid only for a
+declared package. Kit keys cannot be reused as names. The resolver ranks local
+copies, explicit TeX search paths and the installed copy by announcement date
+and numeric version, with the installed copy winning a tie. Unknown values
+sort below known values, and an unknown version never meets a pin. The first
+declaring kit in the active stack supplies the pin. Each declaring kit supplies
+its bundled copies. The chosen styles occupy a content-addressed directory at
+the front of TEXINPUTS and Tectonic's search list. The resolver searches local
+files. A missed pin warns and leaves the best
+available copy in use. A report-local dependency is called a shadow only when
+the resolver chooses it.
