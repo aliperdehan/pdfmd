@@ -1,5 +1,15 @@
 # Changelog — pdfmd.py
 
+## v3.34.607 — 2026-12-07
+
+Pre-edit state: commit `924308ae`. Command options and helper discovery left environment
+changes such as `PDFMD_STRICT`, the disabled-feature override, tool search paths and
+cache redirects in place for later commands in the same process. Restore the caller's
+environment after the command's tool scopes close, including on interruption. The
+regression runs the CLI twice in one process and checks inherited and added values
+inside and outside the commands. It failed before the fix. The test uses tool and cache
+stand-ins and is independent of the Pandoc version.
+
 ## v3.34.606 — 2026-12-07
 
 Pre-edit state: commit `6916c9b1`. [tables] Pinned cells clipped taller content at

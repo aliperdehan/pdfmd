@@ -122,7 +122,18 @@ def export_command_line(tools, argv) -> None:
         tools.callback(os.environ.pop, "PDFMD_COMMAND_LINE", None)
 
 
+def restore_environment(previous: dict[str, str]) -> None:
+    """Undo the command's environment changes, including those made by its helpers."""
+    for key in os.environ.keys() - previous.keys():
+        del os.environ[key]
+    for key, value in previous.items():
+        if os.environ.get(key) != value:
+            os.environ[key] = value
+
+
 def _run_main(tools, document_tools, argv, excerpts) -> None:
+    # Register first so the tool and document scopes close before restoring the caller's values.
+    tools.callback(restore_environment, dict(os.environ))
     parser, hidden = command_line_parser()
     from pdfmd_args import normalise_metadata_options, normalise_style_options
 

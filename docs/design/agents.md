@@ -1,4 +1,5 @@
 # Design: pdfmd for agents and the one result format (draft 1, public-safe body)
+True as of pdfmd 3.34.607 (2026-12-07, command environment isolation).
 True as of pdfmd 3.34.562 (2026-12-06, agent defaults cap provenance).
 True as of pdfmd 3.34.527 (2026-12-05, D224 additive build facts and notes).
 True as of pdfmd 3.34.517 (2026-12-04; cache record checks for existing markers).
@@ -71,6 +72,9 @@ docs/agents.md mentions `--json` (6), `--doctor` (6), `--api`, `--serve`, `--sum
 
 ## 10. Configuration isolation (D139)
 `PDFMD_CONFIG=off` (also `none`; case-insensitive) switches the user config file off; an empty value means "unset"; messages and docs say so. This is the switch tests and agents use to get a clean, reproducible run.
+
+The CLI keeps its environment changes visible to tools and worker processes during a command.
+When an in-process command ends, including after interruption, it restores the caller’s environment.
 
 ## 11. DECIDED 2026-12-02 (D191: all five questions answered; CLI result shipped separately): the result record, version 1. The shape below is the PROPOSAL; D191 changes it: ADD `found` (closed kinds) and `defaults` (open name/value), a `degraded` list (status degraded iff non-empty; warnings never change it; starting ids engine-fallback, stale-output, font-substituted, step-failed:<step>, feature-lost, asset-skipped, code-not-run, diagram-failed), absolute paths by default with a setting absolute|home|typed and a `paths` field, `id: null` allowed for now (new diagnostics must carry an id; a naming pass is owed), and ONE object for `--json` and `--api`
 The CLI result in `lib/pdfmd_result` and the reference describe the shipped schema.

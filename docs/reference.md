@@ -2584,6 +2584,8 @@ The closing line names the engine that made a PDF (v3.26.10): `OK    report.md  
 `(typst; lualatex, xelatex failed)` when the build fell back. `--strict` (or `pdfmd-options: {strict: true}`;
 `--no-strict` overrides) turns a build that printed a WARN line, or about which Pandoc warned (a missing image or
 citation, a LaTeX undefined reference), into a failed file: the output is kept, the exit code is 1.
+Successive in-process CLI invocations each start with the caller's environment.
+Command-specific exports and tool and cache paths are scoped to the invocation and the children it starts.
 `--exit-degraded` and the `exit-degraded` row in `--setup` opt in to exit 3 for a successful engine
 fallback or font substitution. The document or its metadata can set `pdfmd-options: {exit-degraded: true}`.
 `--no-exit-degraded` overrides that setting. With a batch or a stream, failures take precedence over degraded successes.

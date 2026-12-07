@@ -47,6 +47,45 @@ class CommandLineExport(unittest.TestCase):
         self.assertIn("new.md -o out.docx", advice)
         self.assertNotIn("old.md", advice)
 
+    def test_in_process_runs_restore_inherited_and_added_variables(self):
+        variables = ("PDFMD_STRICT", "PDFMD_SHRINK", "PDFMD_ALLOW_DISABLED", "PATH", "XDG_CACHE_HOME")
+        seen = []
+
+        def discover_tools():
+            seen.append(tuple(os.environ.get(key) for key in variables))
+            os.environ["PATH"] = "managed-tools"
+
+        def redirect_cache():
+            os.environ["XDG_CACHE_HOME"] = "temporary-cache"
+
+        def report():
+            seen.append(tuple(os.environ.get(key) for key in variables))
+            if len(seen) == 2:
+                raise KeyboardInterrupt
+            return True
+
+        with mock.patch.dict(os.environ, {"PDFMD_STRICT": "0"}):
+            os.environ.pop("PDFMD_SHRINK", None)
+            os.environ.pop("PDFMD_ALLOW_DISABLED", None)
+            original = tuple(os.environ.get(key) for key in variables)
+            with ExitStack() as patches:
+                patches.enter_context(mock.patch.object(pdfmd, "use_managed_tools", discover_tools))
+                patches.enter_context(mock.patch.object(pdfmd, "provide_writable_places", redirect_cache))
+                patches.enter_context(mock.patch.object(pdfmd, "translit_report", report))
+                for flags, status in ((["--strict", "--shrink", "--disabled"], 130), ([], 0)):
+                    with mock.patch.object(sys, "argv", ["pdfmd", "--translit", "list", *flags]):
+                        with self.assertRaises(SystemExit) as ended:
+                            pdfmd.main()
+                    self.assertEqual(ended.exception.code, status)
+            self.assertEqual(tuple(os.environ.get(key) for key in variables), original)
+
+        self.assertEqual(seen, [
+            (*original[:2], "1", *original[3:]),
+            ("1", "true", "1", "managed-tools", "temporary-cache"),
+            original,
+            (*original[:3], "managed-tools", "temporary-cache"),
+        ])
+
 
 if __name__ == "__main__":
     unittest.main()
