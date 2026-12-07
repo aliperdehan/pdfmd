@@ -228,7 +228,10 @@ class Core:
     # ---- dispatch ---------------------------------------------------------------------------------------------------------------
 
     def handle(self, method: str, target: str, body: object = None, *, range_header: str | None = None) -> tuple[int, dict | SourcePDF]:
-        parts = urlsplit(target)
+        try:
+            parts = urlsplit(target)
+        except ValueError:
+            return 400, {"error": "Use a valid request path.", "code": "request-target", "api": API_VERSION}
         query = {key: values[-1] for key, values in parse_qs(parts.query, keep_blank_values=True).items()}
         route = (method.upper(), parts.path.rstrip("/") or "/")
         try:

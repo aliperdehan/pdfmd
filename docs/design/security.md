@@ -1,4 +1,5 @@
 # Design: trust and security (draft 1, public-safe body)
+True as of pdfmd 3.34.615 (2026-12-07, controlled Studio request parsing failures).
 True as of pdfmd 3.34.614 (2026-12-07, smallest global header-read ceiling).
 True as of pdfmd 3.34.612 (2026-12-07, named configuration and folder discovery diagnostics).
 True as of pdfmd 3.34.610 (2026-12-07, aggregate note expansion cap).
@@ -426,7 +427,10 @@ What is verified and what remains unknown:
 - SURVEY 2026-12-02 (Terra, read-only; notes/design/audit/reports-2026-12-02/security-survey.md): a PARTIAL per-route inventory; most engine cells are STILL UNKNOWN, so a `strict` level cannot yet be promised per route. Verified gaps: the native renderer's local image loader joins relative paths to the base folder without a containment check (an image `../outside.png` is read); direct `.tex` and direct Office routes skip the Pandoc Lua checks; the whole-file `.qmd` route runs Quarto with none of pdfmd's trust machinery; diagram timeouts apply only when the runner and Python are found. Suggested design starting point: refuse a route when pdfmd cannot VERIFY the requested restriction, naming the fix.
 - A document can ask for raw LaTeX; pdfmd's TeX route runs with Pandoc's defaults (no shell escape is enabled by pdfmd; not re-verified); the safety of an `--install` fetch is SHA-256 pinning, not a signature.
 - The audit findings of the read-only reviews R1-R8c (97 items; many security/data-safety ones) are being fixed by lane f (batches fr8a-fr8h; landed so far: fr8a, fr8b as fr8br, fr8d, fr8e); the remaining ones are listed in the notes' investigation reports. [entry]
-- `pdfmd --serve` is a local API: a request body is read before the token is checked (by design, for keep-alive); two projects served at once in ONE browser overwrite each other's token cookie (fix: name the cookie after the port; TODO Colophon line); a server that dies is not noticed by the Mac app.
+- `pdfmd --serve` checks Host, supplied Origin and authentication before handing a body
+  to an endpoint. The HTTP layer may buffer bytes or send `100 Continue` while handling
+  headers. A malformed Origin returns 403, and an invalid request target returns 400.
+  Token cookies are named for their port. Colophon watches for server exits after readiness.
 
 ## 5. Open work
 `--security` (use the route map to design and verify what each level enforces, then build); the Quarto first-use prompt and placeholders; kit first-use prompt for fetched kits; raw TeX and front-matter `pdfmd-options` under strict; a `--check` pass for untrusted input; docs: an untrusted-input page and the `--doctor` hint; agent profile that refuses guessing and discovery (agents.md).

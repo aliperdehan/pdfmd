@@ -1983,13 +1983,15 @@ Markdown file. When the ranking leaves a tie, the browser can pick a main file f
 the running server session. Ctrl-C stops it. The Mac app's web window uses the same page.
 
 The server is meant to be safe on a shared machine: it listens on 127.0.0.1 only, on a random port; every request needs the token (the
-printed URL trades it for a cookie named for that port, and a script sends `Authorization: Bearer TOKEN`). The server checks the token
-before reading the request body. A request is refused when its `Host` is not
-`127.0.0.1` or `localhost` (DNS rebinding) or when its `Origin` is another site; files are reached only below the project folder
+printed URL trades it for a cookie named for that port, and a script sends `Authorization: Bearer TOKEN`).
+The handler checks the token before processing the body. The HTTP layer can buffer bytes or
+send `100 Continue` while it handles the headers. The server refuses an unexpected `Host`
+or a malformed or foreign `Origin` with 403, and an invalid request target with 400.
+Files are reached only below the project folder
 (`..`, absolute paths and links out of the folder are refused) and the page is sent with a policy that stops a script in a document's raw
 HTML from running. No CORS header is sent, so no other site can read an answer. A request body over `serve-max-request-mb` (in the setup's options, 100 MB by default; 0 = request bodies switched off, so the studio is read-only and every save, new file or render is refused (403);
 a negative number = no limit) is refused (413)
-before it is read. On macOS and Linux a server that is told which process to watch, by the environment variable `PDFMD_SERVE_PARENT` (the Mac
+before processing. On macOS and Linux a server that is told which process to watch, by the environment variable `PDFMD_SERVE_PARENT` (the Mac
 app sets it to its own process id), stops by itself when that process is gone (the app crashed), instead of idling on its port. A server
 started from a terminal, under `nohup` or by a script is not watched.
 

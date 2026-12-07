@@ -81,6 +81,13 @@ class Folder(unittest.TestCase):
 
 
 class Handlers(Folder):
+    def test_invalid_api_target_returns_a_structured_error(self):
+        with mock.patch("pdfmd_serve.core.urlsplit", side_effect=ValueError("invalid target")):
+            status, answer = self.core.handle("GET", "/api/project")
+        self.assertEqual(status, 400)
+        self.assertEqual((answer["code"], answer["api"]), ("request-target", API_VERSION))
+        self.assertIn("request path", answer["error"])
+
     def tied_session(self):
         from pdfmd_serve.commands import serve_core
 
@@ -1072,6 +1079,18 @@ class UnreadRefusals(unittest.TestCase):
                 handler.rfile.read.assert_not_called()
                 handler.refuse.assert_called_once()
                 self.assertEqual(handler.refuse.call_args.args[0], 403)
+                self.assertTrue(handler.close_connection)
+
+    def test_unparseable_request_components_are_refused_before_processing_the_body(self):
+        for origin, status, code in ((None, 400, "request-target"), ("http://localhost:1234", 403, "origin")):
+            with self.subTest(origin=origin):
+                handler = self.handler(length="32")
+                if origin:
+                    handler.headers["Origin"] = origin
+                with mock.patch("pdfmd_serve.shell.urlsplit", side_effect=ValueError("invalid URL")):
+                    handler.handle_any()
+                self.assertEqual(handler.refuse.call_args.args[:2], (status, code))
+                handler.rfile.read.assert_not_called()
                 self.assertTrue(handler.close_connection)
 
     def test_a_cookie_for_each_port_can_coexist(self):

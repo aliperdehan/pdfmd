@@ -1617,7 +1617,9 @@ the project, including symlinks that point outside it.
 it starts with `%PDF-`. HTTP supports a single byte range in the `Range`
 header, including open-ended and suffix ranges. `--api METHOD PATH [JSON]`
 uses the same handlers from the working folder. It prints JSON answers and
-errors. A successful `--api GET '/api/source?key=KEY'` writes the full PDF to
+errors. A request target that cannot be parsed returns `request-target` (HTTP 400).
+The HTTP server refuses a supplied Origin that is malformed or belongs to another
+site with `origin` (HTTP 403). A successful `--api GET '/api/source?key=KEY'` writes the full PDF to
 standard output.
 
 `pdfmd FILE.md --check` checks excerpt references and prose. It reports

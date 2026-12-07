@@ -1,5 +1,17 @@
 # Changelog — pdfmd.py
 
+## v3.34.615 — 2026-12-07
+
+Pre-edit state: commit `9b0a595f`. A URL parsing error could interrupt
+the Studio request handler or the command-line API. Return a structured
+`request-target` error for invalid request paths and use the existing
+`origin` refusal for malformed Origin headers. The handler refuses
+requests before processing their bodies. Document the HTTP layer's
+separate header handling and update the description of per-port cookies.
+Two tests raised three ValueErrors with the old code. The socket-free
+regressions now verify the response codes and that refused bodies are
+not processed. Live socket tests are unavailable in the sandbox.
+
 ## v3.34.614 — 2026-12-07
 
 Pre-edit state: commit `1151d68f`. The first valid global `header-max-kib`

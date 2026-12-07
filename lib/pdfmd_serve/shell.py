@@ -1,10 +1,10 @@
 """The HTTP side of `pdfmd --serve`: 127.0.0.1 only, a random port, a random token, the page of `pdfmd_web` and the JSON of `core`.
 
 The token travels once, in the URL that pdfmd prints (`?t=...`); the server answers it with an HttpOnly, SameSite=Strict cookie and a
-redirect, so the page never handles it. A script may send `Authorization: Bearer TOKEN` instead. Every request is checked for the Host
-(DNS rebinding), a write for the Origin; no CORS header is ever sent, so no other site can read an answer. A body larger than the
-setting `serve-max-request-mb` is refused before it is read (it is read before the token is checked); with 0 every request that
-carries a body is refused (403, a read-only studio, GET still works), a negative number is no limit. On a POSIX system the server
+redirect, so the page never handles it. A script may send `Authorization: Bearer TOKEN` instead. The handler checks Host, Origin
+when supplied, the request target and the token before processing the body. No CORS header is sent. The request body cap is
+`serve-max-request-mb`. With zero, requests carrying a body are refused (403, a read-only studio). A negative number is no
+limit. On a POSIX system the server
 stops when the process named by the environment variable PDFMD_SERVE_PARENT is gone (the Mac app that crashed: Colophon sets it to its
 own process id), instead of idling on its port. Without the variable (a terminal, `nohup`, a script) nothing is watched.
 """
@@ -182,7 +182,11 @@ class Handler(BaseHTTPRequestHandler):
         origin = self.headers.get("Origin")
         if origin is None:
             return True
-        return urlsplit(origin).netloc in self.server.hosts and urlsplit(origin).scheme == "http"
+        try:
+            parts = urlsplit(origin)
+        except ValueError:
+            return False
+        return parts.netloc in self.server.hosts and parts.scheme == "http"
 
     # ---- verbs ------------------------------------------------------------------------------------------------------------------
 
@@ -210,8 +214,11 @@ class Handler(BaseHTTPRequestHandler):
         if self.headers.get("Host", "") not in self.server.hosts:
             return reject(403, "host", "this server answers only to 127.0.0.1 and localhost")
         if not self.origin_ok():
-            return reject(403, "origin", "a request from another origin")
-        parts = urlsplit(self.path)
+            return reject(403, "origin", "a request from another or invalid origin. Open the URL printed by pdfmd --serve.")
+        try:
+            parts = urlsplit(self.path)
+        except ValueError:
+            return reject(400, "request-target", "Use a valid request path.")
         query = dict(parse_qsl(parts.query, keep_blank_values=True))
         exchange = "t" in query and self.command in ("GET", "HEAD")
         if exchange:
