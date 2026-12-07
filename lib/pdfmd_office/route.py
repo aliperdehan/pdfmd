@@ -360,7 +360,7 @@ def _office_preamble(document, metadata, preambles, kits):
     origin = []
     maximum = (core.load_package("pdfmd_tex.inputs").header_max_kib(document, metadata, selected_source=origin) * 1024
                if kits and preambles else None)
-    sources, parts, settlement, over_limit = [], [], [], []
+    sources, parts, settlement, over_limit, invalid = [], [], [], [], []
     for path in preambles:
         try:
             if maximum is None:
@@ -382,34 +382,45 @@ def _office_preamble(document, metadata, preambles, kits):
         except UnicodeDecodeError:
             text = data.decode("utf-8", errors="replace")
             admitted = False
+            invalid.append(label)
         text = text.replace("\r\n", "\n").replace("\r", "\n")
         parts.append(text)
         settlement.append(text.removeprefix("\ufeff") if admitted else None)
     if not kits:
         return parts
 
-    issue = None
+    label = core.display_path(document)
     try:
-        # Keep the original Office profile input for large files. Settlement
-        # inspects only admitted text and never opens the preambles again.
-        header, texts, _ = core.kit_header_settle(
+        header, texts, events = core.kit_header_settle(
             document, kits, sources,
             texts=[text if text is not None else "" for text in settlement],
             annotate=False)
     except UsageError as error:
-        issue = f"could not build the kit preamble ({error}). Using the discovered preamble text."
+        if _first_report(document, "office-kit-preamble", "clash"):
+            emit("note", "office-kit-preamble-unsettled",
+                 f"NOTE  office-kit-preamble-unsettled: {label}: could not build the kit preamble ({error}). "
+                 "Using the discovered preamble text.", file=sys.stderr, source=document)
     else:
         parts = [header, *(original if before is None else after
                            for original, before, after in zip(parts, settlement, texts))]
-        if over_limit:
-            layer = core.display_path(origin[0]) if origin[0] is not None else "the built-in default"
-            issue = (f"could not settle the kit preamble against {', '.join(over_limit)}: "
-                     f"exceeds header-max-kib ({maximum // 1024} KiB, set by {layer}). Keeping its original text. "
-                     "Raise header-max-kib in the applicable settings or use --setup for the user config.")
-    if issue and _first_report(document, "office-kit-preamble", ""):
+        yielded = [f"`{event.line}` in {event.source}" for event in events if event.id == "KIT-YIELD"]
+        if yielded and _first_report(document, "office-kit-preamble", "mode"):
+            emit("note", "office-kit-preamble-mode-conflict",
+                 f"NOTE  office-kit-preamble-mode-conflict: {label}: the selected kit mode superseded "
+                 + "; ".join(yielded) + " in the Office preamble copy. Remove the conflicting option "
+                 "or select its mode with `--kit NAME:MODE`.", file=sys.stderr, source=document)
+    if over_limit and _first_report(document, "office-kit-preamble", "size"):
+        layer = core.display_path(origin[0]) if origin[0] is not None else "the built-in default"
         emit("note", "office-kit-preamble-unsettled",
-             f"NOTE  office-kit-preamble-unsettled: {core.display_path(document)}: {issue}",
-             file=sys.stderr, source=document)
+             f"NOTE  office-kit-preamble-unsettled: {label}: could not settle the kit preamble against "
+             f"{', '.join(over_limit)}: exceeds header-max-kib ({maximum // 1024} KiB, set by {layer}). "
+             "Keeping its original text. Raise header-max-kib in the applicable settings or use --setup "
+             "for the user config.", file=sys.stderr, source=document)
+    if invalid and _first_report(document, "office-kit-preamble", "encoding"):
+        emit("note", "office-kit-preamble-invalid-utf8",
+             f"NOTE  office-kit-preamble-invalid-utf8: {label}: invalid UTF-8 in {', '.join(invalid)}. "
+             "Skipping kit settlement for those files and using replacement characters in the Office profile text. "
+             "Save the preamble as UTF-8.", file=sys.stderr, source=document)
     return parts
 
 

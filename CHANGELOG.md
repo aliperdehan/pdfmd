@@ -1,5 +1,14 @@
 # Changelog — pdfmd.py
 
+## v3.34.595 — 2026-12-07
+
+Pre-edit state: commit `8580076d`. [kits] Report each Office preamble settlement
+cause with its own remedy. A clash no longer masks a file-size note, a discovered
+mode that yields gets `office-kit-preamble-mode-conflict`, and invalid UTF-8 reaching
+settlement gets `office-kit-preamble-invalid-utf8`. Both Word probes and the
+invalid-encoding helper probe lacked notes before the change. The preamble tests
+passed with Pandoc 3.1.3 and 3.13.
+
 ## v3.34.594 — 2026-12-07
 
 Pre-edit state: commit `ff286b43`. [kits] The Office kit preamble size check ran

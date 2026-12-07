@@ -834,8 +834,12 @@ The profile's `helpers.preamble()` reads the selected kit's generated header fir
 settled preamble text. The selected mode wins a conflict with a discovered declaration. Compatible
 extra options join the kit's single package declaration. The settlement pass inspects each file
 within `header-max-kib`. An oversized file is copied in chunks to preserve its original profile
-text, and the kit header uses the files the pass could inspect. When a clash prevents settlement, the profile
-still receives the original discovered text. Both cases emit `office-kit-preamble-unsettled`.
+text, and the kit header uses the files the pass could inspect. When a clash prevents settlement,
+the profile still receives the original discovered text. Each cause emits its own
+`office-kit-preamble-unsettled` note. `office-kit-preamble-mode-conflict` identifies discovered
+declarations that yielded to the kit and explains how to select the other mode. Invalid UTF-8
+encountered during settlement leaves the file out of settlement, preserves its profile text with
+replacement characters and emits `office-kit-preamble-invalid-utf8`.
 `--no-auto preamble` skips file discovery and keeps the kit header.
 To name a Lua profile, set `office: {profile: F}`. A project can select a profile through
 the document, metadata, folder config, package defaults or automatic discovery.

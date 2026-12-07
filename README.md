@@ -4186,7 +4186,10 @@ An Office profile also reads the generated kit header, followed by discovered pr
 The kit takes precedence over conflicting modes, and compatible extra package options join its
 single declaration. `header-max-kib` caps what the kit settlement inspects per file.
 `office-kit-preamble-unsettled` explains a clash that prevents settlement or a cap that leaves
-a file's original text in the profile input. `--no-auto preamble` skips discovery and keeps the kit header.
+a file's original text in the profile input, with a separate note for each cause.
+`office-kit-preamble-mode-conflict` explains which discovered declaration yielded to the kit.
+`office-kit-preamble-invalid-utf8` identifies files that could be read only with replacement
+characters during settlement. `--no-auto preamble` skips discovery and keeps the kit header.
 
 **A kit needs no install.** A chosen kit's folder is put on `TEXINPUTS` and `BIBINPUTS` of the LaTeX run (after the folder
 itself, before TeX's own path; the folders its `carry:` names too, searched recursively, so a logo is found by its bare name),

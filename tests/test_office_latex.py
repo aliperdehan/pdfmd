@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import io
 import json
 import os
 import re
@@ -13,6 +14,7 @@ import tempfile
 import unittest
 import zipfile
 import zlib
+from contextlib import redirect_stderr
 from pathlib import Path
 from unittest import mock
 
@@ -400,6 +402,24 @@ class PreambleRead(unittest.TestCase):
             route._write_office_preamble(target, parts)
             self.assertEqual(target.read_text(encoding="utf-8"), header + "\n" + local.replace("\r\n", "\n").replace("\r", "\n"))
 
+    def test_invalid_utf8_keeps_profile_text_and_names_the_remedy(self):
+        from pdfmd import load_package
+
+        route = load_package("pdfmd_office.route")
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            document = root / "d.md"
+            document.write_text("Body.\n", encoding="utf-8")
+            source = root / "preamble.tex"
+            source.write_bytes(b"% invalid: \xff\n")
+            with mock.patch("pdfmd.kit_header_settle", return_value=("% KIT", [""], [])) as settle, \
+                    redirect_stderr(io.StringIO()) as errors:
+                parts = route._office_preamble(document, [], [source], [object()])
+            self.assertEqual(settle.call_args.kwargs["texts"], [""])
+            self.assertEqual(parts, ["% KIT", "% invalid: \ufffd\n"])
+            self.assertEqual(errors.getvalue().count("office-kit-preamble-invalid-utf8:"), 1, errors.getvalue())
+            self.assertIn("Save the preamble as UTF-8", errors.getvalue())
+
 
 LUALATEX = shutil.which("lualatex")
 POPPLER = shutil.which("pdftocairo")
@@ -411,6 +431,32 @@ MINIMAL_PDF = (b"%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n2 0 obj<<
 
 @unittest.skipUnless(PANDOC, "needs Pandoc")
 class Profile(unittest.TestCase):
+    def test_preamble_causes_have_separate_notes(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            kit = root / "kits" / "house"
+            kit.mkdir(parents=True)
+            (kit / ".kit").write_text(
+                "kit-format: 2\nkind: template\nname: house\npackage: nulabreport\n"
+                "modes:\n  course: {options: [x]}\n  other: {options: [y]}\n", encoding="utf-8")
+            (root / "d.md").write_text(
+                "---\npdfmd-options: {kit: 'house:course', header-max-kib: 1, office: {labels: off}}\n"
+                "---\n\nBody.\n", encoding="utf-8")
+            (root / "preamble.tex").write_text("%" + "x" * 1024 + "\n", encoding="utf-8")
+            build = [sys.executable, str(ROOT / "scripts/pdfmd"), "d.md", "-o", "d.docx",
+                     "--no-stamp", "--no-backup", "--rewrite", "--json"]
+            for header, expected_note in ((r"\usepackage{nulabreport,xcolor}", "give it its own"),
+                                          (r"\usepackage[y]{nulabreport}", "--kit NAME:MODE")):
+                with self.subTest(header=header):
+                    (root / "d-preamble.tex").write_text(header + "\n", encoding="utf-8")
+                    done = subprocess.run(build, cwd=root, capture_output=True, encoding="utf-8", timeout=30)
+                    self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+                    notes = [item["text"] for item in json.loads(done.stdout)["notes"]
+                             if item["id"] in ("office-kit-preamble-unsettled", "office-kit-preamble-mode-conflict")]
+                    self.assertEqual(len(notes), 2, done.stderr)
+                    self.assertEqual(sum("Raise header-max-kib" in note for note in notes), 1, notes)
+                    self.assertEqual(sum(expected_note in note for note in notes), 1, notes)
+
     def test_profile_reads_the_kit_preamble_before_discovered_files(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
