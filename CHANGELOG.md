@@ -1,5 +1,12 @@
 # Changelog — pdfmd.py
 
+## v3.34.615b — 2026-12-07
+
+Pre-edit state: commit `dd0b4905`. Cover an invalid document setting above
+a tighter folder limit and a looser user limit for Obsidian embed depth
+and note size. Both limits retain the folder value after reporting the
+invalid request. The regression exercises the resolver without Pandoc.
+
 ## v3.34.615a — 2026-12-07
 
 Pre-edit state: commit `91684b59`. Check that the page-citation filter reads

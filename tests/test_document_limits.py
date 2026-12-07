@@ -370,6 +370,22 @@ class Mechanism(LimitProject):
                 done = self.command("--untrust", self.project)
                 self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
 
+    def test_embed_limits_keep_the_tighter_folder_values_after_an_invalid_request(self):
+        from pdfmd_config.limits import scope
+        from pdfmd_obsidian.notes import NoteEmbeds
+
+        settings = self.project / ".pdfmd"
+        settings.mkdir()
+        (settings / "config.yaml").write_text("options: {embed-depth: 1, embed-max-bytes: 2}\n", encoding="utf-8")
+        self.configure("{embed-depth: 3, embed-max-bytes: 4}")
+        self.put("{embed-depth: true, embed-max-bytes: huge}")
+        with (mock.patch.dict(os.environ, self.env),
+              contextlib.redirect_stderr(io.StringIO()) as errors, scope()):
+            embeds = NoteEmbeds(self.source, [], None, False, False)
+        self.assertEqual((embeds.depth, embeds.maximum), (1, 2))
+        self.assertIn("embed-depth needs a whole number", errors.getvalue())
+        self.assertIn("embed-max-bytes needs a whole number", errors.getvalue())
+
     def test_large_yaml_integer_preserves_the_other_settings(self):
         self.put("{diagram-timeout: " + "9" * 5000 + ", max-asset-mb: 2}")
         self.configure("{diagram-timeout: 8}")
