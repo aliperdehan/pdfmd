@@ -62,6 +62,22 @@ class ConfigCase(unittest.TestCase):
 
 
 class Loading(ConfigCase):
+    def test_config_diagnostics_have_ids_in_the_event_stream(self):
+        config = pdfmd.load_package("pdfmd_config")
+        folder = self.root / ".pdfmd" / "config.yaml"
+        folder.parent.mkdir()
+        folder.write_text("just a string\n", encoding="utf-8")
+        with mock.patch("pdfmd_log.result_event") as event, contextlib.redirect_stderr(io.StringIO()):
+            for text in ("options: [unclosed\n", "just a string\n", "fallbak: char\n"):
+                self.write_config(text)
+                pdfmd.load_config()
+            config.folder_file_data(folder)
+            config.note_config_off()
+        self.assertEqual([call.args[2] for call in event.call_args_list], [
+            "config-read-failed", "config-not-mapping", "config-setting-unknown",
+            "folder-config-not-mapping", "user-config-disabled",
+        ])
+
     def test_no_file_means_no_settings(self):
         self.assertEqual(pdfmd.load_config(), {})
         self.assertEqual(pdfmd.config_options(), {})

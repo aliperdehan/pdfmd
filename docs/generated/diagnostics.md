@@ -22,6 +22,9 @@ Literal IDs in diagnostic calls and the Lua warning bridge.
 | `cell-tags` | [lib/pdfmd_tables/settings.py](../../lib/pdfmd_tables/settings.py) |
 | `column-measure-failed` | [lib/pdfmd_tables/measure.py](../../lib/pdfmd_tables/measure.py) |
 | `comment-block-unclosed` | [lib/pdfmd_filters/hidden.py](../../lib/pdfmd_filters/hidden.py) |
+| `config-not-mapping` | [lib/pdfmd_config/__init__.py](../../lib/pdfmd_config/__init__.py) |
+| `config-read-failed` | [lib/pdfmd_config/__init__.py](../../lib/pdfmd_config/__init__.py) |
+| `config-setting-unknown` | [lib/pdfmd_config/__init__.py](../../lib/pdfmd_config/__init__.py) |
 | `context-free-read-cap` | [lib/pdfmd_config/limits.py](../../lib/pdfmd_config/limits.py) |
 | `converter-missing` | [lib/pdfmd_bridge/converters.py](../../lib/pdfmd_bridge/converters.py) |
 | `converter-passed-over` | [lib/pdfmd_bridge/converters.py](../../lib/pdfmd_bridge/converters.py) |
@@ -44,6 +47,11 @@ Literal IDs in diagnostic calls and the Lua warning bridge.
 | `flavour-override-invalid` | [lib/pdfmd_flavours/markup.py](../../lib/pdfmd_flavours/markup.py) |
 | `flavour-preset-invalid` | [lib/pdfmd_flavours/markup.py](../../lib/pdfmd_flavours/markup.py) |
 | `flavour-preset-scope` | [lib/pdfmd_config/limits.py](../../lib/pdfmd_config/limits.py) |
+| `folder-auto-code-ignored` | [lib/pdfmd_config/auto.py](../../lib/pdfmd_config/auto.py) |
+| `folder-config-machine-setting` | [lib/pdfmd_config/__init__.py](../../lib/pdfmd_config/__init__.py) |
+| `folder-config-not-mapping` | [lib/pdfmd_config/__init__.py](../../lib/pdfmd_config/__init__.py) |
+| `folder-config-owner-mismatch` | [lib/pdfmd_config/__init__.py](../../lib/pdfmd_config/__init__.py) |
+| `folder-config-read-failed` | [lib/pdfmd_config/__init__.py](../../lib/pdfmd_config/__init__.py) |
 | `global-metadata-read-cap` | [lib/pdfmd_config/limits.py](../../lib/pdfmd_config/limits.py) |
 | `header-file-unreadable` | [lib/pdfmd_log/__init__.py](../../lib/pdfmd_log/__init__.py), [lib/pdfmd_lua/header_merge.lua](../../lib/pdfmd_lua/header_merge.lua), [lib/pdfmd_tex/inputs.py](../../lib/pdfmd_tex/inputs.py) |
 | `image-map-unavailable` | [lib/pdfmd_filters/__init__.py](../../lib/pdfmd_filters/__init__.py) |
@@ -120,6 +128,7 @@ Literal IDs in diagnostic calls and the Lua warning bridge.
 | `tool-pin-missing` | [lib/pdfmd_engines/tools.py](../../lib/pdfmd_engines/tools.py) |
 | `trusted-read-cap-raised` | [lib/pdfmd_config/limits.py](../../lib/pdfmd_config/limits.py) |
 | `unclosed-comment-mode-invalid` | [lib/pdfmd_flavours/markup.py](../../lib/pdfmd_flavours/markup.py) |
+| `user-config-disabled` | [lib/pdfmd_config/__init__.py](../../lib/pdfmd_config/__init__.py) |
 | `wikilink-embed-depth` | [lib/pdfmd_obsidian/links.py](../../lib/pdfmd_obsidian/links.py) |
 | `wikilink-metadata-outside` | [lib/pdfmd_obsidian/links.py](../../lib/pdfmd_obsidian/links.py) |
 | `wikilink-note-missing` | [lib/pdfmd_obsidian/links.py](../../lib/pdfmd_obsidian/links.py) |

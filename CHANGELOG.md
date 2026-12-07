@@ -1,5 +1,13 @@
 # Changelog — pdfmd.py
 
+## v3.34.612 — 2026-12-07
+
+Pre-edit state: commit `2ceb490f`. Assign IDs to nine previously unnamed
+configuration diagnostics, including unreadable files, unrecognised keys,
+machine-only folder settings and ignored automatic code discovery. The
+regression sees five null IDs before the change and checks their named
+events after it. The generated diagnostic reference lists the new IDs.
+
 ## v3.34.611 — 2026-12-07
 
 Pre-edit state: commit `4f85a3cc`. Name ten previously unnamed flavour and Obsidian

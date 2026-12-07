@@ -148,7 +148,7 @@ def config_path() -> Path | None:
 
 
 def note_config_off() -> None:
-    emit("note", None, "NOTE  The user config file is switched off by PDFMD_CONFIG.", file=sys.stderr)
+    emit("note", "user-config-disabled", "NOTE  The user config file is switched off by PDFMD_CONFIG.", file=sys.stderr)
 
 
 def install_config_path() -> Path:
@@ -162,16 +162,17 @@ def read_config(path: Path | None) -> dict:
     try:
         data = safe_load_settings(core.yaml, path.read_text(encoding="utf-8-sig"))
     except (OSError, UnicodeDecodeError, core.yaml.YAMLError) as error:
-        emit("warning", None, f"WARN  config {path}: cannot be read ({error}); ignoring it", file=sys.stderr)
+        emit("warning", "config-read-failed", f"WARN  config {path}: cannot be read ({error}); ignoring it", file=sys.stderr)
         return {}
     if data is None:
         return {}
     if not isinstance(data, dict):
-        emit("warning", None, f"WARN  config {path}: expected a mapping of settings; ignoring it", file=sys.stderr)
+        emit("warning", "config-not-mapping", f"WARN  config {path}: expected a mapping of settings; ignoring it", file=sys.stderr)
         return {}
     unknown = sorted(str(key) for key in set(data) - set(CONFIG_KEYS))
     if unknown:
-        emit("warning", None, f"WARN  config {path}: unknown setting{'s' if len(unknown) > 1 else ''} "
+        emit("warning", "config-setting-unknown",
+             f"WARN  config {path}: unknown setting{'s' if len(unknown) > 1 else ''} "
               f"{', '.join(unknown)} (known: {', '.join(CONFIG_KEYS)}); `options:` holds pdfmd-options",
               file=sys.stderr)
     return data
@@ -434,16 +435,16 @@ def folder_file_data(path: Path):
         if hasattr(os, "getuid") and path.stat().st_uid not in (os.getuid(), 0):
             if str(path) not in FOLDER_WARNED:
                 FOLDER_WARNED.add(str(path))
-                emit("warning", None, f"WARN  {path}: belongs to another user; not read", file=sys.stderr)
+                emit("warning", "folder-config-owner-mismatch", f"WARN  {path}: belongs to another user; not read", file=sys.stderr)
             return None
         data = safe_load_settings(core.yaml, path.read_text(encoding="utf-8-sig"))
     except (OSError, UnicodeDecodeError, core.yaml.YAMLError) as error:
-        emit("warning", None, f"WARN  {path}: cannot be read ({error}); ignoring it", file=sys.stderr)
+        emit("warning", "folder-config-read-failed", f"WARN  {path}: cannot be read ({error}); ignoring it", file=sys.stderr)
         return None
     if data is None:
         return {}
     if not isinstance(data, dict):
-        emit("warning", None, f"WARN  {path}: expected a mapping of settings; ignoring it", file=sys.stderr)
+        emit("warning", "folder-config-not-mapping", f"WARN  {path}: expected a mapping of settings; ignoring it", file=sys.stderr)
         return None
     return data
 
@@ -480,7 +481,8 @@ def _folder_walk(folder: str) -> tuple[tuple[Path, dict | None, Path | None], ..
             machine = sorted(str(key) for key in data if key in MACHINE_KEYS)
             if machine and str(directory / "config.yaml") not in FOLDER_WARNED:
                 FOLDER_WARNED.add(str(directory / "config.yaml"))
-                emit("warning", None, f"WARN  {directory / 'config.yaml'}: {', '.join(machine)} {'is' if len(machine) == 1 else 'are'} for this "
+                emit("warning", "folder-config-machine-setting",
+                     f"WARN  {directory / 'config.yaml'}: {', '.join(machine)} {'is' if len(machine) == 1 else 'are'} for this "
                       "machine and cannot be set by a folder; ignored", file=sys.stderr)
         found.append((directory, data, metadata))
         if data is not None and str(data.get("inherit", True)).strip().casefold() in ("false", "no", "off", "0"):

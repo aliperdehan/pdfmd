@@ -129,7 +129,8 @@ def folder_auto_safe(options: dict, where: str) -> dict:
                 and auto_expand(str(kind)) & CODE_KINDS):
             if f"{where}:{kind}" not in core.FOLDER_WARNED:
                 core.FOLDER_WARNED.add(f"{where}:{kind}")
-                emit("warning", None, f"WARN  {where}: auto: {kind}: on cannot be set by a folder (it finds code); ignored", file=sys.stderr)
+                emit("warning", "folder-auto-code-ignored",
+                     f"WARN  {where}: auto: {kind}: on cannot be set by a folder (it finds code); ignored", file=sys.stderr)
             continue
         kept[kind] = value
     return {**options, "auto": kept}
