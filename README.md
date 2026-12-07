@@ -3390,6 +3390,7 @@ What the flavours read so far (the rest of Obsidian's syntax, and pdfmd's own, a
   Note transclusions (`![[note]]`) use the Obsidian flavour. Use `--wikilink-embed-depth 1` to look in the linked note's
   direct embeds for a heading. By default the heading scan reads just the linked note. Set the ceiling for future builds
   in `--setup`, or see [Document limits](docs/reference.md#document-limits) to authorise a project to raise it.
+  The default-depth hint is a note and does not fail `--strict`.
   `[[_TOC_]]` is a contents marker and `[[1]](url)` is an ordinary link whose text is `[1]`.
 - **Block links and tags** (Obsidian). Finish a paragraph with `^block-id`, then use `[[#^block-id]]` or
   `[[Note#^block-id]]` to link to it. Inline `#tag` stays visible and carries a `tag` span in supporting writers.

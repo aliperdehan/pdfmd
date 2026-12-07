@@ -253,8 +253,8 @@ class Links:
         identifier = identifiers.get(key)
         if not identifier and skipped_embeds and not self.embed_hint_given:
             self.embed_hint_given = True
-            emit("warning", "wikilink-embed-depth",
-                 f"WARN  {core.display_path(note)}: wikilink heading {heading!r} may be in an embedded note. "
+            emit("note", "wikilink-embed-depth",
+                 f"NOTE  {core.display_path(note)}: wikilink heading {heading!r} may be in an embedded note. "
                  "Use --wikilink-embed-depth 1 and remove any project cap of 0.", file=sys.stderr, source=path)
         return identifier
 

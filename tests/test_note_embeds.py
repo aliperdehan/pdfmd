@@ -60,8 +60,11 @@ class NoteEmbeds(unittest.TestCase):
                               env={**os.environ, "PDFMD_NO_SOFFICE": "1", "PDFMD_CALIBRE": ""},
                               capture_output=True, encoding="utf-8", timeout=60, cwd=self.root)
         self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
-        warnings = [warning for warning in json.loads(done.stdout)["warnings"] if warning["id"] in diagnostic_ids]
-        return output.read_text(encoding="utf-8"), warnings
+        record = json.loads(done.stdout)
+        diagnostics = [dict(entry, level=level, message=entry.get("message", entry.get("text")))
+                       for level, key in (("warning", "warnings"), ("note", "notes"))
+                       for entry in record[key] if entry["id"] in diagnostic_ids]
+        return output.read_text(encoding="utf-8"), diagnostics
 
     def test_whole_note_heading_and_inline_or_standalone_block(self):
         self.write("vault/whole.md", "---\ntitle: ForeignTitle\n---\n\nWholeParagraph.\n\n![[near]]\n")
@@ -205,6 +208,14 @@ class NoteEmbeds(unittest.TestCase):
 
         _, warnings = self.build(source, "obsidian", "--wikilink-embed-depth", "3")
         self.assertTrue(any("cycle" in warning["message"] for warning in warnings), warnings)
+
+    def test_default_heading_embed_depth_hint_allows_strict_build(self):
+        self.wikilink_chain()
+        html, entries = self.build("[[one#First]]; [[one#Second]]; [[one#Third]].\n",
+                                   "obsidian", "--strict", diagnostic_ids=("wikilink-embed-depth",))
+        self.assertIn('href="vault/one.html#first"', html)
+        self.assertNotIn('href="vault/one.html#second"', html)
+        self.assertEqual([entry["level"] for entry in entries], ["note"])
 
     def test_wikilink_embed_depth_obeys_document_limits(self):
         self.wikilink_chain()

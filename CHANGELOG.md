@@ -1,5 +1,11 @@
 # Changelog — pdfmd.py
 
+## v3.34.598 — 2026-12-07
+
+Pre-edit state: commit `aa1bb348`. The default Obsidian wikilink depth hint counted
+as a warning, so strict builds failed on advice. Emit the same diagnostic as a note.
+The strict HTML regression first failed and then passed on Pandoc 3.1.3 and 3.13.
+
 ## v3.34.597a — 2026-12-07
 
 Pre-edit state: commit `01fbba30`. Cover three distinct PDF snapshots under

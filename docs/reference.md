@@ -1745,7 +1745,8 @@ Use `--wikilink-embed-depth 1` to include its direct note embeds, or 2 to includ
 The scan uses the linking document's `embed-max-bytes` limit for each embedded note and keeps note reads inside
 the same project boundary. Note embeds in the document's own output continue to use `embed-depth`.
 When a heading is unresolved at depth 0 and the linked note contains an unexpanded note embed, pdfmd
-emits `wikilink-embed-depth` once per build with the command-line option.
+emits the `wikilink-embed-depth` note once per build with the command-line option. It does not fail a
+`--strict` build.
 The pdfmd flavour continues to render wikilinks as display text.
 
 End a paragraph with `^block-id` to give it an anchor. Link to it with `[[#^block-id]]` or `[[Note#^block-id]]`.

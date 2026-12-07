@@ -1,4 +1,5 @@
 # Design: flavours and extra syntax (draft 1, public-safe body)
+True as of pdfmd 3.34.598 (2026-12-07, the default wikilink depth hint is a note).
 True as of pdfmd 3.34.597 (2026-12-07, Pandoc defaults parse reuse).
 True as of pdfmd 3.34.588 (2026-12-07, size budgets and absolute rst images).
 True as of pdfmd 3.34.584 (2026-12-07, D242 rst defaults byte cap).
@@ -131,8 +132,8 @@ Built, with the version that brought it:
   External heading scans use `wikilink-embed-depth` (D213). Its default of 0 reads only the linked note. Setup keeps the old depth if Python cannot convert the new number.
   A positive value searches note embeds using the linking document's byte limit per note and the build's
   existing project boundary. Heading and block links share the linked note's bounded read
-  and base parse. A changed embed-expanded body needs a separate parse. The build hints once
-  with `wikilink-embed-depth` when an external heading is missing and depth 0 skipped a note embed.
+  and base parse. A changed embed-expanded body needs a separate parse. The build emits one
+  `wikilink-embed-depth` note when an external heading is missing and depth 0 skipped a note embed.
 - D224 caps optional linked-heading and block-ID reads with `wikilink-heading-max-files`
   and `wikilink-heading-max-bytes` per linking source. The vault settings lookup
   uses `obsidian-vault-max-files` and `obsidian-vault-max-bytes` per invocation
