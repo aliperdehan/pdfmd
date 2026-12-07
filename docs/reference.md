@@ -2896,6 +2896,12 @@ for the reader. List and blockquote prefixes and literal code are preserved. A r
 and untouched lines keep their original endings in a file with mixed LF and CRLF.
 
 `table-ascii: note` reports the box and leaves it as written. `table-ascii: off` skips the scan.
+`table-box-max-bytes` limits each Unicode box to 16,777,216 UTF-8 bytes (16 MiB) by default,
+including the lines' prefixes and endings as seen by the scanner. An oversized box stays
+literal and emits one `table-box-limit` note. Set the cap in `--setup` or the user config.
+A document or project can lower it, and a trusted project can raise it. The lowest
+configured global value wins. Use `--read-cap table-box-max-bytes=COUNT` to set it for
+one run above the file settings. The limit also applies to `--fix-tables`.
 In a build, `table-ascii` controls the original box's structure even when `cell-align` is off.
 `--fix-tables` uses `table-ascii` and saves a pipe table with regular `<<` tags for a spanning title.
 Those saved tags follow the ordinary `cell-align` setting on subsequent builds.

@@ -794,7 +794,9 @@ def cell_tag_counts(sources: Path | list[Path], metadata_files: list[Path], *,
         if has_tags:
             text = table_source(text, "", colons=colons, reader=reader, repair=mode, report=False)
         if ascii_mode == "repair":
-            text, repairs = repair_ascii_tables(text, reader=reader, canonical_spans=True, boxes_only=not tags_on)
+            maximum, _ = box_cap(text, document, metadata_files)
+            text, repairs = repair_ascii_tables(text, reader=reader, canonical_spans=True, boxes_only=not tags_on,
+                                               max_box_bytes=maximum)
             tagged += sum(repair.spanning for repair in repairs)
         if has_tags:
             result = normalise(text, kinds, reader=reader)
@@ -1040,9 +1042,18 @@ def table_ascii_mode(md_path: Path, metadata_files: list[Path]) -> str:
     return word
 
 
+def box_cap(text: str, document: Path | None, metadata_files) -> tuple[int | None, str | None]:
+    from .box import BOX_START
+
+    if not BOX_START.search(text):
+        return None, None
+    limits = core.load_package("pdfmd_config.limits")
+    return limits.read_budget("table-box", document, metadata_files).caps[1]
+
+
 def repair_ascii_text(text: str, mode: str, label: str, *, reader: str | None = None, source=None,
                       line_shifts: list[tuple[int, int]] | None = None, boxes_only: bool = False,
-                      columns: int | None = None) -> str:
+                      columns: int | None = None, document: Path | None = None, metadata_files=()) -> str:
     """``text`` with its ASCII tables turned into pipe tables (mode `repair`), or unchanged with a NOTE for each (`note`);
     ``label`` names the file in the messages. Nothing to say, and nothing done, when there is no such table."""
     if mode == "off":
@@ -1051,9 +1062,21 @@ def repair_ascii_text(text: str, mode: str, label: str, *, reader: str | None = 
         from pdfmd_tables.ascii import repair_ascii_tables
     except ImportError:
         return text
+    document = document or source
+    maximum, layer = box_cap(text, document, metadata_files)
     fixed, repairs = repair_ascii_tables(text, reader=reader, line_shifts=line_shifts if mode == "repair" else None,
-                                         canonical_spans=not boxes_only, boxes_only=boxes_only, columns=columns)
+                                         canonical_spans=not boxes_only, boxes_only=boxes_only, columns=columns,
+                                         max_box_bytes=maximum)
     for repair in repairs:
+        if repair.kind == "box-limit":
+            limits = core.load_package("pdfmd_config.limits")
+            key = "table-box-max-bytes"
+            if limits._first_report(source, key, str(repair.line)):
+                emit("note", "table-box-limit",
+                     f"NOTE  table-box-limit: {label}, line {repair.line}: kept a box as written because it exceeds "
+                     f"{key} ({maximum}, set by {layer}). " + limits.read_cap_advice(key, document, None),
+                     source=source, line=repair.line)
+            continue
         if repair.kind == "mixed-box":
             emit("note", "table-ascii-mixed-box",
                  f"NOTE  table-ascii-mixed-box: {label}, line {repair.line}: kept a box with both closed corners "

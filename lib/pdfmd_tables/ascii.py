@@ -332,7 +332,7 @@ def pipe_table_end(lines: list[str], index: int) -> int | None:
 
 def repair_ascii_tables(text: str, *, reader: str | None = None, line_shifts: list[tuple[int, int]] | None = None,
                         canonical_spans: bool = False, boxes_only: bool = False,
-                        columns: int | None = None) -> tuple[str, list[Repair]]:
+                        columns: int | None = None, max_box_bytes: int | None = None) -> tuple[str, list[Repair]]:
     """``text`` with every table of the kinds in the module docstring turned into a pipe table, and one Repair for
     each. Not inside code (fenced or indented), HTML comments, YAML front matter or raw blocks."""
     lines = text.split("\n")
@@ -374,7 +374,12 @@ def repair_ascii_tables(text: str, *, reader: str | None = None, line_shifts: li
     while index < len(lines):
         line = lines[index]
         bare = line.rstrip("\r")
-        bordered = box.match_box(box_lines, index) if box_lines else None
+        bordered = box.match_box(box_lines, index, max_box_bytes) if box_lines else None
+        if isinstance(bordered, box.BoxLimit):
+            repairs.append(Repair(index + 1, 0, 0, [], "box-limit"))
+            out.extend(lines[index:bordered.end])
+            index = bordered.end
+            continue
         if bordered is not None and bordered.mixed_rules():
             repairs.append(Repair(index + 1, 0, 0, [], "mixed-box"))
             if not bordered.missing_final_divider:

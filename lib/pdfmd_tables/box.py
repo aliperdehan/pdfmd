@@ -60,6 +60,27 @@ class Box:
         return count if count > 1 and all(len(line) == 1 for line in self.groups[0]) else 0
 
 
+@dataclass
+class BoxLimit:
+    """A box to pass through without parsing its remaining cells."""
+
+    end: int
+
+
+class BoxSize:
+    def __init__(self, limit: int | None):
+        self.remaining = limit
+
+    def exceeded(self, line: BoxLine, newline: bool) -> bool:
+        if self.remaining is None or self.remaining < 0:
+            return self.remaining is not None
+        if len(line.prefix) + len(line.text) + newline > self.remaining:
+            self.remaining = -1
+        else:
+            self.remaining -= len(line.prefix.encode("utf-8")) + len(line.text.encode("utf-8")) + newline
+        return self.remaining < 0
+
+
 def rule_columns(rule: re.Match) -> int:
     if rule.lastgroup == "ascii":
         return rule[0].count("+") - 1
@@ -90,15 +111,23 @@ def source_lines(text: str, reader: str | None) -> list[BoxLine]:
             for line, outer, inner, (end, continuation, starts) in zip(lines, visible, relative, prefixes)]
 
 
+def cell_bounds(text: str, visible: str, bars: str) -> tuple[int, int] | None:
+    # Tighten the ends against the source, so masked code cannot serve as padding.
+    end = len(text.rstrip())
+    start = len(text) - len(text.lstrip())
+    if start >= end or visible[start] not in bars or visible[end - 1] not in bars:
+        return None
+    return start, end
+
+
 def cell_lines(text: str, visible: str, bars: str, columns: int | None = None) -> list[list[str]] | None:
     """Split on visible dividers, keeping Markdown in the original substrings."""
-    # Tighten the ends against the source, so masked code cannot serve as padding.
-    text = text.rstrip()
-    start = len(text) - len(text.lstrip())
-    if start == len(text) or visible[start] not in bars or visible[len(text) - 1] not in bars:
+    bounds = cell_bounds(text, visible, bars)
+    if bounds is None:
         return None
-    dividers = [i for i in range(start, len(text)) if visible[i] in bars and not escaped_opener(text, i)]
-    if len(dividers) < 2 or dividers[-1] != len(text) - 1:
+    start, end = bounds
+    dividers = [i for i in range(start, end) if visible[i] in bars and not escaped_opener(text, i)]
+    if len(dividers) < 2 or dividers[-1] != end - 1:
         return None
     stride = len(dividers) if columns is None else columns + 1
     if len(dividers) % stride:
@@ -158,7 +187,7 @@ def bare_row(line: BoxLine) -> list[str] | None:
     return cells or None
 
 
-def horizontal_box(lines: list[BoxLine], start: int, top: re.Match) -> Box | None:
+def horizontal_box(lines: list[BoxLine], start: int, top: re.Match, size: BoxSize) -> Box | BoxLimit | None:
     """Read the older multi-line form with horizontal rules and a leading Unicode divider per row."""
     first = lines[start]
     if start and not first.starts:
@@ -166,48 +195,77 @@ def horizontal_box(lines: list[BoxLine], start: int, top: re.Match) -> Box | Non
         if previous.continuation == first.continuation and (bare_rule(previous) or bare_row(previous)):
             return None
     rules, groups, group = [top], [], []
+    over = size.exceeded(first, start + 1 < len(lines))
+    has_columns = False
     for index in range(start + 1, len(lines)):
         line = lines[index]
         if line.starts or line.continuation != first.continuation:
             break
         if rule := bare_rule(line):
-            rules.append(rule)
-            groups.append(group)
+            over = size.exceeded(line, index + 1 < len(lines))
+            if not over:
+                rules.append(rule)
+                groups.append(group)
             group = []
+        elif over or size.exceeded(line, index + 1 < len(lines)):
+            visible = line.visible.lstrip()
+            if not visible or visible[0] not in VERTICAL:
+                break
+            over = True
+            if not has_columns:
+                has_columns = re.search(rf"[{VERTICAL}][^{VERTICAL}]*[{VERTICAL}]\s*\S", visible) is not None
+            group = [[]]  # remember that the last line was a row
         elif (cells := bare_row(line)) is not None:
+            has_columns |= len(cells) >= 2
             group.append(cells)
         else:
             break
     else:
         index = len(lines)
-    if not group and any(len(row) >= 2 for section in groups for row in section):
-        return Box(rules, groups, index)
+    if not group and has_columns:
+        return BoxLimit(index) if over else Box(rules, groups, index)
     return None
 
 
-def match_box(lines: list[BoxLine], start: int) -> Box | None:
+def match_box(lines: list[BoxLine], start: int, max_bytes: int | None = None) -> Box | BoxLimit | None:
     first = lines[start]
     visible = first.visible.rstrip()
+    size = BoxSize(max_bytes)
     if not BOX_LINE.match(visible):
         top = bare_rule(first)
-        return horizontal_box(lines, start, top) if top is not None else None
+        return horizontal_box(lines, start, top, size) if top is not None else None
     top = RULE.fullmatch(visible.lstrip())
     if top is None:
+        if visible.lstrip()[0] in CORNERS[0][0] and size.exceeded(first, start + 1 < len(lines)):
+            matches = RULE_TOKEN.finditer(visible)
+            left = next(matches, None)
+            if left is not None and left.lastgroup == "r0" and not first.text[:left.start()].strip():
+                right = left
+                for rule in matches:
+                    right = rule
+                if right.lastgroup == "r2" and not first.text[right.end():].strip():
+                    return BoxLimit(start + 1)
+            return None
         return flattened(first, start)
     if top.lastgroup != "r0" or first.text.strip() != top[0]:
         return None
     rules, groups = [top], []
     group = []
     bare_middle = missing_final_divider = False
+    over = size.exceeded(first, start + 1 < len(lines))
     for index in range(start + 1, len(lines)):
         line = lines[index]
         if line.starts or line.continuation != first.continuation:
             return None
+        over = size.exceeded(line, index + 1 < len(lines))
         if rule := RULE.fullmatch(line.visible.strip()) or bare_rule(line):
             if not group or line.text.strip() != rule[0] or rule.lastgroup not in ("r1", "r2", "bare"):
                 return None
-            rules.append(rule)
-            groups.append(group)
+            if over and rule.lastgroup == "r2":
+                return BoxLimit(index + 1)
+            if not over:
+                rules.append(rule)
+                groups.append(group)
             if rule.lastgroup == "r2":
                 box = Box(rules, groups, index + 1, missing_final_divider=missing_final_divider)
                 width = box.spanning_columns()
@@ -217,6 +275,11 @@ def match_box(lines: list[BoxLine], start: int) -> Box | None:
                 return box
             bare_middle |= rule.lastgroup == "bare"
             group = []
+        elif over:
+            if cell_bounds(line.text, line.visible, VERTICAL) or bare_middle and line.visible.lstrip().startswith(tuple(VERTICAL)):
+                group = [[]]  # only the closing boundary is needed now
+            else:
+                return None
         elif (rows := cell_lines(line.text, line.visible, VERTICAL)) is not None:
             group.extend(rows)
         elif bare_middle and (cells := bare_row(line)) is not None:

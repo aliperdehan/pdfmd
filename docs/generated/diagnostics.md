@@ -92,6 +92,7 @@ Literal IDs in diagnostic calls and the Lua warning bridge.
 | `spreadsheet-unreadable` | [lib/pdfmd_tables/command.py](../../lib/pdfmd_tables/command.py) |
 | `table-ascii` | [lib/pdfmd_tables/settings.py](../../lib/pdfmd_tables/settings.py) |
 | `table-ascii-mixed-box` | [lib/pdfmd_tables/settings.py](../../lib/pdfmd_tables/settings.py) |
+| `table-box-limit` | [lib/pdfmd_tables/settings.py](../../lib/pdfmd_tables/settings.py) |
 | `table-caption-colon-words-truncated` | [lib/pdfmd_tables/settings.py](../../lib/pdfmd_tables/settings.py) |
 | `table-height-mode-invalid` | [lib/pdfmd_tables/settings.py](../../lib/pdfmd_tables/settings.py) |
 | `table-height-overflow` | [lib/pdfmd_office/table_layout.py](../../lib/pdfmd_office/table_layout.py) |

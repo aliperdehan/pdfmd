@@ -44,6 +44,7 @@ READ_CAPS = {
     "eisvogel-template": (None, 8388608),
     "wikilink-heading": (64, 1048576),
     "obsidian-vault": (64, 1048576),
+    "table-box": (None, 16777216),
 }
 READ_CAP_UNITS = ("files", "bytes")
 READ_CAP_DEFAULTS = {

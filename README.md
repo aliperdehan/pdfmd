@@ -2494,6 +2494,8 @@ pdfmd-options:
 
 Also a `--setup` row, at the config and folder levels. Use `--fix-tables FILE --dry-run` to preview a saved box repair.
 Without `--dry-run` it backs up the source and writes the pipe table. A saved spanning title uses the `<<` cell tags below.
+Unicode boxes over `table-box-max-bytes` (16 MiB per box by default) stay literal and emit a
+`table-box-limit` note. Use `--read-cap table-box-max-bytes=COUNT` to change it for one run.
 
 #### Cell tags: one cell's alignment, and merged cells
 

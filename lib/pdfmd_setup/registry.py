@@ -618,6 +618,10 @@ def _settings(choice, text, no_auto_kinds, setup_ui_choices, on_off) -> list[Set
                 ("widest", "pad to the highest count, keeping every cell")), "pandoc",
                "Header and widest also add a missing separator or header when possible. All modes leave list code fences "
                "and GFM raw HTML div blocks alone. --table-repair overrides this setting.", "Tables"),
+        text("options.table-box-max-bytes", "Maximum source bytes per Unicode box table",
+             "The default is 16 MiB. Larger boxes stay literal. The lowest global value wins. "
+             "A trusted folder can raise its cap. Per run: --read-cap table-box-max-bytes=COUNT.",
+             "Tables", "config", "nonnegative"),
         text("options.column-outlier", "A cell this many times longer than the next wraps instead of widening its column",
              "Default 2; 0 switches it off. One table: {column-outlier=3} after its caption (Pandoc 3.8.2 or newer).",
              "Tables", "config", "number"),

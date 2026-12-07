@@ -578,6 +578,8 @@ The title spans both columns. To save the equivalent pipe table, preview the cha
 `pdfmd --fix-tables report.md --dry-run`, then repeat without `--dry-run`.
 A closed box with a bare middle rule stays literal and gets a note, including
 when a body row is missing its final divider.
+A Unicode box over 16 MiB also stays as written by default. To import a larger one, pass
+`--read-cap table-box-max-bytes=COUNT` with the needed size in bytes.
 
 ---
 

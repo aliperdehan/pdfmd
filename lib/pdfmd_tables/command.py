@@ -353,7 +353,7 @@ def tables_command(args, pandoc_options=()) -> int:
                 from .settings import repair_ascii_text, table_ascii_mode
 
                 fixed = repair_ascii_text(fixed, table_ascii_mode(document, linked), core.display_path(document),
-                                          reader=reader, source=document, boxes_only=True)
+                                          reader=reader, source=document, boxes_only=True, metadata_files=linked)
                 result = tables.Extracted(text[:len(text) - len(body)] + fixed, changed=int(body != fixed))
             elif args.extract_tables:
                 result = tables.extract(text, base, pandoc=pandoc, names=names if document == names_for else None, directory=args.tables_dir,

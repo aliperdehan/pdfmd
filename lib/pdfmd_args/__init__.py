@@ -619,7 +619,8 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--read-cap", type=core.deferred("pdfmd_config.limits", "cli_read_cap"), action="append",
                         metavar="NAME=COUNT",
                         help="set an optional read cap for this run, overriding every file layer. Repeat for more "
-                             "caps. NAME ends in -max-files or -max-bytes; see --help debug for the six names")
+                             "caps. NAME ends in -max-files or -max-bytes. See --help debug for the names, "
+                             "including table-box-max-bytes")
     parser.add_argument("--allow-document-limits", type=core.deferred("pdfmd_config.limits", "cli_names"),
                         action="append", metavar="NAME[,NAME]",
                         help="allow these named document limits to be raised for this run (including embed-depth, "

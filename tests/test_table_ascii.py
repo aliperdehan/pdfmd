@@ -4,6 +4,7 @@ output. The pure function first, then real builds to LaTeX through pdfmd."""
 
 from __future__ import annotations
 
+import json
 import os
 import re
 import shutil
@@ -376,6 +377,19 @@ class Forms(unittest.TestCase):
         text = "```\n┌───┬───┐\n│ a │ b │\n└───┴───┘\n```\n"
         self.assertEqual(repair_ascii_tables(text), (text, []))
 
+    def test_byte_cap_preserves_corner_flattened_and_horizontal_boxes(self):
+        for box in (NOTEBOOK, NOTEBOOK_FLAT, HORIZONTAL_BOX.replace("\n", "\r\n")):
+            with self.subTest(box=box):
+                size = len(box.encode("utf-8"))
+                text, repairs = repair_ascii_tables(box, max_box_bytes=size - 1)
+                self.assertEqual(text, box)
+                self.assertEqual([repair.kind for repair in repairs], ["box-limit"])
+                self.assertEqual(repair_ascii_tables(box, max_box_bytes=size), repair_ascii_tables(box))
+        ascii_box = "+---+---+ | A | B | +---+---+ | 1 | 2 | +---+---+"
+        self.assertEqual(repair_ascii_tables(ascii_box, max_box_bytes=0), repair_ascii_tables(ascii_box))
+        fenced = f"```text\n{NOTEBOOK}```\n"
+        self.assertEqual(repair_ascii_tables(fenced, max_box_bytes=0), (fenced, []))
+
 
 @unittest.skipUnless(shutil.which("pandoc"), "needs Pandoc")
 class Build(unittest.TestCase):
@@ -463,6 +477,54 @@ class Build(unittest.TestCase):
                     self.assertIn("BulletList", native)
                     self.assertEqual(native.count("BlockQuote"), 2)
                     self.assertEqual("Table" in native, mode == "repair")
+
+    @unittest.skipUnless(shutil.which("pandoc"), "requires Pandoc")
+    def test_unicode_box_byte_cap_keeps_the_large_box_and_repairs_the_next(self):
+        large = HORIZONTAL_BOX.replace("x │ y", "漢" * 90 + " │ y")
+        small = HORIZONTAL_BOX.replace("x │ y", "small │ y")
+        cap = len(small.encode("utf-8"))
+        path = self.root / "d.md"
+        path.write_text(
+            f"---\ntitle: T\npdfmd-options: {{table-box-max-bytes: {cap}}}\n---\n\n{large}\n{small}",
+            encoding="utf-8",
+        )
+        command = [sys.executable, str(ROOT / "scripts" / "pdfmd"), path.name, "--json", "--to", "html",
+                   "--no-stamp", "--no-backup", "--rewrite", "-o", "out.html"]
+
+        def build(*flags):
+            done = subprocess.run([*command, *flags], cwd=self.root, capture_output=True, encoding="utf-8")
+            self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+            actual = (self.root / "out.html").read_text(encoding="utf-8")
+            notes = [note for note in json.loads(done.stdout)["notes"] if note["id"] == "table-box-limit"]
+            return actual, notes
+
+        actual, notes = build()
+        self.assertEqual(actual.count("<table>"), 1)
+        self.assertRegex(actual, "│\\s+" + "漢" * 90)
+        self.assertIn("<td>small</td>", actual)
+        self.assertEqual(len(notes), 1, notes)
+        self.assertIn("--read-cap table-box-max-bytes=COUNT", notes[0]["text"])
+        actual, notes = build("--read-cap", "table-box-max-bytes=4096")
+        self.assertEqual(actual.count("<table>"), 2)
+        self.assertEqual(notes, [])
+
+    def test_fix_tables_respects_the_smaller_cap_and_the_off_setting(self):
+        path = self.root / "notebook.md"
+        config = self.root / "config.yaml"
+        config.write_text("options: {table-box-max-bytes: 1}\n", encoding="utf-8")
+        source = ("---\npdfmd-options: {table-box-max-bytes: 4096}\n---\n\n" + NOTEBOOK_FLAT + "\n")
+        command = [sys.executable, str(ROOT / "scripts" / "pdfmd"), "--fix-tables", path.name]
+        for mode in ("repair", "off"):
+            with self.subTest(mode=mode):
+                current = source.replace("4096}", f"4096, table-ascii: {mode}}}")
+                path.write_text(current, encoding="utf-8")
+                done = subprocess.run(command, cwd=self.root, capture_output=True, encoding="utf-8",
+                                      env={**os.environ, "PDFMD_CONFIG": str(config)})
+                self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+                self.assertEqual(path.read_text(encoding="utf-8"), current)
+                self.assertEqual(done.stdout.count("NOTE  table-box-limit:"), int(mode == "repair"))
+                if mode == "repair":
+                    self.assertIn(f"set by {config.name}", done.stdout)
 
     def test_mixed_unicode_rules_stay_literal_with_one_note(self):
         source = self.root / "mixed.md"

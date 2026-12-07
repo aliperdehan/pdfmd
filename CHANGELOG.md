@@ -1,5 +1,17 @@
 # Changelog — pdfmd.py
 
+## v3.34.608 — 2026-12-07
+
+Pre-edit state: commit `567ab3aa`. [tables] The Unicode box scanner had no
+per-box source size limit. The largest measured box in the existing tests
+is 445 bytes and the worked recipe is 179 bytes. Add `table-box-max-bytes`
+with a 16 MiB default and the existing smallest-wins read-cap rules. A larger
+box stays literal and emits one `table-box-limit` note with its cap source
+and the command-line override. Test corner, horizontal and flattened boxes,
+UTF-8 and CRLF byte boundaries, literal code, HTML and saved repairs.
+The HTML regression converted both boxes before the fix on Pandoc 3.13
+and 3.1.3. It now leaves the oversized one as written until the cap is raised.
+
 ## v3.34.607a — 2026-12-07
 
 Pre-edit state: commit `ec5cb931`. The headless Colophon timeout tests killed
