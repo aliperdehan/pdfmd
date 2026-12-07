@@ -1,5 +1,15 @@
 # Changelog — pdfmd.py
 
+## v3.34.604 — 2026-12-07
+
+Pre-edit state: commit `fbbf47a4`. [tables] Pipe tables had no way to justify
+one cell's text. Add the `j` and `justify` horizontal tokens to cell tags,
+the attribute line and `table-align`. Use native paragraph justification
+in tabularray, HTML, Typst, Word and ODT. Markdown writers preserve the
+spelling as a tag or attribute. Setting and writer regressions cover the
+cascade, the Markdown round trip and the cell-tag opt-out. Word and ODT
+were inspected at the XML level.
+
 ## v3.34.603a — 2026-12-07
 
 Pre-edit state: commit `524f71a3`. [tables] Record D247's justification and row

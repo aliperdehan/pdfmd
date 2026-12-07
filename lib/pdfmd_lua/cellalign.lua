@@ -27,7 +27,7 @@
 -- text: the canonical cell tag is turned back into a `&...&` tag.
 
 local ALIGN = {l = "AlignLeft", c = "AlignCenter", r = "AlignRight"}
-local TEX_COMMAND = {l = "\\raggedright ", c = "\\centering ", r = "\\raggedleft "}
+local TEX_COMMAND = {j = "\\leftskip=0pt\\rightskip=0pt\\parfillskip=0pt plus 1fil\\relax ", l = "\\raggedright ", c = "\\centering ", r = "\\raggedleft "}
 
 local BASE = FORMAT:match("^[^+-]+") or FORMAT
 local KEEP = {
@@ -188,7 +188,7 @@ end
 
 local function carrier_setting(key, value)
   if key == "w" or key == "ht" then return valid_length(value, key) end
-  if key == "h" then return value:match("^[lcr]$") end
+  if key == "h" then return value:match("^[lcrj]$") end
   if key == "v" then return value:match("^[tmb]$") end
   return false
 end
@@ -228,7 +228,7 @@ local function take_settings(tbl)
         end
         target[key] = value
         spec.words[#spec.words + 1] = word
-        if key == "w" or key == "ht" or key == "v" then spec.needs = true end
+        if key == "w" or key == "ht" or key == "v" or key == "h" and value == "j" then spec.needs = true end
       else
         io.stderr:write("[pdfmd-lua:cellalign.lua] WARN  cell-tag-length: ignored an invalid table carrier setting (" .. key .. ")\n")
       end
@@ -241,7 +241,7 @@ end
 local function tex_wrap(letter, inlines, natural)
   local wrapped = pandoc.Inlines{}
   if natural then
-    wrapped:insert(pandoc.RawInline("latex", "\\multicolumn{1}{" .. letter .. "}{"))
+    wrapped:insert(pandoc.RawInline("latex", "\\multicolumn{1}{" .. (letter == "j" and "l" or letter) .. "}{"))
     wrapped:extend(inlines)
     wrapped:insert(pandoc.RawInline("latex", "}"))
   else
@@ -322,7 +322,7 @@ local function fix_cell(cell, column, ctx)
     if not letter and column and column[1] == "AlignDefault" then
       letter = (ctx.spec and ctx.spec.table.h) or DEFAULTS.h
     end
-    if letter and ALIGN[letter] then effective.halign = letter; from_tiers = true end
+    if letter and (ALIGN[letter] or letter == "j") then effective.halign = letter; from_tiers = true end
   end
   if not effective.valign then
     local letter = tier(ctx.spec, "v", ctx.row, ctx.column) or (ctx.spec and ctx.spec.table.v) or DEFAULTS.v
@@ -332,7 +332,15 @@ local function fix_cell(cell, column, ctx)
     if not tag then return nil end
     local text = restore_text(tag)
     local kept = pandoc.Inlines{}
-    if text then kept:insert(pandoc.RawInline(BASE, text)) end
+    if text then
+      if BASE == "gfm" and tag.halign == "j" then
+        -- The flat GFM writer drops raw inlines and blocks.
+        ctx.keep_justify = true
+        kept:insert(pandoc.Str(text))
+      else
+        kept:insert(pandoc.RawInline(BASE, text))
+      end
+    end
     if text and #rest > 0 then kept:insert(pandoc.Space()) end
     kept:extend(rest)
     cell.contents = {pandoc.Plain(kept)}
@@ -342,13 +350,24 @@ local function fix_cell(cell, column, ctx)
   if rest then rest = line_breaks(rest) end
   local letter = effective.halign
   local style = {}
+  if letter == "j" then
+    if HTMLISH[BASE] then
+      style[#style + 1] = "text-align: justify;"
+      cell.alignment = "AlignDefault"
+    end
+    if BASE == "typst" then
+      local justify = pandoc.RawInline("typst", "#set par(justify: true); ")
+      if tag then rest:insert(1, justify) else prepend_inline(cell, justify) end
+    end
+  end
   if effective.valign and (ctx.tblr or not TEX[BASE]) then
     cell.attr = pandoc.Attr("", {}, {valign = effective.valign})        -- longtblr reads it
     if HTMLISH[BASE] then style[#style + 1] = "vertical-align: " .. CSS_V[effective.valign] .. ";" end
   end
+  if letter == "j" and (ctx.tblr or BASE == "typst") then cell.attributes["pdfmd-justify"] = "true" end
   if HTMLISH[BASE] and row_height(ctx.spec, ctx.row) then style[#style + 1] = "height: " .. row_height(ctx.spec, ctx.row) .. ";" end
   if #style > 0 then cell.attr = pandoc.Attr("", {}, {style = table.concat(style, " ")}) end
-  if letter and ALIGN[letter] and TEX[BASE] and effective.colspan == 1 and not ctx.tblr and single then
+  if letter and TEX_COMMAND[letter] and TEX[BASE] and effective.colspan == 1 and not ctx.tblr and single then
     local width = column and column[2]
     local natural = width == nil or width == 0
     cell.contents = {pandoc.Plain(#rest > 0 and tex_wrap(letter, rest, natural) or pandoc.Inlines{})}
@@ -358,7 +377,10 @@ local function fix_cell(cell, column, ctx)
   end
   if effective.colspan > 1 then cell.col_span = effective.colspan end
   if effective.rowspan > 1 then cell.row_span = effective.rowspan end
-  if OFFICE[BASE] and effective.valign then office_marker(cell, "cell-valign", effective.valign) end
+  if OFFICE[BASE] then
+    if effective.valign then office_marker(cell, "cell-valign", effective.valign) end
+    if letter == "j" then office_marker(cell, "cell-justify", "j") end
+  end
   return effective
 end
 
@@ -412,14 +434,14 @@ end
 -- does LaTeX need tabularray for this table: a vertical alignment (a cell's tag, the table's settings or the default), a width, a height?
 local function wants_tblr(tbl, spec)
   if not (USE_TBLR and TEX[BASE]) then return false end
-  if DEFAULTS.v or (spec and spec.needs) then return true end
+  if DEFAULTS.v or DEFAULTS.h == "j" or (spec and spec.needs) then return true end
   local function scan(rows)
     for _, row in ipairs(rows) do
       for _, cell in ipairs(row.cells) do
         local block = #cell.contents >= 1 and cell.contents[1] or nil
         if block and (block.t == "Plain" or block.t == "Para") then
           local tag = read_tag(block.content[1])
-          if tag and tag.valign and not tag.covered then return true end
+          if tag and (tag.valign or tag.halign == "j") and not tag.covered then return true end
         end
       end
     end
@@ -512,7 +534,7 @@ local function to_tblr(tbl, spec)
           else
             local colspan, rowspan = cell.col_span or 1, cell.row_span or 1
             local style = {}
-            local horizontal = TBLR_H[cell.alignment]
+            local horizontal = cell.attributes["pdfmd-justify"] and "j" or TBLR_H[cell.alignment]
             if horizontal then style[#style + 1] = "halign=" .. horizontal end
             local vertical = TBLR_V[cell.attr.attributes.valign or ""]
             if vertical then style[#style + 1] = "valign=" .. vertical end
@@ -642,7 +664,7 @@ end
 -- Use the same order as Pandoc. Before 3.1.13 the Typst writer expands each
 -- spanned position to a placeholder, whereas later writers emit one owner.
 local function typst_alignments(tbl)
-  local plans, occupied, valign = {}, {}, false
+  local plans, occupied, needs_alignment = {}, {}, false
   local legacy = PANDOC_VERSION < {3, 1, 13}
   local function scan(rows)
     for _, row in ipairs(rows) do
@@ -657,9 +679,10 @@ local function typst_alignments(tbl)
         skip()
         local vertical = TYPST_V[cell.attributes.valign]
         local colspec = tbl.colspecs[column] or {}
-        local horizontal = TYPST_H[cell.alignment] or TYPST_H[colspec[1]] or "start"
-        plan[#plan + 1] = vertical and (horizontal .. " + " .. vertical) or "none"
-        if vertical then valign = true end
+        local justify = cell.attributes["pdfmd-justify"] == "true"
+        local horizontal = not justify and (TYPST_H[cell.alignment] or TYPST_H[colspec[1]]) or "start"
+        plan[#plan + 1] = vertical and (horizontal .. " + " .. vertical) or (justify and horizontal or "none")
+        if vertical or justify then needs_alignment = true end
         for offset = 0, cell.col_span - 1 do
           occupied[column + offset] = #plans + cell.row_span
           if legacy and offset > 0 then plan[#plan + 1] = "none" end
@@ -679,7 +702,7 @@ local function typst_alignments(tbl)
     scan(body.body)
   end
   scan(tbl.foot.rows)
-  return plans, valign
+  return plans, needs_alignment
 end
 
 local TYPST_ROW_LAYOUT = [[
@@ -748,8 +771,8 @@ local function typst_layout(tbl, width, columns, heights)
       columns[index] = col[2] and col[2] > 0 and (col[2] .. "fr") or "*"
     end
   end
-  local plans, valign = typst_alignments(tbl)
-  if not (columns or heights or valign) then return tbl end
+  local plans, needs_alignment = typst_alignments(tbl)
+  if not (columns or heights or needs_alignment) then return tbl end
   do
     local lengths = {}
     for index, word in ipairs(columns or {}) do lengths[index] = word == "*" and "1fr" or typst_length(word) end
@@ -763,7 +786,7 @@ local function typst_layout(tbl, width, columns, heights)
     before[#before + 1] = '  if "label" in fields { let _ = fields.remove("label") }'
     before[#before + 1] = '  let cells = fields.remove("children")'
     before[#before + 1] = '  let columns = ' .. (tracks or 'fields.at("columns")')
-    if heights or valign then
+    if heights or needs_alignment then
       before[#before + 1] = '  if type(columns) == int { columns = (auto,) * columns }'
       before[#before + 1] = '  let alignments = (' .. table.concat(plans, ", ") .. ',)'
       before[#before + 1] = '  let header-rows = ' .. #tbl.head.rows
@@ -822,7 +845,14 @@ local function handle_table(tbl)
   if not KEEP[BASE] and has_spans(tbl) then promote_header(tbl) end
   if KEEP[BASE] and spec then
     local line = attribute_line(spec)
-    if line then return {tbl, pandoc.RawBlock(BASE, line)} end
+    if line then
+      if BASE == "gfm" then
+        local justify = ctx.keep_justify
+        for _, word in ipairs(spec.words) do justify = justify or word:match("h=j$") end
+        if justify then return {tbl, pandoc.Para{pandoc.Str(line)}} end
+      end
+      return {tbl, pandoc.RawBlock(BASE, line)}
+    end
     return tbl
   end
   if tblr then return to_tblr(tbl, spec) end

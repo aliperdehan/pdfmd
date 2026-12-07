@@ -1,4 +1,5 @@
 # Design: tables (PILOT, third version)
+True as of pdfmd 3.34.604 (2026-12-07, justified table cells).
 True as of pdfmd 3.34.603a (2026-12-07, D247 design and writer probes).
 True as of pdfmd 3.34.588 (2026-12-07, script carrier boundary checked).
 True as of pdfmd 3.34.580 (2026-12-06; mixed-box note for a missing body divider).
@@ -166,7 +167,7 @@ their table styles and report one note per build when a requested style is skipp
 - Not built: Word/ODT through LibreOffice; making `measure` the default (4.0 at the earliest) and retiring the kludge.
 
 ## 6. Cell tags and the attribute line (3.31.31-3.32.33; lib/pdfmd_tables/celltags.py, pdfmd_lua/cellalign.lua; tests/test_celltags.py, 64 test methods) [exists]
-- Syntax decided with the author over three rounds. Tag found ANYWHERE in the cell, cut out with one adjacent space. Tokens: horizontal `l r c` (`j` justify NOT built), vertical `t m b`, merge `<<` `>>` `^^` `vv` = "this cell belongs to the neighbour in that direction" (the arrow points at the OWNER of the content; chains followed; the region must be a rectangle, else WARN and no merge; an empty cell is never merged on its own). Full words and spellings accepted (`merge-up`, `merge_up`, `mergeup`, case-insensitive).
+- Syntax decided with the author over three rounds. Tag found ANYWHERE in the cell, cut out with one adjacent space. Tokens: horizontal `l r c j`, vertical `t m b`, merge `<<` `>>` `^^` `vv` = "this cell belongs to the neighbour in that direction" (the arrow points at the OWNER of the content; chains followed; the region must be a rectangle, else WARN and no merge; an empty cell is never merged on its own). Full words and spellings accepted (`merge-up`, `merge_up`, `mergeup`, case-insensitive).
   A lone `c` is horizontal only (as shipped 3.31.52); with one other letter it takes the free axis (`mc`, `cm`, `lc`); `cc` = centre both; two letters on one axis = WARN.
 - Delimiters: `&…&` is the recommended form (takes anything: `&mc&`, `&<<&`, `&^^,t,c&`, `&merge-up,top&`); `<…>` accepted for the alignment letters/words and the safe full-name merge forms such as `<merge-up, top, centre>` (3ez; never arrows: `<<<>` is ambiguous; `<br> <tr> <tt>` stay HTML; `<b>`/`<center>` are tags only when the cell has no closing tag);
   bare `<<` `>>` `^^` `vv` accepted when they are the ONLY content; `{…}` and `«…»` are opt-in. `table-tag-brackets` (default `angle,amp`). Rejected for clashes: `[]`, `[[ ]]`, `%%`, `:x:` (emoji), `@ ~ ^ _ * $` backtick. A literal tag is written `\<mc>`.
@@ -190,12 +191,12 @@ their table styles and report one note per build when a requested style is skipp
   `w:trHeight w:hRule="atLeast"`. ODT clones styles for the affected cells and rows, setting `style:vertical-align`
   and `style:min-row-height`. A row's height overrides the table height, which supplies the default minimum for each row.
 - The source and carrier readers validate each dimension and scope. Absolute lengths fit TeX's 16383 pt range. The relative multiplier is at most 16383, and a width percentage is at most 100%.
-- Open: exact row height, `j`, and a tool that writes tags into the source.
+- Open: exact row height and a tool that writes tags into the source.
 - nulabreport side (owed in ITS repo): `nulabreport.lua` `render_row` ignores `row_span` and forces `\multicolumn{n}{c}`: plan `\multirow` in all three writers + a smoke case. Because pdfmd's cell filter runs BEFORE `nulabreport.lua`, a valign/height table is a raw longtblr that nulabreport never styles: pdfmd draws hlines/vlines itself under `tablestyle: grid`.
 
-### D247 design before implementation
+### D247 justification and row height design
 
-**Justified cells.** Extend the horizontal tokens from `l r c` to `l r c j`.
+**Justified cells (built in 3.34.604).** The horizontal tokens are `l r c j`.
 `justify` is the long name. The delimiter rules and precedence are the same.
 Separator colons still express left, centre or right. Use a cell tag such as
 `&j&`, an attribute-line entry such as `{col2.align=j}` or `{align=justify}`,
@@ -212,7 +213,7 @@ so a one-line cell behaves like a left-aligned cell in left-to-right text.
 | Word | paragraph `w:jc w:val="both"` | Word uses ordinary justification without stretching the final line |
 | ODT | paragraph `fo:text-align="justify"` | The ODF final-line default is `start` |
 
-**Row heights.** Keep `grow` as the default. An existing `height=1.5cm`
+**Row heights (design).** Keep `grow` as the default. An existing `height=1.5cm`
 or `row3.height=1.5cm` is a minimum in this mode. An explicit `pin` gives
 the height to the row track and keeps content from increasing it. Table
 rules or outside borders are separate from that track. The height still
@@ -310,7 +311,7 @@ even without an attribute line.
 
 ## 8. Open items (TODO.md "Tables line" and related; nothing is promised)
 1. True width estimator (kills the constants and the kludge): measure mode covers LaTeX/Typst; the count mode keeps its guesses on purpose as "fast, imperfect, good enough" (author, D103).
-2. Build D247 justification and exact row heights from section 6, then opt-in shrink-to-fit.
+2. Build D247 exact row heights from section 6, then opt-in shrink-to-fit.
    Source-writing tools for cell tags remain open.
 4. `table-keep` tiers (section 7, N144).
 5. `measure` for Word/ODT, then as default at 4.0.

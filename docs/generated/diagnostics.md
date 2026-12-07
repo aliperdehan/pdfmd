@@ -98,6 +98,7 @@ Literal IDs in diagnostic calls and the Lua warning bridge.
 | `table-options-scalar` | [lib/pdfmd_tables/settings.py](../../lib/pdfmd_tables/settings.py) |
 | `table-separator` | [lib/pdfmd_tables/prepass.py](../../lib/pdfmd_tables/prepass.py) |
 | `table-style-office` | [lib/pdfmd_tables/settings.py](../../lib/pdfmd_tables/settings.py) |
+| `table-tabularray-unavailable` | [lib/pdfmd_tables/settings.py](../../lib/pdfmd_tables/settings.py) |
 | `table-unparsed` | [lib/pdfmd_tables/prepass.py](../../lib/pdfmd_tables/prepass.py) |
 | `tex-bibliography-cache-copy` | [lib/pdfmd_bibliography/sources.py](../../lib/pdfmd_bibliography/sources.py) |
 | `tex-cache-directory` | [lib/pdfmd_cache/__init__.py](../../lib/pdfmd_cache/__init__.py) |

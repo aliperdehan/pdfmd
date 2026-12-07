@@ -294,6 +294,7 @@ def _topic(parser: argparse.ArgumentParser, topic: str) -> str:
                                "Equal dashes use default sizing in Typst, HTML, EPUB, Word and ODT. "
                                "table-colons: ignore | count, column-widths: keep, column-word-ceil: on | off, "
                                "column-ceil-margin: 25% (pdfmd-options or --setup). "
+                               "Use &j&, align=j or table-align: justify for justified table cells. "
                                "Use decimal digits for table-chars. Headings starting with # end tables. "
                                "Invalid layered table settings report the accepted values. Missing measurements report counting. "
                                "--check reports table-unparsed.")

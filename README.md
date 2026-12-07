@@ -2520,13 +2520,13 @@ A tag points at the cell that owns the text: `<<` in a cell means "I belong to t
 
 | tag | meaning |
 |---|---|
-| `l` `r` `c` | horizontal alignment: left, right, centre |
+| `l` `r` `c` `j` | horizontal alignment: left, right, centre, justify |
 | `t` `m` `b` | vertical alignment: top, middle, bottom of the row (see below) |
 | `<<` `>>` `^^` `vv` | merge: this cell belongs to the neighbour on the left, right, above, below. The arrow points at the cell that holds the content; a chain of arrows is followed |
 
 Letters can be written in any order and case, with a comma, a space or nothing between them: `&tl&`, `&T,L&`, `&top left&`. A lone `c` is
 horizontal (as it always was); with one other letter it takes the free axis (`mc`, `cm`, `ct` and `lc` read as you would expect), and `cc`
-is the centre both ways, the same as `mc`. A lone `m` is vertical. Full words work too: `top middle bottom left right center centre`
+is the centre both ways, the same as `mc`. A lone `m` is vertical. Full words work too: `top middle bottom left right center centre justify`
 and `merge-left merge-right merge-up merge-down` (matched in lower case, ignoring `-`, `_` and `.`, so `merge_up` and `mergeup` are
 the same word). Use up and down for merging, because top and bottom are the vertical alignment.
 
@@ -2580,6 +2580,11 @@ pdfmd-options:
   table-tag-brackets: [angle, amp]   # which spellings are read: angle, amp, brace, guillemet
 ```
 
+Use `&j&` to justify one cell or `col2.align=j` to justify a column. LaTeX,
+HTML, Typst, Word and ODT justify the wrapped lines and leave the last line
+ragged. A single line starts at the leading edge. Markdown exports keep the tag
+and attribute line.
+
 Both are also `--setup` rows.
 
 #### A table's attribute line: widths, heights, alignment
@@ -2621,7 +2626,7 @@ can grow its row. The Markdown writers write the line back. The native (no-Pando
 
 ```yaml
 pdfmd-options:
-  table-align: right          # left, centre, right: every cell with nothing more specific (default: the column's own)
+  table-align: right          # left, centre, right, justify: every cell with nothing more specific (default: the column's own)
   table-valign: middle        # top, middle, bottom: setting it draws every table of a LaTeX build as a longtblr
 ```
 

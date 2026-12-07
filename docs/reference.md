@@ -2993,13 +2993,18 @@ builds can opt in to measured balancing below.
 
 ### Cell tags and the attribute line
 
-In a pipe table, `l`, `r` and `c` align a cell horizontally. `t`, `m` and `b` align it
+In a pipe table, `l`, `r`, `c` and `j` align a cell horizontally. `t`, `m` and `b` align it
 vertically. An arrow `<<`, `>>`, `^^` or `vv` points to the owner of a merged cell. Chains
 must form a rectangle. Text in a covered cell is added to the owner with a warning.
 Write tags as `&mc&`, `&merge-up,top&`, or `<merge-up, top>`. A cell containing only an
 arrow needs no brackets. `table-tag-brackets` defaults to `[angle, amp]`. Add `brace` for
 `{...}` or `guillemet` for `«...»`. Escaping the opening delimiter keeps the tag literal.
-Code and maths keep their contents.
+Code and maths keep their contents. Use `&j&` or `&justify&` for justified
+text, `col2.align=j` or `align=j` in the attribute line, or
+`table-align: justify` (`j` also works) for the document default. The
+separator colons have no justification spelling. LaTeX, HTML, Typst, Word
+and ODT leave the final line ragged. A single line starts at the leading edge.
+Markdown outputs write the tags and attribute line back.
 
 The cascade starts with the cell tag, then the table attribute line's row and column
 settings, then the separator's colons. Table-wide `align=` and `valign=` on that line

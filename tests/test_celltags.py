@@ -57,6 +57,13 @@ class Tokens(unittest.TestCase):
         self.assertEqual(self.spec("r"), ("r", "", ()))
         self.assertEqual(self.spec("b"), ("", "b", ()))
 
+    def test_justify_is_a_horizontal_token(self):
+        for content in ("J", "justify", "Justify", "j", "j,m", "jc"):
+            with self.subTest(content=content):
+                self.assertEqual(self.spec(content), ("j", "m" if "," in content or "c" in content else "", ()))
+        self.assertEqual(cell("text &j&"), "<pc hj> text")
+        self.assertEqual(parse_attribute_line("col2.align=justify row3.align=J", 2), (["c2h=j", "r3h=j"], []))
+
     def test_a_lone_c_is_horizontal_and_takes_the_free_axis_with_another_letter(self):
         self.assertEqual(self.spec("c"), ("c", "", ()))
         self.assertEqual(self.spec("m"), ("", "m", ()))
@@ -629,6 +636,57 @@ class Sizes(unittest.TestCase):
                 member = "word/document.xml" if to == "docx" else "content.xml"
                 return done, archive.read(member).decode("utf-8")
         return done, (out.read_text(encoding="utf-8") if out.exists() else "")
+
+    JUSTIFIED = ("| Tag | Column | Default | Separator |\n"
+                 "|---|---|---|---:|\n"
+                 "| &J& Tagged | Column text | Default text | Separator text |\n"
+                 "| &left& Left | Row text | Row text | Row text |\n\n"
+                 "{col2.align=justify row3.align=c}\n")
+
+    def test_justification_and_alignment_precedence_in_the_writers(self):
+        writers = ("html", "typst", "docx", "odt", "commonmark_x", "gfm") + (("latex",) if TABULARRAY else ())
+        for writer in writers:
+            with self.subTest(writer=writer):
+                done, output = self.build(self.JUSTIFIED, writer, "table-align: justify, odt: {engine: pandoc}")
+                self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+                if writer == "html":
+                    self.assertEqual(output.count("text-align: justify"), 6)
+                    self.assertRegex(output, r'<td[^>]*text-align: right[^>]*>Separator text')
+                    self.assertRegex(output, r'<td[^>]*text-align: center[^>]*>Row text')
+                elif writer == "typst":
+                    self.assertEqual(output.count("#set par(justify: true)"), 6)
+                    self.assertIn("[#set par(justify: true); Tagged]", output)
+                elif writer == "docx":
+                    xml = minidom.parseString(output)
+                    self.assertEqual(sum(p.getAttribute("w:val") == "both" for p in xml.getElementsByTagName("w:jc")), 6)
+                elif writer == "odt":
+                    xml = minidom.parseString(output)
+                    styles = {p.parentNode.getAttribute("style:name") for p in
+                              xml.getElementsByTagName("style:paragraph-properties")
+                              if p.getAttribute("fo:text-align") == "justify"}
+                    self.assertEqual(sum(p.getAttribute("text:style-name") in styles
+                                         for p in xml.getElementsByTagName("text:p")), 6)
+                elif writer == "latex":
+                    self.assertEqual(output.count("halign=j"), 6)
+                    self.assertIn("cell{3}{1}={}{halign=l}", output)
+                else:
+                    self.assertIn("&j& Tagged", output)
+                    self.assertIn("{col2.align=j row3.align=c}", output)
+                    self.assertIn("hj", normalise(output).text)
+
+    def test_justify_with_cell_align_off_leaves_the_source_literal(self):
+        done, html = self.build(self.JUSTIFIED, "html", "cell-align: off, table-align: j")
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.assertIn("&amp;J&amp; Tagged", html)
+        self.assertIn("col2.align=justify", html)
+        self.assertNotIn("text-align: justify", html)
+
+    def test_justify_as_an_attribute_line_table_default(self):
+        body = "| A | B |\n|---|---:|\n| X | Y |\n\n{align=j}\n"
+        done, html = self.build(body, "html", "table-align: centre")
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.assertEqual(html.count("text-align: justify"), 2)
+        self.assertEqual(html.count("text-align: right"), 2)
 
     MIXED = ("A | B | C | D\n--- | --- | --- | ---\nJoined | << | Y | Z\n\n"
              "{Width = 12cm col1.width=25% col2.width=3CM col3.width=* col4.width=auto}\n\n"

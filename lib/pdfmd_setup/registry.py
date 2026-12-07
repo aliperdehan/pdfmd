@@ -505,7 +505,8 @@ def _settings(choice, text, no_auto_kinds, setup_ui_choices, on_off) -> list[Set
                "Word and the rest use the cell's own alignment and spans; LaTeX gets `\\multicolumn`, `\\multirow` and raw TeX around "
                "the cell. The Markdown writers write the tags back as `&...&`.", "Tables"),
         choice("options.table-align", "Horizontal alignment of every table cell that has no other",
-               (("", "the column's own (its `:--:` in the separator row)"), ("left", "left"), ("centre", "centred"), ("right", "right")), "",
+               (("", "the column's own (its `:--:` in the separator row)"), ("left", "left"), ("centre", "centred"), ("right", "right"),
+                ("justify", "justify paragraph lines, with a ragged final line")), "",
                "The lowest tier, under a cell's tag, its row's and column's `{row2.align=r}` / `{col3.align=c}`, the column's `:--:` and the table's own "
                "`{align=c}`. Per table: the attribute line under it.", "Tables"),
         choice("options.table-valign", "Vertical alignment of every table cell that has no other",
@@ -1289,6 +1290,8 @@ def read(stores: dict, setting: Setting):
         options = store.get("options")
         if isinstance(options, dict):
             return next((options[key] for key in spelling.spellings("flavour") if key in options), None)
+    if setting.key == "options.table-align" and isinstance(value, str) and value.strip().casefold() == "j":
+        return "justify"
     if setting.key in ("options.calc.align", "options.table-align", "options.smiles.palette") and isinstance(value, str):
         return spelling.british(value)
     if setting.key == "options.markup":

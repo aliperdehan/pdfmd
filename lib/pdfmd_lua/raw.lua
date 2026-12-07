@@ -404,12 +404,20 @@ local function convert_block(list, index)
   return {}, index + 1
 end
 
+-- Flat GFM needs the justification carriers until the cell filter can make public tags.
+local function keep_table_carrier(item, syntax)
+  if FORMAT ~= "gfm" or syntax ~= "html" or item.t ~= "RawInline" then return false end
+  local text = item.text
+  return text:match("^<pc%s[^>]*>$") and text:match("%f[%S]hj%f[%s>]")
+    or text:match("^<pt%s[^>]*%f[%a]h=j%f[%s>]")
+end
+
 process = function(list, kind, convert)
   local out, changed, index = {}, false, 1
   while index <= #list do
     local item = list[index]
     local syntax = (item.t == kind) and SYNTAX[item.format] or nil
-    if syntax == nil then
+    if syntax == nil or keep_table_carrier(item, syntax) then
       out[#out + 1] = item
       index = index + 1
     elseif syntax == "tex" and chem_after and chem_client and chem_client.command(item.text) then

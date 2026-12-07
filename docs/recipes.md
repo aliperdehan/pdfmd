@@ -495,6 +495,9 @@ For Pandoc builds and extraction checks, a `file=` outside the document folder
 needs folder trust or `--allow-document-limits tool-paths`. The live preview uses
 the served project folder and pdfmd's approved asset locations.
 
+Use `&j&` in a pipe-table cell to justify wrapped text. The final line stays
+ragged. To justify a whole column, put `{col2.align=j}` below the table or its caption.
+
 ### 4.2 Turn the tables you already have into CSV files
 
 ```sh

@@ -15,6 +15,8 @@ from .units import TWIPS_PER_INCH, length_to_twips
 WIDTH_MARKER = "pdfmd-table-width:"
 HEIGHT_MARKER = "pdfmd-table-height:"
 VALIGN_MARKER = "pdfmd-cell-valign:"
+JUSTIFY_MARKER = "pdfmd-cell-justify:"
+MARKERS = (WIDTH_MARKER, HEIGHT_MARKER, VALIGN_MARKER, JUSTIFY_MARKER)
 ALIGNMENT = {"t": "top", "m": "middle", "b": "bottom"}
 
 
@@ -141,7 +143,7 @@ def word_heights(table, heights):
 
 
 def finish_word_tables(xml):
-    if not any("<!--" + marker in xml for marker in (WIDTH_MARKER, HEIGHT_MARKER, VALIGN_MARKER)):
+    if not any("<!--" + marker in xml for marker in MARKERS):
         return xml
     document = minidom.parseString(xml)
     changed = False
@@ -162,6 +164,14 @@ def finish_word_tables(xml):
         if cell is not None and data in ALIGNMENT:
             props = set_word_property(cell, "tcPr", {}, first=True)
             set_word_property(props, "vAlign", {"val": "center" if data == "m" else ALIGNMENT[data]})
+    for marker, data in take_markers(document, JUSTIFY_MARKER):
+        changed = True
+        cell = ancestor(marker, "w:tc")
+        if cell is not None and data == "j":
+            for paragraph in cell.getElementsByTagName("w:p"):
+                if ancestor(paragraph, "w:tc") is cell:
+                    props = set_word_property(paragraph, "pPr", {}, first=True)
+                    set_word_property(props, "jc", {"val": "both"})
     return document.toxml() if changed else xml
 
 
@@ -220,7 +230,7 @@ def odf_rows(table):
 
 
 def finish_odf_tables(xml, references):
-    if not any("<!--" + marker in xml for marker in (WIDTH_MARKER, HEIGHT_MARKER, VALIGN_MARKER)):
+    if not any("<!--" + marker in xml for marker in MARKERS):
         return xml
     document = minidom.parseString(xml)
     automatic = next(iter(document.getElementsByTagName("office:automatic-styles")), None)
@@ -230,7 +240,8 @@ def finish_odf_tables(xml, references):
     variants = {}
 
     def decorate(node, family, prop, value):
-        original = node.getAttribute("table:style-name")
+        attribute = "text:style-name" if family == "paragraph" else "table:style-name"
+        original = node.getAttribute(attribute)
         key = (family, original, prop, value)
         if key not in variants:
             if original in styles:
@@ -248,11 +259,11 @@ def finish_odf_tables(xml, references):
             properties = child(style, tag)
             if properties is None:
                 properties = style.appendChild(document.createElement(tag))
-            properties.setAttribute("style:" + prop, value)
+            properties.setAttribute(prop, value)
             automatic.appendChild(style)
             styles[name] = style
             variants[key] = name
-        node.setAttribute("table:style-name", variants[key])
+        node.setAttribute(attribute, variants[key])
 
     changed = False
     page_width = None
@@ -271,10 +282,17 @@ def finish_odf_tables(xml, references):
             for row, height in zip(odf_rows(table), data.split(",")):
                 minimum = in_twips(height)
                 if minimum is not None:
-                    decorate(row, "table-row", "min-row-height", odf_length(height, minimum))
+                    decorate(row, "table-row", "style:min-row-height", odf_length(height, minimum))
     for marker, data in take_markers(document, VALIGN_MARKER):
         changed = True
         cell = ancestor(marker, "table:table-cell")
         if cell is not None and data in ALIGNMENT:
-            decorate(cell, "table-cell", "vertical-align", ALIGNMENT[data])
+            decorate(cell, "table-cell", "style:vertical-align", ALIGNMENT[data])
+    for marker, data in take_markers(document, JUSTIFY_MARKER):
+        changed = True
+        cell = ancestor(marker, "table:table-cell")
+        if cell is not None and data == "j":
+            for paragraph in cell.getElementsByTagName("text:p"):
+                if ancestor(paragraph, "table:table-cell") is cell:
+                    decorate(paragraph, "paragraph", "fo:text-align", "justify")
     return document.toxml() if changed else xml

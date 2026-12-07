@@ -4,13 +4,13 @@ A pipe table cell may carry a *tag* that says how that one cell is drawn:
 
     | Scores &<<& | &mc& 12 | Total <c> | << |
 
-* horizontal alignment `l` `r` `c`, vertical alignment `t` `m` `b` (a lone `c` is horizontal; with one other letter it
+* horizontal alignment `l` `r` `c` `j`, vertical alignment `t` `m` `b` (a lone `c` is horizontal; with one other letter it
   takes the free axis, `cc` is both: `mc` = `cm` = `cc` = centred both ways),
 * merging `<<` `>>` `^^` `vv`: the cell belongs to the neighbour in that direction (the arrow points at the owner of the
   content); a chain is followed, the merged region must be a rectangle.
 
 The tag is found anywhere in the cell, in one of these spellings (the order of the letters and their case do not matter, the
-separators are a comma, a space or nothing, and full words are read too: `top middle bottom left right center centre`,
+separators are a comma, a space or nothing, and full words are read too: `top middle bottom left right center centre justify`,
 `merge-left merge-right merge-up merge-down`, matched after lowercasing and dropping `-`, `_` and `.`):
 
 * `&...&`: the recommended form, takes anything, arrows included (`&mc&`, `&<<&`, `&^^,t,c&`, `&merge-up,top&`);
@@ -84,13 +84,14 @@ def box_span_token(*, create=False):
 _ARROWS = {"<<": "left", ">>": "right", "^^": "up", "vv": "down"}
 _STEP = {"left": (0, -1), "right": (0, 1), "up": (-1, 0), "down": (1, 0)}
 _WORDS = {
-    "left": ("h", "l"), "right": ("h", "r"), "center": ("c", ""), "centre": ("c", ""),
+    "left": ("h", "l"), "right": ("h", "r"), "justify": ("h", "j"), "center": ("c", ""), "centre": ("c", ""),
     "top": ("v", "t"), "middle": ("v", "m"), "bottom": ("v", "b"),
     "mergeleft": ("m", "left"), "mergeright": ("m", "right"), "mergeup": ("m", "up"), "mergedown": ("m", "down"),
 }
-_LETTER = {"l": ("h", "l"), "r": ("h", "r"), "c": ("c", ""), "t": ("v", "t"), "m": ("v", "m"), "b": ("v", "b")}
-_CHUNK_ARROWS = re.compile(r"(?:<<|>>|\^\^|vv|[lrctmb])+")
-_CHUNK_LETTERS = re.compile(r"[lrctmb]+")
+_LETTER = {"l": ("h", "l"), "r": ("h", "r"), "j": ("h", "j"), "c": ("c", ""),
+           "t": ("v", "t"), "m": ("v", "m"), "b": ("v", "b")}
+_CHUNK_ARROWS = re.compile(r"(?:<<|>>|\^\^|vv|[lrcjtmb])+")
+_CHUNK_LETTERS = re.compile(r"[lrcjtmb]+")
 _SPLIT = re.compile(r"[,;\s]+")
 _ARROW_ONLY = re.compile(r"\s*(?:(?:<<|>>|\^\^|vv)\s*)+", re.IGNORECASE)
 _ARROW_FIND = re.compile(r"<<|>>|\^\^|vv", re.IGNORECASE)
@@ -129,7 +130,7 @@ def parse_tokens(content: str, arrows: bool) -> Spec | None:
         if word in _WORDS:
             letters.append(_WORDS[word])
         elif (_CHUNK_ARROWS if arrows else _CHUNK_LETTERS).fullmatch(low):
-            for token in re.findall(r"<<|>>|\^\^|vv|[lrctmb]" if arrows else r"[lrctmb]", low):
+            for token in re.findall(r"<<|>>|\^\^|vv|[lrcjtmb]" if arrows else r"[lrcjtmb]", low):
                 letters.append(("m", _ARROWS[token]) if token in _ARROWS else _LETTER[token])
         else:
             return None
@@ -419,7 +420,7 @@ def parse_attribute_line(content: str, columns: int) -> tuple[list[str], list[st
                 if key == "valign" and vertical:
                     words.append(f"{scope}v={vertical}")
                 else:
-                    notes.append(f"`{value}` is not an alignment (l, r, c, t, m, b, or words like top, centre)")
+                    notes.append(f"`{value}` is not an alignment (l, r, c, j, t, m, b, or words like top, centre)")
                 continue
             notes.extend(spec.problems)
             if key == "valign":
@@ -613,7 +614,7 @@ def normalise(text: str, kinds: tuple[str, ...] = DEFAULT_KINDS, *, reader: str 
             if table_changes:
                 result.tables += 1
                 result.cells += sum(piece.count(f"<{TAG}") + piece.count(f"<{_ATTR_CARRIER} ") for piece in table_changes.values())
-                result.tblr += sum(len(re.findall(rf"<{TAG} [^>]*\bv[tmb]\b", piece)) + len(re.findall(r"<pt [^>]*>", piece))
+                result.tblr += sum(len(re.findall(rf"<{TAG} [^>]*\b(?:v[tmb]|hj)\b", piece)) + len(re.findall(r"<pt [^>]*>", piece))
                                    for piece in table_changes.values())
                 for number, row in table_changes.items():
                     ending = "\r" if lines[number].endswith("\r") else ""

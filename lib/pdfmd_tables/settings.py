@@ -659,14 +659,15 @@ def cell_tag_kinds(md_path: Path, metadata_files: list[Path]) -> tuple[str, ...]
     return kinds
 
 
-CELL_ALIGN_WORDS = {"l": "l", "left": "l", "r": "r", "right": "r", "c": "c", "center": "c", "centre": "c"}
+CELL_ALIGN_WORDS = {"l": "l", "left": "l", "r": "r", "right": "r", "c": "c", "center": "c", "centre": "c",
+                    "j": "j", "justify": "j"}
 
 
 CELL_VALIGN_WORDS = {"t": "t", "top": "t", "m": "m", "middle": "m", "b": "b", "bottom": "b"}
 
 
 def table_defaults(md_path: Path, metadata_files: list[Path]) -> dict[str, str]:
-    """The `table-align` (left, right, centre) and `table-valign` (top, middle, bottom) options: the alignment every cell has when
+    """The `table-align` (left, right, centre, justify) and `table-valign` (top, middle, bottom) options: the alignment every cell has when
     nothing more specific says (its tag, row, column or the table's own `{align=}`); {} for neither. A word that is not one of them
     stops the build. Either one set makes every table of the document go through cellalign.lua (a vertical one through tabularray)."""
     found: dict[str, str] = {}
@@ -786,13 +787,14 @@ def cellalign_args(sources: Path | list[Path], metadata_files: list[Path], *, re
     for key, option in (("h", "pdfmd-table-align"), ("v", "pdfmd-table-valign")):
         if key in defaults:
             arguments = ["-M", f"{option}={defaults[key]}"] + arguments
-    if (vertical or "v" in defaults) and not core.tabularray_available():
+    if (vertical or "v" in defaults or defaults.get("h") == "j") and not core.tabularray_available():
         arguments = ["-M", "pdfmd-tblr=off"] + arguments
         label = core.display_path(document)
         if label not in core.TABLAY_NOTED:
             core.TABLAY_NOTED.add(label)
-            emit("note", None, f"NOTE  cell-tags: {label}: a table has a vertical alignment, a width or a height, which LaTeX draws with its "
-                  "`tabularray` package; it was not found (kpsewhich), so LaTeX ignores these except percentage widths. HTML is unaffected.")
+            emit("note", "table-tabularray-unavailable", f"NOTE  table-tabularray-unavailable: {label}: LaTeX's tabularray "
+                 "package was not found (kpsewhich). LaTeX uses its basic paragraph justification and skips vertical "
+                 "alignment, heights and absolute widths.")
     return arguments
 
 
@@ -801,8 +803,10 @@ def tblr_header_args(sources: Path | list[Path], metadata_files: list[Path], *, 
     `header-includes` is dropped by every header file of pdfmd's, so the package goes in a file of its own)."""
     files = sources if isinstance(sources, list) else [sources]
     _, vertical, _ = cell_tag_counts(files, metadata_files, reader=reader)
-    if files and cell_align_on(files[0], metadata_files) and "v" in table_defaults(files[0], metadata_files):
-        vertical += 1
+    if files and cell_align_on(files[0], metadata_files):
+        defaults = table_defaults(files[0], metadata_files)
+        if "v" in defaults or defaults.get("h") == "j":
+            vertical += 1
     if not vertical or not core.tabularray_available():
         return []
     text = ("% pdfmd: vertical alignment of table cells (cell tags, entry 3fa)\n\\usepackage{tabularray}\n\\UseTblrLibrary{booktabs}\n"

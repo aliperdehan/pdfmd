@@ -414,7 +414,6 @@ lib/pdfmd_tables/command.py	bea8b056ce636127	emit("error", None, f"ERROR  {error
 lib/pdfmd_tables/command.py	eb92f23a3f0b669d	emit("error", None, f"ERROR  --table-numbers: {piece!r} is not a table number (1, 3 or 2-4)", file=sys.stderr)
 lib/pdfmd_tables/measure.py	d8925617a0ba0097	emit("note", None, f"NOTE  column-estimate: measure is unavailable for {engine}{' exports' if export else ''}; using count", file=sys.stderr)
 lib/pdfmd_tables/prepass.py	3517c59fc5aebbce	emit("warning", code, f"WARN  table-repair: {label}, line {line}: {reason}", source=source, line=line)
-lib/pdfmd_tables/settings.py	506eeeb629f9e89b	emit("note", None, f"NOTE  cell-tags: {label}: a table has a vertical alignment, a width or a height, which LaTeX draws with its "
 lib/pdfmd_tex/__init__.py	ffb777d972d7bffc	emit("warning", None, f"WARN  {tex_path}: {bib_tool} reported errors; continuing"
 lib/pdfmd_tex/failure.py	3149f48ef6be0de4	emit("warning", None, f"      TeX line {tex_line}, {where}", file=sys.stderr)
 lib/pdfmd_tex/failure.py	60fb26e2a48e207d	emit("warning", None, f"      cause: {known[0]}; {known[1]}", file=sys.stderr)
