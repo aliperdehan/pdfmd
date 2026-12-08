@@ -3,8 +3,8 @@ class Pdfmd < Formula
 
   desc "Markdown to a good-looking PDF: a Pandoc wrapper with smart defaults"
   homepage "https://github.com/aliperdehan/pdfmd"
-  url "https://files.pythonhosted.org/packages/d2/9a/5696857b5504381a48b9b4842e0b2e5c9ff738960faedb8f19d1fc5b9f97/pdfmd_cli-3.33.333.tar.gz"
-  sha256 "82e2736e06baa4ea520e533a9908a506e4569b98ef2e15e0ddf980c0726e0368"
+  url "https://files.pythonhosted.org/packages/1e/80/367b12de88a1fa5fcb706102698a3d2252aeef135421b6227ec46ab6a4e2/pdfmd_cli-3.34.643.tar.gz"
+  sha256 "584f87943068cd3d2c90d98fdd4cc86157a0ecc8ca81761561a194062ad9da2c"
   license any_of: ["MIT", "Apache-2.0"]
 
   depends_on "libyaml"
