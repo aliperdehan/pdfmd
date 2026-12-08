@@ -162,7 +162,7 @@ def render_document(path: Path, title: str) -> Path | None:
         text = path.read_text(encoding="utf-8")
         for source, destination in links.items():
             text = text.replace(f"]({source})", f"]({destination})")
-        options["input"] = text
+        options = {"input": text}
     command = ["pandoc", "-" if links else str(path), "-f", "gfm", "-s", "--toc", "--toc-depth=2",
                "--metadata", f"title={title}", "--css", style.name, "-o", str(target)]
     done = pandoc_run(command, capture_output=True, encoding="utf-8", errors="replace", cwd=target.parent, **options)

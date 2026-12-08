@@ -1,5 +1,13 @@
 # Changelog — pdfmd.py
 
+## v3.34.633 — 2026-12-08
+
+Pre-edit state: commit `1ca6da3a`. The setup inventory check interpreted the
+rendered reference's Pandoc stdin argument as a document option called
+`input`. Construct the subprocess arguments directly. The existing
+completeness test previously listed the unexpected key and now passes.
+The rendered reference tests still pass.
+
 ## v3.34.632b — 2026-12-08
 
 Pre-edit state: commit `1a899f0e`. Cover identical defaults with file-relative paths,
