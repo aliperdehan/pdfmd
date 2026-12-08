@@ -1,5 +1,13 @@
 # Changelog — pdfmd.py
 
+## v3.34.640 — 2026-12-08
+
+Pre-edit state: commit `7d012a68`. The Typst PDF command added no default root when a file
+name or another argument merely contained the text --root. Match the root option and its
+equals and Pandoc engine-option forms exactly. The test reproduced four false matches and
+now preserves five explicit forms. Through pdfmd, a Typst stand-in received the default
+for a file name containing --root and kept a chosen root on both Pandoc 3.13 and 3.1.3.
+
 ## v3.34.639 — 2026-12-08
 
 Pre-edit state: commit `e12a07f4`. Office defaults lookups could time out during the

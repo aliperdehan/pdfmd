@@ -213,7 +213,11 @@ def native_csl_args(command: list[str]) -> list[str]:
 def typst_path_args(command: list[str]) -> list[str]:
     """Native bibliography/style resources may lie outside Pandoc's temporary Typst project."""
     root = []
-    if "--pdf-engine=typst" in command and not any("--root" in option for option in command):
+    if "--pdf-engine=typst" in command and not any(
+        option in ("--root", "--pdf-engine-opt=--root")
+        or option.startswith(("--root=", "--pdf-engine-opt=--root="))
+        for option in command
+    ):
         root = ["--pdf-engine-opt=--root=/"]
     style = native_csl_args(command) if "--citeproc" not in command else []
     return root + style + native_path_args(command, "typst")

@@ -2341,7 +2341,9 @@ link policy covers templates including `ms` and partials when pdfmd resolves
 their paths locally. Pandoc's data-file fallback and later file opens are
 separate. A Typst root set in defaults is passed to the engine by Pandoc
 without a pdfmd containment check. pdfmd can also add its usual `--root=/`
-because it looks for a root in the command-line arguments. See the
+because it only checks command arguments for a root. It recognises `--root`,
+`--root=PATH` and those same values after `--pdf-engine-opt=`. A file name
+containing `--root` keeps the default root. See the
 [security design](design/security.md#files-and-paths-named-in-pandoc-defaults-d255)
 for the tested cases.
 

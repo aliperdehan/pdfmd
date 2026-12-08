@@ -597,6 +597,33 @@ class Native(Tree):
         self.assertIn("citation(s) left as written", done.stdout + done.stderr)
 
 
+class TypstRoot(unittest.TestCase):
+    def test_typst_default_root_checks_exact_option_spellings(self):
+        import pdfmd
+
+        command = ["pandoc", "--pdf-engine=typst", "--citeproc"]
+        default = "--pdf-engine-opt=--root=/"
+        non_roots = (
+            ["notes--root.md"],
+            ["--metadata=title:notes--root.md"],
+            ["--pdf-engine-opt=--rooted"],
+            ["--pdf-engine-opt=--input=label=--root"],
+        )
+        roots = (
+            ["--root"],
+            ["--root=/chosen"],
+            ["--pdf-engine-opt=--root", "--pdf-engine-opt=/chosen"],
+            ["--pdf-engine-opt=--root=/chosen"],
+            ["--pdf-engine-opt", "--root=/chosen"],
+        )
+        for flags in non_roots:
+            with self.subTest(flags=flags):
+                self.assertIn(default, pdfmd.typst_filter_args("typst", command + flags))
+        for flags in roots:
+            with self.subTest(flags=flags):
+                self.assertNotIn(default, pdfmd.typst_filter_args("typst", command + flags))
+
+
 @unittest.skipUnless(shutil.which("pandoc") and shutil.which("typst"), "needs Pandoc and Typst")
 class NativePaths(Tree):
     def prepare(self, parent=False, clash=False):
