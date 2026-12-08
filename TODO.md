@@ -33,7 +33,7 @@ wait for an answer before any code.
 - [ ] Quarto islands and streams, the trust model, `pdfmd --install quarto`, then the tiers [3bs, 3bt, 3bn]
 - [ ] Agent-friendly pdfmd, low priority — add per-code --strict, a compact result format, and a tool schema or MCP front-end last [3ff, 3fk]
 - [ ] Share result record v1 with --api, and add --help agent, --explain CODE and --fix [D170 D191]
-- [ ] Name the remaining diagnostics, then forbid id: null in the result record [D191]
+- [ ] Name the remaining legacy diagnostics (about 413 rows left in `tests/unnamed_diagnostics.txt`), then forbid id: null in the result record [D191]
 - [ ] Classify the user guide's Pandoc gaps and closed won't-fix requests as done, worth doing or refused [3dk]
 - [ ] Add --install eisvogel and a marketplace route for newer Eisvogel versions [3dk D206]
 - [ ] Term-paper gaps: decide the backend and dictionary for opt-in en-GB/en-US spelling [N123]
@@ -44,7 +44,6 @@ wait for an answer before any code.
 
 ## Tables line, one feature line (3.31.0, full suite) [3dj]
 
-- [ ] Cell tags: decide exact row heights and `j` (justify) [3fa]
 - [ ] Measured column widths beyond LaTeX and Typst (`column-estimate: measure`, 3.33.332-333): Word/ODT through LibreOffice, then measure as the default (4.0 at the earliest) and the raw-TeX kludge (`column-count-raw-tex`) retired [3dl 3ge]
 
 ## Kits, carried inside 3.31 (no minor of its own); a report without a `metadata/` folder; started [3du]
@@ -78,7 +77,6 @@ wait for an answer before any code.
 
 ## Obsidian flavour, 3.32.x patches (no minor bump yet) [3ee]
 
-- [ ] Bound total note expansion across repeated paths with `embed-max-total-bytes` [D206 #3 D207 #39]
 - [ ] Implement Obsidian YAML property semantics for `aliases`, `tags` and `cssclasses` [3ee]
 - [ ] Extend `flavour` one syntax at a time with MyST, MkDocs/pymdown abbreviations and keys, CriticMarkup, Logseq/Roam, Quarto extras, MultiMarkdown and Djot, each opt-in with a collision rule and probe corpus [3eo D167]
 - [ ] Double and dashed underline spans, then the shorthand (`++x++`, `!!x!!`, `??x??`) as opt-in `markup` kinds; CriticMarkup and abbreviations later [3eq]
@@ -157,20 +155,35 @@ is low priority. [3di]
 
 ## Added 2026-12-05 (the audit's missing follow-ups, and what the sessions left open)
 
-- [ ] Check strip-comments and show-comments across the new Obsidian forms, including embedded notes [3ee D207 #39]
 - [ ] Extend css-scope: all beyond the current @page and body CSS subset for non-HTML writers [CSS scope + router designs]
 - [ ] Add `--dry-run --json` and decide the `--verify` checks for PDF pages, extractable text and embedded fonts [3ff 3fk D170 D191]
 - [ ] Extend excerpt import beyond PDF and Skim highlights to Zotero and BibDesk [D79 D80 Q74]
 - [ ] Extend excerpt checks to flag citations without excerpt coverage and compare stored passages with their source PDF pages [D79 D80 Q74]
-- [ ] Expose the generated reference through `pdfmd --doc` [D200 D201]
 - [ ] Rewrite the README opening as a short readable pitch drawn from the design files, with kits, the calculator, the routes and the PDF round trip first [D225]
 - [ ] At the v4 transition, review which opt-in toggles become defaults, so the v3 line stays unchanged [D224 #5]
-- [ ] Stop the other variables set in `_run_main` (`PDFMD_STRICT` and the like) leaking between in-process runs, as `PDFMD_COMMAND_LINE` no longer does [3.34.502]
-- [ ] Fix the open items of the second reads of the 3.34.500-3.34.547 batches (restore allocation before the budget check, preview-only gaps, scanner raw-block names, the parser's grouped short options) [second reads 2026-12-05]
-- [ ] Make the two Colophon timeout tests (`tests/test_colophon_tool_timeout.py`, `tests/test_colophon_svg_timeout.py`) end their fake converter even when a test run is interrupted: 15 orphaned sleep loops, up to 23 days old, were found on 2026-12-05 [test hygiene]
-- [ ] Add a size cap, as a setting, for the Unicode box tables the scanner reads (none exists today) [D229 3.34.514]
 - [ ] v4 candidates, nothing removed before v4: stay in core the read-cap provenance and path policy; move out the Obsidian transforms (a dialect kit) and the Office bridge (an engine kit) once their fallbacks can travel; later fix runs add their lines here [D229 D224 #5]
 
+
+## Added 2026-12-08 (closing 3.34: what the owed-item pass decided to keep and postpone)
+
+- [ ] Stack a pipe table that is too wide for its output (txt, ascii, terminal; maybe narrow HTML or PDF) as `Column: value` cards; opt-in, old output unchanged; design in `docs/design/tables.md` first [D254]
+- [ ] Design the directory-relative atomic write and recovery model once for restore, unpack, kits, picture output reservations and prune ordering; a check-then-write gap remains [D255]
+- [ ] Installed cards: allow a directory link only when separately registered; compatibility decision first [D255]
+- [ ] Installed cards: a restricted regex syntax or an isolated match with a deadline; compatibility decision first [D255]
+- [ ] Q2: an independent, measured ceiling for PDF decoding and scratch allocation, with a remedy; the restore output budget stays; postponed by the author [D245 D255]
+- [ ] Q3: the verified-open race fix; postponed by the author [D245]
+- [ ] Measure Office sizing ranges (font size, row height, shrink floor) per writer before any limit [D257]
+- [ ] Document that `--doctor` reads the document's own selections [D257]
+- [ ] Decide the reusable fallback and link rules for cache paths under a folder name with a percent sign in agent exports [D257]
+- [ ] Document the boundary for a transcluded note's picture links outside the vault, then choose a policy [D257]
+- [ ] Stream or bound the ranking input read if ranking and assembly detection keep parity [D257]
+- [ ] Document rst `:math:` inside pipe-table cells; an opt-in literal-cell policy is an option [D257]
+- [ ] Fancy-list heading IDs: an alias for the generated `fancy-authored-fancy` before any remap; decide duplicate authored IDs [D257]
+- [ ] Typst partial chains past a depth lose the leaf in Pandoc itself: a diagnostic once a reliable signal exists [D257]
+- [ ] Kit dependency promotion: optionally require the folder-trust rule for styles promoted from outside the report folder [D257]
+- [ ] Probe the Colophon/Swift edge cases never tested: touching selection ranges in LF-only text, a failed preview-cache removal never retried, lone-CR editing, the handoff, discovery and callback paths [D255]
+- [ ] Stale bytecode after a same-second, same-size edit can make `pdfmd --version` report an old version: a launcher check or hash-based pycs; decide with the author [D234]
+- [ ] v4: the context-free defaults attribution cap shipped as the merged cap (3.34.562); the decided direction is the smallest cap plus a skip note; revisit with the incompatible changes [D236]
 
 ## In other repositories
 
