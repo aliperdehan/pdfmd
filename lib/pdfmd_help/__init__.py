@@ -311,7 +311,7 @@ def _topic(parser: argparse.ArgumentParser, topic: str) -> str:
                      "--attach-source keeps the original block for restore.\n")
         if topic == "serve":
             text += ("\nAn invalid request path returns request-target (400). "
-                     "The server refuses a malformed or foreign Origin (403).\n")
+                     "A supplied Origin must parse with the HTTP scheme and an expected local authority (403 on failure).\n")
         if topic == "output":
             text += ("\npdfmd-options.pandoc-memory: heap size (512m, 2g); unset = off. Project values can only tighten it by default.\n"
                      "pdfmd-header-file-N: extra numbered LaTeX header paths. Project paths must stay beside or below the document, "

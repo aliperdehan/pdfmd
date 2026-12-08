@@ -1986,8 +1986,9 @@ the running server session. Ctrl-C stops it. The Mac app's web window uses the s
 The server is meant to be safe on a shared machine: it listens on 127.0.0.1 only, on a random port; every request needs the token (the
 printed URL trades it for a cookie named for that port, and a script sends `Authorization: Bearer TOKEN`).
 The handler checks the token before processing the body. The HTTP layer can buffer bytes or
-send `100 Continue` while it handles the headers. The server refuses an unexpected `Host`
-or a malformed or foreign `Origin` with 403, and an invalid request target with 400.
+send `100 Continue` while it handles the headers. The server refuses an unexpected `Host` with 403.
+A supplied `Origin` must parse as a URL with the HTTP scheme and an expected local
+authority, or the server returns 403. An unparseable request target returns 400.
 Files are reached only below the project folder
 (`..`, absolute paths and links out of the folder are refused) and the page is sent with a policy that stops a script in a document's raw
 HTML from running. No CORS header is sent, so no other site can read an answer. A request body over `serve-max-request-mb` (in the setup's options, 100 MB by default; 0 = request bodies switched off, so the studio is read-only and every save, new file or render is refused (403);

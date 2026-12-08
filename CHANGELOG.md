@@ -1,5 +1,15 @@
 # Changelog — pdfmd.py
 
+## v3.34.631 — 2026-12-08
+
+Pre-edit state: commit `6689a429`. The Studio guide described the Origin check as
+general malformed-header validation. The check parses the URL and compares
+its scheme and authority. Document that rule in the guides and help. A
+probe accepted a path and query under the local authority and rejected an
+unclosed IPv6 literal. Socket-free tests now exercise that parse failure,
+a malformed API URL and literal percent-encoded routing. Live socket tests
+were not run for this change.
+
 ## v3.34.630 — 2026-12-08
 
 Pre-edit state: commit `4abb061d`. The rendered generated-reference index linked

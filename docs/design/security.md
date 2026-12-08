@@ -1,5 +1,5 @@
 # Design: trust and security (draft 1, public-safe body)
-True as of pdfmd 3.34.625 (2026-12-08, Office preamble copy identity).
+True as of pdfmd 3.34.631 (2026-12-08, Studio Origin matching).
 True as of pdfmd 3.34.614 (2026-12-07, smallest global header-read ceiling).
 True as of pdfmd 3.34.612 (2026-12-07, named configuration and folder discovery diagnostics).
 True as of pdfmd 3.34.610 (2026-12-07, aggregate note expansion cap).
@@ -464,7 +464,8 @@ What is verified and what remains unknown:
 - The audit findings of the read-only reviews R1-R8c (97 items; many security/data-safety ones) are being fixed by lane f (batches fr8a-fr8h; landed so far: fr8a, fr8b as fr8br, fr8d, fr8e); the remaining ones are listed in the notes' investigation reports. [entry]
 - `pdfmd --serve` checks Host, supplied Origin and authentication before handing a body
   to an endpoint. The HTTP layer may buffer bytes or send `100 Continue` while handling
-  headers. A malformed Origin returns 403, and an invalid request target returns 400.
+  headers. A supplied Origin must parse with the HTTP scheme and a local authority;
+  other values return 403. An unparseable request target returns 400.
   Token cookies are named for their port. Colophon watches for server exits after readiness.
 
 ## 5. Open work

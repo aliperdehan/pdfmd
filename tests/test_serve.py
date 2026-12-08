@@ -88,6 +88,13 @@ class Handlers(Folder):
         self.assertEqual((answer["code"], answer["api"]), ("request-target", API_VERSION))
         self.assertIn("request path", answer["error"])
 
+    def test_real_request_targets_are_parsed_without_decoding_route_names(self):
+        for target, status, code in (("http://[::1", 400, "request-target"),
+                                     ("/api/%70roject", 404, "no_route")):
+            with self.subTest(target=target):
+                actual, answer = self.get(target)
+                self.assertEqual((actual, answer["code"]), (status, code))
+
     def tied_session(self):
         from pdfmd_serve.commands import serve_core
 
@@ -1092,6 +1099,14 @@ class UnreadRefusals(unittest.TestCase):
                 self.assertEqual(handler.refuse.call_args.args[:2], (status, code))
                 handler.rfile.read.assert_not_called()
                 self.assertTrue(handler.close_connection)
+
+    def test_unclosed_ipv6_origin_is_refused_before_reading_the_body(self):
+        handler = self.handler(length="32")
+        handler.headers["Origin"] = "http://[::1"
+        handler.handle_any()
+        self.assertEqual(handler.refuse.call_args.args[:2], (403, "origin"))
+        handler.rfile.read.assert_not_called()
+        self.assertTrue(handler.close_connection)
 
     def test_a_cookie_for_each_port_can_coexist(self):
         cookies = []
