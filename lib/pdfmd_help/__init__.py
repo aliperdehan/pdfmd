@@ -292,18 +292,15 @@ def _topic(parser: argparse.ArgumentParser, topic: str) -> str:
     previous = parser.description
     parser.description = f"{topic}: {summary}"
     if topic == "tables":
-        parser.description += (". column-estimate: count (default) | measure (LaTeX/Typst PDF, confined cache). "
-                               "--verbose reports measured/cached widths. table-chars: 95 (LaTeX fallback). "
-                               "table-row-spacing: 1.4. table-style: off (default) | spaced (LaTeX) | zebra | rules (LaTeX, Typst, HTML). "
+        parser.description += (". column-estimate: count (default) | measure (LaTeX/Typst PDF, --verbose: measured/cached). "
+                               "table-chars: 95. table-row-spacing: 1.4. table-style: off | spaced | zebra | rules. "
                                "Equal dashes use default sizing in Typst, HTML, EPUB, Word and ODT. "
-                               "table-colons: ignore | count, column-widths: keep, column-word-ceil: on | off, "
-                               "column-ceil-margin: 25% (pdfmd-options or --setup). "
-                               "Justify with &j&, align=j or table-align: justify. "
-                               "table-height-mode: grow (default) | pin. Use &pin& in sized rows. "
+                               "table-align: justify (&j&, align=j). "
+                               "table-height-mode: grow (default) | pin (&pin&). "
                                "table-height-shrink: off (default) | on (&shrink&, &no-shrink&). "
-                               "table-height-shrink-min: 50 (percent), LaTeX/Typst. "
-                               "Missing measurements use counts. "
-                               "--check reports table-unparsed. Caption checks run even when off.")
+                               "table-height-shrink-min: 50 (percent). "
+                               "table-colons: ignore | count. column-widths: keep. column-word-ceil: on | off. "
+                               "column-ceil-margin: 25%. --check: table-unparsed. See --setup.")
     try:
         text = parser.format_help()
         if topic == "raw":

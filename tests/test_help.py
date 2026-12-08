@@ -258,6 +258,8 @@ class TieredHelp(unittest.TestCase):
         self.assertIn("&pin&", text)
         self.assertIn("table-height-shrink: off (default) | on", flat.replace("- ", "-"))
         self.assertIn("table-height-shrink-min: 50 (percent)", flat.replace("- ", "-"))
+        for spelling in ("align=j", "&shrink&", "&no-shrink&", "table-unparsed", "--setup"):
+            self.assertIn(spelling, flat.replace("- ", "-"))
 
     def test_every_topic_prints(self):
         for topic in [*pdfmd_help.TOPICS, "other"]:

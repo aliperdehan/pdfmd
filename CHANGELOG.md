@@ -1,5 +1,13 @@
 # Changelog — pdfmd.py
 
+## v3.34.641 — 2026-12-08
+
+Pre-edit state: commit `98788861`. [tables] The tables help exceeded its 78-line cap
+at 80 columns on Python 3.9 and 3.10. Condense the option summary, including the
+justification, pinned-row and shrink spellings. The reference retains the full
+details. The original test failed at 79 lines on Python 3.9.6. The revised help
+is 76 lines there and 75 on Python 3.13 and 3.14. Python 3.10 was unavailable.
+
 ## v3.34.640a — 2026-12-08
 
 Pre-edit state: commit `5a708bd3`. Use a Typst font path in the root-option regression.

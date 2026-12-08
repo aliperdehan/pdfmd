@@ -1,4 +1,5 @@
 # Design: tables (PILOT, third version)
+True as of pdfmd 3.34.641 (2026-12-08, concise tables help).
 True as of pdfmd 3.34.637 (2026-12-08, cell tags between code spans).
 True as of pdfmd 3.34.632 (2026-12-08, skip prepared-source reads when shrink is off).
 True as of pdfmd 3.34.606 (2026-12-07, D247 opt-in fitting of pinned cells).
@@ -45,6 +46,8 @@ Rule: state what is true NOW. When tables change, update this file in the same c
 ## 1. Current truth (stop here if you only need the picture)
 - A table passes five stages: (1) TEXT PRE-PASSES that repair the Markdown source in memory (never the file); (2) Pandoc READS it (the reader changes what the dashes mean);
   (3) LUA FILTERS decide widths and cell layout; (4) the WRITER draws it; (5) optionally, for LaTeX and Typst, an engine MEASURING run replaces character counts by real widths.
+- `--help tables` lists the option names and short examples within its 78-line limit at 80
+  columns. The reference gives the writer support and fallback details.
 - The three width modes stay (D207): `auto`, `keep` and `force` on `column-widths` (old name `table-widths`).
   Equal dashes leave a width to pdfmd or the writer. Unequal dashes express a deliberate choice. For explicit column
   sizes, use the attribute line, for example `col2.width=3cm` or `widths="25% 3cm * auto"` inside braces.
