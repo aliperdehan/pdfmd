@@ -392,6 +392,35 @@ class Layers(Tree):
         self.assertNotEqual(invalid.returncode, 0)
         self.assertIn("options.tex-safe-cache-dir must name an absolute, writable folder", invalid.stderr)
 
+    def test_tex_safe_cache_blocked_child_falls_back_only_for_that_asset(self):
+        original = self.bib("refs%2024.bib", "book", "Cached Book")
+        self.write("d.md", "---\nbibliography: refs%2024.bib\n"
+                   "pdfmd-options: {paragraph-spacing: 3pt}\n---\n[@book]\n")
+        safe = self.root / "tex-cache"
+        safe.mkdir()
+        blocked = safe / "bibliography"
+        blocked.write_text("keep this file", encoding="utf-8")
+        unused = safe / "images"
+        unused.write_text("keep this file too", encoding="utf-8")
+        config = self.write("../../user.yaml",
+                            "options: {tex-safe-cache-dir: " + json.dumps(safe.as_posix()) + "}\n")
+        self.env["PDFMD_CONFIG"] = str(config)
+
+        done = self.run_pdfmd("--biblatex", "--json", target="tex")
+        tex = self.output(done, "tex")
+        alias, = (self.root / "cache" / "pdfmd" / "bibliography").glob("*.bib")
+        self.assertEqual(alias.read_bytes(), original.read_bytes())
+        self.assertIn(r"\addbibresource{" + alias.as_posix() + "}", tex)
+        self.assertTrue(list((safe / "tex").glob("parskip-*.tex")))
+        notes = [entry for entry in json.loads(done.stdout)["notes"]
+                 if entry["id"] == "tex-cache-child-fallback"]
+        self.assertEqual(len(notes), 1)
+        self.assertIn(str(blocked), notes[0]["text"])
+        self.assertIn("tex-safe-cache-dir", notes[0]["text"])
+        self.assertEqual(done.stderr.count(str(blocked)), 1)
+        self.assertEqual(blocked.read_text(encoding="utf-8"), "keep this file")
+        self.assertEqual(unused.read_text(encoding="utf-8"), "keep this file too")
+
     def test_tex_safe_cache_bad_paths_have_a_named_diagnostic(self):
         self.write("d.md", "---\ntitle: T\n---\n\nText.\n")
         config = self.write("../../user.yaml", "")

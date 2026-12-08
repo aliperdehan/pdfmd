@@ -785,7 +785,8 @@ def _settings(choice, text, no_auto_kinds, setup_ui_choices, on_off) -> list[Set
                (("global", "~/.cache/pdfmd"), ("document", ".cache/pdfmd beside the document")), "global", "", "Cache"),
         text("options.tex-safe-cache-dir", "Cache for assets named in LaTeX exports",
              "An absolute writable folder with no TeX-special characters such as % or #. "
-             "User config only. Leave unset to use the usual cache.", "Cache"),
+             "User config only. Leave unset to use the usual cache. An unusable child uses the usual cache for its assets.",
+             "Cache"),
         text("options.cache.max-mb", "Cache size --doctor notes (MB)",
              "pdfmd --doctor says so (a NOTE) when ~/.cache/pdfmd is larger. Default 1000 (1 GB); 0: never. "
              "pdfmd --cache-info shows the parts, pdfmd --clear-cache WHAT clears one.", "Cache", "config", "number"),

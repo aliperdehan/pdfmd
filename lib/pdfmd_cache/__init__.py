@@ -19,6 +19,7 @@ import atexit
 import hashlib
 import os
 import shutil
+import stat
 import sys
 from pathlib import Path
 from tempfile import mkdtemp
@@ -75,14 +76,16 @@ def cache_root() -> Path:
     return base / "pdfmd"
 
 
-def tex_export_cache(*, output_asset: bool = False) -> Path:
+def tex_export_cache(child: str = "", *, output_asset: bool = False) -> Path:
     """Stable paths for cached assets named by a standalone LaTeX export."""
+    from pdfmd_config.limits import _first_report, user_option
+
     if output_asset and (named := core.load_package("pdfmd_profile").tex_asset_cache()) is not None:
-        return named
+        return named / child
     key = "tex-safe-cache-dir"
-    value = core.deferred("pdfmd_config.limits", "user_option")(key)
+    value = user_option(key)
     if value is None or value == "":
-        return core.cache_root()
+        return core.cache_root() / child
     message = (f"options.{key} must name an absolute, writable folder with no TeX-special characters "
                "such as % or #. Set it in the user config.")
 
@@ -100,11 +103,32 @@ def tex_export_cache(*, output_asset: bool = False) -> Path:
             if (not any(char in path.as_posix() for char in "\\%#{}$&~^\n\r")
                     and (not path.exists() or path.is_dir()) and folder_is_writable(path)):
                 for name in ("tex", "bibliography", "images"):
-                    if not resolve(path / name).is_relative_to(path):
+                    try:
+                        resolved = resolve(path / name)
+                    except (OSError, RuntimeError):
+                        continue  # An unusable child matters only when selected below.
+                    if not resolved.is_relative_to(path):
                         message = f"options.{key}: the {name} folder resolves outside the cache directory. Check its links."
                         break
                 else:
-                    return path
+                    if not child:
+                        return path
+                    target = path / child
+                    try:
+                        usable = stat.S_ISDIR(target.stat().st_mode)
+                    except FileNotFoundError:
+                        usable = not target.is_symlink()
+                    except OSError:
+                        usable = False
+                    if usable:
+                        return target
+                    fallback = core.cache_root() / child
+                    if _first_report(path, "tex-cache-child-fallback", child):
+                        emit("note", "tex-cache-child-fallback",
+                             f"NOTE  {target}: cannot use this as a cache folder. Using {fallback}. "
+                             f"Make the child a directory or change {key} in the user config.",
+                             file=sys.stderr, source=target)
+                    return fallback
     except (OSError, RuntimeError, ValueError):
         pass  # NULs, unresolvable paths and link loops share the setting diagnostic.
     emit("error", "tex-cache-directory", f"ERROR  {message}", file=sys.stderr)

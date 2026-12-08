@@ -278,7 +278,7 @@ def _keep_header_includes(cmd: list[str], sources: list[Path], metadata_files: l
     if kept is None or (kept[1] == "document" and header_file is not None):
         return
     text, where = kept
-    path = core.tex_export_cache() / "tex" / f"header-includes-{hashlib.sha1(text.encode('utf-8')).hexdigest()[:16]}.tex"
+    path = core.tex_export_cache("tex") / f"header-includes-{hashlib.sha1(text.encode('utf-8')).hexdigest()[:16]}.tex"
     try:
         if not path.is_file():
             path.parent.mkdir(parents=True, exist_ok=True)
@@ -286,7 +286,7 @@ def _keep_header_includes(cmd: list[str], sources: list[Path], metadata_files: l
                             encoding="utf-8")
     except OSError:
         return
-    packages = core.tex_export_cache() / "tex"
+    packages = core.tex_export_cache("tex")
     if where == "metadata":
         at = next((index for index in positions if not cmd[index + 1].endswith("code_wrap.tex")
                    and not Path(cmd[index + 1]).name.startswith(core.KIT_HEADER_PREFIX)), len(cmd))
@@ -532,7 +532,7 @@ def tex_package_args(sources: Path | list[Path], no_auto: list[str] | None, note
                      f"\\IfFileExists{{{name}.sty}}{{\\usepackage{options}{{{name}}}}}{{}}\\fi}}")
     lines.append("\\makeatother")
     text = "\n".join(lines) + "\n"
-    path = core.tex_export_cache() / "tex" / f"packages-{hashlib.sha1(text.encode('utf-8')).hexdigest()[:16]}.tex"
+    path = core.tex_export_cache("tex") / f"packages-{hashlib.sha1(text.encode('utf-8')).hexdigest()[:16]}.tex"
     try:
         if not path.is_file():
             path.parent.mkdir(parents=True, exist_ok=True)

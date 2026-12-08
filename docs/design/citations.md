@@ -1,4 +1,5 @@
 # Design: citations, bibliographies and excerpts (draft 1, public-safe body)
+True as of pdfmd 3.34.616 (2026-12-08, LaTeX cache child fallback).
 True as of pdfmd 3.34.411 (2026-12-03; command-line CSL override of Pandoc defaults).
 True as of pdfmd 3.34.347 (2026-12-03; defaults path expansion checked with Pandoc 3.13 and 3.1.3).
 True as of pdfmd 3.34.336 (2026-12-03).
@@ -27,6 +28,7 @@ History: notes entries 3bo, 3fq, 3fr, 3fs, 3fp, D52/D53, D60-D61, D79-D83, D103,
 - Native LaTeX bibliography paths keep literal underscores. A resolved path containing TeX syntax such as `%`
   is represented by a byte-for-byte copy in the bibliography cache, which survives a standalone LaTeX export.
   Unresolved names retain Pandoc's escaping. The user can set `tex-safe-cache-dir` for these cached copies.
+  If its `bibliography/` child cannot serve as a folder, the copy uses the usual cache with a note.
   The outside-bibliography policy applies to excerpt and check readers as well as builds.
   On Pandoc 3.1.3 an explicit CSL override needs a literal citeproc flag in the
   command when the defaults supply both citeproc and a style.

@@ -128,10 +128,11 @@ def image_filter_args(no_auto: list[str] | None, sources: list[Path], metadata_f
     raw_graphics = False
 
     def asset_cache():
-        return core.tex_export_cache(output_asset=True) if format == "pdf" else core.cache_root()
+        return (core.tex_export_cache("images", output_asset=True) if format == "pdf"
+                else core.cache_root() / "images")
 
     def convert(file: Path, source: Path, written: str) -> str | None:
-        pdf, why = pdfmd_images.convert_svg(file, asset_cache() / "images", core.which, core.resolve_soffice, core.run_soffice,
+        pdf, why = pdfmd_images.convert_svg(file, asset_cache(), core.which, core.resolve_soffice, core.run_soffice,
                                           format=format, dpi=image_dpi_for(source, metadata_files), fonts=core.fonts_directory())
         if pdf is None and str(file) not in SVG_WARNED:
             SVG_WARNED.add(str(file))
@@ -153,7 +154,7 @@ def image_filter_args(no_auto: list[str] | None, sources: list[Path], metadata_f
                 if offline:
                     mapping[reference.path] = ""
                     continue
-                local, why, down = pdfmd_images.fetch_remote(reference.path, asset_cache() / "images" / "remote")
+                local, why, down = pdfmd_images.fetch_remote(reference.path, asset_cache() / "remote")
                 if local is None:
                     mapping[reference.path] = ""  # remove it before any writer or engine tries the URL again
                     if down:
@@ -293,7 +294,7 @@ def slide_notes_args(sources: Path | list[Path], metadata_files: list[Path], bea
     if mode == "off":
         return []
     text = "% pdfmd: speaker notes in the deck (pdfmd-options slide-notes)\n" + SLIDE_NOTES_HEADERS[mode]
-    header = core.tex_export_cache() / "tex" / f"slide-notes-{mode}.tex"
+    header = core.tex_export_cache("tex") / f"slide-notes-{mode}.tex"
     try:
         if not header.is_file() or header.read_text(encoding="utf-8") != text:
             header.parent.mkdir(parents=True, exist_ok=True)
@@ -350,7 +351,7 @@ def cover_header_args(sources: Path | list[Path], metadata_files: list[Path]) ->
     path_text = picture.as_posix()
     text = ("% pdfmd: the cover picture (pdfmd-options: cover)\n\\usepackage{graphicx}\n\\AtBeginDocument{\\thispagestyle{empty}"
             "\\noindent\\includegraphics[width=\\linewidth,height=\\textheight,keepaspectratio]{" + path_text + "}\\clearpage}\n")
-    header = core.tex_export_cache() / "tex" / f"packages-cover-{hashlib.sha1(text.encode('utf-8')).hexdigest()[:16]}.tex"
+    header = core.tex_export_cache("tex") / f"packages-cover-{hashlib.sha1(text.encode('utf-8')).hexdigest()[:16]}.tex"
     try:
         if not header.is_file():
             header.parent.mkdir(parents=True, exist_ok=True)

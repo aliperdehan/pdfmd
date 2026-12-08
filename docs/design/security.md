@@ -1,4 +1,5 @@
 # Design: trust and security (draft 1, public-safe body)
+True as of pdfmd 3.34.616 (2026-12-08, LaTeX cache child fallback).
 True as of pdfmd 3.34.615 (2026-12-07, controlled Studio request parsing failures).
 True as of pdfmd 3.34.614 (2026-12-07, smallest global header-read ceiling).
 True as of pdfmd 3.34.612 (2026-12-07, named configuration and folder discovery diagnostics).
@@ -328,7 +329,10 @@ copies and graphics a stable directory that TeX can read. A configured directory
 be absolute and writable, and its resolved path must avoid TeX-special
 characters such as percent and hash. When unset the usual cache is used.
 Its `tex/`, `bibliography/` and `images/` directories must resolve below the
-configured root. All headers below the root count as pdfmd's own.
+configured root. A child that cannot be a folder falls back to the usual cache
+when an asset needs that child, with one `tex-cache-child-fallback` note naming
+the path and remedy. Usable children still take assets. All headers below the
+root count as pdfmd's own.
 The agent profile requires the caller to choose `--cache-location` when a
 LaTeX export names generated bibliography or graphic assets.
 

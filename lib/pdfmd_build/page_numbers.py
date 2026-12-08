@@ -39,7 +39,7 @@ def arguments(writer: str, source: Path, metadata: list[Path]) -> list[str]:
         return ["-M", "pdfmd-page-numbers=off"]
     if writer == "context":
         return []
-    header = core.tex_export_cache() / "tex" / "packages-page-numbers-off.tex"
+    header = core.tex_export_cache("tex") / "packages-page-numbers-off.tex"
     if not header.is_file():
         # The title page can select the plain style even when the running style is empty.
         header.parent.mkdir(parents=True, exist_ok=True)

@@ -185,8 +185,9 @@ def written_name(name, path, folders):
 
 
 def cached(text, suffix, *, native_latex=False):
-    root = core.tex_export_cache(output_asset=True) if native_latex else core.cache_root()
-    target = root / "bibliography" / (hashlib.sha256(text.encode("utf-8")).hexdigest() + suffix)
+    root = (core.tex_export_cache("bibliography", output_asset=True) if native_latex
+            else core.cache_root() / "bibliography")
+    target = root / (hashlib.sha256(text.encode("utf-8")).hexdigest() + suffix)
     if not target.is_file():
         target.parent.mkdir(parents=True, exist_ok=True)
         core.atomic_write_text(target, text)
@@ -197,15 +198,15 @@ def native_name(name: str, path: Path) -> str:
     """Give a bibliography that TeX cannot name literally a stable cache name."""
     if not any(char in name for char in "\\{}%#~^"):
         return name
-    root = core.tex_export_cache(output_asset=True)
+    root = core.tex_export_cache("bibliography", output_asset=True)
     try:
         data = path.read_bytes()
-        target = root / "bibliography" / (hashlib.sha256(data).hexdigest() + ".bib")
+        target = root / (hashlib.sha256(data).hexdigest() + ".bib")
         if not target.is_file():
             target.parent.mkdir(parents=True, exist_ok=True)
             core.atomic_write_bytes(target, data)
     except OSError:
-        if root != core.cache_root():
+        if root != core.cache_root() / "bibliography":
             raise
         emit("warning", "tex-bibliography-cache-copy",
              f"WARN  {core.display_path(path)}: could not cache a LaTeX-safe bibliography copy. "

@@ -1,5 +1,15 @@
 # Changelog — pdfmd.py
 
+## v3.34.616 — 2026-12-08
+
+Pre-edit state: commit `058b7048`. A regular file in place of the configured
+LaTeX cache's bibliography directory caused a traceback during export. Select
+the cache for each asset type and fall back to the usual cache for an unusable
+child with one `tex-cache-child-fallback` note. Leave usable children in use
+and keep the existing refusal for links outside the configured root. With
+Pandoc 3.13 and 3.1.3, the regression checks the bibliography copy, the header
+in the configured cache, the preserved files and the single note.
+
 ## v3.34.615c — 2026-12-08
 
 Pre-edit state: commit `c42b52e8`. Exercise an allowed outside bibliography whose

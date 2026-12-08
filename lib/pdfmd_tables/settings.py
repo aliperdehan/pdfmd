@@ -955,7 +955,7 @@ def tblr_header_args(sources: Path | list[Path], metadata_files: list[Path], *, 
         text += _TBLR_PIN_HEADER
         if shrink:
             text += _TBLR_SHRINK_HEADER
-    header = core.tex_export_cache() / "tex" / f"packages-tblr-{hashlib.sha1(text.encode('utf-8')).hexdigest()[:16]}.tex"
+    header = core.tex_export_cache("tex") / f"packages-tblr-{hashlib.sha1(text.encode('utf-8')).hexdigest()[:16]}.tex"
     try:
         if not header.is_file():
             header.parent.mkdir(parents=True, exist_ok=True)

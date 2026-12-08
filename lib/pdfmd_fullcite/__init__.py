@@ -123,7 +123,7 @@ def natbib_header(engine: str) -> list[str]:
     """`--include-in-header` of a file that loads the `bibentry` package, for natbib (nothing for biblatex, whose `\\fullcite` is its own)."""
     if engine != "natbib":
         return []
-    path = core.tex_export_cache() / "tex" / "fullcite-bibentry.tex"
+    path = core.tex_export_cache("tex") / "fullcite-bibentry.tex"
     try:
         if not path.is_file() or path.read_text(encoding="utf-8") != NATBIB_HEADER:
             path.parent.mkdir(parents=True, exist_ok=True)
