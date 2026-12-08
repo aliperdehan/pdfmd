@@ -1,5 +1,11 @@
 # Changelog — pdfmd.py
 
+## v3.34.633a — 2026-12-08
+
+Pre-edit state: commit `7df668ee`. Landing two runs side by side left two rows of
+the generated diagnostics page in a different order from what the generator
+writes; regenerate it. No shipped code changes.
+
 ## v3.34.633 — 2026-12-08
 
 Pre-edit state: commit `1ca6da3a`. The setup inventory check interpreted the

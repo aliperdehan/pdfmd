@@ -70,8 +70,8 @@ Literal IDs in diagnostic calls and the Lua warning bridge.
 | `live-citation-outside` | [lib/pdfmd_serve/core.py](../../lib/pdfmd_serve/core.py) |
 | `markup-kind-unknown` | [lib/pdfmd_flavours/markup.py](../../lib/pdfmd_flavours/markup.py) |
 | `math-digit` | [lib/pdfmd_build/results.py](../../lib/pdfmd_build/results.py) |
-| `note-embed-selector-unverified` | [lib/pdfmd_obsidian/notes.py](../../lib/pdfmd_obsidian/notes.py) |
 | `ms-template-link-outside` | [lib/pdfmd_config/project_styles.py](../../lib/pdfmd_config/project_styles.py) |
+| `note-embed-selector-unverified` | [lib/pdfmd_obsidian/notes.py](../../lib/pdfmd_obsidian/notes.py) |
 | `note-embed-total-limit` | [lib/pdfmd_obsidian/notes.py](../../lib/pdfmd_obsidian/notes.py) |
 | `note-embed-unresolved` | [lib/pdfmd_obsidian/notes.py](../../lib/pdfmd_obsidian/notes.py) |
 | `obsidian-attachment-folder-outside` | [lib/pdfmd_obsidian/vault.py](../../lib/pdfmd_obsidian/vault.py) |
@@ -81,8 +81,8 @@ Literal IDs in diagnostic calls and the Lua warning bridge.
 | `obsidian-vault-settings-outside` | [lib/pdfmd_obsidian/vault.py](../../lib/pdfmd_obsidian/vault.py) |
 | `odt-soffice-missing` | [lib/pdfmd_bridge/odt.py](../../lib/pdfmd_bridge/odt.py) |
 | `office-collect-missing` | [lib/pdfmd_office/build.py](../../lib/pdfmd_office/build.py) |
-| `office-kit-preamble-changed` | [lib/pdfmd_office/route.py](../../lib/pdfmd_office/route.py) |
 | `office-defaults-timeout` | [lib/pdfmd_office/route.py](../../lib/pdfmd_office/route.py) |
+| `office-kit-preamble-changed` | [lib/pdfmd_office/route.py](../../lib/pdfmd_office/route.py) |
 | `office-kit-preamble-invalid-utf8` | [lib/pdfmd_office/route.py](../../lib/pdfmd_office/route.py) |
 | `office-kit-preamble-mode-conflict` | [lib/pdfmd_office/route.py](../../lib/pdfmd_office/route.py) |
 | `office-kit-preamble-unsettled` | [lib/pdfmd_office/route.py](../../lib/pdfmd_office/route.py) |
