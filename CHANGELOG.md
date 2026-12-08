@@ -1,5 +1,15 @@
 # Changelog — pdfmd.py
 
+## v3.34.628 — 2026-12-08
+
+Pre-edit state: commit `1f94f26e`. [tables] The Unicode box size shortcut could
+report malformed prose as an oversized box. Validate the dividers, rule
+order and applicable column counts after reaching the cap, without
+collecting cell text. Five malformed fixtures previously emitted a
+`table-box-limit` note. The scanner now leaves them silent. Valid corner,
+flattened and horizontal boxes still obey the cap. The HTML case with a
+capped box beside a valid box passed on Pandoc 3.13 and 3.1.3.
+
 ## v3.34.627 — 2026-12-08
 
 Pre-edit state: commit `f0636643`. [tables] The angle-tag scan removed alignments

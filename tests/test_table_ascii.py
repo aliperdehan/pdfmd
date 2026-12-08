@@ -377,6 +377,16 @@ class Forms(unittest.TestCase):
         text = "```\n┌───┬───┐\n│ a │ b │\n└───┴───┘\n```\n"
         self.assertEqual(repair_ascii_tables(text), (text, []))
 
+    def test_byte_cap_does_not_report_a_malformed_box(self):
+        for text in ("┌───┬───┐ not-a-row └───┴───┘\n",
+                     "────\n│ a │ b\n│\n────\n",
+                     "┌───┐\n│ heading │\n├───┬───┤\n│ body │\n└───┴───┘\n",
+                     "┌───┐\n│\n└───┘\n",
+                     "┌───┬───┐ │ a │ └───┴───┘\n"):
+            with self.subTest(text=text):
+                self.assertEqual(repair_ascii_tables(text), (text, []))
+                self.assertEqual(repair_ascii_tables(text, max_box_bytes=0), (text, []))
+
     def test_byte_cap_preserves_corner_flattened_and_horizontal_boxes(self):
         for box in (NOTEBOOK, NOTEBOOK_FLAT, HORIZONTAL_BOX.replace("\n", "\r\n")):
             with self.subTest(box=box):

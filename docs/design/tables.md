@@ -1,5 +1,5 @@
 # Design: tables (PILOT, third version)
-True as of pdfmd 3.34.627 (2026-12-08, angle tags and tabularray notes).
+True as of pdfmd 3.34.628 (2026-12-08, structural validation for capped boxes).
 True as of pdfmd 3.34.606 (2026-12-07, D247 opt-in fitting of pinned cells).
 True as of pdfmd 3.34.605 (2026-12-07, D247 pin mode in the five table writers).
 True as of pdfmd 3.34.604 (2026-12-07, justified table cells).
@@ -105,7 +105,7 @@ A fresh quote or list item starts a new paragraph context for `<search>`.
   tags. The repair follows `table-ascii` in both paths.
   The Unicode scanner counts source bytes per box, including the source prefixes and endings.
   Above `table-box-max-bytes` (16 MiB by default), it stops collecting cells, keeps the box
-  literal and emits `table-box-limit`. The optional-read cap rules apply, including the
+  literal and emits `table-box-limit` after validating its structure. The optional-read cap rules apply, including the
   smallest global value and the `--read-cap` override.
 - `--extract-tables` (to `.csv` blocks), `--expand-tables`, `--fix-tables` (writes the normalised source, backup folder, `--dry-run` diff, VS Code task "pdfmd: fix tables"). [exists]
   Extraction verification and expansion share the workbook fallback time limit
