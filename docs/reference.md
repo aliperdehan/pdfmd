@@ -3166,7 +3166,10 @@ The label can use character references that Pandoc decodes.
 A custom label can contain a literal ampersand.
 For GFM, set `table-caption-colon-words` to accept a `: Caption` paragraph up to that
 word count. The default is zero. A fractional YAML number is truncated towards zero
-and warns with `table-caption-colon-words-truncated`. These keys have `--setup` rows.
+and reports one `table-caption-colon-words-truncated` note. Caption settings are
+validated before candidate scanning and before honouring `table-captions: off`.
+Values that fail validation still stop a build even when it has no caption
+candidate. These keys have `--setup` rows.
 `table-caption-words` and `table-caption-colon-words` are typographic settings with ordinary
 precedence, so a document or folder may raise them above the user's values.
 

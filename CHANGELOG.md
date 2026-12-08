@@ -1,5 +1,14 @@
 # Changelog — pdfmd.py
 
+## v3.34.619 — 2026-12-08
+
+Pre-edit state: commit `34bd40c2`. Keep the accepted fractional YAML caption
+word count and report its existing truncation as one note instead of a warning.
+Record that invalid values still error before detection, including when captions
+are off. The JSON regression looked for the note and found only a warning before
+the change. The caption tests cover the truncated value and the earlier settings
+error on Pandoc 3.13 and 3.1.3.
+
 ## v3.34.618 — 2026-12-08
 
 Pre-edit state: commit `3121a3cc`. An automatically discovered ms template could

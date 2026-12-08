@@ -302,7 +302,8 @@ def _topic(parser: argparse.ArgumentParser, topic: str) -> str:
                                "table-height-shrink: off (default) | on (&shrink&, &no-shrink&). "
                                "table-height-shrink-min: 50 (percent), LaTeX/Typst. "
                                "Missing measurements fall back to count. "
-                               "--check reports table-unparsed.")
+                               "--check reports table-unparsed. Caption settings are validated even with captions off. "
+                               "A fractional YAML colon word count is truncated with a note.")
     try:
         text = parser.format_help()
         if topic == "raw":

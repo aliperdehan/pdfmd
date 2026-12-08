@@ -551,8 +551,8 @@ def table_caption_settings(md_path: Path, metadata_files: list[Path]) -> dict:
     except LimitValueError:
         raise UsageError(f"pdfmd-options table-caption-colon-words: {colon!r} must be a whole number of words (0 is off)") from None
     if count != colon and _first_report(md_path, "caption-option", "table-caption-colon-words"):
-        emit("warning", "table-caption-colon-words-truncated",
-             f"WARN  table-caption-colon-words-truncated: {core.display_path(md_path)}: "
+        emit("note", "table-caption-colon-words-truncated",
+             f"NOTE  table-caption-colon-words-truncated: {core.display_path(md_path)}: "
              f"table-caption-colon-words {colon} is fractional. Using {colon_words}.",
              file=sys.stderr, source=md_path)
     extra = core.first_pdfmd_option(md_path, metadata_files, "table-caption-words")

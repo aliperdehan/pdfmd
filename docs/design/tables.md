@@ -1,4 +1,5 @@
 # Design: tables (PILOT, third version)
+True as of pdfmd 3.34.619 (2026-12-08, caption validation and coercion).
 True as of pdfmd 3.34.608 (2026-12-07, Unicode box source byte cap).
 True as of pdfmd 3.34.606 (2026-12-07, D247 opt-in fitting of pinned cells).
 True as of pdfmd 3.34.605 (2026-12-07, D247 pin mode in the five table writers).
@@ -335,7 +336,10 @@ even without an attribute line.
   and allows emphasis around the whole label word. The AST rule requires
   a complete label word at the start, so emphasis splitting it across
   inline nodes leaves the paragraph alone when a label is required.
-  A fractional YAML count is truncated towards zero and reports `table-caption-colon-words-truncated`.
+  A fractional YAML count is truncated towards zero and reports one
+  `table-caption-colon-words-truncated` note. Validation happens before the scan
+  and the `off` return, so malformed values that fail validation still stop a
+  build without a caption candidate.
   `table-caption-words` and `table-caption-colon-words` are typographic settings with ordinary precedence,
   so a document or folder may raise them above the user's values (D228).
 - The CSV display cap is independent from table repair. The default `ends` retains the first items and

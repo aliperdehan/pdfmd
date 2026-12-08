@@ -3,6 +3,7 @@ Real builds to LaTeX through pdfmd; the finished `\\caption{...}` lines are what
 
 from __future__ import annotations
 
+import json
 import os
 import re
 import shutil
@@ -39,11 +40,11 @@ class Captions(unittest.TestCase):
         self.addCleanup(self.temporary.cleanup)
         self.root = Path(self.temporary.name).resolve()
 
-    def build(self, body: str, options: str = "", head: str = "", name: str = "d.md", config: Path | None = None):
+    def build(self, body: str, options: str = "", head: str = "", name: str = "d.md", config: Path | None = None, flags=()):
         front = "title: T\n" + head + (f"pdfmd-options: {{{options}}}\n" if options else "")
         (self.root / name).write_bytes(f"---\n{front}---\n\n{body}".encode("utf-8"))
         done = subprocess.run([sys.executable, str(ROOT / "pdfmd.py"), name, "--to", "tex", "-o", "out.tex", "--no-stamp",
-                               "--no-backup", "--no-auto", "crossref"], cwd=self.root, capture_output=True, text=True,
+                               "--no-backup", "--no-auto", "crossref", *flags], cwd=self.root, capture_output=True, text=True,
                               env={**os.environ, "PDFMD_CONFIG": str(config) if config else "", "PDFMD_BUILD_LOG": "off",
                                    "XDG_CACHE_HOME": str(self.root / "cache")})
         tex = (self.root / "out.tex").read_text(encoding="utf-8") if (self.root / "out.tex").exists() else ""
@@ -201,14 +202,17 @@ class Captions(unittest.TestCase):
                 self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
                 self.assertEqual(self.captions(tex), ["Literal ampersand"])
 
-    def test_fractional_caption_setting_in_user_config_truncates_and_warns(self):
+    def test_fractional_caption_setting_in_user_config_truncates_and_notes(self):
         config = self.root / "config.yaml"
         config.write_text("options: {table-caption-colon-words: 1.75}\n", encoding="utf-8")
         for body, expected in (("Unrelated prose.", []), (f": Results\n\n{TABLE}\n: Too long\n\n{TABLE}", ["Results"])):
             with self.subTest(body=body):
-                done, tex = self.build(body, "table-captions: on, reader: gfm", config=config)
+                done, tex = self.build(body, "table-captions: on, reader: gfm", config=config, flags=("--json",))
                 self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
-                self.assertIn("table-caption-colon-words-truncated", done.stdout + done.stderr)
+                notes = [row["text"] for row in json.loads(done.stdout)["notes"]
+                         if row["id"] == "table-caption-colon-words-truncated"]
+                self.assertEqual(len(notes), 1, done.stdout + done.stderr)
+                self.assertIn("Using 1.", notes[0])
                 self.assertEqual(self.captions(tex), expected)
 
     def test_yaml_type_errors_are_settings_messages(self):
@@ -221,6 +225,15 @@ class Captions(unittest.TestCase):
                 self.assertEqual(done.returncode, 1, done.stdout + done.stderr)
                 self.assertIn(f"pdfmd-options {key}", done.stderr)
                 self.assertNotIn("Traceback", done.stderr)
+
+    def test_malformed_saved_options_still_fail_when_detection_is_off(self):
+        config = self.root / "config.yaml"
+        config.write_text("options: {table-caption-words: {Label: true}}\n", encoding="utf-8")
+        done, tex = self.build("Unrelated prose.", "table-captions: off", config=config)
+        self.assertEqual(done.returncode, 1, done.stdout + done.stderr)
+        self.assertIn("pdfmd-options table-caption-words", done.stderr)
+        self.assertNotIn("Traceback", done.stderr)
+        self.assertEqual(tex, "")
 
     def test_a_document_without_such_a_line_gets_no_filter(self):
         plain = self.root / "plain.md"
