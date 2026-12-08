@@ -1,5 +1,16 @@
 # Changelog — pdfmd.py
 
+## v3.34.643 — 2026-12-08
+
+Pre-edit state: commit `930dfabf`. Windows Lua could fail to open cache paths with
+non-ASCII directory names, first for merged metadata and then for pagecite data.
+If the normal open fails on Windows, let Pandoc enter the cache directory and
+retry the ASCII hash filename. The existing direct open, cache contents and
+precedence stay the same. Simulated ANSI failures reproduced the two crashes and
+the repaired builds matched the ordinary output with Pandoc 3.13 and 3.1.3.
+Unmodified POSIX builds matched the pre-edit HTML byte for byte with both.
+Windows was unavailable.
+
 ## v3.34.642 — 2026-12-08
 
 Pre-edit state: commit `44ec71f5`. The bounded and text-mode defaults readers gave

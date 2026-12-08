@@ -1684,6 +1684,8 @@ document, its metadata files, folder settings and global `--setup` settings.
 a real citation with its locator, just the typed page words in the CSL citation
 brackets (round brackets if unavailable), or remove the marker and its preceding
 space. `bare` and `full` are aliases for `page` and `style`.
+Page markers and merged citation metadata support Windows cache folders with
+spaces and non-ASCII names.
 
 In `auto`, author-date and author styles use `page`; note styles use `style`
 (so the CSL can print ibid.). Numeric and label styles keep a real citation with

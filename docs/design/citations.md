@@ -1,4 +1,5 @@
 # Design: citations, bibliographies and excerpts (draft 1, public-safe body)
+True as of pdfmd 3.34.643 (2026-12-08, Windows Lua cache path fallback).
 True as of pdfmd 3.34.616 (2026-12-08, LaTeX cache child fallback).
 True as of pdfmd 3.34.411 (2026-12-03; command-line CSL override of Pandoc defaults).
 True as of pdfmd 3.34.347 (2026-12-03; defaults path expansion checked with Pandoc 3.13 and 3.1.3).
@@ -20,6 +21,8 @@ History: notes entries 3bo, 3fq, 3fr, 3fs, 3fp, D52/D53, D60-D61, D79-D83, D103,
 - Assembled and attached source accumulate inline references from the metadata
   they fold in, using the build's ordering and duplicate-key resolution.
 - Builds publish merged metadata to the shared cache atomically so parallel citeproc runs see whole YAML files.
+  On Windows, if Lua cannot open a merged YAML or pagecite JSON cache path, Pandoc
+  temporarily enters the cache directory and Lua opens the ASCII hash filename.
 - Pandoc merges `bibliography:` and `references:` inside one layer (a key in both: `references:` wins silently). pdfmd passes layers as separate metadata files, so before D61 a nearer layer's `bibliography:` REPLACED a farther one and a layer's `.bib` was dropped silently. Now every layer's sources ADD UP. Precedence on a clashing key, highest first: command-line bibliography flags > explicitly selected `-y` files (including a folder's `.pdfmd/metadata.yaml`) > the document's front-matter `references:` > its `bibliography:` > the document's metadata files (`references:` then `bibliography:`) > down the layers (document's `metadata/`, parents' `metadata/` per `metadata-parents`, folder layers, the global setup). Explicit `-y` files compete in their selected order under `--metadata-precedence`, regardless of metadata class. EVERY clash WARNs (key, winner, loser). `-V references=` is not a citation source.
 - Automatic `.bib` search (auto kind `bib`; `--no-auto bib`): runs when no `bibliography:`/`references:` is set and the text cites, and ALSO when some cited keys are in none of the given files (then the candidates are searched for the MISSING keys and the files that hold them are added; one search per build, a key in no file stays missing = Pandoc's own warning). Candidates: BibTeX-family files directly in the document's, accessory and metadata folders only (D83: the rule is fine as built; revisit only when a real document shows a pitfall). [entry]
 - Key aliases (`citation-aliases: {short: existing-key}`, built; entry 3bo asked for it): a pre-citeproc step rewrites citation ids so `@crc` resolves to `crc97` without renaming keys. No `.bib`-level alias works with citeproc (`ids={}` is ignored, `@alias` entries print "n.d."). [exists: lib/pdfmd_cite/aliases.py]

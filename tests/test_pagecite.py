@@ -48,7 +48,8 @@ class Builds(unittest.TestCase):
             (self.root / f"{kind}.csl").write_text(csl(kind, macro=True), encoding="utf-8")
         (self.root / "no-pages.csl").write_text(csl("numeric", False), encoding="utf-8")
 
-    def build(self, body="Claim [@alpha, p. 2]. Next [p. 5].", mode="auto", style=None, to="plain", options="", extra=()):
+    def build(self, body="Claim [@alpha, p. 2]. Next [p. 5].", mode="auto", style=None, to="plain",
+              options="", extra=(), launcher=ROOT / "scripts" / "pdfmd"):
         header = "title: Synthetic trial\nbibliography: refs.bib\n"
         if style:
             header += f"csl: {style}.csl\n"
@@ -57,7 +58,7 @@ class Builds(unittest.TestCase):
         source = "---\n" + header + "---\n\n" + body + "\n"
         (self.root / "d.md").write_text(source, encoding="utf-8")
         output = self.root / ("out." + ("txt" if to == "plain" else to))
-        command = [sys.executable, str(ROOT / "scripts" / "pdfmd"), "d.md", "--to", to, "-o", str(output),
+        command = [sys.executable, str(launcher), "d.md", "--to", to, "-o", str(output),
                    "--no-backup", "--no-stamp", "--no-auto", "bib", "crossref", "--verbose"]
         if mode is not None:
             command += ["--pagecite", mode]
@@ -81,6 +82,47 @@ class Builds(unittest.TestCase):
             text, _ = self.build()
         self.assertIn("Next (p. 5).", text)
         self.assertEqual(len(list((cache / "pdfmd" / "pagecite").glob("*.json"))), 1)
+
+    def test_windows_lua_fallback_preserves_merged_metadata_and_pagecite(self):
+        # Simulate the ANSI io.open failure inside each of the real filters.
+        guard = r"""package.config = "\\" .. package.config:sub(2)
+local open = io.open
+function io.open(path, ...)
+  if path:find("café cache", 1, true) then return nil, "simulated ANSI path failure" end
+  return open(path, ...)
+end
+"""
+        launcher = self.root / "guarded_pdfmd.py"
+        launcher.write_text(f"""import sys
+from pathlib import Path
+sys.path.insert(0, {str(ROOT)!r})
+import pdfmd
+import pdfmd_lua
+original_path = pdfmd_lua.path
+def path(name):
+    guarded = Path(__file__).with_name(name + ".lua")
+    return guarded if guarded.is_file() else original_path(name)
+pdfmd_lua.path = path
+pdfmd.main()
+""", encoding="utf-8")
+        metadata = self.root / "extra.yaml"
+        metadata.write_text("author+: ['Ada García']\n", encoding="utf-8")
+        cache = self.root / "café cache"
+        extra = ("--metadata-file", str(metadata), "--standalone")
+        with mock.patch.dict(os.environ, {"XDG_CACHE_HOME": str(cache), "LOCALAPPDATA": str(cache)}):
+            expected, _ = self.build(to="html", extra=extra)
+            self.assertIn("Ada García", expected)
+            self.assertIn("Next (p. 5).", expected.replace("\xa0", " "))
+            for name in ("metadata_append", "pagecite"):
+                with self.subTest(filter=name):
+                    script = ROOT / "lib" / "pdfmd_lua" / f"{name}.lua"
+                    guarded = self.root / script.name
+                    guarded.write_text(guard + script.read_text(encoding="utf-8"), encoding="utf-8")
+                    try:
+                        text, _ = self.build(to="html", extra=extra, launcher=launcher)
+                        self.assertEqual(text, expected)
+                    finally:
+                        guarded.unlink()
 
     def test_modes_against_each_style(self):
         for kind in ("author-date", "author", "note", "numeric", "label", "no-pages"):
