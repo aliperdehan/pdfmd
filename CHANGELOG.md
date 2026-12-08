@@ -1,5 +1,11 @@
 # Changelog — pdfmd.py
 
+## v3.34.620 — 2026-12-08
+
+Pre-edit state: commit `0572b743`. Keep the caption validation timing in the
+tables help topic and return the topic to its tested line limit. The prior
+wording took 80 lines against a limit of 78. The focused help test now passes.
+
 ## v3.34.619 — 2026-12-08
 
 Pre-edit state: commit `34bd40c2`. Keep the accepted fractional YAML caption
