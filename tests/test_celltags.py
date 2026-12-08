@@ -785,6 +785,15 @@ class Sizes(unittest.TestCase):
                     self.assertIn("row2.height-mode=grow", output)
                 self.assertNotIn("pdfmd-table-height:", output)
 
+    def test_vertical_span_uses_the_pinned_height_with_an_adjacent_unsized_row(self):
+        body = ("| Name | Result |\n|---|---|\n"
+                "| Spanning<br>Text | Fixed |\n| ^^ | Natural |\n\n"
+                "{row2.height=12pt row2.height-mode=pin}\n")
+        done, html = self.build(body, "html")
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.assertRegex(html, r'<td rowspan="2"[^>]*>\s*<div[^>]*max-height: 12pt[^>]*overflow: hidden')
+        self.assertIn("<td>Natural</td>", html)
+
     def test_pin_markdown_round_trip(self):
         body = "Name | Result\n--- | ---\nA &pin& | B\n\n{height=1cm}\n"
         for writer in ("markdown", "commonmark_x", "gfm"):
@@ -916,6 +925,22 @@ class Sizes(unittest.TestCase):
         record = json.loads(done.stdout)
         self.assertTrue(any(n["id"] == "table-height-shrink-invalid" for n in record["notes"]))
         self.assertTrue(any(w["id"] == "cell-tags" for w in record["warnings"]))
+
+    def test_shrink_floor_100_keeps_scale_and_long_quoted_floor_uses_default(self):
+        import json
+
+        body = ("| Name | Result |\n|---|---|\n| &shrink& One<br>Two<br>Three | X |\n\n"
+                "{row2.height=10pt row2.height-mode=pin}\n")
+        for value, expected in (("100", 100), ("'" + "9" * 5000 + "'", 50)):
+            with self.subTest(expected=expected):
+                done, typst = self.build(body, "typst", f"table-height-shrink-min: {value}", "--json")
+                self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+                self.assertIn(f"let shrink = ((none, none), ({expected}, none),)", typst)
+                self.assertIn("floor == 100 { return body }", typst)
+                self.assertIn("block(height: height, clip: true, body)", typst)
+                notes = json.loads(done.stdout)["notes"]
+                self.assertEqual(sum(note["id"] == "table-height-shrink-invalid" for note in notes),
+                                 int(expected == 50))
 
     def test_shrink_markdown_preserves_the_cell_and_attribute_overrides(self):
         for writer in ("markdown", "commonmark_x", "gfm"):

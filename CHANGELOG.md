@@ -1,5 +1,13 @@
 # Changelog — pdfmd.py
 
+## v3.34.632b — 2026-12-08
+
+Pre-edit state: commit `1a899f0e`. Cover identical defaults with file-relative paths,
+authored Setext IDs in Studio previews, the separate linking and target
+per-note limits, a vertical span over a pinned and an undeclared row, and
+the 100 per cent and oversized quoted shrink floors. All five focused
+cases pass on Pandoc 3.13 and 3.1.3. Shipped code is unchanged.
+
 ## v3.34.632a — 2026-12-08
 
 Pre-edit state: commit `30769586`. Cover the effective source of a LaTeX header

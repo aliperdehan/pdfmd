@@ -201,6 +201,25 @@ class Hidden(unittest.TestCase):
                     self.assertIn('data-pos="doc.md@1:1-2:1"', html)
 
     @unittest.skipUnless(shutil.which("pandoc"), "needs Pandoc")
+    def test_preview_keeps_a_setext_id_after_a_hidden_span(self):
+        from pdfmd_serve import core as preview
+        from pdfmd_serve.commands import serve_core
+
+        self.source.write_text("Saved text.\n", encoding="utf-8")
+        text = ("Visible [Secret]{.hide} {#authored-id}\n"
+                "-------------------------------------\n\n[Jump](#authored-id).\n")
+        for reader in ("commonmark_x+sourcepos+tex_math_dollars", "markdown"):
+            with self.subTest(reader=reader), mock.patch.object(preview, "LIVE_READER", reader), \
+                    mock.patch("os.chdir"):
+                status, result = serve_core(self.folder).handle(
+                    "POST", "/api/render", {"path": "doc.md", "text": text})
+                self.assertEqual(status, 200, result)
+                html = result["html"]
+                self.assertIn('id="authored-id"', html)
+                self.assertRegex(html, r'href="#authored-id"[^>]*>Jump')
+                self.assertNotIn("Secret", html)
+
+    @unittest.skipUnless(shutil.which("pandoc"), "needs Pandoc")
     def test_literal_heading_in_a_raw_gfm_div_receives_no_marker(self):
         output, _ = self.build("html", "<div>\n## Plain {#plain}\n\nAfter.\n", "--from", "gfm+attributes")
         self.assertIn("## Plain {#plain}", output)

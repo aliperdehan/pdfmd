@@ -339,6 +339,25 @@ class NoteEmbeds(unittest.TestCase):
                 self.assertEqual('id="details"' in target_html, depth >= 1)
                 self.assertEqual('id="appendix"' in target_html, depth >= 2)
 
+    def test_linked_heading_scan_uses_linking_notes_per_note_byte_limit(self):
+        target_body = "---\npdfmd-options: {embed-max-bytes: 64}\n---\n\n![[Inside]]\n"
+        target = self.write("vault/Guide.md", target_body)
+        self.write("vault/Inside.md", "## Detail\n\n" + "More content. " * 12 + "\n")
+        source = "---\npdfmd-options: {embed-max-bytes: 512}\n---\n\n[[Guide#Detail]].\n"
+        html, notes = self.build(source, "obsidian", "--wikilink-embed-depth", "1")
+        self.assertIn('href="vault/Guide.html#detail"', html)
+        self.assertEqual(notes, [])
+
+        host = self.document
+        try:
+            self.document = target
+            html, warnings = self.build(target_body)
+        finally:
+            self.document = host
+        self.assertNotIn('id="detail"', html)
+        self.assertEqual([warning["id"] for warning in warnings], ["note-embed-unresolved"])
+        self.assertIn("embed-max-bytes (64)", warnings[0]["message"])
+
     def test_linked_note_named_metadata_outside_the_vault_needs_trust(self):
         self.write("outside.yaml", "pdfmd-options: {embed-depth: 0}\n")
         self.write("vault/files/inside.yaml", "pdfmd-options: {embed-depth: 0}\n")

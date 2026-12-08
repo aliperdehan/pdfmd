@@ -63,6 +63,31 @@ class Tokens(unittest.TestCase):
                 self.assertEqual(defaults_value("metadata", options, root)["title"], "Other")
             self.assertEqual(len(child_reads), 1)
 
+    def test_identical_defaults_resolve_dot_from_each_file_directory(self):
+        from pdfmd_config.limits import scope
+        from pdfmd_config.pandoc_defaults import defaults_value, resource_paths
+
+        text = 'resource-path: ["${.}/images"]\n'
+        with tempfile.TemporaryDirectory() as scratch:
+            root = Path(scratch).resolve()
+            document = root / "doc.md"
+            document.write_text("Text.\n", encoding="utf-8")
+            for name in ("first", "second"):
+                directory = root / name
+                directory.mkdir()
+                (directory / "options.yaml").write_text(text, encoding="utf-8")
+            options = [f"--defaults={root / name / 'options.yaml'}" for name in ("first", "second")]
+            with scope(), mock.patch.object(pdfmd.yaml, "safe_load", wraps=pdfmd.yaml.safe_load) as parse:
+                folders = resource_paths(options, root, document, [])
+                for option, name in zip(options, ("first", "second")):
+                    self.assertEqual(defaults_value("resource-path", [option], root),
+                                     [str(root / name / "images")])
+                self.assertEqual(defaults_value("resource-path", options, root),
+                                 [str(root / "second" / "images"), str(root / "first" / "images")])
+            self.assertEqual([Path(path) for path in folders],
+                             [root / "second" / "images", root / "first" / "images", Path(".")])
+            self.assertEqual(sum(call.args == (text,) for call in parse.call_args_list), 1)
+
     def test_urls_stdin_builtins_and_path_executables_keep_their_meaning(self):
         with tempfile.TemporaryDirectory(prefix="pdfmd-cli-tokens-") as scratch:
             origin = Path(scratch)
