@@ -1,5 +1,15 @@
 # Changelog — pdfmd.py
 
+## v3.34.625 — 2026-12-08
+
+Pre-edit state: commit `960c05c8`. An oversized Office preamble was reopened
+through its original path after inspection, even when the link then pointed
+elsewhere. Check its resolved path and regular-file identity before streaming
+the profile copy, and emit `office-kit-preamble-changed` if it is unavailable
+or has been replaced. The new regression formerly copied the replacement
+text. It now checks a retargeted link and an in-place replacement. The
+unchanged oversized-file fallback reached Word with Pandoc 3.13 and 3.1.3.
+
 ## v3.34.624 — 2026-12-08
 
 Pre-edit state: commit `c2e89c52`. [kits] File names from kit manifests and resource

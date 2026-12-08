@@ -495,13 +495,21 @@ class ReadBudget:
         return data
 
 
-def _read_capped_file(path, size, *, agent_limit=None):
+@contextmanager
+def _open_regular_file(path):
     flags = os.O_RDONLY | getattr(os, "O_BINARY", 0) | getattr(os, "O_NONBLOCK", 0)
     flags |= getattr(os, "O_NOFOLLOW", 0)
     with os.fdopen(os.open(path, flags), "rb") as stream:
         info = os.fstat(stream.fileno())
         if not stat.S_ISREG(info.st_mode):
             raise OSError("optional read needs a regular file")
+        yield stream, info
+
+
+def _read_capped_file(path, size, *, agent_limit=None, file_info=None):
+    with _open_regular_file(path) as (stream, info):
+        if file_info is not None:
+            file_info.append(info)
         if info.st_size > size:
             return None
         if agent_limit is not None:

@@ -844,7 +844,8 @@ extra options join the kit's single package declaration. A rewritten declaration
 as a comment after the settled text so a profile can still find its original spelling. The
 settlement pass inspects each file
 within `header-max-kib`. An oversized file is copied in chunks to preserve its original profile
-text, and the kit header uses the files the pass could inspect. When a clash prevents settlement,
+text while it still resolves to the same regular file. A changed or unavailable file
+emits `office-kit-preamble-changed`. The kit header uses the files the pass could inspect. When a clash prevents settlement,
 the profile still receives the original discovered text. Each cause emits its own
 `office-kit-preamble-unsettled` note. `office-kit-preamble-mode-conflict` identifies discovered
 declarations that yielded to the kit and explains how to select the other mode. Invalid UTF-8

@@ -1,10 +1,5 @@
 # Design: trust and security (draft 1, public-safe body)
-True as of pdfmd 3.34.622 (2026-12-08, Office defaults lookup timeout).
-True as of pdfmd 3.34.618 (2026-12-08, discovered ms template links).
-True as of pdfmd 3.34.617 (2026-12-08, global metadata Lua reader path note).
-True as of pdfmd 3.34.616 (2026-12-08, D255 Pandoc defaults boundary).
-True as of pdfmd 3.34.616 (2026-12-08, LaTeX cache child fallback).
-True as of pdfmd 3.34.615 (2026-12-07, controlled Studio request parsing failures).
+True as of pdfmd 3.34.625 (2026-12-08, Office preamble copy identity).
 True as of pdfmd 3.34.614 (2026-12-07, smallest global header-read ceiling).
 True as of pdfmd 3.34.612 (2026-12-07, named configuration and folder discovery diagnostics).
 True as of pdfmd 3.34.610 (2026-12-07, aggregate note expansion cap).
@@ -169,7 +164,8 @@ definitions before probing for existence or size. A skipped target emits
 
 Office kit preamble settlement uses a bounded regular-file read. The legacy
 profile input still carries oversized file text, copied to scratch in chunks
-with an `office-kit-preamble-unsettled` note.
+with an `office-kit-preamble-unsettled` note. Copying rechecks the resolved
+path and the original regular file; a failed check emits `office-kit-preamble-changed`.
 
 The table measurement reader checks the same confined regular-file rule in
 Python and in the Lua filter's readback. Invalid entries fall back to character

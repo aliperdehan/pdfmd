@@ -4233,6 +4233,8 @@ The smallest valid global value applies.
 The Office profile can still find the original declaration text in a comment after the settled preamble.
 `office-kit-preamble-unsettled` explains a clash that prevents settlement or a cap that leaves
 a file's original text in the profile input, with a separate note for each cause.
+`office-kit-preamble-changed` reports an oversized file that changed or became
+unavailable before copying.
 `office-kit-preamble-mode-conflict` explains which discovered declaration yielded to the kit.
 `office-kit-preamble-invalid-utf8` identifies files that could be read only with replacement
 characters during settlement. `--no-auto preamble` skips discovery and keeps the kit header.

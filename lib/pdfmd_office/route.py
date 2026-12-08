@@ -14,6 +14,7 @@ import sys
 import tempfile
 import zipfile
 from contextlib import contextmanager
+from dataclasses import dataclass
 from pathlib import Path
 from subprocess import TimeoutExpired
 from typing import Iterator
@@ -355,6 +356,13 @@ def office_reference(md_path: Path, metadata_files: list[Path], variables: list[
         yield arguments
 
 
+@dataclass(frozen=True)
+class _DeferredPreamble:
+    path: Path
+    resolved: Path
+    info: os.stat_result
+
+
 def _office_preamble(document, metadata, preambles, kits):
     from pdfmd_config.limits import _first_report, _read_capped_file
 
@@ -367,14 +375,16 @@ def _office_preamble(document, metadata, preambles, kits):
             if maximum is None:
                 parts.append(path.read_text(encoding="utf-8", errors="replace"))
                 continue
-            data = _read_capped_file(path.resolve(strict=True), maximum)
+            resolved = path.resolve(strict=True)
+            file_info = []
+            data = _read_capped_file(resolved, maximum, file_info=file_info)
         except (OSError, RuntimeError):
             continue
         label = core.display_path(path)
         sources.append((path, label, False))
         if data is None:
             over_limit.append(label)
-            parts.append(path)
+            parts.append(_DeferredPreamble(path, resolved, file_info[0]))
             settlement.append(None)
             continue
         admitted = True
@@ -430,17 +440,28 @@ def _office_preamble(document, metadata, preambles, kits):
     return parts
 
 
-def _write_office_preamble(target: Path, parts: list[str | Path]) -> None:
-    """Stream text kept for legacy profiles after it has been excluded from settlement."""
+def _write_office_preamble(target: Path, parts: list[str | _DeferredPreamble]) -> None:
+    """Stream the same regular file that was excluded from settlement."""
+    from pdfmd_config.limits import _open_regular_file
+
     with target.open("w", encoding="utf-8") as output:
         separator = ""
         for part in parts:
-            if isinstance(part, Path):
-                try:
-                    source = part.open(encoding="utf-8", errors="replace")
-                except OSError:
-                    continue
-                with source:
+            if isinstance(part, _DeferredPreamble):
+                with contextlib.ExitStack() as stack:
+                    try:
+                        if part.path.resolve(strict=True) != part.resolved:
+                            raise OSError("the resolved path changed")
+                        stream, info = stack.enter_context(_open_regular_file(part.resolved))
+                        if not os.path.samestat(part.info, info):
+                            raise OSError("the file was replaced")
+                    except (OSError, RuntimeError) as error:
+                        emit("note", "office-kit-preamble-changed",
+                             f"NOTE  office-kit-preamble-changed: cannot copy {core.display_path(part.path)} "
+                             f"after inspection ({error}). Rebuild with a stable, readable preamble file.",
+                             file=sys.stderr, source=part.path)
+                        continue
+                    source = stack.enter_context(io.TextIOWrapper(stream, encoding="utf-8", errors="replace"))
                     output.write(separator)
                     shutil.copyfileobj(source, output)
             else:

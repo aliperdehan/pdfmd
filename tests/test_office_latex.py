@@ -402,6 +402,44 @@ class PreambleRead(unittest.TestCase):
             route._write_office_preamble(target, parts)
             self.assertEqual(target.read_text(encoding="utf-8"), header + "\n" + local.replace("\r\n", "\n").replace("\r", "\n"))
 
+    def test_oversized_profile_preamble_does_not_copy_a_retargeted_link(self):
+        from pdfmd import load_package
+
+        route = load_package("pdfmd_office.route")
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            document = root / "d.md"
+            source = root / "preamble.tex"
+            original = root / "original.tex"
+            replacement = root / "replacement.tex"
+            target = root / "office.txt"
+            document.write_text("Body.\n", encoding="utf-8")
+            original.write_text("%" + "x" * 2048, encoding="utf-8")
+            replacement.write_text("Replacement text", encoding="utf-8")
+            try:
+                source.symlink_to(original)
+            except OSError as error:
+                self.skipTest(f"symlink unavailable: {error}")
+            with mock.patch("pdfmd_tex.inputs.header_max_kib",
+                            side_effect=lambda *args, selected_source: selected_source.append(None) or 1), \
+                    mock.patch("pdfmd.kit_header_settle", return_value=("% KIT", [""], [])):
+                parts = route._office_preamble(document, [], [source], [object()])
+            source.unlink()
+            source.symlink_to(replacement)
+            with redirect_stderr(io.StringIO()) as errors:
+                route._write_office_preamble(target, parts)
+            self.assertEqual(target.read_text(encoding="utf-8"), "% KIT")
+            self.assertIn("office-kit-preamble-changed", errors.getvalue())
+            self.assertIn(source.name, errors.getvalue())
+
+            source.unlink()
+            source.symlink_to(original)
+            replacement.replace(original)
+            with redirect_stderr(io.StringIO()) as errors:
+                route._write_office_preamble(target, parts)
+            self.assertEqual(target.read_text(encoding="utf-8"), "% KIT")
+            self.assertIn("the file was replaced", errors.getvalue())
+
     def test_invalid_utf8_keeps_profile_text_and_names_the_remedy(self):
         from pdfmd import load_package
 
