@@ -1,5 +1,14 @@
 # Changelog — pdfmd.py
 
+## v3.34.635 — 2026-12-08
+
+Pre-edit state: commit `82654780`. [kits] Refused staging left selected kit-only
+dependencies on resource shelves invisible to TeX. Add their original directories to both
+TeX search paths after the existing kit paths. Successfully staged copies still come
+first. The regression found four missing paths with a one-byte cap and an injected read
+failure. Seven dependency tests now pass, including pins, successful staging and a removed
+winner. The search-path check needs neither Pandoc nor a TeX engine.
+
 ## v3.34.634 — 2026-12-08
 
 Pre-edit state: commit `af095ee8`. The reusable LaTeX cache accepted outside links in a

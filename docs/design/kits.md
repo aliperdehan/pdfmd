@@ -1,4 +1,5 @@
 # Design: kits, templates and themes (draft 1, public-safe body)
+True as of pdfmd 3.34.635 (2026-12-08, unstaged kit dependencies).
 True as of pdfmd 3.34.632 (2026-12-08, Office preamble inspection and copying).
 True as of pdfmd 3.34.624 (2026-12-08, bounded style reads and literal TeX lookup names).
 True as of pdfmd 3.34.602 (2026-12-07, versioned kit resource shadow notes).
@@ -139,5 +140,5 @@ files. A missed pin warns and leaves the best
 available copy in use. A report-local dependency is called a shadow only when
 the resolver chooses it. TeX lookup ends option parsing before file names.
 `kit-style-max-bytes` limits version and staging reads, including the shadow
-report. A capped style has an unknown version and remains available through
-the ordinary search path.
+report. A capped style has an unknown version. If a selected kit copy cannot
+be read or staged, TeX also searches its original directory.

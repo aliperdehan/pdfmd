@@ -25,6 +25,7 @@ class Copy:
     path: Path
     version: PackageVersion
     installed: bool
+    bundled: bool
 
     def rank(self):
         return self.version.rank(), self.installed
@@ -81,8 +82,9 @@ def choices(kits, folders, no_auto, budget):
     results = {}
     for name, declaring_kits in declarations.items():
         filename = name + ".sty"
+        bundled = dict.fromkeys(path for item in declaring_kits for path in kit_dependency_paths(item, filename))
         paths = [*(folder / filename for folder in folders if contains_path(folder, folder / filename)),
-                 *(path for item in declaring_kits for path in kit_dependency_paths(item, filename)),
+                 *bundled,
                  *(folder.absolute() / filename for folder in given_folders)]
         preferred = installed.get(filename)
         paths.extend(path for path in (named.get(filename), preferred) if path is not None)
@@ -95,7 +97,7 @@ def choices(kits, folders, no_auto, budget):
             except (OSError, RuntimeError, ValueError):
                 continue
             if resolved not in copies or path == preferred:
-                copies[resolved] = Copy(path, package_version(path, budget), path == preferred)
+                copies[resolved] = Copy(path, package_version(path, budget), path == preferred, path in bundled)
         item = declaring_kits[0]
         pin = item.kit.dependency_pins.get(name)
         if item.mode:
@@ -108,8 +110,8 @@ def choices(kits, folders, no_auto, budget):
     return results
 
 
-def search_folder(document, selections, budget):
-    """Put the selected styles alone on the leading TeX search path."""
+def search_folder(document, selections, budget, *, bundled_fallbacks=None):
+    """Stage selected styles and record their kit directories if staging fails."""
     payloads = {}
     for name, selection in selections.items():
         winner, pin, matched, copies = selection.winner, selection.pin, selection.matched, selection.copies
@@ -121,13 +123,16 @@ def search_folder(document, selections, budget):
                  f"Found {available}; {fallback}.", file=sys.stderr, source=document)
         if winner is not None:
             try:
-                payload = budget.read(winner.path, refusal_detail="Keeping the ordinary TeX search path. ")
-                if payload is not None:
-                    payloads[name] = payload
+                payload = budget.read(winner.path, refusal_detail="Keeping the ordinary TeX search path and selected kit directories. ")
             except (OSError, RuntimeError) as error:
                 emit("note", "kit-dependency-unreadable",
                      f"NOTE  kit-dependency-unreadable: cannot read {core.display_path(winner.path)} ({error}); "
-                     "continuing with the existing TeX search.", file=sys.stderr, source=document)
+                     "continuing with the existing TeX search and selected kit directories.", file=sys.stderr, source=document)
+                payload = None
+            if payload is not None:
+                payloads[name] = payload
+            elif bundled_fallbacks is not None and winner.bundled:
+                bundled_fallbacks.append(str(winner.path.parent))
     if not payloads:
         return None
     digest = hashlib.sha256()
@@ -143,6 +148,9 @@ def search_folder(document, selections, budget):
     except OSError as error:
         emit("note", "kit-dependency-unreadable",
              f"NOTE  kit-dependency-unreadable: cannot prepare the selected styles in {core.display_path(folder)} "
-             f"({error}); continuing with the existing TeX search.", file=sys.stderr, source=document)
+             f"({error}); continuing with the existing TeX search and selected kit directories.", file=sys.stderr, source=document)
+        if bundled_fallbacks is not None:
+            bundled_fallbacks.extend(str(selections[name].winner.path.parent) for name in payloads
+                                     if selections[name].winner.bundled)
         return None
     return folder

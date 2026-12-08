@@ -2407,7 +2407,7 @@ A repeated read of an admitted path uses the same file slot and checks its size 
 | `pandoc-defaults-attribution-max-files`, `pandoc-defaults-attribution-max-bytes` | Defaults files, including locally resolved nested defaults, per Lua warning attribution pass. A skipped file's warnings keep their original Pandoc text. Pandoc still loads its own defaults. |
 | `rst-defaults-max-files`, `rst-defaults-max-bytes` | Defaults files, including locally resolved nested defaults, per rst image pre-check. A capped read emits an `auxiliary-read-limit` note. An image that depends on the skipped file stays literal. |
 | `eisvogel-template-max-bytes` | Local Eisvogel template preflight when Tectonic precedes a compatible LaTeX engine. The default is 8,388,608 bytes (8 MiB). A capped read emits `auxiliary-read-limit` with the change to the engine chain and selects the bundled template. |
-| `kit-style-max-bytes` | Each kit dependency or shadow style inspection and dependency staging read. The default is 1,048,576 bytes (1 MiB). A capped style has an unknown version. If selected, it stays on the ordinary TeX search path. |
+| `kit-style-max-bytes` | Each kit dependency or shadow style inspection and dependency staging read. The default is 1,048,576 bytes (1 MiB). A capped style has an unknown version. If selected, it stays on the TeX search path, including its original kit directory. |
 | `wikilink-heading-max-files`, `wikilink-heading-max-bytes` | External note reads for headings and block IDs per linking source. A skipped anchor falls back to the unanchored link. |
 | `obsidian-vault-max-files`, `obsidian-vault-max-bytes` | Distinct vault `app.json` files per pdfmd invocation or batch worker. The settings file and all image candidates must resolve inside the vault. On refusal pdfmd uses the ordinary flavour or image-search defaults. |
 
@@ -3831,8 +3831,8 @@ gets the same directory through its search-path option. This lookup makes no
 network requests. `--no-auto kpsewhich` skips installed-tree discovery.
 `kit-dependency-unreadable` reports a selected style that cannot be read or
 staged. `kit-style-max-bytes` caps each read for version inspection and staging
-(default 1,048,576 bytes). A capped file has an unknown version and pdfmd leaves
-it to TeX’s ordinary search path if selected. `auxiliary-read-limit` names the
+(default 1,048,576 bytes). A capped file has an unknown version. When a selected
+kit copy cannot be read or staged, both TeX search paths include its original directory. `auxiliary-read-limit` names the
 effective limit and how to raise it. Doctor and verbose builds
 use `kit-resource-hidden` when the resolver chooses a report-local copy over
 other candidates.

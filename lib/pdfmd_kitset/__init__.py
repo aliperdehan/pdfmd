@@ -147,6 +147,7 @@ class ActiveKit:
         self.metadata_files = tuple(metadata_files)
         self.dependency_choices = None
         self.dependency_folder = False
+        self.dependency_fallbacks = []
 
     @property
     def package_folder(self) -> Path:
@@ -341,11 +342,11 @@ def selected_dependencies(kits, no_auto, budget):
     return first.dependency_choices
 
 
-def dependency_search_folder(document):
-    """The cache directory containing a document's selected dependency styles."""
+def dependency_search_folder(document, *, with_fallbacks=False):
+    """The staged styles directory and, on request, the kit directories for unstaged styles."""
     kits = core.active_kits(document, None, None)
     if not any(item.kit.dependencies for item in kits):
-        return None
+        return (None, []) if with_fallbacks else None
     kit_kinds = [kind for item in kits for kind in item.kit.no_auto]
     no_auto = core.effective_no_auto(document, core.NO_AUTO_CLI, kit_kinds)
     first = kits[0]
@@ -355,7 +356,9 @@ def dependency_search_folder(document):
 
         budget = read_budget("kit-style", document, first.metadata_files, refusal_level="note")
         selections = selected_dependencies(kits, no_auto, budget)
-        first.dependency_folder = search_folder(document, selections, budget)
+        first.dependency_folder = search_folder(document, selections, budget, bundled_fallbacks=first.dependency_fallbacks)
+    if with_fallbacks:
+        return first.dependency_folder, first.dependency_fallbacks
     return first.dependency_folder
 
 

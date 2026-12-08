@@ -107,8 +107,8 @@ def tectonic_search_folders(document: Path | None) -> list[str]:
     kit_dirs = kit_search_folders(document)
     if not kit_dirs:
         return []
-    dependency_folder = core.dependency_search_folder(document)
-    return _tectonic_search_folders(kit_dirs, dependency_folder)
+    dependency_folder, fallbacks = core.dependency_search_folder(document, with_fallbacks=True)
+    return _tectonic_search_folders(kit_dirs + fallbacks, dependency_folder)
 
 
 def _tectonic_search_folders(kit_dirs, dependency_folder):
@@ -165,10 +165,11 @@ def tex_search_env(document_directory: Path, pandoc_cwd: Path, document: Path | 
         env["TEXINPUTS"] = (((env.get("TEXINPUTS") or ".").rstrip(os.pathsep)) + os.pathsep
                             + os.pathsep.join(str(item) for item in EMBEDDED_RESOURCE_DIRS) + os.pathsep)
     if kit_dirs:                                              # a kit works from its folder, with no install into the TeX tree
-        for name in ("TEXINPUTS", "BIBINPUTS"):
-            env[name] = (((env.get(name) or ".").rstrip(os.pathsep)) + os.pathsep + os.pathsep.join(kit_dirs) + os.pathsep)
-        dependency_folder = core.dependency_search_folder(document)
-        env[TECTONIC_SEARCH_ENV] = os.pathsep.join(_tectonic_search_folders(kit_dirs, dependency_folder))
+        dependency_folder, fallbacks = core.dependency_search_folder(document, with_fallbacks=True)
+        tex_dirs = list(dict.fromkeys(kit_dirs + fallbacks))
+        for name, folders in (("TEXINPUTS", tex_dirs), ("BIBINPUTS", kit_dirs)):
+            env[name] = ((env.get(name) or ".").rstrip(os.pathsep) + os.pathsep + os.pathsep.join(folders) + os.pathsep)
+        env[TECTONIC_SEARCH_ENV] = os.pathsep.join(_tectonic_search_folders(tex_dirs, dependency_folder))
         if dependency_folder is not None:
             env["TEXINPUTS"] = str(dependency_folder) + os.pathsep + env["TEXINPUTS"]
     return env

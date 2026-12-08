@@ -34,7 +34,7 @@ def package_version(path, budget):
         return PackageVersion()
     try:
         data = budget.read(path, refusal_detail="The style's version is unknown. "
-                           "If selected as a dependency, it uses the ordinary TeX search path. ")
+                           "If selected as a dependency, TeX searches its ordinary paths and the selected kit directories. ")
     except (OSError, RuntimeError):
         return PackageVersion()
     if data is None:

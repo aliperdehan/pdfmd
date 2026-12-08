@@ -338,6 +338,35 @@ class Resources(Scratch):
         self.assertIsNotNone(folder)
         self.assertEqual((folder / style.name).read_bytes(), style.read_bytes())
 
+    def test_unstaged_kit_dependency_remains_on_both_tex_search_paths(self):
+        from pdfmd_config.limits import ReadBudget
+
+        self.manifest.write_text("kit-format: 2\nresources: [first, second]\ndependencies: [fakepkg]\n",
+                                 encoding="utf-8")
+        style = write(self.first / "fakepkg.sty", "% kit-only dependency\n")
+        read = ReadBudget.read
+
+        def read_with_staging_error(budget, path, **kwargs):
+            if path == style and kwargs.get("refusal_detail", "").startswith("Keeping"):
+                raise PermissionError("injected staging read failure")
+            return read(budget, path, **kwargs)
+
+        for cap, override, notice in (
+            (1, read, "kit-style-max-bytes (1, set by the command line)"),
+            (style.stat().st_size, read_with_staging_error, "kit-dependency-unreadable"),
+        ):
+            with self.subTest(cap=cap), contextlib.redirect_stderr(io.StringIO()) as errors, \
+                    mock.patch.object(pdfmd, "READ_CAP_CLI", {"kit-style-max-bytes": cap}), \
+                    mock.patch.object(pdfmd, "NO_AUTO_CLI", ["kpsewhich"]), \
+                    mock.patch.object(ReadBudget, "read", override):
+                pdfmd.set_kit_cli(["sample"], None)
+                env = pdfmd.tex_search_env(self.doc.parent, self.doc.parent, self.doc)
+                self.assertIsNone(pdfmd.dependency_search_folder(self.doc))
+                self.assertIn(notice, errors.getvalue())
+                for variable in ("TEXINPUTS", "PDFMD_TECTONIC_SEARCH"):
+                    with self.subTest(variable=variable):
+                        self.assertIn(str(style.parent), env[variable].split(os.pathsep))
+
     def test_shadow_scan_caps_style_version_reads(self):
         local = write(self.doc.parent / "sample.sty", "% padding\n" * 20 +
                       "\\ProvidesPackage{sample}[2026/12/01 v1.2.0 Local]\n")
