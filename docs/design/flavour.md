@@ -1,7 +1,7 @@
 # Design: flavours and extra syntax (draft 1, public-safe body)
 True as of pdfmd 3.34.617 (2026-12-08, global metadata Lua reader path note).
 True as of pdfmd 3.34.611 (2026-12-07, named flavour and Obsidian diagnostics).
-True as of pdfmd 3.34.623 (2026-12-08, linked-note metadata discovery).
+True as of pdfmd 3.34.629 (2026-12-08, unchecked embed selectors).
 True as of pdfmd 3.34.610 (2026-12-07, aggregate note expansion cap).
 True as of pdfmd 3.34.609 (2026-12-07, comments in Obsidian callouts and embedded headings).
 True as of pdfmd 3.34.600 (2026-12-07, external wikilinks honour the destination embed depth).
@@ -140,7 +140,8 @@ Built, with the version that brought it:
   marker and warns once with `note-embed-unresolved`.
   One expansion charges the selected UTF-8 note text from each occurrence against
   `embed-max-total-bytes` (64 MiB by default), before nested expansion. On refusal it
-  keeps further valid embeds as note links and emits `note-embed-total-limit` once.
+  keeps further resolved note paths as note links and emits `note-embed-total-limit` once.
+  `note-embed-selector-unverified` names a heading or block left unchecked after exhaustion.
   An external heading lookup also honours the linked note's total cap.
 - Wikilinks as text (3.32.26): `[[A|alias]]` -> alias, `[[A#H]]` -> "A > H", `[[#H]]` -> H; `![[x]]`, `[[_TOC_]]`, `[[fullcite:key]]`, `[[1]](url)` untouched. Resolution to real links of the same document or build (3.34.25, links.py) is gated by the flavour name.
   A target with an empty filename, such as `[[.]]`, follows the missing-note fallback.

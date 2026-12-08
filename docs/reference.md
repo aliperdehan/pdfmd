@@ -1760,6 +1760,8 @@ The scan uses the linking document's `embed-max-bytes` limit for each embedded n
 the same project boundary. The linked note's effective `embed-depth` also caps the scan.
 For `embed-max-total-bytes`, the smaller effective cap of the linking and linked notes wins.
 If that cap prevents the scan from finding a heading, the link opens the note without a fragment.
+When note expansion runs out of budget before checking an embedded heading or block,
+`note-embed-selector-unverified` identifies the unchecked selector and keeps the link fallback.
 Heading names can be written without their comments. The fragment follows the anchor
 produced with the linked note's effective comment display setting.
 If that target cap stops the scan before it finds a heading, the link opens the note without a

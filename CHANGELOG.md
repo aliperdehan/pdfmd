@@ -1,5 +1,15 @@
 # Changelog — pdfmd.py
 
+## v3.34.629 — 2026-12-08
+
+Pre-edit state: commit `889d0ca4`. After exhausting the Obsidian expansion budget,
+pdfmd could fall back to a note link without saying that it had skipped
+validation of a requested heading or block. Keep the same fallback and
+report the unchecked selector with `note-embed-selector-unverified`.
+The diagnostic does not reopen an unadmitted note or claim its anchor
+is missing. The focused regressions cover both selectors, repeated paths
+and strict builds on Pandoc 3.13 and 3.1.3.
+
 ## v3.34.628 — 2026-12-08
 
 Pre-edit state: commit `1f94f26e`. [tables] The Unicode box size shortcut could

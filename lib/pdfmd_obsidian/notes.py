@@ -246,6 +246,7 @@ class NoteEmbeds:
         self.remaining = self.total_maximum
         self.budget_owner = budget_owner or self.document
         self.total_note_given = False
+        self.unverified_selectors = set()
         self.percent_comments = percent_comments
         self.show = show
         self.indexes = {}
@@ -350,6 +351,7 @@ class NoteEmbeds:
         return text.strip("\n")
 
     def _limited_link(self, target, origin, name, selector, text, start):
+        unchecked = self.remaining == 0 and bool(selector)
         self.remaining = 0
         if not self.total_note_given:
             self.total_note_given = True
@@ -360,6 +362,15 @@ class NoteEmbeds:
                      f"({self.total_maximum}, set by {self.total_layer}); further note embeds stay as links. "
                      + limits.read_cap_advice(TOTAL_BYTES, self.budget_owner, None),
                      file=sys.stderr, source=origin, line=line)
+        key = target, selector
+        if unchecked and key not in self.unverified_selectors:
+            self.unverified_selectors.add(key)
+            line = text.count("\n", 0, start) + 1
+            requested = f"block {selector[1:]!r}" if selector.startswith("^") else f"heading {selector!r}"
+            emit("note", "note-embed-selector-unverified",
+                 f"NOTE  {core.display_path(origin)}:{line}: could not verify {requested} in "
+                 f"{core.display_path(target)} after reaching {TOTAL_BYTES}; keeping the link fallback.",
+                 file=sys.stderr, source=origin, line=line)
         relative = Path(os.path.relpath(target, self.document.parent)).as_posix()
         fragment = "#" + selector if selector else ""
         if any(char in relative for char in "[]|#:\\\n\r"):

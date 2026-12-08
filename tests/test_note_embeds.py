@@ -171,6 +171,22 @@ class NoteEmbeds(unittest.TestCase):
         self.assertEqual(html.count("CommonBody"), 12)
         self.assertEqual(notes, [])
 
+    def test_total_embed_cap_names_unchecked_heading_and_block_selectors(self):
+        self.write("vault/Target.md", "## Present\n\nExisting block. ^present\n")
+        source = ("---\npdfmd-options: {embed-max-total-bytes: 0}\n---\n\n"
+                  "![[Target#Missing]]\n\n![[Target#^missing]]\n\n![[Target]]\n")
+        html, notes = self.build(source, "obsidian", "--strict",
+                                 diagnostic_ids=("note-embed-total-limit", "note-embed-selector-unverified"))
+        self.assertIn("Target &gt; Missing", html)
+        self.assertIn("Target &gt; ^missing", html)
+        self.assertIn('href="vault/Target.html"', html)
+        self.assertEqual([note["id"] for note in notes],
+                         ["note-embed-total-limit", "note-embed-selector-unverified",
+                          "note-embed-selector-unverified"])
+        for note, selector in zip(notes[1:], ("heading 'Missing'", "block 'missing'")):
+            self.assertIn(selector, note["message"])
+            self.assertIn("embed-max-total-bytes", note["message"])
+
     def test_linked_heading_scan_keeps_the_target_total_cap(self):
         self.write("vault/Linked.md", "---\npdfmd-options: {embed-max-total-bytes: 0}\n---\n\n![[Target]]\n")
         self.write("vault/Target.md", "## Target\n\nBody\n")
