@@ -3064,7 +3064,7 @@ must form a rectangle. Text in a covered cell is added to the owner with a warni
 Write tags as `&mc&`, `&merge-up,top&`, or `<merge-up, top>`. A cell containing only an
 arrow needs no brackets. `table-tag-brackets` defaults to `[angle, amp]`. Add `brace` for
 `{...}` or `guillemet` for `«...»`. Escaping the opening delimiter keeps the tag literal.
-Code and maths keep their contents. Use `&j&` or `&justify&` for justified
+Code, maths and angle spellings inside quoted HTML attributes keep their contents. Use `&j&` or `&justify&` for justified
 text, `col2.align=j` or `align=j` in the attribute line, or
 `table-align: justify` (`j` also works) for the document default. The
 separator colons have no justification spelling. LaTeX, HTML, Typst, Word

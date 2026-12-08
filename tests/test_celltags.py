@@ -4,6 +4,8 @@ The pre-pass is tested as plain text in and out; the spans through real builds o
 
 from __future__ import annotations
 
+import html
+import io
 import os
 import shutil
 import subprocess
@@ -11,6 +13,7 @@ import sys
 import tempfile
 import unittest
 import zipfile
+from contextlib import redirect_stdout
 from pathlib import Path
 from unittest import mock
 from xml.dom import minidom
@@ -118,6 +121,13 @@ class Spellings(unittest.TestCase):
         self.assertEqual(cell("<b> x"), "<pc vb> x")               # no closing tag: bottom
         self.assertEqual(cell("<rb> x"), "<pc hr vb> x")           # bottom right, written so that it is not <br>
         self.assertEqual(cell("<b,r> x"), "<pc hr vb> x")
+
+    def test_angle_tags_inside_quoted_html_attributes_stay_literal(self):
+        for text in ('<span title="<j>">text</span>', "<span title='a > <J>'>text</span>",
+                     '<span title="<r>" data-label="<justify>">text</span>'):
+            with self.subTest(text=text):
+                self.assertEqual(cell(text), text)
+                self.assertEqual(cell(text + " <j>"), "<pc hj> " + text)
 
     def test_ampersand_and_brace_tags_must_stand_apart(self):
         for text in ("AT&T and R&D", "Tom & Jerry &c& done", "a&c&b", "Q&A &x& z"):
@@ -491,6 +501,20 @@ class Vertical(unittest.TestCase):
         self.assertNotIn("longtblr", done.stdout)
         self.assertNotIn("<pc", done.stdout)
 
+    def test_missing_tabularray_reports_the_requested_feature(self):
+        source = self.root / "d.md"
+        for tag, ids in (("&m&", ("cell-tags:",)), ("&j&", ("table-tabularray-unavailable:",)),
+                         ("&j,m&", ("cell-tags:", "table-tabularray-unavailable:"))):
+            with self.subTest(tag=tag), mock.patch.object(pdfmd, "tabularray_available", return_value=False), \
+                    mock.patch.object(pdfmd, "TABLAY_NOTED", set()), redirect_stdout(io.StringIO()) as notes:
+                source.write_text(f"| h |\n|---|\n| {tag} text |\n", encoding="utf-8")
+                pdfmd.cellalign_args(source, [])
+                pdfmd.cellalign_args(source, [])
+                lines = notes.getvalue().splitlines()
+                self.assertEqual(tuple(line.split()[1] for line in lines), ids)
+                if "cell-tags:" in ids:
+                    self.assertIn("so LaTeX ignores these except percentage widths. HTML is unaffected.", lines[0])
+
 
 SIZED = ("| Name | Description | Qty |\n|:--|:--|--:|\n| apples | a long description that goes on and on and on | 3 |\n"
          "| pears | short | 12 |\n\n{widths=\"3cm * 15%\" row2.height=1.8cm col2.align=l,m valign=m}\n\nTable: Sized {#tbl:sized}\n")
@@ -691,6 +715,13 @@ class Sizes(unittest.TestCase):
                     self.assertIn("&j& Tagged", output)
                     self.assertIn("{col2.align=j row3.align=c}", output)
                     self.assertIn("hj", normalise(output).text)
+
+    def test_html_keeps_the_angle_tag_spelling_inside_an_attribute(self):
+        body = '| One | Two |\n|---|---|\n| <span title="<j>">Attribute</span> | <j> Aligned |\n'
+        done, output = self.build(body, "html")
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.assertIn('<span title="<j>">Attribute</span>', html.unescape(output))
+        self.assertEqual(output.count("text-align: justify"), 1)
 
     def test_justify_with_cell_align_off_leaves_the_source_literal(self):
         done, html = self.build(self.JUSTIFIED, "html", "cell-align: off, table-align: j")

@@ -1,6 +1,5 @@
 # Design: tables (PILOT, third version)
-True as of pdfmd 3.34.619 (2026-12-08, caption validation and coercion).
-True as of pdfmd 3.34.608 (2026-12-07, Unicode box source byte cap).
+True as of pdfmd 3.34.627 (2026-12-08, angle tags and tabularray notes).
 True as of pdfmd 3.34.606 (2026-12-07, D247 opt-in fitting of pinned cells).
 True as of pdfmd 3.34.605 (2026-12-07, D247 pin mode in the five table writers).
 True as of pdfmd 3.34.604 (2026-12-07, justified table cells).
@@ -205,7 +204,9 @@ their table styles and report one note per build when a requested style is skipp
 ### D247 justification and row height design
 
 **Justified cells (built in 3.34.604).** The horizontal tokens are `l r c j`.
-`justify` is the long name. The delimiter rules and precedence are the same.
+`justify` is the long name. An angle tag in a quoted HTML attribute stays literal.
+The `cell-tags` note describes the existing tabularray fallback for sizes and vertical
+alignment. `table-tabularray-unavailable` describes the fallback for justification.
 Separator colons still express left, centre or right. Use a cell tag such as
 `&j&`, an attribute-line entry such as `{col2.align=j}` or `{align=justify}`,
 or `table-align: justify` in `pdfmd-options` or `--setup`. Markdown writers

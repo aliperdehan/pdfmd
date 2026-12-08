@@ -762,17 +762,17 @@ def tabularray_available() -> bool:
 
 def cell_tag_counts(sources: Path | list[Path], metadata_files: list[Path], *,
                     reader: str | None = None, document: Path | None = None,
-                    prepared: bool = False) -> tuple[int, int, bool, bool, bool]:
-    """Count tagged cells and tabularray features, and detect pasted box carriers, pinning and shrink requests."""
+                    prepared: bool = False) -> tuple[int, int, bool, bool, bool, bool]:
+    """Count tagged cells and legacy tabularray features, and detect carriers, pin, shrink and justify."""
     files = sources if isinstance(sources, list) else [sources]
     if not files:
-        return 0, 0, False, False, False
+        return 0, 0, False, False, False, False
     try:
         from pdfmd_tables.ascii import repair_ascii_tables
         from pdfmd_tables.celltags import BOX_CARRIER, PREPARED_CARRIER, SHRINK_CARRIER, normalise
         from pdfmd_tables.prepass import table_colons, table_repair, table_source
     except ImportError:
-        return 0, 0, False, False, False
+        return 0, 0, False, False, False, False
     document = document or files[0]
     tags_on = cell_align_on(document, metadata_files)
     kinds = cell_tag_kinds(document, metadata_files) if tags_on else ()
@@ -780,7 +780,7 @@ def cell_tag_counts(sources: Path | list[Path], metadata_files: list[Path], *,
     colons = table_colons(document, metadata_files) if tags_on else None
     ascii_mode = table_ascii_mode(document, metadata_files)
     tagged = vertical = 0
-    carrier = pinned = shrink = False
+    carrier = pinned = shrink = justify = False
     for file in files:
         original = core.read_text_best_effort(file)
         carrier = carrier or BOX_CARRIER.search(original) is not None
@@ -802,9 +802,10 @@ def cell_tag_counts(sources: Path | list[Path], metadata_files: list[Path], *,
             result = normalise(text, kinds, reader=reader)
             tagged += result.cells
             vertical += result.tblr
+            justify = justify or result.justify
             pinned = pinned or result.pin
             shrink = shrink or result.shrink
-    return tagged, vertical, carrier, pinned, shrink
+    return tagged, vertical, carrier, pinned, shrink, justify
 
 
 TABLAY_NOTED: set[str] = set()
@@ -836,7 +837,7 @@ def cellalign_args(sources: Path | list[Path], metadata_files: list[Path], *, re
 
     files = sources if isinstance(sources, list) else [sources]
     document = document or (files[0] if files else None)
-    tagged, vertical, carrier, _, local_shrink = cell_tag_counts(files, metadata_files, reader=reader, document=document,
+    tagged, vertical, carrier, _, local_shrink, justify = cell_tag_counts(files, metadata_files, reader=reader, document=document,
                                                                prepared=prepared)
     tags_on = document is not None and cell_align_on(document, metadata_files)
     defaults = table_defaults(document, metadata_files) if tags_on else {}
@@ -874,14 +875,21 @@ def cellalign_args(sources: Path | list[Path], metadata_files: list[Path], *, re
     for key, option in (("h", "pdfmd-table-align"), ("v", "pdfmd-table-valign")):
         if key in defaults:
             arguments = ["-M", f"{option}={defaults[key]}"] + arguments
-    if (vertical or "v" in defaults or defaults.get("h") == "j") and not core.tabularray_available():
+    legacy_tblr = vertical or "v" in defaults
+    justify = justify or defaults.get("h") == "j"
+    if (legacy_tblr or justify) and not core.tabularray_available():
         arguments = ["-M", "pdfmd-tblr=off"] + arguments
         label = core.display_path(document)
         if label not in core.TABLAY_NOTED:
             core.TABLAY_NOTED.add(label)
-            emit("note", "table-tabularray-unavailable", f"NOTE  table-tabularray-unavailable: {label}: LaTeX's tabularray "
-                 "package was not found (kpsewhich). LaTeX uses its basic paragraph justification and skips vertical "
-                 "alignment, heights and absolute widths.")
+            if legacy_tblr:
+                emit("note", "cell-tags", f"NOTE  cell-tags: {label}: a table has a vertical alignment, a width or a height, "
+                     "which LaTeX draws with its `tabularray` package; it was not found (kpsewhich), so LaTeX ignores "
+                     "these except percentage widths. HTML is unaffected.")
+            if justify:
+                emit("note", "table-tabularray-unavailable",
+                     f"NOTE  table-tabularray-unavailable: {label}: LaTeX's tabularray package was not found "
+                     "(kpsewhich). LaTeX uses its basic paragraph justification.")
     return arguments
 
 
@@ -930,7 +938,7 @@ def tblr_header_args(sources: Path | list[Path], metadata_files: list[Path], *, 
     """`--include-in-header` with tabularray for a LaTeX build of a document with a vertical alignment in a cell, or [] (a filter's
     `header-includes` is dropped by every header file of pdfmd's, so the package goes in a file of its own)."""
     files = sources if isinstance(sources, list) else [sources]
-    _, vertical, _, pinned, shrink = cell_tag_counts(files, metadata_files, reader=reader)
+    _, vertical, _, pinned, shrink, justify = cell_tag_counts(files, metadata_files, reader=reader)
     if files and cell_align_on(files[0], metadata_files):
         defaults = table_defaults(files[0], metadata_files)
         pin_default = table_height_mode(files[0], metadata_files) == "pin"
@@ -944,7 +952,7 @@ def tblr_header_args(sources: Path | list[Path], metadata_files: list[Path], *, 
                 pinned = shrink = True
         if "v" in defaults or defaults.get("h") == "j":
             vertical += 1
-    if not vertical or not core.tabularray_available():
+    if not (vertical or justify) or not core.tabularray_available():
         return []
     text = ("% pdfmd: vertical alignment of table cells (cell tags, entry 3fa)\n\\usepackage{tabularray}\n\\UseTblrLibrary{booktabs}\n"
             "% a long table repeats its header on every page, as Pandoc's own tables do, without tabularray's continuation texts\n"

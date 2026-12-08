@@ -106,6 +106,7 @@ _ARROW_FIND = re.compile(r"<<|>>|\^\^|vv", re.IGNORECASE)
 _CODE = re.compile(r"(?<!`)(`+)(?!`).+?(?<!`)\1(?!`)", re.DOTALL)
 _MATH = re.compile(r"\$\$.+?\$\$|(?<![\\$])\$(?=[^\s$])(?:[^$\\\n]|\\.)+?(?<=[^\s\\])\$(?![\d$])|\\\(.+?\\\)", re.DOTALL)
 _ANGLE = re.compile(r"<([A-Za-z][A-Za-z\-_., ;]*)>")
+_HTML_OPEN = re.compile(r"""<[A-Za-z][A-Za-z0-9-]*[ \t]+(?:[^"'<>]|"[^"]*"|'[^']*')*>""")
 _HTML_NAMES = {"br", "tr", "tt"}
 _PAIRED = {"b": "</b>", "center": "</center>"}
 _APART_AFTER = ".,;:)]!?"
@@ -220,7 +221,10 @@ def find_tags(cell: str, kinds: tuple[str, ...] = DEFAULT_KINDS) -> tuple[list[t
         return True
 
     if "angle" in kinds:
+        html = [match.span() for match in _HTML_OPEN.finditer(cell)]
         for match in _ANGLE.finditer(cell):
+            if any(start < match.start() < end for start, end in html):
+                continue
             low = match.group(1).strip().casefold()
             if low in _HTML_NAMES:
                 continue
@@ -303,7 +307,8 @@ class Result:
     notes: list[Note] = field(default_factory=list)
     tables: int = 0                  # tables with at least one tag
     cells: int = 0                   # cells with a tag
-    tblr: int = 0                    # cells and tables needing tabularray
+    tblr: int = 0                    # cells and tables needing the legacy tabularray layout
+    justify: bool = False
     pin: bool = False
     shrink: bool = False
     pinned_shrink: bool = False
@@ -713,8 +718,14 @@ def normalise(text: str, kinds: tuple[str, ...] = DEFAULT_KINDS, *, reader: str 
             if table_changes:
                 result.tables += 1
                 result.cells += sum(piece.count(f"<{TAG}") + piece.count(f"<{_ATTR_CARRIER} ") for piece in table_changes.values())
-                result.tblr += sum(len(re.findall(rf"<{TAG} [^>]*\b(?:v[tmb]|hj)\b", piece)) + len(re.findall(r"<pt [^>]*>", piece))
-                                   for piece in table_changes.values())
+                for piece in table_changes.values():
+                    result.tblr += len(re.findall(rf"<{TAG} [^>]*\bv[tmb]\b", piece))
+                    result.justify = result.justify or bool(re.search(rf"<{TAG} [^>]*\bhj\b", piece))
+                    for carrier in re.findall(r"<pt ([^>]*)>", piece):
+                        words = carrier.split()
+                        justified = [word for word in words if re.fullmatch(r"(?:[cr][0-9]+)?h=j", word)]
+                        result.justify = result.justify or bool(justified)
+                        result.tblr += len(justified) != len(words)
                 result.pin = result.pin or any(PIN_CARRIER.search(piece) for piece in table_changes.values())
                 result.shrink = result.shrink or any(SHRINK_CARRIER.search(piece) for piece in table_changes.values())
                 if shrink_defaults and not result.pinned_shrink:

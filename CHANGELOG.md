@@ -1,5 +1,15 @@
 # Changelog — pdfmd.py
 
+## v3.34.627 — 2026-12-08
+
+Pre-edit state: commit `f0636643`. [tables] The angle-tag scan removed alignments
+from quoted HTML attributes, including a literal `<j>`. Preserve the
+attribute and continue recognising surrounding cell tags. Restore the
+`cell-tags` text for the existing tabularray fallback, giving its label
+a diagnostic ID. Use `table-tabularray-unavailable` for justification.
+The regression reproduced altered attributes and the replaced note. It now
+checks both spellings and mixed requests, and HTML on Pandoc 3.13 and 3.1.3.
+
 ## v3.34.626 — 2026-12-08
 
 Pre-edit state: commit `01069021`. [kits] A comment prefix on every line prevented

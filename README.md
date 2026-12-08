@@ -2548,7 +2548,8 @@ the same word). Use up and down for merging, because top and bottom are the vert
 - A cell that is nothing but `<<`, `>>`, `^^` or `vv` needs no brackets.
 - `{...}` and `«...»` are off by default (`K_{c}` and `\textbf{b}` look like tags); `table-tag-brackets: [angle, amp, brace]` turns them on.
 
-Code spans and math are never read, and a tag with a backslash before it (`\<c>`, `\&c&`) is plain text.
+Code spans and math keep their contents. Angle tags inside quoted HTML attributes
+and tags escaped with a backslash (`\<c>`, `\&c&`) stay literal.
 
 **Vertical alignment**
 
