@@ -4230,7 +4230,8 @@ An Office profile also reads the generated kit header, followed by discovered pr
 The kit takes precedence over conflicting modes, and compatible extra package options join its
 single declaration. `header-max-kib` caps what the kit settlement inspects per file.
 The smallest valid global value applies.
-The Office profile can still find the original declaration text in a comment after the settled preamble.
+The Office profile can find the original declaration text after the settled preamble,
+including the exact line breaks of a multi-line declaration.
 `office-kit-preamble-unsettled` explains a clash that prevents settlement or a cap that leaves
 a file's original text in the profile input, with a separate note for each cause.
 `office-kit-preamble-changed` reports an oversized file that changed or became

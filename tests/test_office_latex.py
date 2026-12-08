@@ -481,28 +481,31 @@ class Profile(unittest.TestCase):
                 "---\npdfmd-options: {kit: 'house:course', office: {labels: off}}\n---\n\nBody.\n",
                 encoding="utf-8")
             profile = root / "probe.lua"
-            profile.write_text(
+            probe = (
                 r"""return {pandoc = function(doc, helpers)
   local text = helpers.preamble()
   local options = text:match([=[\usepackage%[([^%]]*)%]{nulabreport}]=])
   doc.blocks:insert(pandoc.Para{pandoc.Str("FIRST: " .. tostring(options))})
-  if text:find([=[\usepackage[draft]{nulabreport}]=], 1, true) then
+  if text:find([=[ORIGINAL_DECLARATION]=], 1, true) then
     doc.blocks:insert(pandoc.Para{pandoc.Str("ORIGINAL FOUND")})
   end
   return doc
 end}
-""", encoding="utf-8")
+""")
             preamble = root / "preamble.tex"
-            preamble.write_text(r"\usepackage[draft]{nulabreport}" + "\n", encoding="utf-8")
-            done = subprocess.run(
-                [sys.executable, str(ROOT / "scripts/pdfmd"), "d.md", "-o", "d.docx", "--no-stamp",
-                 "--no-backup", "-V", f"pdfmd-office-profile={profile}"],
-                cwd=root, capture_output=True, encoding="utf-8", timeout=30)
-            self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
-            with zipfile.ZipFile(root / "d.docx") as archive:
-                xml = archive.read("word/document.xml").decode("utf-8")
-            self.assertIn("FIRST: x,draft", xml)
-            self.assertIn("ORIGINAL FOUND", xml)
+            for spelling in (r"\usepackage[draft]{nulabreport}", "\\usepackage[\n  draft,\n  x\n]{nulabreport}"):
+                with self.subTest(spelling=spelling):
+                    profile.write_text(probe.replace("ORIGINAL_DECLARATION", spelling), encoding="utf-8")
+                    preamble.write_text(spelling + "\n", encoding="utf-8")
+                    done = subprocess.run(
+                        [sys.executable, str(ROOT / "scripts/pdfmd"), "d.md", "-o", "d.docx", "--no-stamp",
+                         "--no-backup", "--rewrite", "-V", f"pdfmd-office-profile={profile}"],
+                        cwd=root, capture_output=True, encoding="utf-8", timeout=30)
+                    self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+                    with zipfile.ZipFile(root / "d.docx") as archive:
+                        xml = archive.read("word/document.xml").decode("utf-8")
+                    self.assertIn("FIRST: x,draft", xml)
+                    self.assertIn("ORIGINAL FOUND", xml)
 
     def test_preamble_causes_have_separate_notes(self):
         with tempfile.TemporaryDirectory() as directory:

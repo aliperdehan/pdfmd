@@ -841,7 +841,9 @@ with `ignore = {...}`, `commands = {name = function(args)...}` or `pandoc = func
 The profile's `helpers.preamble()` reads the selected kit's generated header first, followed by
 settled preamble text. The selected mode wins a conflict with a discovered declaration. Compatible
 extra options join the kit's single package declaration. A rewritten declaration also appears
-as a comment after the settled text so a profile can still find its original spelling. The
+as a comment after the settled text so a profile can still find its original spelling.
+The profile helper additionally includes a literal copy of a multi-line declaration.
+TeX receives the commented form. The
 settlement pass inspects each file
 within `header-max-kib`. An oversized file is copied in chunks to preserve its original profile
 text while it still resolves to the same regular file. A changed or unavailable file

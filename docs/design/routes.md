@@ -1,5 +1,5 @@
 # Design: output routes, engines and pictures (draft 1, public-safe body)
-True as of pdfmd 3.34.625 (2026-12-08, Office preamble copy identity).
+True as of pdfmd 3.34.626 (2026-12-08, literal multi-line Office declarations).
 True as of pdfmd 3.34.593 (2026-12-07, Eisvogel cap and engine chain note).
 True as of pdfmd 3.34.596 (2026-12-07, Office profile declaration compatibility).
 True as of pdfmd 3.34.590 (2026-12-07, output budget ID and absolute rst image probes).
@@ -104,7 +104,8 @@ An empty Lua error still means the load failed. A directly configured
 missing profile stops the build with ways to correct or bypass its selection.
 - The Office filter receives the generated kit header before discovered preamble text (D241).
   The Office route uses the LaTeX kit header builder to settle the discovered text.
-  A trailing comment retains a rewritten declaration's original spelling for literal matches.
+  A trailing comment retains a rewritten declaration's original spelling. The profile helper
+  also includes exact multi-line spellings for literal matches.
   Each settlement read follows `header-max-kib`, using the smallest valid global limit.
   Above the limit, the profile copies the original regular file in chunks. A changed or
   unavailable file emits `office-kit-preamble-changed`. A clash that stops settlement

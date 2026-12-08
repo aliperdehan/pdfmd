@@ -1,5 +1,14 @@
 # Changelog — pdfmd.py
 
+## v3.34.626 — 2026-12-08
+
+Pre-edit state: commit `01069021`. [kits] A comment prefix on every line prevented
+an Office profile from finding the original spelling of a merged multi-line
+package declaration. Append literal multi-line spellings for the profile
+helper while retaining the commented preamble for TeX. The merged line
+still comes first. The Word regression used to find only the single-line
+spelling. It now finds both on Pandoc 3.13 and 3.1.3.
+
 ## v3.34.625 — 2026-12-08
 
 Pre-edit state: commit `960c05c8`. An oversized Office preamble was reopened

@@ -340,10 +340,14 @@ def office_reference(md_path: Path, metadata_files: list[Path], variables: list[
             # and the house packages it loads (v3.28.9: before, it was passed only with a profile)
             kits = core.kit_preamble_kits(md_path, metadata_files,
                                           kits=core.active_kits(md_path, metadata_files, no_auto))
-            parts = _office_preamble(md_path, metadata_files, preambles, kits)
+            multiline_originals = []
+            parts = _office_preamble(md_path, metadata_files, preambles, kits, multiline_originals=multiline_originals)
             if parts:
                 preamble_copy = Path(scratch) / "preamble.txt"
                 _write_office_preamble(preamble_copy, parts)
+                if multiline_originals:
+                    originals_copy = preamble_copy.with_name(preamble_copy.name + ".originals")
+                    originals_copy.write_text("\n".join(multiline_originals), encoding="utf-8")
                 arguments.filter_arguments += ["-V", f"pdfmd-office-preamble={preamble_copy}"]
             # pdfmd_chem runs in this Python (the one with pdfmd's packages), not whatever python3 is first on PATH
             arguments.filter_arguments += ["-V", f"pdfmd-office-python={sys.executable}"]
@@ -363,7 +367,7 @@ class _DeferredPreamble:
     info: os.stat_result
 
 
-def _office_preamble(document, metadata, preambles, kits):
+def _office_preamble(document, metadata, preambles, kits, *, multiline_originals=None):
     from pdfmd_config.limits import _first_report, _read_capped_file
 
     origin = []
@@ -419,6 +423,8 @@ def _office_preamble(document, metadata, preambles, kits):
         originals = dict.fromkeys(event.original for event in events if event.original is not None)
         parts.extend("\n".join(f"% pdfmd: original {line}" for line in original.split("\n"))
                      for original in originals if original not in generated)
+        if multiline_originals is not None:
+            multiline_originals.extend(original for original in originals if "\n" in original)
         yielded = [f"`{event.line}` in {event.source}" for event in events if event.id == "KIT-YIELD"]
         if yielded and _first_report(document, "office-kit-preamble", "mode"):
             emit("note", "office-kit-preamble-mode-conflict",

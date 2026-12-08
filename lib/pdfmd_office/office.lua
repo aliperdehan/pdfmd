@@ -619,6 +619,12 @@ local helpers = {
     if not file then return "" end
     local text = file:read("a")
     file:close()
+    -- The exact multi-line spellings are for profiles. TeX receives the commented copy.
+    local originals = io.open(settings.preamble .. ".originals", "r")
+    if originals then
+      text = text .. "\n" .. originals:read("a")
+      originals:close()
+    end
     return text
   end,
   meta = function() return current_meta end,
