@@ -13,6 +13,7 @@ import subprocess
 import sys
 import tempfile
 from contextlib import contextmanager
+from contextvars import ContextVar
 from pathlib import Path
 from typing import Iterator
 
@@ -728,15 +729,30 @@ def note_native_shrink(text: str, document: Path, metadata_files: list[Path]) ->
              "the native renderer cannot apply pinned row heights or shrink their contents.", file=sys.stderr)
 
 
+_PREPARED_SHRINK = ContextVar("prepared_table_shrink", default=None)
+
+
+@contextmanager
+def prepared_shrink_scope():
+    """Track whether source preparation introduced a request to check for shrink."""
+    token = _PREPARED_SHRINK.set(False)
+    try:
+        yield
+    finally:
+        _PREPARED_SHRINK.reset(token)
+
+
 def cell_tags_text(text: str, md_path: Path, metadata_files: list[Path], label: str, *, reader: str | None = None) -> str:
     """``text`` with the cell tags of its pipe tables written as canonical tags (a WARN for each thing that could not be done)."""
     if "|" not in text or not cell_align_on(md_path, list(metadata_files)):
         return text
     try:
-        from pdfmd_tables.celltags import normalise
+        from pdfmd_tables.celltags import SHRINK_CARRIER, normalise
     except ImportError:
         return text
     result = normalise(text, cell_tag_kinds(md_path, list(metadata_files)), reader=reader)
+    if _PREPARED_SHRINK.get() is False and (result.shrink or SHRINK_CARRIER.search(result.text)):
+        _PREPARED_SHRINK.set(True)
     for note in result.notes:
         emit("warning", "cell-tags", f"WARN  cell-tags: {label}, line {note.line}: {note.message}")
     return result.text
@@ -785,6 +801,8 @@ def cell_tag_counts(sources: Path | list[Path], metadata_files: list[Path], *,
         original = core.read_text_best_effort(file)
         carrier = carrier or BOX_CARRIER.search(original) is not None
         text = core.EMBED_BLOCK_RE.sub("", original)
+        if _PREPARED_SHRINK.get() is False and SHRINK_CARRIER.search(text):
+            _PREPARED_SHRINK.set(True)
         has_tags = tags_on and "|" in text and re.search(r"[<>&{«]|\^\^|vv", text, re.I)
         if prepared and has_tags and PREPARED_CARRIER.search(text):
             # The rewrite already handled these tags. The Lua table walk
@@ -843,7 +861,7 @@ def cellalign_args(sources: Path | list[Path], metadata_files: list[Path], *, re
     defaults = table_defaults(document, metadata_files) if tags_on else {}
     pinned_default = tags_on and table_height_mode(document, metadata_files, report=True) == "pin"
     shrink, floor = table_shrink_options(document, metadata_files, report=True) if tags_on else (False, None)
-    if tags_on and prepared_sources:
+    if tags_on and prepared_sources and (shrink or local_shrink or _PREPARED_SHRINK.get() is not False):
         prepared_shrink, prepared_pin = _prepared_shrink(prepared_sources, shrink, pinned_default)
         if prepared_shrink:
             local_shrink = True
@@ -945,7 +963,7 @@ def tblr_header_args(sources: Path | list[Path], metadata_files: list[Path], *, 
         shrink_default, _ = table_shrink_options(files[0], metadata_files)
         pinned = pinned or pin_default
         shrink = shrink or shrink_default
-        if prepared_sources:
+        if prepared_sources and (shrink or _PREPARED_SHRINK.get() is not False):
             _, prepared_pin = _prepared_shrink(prepared_sources, shrink_default, pin_default)
             if prepared_pin:
                 vertical += 1

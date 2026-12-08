@@ -1,5 +1,5 @@
 # Design: tables (PILOT, third version)
-True as of pdfmd 3.34.628 (2026-12-08, structural validation for capped boxes).
+True as of pdfmd 3.34.632 (2026-12-08, skip prepared-source reads when shrink is off).
 True as of pdfmd 3.34.606 (2026-12-07, D247 opt-in fitting of pinned cells).
 True as of pdfmd 3.34.605 (2026-12-07, D247 pin mode in the five table writers).
 True as of pdfmd 3.34.604 (2026-12-07, justified table cells).
@@ -294,8 +294,9 @@ Width allocation still sees the original content. Both keys have setup rows.
 on a writer without height fitting. `table-height-shrink-invalid` reports
 an invalid document switch or floor and falls back to the default. Local
 invalid values use the existing `cell-tags` diagnostics. Prepared inputs
-are checked for shrink carriers introduced by note expansion. With no
-shrink request, the previous pin code and output stay the same.
+are checked when source preparation finds shrink carriers, including those
+introduced by note expansion, or when the document enables shrink. Builds
+without a request skip the extra reads.
 
 ### What tags promise
 

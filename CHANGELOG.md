@@ -1,5 +1,15 @@
 # Changelog — pdfmd.py
 
+## v3.34.632 — 2026-12-08
+
+Pre-edit state: commit `9caf8e86`. [tables] Writer preparation reread prepared
+sources even when the document and its tables made no shrink request.
+Track shrink carriers during preparation, including those in embedded notes.
+Only check prepared files for an active request or a caller without that
+preparation information. The ordinary LaTeX regression counted two extra
+scans before the change and now counts none. The focused part and embed
+builds pass on Pandoc 3.13 and 3.1.3.
+
 ## v3.34.631 — 2026-12-08
 
 Pre-edit state: commit `6689a429`. The Studio guide described the Origin check as

@@ -839,6 +839,20 @@ class Sizes(unittest.TestCase):
         self.assertNotIn("&shrink&", typst)
         self.assertIn("[Auto]", typst)
 
+    def test_ordinary_build_does_not_reopen_prepared_sources_for_shrink(self):
+        from pdfmd_tables import settings
+
+        source = self.root / "d.md"
+        source.write_text("# A title\n\n| A | B |\n|---|---|\n| One | Two |\n", encoding="utf-8")
+        command = ["pdfmd", str(source), "--to", "latex", "-o", str(self.root / "out.tex"),
+                   "--no-stamp", "--no-backup", "--no-auto", "crossref"]
+        self.addCleanup(os.chdir, Path.cwd())
+        with mock.patch.object(sys, "argv", command), \
+                mock.patch.object(settings, "_prepared_shrink", wraps=settings._prepared_shrink) as reopened:
+            pdfmd.main()
+        reopened.assert_not_called()
+        self.assertIn("One", (self.root / "out.tex").read_text(encoding="utf-8"))
+
     def test_shrink_in_an_obsidian_note_embed(self):
         (self.root / "inside.md").write_text(
             "| A | B |\n|---|---|\n| One<br>Two | X |\n\n{height=19pt height-mode=pin}\n",
@@ -855,6 +869,14 @@ class Sizes(unittest.TestCase):
                 else:
                     self.assertIn("overflow: hidden", output)
                     self.assertEqual((done.stdout + done.stderr).count("table-height-shrink-unavailable"), 1)
+
+    def test_local_shrink_in_an_embed_with_document_shrink_off(self):
+        (self.root / "inside.md").write_text(
+            "| A | B |\n|---|---|\n| &shrink& One<br>Two | X |\n\n{height=19pt height-mode=pin}\n",
+            encoding="utf-8")
+        done, typst = self.build("![[inside]]\n", "typst", "flavour: obsidian, table-height-shrink: off")
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.assertIn("let shrink = ((none, none), (50, none),)", typst)
 
     def test_unsupported_shrink_writers_keep_pin_output_and_note_once(self):
         import json
