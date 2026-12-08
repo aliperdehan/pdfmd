@@ -1,4 +1,5 @@
 # Design: trust and security (draft 1, public-safe body)
+True as of pdfmd 3.34.618 (2026-12-08, discovered ms template links).
 True as of pdfmd 3.34.617 (2026-12-08, global metadata Lua reader path note).
 True as of pdfmd 3.34.616 (2026-12-08, D255 Pandoc defaults boundary).
 True as of pdfmd 3.34.616 (2026-12-08, LaTeX cache child fallback).
@@ -347,7 +348,9 @@ One helper applies `project-template-symlink: allow|refuse` to project
 templates for all writers, including Office reference documents and Pandoc's
 template partials. The user config defaults to `allow`. A refused link
 in automatic discovery yields to the next candidate. A refused explicit
-selection stops with the setting named. The containment check follows directory
+selection stops with the setting named. With the default `allow`, automatic
+selection of an `ms` template through an outside project link reports
+`ms-template-link-outside` and still uses the template. The containment check follows directory
 aliases and compares directory identity before deciding whether a template
 was reached through the project. Resolution errors refuse the path.
 An unreadable partial does not end the scan of sibling partials. Preflight

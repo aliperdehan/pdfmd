@@ -345,7 +345,9 @@ def _topic(parser: argparse.ArgumentParser, topic: str) -> str:
                      "Refuse also covers excerpts and --check, and stops conversions whose Pandoc defaults name an outside bibliography. "
                      "Allowed outside BibTeX files with @preamble warn about raw TeX.\n")
             text += ("\noptions.project-template-symlink (user config): allow (default) or refuse template links "
-                     "leaving the project, including Pandoc template partials and Office reference documents. See --doc templates.\n")
+                     "leaving the project, including Pandoc template partials and Office reference documents. "
+                     "An automatically selected ms template through an outside link reports "
+                     "ms-template-link-outside when allowed. See --doc templates.\n")
             text += ("\nOn macOS, if a downloaded Calibre disk image stays attached, pdfmd prints the manual detach command.\n")
         if topic == "debug":
             text += READ_CAPS_HELP + "\n" + FAILED_BUILD_HELP + "\n" + JSON_BUILD_HELP + _check_codes()

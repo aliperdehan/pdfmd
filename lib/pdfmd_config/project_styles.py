@@ -14,7 +14,7 @@ from tempfile import TemporaryDirectory
 from pdfmd_base import UsageError, core
 from pdfmd_base import result_event
 from pdfmd_log import emit
-from .limits import user_option
+from .limits import _first_report, user_option
 from .installed_styles import pinned_style
 from .pandoc_defaults import custom_template, defaults_value, local_template_path, template_candidate_file, template_source
 
@@ -243,6 +243,19 @@ def inside_project(path: Path, project: Path) -> bool:
     return False
 
 
+def outside_template_target(document: Path, candidate: Path) -> Path | None:
+    """Find a target outside the project reached through a spelling inside it."""
+    project = document.parent.resolve(strict=True)
+    target = candidate.resolve(strict=True)
+    if inside_project(target, project):
+        return None
+    # Path.absolute keeps parent steps, so each spelling that entered the
+    # project still takes part in the check after the final target resolves.
+    if any(inside_project(parent.resolve(strict=True), project) for parent in candidate.absolute().parents):
+        return target
+    return None
+
+
 def template_path_allowed(document: Path, candidate: Path, *, explicit=False) -> bool:
     """A single link policy for named and discovered templates of any writer."""
     key = "project-template-symlink"
@@ -251,15 +264,8 @@ def template_path_allowed(document: Path, candidate: Path, *, explicit=False) ->
         return True
     if policy != "refuse":
         raise UsageError(f"options.{key} in the user config must be allow or refuse")
-    # Path.absolute keeps parent steps, so each spelling that entered the
-    # project still takes part in the check after the final target resolves.
     try:
-        project = document.parent.resolve(strict=True)
-        target = candidate.resolve(strict=True)
-        if inside_project(target, project):
-            return True
-        if not any(inside_project(parent.resolve(strict=True), project)
-                   for parent in candidate.absolute().parents):
+        if outside_template_target(document, candidate) is None:
             return True
     except (OSError, RuntimeError, ValueError):
         return _refuse_template(candidate, explicit, "template path could not be resolved and was refused")
@@ -284,6 +290,17 @@ def template_args(document: Path, metadata_files: list[Path], writer: str, outpu
         if not template_path_allowed(document, path, explicit=selected):
             return False
         if not refuse:
+            if not selected and extensions == ("ms",):
+                try:
+                    target = outside_template_target(document, path)
+                except (OSError, RuntimeError, ValueError):
+                    target = None  # Keep the existing selection if the advisory check cannot resolve it.
+                if target is not None and _first_report(document, "ms-template-link-outside", str(path)):
+                    emit("note", "ms-template-link-outside",
+                         f"NOTE  ms-template-link-outside: {core.display_path(path)} selects "
+                         f"{core.display_path(target)} outside the project. To skip outside template links, set "
+                         "project-template-symlink: refuse under options in the user config.",
+                         file=sys.stderr, source=path)
             return True
         from pdfmd_lua.typst import check_partials
 

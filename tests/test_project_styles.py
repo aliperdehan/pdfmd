@@ -257,6 +257,30 @@ class ProjectStyles(unittest.TestCase):
                     config.write_text("options: {project-template-symlink: allow}\n", encoding="utf-8")
                     self.assertIn("Shared marker", self.build(writer)[0])
 
+    def test_automatic_ms_template_link_notes_the_outside_target(self):
+        self.write("project/sample.md", "Sample body.\n")
+        external = self.write("shared/source.ms", ".TL\nShared roff template\n$body$\n")
+        project = self.root / "project"
+        link = project / "sample.ms"
+        try:
+            link.symlink_to(external)
+        except OSError as error:
+            self.skipTest(f"cannot create a symlink: {error}")
+        self.env["PDFMD_CONFIG"] = "off"
+        with mock.patch.object(self, "root", project):
+            output, log = self.build("ms")
+            self.assertIn("Shared roff template", output)
+            notes = [line for line in log.splitlines() if line.startswith("NOTE  ms-template-link-outside:")]
+            self.assertEqual(len(notes), 1, log)
+            self.assertIn("sample.ms", notes[0])
+            self.assertIn("source.ms", notes[0])
+            self.assertIn("project-template-symlink: refuse", notes[0])
+
+            for flags in (("--template=sample.ms",), ("--mute", "ms-template-link-outside")):
+                output, log = self.build("ms", *flags)
+                self.assertIn("Shared roff template", output)
+                self.assertNotIn("NOTE  ms-template-link-outside:", log)
+
     def test_explicit_template_symlinks_from_metadata_cli_and_defaults_are_refused(self):
         project = self.root / "project"
         document = self.write("project/sample.md", "Sample body.\n")

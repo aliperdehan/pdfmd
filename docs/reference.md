@@ -3350,7 +3350,9 @@ During preflight, shared partials are read once per walk.
 Project directory aliases, including differently cased spellings on a
 case-insensitive disk, follow the same policy. An unresolvable link is refused.
 Automatic discovery reports the refusal and continues. An explicit selection
-through metadata, `--template` or Pandoc defaults stops the build.
+through metadata, `--template` or Pandoc defaults stops the build. Under `allow`,
+an automatically selected `ms` template reached through an outside link emits
+`ms-template-link-outside` and still renders.
 See `pdfmd --doc templates` for sharing a template with a kit or `--install`.
 
 Use `--template eisvogel` or `pdfmd-options: {template: eisvogel}` for the bundled

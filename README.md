@@ -3739,7 +3739,8 @@ Pandoc's lookup; paths written inside front matter, metadata or defaults files k
 
 Set `options.project-template-symlink: refuse` in the user config to refuse
 template links leaving the project. The default is `allow`. The same setting
-applies to every writer, template partials and Office reference documents.
+applies to every writer, template partials and Office reference documents. An automatically
+selected `ms` template reached through an outside link reports `ms-template-link-outside`.
 Use `pdfmd --doc templates` for sharing or installing a template.
 
 ### Settings inside the document

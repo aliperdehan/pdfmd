@@ -1,5 +1,14 @@
 # Changelog — pdfmd.py
 
+## v3.34.618 — 2026-12-08
+
+Pre-edit state: commit `3121a3cc`. An automatically discovered ms template could
+follow a project link outside the document folder without a note. Preserve the
+rendered template and report `ms-template-link-outside` with the link, target and
+opt-in link policy. The regression rendered the template without the note before
+the change. Pandoc 3.13 and 3.1.3 now verify automatic and explicit selection
+and muting in ms output. The groff and pdfroff PDF engines were not run.
+
 ## v3.34.617 — 2026-12-08
 
 Pre-edit state: commit `80fd4915`. A bare Lua reader selected from the user's
