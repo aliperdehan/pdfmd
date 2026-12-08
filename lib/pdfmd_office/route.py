@@ -4,12 +4,12 @@ The kit header uses `core.active_kits`, `core.kit_preamble_kits` and `core.kit_h
 
 from __future__ import annotations
 
+import codecs
 import contextlib
 import io
 import json
 import os
 import re
-import shutil
 import sys
 import tempfile
 import zipfile
@@ -365,6 +365,7 @@ class _DeferredPreamble:
     path: Path
     resolved: Path
     info: os.stat_result
+    maximum: int
 
 
 def _office_preamble(document, metadata, preambles, kits, *, multiline_originals=None):
@@ -388,7 +389,7 @@ def _office_preamble(document, metadata, preambles, kits, *, multiline_originals
         sources.append((path, label, False))
         if data is None:
             over_limit.append(label)
-            parts.append(_DeferredPreamble(path, resolved, file_info[0]))
+            parts.append(_DeferredPreamble(path, resolved, file_info[0], maximum))
             settlement.append(None)
             continue
         admitted = True
@@ -446,30 +447,63 @@ def _office_preamble(document, metadata, preambles, kits, *, multiline_originals
     return parts
 
 
-def _write_office_preamble(target: Path, parts: list[str | _DeferredPreamble]) -> None:
-    """Stream the same regular file that was excluded from settlement."""
+def _preamble_state(info: os.stat_result) -> tuple[int, int, int]:
+    return info.st_size, info.st_mtime_ns, info.st_ctime_ns
+
+
+def _deferred_preamble_chunks(part: _DeferredPreamble) -> Iterator[str]:
     from pdfmd_config.limits import _open_regular_file
 
+    if part.path.resolve(strict=True) != part.resolved:
+        raise OSError("the resolved path changed")
+    with _open_regular_file(part.resolved) as (stream, info):
+        if not os.path.samestat(part.info, info):
+            raise OSError("the file was replaced")
+        expected = _preamble_state(part.info)
+        if _preamble_state(info) != expected:
+            raise OSError("the file changed after inspection")
+        decoder = io.IncrementalNewlineDecoder(codecs.getincrementaldecoder("utf-8")("replace"), translate=True)
+        # Oversized profiles still get their full text. Use their inspected length
+        # as the total bound and the settlement cap as the per-read bound.
+        remaining = info.st_size + 1
+        while remaining:
+            data = stream.read(min(remaining, part.maximum + 1))
+            if not data:
+                break
+            remaining -= len(data)
+            if remaining == 0:
+                raise OSError("the file grew during the copy")
+            yield decoder.decode(data)
+        if remaining != 1 or _preamble_state(os.fstat(stream.fileno())) != expected:
+            raise OSError("the file changed during the copy")
+        yield decoder.decode(b"", final=True)
+
+
+def _write_office_preamble(target: Path, parts: list[str | _DeferredPreamble]) -> None:
+    """Copy the checked preamble text to the private Office profile input."""
     with target.open("w", encoding="utf-8") as output:
         separator = ""
         for part in parts:
             if isinstance(part, _DeferredPreamble):
-                with contextlib.ExitStack() as stack:
-                    try:
-                        if part.path.resolve(strict=True) != part.resolved:
-                            raise OSError("the resolved path changed")
-                        stream, info = stack.enter_context(_open_regular_file(part.resolved))
-                        if not os.path.samestat(part.info, info):
-                            raise OSError("the file was replaced")
-                    except (OSError, RuntimeError) as error:
-                        emit("note", "office-kit-preamble-changed",
-                             f"NOTE  office-kit-preamble-changed: cannot copy {core.display_path(part.path)} "
-                             f"after inspection ({error}). Rebuild with a stable, readable preamble file.",
-                             file=sys.stderr, source=part.path)
-                        continue
-                    source = stack.enter_context(io.TextIOWrapper(stream, encoding="utf-8", errors="replace"))
-                    output.write(separator)
-                    shutil.copyfileobj(source, output)
+                start = output.tell()
+                output.write(separator)
+                with contextlib.closing(_deferred_preamble_chunks(part)) as chunks:
+                    while True:
+                        try:
+                            chunk = next(chunks)
+                        except StopIteration:
+                            break
+                        except (OSError, RuntimeError) as error:
+                            output.seek(start)
+                            output.truncate()
+                            emit("note", "office-kit-preamble-changed",
+                                 f"NOTE  office-kit-preamble-changed: cannot copy {core.display_path(part.path)} "
+                                 f"after inspection ({error}). Rebuild with a stable, readable preamble file.",
+                                 file=sys.stderr, source=part.path)
+                            break
+                        output.write(chunk)
+                if output.tell() == start:
+                    continue
             else:
                 output.write(separator + part)
             separator = "\n"

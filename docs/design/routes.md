@@ -1,4 +1,5 @@
 # Design: output routes, engines and pictures (draft 1, public-safe body)
+True as of pdfmd 3.34.636 (2026-12-08, Office preamble copy validation).
 True as of pdfmd 3.34.632 (2026-12-08, Office preamble inspection and copying).
 True as of pdfmd 3.34.593 (2026-12-07, Eisvogel cap and engine chain note).
 True as of pdfmd 3.34.596 (2026-12-07, Office profile declaration compatibility).
@@ -109,8 +110,9 @@ missing profile stops the build with ways to correct or bypass its selection.
   Each settlement read follows `header-max-kib`, using the smallest valid global limit.
   This ceiling governs inspection. Discovered files used without a kit go straight to the
   profile input.
-  Above the limit, the profile copies the original regular file in chunks. A changed or
-  unavailable file emits `office-kit-preamble-changed`. A clash that stops settlement
+  Above the limit, the profile copies the original regular file in chunks bounded by
+  the inspected size plus one byte in total. The copy checks identity and timestamps
+  on the opened file and discards changed text with `office-kit-preamble-changed`. A clash that stops settlement
   leaves all discovered text in place. Each cause emits its own `office-kit-preamble-unsettled` note. The Office copy
   reports a superseded mode as `office-kit-preamble-mode-conflict` and invalid UTF-8
   encountered during settlement as `office-kit-preamble-invalid-utf8`.

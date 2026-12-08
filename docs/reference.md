@@ -845,9 +845,9 @@ as a comment after the settled text so a profile can still find its original spe
 The profile helper additionally includes a literal copy of a multi-line declaration.
 TeX receives the commented form. The
 settlement pass inspects each file
-within `header-max-kib`. An oversized file is copied in chunks to preserve its original profile
-text while it still resolves to the same regular file. A changed or unavailable file
-emits `office-kit-preamble-changed`. The kit header uses the files the pass could inspect. When a clash prevents settlement,
+within `header-max-kib`. An oversized file is copied in chunks up to the inspected
+size plus one byte to detect growth. The copy checks identity, size and timestamps
+using the opened file. A changed or unavailable file emits `office-kit-preamble-changed`. The kit header uses the files the pass could inspect. When a clash prevents settlement,
 the profile still receives the original discovered text. Each cause emits its own
 `office-kit-preamble-unsettled` note. `office-kit-preamble-mode-conflict` identifies discovered
 declarations that yielded to the kit and explains how to select the other mode. Invalid UTF-8
@@ -2450,7 +2450,7 @@ or the user config.
   when settling discovered preambles for an Office profile. The smallest valid global value
   wins, and the existing document-limit permissions apply to project requests to raise it.
   Office profile text is a separate output. Oversized regular preambles bypass settlement
-  and are copied in chunks while they still resolve to the inspected file. Without a kit,
+  and are copied in chunks after checking the opened file against the inspection. Without a kit,
   discovered preambles go straight to the profile input.
 - `shrink-timeout` counts seconds, up to 2,147,483.647 seconds.
   Zero and negative values request an unlimited shrink run.

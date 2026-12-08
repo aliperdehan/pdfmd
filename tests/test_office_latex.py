@@ -440,6 +440,42 @@ class PreambleRead(unittest.TestCase):
             self.assertEqual(target.read_text(encoding="utf-8"), "% KIT")
             self.assertIn("the file was replaced", errors.getvalue())
 
+    def test_oversized_profile_preamble_rejects_same_inode_edits_during_copy(self):
+        from contextlib import contextmanager
+
+        from pdfmd import load_package
+        from pdfmd_config import limits
+
+        route = load_package("pdfmd_office.route")
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            source = root / "preamble.tex"
+            target = root / "office.txt"
+            original = b"%" + b"x" * 2048
+            open_regular_file = limits._open_regular_file
+
+            for replacement in (b"y" * len(original), original + b"grown"):
+                with self.subTest(growth=len(replacement) > len(original)):
+                    source.write_bytes(original)
+                    with mock.patch("pdfmd_tex.inputs.header_max_kib",
+                                    side_effect=lambda *args, selected_source: selected_source.append(None) or 1), \
+                            mock.patch("pdfmd.kit_header_settle", return_value=("% KIT", [""], [])):
+                        parts = route._office_preamble(root / "d.md", [], [source], [object()])
+
+                    @contextmanager
+                    def edited_after_fstat(path):
+                        with open_regular_file(path) as (stream, info):
+                            source.write_bytes(replacement)
+                            os.utime(source, ns=(info.st_atime_ns, info.st_mtime_ns - 2_000_000_000))
+                            self.assertTrue(os.path.samestat(info, source.stat()))
+                            yield stream, info
+
+                    with mock.patch.object(limits, "_open_regular_file", edited_after_fstat), \
+                            redirect_stderr(io.StringIO()) as errors:
+                        route._write_office_preamble(target, [*parts, "% NEXT"])
+                    self.assertEqual(target.read_text(encoding="utf-8"), "% KIT\n% NEXT")
+                    self.assertIn("office-kit-preamble-changed", errors.getvalue())
+
     def test_invalid_utf8_keeps_profile_text_and_names_the_remedy(self):
         from pdfmd import load_package
 

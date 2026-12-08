@@ -1,5 +1,15 @@
 # Changelog — pdfmd.py
 
+## v3.34.636 — 2026-12-08
+
+Pre-edit state: commit `7947e37c`. The Office profile could copy an oversized preamble
+that grew or changed on the same inode after validation. Read the copy once through the
+checked handle, bounded in total by the inspected length plus one byte and in chunks by
+the settlement limit plus one. Check size and timestamps again and discard changed text
+with the existing note. Stable oversized files still reach the profile in full. Two same-
+inode regressions reproduced the changed text before the fix. Four focused reader tests
+pass, and the Word profile cases pass with Pandoc 3.13 and 3.1.3.
+
 ## v3.34.635 — 2026-12-08
 
 Pre-edit state: commit `82654780`. [kits] Refused staging left selected kit-only

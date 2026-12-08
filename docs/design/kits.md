@@ -1,4 +1,5 @@
 # Design: kits, templates and themes (draft 1, public-safe body)
+True as of pdfmd 3.34.636 (2026-12-08, Office preamble copy validation).
 True as of pdfmd 3.34.635 (2026-12-08, unstaged kit dependencies).
 True as of pdfmd 3.34.632 (2026-12-08, Office preamble inspection and copying).
 True as of pdfmd 3.34.624 (2026-12-08, bounded style reads and literal TeX lookup names).
@@ -37,7 +38,8 @@ History: notes entries 3du (design and build log C1-C4), 3et (kits repository, T
   files. The kit wins mode conflicts, and compatible package options merge into its declaration.
   The Office copy preserves the original text of a rewritten declaration in a trailing comment.
   The smallest valid global `header-max-kib` bounds each settlement read. Office then
-  streams oversized regular files to the profile copy after confirming their identity.
+  streams oversized regular files to the profile copy, checking identity, size and
+  timestamps on the handle it reads. A changed copy is discarded.
   A preamble used without a kit goes straight to the profile input.
   If settlement fails, the Office route keeps the discovered text alone. Size and clash each
   emit `office-kit-preamble-unsettled`. A discovered mode that yields emits
