@@ -273,7 +273,7 @@ def _merge_default(key: str, earlier, later):
 
 
 def _parse_defaults(text):
-    """Reuse a parse only after the caller has read and admitted the exact text."""
+    """Reuse a parse only after the caller has read and admitted the YAML text."""
     from copy import deepcopy
     from .limits import _DEFAULTS_PARSE
 
@@ -283,12 +283,15 @@ def _parse_defaults(text):
     cache = _DEFAULTS_PARSE.get()
     if cache is None:
         return yaml.safe_load(text)
-    key = (yaml, text)
+    # Bounded reads keep physical line endings. Text mode and YAML both
+    # treat CRLF and CR as LF, so these spellings can share a parse.
+    normalised = text.replace("\r\n", "\n").replace("\r", "\n")
+    key = (yaml, normalised)
     if key not in cache:
         data = yaml.safe_load(text)
         # Retain just the largest text seen so far. A small parent defaults file
         # does not evict its large child on every traversal.
-        if cache and len(text) < len(next(iter(cache))[1]):
+        if cache and len(normalised) < len(next(iter(cache))[1]):
             return data
         cache.clear()
         cache[key] = data

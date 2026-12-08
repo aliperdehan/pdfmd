@@ -40,13 +40,14 @@ class Tokens(unittest.TestCase):
             parent.write_text("defaults: child.yaml\n", encoding="utf-8")
             child = root / "child.yaml"
             original = "resource-path: [images]\nmetadata: {title: First, authors: [A]}\n"
-            child.write_text(original, encoding="utf-8")
+            on_disk = original.replace("\n", "\r\n").encode("utf-8")
+            child.write_bytes(on_disk)
             options = ["--defaults=parent.yaml"]
             child_reads = []
             load = pdfmd.yaml.safe_load
 
             def record(text):
-                if text == original:
+                if text in (original, on_disk.decode("utf-8")):
                     child_reads.append(text)
                 return load(text)
 
@@ -55,11 +56,11 @@ class Tokens(unittest.TestCase):
                 value = defaults_value("metadata", options, root)
                 value["authors"].append("Only here")
                 self.assertEqual(defaults_value("metadata", options, root), {"title": "First", "authors": ["A"]})
-                with mock.patch.object(pdfmd, "READ_CAP_CLI", {"rst-defaults-max-bytes": len(original) - 1}), \
+                with mock.patch.object(pdfmd, "READ_CAP_CLI", {"rst-defaults-max-bytes": len(original)}), \
                         redirect_stderr(StringIO()) as notes:
                     self.assertIsNone(resource_paths(options, root, other, [])[0])
                     self.assertIn("exceeds rst-defaults-max-bytes", notes.getvalue())
-                child.write_text(original.replace("First", "Other"), encoding="utf-8")
+                child.write_bytes(on_disk.replace(b"First", b"Other"))
                 self.assertEqual(defaults_value("metadata", options, root)["title"], "Other")
             self.assertEqual(len(child_reads), 1)
 

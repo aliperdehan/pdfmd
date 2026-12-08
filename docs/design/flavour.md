@@ -1,4 +1,5 @@
 # Design: flavours and extra syntax (draft 1, public-safe body)
+True as of pdfmd 3.34.642 (2026-12-08, defaults reuse across line endings).
 True as of pdfmd 3.34.617 (2026-12-08, global metadata Lua reader path note).
 True as of pdfmd 3.34.611 (2026-12-07, named flavour and Obsidian diagnostics).
 True as of pdfmd 3.34.629 (2026-12-08, unchecked embed selectors).
@@ -225,7 +226,8 @@ Decisions pending (question / options / recommendation / what it blocks):
    in effect before their containing file applies its own `data-dir`.
    The defaults pre-check follows the [optional read limits](security.md), with
    defaults of 64 files and 8 MiB per file.
-   Its admitted defaults can reuse a parse after a fresh read confirms the same text.
+   Its admitted defaults can reuse a parse after a fresh read confirms the same YAML
+   text, treating CRLF and CR as LF. Read limits still count the bytes on disk.
    The refusal names `--resource-path=DIR`. A skipped defaults file cannot
    shadow an absolute target within the verified roots.
    The first existing candidate in the writer's resource order determines containment.

@@ -1,5 +1,14 @@
 # Changelog — pdfmd.py
 
+## v3.34.642 — 2026-12-08
+
+Pre-edit state: commit `44ec71f5`. The bounded and text-mode defaults readers gave
+the parse cache different keys for the same CRLF file. Treat CRLF and CR as LF
+in the key, matching YAML line-ending rules. File admission and original byte
+counts still apply on every read. An explicit CRLF fixture went from three child
+parses to one and still checks the byte cap, isolated values and a same-size edit.
+The failure and fix were reproduced on macOS. Windows was unavailable.
+
 ## v3.34.641a — 2026-12-08
 
 Pre-edit state: commit `41b3c3e5`. Three tests assumed one spelling of a path.

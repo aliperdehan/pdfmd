@@ -1,4 +1,5 @@
 # Design: trust and security (draft 1, public-safe body)
+True as of pdfmd 3.34.642 (2026-12-08, defaults reuse across line endings).
 True as of pdfmd 3.34.640 (2026-12-08, exact Typst root options).
 True as of pdfmd 3.34.639 (2026-12-08, Office defaults preflight timeouts).
 True as of pdfmd 3.34.634 (2026-12-08, LaTeX export cache containment).
@@ -262,6 +263,7 @@ and emits notes for refusals. The other optional readers with file-count caps
 default to 1 MiB per file. The pre-check reads only local defaults. Repeated defaults inspection
 can reuse the YAML parse of the largest text seen in the command. Each caller still checks its
 own paths and read caps, reads the file again, and gets an independent copy of the parsed values.
+The parse cache treats CRLF and CR as LF. Byte caps count the original file bytes.
 When a skipped defaults file could shadow a relative image, the directive stays
 literal. An absolute target still gets checked against the verified resource roots. Obsidian's corresponding caps are in the
 [flavour design](flavour.md). D228 and D236 keep the smallest valid global cap,
