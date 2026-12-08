@@ -294,7 +294,7 @@ def _topic(parser: argparse.ArgumentParser, topic: str) -> str:
         parser.description += (". column-estimate: count (default) | measure (LaTeX/Typst PDF, confined cache). "
                                "--verbose reports measured/cached widths. table-chars: 95 (LaTeX fallback). "
                                "table-row-spacing: 1.4. table-style: off (default) | spaced (LaTeX) | zebra | rules (LaTeX, Typst, HTML). "
-                               "Equal dashes use default widths (Typst, HTML, EPUB, Word, ODT). "
+                               "Equal dashes use default sizing in Typst, HTML, EPUB, Word and ODT. "
                                "table-colons: ignore | count, column-widths: keep, column-word-ceil: on | off, "
                                "column-ceil-margin: 25% (pdfmd-options or --setup). "
                                "Justify with &j&, align=j or table-align: justify. "
@@ -302,7 +302,7 @@ def _topic(parser: argparse.ArgumentParser, topic: str) -> str:
                                "table-height-shrink: off (default) | on (&shrink&, &no-shrink&). "
                                "table-height-shrink-min: 50 (percent), LaTeX/Typst. "
                                "Missing measurements use counts. "
-                               "--check reports table-unparsed. Caption settings are checked even when off.")
+                               "--check reports table-unparsed. Caption checks run even when off.")
     try:
         text = parser.format_help()
         if topic == "raw":

@@ -1,5 +1,11 @@
 # Changelog — pdfmd.py
 
+## v3.34.621 — 2026-12-08
+
+Pre-edit state: commit `201e39ed`. Restore the table help's wording about
+default sizing on equal dashes. The caption validation sentence still fits
+within the topic's 78 lines. The full help module passes all 41 tests.
+
 ## v3.34.620a — 2026-12-08
 
 Pre-edit state: commit `ad63ad32`. Exercise the Typst properties fallback through
