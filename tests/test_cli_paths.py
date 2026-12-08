@@ -173,6 +173,9 @@ class Tokens(unittest.TestCase):
             is_file = os.path.isfile
             for target in (outside, inside, root / "missing.yaml", project / "missing.yaml"):
                 with self.subTest(target=target.relative_to(root)):
+                    if (os.name == "nt" and sys.version_info < (3, 10) and not target.exists()
+                            and target.parent == root):
+                        self.skipTest("Python 3.9 on Windows does not resolve a dangling symlink")
                     try:
                         literal.symlink_to(target)
                     except (OSError, NotImplementedError) as error:

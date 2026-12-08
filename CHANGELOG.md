@@ -1,5 +1,12 @@
 # Changelog — pdfmd.py
 
+## v3.34.643a — 2026-12-08
+
+Pre-edit state: commit `e3c6382a`. The suffix-boundary test of `tests/test_cli_paths.py` points
+a symlink at a missing file outside the project. Python 3.9 on Windows does not resolve a
+dangling symlink, so there the target looked inside the project and the test failed on that
+one CI leg. Skip that subtest on that combination only. No shipped code changes.
+
 ## v3.34.643 — 2026-12-08
 
 Pre-edit state: commit `930dfabf`. Windows Lua could fail to open cache paths with
