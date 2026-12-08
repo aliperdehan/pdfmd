@@ -2834,9 +2834,11 @@ or downloaded graphics that LaTeX exports reference. Choose a path without chara
 `#`. Keep the directory available while reusing an export. Leaving the setting
 unset uses the usual cache. The dedicated directory sits outside the cache
 managed by `--cache-info` and `--clear-cache`. Its `tex/`, `bibliography/` and
-`images/` directories must resolve within it. pdfmd treats all headers under
+`images/` directories must resolve within it. The same containment check
+applies to the selected child when falling back to the usual cache.
+pdfmd treats all headers under
 the configured directory as its own when deciding how to add LaTeX markup. If a required child
-path is a file or otherwise cannot serve as a folder, pdfmd emits
+path is a file or an unwritable directory, pdfmd emits
 `tex-cache-child-fallback` and uses the usual cache for that asset.
 
 `pdfmd --cache-info` (v3.33.74, lib/pdfmd_cache/manage.py) shows each part's size and the stale part (a

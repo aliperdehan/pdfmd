@@ -1,5 +1,15 @@
 # Changelog — pdfmd.py
 
+## v3.34.634 — 2026-12-08
+
+Pre-edit state: commit `af095ee8`. The reusable LaTeX cache accepted outside links in a
+fallback child and skipped configured children it could not resolve. Apply the same
+containment refusal to the selected fallback and name any unresolvable child. Use the
+usual cache when the configured child is an unwritable directory. Before the fix, the
+regressions accepted three outside links, passed a failed resolution and selected the
+unwritable directory. Existing valid exports and blocked-file fallback are covered with
+Pandoc 3.13 and 3.1.3.
+
 ## v3.34.633b — 2026-12-08
 
 Pre-edit state: commit `5e98b66d`. The security design file described the default Typst

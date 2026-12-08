@@ -340,7 +340,7 @@ def _topic(parser: argparse.ArgumentParser, topic: str) -> str:
         if topic == "cache":
             text += ("\noptions.tex-safe-cache-dir (user config): absolute writable folder for reusable LaTeX "
                      "assets. Avoid characters such as % and #. Cache children must resolve inside it. "
-                     "An unusable child falls back to the usual cache for its assets with a note. "
+                     "A file or unwritable directory falls back to the usual cache for its assets with a note. The fallback child must resolve within that cache. "
                      "All headers under it count as pdfmd's own. Unset uses the usual cache.\n")
         if topic == "setup":
             text += ("\noptions.outside-project-bibliography (user config): allow (default) or refuse. "

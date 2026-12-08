@@ -2318,7 +2318,8 @@ that uses the cache; with the cache off it is a warning. HTML output has no cach
 When the usual cache path contains TeX-special characters, set
 `options.tex-safe-cache-dir` in the user config to an absolute writable directory
 for generated headers, bibliography copies and converted or downloaded graphics used by LaTeX exports.
-If a required child path cannot serve as a folder, pdfmd names it and uses the usual cache for that asset.
+If a required child is a file or an unwritable directory, pdfmd names it and uses the usual cache for that asset.
+The configured children and any selected fallback child must resolve within their respective cache roots.
 
 `pdfmd --cache-info` shows the cache folder and the size of each part: the documents' own caches (`<hash>-<name>/`), the
 build records (`builds/`), the folders every document shares (`tex/`, `office/`, `images/`, ...) and the loose files, and how

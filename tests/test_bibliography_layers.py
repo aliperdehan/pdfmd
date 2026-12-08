@@ -462,6 +462,60 @@ class Layers(Tree):
                 finally:
                     link.unlink()
 
+    @unittest.skipIf(os.name == "nt", "symbolic links can require Windows developer mode")
+    def test_tex_safe_cache_fallback_children_cannot_link_outside(self):
+        import pdfmd
+        from pdfmd_base import UsageError
+
+        safe = self.root / "safe"
+        usual = self.root / "usual"
+        outside = self.root / "outside"
+        for folder in (safe, usual, outside):
+            folder.mkdir()
+        with mock.patch.object(pdfmd, "cache_root", return_value=usual), \
+                mock.patch("pdfmd_config.limits.user_option", return_value=str(safe)):
+            for name in ("tex", "bibliography", "images"):
+                with self.subTest(child=name):
+                    (safe / name).touch()
+                    (usual / name).symlink_to(outside, target_is_directory=True)
+                    with self.assertRaisesRegex(UsageError, f"{name} folder resolves outside"):
+                        pdfmd.tex_export_cache(name)
+
+    def test_tex_safe_cache_refuses_an_unresolvable_child(self):
+        import pdfmd
+        from pdfmd_base import UsageError
+
+        safe = self.root / "safe"
+        safe.mkdir()
+        resolve = Path.resolve
+
+        def fail_child(path, *args, **kwargs):
+            if path == safe / "images":
+                raise PermissionError("test cannot resolve images")
+            return resolve(path, *args, **kwargs)
+
+        with mock.patch("pdfmd_config.limits.user_option", return_value=str(safe)), \
+                mock.patch.object(Path, "resolve", fail_child):
+            with self.assertRaisesRegex(UsageError, "images folder"):
+                pdfmd.tex_export_cache("tex")
+
+    def test_tex_safe_cache_unwritable_directory_falls_back(self):
+        import pdfmd
+
+        safe = self.root / "safe"
+        (safe / "bibliography").mkdir(parents=True)
+        usual = self.root / "usual"
+        access = os.access
+
+        def deny_child(path, mode):
+            return path != safe / "bibliography" and access(path, mode)
+
+        with mock.patch.object(pdfmd, "cache_root", return_value=usual), \
+                mock.patch("pdfmd_config.limits.user_option", return_value=str(safe)), \
+                mock.patch("pdfmd_cache.os.access", side_effect=deny_child):
+            self.assertEqual(pdfmd.tex_export_cache("bibliography"), usual / "bibliography")
+            self.assertEqual(pdfmd.tex_export_cache("tex"), safe / "tex")
+
     def test_failed_native_cache_copy_names_the_recovery_setting(self):
         import contextlib
         import io
