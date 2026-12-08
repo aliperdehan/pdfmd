@@ -75,15 +75,16 @@ class Tokens(unittest.TestCase):
             for name in ("first", "second"):
                 directory = root / name
                 directory.mkdir()
-                (directory / "options.yaml").write_text(text, encoding="utf-8")
+                (directory / "options.yaml").write_bytes(text.encode("utf-8"))
             options = [f"--defaults={root / name / 'options.yaml'}" for name in ("first", "second")]
             with scope(), mock.patch.object(pdfmd.yaml, "safe_load", wraps=pdfmd.yaml.safe_load) as parse:
                 folders = resource_paths(options, root, document, [])
                 for option, name in zip(options, ("first", "second")):
-                    self.assertEqual(defaults_value("resource-path", [option], root),
-                                     [str(root / name / "images")])
-                self.assertEqual(defaults_value("resource-path", options, root),
-                                 [str(root / "second" / "images"), str(root / "first" / "images")])
+                    selected = defaults_value("resource-path", [option], root)
+                    self.assertEqual([Path(path) for path in selected], [root / name / "images"])
+                selected = defaults_value("resource-path", options, root)
+                self.assertEqual([Path(path) for path in selected],
+                                 [root / "second" / "images", root / "first" / "images"])
             self.assertEqual([Path(path) for path in folders],
                              [root / "second" / "images", root / "first" / "images", Path(".")])
             self.assertEqual(sum(call.args == (text,) for call in parse.call_args_list), 1)

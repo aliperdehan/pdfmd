@@ -474,8 +474,11 @@ class GlobalMetadataAndTheReader(unittest.TestCase):
                 notes = [row["text"] for row in json.loads(done.stdout)["notes"]
                          if row["id"] == "global-lua-reader-relative"]
                 self.assertEqual(len(notes), 1)
-                self.assertIn(str(self.directory / "Custom reader.lua"), notes[0])
-                self.assertIn(str(self.config.parent / "Custom reader.lua"), notes[0])
+                selected = notes[0].partition("the relative Lua reader selects ")[2].partition(". To select")[0]
+                alternative = notes[0].partition("the reader beside the settings file (")[2].partition("), use")[0]
+                # A Windows temporary directory can reach the same file by its short and long names.
+                self.assertTrue(Path(selected).samefile(self.directory / "Custom reader.lua"), notes[0])
+                self.assertTrue(Path(alternative).samefile(self.config.parent / "Custom reader.lua"), notes[0])
                 self.assertIn("--from", notes[0])
                 self.assertIn("Custom reader.lua+smart", notes[0])
 

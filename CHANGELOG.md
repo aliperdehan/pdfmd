@@ -1,5 +1,14 @@
 # Changelog — pdfmd.py
 
+## v3.34.641a — 2026-12-08
+
+Pre-edit state: commit `41b3c3e5`. Three tests assumed one spelling of a path.
+Compare defaults resource folders as paths, use a native relative path in the
+note-budget assertion and check the identity of both files named by the Lua reader
+note. A macOS directory-alias probe reproduced all three reader subtest failures.
+The probe and the three focused tests pass with Pandoc 3.13, and the focused tests
+also pass with 3.1.3. Windows was unavailable. Shipped code is unchanged.
+
 ## v3.34.641 — 2026-12-08
 
 Pre-edit state: commit `98788861`. [tables] The tables help exceeded its 78-line cap

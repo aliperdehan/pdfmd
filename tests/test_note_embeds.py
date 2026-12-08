@@ -195,7 +195,7 @@ class NoteEmbeds(unittest.TestCase):
         self.assertIn('href="vault/Linked.html"', html)
         self.assertNotIn("Linked.html#", html)
         self.assertEqual([note["id"] for note in notes], ["note-embed-total-limit"])
-        self.assertIn("set by vault/Linked.md", notes[0]["message"])
+        self.assertIn(f"set by {Path('vault/Linked.md')}", notes[0]["message"])
 
     def test_vault_boundary_and_absolute_refusal(self):
         outside = self.write("private.md", "OutsideSecret\n")
