@@ -14,6 +14,7 @@ import tempfile
 import unittest
 import zipfile
 from pathlib import Path
+from unittest import mock
 from xml.etree import ElementTree
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # tests/, for isolation_support
@@ -34,6 +35,26 @@ from pdfmd_office import (OfficeSpec, docx, length_to_twips, office_font, parse_
 PANDOC = shutil.which("pandoc")
 SOFFICE = shutil.which("soffice") or ("/Applications/LibreOffice.app/Contents/MacOS/soffice"
                                       if Path("/Applications/LibreOffice.app/Contents/MacOS/soffice").exists() else None)
+
+
+class ReferenceDefaultsProbe(unittest.TestCase):
+    def test_timed_out_defaults_lookup_reports_the_office_reference_error(self):
+        from pdfmd_base import RESULT_LISTENER, UsageError
+        from pdfmd_office.route import office_reference_document
+
+        with tempfile.TemporaryDirectory() as folder:
+            document = Path(folder) / "doc.md"
+            events = []
+            token = RESULT_LISTENER.set(lambda event, *args: events.append((event, *args)))
+            self.addCleanup(RESULT_LISTENER.reset, token)
+            with mock.patch("pdfmd_config.pandoc_defaults.defaults_value",
+                            side_effect=subprocess.TimeoutExpired("pandoc", 1)):
+                with self.assertRaisesRegex(UsageError, "--defaults"):
+                    with office_reference_document(document, [], [], "docx", document.with_suffix(".docx"),
+                                                   ["--defaults=style.yaml"], None, print):
+                        self.fail("the reference document was not checked")
+            self.assertEqual([fields[:2] for event, *fields in events if event == "diagnostic"],
+                             [["error", "office-defaults-timeout"]])
 
 
 class Units(unittest.TestCase):

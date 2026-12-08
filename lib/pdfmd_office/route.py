@@ -15,6 +15,7 @@ import tempfile
 import zipfile
 from contextlib import contextmanager
 from pathlib import Path
+from subprocess import TimeoutExpired
 from typing import Iterator
 
 from pdfmd_base import UsageError, core
@@ -465,6 +466,11 @@ def office_reference_document(md_path: Path, metadata_files: list[Path], variabl
         return
     try:
         default = defaults_value("reference-doc", pandoc_options, cwd)
+    except TimeoutExpired:
+        message = ("The Pandoc defaults lookup timed out while checking the Office reference document. "
+                   "Retry with a local defaults file named by --defaults.")
+        emit("error", "office-defaults-timeout", f"ERROR  {message}", file=sys.stderr, source=md_path)
+        raise UsageError(message) from None
     except (OSError, ValueError):
         default = None  # Pandoc reports invalid defaults.
     if isinstance(default, str) and default:

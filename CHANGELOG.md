@@ -1,5 +1,13 @@
 # Changelog — pdfmd.py
 
+## v3.34.622 — 2026-12-08
+
+Pre-edit state: commit `2d209bca`. A timed-out Pandoc defaults lookup escaped the
+Office reference-document check as a traceback. Report `office-defaults-timeout`
+with a local-defaults remedy while keeping the failed result. The regression
+injects the timeout and checks the usage error and diagnostic event without
+starting an external program. Existing successful reference selection is unchanged.
+
 ## v3.34.621 — 2026-12-08
 
 Pre-edit state: commit `201e39ed`. Restore the table help's wording about

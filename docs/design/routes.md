@@ -1,4 +1,5 @@
 # Design: output routes, engines and pictures (draft 1, public-safe body)
+True as of pdfmd 3.34.622 (2026-12-08, Office defaults lookup timeout).
 True as of pdfmd 3.34.618 (2026-12-08, discovered ms template links).
 True as of pdfmd 3.34.614 (2026-12-07, smallest global preamble inspection ceiling).
 True as of pdfmd 3.34.593 (2026-12-07, Eisvogel cap and engine chain note).
@@ -94,6 +95,9 @@ oversized output as `output-large`.
 - Paper: `papersize`/`--paper` words (`a4,landscape`, `letter`) are translated per engine (LaTeX class options only a4 a5 b5 letter legal executive, others via `geometry`; Typst `flipped: true`; WeasyPrint `@page size`); Calibre, Typst and WeasyPrint used to ignore or mishandle it (fixed 3.30.42). `--no-auto papersize` switches the logic off.
 
 ## 3. Office, Calibre, e-books, slides
+
+A defaults lookup timeout while checking an Office reference document stops
+with `office-defaults-timeout` and asks for a local defaults file.
 
 The Office filter validates profile fields inside the protected load and reports
 the result through its build report. An unusable file leaves the built-in profile
