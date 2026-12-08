@@ -81,7 +81,7 @@ Literal IDs in diagnostic calls and the Lua warning bridge.
 | `obsidian-vault-settings-outside` | [lib/pdfmd_obsidian/vault.py](../../lib/pdfmd_obsidian/vault.py) |
 | `odt-soffice-missing` | [lib/pdfmd_bridge/odt.py](../../lib/pdfmd_bridge/odt.py) |
 | `office-collect-missing` | [lib/pdfmd_office/build.py](../../lib/pdfmd_office/build.py) |
-| `office-defaults-timeout` | [lib/pdfmd_office/route.py](../../lib/pdfmd_office/route.py) |
+| `office-defaults-timeout` | [lib/pdfmd_config/pandoc_defaults.py](../../lib/pdfmd_config/pandoc_defaults.py), [lib/pdfmd_office/route.py](../../lib/pdfmd_office/route.py) |
 | `office-kit-preamble-changed` | [lib/pdfmd_office/route.py](../../lib/pdfmd_office/route.py) |
 | `office-kit-preamble-invalid-utf8` | [lib/pdfmd_office/route.py](../../lib/pdfmd_office/route.py) |
 | `office-kit-preamble-mode-conflict` | [lib/pdfmd_office/route.py](../../lib/pdfmd_office/route.py) |

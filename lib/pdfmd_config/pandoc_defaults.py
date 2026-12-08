@@ -15,6 +15,7 @@ from pdfmd_base import pandoc_run
 
 
 _BOUNDED = ContextVar("bounded_pandoc_defaults", default=None)
+_OFFICE_PREFLIGHT = ContextVar("office_defaults_preflight", default=None)
 
 
 class _DefaultsOutside(ValueError):
@@ -33,6 +34,33 @@ def bounded(root: Path, kib: int | None):
         yield
     finally:
         _BOUNDED.reset(token)
+
+
+@contextmanager
+def office_defaults_preflights(document: Path, *, reference_check: bool = False):
+    """Attribute optional defaults probes to the active Office conversion."""
+    token = _OFFICE_PREFLIGHT.set((document, reference_check))
+    try:
+        yield
+    finally:
+        _OFFICE_PREFLIGHT.reset(token)
+
+
+def _note_office_timeout(*, suffix_probe=False):
+    scope = _OFFICE_PREFLIGHT.get()
+    if scope is None:
+        return
+    document, reference_check = scope
+    if reference_check and not suffix_probe:
+        return  # The Office reference check reports its propagated timeout as an error.
+    from .limits import _first_report
+    from pdfmd_log import emit
+
+    if _first_report(document, "office-defaults-timeout", ""):
+        emit("note", "office-defaults-timeout",
+             "NOTE  The Pandoc defaults lookup timed out during Office preflight. "
+             "If this recurs, retry with a local defaults file named by --defaults.",
+             file=sys.stderr, source=document)
 
 
 def _local_defaults(name: str, directory: Path, root: Path, kib: int, layer: str,
@@ -133,7 +161,7 @@ def template_candidate_file(path: Path, check_path=None) -> bool:
 
 
 @cache
-def _pandoc_appends_defaults_suffix(program: str | None) -> bool:
+def _pandoc_appends_defaults_suffix(program: str | None) -> bool | None:
     """The supported Pandocs differ when an extensionless defaults file exists."""
     if program is None:
         return False
@@ -144,7 +172,9 @@ def _pandoc_appends_defaults_suffix(program: str | None) -> bool:
             path = Path(folder) / "settings"
             path.write_text("output-file: literal\n", encoding="utf-8")
             path.with_suffix(".yaml").write_text("output-file: suffixed\n", encoding="utf-8")
-            result = core.run_probe([program, "--defaults", str(path), "--dump-args"], cwd=folder)
+            result = core.run_probe([program, "--defaults", str(path), "--dump-args"], cwd=folder, raise_timeout=True)
+    except subprocess.TimeoutExpired:
+        return None
     except OSError:
         return False
     return result is not None and result.returncode == 0 and result.stdout.partition("\n")[0] == "suffixed"
@@ -155,8 +185,12 @@ def template_names(name: str, suffix: str, kind: str = "templates") -> tuple[Pat
     if path.suffix:
         return (path,)
     suffixed = Path(name + suffix)
-    if kind == "defaults" and _pandoc_appends_defaults_suffix(core.which("pandoc")):
-        return (suffixed,)
+    if kind == "defaults":
+        appended = _pandoc_appends_defaults_suffix(core.which("pandoc"))
+        if appended is None:
+            _note_office_timeout(suffix_probe=True)
+        elif appended:
+            return (suffixed,)
     return path, suffixed
 
 
@@ -215,9 +249,14 @@ def template_source(name: str, directory: Path, command: list[str], suffix: str 
         raise FileNotFoundError(name)
     for item in template_names(name, suffix, kind):
         data_args = [word for path in option_values(command, "--data-dir") for word in ("--data-dir", path)]
-        done = pandoc_run(["pandoc", *data_args,
+        try:
+            done = pandoc_run(["pandoc", *data_args,
                                "--print-default-data-file", kind + "/" + item.as_posix()],
                               capture_output=True, cwd=directory, timeout=core.PROBE_TIMEOUT)
+        except subprocess.TimeoutExpired:
+            if kind == "defaults":
+                _note_office_timeout()
+            raise
         if done.returncode == 0:
             return done.stdout.decode("utf-8", errors="replace"), directory / item
     raise FileNotFoundError(name)

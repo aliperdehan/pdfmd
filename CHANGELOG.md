@@ -1,5 +1,14 @@
 # Changelog — pdfmd.py
 
+## v3.34.639 — 2026-12-08
+
+Pre-edit state: commit `e12a07f4`. Office defaults lookups could time out during the
+suffix probe or an earlier preflight without a diagnostic. Report an office-defaults-
+timeout note and keep the existing optional fallback. A timeout that stops reference
+selection still reports the existing error. Two injected timeouts previously gave no note.
+Three focused tests now verify both notes, the continuing conversion and the existing
+usage error, without running Pandoc.
+
 ## v3.34.638 — 2026-12-08
 
 Pre-edit state: commit `7057ce86`. A rendered reference index stayed fresh when a sibling

@@ -582,9 +582,9 @@ def pandoc_version() -> tuple[int, ...]:
 PROBE_TIMEOUT = 10
 
 
-def run_probe(command: list, **options) -> "subprocess.CompletedProcess | None":
+def run_probe(command: list, *, raise_timeout: bool = False, **options) -> "subprocess.CompletedProcess | None":
     """``subprocess.run`` of a probe: output captured as text, PROBE_TIMEOUT s. None when the program cannot be started or does
-    not answer in time. The text is read as UTF-8 (what kpsewhich, Pandoc and fc-list write), a byte that is not UTF-8
+    not answer in time (unless raise_timeout is set). The text is read as UTF-8 (what kpsewhich, Pandoc and fc-list write), a byte that is not UTF-8
     replaced: left to `text=True` alone, Windows would decode with the console's code page (issue 13)."""
     options.setdefault("capture_output", True)
     options.setdefault("text", True)
@@ -596,6 +596,8 @@ def run_probe(command: list, **options) -> "subprocess.CompletedProcess | None":
         if core.VERBOSE_OUTPUT:
             asked = " ".join(Path(str(command[0])).name if index == 0 else str(word) for index, word in enumerate(command[:3]))
             emit("normal", "PROBE", f"AUTO PROBE  {asked}: no answer in {core.PROBE_TIMEOUT} s; counted as not available")
+        if raise_timeout:
+            raise
         return None
     except OSError:
         return None

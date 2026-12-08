@@ -57,6 +57,59 @@ class ReferenceDefaultsProbe(unittest.TestCase):
                              [["error", "office-defaults-timeout"]])
 
 
+    def test_timed_out_suffix_probe_reports_a_note_and_keeps_local_defaults(self):
+        from pdfmd_base import RESULT_LISTENER
+        from pdfmd_config import pandoc_defaults
+        from pdfmd_office import route
+
+        pandoc_defaults._pandoc_appends_defaults_suffix.cache_clear()
+        self.addCleanup(pandoc_defaults._pandoc_appends_defaults_suffix.cache_clear)
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            document = root / "doc.md"
+            (root / "style.yaml").write_text("reference-doc: reference.docx\n", encoding="utf-8")
+            (root / "reference.docx").touch()
+            events = []
+            token = RESULT_LISTENER.set(lambda event, *args: events.append((event, *args)))
+            self.addCleanup(RESULT_LISTENER.reset, token)
+            with mock.patch.object(pdfmd, "which", return_value=sys.executable), \
+                    mock.patch("pdfmd_engines.tools.pandoc_run",
+                               side_effect=subprocess.TimeoutExpired("pandoc", 1)) as probe, \
+                    mock.patch.object(route, "office_module", return_value=None), \
+                    mock.patch.object(route, "office_options", return_value={}), \
+                    mock.patch("pdfmd_config.project_styles.template_path_allowed") as checked:
+                with route.office_reference_document(document, [], [], "docx", root / "out.docx",
+                                                     ["--defaults=style"], ["officeref"], print) as args:
+                    self.assertEqual(args, [])
+                self.assertIn("--dump-args", probe.call_args.args[0])
+                checked.assert_called_once_with(document, root / "reference.docx", explicit=True)
+            self.assertEqual([fields[:2] for event, *fields in events if event == "diagnostic"],
+                             [["note", "office-defaults-timeout"]])
+
+    def test_timed_out_template_preflight_reports_a_note_and_preserves_conversion(self):
+        from contextlib import nullcontext
+
+        from pdfmd_base import RESULT_LISTENER
+        from pdfmd_build import _convert_one
+
+        with tempfile.TemporaryDirectory() as folder:
+            document = Path(folder) / "doc.md"
+            done = object()
+            events = []
+            token = RESULT_LISTENER.set(lambda event, *args: events.append((event, *args)))
+            self.addCleanup(RESULT_LISTENER.reset, token)
+            with mock.patch("pdfmd_config.pandoc_defaults.pandoc_run",
+                            side_effect=subprocess.TimeoutExpired("pandoc", 1)) as probe, \
+                    mock.patch.object(pdfmd, "embedded_resources", return_value=nullcontext()), \
+                    mock.patch.object(pdfmd, "deferred", return_value=mock.Mock(return_value=done)):
+                result = _convert_one(document, None, False, None, [], [], None,
+                                      ["--defaults=missing.yaml"], target_format="docx")
+            self.assertIs(result, done)
+            self.assertIn("--print-default-data-file", probe.call_args.args[0])
+            self.assertEqual([fields[:2] for event, *fields in events if event == "diagnostic"],
+                             [["note", "office-defaults-timeout"]])
+
+
 class Units(unittest.TestCase):
     def test_lengths(self):
         self.assertEqual(length_to_twips("1in"), 1440)

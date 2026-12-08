@@ -1,4 +1,5 @@
 # Design: output routes, engines and pictures (draft 1, public-safe body)
+True as of pdfmd 3.34.639 (2026-12-08, Office defaults preflight timeouts).
 True as of pdfmd 3.34.636 (2026-12-08, Office preamble copy validation).
 True as of pdfmd 3.34.632 (2026-12-08, Office preamble inspection and copying).
 True as of pdfmd 3.34.593 (2026-12-07, Eisvogel cap and engine chain note).
@@ -95,8 +96,10 @@ oversized output as `output-large`.
 
 ## 3. Office, Calibre, e-books, slides
 
-A defaults lookup timeout while checking an Office reference document stops
-with `office-defaults-timeout` and asks for a local defaults file.
+A Pandoc defaults lookup timeout in Office preflight emits
+`office-defaults-timeout` and recommends a local defaults file. A suffix probe
+or other optional check keeps its fallback. A timeout that prevents the reference
+document check still stops the build.
 
 The Office filter validates profile fields inside the protected load and reports
 the result through its build report. An unusable file leaves the built-in profile

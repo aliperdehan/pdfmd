@@ -516,7 +516,7 @@ def office_reference_document(md_path: Path, metadata_files: list[Path], variabl
     if target not in OFFICE_REFERENCE_EXTENSIONS:
         yield []
         return
-    from pdfmd_config.pandoc_defaults import defaults_value, option_values
+    from pdfmd_config.pandoc_defaults import defaults_value, office_defaults_preflights, option_values
     from pdfmd_config.project_styles import template_path_allowed
 
     explicit = option_values(pandoc_options, "--reference-doc")
@@ -526,7 +526,8 @@ def office_reference_document(md_path: Path, metadata_files: list[Path], variabl
         yield []
         return
     try:
-        default = defaults_value("reference-doc", pandoc_options, cwd)
+        with office_defaults_preflights(md_path, reference_check=True):
+            default = defaults_value("reference-doc", pandoc_options, cwd)
     except TimeoutExpired:
         message = ("The Pandoc defaults lookup timed out while checking the Office reference document. "
                    "Retry with a local defaults file named by --defaults.")

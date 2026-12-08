@@ -333,7 +333,7 @@ def _topic(parser: argparse.ArgumentParser, topic: str) -> str:
                      "Settlement notes name the remedy for a clash, size cap, mode conflict or invalid UTF-8. "
                      "Changed oversized preambles are left out of the profile copy with a note. "
                      "--no-auto preamble skips those files and keeps the kit's header.\n"
-                     "If defaults lookup times out while checking the reference document, retry with a local defaults file.\n")
+                     "If defaults lookup times out during Office preflight, retry with a local defaults file.\n")
         if topic == "output":
             text += ("\nA bare Lua reader in global metadata uses the build working folder. "
                      "If a different file exists beside the metadata, global-lua-reader-relative gives "

@@ -3364,8 +3364,9 @@ default. Set it to `refuse` to reject a template reached through a project
 link whose target is outside the document directory, for every writer.
 The rule includes Office reference documents and Pandoc template partials.
 During preflight, shared partials are read once per walk. If the defaults
-lookup times out while checking an Office reference, `office-defaults-timeout`
-asks the caller to retry with a local defaults file.
+lookup times out during Office preflight, `office-defaults-timeout` recommends a
+local defaults file. Optional preflights keep their fallback. A timeout that
+prevents checking the reference document stops the build.
 Project directory aliases, including differently cased spellings on a
 case-insensitive disk, follow the same policy. An unresolvable link is refused.
 Automatic discovery reports the refusal and continues. An explicit selection

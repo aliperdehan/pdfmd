@@ -152,6 +152,10 @@ def _run(core, *, records,
         from pdfmd_crop.targets import multi_target_command
         raise SystemExit(multi_target_command(args, formats=formats, cropped=cropped))
     target_format, export = build_target(chosen, cropped=cropped)
+    if target_format in ("docx", "odt", "pptx"):
+        from pdfmd_config.pandoc_defaults import office_defaults_preflights
+
+        records.enter_context(office_defaults_preflights(files[0]))
     output = route.output_path(core, args, target_format, export)
     report_build = route.resolve_build(core, files[0], metadata_files)
     result_event("route", f"report-{report_build}")
