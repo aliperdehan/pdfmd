@@ -370,6 +370,45 @@ def resolve_from_format(md_path: Path, cli_from: str | None,
     return reader, note
 
 
+def _note_global_reader_path(document, metadata_files, script, extensions, path, *, override):
+    """Report the alternative for a bare reader selected from global metadata."""
+    if "/" in script or "\\" in script or Path(script).drive:
+        return
+    config = core.load_package("pdfmd_config")
+    from pdfmd_config.limits import _first_report
+
+    for _, source, options, global_layer in config.option_layers(document, list(metadata_files)):
+        if override:
+            options = options.get("flavour-overrides", {})
+            if not isinstance(options, dict):
+                return  # A scalar ends the layered mapping.
+            names = ("reader",)
+        else:
+            names = ("flavour", "flavor", "reader")
+        if any(name in options for name in names):
+            break
+    else:
+        return
+    if not global_layer or source not in metadata_files or not core.is_global_metadata(source):
+        return
+    alternative = source.absolute().parent / script
+    try:
+        if not alternative.is_file() or (path.is_file() and path.samefile(alternative)):
+            return
+    except OSError:
+        return  # The alternative is advisory.
+    if _first_report(document, "global-lua-reader-relative", str(source)):
+        import os
+        import shlex
+
+        quote = subprocess.list2cmdline if os.name == "nt" else shlex.join
+        command = quote(["--from", str(alternative) + extensions])
+        emit("note", "global-lua-reader-relative",
+             f"NOTE  {source}: the relative Lua reader selects {path}. "
+             f"To select the reader beside the settings file ({alternative}), use `{command}`.",
+             file=sys.stderr, source=source)
+
+
 def flavour_reader(md_path: Path, metadata_files: list[Path] = (), *,
                    parts: list[Path] = ()) -> tuple[str | None, str | None]:
     """The reader a Markdown file's flavour gives (resolve_from_format adds the single newline): (reader or None for Pandoc's own, note)."""
@@ -383,6 +422,7 @@ def flavour_reader(md_path: Path, metadata_files: list[Path] = (), *,
         # Keep the file checked here even if a later Pandoc pass changes directory.
         path = (core.metadata_cwd(metadata_files, md_path.parent) / script).absolute()
         if core.check_lua_filters(md_path, [path], core.resolve_strict(md_path, metadata_files), role="reader"):
+            _note_global_reader_path(md_path, metadata_files, script, extensions, path, override=spec is None)
             return str(path) + extensions, None
     elif reader != "auto":
         return (None if reader == "default" else reader), None

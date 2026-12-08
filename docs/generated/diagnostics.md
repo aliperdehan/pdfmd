@@ -52,6 +52,7 @@ Literal IDs in diagnostic calls and the Lua warning bridge.
 | `folder-config-not-mapping` | [lib/pdfmd_config/__init__.py](../../lib/pdfmd_config/__init__.py) |
 | `folder-config-owner-mismatch` | [lib/pdfmd_config/__init__.py](../../lib/pdfmd_config/__init__.py) |
 | `folder-config-read-failed` | [lib/pdfmd_config/__init__.py](../../lib/pdfmd_config/__init__.py) |
+| `global-lua-reader-relative` | [lib/pdfmd_reader/__init__.py](../../lib/pdfmd_reader/__init__.py) |
 | `global-metadata-read-cap` | [lib/pdfmd_config/limits.py](../../lib/pdfmd_config/limits.py) |
 | `header-file-unreadable` | [lib/pdfmd_log/__init__.py](../../lib/pdfmd_log/__init__.py), [lib/pdfmd_lua/header_merge.lua](../../lib/pdfmd_lua/header_merge.lua), [lib/pdfmd_tex/inputs.py](../../lib/pdfmd_tex/inputs.py) |
 | `image-map-unavailable` | [lib/pdfmd_filters/__init__.py](../../lib/pdfmd_filters/__init__.py) |

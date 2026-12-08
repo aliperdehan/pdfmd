@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import os
 import shutil
 import subprocess
@@ -453,6 +454,41 @@ class GlobalMetadataAndTheReader(unittest.TestCase):
         tex, said = self.tex()
         self.assertNotIn("read as gfm", said)
         self.assertIn("H\\textsubscript{2}O", tex)
+
+    def test_bare_global_lua_reader_reports_a_different_settings_file(self):
+        self.config.write_text("options: {allow-document-tool-paths: true}\n", encoding="utf-8")
+        self.write("a.md", "Ordinary source.\n")
+        reader = ('Extensions = {smart = true}\n'
+                  'function Reader() return pandoc.Pandoc({pandoc.Para({pandoc.Str("%s")})}) end\n')
+        self.write("Custom reader.lua", reader % "Project reader")
+        self.write("config/Custom reader.lua", reader % "Settings reader")
+        for option in ("reader: 'Custom reader.lua+smart'", "flavor: 'Custom reader.lua+smart'",
+                       "flavour-overrides: {reader: 'Custom reader.lua+smart'}"):
+            with self.subTest(option=option):
+                self.global_metadata(f"pdfmd-options: {{{option}}}\n")
+                done = self.run_pdfmd("a.md", "--to", "html", "--json", "--rewrite")
+                self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+                html = (self.directory / "a.html").read_text(encoding="utf-8")
+                self.assertIn("Project reader", html)
+                self.assertNotIn("Settings reader", html)
+                notes = [row["text"] for row in json.loads(done.stdout)["notes"]
+                         if row["id"] == "global-lua-reader-relative"]
+                self.assertEqual(len(notes), 1)
+                self.assertIn(str(self.directory / "Custom reader.lua"), notes[0])
+                self.assertIn(str(self.config.parent / "Custom reader.lua"), notes[0])
+                self.assertIn("--from", notes[0])
+                self.assertIn("Custom reader.lua+smart", notes[0])
+
+        explicit = self.run_pdfmd("a.md", "--to", "html", "--json", "--rewrite", "--from",
+                                  str(self.config.parent / "Custom reader.lua") + "+smart")
+        self.assertEqual(explicit.returncode, 0, explicit.stdout + explicit.stderr)
+        self.assertIn("Settings reader", (self.directory / "a.html").read_text(encoding="utf-8"))
+        self.assertNotIn("global-lua-reader-relative", explicit.stdout)
+
+        (self.config.parent / "Custom reader.lua").unlink()
+        unambiguous = self.run_pdfmd("a.md", "--to", "html", "--json", "--rewrite")
+        self.assertEqual(unambiguous.returncode, 0, unambiguous.stdout + unambiguous.stderr)
+        self.assertNotIn("global-lua-reader-relative", unambiguous.stdout)
 
     def test_folder_flavour_overrides_win_over_global_metadata_field_by_field(self):
         self.global_metadata("pdfmd-options: {flavour-overrides: {comments: true, wikilinks: true}}\n")

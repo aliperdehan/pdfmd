@@ -1847,7 +1847,10 @@ settings can select presets. Definitions belong in the user config.
 Relative Lua reader paths in a preset start at the folder containing the user
 config file. A Lua reader path given directly to `--flavour` must be absolute
 after trimming surrounding whitespace.
-`--from` also accepts a relative path.
+`--from` also accepts a relative path. A bare Lua filename selected from global
+metadata uses the build working folder. If a different file exists beside the
+global metadata, `global-lua-reader-relative` names both paths and shows how to
+select the settings-side file with an absolute `--from` argument.
 
 #### MkDocs admonitions
 

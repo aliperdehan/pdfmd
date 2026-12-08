@@ -1,4 +1,5 @@
 # Design: trust and security (draft 1, public-safe body)
+True as of pdfmd 3.34.617 (2026-12-08, global metadata Lua reader path note).
 True as of pdfmd 3.34.616 (2026-12-08, D255 Pandoc defaults boundary).
 True as of pdfmd 3.34.616 (2026-12-08, LaTeX cache child fallback).
 True as of pdfmd 3.34.615 (2026-12-07, controlled Studio request parsing failures).
@@ -212,7 +213,10 @@ Lua trust checks. Paths can come from the user
 config or the command line. The shared permission `allow-document-tool-paths`
 allows paths from project layers, as do `--allow-document-limits tool-paths`
 and explicit folder trust for the document and settings file.
-A relative Lua reader in a user preset is anchored to the config file's folder.
+A relative Lua reader in a user flavour preset is anchored to the config file's folder.
+A bare filename in global metadata still uses the build's working folder and
+the existing permission checks. `global-lua-reader-relative` names the selected
+path and an existing alternative next to the metadata file.
 Under D212, Office Lua profiles selected by projects use the same permission,
 including package defaults and discovered profiles. Folder trust also covers
 the resolved profile. Refusal uses the default profile and gives one retry

@@ -1,5 +1,14 @@
 # Changelog — pdfmd.py
 
+## v3.34.617 — 2026-12-08
+
+Pre-edit state: commit `80fd4915`. A bare Lua reader selected from the user's
+global metadata uses the working folder, even when a different reader exists
+beside the metadata. Keep that reading and issue one `global-lua-reader-relative`
+note giving both paths and the explicit `--from` argument. The regression first
+rendered the project reader without a note. Pandoc 3.13 and 3.1.3 now cover the
+note, the unchanged selection and explicit selection of the settings-side file.
+
 ## v3.34.616a — 2026-12-08
 
 Pre-edit state: commit `33a8cec6`. Record what pdfmd checks in Pandoc defaults

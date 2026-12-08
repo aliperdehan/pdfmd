@@ -1,4 +1,5 @@
 # Design: flavours and extra syntax (draft 1, public-safe body)
+True as of pdfmd 3.34.617 (2026-12-08, global metadata Lua reader path note).
 True as of pdfmd 3.34.611 (2026-12-07, named flavour and Obsidian diagnostics).
 True as of pdfmd 3.34.601 (2026-12-07, trust checks for linked-note metadata).
 True as of pdfmd 3.34.610 (2026-12-07, aggregate note expansion cap).
@@ -67,7 +68,11 @@ The CLI's `md` alias expands a complete Markdown reader specification such as `m
 Project layers need the tool-path permission to select a custom Lua reader by
 filename, including one beside the document. The named Lua trust check still
 applies after the permission is granted.
-Relative Lua paths in user presets start at the config file's folder.
+Relative Lua paths in user presets start at the config file's folder. Global
+metadata and its metadata presets use the build's working folder for a bare
+Lua filename. `global-lua-reader-relative` reports a different settings-side
+file if one exists. Select it with `--from` and its absolute path. Automatic
+settings-file anchoring for these metadata sources remains a proposal.
 An explicit Lua reader given to `--flavour` requires an absolute path.
 
 1. YAML front matter (Pandoc's own rule: blank lines first allowed, `---` followed by a non-blank line, a closing `---` or `...`; a lone `---` thematic rule is NOT front matter), a `%` title block, or a metadata file BESIDE the document -> Pandoc's Markdown reader.

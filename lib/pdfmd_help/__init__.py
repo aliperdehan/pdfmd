@@ -331,6 +331,10 @@ def _topic(parser: argparse.ArgumentParser, topic: str) -> str:
                      "Comments retain the original spelling of merged package declarations. "
                      "Settlement notes name the remedy for a clash, size cap, mode conflict or invalid UTF-8. "
                      "--no-auto preamble skips those files and keeps the kit's header.\n")
+        if topic == "output":
+            text += ("\nA bare Lua reader in global metadata uses the build working folder. "
+                     "If a different file exists beside the metadata, global-lua-reader-relative gives "
+                     "its absolute path for --from.\n")
         if topic == "cache":
             text += ("\noptions.tex-safe-cache-dir (user config): absolute writable folder for reusable LaTeX "
                      "assets. Avoid characters such as % and #. Cache children must resolve inside it. "
