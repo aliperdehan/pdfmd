@@ -221,7 +221,15 @@ def find_tags(cell: str, kinds: tuple[str, ...] = DEFAULT_KINDS) -> tuple[list[t
         return True
 
     if "angle" in kinds:
-        html = [match.span() for match in _HTML_OPEN.finditer(cell)]
+        html = []
+        at = 0
+        while match := _HTML_OPEN.search(cell, at):
+            start, end = match.span()
+            if _inside(masks, start, start + 1) or _inside(masks, end - 1, end):
+                at = start + 1  # A real opening tag can start inside this rejected match.
+                continue
+            html.append((start, end))
+            at = end
         for match in _ANGLE.finditer(cell):
             if any(start < match.start() < end for start, end in html):
                 continue

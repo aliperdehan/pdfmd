@@ -129,6 +129,15 @@ class Spellings(unittest.TestCase):
                 self.assertEqual(cell(text), text)
                 self.assertEqual(cell(text + " <j>"), "<pc hj> " + text)
 
+    def test_an_angle_tag_between_code_spans_is_recognised(self):
+        for left, right in (('`<span title="`', '`">`'), ("``<span title='``", "``'>``")):
+            with self.subTest(left=left, right=right):
+                self.assertEqual(cell(f"{left} <j> {right}"), f"<pc hj> {left} {right}")
+        literal = "<span title='`example` <j>'>Text</span>"
+        self.assertEqual(cell(literal), literal)
+        mixed = '`<span title="` ' + literal + ' `">`'
+        self.assertEqual(cell(mixed), mixed)
+
     def test_ampersand_and_brace_tags_must_stand_apart(self):
         for text in ("AT&T and R&D", "Tom & Jerry &c& done", "a&c&b", "Q&A &x& z"):
             self.assertNotIn("<pc", cell(text) if "&c&" not in text else "", text)
@@ -722,6 +731,13 @@ class Sizes(unittest.TestCase):
         self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
         self.assertIn('<span title="<j>">Attribute</span>', html.unescape(output))
         self.assertEqual(output.count("text-align: justify"), 1)
+
+    def test_html_justifies_an_angle_tag_between_code_spans(self):
+        body = '| One | Two |\n|---|---|\n| `<span title="` <j> `">` | Plain |\n'
+        done, output = self.build(body, "html")
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.assertEqual(output.count("text-align: justify"), 1)
+        self.assertEqual(output.count("<code>"), 2)
 
     def test_justify_with_cell_align_off_leaves_the_source_literal(self):
         done, html = self.build(self.JUSTIFIED, "html", "cell-align: off, table-align: j")

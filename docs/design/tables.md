@@ -1,4 +1,5 @@
 # Design: tables (PILOT, third version)
+True as of pdfmd 3.34.637 (2026-12-08, cell tags between code spans).
 True as of pdfmd 3.34.632 (2026-12-08, skip prepared-source reads when shrink is off).
 True as of pdfmd 3.34.606 (2026-12-07, D247 opt-in fitting of pinned cells).
 True as of pdfmd 3.34.605 (2026-12-07, D247 pin mode in the five table writers).
@@ -205,6 +206,7 @@ their table styles and report one note per build when a requested style is skipp
 
 **Justified cells (built in 3.34.604).** The horizontal tokens are `l r c j`.
 `justify` is the long name. An angle tag in a quoted HTML attribute stays literal.
+HTML-looking delimiters inside code or maths do not hide an angle tag between the spans.
 The `cell-tags` note describes the existing tabularray fallback for sizes and vertical
 alignment. `table-tabularray-unavailable` describes the fallback for justification.
 Separator colons still express left, centre or right. Use a cell tag such as

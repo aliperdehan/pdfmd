@@ -1,5 +1,13 @@
 # Changelog — pdfmd.py
 
+## v3.34.637 — 2026-12-08
+
+Pre-edit state: commit `158f8345`. [tables] HTML-looking delimiters inside code could hide
+a genuine alignment tag between two code spans. Ignore outer HTML matches with masked
+delimiters and continue looking from the next character so real HTML still protects its
+quoted attributes. Three assertions failed before the fix. Sixteen spelling and HTML tests
+passed with each of Pandoc 3.13 and 3.1.3.
+
 ## v3.34.636 — 2026-12-08
 
 Pre-edit state: commit `7947e37c`. The Office profile could copy an oversized preamble
