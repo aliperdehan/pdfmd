@@ -37,7 +37,7 @@ def kpsewhich_locate(names: list[str], cwd: str | None = None, **options) -> dic
     kpsewhich = core.which("kpsewhich")
     if not kpsewhich or not names:
         return {}
-    done = core.run_probe([kpsewhich, *names], cwd=cwd, **options)
+    done = core.run_probe([kpsewhich, "--", *names], cwd=cwd, **options)
     found: dict[str, Path] = {}
     for line in (done.stdout if done else "").splitlines():
         if line.strip():

@@ -1,5 +1,17 @@
 # Changelog — pdfmd.py
 
+## v3.34.624 — 2026-12-08
+
+Pre-edit state: commit `c2e89c52`. [kits] File names from kit manifests and resource
+shelves went to kpsewhich without an option boundary. Pass them as
+operands. Cap each dependency and shadow style read with the existing
+optional-read policy and the new `kit-style-max-bytes` setting (1 MiB).
+An oversized style has an unknown version and remains on the ordinary
+TeX search path if selected. Three regressions reproduced the missing
+operand boundary, unbounded staging and missing shadow read cap. They
+now pass alongside a test deleting the winning style before staging.
+A TeX Live probe found both a dash-prefixed and an ordinary file name.
+
 ## v3.34.623 — 2026-12-08
 
 Pre-edit state: commit `5ed27bba`. A linked note's `yaml: all` discovery could follow a

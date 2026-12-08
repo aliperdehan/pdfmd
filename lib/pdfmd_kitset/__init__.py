@@ -141,9 +141,10 @@ ACTIVE_KITS: dict[tuple, list] = {}             # the kits of one document in on
 class ActiveKit:
     """A kit chosen for a document: the loaded kit, its mode (or None), where it was found, and the selection behind it."""
 
-    def __init__(self, kit, mode, found, selection, report_folders):
+    def __init__(self, kit, mode, found, selection, report_folders, metadata_files):
         self.kit, self.mode, self.found, self.selection = kit, mode, found, selection
         self.report_folders = report_folders
+        self.metadata_files = tuple(metadata_files)
         self.dependency_choices = None
         self.dependency_folder = False
 
@@ -262,7 +263,7 @@ def _active_kits(md_path: Path, metadata_files: list[Path] | None, no_auto: list
             raise UsageError(f"{md_path.name}: kit `{choice.ref}` (chosen in the {choice.layer}): {error}")
         for warning in kit.warnings:
             emit("warning", None, f"WARN  {warning}", file=sys.stderr)
-        resolved.append(ActiveKit(kit, mode, found, choice, folders))
+        resolved.append(ActiveKit(kit, mode, found, choice, folders, metadata_files))
         result_event("discovery", "kit", kit.path)
         if core.VERBOSE_OUTPUT and choice.layer == "command line":        # a KIT line with its file and how to read about it (v3.33.72)
             line = selection.command_line_line(resolved[-1].describe(), kit.name, core.display_path(kit.path))
@@ -329,14 +330,14 @@ def declared_resource_paths(item):
     yield from (kit.folder / name for name in kit.carry if not name.endswith("/"))
 
 
-def selected_dependencies(kits, no_auto):
+def selected_dependencies(kits, no_auto, budget):
     if not any(item.kit.dependencies for item in kits):
         return {}
     first = kits[0]
     if first.dependency_choices is None:
         from pdfmd_kits.dependencies import choices
 
-        first.dependency_choices = choices(kits, first.report_folders, no_auto)
+        first.dependency_choices = choices(kits, first.report_folders, no_auto, budget)
     return first.dependency_choices
 
 
@@ -347,14 +348,14 @@ def dependency_search_folder(document):
         return None
     kit_kinds = [kind for item in kits for kind in item.kit.no_auto]
     no_auto = core.effective_no_auto(document, core.NO_AUTO_CLI, kit_kinds)
-    selections = selected_dependencies(kits, no_auto)
-    if not selections:
-        return None
     first = kits[0]
     if first.dependency_folder is False:
+        from pdfmd_config.limits import read_budget
         from pdfmd_kits.dependencies import search_folder
 
-        first.dependency_folder = search_folder(document, selections)
+        budget = read_budget("kit-style", document, first.metadata_files, refusal_level="note")
+        selections = selected_dependencies(kits, no_auto, budget)
+        first.dependency_folder = search_folder(document, selections, budget)
     return first.dependency_folder
 
 
@@ -363,6 +364,7 @@ def resource_shadow_notes(document, metadata_files, no_auto):
     kits = core.active_kits(document, metadata_files, no_auto, cached_only=True)
     if not kits:
         return
+    from pdfmd_config.limits import read_budget
     from pdfmd_kits.kitfile import KitError, bare_name, check_resource_path, contains_path, resource_file
     from pdfmd_kits.locate import installed_resources
     from pdfmd_kits.versions import package_version
@@ -411,7 +413,10 @@ def resource_shadow_notes(document, metadata_files, no_auto):
             except (KitError, OSError, RuntimeError) as error:
                 yield ("kit-resource-scan", name, f"Cannot check {core.display_path(path)} ({error}). "
                        "Restore read access or keep the resource inside its search folder.")
-    dependencies = selected_dependencies(kits, no_auto)
+    budget = None
+    if any(item.kit.dependencies for item in kits):
+        budget = read_budget("kit-style", document, metadata_files, refusal_level="note")
+    dependencies = selected_dependencies(kits, no_auto, budget)
     report_roots = {folder.absolute() for folder in folders} if dependencies else set()
     for name, dependency in dependencies.items():
         winner = dependency.winner
@@ -433,7 +438,10 @@ def resource_shadow_notes(document, metadata_files, no_auto):
                 hidden.setdefault(name, []).append(path)
 
     def describe(path):
-        version = package_version(path).describe()
+        nonlocal budget
+        if path.suffix.casefold() == ".sty" and budget is None:
+            budget = read_budget("kit-style", document, metadata_files, refusal_level="note")
+        version = package_version(path, budget).describe()
         display = core.display_path(path)
         return f"{display} ({version})" if version else display
 

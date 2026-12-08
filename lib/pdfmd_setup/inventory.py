@@ -266,6 +266,7 @@ OPTIONS: dict[str, str | Omitted] = {
     "rst-defaults-max-files": "options.rst-defaults-max-files",
     "rst-defaults-max-bytes": "options.rst-defaults-max-bytes",
     "eisvogel-template-max-bytes": "options.eisvogel-template-max-bytes",
+    "kit-style-max-bytes": "options.kit-style-max-bytes",
     "wikilink-heading-max-files": "options.wikilink-heading-max-files",
     "wikilink-heading-max-bytes": "options.wikilink-heading-max-bytes",
     "obsidian-vault-max-files": "options.obsidian-vault-max-files",

@@ -1,6 +1,6 @@
 # Design: kits, templates and themes (draft 1, public-safe body)
 True as of pdfmd 3.34.614 (2026-12-07, smallest global Office kit settlement ceiling).
-True as of pdfmd 3.34.603 (2026-12-07, offline template kit dependencies and mode pins).
+True as of pdfmd 3.34.624 (2026-12-08, bounded style reads and literal TeX lookup names).
 True as of pdfmd 3.34.602 (2026-12-07, versioned kit resource shadow notes).
 True as of pdfmd 3.34.593 (2026-12-07, Eisvogel cap and engine chain note).
 True as of pdfmd 3.34.596 (2026-12-07, Office profile declaration compatibility).
@@ -136,4 +136,7 @@ its bundled copies. The chosen styles occupy a content-addressed directory at
 the front of TEXINPUTS and Tectonic's search list. The resolver searches local
 files. A missed pin warns and leaves the best
 available copy in use. A report-local dependency is called a shadow only when
-the resolver chooses it.
+the resolver chooses it. TeX lookup ends option parsing before file names.
+`kit-style-max-bytes` limits version and staging reads, including the shadow
+report. A capped style has an unknown version and remains available through
+the ordinary search path.

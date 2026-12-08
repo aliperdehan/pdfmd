@@ -43,6 +43,7 @@ READ_CAPS = {
     "pandoc-defaults-attribution": (64, 1048576),
     "rst-defaults": (64, 8388608),
     "eisvogel-template": (None, 8388608),
+    "kit-style": (None, 1048576),
     "wikilink-heading": (64, 1048576),
     "obsidian-vault": (64, 1048576),
     "table-box": (None, 16777216),

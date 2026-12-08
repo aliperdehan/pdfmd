@@ -60,7 +60,7 @@ def kit_dependency_paths(item, filename):
             yield path
 
 
-def choices(kits, folders, no_auto):
+def choices(kits, folders, no_auto, budget):
     declarations = {}
     for item in kits:
         for name in item.kit.dependencies:
@@ -95,7 +95,7 @@ def choices(kits, folders, no_auto):
             except (OSError, RuntimeError, ValueError):
                 continue
             if resolved not in copies or path == preferred:
-                copies[resolved] = Copy(path, package_version(path), path == preferred)
+                copies[resolved] = Copy(path, package_version(path, budget), path == preferred)
         item = declaring_kits[0]
         pin = item.kit.dependency_pins.get(name)
         if item.mode:
@@ -108,7 +108,7 @@ def choices(kits, folders, no_auto):
     return results
 
 
-def search_folder(document, selections):
+def search_folder(document, selections, budget):
     """Put the selected styles alone on the leading TeX search path."""
     payloads = {}
     for name, selection in selections.items():
@@ -121,8 +121,10 @@ def search_folder(document, selections):
                  f"Found {available}; {fallback}.", file=sys.stderr, source=document)
         if winner is not None:
             try:
-                payloads[name] = winner.path.read_bytes()
-            except OSError as error:
+                payload = budget.read(winner.path, refusal_detail="Keeping the ordinary TeX search path. ")
+                if payload is not None:
+                    payloads[name] = payload
+            except (OSError, RuntimeError) as error:
                 emit("note", "kit-dependency-unreadable",
                      f"NOTE  kit-dependency-unreadable: cannot read {core.display_path(winner.path)} ({error}); "
                      "continuing with the existing TeX search.", file=sys.stderr, source=document)

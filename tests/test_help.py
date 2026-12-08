@@ -126,6 +126,7 @@ class TieredHelp(unittest.TestCase):
             self.assertIn("--read-cap", text)
             self.assertIn("retained-global-metadata-max-bytes", text)
             self.assertIn("eisvogel-template-max-bytes", text)
+            self.assertIn("kit-style-max-bytes", text)
             self.assertIn("table-box-max-bytes", text)
             self.assertIn("embed-max-total-bytes", text)
             for name in ("pandoc-defaults-attribution", "rst-defaults", "wikilink-heading", "obsidian-vault"):

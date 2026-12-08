@@ -213,6 +213,7 @@ READ_CAPS_HELP = ("\npdfmd-options: pandoc-defaults-attribution-max-files and pa
                   "cap vault settings reads. Each file count defaults to 64. "
                   "eisvogel-template-max-bytes caps the Tectonic-to-LaTeX template preflight. "
                   "If that cap is hit, auxiliary-read-limit describes the change to the engine chain. "
+                  "kit-style-max-bytes caps kit style inspection and staging. TeX retains its ordinary search path. "
                   "The rst defaults and Eisvogel byte caps are 8388608 (8 MiB); the other file byte caps are 1048576 each. "
                   "table-box-max-bytes caps each Unicode box table at 16777216 bytes (16 MiB); "
                   "a larger box stays literal and emits table-box-limit. "

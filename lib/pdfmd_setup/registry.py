@@ -35,6 +35,7 @@ READ_CAP_LABELS = {
     "pandoc-defaults-attribution": "Pandoc defaults files for warning attribution",
     "rst-defaults": "Pandoc defaults files for the rst image check",
     "eisvogel-template": "the local Eisvogel engine-chain preflight",
+    "kit-style": "each kit TeX style read",
     "wikilink-heading": "linked Obsidian notes for heading and block lookup",
     "obsidian-vault": "Obsidian vault settings files",
 }

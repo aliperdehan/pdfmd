@@ -28,16 +28,18 @@ class PackageVersion:
         return self.date, tuple((len(component), component) for component in digits), match[2].casefold()
 
 
-def package_version(path):
+def package_version(path, budget):
     """Read the date and version from the file's own TeX declaration, if present."""
     if path.suffix.casefold() != ".sty":
         return PackageVersion()
     try:
-        if not path.is_file():
-            return PackageVersion()
-        text = path.read_text(encoding="utf-8-sig", errors="replace")
-    except OSError:
+        data = budget.read(path, refusal_detail="The style's version is unknown. "
+                           "If selected as a dependency, it uses the ordinary TeX search path. ")
+    except (OSError, RuntimeError):
         return PackageVersion()
+    if data is None:
+        return PackageVersion()
+    text = data.decode("utf-8-sig", errors="replace").replace("\r\n", "\n").replace("\r", "\n")
     text = re.sub(r"(?m)(?<!\\)%.*$", "", text)
     announcement = next((match[2] for match in _PROVIDES.finditer(text) if match[1] == path.stem), "")
     date, version = _DATE.search(announcement), _VERSION.search(announcement)

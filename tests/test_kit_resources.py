@@ -312,6 +312,61 @@ class Resources(Scratch):
             self.assertIn(str(path), found["kit-resource-hidden:filter.lua"]["message"])
         self.assertFalse(any(key.startswith("kit-resource-hidden:") for key in muted))
 
+    def test_kpsewhich_passes_dash_prefixed_resources_as_operands(self):
+        installed = write(self.root / "texmf" / "-dash.sty")
+        with mock.patch.object(pdfmd, "which", return_value=sys.executable), \
+                mock.patch.object(pdfmd, "run_probe",
+                                  return_value=subprocess.CompletedProcess([], 0, stdout=f"{installed}\n")) as probe:
+            found = pdfmd.kpsewhich_locate(["-dash.sty", "normal.sty"])
+        self.assertEqual(found, {"-dash.sty": installed})
+        probe.assert_called_once_with([sys.executable, "--", "-dash.sty", "normal.sty"], cwd=None)
+
+    def test_dependency_cap_uses_the_ordinary_tex_search_and_can_be_raised(self):
+        self.manifest.write_text("kit-format: 2\ndependencies: [fakepkg]\n", encoding="utf-8")
+        style = write(self.kit / "fakepkg.sty", "% padding\n" * 20 +
+                      "\\ProvidesPackage{fakepkg}[2026/12/01 v1.0 bundled]\n")
+        with mock.patch.object(pdfmd, "READ_CAP_CLI", {"kit-style-max-bytes": 32}), \
+                mock.patch.object(pdfmd, "NO_AUTO_CLI", ["kpsewhich"]), \
+                contextlib.redirect_stderr(io.StringIO()) as errors:
+            folder = pdfmd.dependency_search_folder(self.doc)
+        self.assertIsNone(folder)
+        self.assertIn("kit-style-max-bytes (32, set by the command line)", errors.getvalue())
+        pdfmd.set_kit_cli(["sample"], None)
+        with mock.patch.object(pdfmd, "READ_CAP_CLI", {"kit-style-max-bytes": style.stat().st_size}), \
+                mock.patch.object(pdfmd, "NO_AUTO_CLI", ["kpsewhich"]):
+            folder = pdfmd.dependency_search_folder(self.doc)
+        self.assertIsNotNone(folder)
+        self.assertEqual((folder / style.name).read_bytes(), style.read_bytes())
+
+    def test_shadow_scan_caps_style_version_reads(self):
+        local = write(self.doc.parent / "sample.sty", "% padding\n" * 20 +
+                      "\\ProvidesPackage{sample}[2026/12/01 v1.2.0 Local]\n")
+        write(self.first / "sample.sty", "\\ProvidesPackage{sample}[2026/12/02 v1.3.0 Bundled]\n")
+        with mock.patch.object(pdfmd, "kpsewhich_locate", return_value={}), \
+                contextlib.redirect_stderr(io.StringIO()) as errors:
+            checks = self.doctor_json("--read-cap", "kit-style-max-bytes=64")
+        note = checks["kit-resource-hidden:sample.sty"]["message"]
+        self.assertIn(local.name, note)
+        self.assertIn("v1.3.0", note)
+        self.assertNotIn("v1.2.0", note)
+        self.assertIn("kit-style-max-bytes (64, set by the command line)", errors.getvalue())
+
+    def test_dependency_winner_removed_before_staging_keeps_the_tex_search(self):
+        from pdfmd_config.limits import read_budget
+        from pdfmd_kits.dependencies import choices, search_folder
+
+        self.manifest.write_text("kit-format: 2\ndependencies: [fakepkg]\n", encoding="utf-8")
+        style = write(self.kit / "fakepkg.sty", "\\ProvidesPackage{fakepkg}[2026/12/01 v1.0 bundled]\n")
+        kits = pdfmd.active_kits(self.doc, [], ["kpsewhich"])
+        budget = read_budget("kit-style", self.doc)
+        selected = choices(kits, (self.doc.parent,), ["kpsewhich"], budget)
+        self.assertEqual(selected["fakepkg.sty"].winner.path, style)
+        style.unlink()
+        with contextlib.redirect_stderr(io.StringIO()) as errors:
+            self.assertIsNone(search_folder(self.doc, selected, budget))
+        self.assertIn("kit-dependency-unreadable", errors.getvalue())
+        self.assertIn("continuing with the existing TeX search", errors.getvalue())
+
     def test_dependency_selection_reaches_tex_and_honours_mode_pins(self):
         bundled = write(self.kit / "fakepkg.sty", "\\ProvidesPackage{fakepkg}[2026/12/02 v0.6.5 bundled]\n")
         installed = write(self.root / "texmf" / "fakepkg.sty",
