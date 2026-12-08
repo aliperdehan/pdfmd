@@ -1,5 +1,14 @@
 # Changelog — pdfmd.py
 
+## v3.34.616a — 2026-12-08
+
+Pre-edit state: commit `33a8cec6`. Record what pdfmd checks in Pandoc defaults
+and what Pandoc resolves separately. Probes on Pandoc 3.13 and 3.1.3 cover
+external metadata and data directories, embedded resources, bibliography
+permission, project template links and partials, and the root received by a
+Typst stand-in. The design records unverified writer lookups and engine access.
+No shipped code changed.
+
 ## v3.34.616 — 2026-12-08
 
 Pre-edit state: commit `058b7048`. A regular file in place of the configured

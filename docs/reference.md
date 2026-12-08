@@ -2252,7 +2252,9 @@ run with `--agent-defaults-max-kib KIB`. A refusal identifies whether the
 built-in agent profile or the command line set the limit. Local defaults can use an implicit
 `.yaml` suffix when there is no extensionless file of that name. Use literal
 paths in nested defaults. A missing, invalid or oversized defaults file is a
-usage error.
+usage error. These restrictions apply to the defaults YAML. Pandoc can still
+read the data and metadata locations that YAML names. See the
+[defaults-file boundary](#files-named-by-pandoc-defaults) for the route-specific checks.
 `--config` is another spelling of `--setup`.
 Document and metadata tool location pins are ignored with `document-tool-path`,
 including bare executable names. Use the command-line tool flags. A document
@@ -2311,11 +2313,27 @@ the primary document's directory, so a link to an outside file counts as outside
 The default permits shared bibliographies, including BibTeX and CSL JSON or
 YAML. An outside BibTeX `@preamble` emits `outside-bibliography-raw-tex`
 because it can carry raw TeX. `refuse` skips outside bibliography files in
-pdfmd's merge, excerpts and `--check` readers. If local Pandoc defaults name
-an outside bibliography, the conversion stops before Pandoc can read it
-through its own defaults processing. Both paths emit `outside-bibliography-refused`.
+pdfmd's merge, excerpts and `--check` readers. When pdfmd resolves a bibliography named
+in local Pandoc defaults outside the project, the conversion stops before Pandoc's
+independent defaults processing. Both paths emit `outside-bibliography-refused`.
 Local files and inline references still
 participate in citation resolution.
+
+### Files named by Pandoc defaults
+
+Pandoc uses `data-dir`, `metadata-files` and `resource-path` from defaults
+to find data, metadata and resources, including paths outside the invocation
+folder under the agent profile. The agent profile checks the defaults YAML
+itself. The rst image pre-check separately checks the local image lookups it
+can resolve. Bibliography refusal uses pdfmd's lookup, which can differ from
+Pandoc's, including for paths in defaults lists. The opt-in project template
+link policy covers templates including `ms` and partials when pdfmd resolves
+their paths locally. Pandoc's data-file fallback and later file opens are
+separate. A Typst root set in defaults is passed to the engine by Pandoc
+without a pdfmd containment check. pdfmd can also add its usual `--root=/`
+because it looks for a root in the command-line arguments. See the
+[security design](design/security.md#files-and-paths-named-in-pandoc-defaults-d255)
+for the tested cases.
 
 ### Document limits
 

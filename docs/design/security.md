@@ -1,4 +1,5 @@
 # Design: trust and security (draft 1, public-safe body)
+True as of pdfmd 3.34.616 (2026-12-08, D255 Pandoc defaults boundary).
 True as of pdfmd 3.34.616 (2026-12-08, LaTeX cache child fallback).
 True as of pdfmd 3.34.615 (2026-12-07, controlled Studio request parsing failures).
 True as of pdfmd 3.34.614 (2026-12-07, smallest global header-read ceiling).
@@ -319,8 +320,8 @@ The bibliography merge resolves paths before comparing them to the primary
 document's folder. The user setting `outside-project-bibliography` defaults
 to `allow`. An outside BibTeX `@preamble` warns that it is raw TeX. `refuse`
 skips outside bibliography sources in the merger, excerpts and check readers,
-with a warning naming the setting. A conversion whose local Pandoc defaults
-name an outside bibliography stops before Pandoc's independent reader runs.
+with a warning naming the setting. A conversion stops before Pandoc's independent reader runs when pdfmd
+resolves a bibliography named by local defaults outside the project.
 
 ### Reusable LaTeX exports (D207 #6)
 
@@ -355,6 +356,30 @@ the optional-read policy. An over-cap template selects the bundle and reports
 `auxiliary-read-limit` with the effective cap, its source, the change to the engine chain and override advice.
 The offline templates guide describes sharing a template through a kit or a
 pinned installation.
+
+### Files and paths named in Pandoc defaults (D255)
+
+The agent profile checks the location and size of the named and nested defaults
+YAML files. Pandoc separately interprets their options. The following boundary
+applies to files and directories named by those options. Probe results are from
+checkout builds with Pandoc 3.13 and 3.1.3.
+
+| Option or resource | Current check | Probe result |
+| --- | --- | --- |
+| `data-dir` and `metadata-files` | Pandoc can resolve its data directory and open its metadata files outside the invocation folder. The defaults YAML containment and caps apply to the YAML passed as defaults. `metadata-files` is a Pandoc option distinct from pdfmd's `-y`. | An in-folder defaults file under `--profile agent` supplied an outside HTML template through `data-dir` and an outside title through `metadata-files` in separate runs. |
+| Bibliography entries | The outside-bibliography policy applies to names that pdfmd resolves from defaults. The preflight uses pdfmd's resource lookup. In its ordinary defaults lookup it expands `${.}` in top-level scalar paths, and leaves bibliography list elements and the nested `metadata:` mapping as written. Pandoc can resolve a different path. | A plain outside bibliography rendered with the default policy. `refuse` stopped it and a nested-defaults list fixture with `${.}`. Parity for other list spellings, resource collisions and excerpt lookup is not verified. |
+| `resource-path` | The rst image pre-check has its own bounds and checks its local image lookups against the resource roots it can establish. The defaults YAML check places no invocation-folder boundary on Pandoc's resource directories. | Under `--profile agent`, Pandoc embedded an image from an outside resource directory in HTML. |
+| Templates and partials | `project-template-symlink: refuse` checks locally resolved candidates, including partials inspected by pdfmd. The partial preflight can read local data-dir candidates from the command line. It does not derive that search list from a defaults file's `data-dir`. Its Pandoc data-file fallback has no separate pdfmd path approval. The later writer open is separate from preflight. | A local HTML template's linked partial rendered with `allow` and was refused with `refuse`. A partial found through a command-line data-dir was also refused when reached through the project. With that data-dir supplied only by defaults, preflight reported an unreadable partial. The data-file fallback's access and file replacement between preflight and rendering are not verified. |
+| Typst root in `pdf-engine-opts` | pdfmd does not resolve or confine this root. It adds `--root=/` for the Typst PDF command when it sees no explicit root in the arguments it inspects, without looking inside defaults for a root. | A Typst stand-in received the defaults root followed by `--root=/`. Real compiler precedence and file access are not verified. |
+| `ms` templates | A locally resolved defaults-selected `ms` template follows the same link policy. When no template is named, the roff routes can discover a project `ms` template. | A defaults-selected outside link rendered to `ms` with `allow` and was refused with `refuse`. Automatic discovery rendered the same marker with `allow`. The groff and pdfroff PDF engines were not run. |
+
+Defaults can also name Pandoc filters. The optional Lua warning-attribution
+reader and its caps govern attribution. Named filters opened by Pandoc are
+outside that reader's control. Execution through defaults was not verified here.
+
+**Proposal.** Establish writer-equivalent lookup for named files before
+considering further containment. Matching the file opened by the writer, including
+nested defaults and data-file fallback, is open design work.
 
 ### Naming ignored settings and resources (D206 #2)
 
