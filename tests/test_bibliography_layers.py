@@ -607,7 +607,7 @@ class TypstRoot(unittest.TestCase):
             ["notes--root.md"],
             ["--metadata=title:notes--root.md"],
             ["--pdf-engine-opt=--rooted"],
-            ["--pdf-engine-opt=--input=label=--root"],
+            ["--pdf-engine-opt=--font-path=fonts--root"],
         )
         roots = (
             ["--root"],

@@ -1,5 +1,11 @@
 # Changelog — pdfmd.py
 
+## v3.34.640a — 2026-12-08
+
+Pre-edit state: commit `5a708bd3`. Use a Typst font path in the root-option regression.
+The generated reference mistook the previous Typst argument for pdfmd's --input flag.
+The exact-match regression and generated reference checks pass.
+
 ## v3.34.640 — 2026-12-08
 
 Pre-edit state: commit `7d012a68`. The Typst PDF command added no default root when a file
