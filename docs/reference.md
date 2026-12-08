@@ -2449,6 +2449,9 @@ or the user config.
 - `header-max-kib` caps each file read by the LaTeX header merger and each file inspected
   when settling discovered preambles for an Office profile. The smallest valid global value
   wins, and the existing document-limit permissions apply to project requests to raise it.
+  Office profile text is a separate output. Oversized regular preambles bypass settlement
+  and are copied in chunks while they still resolve to the inspected file. Without a kit,
+  discovered preambles go straight to the profile input.
 - `shrink-timeout` counts seconds, up to 2,147,483.647 seconds.
   Zero and negative values request an unlimited shrink run.
 - `soffice-timeout` counts seconds, up to 2,147,483.647 seconds. Zero disables

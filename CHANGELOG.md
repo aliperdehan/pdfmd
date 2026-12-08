@@ -1,5 +1,13 @@
 # Changelog — pdfmd.py
 
+## v3.34.632a — 2026-12-08
+
+Pre-edit state: commit `30769586`. Cover the effective source of a LaTeX header
+ceiling at the writer. A 3 KiB header is skipped when the install permits
+8 KiB and the user permits 2 KiB. The warning names the user settings file
+on Pandoc 3.13 and 3.1.3. Clarify how the Office inspection limit applies
+during kit settlement and how the profile still receives original text.
+
 ## v3.34.632 — 2026-12-08
 
 Pre-edit state: commit `9caf8e86`. [tables] Writer preparation reread prepared

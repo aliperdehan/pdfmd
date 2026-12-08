@@ -1,5 +1,5 @@
 # Design: output routes, engines and pictures (draft 1, public-safe body)
-True as of pdfmd 3.34.626 (2026-12-08, literal multi-line Office declarations).
+True as of pdfmd 3.34.632 (2026-12-08, Office preamble inspection and copying).
 True as of pdfmd 3.34.593 (2026-12-07, Eisvogel cap and engine chain note).
 True as of pdfmd 3.34.596 (2026-12-07, Office profile declaration compatibility).
 True as of pdfmd 3.34.590 (2026-12-07, output budget ID and absolute rst image probes).
@@ -107,6 +107,8 @@ missing profile stops the build with ways to correct or bypass its selection.
   A trailing comment retains a rewritten declaration's original spelling. The profile helper
   also includes exact multi-line spellings for literal matches.
   Each settlement read follows `header-max-kib`, using the smallest valid global limit.
+  This ceiling governs inspection. Discovered files used without a kit go straight to the
+  profile input.
   Above the limit, the profile copies the original regular file in chunks. A changed or
   unavailable file emits `office-kit-preamble-changed`. A clash that stops settlement
   leaves all discovered text in place. Each cause emits its own `office-kit-preamble-unsettled` note. The Office copy

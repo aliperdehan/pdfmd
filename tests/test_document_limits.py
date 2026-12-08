@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import contextlib
 import io
+import json
 import os
 import shutil
 import subprocess
@@ -105,6 +106,30 @@ class Mechanism(LimitProject):
                 origin.clear()
                 self.assertEqual(header_max_kib(self.source, [], selected_source=origin), 4)
                 self.assertEqual(origin, [self.source])
+
+    @unittest.skipUnless(shutil.which("pandoc"), "needs Pandoc")
+    def test_oversized_header_warning_names_the_tighter_user_settings_file(self):
+        install = self.root / "install.yaml"
+        install.write_text("options: {header-max-kib: 8}\n", encoding="utf-8")
+        self.configure("{header-max-kib: 2}")
+        self.source.write_text("---\npdfmd-header-file-1: named.tex\n---\n\nBody.\n", encoding="utf-8")
+        header = "% REFUSED HEADER "
+        (self.project / "named.tex").write_bytes((header + "x" * (3 * 1024 - len(header))).encode("ascii"))
+        target = self.project / "out.tex"
+        args = ["pdfmd", str(self.source), "--to", "latex", "-o", str(target), "--no-stamp",
+                "--no-backup", "--json", "--path-style", "full"]
+        self.addCleanup(os.chdir, Path.cwd())
+        with mock.patch.dict(os.environ, self.env), mock.patch.object(sys, "argv", args), \
+                mock.patch("pdfmd_config.install_config_path", return_value=install), \
+                contextlib.redirect_stdout(io.StringIO()) as record:
+            pdfmd.main()
+        tex = target.read_text(encoding="utf-8")
+        self.assertIn("Body.", tex)
+        self.assertNotIn("REFUSED HEADER", tex)
+        warning, = [entry for entry in json.loads(record.getvalue())["warnings"]
+                    if entry["id"] == "header-file-unreadable"]
+        self.assertIn(f"header-max-kib (2 KiB, set by {self.config})", warning["message"])
+        self.assertNotIn(install.name, warning["message"])
 
     def test_total_embed_cap_retains_the_smallest_global_setting_until_authorised(self):
         from pdfmd_config.limits import read_budget, scope
