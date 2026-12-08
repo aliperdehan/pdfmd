@@ -231,15 +231,15 @@ class Layers(Tree):
                     self.assertIn(resource.resolve().as_posix(), tex)     # paths reach BibTeX/Biber literally, including `_`
 
     def test_outside_bibliography_keeps_its_cached_copy_and_names_raw_tex(self):
-        original = self.bib("../refs%2024.bib", "outside", "Outside Book")
+        original = self.bib("../shared refs%2024.bib", "outside", "Outside Book")
         original.write_text(original.read_text(encoding="utf-8") + '@PREAMBLE{"example"}\n', encoding="utf-8")
-        self.write("d.md", "---\nbibliography: ../refs%2024.bib\n---\n[@outside]\n")
+        self.write("d.md", "---\nbibliography: ../shared refs%2024.bib\n---\n[@outside]\n")
         done = self.run_pdfmd("--biblatex", target="tex")
         tex = self.output(done, "tex")
         aliases = list((self.root / "cache").rglob("*.bib"))
         self.assertEqual(len(aliases), 1)
         self.assertEqual(aliases[0].read_bytes(), original.read_bytes())
-        self.assertIn(aliases[0].resolve().as_posix(), tex)
+        self.assertIn(r"\addbibresource{" + aliases[0].resolve().as_posix() + "}", tex)
         self.assertIn("raw TeX", done.stderr)
         self.assertIn("outside-project-bibliography: refuse", done.stderr)
 

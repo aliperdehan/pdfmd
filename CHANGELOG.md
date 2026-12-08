@@ -1,5 +1,12 @@
 # Changelog — pdfmd.py
 
+## v3.34.615c — 2026-12-08
+
+Pre-edit state: commit `c42b52e8`. Exercise an allowed outside bibliography whose
+filename contains a space and a percent sign. The test checks the exact BibLaTeX
+resource argument, the byte-for-byte cache copy and the existing raw-TeX warning.
+The regression passes on the pre-edit code with Pandoc 3.13 and 3.1.3.
+
 ## v3.34.615b — 2026-12-07
 
 Pre-edit state: commit `dd0b4905`. Cover an invalid document setting above
