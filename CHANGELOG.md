@@ -1,5 +1,13 @@
 # Changelog — pdfmd.py
 
+## v3.34.638 — 2026-12-08
+
+Pre-edit state: commit `7057ce86`. A rendered reference index stayed fresh when a sibling
+failed initially and rendered on retry. Include the cached sibling pages in the index
+freshness check so the repaired link uses HTML. The regression previously found the
+Markdown link after a successful retry. All three rendering tests passed with each of
+Pandoc 3.13 and 3.1.3. Browser display was not checked.
+
 ## v3.34.637 — 2026-12-08
 
 Pre-edit state: commit `158f8345`. [tables] HTML-looking delimiters inside code could hide

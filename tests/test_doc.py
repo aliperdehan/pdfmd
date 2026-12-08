@@ -196,6 +196,34 @@ class Render(unittest.TestCase):
                                                        "Generated reference"), generated)
             self.assertTrue(removed.is_file())
 
+    def test_generated_index_rewrites_a_link_when_the_page_renders_on_retry(self):
+        from unittest import mock
+
+        from pdfmd_docs import reader
+
+        source = ROOT / "docs" / "generated" / "README.md"
+        render = reader.pandoc_run
+
+        def fail_options(command, **kwargs):
+            if Path(command[-1]).name == "options.html":
+                return subprocess.CompletedProcess(command, 1)
+            return render(command, **kwargs)
+
+        with tempfile.TemporaryDirectory() as folder, mock.patch.object(pdfmd, "cache_root", return_value=Path(folder)):
+            with mock.patch.object(reader, "pandoc_run", side_effect=fail_options):
+                index = pdfmd.render_document(source, "Generated reference")
+            self.assertIsNotNone(index)
+            self.assertIn('href="options.md"', index.read_text(encoding="utf-8"))
+            self.assertFalse(index.with_name("options.html").exists())
+            stamp = source.stat().st_mtime_ns
+            os.utime(index, ns=(stamp, stamp))
+
+            self.assertEqual(pdfmd.render_document(source, "Generated reference"), index)
+            self.assertTrue(index.with_name("options.html").is_file())
+            html = index.read_text(encoding="utf-8")
+            self.assertIn('href="options.html"', html)
+            self.assertNotIn('href="options.md"', html)
+
     def test_a_page_is_made_once_per_version(self):
         with tempfile.TemporaryDirectory() as cache:
             from unittest import mock

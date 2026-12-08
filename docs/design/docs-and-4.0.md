@@ -1,4 +1,5 @@
 # Design: the documentation programme and the road to 4.0 (draft 1, public-safe body)
+True as of pdfmd 3.34.638 (2026-12-08, rendered index freshness).
 True as of pdfmd 3.34.630 (2026-12-08, offline links from the rendered index).
 True as of pdfmd 3.34.528a (2026-12-05, D224 Git listing cap).
 True as of pdfmd 3.34.508a (2026-12-04; contain generated reference source reads).
@@ -39,7 +40,8 @@ History: notes entries 3dg (programme), 3di UPDATE 4 and 3dl (the docs wishes an
 - The checkout, wheel and zipapp expose the six generated pages offline. `--doc generated`
   reads the index and `--doc generated/options` reads the option inventory. The document
   list and search include all six pages. The rendered index links to the five generated
-  HTML pages in the versioned cache. Hosting is later work.
+  HTML pages in the versioned cache. A newly rendered sibling invalidates the
+cached index so the next visit can update its link. Hosting is later work.
 
 ## 3. 4.0: what must be true (the gate list)
 1. TODO cleared in the D164 sense: every line is built, moved to a kit on purpose, or kept as is on purpose (a recorded decision). Months are acceptable (N144 #A: option (a), user-facing gate items first so an earlier debut stays possible).

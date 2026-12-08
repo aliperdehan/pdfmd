@@ -139,6 +139,7 @@ def render_document(path: Path, title: str) -> Path | None:
         return None
     folder = core.cache_root() / "docs" / core.PDFMD_VERSION
     links = {}
+    newest = path.stat().st_mtime_ns
     if path.parent.name == "generated":
         folder /= "generated"
         if path.name == "README.md":
@@ -147,9 +148,13 @@ def render_document(path: Path, title: str) -> Path | None:
                     continue
                 page = render_document(sibling, f"pdfmd {core.PDFMD_VERSION}: {description}")
                 if page is not None:
+                    try:
+                        newest = max(newest, page.stat().st_mtime_ns)
+                    except FileNotFoundError:
+                        continue
                     links[sibling.name] = page.name
     target = folder / (path.stem + ".html")
-    if target.is_file() and target.stat().st_mtime >= path.stat().st_mtime:
+    if target.is_file() and target.stat().st_mtime_ns >= newest:
         return target
     target.parent.mkdir(parents=True, exist_ok=True)
     style = target.with_suffix(".css")
