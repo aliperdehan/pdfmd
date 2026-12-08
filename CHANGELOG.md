@@ -1,5 +1,12 @@
 # Changelog — pdfmd.py
 
+## v3.34.633b — 2026-12-08
+
+Pre-edit state: commit `5e98b66d`. The security design file described the default Typst
+root as skipped when an explicit root is present; the code skips it whenever any
+command argument contains the text `--root`. State what the code does. The
+looser match is listed as a TODO. No shipped code changes.
+
 ## v3.34.633a — 2026-12-08
 
 Pre-edit state: commit `7df668ee`. Landing two runs side by side left two rows of
