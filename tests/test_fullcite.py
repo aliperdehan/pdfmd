@@ -287,6 +287,18 @@ class Builds(unittest.TestCase):
         self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
         return out.read_text(encoding="utf-8")
 
+    def test_anchor_placement_preserves_a_div_and_successive_collisions(self):
+        body = ('::: {#authored pdfmd-fullcite-anchor=alpha pdfmd-fullcite-anchor-=alpha}\n'
+                'Authored [span]{pdfmd-fullcite-anchor--=alpha}.\n:::\n\n'
+                'Inline [@alpha]{.fullcite}.\n')
+        text = " ".join(self.text(body, extra=("--from", "markdown")).split())
+        self.assertIn('<div id="authored" data-pdfmd-fullcite-anchor="alpha" '
+                      'data-pdfmd-fullcite-anchor-="alpha">', text)
+        self.assertIn('<span data-pdfmd-fullcite-anchor--="alpha">span</span>', text)
+        self.assertIn('Inline <span id="ref-alpha">', text)
+        self.assertEqual(text.count('id="ref-alpha"'), 1)
+        self.assertNotIn("data-pdfmd-fullcite-anchor---", text)
+
     def test_html_and_the_filter_order(self):
         (self.root / "d.md").write_text("---\ntitle: T\nbibliography: refs.bib\n---\n\n[@alpha]{.fullcite}\n", encoding="utf-8")
         done = subprocess.run([sys.executable, str(ROOT / "pdfmd.py"), "d.md", "--to", "html", "-o", "o.html", "--verbose", "--no-stamp",

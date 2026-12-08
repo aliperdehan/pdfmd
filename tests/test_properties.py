@@ -139,6 +139,45 @@ class Properties(unittest.TestCase):
         self.assertLess(output.index("#let pdfmd-properties(body) = body"), output.index("[Styled #body]"))
         self.assertLess(output.index("[Styled #body]"), output.index("#pdfmd-properties["))
 
+    def test_typst_build_passes_defaults_to_the_writer_after_a_probe_timeout(self):
+        self.document("{show: [stage]}")
+        defaults = self.root / "style.yaml"
+        defaults.write_text("include-in-header: [style.typ]\n", encoding="utf-8")
+        (self.root / "style.typ").write_text("#let pdfmd-properties(body) = [Styled #body]\n", encoding="utf-8")
+        driver = """
+import subprocess
+import sys
+from unittest.mock import patch
+
+sys.path.insert(0, sys.argv.pop(1))
+import pdfmd
+from pdfmd_filters import properties
+
+prepare_headers = properties.prepare_headers
+
+def time_out_defaults_probe(*args):
+    with patch("pdfmd_config.pandoc_defaults.local_template_path", return_value=None), \
+         patch("pdfmd_config.pandoc_defaults.pandoc_run",
+               side_effect=subprocess.TimeoutExpired("pandoc", pdfmd.PROBE_TIMEOUT)) as probe:
+        command = prepare_headers(*args)
+    probe.assert_called_once()
+    assert "--print-default-data-file" in probe.call_args.args[0]
+    return command
+
+with patch.object(properties, "prepare_headers", side_effect=time_out_defaults_probe):
+    pdfmd.main()
+"""
+        target = self.root / "out.typ"
+        done = subprocess.run([sys.executable, "-c", driver, str(ROOT), str(self.source), "-y",
+                               "--to", "typst", "-o", str(target), "--standalone", "--defaults", str(defaults)],
+                              cwd=self.root, env=self.env, capture_output=True, encoding="utf-8", timeout=60)
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        output = target.read_text(encoding="utf-8")
+        self.assertLess(output.index("#let pdfmd-properties(body) = [Styled #body]"),
+                        output.index("#pdfmd-properties["))
+        self.assertIn("Review", output)
+        self.assertIn("Body marker.", output)
+
     def test_writer_header_keeps_fallback_and_can_style_properties(self):
         self.document("{show: [stage]}")
         for writer, suffix, marker, fallback, override, call in (

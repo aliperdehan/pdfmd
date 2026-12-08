@@ -1,5 +1,13 @@
 # Changelog — pdfmd.py
 
+## v3.34.620a — 2026-12-08
+
+Pre-edit state: commit `ad63ad32`. Exercise the Typst properties fallback through
+a checkout build after injecting a defaults inspection timeout. Pandoc still
+uses the selected defaults and its header. Cover HTML full-reference placement
+when an authored div and span use three successive spellings of the anchor
+attribute. Both regressions pass on the pre-edit code with Pandoc 3.13 and 3.1.3.
+
 ## v3.34.620 — 2026-12-08
 
 Pre-edit state: commit `0572b743`. Keep the caption validation timing in the
