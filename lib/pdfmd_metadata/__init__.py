@@ -557,6 +557,9 @@ def find_local_metadata(directory: Path, requested: list[str] | None, report: bo
                           for item in sorted(folder.glob("*.yaml")) + sorted(folder.glob("*.yml"))
                           if item.name.lower() != "defaults.yaml" and not core.is_package_helper_yaml(item)
                           and core.yaml_autoinclude(item)]
+            if named_path_allowed is not None:
+                for path in candidates:
+                    named_path_allowed(path, discovered=True)
             return order_metadata(candidates)
         paths = [resolve_yaml(directory, value) for value in requested]
         return order_metadata([path for path in paths if named_path_allowed is None or named_path_allowed(path)])

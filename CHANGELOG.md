@@ -1,5 +1,14 @@
 # Changelog — pdfmd.py
 
+## v3.34.623 — 2026-12-08
+
+Pre-edit state: commit `5ed27bba`. A linked note's `yaml: all` discovery could follow a
+metadata symlink outside the vault without reporting the path. Keep the existing
+discovery result and emit `wikilink-metadata-discovery-outside` for unapproved
+outside paths. The regression found the same two links but no note before the
+change. It now checks both links and the single note, and checks an in-vault
+file, with Pandoc 3.13 and 3.1.3.
+
 ## v3.34.622 — 2026-12-08
 
 Pre-edit state: commit `2d209bca`. A timed-out Pandoc defaults lookup escaped the

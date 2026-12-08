@@ -368,6 +368,30 @@ class NoteEmbeds(unittest.TestCase):
                     self.assertEqual(html.count('href="vault/Guide.html"'), 2)
                     self.assertEqual(entries, [])
 
+    def test_linked_note_yaml_all_reports_outside_metadata_and_keeps_its_settings(self):
+        outside = self.write("outside.yaml", "pdfmd-options: {embed-depth: 0}\n")
+        candidate = self.root / "vault" / "guide" / "outside.yaml"
+        self.write("vault/guide/Guide.md", "---\npdfmd-options: {yaml: all}\n---\n\n![[details]]\n")
+        self.write("vault/guide/details.md", "## Details\n")
+        try:
+            candidate.symlink_to(outside)
+        except OSError as error:
+            self.skipTest(f"symlink unavailable: {error}")
+        source = "[[Guide#Details]]; [[Guide#Details|Again]].\n"
+        ids = ("wikilink-metadata-discovery-outside",)
+        args = ("obsidian", "--wikilink-embed-depth", "1", "--strict")
+        html, entries = self.build(source, *args, diagnostic_ids=ids)
+        self.assertEqual(html.count('href="vault/guide/Guide.html"'), 2)
+        self.assertEqual([entry["level"] for entry in entries], ["note"])
+        self.assertIn("outside.yaml", entries[0]["message"])
+        self.assertIn("--trust", entries[0]["message"])
+
+        candidate.unlink()
+        candidate.write_text(outside.read_text(encoding="utf-8"), encoding="utf-8")
+        html, entries = self.build(source, *args, diagnostic_ids=ids)
+        self.assertEqual(html.count('href="vault/guide/Guide.html"'), 2)
+        self.assertEqual(entries, [])
+
     def test_wikilink_embed_depth_obeys_document_limits(self):
         self.wikilink_chain()
         option = "wikilink-embed-depth"

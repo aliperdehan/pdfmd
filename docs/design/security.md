@@ -8,7 +8,7 @@ True as of pdfmd 3.34.615 (2026-12-07, controlled Studio request parsing failure
 True as of pdfmd 3.34.614 (2026-12-07, smallest global header-read ceiling).
 True as of pdfmd 3.34.612 (2026-12-07, named configuration and folder discovery diagnostics).
 True as of pdfmd 3.34.610 (2026-12-07, aggregate note expansion cap).
-True as of pdfmd 3.34.601 (2026-12-07, trust checks for linked-note metadata).
+True as of pdfmd 3.34.623 (2026-12-08, linked-note metadata discovery).
 True as of pdfmd 3.34.597 (2026-12-07, Pandoc defaults parse reuse).
 True as of pdfmd 3.34.593b (2026-12-07, rst defaults cap summary).
 True as of pdfmd 3.34.593a (2026-12-07, context-free attribution note scope).
@@ -116,7 +116,9 @@ machine settings in folder config and refused automatic code discovery from fold
 An external heading or block scan checks a linked note's named YAML and preset paths before
 reading them. Outside the vault or document folder, only user-selected or user-managed global
 metadata and files covered by an explicit shared folder trust entry are available. A refusal
-emits `wikilink-metadata-outside` with folder-trust advice.
+emits `wikilink-metadata-outside` with folder-trust advice. The existing `yaml: all`
+discovery keeps its candidates and reports unapproved outside paths with
+`wikilink-metadata-discovery-outside`.
 Diagram limits, raw rendering and SMILES configuration, flat and ASCII output
 settings, Office inputs and outputs, table-cache controls, page citation
 configuration and calculator seed paths travel through Pandoc writer variables

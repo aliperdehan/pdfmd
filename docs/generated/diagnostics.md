@@ -134,6 +134,7 @@ Literal IDs in diagnostic calls and the Lua warning bridge.
 | `unclosed-comment-mode-invalid` | [lib/pdfmd_flavours/markup.py](../../lib/pdfmd_flavours/markup.py) |
 | `user-config-disabled` | [lib/pdfmd_config/__init__.py](../../lib/pdfmd_config/__init__.py) |
 | `wikilink-embed-depth` | [lib/pdfmd_obsidian/links.py](../../lib/pdfmd_obsidian/links.py) |
+| `wikilink-metadata-discovery-outside` | [lib/pdfmd_obsidian/links.py](../../lib/pdfmd_obsidian/links.py) |
 | `wikilink-metadata-outside` | [lib/pdfmd_obsidian/links.py](../../lib/pdfmd_obsidian/links.py) |
 | `wikilink-note-missing` | [lib/pdfmd_obsidian/links.py](../../lib/pdfmd_obsidian/links.py) |
 | `wikilink-target-embed-depth` | [lib/pdfmd_obsidian/links.py](../../lib/pdfmd_obsidian/links.py) |

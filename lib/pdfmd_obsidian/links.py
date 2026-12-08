@@ -209,11 +209,12 @@ class Links:
         from pdfmd_reader.controls import repair_controls
 
         metadata = core.scaffold_metadata_files(
-            note, None, named_path_allowed=lambda candidate: self.metadata_allowed(note, candidate, root))
+            note, None, named_path_allowed=lambda candidate, discovered=False: self.metadata_allowed(
+                note, candidate, root, discovered=discovered))
         text = core.obsidian_source(repair_controls(raw), note, metadata, transclude=False)
         return _LinkedNote(text, metadata, root)
 
-    def metadata_allowed(self, note, candidate, root):
+    def metadata_allowed(self, note, candidate, root, *, discovered=False):
         from pdfmd_config import ISOLATED
         from pdfmd_config.limits import trust_advice, trusted_roots, trusted_source
 
@@ -231,11 +232,18 @@ class Links:
         key = note, resolved
         if key not in self.metadata_refusals:
             self.metadata_refusals.add(key)
+            if discovered:
+                emit("note", "wikilink-metadata-discovery-outside",
+                     f"NOTE  {core.display_path(note)}: `yaml: all` uses metadata "
+                     f"{core.display_path(candidate)} outside the vault or document folder. "
+                     f"Review the file before using {trust_advice(note, resolved)}.",
+                     file=sys.stderr, source=note)
+                return True
             emit("note", "wikilink-metadata-outside",
                  f"NOTE  {core.display_path(note)}: skipped named metadata {core.display_path(candidate)} outside "
                  f"the vault or document folder. To allow it, use {trust_advice(note, resolved)}.",
                  file=sys.stderr, source=note)
-        return False
+        return discovered
 
     def identifier(self, path, note, heading):
         is_block = heading.startswith("^")

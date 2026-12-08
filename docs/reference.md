@@ -1767,7 +1767,8 @@ emits the `wikilink-embed-depth` note once per build with the command-line optio
 For a linked heading or block scan, a note's `yaml` or `preset` can name metadata inside the vault
 or document folder. For outside paths, pdfmd uses the existing user configuration and folder
 trust rules. It skips an unapproved file and emits `wikilink-metadata-outside` with the shared
-folder that the user can review and trust.
+folder that the user can review and trust. Discovery with `yaml: all` retains outside
+files and reports unapproved paths with `wikilink-metadata-discovery-outside`.
 The pdfmd flavour continues to render wikilinks as display text.
 
 End a paragraph with `^block-id` to give it an anchor. Link to it with `[[#^block-id]]` or `[[Note#^block-id]]`.
