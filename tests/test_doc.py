@@ -183,7 +183,18 @@ class Render(unittest.TestCase):
             self.assertIsNotNone(ordinary)
             self.assertIsNotNone(generated)
             self.assertNotEqual(ordinary, generated)
-            self.assertIn("Generated reference", generated.read_text(encoding="utf-8"))
+            html = generated.read_text(encoding="utf-8")
+            self.assertIn("Generated reference", html)
+            links = re.findall(r'<a href="([^":/#]+)">', html)
+            self.assertEqual(links, ["options.html", "settings.html", "help-topics.html", "diagnostics.html", "gaps.html"])
+            for link in links:
+                self.assertIn("<body>", (generated.parent / link).read_text(encoding="utf-8"))
+            removed = generated.parent / "settings.html"
+            removed.unlink()
+            with mock.patch.object(pdfmd, "cache_root", lambda: cache):
+                self.assertEqual(pdfmd.render_document(ROOT / "docs" / "generated" / "README.md",
+                                                       "Generated reference"), generated)
+            self.assertTrue(removed.is_file())
 
     def test_a_page_is_made_once_per_version(self):
         with tempfile.TemporaryDirectory() as cache:

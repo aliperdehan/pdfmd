@@ -1,5 +1,14 @@
 # Changelog — pdfmd.py
 
+## v3.34.630 — 2026-12-08
+
+Pre-edit state: commit `4abb061d`. The rendered generated-reference index linked
+to Markdown files absent from the versioned documentation cache. Render
+the five bundled pages beside the index and link the index to their HTML.
+Restore a missing cached sibling on the next visit. The regression
+previously found five dead links. It now checks all five destinations and
+the restored page with Pandoc 3.13 and 3.1.3. No browser was opened.
+
 ## v3.34.629 — 2026-12-08
 
 Pre-edit state: commit `889d0ca4`. After exhausting the Obsidian expansion budget,

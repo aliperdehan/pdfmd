@@ -138,8 +138,16 @@ def render_document(path: Path, title: str) -> Path | None:
     if not core.which("pandoc"):
         return None
     folder = core.cache_root() / "docs" / core.PDFMD_VERSION
+    links = {}
     if path.parent.name == "generated":
         folder /= "generated"
+        if path.name == "README.md":
+            for name, (_, _, description) in DOCUMENTS.items():
+                if not name.startswith("generated/") or (sibling := document_file(name)) is None:
+                    continue
+                page = render_document(sibling, f"pdfmd {core.PDFMD_VERSION}: {description}")
+                if page is not None:
+                    links[sibling.name] = page.name
     target = folder / (path.stem + ".html")
     if target.is_file() and target.stat().st_mtime >= path.stat().st_mtime:
         return target
@@ -149,9 +157,15 @@ def render_document(path: Path, title: str) -> Path | None:
                      "pre, code { font-family: ui-monospace, monospace; font-size: .9em; } pre { overflow-x: auto; background: #f4f4f4; "
                      "padding: .6rem; } table { border-collapse: collapse; } td, th { border: 1px solid #ccc; padding: .2rem .5rem; }\n",
                      encoding="utf-8")
-    command = ["pandoc", str(path), "-f", "gfm", "-s", "--toc", "--toc-depth=2", "--metadata", f"title={title}", "--css",
-               style.name, "-o", str(target)]
-    done = pandoc_run(command, capture_output=True, encoding="utf-8", errors="replace", cwd=target.parent)
+    options = {}
+    if links:
+        text = path.read_text(encoding="utf-8")
+        for source, destination in links.items():
+            text = text.replace(f"]({source})", f"]({destination})")
+        options["input"] = text
+    command = ["pandoc", "-" if links else str(path), "-f", "gfm", "-s", "--toc", "--toc-depth=2",
+               "--metadata", f"title={title}", "--css", style.name, "-o", str(target)]
+    done = pandoc_run(command, capture_output=True, encoding="utf-8", errors="replace", cwd=target.parent, **options)
     return target if done.returncode == 0 and target.is_file() else None
 
 
