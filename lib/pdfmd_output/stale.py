@@ -45,7 +45,7 @@ class Outputs:
                 message = (f"{core.display_path(path)} is from an earlier build (written {written}) "
                            "and is out of date: this build failed")
                 result_event("stale_output", path, message)
-                emit("error", None, f"NOTE  {message}", file=sys.stderr, counted=False)
+                emit("error", "output-stale", f"NOTE  {message}", file=sys.stderr, counted=False)
 
 
 CURRENT = ContextVar("stale_outputs", default=None)

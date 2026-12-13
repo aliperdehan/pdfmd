@@ -49,11 +49,11 @@ def configured_kits() -> list[tuple[Path, dict]]:
             aliases = entry.get("aliases") or {}
             entry = entry.get("path")
             if not isinstance(aliases, dict):
-                emit("warning", None, f"WARN  config {config}: `aliases:` of a kits: entry must be a mapping of mode -> names; ignored",
+                emit("warning", "kit-aliases-invalid", f"WARN  config {config}: `aliases:` of a kits: entry must be a mapping of mode -> names; ignored",
                       file=sys.stderr)
                 aliases = {}
         if not isinstance(entry, str) or not entry.strip():
-            emit("warning", None, f"WARN  config {config}: an entry of `kits:` is a path (or a mapping with `path:`); skipped", file=sys.stderr)
+            emit("warning", "kit-path-invalid", f"WARN  config {config}: an entry of `kits:` is a path (or a mapping with `path:`); skipped", file=sys.stderr)
             continue
         path = Path(os.path.expandvars(entry)).expanduser()
         if not path.is_absolute() and config is not None:
@@ -263,7 +263,7 @@ def _active_kits(md_path: Path, metadata_files: list[Path] | None, no_auto: list
         except KitError as error:
             raise UsageError(f"{md_path.name}: kit `{choice.ref}` (chosen in the {choice.layer}): {error}")
         for warning in kit.warnings:
-            emit("warning", None, f"WARN  {warning}", file=sys.stderr)
+            emit("warning", "kit-selected-warning", f"WARN  {warning}", file=sys.stderr)
         resolved.append(ActiveKit(kit, mode, found, choice, folders, metadata_files))
         result_event("discovery", "kit", kit.path)
         if core.VERBOSE_OUTPUT and choice.layer == "command line":        # a KIT line with its file and how to read about it (v3.33.72)
@@ -290,7 +290,7 @@ def kit_overlay(kit, label: str, mapping: dict) -> Path | None:
             temporary.write_text(text, encoding="utf-8")
             os.replace(temporary, path)
     except OSError as error:
-        emit("warning", None, f"WARN  kit {kit.name}: cannot write its default metadata to {path} ({error.strerror or error}); left out", file=sys.stderr)
+        emit("warning", "kit-metadata-write", f"WARN  kit {kit.name}: cannot write its default metadata to {path} ({error.strerror or error}); left out", file=sys.stderr)
         return None
     return path
 

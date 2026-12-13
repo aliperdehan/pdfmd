@@ -114,13 +114,13 @@ def skip_never(files: list[Path], include_never: bool = False, *, announce: bool
         try:
             ranking = core.bare_ranking(folder_files)
         except Exception as error:
-            emit("warning", None, f"WARN  ranking: {error}; every document of {core.display_path(folder_files[0].parent)} is kept", file=sys.stderr)
+            emit("warning", "ranking-invalid", f"WARN  ranking: {error}; every document of {core.display_path(folder_files[0].parent)} is kept", file=sys.stderr)
             continue
         for file, (value, _) in values.items():
             if value is not MISSING and ranking.read(value).kind == "excluded":
                 dropped.append(file)
     if dropped and announce:
-        emit("note", None, f"NOTE  left out (priority: never): {', '.join(core.display_path(file) for file in dropped)}  (--all builds them too)")
+        emit("note", "priority-never", f"NOTE  left out (priority: never): {', '.join(core.display_path(file) for file in dropped)}  (--all builds them too)")
     return [file for file in files if file not in dropped]
 
 
@@ -136,7 +136,7 @@ def choose_markdown(files: list[Path], newest: bool = False, include_never: bool
         raise UsageError(f"ranking: {error}")
     choice = choose(candidates, ranking, by=["newest"] if newest else None, show=core.display_path, include_excluded=include_never)
     for line in [f"WARN  ranking: {text}" for text in ranking.warnings] + choice.warnings:
-        emit("warning", None, line, file=sys.stderr)
+        emit("warning", "ranking-selection", line, file=sys.stderr)
     if choice.error or choice.winner is None:
         raise UsageError(choice.error or "No Markdown file could be chosen.")
     beaten = choice.beaten(core.display_path)
@@ -195,6 +195,6 @@ def announce_lookup(query: str, shown: str, tier: tuple, field: str, text: str,
         if subject == "file name":
             emit("normal", "MD", f"AUTO MD    {shown}  ('{query}' = its {what}, ignoring case, spaces and punctuation)")
         return
-    emit("warning", None, f"WARN  '{query}' is not a {subject}; using {shown} ({wording}: {what}). "
+    emit("warning", "lookup-fuzzy", f"WARN  '{query}' is not a {subject}; using {shown} ({wording}: {what}). "
           "Name it exactly, or pass --no-auto lookup, to stop pdfmd guessing.", file=sys.stderr)
 

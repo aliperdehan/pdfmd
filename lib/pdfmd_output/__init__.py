@@ -135,7 +135,7 @@ def rewrite_template(md_path: Path, metadata_files: list[Path]) -> str:
         return REWRITE_NAME
     template = str(value)
     if "{n}" not in template or re.search(r"[\\/]", template):
-        emit("warning", None, f"WARN  rewrite-name '{template}' needs {{n}} and no folder; using {REWRITE_NAME}", file=sys.stderr)
+        emit("warning", "rewrite-name-invalid", f"WARN  rewrite-name '{template}' needs {{n}} and no folder; using {REWRITE_NAME}", file=sys.stderr)
         return REWRITE_NAME
     return template
 

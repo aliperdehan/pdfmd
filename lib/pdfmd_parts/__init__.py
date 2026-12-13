@@ -307,7 +307,7 @@ def warn_shared_parts_folder(scaffold: Path, directory: Path, setting: str, incl
         if probed is not None and probed[1] == "auto":
             others.append(file)
     for file in others:
-        emit("warning", None, f"WARN  {core.display_path(scaffold)}: {core.display_path(file)} beside it is not merged into this "
+        emit("warning", "scaffold-neighbour", f"WARN  {core.display_path(scaffold)}: {core.display_path(file)} beside it is not merged into this "
               f"build, but built on its own it would take {core.display_path(directory)} too (`parts: auto`); "
               "put `pdfmd-options: {parts: false}` in it if it is not a report", file=sys.stderr)
 
@@ -350,7 +350,7 @@ def _probe_scaffold(
     except (Exception, SystemExit) as error:
         if core.VERBOSE_OUTPUT:
             reason = " ".join(str(error).split()) or type(error).__name__
-            emit("note", None, f"NOTE  skipped scaffold candidate {core.display_path(candidate)}: {reason}")
+            emit("note", "scaffold-skipped", f"NOTE  skipped scaffold candidate {core.display_path(candidate)}: {reason}")
         return None
     print(output.getvalue(), end="")
     print(errors.getvalue(), end="", file=sys.stderr)
@@ -925,10 +925,10 @@ def split_into_parts(source: Path, destination: Path, depth: int = 1) -> int:
     if original.returncode == 0 and original.stdout == split.stdout:
         emit("result", None, "OK     the parts read back as the identical document (Pandoc AST compared)")
         if not core.parts_setting(scaffold, core.scaffold_metadata_files(scaffold, None)):
-            emit("note", None, "NOTE   parts mode is off for this document: add `pdfmd-options: {parts: auto}` "
+            emit("note", "parts-disabled", "NOTE   parts mode is off for this document: add `pdfmd-options: {parts: auto}` "
                   "to its metadata.yaml (or the scaffold's front matter) to build from the parts")
         return 0
-    emit("error", None, "FAIL   the parts do NOT read back as the original; do not use this split", file=sys.stderr)
+    emit("error", "split-roundtrip", "FAIL   the parts do NOT read back as the original; do not use this split", file=sys.stderr)
     return 1
 
 

@@ -306,7 +306,7 @@ def document_priority(path: Path, *, head: str | None = None):
     options = options if isinstance(options, dict) else {}
     if "priority" in options:
         if "priority" in data and str(data["priority"]) != str(options["priority"]):
-            emit("warning", None, f"WARN  {core.display_path(path)}: priority is set twice ({data['priority']!r} and pdfmd-options "
+            emit("warning", "priority-duplicate", f"WARN  {core.display_path(path)}: priority is set twice ({data['priority']!r} and pdfmd-options "
                   f"{options['priority']!r}); using the one in pdfmd-options", file=sys.stderr)
         return options["priority"], "pdfmd-options priority"
     if "priority" in data:

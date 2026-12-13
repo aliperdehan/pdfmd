@@ -580,12 +580,12 @@ def office_reference_document(md_path: Path, metadata_files: list[Path], variabl
             try:
                 spec.media[str(zip_path)] = Path(str(file)).read_bytes()
             except OSError as error:
-                emit("warning", None, f"WARN  {md_path}: office.media {file}: {error}", file=sys.stderr)
+                emit("warning", "office-media", f"WARN  {md_path}: office.media {file}: {error}", file=sys.stderr)
     try:
         base = reference.read_bytes() if reference else module.default_reference(target)
         data = module.patch_reference(target, base, spec, house)
     except (OSError, ValueError, zipfile.BadZipFile) as error:
-        emit("warning", None, f"WARN  {md_path}: could not prepare the {target} reference document ({error}); "
+        emit("warning", "office-reference", f"WARN  {md_path}: could not prepare the {target} reference document ({error}); "
               "Pandoc's default is used", file=sys.stderr)
         yield []
         return

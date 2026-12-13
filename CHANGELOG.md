@@ -1,5 +1,31 @@
 # Changelog — pdfmd.py
 
+## v3.35.7 — 2026-12-13
+
+Pre-edit state: commit `6e789309`. The result and mute lists lacked names for legacy
+diagnostics in configuration, kits and output. Remove 72 allowlist rows. The guard failed
+before naming and test_diagnostic_ids passed afterwards. No message text changed. Pandoc
+3.1.3 was unavailable.
+
+Diagnostic IDs are kit-install-warning, install-typst-checksum, install-d2-checksum,
+graphviz-package, batchocr-licence, node-checksum, calibre-detach, kit-config-disabled,
+kit-install-error, install-managed-python, install-number-invalid, graphviz-node,
+diagram-node, katex-node, kit-code, kit-uninstall-disabled, kit-uninstall-error,
+style-install-error, wordcraft-alpha, kit-manifest-warning, kit-list-warning,
+kit-folder-missing, kit-invalid, kit-event, kit-load-failed, kit-shadowed,
+kit-manifest-invalid, kit-markup, kit-selected-warning, kit-path-invalid,
+kit-metadata-write, kit-aliases-invalid, build-outcome, opener-missing,
+open-windows-failed, open-command-failed, writer-warning, chatter-invalid,
+priority-duplicate, priority-never, lookup-fuzzy, ranking-invalid, ranking-selection,
+metadata-read, native-info, native-paper-unsupported, native-paper-invalid,
+native-warning, native-author, office-markup, office-drawing-tool, office-latex-engine,
+office-latex-unsupported, office-build-error, office-latex-preamble,
+office-table-centring, office-drawing-failed, office-page-numbers, office-styles,
+office-pictures, office-reference-numbers, office-template-text, office-properties,
+office-media, office-reference, rewrite-name-invalid, output-stale, split-roundtrip,
+scaffold-skipped, scaffold-neighbour, parts-disabled, polish-rotated, polish-error,
+polish-attachment-large, polish-failed.
+
 ## v3.35.6 — 2026-12-13
 
 Pre-edit state: commit `9dfa4399`. The result and mute lists lacked names for legacy

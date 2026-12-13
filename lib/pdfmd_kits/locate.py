@@ -99,7 +99,7 @@ def _folded_package_helper(folder: Path, package: str, *, checked=False) -> tupl
         problems: list[str] = []
         kind = kit_kind(data, problems)
         if problems:
-            emit("warning", None, f"WARN  {kit}: {problems[0]}", file=sys.stderr)
+            emit("warning", "kit-invalid", f"WARN  {kit}: {problems[0]}", file=sys.stderr)
             return None
         if kind == "engine":
             return None
@@ -212,7 +212,7 @@ def kits_report(names: list[str], no_auto: list[str] | None = None) -> bool:
                 found = core.find_kit(reference, base, no_auto, include_bundled=True)
                 kit = load_kit(found.path, found.aliases, package_folder=found.package_folder)
             except KitError as error:
-                emit("error", None, f"ERROR  {error}", file=sys.stderr)
+                emit("error", "kit-load-failed", f"ERROR  {error}", file=sys.stderr)
                 ok = False
                 continue
             except OSError as error:
@@ -225,7 +225,7 @@ def kits_report(names: list[str], no_auto: list[str] | None = None) -> bool:
             _report_resource_duplicates(kit)
             if found.shadowed:
                 ignored = ", ".join(core.display_path(path) for path in found.shadowed)
-                emit("warning", None, f"WARN  package kit: using {core.display_path(found.path)}; ignoring {ignored}", file=sys.stderr)
+                emit("warning", "kit-shadowed", f"WARN  package kit: using {core.display_path(found.path)}; ignoring {ignored}", file=sys.stderr)
             record = kit_install_record(found.folder)
             if record:
                 print(f"  from      {record.get('source', '?')}" + (f"@{record['ref']}" if record.get("ref") else "")
@@ -257,19 +257,19 @@ def kits_report(names: list[str], no_auto: list[str] | None = None) -> bool:
             if kit.markup_off:
                 print(f"  markup-off {', '.join(kit.markup_off)}")
             for warning in kit.warnings:
-                emit("warning", None, f"WARN  {warning}", file=sys.stderr)
+                emit("warning", "kit-manifest-warning", f"WARN  {warning}", file=sys.stderr)
         return ok
     locations = [*core.kit_locations(base, no_auto), bundled_card_location()]
     cache = core.kit_cache() if not (core.auto_disabled(no_auto, "kit") or core.auto_disabled(no_auto, "kpsewhich")) else None
     rows = list_kits(locations, cache)
     for path, _ in core.configured_kits():
         if not path.is_dir():
-            emit("warning", None, f"WARN  kits: {core.display_path(path)} (in the config) is not a folder", file=sys.stderr)
+            emit("warning", "kit-folder-missing", f"WARN  kits: {core.display_path(path)} (in the config) is not a folder", file=sys.stderr)
     for found in rows:
         try:
             kit = load_kit(found.path, found.aliases, package_folder=found.package_folder)
         except KitError as error:
-            emit("error", None, f"ERROR  {error.problems[0]}", file=sys.stderr)
+            emit("error", "kit-manifest-invalid", f"ERROR  {error.problems[0]}", file=sys.stderr)
             ok = False
             continue
         except OSError as error:
@@ -283,7 +283,7 @@ def kits_report(names: list[str], no_auto: list[str] | None = None) -> bool:
         for label, value in _manifest_lines(kit):
             print(f"{'':<26}{label}: {value}")
         for warning in kit.warnings:
-            emit("warning", None, f"WARN  {warning}", file=sys.stderr)
+            emit("warning", "kit-list-warning", f"WARN  {warning}", file=sys.stderr)
     if not rows:
         print("No kit found. A kit is a folder with a `.kit` file: put it in a kits/ folder beside your documents, or list its "
               "folder under `kits:` in the config file (pdfmd --setup). A named kit that only the TeX tree knows is found "
@@ -373,7 +373,7 @@ def kit_header_resolve(cmd: list[str], document: Path, metadata_files: list[Path
     body, texts, events = kit_header_settle(document, kits, places)
     for event in events:
         if event.warn:
-            emit("warning", None, f"WARN  {event.id}  {event.message}", file=sys.stderr)
+            emit("warning", "kit-event", f"WARN  {event.id}  {event.message}", file=sys.stderr)
         elif core.VERBOSE_OUTPUT:
             emit("normal", event.id, f"AUTO {event.id}  {event.message}")
     for (index, equals, path), text in zip(found, texts):

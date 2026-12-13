@@ -232,7 +232,7 @@ def run_bridge(kit, document, metadata):
     def convert(source, output, verbose):
         result = run_card(kit.engine, source, output, verbose, document=document, metadata=metadata)
         if result.returncode == 0 and kit.name.casefold() == "wordcraft-cli":
-            emit("note", None, "NOTE  PDF built with wordcraft-cli, an alpha engine.", file=sys.stderr)
+            emit("note", "wordcraft-alpha", "NOTE  PDF built with wordcraft-cli, an alpha engine.", file=sys.stderr)
         return result
 
     return convert

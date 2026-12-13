@@ -227,6 +227,6 @@ def install_style(kind: str, source: str, assume_yes: bool) -> bool:
         path = save_style(kind, source, asset.filename, asset.source, asset.revision, asset.licence, asset.data)
         print(f"Installed {kind}: {core.display_path(path)}")
     except (OSError, ValueError, KeyError, TypeError, ParseError, EOFError, HTTPException, subprocess.SubprocessError) as error:
-        emit("error", None, f"ERROR  --install {kind}: {error}", file=sys.stderr)
+        emit("error", "style-install-error", f"ERROR  --install {kind}: {error}", file=sys.stderr)
         return False
     return True

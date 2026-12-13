@@ -162,7 +162,7 @@ def resolve_chatter(document: Path | None = None, metadata=()) -> str | None:
     word = "off" if given is False else str(given).strip().casefold()
     if word in CHATTER_LEVELS:
         return word
-    emit("warning", None, f"WARN  chatter: {given!r} is not one of {', '.join(CHATTER_LEVELS)}; using normal",
+    emit("warning", "chatter-invalid", f"WARN  chatter: {given!r} is not one of {', '.join(CHATTER_LEVELS)}; using normal",
          file=sys.stderr)
     return "normal"
 
@@ -230,11 +230,11 @@ def emit_outcome(text: str, ok: bool, *, full_text: str | None = None) -> None:
     if full_text is not None:
         transcript.record(full_text)
     if not ok or visible("normal"):
-        emit("normal" if ok else "error", None, text, counted=False, logged=full_text is None)
+        emit("normal" if ok else "error", "build-outcome", text, counted=False, logged=full_text is None)
     else:
         for line in text.splitlines():
             if WARNING_LINE_RE.match(line):
-                emit("warning", None, line, counted=False, logged=full_text is None)
+                emit("warning", "writer-warning", line, counted=False, logged=full_text is None)
             elif full_text is None:
                 transcript.record(line)
 
@@ -554,17 +554,17 @@ def open_file(path: Path) -> None:
         try:
             os.startfile(path)  # Windows' own "open with default app"
         except OSError as error:
-            emit("warning", None, f"WARN  --open: could not open {path}: {error}", file=sys.stderr)
+            emit("warning", "open-windows-failed", f"WARN  --open: could not open {path}: {error}", file=sys.stderr)
         return
     opener = "open" if sys.platform == "darwin" else "xdg-open" if sys.platform.startswith("linux") else None
     if opener is None or not core.which(opener):
-        emit("warning", None, f"WARN  --open: no '{opener or 'file opener'}' found for this platform; "
+        emit("warning", "opener-missing", f"WARN  --open: no '{opener or 'file opener'}' found for this platform; "
               f"open {path} yourself", file=sys.stderr)
         return
     try:
         subprocess.run([opener, str(path)])
     except OSError as error:
-        emit("warning", None, f"WARN  --open: could not open {path}: {error}", file=sys.stderr)
+        emit("warning", "open-command-failed", f"WARN  --open: could not open {path}: {error}", file=sys.stderr)
 
 
 def cmd_part(text: str, quote: bool = True) -> str:

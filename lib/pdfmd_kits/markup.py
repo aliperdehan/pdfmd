@@ -27,7 +27,10 @@ _TOLD: set[tuple[str, str]] = set()          # (what, where) already said: the l
 def _say_once(what: str, where: str, level: str, line: str, stream=None) -> None:
     if (what, where) not in _TOLD:
         _TOLD.add((what, where))
-        emit(level, "KIT" if level == "verbose" else None, line, file=stream)
+        if level == "verbose":
+            emit("verbose", "KIT", line, file=stream)
+        else:
+            emit(level, "kit-markup", line, file=stream)
 
 
 def markup_set_above_kit(md_path: Path, metadata_files: list[Path]) -> bool:
