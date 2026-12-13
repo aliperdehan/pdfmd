@@ -572,6 +572,9 @@ def catalogue():
         "pdfmd could not admit or copy a resource for the Typst project.",
         "Put a readable copy beside the document or export. Check the named refusal setting "
         "or raise --max-asset-mb if the file exceeds the budget.")
+    add("typst-report-fonts",
+        "The patch report route now includes fonts installed through pdfmd in Typst's search.",
+        "Check the selected families and pin the desired main font if the layout changes.")
     add("typst-font-fallback",
         "Typst cannot see the preferred font family, so pdfmd chose Typst's bundled Libertinus Serif.",
         "Set TYPST_FONT_PATHS or --font-path to a folder that holds the font, or run pdfmd --install fonts.")

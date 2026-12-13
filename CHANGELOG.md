@@ -1,5 +1,17 @@
 # Changelog — pdfmd.py
 
+## v3.35.28 — 2026-12-13
+
+Pre-edit state: commit `8effeb0a`. The patch report command omitted the managed font
+directory. Project staging could only rewrite options already on that command.
+
+Share the ordinary build's font option and add it before staging. When the patch route
+gains that directory, `typst-report-fonts` flags the possible layout change.
+
+A Pandoc 3.13 and Typst report with a synthetic managed font lacked the option before the
+fix and now supplies it. The test checks the command. Real Windows font staging and
+Pandoc 3.1.3 remain unverified.
+
 ## v3.35.27 — 2026-12-13
 
 Pre-edit state: commit `a3b7389f`. The budget resolver returned only the command-line

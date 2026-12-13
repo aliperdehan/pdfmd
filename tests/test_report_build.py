@@ -47,6 +47,23 @@ class Pieces(unittest.TestCase):
 
 @unittest.skipUnless(shutil.which("pandoc"), "needs Pandoc")
 class Builds(unittest.TestCase):
+    @unittest.skipUnless(shutil.which("typst"), "needs Typst")
+    def test_patch_report_supplies_managed_typst_fonts(self):
+        from test_unicode import make_font
+        fonts = self.root / "data" / "pdfmd" / "fonts"
+        fonts.mkdir(parents=True)
+        make_font(fonts / "Only.ttf", "Only In Pdfmd", [(0x20, 0x7E)])
+        self.env.update(XDG_DATA_HOME=str(self.root / "data"), LOCALAPPDATA=str(self.root / "data"))
+        self.write("a.md", "---\npdfmd-options: {report-build: patch}\n---\n\nChapter.\n")
+        self.write("b.md", "Second chapter.\n")
+        done = subprocess.run([sys.executable, str(ROOT / "scripts/pdfmd"), "-r", ".", "-e", "typst",
+                               "--no-stamp", "--no-backup", "--verbose"], cwd=self.root,
+                              capture_output=True, encoding="utf-8", env=self.env)
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        command = next(line for line in (done.stdout + done.stderr).splitlines()
+                       if line.startswith("CMD") and "--pdf-engine=typst" in line)
+        self.assertIn("--pdf-engine-opt=--font-path=", command)
+
     def setUp(self):
         self.temporary = tempfile.TemporaryDirectory()
         self.addCleanup(self.temporary.cleanup)

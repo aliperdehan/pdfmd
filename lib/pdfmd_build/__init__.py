@@ -59,6 +59,11 @@ PREFERRED_FONT = "STIX Two Text"
 DEFAULT_MONOFONT = "JetBrains Mono"
 
 
+def managed_typst_fonts(engine):
+    index = core.managed_index() if engine == "typst" else None
+    return [f"--pdf-engine-opt=--font-path={core.fonts_directory()}"] if index is not None and index.faces else []
+
+
 def typst_project(writer, document, metadata, export=None):
     if writer != "typst" or os.name != "nt":
         return contextlib.nullcontext()
@@ -933,8 +938,7 @@ def _convert_one_core(md_path: Path, out_dir: Path | None, presentation: bool, f
 
                 def run_command(selected_font: str | None, fallback: bool, fonts_header, fonts_filter):
                     cmd = ["pandoc", str(source), *map(str, part_files), "-o", str(output), "--pdf-engine=" + engine]
-                    if engine == "typst" and core.managed_index() is not None and core.managed_index().faces:
-                        cmd.append(f"--pdf-engine-opt=--font-path={core.fonts_directory()}")
+                    cmd += managed_typst_fonts(engine)
                     if engine == "tectonic":                      # it reads no TEXINPUTS: the kits' folders by its own option
                         cmd += [f"--pdf-engine-opt=-Zsearch-path={folder}" for folder in core.tectonic_search_folders(md_path)]
                     if engine == "prince":                        # it names only the page's first author (v3.33.66)

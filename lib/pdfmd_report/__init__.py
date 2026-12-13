@@ -18,7 +18,7 @@ from pdfmd_report import route, titles
 from pdfmd_base import pandoc_run
 from pdfmd_log import emit, emit_outcome, select_chatter, summary, transcript
 from pdfmd_cite.aliases import apply as apply_citation_aliases
-from pdfmd_build import page_numbers, repair_warnings, typst_project
+from pdfmd_build import managed_typst_fonts, page_numbers, repair_warnings, typst_project
 from pdfmd_engines.memory import scoped
 
 
@@ -574,6 +574,12 @@ def _run(core, *, records,
                         linked_inputs(prepared_files, files, report_from, metadata_files, "pdf", output))
                     prepared_metadata = prepared[len(files):]
                     cmd = ["pandoc", *map(str, prepared_files), "-o", str(output), "--pdf-engine=" + engine]
+                    managed = managed_typst_fonts(engine)
+                    if managed:
+                        cmd += managed
+                        emit("warning", "typst-report-fonts",
+                             "WARN  report-build: patch now searches pdfmd's managed Typst fonts. "
+                             "Check the selected families if the layout changes.", file=sys.stderr)
                     if engine == "prince":                # it names only the page's first author (v3.33.66)
                         cmd += core.prince_author_options(files[0], metadata_files, variables)
                     if linked_reader:
