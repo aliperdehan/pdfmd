@@ -80,7 +80,7 @@ AGENTS.md, TODO.md) keeps `PDFMD_VERSION` and gets no changelog entry at all, no
 nulabreport and irspec; the author, 2026-12-13). A commit that changes no shipped code but is not documentation (tests,
 a workflow) keeps `PDFMD_VERSION` and gets a lettered heading under the current version: `## v3.33.285a — date`, then
 `b`, `c`. The letter lives only in CHANGELOG.md (as a version it would be a PEP 440 pre-release); the tests that read
-the changelog skip lettered headings. (Whether tests-only commits also lose their entry is still the author's to decide.)
+the changelog skip lettered headings. Tests-only commits keep their lettered entry and never bump the version (the author, 2026-12-14; the same rule in pdfmd, nulabreport and irspec).
 
 Commits use the repository's identity, never `--author` or a `git config` change. The last line names the model that
 wrote the change: `Co-authored-by: <Agent> (<Model>) <address>`. From 3.34.0, a commit written by one agent and reviewed
