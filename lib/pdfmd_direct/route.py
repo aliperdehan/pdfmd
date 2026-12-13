@@ -48,7 +48,7 @@ def direct_route(path: Path, target_format: str, from_format: str | None, no_aut
             return None
         if not core.engine_executable("typst"):
             if announce:
-                emit("warning", None, f"WARN  {core.display_path(path)}: Typst is not installed, so this goes through Pandoc's Typst "
+                emit("warning", "direct-typst-missing", f"WARN  {core.display_path(path)}: Typst is not installed, so this goes through Pandoc's Typst "
                       "reader, which loses what Pandoc's model cannot hold (`pdfmd --install typst`)", file=sys.stderr)
             return None
         return kind
@@ -57,7 +57,7 @@ def direct_route(path: Path, target_format: str, from_format: str | None, no_aut
     text = core.read_text_best_effort(path)
     if not direct.html_attempts(text, engine_request, core.which, core.resolve_soffice):
         if announce:
-            emit("warning", None, f"WARN  {core.display_path(path)}: no HTML engine or browser found for a direct build "
+            emit("warning", "direct-html-engine", f"WARN  {core.display_path(path)}: no HTML engine or browser found for a direct build "
                   "(WeasyPrint, Chrome, Edge...); going through Pandoc", file=sys.stderr)
         return None
     return kind
@@ -111,7 +111,7 @@ def _convert_direct(kind: str, source: Path, built: Path, output: Path, engine_r
         if ok:
             emit("verbose", "TYPSTDIRECT", f"AUTO TYPSTDIRECT  {core.display_path(source)}: compiled with Typst directly (no Pandoc)", shown=verbose)
         else:
-            emit("warning", None, f"WARN  {core.display_path(source)}: typst failed", file=sys.stderr)
+            emit("warning", "direct-typst-failed", f"WARN  {core.display_path(source)}: typst failed", file=sys.stderr)
         return source, ok, reason
     order = direct.html_attempts(text, engine_request, core.which, core.resolve_soffice)
     browser = any(name in dict(order) for name in direct.BROWSER_NAMES)
@@ -121,9 +121,9 @@ def _convert_direct(kind: str, source: Path, built: Path, output: Path, engine_r
     if order and order[0][0] == "weasyprint" and direct.has_scripts(text):
         scripts = (f"{core.display_path(source)}: the page has scripts and WeasyPrint does not run them, so what they draw "
                    "is missing" + advice)
-        emit("warning", None, f"WARN  {scripts}", file=sys.stderr, source=source)
+        emit("warning", "direct-script", f"WARN  {scripts}", file=sys.stderr, source=source)
     if order and order[0][0] == "weasyprint" and direct.has_mathml(text):
-        emit("warning", None, f"WARN  {core.display_path(source)}: the page has MathML and WeasyPrint does not draw it, so its formulas "
+        emit("warning", "direct-mathml", f"WARN  {core.display_path(source)}: the page has MathML and WeasyPrint does not draw it, so its formulas "
               "print as flat text" + advice, file=sys.stderr)
 
     failures = []
@@ -201,7 +201,7 @@ def convert_qmd(source: Path, output: Path, target_format: str,
             "which is why a plain Pandoc conversion silently drops figures and computed output."
         )
     if variables or pandoc_options:
-        emit("warning", None, f"WARN  {source}: -V and passthrough Pandoc options don't apply to Quarto "
+        emit("warning", "quarto-options-ignored", f"WARN  {source}: -V and passthrough Pandoc options don't apply to Quarto "
               "rendering and were ignored; use Quarto's own -P/-M flags instead", file=sys.stderr)
     output.parent.mkdir(parents=True, exist_ok=True)
     # Quarto's own -o has historically wanted a bare filename in the source's

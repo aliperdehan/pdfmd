@@ -43,7 +43,7 @@ def css_sources(md_path: Path, metadata_files: list[Path], no_auto: list[str] | 
             if path.is_file():
                 found.append(path)
             else:
-                emit("warning", None, f"WARN  {origin}: the style sheet {name} was not found beside {core.display_path(md_path)}", file=sys.stderr)
+                emit("warning", "css-missing", f"WARN  {origin}: the style sheet {name} was not found beside {core.display_path(md_path)}", file=sys.stderr)
         return found
 
     keys: list[str] = []

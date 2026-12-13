@@ -255,7 +255,7 @@ def filter_args(sources: Path | list[Path], metadata: list[Path], options: list[
         return []
     mode, opening, closing, dropped = style_settings(mode, files, metadata, options, no_auto)
     if dropped:
-        emit("note", None, "NOTE  pagecite: citation style never prints a locator; dropping page markers", file=sys.stderr)
+        emit("note", "pagecite-no-locator", "NOTE  pagecite: citation style never prints a locator; dropping page markers", file=sys.stderr)
     # JSON metadata keeps literal punctuation and non-ASCII terms without Markdown smartening.
     config = {"pdfmd-pagecite": {"mode": mode, "opening": opening, "closing": closing, "terms": terms,
                                  "escaped": ESCAPED_OPEN}}

@@ -59,7 +59,10 @@ def python_diagnostics(text):
     for name, node in diagnostic_calls(text):
         if name == "emit" and (message := argument(node, 2, "text")) is not None:
             level = choices(argument(node, 0, "level"))
-            ident = choices(argument(node, 1, "id"))
+            value = argument(node, 1, "id")
+            if isinstance(value, ast.Call) and isinstance(value.func, ast.Name) and value.func.id == "check_id":
+                continue  # Dynamic check codes are validated at the call site.
+            ident = choices(value)
             if (level & LEVELS or None in level) and not all(
                     isinstance(word, str) and parse_mutes(word) == {word} for word in ident):
                 yield fingerprint(message), node.lineno
@@ -281,6 +284,16 @@ class DiagnosticIds(unittest.TestCase):
         self.assertFalse(new, "Give each new diagnostic a --mute ID.\n" + "\n".join(new))
         unused = [f"{location} {digest} ({count})" for (location, digest), count in allowed.items() if count]
         self.assertFalse(unused, "Remove unused allowlist occurrences.\n" + "\n".join(unused))
+
+    def test_dynamic_check_ids(self):
+        from pdfmd_check import CODES
+        from pdfmd_log import check_id
+
+        for code in CODES:
+            self.assertEqual(check_id(code), code)
+        for bad in ("", None, "A", "a,b", " a"):
+            with self.assertRaises(ValueError):
+                check_id(bad)
 
     def test_new_warnings_require_an_id(self):
         self.assertEqual(len(list(python_diagnostics('emit("warning", None, "a warning")'))), 1)

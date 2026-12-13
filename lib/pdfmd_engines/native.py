@@ -57,7 +57,7 @@ def warn_old_pandoc() -> None:
     path = core.config_root() / f"notice-pandoc-{shown}"
     if path.exists():
         return
-    emit("warning", None, f"WARN  Pandoc {shown} is older than {'.'.join(map(str, PANDOC_MIN))}, the oldest pdfmd is tested with; "
+    emit("warning", "pandoc-old", f"WARN  Pandoc {shown} is older than {'.'.join(map(str, PANDOC_MIN))}, the oldest pdfmd is tested with; "
           "it may work, and a newer one (`pdfmd --install pandoc`) is the first thing to try if something looks wrong. "
           "This is said once.", file=sys.stderr)
     try:
@@ -169,7 +169,7 @@ def native_run_note(engines: list[str]) -> None:
     reason = "Pandoc was not found" if not core.which("pandoc") else "no PDF engine was found"
     what = ("Calibre's Markdown reader (no math, none of Pandoc's syntax)" if engines and engines[0] == "calibre"
             else "the built-in renderer")
-    emit("note", None, f"NOTE  {reason}: building with {what} ({' / '.join(engines)}). "
+    emit("note", "native-selected", f"NOTE  {reason}: building with {what} ({' / '.join(engines)}). "
           "The output is plain -- no LaTeX, preambles, filters or citation processing. "
           "Pandoc plus Typst or TeX gives the full result: `pdfmd --install full`, or "
           "`pdfmd --check-dependencies`.")

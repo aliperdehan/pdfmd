@@ -165,7 +165,7 @@ def draw_targets(pdf, destination, formats, document, metadata, *, exact=False, 
         made = pictures(pdf, target_path, target, dpi, quality, folder, background=background, **protection)
         if len(made) > 1:
             where = "beside it" if made[0].parent == target_path.parent else f"in {core.display_path(made[0].parent)}/"
-            emit("note", None, f"NOTE  {len(made)} pages: one {target} each, {where}", file=sys.stderr)
+            emit("note", "picture-pages", f"NOTE  {len(made)} pages: one {target} each, {where}", file=sys.stderr)
         written.extend(made)
         for path in made:
             result_event("written", path, target)
@@ -231,7 +231,7 @@ def prepare(document: Path, output: Path, metadata: list[Path], target: str, ver
                 return str(error)
             empty = [str(number) for number, box in enumerate(cropped.boxes, crop["page"] or 1) if box is None]
             if empty:
-                emit("note", None, f"NOTE  nothing is drawn on page {', '.join(empty)}: left as it is", file=sys.stderr)
+                emit("note", "crop-pages-blank", f"NOTE  nothing is drawn on page {', '.join(empty)}: left as it is", file=sys.stderr)
             core.vprint(verbose, f"CROP  {core.display_path(output)}: cut to the ink")
             return ""
 

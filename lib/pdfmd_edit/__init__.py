@@ -79,7 +79,7 @@ def run(path: Path, build: Callable[[Path], BuildResult] | None = None,
     try:
         original = path.read_text(encoding="utf-8-sig") if path.exists() else ""
     except (OSError, UnicodeDecodeError) as error:
-        emit("error", None, f"ERROR  cannot read {path}: {error}")
+        emit("error", "edit-read", f"ERROR  cannot read {path}: {error}")
         return 1
 
     lexer = None

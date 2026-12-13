@@ -101,7 +101,7 @@ def figure_problems(analyses: list[Analysis], document: Path, metadata: list[Pat
     if args.presentation or not any(FIGURE_SYNTAX.search(analysis.masked) for analysis in analyses):
         return []
     if not core.which("pandoc"):
-        emit("note", None, "NOTE  --check: figure heights are not checked without Pandoc", file=sys.stderr)
+        emit("note", "check-figure-no-pandoc", "NOTE  --check: figure heights are not checked without Pandoc", file=sys.stderr)
         return []
     try:
         engines = core.resolve_engines(document, args.engine, core.select_engines(args.engine, False),
@@ -110,7 +110,7 @@ def figure_problems(analyses: list[Analysis], document: Path, metadata: list[Pat
         engines = []
     supported = (core.LATEX_ENGINES - {"context"}) | {"typst"}
     if not engines or engines[0] not in supported:
-        emit("note", None, "NOTE  --check: figure heights require a LaTeX or Typst build", file=sys.stderr)
+        emit("note", "check-figure-engine", "NOTE  --check: figure heights require a LaTeX or Typst build", file=sys.stderr)
         return []
     engines = [engine for engine in engines if engine in supported]
     with tempfile.TemporaryDirectory(prefix="pdfmd-figure-check-") as scratch:
@@ -125,6 +125,6 @@ def figure_problems(analyses: list[Analysis], document: Path, metadata: list[Pat
             subprocess.run(command, stdin=subprocess.DEVNULL, capture_output=True, env=env)
             records = json.loads(report.read_text(encoding="utf-8"))
         except (OSError, ValueError):
-            emit("note", None, "NOTE  --check: figure heights could not be measured in a temporary build", file=sys.stderr)
+            emit("note", "check-figure-build", "NOTE  --check: figure heights could not be measured in a temporary build", file=sys.stderr)
             return []
     return locate(analyses, records, document)

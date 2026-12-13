@@ -25,6 +25,7 @@ Read IDs from the JSON result. Muting affects the console. Errors remain visible
 Examples of diagnostic IDs include
 
 - assembly, attachments and builds — `ansi-raw-skipped`, `fallback-engine-generated`
+- checks, citations and editing — `check-calc-no-pandoc`, `skim-archive`
 Use the literal ID when matching a diagnostic.
 
 `--mute ID[,ID]` accepts named warnings under `--strict`.

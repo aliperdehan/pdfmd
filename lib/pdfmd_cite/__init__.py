@@ -185,13 +185,13 @@ def remote_csl(url: str, md_path: Path, metadata_files: list[Path]) -> Path | No
     if cached.is_file():
         result_event("cache_hit", "csl")
         when = time.strftime("%Y-%m-%d", time.localtime(cached.stat().st_mtime))
-        emit("note", None, f"NOTE  {core.display_path(md_path)}: {url} could not be fetched ({why}); using the copy fetched on {when}")
+        emit("note", "csl-pandoc-copy", f"NOTE  {core.display_path(md_path)}: {url} could not be fetched ({why}); using the copy fetched on {when}")
         return cached
     data_dir = core.pandoc_user_data_dir()
     own = next((place / name for place in ((data_dir / "csl", data_dir) if data_dir else ()) if (place / name).is_file()),
                None)
     if own is not None:
-        emit("warning", None, f"WARN  {core.display_path(md_path)}: {url} could not be fetched ({why}); using Pandoc's own "
+        emit("warning", "csl-cached", f"WARN  {core.display_path(md_path)}: {url} could not be fetched ({why}); using Pandoc's own "
               f"{core.display_path(own)} instead", file=sys.stderr)
         return own
     if csl_fallback(md_path, metadata_files) == "error":
@@ -208,7 +208,7 @@ def remote_csl(url: str, md_path: Path, metadata_files: list[Path]) -> Path | No
             return None
         folder.mkdir(parents=True, exist_ok=True)
         core.atomic_write_text(default, done.stdout)
-    emit("warning", None, f"WARN  {core.display_path(md_path)}: {url} could not be fetched ({why}) and Pandoc's csl/ folder has no {name}; "
+    emit("warning", "csl-default", f"WARN  {core.display_path(md_path)}: {url} could not be fetched ({why}) and Pandoc's csl/ folder has no {name}; "
           "the citations use Pandoc's default style (Chicago author-date). pdfmd-options: {csl-fallback: error} stops "
           "instead", file=sys.stderr)
     return default
@@ -294,7 +294,7 @@ def csl_args(sources: list[Path], metadata_files: list[Path], pandoc_options: li
         conflicts = [f"{other_key} {other!r}" for other_key, other in choices[1:]
                      if identity(other) != winner]
         if conflicts:
-            emit("warning", None, f"WARN  {core.display_path(source)}: {key} {value!r} overrides {', '.join(conflicts)}", file=sys.stderr)
+            emit("warning", "citation-style-override", f"WARN  {core.display_path(source)}: {key} {value!r} overrides {', '.join(conflicts)}", file=sys.stderr)
     value = command_style if from_command else explicit or alias or root
 
     def with_style(style: str | Path) -> list[str]:

@@ -354,7 +354,7 @@ def prepare(sources, metadata, arguments=(), reader=None, *, native_text=None, n
         texts = [native_text]
     plan, issue = inspect(sources, texts, metadata, arguments, reader, native=native_text is not None, no_auto=no_auto)
     if issue and issue != CHECK:
-        emit("warning", None, f"WARN  {core.display_path(sources[0])}: {issue}", file=sys.stderr)
+        emit("warning", "numbered-reference-list", f"WARN  {core.display_path(sources[0])}: {issue}", file=sys.stderr)
     return plan
 
 

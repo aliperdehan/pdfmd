@@ -1,5 +1,25 @@
 # Changelog — pdfmd.py
 
+## v3.35.5 — 2026-12-13
+
+Pre-edit state: commit `6f6ea474`. The result and mute lists lacked names for legacy
+diagnostics in checks, citations and editing. Remove 54 allowlist rows. The guard failed
+before naming and test_diagnostic_ids passed afterwards. Preserve check and excerpt codes
+with runtime validation. No message text changed. Pandoc 3.1.3 was unavailable.
+
+Diagnostic IDs are check-calc-no-pandoc, check-options, check-calc-read,
+check-source-read, check-document, check-analysis, check-figure-build,
+check-figure-engine, check-figure-no-pandoc, csl-cached, citation-style-override,
+csl-default, csl-pandoc-copy, citation-alias-warning, citation-alias-mapping,
+numbered-reference-list, md2pdf-ignored, mdpdf-ignored, crop-pages-blank, picture-pages,
+css-missing, quarto-options-ignored, direct-typst-failed, direct-typst-missing,
+direct-html-engine, direct-script, direct-mathml, docs-no-pandoc, edit-read, edit-rebuild,
+edit-empty-folder, edit-source-loss, edit-attachment-loss, edit-editor-missing,
+edit-pdf-package, edit-package, edit-report, edit-filter, edit-tui, edit-file-count,
+edit-chapters, edit-source-missing, edit-target, edit-pdf-read, edit-pypdf, edit-build,
+edit-tasks-exist, engine-try-next, pandoc-old, native-selected, pagecite-no-locator,
+excerpts-newer, excerpts-resolution, skim-archive.
+
 ## v3.35.4 — 2026-12-13
 
 Pre-edit state: commit `9c514dcc`. The result and mute lists lacked names for legacy

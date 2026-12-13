@@ -1,59 +1,5 @@
 # Grandfathered unnamed diagnostics. This list may only shrink.
 # Source, fingerprint, first line, and occurrence count when greater than one.
-lib/pdfmd_check/command.py	1bb8bacb7997c7f4	emit("note", None, "NOTE  --check: the names of the calculator are not checked without Pandoc", file=sys.stderr)
-lib/pdfmd_check/command.py	2809fe39ec8375c5	emit("error", None, str(error), file=sys.stderr)
-lib/pdfmd_check/command.py	3802b44235a5baed	emit("note", None, "NOTE  --check: the names of the calculator are not checked (Pandoc could not read the document)", file=sys.stderr)
-lib/pdfmd_check/command.py	586d64ccfd3f4c63	emit("error", None, f"{core.display_path(path)}: cannot read it ({error})", file=sys.stderr)
-lib/pdfmd_check/command.py	ee5bd27cd2458b1b	emit("error", None, f"{core.display_path(document)}: {error}", file=sys.stderr)	2
-lib/pdfmd_check/command.py	f0f76fd98b963550	emit(problem.severity, problem.code, f"{place}: {problem.severity}: {problem.message}  [{problem.code}]")
-lib/pdfmd_check/figures.py	32700a89ff376471	emit("note", None, "NOTE  --check: figure heights could not be measured in a temporary build", file=sys.stderr)
-lib/pdfmd_check/figures.py	713f85e0613c87cd	emit("note", None, "NOTE  --check: figure heights require a LaTeX or Typst build", file=sys.stderr)
-lib/pdfmd_check/figures.py	d5019766e6d3db76	emit("note", None, "NOTE  --check: figure heights are not checked without Pandoc", file=sys.stderr)
-lib/pdfmd_cite/__init__.py	74e902624a1a9cfc	emit("warning", None, f"WARN  {core.display_path(md_path)}: {url} could not be fetched ({why}); using Pandoc's own "
-lib/pdfmd_cite/__init__.py	7eb4eb90a5145396	emit("warning", None, f"WARN  {core.display_path(source)}: {key} {value!r} overrides {', '.join(conflicts)}", file=sys.stderr)
-lib/pdfmd_cite/__init__.py	a5c4291886bf5972	emit("warning", None, f"WARN  {core.display_path(md_path)}: {url} could not be fetched ({why}) and Pandoc's csl/ folder has no {name}; "
-lib/pdfmd_cite/__init__.py	ea3feeb136beab97	emit("note", None, f"NOTE  {core.display_path(md_path)}: {url} could not be fetched ({why}); using the copy fetched on {when}")
-lib/pdfmd_cite/aliases.py	5b5e33b64b8a7873	emit("warning", None, text.rstrip(), file=sys.stderr)
-lib/pdfmd_cite/aliases.py	c913d628669b9262	emit("warning", None, f"WARN  {core.display_path(document)}: {KEY} expects a mapping of citation keys; ignoring it", file=sys.stderr)
-lib/pdfmd_cite/numbered.py	5dd532cbf5794dc1	emit("warning", None, f"WARN  {core.display_path(sources[0])}: {issue}", file=sys.stderr)
-lib/pdfmd_compat/__init__.py	3add0ffe2a7aee65	emit("note", None, f"NOTE  md2pdf: pdfmd has no use for {', '.join(ignored)}; left out", file=sys.stderr)
-lib/pdfmd_compat/__init__.py	e55b5ceaa22ad0d4	emit("note", None, f"NOTE  mdpdf: pdfmd has no use for {', '.join(ignored)}; left out", file=sys.stderr)
-lib/pdfmd_crop/build.py	632894cb85cad126	emit("note", None, f"NOTE  nothing is drawn on page {', '.join(empty)}: left as it is", file=sys.stderr)
-lib/pdfmd_crop/build.py	aa552b9a5b77fb31	emit("note", None, f"NOTE  {len(made)} pages: one {target} each, {where}", file=sys.stderr)
-lib/pdfmd_css/latex.py	ce62313aeb8bcd91	emit("warning", None, f"WARN  {origin}: the style sheet {name} was not found beside {core.display_path(md_path)}", file=sys.stderr)
-lib/pdfmd_direct/route.py	03518207019952a4	emit("warning", None, f"WARN  {source}: -V and passthrough Pandoc options don't apply to Quarto "
-lib/pdfmd_direct/route.py	319f0bfaf31009c9	emit("warning", None, f"WARN  {core.display_path(source)}: typst failed", file=sys.stderr)
-lib/pdfmd_direct/route.py	93ed3402826511f9	emit("warning", None, f"WARN  {core.display_path(path)}: Typst is not installed, so this goes through Pandoc's Typst "
-lib/pdfmd_direct/route.py	c50c57062fe42eb5	emit("warning", None, f"WARN  {core.display_path(path)}: no HTML engine or browser found for a direct build "
-lib/pdfmd_direct/route.py	f7f1a323f25887b6	emit("warning", None, f"WARN  {scripts}", file=sys.stderr, source=source)
-lib/pdfmd_direct/route.py	fbdc19c18d61eda6	emit("warning", None, f"WARN  {core.display_path(source)}: the page has MathML and WeasyPrint does not draw it, so its formulas "
-lib/pdfmd_docs/reader.py	799deaeebf61bcff	emit("note", None, "NOTE  no Pandoc to make a web page with: showing the Markdown", file=sys.stderr)
-lib/pdfmd_edit/__init__.py	0ba0bffd4f73a3d0	emit("error", None, f"ERROR  cannot read {path}: {error}")
-lib/pdfmd_edit/command.py	0153ba343eb1ad44	emit("error", None, f"ERROR  the last version does not build; {core.display_path(pdf)} is as it was.\n{said[-800:]}",
-lib/pdfmd_edit/command.py	07bc0be2cb528008	emit("error", None, "ERROR  the restored folder has no Markdown file to edit.", file=sys.stderr)
-lib/pdfmd_edit/command.py	2e5f66638bf1a792	emit("error", None, f"ERROR  {lost}; {core.display_path(pdf)} is as it was.", file=sys.stderr)
-lib/pdfmd_edit/command.py	46d90440e18025a5	emit("warning", None, f"WARN  the rebuilt PDF no longer carries {lost[5:].strip()} (nothing in the text points at "
-lib/pdfmd_edit/command.py	52b55440aee1aa7e	emit("error", None, "ERROR  --edit needs prompt_toolkit (pdfmd --install tui), or name an editor: --editor \"code --wait\"",
-lib/pdfmd_edit/command.py	560ad3a00e03fc04	emit("error", None, "ERROR  --edit needs the pdfmd_edit package (a full install of pdfmd-cli).", file=sys.stderr)	2
-lib/pdfmd_edit/command.py	60fb20e520357117	emit("note", None, f"NOTE  a report of {len(chapters)} chapters: the built-in editor opens the first, "
-lib/pdfmd_edit/command.py	6a14c45d94002395	emit("note", None, f"NOTE  the source embeds the Lua filter {', '.join(unknown)}, which this machine's pdfmd has not "
-lib/pdfmd_edit/command.py	98975be9dfa64dc7	emit("error", None, "ERROR  --edit needs prompt_toolkit: run `pdfmd --install tui`.", file=sys.stderr)
-lib/pdfmd_edit/command.py	9980c7e660309c04	emit("error", None, "ERROR  --edit opens one file.", file=sys.stderr)
-lib/pdfmd_edit/command.py	aa7f655e42ab2438	emit("error", None, "ERROR  the restored folder has none of the report's chapters.", file=sys.stderr)
-lib/pdfmd_edit/command.py	bd1e31de319ca647	emit("error", None, f"ERROR  {core.display_path(pdf)} carries no pdfmd source, so there is nothing to edit "
-lib/pdfmd_edit/command.py	bea8b056ce636127	emit("error", None, f"ERROR  {error}", file=sys.stderr)
-lib/pdfmd_edit/command.py	cef2cca9c5e41032	emit("error", None, f"ERROR  {core.display_path(pdf)}: not readable as a PDF ({error})", file=sys.stderr)
-lib/pdfmd_edit/command.py	dd807f2d2a227411	emit("error", None, "ERROR  --edit on a PDF needs pypdf (pip install pypdf).", file=sys.stderr)
-lib/pdfmd_edit/command.py	e7c14bd5bb10828d	emit("error", None, f"ERROR  the last build failed; {core.display_path(pdf)} is as it was.", file=sys.stderr)
-lib/pdfmd_edit/command.py	effc3b326eb57726	emit("note", None, f"NOTE  {core.display_path(target)} exists; nothing was written. The tasks to add:\n{VSCODE_TASKS}")
-lib/pdfmd_engines/__init__.py	3b35e0a556142a49	emit("note", None, f"NOTE  {label}: {line}; the next in the list is tried", file=sys.stderr)
-lib/pdfmd_engines/native.py	683e004f69c199a5	emit("warning", None, f"WARN  Pandoc {shown} is older than {'.'.join(map(str, PANDOC_MIN))}, the oldest pdfmd is tested with; "
-lib/pdfmd_engines/native.py	d73e0a7858875f18	emit("note", None, f"NOTE  {reason}: building with {what} ({' / '.join(engines)}). "
-lib/pdfmd_excerpts/cli.py	50b05a03d95a471e	emit(item['severity'], item['code'], f"{place}: {item['severity']}: {item['message']}  [{item['code']}]")
-lib/pdfmd_excerpts/pagecite.py	48698da899d3e2dc	emit("note", None, "NOTE  pagecite: citation style never prints a locator; dropping page markers", file=sys.stderr)
-lib/pdfmd_excerpts/record.py	f1163f6861672236	emit("warning", None, "WARN  excerpts.json: newer record version; reading only", file=sys.stderr)
-lib/pdfmd_excerpts/resolution.py	b6843511037a382a	emit("warning", None, "WARN  " + message, file=sys.stderr)
-lib/pdfmd_excerpts/skim.py	5f94b6c316a01b52	emit("warning", None, "WARN  excerpts: cannot read the Skim notes archive", file=sys.stderr)
 lib/pdfmd_filters/__init__.py	057ae816083fe545	emit("warning", None, f"WARN  {core.display_path(files[0])}: cover: {value} was not found beside the document; no cover is made", file=sys.stderr)
 lib/pdfmd_filters/__init__.py	06eb570d655b2645	emit("warning", None, f"WARN  {core.display_path(source)}: no network, so remote images ({reference.path} and the "
 lib/pdfmd_filters/__init__.py	0fd62e65dff6987f	emit("note", None, f"NOTE  {files[0]}: \\md is defined by the document itself, so pdfmd does not read Markdown inside it "

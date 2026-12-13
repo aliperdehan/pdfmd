@@ -179,6 +179,13 @@ def parse_mutes(value) -> frozenset[str]:
     return frozenset(word.strip().casefold() for item in items for word in str(item).split(",") if word.strip())
 
 
+def check_id(code: str) -> str:
+    """Keep the public --check and excerpt codes as their diagnostic names."""
+    if not isinstance(code, str) or parse_mutes(code) != {code}:
+        raise ValueError(f"Invalid check code: {code!r}")
+    return code
+
+
 def resolve_mutes(document: Path | None = None, metadata=()) -> frozenset[str]:
     if core.MUTE_CLI is not None:
         return core.MUTE_CLI

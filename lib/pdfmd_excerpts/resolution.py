@@ -28,7 +28,7 @@ def might_cite(text):
 
 
 def warn(message):
-    emit("warning", None, "WARN  " + message, file=sys.stderr)
+    emit("warning", "excerpts-resolution", "WARN  " + message, file=sys.stderr)
 
 
 def terms(document, metadata):

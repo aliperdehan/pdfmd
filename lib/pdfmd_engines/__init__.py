@@ -303,7 +303,7 @@ def engine_chain(requested: str, presentation: bool, label: str) -> list[str]:
         error = UsageError if usage_only else SystemExit
         raise error(f"{label} names {requested}, and none of it can run:\n  " + "\n  ".join(missing))
     for line in missing:
-        emit("note", None, f"NOTE  {label}: {line}; the next in the list is tried", file=sys.stderr)
+        emit("note", "engine-try-next", f"NOTE  {label}: {line}; the next in the list is tried", file=sys.stderr)
     return chain
 
 

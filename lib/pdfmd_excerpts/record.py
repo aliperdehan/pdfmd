@@ -150,7 +150,7 @@ def read(path: Path, create=False, *, allow_duplicate_ids=False):
         raise RecordError("invalid JSON") from None
     validate(data, allow_duplicate_ids=allow_duplicate_ids)
     if data["pdfmd-excerpts"] > 1:
-        emit("warning", None, "WARN  excerpts.json: newer record version; reading only", file=sys.stderr)
+        emit("warning", "excerpts-newer", "WARN  excerpts.json: newer record version; reading only", file=sys.stderr)
     return data
 
 

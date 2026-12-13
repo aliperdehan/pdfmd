@@ -1,5 +1,5 @@
 # Design: pdfmd for agents and the one result format (draft 1, public-safe body)
-True as of pdfmd 3.35.4 (2026-12-13, name diagnostics for assembly, attachments and builds).
+True as of pdfmd 3.35.5 (2026-12-13, name diagnostics for checks, citations and editing).
 True as of pdfmd 3.34.562 (2026-12-06, agent defaults cap provenance).
 True as of pdfmd 3.34.527 (2026-12-05, D224 additive build facts and notes).
 True as of pdfmd 3.34.517 (2026-12-04; cache record checks for existing markers).
@@ -53,6 +53,7 @@ The naming pass retains message text and existing check codes. The result still 
 Examples of diagnostic IDs include
 
 - assembly, attachments and builds — `ansi-raw-skipped`, `fallback-engine-generated`
+- checks, citations and editing — `check-calc-no-pandoc`, `skim-archive`
 Use the literal ID when matching a diagnostic.
 
 ## 6. Open work

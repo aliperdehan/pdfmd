@@ -24,7 +24,7 @@ def apply(command, document, metadata_files):
     if aliases is None:
         return
     if not valid_mapping(aliases):
-        emit("warning", None, f"WARN  {core.display_path(document)}: {KEY} expects a mapping of citation keys; ignoring it", file=sys.stderr)
+        emit("warning", "citation-alias-mapping", f"WARN  {core.display_path(document)}: {KEY} expects a mapping of citation keys; ignoring it", file=sys.stderr)
         return
     if not aliases:
         return
@@ -49,7 +49,7 @@ def show_warnings(result):
     for line in result.stderr.splitlines(keepends=True):
         if line.startswith(prefix):
             text = line.decode("utf-8", errors="replace") if isinstance(line, bytes) else line
-            emit("warning", None, text.rstrip(), file=sys.stderr)
+            emit("warning", "citation-alias-warning", text.rstrip(), file=sys.stderr)
         else:
             rest.append(line)
     result.stderr = prefix[:0].join(rest)

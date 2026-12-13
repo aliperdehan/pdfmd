@@ -18,7 +18,7 @@ from pathlib import Path
 from pdfmd_base import core
 
 from pdfmd_base import pandoc_run
-from pdfmd_log import document_chatter, emit, is_muted
+from pdfmd_log import check_id, document_chatter, emit, is_muted
 
 
 # --- pdfmd --check: a linter (v3.26.15) ---------------------------------------------------------------------
@@ -109,7 +109,7 @@ def calc_check_records(files: list[Path], metadata_files: list[Path]) -> "tuple[
         return None
     pandoc = core.which("pandoc")
     if not pandoc:
-        emit("note", None, "NOTE  --check: the names of the calculator are not checked without Pandoc", file=sys.stderr)
+        emit("note", "check-calc-no-pandoc", "NOTE  --check: the names of the calculator are not checked without Pandoc", file=sys.stderr)
         return None
     arguments = core.calc_filter_args(files, metadata_files)
     if not arguments:
@@ -134,7 +134,7 @@ def calc_check_records(files: list[Path], metadata_files: list[Path]) -> "tuple[
         except OSError:
             return None
         if done.returncode != 0 or not report.is_file():
-            emit("note", None, "NOTE  --check: the names of the calculator are not checked (Pandoc could not read the document)", file=sys.stderr)
+            emit("note", "check-calc-read", "NOTE  --check: the names of the calculator are not checked (Pandoc could not read the document)", file=sys.stderr)
             return None
         unescape = {"t": "\t", "n": "\n", "r": "\r", "\\": "\\"}
         uses, definitions = [], []
@@ -203,7 +203,7 @@ def check_command(args, pandoc_options: list[str]) -> int:
         try:
             files, document = check_documents(target, args)
         except (FileNotFoundError, SystemExit) as error:
-            emit("error", None, str(error), file=sys.stderr)
+            emit("error", "check-options", str(error), file=sys.stderr)
             status = 1
             continue
         metadata_files = core.scaffold_metadata_files(document, args.metadata_file)
@@ -212,7 +212,7 @@ def check_command(args, pandoc_options: list[str]) -> int:
                 ignore = check.parse_ignore(args.check_ignore) | check.parse_ignore(
                     core.first_pdfmd_option(document, metadata_files, "check-ignore"))
             except ValueError as error:
-                emit("error", None, f"{core.display_path(document)}: {error}", file=sys.stderr)
+                emit("error", "check-document", f"{core.display_path(document)}: {error}", file=sys.stderr)
                 status = 1
                 continue
             no_auto = core.effective_no_auto(document, args.no_auto)
@@ -228,7 +228,7 @@ def check_command(args, pandoc_options: list[str]) -> int:
                     text = core.rst_source(text, path, metadata_files, "check", reader=args.from_format, report=True)
                     inputs.append((path, check.Source(core.display_path(path), path.parent, text)))
                 except (OSError, UnicodeDecodeError) as error:
-                    emit("error", None, f"{core.display_path(path)}: cannot read it ({error})", file=sys.stderr)
+                    emit("error", "check-source-read", f"{core.display_path(path)}: cannot read it ({error})", file=sys.stderr)
                     status = 1
             folders = core.accessory_directories(document.parent, document.stem)
             limit = core.resolve_budget(document, metadata_files)[0]
@@ -237,7 +237,7 @@ def check_command(args, pandoc_options: list[str]) -> int:
                     inputs, document, metadata_files, pandoc_options, core.effective_no_auto(document, args.no_auto),
                     args.from_format)
             except ValueError as error:
-                emit("error", None, f"{core.display_path(document)}: {error}", file=sys.stderr)
+                emit("error", "check-analysis", f"{core.display_path(document)}: {error}", file=sys.stderr)
                 status = 1
                 continue
             from pdfmd_cite import numbered
@@ -286,7 +286,7 @@ def check_command(args, pandoc_options: list[str]) -> int:
             warnings = len(problems) - errors - notes
             for problem in problems:
                 place = f"{problem.file}:{problem.line}" if problem.line else problem.file
-                emit(problem.severity, problem.code, f"{place}: {problem.severity}: {problem.message}  [{problem.code}]")
+                emit(problem.severity, check_id(problem.code), f"{place}: {problem.severity}: {problem.message}  [{problem.code}]")
             name = core.display_path(document) + (f" and {len(files) - 1} part(s)" if len(files) > 1 else "")
             if not problems:
                 emit("normal", None, f"CHECK  {name}: no problems")

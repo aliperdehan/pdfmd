@@ -118,7 +118,7 @@ def skim_annotations(file, page_count):
         except READ_ERRORS:
             unreadable = True
     if unreadable:
-        emit("warning", None, "WARN  excerpts: cannot read the Skim notes archive", file=sys.stderr)
+        emit("warning", "skim-archive", "WARN  excerpts: cannot read the Skim notes archive", file=sys.stderr)
     for suffix in ("#S", ""):
         try:
             data = get_attribute(file, STEM + "_text_notes" + suffix)
