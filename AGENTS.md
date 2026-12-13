@@ -75,9 +75,12 @@ before a release. Kits, tables and smiles get no minor of their own: each commit
 its entry tagged `[kits]`, `[tables]` or `[smiles]`. Only a fix to a bug that the unreleased version itself
 introduced goes into that version's entry.
 
-A commit that changes no shipped code (tests, a workflow, docs) keeps `PDFMD_VERSION` and gets a lettered heading under
-the current version: `## v3.33.285a — date`, then `b`, `c`. The letter lives only in CHANGELOG.md (as a version it would
-be a PEP 440 pre-release); the tests that read the changelog skip lettered headings.
+A commit that changes documentation only (README, `docs/`, `docs/design/`, the generated reference pages, CLAUDE.md,
+AGENTS.md, TODO.md) keeps `PDFMD_VERSION` and gets no changelog entry at all, not even a lettered one (the same rule as
+nulabreport and irspec; the author, 2026-12-13). A commit that changes no shipped code but is not documentation (tests,
+a workflow) keeps `PDFMD_VERSION` and gets a lettered heading under the current version: `## v3.33.285a — date`, then
+`b`, `c`. The letter lives only in CHANGELOG.md (as a version it would be a PEP 440 pre-release); the tests that read
+the changelog skip lettered headings. (Whether tests-only commits also lose their entry is still the author's to decide.)
 
 Commits use the repository's identity, never `--author` or a `git config` change. The last line names the model that
 wrote the change: `Co-authored-by: <Agent> (<Model>) <address>`. From 3.34.0, a commit written by one agent and reviewed
