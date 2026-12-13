@@ -94,3 +94,35 @@ class Destinations(unittest.TestCase):
         fetch.assert_not_called()
         self.assertIn(str(blocked), err.getvalue())
         self.assertIn("data-dir", err.getvalue())
+
+    def test_specific_paths_beat_the_flag_and_expand_from_each_config(self):
+        self.user.write_text("options:\n  fonts-dir: faces\n", encoding="utf-8")
+        self.system.write_text("options:\n  tools-dir: binaries\n", encoding="utf-8")
+        with mock.patch.object(pdfmd, "INSTALL_DIRS_CLI", {"data-dir": self.root / "elsewhere"}):
+            self.assertEqual(pdfmd.tools_directory(), self.system.parent / "binaries")
+            self.assertEqual(pdfmd.fonts_directory(), self.user.parent / "faces")
+            os.environ["PDFMD_FONTS_DIR"] = "$XDG_DATA_HOME/other"
+            self.assertEqual(pdfmd.fonts_directory(), self.root / "other")
+        done = self.cli("--full-paths", "--fonts-dir", "mine", "--tools-dir", "here",
+                        "--install", "core", "--dry-run")
+        self.assertEqual(done.returncode, 0, done.stderr)
+        for name in ("mine", "here"):
+            self.assertIn(str(self.root / name), done.stdout)
+            self.assertFalse((self.root / name).exists())
+
+    def test_check_whole_group_before_first_component(self):
+        blocked = self.root / "blocked"
+        blocked.touch()
+        with mock.patch.dict(os.environ, PDFMD_FONTS_DIR=str(blocked), PDFMD_TOOLS_DIR=str(self.root / "new/bin")), \
+                mock.patch("pdfmd.subprocess.run", return_value=mock.Mock(returncode=1, stderr="")) as pip, \
+                contextlib.redirect_stderr(io.StringIO()) as err, contextlib.redirect_stdout(io.StringIO()):
+            self.assertFalse(pdfmd.install_extra("core"))
+        pip.assert_not_called()
+        self.assertIn("fonts-dir", err.getvalue())
+        self.assertIn(str(blocked), err.getvalue())
+        self.assertTrue((self.root / "new/bin").is_dir())
+
+    def test_windows_drive_spelling_is_preserved(self):
+        value = r"D:\My tools\bin"
+        with mock.patch.dict(os.environ, PDFMD_TOOLS_DIR=value):
+            self.assertEqual(pdfmd.tools_directory(), Path.cwd() / value)

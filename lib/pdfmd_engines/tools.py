@@ -486,7 +486,9 @@ def engine_executable(engine: str) -> str | None:
 
 
 def tools_directory() -> Path:
-    return core.data_root() / "bin"
+    from pdfmd_config.destinations import setting
+
+    return setting("tools-dir") or core.data_root() / "bin"
 
 
 def bundled_pandoc_directory() -> Path | None:

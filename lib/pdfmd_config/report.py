@@ -10,12 +10,13 @@ from pathlib import Path
 
 from pdfmd_base import core, emit_json_report, result_event
 from pdfmd_config import folder_layer_files, folder_options_safe, global_config_layers, install_config_path
+from .destinations import SETTINGS, environment
 from .trust import trusted_folder_entries
 
 # Public environment settings and the keys they correspond to. These are the
 # configured strings, before their individual readers parse them for a build.
 ENVIRONMENT_SETTINGS = {
-    "PDFMD_DATA_DIR": "options.data-dir",
+    **{environment(key): f"options.{key}" for key in SETTINGS},
     "PDFMD_TRANSLIT": "translit",
     "PDFMD_BATCHOCR": "batchocr",
     "PDFMD_BROWSER": "browser",

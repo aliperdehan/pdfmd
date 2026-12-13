@@ -1,4 +1,5 @@
 # Design: install, upgrade and distribution (draft 1, public-safe body)
+True as of pdfmd 3.35.33 (2026-12-13, fonts and tools).
 True as of pdfmd 3.35.32 (2026-12-13, install root).
 True as of pdfmd 3.35.16 (2026-12-13, doctor repairs).
 True as of pdfmd 3.34.613 (2026-12-07, generated reference in distribution).
@@ -35,6 +36,9 @@ Install settings use only these trusted sources. Executables and kit code can
 run from these paths, so even folder trust cannot authorise a project to set
 them. Front matter, folder settings and metadata give
 `install-dir-untrusted-source`. Setup offers them only for this machine.
+A specific destination wins over the root, even when the root comes from
+a stronger layer. The fonts-dir and tools-dir settings replace the fonts and
+bin subfolders, respectively. Tool pins and system PATH keep their priority.
 A bare install or a dry run lists targets. A write probe checks the chosen
 folders before downloading, including the components of a group.
 

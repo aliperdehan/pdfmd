@@ -576,6 +576,12 @@ to change only pdfmd's location. Documents, metadata and folder settings cannot
 change install destinations, even in trusted folders. pdfmd warns with
 `install-dir-untrusted-source` because installed tools can run code.
 
+A specific folder wins over the root, even if the root came from the command
+line. Use `--fonts-dir` for fonts including emoji (default `fonts` under the root)
+and `--tools-dir` for downloaded executables and launchers (default `bin`).
+Their config keys are `fonts-dir` and `tools-dir`. Their environment variables
+are `PDFMD_FONTS_DIR` and `PDFMD_TOOLS_DIR`.
+
 Run `pdfmd --install` to list destinations or `pdfmd --install typst --dry-run` to
 preview one. Installation creates missing folders and reports `install-dir-unwritable`
 if a chosen destination fails the write check.

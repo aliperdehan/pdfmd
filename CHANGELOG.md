@@ -1,5 +1,16 @@
 # Changelog — pdfmd.py
 
+## v3.35.33 — 2026-12-13
+
+Pre-edit state: commit `b7e326f0`. A single root still tied font packages to the
+same drive as executable tools. Give each its own trusted destination, including
+a setup row and environment variable. An explicit folder replaces the whole
+destination, even when the command line sets a different common root.
+
+Regressions for separate folders, a Windows drive string and a blocked final
+component of a core install failed before the change. They pass with a mock pip
+and scratch folders. No real downloads or Windows run.
+
 ## v3.35.32 — 2026-12-13
 
 Pre-edit state: commit `be1f0a48`. pdfmd chose its data folder from the platform
