@@ -1539,7 +1539,10 @@ must already work under the chosen root.
 
 The `typst-resource-copy` warning names a failed check or copy and how to correct it.
 Under `refuse`, Windows builds check native bibliography paths after document
-filters, including links and files on the same drive.
+filters, including links and files on the same drive. Typst reads a checked
+copy so a subsequent change to the original cannot redirect it. For same-drive
+copies pdfmd warns with `typst-bibliography-snapshot`. Keep these copies beside
+a standalone export.
 The existing bibliography and template refusal settings still apply. Where an
 asset budget is set, a cross-drive copy over that budget is refused. Global
 asset budgets apply to every input format, including reStructuredText. Raise

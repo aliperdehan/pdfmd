@@ -1,5 +1,17 @@
 # Changelog — pdfmd.py
 
+## v3.35.40 — 2026-12-14
+
+Pre-edit state: commit `67ff9472`. A link change between admission and opening let the
+merger parse outside data. Typst could reopen a checked name after another substitution.
+Under refusal, compare the resolved regular file with the open handle before reading and
+give Windows Typst a snapshot, including on the project drive. Report changes with
+`bibliography-changed` and same-drive copies with `typst-bibliography-snapshot`.
+
+A simulated link swap reached the parser and the same-drive helper returned no snapshot
+before the fix. All 20 project tests now pass with Pandoc 3.13. Windows file identities
+and real concurrent Windows builds remain unverified.
+
 ## v3.35.39 — 2026-12-14
 
 Pre-edit state: commit `e961d421`. A repeated drive separator left two leading slashes

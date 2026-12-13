@@ -121,12 +121,28 @@ def bibliography_allowed(path, document, *, policy=None):
     return True
 
 
-def read_entries(path, *, on_preamble=None):
+def admitted_bytes(path):
+    from pdfmd_build.typst import verified_reader
+    try:
+        with verified_reader(path) as reader:
+            return reader.read()
+    except (ValueError, RuntimeError) as error:
+        message = f"Bibliography changed after checking {path}. Check the file and rebuild."
+        emit("warning", "bibliography-changed", f"WARN  {message}", file=sys.stderr)
+        raise UsageError(message) from error
+
+
+def read_entries(path, *, on_preamble=None, verified=False):
     """(entries as (key, original), render function), or None for an unreadable/unsupported source.
     Case matters for citation identifiers, as it does in Pandoc.
     """
     try:
-        text = path.read_text(encoding="utf-8-sig")
+        if verified:
+            import io
+            with io.TextIOWrapper(io.BytesIO(admitted_bytes(path)), encoding="utf-8-sig") as reader:
+                text = reader.read()
+        else:
+            text = path.read_text(encoding="utf-8-sig")
         suffix = path.suffix.lower()
         if suffix in (".bib", ".bibtex", ".biblatex"):
             items, tail = core.parse_bibliography(text)
@@ -216,13 +232,13 @@ def cached(text, suffix, *, native_latex=False):
     return target
 
 
-def native_name(name: str, path: Path) -> str:
+def native_name(name: str, path: Path, *, verified=False) -> str:
     """Give a bibliography that TeX cannot name literally a stable cache name."""
     if not any(char in name for char in "\\{}%#~^"):
         return name
     root = core.tex_export_cache("bibliography", output_asset=True)
     try:
-        data = path.read_bytes()
+        data = admitted_bytes(path) if verified else path.read_bytes()
         target = root / (hashlib.sha256(data).hexdigest() + ".bib")
         if not target.is_file():
             target.parent.mkdir(parents=True, exist_ok=True)
@@ -319,13 +335,14 @@ def merge_sources(sources, metadata_files, arguments, no_auto=None, *, native_la
         outside_report(path, "outside-project bibliography contains a BibTeX @preamble (raw TeX). "
                        "Set outside-project-bibliography: refuse under options in the user config to refuse outside bibliographies.")
 
-    def read(path):
-        path = checked(path)
+    def read(path, *, admitted=False):
+        if not admitted:
+            path = checked(path)
         if path is None:
             return None
-        path = path.resolve()
         if path not in parsed_files:
-            parsed_files[path] = read_entries(path, on_preamble=raw_tex) if outside(path) else read_entries(path)
+            parsed_files[path] = read_entries(path, on_preamble=raw_tex if outside(path) else None,
+                                              verified=policy == "refuse" or guard is not None)
         return parsed_files[path]
 
     ordered = layers(sources, metadata_files, arguments)
@@ -352,11 +369,10 @@ def merge_sources(sources, metadata_files, arguments, no_auto=None, *, native_la
                         raise UsageError("Pandoc defaults name an outside-project bibliography. "
                                          "Remove that entry or set outside-project-bibliography: allow in the user config.")
                     continue
-                identity = path.resolve()
-                if identity in files:
+                if path in files:
                     continue
-                files.add(identity)
-                parsed = read(path)
+                files.add(path)
+                parsed = read(path, admitted=True)
                 rewritten = False
                 if parsed is not None:
                     entries, render = parsed
@@ -372,7 +388,8 @@ def merge_sources(sources, metadata_files, arguments, no_auto=None, *, native_la
                     bibliographies.append(literal(name))
                 else:
                     filename = path.resolve().as_posix() if rewritten else written_name(name, path, folders)
-                    bibliographies.append(literal(native_name(filename, path) if native_latex else filename))
+                    bibliographies.append(literal(native_name(filename, path, verified=policy == "refuse" and not rewritten)
+                                                if native_latex else filename))
     keys.report_clashes()
     if not declared:
         return {}

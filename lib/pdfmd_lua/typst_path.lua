@@ -70,7 +70,9 @@ local function source_path(name, relative, kind)
     path = normal(copied)
   elseif project and type(project.confine) == "string" and kind == "bibliography" then
     -- A later filter can introduce a new path even on the project drive.
-    pandoc.pipe(project.python, {"-I", project.helper, "bibliography", "check"}, name)
+    path = normal(pandoc.pipe(project.python, {"-I", project.helper, "bibliography", "check"}, name))
+    io.stderr:write(os.getenv("PDFMD_LUA_IDS") and "[pdfmd-lua:typst_path.lua:typst-bibliography-snapshot] " or "",
+      "WARN  typst: using a checked bibliography copy under outside-project-bibliography: refuse.\n")
   elseif kind == "fetch" then
     return relative or name
   elseif relative then

@@ -54,7 +54,28 @@ def check_template(path):
             raise ValueError(f"{path}: {error}") from error
 
 
-def copy_resource(source: Path, folder: Path, limit: float | None, *, expected=None) -> Path:
+@contextmanager
+def verified_reader(path):
+    """Read only the regular file at an already resolved and admitted path."""
+    import stat
+
+    before = path.lstat()
+    if not stat.S_ISREG(before.st_mode) or path.resolve(strict=True) != path:
+        raise ValueError("bibliography changed after admission")
+    flags = os.O_RDONLY | getattr(os, "O_BINARY", 0) | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_NONBLOCK", 0)
+    try:
+        descriptor = os.open(path, flags)
+    except OSError as error:
+        raise ValueError("cannot open the admitted bibliography") from error
+    with os.fdopen(descriptor, "rb") as reader:
+        opened = os.fstat(reader.fileno())
+        if (not os.path.samestat(before, opened) or path.resolve(strict=True) != path
+                or not os.path.samestat(opened, path.lstat())):
+            raise ValueError("bibliography changed after admission")
+        yield reader
+
+
+def copy_resource(source: Path, folder: Path, limit: float | None, *, expected=None, verified=False) -> Path:
     """Copy a regular file without clobbering another resource or following a destination link."""
     if not source.is_file():
         raise ValueError("not a regular file. Put a readable file beside the document")
@@ -66,7 +87,7 @@ def copy_resource(source: Path, folder: Path, limit: float | None, *, expected=N
     output = tempfile.NamedTemporaryFile(dir=folder, delete=False)
     temporary = Path(output.name)
     try:
-        with output as writer, source.open("rb") as reader:
+        with output as writer, (verified_reader(source) if verified else source.open("rb")) as reader:
             for chunk in iter(lambda: reader.read(65536), b""):
                 total += len(chunk)
                 check_size(total, limit)
@@ -301,17 +322,9 @@ if __name__ == "__main__":
             if not real.is_relative_to(settings["confine"]) and expected is None:
                 raise ValueError("outside-project bibliography refused. Set outside-project-bibliography: "
                                  "allow under options in the user config")
-            if "check" in sys.argv[1:]:
-                if expected is not None:
-                    digest = hashlib.sha256()
-                    with real.open("rb") as reader:
-                        for chunk in iter(lambda: reader.read(65536), b""):
-                            digest.update(chunk)
-                    if digest.hexdigest() != expected:
-                        raise ValueError("merged bibliography changed. Check the cache entry and rebuild")
-                sys.exit(0)
             source = real
-        copied = copy_resource(source, Path(settings["staging"]), settings["limit"], expected=expected)
+        copied = copy_resource(source, Path(settings["staging"]), settings["limit"], expected=expected,
+                               verified=settings["confine"] and "bibliography" in sys.argv[1:])
         if "fetch" not in sys.argv[1:]:
             # The writer needs the eventual name. A fetch needs the readable staged file.
             destination = Path(settings["folder"]) / copied.name

@@ -35,6 +35,7 @@ Literal IDs in diagnostic calls and the Lua warning bridge.
 | `batch-output-skipped` | [lib/pdfmd_batch/__init__.py](../../lib/pdfmd_batch/__init__.py) |
 | `batchocr-licence` | [lib/pdfmd_install/__init__.py](../../lib/pdfmd_install/__init__.py) |
 | `bibliography-cache-conflict` | [lib/pdfmd_bibliography/sources.py](../../lib/pdfmd_bibliography/sources.py) |
+| `bibliography-changed` | [lib/pdfmd_bibliography/sources.py](../../lib/pdfmd_bibliography/sources.py) |
 | `bibliography-lookup` | [lib/pdfmd_bibliography/sources.py](../../lib/pdfmd_bibliography/sources.py) |
 | `bibliography-source-warning` | [lib/pdfmd_bibliography/sources.py](../../lib/pdfmd_bibliography/sources.py) |
 | `bibliography-spacing-ignored` | [lib/pdfmd_bibliography/__init__.py](../../lib/pdfmd_bibliography/__init__.py) |
@@ -542,6 +543,7 @@ Literal IDs in diagnostic calls and the Lua warning bridge.
 | `translit-invalid` | [lib/pdfmd_run/__init__.py](../../lib/pdfmd_run/__init__.py) |
 | `trusted-read-cap-raised` | [lib/pdfmd_config/limits.py](../../lib/pdfmd_config/limits.py) |
 | `typst-anchor-missing` | [lib/pdfmd_lua/typst.lua](../../lib/pdfmd_lua/typst.lua) |
+| `typst-bibliography-snapshot` | [lib/pdfmd_lua/typst_path.lua](../../lib/pdfmd_lua/typst_path.lua) |
 | `typst-drive-separators` | [lib/pdfmd_lua/typst_path.lua](../../lib/pdfmd_lua/typst_path.lua) |
 | `typst-export-picture` | [lib/pdfmd_lua/typst.lua](../../lib/pdfmd_lua/typst.lua) |
 | `typst-font-fallback` | [lib/pdfmd_unicode/fonts_choice.py](../../lib/pdfmd_unicode/fonts_choice.py) |

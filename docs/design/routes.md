@@ -1,4 +1,5 @@
 # Design: output routes, engines and pictures (draft 1, public-safe body)
+True as of pdfmd 3.35.40 (2026-12-14, Pin checked bibliography reads and Windows Typst copies).
 True as of pdfmd 3.35.31 (2026-12-13, Keep the selected picture in standalone Typst exports).
 True as of pdfmd 3.35.30 (2026-12-13, Publish Typst export resources after writer success).
 True as of pdfmd 3.35.29 (2026-12-13, Skip unused native Typst bibliography copies).
@@ -84,7 +85,7 @@ History: notes entries 3ac-3bg (3.28-3.29 releases), D15/D25/D27 (Typst parity, 
   Check all destinations before publishing. Never remove an already published
   copy, which another export may use.
   An uncited native list that the writer omits needs no bibliography or CSL copy.
-  Under refusal the helper also validates native bibliographies that need no copy.
+  Under refusal it snapshots native bibliographies even on the same drive.
   Copies use the existing asset budget. Global ceilings also apply to inputs
   without Markdown front matter. A failed copy emits `typst-resource-copy`
   with advice. The direct compiler still uses the input's own project.

@@ -600,6 +600,42 @@ class Native(Tree):
 
 
 class TypstProject(unittest.TestCase):
+    @unittest.skipUnless(can_symlink(), "needs permission to create symlinks")
+    def test_swap_after_admission_cannot_feed_the_merger(self):
+        from pdfmd_bibliography import sources
+        from pdfmd_base import UsageError
+        local = self.document.with_suffix(".bib")
+        local.write_bytes(b"@book{local,title={Local}}")
+        self.document.write_text("---\nbibliography: page.bib\n---\n[@local]", encoding="utf-8")
+        original = sources.read_entries
+
+        def swap(path, **kwargs):
+            local.unlink()
+            local.symlink_to(self.resource)
+            return original(path, **kwargs)
+
+        with mock.patch.object(sources, "outside_policy", return_value="refuse"), \
+                mock.patch.object(sources, "read_entries", side_effect=swap), \
+                mock.patch("pdfmd.parse_bibliography") as parse:
+            with self.assertRaisesRegex(UsageError, "changed"):
+                sources.merge_sources([self.document], [], [], no_auto=["bib"])
+            parse.assert_not_called()
+
+    def test_same_drive_helper_pins_the_admitted_bytes(self):
+        source = self.document.with_suffix(".bib")
+        source.write_bytes(b"approved")
+        with mock.patch("pdfmd_bibliography.sources.outside_policy", return_value="refuse"), \
+                self.typst.project(self.document, []) as project:
+            done = subprocess.run([sys.executable, "-I", self.typst.__file__, "bibliography", "check"],
+                                  env=project.environment(None), capture_output=True,
+                                  input=str(source).encode("utf-8"))
+            self.assertEqual(done.returncode, 0, done.stderr)
+            source.write_bytes(b"replacement")
+            snapshot = Path(done.stdout.decode("utf-8"))
+            self.assertEqual(snapshot.parent, project.scratch)
+            self.assertEqual(snapshot.read_bytes(), b"approved")
+        self.assertFalse(snapshot.exists())
+
     @unittest.skipUnless(shutil.which("pandoc"), "needs Pandoc")
     def test_drive_root_is_removed_only_once(self):
         wrapper = self.root / "roots.lua"
@@ -758,10 +794,12 @@ package.config = "\\" .. package.config:sub(2)
 local path = dofile([[%s]])
 local pipe = pandoc.pipe
 pandoc.pipe = function(program, args, source)
+  assert(source == "D:/shared/late.bib")
   return pipe(program, args, os.getenv("TEST_SOURCE"))
 end
 function Pandoc(doc)
-  assert(path("D:/shared/late.bib", nil, "bibliography") == "/shared/late.bib")
+  local result = path("D://shared/late.bib", nil, "bibliography")
+  assert(result:match("/pdfmd%%-[0-9a-f]+%%.bib$"), result)
 end
 ''' % script.as_posix(), encoding="utf-8")
         with self.subTest(source=source), mock.patch("pdfmd_bibliography.sources.outside_policy",
@@ -775,7 +813,11 @@ end
             self.assertEqual(done.returncode == 0, allowed, done.stderr)
             if not allowed:
                 self.assertIn("outside-project", project.problem.read_text(encoding="utf-8"))
-            self.assertFalse(list(project.folder.glob("*.bib")))
+                self.assertFalse(list(project.folder.glob("*.bib")))
+            else:
+                snapshot, = project.folder.glob("*.bib")
+                self.assertEqual(snapshot.read_bytes(), source.read_bytes())
+                self.assertIn("checked bibliography copy", done.stderr)
 
     def test_merged_winners_are_verified_before_admission_and_copy(self):
         from pdfmd_bibliography import sources

@@ -1,4 +1,5 @@
 # Design: citations, bibliographies and excerpts (draft 1, public-safe body)
+True as of pdfmd 3.35.40 (2026-12-14, Pin checked bibliography reads and Windows Typst copies).
 True as of pdfmd 3.35.39 (2026-12-14, Strip the Windows Typst root only once).
 True as of pdfmd 3.35.29 (2026-12-13, Skip unused native Typst bibliography copies).
 True as of pdfmd 3.35.26 (2026-12-13, Check late native bibliographies on the project drive).
@@ -18,7 +19,8 @@ History: notes entries 3bo, 3fq, 3fr, 3fs, 3fp, D52/D53, D60-D61, D79-D83, D103,
 ## 1. Current truth (one screen)
 - On Windows the native Typst filter stages files on another drive or share after
   lookup. The build retains the names and digests of admitted cache files so a late filter
-  cannot reintroduce a refused outside bibliography, even on the same drive. PDF copies are temporary.
+  cannot reintroduce a refused outside bibliography, even on the same drive. Under refusal Typst reads a snapshot of the verified
+  file. PDF copies are temporary.
   Standalone exports need persistent copies alongside the output.
 - The native filter decides whether to keep the bibliography after visiting
   citations and before resolving or staging either the bibliography or CSL.

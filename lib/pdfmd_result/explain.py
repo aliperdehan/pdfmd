@@ -481,6 +481,12 @@ def catalogue():
     add("bibliography-cache-conflict",
         "A bibliography cache entry could not be verified against the selected entries.",
         "Check the named file and its permissions. Move any conflicting entry aside and rebuild.")
+    add("bibliography-changed",
+        "The bibliography could not be opened as the file admitted by the project check.",
+        "Check the path and its links, then rebuild with a stable local file.")
+    add("typst-bibliography-snapshot",
+        "Under refusal Typst uses a checked copy so a later substitution cannot change the bibliography.",
+        "Keep the content-named copy beside a standalone export.")
     add("bibliography-lookup",
         "The resource search missed a bibliography that exists in the invocation folder.",
         "Place it beside the document or give its full path.")
