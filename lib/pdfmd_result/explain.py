@@ -347,6 +347,9 @@ def catalogue():
     add("install-d2-checksum install-typst-checksum node-checksum",
         "The download could not be verified against its checksum.",
         "Discard the unverified download and retry from the official distribution.")
+    add("install-dir-fallback",
+        "A requested asset was found in its original folder after the install destination changed.",
+        "Keep that copy in place or install it again in the new folder.")
     add("install-dir-untrusted-source",
         "A document, metadata file or folder tried to choose an install folder.",
         "Set it in the user or per-install config, the environment or on the command line.")

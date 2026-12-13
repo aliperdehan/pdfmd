@@ -133,7 +133,7 @@ def image_filter_args(no_auto: list[str] | None, sources: list[Path], metadata_f
 
     def convert(file: Path, source: Path, written: str) -> str | None:
         pdf, why = pdfmd_images.convert_svg(file, asset_cache(), core.which, core.resolve_soffice, core.run_soffice,
-                                          format=format, dpi=image_dpi_for(source, metadata_files), fonts=core.fonts_directory())
+                                          format=format, dpi=image_dpi_for(source, metadata_files), fonts=core.load_package("pdfmd_unicode.document").font_folders())
         if pdf is None and str(file) not in SVG_WARNED:
             SVG_WARNED.add(str(file))
             reason = "LaTeX cannot read it" if format == "pdf" else "could not be converted to PNG"
@@ -673,7 +673,7 @@ def raw_filter_args(sources: Path | list[Path], no_auto: list[str] | None, metad
         import pdfmd_images
         from pdfmd_images.svg import diagram_converters, typst_document
         dpi = image_dpi_for(files[0], metadata_files)
-        plan = {"converters": diagram_converters(core.which, core.resolve_soffice, core.fonts_directory(), dpi),
+        plan = {"converters": diagram_converters(core.which, core.resolve_soffice, core.load_package("pdfmd_unicode.document").font_folders(), dpi),
                 "typst": typst_document("out.svg"), "dpi": dpi}
         payload = json.dumps(plan, ensure_ascii=False)
         plan_file = folder / "maps" / ("svg-" + hashlib.sha256(payload.encode()).hexdigest()[:20] + ".json")

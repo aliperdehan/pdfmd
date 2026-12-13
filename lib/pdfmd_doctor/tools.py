@@ -25,7 +25,8 @@ def source_for(name: str, path: str) -> str:
         return "PDFMD_CALIBRE"
     if name in core.BROWSER_ENGINES and os.environ.get("PDFMD_BROWSER") == path:
         return "PDFMD_BROWSER"
-    if tool.parent == tools_directory() or core.data_root() in tool.parents:
+    from pdfmd_config.destinations import search
+    if tool.parent in search("tools", tools_directory()) or core.data_root() in tool.parents:
         return "managed"
     if name == "pandoc" and tool.parent == bundled_pandoc_directory():
         return "bundled"

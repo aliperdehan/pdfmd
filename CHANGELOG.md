@@ -1,5 +1,18 @@
 # Changelog — pdfmd.py
 
+## v3.35.36 — 2026-12-13
+
+Pre-edit state: commit `5d63794a`. A new install destination hid earlier downloads.
+Look in the selected folder first and then the original one, reporting the first
+old hit once. Keep writes and removals in the selected folder. Use both font
+locations in Typst arguments and image conversion, with the selected family
+first. Register Pandoc's --template and --csl explicitly so argparse cannot take
+them as shortened destination flags.
+
+Tests reproduced missing old tools, fonts, kits and styles and the two swallowed
+Pandoc flags. Scratch lookups and the Pandoc option check pass. Windows drive
+handling and real downloads were not tested on Windows.
+
 ## v3.35.35 — 2026-12-13
 
 Pre-edit state: commit `6f60ebfc`. The Python package installer derived its own

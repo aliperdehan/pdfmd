@@ -13,7 +13,7 @@ def accepts_request(request: str | None) -> bool:
     return request is None or request.casefold() in ("", "typst", "6")
 
 
-def compile_typst(typst: str, source: Path, output: Path, font_path: str | None = None,
+def compile_typst(typst: str, source: Path, output: Path, font_path: str | tuple[str, ...] | None = None,
                   log=lambda command, cwd: None) -> tuple[bool, str]:
     """Compile `source` to `output`; (True, "") or (False, Typst's message)."""
     scratch = Path(tempfile.mkdtemp(prefix="pdfmd-typst-"))
@@ -21,7 +21,8 @@ def compile_typst(typst: str, source: Path, output: Path, font_path: str | None 
         produced = scratch / "out.pdf"
         command = [typst, "compile", str(source), str(produced)]
         if font_path:
-            command += ["--font-path", font_path]
+            for folder in font_path if isinstance(font_path, tuple) else (font_path,):
+                command += ["--font-path", folder]
         log(command, source.parent)
         done = subprocess.run(command, capture_output=True, text=True, encoding="utf-8", errors="replace",
                               cwd=source.parent)

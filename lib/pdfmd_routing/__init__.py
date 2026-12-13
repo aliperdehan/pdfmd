@@ -53,8 +53,12 @@ def tessdata_environment(extra: list[str]) -> dict[str, str] | None:
             wanted = extra[index + 1]
         elif item.startswith("--lang="):
             wanted = item.partition("=")[2]
-    if tessdata.covers(core.tessdata_directory(), [code for code in re.split(r"[+,]", wanted) if code]):
-        return {**os.environ, "TESSDATA_PREFIX": str(core.tessdata_directory())}
+    from pdfmd_config.destinations import find_asset
+    codes = [code for code in re.split(r"[+,]", wanted) if code]
+    folder = find_asset("ocr-data", lambda path: path if tessdata.covers(path, codes) else None,
+                        core.tessdata_directory())
+    if folder:
+        return {**os.environ, "TESSDATA_PREFIX": str(folder)}
     return None
 
 

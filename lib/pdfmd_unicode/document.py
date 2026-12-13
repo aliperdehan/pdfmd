@@ -37,11 +37,28 @@ def fonts_directory() -> Path:
     return destination("fonts")
 
 
+def font_folders():
+    from pdfmd_config.destinations import search
+    folders = search("fonts", core.fonts_directory())
+    return tuple(folder for folder in folders if folder.is_dir()) or folders[:1]
+
+
+def _index(module, use_system):
+    from pdfmd_config.destinations import fallback, search
+    primary, *old = search("fonts", core.fonts_directory())
+    if not old:
+        return module.FontIndex(primary, use_system=use_system)
+    index = module.FontIndex(primary, use_system=use_system, previous=old[0])
+    if any(face.managed and old[0] in Path(face.path).parents for face in index.faces):
+        fallback(old[0])
+    return index
+
+
 def managed_index():
     """Only the fonts in pdfmd's own folder (cheap: no system scan)."""
     if core._MANAGED_INDEX is None:
         module = unicode_module()
-        core._MANAGED_INDEX = module.FontIndex(fonts_directory(), use_system=False) if module else False
+        core._MANAGED_INDEX = _index(module, False) if module else False
     return core._MANAGED_INDEX or None
 
 
@@ -126,7 +143,7 @@ def font_index():
     """The installed fonts (and pdfmd's own), read once per run."""
     if core._FONT_INDEX is None:
         module = unicode_module()
-        core._FONT_INDEX = module.FontIndex(fonts_directory()) if module else False
+        core._FONT_INDEX = _index(module, True) if module else False
     return core._FONT_INDEX or None
 
 

@@ -1090,7 +1090,15 @@ def install_kits(value: str, assume_yes: bool = False) -> bool:
         return False
     if not value.strip():
         print(f"Kit install folder: {core.display_path(target)}")
+        from pdfmd_config.destinations import fallback, search
         installed = kit_installer.installed_kits(target)
+        for previous in search("kits", target)[1:]:
+            names = {folder.name.casefold() for folder, _ in installed}
+            extra = [(folder, record) for folder, record in kit_installer.installed_kits(previous)
+                     if folder.name.casefold() not in names]
+            if extra:
+                fallback(previous)
+                installed.extend(extra)
         if not installed:
             print("No kit installed by pdfmd. Install the kits of a repository: pdfmd --install kit:owner/repo "
                   "(or kit:apa7 for a kit of the repositories in `kit-sources`)")
@@ -1148,7 +1156,9 @@ def install_fonts(names: str) -> bool:
         return False
     from pdfmd_unicode import install as installer
     if not names.strip():
-        print(installer.table(core.fonts_directory()))
+        from pdfmd_config.destinations import installed_names
+        folder = core.fonts_directory()
+        print(installer.table(folder, have=installed_names("fonts", folder, installer.installed)))
         return True
     try:
         keys = installer.resolve(names.split(","))

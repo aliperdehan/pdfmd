@@ -6,7 +6,7 @@ import json
 from pathlib import Path
 
 from pdfmd_base import core
-from .destinations import destination
+from .destinations import destination, find_asset
 
 
 def directory(kind: str, source: str) -> Path:
@@ -15,7 +15,12 @@ def directory(kind: str, source: str) -> Path:
 
 
 def pinned_style(kind: str, source: str) -> Path | None:
-    folder = directory(kind, source)
+    name = directory(kind, source).name
+    return find_asset("csl" if kind == "csl" else "templates",
+                      lambda root: _pinned(root / "installed" / name))
+
+
+def _pinned(folder: Path) -> Path | None:
     try:
         record = json.loads((folder / "asset.json").read_text(encoding="utf-8"))
         filename = record["file"]

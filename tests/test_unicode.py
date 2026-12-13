@@ -129,6 +129,25 @@ class FontFiles(unittest.TestCase):
         self.assertIn(0x1F600, covered)
         self.assertNotIn(0x61, covered)
 
+    def test_mixed_managed_fonts(self):
+        import contextlib
+        import io
+        from unittest import mock
+
+        variables = mock.patch.dict(_os.environ, XDG_DATA_HOME=str(self.root), LOCALAPPDATA=str(self.root))
+        variables.start()
+        self.addCleanup(variables.stop)
+        old = pdfmd.fonts_directory()
+        new = self.root / "new"
+        for folder in (old, new):
+            folder.mkdir(parents=True)
+            make_font(folder / "both.ttf", "Shared", [(65, 90)])
+        make_font(old / "extra.ttf", "Old", [(65, 90)])
+        with mock.patch.object(pdfmd, "_MANAGED_INDEX", None), \
+                mock.patch.dict(_os.environ, PDFMD_FONTS_DIR=str(new)), contextlib.redirect_stderr(io.StringIO()):
+            self.assertEqual(Path(pdfmd.managed_face("Shared").path), new / "both.ttf")
+            self.assertEqual(Path(pdfmd.managed_face("Old").path), old / "extra.ttf")
+
     def test_the_regular_face_stands_for_a_family(self):
         make_font(self.root / "a-medium.ttf", "Family", [(0x41, 0x5A)], style="Medium")
         make_font(self.root / "b-regular.ttf", "Family", [(0x41, 0x5A)], style="Regular")

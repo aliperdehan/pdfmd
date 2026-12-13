@@ -152,7 +152,8 @@ def typst_families(options: list[str], directory: Path) -> frozenset[str] | None
     paths = []
     managed = core.managed_index()
     if managed is not None and managed.faces:
-        paths.append(str(core.fonts_directory()))
+        from .document import font_folders
+        paths.extend(map(str, font_folders()))
     switches = []
     words = iter(str(word) for word in flags)
     for word in words:

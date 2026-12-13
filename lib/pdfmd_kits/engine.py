@@ -182,6 +182,8 @@ def engine_cards(requested=None):
                 raise UsageError(str(error)) from None
             continue
         if kit.engine is not None:
+            from pdfmd_config.destinations import kit_hit
+            kit_hit(found)
             yield kit
 
 

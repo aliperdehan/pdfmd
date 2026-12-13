@@ -22,7 +22,7 @@ TOPICS: dict[str, tuple[str, tuple[str, ...]]] = {
                "Style and preamble discovery skip selected inputs and recorded outputs.", (
         "-o", "-d", "--rewrite", "--no-rewrite", "-e", "--converter", "--engine-fallback", "-t", "--from", "--flavour", "--wikilink-embed-depth", "--rst-constructs", "--no-rst-constructs", "--numbered-references", "--unclosed-comment", "--edit", "--init-vscode", "-f", "--editor", "-y", "--metadata-precedence", "--preset", "--presets", "--kit", "--kit-stack", "--kits", "--global-metadata", "-V", "--css", "--css-scope", "--open", "--bopen", "-w", "--keep-aux", "--self-contained",
         "--no-self-contained", "--paper", "--paragraph-spacing", "--pdf-title", "--pdf-subject", "--pdf-author", "--pdf-keywords",
-        "--bookmarks", "--header", "--footer", "--page-numbers", "--no-page-numbers", "--attach-links", "--shrink", "--no-shrink", "--no-citeproc", "--pagecite", "--fullcite-list", "--bibliography-indent", "--bibliography", "--extract", "--text-to-markdown",
+        "--bookmarks", "--header", "--footer", "--page-numbers", "--no-page-numbers", "--attach-links", "--shrink", "--no-shrink", "--no-citeproc", "--pagecite", "--fullcite-list", "--bibliography-indent", "--bibliography", "--template", "--csl", "--extract", "--text-to-markdown",
         "--stylesheet", "--style", "--css-file", "--format", "--page-size", "--orientation", "--border",
         "--border-top", "--border-left", "--border-bottom", "--border-right", "--as-html",
         "--document-title", "--body-class", "--subject", "--author", "--keywords", "--input", "--workers")),

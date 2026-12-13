@@ -609,6 +609,11 @@ directly. Without one it uses the active Python environment, falling back to
 pdfmd's versioned folder when the system manages that Python (PEP 668).
 The active Python environment retains priority when importing packages.
 
+When a managed asset is missing from the chosen folder, pdfmd also checks
+its original default location. The first such hit gives `install-dir-fallback`.
+Nothing is moved. Installs, refreshes and removals target the current folder.
+Explicit tool pins, tools already on PATH and local style files keep their priority.
+
 Run `pdfmd --install` to list destinations or `pdfmd --install typst --dry-run` to
 preview one. Installation creates missing folders and reports `install-dir-unwritable`
 if a chosen destination fails the write check.

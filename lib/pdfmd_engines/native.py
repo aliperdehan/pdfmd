@@ -97,8 +97,13 @@ def matplotlib_available() -> bool:
 def inkmd_emoji_font() -> Path | None:
     """The colour-emoji font: pdfmd's own (`pdfmd --install emoji`), else that of a
     separately installed `inkmd` (the [emoji] extra)."""
-    own = core.fonts_directory() / "emoji" / "NotoColorEmoji.ttf"
-    if own.is_file():
+    from pdfmd_config.destinations import find_asset
+
+    def managed(folder):
+        own = folder / "emoji" / "NotoColorEmoji.ttf"
+        return own if own.is_file() else None
+
+    if own := find_asset("fonts", managed, core.fonts_directory()):
         return own
     try:
         spec = importlib.util.find_spec("inkmd")

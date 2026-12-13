@@ -94,8 +94,8 @@ def megabytes(size: int) -> str:
     return f"{size / 1e6:.1f} MB" if size >= 1e5 else f"{max(size // 1000, 1)} kB"
 
 
-def table(directory: Path) -> str:
-    have = set(installed(directory))
+def table(directory: Path, *, have=None) -> str:
+    have = set(installed(directory) if have is None else have)
     lines = [f"Tesseract languages pdfmd can install (into {directory}; no admin rights; the fast models, "
              "Apache-2.0):", "", f"  {'CODE':13} {'SIZE':>8}  {'STATE':9} LANGUAGE"]
     for code in sorted(LANGUAGES):

@@ -85,10 +85,56 @@ def destination(kind: str) -> Path | None:
     return core.data_root() / child(kind)
 
 
+def search(kind: str, primary: Path | None = None) -> tuple[Path, ...]:
+    """Existing installs remain readable. Never send installs or removals here."""
+    folder = primary or destination(kind)
+    if folder is None:
+        return ()
+    old = original(kind)
+    return (folder, old) if old and old != folder else (folder,)
+
+
+def fallback(folder: Path):
+    from .limits import _first_report
+    from pdfmd_log import emit
+
+    if _first_report(None, "install-dir-fallback", ""):
+        emit("note", "install-dir-fallback",
+             f"NOTE  Found an installed asset in the old folder {core.display_path(folder)}. "
+             "New installs use the configured destination.", file=sys.stderr)
+
+
+def find_asset(kind, lookup, primary=None):
+    """Consult each location for the requested asset, skipping incomplete copies."""
+    for index, folder in enumerate(search(kind, primary)):
+        found = lookup(folder)
+        if found is not None:
+            if index:
+                fallback(folder)
+            return found
+    return None
+
+
+def installed_names(kind, primary, read):
+    """For doctor and the install lists. Removals still affect only the target."""
+    names = set()
+    for index, folder in enumerate(search(kind, primary)):
+        found = set(read(folder))
+        if index and found - names:
+            fallback(folder)
+        names.update(found)
+    return sorted(names)
+
+
 def kit_folders():
-    if folder := core.kits_install_directory():
+    for folder in search("kits", core.kits_install_directory()):
         label = "the kits/ folder beside the config file" if folder == original("kits") else "the kit install folder"
         yield label, folder
+
+
+def kit_hit(found):
+    if found.source == "the kits/ folder beside the config file" and len(search("kits")) > 1:
+        fallback(original("kits"))
 
 
 PYTHON_KINDS = ("pandoc", "batchocr", "tui", "translit", "math")

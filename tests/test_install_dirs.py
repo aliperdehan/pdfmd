@@ -217,3 +217,59 @@ class Destinations(unittest.TestCase):
                                   capture_output=True, encoding="utf-8")
             self.assertEqual(done.stdout.strip(), "fixture", done.stderr)
         self.assertNotIn(str(folder), sys.path)
+
+    def test_pandoc_selectors_are_never_abbreviated_destinations(self):
+        tokens = ["--template", "name", "--csl=style.csl", "--data-dir", "data", "--defaults=d.yaml"]
+        args, extra = pdfmd.build_parser().parse_known_args(["doc.md", *tokens])
+        self.assertEqual(extra, tokens)
+        self.assertIsNone(args.templates_dir)
+        self.assertIsNone(args.csl_dir)
+        self.assertEqual(args.data_dir, "data")
+
+    def test_pinned_styles_prefer_new_then_old_and_note_once(self):
+        from pdfmd_config.installed_styles import pinned_style, save_style
+
+        with mock.patch.object(pdfmd, "cache_root", return_value=self.root / "cache"):
+            old = save_style("csl", "house", "style.csl", "url", "1", "MIT", b"old")
+            os.environ["PDFMD_DATA_DIR"] = str(self.root / "new")
+            with contextlib.redirect_stderr(io.StringIO()), mock.patch("pdfmd_log.result_event") as event:
+                self.assertEqual(pinned_style("csl", "house"), old)
+                self.assertEqual(pinned_style("csl", "house"), old)
+                self.assertEqual([c.args[2] for c in event.call_args_list], ["install-dir-fallback"])
+                new = save_style("csl", "house", "style.csl", "url", "2", "MIT", b"new")
+                self.assertEqual(pinned_style("csl", "house"), new)
+                self.assertEqual(old.read_bytes(), b"old")
+
+    def test_tool_search_and_note_only_for_an_old_hit(self):
+        name = "example-tool.exe" if sys.platform == "win32" else "example-tool"
+        old = pdfmd.tools_directory()
+        new = self.root / "new"
+        for folder in (old, new):
+            folder.mkdir(parents=True)
+            (folder / name).touch(mode=0o755)
+        with mock.patch.dict(os.environ, PDFMD_TOOLS_DIR=str(new), PATH=""), \
+                mock.patch("pdfmd_log.result_event") as event, contextlib.redirect_stderr(io.StringIO()):
+            os.environ["PATH"] = os.pathsep.join(map(str, pdfmd.managed_tool_directories()))
+            self.assertEqual(Path(pdfmd.which(name)), new / name)
+            event.assert_not_called()
+            (new / name).unlink()
+            self.assertEqual(Path(pdfmd.which(name)), old / name)
+            self.assertEqual(Path(pdfmd.which(name)), old / name)
+            self.assertEqual([c.args[2] for c in event.call_args_list], ["install-dir-fallback"])
+
+    def test_kit_math_and_ocr_fallback(self):
+        kit = pdfmd.kits_install_directory() / "example" / ".kit"
+        kit.parent.mkdir(parents=True)
+        kit.write_text("name: example\n", encoding="utf-8")
+        old = pdfmd.data_root() / "katex" / pdfmd.KATEX_VERSION
+        old.mkdir(parents=True)
+        for name in ("katex.min.js", "katex.min.css"):
+            (old / name).touch()
+        tess = pdfmd.tessdata_directory()
+        os.environ["PDFMD_DATA_DIR"] = str(self.root / "new")
+        os.environ.pop("TESSDATA_PREFIX", None)
+        with contextlib.redirect_stderr(io.StringIO()), \
+                mock.patch("pdfmd_unicode.tessdata.covers", side_effect=lambda folder, codes: folder == tess):
+            self.assertEqual(pdfmd.find_kit("example", self.root, ["kpsewhich"]).path, kit)
+            self.assertEqual(pdfmd.katex_folder(), old)
+            self.assertEqual(pdfmd.tessdata_environment([])["TESSDATA_PREFIX"], str(tess))

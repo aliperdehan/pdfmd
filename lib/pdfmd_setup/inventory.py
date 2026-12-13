@@ -68,6 +68,8 @@ FLAGS: dict[str, str | Omitted] = {
     "bookmarks": "options.bookmarks", "header": "options.header", "footer": "options.footer",
     "attach_links": "options.attach-links", "paper": "papersize", "paragraph_spacing": "options.paragraph-spacing", "fullcite_list": "options.fullcite-list", "bibliography_indent": "options.bibliography-indent",
     "pandoc_bibliography": Omitted("run", "Pandoc's own --bibliography, passed to it as written"),
+    "pandoc_template": Omitted("run", "Pandoc's own --template, passed to it as written"),
+    "pandoc_csl": Omitted("run", "Pandoc's own --csl, passed to it as written"),
     "pandoc_read": Omitted("run", "Pandoc's own --read, passed to it as written"),
     "css": "options.css", "css_scope": "options.css-scope",
     # Other personas' long aliases share the existing destinations. Orientation is part of papersize.

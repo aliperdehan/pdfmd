@@ -375,11 +375,12 @@ def doctor_report(deep: bool = False, *, as_json: bool = False, fix: bool = Fals
             line(f"font:{role}", not core.font_missing(family), f"{family}" + ("" if not core.font_missing(family) else "  (a stand-in is used)"),
                  "pdfmd --install fonts:core", f"the default font {family}")
         from pdfmd_unicode import install as font_installer
-        installed = font_installer.installed(core.fonts_directory())
+        from pdfmd_config.destinations import installed_names
+        installed = installed_names("fonts", core.fonts_directory(), font_installer.installed)
         line("managed-fonts", None, f"fonts installed by pdfmd: {', '.join(sorted(installed)) if installed else 'none'}"
                    f"  ({core.fonts_directory()})")
         try:
-            index = module.FontIndex(core.fonts_directory())
+            index = core.font_index()
             emoji = core.managed_face("Noto Color Emoji") or index.regular("Noto Color Emoji") or index.regular("Apple Color Emoji")
         except Exception:  # noqa: BLE001 -- a broken font folder must not stop the report
             emoji = None
@@ -414,7 +415,8 @@ def doctor_report(deep: bool = False, *, as_json: bool = False, fix: bool = Fals
              core.tesseract_install_hint(), f"{tool} (scanned PDFs)")
     if module is not None:
         from pdfmd_unicode import tessdata
-        own = tessdata.installed(core.tessdata_directory())
+        from pdfmd_config.destinations import installed_names
+        own = installed_names("ocr-data", core.tessdata_directory(), tessdata.installed)
         line("ocr-languages", None, f"OCR languages from pdfmd: {', '.join(own) if own else 'none'}  (pdfmd --install ocr:rus)")
 
     say("\nSmaller PDFs (lossless; --shrink):")

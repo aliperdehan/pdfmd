@@ -1,8 +1,9 @@
 # Design: install, upgrade and distribution (draft 1, public-safe body)
-True as of pdfmd 3.35.35 (2026-12-13, Python install targets).
-True as of pdfmd 3.35.34 (2026-12-13, downloaded assets).
-True as of pdfmd 3.35.33 (2026-12-13, fonts and tools).
-True as of pdfmd 3.35.32 (2026-12-13, install root).
+True as of pdfmd 3.35.36 (2026-12-13, lookup after a move).
+True as of pdfmd 3.35.25 (2026-12-13, Python install targets).
+True as of pdfmd 3.35.24 (2026-12-13, downloaded assets).
+True as of pdfmd 3.35.23 (2026-12-13, fonts and tools).
+True as of pdfmd 3.35.22 (2026-12-13, install root).
 True as of pdfmd 3.35.16 (2026-12-13, doctor repairs).
 True as of pdfmd 3.34.613 (2026-12-07, generated reference in distribution).
 True as of pdfmd 3.34.195 (2026-12-01; fact-parity audit that day). Re-check: names, files and versions against the checkout (the maintainer's script).
@@ -52,6 +53,13 @@ Python searches these folders after its own environment and before the old
 managed location. Unconfigured pip still follows its normal PEP 668 route.
 A bare install or a dry run lists targets. A write probe checks the chosen
 folders before downloading, including the components of a group.
+
+Read a managed asset from the chosen folder first, then the original default.
+The first fallback in a command emits `install-dir-fallback`. Do not migrate files.
+Installs, refreshes and removals use only the chosen destination. Tool pins,
+PATH, project styles and explicit kit locations retain their own precedence.
+Pandoc's --template and --csl are exact pass-through options, never shortened
+forms of install flags. Further installer work remains in section 6.
 
 ## 3. Upgrade design (decided by the author in N146 decisions q61)
 - B now: guidance-only `--upgrade` + the opt-in cached notice (built). Ownership of an upgrade is not derivable from pip metadata alone (Scoop installs with pip inside its own environment), so a copy whose owner cannot be determined (plain pip, Scoop, Homebrew copies with no record) gets NO automatic upgrade: pdfmd prints the owning command. An auto-upgrade is only for a positively identified, supported install.

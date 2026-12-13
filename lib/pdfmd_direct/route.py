@@ -99,9 +99,10 @@ def convert_direct(kind: str, source: Path, output: Path, engine_request: str | 
 def _convert_direct(kind: str, source: Path, built: Path, output: Path, engine_request: str | None,
                     verbose: bool, debug: bool, direct, offset: int, text: str) -> tuple[Path, bool, str]:
     if kind == "typst":
-        fonts = core.fonts_directory() if core.managed_index() is not None and core.managed_index().faces else None
+        from pdfmd_unicode.document import font_folders
+        fonts = tuple(map(str, font_folders())) if core.managed_index() is not None and core.managed_index().faces else None
         ok, reason = direct.compile_typst(core.engine_executable("typst"), built, output,
-                                          str(fonts) if fonts else None, lambda command, cwd: core.log_cmd(command, cwd, verbose))
+                                          fonts, lambda command, cwd: core.log_cmd(command, cwd, verbose))
         if built != source:             # the message names the copy and counts the added lines: say it as the file is
             reason = re.sub(re.escape(built.name) + r":(\d+)", lambda found: f"{source.name}:{max(1, int(found.group(1)) - offset)}", reason)
             reason = reason.replace(built.name, source.name)

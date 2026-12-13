@@ -17,7 +17,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from typing import Callable
 
-from pdfmd_config.destinations import destination
+from pdfmd_config.destinations import destination, fallback, original, search
 from pdfmd_base import core
 from pdfmd_base import spelling
 
@@ -86,7 +86,12 @@ def path_program(program: str, *, path=None) -> str | None:
 
 
 def which(program: str) -> str | None:
-    return pinned_program(program) or path_program(program)
+    if pinned := pinned_program(program):
+        return pinned
+    found = path_program(program)
+    if found and Path(found).parent == original("tools") and tools_directory() != original("tools"):
+        fallback(Path(found).parent)
+    return found
 
 
 def tool_setting(name: str) -> str | None:
@@ -440,8 +445,12 @@ def resolve_soffice() -> str | None:
 
 def calibre_own_folders() -> list[Path]:
     """The Calibre folders `pdfmd --install calibre` unpacked (data_root()/calibre/<version>), newest first."""
+    return [folder for root in search("calibre") for folder in _calibre_versions(root)]
+
+
+def _calibre_versions(root):
     try:
-        found = [folder for folder in destination("calibre").iterdir() if folder.is_dir()]
+        found = [folder for folder in root.iterdir() if folder.is_dir()]
     except OSError:
         return []
     return sorted(found, key=lambda folder: tuple(int(part) for part in re.findall(r"\d+", folder.name)), reverse=True)
@@ -460,9 +469,14 @@ def resolve_calibre() -> str | None:
     places: list[Path] = [folder / "ebook-convert" for folder in calibre_own_folders()]      # `pdfmd --install calibre` (Linux)
     if sys.platform == "darwin":
         places += [Path(folder) / "calibre.app" / "Contents" / "MacOS" / "ebook-convert"
-                   for folder in ("/Applications", destination("calibre-app"))]
+                   for folder in ("/Applications", *search("calibre-app"))]
     found = next((str(place) for place in places if place.is_file()), None)
-    if found is None and sys.platform == "win32":
+    if found:
+        for kind in ("calibre", "calibre-app"):
+            if original(kind) in Path(found).parents and destination(kind) != original(kind):
+                fallback(original(kind))
+                break
+    elif sys.platform == "win32":
         found = locate_tool("calibre")[0]
     return found
 
@@ -503,7 +517,7 @@ def bundled_pandoc_directory() -> Path | None:
 
 
 def managed_tool_directories() -> list[Path]:
-    return [folder for folder in (tools_directory(), bundled_pandoc_directory())
+    return [folder for folder in (*search("tools", tools_directory()), bundled_pandoc_directory())
             if folder is not None and folder.is_dir()]
 
 

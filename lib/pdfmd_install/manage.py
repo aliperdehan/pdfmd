@@ -85,7 +85,9 @@ def install_ocr_languages(names: str, remove: bool = False) -> bool:
         if remove:
             print("Name what to remove: pdfmd --uninstall ocr:rus,kaz", file=sys.stderr)
             return False
-        print(tessdata.table(tessdata_directory()))
+        from pdfmd_config.destinations import installed_names
+        folder = tessdata_directory()
+        print(tessdata.table(folder, have=installed_names("ocr-data", folder, tessdata.installed)))
         return True
     try:
         codes = tessdata.resolve(names.split(","))

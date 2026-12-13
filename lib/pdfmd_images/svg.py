@@ -56,7 +56,7 @@ def typst_scratch_parent(source: Path, temporary: Path) -> Path | None:
 
 def convert_svg(svg: Path, cache: Path, which: Callable[[str], str | None] = shutil.which,
                 soffice: Callable[[], str | None] = lambda: None, run=None, *,
-                format: str = "pdf", dpi: float = 192, fonts: Path | None = None) -> tuple[Path | None, str]:
+                format: str = "pdf", dpi: float = 192, fonts: Path | tuple[Path, ...] | None = None) -> tuple[Path | None, str]:
     """(the PDF/PNG in `cache`, "") or (None, why not). A conversion made before is reused. `run(command)` starts the LibreOffice
     command (pdfmd's, which applies the `soffice-timeout` limit); without it the command runs for at most 120 s."""
     target = cache / cache_name(svg)
@@ -184,19 +184,20 @@ def typst_document(image: str) -> str:
 
 def converter_command(name, svg, out, folder, format, dpi, fonts, which, root):
     """One command definition shared by images and diagrams; None uses a Python/LibreOffice adapter."""
+    folders = fonts if isinstance(fonts, tuple) else (fonts,) if fonts else ()
     if name == "rsvg-convert":
         return [which(name), *(["-z", f"{dpi / 96:g}"] if format == "png" else []), "-f", format, "-o", out, svg]
     if name == "inkscape":
         return [which(name), svg, "--export-type=" + format,
                 *([f"--export-dpi={dpi:g}"] if format == "png" else []), "--export-filename=" + out]
     if name == "typst":
-        return [which(name), "compile", "--root", root, *(["--font-path", str(fonts)] if fonts else []),
+        return [which(name), "compile", "--root", root, *(word for path in folders for word in ("--font-path", str(path))),
                 *(["--format", "png", "--ppi", f"{dpi:g}"] if format == "png" else []), folder + "/out.typ", out]
     if name == "resvg":
         # --zoom scales pixel dimensions too; SVG's reference pixel is 1/96 inch. resvg's font folder option is
         # --use-fonts-dir (an unknown option is taken for the input file: "failed to open the provided file").
         return [which(name), "--zoom", f"{dpi / 96:g}",
-                *(["--use-fonts-dir", str(fonts)] if fonts else []), svg, out]
+                *(word for path in folders for word in ("--use-fonts-dir", str(path))), svg, out]
     return None
 
 

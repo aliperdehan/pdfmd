@@ -61,7 +61,10 @@ DEFAULT_MONOFONT = "JetBrains Mono"
 
 def managed_typst_fonts(engine):
     index = core.managed_index() if engine == "typst" else None
-    return [f"--pdf-engine-opt=--font-path={core.fonts_directory()}"] if index is not None and index.faces else []
+    if index is None or not index.faces:
+        return []
+    from pdfmd_unicode.document import font_folders
+    return [f"--pdf-engine-opt=--font-path={folder}" for folder in font_folders()]
 
 
 def typst_project(writer, document, metadata, export=None):
