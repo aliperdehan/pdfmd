@@ -233,7 +233,7 @@ def remove(path: Path, roots: list[Path]) -> int | None:
         else:
             shutil.rmtree(path)
     except OSError as error:
-        emit("warning", None, f"WARN  {shown(path)} could not be removed whole: {error}", file=sys.stderr)
+        emit("warning", "cache-remove-incomplete", f"WARN  {shown(path)} could not be removed whole: {error}", file=sys.stderr)
         return None
     print(f"CLEARED  {shown(path)}  {size_text(size)}")
     return size

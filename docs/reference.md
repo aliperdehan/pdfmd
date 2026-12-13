@@ -2679,6 +2679,13 @@ Use `-q` for `warnings`, `-qq` for `result` or `-qqq` for `off`. Repeated `-q` f
 to a maximum of three. An explicit `--chatter LEVEL` wins over `-q` for pdfmd. Combining `-q` with
 `-v`/`--verbose` or `--debug` is a usage error (exit 2).
 
+For the complete list of literal diagnostic names see `--doc generated/diagnostics`.
+
+Examples of diagnostic IDs include
+
+- assembly, attachments and builds — `ansi-raw-skipped`, `fallback-engine-generated`
+Use the literal ID when matching a diagnostic.
+
 `--mute ID[,ID]` accepts named warnings, notes and automatic discovery messages. For example,
 `--mute table-mismatch,table-unparsed,YAML` accepts table cell-count differences, tables the reader cannot parse,
 and metadata discovery messages. These warnings are exempt from `--strict`. Other warnings still count, and

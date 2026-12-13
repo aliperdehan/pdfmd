@@ -252,7 +252,7 @@ class CitationKeys:
             message = f"WARN  bibliography key {key}: {origins[0]} wins; ignored in {', '.join(origins[1:])}"
             if message not in seen:
                 seen.add(message)
-                emit("warning", None, message, file=sys.stderr)
+                emit("warning", "bibliography-source-warning", message, file=sys.stderr)
 
 
 def merge_inline_references(document, metadata_files, front):

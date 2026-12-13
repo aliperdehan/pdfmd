@@ -154,7 +154,7 @@ def bibliography_spacing_args(source: Path, metadata_files: list[Path], command:
             mode = checked_spacing(options[SPACING_KEY], SPACING_KEY, source)
             break
     if mode is not None and alias is not None and mode != alias:
-        emit("warning", None, f"WARN  {core.display_path(source)}: pdfmd-options.{SPACING_KEY} ({mode}) overrides csl.spacing ({alias})",
+        emit("warning", "bibliography-spacing-ignored", f"WARN  {core.display_path(source)}: pdfmd-options.{SPACING_KEY} ({mode}) overrides csl.spacing ({alias})",
               file=sys.stderr)
     mode = mode or alias
     if mode in (None, "off") or "--citeproc" not in command:

@@ -59,7 +59,7 @@ def convert(build, md_path: Path, *args, **kwargs):
     if route == "auto":
         chosen = reference(md_path, metadata, output, given["pandoc_options"], no_auto)
         if chosen and chosen.suffix.lower() in (".odt", ".ott"):
-            emit("note", None, f"NOTE  odt: reference document {core.display_path(chosen)} selects Pandoc's OpenDocument writer",
+            emit("note", "odt-reference-writer", f"NOTE  odt: reference document {core.display_path(chosen)} selects Pandoc's OpenDocument writer",
                   file=sys.stderr)
             route = "pandoc"
     if route == "pandoc":

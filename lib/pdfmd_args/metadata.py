@@ -25,7 +25,7 @@ def ignored(alias, key, where):
     seen = core.BUILD.setdefault("metadata-alias-notes", [])
     if message not in seen:
         seen.append(message)
-        emit("note", None, message)
+        emit("note", "metadata-alias", message)
 
 
 def command_aliases(arguments):

@@ -351,7 +351,7 @@ def embedded_lua_filters(md_path: Path, allowed: bool, trust_all: bool, metadata
         for index, block in enumerate(blocks, 1):
             label = Path(block["name"]).name or "filter.lua"
             if not (trust_all or block["sha256"] in known):
-                emit("warning", None, f"WARN  {core.display_path(md_path)}: the embedded Lua filter '{label}' was not run: "
+                emit("warning", "embed-lua-untrusted", f"WARN  {core.display_path(md_path)}: the embedded Lua filter '{label}' was not run: "
                       "it was not written by this pdfmd (or was edited since), and a Lua filter can "
                       "run any command. Read it, then use --trust-embedded to run it", file=sys.stderr)
                 continue

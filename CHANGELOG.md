@@ -1,5 +1,28 @@
 # Changelog — pdfmd.py
 
+## v3.35.4 — 2026-12-13
+
+Pre-edit state: commit `9c514dcc`. The result and mute lists lacked names for legacy
+diagnostics in assembly, attachments and builds. Remove 55 allowlist rows. The guard
+failed before naming and test_diagnostic_ids passed afterwards. The ANSI line renderer
+shared the name emit. Alias that import so the guard counts only diagnostics. No message
+text changed. Pandoc 3.1.3 was unavailable.
+
+Diagnostic IDs are ansi-raw-skipped, ansi-builtin-reader, metadata-alias,
+option-at-top-level, partial-marker-missing, slim-default-folder, assemble-filter-failed,
+assemble-leading-title, embed-unavailable, embed-macro-data, embed-size-warning,
+embed-outside, embed-failed, embed-external, embed-lua-untrusted, assemble-lua-missing,
+source-bundle-details, keep-source-package, attach-source-failed, source-detail,
+keep-source-packed, source-bundle-notice, attach-source-pypdf, keep-source-failed,
+source-images-linked, keep-source-large, batch-output-skipped, batch-output-collision,
+batch-open-ignored, batch-generated-skipped, bibliography-spacing-ignored,
+bibliography-source-warning, soffice-bridge, calibre-author, calibre-bridge,
+odt-reference-writer, script-font-retry, calc-names, build-report, font-retry,
+build-record-location, direct-retry, calc-export-partial, calc-export-failed,
+citation-engine-unsupported, last-build-location, last-build-package, build-log-invalid,
+cache-mode-invalid, cache-remove-incomplete, cache-setting-invalid, fallback-mode-invalid,
+fallback-engine-unusable, fallback-engine-generated.
+
 ## v3.35.3a — 2026-12-13
 
 Pre-edit state: commit `a100f5dd`. The generated reference pages (docs/generated/diagnostics.md and

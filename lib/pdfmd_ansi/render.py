@@ -14,7 +14,7 @@ import re
 from typing import Callable, Dict, List, NamedTuple, Optional, Sequence, Tuple
 
 from . import highlight, mathbox
-from .text import INF, Line, Run, clean, emit, line_width, pad, text_width, with_style, wrap
+from .text import INF, Line, Run, clean, emit as render_line, line_width, pad, text_width, with_style, wrap
 
 MathFunction = Callable[[str, bool], Optional[List[List[Tuple[str, str]]]]]
 
@@ -568,7 +568,7 @@ class Renderer:
         lines = self.document(doc)
         while lines and not lines[-1]:
             lines.pop()
-        return "".join(emit(line, self.color, self.hyperlinks).rstrip(" ") + "\n" if line else "\n" for line in lines)
+        return "".join(render_line(line, self.color, self.hyperlinks).rstrip(" ") + "\n" if line else "\n" for line in lines)
 
 
 def centred(lines: List[Line], width: int) -> List[Line]:

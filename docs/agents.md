@@ -20,6 +20,13 @@ Use `--summary` to count unmuted warnings, notes and errors after the last build
 `--check-docx` combines the counts from all checked documents, and watch rebuilds each have their own summary.
 For PDF reading, batchocr keeps its own streams and exit status.
 `--fix-tables` preserves code fences inside lists and raw HTML div blocks under GFM.
+Read IDs from the JSON result. Muting affects the console. Errors remain visible.
+
+Examples of diagnostic IDs include
+
+- assembly, attachments and builds — `ansi-raw-skipped`, `fallback-engine-generated`
+Use the literal ID when matching a diagnostic.
+
 `--mute ID[,ID]` accepts named warnings under `--strict`.
 Use `pdfmd-options.flavour-overrides` to adjust a named flavour. For example, `{comments: false}` keeps `%%` comments in the text.
 Use `[text]{.caps}`, `[text]{.wavy}` and `[text]{.dotted}` for uppercase prose and styled underlines. The `spans` markup kind enables them.

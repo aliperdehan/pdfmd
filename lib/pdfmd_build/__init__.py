@@ -317,7 +317,7 @@ def _convert_one_core(md_path: Path, out_dir: Path | None, presentation: bool, f
             return md_path, ok, reason[-3000:]
         # No LaTeX engine got it through (or none is installed): Pandoc can still read the file and any engine can
         # draw what it reads -- less faithful than the source, so said out loud, and the LaTeX message stays above.
-        emit("warning", None, f"WARN  {core.display_path(md_path)}: direct compilation failed ({reason.strip().splitlines()[-1][:160] if reason.strip() else 'no reason given'}); "
+        emit("warning", "direct-retry", f"WARN  {core.display_path(md_path)}: direct compilation failed ({reason.strip().splitlines()[-1][:160] if reason.strip() else 'no reason given'}); "
               "trying it through Pandoc, which rewrites the LaTeX and may change its look", file=sys.stderr)
 
     if md_path.suffix.lower() in core.OFFICE_INPUT_EXTENSIONS:
@@ -818,7 +818,7 @@ def _convert_one_core(md_path: Path, out_dir: Path | None, presentation: bool, f
                              f"{citation_engine!r}. Valid: {', '.join(sorted(core.CITATION_ENGINES))}")
         if citation_engine in ("natbib", "biblatex") and any_citations:
             if not any(engine in core.LATEX_ENGINES for engine in engines):
-                emit("warning", None, f"WARN  {md_path}: pdfmd-options.citation-engine: {citation_engine} needs a "
+                emit("warning", "citation-engine-unsupported", f"WARN  {md_path}: pdfmd-options.citation-engine: {citation_engine} needs a "
                       "LaTeX-family engine, but none is available in this fallback chain; "
                       "using --citeproc instead.", file=sys.stderr)
             else:
@@ -1139,7 +1139,7 @@ def _convert_one_core(md_path: Path, out_dir: Path | None, presentation: bool, f
                 result = run(first_font, fallback=False)
                 if result.returncode != 0 and "pdfmdf" in result.stdout + result.stderr:
                     # a font pdfmd picked for another script would not load: build without them
-                    emit("warning", None, f"WARN  {md_path}: the fonts pdfmd chose for other scripts failed under {engine}; "
+                    emit("warning", "script-font-retry", f"WARN  {md_path}: the fonts pdfmd chose for other scripts failed under {engine}; "
                           "building without them (--verbose shows which)", file=sys.stderr)
                     replaced_font = "Built without the chosen fonts for other scripts."
                     result = run(first_font, fallback=False, plain=True)
@@ -1147,7 +1147,7 @@ def _convert_one_core(md_path: Path, out_dir: Path | None, presentation: bool, f
                 if (mainfont_auto and not explicit_font and result.returncode == 0
                         and core.missing_glyph_warning(combined_output)):
                     retry_font = font or core.fallback_font()
-                    emit("warning", None, core.retry_font_note(md_path, first_font or PREFERRED_FONT, retry_font,
+                    emit("warning", "font-retry", core.retry_font_note(md_path, first_font or PREFERRED_FONT, retry_font,
                                           core.missing_glyph_codes(combined_output)), file=sys.stderr)
                     replaced_font = f"Used {retry_font} after the first font had missing glyphs."
                     result = run(retry_font)
@@ -1185,7 +1185,7 @@ def _convert_one_core(md_path: Path, out_dir: Path | None, presentation: bool, f
         if result.returncode and cards:
             attempts = "\n".join(f"  {engine}: {outcome}" for engine, outcome in outcomes.items())
             report = f"PDF engines:\n{attempts}"
-            emit("error", None, f"ERROR  {core.display_path(md_path)}: {report}", file=sys.stderr)
+            emit("error", "build-report", f"ERROR  {core.display_path(md_path)}: {report}", file=sys.stderr)
             reason = f"{reason}\n{report}".lstrip()
         return md_path, result.returncode == 0, reason
 
@@ -1303,7 +1303,7 @@ def convert_one(md_path: Path, *args, export=None, convert_job=None, **kwargs) -
             history_record.finish_history(False)
             where = recorder.finish(None, core.failure_text(error)) if recorder else None
             if where:
-                emit("error", None, f"      full record: {core.under_home(where)}", file=sys.stderr, counted=False)
+                emit("error", "build-record-location", f"      full record: {core.under_home(where)}", file=sys.stderr, counted=False)
             raise
         if recorder:
             built.record_path = recorder.finish(built, wrote_output=convert_job is None and result[1])
@@ -1439,7 +1439,7 @@ def _convert_one_recorded(md_path: Path, out_dir: Path | None, presentation: boo
     export_scratch = None
     if export_target is not None:
         if (partial or source_override is not None) and selection is None and core.CALC_SEED is None:
-            emit("note", None, f"NOTE  calc: {core.display_path(export_target)} is not written for a part built alone with no names from the parts "
+            emit("note", "calc-export-partial", f"NOTE  calc: {core.display_path(export_target)} is not written for a part built alone with no names from the parts "
                   "above it (seed-calc is off, or nothing stands above it)", file=sys.stderr)
             export_target = None
         else:
@@ -1487,7 +1487,7 @@ def _convert_one_recorded(md_path: Path, out_dir: Path | None, presentation: boo
         try:
             written = core.write_calc_export(dump_text, export_target)
         except OSError as error:
-            emit("warning", None, f"WARN  calc: could not write {core.display_path(export_target)} ({error})", file=sys.stderr)
+            emit("warning", "calc-export-failed", f"WARN  calc: could not write {core.display_path(export_target)} ({error})", file=sys.stderr)
         else:
             if written:
                 emit("normal", None, f"CALC  {written} name{'s' if written != 1 else ''} written to {core.display_path(export_target)}")
@@ -1497,7 +1497,7 @@ def _convert_one_recorded(md_path: Path, out_dir: Path | None, presentation: boo
             taken.append(f"{calc_names} names taken from {calc_from}")
         if calc_below_names:
             taken.append(f"{calc_below_names} " + ("from" if taken else "names taken from") + f" {calc_below_from} (defined below)")
-        emit("note", None, f"NOTE  calc: {', '.join(taken)} (evaluated, not typeset)")
+        emit("note", "calc-names", f"NOTE  calc: {', '.join(taken)} (evaluated, not typeset)")
     if result[1] and target_format != core.ASSEMBLED_FORMAT:
         metadata_files = (metadata_file if isinstance(metadata_file, list)
                           else ([metadata_file] if metadata_file else []))

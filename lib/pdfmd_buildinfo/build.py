@@ -57,7 +57,7 @@ def resolve_build_time(md_path: Path, metadata_files: list[Path]) -> tuple[bool,
     timing = core.timing_module()
     problem = timing.check_style(style) if timing else None
     if problem:
-        emit("warning", None, f"WARN  {core.display_path(md_path)}: {problem}; using auto", file=sys.stderr)
+        emit("warning", "build-log-invalid", f"WARN  {core.display_path(md_path)}: {problem}; using auto", file=sys.stderr)
         style = "auto"
     return show, style
 
@@ -371,7 +371,7 @@ def build_record(document: Path, metadata_files: list[Path]):
     except BaseException as error:
         where = recorder.finish(None, core.failure_text(error)) if recorder else None
         if where:
-            emit("error", None, f"      full record: {core.under_home(where)}", file=sys.stderr, counted=False)
+            emit("error", "last-build-location", f"      full record: {core.under_home(where)}", file=sys.stderr, counted=False)
         raise
     finally:
         if recorder and recorder.active:
@@ -382,7 +382,7 @@ def last_build_command(args) -> int:
     """`pdfmd --last-build FILE [--failed]`: the newest record of FILE."""
     record = record_module()
     if record is None:
-        emit("error", None, "ERROR  --last-build needs the pdfmd_buildinfo package (a full install of pdfmd-cli).", file=sys.stderr)
+        emit("error", "last-build-package", "ERROR  --last-build needs the pdfmd_buildinfo package (a full install of pdfmd-cli).", file=sys.stderr)
         return 1
     status = 0
     targets = args.path or [Path.cwd()]

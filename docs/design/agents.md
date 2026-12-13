@@ -1,5 +1,5 @@
 # Design: pdfmd for agents and the one result format (draft 1, public-safe body)
-True as of pdfmd 3.34.607 (2026-12-07, command environment isolation).
+True as of pdfmd 3.35.4 (2026-12-13, name diagnostics for assembly, attachments and builds).
 True as of pdfmd 3.34.562 (2026-12-06, agent defaults cap provenance).
 True as of pdfmd 3.34.527 (2026-12-05, D224 additive build facts and notes).
 True as of pdfmd 3.34.517 (2026-12-04; cache record checks for existing markers).
@@ -47,6 +47,13 @@ Context cost measured (bytes, stdout/stderr): `--version` 13/0; a successful bui
 ## 5. The Colophon API, the plug-in routes and the assistant (directions; what is built: `--serve`, `--api METHOD PATH`, the Colophon JSON core's first slice (lib/pdfmd_serve) and the versioned JSON reports; the rest is not built)
 - D155: every function a user can perform in Colophon is also reachable through a JSON API (parity is the rule: a function without a JSON form is a gap to close). The API is APPEND-ONLY in practice (no removal, no changed meaning; deprecate by documenting) and, as Claude's SUGGESTION not yet agreed by the author (D155, 2026-11-29), versioned independently of pdfmd (api v1). It will include a search over the documentation and the option inventory for local and cloud agents. Authentication and what an agent may NOT do without the user's prompt follow the trust design (security.md). The API core exists in part (`pdfmd --serve`, `--api`, the `/api/...` endpoints of the web page).
 - N157 (in-app Claude panel, opt-in, the user's own credentials; sign-in method unverified) and an MCP server over the same API: N157 records the author's 2026-11-29 decision that the in-app Claude panel is the one wanted (direction; nothing built; sign-in method unverified); D158 (a LoRA fine-tuned small model as an opt-in assistant: the author's YES of 2026-11-29, after the documentation programme; D158 DECIDED: opt-in, weights AND training data published on Hugging Face, after the documentation programme, the API backward compatible; Claude's CONDITIONS, still to be agreed: compare retrieval + tool calls first, never train on private notes, check the base model's licence) and a hosted assistant through a vendor API (opt-in, the user's key, say that text leaves the machine) are IDEAS on top of it; the in-app panel and D158 are decided directions, not ideas.
+
+The naming pass retains message text and existing check codes. The result still accepts null IDs.
+
+Examples of diagnostic IDs include
+
+- assembly, attachments and builds — `ansi-raw-skipped`, `fallback-engine-generated`
+Use the literal ID when matching a diagnostic.
 
 ## 6. Open work
 The shared result shape across the CLI and API; `--explain CODE`; `--help agent` (40 lines) and help topics sized for small contexts; a stale-output fix; per-code `--strict`; `--doctor --json` exists (versioned JSON reports); open is its `{missing:[{need, why, cmd}]}` shape and `--fix`; `--dry-run --json`; `--verify` (reopen the PDF: pages, extractable text, fonts embedded); hosted `llms.txt` and an agent page; (package versions and the TeX year, and the .qmd/direct/report builds, ARE in the build record already: README, CHANGELOG 3.33.x; audit 2026-12-01); the event log behind it all (`emit`: the print sites move, a static test asserts no raw `print(f"WARN` is left: built? partly, see below); an `--api` build-result shape shared with `--json`.

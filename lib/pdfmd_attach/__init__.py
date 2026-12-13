@@ -1088,7 +1088,7 @@ def source_attachments(md_path: Path, output: Path, parts: list[Path], metadata_
             if line.startswith("WARN"):
                 emit("warning", "bundle-size", line, file=sys.stderr)
             else:
-                emit("note", None, line, file=sys.stderr)
+                emit("note", "source-bundle-notice", line, file=sys.stderr)
         for name, path in carried.items():
             if name not in extras and not exclude(path):
                 extras[name] = path.read_bytes()
@@ -1297,7 +1297,7 @@ def attach_source_after_success(md_path: Path, pdf_path: Path, parts: list[Path]
     if pdf_path.suffix.lower() != ".pdf" or not pdf_path.is_file():
         return
     if core.pypdf is None:
-        emit("warning", None, "WARN  attach-source: pypdf is not installed (pip install pypdf); nothing was attached",
+        emit("warning", "attach-source-pypdf", "WARN  attach-source: pypdf is not installed (pip install pypdf); nothing was attached",
               file=sys.stderr, source=md_path, degraded="step-failed:attach-source")
         return
     base = Path(os.path.abspath(base or md_path.parent))
@@ -1306,7 +1306,7 @@ def attach_source_after_success(md_path: Path, pdf_path: Path, parts: list[Path]
                                                            report, base, named_reader, pandoc_options, template=template)
         write_pdf_attachments(pdf_path, attachments)
     except Exception as error:  # noqa: BLE001 -- the PDF itself is fine; say so and carry on
-        emit("warning", None, f"WARN  attach-source: could not attach the source to {core.display_path(pdf_path)} ({error}); "
+        emit("warning", "attach-source-failed", f"WARN  attach-source: could not attach the source to {core.display_path(pdf_path)} ({error}); "
               "the PDF itself was built", file=sys.stderr, source=md_path, degraded="step-failed:attach-source")
         return
     core.deferred("pdfmd_filters.hidden", "attachment_warning")([md_path, *parts], metadata_files,
@@ -1321,7 +1321,7 @@ def attach_source_after_success(md_path: Path, pdf_path: Path, parts: list[Path]
             records = "excerpt records travel inside bundled PDFs"
         else:
             records = "no excerpt records travel inside the PDF"
-        emit("note", None, f"NOTE  {'source bundle' if bundled else 'attached source'}: {note}. {records}")
+        emit("note", "source-bundle-details", f"NOTE  {'source bundle' if bundled else 'attached source'}: {note}. {records}")
     kept = manifest.get("extras") or []
     extra_bytes = sum(item["size"] for item in kept)
     source_lines = len(merged.splitlines())
@@ -1335,11 +1335,11 @@ def attach_source_after_success(md_path: Path, pdf_path: Path, parts: list[Path]
     stored = {item["path"] for item in kept}
     unstored = [image["path"] for image in manifest["images"] if image["path"] not in stored]
     if unstored:
-        emit("note", None, f"NOTE  images the text points at are recorded, not stored (the PDF holds them; "
+        emit("note", "source-images-linked", f"NOTE  images the text points at are recorded, not stored (the PDF holds them; "
               f"`--bundle referenced` stores the files): {', '.join(unstored)}", shown=verbose)
     for line in core.requirement_lines(manifest):
         if line.startswith("NEEDS") and "not stored" in line:
-            emit("note", None, "NOTE  " + line[10:])
+            emit("note", "source-detail", "NOTE  " + line[10:])
         else:
             core.vprint(verbose, line)
 
@@ -1360,7 +1360,7 @@ def keep_source_after_success(md_path: Path, output: Path, parts: list[Path], me
     try:
         import pdfmd_flat.keep as keep
     except ImportError:
-        emit("warning", None, "WARN  keep-source: needs the pdfmd_flat package (install pdfmd-cli); the source was not kept",
+        emit("warning", "keep-source-package", "WARN  keep-source: needs the pdfmd_flat package (install pdfmd-cli); the source was not kept",
               file=sys.stderr)
         return
     if not output.is_file():
@@ -1373,7 +1373,7 @@ def keep_source_after_success(md_path: Path, output: Path, parts: list[Path], me
         label = md_path.name
         if ascii_only:
             if mode == "readable":
-                emit("note", None, "NOTE  keep-source: an ASCII file keeps its source packed (the readable form would be Unicode)",
+                emit("note", "keep-source-packed", "NOTE  keep-source: an ASCII file keeps its source packed (the readable form would be Unicode)",
                       file=sys.stderr)
                 mode = "packed"
             import pdfmd_flat.asciify as asciify
@@ -1381,7 +1381,7 @@ def keep_source_after_success(md_path: Path, output: Path, parts: list[Path], me
         trailer = keep.pack(entries, body, mode, label, core.PDFMD_VERSION)
         core.atomic_write_bytes(output, keep.append(body, trailer).encode("utf-8"))
     except Exception as error:  # noqa: BLE001 -- the Markdown itself is fine; say so and carry on
-        emit("warning", None, f"WARN  keep-source: could not keep the source in {core.display_path(output)} ({error}); "
+        emit("warning", "keep-source-failed", f"WARN  keep-source: could not keep the source in {core.display_path(output)} ({error}); "
               "the Markdown itself was written", file=sys.stderr)
         return
     kept = manifest.get("extras") or []
@@ -1391,6 +1391,6 @@ def keep_source_after_success(md_path: Path, output: Path, parts: list[Path], me
          + (f", plus {len(kept)} file{'s' if len(kept) != 1 else ''}" if kept else "")
          + f"; {mode}, {len(trailer) / 1024:.0f} KB); `pdfmd --restore {output.name}` writes it back")
     if len(trailer.encode("utf-8")) > keep.WARN_BYTES:
-        emit("warning", None, f"WARN  keep-source: the kept source is {len(trailer) / 1048576:.1f} MB; GitHub and some editors stop "
+        emit("warning", "keep-source-large", f"WARN  keep-source: the kept source is {len(trailer) / 1048576:.1f} MB; GitHub and some editors stop "
               "showing a Markdown file this large (--no-keep-source, or --attach-source on a PDF, keeps it out)",
               file=sys.stderr)

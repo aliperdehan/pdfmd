@@ -227,7 +227,7 @@ def check_location(md_path: Path, metadata_files: list[Path], cli: bool | None) 
     settings = core.cache_settings(md_path, metadata_files, cli)
     if any(settings.values()):
         return                                                  # used: cache_location stops the build there
-    emit("warning", None, f"WARN  {md_path}: {found[1]} {found[0]!r} is not one of {', '.join(core.CACHE_LOCATIONS)}; "
+    emit("warning", "cache-mode-invalid", f"WARN  {md_path}: {found[1]} {found[0]!r} is not one of {', '.join(core.CACHE_LOCATIONS)}; "
           "the cache is off, so nothing uses it", file=sys.stderr)
 
 

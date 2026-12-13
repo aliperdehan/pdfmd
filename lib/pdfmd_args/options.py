@@ -52,7 +52,7 @@ def from_mapping(data, source):
             seen = core.BUILD.setdefault("top-level-option-notes", [])
             if message not in seen:
                 seen.append(message)
-                emit("note", None, message)
+                emit("note", "option-at-top-level", message)
     return options
 
 

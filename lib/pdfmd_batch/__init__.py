@@ -80,11 +80,11 @@ def selection_note(core, paths, files, skipped, outputs, collisions=()):
         if len(paths) == 2 and any(path.suffix.lower() == ".pdf" and
                                   any(file.parent == path.resolve().parent for file in files) for path in skipped):
             note += "; to name the output, use -o NAME.pdf"
-        emit("note", None, note)
+        emit("note", "batch-output-skipped", note)
     if outputs:
-        emit("note", None, "NOTE  skipped built outputs: " + ", ".join(core.display_path(path) for path in outputs))
+        emit("note", "batch-generated-skipped", "NOTE  skipped built outputs: " + ", ".join(core.display_path(path) for path in outputs))
     for file, chosen in collisions:
-        emit("note", None, f"NOTE  skipped (same output as {core.display_path(chosen)}): {core.display_path(file)}")
+        emit("note", "batch-output-collision", f"NOTE  skipped (same output as {core.display_path(chosen)}): {core.display_path(file)}")
 
 
 def prepare_inputs(core, args) -> None:
@@ -312,7 +312,7 @@ def run(core, *,
         announce_preambles(preambles)
         return preambles
     if args.open and args.bopen is None:
-        emit("warning", None, "WARN  --open is ignored in batch mode (-b); it would open every converted file "
+        emit("warning", "batch-open-ignored", "WARN  --open is ignored in batch mode (-b); it would open every converted file "
               "(--bopen SPEC opens the ones you say)", file=sys.stderr)
     def file_build(file):
         request = file_presentation(file)

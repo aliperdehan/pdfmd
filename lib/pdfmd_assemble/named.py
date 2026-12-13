@@ -76,7 +76,7 @@ def files(document, metadata_files, kind, *, no_auto=None):
         if not path.is_file():
             if kind == 'lua-filter' and owner == document and core.is_assembled_document(document):
                 # An assembled --lua-mode ref document retains its existing best-effort behaviour.
-                emit("warning", None, f"WARN  {core.display_path(document)}: the Lua filter it names, {name!r}, was not found "
+                emit("warning", "assemble-lua-missing", f"WARN  {core.display_path(document)}: the Lua filter it names, {name!r}, was not found "
                       f"at {path}; building without it", file=sys.stderr)
                 continue
             raise UsageError(f"{owner}: pdfmd-options.{kind} names {name!r}, which doesn't exist at {path}")

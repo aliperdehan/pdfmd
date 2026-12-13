@@ -363,7 +363,7 @@ def drop_calibre_author(pdf: Path, verbose: bool) -> None:
         if changed:
             core.atomic_write_pdf(writer, pdf)
     except Exception as error:  # noqa: BLE001 -- best effort, like set_pdf_info
-        emit("warning", None, f"WARN  calibre: could not take out Calibre's `Unknown` author ({error})", file=sys.stderr, shown=verbose)
+        emit("warning", "calibre-author", f"WARN  calibre: could not take out Calibre's `Unknown` author ({error})", file=sys.stderr, shown=verbose)
 
 
 def start_soffice_job(args, goal: str, target_format: str) -> dict:
@@ -376,7 +376,7 @@ def start_soffice_job(args, goal: str, target_format: str) -> dict:
                          "standard macOS app bundle). Install it: `brew install --cask libreoffice`, "
                          "`winget install TheDocumentFoundation.LibreOffice`, your package manager, or libreoffice.org.")
     if goal in core.SOFFICE_SHARED_FORMATS:
-        emit("note", None, f"NOTE  -e soffice: {goal} is made by LibreOffice from the Word file Pandoc writes; without -e soffice Pandoc "
+        emit("note", "soffice-bridge", f"NOTE  -e soffice: {goal} is made by LibreOffice from the Word file Pandoc writes; without -e soffice Pandoc "
               "writes it from the document itself", file=sys.stderr)
     scratch = Path(mkdtemp(prefix="pdfmd-soffice-target-"))
     atexit.register(shutil.rmtree, scratch, ignore_errors=True)

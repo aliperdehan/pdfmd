@@ -71,7 +71,7 @@ def mark_assembled(text: str, no_auto: list[str] | None = None, partial: bool = 
         marks = f"{core.ASSEMBLED_KEY}: true\n" + (f"{PARTIAL_KEY}: true\n" if partial else "")
         return re.sub(r"^---[ \t]*\n", f"---\n{marks}", text, count=1)
     if partial:
-        emit("warning", None, f"WARN  a partial build with no front matter cannot record {PARTIAL_KEY}; a filter "
+        emit("warning", "partial-marker-missing", f"WARN  a partial build with no front matter cannot record {PARTIAL_KEY}; a filter "
               "that reads it will not see it when the assembled file is built", file=sys.stderr)
     comment = (ASSEMBLED_COMMENT if not no_auto else
                f"<!-- pdfmd-assembled: true; no-auto: {','.join(no_auto)} -->")
@@ -618,7 +618,7 @@ def unpack_assembled(path: Path, out_dir: Path | None, slim: bool = False, *, po
                  if kinds and not core.VERBOSE_OUTPUT else ""))
     if slim:
         if files and target.resolve() != default_target.resolve():
-            emit("warning", None, f"WARN  --slim: pdfmd finds {default_target.name}/ beside the document by itself; "
+            emit("warning", "slim-default-folder", f"WARN  --slim: pdfmd finds {default_target.name}/ beside the document by itself; "
                   f"{core.display_path(target)} it will not, unless you move it there", file=sys.stderr)
         slim_assembled(path, text, front, data, options, kept_header, blocks,
                        preamble_unpacked, metadata_unpacked, origin, bool(data_blocks), bool(history_blocks),
@@ -738,7 +738,7 @@ def embedded_resources(md_path: Path, metadata_files=()) -> Iterator[None]:
                 else:
                     core.write_text_lf(target, block["source"])
         if away:
-            emit("note", None, f"NOTE  {', '.join(away[:3])}{' and %d more' % (len(away) - 3) if len(away) > 3 else ''} "
+            emit("note", "embed-unavailable", f"NOTE  {', '.join(away[:3])}{' and %d more' % (len(away) - 3) if len(away) > 3 else ''} "
                   f"{'is' if len(away) == 1 else 'are'} held by the source but not where the document reads "
                   f"{'it' if len(away) == 1 else 'them'}: `pdfmd --restore` (or --edit) puts the folders back", file=sys.stderr)
         added.append(folder)
@@ -845,7 +845,7 @@ def apply_lua_filters(front_text: str, body: str, filters: list[Path], first: Pa
             cmd += ["--lua-filter", str(lua_filter)]
         result = pandoc_run(cmd, capture_output=True, encoding="utf-8", errors="replace", cwd=first.parent)
         if result.returncode != 0:
-            emit("warning", None, f"WARN  --lua-mode apply: Pandoc failed ({result.stderr.strip().splitlines()[-1:] or ['?']}); "
+            emit("warning", "assemble-filter-failed", f"WARN  --lua-mode apply: Pandoc failed ({result.stderr.strip().splitlines()[-1:] or ['?']}); "
                   "the filters are embedded instead", file=sys.stderr)
             return None
         return result.stdout
@@ -923,7 +923,7 @@ def embed_into_text(text: str, first: Path, plan: EmbedPlan, partial: bool = Fal
             and core.promote_bare_title(text, False)[1]):
         # A new front-matter block would stop the leading `# Title` being
         # promoted to the document's title (see promote_bare_title).
-        emit("warning", None, f"WARN  {core.display_path(first)}: has no front matter and starts with a bare '# Title'; "
+        emit("warning", "assemble-leading-title", f"WARN  {core.display_path(first)}: has no front matter and starts with a bare '# Title'; "
               "embedding a preamble would change how that reads, so it was left out. Give the "
               "document front matter (a `title:`) to embed it", file=sys.stderr)
         kinds = kinds - {"preamble"}
@@ -1131,7 +1131,7 @@ def embed_into_text(text: str, first: Path, plan: EmbedPlan, partial: bool = Fal
         core.drop_calc_export(first, list(plan.sources), plan.metadata_files, found, outside_files)
         limit = core.bundle_limit_bytes(first, plan.metadata_files)
         if sum(item.stat().st_size for item in found) > limit:
-            emit("warning", None, f"WARN  embed files: {len(found)} files, {sum(item.stat().st_size for item in found) / 1048576:.0f} MB, is "
+            emit("warning", "embed-size-warning", f"WARN  embed files: {len(found)} files, {sum(item.stat().st_size for item in found) / 1048576:.0f} MB, is "
                   f"over the {limit / 1048576:.0f} MB limit (pdfmd-options.bundle-max-mb); none was embedded", file=sys.stderr)
             found = []
         from pdfmd_excerpts.discovery import private_paths
@@ -1143,7 +1143,7 @@ def embed_into_text(text: str, first: Path, plan: EmbedPlan, partial: bool = Fal
             file_blocks += "\n" + blocks_text
             file_names.append(core.relative_posix(base, item))
         for name in outside_files:
-            emit("warning", None, f"WARN  embed files: {name} is outside the document's folder; not embedded", file=sys.stderr)
+            emit("warning", "embed-outside", f"WARN  embed files: {name} is outside the document's folder; not embedded", file=sys.stderr)
     blocks = blocks[:files_at] + file_blocks + blocks[files_at:]
     for key in ("bibliography", "csl"):
         value = merged.get(key)
@@ -1256,7 +1256,7 @@ def embed_into_text(text: str, first: Path, plan: EmbedPlan, partial: bool = Fal
         summary.append("bibliography " + ", ".join(bib_embedded)
                        + (f" ({'; '.join(plan.bib_report)})" if plan.bib_report else ""))
     for problem in bib_problems:
-        emit("warning", None, f"WARN  not embedded: {problem}", file=sys.stderr)
+        emit("warning", "embed-failed", f"WARN  not embedded: {problem}", file=sys.stderr)
     summary += left_out
     emit("normal", None, "EMBEDDED  " + ("; ".join(summary) if summary else "nothing was found to embed"))
     # What the text points at is not embedded: say which of it the file still needs.
@@ -1270,10 +1270,10 @@ def embed_into_text(text: str, first: Path, plan: EmbedPlan, partial: bool = Fal
     if re.search(r"!\[[^\]\n]*\]\(", body) and not file_names:
         outside.append("the images in the text")
     if outside:
-        emit("note", None, "NOTE  not embedded: " + "; ".join(outside) + " -- keep them where the document "
+        emit("note", "embed-external", "NOTE  not embedded: " + "; ".join(outside) + " -- keep them where the document "
               "finds them (relative to the assembled file's folder)")
     if summary and not file_names:
-        emit("note", None, "NOTE  not embedded, and not detected: data a macro in the text reads (CSV tables "
+        emit("note", "embed-macro-data", "NOTE  not embedded, and not detected: data a macro in the text reads (CSV tables "
               "for plots, images in raw LaTeX) -- they stay beside the document; `--embed-metadata files` embeds "
               "what the text and the preamble name")
     return result
