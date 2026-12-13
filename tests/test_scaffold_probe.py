@@ -37,7 +37,7 @@ class ScaffoldProbe(unittest.TestCase):
         done = subprocess.run([sys.executable, str(ROOT / "scripts" / "pdfmd"), source,
                                "--to", "html", "-s", "-o", "out.html", "--no-backup", "--no-stamp",
                                "--no-auto", "crossref", *args], cwd=self.project, env=self.env,
-                              stdin=subprocess.DEVNULL, capture_output=True, text=True)
+                              stdin=subprocess.DEVNULL, capture_output=True, text=True, encoding="utf-8")
         self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
         return done, (self.project / "out.html").read_text(encoding="utf-8")
 

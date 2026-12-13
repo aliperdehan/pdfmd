@@ -92,7 +92,7 @@ class Display(unittest.TestCase):
 def run_pdfmd(folder: Path, root: Path, *extra: str) -> str:
     env = {**os.environ, "PDFMD_CONFIG": "", "PDFMD_BUILD_LOG": "off", "XDG_CACHE_HOME": str(root / "cache")}
     done = subprocess.run([sys.executable, str(ROOT / "pdfmd.py"), "d.md", "--to", "tex", "-o", "o.tex", "--no-stamp",
-                           "--no-backup", "--no-auto", "crossref", *extra], cwd=folder, capture_output=True, text=True, env=env)
+                           "--no-backup", "--no-auto", "crossref", *extra], cwd=folder, capture_output=True, text=True, encoding="utf-8", env=env)
     assert done.returncode == 0, done.stderr
     return (done.stdout + done.stderr).replace("\\", "/")
 

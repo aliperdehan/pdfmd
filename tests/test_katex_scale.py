@@ -80,7 +80,7 @@ class Build(unittest.TestCase):
             (root / "d.md").write_text("---\ntitle: T\n---\n\n$x^2$\n", encoding="utf-8")
             env = {**os.environ, "PDFMD_CONFIG": "", "PDFMD_NO_PROMPT": "1"}
             done = subprocess.run([sys.executable, str(ROOT / "pdfmd.py"), "d.md", "-e", "weasyprint", "--verbose"],
-                                  cwd=root, env=env, capture_output=True, text=True, timeout=300)
+                                  cwd=root, env=env, capture_output=True, text=True, encoding="utf-8", timeout=300)
             self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
             self.assertIn("pdfmd-katex-scale=1.07", done.stdout + done.stderr)
 
@@ -92,7 +92,7 @@ class Build(unittest.TestCase):
             (root / "b.md").write_text("# Two\n\nText.\n", encoding="utf-8")
             env = {**os.environ, "PDFMD_CONFIG": "", "PDFMD_NO_PROMPT": "1"}
             done = subprocess.run([sys.executable, str(ROOT / "pdfmd.py"), "-r", ".", "-e", "weasyprint", "-o", "r.pdf",
-                                   "--verbose"], cwd=root, env=env, capture_output=True, text=True, timeout=300)
+                                   "--verbose"], cwd=root, env=env, capture_output=True, text=True, encoding="utf-8", timeout=300)
             self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
             self.assertIn("pdfmd-katex-scale=1.07", done.stdout + done.stderr)
 

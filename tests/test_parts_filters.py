@@ -195,7 +195,7 @@ class PartsFilters(unittest.TestCase):
                 done = subprocess.run([sys.executable, str(ROOT / "scripts" / "pdfmd"), "report.md",
                                        "--to", "latex", "-o", "out.tex", "--no-stamp", "--no-backup",
                                        "--no-auto", "crossref", "--verbose"], cwd=folder, env=env,
-                                      stdin=subprocess.DEVNULL, capture_output=True, text=True)
+                                      stdin=subprocess.DEVNULL, capture_output=True, text=True, encoding="utf-8")
                 self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
                 tex = (folder / "out.tex").read_text(encoding="utf-8")
                 for rendered, command in ((r"\caption{Measurements}", "table_caption.lua"),

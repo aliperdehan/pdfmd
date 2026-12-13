@@ -98,7 +98,7 @@ class Build(unittest.TestCase):
                 done = subprocess.run([sys.executable, str(ROOT / "scripts" / "pdfmd"), str(note), "--to", "md",
                                        "--flavour", flavour, "--lua-filter", str(probe), "-o", str(output)],
                                       cwd=self.directory, env={**self.env, "PDFMD_NO_PROMPT": "1"},
-                                      stdin=subprocess.DEVNULL, capture_output=True, text=True)
+                                      stdin=subprocess.DEVNULL, capture_output=True, text=True, encoding="utf-8")
                 self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
                 text = output.read_text(encoding="utf-8").replace("\\[", "[").replace("\\]", "]")
                 self.assertIn("[[marker:key]]", text)

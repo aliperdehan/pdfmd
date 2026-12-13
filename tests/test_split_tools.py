@@ -68,7 +68,7 @@ class Comparison(unittest.TestCase):
         folder = tempfile.TemporaryDirectory()
         self.addCleanup(folder.cleanup)
         self.root = Path(folder.name)
-        (self.root / "pdfmd.py").write_text('PDFMD_VERSION = "3.33.301"\n')
+        (self.root / "pdfmd.py").write_text('PDFMD_VERSION = "3.33.301"\n', encoding="utf-8")
 
     def mask(self, text):
         return split_check.mask(text, self.root, self.root / "run")
@@ -120,10 +120,10 @@ class Comparison(unittest.TestCase):
         for tree in (self.root, head):
             (tree / "examples").mkdir(parents=True)
             for name in ("results.md", "lecture.md"):
-                (tree / "examples" / name).write_text(name)
+                (tree / "examples" / name).write_text(name, encoding="utf-8")
         original = self.root / "examples/results.md"
         changed = head / "examples/lecture.md"
-        changed.write_text("changed")
+        changed.write_text("changed", encoding="utf-8")
         os.utime(original, ns=(1_000_000_000, 2_000_000_000))
         os.utime(head / "examples/results.md", ns=(3_000_000_000, 4_000_000_000))
         os.utime(changed, ns=(5_000_000_000, 6_000_000_000))
@@ -271,7 +271,7 @@ class StateGuard(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             path = Path(folder) / "writer.py"
             path.write_text("def correct():\n    core.SOFFICE_TIMEOUT_NOW = 0\n"
-                            "def moved():\n    global SOFFICE_TIMEOUT_NOW\n    SOFFICE_TIMEOUT_NOW = 0\n")
+                            "def moved():\n    global SOFFICE_TIMEOUT_NOW\n    SOFFICE_TIMEOUT_NOW = 0\n", encoding="utf-8")
             guard = test_split.SafetyNet("test_no_code_in_lib_binds_a_bare_state_name")
             guard.tree = tree
             with unittest.mock.patch.object(test_split, "lib_sources", return_value=[*sources, path]), \
@@ -452,7 +452,7 @@ class Mover(unittest.TestCase):
                 done = self.move()
                 self.assertEqual(done.returncode, 2, done.stdout + done.stderr)
                 self.assertIn("f:", done.stdout)
-                self.assertEqual((self.root / "pdfmd.py").read_text(), code)
+                self.assertEqual((self.root / "pdfmd.py").read_text(encoding="utf-8"), code)
                 self.assertFalse((self.root / "lib" / "pdfmd_probe").exists())
 
     def test_rebound_export_is_refused(self):
@@ -461,7 +461,7 @@ class Mover(unittest.TestCase):
         done = self.move()
         self.assertEqual(done.returncode, 2, done.stdout + done.stderr)
         self.assertIn("f: moved code rebinds", done.stdout)
-        self.assertEqual((self.root / "pdfmd.py").read_text(), code)
+        self.assertEqual((self.root / "pdfmd.py").read_text(encoding="utf-8"), code)
         self.assertFalse((self.root / "lib" / "pdfmd_probe").exists())
 
     def test_global_definition_and_mapping_bindings_are_refused(self):
@@ -474,7 +474,7 @@ class Mover(unittest.TestCase):
                 done = self.move()
                 self.assertEqual(done.returncode, 2, done.stdout + done.stderr)
                 self.assertIn("binds the state STATE", done.stdout)
-                self.assertEqual((self.root / "pdfmd.py").read_text(), code)
+                self.assertEqual((self.root / "pdfmd.py").read_text(encoding="utf-8"), code)
                 self.assertFalse((self.root / "lib" / "pdfmd_probe").exists())
 
     def test_class_read_before_assignment_is_refused(self):
@@ -483,7 +483,7 @@ class Mover(unittest.TestCase):
         done = self.move()
         self.assertEqual(done.returncode, 2, done.stdout + done.stderr)
         self.assertIn("f: ambiguous class-body read of LIMIT", done.stdout)
-        self.assertEqual((self.root / "pdfmd.py").read_text(), code)
+        self.assertEqual((self.root / "pdfmd.py").read_text(encoding="utf-8"), code)
         self.assertFalse((self.root / "lib" / "pdfmd_probe").exists())
 
     def test_overwritten_import_is_read_through_core(self):
@@ -491,7 +491,7 @@ class Mover(unittest.TestCase):
         mover_tree(self.root, code, "`f`", test="")
         done = self.move()
         self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
-        module = (self.root / "lib" / "pdfmd_probe" / "__init__.py").read_text()
+        module = (self.root / "lib" / "pdfmd_probe" / "__init__.py").read_text(encoding="utf-8")
         self.assertIn("return core.sep", module)
         self.assertNotIn("from os import sep", module)
         from types import SimpleNamespace
@@ -506,12 +506,12 @@ class Mover(unittest.TestCase):
         package.mkdir()
         target = package / "__init__.py"
         original = "Path = lambda value: 'wrong'\n"
-        target.write_text(original)
+        target.write_text(original, encoding="utf-8")
         done = self.move()
         self.assertEqual(done.returncode, 2, done.stdout + done.stderr)
         self.assertIn("incompatible dependency binding Path", done.stdout)
-        self.assertEqual(target.read_text(), original)
-        self.assertEqual((self.root / "pdfmd.py").read_text(), code)
+        self.assertEqual(target.read_text(encoding="utf-8"), original)
+        self.assertEqual((self.root / "pdfmd.py").read_text(encoding="utf-8"), code)
 
     def test_cached_function_attributes_require_real_binding(self):
         code = ("def names(*args):\n    pass\nnames('other', 'x')\n"
@@ -521,23 +521,23 @@ class Mover(unittest.TestCase):
         done = self.move()
         self.assertEqual(done.returncode, 2, done.stdout + done.stderr)
         self.assertIn("f: staying code needs the real object", done.stdout)
-        self.assertEqual((self.root / "pdfmd.py").read_text(), code)
+        self.assertEqual((self.root / "pdfmd.py").read_text(encoding="utf-8"), code)
         self.assertFalse((self.root / "lib" / "pdfmd_probe").exists())
         done = self.move("--import-at-start")
         self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
         namespace = {}
-        exec((self.root / "lib" / "pdfmd_probe" / "__init__.py").read_text(), namespace)
+        exec((self.root / "lib" / "pdfmd_probe" / "__init__.py").read_text(encoding="utf-8"), namespace)
         self.assertEqual(namespace["f"](), 3)
         namespace["f"].cache_clear()
         self.assertEqual(namespace["f"].cache_info().currsize, 0)
-        self.assertIn("from pdfmd_probe import f", (self.root / "pdfmd.py").read_text())
+        self.assertIn("from pdfmd_probe import f", (self.root / "pdfmd.py").read_text(encoding="utf-8"))
 
     def test_patch_only_users_receive_exports(self):
         code = "def names(*args):\n    pass\nnames('other', 'x')\ndef f():\n    return 1\n"
         mover_tree(self.root, code, "`f`", test="from unittest.mock import patch\nimport pdfmd\nwith patch.object(pdfmd, 'f'):\n    pass\n")
         done = self.move()
         self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
-        self.assertIn('names("pdfmd_probe", "f")', (self.root / "pdfmd.py").read_text())
+        self.assertIn('names("pdfmd_probe", "f")', (self.root / "pdfmd.py").read_text(encoding="utf-8"))
 
     def test_conditional_scope_locals_are_not_module_names(self):
         code = ("if True:\n    def local():\n        list = 3\n    class C:\n        dict = 4\n"
@@ -548,7 +548,7 @@ class Mover(unittest.TestCase):
         mover_tree(self.root, code, "`f`", test="")
         done = self.move()
         self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
-        module = (self.root / "lib" / "pdfmd_probe" / "__init__.py").read_text()
+        module = (self.root / "lib" / "pdfmd_probe" / "__init__.py").read_text(encoding="utf-8")
         self.assertNotIn("from pdfmd_base import core", module)
         namespace = {}
         exec(module, namespace)
@@ -559,7 +559,7 @@ class Mover(unittest.TestCase):
         mover_tree(self.root, code, "`f`", test="")
         done = self.move()
         self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
-        module = (self.root / "lib" / "pdfmd_probe" / "__init__.py").read_text()
+        module = (self.root / "lib" / "pdfmd_probe" / "__init__.py").read_text(encoding="utf-8")
         self.assertIn("return sys.modules[__name__]", module)
         from types import SimpleNamespace
         value = object()
@@ -572,7 +572,7 @@ class Mover(unittest.TestCase):
         mover_tree(self.root, code, "`f`", test="")
         done = self.move()
         self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
-        module = (self.root / "lib" / "pdfmd_probe" / "__init__.py").read_text()
+        module = (self.root / "lib" / "pdfmd_probe" / "__init__.py").read_text(encoding="utf-8")
         self.assertIn("[core.BOX.value for core.BOX.value in [1, 2]]", module)
         from types import SimpleNamespace
         namespace = {"core": SimpleNamespace(BOX=SimpleNamespace())}

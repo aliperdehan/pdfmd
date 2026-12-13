@@ -100,7 +100,7 @@ class Output(unittest.TestCase):
 
             def latex(*args):
                 done = subprocess.run([sys.executable, str(ROOT / "pdfmd.py"), "d.md", "--to", "latex", "-o", "o.tex", *args],
-                                      cwd=root, env=env, capture_output=True, text=True, timeout=120)
+                                      cwd=root, env=env, capture_output=True, text=True, encoding="utf-8", timeout=120)
                 self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
                 return (root / "o.tex").read_text(encoding="utf-8")
             self.assertRegex(latex(), r"\\setmathfont[^\n]*\{STIX Two Math\}")

@@ -155,7 +155,7 @@ class FakeTeX(unittest.TestCase):
         environment = {**os.environ, "PDFMD_NO_PROMPT": "1", "PATH": f"{self.bin}{os.pathsep}{os.environ.get('PATH', '')}",
                        "FAKE_TEX_SPEC": str(spec_file), "FAKE_KPSE_HIDE": ",".join(self.hide), **self.environment, **(env or {})}
         done = subprocess.run([sys.executable, str(launcher or ROOT / "scripts" / "pdfmd"), *args, "--no-backup", "--no-stamp"],
-                              capture_output=True, text=True, cwd=self.work, env=environment, stdin=subprocess.DEVNULL)
+                              capture_output=True, text=True, encoding="utf-8", cwd=self.work, env=environment, stdin=subprocess.DEVNULL)
         return done.returncode, done.stdout + done.stderr
 
     def rows(self) -> list[dict]:
@@ -314,7 +314,7 @@ class LmodernMissing(FakeTeX):
         repair.write_stub(folder, "lmodern.sty")
         (self.work / "s.tex").write_text("\\documentclass{article}\\usepackage{lmodern}\\begin{document}Hi.\\end{document}\n", encoding="utf-8")
         done = subprocess.run([REAL["xelatex"], "-interaction=nonstopmode", "-halt-on-error", "s.tex"], cwd=self.work, capture_output=True,
-                              text=True, env={**os.environ, "TEXINPUTS": f"{folder}{os.pathsep}"})
+                              text=True, encoding="utf-8", env={**os.environ, "TEXINPUTS": f"{folder}{os.pathsep}"})
         self.assertEqual(done.returncode, 0, done.stdout)
         self.assertIn("pdfmd stub", (self.work / "s.log").read_text(encoding="utf-8", errors="replace"))
 
@@ -400,14 +400,14 @@ class SoulMissing(FakeTeX):
         repair.write_stub(folder, "soul.sty", ulem=True)
         (self.work / "s.tex").write_text("\\documentclass{article}\\usepackage{soul}\\begin{document}Some \\st{struck} and \\emph{kept}.\\end{document}\n", encoding="utf-8")
         done = subprocess.run([REAL["xelatex"], "-interaction=nonstopmode", "-halt-on-error", "s.tex"], cwd=self.work, capture_output=True,
-                              text=True, env={**os.environ, "TEXINPUTS": f"{folder}{os.pathsep}"})
+                              text=True, encoding="utf-8", env={**os.environ, "TEXINPUTS": f"{folder}{os.pathsep}"})
         self.assertEqual(done.returncode, 0, done.stdout)
         log = (self.work / "s.log").read_text(encoding="utf-8", errors="replace")
         self.assertIn("pdfmd stub", log)
         self.assertIn("ulem.sty", log)                                             # the line is drawn by ulem
         repair.write_stub(folder, "soul.sty", ulem=False)                          # the plain one loads as well
         done = subprocess.run([REAL["xelatex"], "-interaction=nonstopmode", "-halt-on-error", "s.tex"], cwd=self.work, capture_output=True,
-                              text=True, env={**os.environ, "TEXINPUTS": f"{folder}{os.pathsep}"})
+                              text=True, encoding="utf-8", env={**os.environ, "TEXINPUTS": f"{folder}{os.pathsep}"})
         self.assertEqual(done.returncode, 0, done.stdout)
 
 
@@ -671,7 +671,7 @@ class BiberStaleCache(FakeTeX):
         code, said = self.pdfmd("paper.tex", "-e", "pdflatex", *args)
         text = ""
         if (self.work / "paper.pdf").is_file():
-            text = subprocess.run(["pdftotext", str(self.work / "paper.pdf"), "-"], capture_output=True, text=True).stdout
+            text = subprocess.run(["pdftotext", str(self.work / "paper.pdf"), "-"], capture_output=True, text=True, encoding="utf-8").stdout
         return code, said, text
 
     def test_biber_runs_again_with_a_fresh_unpack_folder(self):

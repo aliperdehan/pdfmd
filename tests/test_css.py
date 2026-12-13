@@ -106,7 +106,7 @@ class Build(unittest.TestCase):
 
     def run_pdfmd(self, *args: str) -> str:
         done = subprocess.run([sys.executable, str(ROOT / "pdfmd.py"), "d.md", "--to", "latex", "-o", "d.tex", "--no-stamp",
-                               "--verbose", *args], cwd=self.root, env=self.env, capture_output=True, text=True, timeout=300)
+                               "--verbose", *args], cwd=self.root, env=self.env, capture_output=True, text=True, encoding="utf-8", timeout=300)
         self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
         return done.stdout + (self.root / "d.tex").read_text(encoding="utf-8")
 
@@ -160,7 +160,7 @@ class Build(unittest.TestCase):
         self.assertIn("fontsize=12pt", out)
         html = subprocess.run([sys.executable, str(ROOT / "pdfmd.py"), "d.md", "--to", "html", "-o", "d.html", "--standalone",
                                "--no-stamp", "--css", "early.css", "--css", "late.css"], cwd=self.root, env=self.env, capture_output=True,
-                              text=True, timeout=300)
+                              text=True, encoding="utf-8", timeout=300)
         self.assertEqual(html.returncode, 0, html.stdout + html.stderr)
         page = (self.root / "d.html").read_text(encoding="utf-8")
         self.assertIn('href="', page)
@@ -171,7 +171,7 @@ class Build(unittest.TestCase):
     def test_a_missing_sheet_is_a_warning_not_a_failure(self):
         (self.root / "d.md").write_text("---\ntitle: T\npdfmd-options:\n  css: nope.css\n---\n\nText.\n", encoding="utf-8")
         done = subprocess.run([sys.executable, str(ROOT / "pdfmd.py"), "d.md", "--to", "latex", "-o", "d.tex", "--no-stamp"],
-                              cwd=self.root, env=self.env, capture_output=True, text=True, timeout=300)
+                              cwd=self.root, env=self.env, capture_output=True, text=True, encoding="utf-8", timeout=300)
         self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
         self.assertIn("nope.css was not found", done.stderr)
 

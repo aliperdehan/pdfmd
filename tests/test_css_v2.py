@@ -148,7 +148,7 @@ class Build(unittest.TestCase):
             (root / "pdfmd.css").write_text("h1 { color: #FF0000; font-size: 2em }\n", encoding="utf-8")
             env = {**os.environ, "PDFMD_CONFIG": "", "PDFMD_NO_PROMPT": "1"}
             done = subprocess.run([sys.executable, str(ROOT / "pdfmd.py"), "d.md", "-e", engine, "--css-scope", "all",
-                                   "--stop-at", "tex", "--no-stamp"], cwd=root, env=env, capture_output=True, text=True, timeout=300)
+                                   "--stop-at", "tex", "--no-stamp"], cwd=root, env=env, capture_output=True, text=True, encoding="utf-8", timeout=300)
             self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
             source = (root / "d.tex").read_text(encoding="utf-8")
             self.assertIn("\\titleformat*{\\section}", source)

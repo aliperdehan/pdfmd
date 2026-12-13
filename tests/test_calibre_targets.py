@@ -558,7 +558,7 @@ class RealCalibre(unittest.TestCase):
         data = self.make("d.azw3")
         back = self.directory / "back.txt"
         (self.directory / "x.azw3").write_bytes(data)
-        done = subprocess.run([REAL_CALIBRE, str(self.directory / "x.azw3"), str(back)], capture_output=True, text=True,
+        done = subprocess.run([REAL_CALIBRE, str(self.directory / "x.azw3"), str(back)], capture_output=True, text=True, encoding="utf-8",
                               env={**os.environ, "QT_QPA_PLATFORM": "offscreen"})
         self.assertEqual(done.returncode, 0, done.stderr[-300:])
         self.assertIn("zebra", back.read_text(encoding="utf-8"))

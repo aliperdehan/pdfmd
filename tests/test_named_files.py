@@ -23,14 +23,14 @@ class NamedFiles(unittest.TestCase):
         self.addCleanup(self.scratch.cleanup)
         self.root = Path(self.scratch.name).resolve()
         self.doc = self.root / 'doc.md'
-        self.doc.write_text('Original\n')
+        self.doc.write_text('Original\n', encoding="utf-8")
         self.env = {**os.environ, 'PDFMD_CONFIG': '', 'PDFMD_NO_PROMPT': '1',
                     **{'XDG_' + key + '_HOME': str(self.root / key.lower()) for key in ('CONFIG', 'CACHE', 'DATA')}}
 
     def write(self, name, text):
         path = self.root / name
         path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(text)
+        path.write_text(text, encoding="utf-8")
         return path
 
     def assets(self, folder, before='Original', after='Changed'):
@@ -43,7 +43,7 @@ class NamedFiles(unittest.TestCase):
             self.skipTest('needs Pandoc')
         done = subprocess.run([sys.executable, str(ROOT / 'scripts/pdfmd'), 'doc.md', '--to', target,
                                '--no-backup', '--no-stamp', '--no-auto', 'font', *args], cwd=self.root,
-                              env=self.env, stdin=subprocess.DEVNULL, capture_output=True, text=True)
+                              env=self.env, stdin=subprocess.DEVNULL, capture_output=True, text=True, encoding="utf-8")
         if ok:
             self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
         else:
@@ -51,7 +51,7 @@ class NamedFiles(unittest.TestCase):
         return done
 
     def text(self, target):
-        return (self.root / ('doc.html' if target == 'html' else 'doc.tex')).read_text()
+        return (self.root / ('doc.html' if target == 'html' else 'doc.tex')).read_text(encoding="utf-8")
 
     def test_metadata_keeps_its_real_layer_for_replacement_and_append(self):
         from pdfmd_assemble.named import files
@@ -76,7 +76,7 @@ class NamedFiles(unittest.TestCase):
         self.write('kits/lab/defaults.yaml', 'pdfmd-options: {lua-filter: change.lua, preamble: extra.tex}\n')
         self.assets('.pdfmd/assets', after='Folder')
         self.write('.pdfmd/config.yaml', 'inherit: false\noptions: {lua-filter: assets/change.lua, preamble: assets/extra.tex}\n')
-        self.doc.write_text('---\npdfmd-options: {kit: ' + str(self.root / 'kits/lab') + '}\n---\nOriginal\n')
+        self.doc.write_text('---\npdfmd-options: {kit: ' + str(self.root / 'kits/lab') + '}\n---\nOriginal\n', encoding="utf-8")
         self.build('html')
         self.assertIn('Folder', self.text('html'))
         self.assertNotIn('Kit', self.text('html'))
@@ -141,7 +141,7 @@ class NamedFiles(unittest.TestCase):
 
     def test_document_paths_still_work(self):
         self.assets('own')
-        self.doc.write_text('---\npdfmd-options: {lua-filter: own/change.lua, preamble: own/extra.tex}\n---\nOriginal\n')
+        self.doc.write_text('---\npdfmd-options: {lua-filter: own/change.lua, preamble: own/extra.tex}\n---\nOriginal\n', encoding="utf-8")
         self.build('html')
         self.assertIn('Changed', self.text('html'))
         self.build('latex')
@@ -153,7 +153,7 @@ class NamedFiles(unittest.TestCase):
         self.write('meta/settings.yaml', 'pdfmd-options:\n  lua-filter: assets/change.lua\n  preamble: assets/extra.tex\n')
         for suffix in ('+', '+='):
             with self.subTest(suffix=suffix):
-                self.doc.write_text('---\npdfmd-options:\n  lua-filter' + suffix + ': own/change.lua\n  preamble' + suffix + ': own/extra.tex\n---\nOriginal\n')
+                self.doc.write_text('---\npdfmd-options:\n  lua-filter' + suffix + ': own/change.lua\n  preamble' + suffix + ': own/extra.tex\n---\nOriginal\n', encoding="utf-8")
                 self.build('html', '-y', 'meta/settings.yaml')
                 self.assertIn('Final', self.text('html'))
                 self.build('latex', '-y', 'meta/settings.yaml')
@@ -162,7 +162,7 @@ class NamedFiles(unittest.TestCase):
 
     def test_nearest_list_replaces(self):
         self.assets('own')
-        self.doc.write_text('---\npdfmd-options: {lua-filter: [own/change.lua], preamble: [own/extra.tex]}\n---\nOriginal\n')
+        self.doc.write_text('---\npdfmd-options: {lua-filter: [own/change.lua], preamble: [own/extra.tex]}\n---\nOriginal\n', encoding="utf-8")
         self.write('meta/settings.yaml', 'pdfmd-options: {lua-filter: missing.lua, preamble: missing.tex}\n')
         self.build('html', '-y', 'meta/settings.yaml')
         self.assertIn('Changed', self.text('html'))
@@ -202,14 +202,14 @@ class NamedFiles(unittest.TestCase):
         self.assets('meta/assets', after='First')
         self.assets('own', before='First', after='Final')
         self.write('meta/settings.yaml', 'pdfmd-options: {lua-filter: assets/change.lua, preamble: assets/extra.tex}\n')
-        self.doc.write_text('---\npdfmd-options: {lua-filter+: own/change.lua, preamble+: own/extra.tex}\n---\nOriginal\n')
+        self.doc.write_text('---\npdfmd-options: {lua-filter+: own/change.lua, preamble+: own/extra.tex}\n---\nOriginal\n', encoding="utf-8")
         done = subprocess.run([sys.executable, str(ROOT / 'scripts/pdfmd'), 'doc.md', '--assemble-only',
                                '--embed-metadata', '--lua-mode', 'apply', '-y', 'meta/settings.yaml',
                                '--no-backup', '--no-stamp', '-o', 'combined.md'], cwd=self.root, env=self.env,
-                              stdin=subprocess.DEVNULL, capture_output=True, text=True)
+                              stdin=subprocess.DEVNULL, capture_output=True, text=True, encoding="utf-8")
         self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
         self.assertIn('is new here; it runs', done.stdout)
-        text = (self.root / 'combined.md').read_text()
+        text = (self.root / 'combined.md').read_text(encoding="utf-8")
         self.assertIn('Final', text)
         options = pdfmd.frontmatter_pdfmd_options(self.root / 'combined.md')
         self.assertNotIn('lua-filter+', options)
@@ -228,10 +228,10 @@ class NamedFiles(unittest.TestCase):
                 done = subprocess.run([sys.executable, str(ROOT / 'scripts/pdfmd'), '-b', 'doc.md', 'other.md',
                                        '--to', 'latex', '-j', jobs, '-y', 'meta/settings.yaml', '--no-auto', 'font',
                                        '--no-backup', '--no-stamp'], cwd=self.root, env=self.env,
-                                      stdin=subprocess.DEVNULL, capture_output=True, text=True)
+                                      stdin=subprocess.DEVNULL, capture_output=True, text=True, encoding="utf-8")
                 self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
                 for name in ('doc.tex', 'other.tex'):
-                    self.assertIn('\\NamedChanged', (self.root / name).read_text())
+                    self.assertIn('\\NamedChanged', (self.root / name).read_text(encoding="utf-8"))
 
     def test_both_report_routes_pass_actual_metadata_to_preamble_resolution(self):
         if not shutil.which('pandoc'):
@@ -241,13 +241,13 @@ class NamedFiles(unittest.TestCase):
         self.write('meta/settings.yaml', 'pdfmd-options: {preamble: assets/extra.tex}\n')
         for route in ('route', 'patch'):
             with self.subTest(route=route):
-                self.doc.write_text('---\npdfmd-options: {report-build: ' + route + '}\n---\nOriginal\n')
+                self.doc.write_text('---\npdfmd-options: {report-build: ' + route + '}\n---\nOriginal\n', encoding="utf-8")
                 done = subprocess.run([sys.executable, str(ROOT / 'scripts/pdfmd'), '-r', 'doc.md', 'other.md',
                                        '--to', 'latex', '-y', 'meta/settings.yaml',
                                        '--no-auto', 'font', '--no-backup', '--no-stamp', '-o', 'book.tex'],
-                                      cwd=self.root, env=self.env, stdin=subprocess.DEVNULL, capture_output=True, text=True)
+                                      cwd=self.root, env=self.env, stdin=subprocess.DEVNULL, capture_output=True, text=True, encoding="utf-8")
                 self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
-                self.assertIn('\\NamedChanged', (self.root / 'book.tex').read_text())
+                self.assertIn('\\NamedChanged', (self.root / 'book.tex').read_text(encoding="utf-8"))
 
     def test_grouped_folder_metadata_names(self):
         self.assets('.pdfmd/assets')

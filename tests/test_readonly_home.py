@@ -129,7 +129,7 @@ class Places(Scratch):
 
     def test_a_home_nobody_can_look_into_does_not_stop_the_import(self):
         done = subprocess.run([sys.executable, "-c", "import sys; sys.path.insert(0, %r); import pdfmd; print('imported')" % str(ROOT)],
-                              capture_output=True, text=True, env={**os.environ, "HOME": str(self.blocked / "x"),
+                              capture_output=True, text=True, encoding="utf-8", env={**os.environ, "HOME": str(self.blocked / "x"),
                                                                    "USERPROFILE": str(self.blocked / "x")})
         self.assertIn("imported", done.stdout, done.stderr)
 

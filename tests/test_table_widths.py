@@ -27,7 +27,7 @@ LONG = ("Chooses how the columns of a pipe table share the text width when the s
 def widths(markdown: str, *extra: str) -> list[list]:
     """The column widths (None = natural) of every table the filter leaves."""
     done = subprocess.run(["pandoc", "-f", "markdown", "-t", "json", "--lua-filter", str(FILTER), *extra],
-                          input=markdown, capture_output=True, text=True)
+                          input=markdown, capture_output=True, text=True, encoding="utf-8")
     assert done.returncode == 0, done.stderr
     found = []
 
@@ -93,7 +93,7 @@ class Auto(unittest.TestCase):
 def pandoc_version() -> tuple:
     if not shutil.which("pandoc"):
         return (0,)                                   # read when the decorators run, before any skip
-    out = subprocess.run(["pandoc", "--version"], capture_output=True, text=True).stdout.split()[1]
+    out = subprocess.run(["pandoc", "--version"], capture_output=True, text=True, encoding="utf-8").stdout.split()[1]
     return tuple(int(part) for part in out.split(".")[:3])
 
 

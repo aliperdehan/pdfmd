@@ -413,7 +413,7 @@ class Build(unittest.TestCase):
             front = f"pdfmd-options: {{{options}}}\n" if options else ""
             (self.root / name).write_text(f"---\ntitle: T\n{front}---\n\n{body}", encoding="utf-8")
         done = subprocess.run([sys.executable, str(ROOT / "pdfmd.py"), name, *extra, "--to", "tex", "-o", "out.tex", "--no-stamp",
-                               "--no-backup", "--no-auto", "crossref"], cwd=self.root, capture_output=True, text=True,
+                               "--no-backup", "--no-auto", "crossref"], cwd=self.root, capture_output=True, text=True, encoding="utf-8",
                               env={**os.environ, "PDFMD_CONFIG": "", "PDFMD_BUILD_LOG": "off", "XDG_CACHE_HOME": str(self.root / "cache")})
         out = self.root / "out.tex"
         return done, (out.read_text(encoding="utf-8") if out.exists() else "")
@@ -451,7 +451,7 @@ class Build(unittest.TestCase):
                 done = subprocess.run(
                     [sys.executable, str(ROOT / "scripts" / "pdfmd"), "d.md", "--from", "gfm", "--to", target,
                      "--no-stamp", "--no-backup", "-o", str(output)],
-                    cwd=self.root, capture_output=True, text=True,
+                    cwd=self.root, capture_output=True, text=True, encoding="utf-8",
                 )
                 self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
                 self.assertIn("WARN  table-ascii: d.md, line 5", done.stdout)
@@ -480,7 +480,7 @@ class Build(unittest.TestCase):
                     done = subprocess.run(
                         [sys.executable, str(ROOT / "scripts" / "pdfmd"), path.name, "--from", reader,
                          "--to", "native", "--no-stamp", "--no-backup", "-o", "box.native"],
-                        cwd=self.root, capture_output=True, text=True,
+                        cwd=self.root, capture_output=True, text=True, encoding="utf-8",
                     )
                     self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
                     native = (self.root / "box.native").read_text(encoding="utf-8")
@@ -602,7 +602,7 @@ class Build(unittest.TestCase):
                     done = subprocess.run(
                         [sys.executable, str(ROOT / "scripts" / "pdfmd"), document.name, "--to", writer,
                          "--no-stamp", "--no-backup", "-o", name],
-                        cwd=self.root, capture_output=True, text=True,
+                        cwd=self.root, capture_output=True, text=True, encoding="utf-8",
                     )
                     self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
                     if writer == "docx":
@@ -628,7 +628,7 @@ class Build(unittest.TestCase):
                 done = subprocess.run(
                     [sys.executable, str(ROOT / "scripts" / "pdfmd"), document.name, "--from", "gfm", "--to", "html",
                      "--no-stamp", "--no-backup", "-o", "out.html"],
-                    cwd=self.root, capture_output=True, text=True,
+                    cwd=self.root, capture_output=True, text=True, encoding="utf-8",
                 )
                 self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
                 result = (self.root / "out.html").read_text(encoding="utf-8")
@@ -642,7 +642,7 @@ class Build(unittest.TestCase):
         done = subprocess.run(
             [sys.executable, str(ROOT / "scripts" / "pdfmd"), source.name, "--to", "html",
              "--no-stamp", "--no-backup", "-o", "out.html"],
-            cwd=self.root, capture_output=True, text=True,
+            cwd=self.root, capture_output=True, text=True, encoding="utf-8",
         )
         self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
         html = (self.root / "out.html").read_text(encoding="utf-8")
@@ -659,7 +659,7 @@ class Build(unittest.TestCase):
         done = subprocess.run(
             [sys.executable, str(ROOT / "scripts" / "pdfmd"), document.name, "--from", "gfm", "--to", "html",
              "--no-stamp", "--no-backup", "-o", "out.html", "--json"],
-            cwd=self.root, capture_output=True, text=True,
+            cwd=self.root, capture_output=True, text=True, encoding="utf-8",
         )
         self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
         html = (self.root / "out.html").read_text(encoding="utf-8")
@@ -811,7 +811,7 @@ class Build(unittest.TestCase):
         cli = [sys.executable, str(ROOT / "scripts" / "pdfmd")]
         for arguments in (["--fix-tables", document.name],
                           [document.name, "--from", "gfm", "--to", "html", "--no-stamp", "-o", "out.html"]):
-            done = subprocess.run([*cli, *arguments], cwd=self.root, capture_output=True, text=True)
+            done = subprocess.run([*cli, *arguments], cwd=self.root, capture_output=True, text=True, encoding="utf-8")
             self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
         result = (self.root / "out.html").read_text(encoding="utf-8")
         self.assertRegex(result, r"<li>\s*<table>")
@@ -826,7 +826,7 @@ class Build(unittest.TestCase):
                 document.write_bytes(source.encode("utf-8"))
                 done = subprocess.run(
                     [sys.executable, str(ROOT / "scripts" / "pdfmd"), "--fix-tables", document.name],
-                    cwd=self.root, capture_output=True, text=True,
+                    cwd=self.root, capture_output=True, text=True, encoding="utf-8",
                 )
                 self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
                 fixed = document.read_bytes().decode("utf-8")

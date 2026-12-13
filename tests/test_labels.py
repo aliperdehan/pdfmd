@@ -233,7 +233,7 @@ class PartsBuild(unittest.TestCase):
 
     def build(self, *arguments):
         return subprocess.run([sys.executable, str(ROOT / "pdfmd.py"), *arguments, "-e", "lualatex"],
-                              cwd=self.root, env=self.environment, capture_output=True, text=True)
+                              cwd=self.root, env=self.environment, capture_output=True, text=True, encoding="utf-8")
 
     def text(self, name):
         done = subprocess.run(["pdftotext", "-layout", str(self.root / name), "-"], capture_output=True, text=True, encoding="utf-8", errors="replace")
@@ -302,7 +302,7 @@ class UnknownWrapper(unittest.TestCase):
 
     def part(self, *arguments):
         done = subprocess.run([sys.executable, str(ROOT / "pdfmd.py"), "report#use", "-e", "lualatex", *arguments],
-                              cwd=self.root, env=self.environment, capture_output=True, text=True)
+                              cwd=self.root, env=self.environment, capture_output=True, text=True, encoding="utf-8")
         self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
         text = subprocess.run(["pdftotext", str(self.root / "report.use.pdf"), "-"], capture_output=True, text=True, encoding="utf-8", errors="replace")
         return re.sub(r"\s+", " ", text.stdout), done.stdout
@@ -319,7 +319,7 @@ class UnknownWrapper(unittest.TestCase):
 
 
 def has_tikz() -> bool:
-    found = subprocess.run(["kpsewhich", "tikz.sty"], capture_output=True, text=True) if shutil.which("kpsewhich") else None
+    found = subprocess.run(["kpsewhich", "tikz.sty"], capture_output=True, text=True, encoding="utf-8") if shutil.which("kpsewhich") else None
     return bool(found and found.returncode == 0 and found.stdout.strip())
 
 
@@ -353,7 +353,7 @@ class QuickDraft(unittest.TestCase):
 
     def part(self) -> tuple[str, str]:
         done = subprocess.run([sys.executable, str(ROOT / "pdfmd.py"), "report#use", "-e", "lualatex", "--seed-labels",
-                               "draft", "--verbose"], cwd=self.root, env=self.environment, capture_output=True, text=True)
+                               "draft", "--verbose"], cwd=self.root, env=self.environment, capture_output=True, text=True, encoding="utf-8")
         self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
         text = subprocess.run(["pdftotext", str(self.root / "report.use.pdf"), "-"], capture_output=True, text=True, encoding="utf-8", errors="replace")
         return re.sub(r"\s+", " ", text.stdout), done.stdout
@@ -379,7 +379,7 @@ class QuickDraft(unittest.TestCase):
         self.report("\\begin{tikzpicture}\\draw (0,0) -- (1,1);\\end{tikzpicture}")
         done = subprocess.run([sys.executable, str(ROOT / "pdfmd.py"), "report#use", "-e", "lualatex", "--seed-labels",
                                "draft", "--verbose", "--no-auto", "draftpictures"], cwd=self.root, env=self.environment,
-                              capture_output=True, text=True)
+                              capture_output=True, text=True, encoding="utf-8")
         self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
         self.assertIn("LABELS    draft pass over the whole document:", done.stdout)
 
@@ -403,7 +403,7 @@ class SectionBuild(unittest.TestCase):
             cache = root / "cache"
             environment = {**os.environ, "XDG_CACHE_HOME": str(cache), "LOCALAPPDATA": str(cache)}
             done = subprocess.run([sys.executable, str(ROOT / "pdfmd.py"), "doc#results", "-e", "lualatex"],
-                                  cwd=root, env=environment, capture_output=True, text=True)
+                                  cwd=root, env=environment, capture_output=True, text=True, encoding="utf-8")
             self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
             text = subprocess.run(["pdftotext", str(root / "doc.results.pdf"), "-"], capture_output=True, text=True, encoding="utf-8", errors="replace").stdout
             self.assertIn("Back to Section 1", text)
@@ -428,7 +428,7 @@ class WholeNumbering(unittest.TestCase):
 
     def build(self, *arguments):
         return subprocess.run([sys.executable, str(ROOT / "pdfmd.py"), *arguments, "--number-sections"],
-                              cwd=self.root, capture_output=True, text=True)
+                              cwd=self.root, capture_output=True, text=True, encoding="utf-8")
 
     def test_a_part_keeps_the_numbers_and_references_of_the_whole_document(self):
         result = self.build("report#method", "-t", "html", "-o", "m.html")

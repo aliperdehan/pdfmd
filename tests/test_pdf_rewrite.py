@@ -97,12 +97,12 @@ class InfoNames(unittest.TestCase):
     def test_stamp_and_polish_through_pdfmd(self):
         with tempfile.TemporaryDirectory() as directory:
             folder = Path(directory)
-            (folder / 'doc.md').write_text('# Document\n\nText.\n')
+            (folder / 'doc.md').write_text('# Document\n\nText.\n', encoding="utf-8")
             env = {**os.environ, 'PDFMD_CONFIG': '', 'PDFMD_NO_PROMPT': '1',
                    **{'XDG_' + key + '_HOME': str(folder / key.lower()) for key in ('CONFIG', 'CACHE', 'DATA')}}
             done = subprocess.run([sys.executable, str(ROOT / 'scripts/pdfmd'), 'doc.md', '-e', 'inkmd',
                                    '--stamp', '--pdf-title', 'Rewritten', '--no-backup'], cwd=folder, env=env,
-                                  stdin=subprocess.DEVNULL, capture_output=True, text=True)
+                                  stdin=subprocess.DEVNULL, capture_output=True, text=True, encoding="utf-8")
             self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
             info = pypdf.PdfReader(folder / 'doc.pdf').metadata
             self.assertEqual(info.title, 'Rewritten')

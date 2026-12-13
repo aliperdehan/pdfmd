@@ -341,7 +341,7 @@ class Builds(unittest.TestCase):
 
     def pdfmd(self, *args, env: dict | None = None) -> tuple[int, str]:
         environment = {**os.environ, "PDFMD_NO_PROMPT": "1", **(env or {})}
-        done = subprocess.run([sys.executable, str(ROOT / "scripts" / "pdfmd"), *args, "--no-backup"], capture_output=True, text=True,
+        done = subprocess.run([sys.executable, str(ROOT / "scripts" / "pdfmd"), *args, "--no-backup"], capture_output=True, text=True, encoding="utf-8",
                               cwd=self.folder, env=environment, stdin=subprocess.DEVNULL)
         return done.returncode, done.stdout + done.stderr
 

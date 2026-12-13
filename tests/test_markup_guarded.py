@@ -38,7 +38,7 @@ def tex_has(name: str) -> bool:
     if not kpsewhich:
         return False
     try:
-        return bool(subprocess.run([kpsewhich, name], capture_output=True, text=True, timeout=120).stdout.strip())
+        return bool(subprocess.run([kpsewhich, name], capture_output=True, text=True, encoding="utf-8", timeout=120).stdout.strip())
     except (OSError, subprocess.SubprocessError):
         return False
 
@@ -118,7 +118,7 @@ class Builds(unittest.TestCase):
         environment = {**os.environ, "PDFMD_CONFIG": str(self.config), "XDG_CACHE_HOME": str(self.root / "cache"),
                        "PDFMD_NO_PROMPT": "1", "PDFMD_BUILD_LOG": "off"}
         done = subprocess.run([sys.executable, str(ROOT / "pdfmd.py"), "report.md", "-o", output, "--no-backup", "--no-stamp",
-                               *args], capture_output=True, text=True, cwd=self.folder, env=environment,
+                               *args], capture_output=True, text=True, encoding="utf-8", cwd=self.folder, env=environment,
                               stdin=subprocess.DEVNULL)
         self.assertEqual(done.returncode, 0, done.stderr + done.stdout)
         return done, self.folder / output

@@ -70,7 +70,7 @@ class Filter(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             target = Path(folder) / "o.docx"
             subprocess.run([PANDOC, "-f", "markdown", "-o", str(target), "--lua-filter", str(FILTER), "-M", "pdfmd-markup=space"],
-                           input=SOURCE, capture_output=True, text=True, check=True)
+                           input=SOURCE, capture_output=True, text=True, encoding="utf-8", check=True)
             with zipfile.ZipFile(target) as archive:
                 body = archive.read("word/document.xml").decode("utf-8")
             self.assertGreaterEqual(body.count("<w:p>"), 8)                      # the text and the lines that stand for the space

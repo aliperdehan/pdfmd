@@ -153,7 +153,7 @@ class Sources(unittest.TestCase):
             status = pdfmd.restore_attachments(self.md.with_suffix(".pdf"), attachments, out, False)
         self.assertEqual(status, 0)
         self.assertTrue((out / "sub" / "doc.md").is_file())
-        self.assertEqual((out / "schemes" / "fig.tex").read_text(), "\\fbox{scheme}\n")
+        self.assertEqual((out / "schemes" / "fig.tex").read_text(encoding="utf-8"), "\\fbox{scheme}\n")
         self.assertTrue((out / "sub" / "keypkg.sty").is_file())
         self.assertTrue((out / "sub" / "keypkg-pdfmd.yaml").is_file())
         self.assertEqual(pdfmd.RESTORE_CHAIN, [])                            # the chain is only for the restore
@@ -209,9 +209,9 @@ class Outside(unittest.TestCase):
             out = Path(folder) / "u"
             with contextlib.redirect_stdout(io.StringIO()):
                 pdfmd.unpack_assembled(md, out)
-            self.assertEqual((out / "__up__" / "schemes" / "x.tex").read_text(), "up\n")
-            self.assertEqual((out / "x.tex").read_text(), "here\n")
-            self.assertEqual((out / "__up__" / "__up__" / "z.csv").read_text(), "z\n")
+            self.assertEqual((out / "__up__" / "schemes" / "x.tex").read_text(encoding="utf-8"), "up\n")
+            self.assertEqual((out / "x.tex").read_text(encoding="utf-8"), "here\n")
+            self.assertEqual((out / "__up__" / "__up__" / "z.csv").read_text(encoding="utf-8"), "z\n")
             self.assertEqual(sorted(path.name for path in Path(folder).iterdir()), ["d.md", "u"])
 
     def test_the_edit_folder_gets_the_sibling_files_from_the_text_as_it_is_now(self):
@@ -223,12 +223,12 @@ class Outside(unittest.TestCase):
             document.write_text(text, encoding="utf-8")
             manifest = {"chain": ["sub"]}
             self.assertEqual(pdfmd.put_outside_blocks(document, root, manifest), ["../schemes/x.tex"])
-            self.assertEqual((root / "schemes" / "x.tex").read_text(), "one\n")
+            self.assertEqual((root / "schemes" / "x.tex").read_text(encoding="utf-8"), "one\n")
             self.assertFalse((root / "sub" / "own.tex").exists())            # a file of the folder itself is the build's own business
             self.assertEqual(pdfmd.put_outside_blocks(document, root, manifest), [])
             document.write_text(text.replace("one\n", "two\n"), encoding="utf-8")
             self.assertEqual(pdfmd.put_outside_blocks(document, root, manifest), ["../schemes/x.tex"])
-            self.assertEqual((root / "schemes" / "x.tex").read_text(), "two\n")
+            self.assertEqual((root / "schemes" / "x.tex").read_text(encoding="utf-8"), "two\n")
 
     def test_a_build_beside_no_such_folder_says_where_the_file_is_and_writes_nothing_outside(self):
         text = "---\ntitle: T\n---\n\nText.\n\n" + pdfmd.inline_blocks({"../schemes/x.tex": b"one\n"})
@@ -243,12 +243,12 @@ class Outside(unittest.TestCase):
             self.assertIn("../schemes/x.tex is held by the source", shown.getvalue())
             self.assertEqual(sorted(path.name for path in root.iterdir()), ["sub"])
             (root / "schemes").mkdir()
-            (root / "schemes" / "x.tex").write_text("real\n")
+            (root / "schemes" / "x.tex").write_text("real\n", encoding="utf-8")
             shown = io.StringIO()
             with contextlib.redirect_stderr(shown), pdfmd.embedded_resources(document):
                 pass
             self.assertEqual(shown.getvalue(), "")
-            self.assertEqual((root / "schemes" / "x.tex").read_text(), "real\n")      # never overwritten
+            self.assertEqual((root / "schemes" / "x.tex").read_text(encoding="utf-8"), "real\n")      # never overwritten
 
     def test_embedded_resources_refuse_windows_and_rooted_paths(self):
         names = ("C:/escape.txt", "C:escape.txt", r"C:\escape.txt", r"\escape.txt",
@@ -278,7 +278,7 @@ class Outside(unittest.TestCase):
                 with self.assertRaisesRegex(SystemExit, "refused"):
                     with pdfmd.embedded_resources(document):
                         pass
-            self.assertEqual(victim.read_text(), "keep\n")
+            self.assertEqual(victim.read_text(encoding="utf-8"), "keep\n")
             self.assertFalse(resources.exists())
 
     @unittest.skipUnless(shutil.which("pandoc"), "needs Pandoc")
@@ -292,7 +292,7 @@ class Outside(unittest.TestCase):
                    **{key: str(base / key) for key in ("XDG_CONFIG_HOME", "XDG_CACHE_HOME", "XDG_DATA_HOME")}}
             done = subprocess.run([sys.executable, str(ROOT / "scripts" / "pdfmd"), str(document),
                                    "--to", "html", "-o", str(base / "out.html")],
-                                  cwd=base, env=env, stdin=subprocess.DEVNULL, capture_output=True, text=True)
+                                  cwd=base, env=env, stdin=subprocess.DEVNULL, capture_output=True, text=True, encoding="utf-8")
             self.assertNotEqual(done.returncode, 0, done.stdout + done.stderr)
             self.assertIn("C:/escape.txt", done.stdout + done.stderr)
             self.assertIn("refused", done.stdout + done.stderr)
@@ -460,8 +460,8 @@ class Inline(unittest.TestCase):
         with contextlib.redirect_stdout(io.StringIO()):
             pdfmd.restore_attachments(out, attachments, restored, False)
         self.assertEqual((restored / "doc.md").read_text(encoding="utf-8"), original)
-        self.assertEqual((restored / "tables" / "a.csv").read_text(), "a,b\n1,2\n")
-        self.assertEqual((restored / "chemicals.tex").read_text(), "x\n")
+        self.assertEqual((restored / "tables" / "a.csv").read_text(encoding="utf-8"), "a,b\n1,2\n")
+        self.assertEqual((restored / "chemicals.tex").read_text(encoding="utf-8"), "x\n")
         self.assertFalse((restored / "doc.unpacked").exists())
 
     def test_a_block_that_lists_two_paths_comes_back_at_both(self):

@@ -33,7 +33,7 @@ class BatchCache(unittest.TestCase):
                                            "-j", str(jobs), "-e", "pdflatex", "--engine-fallback", "missing",
                                            "--cache" if enabled else "--no-cache", "--cache-location", "document",
                                            "--no-stamp", "--no-backup"], cwd=folder, env=env,
-                                          stdin=subprocess.DEVNULL, capture_output=True, text=True)
+                                          stdin=subprocess.DEVNULL, capture_output=True, text=True, encoding="utf-8")
                     self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
                     self.assertEqual(len(list(folder.glob("*.pdf"))), 2)
                     manifests = list((folder / ".cache" / "pdfmd").rglob(".pdfmd-source.json"))

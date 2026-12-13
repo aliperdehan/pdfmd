@@ -24,7 +24,7 @@ def _version() -> tuple[int, ...]:
     if not pandoc:
         return (0,)
     try:
-        first = subprocess.run([pandoc, "--version"], capture_output=True, text=True).stdout.splitlines()[0]
+        first = subprocess.run([pandoc, "--version"], capture_output=True, text=True, encoding="utf-8").stdout.splitlines()[0]
         return tuple(int(part) for part in re.search(r"(\d+(?:\.\d+)+)", first).group(1).split("."))
     except (OSError, IndexError, AttributeError, ValueError):
         return (0,)
@@ -53,7 +53,7 @@ def _crossref_usable() -> bool:
     if not crossref or PANDOC_VERSION == (0,):
         return False
     try:
-        done = subprocess.run([crossref, "--version"], capture_output=True, text=True, timeout=20)
+        done = subprocess.run([crossref, "--version"], capture_output=True, text=True, encoding="utf-8", timeout=20)
     except (OSError, subprocess.SubprocessError):
         return False
     found = re.search(r"built with Pandoc v(\d+(?:\.\d+)+)", done.stdout + done.stderr)

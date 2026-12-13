@@ -15,7 +15,7 @@ ROOT = Path(__file__).resolve().parents[1]
 @unittest.skipUnless(sys.platform == 'darwin' and shutil.which('swiftc'), 'Colophon is a Mac app: this check compiles Swift against macOS frameworks')
 class ExportArguments(unittest.TestCase):
     def test_escaped_spaces_and_quotes_stay_in_whole_words(self):
-        source = (ROOT / 'gui/Sources/Editor/Export.swift').read_text()
+        source = (ROOT / 'gui/Sources/Editor/Export.swift').read_text(encoding="utf-8")
         source = source[source.index('enum ExportArguments {'):source.index('// MARK: which engines')]
         main = r'''
 let cases = [
@@ -30,9 +30,9 @@ for (input, expected) in cases {
 '''
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)
-            (root / 'main.swift').write_text('import Foundation\n' + source + main)
+            (root / 'main.swift').write_text('import Foundation\n' + source + main, encoding="utf-8")
             env = os.environ.copy()
             env['CLANG_MODULE_CACHE_PATH'] = str(root / 'clang')
             subprocess.run(['swiftc', '-module-cache-path', str(root / 'modules'), str(root / 'main.swift'), '-o', str(root / 'test')], check=True, capture_output=True, env=env, timeout=120)
-            result = subprocess.run([str(root / 'test')], capture_output=True, text=True, timeout=10, env=env)
+            result = subprocess.run([str(root / 'test')], capture_output=True, text=True, encoding="utf-8", timeout=10, env=env)
             self.assertEqual(result.returncode, 0, result.stdout + result.stderr)

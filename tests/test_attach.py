@@ -129,7 +129,7 @@ class StripComments(unittest.TestCase):
 class AssembledStrip(unittest.TestCase):
     def run_pdfmd(self, *args: str, cwd: Path) -> str:
         done = subprocess.run([sys.executable, str(ROOT / "pdfmd.py"), *args], cwd=cwd,
-                              capture_output=True, text=True)
+                              capture_output=True, text=True, encoding="utf-8")
         self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
         return done.stdout
 
@@ -453,12 +453,12 @@ class AttachAndRestore(unittest.TestCase):
         document.write_text("Text <!-- n -->.\n", encoding="utf-8")
         pdf = self.attach(document)
         done = subprocess.run([sys.executable, str(ROOT / "pdfmd.py"), "--restore", str(pdf), "--list"],
-                              capture_output=True, text=True)
+                              capture_output=True, text=True, encoding="utf-8")
         self.assertEqual(done.returncode, 0, done.stderr)
         self.assertIn("SOURCE    d.md", done.stdout)
         self.assertFalse((self.root / "d.restored").exists())
         done = subprocess.run([sys.executable, str(ROOT / "pdfmd.py"), "--restore", str(pdf)],
-                              capture_output=True, text=True)
+                              capture_output=True, text=True, encoding="utf-8")
         self.assertEqual(done.returncode, 0, done.stderr)
         self.assertEqual((self.root / "d.restored" / "d.md").read_text(encoding="utf-8"), "Text.\n")
 
@@ -563,7 +563,7 @@ class GlobalMetadataRestore(unittest.TestCase):
         if shutil.which("pandoc") is None:
             return
         done = subprocess.run([sys.executable, str(ROOT / "pdfmd.py"), "report.md", "-t", "html", "-o", "r.html",
-                               "--standalone", "--no-stamp", "--no-backup"], cwd=out, capture_output=True, text=True,
+                               "--standalone", "--no-stamp", "--no-backup"], cwd=out, capture_output=True, text=True, encoding="utf-8",
                               env={**os.environ, "PDFMD_CONFIG": str(self.global_file.with_name("config.yaml"))})
         self.assertEqual(done.returncode, 0, done.stderr)
         html = (out / "r.html").read_text(encoding="utf-8")
@@ -1287,7 +1287,7 @@ class PicturesFromThePdf(unittest.TestCase):
         for key in ("XDG_CONFIG_HOME", "XDG_CACHE_HOME", "XDG_DATA_HOME"):
             env[key] = str(self.root / key)
         done = subprocess.run([sys.executable, str(ROOT / "scripts" / "pdfmd"), "--restore", str(pdf), "-o", str(out)],
-                              cwd=self.root, env=env, stdin=subprocess.DEVNULL, capture_output=True, text=True)
+                              cwd=self.root, env=env, stdin=subprocess.DEVNULL, capture_output=True, text=True, encoding="utf-8")
         self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
         text = (out / "r.md").read_text(encoding="utf-8")
         self.assertIn("![one](figure-2.pdf)", text)
@@ -1393,7 +1393,7 @@ class HiddenSource(unittest.TestCase):
             setattr(pdfmd, name, value)
 
     def attach(self, options="", body=None):
-        self.document.write_text("---\ntitle: T\n" + options + "---\n\n" + (self.BODY if body is None else body))
+        self.document.write_text("---\ntitle: T\n" + options + "---\n\n" + (self.BODY if body is None else body), encoding="utf-8")
         pdf = blank_pdf(self.root / "out.pdf")
         said = io.StringIO()
         with contextlib.redirect_stdout(said), contextlib.redirect_stderr(said):
@@ -1418,9 +1418,9 @@ class HiddenSource(unittest.TestCase):
                 self.assertNotIn("WARN  hidden:", said)
                 out = self.root / ("restored-list" if value.startswith("[") else "restored-map")
                 done = subprocess.run([sys.executable, str(ROOT / "scripts/pdfmd"), "--restore", str(self.root / "out.pdf"),
-                                       "-o", str(out)], capture_output=True, text=True)
+                                       "-o", str(out)], capture_output=True, text=True, encoding="utf-8")
                 self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
-                self.assertNotIn("Secret", (out / "doc.md").read_text())
+                self.assertNotIn("Secret", (out / "doc.md").read_text(encoding="utf-8"))
 
     def test_named_hidden_strips_divs_with_trailing_opening_fences(self):
         pdfmd.STRIP_KINDS_CLI = pdfmd.comment_kind_set("hidden")
@@ -1474,30 +1474,30 @@ class HiddenSource(unittest.TestCase):
                 case = self.root / setting
                 case.mkdir()
                 document = case / "doc.md"
-                document.write_text("---\ntitle: T\n---\n\n" + self.BODY)
+                document.write_text("---\ntitle: T\n---\n\n" + self.BODY, encoding="utf-8")
                 output = case / "assembled.md"
                 extra, environment = [], {**os.environ}
                 if setting == "cli":
                     extra = ["--strip-comments-in", "hidden"]
                 elif setting == "metadata":
                     meta = case / "chosen.yaml"
-                    meta.write_text("pdfmd-options: {strip-comments: [hidden]}\n")
+                    meta.write_text("pdfmd-options: {strip-comments: [hidden]}\n", encoding="utf-8")
                     extra = ["--metadata-file", str(meta)]
                 else:
                     config = self.root / "settings" / "config.yaml"
                     config.parent.mkdir()
-                    config.write_text("options: {strip-comments: [hidden]}\n")
+                    config.write_text("options: {strip-comments: [hidden]}\n", encoding="utf-8")
                     environment["PDFMD_CONFIG"] = str(config)
                 done = subprocess.run([sys.executable, str(ROOT / "scripts/pdfmd"), str(document),
                                        "--assemble-only", "--no-backup", "-o", str(output), *extra],
-                                      capture_output=True, text=True, env=environment)
+                                      capture_output=True, text=True, encoding="utf-8", env=environment)
                 self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
-                self.assertNotIn("Secret", output.read_text())
-                self.assertIn("y = 3", output.read_text())
+                self.assertNotIn("Secret", output.read_text(encoding="utf-8"))
+                self.assertIn("y = 3", output.read_text(encoding="utf-8"))
 
     def test_bundled_markdown_also_loses_hidden_content(self):
         pdfmd.BUNDLE_CLI = "all"
-        (self.root / "extra.md").write_text("::: hide\nSecretbundle\n:::\n\nKeptbundle\n")
+        (self.root / "extra.md").write_text("::: hide\nSecretbundle\n:::\n\nKeptbundle\n", encoding="utf-8")
         text, manifest, _ = self.attach("pdfmd-options: {strip-comments: [hidden]}\n")
         self.assertNotIn("Secret", text)
         self.assertTrue(any(item["path"] == "extra.md" for item in manifest.get("extras", [])))

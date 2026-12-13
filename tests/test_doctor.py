@@ -34,7 +34,7 @@ def doctor(path: str, home: str, *extra: str, kits=()) -> subprocess.CompletedPr
                    "LOCALAPPDATA": home, "APPDATA": home, "PDFMD_NO_APP_PATHS": "1", "PDFMD_CALIBRE": "",
                    "ProgramFiles": home, "ProgramW6432": home, "ProgramFiles(x86)": home}      # no tool turns up in a Windows install folder
     return subprocess.run([sys.executable, str(ROOT / "pdfmd.py"), "--doctor", *extra], env=environment,
-                          capture_output=True, text=True)
+                          capture_output=True, text=True, encoding="utf-8")
 
 
 class DoctorTests(unittest.TestCase):
@@ -150,7 +150,7 @@ class DoctorTests(unittest.TestCase):
         self.assertIn("~~", pdfmd.DEEP_SAMPLE)
 
     def test_deep_alone_is_refused(self):
-        done = subprocess.run([sys.executable, str(ROOT / "pdfmd.py"), "--deep"], capture_output=True, text=True)
+        done = subprocess.run([sys.executable, str(ROOT / "pdfmd.py"), "--deep"], capture_output=True, text=True, encoding="utf-8")
         self.assertNotEqual(done.returncode, 0)
         self.assertIn("--deep goes with --doctor", done.stdout + done.stderr)
 

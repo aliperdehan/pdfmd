@@ -38,7 +38,7 @@ class SofficeParts(unittest.TestCase):
 
     def build(self, request, output):
         done = subprocess.run([sys.executable, str(ROOT / "pdfmd.py"), request, "-e", "soffice", "-o", output],
-                              cwd=self.root, capture_output=True, text=True, env={**os.environ, "PDFMD_CONFIG": ""})
+                              cwd=self.root, capture_output=True, text=True, encoding="utf-8", env={**os.environ, "PDFMD_CONFIG": ""})
         self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
         return subprocess.run(["pdftotext", str(self.root / output), "-"], capture_output=True, text=True, encoding="utf-8", errors="replace").stdout
 
@@ -173,7 +173,7 @@ class NativeParts(unittest.TestCase):
 
     def build(self, request, output):
         done = subprocess.run([sys.executable, str(ROOT / "pdfmd.py"), request, "-o", output],
-                              cwd=self.root, capture_output=True, text=True,
+                              cwd=self.root, capture_output=True, text=True, encoding="utf-8",
                               env={**os.environ, "PATH": "/nonexistent", "PDFMD_CONFIG": ""})
         self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
         return subprocess.run(["pdftotext", str(self.root / output), "-"], capture_output=True, text=True, encoding="utf-8", errors="replace").stdout

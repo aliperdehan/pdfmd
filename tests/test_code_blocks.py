@@ -23,7 +23,7 @@ def latex(markdown: str, *extra: str, header: bool = True) -> str:
     """The LaTeX Pandoc writes with the filter and (as pdfmd passes them) the wrapping header and its flag."""
     given = ["-H", str(ROOT / "lib" / "pdfmd_lua" / "code_wrap.tex"), "-M", "pdfmd-code-header=1"] if header else []
     done = subprocess.run(["pandoc", "-f", "markdown", "-s", "-t", "latex", "--lua-filter", str(FILTER), *given, *extra],
-                          input=markdown, capture_output=True, text=True)
+                          input=markdown, capture_output=True, text=True, encoding="utf-8")
     assert done.returncode == 0, done.stderr
     return done.stdout
 
@@ -146,7 +146,7 @@ class Built(unittest.TestCase):
         (directory / "c.md").write_text(
             f"---\ntitle: T\n---\n\nAn ordinary paragraph with some Han text 漢字 so that pdfmd adds its own header file.\n\n```bash\n{LONG}\n```\n\n```\n{LONG}\n```\n", encoding="utf-8")
         done = subprocess.run([sys.executable, str(ROOT / "pdfmd.py"), "c.md", "-e", "lualatex", "--no-stamp",
-                               "--no-backup", *args], cwd=directory, capture_output=True, text=True,
+                               "--no-backup", *args], cwd=directory, capture_output=True, text=True, encoding="utf-8",
                               env={**os.environ, "PDFMD_CONFIG": "", "XDG_CONFIG_HOME": str(directory / "xdg"), "APPDATA": str(directory / "xdg"),
                                    "XDG_CACHE_HOME": str(directory / "cache"), "LOCALAPPDATA": str(directory / "cache")})
         self.assertEqual(done.returncode, 0, done.stderr)
@@ -188,7 +188,7 @@ class WithAClassThatOverridesDisplayMath(unittest.TestCase):
             f"---\ntitle: T\n---\n\n```\n{LONG}\n```\n\n$$ n = \\frac{{m}}{{M}} $$\n\n$$ x = 1 $$\n\n"
             "\\begin{equation}\ny = 2\n\\end{equation}\n", encoding="utf-8")
         done = subprocess.run([sys.executable, str(ROOT / "pdfmd.py"), "m.md", "-e", "lualatex", "--no-stamp", "--no-backup"],
-                              cwd=directory, capture_output=True, text=True,
+                              cwd=directory, capture_output=True, text=True, encoding="utf-8",
                               env={**os.environ, "PDFMD_CONFIG": "", "XDG_CONFIG_HOME": str(directory / "xdg"), "APPDATA": str(directory / "xdg"),
                                    "XDG_CACHE_HOME": str(directory / "cache"), "LOCALAPPDATA": str(directory / "cache")})
         self.assertEqual(done.returncode, 0, done.stdout + done.stderr)

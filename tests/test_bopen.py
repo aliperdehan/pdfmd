@@ -73,7 +73,7 @@ class Batch(unittest.TestCase):
         env = {**os.environ, "PATH": f"{self.bin}{os.pathsep}{os.environ['PATH']}", "PDFMD_CONFIG": "",
                "PDFMD_NO_PROMPT": "1"}
         return subprocess.run([sys.executable, str(ROOT / "pdfmd.py"), *args, "--to", "html", "-j", jobs], cwd=self.docs,
-                              env=env, capture_output=True, text=True, timeout=300)
+                              env=env, capture_output=True, text=True, encoding="utf-8", timeout=300)
 
     def opened(self) -> list[str]:
         return [Path(line).name for line in self.log.read_text(encoding="utf-8").split()] if self.log.exists() else []
@@ -105,7 +105,7 @@ class Batch(unittest.TestCase):
         env = {**os.environ, "PATH": f"{self.bin}{os.pathsep}{os.environ['PATH']}", "PDFMD_CONFIG": "",
                "PDFMD_NO_PROMPT": "1"}
         done = subprocess.run([sys.executable, str(ROOT / "pdfmd.py"), "--bopen", "docs", "-b", "--to", "html"],
-                              cwd=self.root, env=env, capture_output=True, text=True, timeout=300)
+                              cwd=self.root, env=env, capture_output=True, text=True, encoding="utf-8", timeout=300)
         self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
         self.assertEqual(len(self.opened()), 6)
 

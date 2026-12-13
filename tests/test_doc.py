@@ -252,7 +252,7 @@ class Bundling(unittest.TestCase):
             self.skipTest(f"the license of pyproject.toml needs setuptools 77 or newer (this is {setuptools.__version__})")
         with tempfile.TemporaryDirectory() as folder:
             done = subprocess.run([sys.executable, "setup.py", "-q", "egg_info", "--egg-base", folder, "build_py", "--build-lib", folder], cwd=ROOT,
-                                  capture_output=True, text=True)
+                                  capture_output=True, text=True, encoding="utf-8")
             self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
             for name in ("README.md", "CHANGELOG.md", "recipes.md", "agents.md", "reference.md", "templates.md", "windows.md"):
                 self.assertTrue((Path(folder) / "pdfmd_docs" / name).is_file(), name)

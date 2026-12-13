@@ -188,7 +188,7 @@ class Builds(unittest.TestCase):
                        "PDFMD_NO_PROMPT": "1", "PDFMD_BUILD_LOG": "off"}
         done = subprocess.run([sys.executable, str(ROOT / "pdfmd.py"), "report.md", "--to", "latex", "-o", "out.tex", "--no-backup",
                                "--no-stamp", *(["--verbose"] if verbose else []), *args],
-                              capture_output=True, text=True, cwd=self.folder, env=environment)
+                              capture_output=True, text=True, encoding="utf-8", cwd=self.folder, env=environment)
         out = self.folder / "out.tex"
         return done, out.read_text(encoding="utf-8") if done.returncode == 0 and out.is_file() else ""
 

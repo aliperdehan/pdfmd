@@ -39,7 +39,7 @@ class Plain(unittest.TestCase):
         if config is not None:
             path.write_text(config, encoding="utf-8")
         done = subprocess.run([sys.executable, str(ROOT / "pdfmd.py"), "--setup", *flags], input="\n".join(lines) + "\n",
-                              capture_output=True, text=True, env={**os.environ, "PDFMD_CONFIG": str(path)})
+                              capture_output=True, text=True, encoding="utf-8", env={**os.environ, "PDFMD_CONFIG": str(path)})
         return done, path
 
     def test_a_choice_is_saved_to_the_config_file(self):
@@ -144,7 +144,7 @@ class Plain(unittest.TestCase):
                        XDG_DATA_HOME=str(folder / "data"))
             done = subprocess.run([sys.executable, str(ROOT / "scripts" / "pdfmd"), "doc.md", "--to", "html",
                                    "--verbose", "--no-backup"], cwd=folder, env=env, stdin=subprocess.DEVNULL,
-                                  capture_output=True, text=True)
+                                  capture_output=True, text=True, encoding="utf-8")
             self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
             self.assertNotIn("markup.lua", done.stdout + done.stderr)
             self.assertNotIn("pagebreak.lua", done.stdout + done.stderr)
@@ -174,7 +174,7 @@ class Plain(unittest.TestCase):
                    "XDG_CONFIG_HOME": str(root / "config"), "XDG_CACHE_HOME": str(root / "cache"),
                    "XDG_DATA_HOME": str(root / "data")}
             done = subprocess.run([sys.executable, str(ROOT / "scripts" / "pdfmd"), "doc.md", "--to", "html"],
-                                  cwd=root, env=env, stdin=subprocess.DEVNULL, capture_output=True, text=True)
+                                  cwd=root, env=env, stdin=subprocess.DEVNULL, capture_output=True, text=True, encoding="utf-8")
             self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
 
     @unittest.skipUnless(__import__("shutil").which("pandoc"), "needs Pandoc")
@@ -197,7 +197,7 @@ class Plain(unittest.TestCase):
             for key in ("XDG_CONFIG_HOME", "XDG_CACHE_HOME", "XDG_DATA_HOME"):
                 env[key] = str(folder / key)
             done = subprocess.run([sys.executable, str(ROOT / "scripts" / "pdfmd"), str(doc), "--to", "html", "--verbose"],
-                                  cwd=folder, env=env, stdin=subprocess.DEVNULL, capture_output=True, text=True)
+                                  cwd=folder, env=env, stdin=subprocess.DEVNULL, capture_output=True, text=True, encoding="utf-8")
             self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
             self.assertNotIn("calc.lua", done.stdout + done.stderr)
             self.assertNotIn("csv_table.lua", done.stdout + done.stderr)
@@ -259,7 +259,7 @@ class Plain(unittest.TestCase):
         (folder / "metadata.yaml").write_text("author: Global Author\nlang: de\n", encoding="utf-8")
         (folder / "a.md").write_text("---\ntitle: T\nlang: fr\n---\n\nText.\n", encoding="utf-8")
         done = subprocess.run([sys.executable, str(ROOT / "pdfmd.py"), "a.md", "-o", "a.html", "--standalone", "--no-stamp",
-                               "--no-backup"], cwd=folder, capture_output=True, text=True,
+                               "--no-backup"], cwd=folder, capture_output=True, text=True, encoding="utf-8",
                               env={**os.environ, "PDFMD_CONFIG": str(folder / "config.yaml")})
         self.assertEqual(done.returncode, 0, done.stderr)
         html = (folder / "a.html").read_text(encoding="utf-8")
@@ -280,7 +280,7 @@ class Plain(unittest.TestCase):
         (project / "a.md").write_text("---\ntitle: T\n---\n\nText.\n", encoding="utf-8")
         environment = {**os.environ, "PDFMD_CONFIG": str(config / "config.yaml")}
         done = subprocess.run([sys.executable, str(ROOT / "pdfmd.py"), "a.md", "-o", "a.html", "--standalone", "--no-stamp",
-                               "--no-backup"], cwd=project, capture_output=True, text=True, env=environment)
+                               "--no-backup"], cwd=project, capture_output=True, text=True, encoding="utf-8", env=environment)
         self.assertEqual(done.returncode, 0, done.stderr)
         html = (project / "a.html").read_text(encoding="utf-8")
         self.assertIn("Folder Subtitle", html)
@@ -316,7 +316,7 @@ class Plain(unittest.TestCase):
 
         def build(name: str, config_file: str) -> tuple[str, str]:
             done = subprocess.run([sys.executable, str(ROOT / "pdfmd.py"), name, "--to", "latex", "-o", "out.tex",
-                                   "--no-stamp", "--no-backup"], cwd=project, capture_output=True, text=True,
+                                   "--no-stamp", "--no-backup"], cwd=project, capture_output=True, text=True, encoding="utf-8",
                                   env={**os.environ, "PDFMD_CONFIG": config_file})
             self.assertEqual(done.returncode, 0, done.stderr)
             return done.stdout, (project / "out.tex").read_text(encoding="utf-8")
@@ -397,7 +397,7 @@ class Plain(unittest.TestCase):
         for flag, expected in (([], "Own"), (["--metadata-precedence", "first"], "Shared")):
             done = subprocess.run([sys.executable, str(ROOT / "pdfmd.py"), "a.md", "-y", "metadata.yaml", "a.yaml",
                                    "-o", "a.html", "--standalone", "--no-stamp", "--no-backup", *flag],
-                                  cwd=directory, capture_output=True, text=True)
+                                  cwd=directory, capture_output=True, text=True, encoding="utf-8")
             self.assertEqual(done.returncode, 0, done.stderr)
             self.assertIn(f'class="subtitle">{expected}<', (directory / "a.html").read_text(encoding="utf-8"), flag)
 
@@ -723,7 +723,7 @@ class SwitchedOff(unittest.TestCase):
         env = {**os.environ, "PDFMD_CONFIG": str(self.directory / "config.yaml")}
         env.pop(pdfmd.DISABLED_OK_ENV, None)          # set by an in-process main() of another test
         return subprocess.run([sys.executable, str(ROOT / "pdfmd.py"), *argv], input=stdin, capture_output=True,
-                              text=True, cwd=self.directory, env=env)
+                              text=True, encoding="utf-8", cwd=self.directory, env=env)
 
     @staticmethod
     def listed(option: str, text: str) -> bool:
@@ -757,7 +757,7 @@ class SwitchedOff(unittest.TestCase):
     def test_pdfmds_own_child_processes_are_not_refused(self):
         (self.directory / "config.yaml").write_text("disabled: [history]\n", encoding="utf-8")
         done = subprocess.run([sys.executable, str(ROOT / "pdfmd.py"), "--no-stamp", "--version"], capture_output=True,
-                              text=True, cwd=self.directory,
+                              text=True, encoding="utf-8", cwd=self.directory,
                               env={**os.environ, "PDFMD_CONFIG": str(self.directory / "config.yaml"),
                                    pdfmd.DISABLED_OK_ENV: "1"})
         self.assertEqual(done.returncode, 0, done.stderr)

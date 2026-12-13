@@ -50,7 +50,7 @@ class Audit(unittest.TestCase):
     def run_pdfmd(self, *args: str) -> subprocess.CompletedProcess:
         env = {**os.environ, "PDFMD_CONFIG": "", "PDFMD_NO_PROMPT": "1"}
         return subprocess.run([sys.executable, str(ROOT / "pdfmd.py"), *args], cwd=self.root, env=env,
-                              capture_output=True, text=True, timeout=120)
+                              capture_output=True, text=True, encoding="utf-8", timeout=120)
 
     def test_a_folder_lists_each_pdf_and_exits_1_when_one_has_no_source(self):
         with_source(self.root / "a.pdf", "# A\n\nText\n", "a.md")

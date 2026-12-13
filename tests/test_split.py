@@ -188,7 +188,7 @@ class Start(unittest.TestCase):
             assert pdfmd.chain_stopped() == ''
             assert sys.modules['pdfmd_chain'].core is pdfmd_base.core
         """)
-        done = subprocess.run([sys.executable, "-c", code], cwd=ROOT, capture_output=True, text=True,
+        done = subprocess.run([sys.executable, "-c", code], cwd=ROOT, capture_output=True, text=True, encoding="utf-8",
                               stdin=subprocess.DEVNULL,
                               env={**os.environ, "PDFMD_CONFIG": "", "PDFMD_NO_PROMPT": "1"})
         self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
@@ -258,7 +258,7 @@ class SharedCore(unittest.TestCase):
             assert pdfmd_chain.core.display_path is pdfmd.display_path
             assert pdfmd_chain.stopped() == ""
         """)
-        done = subprocess.run([sys.executable, "-c", code, str(ROOT)], cwd=ROOT, capture_output=True, text=True,
+        done = subprocess.run([sys.executable, "-c", code, str(ROOT)], cwd=ROOT, capture_output=True, text=True, encoding="utf-8",
                               stdin=subprocess.DEVNULL, env={**os.environ, "PDFMD_CONFIG": "", "PDFMD_NO_PROMPT": "1"})
         self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
 

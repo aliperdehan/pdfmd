@@ -91,7 +91,7 @@ class ConverterLists(unittest.TestCase):
     def test_existing_bridges_can_be_named_for_their_output(self):
         def run(source, output, verbose, *args):
             return subprocess.run([sys.executable, str(self.script), str(source), str(output), source.suffix],
-                                  capture_output=True, text=True)
+                                  capture_output=True, text=True, encoding="utf-8")
 
         for target, name, suffix in (("azw3", "calibre", ".epub"), ("rtf", "soffice", ".docx")):
             with self.subTest(target=target), \

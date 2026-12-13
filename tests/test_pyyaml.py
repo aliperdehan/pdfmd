@@ -32,7 +32,7 @@ assert data['text'] == 'hello\\nworld\\n'
 assert yaml.safe_load(yaml.safe_dump(data)) == data
 '''
         done = subprocess.run([sys.executable, '-S', '-c', code, str(ROOT / 'lib')], env={**os.environ},
-                              stdin=subprocess.DEVNULL, capture_output=True, text=True)
+                              stdin=subprocess.DEVNULL, capture_output=True, text=True, encoding="utf-8")
         self.assertEqual(done.returncode, 0, done.stderr)
 
     def test_generator_matches_installed_source_and_detects_drift(self):
@@ -71,7 +71,7 @@ assert yaml.safe_load(yaml.safe_dump(data)) == data
         with tempfile.TemporaryDirectory(prefix='pdfmd-yaml-pyz-') as folder:
             archive = Path(folder) / 'pdfmd.pyz'
             done = subprocess.run([sys.executable, str(ROOT / 'scripts/build_zipapp.py'), '-o', str(archive)],
-                                  env={**os.environ}, stdin=subprocess.DEVNULL, capture_output=True, text=True)
+                                  env={**os.environ}, stdin=subprocess.DEVNULL, capture_output=True, text=True, encoding="utf-8")
             self.assertEqual(done.returncode, 0, done.stderr)
             with zipfile.ZipFile(archive) as bundle:
                 self.assertIn('pdfmd_yaml/__init__.py', bundle.namelist())
@@ -94,7 +94,7 @@ class Fallback(unittest.TestCase):
     def run_pdfmd(self, *args, stdin=None):
         kwargs = {'stdin': subprocess.DEVNULL} if stdin is None else {'input': stdin}
         done = subprocess.run([sys.executable, str(ROOT / 'scripts/pdfmd'), *args], cwd=self.folder,
-                              env=self.env, capture_output=True, text=True, **kwargs)
+                              env=self.env, capture_output=True, text=True, encoding="utf-8", **kwargs)
         self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
         return done
 
@@ -107,12 +107,12 @@ class Fallback(unittest.TestCase):
         self.assertIn('numbers=left', (self.folder / 'doc.tex').read_text(encoding='utf-8'))
 
     def test_front_matter_options_work_through_checkout_launcher(self):
-        (self.folder / 'doc.md').write_text('---\npdfmd-options: {line-numbers: true}\n---\n\n```python\nx = 1\n```\n')
+        (self.folder / 'doc.md').write_text('---\npdfmd-options: {line-numbers: true}\n---\n\n```python\nx = 1\n```\n', encoding="utf-8")
         self.build_numbered()
 
     def test_metadata_options_work_through_checkout_launcher(self):
-        (self.folder / 'doc.md').write_text('```python\nx = 1\n```\n')
-        (self.folder / 'metadata.yaml').write_text('title: Shared YAML\npdfmd-options: {line-numbers: true}\n')
+        (self.folder / 'doc.md').write_text('```python\nx = 1\n```\n', encoding="utf-8")
+        (self.folder / 'metadata.yaml').write_text('title: Shared YAML\npdfmd-options: {line-numbers: true}\n', encoding="utf-8")
         self.build_numbered()
         self.assertIn('Shared YAML', (self.folder / 'doc.tex').read_text(encoding='utf-8'))
 
@@ -126,7 +126,7 @@ class Fallback(unittest.TestCase):
         config = Path(self.env['XDG_CONFIG_HOME']) / 'pdfmd/config.yaml'
         import pdfmd_yaml
         self.assertTrue(pdfmd_yaml.safe_load(config.read_text(encoding="utf-8"))['options']['line-numbers'])
-        (self.folder / 'doc.md').write_text('```python\nx = 1\n```\n')
+        (self.folder / 'doc.md').write_text('```python\nx = 1\n```\n', encoding="utf-8")
         self.build_numbered()
 
     def test_version_and_doctor_work_and_doctor_names_fallback(self):
@@ -157,7 +157,7 @@ assert _declared_name(p) == 'fallback'
 assert _yaml(p) == {'name': 'fallback'}
 '''
         done = subprocess.run([sys.executable, '-c', code, str(ROOT)], cwd=self.folder, env=self.env,
-                              stdin=subprocess.DEVNULL, capture_output=True, text=True)
+                              stdin=subprocess.DEVNULL, capture_output=True, text=True, encoding="utf-8")
         self.assertEqual(done.returncode, 0, done.stderr)
         # A synthetic installed module works even on CI where optional PyYAML is absent.
         code = '''import sys, types
@@ -168,5 +168,5 @@ assert yaml is installed
 assert 'pdfmd_yaml' not in sys.modules
 '''
         done = subprocess.run([sys.executable, '-S', '-c', code, str(ROOT)], env=self.env,
-                              stdin=subprocess.DEVNULL, capture_output=True, text=True)
+                              stdin=subprocess.DEVNULL, capture_output=True, text=True, encoding="utf-8")
         self.assertEqual(done.returncode, 0, done.stderr)

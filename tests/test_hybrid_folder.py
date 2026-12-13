@@ -78,7 +78,7 @@ class OfficeHybridFolder(unittest.TestCase):
                        "PDFMD_CONFIG": "", "PDFMD_NO_PROMPT": "1"}
                 done = subprocess.run([sys.executable, str(ROOT / "scripts" / "pdfmd"), str(document),
                                        "-e", "soffice", "-o", "out.pdf", "--no-stamp", "--no-backup", *cli],
-                                      cwd=project, env=env, stdin=subprocess.DEVNULL, capture_output=True, text=True)
+                                      cwd=project, env=env, stdin=subprocess.DEVNULL, capture_output=True, text=True, encoding="utf-8")
                 self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
                 attachments = pdfmd.pypdf.PdfReader(project / "out.pdf").attachments
                 self.assertEqual("Original.odt" in attachments, expected, done.stdout + done.stderr)

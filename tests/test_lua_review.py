@@ -36,7 +36,7 @@ class LuaReview(unittest.TestCase):
         done = subprocess.run([sys.executable, str(ROOT / "scripts" / "pdfmd"), request,
                                "--to", to, "-o", str(output), "--no-stamp", "--no-backup", *extra],
                               cwd=self.root, env=self.env, stdin=subprocess.DEVNULL, capture_output=True,
-                              text=True, timeout=180)
+                              text=True, encoding="utf-8", timeout=180)
         self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
         if to == "docx":
             with zipfile.ZipFile(output) as archive:

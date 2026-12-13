@@ -63,7 +63,7 @@ class Layers(unittest.TestCase):
     def run_pdfmd(self, *args, config: bool = True):
         env = {**os.environ, "NO_COLOR": "1", "PDFMD_CONFIG": str(self.config) if config else ""}
         return subprocess.run([sys.executable, str(PDFMD), *args, "--stop-at", "markdown"], cwd=self.work, env=env,
-                              capture_output=True, text=True)
+                              capture_output=True, text=True, encoding="utf-8")
 
     def built(self) -> list[str]:
         return sorted(path.name for path in self.work.glob("*.assembled.md"))

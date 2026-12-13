@@ -77,7 +77,7 @@ class Build(unittest.TestCase):
         (self.root / "d.md").write_text(f"---\ntitle: The Title\nauthor: A. Writer\npdfmd-options:\n  {options}\n---\n\n# One\n\nText.\n",
                                         encoding="utf-8")
         return subprocess.run([sys.executable, str(ROOT / "pdfmd.py"), "d.md", "--no-stamp", *args], cwd=self.root, env=self.env,
-                              capture_output=True, text=True, timeout=300)
+                              capture_output=True, text=True, encoding="utf-8", timeout=300)
 
     def test_latex_gets_titlepage(self):
         done = self.run_pdfmd("cover: true", "--to", "latex", "-o", "d.tex")
@@ -106,7 +106,7 @@ class Build(unittest.TestCase):
         (self.root / "d.md").write_text("---\ntitle: T\npdfmd-options:\n  cover: c.png\n---\n\n# One\n\n```python\nprint(1)\n```\n",
                                         encoding="utf-8")
         done = subprocess.run([sys.executable, str(ROOT / "pdfmd.py"), "d.md", "--no-stamp", "--to", "latex", "-o", "d.tex"],
-                              cwd=self.root, env=self.env, capture_output=True, text=True, timeout=300)
+                              cwd=self.root, env=self.env, capture_output=True, text=True, encoding="utf-8", timeout=300)
         self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
         text = (self.root / "d.tex").read_text(encoding="utf-8")
         self.assertIn("\\AtBeginDocument{\\thispagestyle{empty}", text)

@@ -88,7 +88,7 @@ class Layers(unittest.TestCase):
             write(self.root / "course" / ".pdfmd" / "config.yaml", config)
         write(self.folder / name, f"---\ntitle: T\n{front}---\n\nText.\n")
         done = subprocess.run([sys.executable, str(ROOT / "pdfmd.py"), name, "--to", "tex", "-o", "out.tex", "--no-stamp",
-                               "--no-backup", "--no-auto", "crossref"], cwd=self.folder, capture_output=True, text=True,
+                               "--no-backup", "--no-auto", "crossref"], cwd=self.folder, capture_output=True, text=True, encoding="utf-8",
                               env={**os.environ, "PDFMD_CONFIG": "", "PDFMD_BUILD_LOG": "off", "XDG_CACHE_HOME": str(self.root / "cache")})
         return done
 
@@ -115,7 +115,7 @@ class Layers(unittest.TestCase):
             with self.subTest(args=args):
                 done = subprocess.run([sys.executable, str(ROOT / "scripts/pdfmd"), "d.md", "--to", "native", "-s",
                                        "-o", "out.native", *args], cwd=self.folder, env=environment,
-                                      stdin=subprocess.DEVNULL, capture_output=True, text=True)
+                                      stdin=subprocess.DEVNULL, capture_output=True, text=True, encoding="utf-8")
                 self.assertEqual(done.returncode, 0, done.stderr)
                 result = (self.folder / "out.native").read_text(encoding="utf-8")
                 for name in ('Str "Course"', 'Str "A"', 'Str "B"', 'Str "Doc"', 'Str "Charlie"'):
@@ -123,14 +123,14 @@ class Layers(unittest.TestCase):
                 self.assertNotIn('author+', result)
         done = subprocess.run([sys.executable, str(ROOT / "scripts/pdfmd"), "d.md", "--to", "native", "-s", "-o", "out.native",
                                "-M", "author=Replacement"], cwd=self.folder, env=environment,
-                              stdin=subprocess.DEVNULL, capture_output=True, text=True)
+                              stdin=subprocess.DEVNULL, capture_output=True, text=True, encoding="utf-8")
         self.assertEqual(done.returncode, 0, done.stderr)
         result = (self.folder / "out.native").read_text(encoding="utf-8")
         self.assertIn("Replacement", result)
         self.assertNotIn("Course A", result)
         done = subprocess.run([sys.executable, str(ROOT / "scripts/pdfmd"), "d.md", "--to", "native", "-s", "-o", "out.native",
                                "-M", "author=First", "-M", "author=Second", "-M", "author+=Third"],
-                              cwd=self.folder, env=environment, stdin=subprocess.DEVNULL, capture_output=True, text=True)
+                              cwd=self.folder, env=environment, stdin=subprocess.DEVNULL, capture_output=True, text=True, encoding="utf-8")
         self.assertEqual(done.returncode, 0, done.stderr)
         result = (self.folder / "out.native").read_text(encoding="utf-8")
         self.assertLess(result.index('"First"'), result.index('"Second"'))
@@ -201,7 +201,7 @@ class Source(unittest.TestCase):
         self.env = {**os.environ, "PDFMD_CONFIG": "", "PDFMD_BUILD_LOG": "off", "XDG_CACHE_HOME": str(self.root / "cache")}
 
     def run_pdfmd(self, cwd: Path, *args: str):
-        return subprocess.run([sys.executable, str(ROOT / "pdfmd.py"), *args], cwd=cwd, capture_output=True, text=True, env=self.env)
+        return subprocess.run([sys.executable, str(ROOT / "pdfmd.py"), *args], cwd=cwd, capture_output=True, text=True, encoding="utf-8", env=self.env)
 
     def authors_of(self, cwd: Path, name: str) -> list[str]:
         done = self.run_pdfmd(cwd, name, "--to", "tex", "-o", "o.tex", "--no-stamp", "--no-backup", "--no-auto", "crossref")

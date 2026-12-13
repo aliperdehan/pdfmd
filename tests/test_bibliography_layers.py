@@ -41,7 +41,7 @@ class Tree(unittest.TestCase):
     def run_pdfmd(self, *args, target="html"):
         return subprocess.run([sys.executable, str(ROOT / "scripts/pdfmd"), "d.md", "--to", target,
                                "-o", "out." + target, "--no-stamp", "--no-backup", *args], cwd=self.doc,
-                              env=self.env, stdin=subprocess.DEVNULL, capture_output=True, text=True)
+                              env=self.env, stdin=subprocess.DEVNULL, capture_output=True, text=True, encoding="utf-8")
 
     def output(self, done, target="html"):
         self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
@@ -345,7 +345,7 @@ class Layers(Tree):
         done = self.run_pdfmd("-e", "pdflatex", "--no-cache", "--engine-fallback", "missing", target="pdf")
         self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
         text = subprocess.run(["pdftotext", str(self.doc / "out.pdf"), "-"],
-                              capture_output=True, text=True, check=True).stdout
+                              capture_output=True, text=True, encoding="utf-8", check=True).stdout
         for title in ("Winning Book", "Lower Unique", "Inline Book"):
             self.assertIn(title, text)
         self.assertNotIn("Losing Book", text)
@@ -629,7 +629,7 @@ class NativePaths(Tree):
     def prepare(self, parent=False, clash=False):
         self.bib("metadata/references.bib", "local", "Local Book")
         style = subprocess.run(["pandoc", "--print-default-data-file", "default.csl"],
-                               env=self.env, capture_output=True, text=True, check=True).stdout
+                               env=self.env, capture_output=True, text=True, encoding="utf-8", check=True).stdout
         self.write("metadata/apa6.csl", style)
         self.write("metadata/metadata.yaml", "bibliography: references.bib\ncsl: apa6.csl\n"
                    "pdfmd-options: {engine: typst}\n")
@@ -649,7 +649,7 @@ class NativePaths(Tree):
     def build(self, *flags, source="SR/x.md", output="out.pdf"):
         done = subprocess.run([sys.executable, str(ROOT / "scripts/pdfmd"), source, "-o", output,
                                "--no-stamp", "--no-backup", "--engine-fallback", "missing", "--no-cache", *flags],
-                              cwd=self.doc, env=self.env, stdin=subprocess.DEVNULL, capture_output=True, text=True)
+                              cwd=self.doc, env=self.env, stdin=subprocess.DEVNULL, capture_output=True, text=True, encoding="utf-8")
         self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
         return done
 
@@ -660,7 +660,7 @@ class NativePaths(Tree):
     def test_typst_uncited_native_bibliography_has_no_heading_or_block(self):
         self.prepare(parent=True)
         metadata = self.doc / "metadata/metadata.yaml"
-        metadata.write_text(metadata.read_text() + "reference-section-title: References\n")
+        metadata.write_text(metadata.read_text(encoding="utf-8") + "reference-section-title: References\n", encoding="utf-8")
         for front in ("", "bibliography: null\n"):
             with self.subTest(front=front):
                 self.write("SR/x.md", "---\ntitle: T\n" + front + "---\n\n"
@@ -670,12 +670,12 @@ class NativePaths(Tree):
                 for absent in ("Bibliography", "References", "Local Book", "Parent Book"):
                     self.assertNotIn(absent, text)
                 self.build("--no-citeproc", "--to", "typst", "--standalone", output="out.typ")
-                self.assertNotIn("#bibliography(", (self.doc / "out.typ").read_text())
+                self.assertNotIn("#bibliography(", (self.doc / "out.typ").read_text(encoding="utf-8"))
 
     def test_typst_cited_native_bibliography_keeps_the_released_title(self):
         self.prepare()
         metadata = self.doc / "metadata/metadata.yaml"
-        metadata.write_text(metadata.read_text() + "reference-section-title: References\n")
+        metadata.write_text(metadata.read_text(encoding="utf-8") + "reference-section-title: References\n", encoding="utf-8")
         self.build("--no-citeproc")
         text = self.pdf_text()
         self.assertIn("Bibliography", text)  # v3.33.191: Typst's automatic title, not citeproc's title metadata.
@@ -693,7 +693,7 @@ class NativePaths(Tree):
         for body, cited in (("Plain prose.", False), ("A footnote.[^1]\n\n[^1]: [@local]", True)):
             with self.subTest(cited=cited):
                 filter_path.write_text("function Pandoc(doc) doc.blocks = pandoc.read("
-                                       + json.dumps(body) + ', "markdown").blocks; return doc end\n')
+                                       + json.dumps(body) + ', "markdown").blocks; return doc end\n', encoding="utf-8")
                 self.build("--no-citeproc", "--lua-filter", str(filter_path))
                 text = self.pdf_text()
                 self.assertEqual("Bibliography" in text, cited)
@@ -715,7 +715,7 @@ class NativePaths(Tree):
             with self.subTest(extra=extra):
                 self.write("SR/x.md", "---\ntitle: T\n" + extra + "\n---\n\nPlain prose.\n")
                 self.build("--no-citeproc", "--to", "typst", "--standalone", output="out.typ")
-                self.assertIn("#bibliography(", (self.doc / "out.typ").read_text())
+                self.assertIn("#bibliography(", (self.doc / "out.typ").read_text(encoding="utf-8"))
 
     def test_typst_without_citeproc_resolves_metadata_and_parent_bibliographies(self):
         for parent in (False, True):
@@ -749,7 +749,7 @@ class NativePaths(Tree):
         typ = (self.doc / "out.typ").read_text(encoding="utf-8")
         self.assertNotIn(r"\_", next(line for line in typ.splitlines() if line.startswith("#bibliography(")))
         done = subprocess.run(["typst", "compile", "--root=/", "out.typ", "export.pdf"], cwd=self.doc,
-                              env=self.env, capture_output=True, text=True)
+                              env=self.env, capture_output=True, text=True, encoding="utf-8")
         self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
         self.assertIn("Parent Book", self.pdf_text("export.pdf"))
 
@@ -767,7 +767,7 @@ class NativePaths(Tree):
                     self.skipTest("needs pdfLaTeX and " + tool)
                 self.prepare(parent=True, clash=True)
                 source = self.doc / "SR/x.md"
-                source.write_text(source.read_text().replace("metadata-parents: 2", "metadata-parents: 2, citation-engine: " + mode))
+                source.write_text(source.read_text(encoding="utf-8").replace("metadata-parents: 2", "metadata-parents: 2, citation-engine: " + mode), encoding="utf-8")
                 self.build("-e", "pdflatex", "--" + mode)
                 text = self.pdf_text()
                 for title in ("Local Book", "Parent Book", "Winning Book"):
@@ -778,23 +778,23 @@ class NativePaths(Tree):
     def test_typst_native_resource_names_keep_spaces_quotes_and_unicode(self):
         self.prepare()
         metadata = self.doc / "metadata/metadata.yaml"
-        text = metadata.read_text()
+        text = metadata.read_text(encoding="utf-8")
         for old, new in (("references.bib", 'refs_é "quoted".bib'), ("apa6.csl", 'style_é "quoted".csl')):
             (metadata.parent / old).rename(metadata.parent / new)
             text = text.replace(old, "'" + new + "'")
-        metadata.write_text(text)
+        metadata.write_text(text, encoding="utf-8")
         self.build("--no-citeproc")
         self.assertIn("Local Book", self.pdf_text())
 
     def test_typst_csl_front_matter_and_cli_precedence(self):
         self.prepare()
         metadata = self.doc / "metadata/metadata.yaml"
-        metadata.write_text(metadata.read_text().replace("apa6.csl", "missing.csl"))
+        metadata.write_text(metadata.read_text(encoding="utf-8").replace("apa6.csl", "missing.csl"), encoding="utf-8")
         source = self.doc / "SR/x.md"
-        source.write_text(source.read_text().replace("title: T", "title: T\ncsl: apa6.csl"))
+        source.write_text(source.read_text(encoding="utf-8").replace("title: T", "title: T\ncsl: apa6.csl"), encoding="utf-8")
         self.build("--no-citeproc")
         self.assertIn("Local Book", self.pdf_text())
-        source.write_text(source.read_text().replace("csl: apa6.csl", "csl: missing.csl"))
+        source.write_text(source.read_text(encoding="utf-8").replace("csl: apa6.csl", "csl: missing.csl"), encoding="utf-8")
         for flags in (("--csl", "metadata/apa6.csl"), ("-M", "csl=" + str(self.doc / "metadata/apa6.csl"))):
             with self.subTest(flags=flags):
                 self.build("--no-citeproc", *flags)
@@ -803,7 +803,7 @@ class NativePaths(Tree):
     def test_typst_native_citation_forms_compile(self):
         self.prepare()
         source = self.doc / "SR/x.md"
-        source.write_text(source.read_text().replace("[@local]", "Author @local; [see @local, p. 2]; [-@local]."))
+        source.write_text(source.read_text(encoding="utf-8").replace("[@local]", "Author @local; [see @local, p. 2]; [-@local]."), encoding="utf-8")
         self.build("--no-citeproc")
         self.assertIn("Local Book", self.pdf_text())
         self.assertIn("Author", self.pdf_text())

@@ -188,7 +188,7 @@ class Layouts(Base):
         self.assertEqual(done[0].commit, "b" * 40)
         self.assertEqual(done[0].ref, "v1")
         self.assertEqual(self.downloaded, ["https://github.com/owner/r/archive/v1.tar.gz"])
-        record = json.loads((self.kits_dir / "one" / ".pdfmd-install.json").read_text())
+        record = json.loads((self.kits_dir / "one" / ".pdfmd-install.json").read_text(encoding="utf-8"))
         self.assertEqual((record["source"], record["ref"], record["commit"], record["path-in-repository"]),
                          ("owner/r", "v1", "b" * 40, ""))
         self.assertEqual(len(record["archive-sha256"]), 64)
@@ -221,7 +221,7 @@ class Records(Base):
             self.run_install("someone/else", other)
         self.assertIn("--yes", str(caught.exception))
         self.run_install("someone/else", other, assume_yes=True)
-        record = json.loads((self.kits_dir / "one" / ".pdfmd-install.json").read_text())
+        record = json.loads((self.kits_dir / "one" / ".pdfmd-install.json").read_text(encoding="utf-8"))
         self.assertEqual(record["source"], "someone/else")
 
     def test_uninstall_removes_only_installed_kits(self):
@@ -276,7 +276,7 @@ class Safety(Base):
         archive = self.archive([(self.info("repo/keep.txt"), b"lost")])
         with self.assertRaisesRegex(InstallError, "refused"):
             kits_install.safe_extract(archive, destination, MB, 100)
-        self.assertEqual(victim.read_text(), "keep\n")
+        self.assertEqual(victim.read_text(encoding="utf-8"), "keep\n")
 
     @unittest.skipIf(os.name == "nt", "symbolic links can require Windows developer mode")
     def test_extraction_refuses_a_dangling_link_inside_the_destination(self):
@@ -302,7 +302,7 @@ class Safety(Base):
                "PDFMD_TEST_ARCHIVE": str(archive), "PYTHONPATH": os.pathsep.join((str(hook), str(ROOT))),
                **{key: str(self.tmp / key) for key in ("XDG_CONFIG_HOME", "XDG_CACHE_HOME", "XDG_DATA_HOME")}}
         done = subprocess.run([sys.executable, str(ROOT / "scripts" / "pdfmd"), "--install", "kit:owner/repo", "--yes"],
-                              cwd=self.tmp, env=env, stdin=subprocess.DEVNULL, capture_output=True, text=True)
+                              cwd=self.tmp, env=env, stdin=subprocess.DEVNULL, capture_output=True, text=True, encoding="utf-8")
         self.assertNotEqual(done.returncode, 0, done.stdout + done.stderr)
         self.assertIn("refused", done.stdout + done.stderr)
         self.assertIn("escape.txt", done.stdout + done.stderr)
@@ -372,7 +372,7 @@ class Git(Base):
         done = self.run_install(url)
         self.assertEqual(done[0].version, "2.0.0")
         self.assertTrue(done[0].replaced)
-        record = json.loads((self.kits_dir / "apa7" / ".pdfmd-install.json").read_text())
+        record = json.loads((self.kits_dir / "apa7" / ".pdfmd-install.json").read_text(encoding="utf-8"))
         self.assertEqual(record["path-in-repository"], "apa7")
 
 

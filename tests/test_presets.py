@@ -43,7 +43,7 @@ class Presets(unittest.TestCase):
             (self.home / "config.yaml").write_text(config, encoding="utf-8")
         env = {**os.environ, "PDFMD_CONFIG": str(self.home / "config.yaml"), "PDFMD_NO_PROMPT": "1"}
         done = subprocess.run([sys.executable, str(ROOT / "pdfmd.py"), *args], cwd=self.doc, env=env,
-                              capture_output=True, text=True, timeout=300)
+                              capture_output=True, text=True, encoding="utf-8", timeout=300)
         if ok:
             self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
         return done
@@ -182,7 +182,7 @@ class Presets(unittest.TestCase):
     def test_setup_edits_a_preset_file(self):
         env = {**os.environ, "PDFMD_CONFIG": str(self.home / "config.yaml"), "PDFMD_NO_PROMPT": "1"}
         done = subprocess.run([sys.executable, str(ROOT / "pdfmd.py"), "--setup", "plain", "--preset", "fresh"],
-                              cwd=self.doc, env=env, input="1\nNew Author\ns\n", capture_output=True, text=True, timeout=120)
+                              cwd=self.doc, env=env, input="1\nNew Author\ns\n", capture_output=True, text=True, encoding="utf-8", timeout=120)
         self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
         self.assertIn("New Author", (self.home / "presets" / "fresh.yaml").read_text(encoding="utf-8"))
         self.assertEqual((self.home / "metadata.yaml").read_text(encoding="utf-8"), "author: Default Author\n")

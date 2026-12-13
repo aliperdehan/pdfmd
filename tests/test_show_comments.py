@@ -74,7 +74,7 @@ class Filter(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             target = Path(folder) / "o.docx"
             subprocess.run([PANDOC, "-f", "markdown", "-o", str(target), "--lua-filter", str(FILTER), "-M", "pdfmd-markup=comments"],
-                           input=SOURCE, capture_output=True, text=True, check=True)
+                           input=SOURCE, capture_output=True, text=True, encoding="utf-8", check=True)
             with zipfile.ZipFile(target) as archive:
                 comments = archive.read("word/comments.xml").decode("utf-8")
                 body = archive.read("word/document.xml").decode("utf-8")
@@ -88,7 +88,7 @@ class Filter(unittest.TestCase):
 
     def test_open_document_drops_them_with_a_note_once(self):
         done = subprocess.run([PANDOC, "-f", "markdown", "-t", "odt", "-o", discard_path(".odt"),
-                               "--lua-filter", str(FILTER), "-M", "pdfmd-markup=comments"], input=SOURCE, capture_output=True, text=True)
+                               "--lua-filter", str(FILTER), "-M", "pdfmd-markup=comments"], input=SOURCE, capture_output=True, text=True, encoding="utf-8")
         self.assertEqual(done.stderr.count("comments are not shown in odt"), 1)
 
     def test_not_unless_asked(self):
@@ -137,10 +137,10 @@ class Build(unittest.TestCase):
             (root / "d.md").write_text("---\ntitle: T\n---\n\nText.\n\n<!-- remember this -->\n\nMore.\n", encoding="utf-8")
             env = {**os.environ, "PDFMD_CONFIG": "", "PDFMD_NO_PROMPT": "1"}
             command = [sys.executable, str(ROOT / "pdfmd.py"), "d.md", "--to", "latex", "-o", "d.tex", "--no-stamp"]
-            done = subprocess.run([*command, "--show-comments"], cwd=root, env=env, capture_output=True, text=True, timeout=300)
+            done = subprocess.run([*command, "--show-comments"], cwd=root, env=env, capture_output=True, text=True, encoding="utf-8", timeout=300)
             self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
             self.assertIn("remember this", (root / "d.tex").read_text(encoding="utf-8"))
-            done = subprocess.run(command, cwd=root, env=env, capture_output=True, text=True, timeout=300)
+            done = subprocess.run(command, cwd=root, env=env, capture_output=True, text=True, encoding="utf-8", timeout=300)
             self.assertNotIn("remember this", (root / "d.tex").read_text(encoding="utf-8"))
 
 

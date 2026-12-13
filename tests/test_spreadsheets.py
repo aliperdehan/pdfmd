@@ -208,7 +208,7 @@ class Build(unittest.TestCase):
     def run_pdfmd(self, text: str, *args: str) -> subprocess.CompletedProcess:
         (self.root / "d.md").write_text("---\ntitle: T\n---\n\n" + text, encoding="utf-8")
         return subprocess.run([sys.executable, str(ROOT / "pdfmd.py"), "d.md", "--no-stamp", *args], cwd=self.root, env=self.env,
-                              capture_output=True, text=True, timeout=300)
+                              capture_output=True, text=True, encoding="utf-8", timeout=300)
 
     def test_a_sheet_becomes_a_table(self):
         done = self.run_pdfmd('::: {.csv file="t.xlsx"}\n:::\n\n::: {.csv file="t.xlsx" sheet="Second"}\n:::\n', "--to", "gfm", "-o", "o.md")
@@ -262,7 +262,7 @@ class Build(unittest.TestCase):
     def test_expand_tables_reads_a_sheet_too(self):
         (self.root / "d.md").write_text('---\ntitle: T\n---\n\n::: {.csv file="t.xlsx"}\n:::\n', encoding="utf-8")
         done = subprocess.run([sys.executable, str(ROOT / "pdfmd.py"), "--expand-tables", "d.md"], cwd=self.root, env=self.env,
-                              capture_output=True, text=True, timeout=300)
+                              capture_output=True, text=True, encoding="utf-8", timeout=300)
         self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
         self.assertIn("alpha", (self.root / "d.md").read_text(encoding="utf-8") + done.stdout)
 

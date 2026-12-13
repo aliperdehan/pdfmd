@@ -471,7 +471,7 @@ class BatchmdKeys(unittest.TestCase):
                     % str(ROOT))
             done = subprocess.run([sys.executable, "-c", code, "-e", "inkmd"], cwd=root,
                                   env={**os.environ, "PATH": str(empty), "PDFMD_CALIBRE": "", "PDFMD_NO_PROMPT": "1"},
-                                  capture_output=True, text=True)
+                                  capture_output=True, text=True, encoding="utf-8")
             self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
             for name in ("a.pdf", "b.pdf"):
                 self.assertTrue((root / name).read_bytes().startswith(b"%PDF-"), name)
@@ -494,7 +494,7 @@ class FinishedPdf(unittest.TestCase):
         empty.mkdir(exist_ok=True)
         environment = {**os.environ, "PATH": str(empty), "PDFMD_CALIBRE": "", "PDFMD_NO_PROMPT": "1"}
         done = subprocess.run([sys.executable, str(ROOT / "pdfmd.py"), *arguments], cwd=self.root,
-                              env=environment, capture_output=True, text=True)
+                              env=environment, capture_output=True, text=True, encoding="utf-8")
         self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
         return pypdf.PdfReader(self.root / "doc.pdf"), done
 
@@ -557,7 +557,7 @@ class FinishedPdf(unittest.TestCase):
         empty.mkdir()
         done = subprocess.run([sys.executable, str(ROOT / "pdfmd.py"), "doc.md", "-e", "inkmd", "--header", "a,b"],
                               cwd=self.root, env={**os.environ, "PATH": str(empty), "PDFMD_CALIBRE": "", "PDFMD_NO_PROMPT": "1"},
-                              capture_output=True, text=True)
+                              capture_output=True, text=True, encoding="utf-8")
         self.assertIn("needs three comma-separated fields", done.stderr)
         self.assertTrue((self.root / "doc.pdf").is_file())
 
@@ -568,7 +568,7 @@ class FinishedPdf(unittest.TestCase):
             [sys.executable, "-c", "import sys; sys.path.insert(0, %r); import pdfmd; sys.argv[0] = 'mdpdf'; pdfmd.mdpdf_main()"
              % str(ROOT), "-o", "made.pdf", "-f", ",,{page}", "-a", "N. Lorrain", "-p", "A4", "-e", "inkmd", "doc.md"],
             cwd=self.root, env={**os.environ, "PATH": str(empty), "PDFMD_CALIBRE": "", "PDFMD_NO_PROMPT": "1"},
-            capture_output=True, text=True)
+            capture_output=True, text=True, encoding="utf-8")
         self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
         reader = pypdf.PdfReader(self.root / "made.pdf")
         self.assertEqual(reader.metadata["/Author"], "N. Lorrain")

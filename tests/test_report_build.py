@@ -65,7 +65,7 @@ class Builds(unittest.TestCase):
         self.write("a.md", first)
         self.write("b.md", second)
         done = subprocess.run([sys.executable, str(ROOT / "scripts" / "pdfmd"), "-r", ".", "--no-stamp", "--no-backup", "--no-auto", "crossref",
-                               "--to", "tex", *args], cwd=self.root, capture_output=True, text=True, env=self.env)
+                               "--to", "tex", *args], cwd=self.root, capture_output=True, text=True, encoding="utf-8", env=self.env)
         book = self.root / "book.tex"
         return done, (book.read_text(encoding="utf-8") if book.is_file() else "")
 
@@ -119,7 +119,7 @@ class Builds(unittest.TestCase):
                "XDG_DATA_HOME": str(self.root / "data")}
         done = subprocess.run([sys.executable, str(ROOT / "scripts" / "pdfmd"), "-r", "a.md", "b.md",
                                "--no-stamp", "--no-backup", "--to", "tex"], cwd=self.root,
-                              env=env, stdin=subprocess.DEVNULL, capture_output=True, text=True)
+                              env=env, stdin=subprocess.DEVNULL, capture_output=True, text=True, encoding="utf-8")
         self.assertEqual(done.returncode, 0, done.stderr)
         tex = (self.root / "book.tex").read_text(encoding="utf-8")
         self.assertIn(r"\title{Only Title", tex)
@@ -220,7 +220,7 @@ class Fonts(unittest.TestCase):
             text = (self.root / "a.md").read_text(encoding="utf-8")
             (self.root / "a.md").write_text(text.replace("title: A\n", f"title: A\npdfmd-options: {{{options}}}\n"), encoding="utf-8")
         return subprocess.run([sys.executable, str(ROOT / "pdfmd.py"), "-r", ".", "--verbose", "--no-stamp", "--no-backup", *args],
-                              cwd=self.root, capture_output=True, text=True, env=self.env)
+                              cwd=self.root, capture_output=True, text=True, encoding="utf-8", env=self.env)
 
     def test_the_font_flag_reaches_the_report_in_both_builds(self):
         for options in ("", "report-build: patch"):

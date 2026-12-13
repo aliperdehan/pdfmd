@@ -43,7 +43,7 @@ class Fixture(unittest.TestCase):
         return path
 
     def setting(self, value):
-        self.doc.write_text('---\npdfmd-options: {metadata-parents: ' + str(value) + '}\n---\nBody\n')
+        self.doc.write_text('---\npdfmd-options: {metadata-parents: ' + str(value) + '}\n---\nBody\n', encoding="utf-8")
 
     def found(self, **kwargs):
         found = pdfmd.find_metadata(self.doc.parent, None, document=self.doc, document_stem=self.doc.stem, **kwargs)
@@ -154,7 +154,7 @@ class Discovery(Fixture):
         self.assertFalse(is_parent_metadata(files[0]))
 
     def test_a_parent_setting_does_not_extend_its_own_discovery(self):
-        self.parent.write_text('pdfmd-options: {metadata-parents: all}\n')
+        self.parent.write_text('pdfmd-options: {metadata-parents: all}\n', encoding="utf-8")
         self.assertEqual(self.found(), [self.parent])
 
     def test_bad_depth_is_reported_without_silently_changing_discovery(self):
@@ -188,12 +188,12 @@ class Builds(Fixture):
         output = self.root / ('result.' + ('tex' if target == 'latex' else target))
         done = subprocess.run([sys.executable, str(ROOT / 'scripts/pdfmd'), str(source or self.doc), '--to', target,
                                '-o', str(output), '--standalone', '--no-backup', '--no-stamp', '--no-auto', 'font', *args],
-                              cwd=self.root, env=self.env, stdin=subprocess.DEVNULL, capture_output=True, text=True)
+                              cwd=self.root, env=self.env, stdin=subprocess.DEVNULL, capture_output=True, text=True, encoding="utf-8")
         self.assertEqual(done.returncode, 0 if ok else 1, done.stdout + done.stderr)
-        return output.read_text(), done.stdout + done.stderr
+        return output.read_text(encoding="utf-8"), done.stdout + done.stderr
 
     def test_percent_title_parent_author_verbose_and_off_switches(self):
-        self.doc.write_text('% DocumentTitle\n\nBody\n')
+        self.doc.write_text('% DocumentTitle\n\nBody\n', encoding="utf-8")
         text, log = self.build('--verbose')
         self.assertIn('DocumentTitle', text)
         self.assertIn('Parent', text)
@@ -209,7 +209,7 @@ class Builds(Fixture):
         self.assertNotIn('Parent', text)
 
     def test_command_front_matter_local_parent_folder_kit_global_precedence(self):
-        self.doc.write_text('---\ntitle: T\n---\nBody\n')
+        self.doc.write_text('---\ntitle: T\n---\nBody\n', encoding="utf-8")
         self.write('global/metadata.yaml', 'author: Global\n')
         config = self.write('global/config.yaml', 'kits: [' + str(self.root / 'project/report/kits/lab') + ']\n')
         self.env['PDFMD_CONFIG'] = str(config)
@@ -219,10 +219,10 @@ class Builds(Fixture):
         folder = self.write('project/report/.pdfmd/metadata.yaml', 'author: Folder\n')
         local = self.write('project/report/metadata.yaml', 'author: Local\n')
         self.assertIn('Local', self.build()[0])
-        self.doc.write_text('---\ntitle: T\nauthor: Front\n---\nBody\n')
+        self.doc.write_text('---\ntitle: T\nauthor: Front\n---\nBody\n', encoding="utf-8")
         self.assertIn('Front', self.build()[0])
         self.assertIn('Command', self.build('-M', 'author=Command')[0])
-        self.doc.write_text('---\ntitle: T\n---\nBody\n')
+        self.doc.write_text('---\ntitle: T\n---\nBody\n', encoding="utf-8")
         for path, winner in ((local, 'Parent'), (self.parent, 'Folder'), (folder, 'Kit')):
             path.unlink()
             self.assertIn(winner, self.build()[0])
@@ -230,12 +230,12 @@ class Builds(Fixture):
         self.assertIn('Global', self.build()[0])
 
     def test_parent_resources_and_named_filters_and_preambles_keep_relative_paths(self):
-        self.doc.write_text('% Title\n\nOriginal. Cite @key.\n')
-        self.parent.write_text('bibliography: refs.bib\npdfmd-options:\n  lua-filter: assets/change.lua\n  preamble: assets/extra.tex\n')
+        self.doc.write_text('% Title\n\nOriginal. Cite @key.\n', encoding="utf-8")
+        self.parent.write_text('bibliography: refs.bib\npdfmd-options:\n  lua-filter: assets/change.lua\n  preamble: assets/extra.tex\n', encoding="utf-8")
         style = subprocess.run([shutil.which('pandoc'), '--print-default-data-file', 'default.csl'],
-                               env=self.env, stdin=subprocess.DEVNULL, capture_output=True, text=True, check=True).stdout
+                               env=self.env, stdin=subprocess.DEVNULL, capture_output=True, text=True, encoding="utf-8", check=True).stdout
         self.write('project/metadata/parent.csl', style)
-        self.parent.write_text('csl: parent.csl\n' + self.parent.read_text())
+        self.parent.write_text('csl: parent.csl\n' + self.parent.read_text(encoding="utf-8"), encoding="utf-8")
         self.write('project/metadata/refs.bib', '@book{key, author={Writer, A}, title={ParentReference}, year={2000}}\n')
         self.write('project/metadata/assets/change.lua',
                    'function Str(s) if s.text == "Original." then s.text = "Changed" end return s end\n')
@@ -251,7 +251,7 @@ class Builds(Fixture):
         self.assertIn('ParentReference', self.build()[0])
 
     def test_scaffold_and_part_count_from_scaffold_not_from_parts(self):
-        self.doc.write_text('---\ntitle: Scaffold\npdfmd-options: {parts: auto}\n---\n')
+        self.doc.write_text('---\ntitle: Scaffold\npdfmd-options: {parts: auto}\n---\n', encoding="utf-8")
         part = self.write('project/report/parts/nested/01.md', '# Section\n\nBody\n')
         self.write('project/report/metadata/metadata.yaml', 'subtitle: Local\n')
         # This would be the wrong parent layer if counted from the part folder.
@@ -264,7 +264,7 @@ class Builds(Fixture):
 
     def test_show_config_names_the_discovered_layers_even_without_global_config(self):
         done = subprocess.run([sys.executable, str(ROOT / 'scripts/pdfmd'), str(self.doc), '--show-config'],
-                              cwd=self.root, env=self.env, stdin=subprocess.DEVNULL, capture_output=True, text=True)
+                              cwd=self.root, env=self.env, stdin=subprocess.DEVNULL, capture_output=True, text=True, encoding="utf-8")
         self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
         self.assertIn('project/metadata/metadata.yaml', done.stdout.replace('\\', '/'))
 
@@ -273,7 +273,7 @@ class Builds(Fixture):
         for args, expected in ((('-y', str(explicit)), True), (('-y',), False), (('--no-auto', 'metadata'), False)):
             with self.subTest(args=args):
                 done = subprocess.run([sys.executable, str(ROOT / 'scripts/pdfmd'), str(self.doc), '--show-config', *args],
-                                      cwd=self.root, env=self.env, stdin=subprocess.DEVNULL, capture_output=True, text=True)
+                                      cwd=self.root, env=self.env, stdin=subprocess.DEVNULL, capture_output=True, text=True, encoding="utf-8")
                 self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
                 self.assertNotIn('project/metadata/metadata.yaml', done.stdout.replace('\\', '/'))
                 self.assertEqual('explicit.yaml' in done.stdout, expected)
@@ -282,13 +282,13 @@ class Builds(Fixture):
         self.doc.write_text('---\npdfmd-options: {auto: {metadata: explicit-only}}\n---\nBody.\n', encoding='utf-8')
         explicit = self.write('explicit.yaml', 'author: Explicit\n')
         done = subprocess.run([sys.executable, str(ROOT / 'scripts/pdfmd'), str(self.doc), '--show-config', '-y', str(explicit)],
-                              cwd=self.root, env=self.env, stdin=subprocess.DEVNULL, capture_output=True, text=True)
+                              cwd=self.root, env=self.env, stdin=subprocess.DEVNULL, capture_output=True, text=True, encoding="utf-8")
         self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
         self.assertIn('explicit.yaml', done.stdout)
         self.assertNotIn('project/metadata/metadata.yaml', done.stdout.replace('\\', '/'))
 
     def test_parent_automatically_named_preamble_and_filter_use_existing_safety_rules(self):
-        self.doc.write_text('% Title\n\nOriginal\n')
+        self.doc.write_text('% Title\n\nOriginal\n', encoding="utf-8")
         self.write('project/metadata/doc.lua',
                    'function Str(s) if s.text == "Original" then s.text = "AutoChanged" end return s end\n')
         self.write('project/metadata/unrelated.lua', 'error("must not run")\n')
@@ -307,12 +307,12 @@ class Builds(Fixture):
 
     @unittest.skipUnless(shutil.which('typst'), 'needs Typst')
     def test_parent_engine_and_author_in_a_real_pdf(self):
-        self.doc.write_text('% DocumentTitle\n\nBody\n')
-        self.parent.write_text('author: ParentAuthor\npdfmd-options: {engine: typst, shrink: false}\n')
+        self.doc.write_text('% DocumentTitle\n\nBody\n', encoding="utf-8")
+        self.parent.write_text('author: ParentAuthor\npdfmd-options: {engine: typst, shrink: false}\n', encoding="utf-8")
         output = self.root / 'real.pdf'
         done = subprocess.run([sys.executable, str(ROOT / 'scripts/pdfmd'), str(self.doc), '-o', str(output),
                                '--no-backup', '--no-stamp', '--no-attach-source', '--no-auto', 'font', '--verbose'],
-                              cwd=self.root, env=self.env, stdin=subprocess.DEVNULL, capture_output=True, text=True)
+                              cwd=self.root, env=self.env, stdin=subprocess.DEVNULL, capture_output=True, text=True, encoding="utf-8")
         self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
         self.assertTrue(output.read_bytes().startswith(b'%PDF'))
         self.assertIn('typst', done.stdout)
@@ -322,16 +322,16 @@ class Builds(Fixture):
         self.assertIn('ParentAuthor', text)
 
     def test_batch_workers_keep_parent_layers_below_each_documents_local_metadata(self):
-        self.doc.write_text('% First\n\nBody\n')
+        self.doc.write_text('% First\n\nBody\n', encoding="utf-8")
         self.write('project/report/second.md', '% Second\n\nBody\n')
         self.write('project/report/metadata.yaml', 'subtitle: SharedLocal\n')
         self.write('project/report/second.yaml', 'author: LocalSecond\n')
         done = subprocess.run([sys.executable, str(ROOT / 'scripts/pdfmd'), str(self.doc.parent), '-b', '-j', '2',
                                '--to', 'html', '--standalone', '--no-backup', '--no-stamp', '--no-auto', 'font'],
-                              cwd=self.root, env=self.env, stdin=subprocess.DEVNULL, capture_output=True, text=True)
+                              cwd=self.root, env=self.env, stdin=subprocess.DEVNULL, capture_output=True, text=True, encoding="utf-8")
         self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
-        self.assertIn('Parent', self.doc.with_suffix('.html').read_text())
-        self.assertIn('LocalSecond', (self.doc.parent / 'second.html').read_text())
+        self.assertIn('Parent', self.doc.with_suffix('.html').read_text(encoding="utf-8"))
+        self.assertIn('LocalSecond', (self.doc.parent / 'second.html').read_text(encoding="utf-8"))
 
 
 class LinkedFolder(unittest.TestCase):

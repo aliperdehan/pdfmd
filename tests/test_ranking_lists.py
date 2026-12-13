@@ -44,7 +44,7 @@ class Lists(unittest.TestCase):
     def run_pdfmd(self, *args, stop=True):
         env = {**os.environ, "NO_COLOR": "1", "PDFMD_CONFIG": ""}
         return subprocess.run([sys.executable, str(PDFMD), *args, *(["--stop-at", "markdown"] if stop else [])], cwd=self.dir, env=env,
-                              capture_output=True, text=True)
+                              capture_output=True, text=True, encoding="utf-8")
 
     def built(self):
         return sorted(path.name for path in self.dir.glob("*.assembled.md"))

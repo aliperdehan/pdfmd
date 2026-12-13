@@ -35,7 +35,7 @@ class Hidden(unittest.TestCase):
         done = subprocess.run([sys.executable, str(ROOT / "scripts/pdfmd"), str(self.source),
                                "--to", writer, "--no-backup", "--no-stamp", "-o", str(output), *flags],
                               env={**os.environ, "PDFMD_CONFIG": "", "PDFMD_NO_PROMPT": "1"},
-                              capture_output=True, text=True, stdin=subprocess.DEVNULL)
+                              capture_output=True, text=True, encoding="utf-8", stdin=subprocess.DEVNULL)
         self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
         if output.read_bytes().startswith(b"%PDF"):
             import pypdf
@@ -272,13 +272,13 @@ class Hidden(unittest.TestCase):
         self.assertNotIn("Secret", text)
         self.assertEqual((done.stdout + done.stderr).count("WARN  hidden:"), 1, done.stdout + done.stderr)
         self.assertIn("answer", done.stdout + done.stderr)
-        _, shown = self.build("html", self.source.read_text(), "--show-hidden")
+        _, shown = self.build("html", self.source.read_text(encoding="utf-8"), "--show-hidden")
         self.assertNotIn("WARN  hidden:", shown.stdout + shown.stderr)
 
     def test_native_normalisation_drops_nested_hidden_content_but_keeps_code_examples(self):
         body = ("Visible\n\n::: hide\nSecret\n\n::: note\nNestedsecret\n:::\n:::\n\n"
                 "A [Secretspan]{.hide}.\n\n```markdown\n::: hide\nExample\n:::\n```\n")
-        self.source.write_text(body)
+        self.source.write_text(body, encoding="utf-8")
         source, _ = pdfmd.normalise_gfm(body, "inkmd", source_path=self.source)
         self.assertNotIn("Secret", source.text)
         self.assertNotIn("Nestedsecret", source.text)
@@ -291,7 +291,7 @@ class Hidden(unittest.TestCase):
         (self.folder / "doc.lua").write_text(
             'return {{Pandoc = function(doc) local text = pandoc.utils.stringify(doc); '
             'if text:find("Secret", 1, true) then doc.blocks:insert(pandoc.Para({pandoc.Str("Readfirst")})) end; '
-            'return doc end}}')
+            'return doc end}}', encoding="utf-8")
         text, _ = self.build("html", "::: hide\nSecret\n:::\n\n- Item\n\n  ::: hide\n  Secretnested\n  :::\n\n"
                              "```markdown\n::: hide\nExample\n:::\n```\n")
         self.assertNotIn("Secret", text)
@@ -301,10 +301,10 @@ class Hidden(unittest.TestCase):
     @unittest.skipUnless(shutil.which("pandoc") and shutil.which("typst"), "needs Pandoc and Typst")
     def test_typst_pdf_and_reference_link(self):
         import pypdf
-        self.source.write_text("---\ntitle: T\n---\n\n::: {.hide #answer}\nSecret\n:::\n\n[See](#answer). Visible\n")
+        self.source.write_text("---\ntitle: T\n---\n\n::: {.hide #answer}\nSecret\n:::\n\n[See](#answer). Visible\n", encoding="utf-8")
         output = self.folder / "out.pdf"
         done = subprocess.run([sys.executable, str(ROOT / "scripts/pdfmd"), str(self.source), "-e", "typst",
-                               "--no-backup", "--no-stamp", "-o", str(output)], capture_output=True, text=True)
+                               "--no-backup", "--no-stamp", "-o", str(output)], capture_output=True, text=True, encoding="utf-8")
         self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
         text = "\n".join(page.extract_text() for page in pypdf.PdfReader(output).pages)
         self.assertNotIn("Secret", text)
@@ -431,7 +431,7 @@ class Hidden(unittest.TestCase):
 
     def test_native_show_hidden_prints_ordinary_span_text(self):
         body = "---\npdfmd-options: {show-hidden: true}\n---\n\n[Answer]{.hide}\n"
-        self.source.write_text(body)
+        self.source.write_text(body, encoding="utf-8")
         for path in (None, self.source):
             source, _ = pdfmd.normalise_gfm(body, "inkmd", source_path=path)
             self.assertEqual(source.text.strip(), "Answer")
@@ -460,9 +460,9 @@ class Hidden(unittest.TestCase):
         self.assertEqual(strip_hidden(body), body)
         self.assertEqual(reveal_hidden(body), body)
         for shown in (False, True):
-            self.source.write_text("---\npdfmd-options: {show-hidden: " + str(shown).lower() + "}\n---\n" + body)
+            self.source.write_text("---\npdfmd-options: {show-hidden: " + str(shown).lower() + "}\n---\n" + body, encoding="utf-8")
             for path in (None, self.source):
-                source, _ = pdfmd.normalise_gfm(self.source.read_text(), "inkmd", source_path=path)
+                source, _ = pdfmd.normalise_gfm(self.source.read_text(encoding="utf-8"), "inkmd", source_path=path)
                 self.assertIn("Ordinaryblock", source.text)
                 self.assertIn("Ordinaryspan", source.text)
 

@@ -194,7 +194,7 @@ class CommandLine(unittest.TestCase):
 
     def run_pdfmd(self, *args):
         return subprocess.run([sys.executable, str(ROOT / "pdfmd.py"), *args], cwd=self.directory,
-                              capture_output=True, text=True, env=self.env)
+                              capture_output=True, text=True, encoding="utf-8", env=self.env)
 
     def test_history_stamp_pipeline_keeps_notes_before_the_live_line(self):
         prefix = f"{LINE}Handwritten before stamp.  \n\t\n"
@@ -205,7 +205,7 @@ class CommandLine(unittest.TestCase):
             env[key] = str(self.directory / key)
         done = subprocess.run([sys.executable, str(ROOT / "scripts" / "pdfmd"), "doc.md", "-e", "inkmd",
                                "--stamp", "--stamp-mode", "history", "--no-backup"],
-                              cwd=self.directory, env=env, stdin=subprocess.DEVNULL, capture_output=True, text=True)
+                              cwd=self.directory, env=env, stdin=subprocess.DEVNULL, capture_output=True, text=True, encoding="utf-8")
         self.assertEqual(done.returncode, 0, done.stderr)
         updated = self.document.read_text(encoding="utf-8")
         self.assertIn(prefix, updated)

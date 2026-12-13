@@ -489,9 +489,9 @@ class PreviewCopies(Folder):
             self.assertNotEqual(copy, existing)
             self.assertEqual(copy.parent, self.root)
             self.assertEqual(copy.suffix, ".md")
-            self.assertEqual(copy.read_text(), "unsaved\n")
+            self.assertEqual(copy.read_text(encoding="utf-8"), "unsaved\n")
         self.assertFalse(copy.exists())
-        self.assertEqual(existing.read_text(), "keep\n")
+        self.assertEqual(existing.read_text(encoding="utf-8"), "keep\n")
 
     def test_existing_symlink_and_its_target_are_preserved(self):
         victim = self.root.parent / "victim.md"
@@ -499,18 +499,18 @@ class PreviewCopies(Folder):
         existing = self.root / ".pdfmd-live-report.md"
         existing.symlink_to(victim)
         with self.core.document_file(self.root / "report.md", self.root, "unsaved\n"):
-            self.assertEqual(victim.read_text(), "keep\n")
+            self.assertEqual(victim.read_text(encoding="utf-8"), "keep\n")
         self.assertTrue(existing.is_symlink())
-        self.assertEqual(victim.read_text(), "keep\n")
+        self.assertEqual(victim.read_text(encoding="utf-8"), "keep\n")
 
     def test_overlapping_renders_get_independent_copies_and_cleanup(self):
         with self.core.document_file(self.root / "report.md", self.root, "first\n") as first:
             with self.core.document_file(self.root / "report.md", self.root, "second\n") as second:
                 self.assertNotEqual(first, second)
-                self.assertEqual(first.read_text(), "first\n")
-                self.assertEqual(second.read_text(), "second\n")
+                self.assertEqual(first.read_text(encoding="utf-8"), "first\n")
+                self.assertEqual(second.read_text(encoding="utf-8"), "second\n")
             self.assertFalse(second.exists())
-            self.assertEqual(first.read_text(), "first\n")
+            self.assertEqual(first.read_text(encoding="utf-8"), "first\n")
         self.assertFalse(first.exists())
 
     def test_exclusive_creation_skips_a_symlink_collision(self):
@@ -522,13 +522,13 @@ class PreviewCopies(Folder):
             with self.core.document_file(self.root / "report.md", self.root, "unsaved\n") as copy:
                 self.assertEqual(copy.name, ".pdfmd-live-fresh-report.md")
         self.assertTrue(collision.is_symlink())
-        self.assertEqual(victim.read_text(), "keep\n")
+        self.assertEqual(victim.read_text(encoding="utf-8"), "keep\n")
 
     def test_cleanup_leaves_a_replacement_file_alone(self):
         with self.core.document_file(self.root / "report.md", self.root, "unsaved\n") as copy:
             copy.rename(self.root / "moved.md")
             copy.write_text("replacement\n", encoding="utf-8")
-        self.assertEqual(copy.read_text(), "replacement\n")
+        self.assertEqual(copy.read_text(encoding="utf-8"), "replacement\n")
 
     def test_exception_cleans_up_its_copy(self):
         with self.assertRaisesRegex(RuntimeError, "filter failed"):
@@ -540,7 +540,7 @@ class PreviewCopies(Folder):
         with mock.patch("pdfmd_serve.core.tempfile.NamedTemporaryFile", side_effect=PermissionError):
             with self.core.document_file(self.root / "report.md", self.root, "unsaved\n") as copy:
                 self.assertNotEqual(copy.parent, self.root)
-                self.assertEqual(copy.read_text(), "unsaved\n")
+                self.assertEqual(copy.read_text(encoding="utf-8"), "unsaved\n")
         self.assertFalse(copy.exists())
 
     @unittest.skipUnless(PANDOC, "needs Pandoc")
@@ -564,11 +564,11 @@ class PreviewCopies(Folder):
                **{key: str(self.root.parent / key) for key in ("XDG_CONFIG_HOME", "XDG_CACHE_HOME", "XDG_DATA_HOME")}}
         done = subprocess.run([sys.executable, str(ROOT / "scripts" / "pdfmd"), "--api", "POST", "/api/render",
                                json.dumps({"path": "report.md", "text": "# Unsaved\n"})],
-                              cwd=self.root, env=env, stdin=subprocess.DEVNULL, capture_output=True, text=True)
+                              cwd=self.root, env=env, stdin=subprocess.DEVNULL, capture_output=True, text=True, encoding="utf-8")
         self.assertEqual(done.returncode, 0, done.stderr)
         self.assertIn("Unsaved", json.loads(done.stdout)["html"])
         self.assertTrue(existing.is_symlink())
-        self.assertEqual(victim.read_text(), "keep\n")
+        self.assertEqual(victim.read_text(encoding="utf-8"), "keep\n")
 
 
 class Render(Folder):
@@ -728,7 +728,7 @@ class Render(Folder):
         (self.root / "bird.png").write_bytes(b"picture")
         done = subprocess.run([sys.executable, str(ROOT / "scripts" / "pdfmd"), "--api", "POST", "/api/render",
                                json.dumps({"path": "report.md", "text": text})], cwd=self.root, env={**os.environ},
-                              stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=120)
+                              stdin=subprocess.DEVNULL, capture_output=True, text=True, encoding="utf-8", timeout=120)
         self.assertEqual(done.returncode, 0, done.stderr)
         markup = json.loads(done.stdout)["html"]
         self.assertIn("Before\u2028after</p>", markup)
@@ -795,7 +795,7 @@ class Render(Folder):
                 source = "---\npdfmd-options: {raw: true}\n---\n\n```{=latex}\n" + "\\" + command + "{" + name + "}\n```\n"
                 done = subprocess.run([sys.executable, str(ROOT / "scripts" / "pdfmd"), "--api", "POST", "/api/render",
                                        json.dumps({"path": "report.md", "text": source})], cwd=self.root, env={**os.environ},
-                                      stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=120)
+                                      stdin=subprocess.DEVNULL, capture_output=True, text=True, encoding="utf-8", timeout=120)
                 self.assertEqual(done.returncode, 0, done.stderr)
                 answer = json.loads(done.stdout)
                 if expected:
@@ -848,7 +848,7 @@ end
                 text = f'::: {{.csv file="{cache / name}"}}\n:::\n'
                 done = subprocess.run([sys.executable, str(ROOT / "scripts" / "pdfmd"), "--api", "POST", "/api/render",
                                        json.dumps({"path": "report.md", "text": text})], cwd=self.root, env=env,
-                                      stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=120)
+                                      stdin=subprocess.DEVNULL, capture_output=True, text=True, encoding="utf-8", timeout=120)
                 self.assertEqual(done.returncode, 0, done.stderr)
                 answer = json.loads(done.stdout)
                 if allowed:
@@ -867,7 +867,7 @@ end
                 args = ["--verbose"] if verbose else []
                 done = subprocess.run([sys.executable, str(ROOT / "scripts" / "pdfmd"), *args, "--api", "POST", "/api/render",
                                        json.dumps({"path": "report.md", "text": text})], cwd=self.root, env=env,
-                                      stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=120)
+                                      stdin=subprocess.DEVNULL, capture_output=True, text=True, encoding="utf-8", timeout=120)
                 self.assertEqual(done.returncode, 0, done.stderr)
                 answer = json.loads(done.stdout)
                 self.assertIn("digraph", answer["html"])
@@ -1469,7 +1469,7 @@ class CommandLine(unittest.TestCase):
         out = self.folder / "serve.out"
         env = {key: value for key, value in os.environ.items() if key != "PDFMD_SERVE_PARENT"}
         done = subprocess.run(["sh", "-c", 'nohup "$1" "$2" --serve >"$3" 2>/dev/null </dev/null & echo $!', "sh", sys.executable,
-                               str(ROOT / "scripts" / "pdfmd"), str(out)], cwd=self.folder, capture_output=True, text=True, timeout=60, env=env)
+                               str(ROOT / "scripts" / "pdfmd"), str(out)], cwd=self.folder, capture_output=True, text=True, encoding="utf-8", timeout=60, env=env)
         pid = int(done.stdout.strip())
         self.addCleanup(lambda: _kill(pid))
         deadline = time.monotonic() + 120                              # a cold start on a loaded CI runner can take a while

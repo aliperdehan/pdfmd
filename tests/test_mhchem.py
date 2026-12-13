@@ -113,7 +113,7 @@ class AgainstTheOriginal(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             path = Path(folder) / "reference.cjs"
             path.write_text(script, encoding="utf-8")
-            done = subprocess.run(["node", str(path)], input=json.dumps(inputs), capture_output=True, text=True,
+            done = subprocess.run(["node", str(path)], input=json.dumps(inputs), capture_output=True, text=True, encoding="utf-8",
                                   env={**os.environ, "NODE_PATH": str(NODE_MODULES)}, check=True)
         for given, expected in zip(inputs, json.loads(done.stdout)):
             with self.subTest(given=given):

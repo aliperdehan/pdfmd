@@ -145,7 +145,7 @@ class Installs(unittest.TestCase):
         self.assertEqual(sorted(path.name for path in tools.iterdir()), sorted(pdfmd.GRAPHVIZ_COMMANDS))
         for name in pdfmd.GRAPHVIZ_COMMANDS:
             self.assertTrue(os.access(tools / name, os.X_OK), name)
-        ran = subprocess.run([str(tools / "neato"), "-Tsvg"], input="graph { a -- b }", capture_output=True, text=True,
+        ran = subprocess.run([str(tools / "neato"), "-Tsvg"], input="graph { a -- b }", capture_output=True, text=True, encoding="utf-8",
                              env={**os.environ, "PATH": os.pathsep.join([str(Path(NODE).parent), "/usr/bin", "/bin"])})
         self.assertEqual(ran.returncode, 0, ran.stderr)
         self.assertIn("data-engine='neato' data-format='svg'", ran.stdout)
@@ -235,7 +235,7 @@ class Resvg(unittest.TestCase):
 
     def test_bare_install_lists_every_size_without_installing(self):
         done = subprocess.run([sys.executable, str(ROOT / "scripts" / "pdfmd"), "--install"],
-                              capture_output=True, text=True, env={**os.environ, "PDFMD_CONFIG": ""})
+                              capture_output=True, text=True, encoding="utf-8", env={**os.environ, "PDFMD_CONFIG": ""})
         self.assertEqual(done.returncode, 0, done.stderr)
         for kind, size in pdfmd.INSTALL_SIZES.items():
             self.assertIn(kind + " |", done.stdout)
@@ -262,7 +262,7 @@ class Runner(unittest.TestCase):
     def run_script(self, *arguments: str, stdin: str = "") -> subprocess.CompletedProcess:
         import pdfmd_lua
         return subprocess.run([NODE, str(pdfmd_lua.FILTERS / "graphviz.cjs"), *arguments], input=stdin,
-                              capture_output=True, text=True, timeout=60)
+                              capture_output=True, text=True, encoding="utf-8", timeout=60)
 
     def test_a_pdf_or_png_is_refused_with_the_reason(self):
         for kind in ("-Tpdf", "-Tpng"):

@@ -128,7 +128,7 @@ class Build(unittest.TestCase):
             root = Path(folder)
             (root / "doc.md").write_text(f"---\ntitle: T\n{MIXED}---\n\nWords.\n", encoding="utf-8")
             done = subprocess.run([sys.executable, str(ROOT / "pdfmd.py"), "doc.md", "-o", "doc.pdf", "--no-stamp"],
-                                  cwd=root, capture_output=True, text=True, stdin=subprocess.DEVNULL,
+                                  cwd=root, capture_output=True, text=True, encoding="utf-8", stdin=subprocess.DEVNULL,
                                   env={**os.environ, "PDFMD_CONFIG": "", **cache_env(root / "cache"),
                                        "XDG_CONFIG_HOME": str(root / "config"), "APPDATA": str(root / "config"),
                                        "PDFMD_NO_PROMPT": "1"})
@@ -144,7 +144,7 @@ class Nameless(unittest.TestCase):
             (root / "doc.md").write_text("---\ntitle: T\nauthor:\n  - affiliation: NU\n  - Bob\n  - email: e@x\n---\n\nWords.\n",
                                          encoding="utf-8")
             done = subprocess.run([sys.executable, str(ROOT / "pdfmd.py"), "doc.md", "--to", "html", "--no-stamp"],
-                                  cwd=root, capture_output=True, text=True, stdin=subprocess.DEVNULL,
+                                  cwd=root, capture_output=True, text=True, encoding="utf-8", stdin=subprocess.DEVNULL,
                                   env={**os.environ, "PDFMD_CONFIG": "", **cache_env(root / "cache"),
                                        "XDG_CONFIG_HOME": str(root / "config"), "APPDATA": str(root / "config"),
                                        "PDFMD_NO_PROMPT": "1"})
@@ -211,7 +211,7 @@ class TypstAuthorFonts(unittest.TestCase):
                 with self.subTest(name):
                     (root / f"{name}.md").write_text(f"---\ntitle: T\n{front}---\n\nWords.\n", encoding="utf-8")
                     done = subprocess.run([sys.executable, str(ROOT / "pdfmd.py"), f"{name}.md", "-e", "typst", "--no-stamp"],
-                                          cwd=root, capture_output=True, text=True, stdin=subprocess.DEVNULL,
+                                          cwd=root, capture_output=True, text=True, encoding="utf-8", stdin=subprocess.DEVNULL,
                                           env={**os.environ, "PDFMD_NO_PROMPT": "1"})
                     self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
                     self.assertEqual(pypdf.PdfReader(str(root / f"{name}.pdf")).metadata.get("/Author"), expected)
@@ -250,7 +250,7 @@ class Prince(unittest.TestCase):
             root = Path(folder)
             (root / "doc.md").write_text(f"---\ntitle: T\n{MIXED}---\n\nWords.\n", encoding="utf-8")
             done = subprocess.run([sys.executable, str(ROOT / "pdfmd.py"), "doc.md", "-e", "prince", "--no-stamp"],
-                                  cwd=root, capture_output=True, text=True, stdin=subprocess.DEVNULL,
+                                  cwd=root, capture_output=True, text=True, encoding="utf-8", stdin=subprocess.DEVNULL,
                                   env={**os.environ, "PDFMD_NO_PROMPT": "1"})
             self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
             try:
@@ -263,7 +263,7 @@ class Prince(unittest.TestCase):
 
 def pdfmd_run(root: Path, *args: str, config: str = "") -> subprocess.CompletedProcess:
     return subprocess.run([sys.executable, str(ROOT / "pdfmd.py"), *args, "--no-stamp", "--no-backup"], cwd=root, capture_output=True,
-                          text=True, stdin=subprocess.DEVNULL,
+                          text=True, encoding="utf-8", stdin=subprocess.DEVNULL,
                           env={**os.environ, "PDFMD_CONFIG": config, **cache_env(root / "cache"),
                                "XDG_CONFIG_HOME": str(root / "config"), "APPDATA": str(root / "config"), "PDFMD_NO_PROMPT": "1"})
 
@@ -331,7 +331,7 @@ class TitleBlock(unittest.TestCase):
                 done = subprocess.run(
                     [sys.executable, str(ROOT / "scripts" / "pdfmd"), "doc.md", "--to", "html", "-s",
                      "-o", "filtered.html", "--no-stamp", "--no-backup", *options],
-                    cwd=self.root, capture_output=True, text=True, stdin=subprocess.DEVNULL,
+                    cwd=self.root, capture_output=True, text=True, encoding="utf-8", stdin=subprocess.DEVNULL,
                     env={**os.environ, "PDFMD_CONFIG": "", "PDFMD_NO_PROMPT": "1",
                          "XDG_CONFIG_HOME": str(self.root / "config"), "XDG_CACHE_HOME": str(self.root / "cache"),
                          "XDG_DATA_HOME": str(self.root / "data")})
@@ -370,7 +370,7 @@ class TitleBlock(unittest.TestCase):
         (self.root / "doc.md").write_text(f"---\ntitle: T\n{MIXED}---\n\nWords.\n", encoding="utf-8")
         done = pdfmd_run(self.root, "doc.md", "-o", "doc.pdf", "-e", "lualatex")
         self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
-        text = subprocess.run(["pdftotext", "-l", "1", str(self.root / "doc.pdf"), "-"], capture_output=True, text=True).stdout
+        text = subprocess.run(["pdftotext", "-l", "1", str(self.root / "doc.pdf"), "-"], capture_output=True, text=True, encoding="utf-8").stdout
         self.assertIn("Bob Baker", text)
         self.assertNotIn("true", text)
 

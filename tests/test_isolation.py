@@ -60,7 +60,7 @@ class TheRun(unittest.TestCase):
                     env["CODEX_SANDBOX"] = sandbox
                 code = ("import sys; sys.path[:0] = %r; import isolation_support; import pdfmd; "
                         "print(pdfmd.config_options().get('soffice-timeout'))" % [str(TESTS), str(ROOT)])
-                done = subprocess.run([sys.executable, "-c", code], env=env, capture_output=True, text=True,
+                done = subprocess.run([sys.executable, "-c", code], env=env, capture_output=True, text=True, encoding="utf-8",
                                       stdin=subprocess.DEVNULL)
                 self.assertEqual(done.returncode, 0, done.stderr)
                 self.assertEqual(done.stdout.strip(), "0" if sandbox else "None")
@@ -82,12 +82,12 @@ class TheRun(unittest.TestCase):
                         "XDG_DATA_HOME": str(base / "data"), "LOCALAPPDATA": str(base / "cache"), "APPDATA": str(base / "config"),
                         "WATCHED": str(base / "cache")})
             (base / "cache" / "pdfmd").mkdir(parents=True)
-            done = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, env=env)
+            done = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, encoding="utf-8", env=env)
             self.assertEqual(done.returncode, 1, done.stderr)
             self.assertIn("wrote into pdfmd's real folders", done.stderr)
             self.assertIn("\n  " + str(base / "cache" / "pdfmd" / "builds" / "x-1") + "\n", done.stderr)
             quiet = subprocess.run([sys.executable, "-c", code.replace("os.environ['WATCHED']", "os.environ['XDG_CACHE_HOME']")],
-                                   capture_output=True, text=True, env=env)
+                                   capture_output=True, text=True, encoding="utf-8", env=env)
             self.assertEqual(quiet.returncode, 0, quiet.stderr)                  # the run's own cache: nothing to say
             self.assertEqual(quiet.stderr, "")
 
@@ -104,7 +104,7 @@ class TheRun(unittest.TestCase):
                         "record = Path(%r, 'pdfmd', 'builds', %r); record.mkdir(parents=True); "
                         "(record / '1-ok.log').write_text('pdfmd build record\\ndocument:  ' + %r + '\\n')%s"
                         % (str(TESTS), str(base / "cache"), name, document, extra))
-                return subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, env=env)
+                return subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, encoding="utf-8", env=env)
 
             elsewhere = run("report-1", str(Path.home() / "Documents" / "report.md"),
                             "; Path(%r, 'pdfmd', 'tex').mkdir()" % str(base / "cache"))         # and a file that names no document

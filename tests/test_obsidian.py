@@ -767,7 +767,7 @@ class CommandLine(unittest.TestCase):
         for target, suffix in (("latex", "tex"), ("typst", "typ")):
             with self.subTest(target=target):
                 subprocess.run([sys.executable, str(ROOT / "pdfmd.py"), "n.md", "-t", target, "-o", f"n.{suffix}"],
-                               capture_output=True, text=True, cwd=self.directory / "vault", env=self.env, check=True)
+                               capture_output=True, text=True, encoding="utf-8", cwd=self.directory / "vault", env=self.env, check=True)
                 self.assertNotIn("gone", (self.directory / "vault" / f"n.{suffix}").read_text(encoding="utf-8"))
 
 

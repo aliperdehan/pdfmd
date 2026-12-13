@@ -194,7 +194,7 @@ class Refused(unittest.TestCase):
             env = {**os.environ, "PDFMD_CONFIG": "", "PDFMD_NO_PROMPT": "1", "PDFMD_BUILD_LOG": "off",
                    **{name: str(folder / name.lower()) for name in ("XDG_CONFIG_HOME", "XDG_CACHE_HOME", "XDG_DATA_HOME")}}
             done = subprocess.run([sys.executable, str(Path(pdfmd.__file__)), "doc.md", "--no-such-flag"], cwd=folder,
-                                  env=env, stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=300)
+                                  env=env, stdin=subprocess.DEVNULL, capture_output=True, text=True, encoding="utf-8", timeout=300)
         shown = done.stdout + done.stderr
         self.assertEqual(done.returncode, 1)
         self.assertEqual(shown.count("Unknown option --no-such-flag."), 1, shown)

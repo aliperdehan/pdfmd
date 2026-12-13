@@ -57,13 +57,13 @@ class NativeBibliographyMarkup(unittest.TestCase):
                 done = subprocess.run([sys.executable, str(ROOT / "scripts" / "pdfmd"), "paper.md",
                                        "-e", "pdflatex", "--engine-fallback", "missing", "--no-cache", "--keep-aux",
                                        "--no-stamp", "--no-backup"], cwd=folder, env=env,
-                                      stdin=subprocess.DEVNULL, capture_output=True, text=True)
+                                      stdin=subprocess.DEVNULL, capture_output=True, text=True, encoding="utf-8")
                 self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
                 [tex] = folder.glob("paper-pdfmd-nativebib-*.tex")
                 source = tex.read_text(encoding="utf-8")
                 self.assertIn(r"\newtcolorbox{pdfmdcallout}", source)
                 self.assertIn(r"\newcommand{\pdfmdhl}", source)
                 text = subprocess.run(["pdftotext", str(folder / "paper.pdf"), "-"],
-                                      capture_output=True, text=True, check=True).stdout
+                                      capture_output=True, text=True, encoding="utf-8", check=True).stdout
                 for expected in ("Callout content.", "Highlighted words", "Example Study"):
                     self.assertIn(expected, text)

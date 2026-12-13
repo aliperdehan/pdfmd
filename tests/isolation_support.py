@@ -161,6 +161,7 @@ def _isolate() -> None:
         Path(scratch, name).mkdir()
         os.environ[variable] = str(Path(scratch, name))
     os.environ[MARK] = scratch
+    os.environ["PYTHONIOENCODING"] = "utf-8"  # Python children write the UTF-8 their tests read, also on Windows.
     if os.environ.get("PDFMD_CONFIG"):                # a config file named by path is a real one
         del os.environ["PDFMD_CONFIG"]
     if os.environ.get("CODEX_SANDBOX"):

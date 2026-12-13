@@ -289,7 +289,7 @@ class Documents(unittest.TestCase):
         source = self.root / "d.md"
         source.write_text(self.TABLES.format(numbered="Labelled"), encoding="utf-8")
         done = subprocess.run(["pandoc", str(source), "-o", str(self.root / "d.docx"), "--filter", "pandoc-crossref",
-                               "--lua-filter", str(FILTER)], capture_output=True, text=True, cwd=self.root)
+                               "--lua-filter", str(FILTER)], capture_output=True, text=True, encoding="utf-8", cwd=self.root)
         self.assertEqual(done.returncode, 0, done.stderr)
         text = re.sub(r"<[^>]+>", "", zipfile.ZipFile(self.root / "d.docx").read("word/document.xml").decode("utf-8"))
         self.assertIn("Table 1: Labelled", text)
@@ -1037,7 +1037,7 @@ end}
                                        "A \\tag{7} and \\Hidden here.\n\n\\Hidden\n", encoding="utf-8")
             done = subprocess.run([sys.executable, str(ROOT / "pdfmd.py"), "d.md", "-o", "d.docx", "-v",
                                    "--allow-document-limits", "tool-paths"], cwd=root,
-                                  capture_output=True, text=True, env={**os.environ, "PDFMD_CONFIG": ""})
+                                  capture_output=True, text=True, encoding="utf-8", env={**os.environ, "PDFMD_CONFIG": ""})
             self.assertEqual(done.returncode, 0, done.stderr)
             text = re.sub(r"<[^>]+>", "", zipfile.ZipFile(root / "d.docx").read("word/document.xml").decode())
             self.assertIn("[tag 7]", text)
@@ -1061,7 +1061,7 @@ end}
                                        encoding="utf-8")
             done = subprocess.run(["pandoc", "d.md", "-o", "d.docx", "--lua-filter", str(FILTER), "-V",
                                    f"pdfmd-office-profile={root / 'office.lua'}", "-V", f"pdfmd-office-path={root / 'lib'}",
-                                   "-V", "pdfmd-office-latex=auto"], cwd=root, capture_output=True, text=True)
+                                   "-V", "pdfmd-office-latex=auto"], cwd=root, capture_output=True, text=True, encoding="utf-8")
             self.assertEqual(done.returncode, 0, done.stderr)
             xml = zipfile.ZipFile(root / "d.docx").read("word/document.xml").decode()
             self.assertIn("<w:tbl>", xml)
@@ -1080,7 +1080,7 @@ class Pictures(unittest.TestCase):
             (root / name).write_bytes(content if isinstance(content, bytes) else content.encode("utf-8"))
         (root / "d.md").write_text("---\ntitle: T\npdfmd-options:\n  office: {labels: off}\n---\n\n" + markdown, encoding="utf-8")
         done = subprocess.run([sys.executable, str(ROOT / "pdfmd.py"), "d.md", "-o", "d.docx"], cwd=root, capture_output=True,
-                              text=True, env={**os.environ, "PDFMD_CONFIG": "", "XDG_CACHE_HOME": str(root / "cache"), "LOCALAPPDATA": str(root / "cache")})
+                              text=True, encoding="utf-8", env={**os.environ, "PDFMD_CONFIG": "", "XDG_CACHE_HOME": str(root / "cache"), "LOCALAPPDATA": str(root / "cache")})
         return root, done
 
     def test_unknown_latex_becomes_a_vector_picture_with_a_png_fallback(self):
@@ -1103,7 +1103,7 @@ class Pictures(unittest.TestCase):
         root, done = self.build(files, text)
         self.assertEqual(done.returncode, 0, done.stderr)
         again = subprocess.run([sys.executable, str(ROOT / "pdfmd.py"), "d.md", "-o", "d.docx", "-v"], cwd=root,
-                               capture_output=True, text=True,
+                               capture_output=True, text=True, encoding="utf-8",
                                env={**os.environ, "PDFMD_CONFIG": "", "XDG_CACHE_HOME": str(root / "cache"), "LOCALAPPDATA": str(root / "cache")})
         self.assertEqual(again.returncode, 0, again.stderr)
         self.assertNotIn("drawing 1 LaTeX fragment", again.stdout)      # cached
@@ -1128,7 +1128,7 @@ class Pictures(unittest.TestCase):
                 os.utime(folder / "plot.pdf", (1, 1))
                 (folder / "d.md").write_text("![Plot](plot.pdf)\n", encoding="utf-8")
                 done = subprocess.run([sys.executable, str(ROOT / "scripts" / "pdfmd"), "d.md", "-o", "d.docx"],
-                                      cwd=folder, env=env, stdin=subprocess.DEVNULL, capture_output=True, text=True)
+                                      cwd=folder, env=env, stdin=subprocess.DEVNULL, capture_output=True, text=True, encoding="utf-8")
                 self.assertEqual(done.returncode, 0, done.stderr)
                 with zipfile.ZipFile(folder / "d.docx") as archive:
                     svg = next(name for name in archive.namelist() if name.endswith(".svg"))
@@ -1187,7 +1187,7 @@ class CheckDocx(unittest.TestCase):
             (root / "d.md").write_text("---\ntitle: T\n---\n\nWater \\ce{H2O} and $x^2$.\n\n"
                                        "\\begin{tikzpicture}\\draw (0,0) circle (1cm);\\end{tikzpicture}\n", encoding="utf-8")
             done = subprocess.run([sys.executable, str(ROOT / "pdfmd.py"), "d.md", "--check-docx"], cwd=root,
-                                  capture_output=True, text=True, env={**os.environ, "PDFMD_CONFIG": "",
+                                  capture_output=True, text=True, encoding="utf-8", env={**os.environ, "PDFMD_CONFIG": "",
                                                                        "XDG_CACHE_HOME": str(root / "cache"), "LOCALAPPDATA": str(root / "cache")})
             self.assertEqual(done.returncode, 0, done.stderr)
             self.assertIn("pictures drawn by LaTeX: 1", done.stdout)
@@ -1201,7 +1201,7 @@ class CheckDocx(unittest.TestCase):
             (root / "d.md").write_text("---\ntitle: T\nheader-includes: |\n  \\usepackage{tikz}\n  \\usepackage{siunitx}\n---\n\n"
                                        "\\begin{tikzpicture}\\draw (0,0) circle (1cm);\\end{tikzpicture}\n", encoding="utf-8")
             done = subprocess.run([sys.executable, str(ROOT / "pdfmd.py"), "d.md", "--check-docx"], cwd=root,
-                                  capture_output=True, text=True, env={**os.environ, "PDFMD_CONFIG": "",
+                                  capture_output=True, text=True, encoding="utf-8", env={**os.environ, "PDFMD_CONFIG": "",
                                                                        "XDG_CACHE_HOME": str(root / "cache"), "LOCALAPPDATA": str(root / "cache")})
             self.assertEqual(done.returncode, 0, done.stderr)
             self.assertIn("pictures drawn by LaTeX: 1", done.stdout)
@@ -1217,7 +1217,7 @@ class SeveralEquations(unittest.TestCase):
                                        "\\begin{equation}\\label{eq:b}\n  s = \\sqrt{\\frac{x}{n-1}}\n\\end{equation}\n```\n",
                                        encoding="utf-8")
             done = subprocess.run([sys.executable, str(ROOT / "pdfmd.py"), "d.md", "--to", "docx"], cwd=root,
-                                  capture_output=True, text=True, env={**os.environ, "PDFMD_CONFIG": "",
+                                  capture_output=True, text=True, encoding="utf-8", env={**os.environ, "PDFMD_CONFIG": "",
                                                                        "XDG_CACHE_HOME": str(root / "cache"), "LOCALAPPDATA": str(root / "cache")})
             self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
             self.assertNotIn("eqno", done.stdout + done.stderr)
@@ -1236,7 +1236,7 @@ class PartsReferences(unittest.TestCase):
                                                           "\\end{equation}\n```\n", encoding="utf-8")
             (root / "parts" / "20-results.md").write_text("# Results\n\nBy \\ref{eq:a} it follows.\n", encoding="utf-8")
             done = subprocess.run([sys.executable, str(ROOT / "pdfmd.py"), "report.md", "--to", "docx"], cwd=root,
-                                  capture_output=True, text=True, env={**os.environ, "PDFMD_CONFIG": "",
+                                  capture_output=True, text=True, encoding="utf-8", env={**os.environ, "PDFMD_CONFIG": "",
                                                                        "XDG_CACHE_HOME": str(root / "cache"), "LOCALAPPDATA": str(root / "cache")})
             self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
             xml = zipfile.ZipFile(root / "report.docx").read("word/document.xml").decode()
@@ -1254,7 +1254,7 @@ class PicturesMode(unittest.TestCase):
             (root / "d.md").write_text(f"---\ntitle: T\npdfmd-options:\n  office:\n    latex: {option}\n---\n\n"
                                        "Water \\ce{H2O} and $E = mc^2 + \\frac{a}{b}$.\n", encoding="utf-8")
             done = subprocess.run([sys.executable, str(ROOT / "pdfmd.py"), "d.md", "--to", "docx"], cwd=root,
-                                  capture_output=True, text=True, env={**os.environ, "PDFMD_CONFIG": "",
+                                  capture_output=True, text=True, encoding="utf-8", env={**os.environ, "PDFMD_CONFIG": "",
                                                                        "XDG_CACHE_HOME": str(root / "cache"), "LOCALAPPDATA": str(root / "cache")})
             self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
             with zipfile.ZipFile(root / "d.docx") as archive:
@@ -1275,7 +1275,7 @@ class TableWidths(unittest.TestCase):
             root = Path(directory)
             (root / "t.md").write_text(source, encoding="utf-8")
             done = subprocess.run(["pandoc", "t.md", "-o", "t.docx", "--lua-filter", str(FILTER)], cwd=root,
-                                  capture_output=True, text=True)
+                                  capture_output=True, text=True, encoding="utf-8")
             self.assertEqual(done.returncode, 0, done.stderr)
             xml = zipfile.ZipFile(root / "t.docx").read("word/document.xml").decode()
             return [int(width) for width in re.findall(r'<w:gridCol w:w="(\d+)"', xml)]
@@ -1312,7 +1312,7 @@ class OtherOutputs(unittest.TestCase):
 
     def run_pdfmd(self, root: Path, *arguments: str):
         return subprocess.run([sys.executable, str(ROOT / "pdfmd.py"), "d.md", *arguments], cwd=root, capture_output=True,
-                              text=True, env={**os.environ, "PDFMD_CONFIG": "", "XDG_CACHE_HOME": str(root / "cache"), "LOCALAPPDATA": str(root / "cache")})
+                              text=True, encoding="utf-8", env={**os.environ, "PDFMD_CONFIG": "", "XDG_CACHE_HOME": str(root / "cache"), "LOCALAPPDATA": str(root / "cache")})
 
     @unittest.skipUnless(TYPST, "needs Typst")
     def test_typst_gets_the_drawing_when_the_document_asks(self):
@@ -1459,7 +1459,7 @@ class Properties(unittest.TestCase):
 
     def pdfmd(self, *arguments: str) -> subprocess.CompletedProcess:
         done = subprocess.run([sys.executable, str(ROOT / "pdfmd.py"), *arguments], cwd=self.root,
-                              capture_output=True, text=True,
+                              capture_output=True, text=True, encoding="utf-8",
                               env={**os.environ, "PDFMD_CONFIG": "", "XDG_CACHE_HOME": str(self.root / "cache"), "LOCALAPPDATA": str(self.root / "cache"),
                                    "XDG_CONFIG_HOME": str(self.root / "config"), "APPDATA": str(self.root / "config"), "PDFMD_NO_PROMPT": "1"})
         self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
@@ -1468,7 +1468,7 @@ class Properties(unittest.TestCase):
     def filtered(self, writer: str, *arguments: str) -> str:
         done = subprocess.run(["pandoc", "d.md", "-t", writer, "-s", "--lua-filter", str(FILTER), "-V",
                                f"pdfmd-office-profile={self.root / 'office.lua'}", "-V", "pdfmd-office-latex=auto",
-                               *arguments], cwd=self.root, capture_output=True, text=True)
+                               *arguments], cwd=self.root, capture_output=True, text=True, encoding="utf-8")
         self.assertEqual(done.returncode, 0, done.stderr)
         return done.stdout
 

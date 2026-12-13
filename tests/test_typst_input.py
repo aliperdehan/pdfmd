@@ -23,7 +23,7 @@ import pdfmd  # noqa: E402
 def pandoc_reads_typst() -> bool:
     if not shutil.which("pandoc"):
         return False
-    done = subprocess.run(["pandoc", "--list-input-formats"], capture_output=True, text=True)
+    done = subprocess.run(["pandoc", "--list-input-formats"], capture_output=True, text=True, encoding="utf-8")
     return "typst" in done.stdout.split()
 
 
@@ -58,7 +58,7 @@ class Builds(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             (Path(folder) / name).write_text(SOURCE, encoding="utf-8")
             done = subprocess.run([sys.executable, str(ROOT / "pdfmd.py"), name, "-v", *arguments], cwd=folder,
-                                  capture_output=True, text=True, env={**os.environ, "PDFMD_CONFIG": ""})
+                                  capture_output=True, text=True, encoding="utf-8", env={**os.environ, "PDFMD_CONFIG": ""})
             outputs = {item.name: item.read_text(encoding="utf-8", errors="replace")
                        for item in Path(folder).iterdir() if item.suffix in (".tex", ".md", ".html")}
             return done, outputs

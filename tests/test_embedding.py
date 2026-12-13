@@ -56,7 +56,7 @@ class Env(unittest.TestCase):
 
     def run_pdfmd(self, *args, cwd=None):
         return subprocess.run([sys.executable, str(ROOT / "pdfmd.py"), *args], cwd=cwd or self.directory,
-                              capture_output=True, text=True, env=self.env)
+                              capture_output=True, text=True, encoding="utf-8", env=self.env)
 
 
 @unittest.skipUnless(pypdf, "needs pypdf")
@@ -122,7 +122,7 @@ class HybridEndToEnd(Env):
         scratch = self.directory / "lo"
         subprocess.run([SOFFICE, "--headless", "--norestore", f"-env:UserInstallation={(scratch / 'profile').as_uri()}",
                         "--convert-to", "txt:Text", "--outdir", str(scratch), str(self.directory / "a.pdf")],
-                       capture_output=True, text=True)
+                       capture_output=True, text=True, encoding="utf-8")
         self.assertIn("Hello world from the source.", (scratch / "a.txt").read_text(encoding="utf-8-sig"))
 
     def test_a_docx_goes_through_libreoffice_and_carries_its_odt(self):
@@ -278,7 +278,7 @@ class FilesEndToEnd(Env):
             env[key] = str(self.directory / key)
         def run(*args):
             return subprocess.run([sys.executable, str(ROOT / "scripts" / "pdfmd"), *args], cwd=source,
-                                  env=env, stdin=subprocess.DEVNULL, capture_output=True, text=True)
+                                  env=env, stdin=subprocess.DEVNULL, capture_output=True, text=True, encoding="utf-8")
         done = run("doc.md", "--assemble-only", "--embed-metadata", "files", "-o", "all.md")
         self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
         restored = self.directory / "restored"
@@ -414,7 +414,7 @@ class UnpackPaths(Env):
                 self.assertIn(repr(name), str(caught.exception))
                 self.assertIn("nothing was written", str(caught.exception))
                 self.assertFalse(target.exists())
-                self.assertTrue(pdfmd.is_assembled_text(document.read_text()))
+                self.assertTrue(pdfmd.is_assembled_text(document.read_text(encoding="utf-8")))
                 self.assertFalse((self.directory / "escape.yaml").exists())
                 self.assertFalse((self.directory / "absolute.yaml").exists())
 
@@ -448,7 +448,7 @@ class UnpackPaths(Env):
                 document = self.document(name, preamble=preamble)
                 done = subprocess.run([sys.executable, str(ROOT / "scripts" / "pdfmd"), "--unpack", str(document),
                                        "-o", str(target)], cwd=self.directory, env=env, stdin=subprocess.DEVNULL,
-                                      capture_output=True, text=True)
+                                      capture_output=True, text=True, encoding="utf-8")
                 self.assertNotEqual(done.returncode, 0, done.stdout + done.stderr)
                 self.assertIn(name, done.stdout + done.stderr)
                 self.assertIn("nothing was written", done.stdout + done.stderr)

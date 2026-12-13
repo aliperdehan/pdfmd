@@ -42,7 +42,7 @@ class CompletionTests(unittest.TestCase):
 
     def test_the_command_prints_it(self):
         done = subprocess.run([sys.executable, str(ROOT / "pdfmd.py"), "--completion", "zsh"],
-                              capture_output=True, text=True)
+                              capture_output=True, text=True, encoding="utf-8")
         self.assertEqual(done.returncode, 0, done.stderr)
         self.assertTrue(done.stdout.startswith("#compdef pdfmd"))
 

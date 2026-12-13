@@ -270,7 +270,7 @@ class Build(unittest.TestCase):
         out = self.root / f"out.{to}"
         out.unlink(missing_ok=True)
         done = subprocess.run([sys.executable, str(ROOT / "pdfmd.py"), "d.md", "--to", to, "-o", out.name, "--no-stamp",
-                               "--no-backup", "--no-auto", "crossref"], cwd=self.root, capture_output=True, text=True,
+                               "--no-backup", "--no-auto", "crossref"], cwd=self.root, capture_output=True, text=True, encoding="utf-8",
                               env={**os.environ, "PDFMD_CONFIG": "", "PDFMD_BUILD_LOG": "off", "XDG_CACHE_HOME": str(self.root / "cache")})
         if to == "docx" and out.exists():
             with zipfile.ZipFile(out) as archive:
@@ -418,8 +418,8 @@ class Build(unittest.TestCase):
         self.assertIn("table-tag-brackets", done.stdout + done.stderr)
 
 
-TABULARRAY = bool(shutil.which("kpsewhich") and subprocess.run(["kpsewhich", "tabularray.sty"], capture_output=True, text=True).stdout.strip())
-TRIMCLIP = TABULARRAY and bool(subprocess.run(["kpsewhich", "trimclip.sty"], capture_output=True, text=True).stdout.strip())
+TABULARRAY = bool(shutil.which("kpsewhich") and subprocess.run(["kpsewhich", "tabularray.sty"], capture_output=True, text=True, encoding="utf-8").stdout.strip())
+TRIMCLIP = TABULARRAY and bool(subprocess.run(["kpsewhich", "trimclip.sty"], capture_output=True, text=True, encoding="utf-8").stdout.strip())
 VERTICAL = ("| Description | Top | Middle | Bottom |\n|:--|:--|:--|:--|\n"
             "| a long long long long long long long long long text that wraps over lines | &t& top | &m& middle | &b& bottom |\n"
             "| x | &mc& centred | y | z |\n\nTable: A caption {#tbl:v}\n")
@@ -437,7 +437,7 @@ class Vertical(unittest.TestCase):
         (self.root / "d.md").write_text(f"---\ntitle: T\n---\n\n{body}", encoding="utf-8")
         out = self.root / f"out.{to}"
         done = subprocess.run([sys.executable, str(ROOT / "pdfmd.py"), "d.md", "--to", to, "-o", out.name, "--no-stamp",
-                               "--no-backup", "--no-auto", "crossref"], cwd=self.root, capture_output=True, text=True,
+                               "--no-backup", "--no-auto", "crossref"], cwd=self.root, capture_output=True, text=True, encoding="utf-8",
                               env={**os.environ, "PDFMD_CONFIG": "", "PDFMD_BUILD_LOG": "off", "XDG_CACHE_HOME": str(self.root / "cache")})
         return done, (out.read_text(encoding="utf-8") if out.exists() else "")
 
@@ -479,7 +479,7 @@ class Vertical(unittest.TestCase):
     def test_the_pdf_builds(self):
         (self.root / "d.md").write_text("---\ntitle: T\n---\n\n" + VERTICAL, encoding="utf-8")
         done = subprocess.run([sys.executable, str(ROOT / "pdfmd.py"), "d.md", "-o", "o.pdf", "--no-stamp", "--no-backup", "--no-auto",
-                               "crossref"], cwd=self.root, capture_output=True, text=True,
+                               "crossref"], cwd=self.root, capture_output=True, text=True, encoding="utf-8",
                               env={**os.environ, "PDFMD_CONFIG": "", "PDFMD_BUILD_LOG": "off", "XDG_CACHE_HOME": str(self.root / "cache")})
         self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
         self.assertTrue((self.root / "o.pdf").stat().st_size > 1000)
@@ -504,7 +504,7 @@ class Vertical(unittest.TestCase):
         filter_path = arguments[-1]
         canonical = "| a | b |\n|--|--|\n| <pc vm> x | y |\n"
         done = subprocess.run(["pandoc", "-f", "markdown", "-t", "latex", "-M", "pdfmd-tblr=off", "--lua-filter", filter_path],
-                              input=canonical, capture_output=True, text=True)
+                              input=canonical, capture_output=True, text=True, encoding="utf-8")
         self.assertEqual(done.returncode, 0, done.stderr)
         self.assertIn("\\begin{longtable}", done.stdout)
         self.assertNotIn("longtblr", done.stdout)
@@ -549,7 +549,7 @@ class MergedTextAndGrid(unittest.TestCase):
         plain = tex
         (self.root / "d.md").write_text("---\ntitle: T\ntablestyle: grid\n---\n\n" + self.MERGED, encoding="utf-8")
         done = subprocess.run([sys.executable, str(ROOT / "pdfmd.py"), "d.md", "--to", "tex", "-o", "g.tex", "--no-stamp", "--no-backup",
-                               "--no-auto", "crossref"], cwd=self.root, capture_output=True, text=True,
+                               "--no-auto", "crossref"], cwd=self.root, capture_output=True, text=True, encoding="utf-8",
                               env={**os.environ, "PDFMD_CONFIG": "", "PDFMD_BUILD_LOG": "off", "XDG_CACHE_HOME": str(self.root / "cache")})
         grid = (self.root / "g.tex").read_text(encoding="utf-8")
         self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
@@ -679,7 +679,7 @@ class Sizes(unittest.TestCase):
         out = self.root / ("out.tex" if to == "beamer" else f"out.{to}")
         out.unlink(missing_ok=True)
         done = subprocess.run([sys.executable, str(ROOT / "scripts" / "pdfmd"), "d.md", "--to", to, "-o", out.name, "--no-stamp",
-                               "--no-backup", "--no-auto", "crossref", *extra], cwd=self.root, capture_output=True, text=True,
+                               "--no-backup", "--no-auto", "crossref", *extra], cwd=self.root, capture_output=True, text=True, encoding="utf-8",
                               env={**os.environ, "PDFMD_CONFIG": config, "PDFMD_BUILD_LOG": "off",
                                    "XDG_CACHE_HOME": str(self.root / "cache"), "PDFMD_NO_SOFFICE": "1"})
         if to in ("docx", "odt") and out.exists():

@@ -63,7 +63,7 @@ class Limit(unittest.TestCase):
             self.assertIn("soffice-timeout", done.stderr)
             self.assertIn("2 s", done.stderr)
             if os.name != "nt":
-                pid = int((folder / "child.pid").read_text())
+                pid = int((folder / "child.pid").read_text(encoding="utf-8"))
                 time.sleep(0.5)
                 with self.assertRaises(OSError):                    # the child died with its parent
                     os.kill(pid, 0)

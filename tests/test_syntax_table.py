@@ -185,7 +185,7 @@ class Cases(unittest.TestCase):
             "const E=require(process.argv[1]+'/engine.js');const t=require(process.argv[1]+'/syntaxes.json');"
             "const cases=require(process.argv[1]+'/cases.json').cases;const c=E.compile(t);"
             "console.log(JSON.stringify(cases.map(k=>E.runs(c,k.syntax,k.text))));")
-        done = subprocess.run([NODE, "-e", script, str(SYNTAX)], capture_output=True, text=True, timeout=60)
+        done = subprocess.run([NODE, "-e", script, str(SYNTAX)], capture_output=True, text=True, encoding="utf-8", timeout=60)
         self.assertEqual(done.returncode, 0, done.stderr)
         for case, got in zip(CASES, json.loads(done.stdout)):
             with self.subTest(case["name"]):

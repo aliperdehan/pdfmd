@@ -39,7 +39,7 @@ def older_pythons() -> list[str]:
     for path in found:
         try:
             version = subprocess.run([path, "-c", "import sys; print(sys.version_info[0] * 100 + sys.version_info[1])"],
-                                     capture_output=True, text=True, timeout=30).stdout.strip()
+                                     capture_output=True, text=True, encoding="utf-8", timeout=30).stdout.strip()
         except (OSError, subprocess.TimeoutExpired):
             continue
         if version.isdigit() and int(version) < 312:
@@ -56,7 +56,7 @@ class OldPython(unittest.TestCase):
         self.assertGreater(len(files), 50)
         for python in pythons:
             with self.subTest(python):
-                done = subprocess.run([python, "-c", CHECK, *files], capture_output=True, text=True, timeout=300)
+                done = subprocess.run([python, "-c", CHECK, *files], capture_output=True, text=True, encoding="utf-8", timeout=300)
                 self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
 
     def test_the_check_itself_finds_a_backslash_in_an_f_string_on_3_9(self):

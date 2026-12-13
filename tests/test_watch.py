@@ -81,9 +81,9 @@ class WatchSignature(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             metadata = root / "metadata.yaml"
-            metadata.write_text("title: Test")
+            metadata.write_text("title: Test", encoding="utf-8")
             source = root / "report.md"
-            source.write_text("Source")
+            source.write_text("Source", encoding="utf-8")
             os.utime(metadata, (1, 1))
             before = watch_signature(source)
             metadata.unlink()
@@ -96,9 +96,9 @@ class WatchSignature(unittest.TestCase):
         directory = tempfile.mkdtemp()
         self.addCleanup(shutil.rmtree, directory, True)
         root = Path(directory)
-        (root / "report.md").write_text("Watch body.\n")
+        (root / "report.md").write_text("Watch body.\n", encoding="utf-8")
         metadata = root / "metadata.yaml"
-        metadata.write_text("title: Test\n")
+        metadata.write_text("title: Test\n", encoding="utf-8")
         os.utime(metadata, (1, 1))
         output = root / "result.html"
         env = {**os.environ, "TMPDIR": directory, "PDFMD_CONFIG": "", "PDFMD_NO_PROMPT": "1",
@@ -114,14 +114,14 @@ class WatchSignature(unittest.TestCase):
                 time.sleep(0.1)
             self.assertTrue(output.exists())
             time.sleep(2)
-            output.write_text("external output change")
+            output.write_text("external output change", encoding="utf-8")
             time.sleep(2)
-            self.assertEqual(output.read_text(), "external output change")
+            self.assertEqual(output.read_text(encoding="utf-8"), "external output change")
             metadata.unlink()
             deadline = time.monotonic() + 15
-            while output.read_text() == "external output change" and time.monotonic() < deadline:
+            while output.read_text(encoding="utf-8") == "external output change" and time.monotonic() < deadline:
                 time.sleep(0.1)
-            self.assertIn("Watch body", output.read_text())
+            self.assertIn("Watch body", output.read_text(encoding="utf-8"))
         finally:
             process.terminate()
             process.wait(timeout=10)
@@ -130,24 +130,24 @@ class WatchSignature(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             source = root / "report.md"
-            source.write_text("Source")
+            source.write_text("Source", encoding="utf-8")
             output = root / "report.pdf"
-            output.write_text("Output")
+            output.write_text("Output", encoding="utf-8")
             baseline = watch_signature(source, {output})
-            output.write_text("Changed output")
+            output.write_text("Changed output", encoding="utf-8")
             self.assertEqual(watch_signature(source, {output}), baseline)
             metadata = root / "metadata.yaml"
-            metadata.write_text("title: First")
+            metadata.write_text("title: First", encoding="utf-8")
             added = watch_signature(source, {output})
             self.assertNotEqual(added, baseline)
-            metadata.write_text("title: Longer title")
+            metadata.write_text("title: Longer title", encoding="utf-8")
             self.assertNotEqual(watch_signature(source, {output}), added)
             metadata.unlink()
             self.assertEqual(watch_signature(source, {output}), baseline)
             parts = root / "parts"
             parts.mkdir()
             part = parts / "one.md"
-            part.write_text("Part")
+            part.write_text("Part", encoding="utf-8")
             self.assertNotEqual(watch_signature(source, {output}), baseline)
             part.unlink()
             self.assertEqual(watch_signature(source, {output}), baseline)

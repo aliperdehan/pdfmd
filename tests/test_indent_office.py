@@ -51,7 +51,7 @@ SOFFICE = Path("/Applications/LibreOffice.app/Contents/MacOS/soffice")
 def run(directory: str, *arguments: str) -> subprocess.CompletedProcess:
     environment = {**os.environ, "PDFMD_NO_PROMPT": "1", "PDFMD_CONFIG": "", "XDG_CONFIG_HOME": directory, "APPDATA": directory}
     return subprocess.run([sys.executable, str(ROOT / "pdfmd.py"), *arguments], cwd=directory, env=environment,
-                          capture_output=True, text=True)
+                          capture_output=True, text=True, encoding="utf-8")
 
 
 class Styles(unittest.TestCase):
@@ -134,11 +134,11 @@ class Built(unittest.TestCase):
                 with folder:
                     out = Path(folder.name) / "lo"
                     done = subprocess.run([str(SOFFICE) if SOFFICE.is_file() else "soffice", "--headless", "--convert-to", "pdf",
-                                           "--outdir", str(out), str(path)], capture_output=True, text=True,
+                                           "--outdir", str(out), str(path)], capture_output=True, text=True, encoding="utf-8",
                                           env={**os.environ, "HOME": folder.name, "USERPROFILE": folder.name})
                     pdf = out / "t.pdf"
                     self.assertTrue(pdf.is_file(), done.stdout + done.stderr)
-                    boxes = subprocess.run(["pdftotext", "-bbox", str(pdf), "-"], capture_output=True, text=True).stdout
+                    boxes = subprocess.run(["pdftotext", "-bbox", str(pdf), "-"], capture_output=True, text=True, encoding="utf-8").stdout
                     x = {word: float(re.search(r'<word xMin="([\d.]+)"[^>]*>%s\b' % word, boxes).group(1))
                          for word in ("Flush", "Two", "After")}
                     self.assertAlmostEqual(x["Flush"], 72.0, delta=1)             # the page margin: no indent

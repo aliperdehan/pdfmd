@@ -83,7 +83,7 @@ class Helper(unittest.TestCase):
             os.replace = lambda *arguments: os._exit(9)          # the machine goes away at the rename
             pdfmd.atomic_write_text(__import__("pathlib").Path({str(self.file)!r}), "new\\n" * 50000)
         """)
-        done = subprocess.run([sys.executable, "-c", script], capture_output=True, text=True)
+        done = subprocess.run([sys.executable, "-c", script], capture_output=True, text=True, encoding="utf-8")
         self.assertEqual(done.returncode, 9, done.stderr)
         self.assertEqual(self.file.read_text(encoding="utf-8"), "old\n")
 

@@ -210,7 +210,7 @@ class SplitAtHeadings(unittest.TestCase):
             for depth, expected in (("1", ["10-introduction.md", "20-methods.md", "30-results.md"]),
                                     ("2", ["00-introduction.md", "10-background.md", "20-methods.md", "30-results.md"])):
                 result = subprocess.run([sys.executable, str(ROOT / "pdfmd.py"), "book", "--split", f"out{depth}",
-                                         "--split-depth", depth], cwd=root, capture_output=True, text=True)
+                                         "--split-depth", depth], cwd=root, capture_output=True, text=True, encoding="utf-8")
                 self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
                 self.assertIn("identical document", result.stdout)
                 # the parts folder only: a sibling output folder is linked (or, without symlinks, copied) beside it
@@ -415,7 +415,7 @@ class EndToEnd(unittest.TestCase):
 
     def pdfmd(self, *args):
         return subprocess.run([sys.executable, str(ROOT / "pdfmd.py"), *args, "--to", "latex"],
-                              cwd=self.root, capture_output=True, text=True)
+                              cwd=self.root, capture_output=True, text=True, encoding="utf-8")
 
     @staticmethod
     def blocks(path: Path, after: str) -> list[str]:
@@ -479,7 +479,7 @@ class EndToEnd(unittest.TestCase):
     def test_list_parts_lists_headings_and_ids(self):
         (self.root / "doc.md").write_text(DOCUMENT, encoding="utf-8")
         result = subprocess.run([sys.executable, str(ROOT / "pdfmd.py"), "doc", "--list-parts"],
-                                cwd=self.root, capture_output=True, text=True)
+                                cwd=self.root, capture_output=True, text=True, encoding="utf-8")
         self.assertIn("# Only a Part  {#sec:only}", result.stdout)
         self.assertIn("## Setext Heading", result.stdout)
 
@@ -514,7 +514,7 @@ class EndToEnd(unittest.TestCase):
         self.assertIn("matches no part", result.stdout + result.stderr)
         self.assertIn("no heading named like that", result.stdout + result.stderr)
         result = subprocess.run([sys.executable, str(ROOT / "pdfmd.py"), "report", "--list-parts"],
-                                cwd=self.root, capture_output=True, text=True)
+                                cwd=self.root, capture_output=True, text=True, encoding="utf-8")
         self.assertIn("## Sampling  {#sec:sampling}", result.stdout)
 
 
@@ -539,7 +539,7 @@ class SectionLabelSeeding(unittest.TestCase):
 
     def build(self, request, *more):
         return subprocess.run([sys.executable, str(ROOT / "pdfmd.py"), request, "-e", "lualatex", "--cache", *more],
-                              cwd=self.root, env=self.environment, capture_output=True, text=True)
+                              cwd=self.root, env=self.environment, capture_output=True, text=True, encoding="utf-8")
 
     def log(self, stem):
         old = {key: os.environ.get(key) for key in ("XDG_CACHE_HOME", "LOCALAPPDATA")}

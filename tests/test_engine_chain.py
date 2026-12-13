@@ -157,7 +157,7 @@ class OldTypstThroughPdfmd(unittest.TestCase):
             (base / "d.md").write_text("---\ntitle: T\nindent: true\n---\n\nText.\n", encoding="utf-8")
             env = {**os.environ, "PATH": f"{base / 'bin'}{os.pathsep}{os.environ.get('PATH', '')}", "PDFMD_NO_PROMPT": "1"}
             done = subprocess.run([sys.executable, str(ROOT / "pdfmd.py"), "d.md", "-e", "typst", "--no-stamp"], cwd=base,
-                                  capture_output=True, text=True, env=env, stdin=subprocess.DEVNULL)
+                                  capture_output=True, text=True, encoding="utf-8", env=env, stdin=subprocess.DEVNULL)
             self.assertNotEqual(done.returncode, 0)
             self.assertIn("Typst 0.11.1 is older than 0.12, which pdfmd needs: update it (", done.stderr)
             self.assertNotIn("typst ran", done.stderr)

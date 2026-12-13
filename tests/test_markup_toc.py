@@ -58,7 +58,7 @@ class Filter(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             out = Path(folder) / "o.docx"
             subprocess.run([PANDOC, "-f", "markdown", "-o", str(out), "--lua-filter", str(FILTER), "-M", "pdfmd-markup=toc"],
-                           input="[TOC]\n\n" + SOURCE, capture_output=True, text=True, check=True)
+                           input="[TOC]\n\n" + SOURCE, capture_output=True, text=True, encoding="utf-8", check=True)
             with zipfile.ZipFile(out) as archive:
                 xml = archive.read("word/document.xml").decode("utf-8")
             self.assertIn('TOC \\o "1-3" \\h \\z \\u', xml)
@@ -80,7 +80,7 @@ class Build(unittest.TestCase):
         (root / "d.md").write_text("---\ntitle: T\npdfmd-options:\n  markup: toc\n---\n\n[TOC]\n\n" + SOURCE, encoding="utf-8")
         env = {**os.environ, "PDFMD_CONFIG": "", "PDFMD_NO_PROMPT": "1"}
         return subprocess.run([sys.executable, str(ROOT / "pdfmd.py"), "d.md", "--no-stamp", *args], cwd=root, env=env,
-                              capture_output=True, text=True, timeout=300)
+                              capture_output=True, text=True, encoding="utf-8", timeout=300)
 
     def setUp(self):
         self._tmp = tempfile.TemporaryDirectory()
@@ -102,7 +102,7 @@ class Build(unittest.TestCase):
         (root / "d.md").write_text("---\ntitle: T\npdfmd-options:\n  flavour: pandoc\n---\n\n[TOC]\n\n" + SOURCE, encoding="utf-8")
         env = {**os.environ, "PDFMD_CONFIG": "", "PDFMD_NO_PROMPT": "1"}
         done = subprocess.run([sys.executable, str(ROOT / "pdfmd.py"), "d.md", "--to", "html", "-s", "-o", "d.html", "--no-stamp"],
-                              cwd=root, env=env, capture_output=True, text=True, timeout=300)
+                              cwd=root, env=env, capture_output=True, text=True, encoding="utf-8", timeout=300)
         self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
         self.assertIn("[TOC]", (root / "d.html").read_text(encoding="utf-8"))
 

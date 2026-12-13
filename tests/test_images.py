@@ -67,7 +67,7 @@ class Scan(unittest.TestCase):
         import json
         text = "![a [b] c](x.png)\n\n![ref][id]\n\n[id]:\n  y.png\n"
         parsed = json.loads(subprocess.run([PANDOC, "-f", "markdown", "-t", "json"], input=text,
-                                           capture_output=True, text=True, check=True).stdout)
+                                           capture_output=True, text=True, encoding="utf-8", check=True).stdout)
         def destinations(node):
             if isinstance(node, dict):
                 if node.get("t") == "Image":
@@ -96,7 +96,7 @@ class Scan(unittest.TestCase):
             env = {**os.environ, "PATH": str(bindir) + os.pathsep + "/usr/bin:/bin", "PDFMD_CONFIG": "", "PDFMD_NO_PROMPT": "1",
                    "XDG_CONFIG_HOME": str(root / "config"), "XDG_CACHE_HOME": str(root / "cache"), "XDG_DATA_HOME": str(root / "data")}
             done = subprocess.run([sys.executable, str(ROOT / "scripts/pdfmd"), "doc.md", "--to", "latex", "-o", "out.tex", "--verbose"],
-                                  cwd=root, env=env, stdin=subprocess.DEVNULL, capture_output=True, text=True)
+                                  cwd=root, env=env, stdin=subprocess.DEVNULL, capture_output=True, text=True, encoding="utf-8")
             self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
             maps = list((root / "cache").rglob("maps/*.json"))
             self.assertEqual(len(maps), 1, done.stdout + done.stderr)
@@ -124,11 +124,11 @@ class Converting(unittest.TestCase):
             first, why = images.convert_svg(self.svg, self.cache, self.which)
             second, _ = images.convert_svg(self.svg, self.cache, self.which)
             self.assertEqual((first, why), (second, ""))
-            self.assertEqual(calls.read_text().count("x"), 1)               # converted once
+            self.assertEqual(calls.read_text(encoding="utf-8").count("x"), 1)               # converted once
             self.svg.write_text(SVG.replace("#c33", "#3c3"), encoding="utf-8")
             third, _ = images.convert_svg(self.svg, self.cache, self.which)
             self.assertNotEqual(first, third)                              # edited: converted again
-            self.assertEqual(calls.read_text().count("x"), 2)
+            self.assertEqual(calls.read_text(encoding="utf-8").count("x"), 2)
 
     def test_the_next_converter_is_tried_when_one_fails(self):
         fake(self.bin, "rsvg-convert", "echo bad drawing >&2; exit 1")
@@ -233,7 +233,7 @@ class Converting(unittest.TestCase):
         seen = []
         def run(command, **kwargs):
             seen.append(command)
-            document = Path(command[-2]).read_text()
+            document = Path(command[-2]).read_text(encoding="utf-8")
             self.assertIn("#set page(width: auto, height: auto, margin: 0pt)", document)
             self.assertIn("#image(", document)
             self.assertEqual(command[command.index("--font-path") + 1], str(fonts))
@@ -478,7 +478,7 @@ class Arguments(unittest.TestCase):
                     self.assertEqual(errors.getvalue().count("WARN"), 1, errors.getvalue())
                     self.assertIn(url, errors.getvalue())
                     self.assertTrue(any(value.startswith("pdfmd-image-map=") for value in args))
-                    done = subprocess.run([PANDOC, str(source), "-t", "latex", *args], capture_output=True, text=True)
+                    done = subprocess.run([PANDOC, str(source), "-t", "latex", *args], capture_output=True, text=True, encoding="utf-8")
                     self.assertEqual(done.returncode, 0, done.stderr)
                     self.assertNotIn("includegraphics", done.stdout)
                     self.assertNotIn("includesvg", done.stdout)
@@ -493,7 +493,7 @@ class Arguments(unittest.TestCase):
                 url = f"https://example.invalid/badge.{suffix}"
                 source = self.document(f"---\ntitle: Offline\n---\n\nBefore ![lost image]({url}) after.\n")
                 done = subprocess.run([sys.executable, "-c", script, str(ROOT), str(source), "-e", "xelatex",
-                                       "--no-stamp", "--no-backup"], capture_output=True, text=True,
+                                       "--no-stamp", "--no-backup"], capture_output=True, text=True, encoding="utf-8",
                                       env={**os.environ, "PDFMD_CONFIG": "", "PDFMD_NO_PROMPT": "1"})
                 self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
                 self.assertTrue(source.with_suffix(".pdf").is_file())
@@ -543,11 +543,11 @@ class Arguments(unittest.TestCase):
         from pdfmd_filters import image_dpi_for
         source = self.document("---\npdfmd-options: {image-dpi: 144}\n---\n![a](a.svg)\n")
         metadata = self.directory / "metadata.yaml"
-        metadata.write_text("pdfmd-options: {image-dpi: 120}\n")
+        metadata.write_text("pdfmd-options: {image-dpi: 120}\n", encoding="utf-8")
         with mock.patch.object(pdfmd, "IMAGE_DPI_CLI", None), \
                 mock.patch.object(pdfmd, "config_options", return_value={"image-dpi": 96}):
             self.assertEqual(image_dpi_for(source, [metadata]), 144)
-            source.write_text("![a](a.svg)\n")
+            source.write_text("![a](a.svg)\n", encoding="utf-8")
             self.assertEqual(image_dpi_for(source, [metadata]), 120)
             self.assertEqual(image_dpi_for(source), 96)
             with mock.patch.object(pdfmd, "IMAGE_DPI_CLI", 72):
@@ -698,7 +698,7 @@ class Filter(unittest.TestCase):
             source = "![Ref][p]\n\n[p]: <plot one.svg>\n"
             done = subprocess.run([PANDOC, "-f", "gfm", "-t", "latex", "--lua-filter",
                                    str(ROOT / "lib" / "pdfmd_lua" / "images.lua"), *self.map_args(root / "map.json")],
-                                  input=source, capture_output=True, text=True)
+                                  input=source, capture_output=True, text=True, encoding="utf-8")
             self.assertEqual(done.returncode, 0, done.stderr)
             self.assertIn("/cache/plot.pdf", done.stdout)
 
@@ -710,7 +710,7 @@ class Filter(unittest.TestCase):
                                         "\\includegraphics{other.png}\n", encoding="utf-8")
         done = subprocess.run([PANDOC, "d.md", "-t", "latex", "--lua-filter", str(ROOT / "lib" / "pdfmd_lua" / "images.lua"),
                                *self.map_args((directory / "map.json").absolute())],
-                              cwd=directory, capture_output=True, text=True)
+                              cwd=directory, capture_output=True, text=True, encoding="utf-8")
         self.assertEqual(done.returncode, 0, done.stderr)
         self.assertIn("{/c/a-1.pdf}", done.stdout)
         self.assertIn("\\includegraphics[width=2cm]{/c/a-1.pdf}", done.stdout)
@@ -750,7 +750,7 @@ class EndToEnd(unittest.TestCase):
 
     def build(self, name, *args):
         return subprocess.run([sys.executable, str(ROOT / "pdfmd.py"), name, "-e", Path(LATEX).name, *args], cwd=self.directory,
-                              capture_output=True, text=True, env=self.env)
+                              capture_output=True, text=True, encoding="utf-8", env=self.env)
 
     def test_a_raw_includegraphics_of_an_svg_builds(self):
         done = self.build("raw.md")

@@ -152,7 +152,7 @@ class RealRuns(unittest.TestCase):
         env.update(environment or {})
         done = subprocess.run([sys.executable, str(ROOT / "pdfmd.py"), "d.md", "--to", "native", "-o", "out.native", "--no-stamp",
                                "--no-backup", "--no-auto", "crossref", *flags], cwd=self.directory, capture_output=True,
-                              text=True, env=env)
+                              text=True, encoding="utf-8", env=env)
         self.assertEqual(done.returncode, 0, done.stderr)
         return (self.directory / "out.native").read_text(encoding="utf-8"), done.stdout + done.stderr
 
@@ -175,16 +175,16 @@ class RealRuns(unittest.TestCase):
             with self.subTest(attributes=attributes, data=data):
                 source = self.directory / "ragged.md"
                 source.write_text('---\ntitle: CSV\n---\n\n::: {.csv delimiter="comma" ' +
-                                  attributes + '}\n```\n' + data + '```\n:::\n')
+                                  attributes + '}\n```\n' + data + '```\n:::\n', encoding="utf-8")
                 env = {**os.environ, "PDFMD_CONFIG": "", "PDFMD_NO_PROMPT": "1",
                        "XDG_CONFIG_HOME": str(self.directory / "config"),
                        "XDG_CACHE_HOME": str(self.directory / "cache"), "XDG_DATA_HOME": str(self.directory / "data")}
                 done = subprocess.run([sys.executable, str(ROOT / "scripts" / "pdfmd"), str(source),
                                        "--to", "json", "-o", "table.json", "--no-auto", "crossref"],
                                       cwd=self.directory, env=env, stdin=subprocess.DEVNULL,
-                                      capture_output=True, text=True)
+                                      capture_output=True, text=True, encoding="utf-8")
                 self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
-                ast = json.loads((self.directory / "table.json").read_text())
+                ast = json.loads((self.directory / "table.json").read_text(encoding="utf-8"))
                 table = next(block["c"] for block in ast["blocks"] if block["t"] == "Table")
                 self.assertEqual(len(table[2]), columns)
                 self.assertIn('"' + kept + '"', json.dumps(table))

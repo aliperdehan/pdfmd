@@ -135,7 +135,7 @@ class Deck(unittest.TestCase):
                               text=True, encoding="utf-8", cwd=self.directory, env=environment)
         self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
         pdf = self.directory / "deck.pdf"
-        info = subprocess.run(["pdfinfo", str(pdf)], capture_output=True, text=True).stdout
+        info = subprocess.run(["pdfinfo", str(pdf)], capture_output=True, text=True, encoding="utf-8").stdout
         pages = int(re.search(r"Pages:\s+(\d+)", info).group(1))
         size = re.search(r"Page size:\s+([\d.]+) x ([\d.]+)", info)
         text = subprocess.run(["pdftotext", str(pdf), "-"], capture_output=True, text=True, encoding="utf-8").stdout

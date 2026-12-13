@@ -195,7 +195,7 @@ class Providers(unittest.TestCase):
                     self.assertEqual(facts(path)["attachments"]["pdfmd-source.md"], [b"# source\n" * 50])
                     self.assertEqual([item.name for item in self.directory.iterdir() if item.name.endswith(".part")], [])
         if shutil.which("qpdf") and "qpdf" in names:
-            done = subprocess.run(["qpdf", "--check", str(self.directory / "qpdf-true.pdf")], capture_output=True, text=True)
+            done = subprocess.run(["qpdf", "--check", str(self.directory / "qpdf-true.pdf")], capture_output=True, text=True, encoding="utf-8")
             self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
 
     @unittest.skipUnless(shutil.which("qpdf"), "needs qpdf")

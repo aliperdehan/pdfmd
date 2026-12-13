@@ -125,7 +125,7 @@ class Builds(unittest.TestCase):
     def run_pdfmd(self, *args: str) -> list[str]:
         env = {**os.environ, "PDFMD_CONFIG": str(self.root / "home" / "config.yaml"), "PDFMD_NO_PROMPT": "1"}
         done = subprocess.run([sys.executable, str(ROOT / "pdfmd.py"), *args], cwd=self.doc, env=env,
-                              capture_output=True, text=True, timeout=300)
+                              capture_output=True, text=True, encoding="utf-8", timeout=300)
         self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
         return done.stdout.splitlines()
 

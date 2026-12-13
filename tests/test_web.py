@@ -71,16 +71,16 @@ ed.undo(); assert.equal(ed.getText(), "new disk B", "refresh discards stale hist
 
 '''
         done = subprocess.run([NODE, "-e", script, str(WEB)], env={**os.environ},
-                              stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=30)
+                              stdin=subprocess.DEVNULL, capture_output=True, text=True, encoding="utf-8", timeout=30)
         self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
 
 
 @unittest.skipUnless(NODE, "needs node")
 class WebApp(unittest.TestCase):
     def run_js(self, script):
-        harness = (ROOT / "tests" / "web_app_harness.js").read_text()
+        harness = (ROOT / "tests" / "web_app_harness.js").read_text(encoding="utf-8")
         done = subprocess.run([NODE, "-e", harness + "\n" + script, str(WEB)], env={**os.environ},
-                              stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=30)
+                              stdin=subprocess.DEVNULL, capture_output=True, text=True, encoding="utf-8", timeout=30)
         self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
 
     def test_server_restart_transfers_unsaved_buffers_with_their_disk_versions(self):
@@ -288,11 +288,11 @@ vm.runInNewContext(fs.readFileSync(path.join(web, "js/api.js"), "utf8"), context
 '''
         with tempfile.TemporaryDirectory(prefix="pdfmd-web-preview-") as directory:
             root = Path(directory)
-            (root / "doc.md").write_text("Original")
+            (root / "doc.md").write_text("Original", encoding="utf-8")
             env = {**os.environ, "XDG_CONFIG_HOME": str(root / "config"),
                    "XDG_CACHE_HOME": str(root / "cache"), "XDG_DATA_HOME": str(root / "data"),
                    "PDFMD_CONFIG": "", "PDFMD_NO_PROMPT": "1"}
             done = subprocess.run([NODE, "-e", script, str(WEB), sys.executable,
                                    str(ROOT / "scripts" / "pdfmd"), str(root)], env=env,
-                                  stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=60)
+                                  stdin=subprocess.DEVNULL, capture_output=True, text=True, encoding="utf-8", timeout=60)
             self.assertEqual(done.returncode, 0, done.stdout + done.stderr)

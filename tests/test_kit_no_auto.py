@@ -83,7 +83,7 @@ class Builds(unittest.TestCase):
         environment = {**os.environ, "PDFMD_CONFIG": str(self.config), "XDG_CACHE_HOME": str(self.root / "cache"),
                        "PDFMD_NO_PROMPT": "1", "PDFMD_BUILD_LOG": "off"}
         done = subprocess.run([sys.executable, str(ROOT / "pdfmd.py"), "report.md", "--to", "latex", "-o", "out.tex", "--no-backup",
-                               "--no-stamp", "--verbose", *args], capture_output=True, text=True, cwd=self.folder, env=environment)
+                               "--no-stamp", "--verbose", *args], capture_output=True, text=True, encoding="utf-8", cwd=self.folder, env=environment)
         out = self.folder / "out.tex"
         self.assertEqual(done.returncode, 0, done.stderr + done.stdout)
         return done, out.read_text(encoding="utf-8")
@@ -137,7 +137,7 @@ class Builds(unittest.TestCase):
         environment = {**os.environ, "PDFMD_CONFIG": str(self.config), "XDG_CACHE_HOME": str(self.root / "cache"),
                        "PDFMD_NO_PROMPT": "1", "PDFMD_BUILD_LOG": "off"}
         done = subprocess.run([sys.executable, str(ROOT / "pdfmd.py"), "-r", "--to", "latex", "-o", "out.tex", "--no-backup",
-                               "--no-stamp"], capture_output=True, text=True, cwd=self.folder, env=environment)
+                               "--no-stamp"], capture_output=True, text=True, encoding="utf-8", cwd=self.folder, env=environment)
         self.assertEqual(done.returncode, 0, done.stderr + done.stdout)
         tex = (self.folder / "out.tex").read_text(encoding="utf-8")
         self.assertNotIn("geometry", tex)

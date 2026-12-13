@@ -15,7 +15,7 @@ ROOT = Path(__file__).resolve().parents[1]
 @unittest.skipUnless(sys.platform == 'darwin' and shutil.which('swiftc'), 'Colophon is a Mac app: this check compiles Swift against macOS frameworks')
 class OpenWait(unittest.TestCase):
     def test_wait_uses_a_dedicated_instance(self):
-        source = (ROOT / 'gui/Sources/App/CLI.swift').read_text()
+        source = (ROOT / 'gui/Sources/App/CLI.swift').read_text(encoding="utf-8")
         function = source[source.index('    static func open(_ files:'):source.index('    // MARK: check')]
         shim = r'''
 import Foundation
@@ -36,12 +36,12 @@ enum CLI {
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)
             document = root / 'a file.md'
-            document.write_text('test')
-            (root / 'main.swift').write_text(shim + function + main)
+            document.write_text('test', encoding="utf-8")
+            (root / 'main.swift').write_text(shim + function + main, encoding="utf-8")
             env = os.environ.copy()
             env['CLANG_MODULE_CACHE_PATH'] = str(root / 'clang')
             subprocess.run(['swiftc', '-module-cache-path', str(root / 'modules'), str(root / 'main.swift'), '-o', str(root / 'test')], check=True, capture_output=True, env=env, timeout=120)
-            result = subprocess.run([str(root / 'test'), str(document)], capture_output=True, text=True, timeout=10, env=env)
+            result = subprocess.run([str(root / 'test'), str(document)], capture_output=True, text=True, encoding="utf-8", timeout=10, env=env)
             self.assertEqual(result.returncode, 0, result.stderr)
             args = result.stdout.splitlines()
             self.assertIn('-n', args)

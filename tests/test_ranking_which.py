@@ -33,7 +33,7 @@ class Which(unittest.TestCase):
 
     def which(self, *args):
         env = {**os.environ, "NO_COLOR": "1", "PDFMD_CONFIG": ""}
-        return subprocess.run([sys.executable, str(PDFMD), "--which", *args], cwd=self.dir, env=env, capture_output=True, text=True)
+        return subprocess.run([sys.executable, str(PDFMD), "--which", *args], cwd=self.dir, env=env, capture_output=True, text=True, encoding="utf-8")
 
     def test_every_document_gets_a_row_and_nothing_is_built(self):
         for name in ("report.md", "report.final.md", "report_draft.md"):
@@ -104,7 +104,7 @@ class Which(unittest.TestCase):
         self.doc("two.md")
         self.assertIn("stops with the list", subprocess.run(
             [sys.executable, str(PDFMD), "--which", "--no-auto", "priority"], cwd=self.dir,
-            env={**os.environ, "PDFMD_CONFIG": ""}, capture_output=True, text=True).stdout)
+            env={**os.environ, "PDFMD_CONFIG": ""}, capture_output=True, text=True, encoding="utf-8").stdout)
 
     def test_names_say_which_file_they_find(self):
         self.doc("report.md")

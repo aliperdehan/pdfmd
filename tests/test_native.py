@@ -434,7 +434,7 @@ class PdfmdWithoutPandocTests(unittest.TestCase):
         empty.mkdir(exist_ok=True)
         environment = {**os.environ, "PATH": str(empty), "PDFMD_CALIBRE": "", "PDFMD_NO_PROMPT": "1", **hidden_tools(empty)}
         return subprocess.run([sys.executable, str(ROOT / "pdfmd.py"), *arguments], cwd=cwd,
-                              env=environment, capture_output=True, text=True)
+                              env=environment, capture_output=True, text=True, encoding="utf-8")
 
     def test_native_notes_pinned_shrink_once_and_still_builds(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -528,13 +528,13 @@ class PdfmdWithoutPandocTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             (root / "doc.md").write_text(
-                "Before\n\n\\begin{center}hidden\\end{center}\n\nAfter\n\nLast\n")
+                "Before\n\n\\begin{center}hidden\\end{center}\n\nAfter\n\nLast\n", encoding="utf-8")
             env = {**os.environ, "XDG_CONFIG_HOME": str(root / "config"),
                    "XDG_CACHE_HOME": str(root / "cache"), "XDG_DATA_HOME": str(root / "data"),
                    "PDFMD_CONFIG": "", "PDFMD_NO_PROMPT": "1"}
             result = subprocess.run([sys.executable, str(ROOT / "scripts" / "pdfmd"),
                                      "doc.md", "-e", "inkmd"], cwd=root, env=env,
-                                    stdin=subprocess.DEVNULL, capture_output=True, text=True)
+                                    stdin=subprocess.DEVNULL, capture_output=True, text=True, encoding="utf-8")
             self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
             text = "".join(page.extract_text() for page in pypdf.PdfReader(root / "doc.pdf").pages)
             for word in ("Before", "After", "Last"):
@@ -756,9 +756,9 @@ class InstallToolsTests(unittest.TestCase):
     def test_bundled_pandoc_is_found_through_pypandoc(self):
         root = Path(self.directory.name) / "site"
         (root / "pypandoc" / "files").mkdir(parents=True)
-        (root / "pypandoc" / "__init__.py").write_text("")
-        (root / "pypandoc" / "files" / "pandoc").write_text("")
-        (root / "pypandoc" / "files" / "pandoc.exe").write_text("")
+        (root / "pypandoc" / "__init__.py").write_text("", encoding="utf-8")
+        (root / "pypandoc" / "files" / "pandoc").write_text("", encoding="utf-8")
+        (root / "pypandoc" / "files" / "pandoc.exe").write_text("", encoding="utf-8")
         sys.path.insert(0, str(root))
         try:
             importlib_invalidate = __import__("importlib").invalidate_caches

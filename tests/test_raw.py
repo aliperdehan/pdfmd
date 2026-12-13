@@ -108,7 +108,7 @@ class Filter(unittest.TestCase):
         command = [PANDOC, "doc.md", "-t", target, "-V", "pdfmd-raw-config=" + json.dumps(config)]
         for item in filters or (RAW_LUA,):
             command += ["--lua-filter", str(item)]
-        done = subprocess.run(command, capture_output=True, text=True, cwd=self.folder)
+        done = subprocess.run(command, capture_output=True, text=True, encoding="utf-8", cwd=self.folder)
         self.assertEqual(done.returncode, 0, done.stderr)
         return done.stdout
 
@@ -120,13 +120,13 @@ class Filter(unittest.TestCase):
                         text = f'<img src="{src}"{width}>\n\n<img src="{src}"{width}>\n'
                         done = subprocess.run([PANDOC, "-f", "markdown", "-t", target,
                                                "--lua-filter", str(RAW_LUA), "-o", str(self.folder / "out")],
-                                              input=text, capture_output=True, text=True)
+                                              input=text, capture_output=True, text=True, encoding="utf-8")
                         self.assertEqual(done.returncode, 0, done.stderr)
                         self.assertEqual(done.stderr.count("WARN  raw:"), 1, done.stderr)
                         self.assertIn("--raw", done.stderr)
                         self.assertIn("raw:", done.stderr)
         done = subprocess.run([PANDOC, "-f", "markdown", "-t", "latex", "--lua-filter", str(RAW_LUA)],
-                              input='`<img src="example.png">`', capture_output=True, text=True)
+                              input='`<img src="example.png">`', capture_output=True, text=True, encoding="utf-8")
         self.assertNotIn("WARN  raw:", done.stderr)
 
     def test_html_is_read_into_the_targets_own_elements(self):
@@ -175,8 +175,8 @@ class Filter(unittest.TestCase):
 
     def test_without_the_option_nothing_changes(self):
         done = subprocess.run([PANDOC, "doc.md", "-t", "html", "--lua-filter", str(RAW_LUA)], capture_output=True,
-                              text=True, cwd=self.folder)
-        plain = subprocess.run([PANDOC, "doc.md", "-t", "html"], capture_output=True, text=True, cwd=self.folder)
+                              text=True, encoding="utf-8", cwd=self.folder)
+        plain = subprocess.run([PANDOC, "doc.md", "-t", "html"], capture_output=True, text=True, encoding="utf-8", cwd=self.folder)
         self.assertEqual(done.stdout, plain.stdout)
 
 
@@ -187,7 +187,7 @@ class PdfImages(unittest.TestCase):
         self.folder = Path(tempfile.mkdtemp(prefix="pdfmd-pdfimg-"))
         self.addCleanup(shutil.rmtree, self.folder, True)
         subprocess.run([TYPST, "compile", "-", str(self.folder / "fig.pdf")], input="#rect(width: 60pt, height: 20pt, fill: blue)",
-                       text=True, check=True, capture_output=True)
+                       text=True, encoding="utf-8", check=True, capture_output=True)
         (self.folder / "d.md").write_text('---\ntitle: T\n---\n\n![the figure](fig.pdf)\n\nRaw: <img src="fig.pdf" width="80">\n',
                                           encoding="utf-8")
         self.config = "pdfmd-raw-config=" + json.dumps({"pdfmd-raw-cache": (self.folder / "cache").as_posix()})
@@ -196,7 +196,7 @@ class PdfImages(unittest.TestCase):
         command = [PANDOC, "d.md", "-t", "html", "-V", self.config]
         for item in filters:
             command += ["--lua-filter", str(item)]
-        return subprocess.run(command, capture_output=True, text=True, cwd=self.folder).stdout
+        return subprocess.run(command, capture_output=True, text=True, encoding="utf-8", cwd=self.folder).stdout
 
     def test_a_pdf_image_becomes_an_svg_in_markdown_and_in_raw_html(self):
         out = self.html(PDF_LUA)
@@ -206,13 +206,13 @@ class PdfImages(unittest.TestCase):
 
     def test_other_writers_are_left_alone(self):
         done = subprocess.run([PANDOC, "d.md", "-t", "latex", "-V", self.config, "--lua-filter", str(PDF_LUA)],
-                              capture_output=True, text=True, cwd=self.folder)
+                              capture_output=True, text=True, encoding="utf-8", cwd=self.folder)
         self.assertIn("fig.pdf", done.stdout)
 
     def test_through_pdfmd_and_switched_off_by_no_auto(self):
         env = {**os.environ, "XDG_CONFIG_HOME": os.environ["XDG_CONFIG_HOME"], "APPDATA": os.environ["XDG_CONFIG_HOME"], **cache_env(self.folder / "xdg")}
         run = lambda *extra: subprocess.run([sys.executable, str(ROOT / "pdfmd.py"), "d.md", "-t", "html", "--self-contained",
-                                             *extra], capture_output=True, text=True, cwd=self.folder, env=env)
+                                             *extra], capture_output=True, text=True, encoding="utf-8", cwd=self.folder, env=env)
         self.assertEqual(run("-o", "on.html").returncode, 0)
         self.assertEqual((self.folder / "on.html").read_text(encoding="utf-8").count("data:image/svg+xml"), 2)
         self.assertEqual(run("-o", "off.html", "--no-auto", "pdfimages").returncode, 0)
@@ -271,7 +271,7 @@ class CommandLine(unittest.TestCase):
 
     def build(self, *extra) -> str:
         done = subprocess.run([sys.executable, str(ROOT / "pdfmd.py"), "raw.md", "-o", "out.typ", *extra],
-                              capture_output=True, text=True, cwd=self.folder, env=self.env)
+                              capture_output=True, text=True, encoding="utf-8", cwd=self.folder, env=self.env)
         self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
         return (self.folder / "out.typ").read_text(encoding="utf-8")
 
@@ -290,7 +290,7 @@ class CommandLine(unittest.TestCase):
                  "Water is \\ce{H2O} and <b>bold</b>.\n")
         (self.folder / "chem.md").write_text(front, encoding="utf-8")
         done = subprocess.run([sys.executable, str(ROOT / "pdfmd.py"), "chem.md", "-o", "chem.html"], capture_output=True,
-                              text=True, cwd=self.folder, env=self.env)
+                              text=True, encoding="utf-8", cwd=self.folder, env=self.env)
         self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
         html = (self.folder / "chem.html").read_text(encoding="utf-8")
         self.assertIn("H<sub>2</sub>O", html)
@@ -300,7 +300,7 @@ class CommandLine(unittest.TestCase):
         front = DOCUMENT.replace("title: Raw", "title: Raw\npdfmd-options:\n  raw: [nonsense]")
         (self.folder / "raw.md").write_text(front, encoding="utf-8")
         done = subprocess.run([sys.executable, str(ROOT / "pdfmd.py"), "raw.md", "-o", "out.typ"], capture_output=True,
-                              text=True, cwd=self.folder, env=self.env)
+                              text=True, encoding="utf-8", cwd=self.folder, env=self.env)
         self.assertEqual(done.returncode, 0)
         self.assertIn("not a raw syntax", done.stderr)
 

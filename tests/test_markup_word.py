@@ -195,7 +195,7 @@ class Build(unittest.TestCase):
         with tempfile.TemporaryDirectory(prefix="pdfmd-word-markup-") as folder:
             docx = self.make(folder)
             done = subprocess.run([SOFFICE, "--headless", "--convert-to", "pdf", "--outdir", folder, str(docx)],
-                                  capture_output=True, text=True, timeout=240)
+                                  capture_output=True, text=True, encoding="utf-8", timeout=240)
             pdf = Path(folder) / "doc.pdf"
             self.assertTrue(pdf.is_file(), done.stdout + done.stderr)
             pages = [(float(item.mediabox.width), float(item.mediabox.height)) for item in pypdf.PdfReader(str(pdf)).pages]

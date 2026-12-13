@@ -102,7 +102,7 @@ class Render(unittest.TestCase):
     def test_a_plain_request_runs_once_with_the_neutral_and_the_alias_names_defined(self):
         plots, key, done, failed = self.render("\\textwidth=10pt", self.ALIASES)
         self.assertEqual((done, failed), (1, 0))
-        self.assertEqual((plots / "runs.log").read_text().split(), [f"r-{key}"])
+        self.assertEqual((plots / "runs.log").read_text(encoding="utf-8").split(), [f"r-{key}"])
         job = (plots / "job-1.tex").read_text(encoding="utf-8")
         self.assertTrue(job.startswith("\\def\\pdfmdCacheRender{}\\def\\OldyRender{}\n"))
         for name in ("pdfmdCacheWd", "Oldy@wd", "pdfmdCacheHt", "Oldy@ht", "pdfmdCacheDp", "Oldy@dp"):
@@ -127,7 +127,7 @@ class Render(unittest.TestCase):
         ctx = "\\textwidth=10pt" + pdfmd.PLOT_CTX_PLAIN + pdfmd.PLOT_CTX_TWICE + "\\setKV[x]{atom sep={1em}}"
         plots, key, done, failed = self.render(ctx)
         self.assertEqual((done, failed), (1, 0))
-        self.assertEqual(len((plots / "runs.log").read_text().split()), 2)
+        self.assertEqual(len((plots / "runs.log").read_text(encoding="utf-8").split()), 2)
         job = (plots / "job-1.tex").read_text(encoding="utf-8")
         self.assertIn("\\ExplSyntaxOn\n\\textwidth=10pt\n\\ExplSyntaxOff\n\\setKV[x]{atom sep={1em}}\n\\setbox", job)
         self.assertNotIn("@@", job)

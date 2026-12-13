@@ -62,11 +62,11 @@ exit(ruler.count(boundary, NSRange(location: 0, length: boundary.length)) == 1 ?
             env = {**os.environ, 'CLANG_MODULE_CACHE_PATH': str(root / 'clang')}
             subprocess.run(['swiftc', '-module-cache-path', str(root / 'modules'), str(root / 'main.swift'), '-o', str(root / 'test')],
                            check=True, capture_output=True, env=env, timeout=120)
-            result = subprocess.run([str(root / 'test')], capture_output=True, text=True, timeout=10, env=env)
+            result = subprocess.run([str(root / 'test')], capture_output=True, text=True, encoding="utf-8", timeout=10, env=env)
             self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
 
     def test_fresh_pane_renders_after_an_earlier_preview(self):
-        source = (ROOT / 'gui/Sources/Studio/Studio.swift').read_text()
+        source = (ROOT / 'gui/Sources/Studio/Studio.swift').read_text(encoding="utf-8")
         method = source[source.index('    private func applyMode()'):source.index('\n}', source.index('    private func applyMode()'))]
         shim = r'''
 import Foundation
@@ -97,9 +97,9 @@ exit(studio.calls == 1 ? 0 : 2)
 '''
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)
-            (root / 'main.swift').write_text(shim + method + main)
+            (root / 'main.swift').write_text(shim + method + main, encoding="utf-8")
             env = os.environ.copy()
             env['CLANG_MODULE_CACHE_PATH'] = str(root / 'clang')
             subprocess.run(['swiftc', '-module-cache-path', str(root / 'modules'), str(root / 'main.swift'), '-o', str(root / 'test')], check=True, capture_output=True, env=env, timeout=120)
-            result = subprocess.run([str(root / 'test')], capture_output=True, text=True, timeout=10, env=env)
+            result = subprocess.run([str(root / 'test')], capture_output=True, text=True, encoding="utf-8", timeout=10, env=env)
             self.assertEqual(result.returncode, 0, result.stdout + result.stderr)

@@ -152,7 +152,7 @@ def alive(pid: int) -> bool:
         done, _ = os.waitpid(pid, os.WNOHANG)
         return done == 0
     except ChildProcessError:
-        return subprocess.run(["ps", "-o", "stat=", "-p", str(pid)], capture_output=True, text=True).stdout.strip()[:1] not in ("Z", "")
+        return subprocess.run(["ps", "-o", "stat=", "-p", str(pid)], capture_output=True, text=True, encoding="utf-8").stdout.strip()[:1] not in ("Z", "")
 
 
 @unittest.skipIf(os.name == "nt", "SIGINT delivery differs on Windows")
@@ -164,7 +164,7 @@ class Interrupt(unittest.TestCase):
             marker = base / "started"
             (base / "tests" / "test_blocked.py").write_text(
                 "import os, time, unittest\nfrom pathlib import Path\n"
-                f"class Blocked(unittest.TestCase):\n def test_wait(self):\n  Path({str(marker)!r}).write_text(str(os.getpid()))\n  time.sleep(60)\n")
+                f"class Blocked(unittest.TestCase):\n def test_wait(self):\n  Path({str(marker)!r}).write_text(str(os.getpid()))\n  time.sleep(60)\n", encoding="utf-8")
             code = (RESTORE_SIGINT + "import sys; from pathlib import Path; "
                     f"sys.path.insert(0, {str(ROOT / 'scripts')!r}); import test_parallel as r; "
                     f"r.ROOT=Path({folder!r}); r.TESTS=r.ROOT/'tests'; r.STATE=r.ROOT/'state'; "
@@ -188,7 +188,7 @@ class Interrupt(unittest.TestCase):
                 if proc.poll() is None:
                     if marker.exists():
                         try:
-                            os.kill(int(marker.read_text()), signal.SIGKILL)
+                            os.kill(int(marker.read_text(encoding="utf-8")), signal.SIGKILL)
                         except ProcessLookupError:
                             pass
                     os.killpg(proc.pid, signal.SIGKILL)
@@ -205,7 +205,7 @@ class Interrupt(unittest.TestCase):
                 f"class Detached(unittest.TestCase):\n def test_wait(self):\n"
                 f"  child = subprocess.Popen([sys.executable, '-c', {('import time; from pathlib import Path; time.sleep(' + str(SURVIVAL_DELAY) + '); Path(' + repr(str(survived)) + ').touch(); time.sleep(60)')!r}], start_new_session=True)\n"
                 f"  Path({str(marker)!r}).write_text(str(os.getpid()) + ' ' + str(child.pid))\n"
-                "  time.sleep(60)\n")
+                "  time.sleep(60)\n", encoding="utf-8")
             # This sandbox may deny ps; supply its process snapshot while using real processes and signals.
             code = (RESTORE_SIGINT + "import sys, subprocess; from pathlib import Path; "
                     f"sys.path.insert(0, {str(ROOT / 'scripts')!r}); import test_parallel as r; "
@@ -225,7 +225,7 @@ class Interrupt(unittest.TestCase):
                 while not marker.exists() and proc.poll() is None and time.monotonic() < deadline:
                     time.sleep(0.02)
                 self.assertTrue(marker.exists(), "worker did not start")
-                pids = [int(pid) for pid in marker.read_text().split()]
+                pids = [int(pid) for pid in marker.read_text(encoding="utf-8").split()]
                 proc.send_signal(signal.SIGINT)
                 _, stderr = proc.communicate(timeout=STOP_WITHIN)
                 self.assertEqual(proc.returncode, 130, stderr.decode())

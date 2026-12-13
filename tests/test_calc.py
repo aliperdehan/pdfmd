@@ -141,7 +141,7 @@ class Filter(unittest.TestCase):
                     done = subprocess.run(
                         [sys.executable, str(ROOT / "scripts" / "pdfmd"), str(document),
                          "--to", "html", "--no-backup", "-o", str(base / "out.html")],
-                        cwd=base, env=env, stdin=subprocess.DEVNULL, capture_output=True, text=True)
+                        cwd=base, env=env, stdin=subprocess.DEVNULL, capture_output=True, text=True, encoding="utf-8")
                     self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
                     self.assertEqual(victim.read_text(encoding="utf-8"), "keep me\n")
 
@@ -1515,18 +1515,18 @@ class NamesBelow(unittest.TestCase):
                 self.assertNotIn("WARN  calc", done.stdout + done.stderr)
 
     def test_gap_expressions_keep_dependencies_and_formatted_span_defaults(self):
-        (self.directory / "parts/10-introduction.md").write_text("# Intro\n\n`x = 2`{=2dp}\n")
-        (self.directory / "parts/20-procedure.md").write_text("# Procedure\n\nBefore `x`{=}. `y = x * 5`{=}\n")
-        (self.directory / "parts/30-calculations.md").write_text("# Calc\n\n`x = y + 1`{=3dp}\n")
-        (self.directory / "parts/40-discussion.md").write_text("# Discussion\n\nAfter `x`{=}.\n")
+        (self.directory / "parts/10-introduction.md").write_text("# Intro\n\n`x = 2`{=2dp}\n", encoding="utf-8")
+        (self.directory / "parts/20-procedure.md").write_text("# Procedure\n\nBefore `x`{=}. `y = x * 5`{=}\n", encoding="utf-8")
+        (self.directory / "parts/30-calculations.md").write_text("# Calc\n\n`x = y + 1`{=3dp}\n", encoding="utf-8")
+        (self.directory / "parts/40-discussion.md").write_text("# Discussion\n\nAfter `x`{=}.\n", encoding="utf-8")
         done = self.build("#20+40")
         self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
         self.assertIn("Before 2.00.", self.tex())
         self.assertIn("After 11.000.", self.tex())
 
     def test_multiple_gaps_replay_at_each_boundary(self):
-        (self.directory / "parts/50-more.md").write_text("# More\n\n`x = 9`{=}\n")
-        (self.directory / "parts/60-end.md").write_text("# End\n\nEnd `x`{=}.\n")
+        (self.directory / "parts/50-more.md").write_text("# More\n\n`x = 9`{=}\n", encoding="utf-8")
+        (self.directory / "parts/60-end.md").write_text("# End\n\nEnd `x`{=}.\n", encoding="utf-8")
         done = self.build("#20+40+60")
         self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
         for expected in ("x is 2.0, y is 4.0.", "Now x=3.0 and y=4.0.", "End 9.0."):
@@ -1534,8 +1534,8 @@ class NamesBelow(unittest.TestCase):
         self.assertNotIn("WARN  calc", done.stdout + done.stderr)
 
     def test_selected_sections_with_a_gap_match_the_full_build(self):
-        text = "\n".join(part.read_text() for part in sorted((self.directory / "parts").iterdir()))
-        (self.directory / "doc.md").write_text("---\ntitle: T\npdfmd-options:\n  calc: {digits: 1dp}\n---\n\n" + text)
+        text = "\n".join(part.read_text(encoding="utf-8") for part in sorted((self.directory / "parts").iterdir()))
+        (self.directory / "doc.md").write_text("---\ntitle: T\npdfmd-options:\n  calc: {digits: 1dp}\n---\n\n" + text, encoding="utf-8")
         done = self.build("#procedure+discussion", source="doc")
         self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
         self.assertIn("x is 2.0, y is 4.0.", self.tex())
@@ -1556,22 +1556,22 @@ class NamesBelow(unittest.TestCase):
 
     def test_scaffold_definitions_are_not_replayed_after_the_selected_part(self):
         source = self.directory / "report.md"
-        source.write_text(source.read_text() + "\n`start = 7`{=}\n")
-        (self.directory / "parts/20-procedure.md").write_text("# Procedure\n\n`start = 9`{=}\n")
-        (self.directory / "parts/30-calculations.md").write_text("# Calc\n\n`x = start + 1`{=}\n")
-        (self.directory / "parts/40-discussion.md").write_text("# Discussion\n\nEnd `x`{=} and `start`{=}.\n")
+        source.write_text(source.read_text(encoding="utf-8") + "\n`start = 7`{=}\n", encoding="utf-8")
+        (self.directory / "parts/20-procedure.md").write_text("# Procedure\n\n`start = 9`{=}\n", encoding="utf-8")
+        (self.directory / "parts/30-calculations.md").write_text("# Calc\n\n`x = start + 1`{=}\n", encoding="utf-8")
+        (self.directory / "parts/40-discussion.md").write_text("# Discussion\n\nEnd `x`{=} and `start`{=}.\n", encoding="utf-8")
         done = self.build("#20+40")
         self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
         self.assertIn("End 10.0 and 9.0.", self.tex())
 
     def test_document_constants_keep_their_place_before_replayed_gaps(self):
         source = self.directory / "report.md"
-        source.write_text(source.read_text().replace("digits: 1dp", "digits: 1dp\n    constants: constants.csv"))
-        (self.directory / "constants.csv").write_text("name,value\nbase,1\n")
-        (self.directory / "parts/10-introduction.md").write_text("# Intro\n\n`x = base + 1`{=}\n")
-        (self.directory / "parts/30-calculations.md").write_text("# Calc\n\n`x = base + 2`{=}\n")
+        source.write_text(source.read_text(encoding="utf-8").replace("digits: 1dp", "digits: 1dp\n    constants: constants.csv"), encoding="utf-8")
+        (self.directory / "constants.csv").write_text("name,value\nbase,1\n", encoding="utf-8")
+        (self.directory / "parts/10-introduction.md").write_text("# Intro\n\n`x = base + 1`{=}\n", encoding="utf-8")
+        (self.directory / "parts/30-calculations.md").write_text("# Calc\n\n`x = base + 2`{=}\n", encoding="utf-8")
         for number, title in ((20, "procedure"), (40, "discussion")):
-            (self.directory / f"parts/{number}-{title}.md").write_text(f"# {title}\n\nValue{number}: `x`{{=}}.\n")
+            (self.directory / f"parts/{number}-{title}.md").write_text(f"# {title}\n\nValue{number}: `x`{{=}}.\n", encoding="utf-8")
         for selection in ("", "#20+40", "#20"):
             with self.subTest(selection=selection):
                 done = self.build(selection)

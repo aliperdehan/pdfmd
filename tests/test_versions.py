@@ -47,7 +47,7 @@ class Base(unittest.TestCase):
 
     def run_pdfmd(self, *args, cwd=None):
         return subprocess.run([sys.executable, str(ROOT / "pdfmd.py"), *args], cwd=cwd or self.directory,
-                              capture_output=True, text=True, env=self.env)
+                              capture_output=True, text=True, encoding="utf-8", env=self.env)
 
     def old_versions(self):
         """Backups in three naming forms and two folder spellings."""
@@ -195,7 +195,7 @@ class Acting(Base):
         self.document.write_text(FRONT + "Draft one.\n", encoding="utf-8")
         subprocess.run([GIT, "-C", str(self.directory), "add", "-A"], check=True, env=self.env)
         subprocess.run([GIT, "-C", str(self.directory), "commit", "-qm", "first draft"], check=True, env=self.env)
-        full = subprocess.run([GIT, "-C", str(self.directory), "rev-parse", "HEAD"], capture_output=True, text=True,
+        full = subprocess.run([GIT, "-C", str(self.directory), "rev-parse", "HEAD"], capture_output=True, text=True, encoding="utf-8",
                               env=self.env).stdout.strip()
         self.document.write_text(FRONT + "Draft two.\n", encoding="utf-8")
         done = self.run_pdfmd("--history-restore", full[:7], "report.md")
@@ -210,12 +210,12 @@ class Acting(Base):
         subprocess.run([GIT, "-C", str(self.directory), "add", "--", path.name], check=True, env=self.env)
         subprocess.run([GIT, "-C", str(self.directory), "commit", "-qm", "draft"], check=True, env=self.env)
         rev = subprocess.run([GIT, "-C", str(self.directory), "rev-parse", "--short", "HEAD"],
-                             check=True, capture_output=True, text=True, env=self.env).stdout.strip()
+                             check=True, capture_output=True, text=True, encoding="utf-8", env=self.env).stdout.strip()
         path.write_text("New text.\n", encoding="utf-8")
         env = {**self.env, **{key: str(self.directory / key) for key in
                              ("XDG_CONFIG_HOME", "XDG_CACHE_HOME", "XDG_DATA_HOME")}}
         done = subprocess.run([sys.executable, str(ROOT / "scripts" / "pdfmd"), "--history-diff", rev, path.name],
-                              cwd=self.directory, env=env, stdin=subprocess.DEVNULL, capture_output=True, text=True)
+                              cwd=self.directory, env=env, stdin=subprocess.DEVNULL, capture_output=True, text=True, encoding="utf-8")
         self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
         self.assertIn("+Old text.", done.stdout)
 
@@ -227,14 +227,14 @@ class Acting(Base):
         subprocess.run([GIT, "-C", str(self.directory), "add", "--", old.name], check=True, env=self.env)
         subprocess.run([GIT, "-C", str(self.directory), "commit", "-qm", "draft"], check=True, env=self.env)
         rev = subprocess.run([GIT, "-C", str(self.directory), "rev-parse", "--short", "HEAD"],
-                             check=True, capture_output=True, text=True, env=self.env).stdout.strip()
+                             check=True, capture_output=True, text=True, encoding="utf-8", env=self.env).stdout.strip()
         subprocess.run([GIT, "-C", str(self.directory), "mv", old.name, "new.md"], check=True, env=self.env)
         subprocess.run([GIT, "-C", str(self.directory), "commit", "-qm", "rename"], check=True, env=self.env)
         (self.directory / "new.md").write_text("New draft.\n", encoding="utf-8")
         env = {**self.env, **{key: str(self.directory / key) for key in
                              ("XDG_CONFIG_HOME", "XDG_CACHE_HOME", "XDG_DATA_HOME")}}
         done = subprocess.run([sys.executable, str(ROOT / "scripts" / "pdfmd"), "--history-diff", rev, "new.md"],
-                              cwd=self.directory, env=env, stdin=subprocess.DEVNULL, capture_output=True, text=True)
+                              cwd=self.directory, env=env, stdin=subprocess.DEVNULL, capture_output=True, text=True, encoding="utf-8")
         self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
         self.assertIn("Old draft.", done.stdout)
 
@@ -285,7 +285,7 @@ class InitBackups(Base):
         config = self.directory / "config.yaml"
         env = {**self.env, "PDFMD_CONFIG": str(config)}
         done = subprocess.run([sys.executable, str(ROOT / "pdfmd.py"), "--init-backups", "--global"], cwd=self.directory,
-                              capture_output=True, text=True, env=env)
+                              capture_output=True, text=True, encoding="utf-8", env=env)
         self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
         text = config.read_text(encoding="utf-8")
         self.assertIn("AUTO GENERATED", text)

@@ -213,7 +213,7 @@ class Discovery(Tree):
 class Builds(Tree):
     def run_pdfmd(self, *args: str) -> str:
         done = subprocess.run([sys.executable, str(ROOT / "pdfmd.py"), str(self.doc), "-o", str(self.root / "o.html"), "--verbose", *args],
-                              capture_output=True, text=True, cwd=self.root,
+                              capture_output=True, text=True, encoding="utf-8", cwd=self.root,
                               env={**os.environ, "PDFMD_NO_PROMPT": "1"})
         self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
         return done.stdout + done.stderr

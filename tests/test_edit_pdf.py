@@ -41,7 +41,7 @@ class EditPdf(unittest.TestCase):
 
     def run_pdfmd(self, *args: str) -> subprocess.CompletedProcess:
         return subprocess.run([sys.executable, str(ROOT / "pdfmd.py"), *args], cwd=self.root, env=self.env,
-                              capture_output=True, text=True, timeout=600)
+                              capture_output=True, text=True, encoding="utf-8", timeout=600)
 
     def build(self) -> Path:
         done = self.run_pdfmd("report.md", "--attach-source")

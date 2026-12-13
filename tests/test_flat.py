@@ -341,9 +341,9 @@ class CommandLine(unittest.TestCase):
                 done = subprocess.run([sys.executable, str(ROOT / "scripts/pdfmd"), str(source),
                                        "--to", target, "-o", "head.out", "--no-stamp", "--no-backup"],
                                       cwd=self.directory, env=env, stdin=subprocess.DEVNULL,
-                                      capture_output=True, text=True)
+                                      capture_output=True, text=True, encoding="utf-8")
                 self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
-                out = (self.directory / "head.out").read_text()
+                out = (self.directory / "head.out").read_text(encoding="utf-8")
                 self.assertEqual(out.count("H₂O"), 3, out)
                 self.assertIn("x²", out)
                 self.assertNotIn("<sub>", out)
@@ -362,15 +362,15 @@ class CommandLine(unittest.TestCase):
                              "  - Leading item\n\n  Later paragraph.\n"):
                 with self.subTest(target=target, abstract=abstract):
                     source = self.directory / "abstract.md"
-                    source.write_text("---\ntitle: Abstract test\nabstract: |\n" + abstract + "---\n\nBody.\n")
+                    source.write_text("---\ntitle: Abstract test\nabstract: |\n" + abstract + "---\n\nBody.\n", encoding="utf-8")
                     env = {**os.environ, "PDFMD_CONFIG": "", "PDFMD_NO_PROMPT": "1",
                            "XDG_CONFIG_HOME": str(self.directory / "config"),
                            "XDG_CACHE_HOME": str(self.directory / "cache"), "XDG_DATA_HOME": str(self.directory / "data")}
                     done = subprocess.run([sys.executable, str(ROOT / "scripts" / "pdfmd"), str(source),
                                            "--to", target, "-o", "abstract.out"], cwd=self.directory, env=env,
-                                          stdin=subprocess.DEVNULL, capture_output=True, text=True)
+                                          stdin=subprocess.DEVNULL, capture_output=True, text=True, encoding="utf-8")
                     self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
-                    out = (self.directory / "abstract.out").read_text()
+                    out = (self.directory / "abstract.out").read_text(encoding="utf-8")
                     self.assertEqual(out.count("Abstract."), 1)
                     if "First" in abstract:
                         parts = ("First", "Second", "List item", "Third", "Body.")
@@ -476,7 +476,7 @@ Raw <b>html</b> and \\textbf{tex}.
 def _can_draw_latex() -> bool:
     if not (shutil.which("lualatex") and shutil.which("pdftocairo") and shutil.which("kpsewhich")):
         return False
-    found = subprocess.run(["kpsewhich", "standalone.cls", "tikz.sty"], capture_output=True, text=True).stdout.split()
+    found = subprocess.run(["kpsewhich", "standalone.cls", "tikz.sty"], capture_output=True, text=True, encoding="utf-8").stdout.split()
     return len(found) == 2
 
 

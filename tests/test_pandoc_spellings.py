@@ -25,7 +25,7 @@ def template_has(writer: str, *variables: str) -> bool:
         return False
     text = ""
     for command in (["pandoc", "-D", writer], ["pandoc", "--print-default-data-file", "templates/styles.html"]):
-        done = subprocess.run(command, capture_output=True, text=True, stdin=subprocess.DEVNULL)    # HTML's CSS is a partial
+        done = subprocess.run(command, capture_output=True, text=True, encoding="utf-8", stdin=subprocess.DEVNULL)    # HTML's CSS is a partial
         text += done.stdout if done.returncode == 0 else ""
     return all(variable in text for variable in variables)
 
@@ -102,7 +102,7 @@ class Spellings(unittest.TestCase):
         out = self.root / "out.txt"
         done = subprocess.run([sys.executable, str(ROOT / "scripts/pdfmd"), "d.md", "--to", writer,
                                "-s", "-o", str(out), "--no-stamp", "--no-backup", "--no-auto", "crossref", *args],
-                              check=False, cwd=self.root, env=self.env, stdin=subprocess.DEVNULL, capture_output=True, text=True)
+                              check=False, cwd=self.root, env=self.env, stdin=subprocess.DEVNULL, capture_output=True, text=True, encoding="utf-8")
         self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
         return out.read_text(encoding="utf-8"), done.stdout + done.stderr
 
@@ -161,7 +161,7 @@ class Spellings(unittest.TestCase):
                                      ("d.assembled.md", ("--to", "latex", "-s"))):
                     done = subprocess.run(
                         [sys.executable, str(ROOT / "scripts/pdfmd"), source, *args, "--no-backup", "--no-stamp"],
-                        cwd=self.root, env=self.env, stdin=subprocess.DEVNULL, capture_output=True, text=True,
+                        cwd=self.root, env=self.env, stdin=subprocess.DEVNULL, capture_output=True, text=True, encoding="utf-8",
                     )
                     self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
                 tex = (self.root / "d.assembled.tex").read_text(encoding="utf-8")

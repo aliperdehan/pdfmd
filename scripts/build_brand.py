@@ -215,7 +215,7 @@ def render() -> None:
     with tempfile.TemporaryDirectory() as td:
         td = Path(td)
         full, small = td / "full.svg", td / "small.svg"
-        full.write_text(icon_canvas(False)), small.write_text(icon_canvas(True))
+        full.write_text(icon_canvas(False), encoding="utf-8"), small.write_text(icon_canvas(True), encoding="utf-8")
         iconset = td / "pdfmd.iconset"
         iconset.mkdir()
         for pt in (16, 32, 128, 256, 512):

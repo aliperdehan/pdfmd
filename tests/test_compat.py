@@ -100,13 +100,13 @@ class Zipapp(unittest.TestCase):
         self.addCleanup(shutil.rmtree, directory, True)
         archive = directory / "pdfmd.pyz"
         built = subprocess.run([sys.executable, str(ROOT / "scripts" / "build_zipapp.py"), "-o", str(archive)],
-                               capture_output=True, text=True)
+                               capture_output=True, text=True, encoding="utf-8")
         self.assertEqual(built.returncode, 0, built.stderr)
         env = {**os.environ, **cache_env(directory / "cache"), "XDG_CONFIG_HOME": str(directory / "cfg"),
                "PDFMD_NO_PROMPT": "1"}
         # -S: without site-packages, so PyYAML and pypdf can only be the copies inside the file
         done = subprocess.run([sys.executable, "-S", str(archive), "--version"], cwd=directory, capture_output=True,
-                              text=True, env=env)
+                              text=True, encoding="utf-8", env=env)
         self.assertEqual(done.returncode, 0, done.stderr)
         self.assertEqual(done.stdout.strip(), f"pdfmd {pdfmd.PDFMD_VERSION}")
         unpacked = list((directory / "cache" / "pdfmd" / "pyz").iterdir())
@@ -127,7 +127,7 @@ class Zipapp(unittest.TestCase):
         self.assertEqual(generated.returncode, 0, generated.stderr)
         self.assertEqual(generated.stdout, (ROOT / "docs" / "generated" / "options.md").read_text(encoding="utf-8"))
         again = subprocess.run([sys.executable, "-S", str(archive), "--version"], cwd=directory, capture_output=True,
-                               text=True, env=env)
+                               text=True, encoding="utf-8", env=env)
         self.assertEqual(again.stdout, done.stdout)
         self.assertEqual(len(list((directory / "cache" / "pdfmd" / "pyz").iterdir())), 1)       # unpacked once
 
@@ -144,7 +144,7 @@ class Zipapp(unittest.TestCase):
         env = {**os.environ, **cache_env(directory / "cache"), "XDG_CONFIG_HOME": str(directory / "cfg"),
                "PDFMD_NO_PROMPT": "1"}
         done = subprocess.run([sys.executable, "-S", str(archive), "t.md", "--verbose"], cwd=directory, capture_output=True,
-                              text=True, env=env)
+                              text=True, encoding="utf-8", env=env)
         self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
         self.assertTrue((directory / "t.pdf").is_file())
         self.assertIn("table_width.lua", done.stdout + done.stderr)      # the filters were found in the unpacked folder

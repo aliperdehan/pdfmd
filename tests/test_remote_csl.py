@@ -151,17 +151,17 @@ class Building(Folder):
     def test_a_build_with_an_unreachable_style_uses_pandocs_own(self):
         (self.directory / "data" / "pandoc" / "csl").mkdir(parents=True)
         default = subprocess.run(["pandoc", "--print-default-data-file", "default.csl"], capture_output=True,
-                                 text=True).stdout
+                                 text=True, encoding="utf-8").stdout
         self.write("data/pandoc/csl/ieee.csl", default)
         self.write("refs.bib", "@book{doe, author = {Doe, Jane}, title = {A Book}, year = {2020}, publisher = {P}}\n")
         self.write("a.md", f"---\ntitle: A\nbibliography: refs.bib\ncsl: {URL}\n---\n\nAs shown [@doe].\n")
         environment = {**os.environ, "XDG_DATA_HOME": str(self.directory / "data"), "PDFMD_NO_PROMPT": "1"}
         run = [sys.executable, str(ROOT / "pdfmd.py"), "a.md", "-o", "a.html", "--no-stamp", "--no-backup"]
-        done = subprocess.run(run, cwd=self.directory, capture_output=True, text=True, env=environment)
+        done = subprocess.run(run, cwd=self.directory, capture_output=True, text=True, encoding="utf-8", env=environment)
         self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
         self.assertIn("Pandoc's own", done.stderr)
         self.assertIn("Doe", (self.directory / "a.html").read_text(encoding="utf-8"))
-        before = subprocess.run([*run, "--no-auto", "remotecsl"], cwd=self.directory, capture_output=True, text=True,
+        before = subprocess.run([*run, "--no-auto", "remotecsl"], cwd=self.directory, capture_output=True, text=True, encoding="utf-8",
                                 env=environment)
         self.assertNotEqual(before.returncode, 0)              # what 3.27.26 did: Pandoc cannot reach the URL
 

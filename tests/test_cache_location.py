@@ -112,13 +112,13 @@ class Location(CacheCase):
         doc = self.document("a", text="Text.\n", front="title: T\npdfmd-options:\n  cache: {location: moon}\n")
         env = {**os.environ, "PDFMD_NO_PROMPT": "1"}
         done = subprocess.run([sys.executable, str(ROOT / "pdfmd.py"), str(doc), "--to", "html", "--no-stamp"],
-                              capture_output=True, text=True, env=env, stdin=subprocess.DEVNULL)
+                              capture_output=True, text=True, encoding="utf-8", env=env, stdin=subprocess.DEVNULL)
         self.assertEqual(done.returncode, 0, done.stderr)
         self.assertEqual(done.stderr.count("WARN  "), 1, done.stderr)
         self.assertIn("pdfmd-options.cache.location 'moon' is not one of global, document; the cache is off", done.stderr)
         if any(shutil.which(name) for name in ("lualatex", "xelatex", "pdflatex")):
             done = subprocess.run([sys.executable, str(ROOT / "pdfmd.py"), str(doc), "--cache", "--no-stamp"],
-                                  capture_output=True, text=True, env=env, stdin=subprocess.DEVNULL)
+                                  capture_output=True, text=True, encoding="utf-8", env=env, stdin=subprocess.DEVNULL)
             self.assertNotEqual(done.returncode, 0)
             self.assertIn("cache location 'moon' is not one of global, document", done.stderr)
             self.assertNotIn("WARN  ", done.stderr)
@@ -133,7 +133,7 @@ class Location(CacheCase):
                 with self.subTest(location=location, flags=flags):
                     doc = self.document("a", text="Text.\n", front="title: T\npdfmd-options:\n  cache: {aux: true, location: " + json.dumps(location) + "}\n")
                     done = subprocess.run([sys.executable, str(ROOT / "scripts/pdfmd"), str(doc), "--to", "html",
-                                           "--no-stamp", "--no-backup", *flags], capture_output=True, text=True,
+                                           "--no-stamp", "--no-backup", *flags], capture_output=True, text=True, encoding="utf-8",
                                           env={**os.environ, "PDFMD_NO_PROMPT": "1"}, stdin=subprocess.DEVNULL)
                     self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
                     warnings = [line for line in done.stderr.splitlines() if line.startswith("WARN  ")

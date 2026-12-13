@@ -160,14 +160,14 @@ class Install(unittest.TestCase):
         binary.chmod(0o755)
         image = self.directory / "calibre.dmg"
         made = subprocess.run(["hdiutil", "create", "-srcfolder", str(source), "-format", "UDZO", "-ov", str(image)],
-                              capture_output=True, text=True)
+                              capture_output=True, text=True, encoding="utf-8")
         self.assertEqual(made.returncode, 0, made.stderr)
         done, out, err = self.run_install(fetch=self.fetch_with(image), release=release("calibre-9.99.0.dmg"))
         self.assertTrue(done, out + err)
         self.assertTrue((self.apps / "calibre.app" / "Contents" / "MacOS" / "ebook-convert").is_file())
         self.assertNotIn("WARN  Calibre: could not detach", err)
         for _ in range(10):                                         # macOS may take a moment to drop the image after the detach
-            listing = subprocess.run(["hdiutil", "info"], capture_output=True, text=True).stdout
+            listing = subprocess.run(["hdiutil", "info"], capture_output=True, text=True, encoding="utf-8").stdout
             if str(image.resolve()) not in listing:
                 break
             time.sleep(1)

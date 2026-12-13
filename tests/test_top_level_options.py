@@ -41,7 +41,7 @@ class Options(unittest.TestCase):
     def run_pdfmd(self, *args):
         done = subprocess.run([sys.executable, str(ROOT / "scripts/pdfmd"), *args, "--no-stamp", "--no-backup"],
                               check=False, cwd=self.root, env=self.env, stdin=subprocess.DEVNULL,
-                              capture_output=True, text=True)
+                              capture_output=True, text=True, encoding="utf-8")
         self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
         return done.stdout + done.stderr
 
@@ -136,7 +136,7 @@ class Options(unittest.TestCase):
         self.write("d.md", "---\nkit: x\n---\n\nHello.\n")
         self.write("template.txt", "$flavour$\n$body$\n")
         log = self.run_pdfmd("d.md", "--to", "plain", "-s", "-o", "out.txt", "--template", "template.txt", "--verbose")
-        self.assertTrue((self.root / "out.txt").read_text().startswith("pandoc\n"))
+        self.assertTrue((self.root / "out.txt").read_text(encoding="utf-8").startswith("pandoc\n"))
         lines = [line for line in log.splitlines() if line.startswith("OPTIONS") and "top level" in line]
         self.assertEqual([line for line in lines if "kit:" in line],
                          [f"OPTIONS  kit: x (top level of {self.root.resolve() / 'd.md'})"], log)
@@ -183,7 +183,7 @@ class Options(unittest.TestCase):
         self.env["PATH"] = str(tool.parent) + os.pathsep + self.env.get("PATH", "")
         self.write("d.qmd", "---\nengine: jupyter\neditor: visual\n---\n\nHello.\n")
         log = self.run_pdfmd("d.qmd", "--to", "html", "-o", "out.html", "--verbose")
-        self.assertEqual((self.root / "out.html").read_text(), "Quarto")
+        self.assertEqual((self.root / "out.html").read_text(encoding="utf-8"), "Quarto")
         self.assertNotIn("OPTIONS  engine:", log)
         self.assertNotIn("OPTIONS  editor:", log)
 
@@ -199,7 +199,7 @@ def same_pandoc_as_the_shipped_data() -> bool:
     finally:
         sys.path.pop(0)
     shipped = json.loads((ROOT / "lib/pdfmd_args/pandoc_keys.json").read_text(encoding="utf-8"))["pandoc"]
-    line = subprocess.run(["pandoc", "--version"], capture_output=True, text=True, stdin=subprocess.DEVNULL).stdout
+    line = subprocess.run(["pandoc", "--version"], capture_output=True, text=True, encoding="utf-8", stdin=subprocess.DEVNULL).stdout
     return line.splitlines()[:1] == [shipped] and pandoc_keys.manual_path() is not None
 
 
@@ -211,7 +211,7 @@ class DerivedKeys(unittest.TestCase):
     @unittest.skipUnless(SAME_PANDOC, NOT_THE_SAME)
     def test_shipped_data_matches_installed_pandoc_and_quarto(self):
         script = ROOT / "scripts/pandoc_keys.py"
-        done = subprocess.run([sys.executable, str(script), "--check"], check=False, capture_output=True, text=True,
+        done = subprocess.run([sys.executable, str(script), "--check"], check=False, capture_output=True, text=True, encoding="utf-8",
                               env={**os.environ}, stdin=subprocess.DEVNULL)
         self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
 
@@ -235,7 +235,7 @@ class DerivedKeys(unittest.TestCase):
             path = Path(scratch) / "keys.json"
             path.write_text(json.dumps(data), encoding="utf-8")
             done = subprocess.run([sys.executable, str(ROOT / "scripts/pandoc_keys.py"), "--check", "--output", str(path)],
-                                  check=False, capture_output=True, text=True, env={**os.environ}, stdin=subprocess.DEVNULL)
+                                  check=False, capture_output=True, text=True, encoding="utf-8", env={**os.environ}, stdin=subprocess.DEVNULL)
             self.assertNotEqual(done.returncode, 0)
             self.assertIn("drifted", done.stderr)
 

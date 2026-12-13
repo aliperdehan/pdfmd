@@ -79,7 +79,7 @@ def stop_children() -> None:
     else:
         try:
             listing = subprocess.run(["ps", "-A", "-o", "pid=,ppid="], stdin=subprocess.DEVNULL,
-                                     stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, check=True).stdout
+                                     stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, encoding="utf-8", check=True).stdout
             descendants: dict[int, list[int]] = {}
             for line in listing.splitlines():
                 try:
@@ -217,7 +217,7 @@ def real_folders() -> list[Path]:
     tests/isolation_support redirects the importer's own XDG variables to a scratch folder and registers a check at exit, which the
     runner (and the workers that inherit its environment) must not have."""
     code = "import json, isolation_support as i; print(json.dumps([str(p) for p in i.REAL]))"
-    done = subprocess.run([sys.executable, "-c", code], cwd=TESTS, stdin=subprocess.DEVNULL, capture_output=True, text=True,
+    done = subprocess.run([sys.executable, "-c", code], cwd=TESTS, stdin=subprocess.DEVNULL, capture_output=True, text=True, encoding="utf-8",
                           check=False, env={k: v for k, v in os.environ.items() if k != "PDFMD_TESTS_SCRATCH"})
     try:
         return [Path(p) for p in json.loads(done.stdout.strip().splitlines()[-1])]

@@ -249,7 +249,7 @@ class Builds(unittest.TestCase):
         out = self.root / f"out.{to}"
         out.unlink(missing_ok=True)
         done = subprocess.run([sys.executable, str(ROOT / "pdfmd.py"), "d.md", *extra, "--to", to, "-o", out.name, "--no-stamp",
-                               "--no-backup", "--no-auto", "crossref"], cwd=self.root, capture_output=True, text=True,
+                               "--no-backup", "--no-auto", "crossref"], cwd=self.root, capture_output=True, text=True, encoding="utf-8",
                               env={**os.environ, "PDFMD_CONFIG": "", "PDFMD_BUILD_LOG": "off", "PDFMD_NO_PROMPT": "1",
                                    "XDG_CACHE_HOME": str(self.root / "cache"), "LOCALAPPDATA": str(self.root / "cache")}, stdin=subprocess.DEVNULL)
         self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
@@ -274,7 +274,7 @@ class Builds(unittest.TestCase):
     def test_citeproc_citations_and_the_indent_build_a_typst_pdf(self):
         pdf = self.build("pdf", bibliography="", extra=("--bibliography", "refs.bib", "--bibliography-indent", "2cm",
                                                        "--engine", "typst", "--engine-fallback", "missing"))
-        text = subprocess.run(["pdftotext", str(pdf), "-"], capture_output=True, text=True, check=True).stdout
+        text = subprocess.run(["pdftotext", str(pdf), "-"], capture_output=True, text=True, encoding="utf-8", check=True).stdout
         self.assertIn("(Alpha 1984; Beta 1990)", text)
         self.assertIn("Second Book", text)
 

@@ -229,7 +229,7 @@ class Reading(unittest.TestCase):
             (base / "a.png").write_bytes(b"x")
             (base / "plots").mkdir()
             (base / "plots" / "b.pdf").write_bytes(b"x")
-            (base / "d.csv").write_text("a,b\n1,2\n")
+            (base / "d.csv").write_text("a,b\n1,2\n", encoding="utf-8")
             text = ("# A\n\n![ok](a.png) ![ok2](plots/b) ![no](c.png) ![web](https://x.org/y.png) ![d](data:image/png;base64,xx)\n"
                     "![sp](a%20b.png)\n\n\\includegraphics[width=2cm]{plots/b} \\includegraphics{zz}\n\n"
                     '[ok](d.csv) [no](nothing.pdf) [mail](mailto:a@b.c) [dir](plots)\n\n::: {.csv file="d.csv"}\n:::\n\n'
@@ -717,7 +717,7 @@ class CalcCheck(unittest.TestCase):
         done = subprocess.run([sys.executable, str(ROOT / "pdfmd.py"), "report.md", "--check"], cwd=self.directory,
                               capture_output=True, text=True, encoding="utf-8", env=env)
         self.assertTrue(marker.exists())                                      # with one it is started once for the whole document
-        self.assertEqual(wrapper.read_text().count("touch"), 1)
+        self.assertEqual(wrapper.read_text(encoding="utf-8").count("touch"), 1)
 
     def test_calc_off_and_a_missing_pandoc_leave_names_alone(self):
         off = self.check("report.md", "--check", "--no-calc")

@@ -119,7 +119,7 @@ class Command(unittest.TestCase):
             source.write_text("---\ntitle: T\n---\n\nText.\n", encoding="utf-8")
             output = Path(folder) / "d.tex"
             subprocess.run([sys.executable, str(ROOT / "pdfmd.py"), str(source), "--to", "latex", "--paper", "a4,landscape",
-                            "-o", str(output)], capture_output=True, text=True, cwd=folder)
+                            "-o", str(output)], capture_output=True, text=True, encoding="utf-8", cwd=folder)
             text = output.read_text(encoding="utf-8")
         self.assertIn("a4paper,", text)
         self.assertNotIn("landscapepaper", text)

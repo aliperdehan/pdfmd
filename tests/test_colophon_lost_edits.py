@@ -17,16 +17,16 @@ def swift(test, source):
         root = Path(folder)
         (root / 'main.swift').write_text(source, encoding='utf-8')
         env = {**os.environ, 'CLANG_MODULE_CACHE_PATH': str(root / 'clang')}
-        built = subprocess.run(['swiftc', '-module-cache-path', str(root / 'modules'), str(root / 'main.swift'), '-o', str(root / 'test')], capture_output=True, text=True, env=env, stdin=subprocess.DEVNULL, timeout=120)
+        built = subprocess.run(['swiftc', '-module-cache-path', str(root / 'modules'), str(root / 'main.swift'), '-o', str(root / 'test')], capture_output=True, text=True, encoding="utf-8", env=env, stdin=subprocess.DEVNULL, timeout=120)
         test.assertEqual(built.returncode, 0, built.stdout + built.stderr)
-        done = subprocess.run([str(root / 'test'), str(root)], capture_output=True, text=True, env=env, stdin=subprocess.DEVNULL, timeout=30)
+        done = subprocess.run([str(root / 'test'), str(root)], capture_output=True, text=True, encoding="utf-8", env=env, stdin=subprocess.DEVNULL, timeout=30)
         test.assertEqual(done.returncode, 0, done.stdout + done.stderr)
 
 
 @unittest.skipUnless(sys.platform == 'darwin' and shutil.which('swiftc'), 'Colophon needs Swift and macOS frameworks')
 class LostEdits(unittest.TestCase):
     def test_only_fragment_jumps_bypass_the_dirty_check(self):
-        source = (ROOT / 'gui/Sources/Web/WebStudio.swift').read_text()
+        source = (ROOT / 'gui/Sources/Web/WebStudio.swift').read_text(encoding="utf-8")
         method = source[source.index('    func webView(_ webView: WKWebView, decidePolicyFor'):source.index('    /// The file of the project a link', source.index('    func webView(_ webView: WKWebView, decidePolicyFor'))]
         swift(self, r'''
 import Foundation
@@ -75,7 +75,7 @@ studio.webView(web, decidePolicyFor: WKNavigationAction("http://localhost:8000/#
 ''')
 
     def test_unreadable_pop_file_is_not_replaced_but_missing_file_is_recreated(self):
-        source = (ROOT / 'gui/Sources/Pop/PopPanel.swift').read_text()
+        source = (ROOT / 'gui/Sources/Pop/PopPanel.swift').read_text(encoding="utf-8")
         method = source[source.index('    func savePane(to file: URL)'):source.index('    private func keepPaneOverDisk')]
         swift(self, r'''
 import Foundation

@@ -220,7 +220,7 @@ class Builds(unittest.TestCase):
                 "---\ntitle: Trial\npapersize: a4\n---\n\n# Introduction\n\nWords and $E = mc^2$.\n\n"
                 "| a | b |\n|---|---|\n| 1 | 2 |\n\n# Second section\n\nMore words.\n", encoding="utf-8")
             done = subprocess.run([sys.executable, str(ROOT / "pdfmd.py"), "doc.md", "-e", "calibre", "-o", "doc.pdf"],
-                                  cwd=root, capture_output=True, text=True,
+                                  cwd=root, capture_output=True, text=True, encoding="utf-8",
                                   env={**os.environ, "PDFMD_CONFIG": "", **cache_env(root / "cache"),
                                        "XDG_CONFIG_HOME": str(root / "config"), "APPDATA": str(root / "config"), "PDFMD_NO_PROMPT": "1"})
             self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
@@ -243,7 +243,7 @@ class Builds(unittest.TestCase):
             (root / "doc.md").write_text("---\ntitle: Trial\nauthor:\n  - Alice Able\n  - name: Bob Baker\n---\n\nWords.\n",
                                          encoding="utf-8")
             done = subprocess.run([sys.executable, str(ROOT / "pdfmd.py"), "doc.md", "-e", "calibre", "-o", "doc.pdf"],
-                                  cwd=root, capture_output=True, text=True, stdin=subprocess.DEVNULL,
+                                  cwd=root, capture_output=True, text=True, encoding="utf-8", stdin=subprocess.DEVNULL,
                                   env={**os.environ, "PDFMD_CONFIG": "", **cache_env(root / "cache"),
                                        "XDG_CONFIG_HOME": str(root / "config"), "APPDATA": str(root / "config"), "PDFMD_NO_PROMPT": "1"})
             self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
@@ -262,7 +262,7 @@ class Builds(unittest.TestCase):
             for front, expected in cases.items():
                 (root / "doc.md").write_text(f"---\n{front}---\n\nWords.\n", encoding="utf-8")
                 done = subprocess.run([sys.executable, str(ROOT / "pdfmd.py"), "doc.md", "-e", "calibre", "-o", "doc.pdf"],
-                                      cwd=root, capture_output=True, text=True, stdin=subprocess.DEVNULL,
+                                      cwd=root, capture_output=True, text=True, encoding="utf-8", stdin=subprocess.DEVNULL,
                                       env={**os.environ, "PDFMD_CONFIG": "", **cache_env(root / "cache"),
                                            "XDG_CONFIG_HOME": str(root / "config"), "APPDATA": str(root / "config"),
                                            "PDFMD_NO_PROMPT": "1"})
@@ -283,7 +283,7 @@ class Builds(unittest.TestCase):
             root = Path(folder)
             (root / "doc.md").write_text("---\ntitle: Trial\n---\n\n" + NARROW_TABLE, encoding="utf-8")
             done = subprocess.run([sys.executable, str(ROOT / "pdfmd.py"), "doc.md", "-e", "calibre", "-o", "doc.pdf"],
-                                  cwd=root, capture_output=True, text=True,
+                                  cwd=root, capture_output=True, text=True, encoding="utf-8",
                                   env={**os.environ, "PDFMD_CONFIG": "", **cache_env(root / "cache"),
                                        "XDG_CONFIG_HOME": str(root / "config"), "APPDATA": str(root / "config"), "PDFMD_NO_PROMPT": "1"})
             self.assertEqual(done.returncode, 0, done.stdout + done.stderr)

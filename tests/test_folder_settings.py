@@ -124,7 +124,7 @@ class Build(unittest.TestCase):
             (root / "sub" / "pdfmd.css").write_text("body { font-size: 12pt }\n", encoding="utf-8")
             env = {**os.environ, "PDFMD_CONFIG": "", "PDFMD_NO_PROMPT": "1"}
             done = subprocess.run([sys.executable, str(ROOT / "pdfmd.py"), "sub/d.md", "--to", "latex", "-o", "sub/d.tex",
-                                   "--no-stamp", "--verbose"], cwd=root, env=env, capture_output=True, text=True, timeout=300)
+                                   "--no-stamp", "--verbose"], cwd=root, env=env, capture_output=True, text=True, encoding="utf-8", timeout=300)
             self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
             self.assertIn("AUTO SETTINGS", done.stdout)
             self.assertIn("fontsize=12pt", done.stdout)                 # css-scope: all came from the folder

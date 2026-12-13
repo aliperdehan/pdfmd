@@ -41,7 +41,7 @@ class Folder(unittest.TestCase):
             code = ("import sys; sys.path.insert(0, %r); import pdfmd; "
                     "print(sys.path.index(%r) > len(sys.path) - 3 if %r in sys.path else 'absent')"
                     % (str(ROOT), str(folder), str(folder)))
-            done = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True,
+            done = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, encoding="utf-8",
                                   env={**os.environ, "XDG_DATA_HOME": home, "PDFMD_CONFIG": ""})
             self.assertEqual(done.stdout.strip(), "True", done.stdout + done.stderr)
 

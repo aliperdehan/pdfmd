@@ -44,7 +44,7 @@ class Captions(unittest.TestCase):
         front = "title: T\n" + head + (f"pdfmd-options: {{{options}}}\n" if options else "")
         (self.root / name).write_bytes(f"---\n{front}---\n\n{body}".encode("utf-8"))
         done = subprocess.run([sys.executable, str(ROOT / "pdfmd.py"), name, "--to", "tex", "-o", "out.tex", "--no-stamp",
-                               "--no-backup", "--no-auto", "crossref", *flags], cwd=self.root, capture_output=True, text=True,
+                               "--no-backup", "--no-auto", "crossref", *flags], cwd=self.root, capture_output=True, text=True, encoding="utf-8",
                               env={**os.environ, "PDFMD_CONFIG": str(config) if config else "", "PDFMD_BUILD_LOG": "off",
                                    "XDG_CACHE_HOME": str(self.root / "cache")})
         tex = (self.root / "out.tex").read_text(encoding="utf-8") if (self.root / "out.tex").exists() else ""

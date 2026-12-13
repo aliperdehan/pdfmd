@@ -131,7 +131,7 @@ class Diagrams(unittest.TestCase):
         self.stubs = self.directory / "stubs"
         self.stubs.mkdir()
         self.log = self.directory / "ran.log"
-        self.log.write_text("")
+        self.log.write_text("", encoding="utf-8")
         self.cache = self.directory / "cache"
         # a PATH with Pandoc and the stand-ins only: no real dot, d2 or mmdc can answer
         self.bare = self.directory / "bare"
@@ -144,7 +144,7 @@ class Diagrams(unittest.TestCase):
     def install(self, **tools: str) -> None:
         for name, script in tools.items():
             path = self.stubs / name
-            path.write_text(script)
+            path.write_text(script, encoding="utf-8")
             path.chmod(path.stat().st_mode | stat.S_IEXEC)
 
     def provide(self, *programs: str) -> None:
@@ -157,7 +157,7 @@ class Diagrams(unittest.TestCase):
     def run_pdfmd(self, *arguments: str, stubs: bool = True) -> subprocess.CompletedProcess:
         path = os.pathsep.join([str(self.stubs)] * stubs + [str(self.bare), os.path.dirname(sys.executable)])
         config = self.directory / "config.yaml"
-        config.write_text("options: {soffice-timeout: 0}\n")
+        config.write_text("options: {soffice-timeout: 0}\n", encoding="utf-8")
         environment = {**os.environ, "PATH": path, "STUB_LOG": str(self.log),
                        "PDFMD_CONFIG": str(config), "XDG_CONFIG_HOME": os.environ["XDG_CONFIG_HOME"], "XDG_CACHE_HOME": str(self.cache),
                        "PDFMD_NO_PROMPT": "1", "PDFMD_NO_APP_PATHS": "1",
@@ -174,7 +174,7 @@ class Diagrams(unittest.TestCase):
 
     def ran(self) -> list[str]:
         calls = []
-        for line in self.log.read_text().splitlines():
+        for line in self.log.read_text(encoding="utf-8").splitlines():
             program, _, rest = line.partition(" ")
             calls.append((Path(program).name + " " + rest).strip())
         return calls
@@ -285,7 +285,7 @@ class Diagrams(unittest.TestCase):
         self.assertIn("dot -Tpdf", calls)
         self.assertIn("-o out.pdf", calls)
         self.assertIn("rsvg-convert -f pdf", calls)                              # D2 draws SVG; the PDF is converted from it
-        self.log.write_text("")
+        self.log.write_text("", encoding="utf-8")
         typst = self.run_pdfmd("doc.md", "-t", "typst", "-o", "doc.typ")
         self.assertEqual(typst.returncode, 0, typst.stdout + typst.stderr)
         calls = " ".join(self.ran())
@@ -382,12 +382,12 @@ class Diagrams(unittest.TestCase):
                                  '[ -f diagram-local-marker ] || { echo "wrong diagram working directory" >&2; exit 1; }\n'
                                  'echo "$0 $*" >> "$STUB_LOG"')
         self.install(dot=script)
-        (self.directory / "diagram-local-marker").write_text("local image stand-in")
+        (self.directory / "diagram-local-marker").write_text("local image stand-in", encoding="utf-8")
         self.write("```dot\ndigraph { a -> b }\n```\n")
         done = self.run_pdfmd("doc.md", "--to", "html", "-o", "doc.html")
         self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
         self.assertNotIn("could not be drawn", done.stdout + done.stderr)
-        self.assertIn("data:image/svg+xml;base64,", (self.directory / "doc.html").read_text())
+        self.assertIn("data:image/svg+xml;base64,", (self.directory / "doc.html").read_text(encoding="utf-8"))
 
     def test_missing_svg_converters_name_the_reason_for_each_diagram(self):
         noisy = D2 + 'echo "success: successfully compiled in.d2 to out.svg in 4ms" >&2\n'
@@ -411,7 +411,7 @@ class Diagrams(unittest.TestCase):
                     self.assertIn("--doctor", line)
                     self.assertNotIn("successfully compiled", line)
                 if target == "latex":
-                    self.assertIn("digraph", (self.directory / "doc.tex").read_text())
+                    self.assertIn("digraph", (self.directory / "doc.tex").read_text(encoding="utf-8"))
                 else:
                     with zipfile.ZipFile(self.directory / "doc.docx") as archive:
                         self.assertIn("digraph", archive.read("word/document.xml").decode())
@@ -478,7 +478,7 @@ class Diagrams(unittest.TestCase):
                 self.install(typst=TYPST)
             elif converter == "managed-typst":
                 managed.parent.mkdir(parents=True, exist_ok=True)
-                managed.write_text(TYPST)
+                managed.write_text(TYPST, encoding="utf-8")
                 managed.chmod(0o755)
             elif converter == "resvg":
                 self.install(resvg=RESVG)
@@ -487,8 +487,8 @@ class Diagrams(unittest.TestCase):
             for target, extension in (("latex", "tex"), ("docx", "docx")):
                 with self.subTest(converter=converter, target=target):
                     # Separate content and caches make every combination perform a fresh conversion.
-                    (self.directory / "image.svg").write_text(SVG + f"<!--{converter}-{target}-->")
-                    self.log.write_text("")
+                    (self.directory / "image.svg").write_text(SVG + f"<!--{converter}-{target}-->", encoding="utf-8")
+                    self.log.write_text("", encoding="utf-8")
                     self.write("---\ntitle: SVG\npdfmd-options: {image-dpi: 144}\n---\n\n![image](image.svg)\n\n"
                                "```d2\nx -> " + converter + " target" + target + "\n```\n\n```dot\ndigraph { a -> " + converter + target + " }\n```\n")
                     done = self.run_pdfmd("doc.md", "--to", target, "-o", "doc." + extension)
@@ -496,7 +496,7 @@ class Diagrams(unittest.TestCase):
                     self.assertNotIn("could not be drawn", done.stdout + done.stderr)
                     self.assertNotIn("Could not convert image", done.stderr)
                     if target == "latex":
-                        tex = (self.directory / "doc.tex").read_text()
+                        tex = (self.directory / "doc.tex").read_text(encoding="utf-8")
                         body = tex.split(r"\begin{document}", 1)[1]
                         self.assertEqual(body.count(r"\includegraphics"), 3, tex)
                     else:
@@ -549,7 +549,7 @@ class Diagrams(unittest.TestCase):
         self.write("```dot\ndigraph { a -> b }\n```\n")
         environment = {**os.environ, "PDFMD_CONFIG": "", "XDG_CACHE_HOME": str(self.cache), "PDFMD_NO_PROMPT": "1"}
         done = subprocess.run([sys.executable, str(ROOT / "pdfmd.py"), "doc.md", "-t", "html", "-o", "doc.html"],
-                              capture_output=True, text=True, cwd=self.directory, env=environment)
+                              capture_output=True, text=True, encoding="utf-8", cwd=self.directory, env=environment)
         self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
         self.assertIn("data:image/svg+xml;base64,", (self.directory / "doc.html").read_text(encoding="utf-8"))
 

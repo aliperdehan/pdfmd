@@ -52,7 +52,7 @@ class Formula(unittest.TestCase):
         ruby = shutil.which("ruby")
         if ruby is None:
             self.skipTest("no ruby")
-        done = subprocess.run([ruby, "-c", str(ROOT / "Formula" / "pdfmd.rb")], capture_output=True, text=True)
+        done = subprocess.run([ruby, "-c", str(ROOT / "Formula" / "pdfmd.rb")], capture_output=True, text=True, encoding="utf-8")
         self.assertEqual(done.returncode, 0, done.stderr)
 
     def test_the_release_workflow_has_the_homebrew_job_after_the_upload(self):

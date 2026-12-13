@@ -24,7 +24,7 @@ def run(directory: str, text: str, *arguments: str, bare: bool = True) -> subpro
     if bare:                                       # nothing but Python: the built-in renderer (no Pandoc, no TeX)
         environment.update(PATH=str(path), PDFMD_CALIBRE="")
     return subprocess.run([sys.executable, str(ROOT / "pdfmd.py"), "-", *arguments], cwd=directory, env=environment,
-                          input=text, capture_output=True, text=True)
+                          input=text, capture_output=True, text=True, encoding="utf-8")
 
 
 class Stdin(unittest.TestCase):
@@ -40,7 +40,7 @@ class Stdin(unittest.TestCase):
         # decided 2026-10-27: plain `pdfmd` never reads standard input (a script's inherited pipe looks the same)
         with tempfile.TemporaryDirectory() as directory:
             done = subprocess.run([sys.executable, str(ROOT / "pdfmd.py")], cwd=directory, input="# Hi\n", capture_output=True,
-                                  text=True, env={**os.environ, "PDFMD_NO_PROMPT": "1", "PDFMD_CONFIG": "", "XDG_CONFIG_HOME": directory, "APPDATA": directory})
+                                  text=True, encoding="utf-8", env={**os.environ, "PDFMD_NO_PROMPT": "1", "PDFMD_CONFIG": "", "XDG_CONFIG_HOME": directory, "APPDATA": directory})
             self.assertNotEqual(done.returncode, 0)
             self.assertIn("No Markdown files found", done.stderr)
             self.assertIn("`pdfmd -`", done.stderr)
@@ -79,9 +79,9 @@ class Stdin(unittest.TestCase):
                            "XDG_CONFIG_HOME": directory, "XDG_CACHE_HOME": directory, "XDG_DATA_HOME": directory}
             done = subprocess.run([sys.executable, str(ROOT / "scripts/pdfmd"), "-", "--to", "html", "-o",
                                    str(root / "out.html")], cwd=cwd, input="Scratch source\n", capture_output=True,
-                                  text=True, env=environment)
+                                  text=True, encoding="utf-8", env=environment)
             self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
-            self.assertIn("Scratch source", (root / "out.html").read_text())
+            self.assertIn("Scratch source", (root / "out.html").read_text(encoding="utf-8"))
             self.assertEqual(list(root.glob("pdfmd-stdin-*")), [])
             cwd.chmod(0o755)
 

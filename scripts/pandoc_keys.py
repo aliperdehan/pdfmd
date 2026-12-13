@@ -20,7 +20,7 @@ TARGET = ROOT / "lib" / "pdfmd_args" / "pandoc_keys.json"
 
 
 def pandoc(*args):
-    return subprocess.run(["pandoc", *args], check=False, capture_output=True, text=True)
+    return subprocess.run(["pandoc", *args], check=False, capture_output=True, text=True, encoding="utf-8")
 
 
 def manual_path():

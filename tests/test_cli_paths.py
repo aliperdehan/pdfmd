@@ -238,7 +238,7 @@ class Builds(unittest.TestCase):
     def build(self, *options, target="html", suffix="html", document="doc/c.md"):
         done = subprocess.run([sys.executable, str(ROOT / "scripts" / "pdfmd"), document, "--to", target,
                                "-o", "out." + suffix, "--no-backup", *options],
-                              cwd=self.base, env=self.env, stdin=subprocess.DEVNULL, capture_output=True, text=True)
+                              cwd=self.base, env=self.env, stdin=subprocess.DEVNULL, capture_output=True, text=True, encoding="utf-8")
         self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
         return (self.base / ("out." + suffix)).read_text(encoding="utf-8")
 
@@ -261,7 +261,7 @@ class Builds(unittest.TestCase):
         done = subprocess.run(
             [sys.executable, str(ROOT / "scripts/pdfmd"), "doc/c.md", "--to", "html", "--lua-filter", path,
              "--no-backup", "--no-stamp", "--verbose"],
-            cwd=self.base, env=self.env, stdin=subprocess.DEVNULL, capture_output=True, text=True,
+            cwd=self.base, env=self.env, stdin=subprocess.DEVNULL, capture_output=True, text=True, encoding="utf-8",
         )
         log = done.stdout + done.stderr
         self.assertNotEqual(done.returncode, 0)
@@ -279,7 +279,7 @@ class Builds(unittest.TestCase):
                     self.write("doc/c.md", f"---\npdfmd-options: {{log: {path}}}\n---\n\nHello.\n")
                 done = subprocess.run(
                     [sys.executable, str(ROOT / "scripts/pdfmd"), "doc/c.md", "--to", "html", *args],
-                    cwd=self.base, env=self.env, stdin=subprocess.DEVNULL, capture_output=True, text=True,
+                    cwd=self.base, env=self.env, stdin=subprocess.DEVNULL, capture_output=True, text=True, encoding="utf-8",
                 )
                 self.assertNotEqual(done.returncode, 0)
                 self.assertIn("ERROR  --log:", done.stderr)
@@ -302,7 +302,7 @@ class Builds(unittest.TestCase):
                        'return pandoc.Str("From ' + folder + '.") end end\n')
         done = subprocess.run([sys.executable, str(ROOT / "scripts" / "pdfmd"), "a/x.md", "b/x.md", "--to", "html",
                                "--no-backup", "--lua-filter", "near.lua"], cwd=self.base, env=self.env,
-                              stdin=subprocess.DEVNULL, capture_output=True, text=True)
+                              stdin=subprocess.DEVNULL, capture_output=True, text=True, encoding="utf-8")
         self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
         for folder in ("a", "b"):
             self.assertIn("From " + folder + ".", (self.base / folder / "x.html").read_text(encoding="utf-8"))
@@ -311,7 +311,7 @@ class Builds(unittest.TestCase):
     def test_the_reported_typst_pdf_build(self):
         done = subprocess.run([sys.executable, str(ROOT / "scripts" / "pdfmd"), "doc/c.md", "--engine", "typst",
                                "--lua-filter", "doc/f.lua"], cwd=self.base, env=self.env, stdin=subprocess.DEVNULL,
-                              capture_output=True, text=True)
+                              capture_output=True, text=True, encoding="utf-8")
         self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
         self.assertTrue((self.base / "doc/c.pdf").is_file())
 
@@ -327,7 +327,7 @@ class Builds(unittest.TestCase):
         self.write("doc/c.md", "Cite @k.\n")
         self.write("doc/r.bib", "@book{k, title={Passed}, author={A, B}, year={2000}}\n")
         default = subprocess.run(["pandoc", "--print-default-data-file", "default.csl"], env=self.env,
-                                 capture_output=True, text=True, check=True)
+                                 capture_output=True, text=True, encoding="utf-8", check=True)
         self.write("doc/style.csl", default.stdout)
         for options in (("--bibliography", "doc/r.bib", "--csl", "doc/style.csl"),
                         ("--bibliography=doc/r.bib", "--csl=doc/style.csl")):
@@ -387,7 +387,7 @@ class Builds(unittest.TestCase):
         self.write("doc/c.md", "Cite @k.\n")
         bibliography = self.write("doc/r.bib", "@book{k, title={Passed}, year={2000}}\n")
         default = subprocess.run(["pandoc", "--print-default-data-file", "default.csl"], env=self.env,
-                                 capture_output=True, text=True, check=True)
+                                 capture_output=True, text=True, encoding="utf-8", check=True)
         self.write("pandoc-data/csl/style.csl", default.stdout)
         html = self.build("--bibliography", str(bibliography), "--csl", "style.csl", "--data-dir", "pandoc-data")
         self.assertIn("Passed", html)

@@ -60,7 +60,7 @@ class PdfInput(unittest.TestCase):
         if batchocr:
             env["PDFMD_BATCHOCR"] = batchocr
         return subprocess.run([sys.executable, str(ROOT / "pdfmd.py"), *args], cwd=self.root, env=env,
-                              capture_output=True, text=True)
+                              capture_output=True, text=True, encoding="utf-8")
 
     def call(self) -> list[str]:
         return json.loads(self.record.read_text(encoding="utf-8"))

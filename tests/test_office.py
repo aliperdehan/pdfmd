@@ -296,7 +296,7 @@ class Discovery(unittest.TestCase):
     def build(self, *arguments, name="doc.md", cwd=None):
         environment = {**os.environ, "PDFMD_CONFIG": "", "XDG_CONFIG_HOME": str(self.root / "cfg"), "APPDATA": str(self.root / "cfg")}
         return subprocess.run([sys.executable, str(ROOT / "pdfmd.py"), name, *arguments], cwd=cwd or self.root,
-                              env=environment, capture_output=True, text=True)
+                              env=environment, capture_output=True, text=True, encoding="utf-8")
 
     def page(self, path: Path) -> str:
         document = zipfile.ZipFile(path).read("word/document.xml").decode()
@@ -375,20 +375,20 @@ class Discovery(unittest.TestCase):
                 front = metadata if origin in ("front", "off") else ""
                 arguments = []
                 if origin == "file":
-                    (self.root / "values.yaml").write_text(metadata)
+                    (self.root / "values.yaml").write_text(metadata, encoding="utf-8")
                     arguments = ["-y", "values.yaml"]
                 if origin == "profile":
                     arguments = ["--allow-document-limits", "tool-paths"]
                     front = 'course: Old\nterm: Old\n'
                     (self.root / "profile.lua").write_text(
                         'return {pandoc = function(doc) doc.meta.course = "A & B < C > D"; '
-                        'doc.meta.term = ""; return doc end}')
+                        'doc.meta.term = ""; return doc end}', encoding="utf-8")
                 office = '    replace: {KICKER: "  $course$   $term$ $absent$ $$  ", LITERAL: "  Literal & text  "}\n'
                 if origin == "profile":
                     office += '    profile: profile.lua\n'
                 elif origin == "off":
                     office += '    latex: off\n'
-                (self.root / "doc.md").write_text('---\n' + front + 'pdfmd-options:\n  office:\n' + office + '---\n\nText.\n')
+                (self.root / "doc.md").write_text('---\n' + front + 'pdfmd-options:\n  office:\n' + office + '---\n\nText.\n', encoding="utf-8")
                 result = self.build("-o", "doc.docx", "--rewrite", *arguments)
                 self.assertEqual(result.returncode, 0, result.stderr)
                 with zipfile.ZipFile(self.root / "doc.docx") as archive:
@@ -413,10 +413,10 @@ class Discovery(unittest.TestCase):
             for name, content in entries.items():
                 target.writestr(name, content)
         (self.root / "profile.lua").write_text(
-            'return {pandoc = function(doc) doc.meta.course = "Built & course"; return doc end}')
+            'return {pandoc = function(doc) doc.meta.course = "Built & course"; return doc end}', encoding="utf-8")
         (self.root / "doc.md").write_text(
             '---\ncourse: Old\npdfmd-options:\n  office:\n    profile: profile.lua\n'
-            '    replace: {KICKER: "$course$ $absent$ $$"}\n---\n\nText.\n')
+            '    replace: {KICKER: "$course$ $absent$ $$"}\n---\n\nText.\n', encoding="utf-8")
         result = self.build("-o", "doc.odt", "--allow-document-limits", "tool-paths")
         self.assertEqual(result.returncode, 0, result.stderr)
         with zipfile.ZipFile(self.root / "doc.odt") as archive:
@@ -480,12 +480,12 @@ class Discovery(unittest.TestCase):
     def test_init_reference_writes_and_never_overwrites(self):
         self.assertEqual(self.build("--init-reference", name="--version").returncode, 0) if False else None
         done = subprocess.run([sys.executable, str(ROOT / "pdfmd.py"), "--init-reference"], cwd=self.root,
-                              capture_output=True, text=True, env={**os.environ, "PDFMD_CONFIG": ""})
+                              capture_output=True, text=True, encoding="utf-8", env={**os.environ, "PDFMD_CONFIG": ""})
         self.assertEqual(done.returncode, 0, done.stderr)
         self.assertTrue((self.root / "reference.docx").is_file())
         marker = (self.root / "reference.docx").read_bytes()
         again = subprocess.run([sys.executable, str(ROOT / "pdfmd.py"), "--init-reference"], cwd=self.root,
-                               capture_output=True, text=True, env={**os.environ, "PDFMD_CONFIG": ""})
+                               capture_output=True, text=True, encoding="utf-8", env={**os.environ, "PDFMD_CONFIG": ""})
         self.assertIn("left alone", again.stdout)
         self.assertEqual((self.root / "reference.docx").read_bytes(), marker)
 
@@ -594,7 +594,7 @@ class PackageDefaults(unittest.TestCase):
             (work / "d.md").write_text("---\ntitle: T\n---\n\n# Head\n\nText.\n", encoding="utf-8")
             environment = {**os.environ, "PDFMD_CONFIG": "", "TEXINPUTS": f"{root / 'tex'}//{os.pathsep}"}
             done = subprocess.run([sys.executable, str(ROOT / "pdfmd.py"), "d.md", "-o", "d.docx", "-v"], cwd=work,
-                                  capture_output=True, text=True, env=environment)
+                                  capture_output=True, text=True, encoding="utf-8", env=environment)
             self.assertEqual(done.returncode, 0, done.stderr)
             self.assertIn("shipped with the mypkg package", done.stdout)
             with zipfile.ZipFile(work / "d.docx") as archive:             # (closed: Windows cannot remove a folder with an open file in it)
@@ -627,7 +627,7 @@ class PackageHelper(unittest.TestCase):
         (work / "d.md").write_text(f"---\n{front}---\n\nText.\n", encoding="utf-8")
         environment = {**os.environ, "PDFMD_CONFIG": "", "TEXINPUTS": f"{root / 'tex'}//{os.pathsep}"}
         done = subprocess.run([sys.executable, str(ROOT / "pdfmd.py"), "d.md", "--to", "latex", "-o", "d.tex", "--no-stamp",
-                               "--no-backup"], cwd=work, capture_output=True, text=True, env=environment)
+                               "--no-backup"], cwd=work, capture_output=True, text=True, encoding="utf-8", env=environment)
         self.assertEqual(done.returncode, 0, done.stderr)
         return (work / "d.tex").read_text(encoding="utf-8")
 
@@ -707,7 +707,7 @@ class TypstOfficeGate(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)
             document = root / "doc.md"
-            document.write_text("---\ntitle: T\n---\n\nText.\n")
+            document.write_text("---\ntitle: T\n---\n\nText.\n", encoding="utf-8")
             with mock.patch.object(pdfmd, "typst_version", side_effect=AssertionError("redundant version probe")):
                 with pdfmd.office_reference(document, [], [], "typst", root / "out.typ", [], None,
                                             lambda *args: None, force_filter=True) as arguments:

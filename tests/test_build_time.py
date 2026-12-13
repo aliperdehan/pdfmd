@@ -141,7 +141,7 @@ class OnTheClosingLine(unittest.TestCase):
     def build(self, *arguments, front=""):
         (self.path / "d.md").write_text(f"---\ntitle: T\n{front}---\n\nText.\n", encoding="utf-8")
         return subprocess.run([sys.executable, str(ROOT / "pdfmd.py"), "d.md", "--to", "html", "--no-stamp", *arguments],
-                              capture_output=True, text=True, cwd=self.path)
+                              capture_output=True, text=True, encoding="utf-8", cwd=self.path)
 
     def test_on_by_default(self):
         self.assertRegex(self.build().stdout, TIME_ON_THE_LINE)
@@ -175,14 +175,14 @@ class OnTheClosingLine(unittest.TestCase):
     def test_a_failed_build_says_how_long_it_ran(self):
         (self.path / "d.md").write_text("---\ntitle: T\n---\n\nText.\n", encoding="utf-8")
         done = subprocess.run([sys.executable, str(ROOT / "pdfmd.py"), "d.md", "--to", "html", "--template", "missing.html"],
-                              capture_output=True, text=True, cwd=self.path)
+                              capture_output=True, text=True, encoding="utf-8", cwd=self.path)
         self.assertNotEqual(done.returncode, 0)
         self.assertRegex(done.stdout, r"(?m)^FAIL  d\.md  in [\d.:]+(?: s)?$")
 
     def test_the_history_entry_carries_the_seconds(self):
         (self.path / "d.md").write_text("---\ntitle: T\n---\n\nText.\n", encoding="utf-8")
         subprocess.run([sys.executable, str(ROOT / "pdfmd.py"), "d.md", "--stamp-store", "file", "--stamp"],
-                       capture_output=True, text=True, cwd=self.path)
+                       capture_output=True, text=True, encoding="utf-8", cwd=self.path)
         found = list(self.path.rglob("*.hst"))
         self.assertTrue(found)
         self.assertRegex(found[0].read_text(encoding="utf-8"), r"took=\d+\.\d")

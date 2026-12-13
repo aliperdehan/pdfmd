@@ -85,7 +85,7 @@ CJK = {
 
 def gh(path: str, *jq: str) -> str:
     return subprocess.run(["gh", "api", path, *(["--jq", jq[0]] if jq else [])], capture_output=True,
-                          text=True, check=True).stdout.strip()
+                          text=True, encoding="utf-8", check=True).stdout.strip()
 
 
 def gh_json(path: str):

@@ -1,0 +1,5 @@
+# Deliberate exceptions (path and callable).
+# YAML stream events, not files.
+lib/pdfmd_yaml/__init__.py dumper.open
+# Workers inherit the runner's locale for their own stdout and stderr.
+scripts/test_parallel.py subprocess.Popen

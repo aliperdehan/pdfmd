@@ -31,7 +31,7 @@ class QuartoWithoutPandoc(unittest.TestCase):
 
     def run_pdfmd(self, *arguments):
         return subprocess.run([sys.executable, str(ROOT / "scripts" / "pdfmd"), *arguments, "--no-stamp", "--no-backup"],
-                              cwd=self.folder, env=self.env, stdin=subprocess.DEVNULL, capture_output=True, text=True)
+                              cwd=self.folder, env=self.env, stdin=subprocess.DEVNULL, capture_output=True, text=True, encoding="utf-8")
 
     def test_explicit_and_implied_html_render_with_quarto_alone(self):
         tool = self.bin / "quarto"
@@ -45,7 +45,7 @@ class QuartoWithoutPandoc(unittest.TestCase):
             with self.subTest(arguments=arguments):
                 done = self.run_pdfmd("analysis.qmd", *arguments)
                 self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
-                self.assertEqual((self.folder / arguments[-1]).read_text(), "<p>Quarto result</p>")
+                self.assertEqual((self.folder / arguments[-1]).read_text(encoding="utf-8"), "<p>Quarto result</p>")
                 self.assertIn("quarto", done.stdout)
 
     def test_hidden_content_filters_reach_quartos_pandoc(self):

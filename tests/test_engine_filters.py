@@ -473,13 +473,13 @@ class CommandLine(unittest.TestCase):
                "XDG_CONFIG_HOME": str(self.directory / "config"), "XDG_CACHE_HOME": str(self.directory / "cache"),
                "XDG_DATA_HOME": str(self.directory / "data"), "APPDATA": str(self.directory / "config")}
         # Ask Pandoc for its directory under this environment; no access to the real user data folder.
-        version = subprocess.run([PANDOC, "--version"], env=env, capture_output=True, text=True, check=True)
+        version = subprocess.run([PANDOC, "--version"], env=env, capture_output=True, text=True, encoding="utf-8", check=True)
         data = Path(next(line.partition(":")[2].strip() for line in version.stdout.splitlines()
                          if line.startswith("User data directory:")))
         style = data / "csl" / "apa6.csl"
         style.parent.mkdir(parents=True)
         default = subprocess.run([PANDOC, "--print-default-data-file", "default.csl"], env=env,
-                                 capture_output=True, text=True, check=True)
+                                 capture_output=True, text=True, encoding="utf-8", check=True)
         style.write_text(default.stdout, encoding="utf-8")
         for cited in (False, True):
             with self.subTest(cited=cited):
@@ -487,7 +487,7 @@ class CommandLine(unittest.TestCase):
                 source.write_text("Cite @k.\n" if cited else "No citations here.\n", encoding="utf-8")
                 done = subprocess.run([sys.executable, str(ROOT / "scripts" / "pdfmd"), str(source), "--verbose"],
                                       cwd=self.directory, env=env, stdin=subprocess.DEVNULL,
-                                      capture_output=True, text=True)
+                                      capture_output=True, text=True, encoding="utf-8")
                 self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
                 self.assertTrue(source.with_suffix(".pdf").is_file())
                 self.assertIn("--citeproc", done.stdout + done.stderr)
@@ -584,9 +584,9 @@ class CommandLine(unittest.TestCase):
             output = self.directory / (engine + ".pdf")
             done = subprocess.run([sys.executable, str(ROOT / "scripts" / "pdfmd"), str(source), "-e", engine,
                                    "--toc", "--no-stamp", "--no-backup", "-o", str(output)],
-                                  env=environment, stdin=subprocess.DEVNULL, capture_output=True, text=True)
+                                  env=environment, stdin=subprocess.DEVNULL, capture_output=True, text=True, encoding="utf-8")
             self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
-            layout = subprocess.check_output(["pdftotext", "-bbox-layout", str(output), "-"], text=True)
+            layout = subprocess.check_output(["pdftotext", "-bbox-layout", str(output), "-"], text=True, encoding="utf-8")
             lines[engine] = [(float(top), " ".join(re.findall(r"<word[^>]*>([^<]*)", content)))
                              for top, content in re.findall(
                                  r'<line xMin="[^"]+" yMin="([^"]+)"[^>]*>(.*?)</line>', layout, re.S)]
@@ -631,7 +631,7 @@ class CommandLine(unittest.TestCase):
 
     @unittest.skipUnless(shutil.which("pdftotext"), "needs pdftotext")
     def test_defaults_relative_template_and_parent_paths(self):
-        version = subprocess.check_output([PANDOC, "--version"], text=True).splitlines()[0]
+        version = subprocess.check_output([PANDOC, "--version"], text=True, encoding="utf-8").splitlines()[0]
         (self.directory / "doc.md").write_text(
             "---\nfontsize: 12pt\nlinestretch: 2\n---\n\nFirst  \nline\n\nSecond  \nline\n", encoding="utf-8")
         folder = self.directory / "custom templates"
@@ -666,7 +666,7 @@ class CommandLine(unittest.TestCase):
     def check_template_pitch(self, environment, options, pitch, gap):
         done = subprocess.run([sys.executable, str(ROOT / "scripts" / "pdfmd"), "doc.md", "-e", "typst",
                                "--no-stamp", "--no-backup", *options], cwd=self.directory, env=environment,
-                              stdin=subprocess.DEVNULL, capture_output=True, text=True)
+                              stdin=subprocess.DEVNULL, capture_output=True, text=True, encoding="utf-8")
         self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
         tops = self.line_tops()
         self.assertAlmostEqual(tops[1][0] - tops[0][0], pitch, delta=0.05, msg=tops)
@@ -698,7 +698,7 @@ class CommandLine(unittest.TestCase):
         self.assertNotIn('#set text(top-edge: 0.7em, bottom-edge: "baseline")', text)
         self.assertNotIn("#set par(leading:", text)
         plain = subprocess.run([PANDOC, str(source), "-t", "typst", "--standalone"],
-                               cwd=self.directory, env={**os.environ}, capture_output=True, text=True)
+                               cwd=self.directory, env={**os.environ}, capture_output=True, text=True, encoding="utf-8")
         self.assertEqual(plain.returncode, 0, plain.stderr)
         self.assertEqual(text, plain.stdout)
 
@@ -708,7 +708,7 @@ class CommandLine(unittest.TestCase):
         source.write_text("---\nfontsize: 12pt\nmainfont: Libertinus Serif\nlinestretch: 2\n"
                           "pdfmd-options: {typst-line-spacing: pandoc}\n---\n\nFirst  \nline\n\nSecond  \nline\n", encoding="utf-8")
         done = subprocess.run([PANDOC, "doc.md", "--pdf-engine=typst", "--pdf-engine-opt=--root=/", "-o", "doc.pdf"],
-                              cwd=self.directory, env={**os.environ}, capture_output=True, text=True)
+                              cwd=self.directory, env={**os.environ}, capture_output=True, text=True, encoding="utf-8")
         self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
         baseline = self.line_tops()
         done = self.run_pdfmd("doc.md", "-e", "typst", "--no-stamp", "--no-backup")

@@ -68,7 +68,7 @@ class Builds(unittest.TestCase):
     def run_pdfmd(self, *args) -> subprocess.CompletedProcess:
         environment = {**os.environ, "PDFMD_CONFIG": str(self.config), "XDG_CACHE_HOME": str(self.root / "cache"),
                        "PDFMD_NO_PROMPT": "1", "PDFMD_BUILD_LOG": "off"}
-        return subprocess.run([sys.executable, str(ROOT / "pdfmd.py"), *args], capture_output=True, text=True, cwd=self.folder,
+        return subprocess.run([sys.executable, str(ROOT / "pdfmd.py"), *args], capture_output=True, text=True, encoding="utf-8", cwd=self.folder,
                               env=environment, stdin=subprocess.DEVNULL)
 
     def kinds(self, options: str = "", *args) -> tuple[list[str], subprocess.CompletedProcess]:
@@ -115,7 +115,7 @@ class Builds(unittest.TestCase):
         write(self.folder / "report.md", "---\npdfmd-options: {kit: house}\n---\nText.\n")
         done = subprocess.run(
             [sys.executable, str(ROOT / "scripts" / "pdfmd"), "report.md", "--to", "latex", "-o", "out.tex",
-             "--no-backup", "--no-stamp", "--verbose"], cwd=self.folder, capture_output=True, text=True,
+             "--no-backup", "--no-stamp", "--verbose"], cwd=self.folder, capture_output=True, text=True, encoding="utf-8",
             stdin=subprocess.DEVNULL,
             env={**os.environ, "PDFMD_CONFIG": "", "PDFMD_NO_PROMPT": "1",
                  "XDG_CONFIG_HOME": str(self.root / "config"), "XDG_CACHE_HOME": str(self.root / "cache"),

@@ -187,7 +187,7 @@ class TypstEndToEnd(unittest.TestCase):
 
     def run_pdfmd(self, *args, env=None):
         return subprocess.run([sys.executable, str(ROOT / "pdfmd.py"), *args], cwd=self.directory,
-                              capture_output=True, text=True, env=env or self.env)
+                              capture_output=True, text=True, encoding="utf-8", env=env or self.env)
 
     def test_the_documents_own_page_size_survives(self):
         done = self.run_pdfmd("d.typ", "--verbose")
@@ -255,7 +255,7 @@ class HtmlEndToEnd(unittest.TestCase):
 
     def test_the_pages_own_size_survives(self):
         done = subprocess.run([sys.executable, str(ROOT / "pdfmd.py"), "page.html", "--verbose"], cwd=self.directory,
-                              capture_output=True, text=True, env=self.env)
+                              capture_output=True, text=True, encoding="utf-8", env=self.env)
         self.assertEqual(done.returncode, 0, done.stderr)
         self.assertIn("HTMLDIRECT", done.stdout)
         if shutil.which("pdfinfo"):
@@ -309,7 +309,7 @@ class ApplyDefaultsEndToEnd(unittest.TestCase):
 
     def run_pdfmd(self, *args):
         return subprocess.run([sys.executable, str(ROOT / "pdfmd.py"), *args], cwd=self.directory,
-                              capture_output=True, text=True, env=self.env)
+                              capture_output=True, text=True, encoding="utf-8", env=self.env)
 
     @unittest.skipUnless(shutil.which("pdfinfo"), "needs pdfinfo")
     def test_defaults_are_applied_only_when_asked(self):
@@ -350,13 +350,13 @@ class TexFallback(unittest.TestCase):
                                               "\\begin{document}\nHello fallback.\n\\end{document}\n", encoding="utf-8")
         env = {**os.environ, "XDG_CONFIG_HOME": str(directory / "xdg"), "APPDATA": str(directory / "xdg"), "PDFMD_CONFIG": ""}
         done = subprocess.run([sys.executable, str(ROOT / "pdfmd.py"), "broken.tex"], cwd=directory,
-                              capture_output=True, text=True, env=env)
+                              capture_output=True, text=True, encoding="utf-8", env=env)
         self.assertEqual(done.returncode, 0, done.stderr)
         self.assertIn("direct compilation failed", done.stderr)
         self.assertIn("trying it through Pandoc", done.stderr)
         self.assertTrue((directory / "broken.pdf").is_file())
         again = subprocess.run([sys.executable, str(ROOT / "pdfmd.py"), "broken.tex", "--no-auto", "texdirect"], cwd=directory,
-                               capture_output=True, text=True, env=env)
+                               capture_output=True, text=True, encoding="utf-8", env=env)
         self.assertNotIn("direct compilation failed", again.stderr)
 
     def test_fragment_with_missing_explicit_header_reports_failure(self):

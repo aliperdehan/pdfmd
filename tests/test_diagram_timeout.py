@@ -160,7 +160,7 @@ class Runner(unittest.TestCase):
             self.assertIn(b"diagram-timeout", done.stderr)
             self.assertIn(b"2 s", done.stderr)
             if os.name != "nt":
-                pid = int(pid_file.read_text())
+                pid = int(pid_file.read_text(encoding="utf-8"))
                 time.sleep(0.5)
                 with self.assertRaises(OSError):                    # the child died with its parent
                     os.kill(pid, 0)

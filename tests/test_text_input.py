@@ -24,7 +24,7 @@ TEXT = ("MY NOTES\n\n1. Intro\n\nSome text here that goes on for a while and the
 class TextInput(unittest.TestCase):
     def run_pdfmd(self, folder: Path, *arguments: str):
         return subprocess.run([sys.executable, str(ROOT / "pdfmd.py"), "n.txt", *arguments, "--no-stamp", "--no-backup"],
-                              cwd=folder, capture_output=True, text=True,
+                              cwd=folder, capture_output=True, text=True, encoding="utf-8",
                               env={**os.environ, "PDFMD_BATCHOCR": COMMAND, "PDFMD_CONFIG": ""})
 
     def folder(self) -> Path:
@@ -62,7 +62,7 @@ class TextInput(unittest.TestCase):
         folder = self.folder()
         (folder / "config.yaml").write_text("options:\n  text-to-markdown: paragraphs\n", encoding="utf-8")
         done = subprocess.run([sys.executable, str(ROOT / "pdfmd.py"), "n.txt", "-o", "out.md", "--no-stamp"], cwd=folder,
-                              capture_output=True, text=True,
+                              capture_output=True, text=True, encoding="utf-8",
                               env={**os.environ, "PDFMD_BATCHOCR": COMMAND, "PDFMD_CONFIG": str(folder / "config.yaml")})
         self.assertEqual(done.returncode, 0, done.stderr)
         self.assertNotIn("# MY NOTES", (folder / "out.md").read_text(encoding="utf-8"))   # paragraphs only

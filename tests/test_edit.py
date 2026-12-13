@@ -117,7 +117,7 @@ class VsCode(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             env = {**os.environ, "XDG_CONFIG_HOME": os.environ["XDG_CONFIG_HOME"], "APPDATA": os.environ["XDG_CONFIG_HOME"]}
             first = subprocess.run([sys.executable, str(ROOT / "pdfmd.py"), "--init-vscode"], cwd=folder,
-                                   capture_output=True, text=True, env=env)
+                                   capture_output=True, text=True, encoding="utf-8", env=env)
             self.assertEqual(first.returncode, 0, first.stderr)
             target = Path(folder) / ".vscode" / "tasks.json"
             data = json.loads(re.sub(r"^\s*//.*\n", "", target.read_text(encoding="utf-8"), flags=re.M))
@@ -130,7 +130,7 @@ class VsCode(unittest.TestCase):
             self.assertEqual(found.groups(), ("doc.md", "7", "error", "image not found: a.png  [image-missing]"))
             target.write_text("mine", encoding="utf-8")
             second = subprocess.run([sys.executable, str(ROOT / "pdfmd.py"), "--init-vscode"], cwd=folder,
-                                    capture_output=True, text=True, env=env)
+                                    capture_output=True, text=True, encoding="utf-8", env=env)
             self.assertEqual(second.returncode, 1)
             self.assertEqual(target.read_text(encoding="utf-8"), "mine")
 
@@ -147,7 +147,7 @@ class VsCode(unittest.TestCase):
 class CommandLine(unittest.TestCase):
     @unittest.skipIf(pdfmd_edit.available(), "prompt_toolkit is installed")
     def test_without_prompt_toolkit_it_says_how_to_get_it(self):
-        done = subprocess.run([sys.executable, str(ROOT / "pdfmd.py"), "--edit"], capture_output=True, text=True,
+        done = subprocess.run([sys.executable, str(ROOT / "pdfmd.py"), "--edit"], capture_output=True, text=True, encoding="utf-8",
                               env={**os.environ, "XDG_CONFIG_HOME": os.environ["XDG_CONFIG_HOME"], "APPDATA": os.environ["XDG_CONFIG_HOME"]})
         self.assertEqual(done.returncode, 1)
         self.assertIn("--install tui", done.stderr)

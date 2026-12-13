@@ -294,7 +294,7 @@ class Builds(unittest.TestCase):
         (self.path / "d.md").write_text(f"---\ntitle: T\n{front}---\n\nText.\n", encoding="utf-8")
         extra = [] if good else ["--template", "missing.html"]
         return subprocess.run([sys.executable, str(ROOT / "pdfmd.py"), "d.md", "--to", "html", "--no-stamp", *extra, *arguments],
-                              capture_output=True, text=True, cwd=self.path, env=self.env)
+                              capture_output=True, text=True, encoding="utf-8", cwd=self.path, env=self.env)
 
     def records(self, base=None):
         return sorted((base or self.cache).rglob("*.log"))
@@ -394,11 +394,11 @@ class Builds(unittest.TestCase):
         self.run_pdfmd()
         self.run_pdfmd()
         shown = subprocess.run([sys.executable, str(ROOT / "pdfmd.py"), "--last-build", "--failed", "d.md"],
-                               capture_output=True, text=True, cwd=self.path, env=self.env)
+                               capture_output=True, text=True, encoding="utf-8", cwd=self.path, env=self.env)
         self.assertEqual(shown.returncode, 0, shown.stderr)
         self.assertIn("result:    FAILED", shown.stdout)
         latest = subprocess.run([sys.executable, str(ROOT / "pdfmd.py"), "--last-build", "d.md"],
-                                capture_output=True, text=True, cwd=self.path, env=self.env)
+                                capture_output=True, text=True, encoding="utf-8", cwd=self.path, env=self.env)
         self.assertIn("result:    ok", latest.stdout)
 
     def test_off_and_failed_only(self):
@@ -425,7 +425,7 @@ class Builds(unittest.TestCase):
         beside = self.records(self.path / ".cache")
         self.assertEqual(len(beside), 1)
         shown = subprocess.run([sys.executable, str(ROOT / "pdfmd.py"), "--last-build", "d.md"],
-                               capture_output=True, text=True, cwd=self.path, env=self.env)
+                               capture_output=True, text=True, encoding="utf-8", cwd=self.path, env=self.env)
         self.assertIn("pdfmd build record", shown.stdout)
 
     def test_document_local_records_keep_same_stem_sources_separate(self):
@@ -458,11 +458,11 @@ class Builds(unittest.TestCase):
     def test_no_record_is_said_and_fails(self):
         (self.path / "d.md").write_text("---\ntitle: T\n---\n\nText.\n", encoding="utf-8")
         shown = subprocess.run([sys.executable, str(ROOT / "pdfmd.py"), "--last-build", "d.md"],
-                               capture_output=True, text=True, cwd=self.path, env=self.env)
+                               capture_output=True, text=True, encoding="utf-8", cwd=self.path, env=self.env)
         self.assertEqual(shown.returncode, 1)
         self.assertIn("no record of a build", shown.stderr)
         again = subprocess.run([sys.executable, str(ROOT / "pdfmd.py"), "--failed", "d.md"],
-                               capture_output=True, text=True, cwd=self.path, env=self.env)
+                               capture_output=True, text=True, encoding="utf-8", cwd=self.path, env=self.env)
         self.assertIn("--failed goes with --last-build", again.stderr)
 
     def test_a_cache_that_cannot_be_written_does_not_fail_the_build(self):

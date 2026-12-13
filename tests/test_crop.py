@@ -218,7 +218,7 @@ class Crop(unittest.TestCase):
 
     def test_not_a_pdf(self):
         text = self.dir / "text.pdf"
-        text.write_text("not a pdf")
+        text.write_text("not a pdf", encoding="utf-8")
         with self.assertRaises(pdfmd_crop.CropError):
             pdfmd_crop.crop_pdf(text, self.dir / "out.pdf")
 
@@ -258,7 +258,7 @@ class CommandLine(unittest.TestCase):
                 done = subprocess.run([sys.executable, str(ROOT / "scripts" / "pdfmd"),
                                        "--crop", str(self.source), "-o", str(self.dir / name)],
                                       cwd=self.dir, env=env, stdin=subprocess.DEVNULL,
-                                      capture_output=True, text=True)
+                                      capture_output=True, text=True, encoding="utf-8")
                 self.assertEqual(done.returncode, 0, done.stderr)
                 reader = pypdf.PdfReader(str(self.dir / name))
                 self.assertEqual(reader.attachments["source.md"], [b"# Original\n"])
@@ -704,7 +704,7 @@ class Pictures(unittest.TestCase):
             self.skipTest("needs pdftocairo or mutool")
         done = self.run_pdfmd("formula.pdf", "--crop", "--crop-page", "1", "--to", "svg")
         self.assertEqual(done.returncode, 0, done.stderr)
-        self.assertIn("<svg", (self.dir / "formula.svg").read_text())
+        self.assertIn("<svg", (self.dir / "formula.svg").read_text(encoding="utf-8"))
 
     @unittest.skipUnless(shutil.which("pdftocairo"), "needs Poppler pdftocairo")
     def test_png_falls_back_when_ghostscript_fails(self):

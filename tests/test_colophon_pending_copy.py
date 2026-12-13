@@ -15,7 +15,7 @@ ROOT = Path(__file__).resolve().parents[1]
 @unittest.skipUnless(sys.platform == 'darwin' and shutil.which('swiftc'), 'Colophon is a Mac app: this check compiles Swift against macOS frameworks')
 class PendingCopy(unittest.TestCase):
     def test_old_completion_does_not_copy_after_an_edit(self):
-        source = (ROOT / 'gui/Sources/Pop/PopPanel.swift').read_text()
+        source = (ROOT / 'gui/Sources/Pop/PopPanel.swift').read_text(encoding="utf-8")
         field = next(line for line in source.splitlines() if 'var wantCopy' in line)
         copy = source[source.index('    @objc func copyRendered()'):source.index('    func finishCopy(', source.index('    @objc func copyRendered()'))]
         start = source.index('                if self.wantCopy')
@@ -50,9 +50,9 @@ exit(pop.copies == 1 ? 0 : 3)
 '''
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)
-            (root / 'main.swift').write_text(shim + field + '\n' + copy + '\nfunc success(key: String) { let pdf = Data()\n' + success + '\n}\n' + main)
+            (root / 'main.swift').write_text(shim + field + '\n' + copy + '\nfunc success(key: String) { let pdf = Data()\n' + success + '\n}\n' + main, encoding="utf-8")
             env = os.environ.copy()
             env['CLANG_MODULE_CACHE_PATH'] = str(root / 'clang')
             subprocess.run(['swiftc', '-module-cache-path', str(root / 'modules'), str(root / 'main.swift'), '-o', str(root / 'test')], check=True, capture_output=True, env=env, timeout=120)
-            result = subprocess.run([str(root / 'test')], capture_output=True, text=True, timeout=10, env=env)
+            result = subprocess.run([str(root / 'test')], capture_output=True, text=True, encoding="utf-8", timeout=10, env=env)
             self.assertEqual(result.returncode, 0, result.stdout + result.stderr)

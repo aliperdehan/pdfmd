@@ -80,23 +80,23 @@ class Route(unittest.TestCase):
         self.assertNotIn("using Pandoc's OpenDocument writer", said)
 
     def test_explicit_pandoc_is_silent_and_soffice_missing_is_an_error(self):
-        self.doc.write_text("---\npdfmd-options: {odt: {engine: pandoc}}\n---\nText.\n")
+        self.doc.write_text("---\npdfmd-options: {odt: {engine: pandoc}}\n---\nText.\n", encoding="utf-8")
         result, writer, convert, said = self.build()
         self.assertTrue(result[1])
         self.assertFalse(convert.called)
         self.assertNotIn("WARN", said)
-        self.doc.write_text("---\npdfmd-options: {odt: {engine: soffice}}\n---\nText.\n")
+        self.doc.write_text("---\npdfmd-options: {odt: {engine: soffice}}\n---\nText.\n", encoding="utf-8")
         with self.assertRaisesRegex(SystemExit, "LibreOffice.*not found"):
             self.build()
 
     def test_cli_wins_and_forced_conversion_failure_is_an_error(self):
-        self.doc.write_text("---\npdfmd-options: {odt: {engine: pandoc}}\n---\nText.\n")
+        self.doc.write_text("---\npdfmd-options: {odt: {engine: pandoc}}\n---\nText.\n", encoding="utf-8")
         _, writer, convert, _ = self.build(engine="soffice", cli="soffice")
         self.assertTrue(convert.called)
         self.assertEqual(writer.call_args.kwargs["target_format"], "docx")
         with self.assertRaisesRegex(SystemExit, "conversion failed"):
             self.build(engine="soffice", cli="soffice", fail=True)
-        self.doc.write_text("---\npdfmd-options: {odt: {engine: soffice}}\n---\nText.\n")
+        self.doc.write_text("---\npdfmd-options: {odt: {engine: soffice}}\n---\nText.\n", encoding="utf-8")
         _, writer, convert, said = self.build(cli="pandoc")
         self.assertFalse(convert.called)
         self.assertEqual(writer.call_args.kwargs["target_format"], "odt")
@@ -104,10 +104,10 @@ class Route(unittest.TestCase):
 
     def test_metadata_engine_and_invalid_engine(self):
         metadata = self.folder / "settings.yaml"
-        metadata.write_text("pdfmd-options: {odt: {engine: soffice}}\n")
+        metadata.write_text("pdfmd-options: {odt: {engine: soffice}}\n", encoding="utf-8")
         with self.assertRaisesRegex(SystemExit, "LibreOffice.*not found"):
             self.build(metadata=[metadata])
-        self.doc.write_text("---\npdfmd-options: {odt: {engine: invalid}}\n---\nText.\n")
+        self.doc.write_text("---\npdfmd-options: {odt: {engine: invalid}}\n---\nText.\n", encoding="utf-8")
         with self.assertRaisesRegex(SystemExit, "odt.engine must be auto, soffice or pandoc"):
             self.build()
 
@@ -126,7 +126,7 @@ class Route(unittest.TestCase):
         self.output = self.doc
         with self.assertRaisesRegex(SystemExit, "source itself"):
             self.build(engine="soffice")
-        self.assertEqual(self.doc.read_text(), "Text.\n")
+        self.assertEqual(self.doc.read_text(encoding="utf-8"), "Text.\n")
 
 
 @unittest.skipUnless(shutil.which("pandoc"), "needs Pandoc")
@@ -166,7 +166,7 @@ class Launcher(unittest.TestCase):
                                *([] if "--stamp" in args else ["--no-stamp"]),
                                *(["--allow-document-limits", "soffice-timeout"] if self.raised else []),
                                "--no-backup", "--no-auto", "font", *args],
-                              cwd=self.folder, env=self.env, stdin=subprocess.DEVNULL, capture_output=True, text=True)
+                              cwd=self.folder, env=self.env, stdin=subprocess.DEVNULL, capture_output=True, text=True, encoding="utf-8")
 
     def check_odt(self, done):
         self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
@@ -219,13 +219,13 @@ class Launcher(unittest.TestCase):
     def test_setup_folder_engine_and_default_output(self):
         setup = self.folder / ".pdfmd"
         setup.mkdir()
-        (setup / "config.yaml").write_text("options: {odt: {engine: pandoc}}\n")
+        (setup / "config.yaml").write_text("options: {odt: {engine: pandoc}}\n", encoding="utf-8")
         done = self.run_pdfmd()
         self.check_odt(done)
         self.assertNotIn("WARN", done.stderr)
         self.write("  default-output: odt\n")
         done = subprocess.run([sys.executable, str(ROOT / "scripts/pdfmd"), "doc.md", "--no-stamp", "--no-backup"],
-                              cwd=self.folder, env=self.env, stdin=subprocess.DEVNULL, capture_output=True, text=True)
+                              cwd=self.folder, env=self.env, stdin=subprocess.DEVNULL, capture_output=True, text=True, encoding="utf-8")
         self.check_odt(done)
         self.assertNotIn("WARN", done.stderr)
 
@@ -246,14 +246,14 @@ class Launcher(unittest.TestCase):
         done = self.run_pdfmd()
         self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
         self.assertTrue(log.exists(), done.stdout + done.stderr)
-        self.assertIn("RAW COVER", json.loads(log.read_text()))
+        self.assertIn("RAW COVER", json.loads(log.read_text(encoding="utf-8")))
         self.assertNotIn("WARN", done.stderr)
         self.write("  odt: {engine: pandoc}\n", timeout=-1)
         done = self.run_pdfmd("-e", "soffice")
         self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
-        self.assertIn("RAW COVER", json.loads(log.read_text()))
+        self.assertIn("RAW COVER", json.loads(log.read_text(encoding="utf-8")))
         self.write(timeout=-1)
-        binary.write_text("#!" + sys.executable + "\nraise SystemExit(1)\n")
+        binary.write_text("#!" + sys.executable + "\nraise SystemExit(1)\n", encoding="utf-8")
         previous = (self.folder / "doc.odt").read_bytes()
         done = self.run_pdfmd("--rewrite")
         self.assertNotEqual(done.returncode, 0, done.stdout + done.stderr)
@@ -283,22 +283,22 @@ class Launcher(unittest.TestCase):
                 history.unlink(missing_ok=True)
                 (self.folder / "doc.odt").unlink(missing_ok=True)
                 self.write(f"  odt: {{engine: {route}}}\n", timeout=-1)
-                before = (self.folder / "doc.md").read_text()
+                before = (self.folder / "doc.md").read_text(encoding="utf-8")
                 self.env["PDFMD_TEST_FAIL_ODT"] = "1" if fail else ""
                 done = self.run_pdfmd("--stamp", "--stamp-store", "both", "--stamp-output")
-                self.assertEqual(json.loads(observed.read_text()), [before, False])
+                self.assertEqual(json.loads(observed.read_text(encoding="utf-8")), [before, False])
                 if fail:
                     self.assertNotEqual(done.returncode, 0, done.stdout + done.stderr)
-                    self.assertEqual((self.folder / "doc.md").read_text(), before)
+                    self.assertEqual((self.folder / "doc.md").read_text(encoding="utf-8"), before)
                     self.assertFalse(history.exists())
                     self.assertFalse((self.folder / "doc.odt").exists())
                 else:
                     self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
                     for path in (self.folder / "doc.md", history):
-                        stamp = path.read_text()
+                        stamp = path.read_text(encoding="utf-8")
                         self.assertIn("doc.odt", stamp)
                         self.assertNotIn("document.docx", stamp)
-                    self.assertEqual((self.folder / "doc.md").read_text().count("Compiled to"), 1)
+                    self.assertEqual((self.folder / "doc.md").read_text(encoding="utf-8").count("Compiled to"), 1)
                     entries, _ = pdfmd.history_module().read_file(history)
                     self.assertEqual(len(entries), 1)
 
@@ -310,7 +310,7 @@ class Launcher(unittest.TestCase):
         # A real conversion probes startup, using only files in this test's scratch folder.
         source = self.folder / "probe.docx"
         made = subprocess.run([shutil.which("pandoc"), "-f", "markdown", "-t", "docx", "-o", str(source)],
-                              input="Probe.", cwd=self.folder, env=self.env, capture_output=True, text=True)
+                              input="Probe.", cwd=self.folder, env=self.env, capture_output=True, text=True, encoding="utf-8")
         self.assertEqual(made.returncode, 0, made.stderr)
         with mock.patch.object(pdfmd, "SOFFICE_TIMEOUT_NOW", pdfmd.SOFFICE_TIMEOUT):
             ok, reason = pdfmd.run_soffice_convert(source, self.folder / "probe.odt", False, "odt")

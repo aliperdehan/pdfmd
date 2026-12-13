@@ -56,7 +56,7 @@ class Builds(unittest.TestCase):
     def run_pdfmd(self, *args: str) -> subprocess.CompletedProcess:
         env = {**os.environ, "PDFMD_CONFIG": "", "PDFMD_NO_PROMPT": "1"}
         return subprocess.run([sys.executable, str(ROOT / "pdfmd.py"), *args], cwd=self.folder, env=env,
-                              capture_output=True, text=True, timeout=300)
+                              capture_output=True, text=True, encoding="utf-8", timeout=300)
 
     def test_only_raw_blocks_gets_no_code_font(self):
         (self.folder / "d.md").write_text("---\ntitle: T\n---\n\n```{=latex}\n\\relax\n```\n\nText.\n", encoding="utf-8")

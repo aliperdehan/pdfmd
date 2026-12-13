@@ -72,6 +72,6 @@ class MarginPaper(unittest.TestCase):
                            "PDFMD_CONFIG": "", "PDFMD_NO_PROMPT": "1"}
                     done = subprocess.run([sys.executable, str(ROOT / "scripts" / "pdfmd"), "document.md",
                                            "-o", f"output.{kind}", "--no-stamp", "--no-backup"], cwd=folder, env=env,
-                                          stdin=subprocess.DEVNULL, capture_output=True, text=True)
+                                          stdin=subprocess.DEVNULL, capture_output=True, text=True, encoding="utf-8")
                     self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
                     self.assertEqual(dimensions((folder / f"output.{kind}").read_bytes(), kind), dimensions(template, kind))

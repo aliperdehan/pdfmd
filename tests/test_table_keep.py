@@ -24,7 +24,7 @@ class TableKeep(unittest.TestCase):
         (directory / "d.md").write_text(f"---\ntitle: T\n{front}---\n\n| a |\n|---|\n| 1 |\n", encoding="utf-8")
         return subprocess.run([sys.executable, str(ROOT / "pdfmd.py"), "d.md", "--to", "native", "-o", "out.native",
                                "--no-stamp", "--no-backup", "--no-auto", "crossref", "--verbose", *flags],
-                              cwd=directory, capture_output=True, text=True, env={**os.environ, "PDFMD_CONFIG": ""})
+                              cwd=directory, capture_output=True, text=True, encoding="utf-8", env={**os.environ, "PDFMD_CONFIG": ""})
 
     def test_nothing_is_passed_unless_asked_for(self):
         done = self.command("")

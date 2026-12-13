@@ -30,8 +30,8 @@ class BiberDirect(unittest.TestCase):
                    "XDG_DATA_HOME": str(root / "data")}
             result = subprocess.run([sys.executable, str(ROOT / "scripts" / "pdfmd"), "paper.tex", "-e", "pdflatex",
                                      "--engine-fallback", "missing", "--no-stamp"], cwd=root, env=env,
-                                    stdin=subprocess.DEVNULL, capture_output=True, text=True)
+                                    stdin=subprocess.DEVNULL, capture_output=True, text=True, encoding="utf-8")
             self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-            text = subprocess.run(["pdftotext", str(root / "paper.pdf"), "-"], capture_output=True, text=True, check=True).stdout
+            text = subprocess.run(["pdftotext", str(root / "paper.pdf"), "-"], capture_output=True, text=True, encoding="utf-8", check=True).stdout
             self.assertIn("Fresh Bibliography", text)
             self.assertEqual((root / "paper.bcf").read_text(encoding="utf-8"), "stale control file")

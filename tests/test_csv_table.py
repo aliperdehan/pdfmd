@@ -26,7 +26,7 @@ class CsvTables(unittest.TestCase):
         (directory / "d.md").write_text("---\ntitle: T\n---\n\n" + markdown, encoding="utf-8")
         done = subprocess.run([sys.executable, str(ROOT / "pdfmd.py"), "d.md", "--to", "native", "-o", "out.native",
                                "--no-stamp", "--no-backup", "--no-auto", "crossref"], cwd=directory, capture_output=True,
-                              text=True, env={**os.environ, "PDFMD_CONFIG": ""})
+                              text=True, encoding="utf-8", env={**os.environ, "PDFMD_CONFIG": ""})
         self.assertEqual(done.returncode, 0, done.stderr)
         return (directory / "out.native").read_text(encoding="utf-8")
 
@@ -233,7 +233,7 @@ class Limits(unittest.TestCase):
             env["PDFMD_CONFIG"] = str(directory / "config.yaml")
         done = subprocess.run([sys.executable, str(ROOT / "pdfmd.py"), "d.md", "--to", target, "-o", f"out.{target}",
                                "--no-stamp", "--no-backup", "--no-auto", "crossref", *flags], cwd=directory,
-                              capture_output=True, text=True, env=env)
+                              capture_output=True, text=True, encoding="utf-8", env=env)
         self.assertEqual(done.returncode, 0, done.stderr)
         return (directory / f"out.{target}").read_text(encoding="utf-8"), done.stdout + done.stderr
 
@@ -335,12 +335,12 @@ class Limits(unittest.TestCase):
         directory = Path(tempfile.mkdtemp(prefix="pdfmd-csv-limits-"))
         self.addCleanup(shutil.rmtree, directory, True)
         done = subprocess.run([sys.executable, str(ROOT / "pdfmd.py"), "x.md", "--csv-note", "loud"], cwd=directory,
-                              capture_output=True, text=True)
+                              capture_output=True, text=True, encoding="utf-8")
         self.assertNotEqual(done.returncode, 0)
         self.assertIn("short, off or full", done.stderr)
         (directory / "d.md").write_text("---\ntitle: T\npdfmd-options:\n  csv: {note: loud}\n---\n\n::: {.csv}\na,b\n1,2\n:::\n", encoding="utf-8")
         done = subprocess.run([sys.executable, str(ROOT / "pdfmd.py"), "d.md", "--to", "native", "-o", "o.native"], cwd=directory,
-                              capture_output=True, text=True, env={**os.environ, "PDFMD_CONFIG": ""})
+                              capture_output=True, text=True, encoding="utf-8", env={**os.environ, "PDFMD_CONFIG": ""})
         self.assertNotEqual(done.returncode, 0)
         self.assertIn("pdfmd-options.csv.note must be short, off or full", done.stderr)
 
@@ -379,7 +379,7 @@ class Limits(unittest.TestCase):
             (directory / "d.md").write_text(f"---\ntitle: T\n{front}---\n\n" + markdown, encoding="utf-8")
             done = subprocess.run([sys.executable, str(ROOT / "pdfmd.py"), "d.md", "--to", "native", "-o", "o.native",
                                    "--no-stamp", "--no-backup", "--no-auto", "crossref"], cwd=directory,
-                                  capture_output=True, text=True, env={**os.environ, "PDFMD_CONFIG": ""})
+                                  capture_output=True, text=True, encoding="utf-8", env={**os.environ, "PDFMD_CONFIG": ""})
             self.assertEqual(done.returncode, 0, done.stderr)
             return (directory / "o.native").read_text(encoding="utf-8"), done.stdout + done.stderr
 
@@ -414,7 +414,7 @@ class Limits(unittest.TestCase):
         directory = Path(tempfile.mkdtemp(prefix="pdfmd-csv-limits-"))
         self.addCleanup(shutil.rmtree, directory, True)
         done = subprocess.run([sys.executable, str(ROOT / "pdfmd.py"), "x.md", "--csv-rows", "many"], cwd=directory,
-                              capture_output=True, text=True)
+                              capture_output=True, text=True, encoding="utf-8")
         self.assertNotEqual(done.returncode, 0)
         self.assertIn("whole number", done.stderr)
 

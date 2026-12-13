@@ -257,7 +257,7 @@ class Build(unittest.TestCase):
                                        encoding="utf-8")
             env = {**os.environ, "PDFMD_CONFIG": "", "PDFMD_NO_PROMPT": "1"}
             done = subprocess.run([sys.executable, str(ROOT / "pdfmd.py"), "d.md", "--to", "latex", "-o", "d.tex", "--no-stamp"],
-                                  cwd=root, env=env, capture_output=True, text=True, timeout=300)
+                                  cwd=root, env=env, capture_output=True, text=True, encoding="utf-8", timeout=300)
             self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
             text = (root / "d.tex").read_text(encoding="utf-8")
             self.assertIn("\\newenvironment{pdfmdcallout}", text)
@@ -270,15 +270,15 @@ class Build(unittest.TestCase):
             (root / "d.md").write_text("---\ntitle: T\n---\n\n> [!NOTE]\n> Hello.\n", encoding="utf-8")
             env = {**os.environ, "PDFMD_CONFIG": "", "PDFMD_NO_PROMPT": "1"}
             command = [sys.executable, str(ROOT / "pdfmd.py"), "d.md", "--to", "latex", "-o", "d.tex", "--no-stamp"]
-            done = subprocess.run([*command, "--markup"], cwd=root, env=env, capture_output=True, text=True, timeout=300)
+            done = subprocess.run([*command, "--markup"], cwd=root, env=env, capture_output=True, text=True, encoding="utf-8", timeout=300)
             self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
             self.assertIn("\\begin{pdfmdcallout}", (root / "d.tex").read_text(encoding="utf-8"))
-            done = subprocess.run([*command, "--no-markup"], cwd=root, env=env, capture_output=True, text=True, timeout=300)
+            done = subprocess.run([*command, "--no-markup"], cwd=root, env=env, capture_output=True, text=True, encoding="utf-8", timeout=300)
             self.assertNotIn("pdfmdcallout", (root / "d.tex").read_text(encoding="utf-8"))
-            done = subprocess.run(command, cwd=root, env=env, capture_output=True, text=True, timeout=300)      # the pdfmd flavour: on
+            done = subprocess.run(command, cwd=root, env=env, capture_output=True, text=True, encoding="utf-8", timeout=300)      # the pdfmd flavour: on
             self.assertIn("\\begin{pdfmdcallout}", (root / "d.tex").read_text(encoding="utf-8"))
             (root / "d.md").write_text("---\ntitle: T\npdfmd-options:\n  flavour: pandoc\n---\n\n> [!NOTE]\n> Hello.\n", encoding="utf-8")
-            done = subprocess.run(command, cwd=root, env=env, capture_output=True, text=True, timeout=300)
+            done = subprocess.run(command, cwd=root, env=env, capture_output=True, text=True, encoding="utf-8", timeout=300)
             self.assertNotIn("pdfmdcallout", (root / "d.tex").read_text(encoding="utf-8"))
 
 

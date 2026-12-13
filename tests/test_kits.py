@@ -481,7 +481,7 @@ class Wiring(Scratch):
 
     def run_kits(self, *args, cwd=None):
         environment = {**os.environ, "PDFMD_NO_PROMPT": "1"}
-        return subprocess.run([sys.executable, str(ROOT / "pdfmd.py"), *args], capture_output=True, text=True,
+        return subprocess.run([sys.executable, str(ROOT / "pdfmd.py"), *args], capture_output=True, text=True, encoding="utf-8",
                               cwd=cwd or self.root, env=environment)
 
     def test_kits_lists_and_shows_and_checks(self):
@@ -662,7 +662,7 @@ class Wiring(Scratch):
     def test_a_build_that_selects_no_kit_never_loads_the_kit_code(self):
         probe = ("import sys; sys.path.insert(0, %r); import pdfmd; "
                  "pdfmd.configured_kits; assert 'pdfmd_kits' not in sys.modules; print('clean')" % str(ROOT))
-        done = subprocess.run([sys.executable, "-c", probe], capture_output=True, text=True)
+        done = subprocess.run([sys.executable, "-c", probe], capture_output=True, text=True, encoding="utf-8")
         self.assertEqual(done.stdout.strip(), "clean", done.stderr)
 
 
@@ -682,7 +682,7 @@ class PackageKits(Scratch):
 
     def run_kits(self, *names):
         return subprocess.run([sys.executable, str(ROOT / "scripts" / "pdfmd"), "--kits", *names],
-                              capture_output=True, text=True, cwd=self.root, env=self.env)
+                              capture_output=True, text=True, encoding="utf-8", cwd=self.root, env=self.env)
 
     def test_both_kit_names_in_each_package_folder(self):
         for place in (".", "pdfmd", ".pdfmd"):
@@ -775,7 +775,7 @@ class PackageKits(Scratch):
         write(self.root / "doc.md", "Body\n")
         done = subprocess.run([sys.executable, str(ROOT / "scripts" / "pdfmd"), "doc.md", "--kit", "fixture",
                                "--to", "latex", "-o", "out.tex", "--no-backup", "--no-stamp"],
-                              capture_output=True, text=True, cwd=self.root, env=self.env)
+                              capture_output=True, text=True, encoding="utf-8", cwd=self.root, env=self.env)
         self.assertEqual(done.returncode, 0, done.stderr + done.stdout)
         output = (self.root / "out.tex").read_text(encoding="utf-8")
         for text in ("Kit Defaults Title", "FromKitLua", r"\usepackage{fixture}"):

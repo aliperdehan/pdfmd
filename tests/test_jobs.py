@@ -64,7 +64,7 @@ class Batch(unittest.TestCase):
                 (directory / jobs / f"{doc}.md").write_text(code, encoding="utf-8")
             done = subprocess.run([sys.executable, str(ROOT / "pdfmd.py"), "-b", str(directory / jobs), "-j", jobs,
                                    "--to", "latex", "--line-numbers", "--no-stamp", "--no-backup"],
-                                  cwd=directory, capture_output=True, text=True, env={**os.environ, "PDFMD_CONFIG": ""})
+                                  cwd=directory, capture_output=True, text=True, encoding="utf-8", env={**os.environ, "PDFMD_CONFIG": ""})
             self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
             outputs[jobs] = sorted((path.name, path.read_text(encoding="utf-8"))
                                    for path in (directory / jobs).glob("*.tex"))

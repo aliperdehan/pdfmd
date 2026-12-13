@@ -1,5 +1,14 @@
 # Changelog — pdfmd.py
 
+## v3.34.643b — 2026-12-13
+
+Pre-edit state: commit `28ea4f27`. Windows tests decoded UTF-8 fixtures and tool output
+with the local code page. Specify UTF-8 for text files and pipes, including the web
+fixture generators, and have Python test children write UTF-8. The AST guard found
+omissions across tests, scripts and the web tools before the sweep and passes afterwards.
+It also checks multiline calls and binary mode. The wider module run is logged separately.
+A Windows code-page run remains to be checked.
+
 ## v3.34.643a — 2026-12-08
 
 Pre-edit state: commit `e3c6382a`. The suffix-boundary test of `tests/test_cli_paths.py` points

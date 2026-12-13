@@ -216,14 +216,14 @@ class Build(unittest.TestCase):
         (self.directory / "x.sdf").write_bytes(
             (MOLFILE + "$$$$\n" + MOLFILE + "$$$$\n").replace("\n", "\r\n").encode())
         source = self.directory / "sd.md"
-        source.write_text('---\ntitle: SD\n---\n\n```{.smiles file="x.sdf" columns="1"}\n```\n')
+        source.write_text('---\ntitle: SD\n---\n\n```{.smiles file="x.sdf" columns="1"}\n```\n', encoding="utf-8")
         env = {**os.environ, "PDFMD_CONFIG": "", "PDFMD_NO_PROMPT": "1",
                "XDG_CONFIG_HOME": str(self.directory / "config"),
                "XDG_CACHE_HOME": str(self.directory / "cache"), "XDG_DATA_HOME": str(self.directory / "data")}
         done = subprocess.run([sys.executable, str(ROOT / "scripts" / "pdfmd"), str(source), "--to", "html"],
-                              cwd=self.directory, env=env, stdin=subprocess.DEVNULL, capture_output=True, text=True)
+                              cwd=self.directory, env=env, stdin=subprocess.DEVNULL, capture_output=True, text=True, encoding="utf-8")
         self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
-        html = source.with_suffix(".html").read_text()
+        html = source.with_suffix(".html").read_text(encoding="utf-8")
         svg = base64.b64decode(re.search(r"base64,([A-Za-z0-9+/=]+)", html).group(1)).decode()
         self.assertIn("height='400px'", svg)
 

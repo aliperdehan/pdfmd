@@ -148,7 +148,7 @@ class Screen(Tree):
     def run_setup(self, lines: list[str], where: Path | str | None = None, *flags: str):
         target = str(self.root / "a" if where is None else where)
         return subprocess.run([sys.executable, str(ROOT / "pdfmd.py"), "--setup", target, *flags], input="\n".join(lines) + "\n",
-                              capture_output=True, text=True, env={**os.environ, "PDFMD_NO_PROMPT": "1"})
+                              capture_output=True, text=True, encoding="utf-8", env={**os.environ, "PDFMD_NO_PROMPT": "1"})
 
     def test_it_writes_the_two_files_of_the_folder(self):
         author, rows, inherit = number("author"), number("options.csv.rows"), number("inherit")
@@ -243,7 +243,7 @@ class Build(Tree):
         self.put("a", "metadata.yaml", "author: The Folder Author\n")
         self.put("a", "config.yaml", "options:\n  csv: {rows: 4}\n")
         done = subprocess.run([sys.executable, str(ROOT / "pdfmd.py"), str(self.doc), "-o", str(self.root / "o.html"), "--verbose"],
-                              capture_output=True, text=True, env={**os.environ, "PDFMD_NO_PROMPT": "1"})
+                              capture_output=True, text=True, encoding="utf-8", env={**os.environ, "PDFMD_NO_PROMPT": "1"})
         self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
         shown = done.stdout + done.stderr
         self.assertIn("--metadata-file", shown)

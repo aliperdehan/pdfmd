@@ -81,7 +81,7 @@ class Builds(unittest.TestCase):
         else:
             self.write("report.md", "---\ntitle: R\npdfmd-options:\n  parts: auto\n  stamp: {store: file, mode: history}\n---\n")
         done = subprocess.run([sys.executable, str(ROOT / "pdfmd.py"), *args, "--to", "latex", "-o", "out.tex"],
-                              cwd=self.directory, capture_output=True, text=True, env=self.env)
+                              cwd=self.directory, capture_output=True, text=True, encoding="utf-8", env=self.env)
         self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
 
     def entries(self):
@@ -127,7 +127,7 @@ class Builds(unittest.TestCase):
         shutil.rmtree(self.directory / "parts")
         self.write("report.md", "---\ntitle: R\npdfmd-options:\n  stamp: {store: file, partial: true}\n---\n\n# Alpha\n\nA.\n\n# Beta\n\nB.\n")
         done = subprocess.run([sys.executable, str(ROOT / "pdfmd.py"), "report#beta", "--to", "latex", "-o", "out.tex"],
-                              cwd=self.directory, capture_output=True, text=True, env=self.env)
+                              cwd=self.directory, capture_output=True, text=True, encoding="utf-8", env=self.env)
         self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
         entry = self.entries()[0]
         self.assertEqual(entry.kind, "partial")

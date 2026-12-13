@@ -156,7 +156,7 @@ class PandocReadsTheMath(unittest.TestCase):
             (Path(folder) / "check.lua").write_text(script, encoding="utf-8")
             (Path(folder) / "formulas.txt").write_text("\n".join(tex for _, tex in formulas) + "\n", encoding="utf-8")
             done = subprocess.run(["pandoc", "lua", "check.lua", "formulas.txt"], cwd=folder, capture_output=True,
-                                  text=True)
+                                  text=True, encoding="utf-8")
         self.assertEqual(done.returncode, 0, done.stderr)
         failed = [source for (source, _), mark in zip(formulas, done.stdout) if mark != "1"]
         self.assertEqual(len(done.stdout), len(formulas))
@@ -172,7 +172,7 @@ class PandocReadsTheMath(unittest.TestCase):
             (Path(folder) / "check.lua").write_text(typst, encoding="utf-8")
             (Path(folder) / "formulas.txt").write_text("\n".join(tex for _, tex in formulas) + "\n", encoding="utf-8")
             done = subprocess.run(["pandoc", "lua", "check.lua", "formulas.txt"], cwd=folder, capture_output=True,
-                                  text=True)
+                                  text=True, encoding="utf-8")
         self.assertEqual(done.returncode, 0, done.stderr)
         bad = [line for line in done.stdout.splitlines() if line.split(": ", 1)[1] not in as_text
                or line.startswith("typst")]
@@ -206,7 +206,7 @@ class Routes(unittest.TestCase):
         for target in ("html", "gfm", "txt", "ascii", "typst", "markdown"):
             extra = ["-s"] if target == "markdown" else []
             done = subprocess.run([sys.executable, str(ROOT / "pdfmd.py"), "d.md", "--to", target, "-o", f"d.{target}",
-                                   *extra], cwd=root, capture_output=True, text=True,
+                                   *extra], cwd=root, capture_output=True, text=True, encoding="utf-8",
                                   env={**__import__("os").environ, "PDFMD_CONFIG": "", **cache_env(root / "c"),
                                        "PDFMD_NO_PROMPT": "1"})
             assert done.returncode == 0, done.stdout + done.stderr
@@ -249,7 +249,7 @@ class WhatItCannotConvert(unittest.TestCase):
             root = Path(folder)
             (root / "d.md").write_text(text, encoding="utf-8")
             done = subprocess.run([sys.executable, str(ROOT / "pdfmd.py"), "d.md", "--from", "markdown", "--to", "typst",
-                                   "-o", "d.typ"], cwd=root, capture_output=True, text=True,
+                                   "-o", "d.typ"], cwd=root, capture_output=True, text=True, encoding="utf-8",
                                   env={**__import__("os").environ, "PDFMD_CONFIG": "", **cache_env(root / "c"),
                                        "PDFMD_NO_PROMPT": "1"})
             self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
@@ -274,7 +274,7 @@ class Batch(unittest.TestCase):
                    "items": [{"text": r"\ce{H2O}"}, {"math": r"c = \SI{12345}{\mol}, \ce{Cu^2+}"},
                              {"text": r"\num{2 x 3}"}]}
         done = subprocess.run([sys.executable, str(ROOT / "lib" / "pdfmd_chem")], input=json.dumps(request),
-                              capture_output=True, text=True, check=True)
+                              capture_output=True, text=True, encoding="utf-8", check=True)
         answers = json.loads(done.stdout)
         self.assertEqual(answers[0]["runs"], [["H", ""], ["2", "sub"], ["O", ""]])
         self.assertEqual(answers[1]["math"], r"c = {12{,}345\,\mathrm{mol}}, {\mathrm{Cu}^{2+}}")

@@ -30,7 +30,7 @@ CHEMISTRY = "---\ntitle: C\n---\n\nWater is $\\ce{H2O}$, at $\\SI{25}{\\celsius}
 def has_latex_package(name: str) -> bool:
     if not (shutil.which("lualatex") and shutil.which("kpsewhich") and shutil.which("pdftotext")):
         return False
-    found = subprocess.run(["kpsewhich", f"{name}.sty"], capture_output=True, text=True)
+    found = subprocess.run(["kpsewhich", f"{name}.sty"], capture_output=True, text=True, encoding="utf-8")
     return found.returncode == 0 and bool(found.stdout.strip())
 
 

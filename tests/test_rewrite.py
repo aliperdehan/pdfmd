@@ -22,7 +22,7 @@ def run(directory: str, *arguments: str, text: str | None = None) -> subprocess.
     environment = {**os.environ, "PATH": str(empty), "PDFMD_CALIBRE": "", "PDFMD_NO_PROMPT": "1", "PDFMD_CONFIG": "",
                    "XDG_CONFIG_HOME": directory, "APPDATA": directory}           # nothing but Python: the built-in renderer builds the PDF
     return subprocess.run([sys.executable, str(ROOT / "pdfmd.py"), *arguments], cwd=directory, env=environment,
-                          input=text, capture_output=True, text=True)
+                          input=text, capture_output=True, text=True, encoding="utf-8")
 
 
 def names(directory: str) -> list[str]:
@@ -136,7 +136,7 @@ class OtherRoutes(unittest.TestCase):
                 flags = ["-e", "wkhtmltopdf"] if route == "html" else []
                 done = subprocess.run([sys.executable, str(ROOT / "scripts" / "pdfmd"), str(source), "-o", str(target),
                                        "--no-rewrite", "--no-backup", *flags],
-                                      cwd=folder, env=env, stdin=subprocess.DEVNULL, capture_output=True, text=True)
+                                      cwd=folder, env=env, stdin=subprocess.DEVNULL, capture_output=True, text=True, encoding="utf-8")
                 self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
                 self.assertEqual(target.read_bytes(), b"original")
                 self.assertEqual((folder / ("out (1)." + ext)).read_bytes(), b"first copy")
@@ -149,24 +149,24 @@ class ClassMetadata(unittest.TestCase):
         scratch = tempfile.TemporaryDirectory(prefix="pdfmd-output-metadata-")
         self.addCleanup(scratch.cleanup)
         self.folder = Path(scratch.name)
-        (self.folder / "article.yaml").write_text("title: Article settings\n")
-        (self.folder / "book.yaml").write_text("title: Book settings\n")
+        (self.folder / "article.yaml").write_text("title: Article settings\n", encoding="utf-8")
+        (self.folder / "book.yaml").write_text("title: Book settings\n", encoding="utf-8")
         self.env = {**os.environ, "PDFMD_CONFIG": "", "PDFMD_NO_PROMPT": "1",
                     **{"XDG_" + key + "_HOME": str(self.folder / key.lower())
                        for key in ("CONFIG", "CACHE", "DATA")}}
 
     def build(self, front):
-        (self.folder / "paper.md").write_text("---\n" + front + "---\n\nBody.\n")
+        (self.folder / "paper.md").write_text("---\n" + front + "---\n\nBody.\n", encoding="utf-8")
         return subprocess.run([sys.executable, str(ROOT / "scripts/pdfmd"), "paper.md", "--to", "latex",
                                "--no-stamp", "--no-backup", "--no-auto", "font"], cwd=self.folder,
-                              env=self.env, stdin=subprocess.DEVNULL, capture_output=True, text=True)
+                              env=self.env, stdin=subprocess.DEVNULL, capture_output=True, text=True, encoding="utf-8")
 
     def test_single_resolves_class_before_discovering_metadata(self):
         for key in ("documentclass", "class"):
             with self.subTest(key=key):
                 done = self.build(key + ": article\n")
                 self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
-                text = (self.folder / "paper.tex").read_text()
+                text = (self.folder / "paper.tex").read_text(encoding="utf-8")
                 self.assertIn("Article settings", text)
                 self.assertNotIn("Book settings", text)
 
@@ -180,11 +180,11 @@ class ClassMetadata(unittest.TestCase):
     def test_binary_office_input_still_skips_the_frontmatter_class_read(self):
         source = self.folder / "input.docx"
         made = subprocess.run([shutil.which("pandoc"), "-f", "markdown", "-o", str(source)],
-                              input="Office body.\n", cwd=self.folder, env=self.env, capture_output=True, text=True)
+                              input="Office body.\n", cwd=self.folder, env=self.env, capture_output=True, text=True, encoding="utf-8")
         self.assertEqual(made.returncode, 0, made.stderr)
         done = subprocess.run([sys.executable, str(ROOT / "scripts/pdfmd"), str(source), "--to", "gfm",
                                "-y", "article.yaml", "--no-stamp", "--no-backup"], cwd=self.folder,
-                              env=self.env, stdin=subprocess.DEVNULL, capture_output=True, text=True)
+                              env=self.env, stdin=subprocess.DEVNULL, capture_output=True, text=True, encoding="utf-8")
         self.assertNotEqual(done.returncode, 0)
         self.assertIn("only direct PDF conversion", done.stderr)
         self.assertNotIn("Traceback", done.stderr)

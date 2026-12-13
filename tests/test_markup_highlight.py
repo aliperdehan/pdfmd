@@ -102,7 +102,7 @@ class Filter(unittest.TestCase):
 
     def test_pandoc_3_12_marks_keep_working_with_the_extension_on(self):
         done = subprocess.run([PANDOC, "-f", "markdown+mark", "-t", "latex", "--lua-filter", str(FILTER), "-M", "pdfmd-markup=highlight"],
-                              input="A ==marked== word.\n", capture_output=True, text=True)
+                              input="A ==marked== word.\n", capture_output=True, text=True, encoding="utf-8")
         if done.returncode != 0:
             self.skipTest("this Pandoc has no mark extension")
         self.assertIn("\\pdfmdhl{marked}", done.stdout)
@@ -128,7 +128,7 @@ KPSEWHICH = shutil.which("kpsewhich")
 
 
 def tex_file(name: str) -> bool:
-    return bool(KPSEWHICH) and bool(subprocess.run([KPSEWHICH, name], capture_output=True, text=True).stdout.strip())
+    return bool(KPSEWHICH) and bool(subprocess.run([KPSEWHICH, name], capture_output=True, text=True, encoding="utf-8").stdout.strip())
 
 
 class LuaColor(unittest.TestCase):
@@ -152,7 +152,7 @@ class LuaColor(unittest.TestCase):
             doc = Path(folder) / "d.md"
             doc.write_text("Some ==marked words== here.\n", encoding="utf-8")
             done = subprocess.run([sys.executable, str(ROOT / "pdfmd.py"), str(doc), "--no-backup", "--no-stamp"],
-                                  capture_output=True, text=True, stdin=subprocess.DEVNULL,
+                                  capture_output=True, text=True, encoding="utf-8", stdin=subprocess.DEVNULL,
                                   env={**__import__("os").environ, "PDFMD_NO_PROMPT": "1", "PDFMD_BUILD_LOG": "off"})
             output = done.stdout + done.stderr
             self.assertEqual(done.returncode, 0, output)
