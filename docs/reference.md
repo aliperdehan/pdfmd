@@ -622,7 +622,8 @@ Nothing is moved. Installs, refreshes and removals target the current folder.
 Explicit tool pins, tools already on PATH and local style files keep their priority.
 
 Run `pdfmd --install` to list destinations or `pdfmd --install typst --dry-run` to
-preview one. Installation creates missing folders and reports `install-dir-unwritable`
+preview one. Install destinations are always shown as absolute paths, even without
+`--full-paths`. Installation creates missing folders and reports `install-dir-unwritable`
 if a chosen destination fails the write check.
 
 `--install core` (also `core:typst`, `full`) installs Pandoc, Typst and `fonts:core` for about 58 MB.

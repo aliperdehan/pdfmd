@@ -9,21 +9,21 @@ from pdfmd_config.destinations import destination, python_folder, python_setting
 
 
 def table(request: str = "") -> str:
-    tools = core.display_path(core.tools_directory())
-    fonts = core.display_path(core.fonts_directory())
+    tools = str(core.tools_directory())
+    fonts = str(core.fonts_directory())
 
     def show(kind):
         folder = destination(kind)
-        return core.display_path(folder) if folder else "disabled by PDFMD_CONFIG"
+        return str(folder.absolute()) if folder else "disabled by PDFMD_CONFIG"
 
     def python_target(kind):
         if python_setting(kind):
-            return core.display_path(python_folder(kind))
+            return str(python_folder(kind))
         return "Python environment running pdfmd"
 
     diagram = show("diagram")
     diagram_and_node = " + ".join(dict.fromkeys((diagram, tools)))
-    calibre = (core.display_path(destination("calibre-app") / "calibre.app") if sys.platform == "darwin"
+    calibre = (str(destination("calibre-app") / "calibre.app") if sys.platform == "darwin"
                else show("calibre") + " (Windows: winget)")
     rows = {
         "pandoc": ("pip: pypandoc_binary (PyPI)", python_target("pandoc"), "pip uninstall pypandoc_binary"),
@@ -50,8 +50,8 @@ def table(request: str = "") -> str:
         "fonts": ("list; fonts:NAME downloads font releases (GitHub)", fonts, "--uninstall fonts:NAME"),
         "emoji": ("download: Noto colour emoji font (GitHub)", show("emoji"), "--uninstall fonts:emoji"),
         "ocr": ("list; ocr:LANG downloads tessdata_fast (GitHub)", show("ocr-data"), "--uninstall ocr:LANG"),
-        "template": ("pandoc-templates.org, GitHub or a URL", core.display_path(destination("templates") / "installed"), "delete the named install folder"),
-        "csl": ("the CSL styles repository or a URL", core.display_path(destination("csl") / "installed"), "delete the named install folder"),
+        "template": ("pandoc-templates.org, GitHub or a URL", str(destination("templates") / "installed"), "delete the named install folder"),
+        "csl": ("the CSL styles repository or a URL", str(destination("csl") / "installed"), "delete the named install folder"),
         "kit": ("list; kit:SOURCE copies a local folder or downloads a git repository", show("kits"), "--uninstall kit:NAME"),
         "translit": ("pip: pypinyin, anyascii (PyPI)", python_target("translit"), "pip uninstall pypinyin anyascii"),
         "tui": ("pip: prompt_toolkit (PyPI)", python_target("tui"), "pip uninstall prompt_toolkit"),

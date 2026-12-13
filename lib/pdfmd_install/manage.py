@@ -45,7 +45,7 @@ def uninstall_kit(name: str) -> bool:
     except kit_installer.InstallError as error:
         emit("error", "kit-uninstall-error", f"ERROR  {error}", file=sys.stderr)
         return False
-    print(f"REMOVED  {core.display_path(folder)}")
+    print(f"REMOVED  {folder.absolute()}")
     return True
 
 

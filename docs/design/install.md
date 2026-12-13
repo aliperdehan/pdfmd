@@ -1,4 +1,5 @@
 # Design: install, upgrade and distribution (draft 1, public-safe body)
+True as of pdfmd 3.35.45 (2026-12-14, absolute install paths).
 True as of pdfmd 3.35.37 (2026-12-13, individual install kinds).
 True as of pdfmd 3.35.36 (2026-12-13, lookup after a move).
 True as of pdfmd 3.35.35 (2026-12-13, Python install targets).
@@ -55,6 +56,9 @@ managed location. Unconfigured pip still follows its normal PEP 668 route.
 Typst and diagram executables can override tools-dir. Shared node and Tectonic
 stay in tools-dir. The emoji package can override fonts-dir, including in font
 groups. The composite core, full and cortex installs follow their components.
+The install table, lists, notes and doctor show absolute destination paths.
+Keep the spelling of links and use the platform's path separators. The normal
+shortening of paths in build messages does not apply to these destinations.
 A bare install or a dry run lists targets. A write probe checks the chosen
 folders before downloading, including the components of a group.
 

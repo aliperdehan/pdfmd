@@ -120,7 +120,7 @@ def fallback(folder: Path):
 
     if _first_report(None, "install-dir-fallback", ""):
         emit("note", "install-dir-fallback",
-             f"NOTE  Found an installed asset in the old folder {core.display_path(folder)}. "
+             f"NOTE  Found an installed asset in the old folder {folder.absolute()}. "
              "New installs use the configured destination.", file=sys.stderr)
 
 

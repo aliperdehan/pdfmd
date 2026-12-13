@@ -1089,7 +1089,7 @@ def install_kits(value: str, assume_yes: bool = False) -> bool:
         emit("error", "kit-config-disabled", "ERROR  PDFMD_CONFIG switches off the user config: there is no config folder to install kits beside", file=sys.stderr)
         return False
     if not value.strip():
-        print(f"Kit install folder: {core.display_path(target)}")
+        print(f"Kit install folder: {target.absolute()}")
         from pdfmd_config.destinations import fallback, search
         installed = kit_installer.installed_kits(target)
         for previous in search("kits", target)[1:]:
@@ -1105,7 +1105,7 @@ def install_kits(value: str, assume_yes: bool = False) -> bool:
         for folder, record in installed:
             where = record.get("source", "?") + (f"@{record['ref']}" if record.get("ref") else "")
             commit = f" {record['commit'][:10]}" if record.get("commit") else ""
-            print(f"{record.get('kit', folder.name)} {record.get('version', '')}".rstrip().ljust(24) + f"  {where}{commit}  {core.display_path(folder)}")
+            print(f"{record.get('kit', folder.name)} {record.get('version', '')}".rstrip().ljust(24) + f"  {where}{commit}  {folder.absolute()}")
         return True
     settings = kit_install_settings()
     try:
@@ -1130,7 +1130,7 @@ def install_kits(value: str, assume_yes: bool = False) -> bool:
                 continue
             for item in done:
                 modes = ", ".join(item.modes)
-                print(f"INSTALLED  {item.name} {item.version}".rstrip() + f"  {core.display_path(item.folder)}"
+                print(f"INSTALLED  {item.name} {item.version}".rstrip() + f"  {item.folder.absolute()}"
                       + ("  (replaced the one installed before)" if item.replaced else "") + (f"\n           modes: {modes}" if modes else ""))
                 for warning in item.warnings:
                     emit("warning", "kit-install-warning", f"WARN  {warning}", file=sys.stderr)
@@ -1159,7 +1159,7 @@ def install_fonts(names: str) -> bool:
         from pdfmd_config.destinations import installed_names
         folder = core.fonts_directory()
         if destination("emoji") != folder:
-            print(f"Emoji install folder: {core.display_path(destination('emoji'))}")
+            print(f"Emoji install folder: {destination('emoji').absolute()}")
         print(installer.table(folder, have=installed_names("fonts", folder, installer.installed)))
         return True
     try:
@@ -1268,7 +1268,7 @@ def install_extra(kind: str, assume_yes: bool = False) -> bool:
                 # PEP 668 (Homebrew's or Debian's Python): not the system's packages, pdfmd's own folder (v3.28.26)
                 folder = core.own_python_folder()
                 command = [sys.executable, "-m", "pip", "install", "--upgrade", "--target", str(folder), *specs]
-                emit("note", "install-managed-python", f"NOTE  this Python is managed by the system (PEP 668); installing into pdfmd's own folder {core.display_path(folder)}: "
+                emit("note", "install-managed-python", f"NOTE  this Python is managed by the system (PEP 668); installing into pdfmd's own folder {folder.absolute()}: "
                       + " ".join(shlex.quote(part) for part in command))
                 folder.mkdir(parents=True, exist_ok=True)
                 completed = subprocess.run(command)

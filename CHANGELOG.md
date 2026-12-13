@@ -1,5 +1,14 @@
 # Changelog — pdfmd.py
 
+## v3.35.45 — 2026-12-14
+
+Pre-edit state: commit `175e8fa4`. The install table shortened destinations under the
+working folder even when the user supplied an absolute path. The font list and
+doctor already showed the full path. Show the destination directly in the table,
+install messages and fallback note, preserving symlinks and native separators.
+The new install directory tests reproduced the mismatch for relative and absolute
+paths, spaces and the fallback note. Native Windows output was not checked here.
+
 ## v3.35.44 — 2026-12-14
 
 Pre-edit state: commit `5192233f`. A selected picture from an assembled document pointed

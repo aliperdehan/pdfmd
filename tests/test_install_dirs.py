@@ -84,6 +84,23 @@ class Destinations(unittest.TestCase):
         self.assertIn(str(self.root / "bin"), out.getvalue())
         self.assertFalse((self.root / "bin").exists())
 
+    def test_destinations_stay_absolute_without_full_paths(self):
+        for value in ("rel/path", (self.root / "absolute").as_posix(), "with spaces"):
+            with self.subTest(value=value):
+                expected = self.root / value / "fonts"
+                for args in (("fonts:core", "--dry-run"), ("fonts",)):
+                    done = self.cli("--install", *args, "--data-dir", value)
+                    self.assertEqual(done.returncode, 0, done.stderr)
+                    self.assertIn(str(expected), done.stdout)
+                self.assertFalse(expected.exists())
+
+    def test_old_destination_note_keeps_the_absolute_spelling(self):
+        from pdfmd_config.destinations import fallback
+        old = Path.cwd() / "old fonts"
+        with contextlib.redirect_stderr(io.StringIO()) as err:
+            fallback(old)
+        self.assertIn(str(old), err.getvalue())
+
     def test_bad_destination_stops_before_download(self):
         blocked = self.root / "occupied"
         blocked.touch()
