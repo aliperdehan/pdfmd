@@ -108,7 +108,8 @@ def reset_font_caches() -> None:
     # the cached functions are in pdfmd_unicode.fonts_choice (v3.33.34), whose stand-ins here have no cache_clear;
     # before that module is loaded nothing is cached
     fonts = sys.modules.get("pdfmd_unicode.fonts_choice")
-    for name in ("font_missing", "system_font_missing", "default_monofont", "fallback_font", "preferred_font"):
+    for name in ("font_missing", "system_font_missing", "default_monofont", "fallback_font", "preferred_font",
+                 "_typst_families", "typst_fallback"):
         clear = getattr(getattr(fonts, name, None), "cache_clear", None)
         if clear:
             clear()

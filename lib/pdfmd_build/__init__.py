@@ -937,7 +937,6 @@ def _convert_one_core(md_path: Path, out_dir: Path | None, presentation: bool, f
                     if partial:
                         cmd += core.PARTIAL_METADATA
                     cmd += core.table_keep_metadata(md_path, metadata_files)
-                    pandoc_cwd = core.pandoc_working_directory(core.metadata_cwd(metadata_files, md_path.parent))
                     cmd += core.resource_path_option(md_path.parent, pandoc_cwd, metadata_files, document=md_path, no_auto=no_auto)
                     template = template_args(md_path, metadata_files, pdf_writer(engine, presentation), output,
                                              pandoc_options, pandoc_cwd, no_auto, verbose, engine=engine)
@@ -952,7 +951,7 @@ def _convert_one_core(md_path: Path, out_dir: Path | None, presentation: bool, f
                     if selected_font:
                         cmd += core.font_args("mainfont", selected_font, engine in core.LATEX_ENGINES)
                         cmd += core.mathfont_args(selected_font, md_path, metadata_files, variables, font or None, no_auto,
-                                             engine, note)
+                                             engine, note, typst_fonts=typst_fonts)
                     elif engine in core.LATEX_ENGINES:
                         cmd += core.document_font_args([md_path, *parts_inputs], metadata_files, variables)
                     if fallback and not any(variable.startswith("mainfontfallback=") for variable in variables):
@@ -1115,8 +1114,13 @@ def _convert_one_core(md_path: Path, out_dir: Path | None, presentation: bool, f
                                               numbered=page_numbers.enabled(md_path, metadata_files),
                                               prepare_command=measure_command)
 
+                pandoc_cwd = core.pandoc_working_directory(core.metadata_cwd(metadata_files, md_path.parent))
+                typst_fonts = None
+                if engine == "typst" and mainfont_auto and not explicit_font:
+                    from pdfmd_unicode.fonts_choice import typst_families
+                    typst_fonts = typst_families(pandoc_options, pandoc_cwd)
                 first_font = core.mainfont_choice([md_path, *parts_inputs], metadata_files, variables, font,
-                                             document_font, mainfont_auto, no_auto, note)
+                                                  document_font, mainfont_auto, no_auto, note, typst_fonts=typst_fonts)
                 # fallback=False, not fallback=document_font: Pandoc's own
                 # mainfontfallback mechanism is the one PREFERRED_FONT's
                 # comment (and the is_tex_target path's own comment above)

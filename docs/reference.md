@@ -766,6 +766,11 @@ Pandoc did not take for math) only shows up as a missing-glyph line of
 the build. -f/--font, or the document's own `mainfont:`, always wins
 outright over both and is never retried.
 
+For Typst PDF builds, pdfmd checks `typst fonts` with the selected executable and font paths.
+If Typst cannot find STIX Two Text, pdfmd selects Typst's bundled Libertinus Serif explicitly.
+The `typst-font-fallback` note appears once and does not fail `--strict`. To make STIX available,
+set `TYPST_FONT_PATHS` to its folder or run `pdfmd --install fonts`.
+
 A `$...$` whose closing `$` is directly followed by a digit (`$\geq$3`,
 `$\pm$10`) is not math to Pandoc (it keeps "costs $5 and $10" as text);
 pdfmd says so before the build, WARN `file:line`, and what to write

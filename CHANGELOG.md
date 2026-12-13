@@ -1,5 +1,20 @@
 # Changelog — pdfmd.py
 
+## v3.35.3 — 2026-12-13
+
+Pre-edit state: commit `04b761cf`. TeX could find STIX Two Text when Typst could
+not. pdfmd announced STIX even as Typst used its bundled Libertinus Serif. Ask the
+selected Typst for its families once per search configuration, including managed
+fonts, TYPST_FONT_PATHS and --font-path. Select Libertinus Serif explicitly when
+STIX is absent and give one typst-font-fallback note with installation advice.
+Keep other engines' font warnings and leave explicitly named fonts alone.
+
+The strict JSON build with system fonts hidden previously lacked the note. It now
+records the note and the selected family and succeeds. The Unicode, maths font and
+minimal PATH shrink checks passed with Pandoc 3.13, including both font lists,
+relative paths and cache reuse. Windows with STIX only in TeX Live and Pandoc
+3.1.3 remain unverified.
+
 ## v3.35.2 — 2026-12-13
 
 Pre-edit state: commit `db88723e`. Typst rejects both drive letters and backslashes in

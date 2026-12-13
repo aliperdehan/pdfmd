@@ -20,6 +20,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import re
 import shutil
 import subprocess
@@ -133,6 +134,59 @@ def fallback_font() -> str:
                       "missing-glyph fallback", file=sys.stderr)
             return family
     return core.PREFERRED_FONT
+
+
+def typst_families(options: list[str], directory: Path) -> frozenset[str] | None:
+    """Mirror the font search of the selected Typst, including Pandoc engine options."""
+    from pdfmd_config.pandoc_defaults import defaults_value, option_values
+
+    executable = core.which("typst")
+    if not executable:
+        return None
+    try:
+        defaults = defaults_value("pdf-engine-opts", options, directory)
+    except (OSError, ValueError, subprocess.SubprocessError):
+        defaults = None  # Pandoc will diagnose unreadable defaults.
+    flags = list(defaults) if isinstance(defaults, list) else []
+    flags.extend(option_values(options, "--pdf-engine-opt"))
+    paths = []
+    managed = core.managed_index()
+    if managed is not None and managed.faces:
+        paths.append(str(core.fonts_directory()))
+    switches = []
+    words = iter(str(word) for word in flags)
+    for word in words:
+        if word == "--font-path":
+            paths.append(next(words, ""))
+        elif word.startswith("--font-path="):
+            paths.append(word.split("=", 1)[1])
+        elif word in ("--ignore-system-fonts", "--ignore-embedded-fonts"):
+            switches.append(word)
+    environment = tuple(os.environ.get("TYPST_" + key, "") for key in
+                        ("FONT_PATHS", "IGNORE_SYSTEM_FONTS", "IGNORE_EMBEDDED_FONTS"))
+    relative = any(part and not Path(part).is_absolute()
+                   for value in [*paths, environment[0]] for part in value.split(os.pathsep))
+    arguments = (*switches, *("--font-path=" + path for path in paths))
+    return _typst_families(executable, arguments, environment, directory if relative else None)
+
+
+@lru_cache(maxsize=None)
+def _typst_families(executable, arguments, environment, directory):
+    # run_probe inherits the environment. Include it in the key just like tool pins.
+    done = core.run_probe([executable, "fonts", *arguments], cwd=directory)
+    if done is None or done.returncode:
+        return None
+    return frozenset(line.strip().casefold() for line in done.stdout.splitlines() if line.strip())
+
+
+@lru_cache(maxsize=None)
+def typst_fallback(preferred: str) -> str:
+    family = "Libertinus Serif"
+    emit("note", "typst-font-fallback",
+         f"NOTE  Typst cannot find {preferred}. Using its bundled {family}. "
+         "Set TYPST_FONT_PATHS or run pdfmd --install fonts to make the preferred font available.",
+         file=sys.stderr)
+    return family
 
 
 def preferred_font() -> str:

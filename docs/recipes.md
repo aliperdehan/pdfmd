@@ -924,7 +924,8 @@ fontsize: 12pt
 ```
 
 STIX Two Text and JetBrains Mono are the defaults when installed (a serif that has the letters when the document is mostly
-in a script they lack). `-f FONT` sets a font to fall back to.
+in a script they lack). When `typst fonts` cannot see STIX Two Text, the Typst PDF route uses bundled
+Libertinus Serif. Set `TYPST_FONT_PATHS` or run `pdfmd --install fonts` for STIX. `-f FONT` sets a font to fall back to.
 
 ### 10.3 Transliteration for names
 

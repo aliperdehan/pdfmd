@@ -1248,7 +1248,7 @@ def build_parser() -> argparse.ArgumentParser:
                              "for front-matter-less documents), title (bare '# Title' promotion), "
                              "margin (geometry:margin=1in for LaTeX documents, with Beamer using its own margins), "
                              "mainfont (the STIX Two Text/DejaVu Serif "
-                             "fallback), monofont (JetBrains Mono for code), font (mainfont and "
+                             "fallback, Libertinus Serif when Typst cannot find STIX), monofont (JetBrains Mono for code), font (mainfont and "
                              "monofont together), tablewidth (proportional pipe-table column widths), "
                              "standalone (the --to latex/beamer/context --standalone default), "
                              "bib (local bibliography discovery for missing citation keys), "

@@ -88,7 +88,8 @@ def math_companion(main_font: str) -> str | None:
 
 
 def mathfont_args(main_font: str | None, md_path: Path, metadata_files: list[Path], variables: list[str],
-                  cli_font: str | None, no_auto: list[str] | None, engine: str | None, note=None) -> list[str]:
+                  cli_font: str | None, no_auto: list[str] | None, engine: str | None, note=None, *,
+                  typst_fonts: frozenset[str] | None = None) -> list[str]:
     """`-V mathfont=<companion>` when pdfmd chose the main font itself (no -f, no mainfont: or mathfont: in the document or
     its metadata files), the companion math font is installed, and the engine can use it (lualatex, xelatex, tectonic, Typst
     with a Pandoc whose template knows mathfont; not pdfLaTeX; ``engine`` None is a LaTeX file that any engine builds)."""
@@ -98,6 +99,8 @@ def mathfont_args(main_font: str | None, md_path: Path, metadata_files: list[Pat
     if engine is not None and engine not in ("lualatex", "xelatex", "tectonic", "typst"):
         return []
     companion = math_companion(main_font)
+    if typst_fonts is not None and companion and companion.casefold() not in typst_fonts:
+        return []
     if companion is None or (engine == "typst" and not core.template_has_variable("typst", "mathfont")):
         return []
     if note:
@@ -241,7 +244,7 @@ def fallback_settings(md_path: Path, metadata_files: list[Path]) -> tuple[str, s
 
 def mainfont_choice(md_paths: list[Path], metadata_files: list[Path], variables: list[str],
                     cli_font: str | None, document_font: bool, mainfont_auto: bool,
-                    no_auto: list[str] | None, note=None) -> str | None:
+                    no_auto: list[str] | None, note=None, *, typst_fonts: frozenset[str] | None = None) -> str | None:
     """The main font to pass to Pandoc (None: leave the document's own). A font the document or the
     command line names is never changed for a few missing characters -- that is the fallback's job --
     except in `fallback: document` mode, where the installed font that draws most of the document
@@ -253,7 +256,11 @@ def mainfont_choice(md_paths: list[Path], metadata_files: list[Path], variables:
     if explicit:
         base = explicit
     elif mainfont_auto:
-        base = core.preferred_font()
+        if typst_fonts is None:
+            base = core.preferred_font()
+        else:
+            from .fonts_choice import typst_fallback
+            base = core.PREFERRED_FONT if core.PREFERRED_FONT.casefold() in typst_fonts else typst_fallback(core.PREFERRED_FONT)
     else:
         return None
     module, index = unicode_module(), font_index()
@@ -269,7 +276,7 @@ def mainfont_choice(md_paths: list[Path], metadata_files: list[Path], variables:
             reason = "it lacks letters of the document's own script"
         else:
             chosen = base
-        if chosen != base:
+        if chosen != base and (typst_fonts is None or chosen.casefold() in typst_fonts):
             if note:
                 note("MAINFONT", f"{md_paths[0]}: {chosen} instead of {base} ({reason}; "
                                  f"name a font with mainfont: to keep your own)")

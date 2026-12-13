@@ -409,6 +409,87 @@ class Installer(unittest.TestCase):
                 self.assertTrue(item["url" if "url" in item else "zip"].startswith("https://"), key)
 
 
+class TypstDefault(unittest.TestCase):
+    def setUp(self):
+        pdfmd.reset_font_caches()
+        self.addCleanup(pdfmd.reset_font_caches)
+
+    def choose(self, options=(), explicit=None):
+        from pdfmd_unicode.fonts_choice import typst_families
+        families = typst_families(options, Path.cwd()) if not explicit else None
+        return pdfmd.mainfont_choice([Path("doc.md")], [], [], explicit, False, True, ["unicode"],
+                                     typst_fonts=families)
+
+    @unittest.skipUnless(shutil.which("pandoc") and shutil.which("typst"), "needs Pandoc and Typst")
+    def test_unavailable_preferred_font_is_a_note_under_strict(self):
+        import json
+        env = {**_os.environ, "TYPST_IGNORE_SYSTEM_FONTS": "true", "TYPST_IGNORE_EMBEDDED_FONTS": "false"}
+        env.pop("TYPST_FONT_PATHS", None)
+        listed = subprocess.run(["typst", "fonts"], env=env, capture_output=True, encoding="utf-8")
+        if listed.returncode or "STIX Two Text" in listed.stdout.splitlines():
+            self.skipTest("this Typst cannot isolate the bundled fonts")
+        with tempfile.TemporaryDirectory() as folder:
+            Path(folder, "doc.md").write_text("Short text.\n", encoding="utf-8")
+            done = subprocess.run([sys.executable, str(ROOT / "scripts/pdfmd"), "doc.md", "-e", "typst",
+                                   "--strict", "--json", "--no-backup", "--no-stamp"],
+                                  cwd=folder, env=env, capture_output=True, encoding="utf-8")
+            self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+            record = json.loads(done.stdout)
+            self.assertEqual([item["id"] for item in record["notes"]].count("typst-font-fallback"), 1)
+            self.assertIn({"name": "mainfont", "value": "Libertinus Serif"}, record["defaults"])
+
+    def test_typst_sees_preferred_family_even_if_the_system_probe_does_not(self):
+        from unittest import mock
+        answer = subprocess.CompletedProcess([], 0, stdout="stix TWO text\n")
+        with mock.patch.object(pdfmd, "which", return_value="typst"), \
+                mock.patch.object(pdfmd, "run_probe", return_value=answer) as probe, \
+                mock.patch.object(pdfmd, "preferred_font", side_effect=AssertionError), \
+                mock.patch.dict(_os.environ, {"TYPST_FONT_PATHS": "my fonts"}):
+            options = ["--pdf-engine-opt=--font-path=extra", "--pdf-engine-opt", "--font-path",
+                       "--pdf-engine-opt", "other"]
+            for _ in range(2):
+                self.assertEqual(self.choose(options), "STIX Two Text")
+            probe.assert_called_once()
+            self.assertEqual(probe.call_args.args[0][:2], ["typst", "fonts"])
+            self.assertIn("--font-path=extra", probe.call_args.args[0])
+            self.assertIn("--font-path=other", probe.call_args.args[0])
+
+    def test_font_paths_in_defaults_and_changes_of_environment(self):
+        from unittest import mock
+        from pdfmd_unicode.fonts_choice import typst_families
+        with tempfile.TemporaryDirectory() as folder, mock.patch.dict(_os.environ, {"TYPST_FONT_PATHS": "local"}), \
+                mock.patch.object(pdfmd, "which", return_value="typst"), \
+                mock.patch.object(pdfmd, "run_probe", return_value=None) as probe:
+            root = Path(folder)
+            (root / "style.yaml").write_text("pdf-engine-opts: ['--font-path=my fonts']\n", encoding="utf-8")
+            for path in ("local", "local", "another"):
+                _os.environ["TYPST_FONT_PATHS"] = path
+                self.assertIsNone(typst_families(["-d", "style.yaml"], root))
+            self.assertEqual(probe.call_count, 2)
+            self.assertIn("--font-path=my fonts", probe.call_args.args[0])
+            self.assertEqual(probe.call_args.kwargs["cwd"], root)
+
+    def test_typst_without_stix_selects_bundled_family_and_notes_it_once(self):
+        from unittest import mock
+        from pdfmd_base import RESULT_LISTENER
+        answer = subprocess.CompletedProcess([], 0, stdout="Libertinus Serif\nSTIX Two Math\n")
+        events = mock.Mock()
+        token = RESULT_LISTENER.set(events)
+        self.addCleanup(RESULT_LISTENER.reset, token)
+        with mock.patch.object(pdfmd, "which", return_value="typst"), \
+                mock.patch.object(pdfmd, "run_probe", return_value=answer) as probe, \
+                mock.patch.object(pdfmd, "preferred_font", return_value="STIX Two Text"):
+            self.assertEqual(self.choose(explicit="Custom"), "Custom")
+            probe.assert_not_called()
+            for _ in range(2):
+                self.assertEqual(self.choose(), "Libertinus Serif")
+            probe.assert_called_once()
+        notes = [call.args for call in events.call_args_list if call.args[:3] == ("diagnostic", "note", "typst-font-fallback")]
+        self.assertEqual(len(notes), 1)
+        for fragment in ("STIX Two Text", "Libertinus Serif", "TYPST_FONT_PATHS", "pdfmd --install fonts"):
+            self.assertIn(fragment, notes[0][3])
+
+
 class ManagedFonts(unittest.TestCase):
     def setUp(self):
         import os
