@@ -469,7 +469,9 @@ class Build(unittest.TestCase):
         self.assertIn("SHRINK  none of qpdf, pikepdf or mutool is installed", done.stdout)
         self.assertRegex(done.stdout + done.stderr, r"over the 0\.0001 MB output budget.*a lossless shrink needs one of qpdf")
         quiet = self.run_pdfmd("a.md", "--strict", env=env)
-        self.assertEqual((quiet.returncode, quiet.stdout.count("SHRINK"), quiet.stderr), (0, 0, ""))
+        # Typst may add the NOTE that the preferred font is not visible to it (no font path in this minimal env).
+        shown = "".join(line for line in quiet.stderr.splitlines(keepends=True) if not line.startswith("NOTE  Typst cannot find"))
+        self.assertEqual((quiet.returncode, quiet.stdout.count("SHRINK"), shown), (0, 0, ""))
 
     def test_the_dependency_report_names_the_tools(self):
         done = subprocess.run([sys.executable, str(ROOT / "scripts" / "pdfmd"), "--check-dependencies"], capture_output=True, text=True,

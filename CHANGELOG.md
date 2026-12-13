@@ -1,5 +1,26 @@
 # Changelog — pdfmd.py
 
+## v3.35.18c — 2026-12-13
+
+Pre-edit state: commit `c60a27ec`. Tests only. The Windows audit's sixth pass (a real
+Windows 10 PC, cp1251, symlinks allowed, identical on a CRLF and an LF checkout) found
+four tests that expected POSIX behaviour; no shipped code was wrong. (1)
+tests/test_serve.py `test_cli_trusted_cache_symlinks_are_checked_after_resolution` set
+only `XDG_CACHE_HOME`, but on Windows the cache root comes from `LOCALAPPDATA`, so the
+folder it filled was not the trusted cache: it sets both, like its neighbour. (2) The
+`sub/up/../secret.csv` case of
+`test_the_live_views_filters_open_nothing_outside_the_project`: Windows folds `up/..`
+lexically before it follows the link, so the file outside is never reached (no leak) and
+the warning says "could not open" instead of "outside the project folder"; the test
+accepts either on win32. (3)
+`test_a_markdown_pdf_opens_in_libreoffice_as_its_editable_document` skips when LibreOffice
+24.2 opens the hybrid PDF as Draw without saying so and exports no text file. (4)
+tests/test_shrink.py `test_without_a_tool_nothing_changes_...` builds a minimal
+environment, so Typst could not see the preferred font and printed the new
+`typst-font-fallback` note (D270); the quiet-run check ignores that one note. Verified on
+the Mac: test_serve, test_embedding and test_shrink, 146 tests, OK. Not verified: the
+Windows result of these four fixes, which the PC audit session re-runs on the commit.
+
 ## v3.35.18b — 2026-12-13
 
 Pre-edit state: commit `235b12c3`. Docs only: the README's Kits section now links to

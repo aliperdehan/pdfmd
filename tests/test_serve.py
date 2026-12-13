@@ -847,7 +847,7 @@ end
         (cache / "safe.csv").write_text("k,v\ncache-value,2\n", encoding="utf-8")
         (cache / "escape.csv").symlink_to(outside)
         (cache / "safe-link.csv").symlink_to(cache / "safe.csv")
-        env = {**os.environ, "XDG_CACHE_HOME": str(cache.parent)}
+        env = {**os.environ, "XDG_CACHE_HOME": str(cache.parent), "LOCALAPPDATA": str(cache.parent)}
         for name, allowed in (("escape.csv", False), ("safe.csv", True), ("safe-link.csv", True)):
             with self.subTest(name=name):
                 text = f'::: {{.csv file="{cache / name}"}}\n:::\n'
@@ -921,8 +921,12 @@ end
                 status, answer = core.handle("POST", "/api/render", {"path": "report.md", "text": f'::: {{.csv file="{name}"}}\n:::\n'})
                 self.assertEqual(status, 200, answer)
                 self.assertNotIn("SECRET-OUTSIDE", answer["html"])
-                self.assertEqual(sum("ignored csv file" in line and "outside the project folder" in line
-                                     for line in answer["warnings"]), 1, answer["warnings"])
+                refused = sum("ignored csv file" in line and "outside the project folder" in line for line in answer["warnings"])
+                if sys.platform == "win32" and name == "sub/up/../secret.csv":
+                    # Windows folds `up/..` lexically before it follows the link, so the file outside is never reached:
+                    # no leak, and the warning says the file could not be opened instead.
+                    refused += sum("could not open" in line for line in answer["warnings"])
+                self.assertEqual(refused, 1, answer["warnings"])
         for document, name in (("sub/n.md", "../inside.csv"), ("report.md", (self.root / "inside.csv").as_posix())):
             with self.subTest(inside=name):
                 status, answer = core.handle("POST", "/api/render", {"path": document, "text": f'::: {{.csv file="{name}"}}\n:::\n'})
