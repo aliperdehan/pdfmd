@@ -536,8 +536,6 @@ with patch('pdfmd_batch.prepare_inputs', side_effect=AssertionError('reached bat
             ("--bopen=notes", "--input", "chapter.md"),
             ("chapter.md", "--input", "second.md"),
             ("--input", "chapter.md", "--input", "second.md"),
-            ("--template", "chapter.md", "one.pdf"),
-            ("--csl", "chapter.md", "one.pdf"),
             ("--defaults", "chapter.md", "one.pdf"),
         ]
         for arguments in cases:
@@ -548,6 +546,27 @@ with patch('pdfmd_batch.prepare_inputs', side_effect=AssertionError('reached bat
                 self.assertIn(message, result["error"]["message"])
                 self.assertIn(message, done.stderr)
                 self.assertEqual(result["outputs"], [])
+
+    def test_template_and_csl_values_are_not_inputs(self):
+        """Since 3.35.36 `--template` and `--csl` are registered options that take their value (before, argparse
+        could read them as shortened destination flags): `chapter.md` after them is the file, not a second input,
+        so the one-build guard has nothing to refuse and the single PDF input is dispatched."""
+        (self.folder / "notes").mkdir()
+        self.write("one.pdf", "")
+        script = """
+import sys
+from unittest.mock import patch
+sys.path.insert(0, sys.argv.pop(1))
+import pdfmd
+with patch('pdfmd_batch.prepare_inputs', side_effect=AssertionError('reached batch dispatch')), \\
+     patch.object(pdfmd, 'route_pdf_input', side_effect=AssertionError('reached PDF dispatch')):
+    pdfmd.main()
+"""
+        for option in ("--template", "--csl"):
+            with self.subTest(option=option):
+                done = self.run_pdfmd(option, "chapter.md", "one.pdf", script=script)
+                self.assertNotIn("--json describes one build", done.stdout + done.stderr)
+                self.assertIn("reached PDF dispatch", done.stdout + done.stderr)
 
     def test_report_does_not_dispatch_standalone_pdf_operations(self):
         self.write("first.pdf", "%PDF-1.4\n")

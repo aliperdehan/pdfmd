@@ -1,5 +1,18 @@
 # Changelog — pdfmd.py
 
+## v3.35.37a — 2026-12-13
+
+Pre-edit state: commit `10cde2c1`. Tests only. tests/test_result.py
+`test_one_build_guard_uses_normalised_inputs` had two cases, `--template chapter.md one.pdf`
+and `--csl chapter.md one.pdf`, that expected the one-build guard to refuse two inputs.
+They encoded the old parse, where `--template` and `--csl` were unregistered and the file
+after them counted as a second input. Since 3.35.36 both are registered options that take
+their value (so argparse cannot read them as shortened destination flags), `chapter.md`
+is the template or style file and one input is left, which is correct Pandoc semantics.
+The two cases moved into a new test that asserts exactly that: the guard does not fire and
+the single PDF input is dispatched. Found by the gate on the install-destination branch;
+the 3.35.36 commit did not touch the test. Verified: tests/test_result.py, 30 tests, OK.
+
 ## v3.35.37 — 2026-12-13
 
 Pre-edit state: commit `cf354e4b`. Checking every install kind showed that Typst,
