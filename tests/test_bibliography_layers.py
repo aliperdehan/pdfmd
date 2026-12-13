@@ -600,6 +600,29 @@ class Native(Tree):
 
 
 class TypstProject(unittest.TestCase):
+    def test_merged_winners_are_verified_before_admission_and_copy(self):
+        from pdfmd_bibliography import sources
+        from pdfmd_base import UsageError
+        import pdfmd
+        local = self.document.parent / "local.bib"
+        local.write_bytes(b"@book{one,title={A}}\n@book{one,title={B}}\n")
+        self.document.write_text("---\nbibliography: local.bib\n---\n\n[@one]", encoding="utf-8")
+        with mock.patch.object(sources, "outside_policy", return_value="refuse"), \
+                mock.patch.object(pdfmd, "cache_root", return_value=self.root):
+            with self.typst.project(self.document, []) as project:
+                sources.merge_sources([self.document], [], [], no_auto=[])
+                merged, = (self.root / "bibliography").glob("*.bib")
+                merged.write_bytes(b"@book{one,title={Unexpected}}")
+                done = subprocess.run([sys.executable, "-I", self.typst.__file__, "bibliography"],
+                                      env=project.environment(None), capture_output=True,
+                                      input=str(merged).encode("utf-8"))
+                self.assertNotEqual(done.returncode, 0)
+                self.assertFalse(list(project.folder.glob("*.bib")))
+            with self.typst.project(self.document, []) as project:
+                with self.assertRaisesRegex(UsageError, "bibliography cache"):
+                    sources.merge_sources([self.document], [], [], no_auto=[])
+                self.assertFalse(project.merged)
+
     def test_missing_bibliography_never_reads_the_invocation_folder(self):
         from pdfmd_bibliography import sources
         outside = self.root / "refs.bib"
@@ -688,6 +711,7 @@ class TypstProject(unittest.TestCase):
             self.assertFalse(list(project.folder.glob("*.bib")))
 
     def test_permission_for_a_merged_file_ends_with_the_project(self):
+        import hashlib
         from pdfmd_bibliography import sources
         local = self.document.parent / "local.bib"
         local.write_text("@book{one,title={A}}\n@book{one,title={B}}\n", encoding="utf-8")
@@ -698,9 +722,10 @@ class TypstProject(unittest.TestCase):
                 sources.merge_sources([self.document], [], [], no_auto=[])
                 cached.assert_called_once()
                 self.assertEqual(json.loads(project.environment(None)["PDFMD_TYPST_PROJECT"])["merged"],
-                                 [str(self.resource)])
+                                 {str(self.resource): hashlib.sha256(
+                                     sources.cache_bytes(cached.call_args.args[0])).hexdigest()})
             with self.typst.project(self.document, []) as project:
-                self.assertEqual(json.loads(project.environment(None)["PDFMD_TYPST_PROJECT"])["merged"], [])
+                self.assertEqual(json.loads(project.environment(None)["PDFMD_TYPST_PROJECT"])["merged"], {})
 
     def test_refused_copy_warns_in_the_build_record(self):
         from pdfmd_base import RESULT_LISTENER

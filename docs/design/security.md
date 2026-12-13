@@ -1,4 +1,5 @@
 # Design: trust and security (draft 1, public-safe body)
+True as of pdfmd 3.35.25 (2026-12-13, Verify cached bibliography winners before admission).
 True as of pdfmd 3.35.24 (2026-12-13, Publish measured pictures without overwriting files).
 True as of pdfmd 3.35.23 (2026-12-13, Read the checked bibliography path).
 True as of pdfmd 3.35.21 (2026-12-13, Windows Typst resource copies).
@@ -340,6 +341,10 @@ to `allow`. An outside BibTeX `@preamble` warns that it is raw TeX. `refuse`
 skips outside bibliography sources in the merger, excerpts and check readers,
 with a warning naming the setting. A conversion stops before Pandoc's independent reader runs when pdfmd
 resolves a bibliography named by local defaults outside the project.
+
+The merger verifies cached entries against the rendered winners before use.
+Under refusal the Windows Typst helper checks the digest of the actual copy
+against the one admitted for that build.
 
 ### Reusable LaTeX exports (D207 #6)
 

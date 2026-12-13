@@ -14,7 +14,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-from pdfmd_base import LIVE_CITATION_PATH, UsageError, core
+from pdfmd_base import LIVE_CITATION_PATH, UsageError, atomic_file, core
 
 from pdfmd_base import pandoc_run
 from pdfmd_log import emit
@@ -184,13 +184,35 @@ def written_name(name, path, folders):
     return path.resolve().as_posix()
 
 
+def cache_bytes(text):
+    # Preserve the platform line endings used by atomic_write_text, including on Windows.
+    import os
+    return text.replace("\n", os.linesep).encode("utf-8")
+
+
 def cached(text, suffix, *, native_latex=False):
     root = (core.tex_export_cache("bibliography", output_asset=True) if native_latex
             else core.cache_root() / "bibliography")
     target = root / (hashlib.sha256(text.encode("utf-8")).hexdigest() + suffix)
-    if not target.is_file():
-        target.parent.mkdir(parents=True, exist_ok=True)
-        core.atomic_write_text(target, text)
+    expected = cache_bytes(text)
+    try:
+        if not target.exists():
+            root.mkdir(parents=True, exist_ok=True)
+            try:
+                with atomic_file(target, replace=False) as temporary:
+                    with temporary.open("xb") as output:
+                        output.write(expected)
+            except FileExistsError:
+                pass  # Another build may have published the same winners.
+        if target.is_symlink() or not target.is_file():
+            raise ValueError("not a regular file")
+        with target.open("rb") as existing:
+            if existing.read(len(expected) + 1) != expected:
+                raise ValueError("contents differ from the selected entries")
+    except (OSError, ValueError) as error:
+        message = f"Cannot verify bibliography cache {target}: {error}. Check the cache entry and rebuild."
+        emit("warning", "bibliography-cache-conflict", f"WARN  {message}", file=sys.stderr)
+        raise UsageError(message) from error
     return target
 
 
@@ -340,11 +362,12 @@ def merge_sources(sources, metadata_files, arguments, no_auto=None, *, native_la
                     entries, render = parsed
                     kept = {id(item) for citation, item in reversed(entries) if keys.accept(citation, core.display_path(path))}
                     if len(kept) != len(entries):
-                        path, rewritten = cached(render(kept), path.suffix, native_latex=native_latex), True
+                        text = render(kept)
+                        path, rewritten = cached(text, path.suffix, native_latex=native_latex), True
                         if policy == "refuse" and not native_latex:
                             # Only this build's admitted winners can cross the project boundary via the cache.
                             from pdfmd_build.typst import remember_merged
-                            remember_merged(path)
+                            remember_merged(path, hashlib.sha256(cache_bytes(text)).hexdigest())
                 if not path.is_file():
                     bibliographies.append(literal(name))
                 else:

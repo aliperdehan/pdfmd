@@ -469,6 +469,9 @@ def catalogue():
     add("output-preserved output-stale stale-output",
         "An earlier output remains on disk and may predate this build.",
         "Check the exit code and rebuild successfully before using that file.")
+    add("bibliography-cache-conflict",
+        "A bibliography cache entry could not be verified against the selected entries.",
+        "Check the named file and its permissions. Move any conflicting entry aside and rebuild.")
     add("bibliography-lookup",
         "The resource search missed a bibliography that exists in the invocation folder.",
         "Place it beside the document or give its full path.")

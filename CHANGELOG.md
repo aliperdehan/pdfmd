@@ -1,5 +1,19 @@
 # Changelog — pdfmd.py
 
+## v3.35.25 — 2026-12-13
+
+Pre-edit state: commit `afc1ee81`. A digest in the file name was enough for pdfmd to
+reuse a conflicting bibliography. The Typst helper then trusted that path even if the
+contents changed.
+
+Publish exclusively and verify the platform-encoded winners. A mismatch stops the build
+with `bibliography-cache-conflict`. Under refusal, bind each admitted path to its
+expected SHA-256 and verify the copied bytes before publishing.
+
+The regression reproduced both a pre-existing conflict and a later substitution. Both are
+now rejected. All nine project tests passed. Windows line endings and real cross-drive
+copies remain unverified.
+
 ## v3.35.24 — 2026-12-13
 
 Pre-edit state: commit `f0c53a84`. Since 3.33.333 the measuring filter wrote through a

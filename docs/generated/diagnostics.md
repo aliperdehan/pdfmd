@@ -34,6 +34,7 @@ Literal IDs in diagnostic calls and the Lua warning bridge.
 | `batch-output-collision` | [lib/pdfmd_batch/__init__.py](../../lib/pdfmd_batch/__init__.py) |
 | `batch-output-skipped` | [lib/pdfmd_batch/__init__.py](../../lib/pdfmd_batch/__init__.py) |
 | `batchocr-licence` | [lib/pdfmd_install/__init__.py](../../lib/pdfmd_install/__init__.py) |
+| `bibliography-cache-conflict` | [lib/pdfmd_bibliography/sources.py](../../lib/pdfmd_bibliography/sources.py) |
 | `bibliography-lookup` | [lib/pdfmd_bibliography/sources.py](../../lib/pdfmd_bibliography/sources.py) |
 | `bibliography-source-warning` | [lib/pdfmd_bibliography/sources.py](../../lib/pdfmd_bibliography/sources.py) |
 | `bibliography-spacing-ignored` | [lib/pdfmd_bibliography/__init__.py](../../lib/pdfmd_bibliography/__init__.py) |

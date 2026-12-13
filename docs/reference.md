@@ -2353,6 +2353,10 @@ Local files and inline references still participate in citation resolution.
 If the resource search misses a relative name, the merger ignores a namesake
 in the invocation folder and warns with `bibliography-lookup`.
 
+After a citation clash, pdfmd checks the cached bibliography against the
+winning entries. A conflicting file or symbolic link stops the build with
+`bibliography-cache-conflict`. Check the named file before rebuilding.
+
 ### Files named by Pandoc defaults
 
 Pandoc uses `data-dir`, `metadata-files` and `resource-path` from defaults

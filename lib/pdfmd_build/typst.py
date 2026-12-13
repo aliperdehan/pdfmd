@@ -33,10 +33,10 @@ def local_folder(folder: Path) -> Path:
     return folder
 
 
-def remember_merged(path):
+def remember_merged(path, digest):
     project = _CURRENT.get()
     if project and project.confine:
-        project.merged.add(str(path.absolute()))
+        project.merged[str(path.resolve())] = digest
 
 
 def check_size(size, limit):
@@ -54,7 +54,7 @@ def check_template(path):
             raise ValueError(f"{path}: {error}") from error
 
 
-def copy_resource(source: Path, folder: Path, limit: float | None) -> Path:
+def copy_resource(source: Path, folder: Path, limit: float | None, *, expected=None) -> Path:
     """Copy a regular file without clobbering another resource or following a destination link."""
     if not source.is_file():
         raise ValueError("not a regular file. Put a readable file beside the document")
@@ -72,6 +72,8 @@ def copy_resource(source: Path, folder: Path, limit: float | None) -> Path:
                 check_size(total, limit)
                 digest.update(chunk)
                 writer.write(chunk)
+        if expected is not None and digest.hexdigest() != expected:
+            raise ValueError("merged bibliography changed. Check the cache entry and rebuild")
         target = folder / ("pdfmd-" + digest.hexdigest() + suffix)
         publish(temporary, target)
         return target
@@ -133,7 +135,7 @@ class Project:
         from pdfmd_bibliography.sources import outside_policy
         from .results import resolve_budget
         self.confine = str(document.resolve().parent) if outside_policy() == "refuse" else None
-        self.merged = set()
+        self.merged = {}
         self.scratch = scratch
         self.folder = export.absolute().parent if export else scratch
         self.limit = resolve_budget(document, metadata)[0]
@@ -190,7 +192,7 @@ class Project:
         if result.get("TYPST_FONT_PATHS"):
             result["TYPST_FONT_PATHS"] = self.font_path(result["TYPST_FONT_PATHS"])
         result["PDFMD_TYPST_PROJECT"] = json.dumps(dict(
-            confine=self.confine, merged=sorted(self.merged),
+            confine=self.confine, merged=self.merged,
             drive=self.folder.drive, folder=str(self.folder), python=sys.executable, helper=__file__,
             limit=self.limit, problem=str(self.problem)))
         return result
@@ -252,12 +254,14 @@ if __name__ == "__main__":
         if "image" in sys.argv[1:] and "%" in str(source) and not source.is_file():
             from urllib.parse import unquote
             source = Path(unquote(str(source)))
+        expected = None
         if settings["confine"] and "bibliography" in sys.argv[1:]:
             real = source.resolve()
-            if not real.is_relative_to(settings["confine"]) and str(real) not in settings["merged"]:
+            expected = settings["merged"].get(str(real))
+            if not real.is_relative_to(settings["confine"]) and expected is None:
                 raise ValueError("outside-project bibliography refused. Set outside-project-bibliography: "
                                  "allow under options in the user config")
-        copied = copy_resource(source, Path(settings["folder"]), settings["limit"])
+        copied = copy_resource(source, Path(settings["folder"]), settings["limit"], expected=expected)
     except (OSError, RuntimeError, ValueError) as error:
         remedy = ". Put a readable copy on the project drive" if isinstance(error, OSError) else ""
         Path(settings["problem"]).write_text(f"{source}: {error}{remedy}.", encoding="utf-8")
