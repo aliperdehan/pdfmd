@@ -184,6 +184,7 @@ def seed_labels_file(full_aux: Path, target: Path, pages: bool = True) -> int:
             sets = []
             for item in match.group(2).split(","):
                 name, _, value = item.partition("=")
+                name = name.replace("\\par", "").strip()     # a blank line inside the \write definition adds `\par` (Windows audit)
                 if name.isalpha() and value.lstrip("-").isdigit():
                     sets.append(f"\\ifcsname c@{name}\\endcsname\\setcounter{{{name}}}{{{value}}}\\fi")
             counters.append(f"\\expandafter\\gdef\\csname pdfmd@st@{match.group(1)}\\endcsname{{{''.join(sets)}}}")

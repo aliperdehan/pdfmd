@@ -1,5 +1,24 @@
 # Changelog — pdfmd.py
 
+## v3.35.38 — 2026-12-13
+
+Pre-edit state: commit `c3c9e1c4`. Hardening found by the Windows audit: a partial build
+of a report in parts mode restarted its section and table numbers at I and 1 on Windows
+("cache: the partial build renumbered the section"). In the kept build, the part's line
+in the partial build's .aux read `\pdfmd@part{40-discussion.md}{\par section=0,...,\par
+table=0,...}` and the full build's `{\par section=4,...,figure=1,\par table=1,...}`: the
+generated header block that defines `\pdfmdpart` (PARTS_MARKER_DEFS) had an empty line
+after every line on that PC, so `%` no longer joined them and TeX wrote `\par` into the
+`\write`. `seed_labels_file()` in lib/pdfmd_labels/seed.py tested `name.isalpha()` on
+`\par section`, found it false, and never seeded the section and table counters. The
+parser now drops `\par` and blanks from a counter name, so the seed survives the extra
+line ends. This fixes the symptom, not the cause: why the header file gets blank lines
+after its lines on Windows (the defs file itself has single line ends; Pandoc 3.14 does
+not double them either, tested by the audit) is not found yet; the audit session
+continues on a Windows PC. Tests: tests/test_labels.py `SeedCounters` (a plain line and a
+line with `\par`), the second fails without the change. Not verified: a real Windows
+partial build after the change.
+
 ## v3.35.37b — 2026-12-13
 
 Pre-edit state: commit `f0488520`. Tests only. tests/test_colophon_tool_timeout.py

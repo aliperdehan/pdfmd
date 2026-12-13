@@ -468,5 +468,31 @@ class WholeNumbering(unittest.TestCase):
         self.assertIn("sec. 1", re.sub(r"<[^>]*>", "", html).replace("\xa0", " "))
 
 
+class SeedCounters(unittest.TestCase):
+    """The part counters of the last full build's .aux seed a partial build's counters."""
+
+    def seed(self, line: str) -> str:
+        from pdfmd_labels.seed import seed_labels_file
+        with tempfile.TemporaryDirectory() as folder:
+            aux = Path(folder) / "report.aux"
+            aux.write_text(line + "\n", encoding="utf-8")
+            target = Path(folder) / "seed.tex"
+            seed_labels_file(aux, target)
+            return target.read_text(encoding="utf-8") if target.exists() else ""
+
+    def test_counters_are_seeded_from_a_plain_line(self):
+        text = self.seed(r"\pdfmd@part{40-discussion.md}{section=4,subsection=0,figure=1,table=1}")
+        for name, value in (("section", 4), ("figure", 1), ("table", 1)):
+            self.assertIn(rf"\setcounter{{{name}}}{{{value}}}", text)
+
+    def test_a_par_from_blank_lines_in_the_definition_does_not_hide_a_counter(self):
+        """On Windows the generated header once had a blank line after every line of the `\\pdfmdpart`
+        definition, so TeX wrote `\\par` into the .aux and `\\par section` and `\\par table` were skipped:
+        the part started again at I."""
+        text = self.seed(r"\pdfmd@part{40-discussion.md}{\par section=4,subsection=0,subsubsection=0,figure=1,\par table=1,equation=0}")
+        for name, value in (("section", 4), ("figure", 1), ("table", 1), ("equation", 0)):
+            self.assertIn(rf"\setcounter{{{name}}}{{{value}}}", text)
+
+
 if __name__ == "__main__":
     unittest.main()
