@@ -1,5 +1,16 @@
 # Changelog — pdfmd.py
 
+## v3.35.37b — 2026-12-13
+
+Pre-edit state: commit `f0488520`. Tests only. tests/test_colophon_tool_timeout.py
+`test_timeout_kills_a_child_ignoring_term` failed once in the full suite on the Mac under
+load (`-j 5`, other builds running): the compiled helper stopped the fake converter after
+0.3 s, before the converter's shell had written its process id, so the pid file was empty
+and the helper exited with its "no pid" code 2; alone the test passes. The stop timeout is
+2.0 s now (the stop grace stays 0.3 s, which is what the test measures); the test takes
+1.7 s longer. Verified: the module alone, 2 tests, OK. The failure was a race in the test,
+not in Colophon's tool runner.
+
 ## v3.35.37a — 2026-12-13
 
 Pre-edit state: commit `10cde2c1`. Tests only. tests/test_result.py

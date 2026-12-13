@@ -48,7 +48,7 @@ class ToolTimeout(unittest.TestCase):
         stub = 'enum Settings { struct Item { let key: String; let value: Double }; static let items = [Item(key: "buildStopGrace", value: 0.3)]; static func number(_ key: String) -> Double { 0.3 } }\n'
         main = r'''
 let script = #"exec "$PDFMD_FAKE_CONVERTER""#
-_ = Tool.run(script, command: CommandLine.arguments[1], interactive: false, timeout: 0.3)
+_ = Tool.run(script, command: CommandLine.arguments[1], interactive: false, timeout: 2.0)
 Thread.sleep(forTimeInterval: 0.7)
 let contents = (try? String(contentsOfFile: CommandLine.arguments[1], encoding: .utf8)) ?? ""
 let pid = pid_t(contents.trimmingCharacters(in: .whitespacesAndNewlines)) ?? 0
