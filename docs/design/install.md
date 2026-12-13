@@ -1,4 +1,5 @@
 # Design: install, upgrade and distribution (draft 1, public-safe body)
+True as of pdfmd 3.35.34 (2026-12-13, downloaded assets).
 True as of pdfmd 3.35.33 (2026-12-13, fonts and tools).
 True as of pdfmd 3.35.32 (2026-12-13, install root).
 True as of pdfmd 3.35.16 (2026-12-13, doctor repairs).
@@ -39,6 +40,11 @@ them. Front matter, folder settings and metadata give
 A specific destination wins over the root, even when the root comes from
 a stronger layer. The fonts-dir and tools-dir settings replace the fonts and
 bin subfolders, respectively. Tool pins and system PATH keep their priority.
+The root also covers kits, template and CSL pins (including Office references),
+KaTeX and MathJax, OCR languages, Graphviz and Calibre downloads. Each has its own
+override in pdfmd_config.destinations. The math pair shares math-dir. Without
+settings the config, cache and macOS Applications exceptions remain. The rolling
+CSL cache, download receipts and system package managers stay independent.
 A bare install or a dry run lists targets. A write probe checks the chosen
 folders before downloading, including the components of a group.
 

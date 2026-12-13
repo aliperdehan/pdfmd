@@ -42,6 +42,7 @@ import zipfile
 from pathlib import Path, PurePosixPath
 from tempfile import NamedTemporaryFile, mkdtemp
 
+from pdfmd_config.destinations import destination
 from pdfmd_base import core
 from pdfmd_log import emit
 
@@ -324,7 +325,7 @@ def katex_works(node: str, folder: Path) -> str | None:
 
 def install_katex() -> bool:
     """`pdfmd --install math:katex`: KaTeX's files, and node when there is none, so that WeasyPrint typesets math."""
-    target = core.data_root() / "katex" / core.KATEX_VERSION
+    target = destination("katex") / core.KATEX_VERSION
     print(f"INSTALL  KaTeX {core.KATEX_VERSION} (about 1.5 MB): {core.KATEX_PACKAGE}")
     try:
         with NamedTemporaryFile(suffix=".tgz", delete=False) as temporary:
@@ -469,7 +470,7 @@ def install_mathjax() -> bool:
     """`pdfmd --install math:mathjax`: MathJax's files and the STIX Two math font, and node when there is none, so that
     WeasyPrint's PDFs have their math typeset by MathJax."""
     fonts = (core.MATHJAX_DEFAULT_FONT,)
-    target = core.data_root() / "mathjax" / core.MATHJAX_VERSION
+    target = destination("mathjax") / core.MATHJAX_VERSION
     size = ", ".join(f"{name} {MATHJAX_FONT_SIZES[name]}" for name in fonts)
     print(f"INSTALL  MathJax {core.MATHJAX_VERSION} and the math fonts {', '.join(fonts)} (downloads: 7.5 MB and {size}; "
           f"about 1 MB on disk for MathJax and 1 MB per font): {MATHJAX_REGISTRY}")
@@ -629,7 +630,7 @@ def install_graphviz() -> bool:
     except ImportError:
         emit("error", "graphviz-package", "ERROR  --install diagram:dot needs the pdfmd_lua package (a full install of pdfmd-cli).", file=sys.stderr)
         return False
-    target = core.data_root() / "graphviz" / GRAPHVIZ_VERSION
+    target = destination("graphviz") / GRAPHVIZ_VERSION
     print(f"INSTALL  Graphviz {GRAPHVIZ_VERSION} as WebAssembly (about 2 MB): {GRAPHVIZ_PACKAGE}")
     try:
         with NamedTemporaryFile(suffix=".tgz", delete=False) as temporary:
@@ -921,6 +922,9 @@ def install_calibre(fetch=None, release: dict | None = None, applications: Path 
         print(f"pdfmd does not unpack Calibre on this system ({platform.system()} {platform.machine()}): "
               f"{calibre_install_hint()}", file=sys.stderr)
         return False
+    from .destinations import prepare
+    if not prepare("calibre"):
+        return False
     print("INSTALL  Calibre: GitHub download (SHA-256 checked)")
     pattern = calibre_asset_pattern()
     asset = calibre_release_asset(pattern, release)
@@ -939,9 +943,9 @@ def install_calibre(fetch=None, release: dict | None = None, applications: Path 
         fetch(url, archive, sha256)
         print(f"SHA-256 verified ({sha256[:12]}..., as listed by GitHub for this release)")
         if sys.platform == "darwin":
-            target = install_calibre_dmg(archive, applications or Path.home() / "Applications")
+            target = install_calibre_dmg(archive, applications or destination("calibre-app"))
         else:
-            folder = core.data_root() / "calibre" / version_text
+            folder = destination("calibre") / version_text
             if folder.exists():
                 shutil.rmtree(folder)
             safe_unpack_tar(archive, folder)
@@ -1085,6 +1089,7 @@ def install_kits(value: str, assume_yes: bool = False) -> bool:
         emit("error", "kit-config-disabled", "ERROR  PDFMD_CONFIG switches off the user config: there is no config folder to install kits beside", file=sys.stderr)
         return False
     if not value.strip():
+        print(f"Kit install folder: {core.display_path(target)}")
         installed = kit_installer.installed_kits(target)
         if not installed:
             print("No kit installed by pdfmd. Install the kits of a repository: pdfmd --install kit:owner/repo "
@@ -1197,7 +1202,7 @@ def install_extra(kind: str, assume_yes: bool = False) -> bool:
         print(table())
         return True
     from .destinations import prepare
-    if not prepare(kind):
+    if kind != "calibre" and not prepare(kind):
         return False
     group, _, source = kind.partition(":")
     if group in ("template", "csl"):

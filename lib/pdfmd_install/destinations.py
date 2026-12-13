@@ -5,7 +5,7 @@ import sys
 from tempfile import NamedTemporaryFile
 
 from pdfmd_base import core
-from pdfmd_config.destinations import setting
+from pdfmd_config.destinations import destination, setting
 from pdfmd_log import emit
 
 
@@ -16,14 +16,21 @@ def targets(kind):
         yield "fonts-dir", core.fonts_directory()
     elif group == "emoji" or group == "fonts" and source:
         yield "fonts-dir", core.fonts_directory()
+    elif group == "kit" and source:
+        yield "kits-dir", core.kits_install_directory()
+    elif group in ("template", "csl") and source:
+        from pdfmd_config.installed_styles import directory
+        yield ("templates-dir" if group == "template" else "csl-dir"), directory(group, source)
+    elif group == "calibre":
+        yield "calibre-dir", destination("calibre-app" if sys.platform == "darwin" else "calibre")
     elif group == "ocr" and source:
         yield "ocr-data-dir", core.tessdata_directory()
     elif group == "typst" or group == "diagram" and source:
         yield "tools-dir", core.tools_directory()
         if source in ("dot", "all"):
-            yield "graphviz-dir", core.data_root() / "graphviz"
+            yield "graphviz-dir", destination("graphviz")
     elif group == "math" and source:
-        yield "math-dir", core.data_root() / source
+        yield "math-dir", destination(source)
         if not core.which("node"):
             yield "tools-dir", core.tools_directory()
 

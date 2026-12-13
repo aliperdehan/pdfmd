@@ -72,9 +72,9 @@ def kit_locations(base: Path | None = None, no_auto: list[str] | None = None, pr
         places += [Location("a kits/ folder above the document", folder / "kits")
                    for folder in (base, *base.parents) if (folder / "kits").is_dir()]
     places += [Location("kits: in the config", path, aliases) for path, aliases in configured_kits() if path.is_dir()]
-    config = core.config_path()
-    if searching and config is not None and (config.parent / "kits").is_dir():
-        places.append(Location("the kits/ folder beside the config file", config.parent / "kits"))
+    if searching:
+        from pdfmd_config.destinations import kit_folders
+        places.extend(Location(label, path) for label, path in kit_folders() if path.is_dir())
     return places
 
 

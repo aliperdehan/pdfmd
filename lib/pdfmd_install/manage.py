@@ -29,9 +29,8 @@ def translit_report() -> bool:
 
 
 def kits_install_directory() -> Path | None:
-    """The folder pdfmd installs kits into: `kits/` beside the config file, which kit discovery reads already."""
-    config = core.config_path()
-    return None if config is None else config.parent / "kits"
+    from pdfmd_config.destinations import destination
+    return destination("kits")
 
 
 def uninstall_kit(name: str) -> bool:
@@ -70,7 +69,8 @@ def uninstall_fonts(names: str) -> bool:
 
 def tessdata_directory() -> Path:
     """Where pdfmd keeps the Tesseract language files `pdfmd --install ocr:LANG` fetches."""
-    return core.data_root() / "tessdata"
+    from pdfmd_config.destinations import destination
+    return destination("ocr-data")
 
 
 def install_ocr_languages(names: str, remove: bool = False) -> bool:

@@ -1,4 +1,5 @@
 # Design: kits, templates and themes (draft 1, public-safe body)
+True as of pdfmd 3.35.34 (2026-12-13, install folders).
 True as of pdfmd 3.34.636 (2026-12-08, Office preamble copy validation).
 True as of pdfmd 3.34.635 (2026-12-08, unstaged kit dependencies).
 True as of pdfmd 3.34.632 (2026-12-08, Office preamble inspection and copying).
@@ -26,6 +27,9 @@ History: notes entries 3du (design and build log C1-C4), 3et (kits repository, T
 - A KIT is a named, versioned unit for a whole document pipeline, described by a `.kit` file (YAML, `kit-format: 1`): its LaTeX package or class, modes, default metadata, Lua filter, citation style, carried files, helper keys. A folder holding a `.kit` is a kit. pdfmd names no package and no course: the `.kit` is data. [docs]
 - Template kits can run Lua filters under the existing trust rules. Format 2 adds `kind: engine`, the data-only manifest whose adapter runs its declared program. `kind: code` and unknown kinds are refused.
 - Selection: `kit: name[:mode]` at any layer (global < preset < folder < document), `--kit` on the command line (replaces the lower layers unless `kit-stack` says otherwise), `kit: none` drops what is below; modes have course-code aliases; a folder layer's `kit:` selects by NAME only (never a path: folder options cannot name code). [exists: registry `kit`, `kit-stack`]
+- The kit install folder used for discovery and engine registration follows
+  `kits-dir`, then `data-dir/kits`, then the folder beside the config. Template
+  and CSL pins follow the install settings in [install.md](install.md).
 - A kit is found by path, by a `kits/` folder beside the document and up its parents, by the config's `kits:` list (a path or `{path:, aliases:}`), by the config folder's `kits/`, by the TeX tree (`kpsewhich NAME.sty`) with a cached location, or fetched with `pdfmd --install kit:SOURCE` (a folder, a git repository, or a bare name from the default repository). [docs]
 - The kits repository (`pdfmd-kits`, public, tag v0.1.0) ships apa7, achemso, acmart, elsarticle, ieeetran, llncs, mla, moderncv, revtex and a `csl` kit of citation styles, each with an example built over lualatex, xelatex and Tectonic and a provenance table (sources, licences, SHA-256). nulabreport (private) ships `nulabreport.kit` with modes qca, orgchem, genchem, prelab, biochem. [entry]
 - `.pdfmd/` COURSE LAYERS (a folder's `metadata.yaml` and `config.yaml`, nearest wins, `inherit: false` ends the walk) make a report as lean as `report.md` + `parts/`; verified pixel-identical to the old `metadata/` folder setup. [docs]

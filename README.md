@@ -4292,8 +4292,8 @@ pdfmd --install kit                            # lists what is installed; pdfmd 
 The repository is fetched as a snapshot (a GitHub repository as its tarball over https, so no git is needed; any other URL with
 `git clone --depth 1`, https, ssh and local transports only) into a temporary folder and searched: a folder with a kit file is a
 kit, the root first, then every folder below it down to `kit-search-depth` levels (hidden folders are skipped), and what is inside a
-kit belongs to it. Each kit found is checked, then copied whole to `kits/NAME/` beside the config file (the folder kit discovery
-already reads) with `.pdfmd-install.json` saying where it came from (`pdfmd --kits NAME` shows it); installing it again updates it.
+kit belongs to it. Each kit found is checked, then copied whole to the [kit install folder](docs/reference.md#install-folders)
+(by default `kits/NAME/` beside the config file) with `.pdfmd-install.json` saying where it came from (`pdfmd --kits NAME` shows it); installing it again updates it.
 A kit that is there and was not installed by pdfmd is never replaced, and one from another source needs `--yes`. **Nothing is run
 at install**, not a script of the repository nor a kit's Lua filter; the archive is data (no name may leave the folder, links and
 special files are dropped) and capped by `kit-install-max-mb` (200) and `kit-install-max-files` (5000). A kit's Lua filter and its

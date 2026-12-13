@@ -582,6 +582,25 @@ and `--tools-dir` for downloaded executables and launchers (default `bin`).
 Their config keys are `fonts-dir` and `tools-dir`. Their environment variables
 are `PDFMD_FONTS_DIR` and `PDFMD_TOOLS_DIR`.
 
+The other destinations follow the same rule. Each flag has a matching setup
+row, a config key without the two leading dashes and an environment variable
+such as `PDFMD_OCR_DATA_DIR` (upper case, dashes replaced by underscores).
+
+| Flag | What goes there | Default with `data-dir` set |
+| --- | --- | --- |
+| `--kits-dir` | Installed kits | `kits` |
+| `--templates-dir` | Template pins under `installed` | `templates` |
+| `--csl-dir` | CSL pins under `installed` | `csl` |
+| `--math-dir` | The `katex` and `mathjax` folders | The root itself |
+| `--ocr-data-dir` | Tesseract language files | `tessdata` |
+| `--graphviz-dir` | Graphviz releases, with launchers in the tools folder | `graphviz` |
+| `--calibre-dir` | Downloads on Linux and macOS | `calibre` |
+
+With no override, kits go beside the user config, template pins under the
+config root and CSL pins under the cache root. Calibre downloads on macOS
+go to `~/Applications`. Package managers including winget choose their own
+locations. Other downloads use the same subfolders under the platform root.
+
 Run `pdfmd --install` to list destinations or `pdfmd --install typst --dry-run` to
 preview one. Installation creates missing folders and reports `install-dir-unwritable`
 if a chosen destination fails the write check.
@@ -1378,7 +1397,7 @@ package, never bundled) from the tagged GitHub release into the Python pdfmd run
 from; `--check-dependencies` reports batchocr, Tesseract and Poppler. `--install batchocr` also
 offers Tesseract and Poppler through the system's package manager, and `--install ocr:rus,kaz`
 fetches Tesseract language files (pinned `tessdata_fast`, pdfmd_unicode/tessdata.py) into
-~/.local/share/pdfmd/tessdata, which PDF reading hands to Tesseract (TESSDATA_PREFIX) when it
+the [OCR data folder](#install-folders) (normally ~/.local/share/pdfmd/tessdata on Linux), which PDF reading hands to Tesseract (TESSDATA_PREFIX) when it
 has every language `--lang` names and the user set no TESSDATA_PREFIX.
 
 Finishing touches on the built PDF (v3.22.9, ideas from mdpdf), all with pypdf, so
@@ -3556,8 +3575,9 @@ normal build reads the pinned file without contacting the source. Repeat
 `--install` to request a refresh. Existing local paths take precedence.
 In citeproc builds, an explicit `--csl` overrides a style supplied by a Pandoc defaults file,
 including a style under its `metadata` key.
-Templates are kept in the config's `templates/installed/` folder.
-CSL pins share the `csl/` cache directory and are removed by `--clear-cache`.
+By default, templates are kept in the config's `templates/installed/` folder.
+CSL pins in the default `csl/` cache directory are removed by `--clear-cache`.
+See [Install folders](#install-folders) to put these pins elsewhere.
 A `csl:` URL used without an explicit install keeps the regular 30-day
 refresh and offline fallback.
 

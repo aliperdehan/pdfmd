@@ -126,3 +126,52 @@ class Destinations(unittest.TestCase):
         value = r"D:\My tools\bin"
         with mock.patch.dict(os.environ, PDFMD_TOOLS_DIR=value):
             self.assertEqual(pdfmd.tools_directory(), Path.cwd() / value)
+
+    def test_non_data_defaults_and_pinned_copies(self):
+        from pdfmd_config.installed_styles import directory, pinned_style, save_style
+
+        self.assertEqual(pdfmd.kits_install_directory(), self.user.parent / "kits")
+        self.assertEqual(directory("template", "x").parent, pdfmd.config_root() / "templates/installed")
+        self.assertEqual(directory("csl", "x").parent, pdfmd.cache_root() / "csl/installed")
+        old_cache = pdfmd.cache_root()
+        root = self.root / "moved"
+        with mock.patch.dict(os.environ, PDFMD_DATA_DIR=str(root)):
+            self.assertEqual(pdfmd.kits_install_directory(), root / "kits")
+            for kind, name in (("template", "templates"), ("csl", "csl")):
+                saved = save_style(kind, "x", "sample", "url", "1", "MIT", b"example")
+                self.assertIn(root / name / "installed", saved.parents)
+                self.assertEqual(pinned_style(kind, "x"), saved)
+            self.assertEqual(pdfmd.cache_root(), old_cache)
+
+    def test_each_install_folder_in_the_catalogue(self):
+        flags = []
+        for name in ("kits", "templates", "csl", "math", "ocr-data", "graphviz", "calibre"):
+            flags.extend(["--" + name + "-dir", str(self.root / (name + " target"))])
+        done = self.cli("--install", "--full-paths", *flags)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        for path in flags[1::2]:
+            self.assertIn(path, done.stdout)
+            self.assertFalse(Path(path).exists())
+
+    def test_specific_installers_use_the_overrides(self):
+        from pdfmd_config.installed_styles import directory
+        from pdfmd_install.destinations import targets
+
+        with mock.patch.dict(os.environ, **{"PDFMD_" + name + "_DIR": str(self.root / name)
+                                            for name in ("KITS", "TEMPLATES", "CSL", "OCR_DATA", "MATH", "GRAPHVIZ")}):
+            self.assertEqual(pdfmd.kits_install_directory(), self.root / "KITS")
+            self.assertEqual(pdfmd.tessdata_directory(), self.root / "OCR_DATA")
+            for kind in ("csl", "template"):
+                self.assertIn(self.root / ("CSL" if kind == "csl" else "TEMPLATES"), directory(kind, "x").parents)
+            self.assertIn(("graphviz-dir", self.root / "GRAPHVIZ"), targets("diagram:dot"))
+            for name in ("katex", "mathjax"):
+                self.assertIn(("math-dir", self.root / "MATH" / name), targets("math:" + name))
+
+    def test_no_folder_override_even_with_tool_permission(self):
+        keys = ("fonts-dir", "tools-dir", "kits-dir", "templates-dir", "csl-dir",
+                "math-dir", "ocr-data-dir", "graphviz-dir", "calibre-dir")
+        attempted = dict.fromkeys(keys, "elsewhere")
+        with mock.patch("pdfmd_log.result_event") as event, contextlib.redirect_stderr(io.StringIO()), \
+                mock.patch.object(pdfmd, "ALLOW_DOCUMENT_LIMITS_CLI", ("tool-paths",)):
+            self.assertEqual(config.folder_options_safe(str(self.root / "config.yaml"), attempted), {})
+        self.assertIn("install-dir-untrusted-source", [call.args[2] for call in event.call_args_list])

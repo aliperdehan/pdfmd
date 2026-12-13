@@ -17,6 +17,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from typing import Callable
 
+from pdfmd_config.destinations import destination
 from pdfmd_base import core
 from pdfmd_base import spelling
 
@@ -440,7 +441,7 @@ def resolve_soffice() -> str | None:
 def calibre_own_folders() -> list[Path]:
     """The Calibre folders `pdfmd --install calibre` unpacked (data_root()/calibre/<version>), newest first."""
     try:
-        found = [folder for folder in (core.data_root() / "calibre").iterdir() if folder.is_dir()]
+        found = [folder for folder in destination("calibre").iterdir() if folder.is_dir()]
     except OSError:
         return []
     return sorted(found, key=lambda folder: tuple(int(part) for part in re.findall(r"\d+", folder.name)), reverse=True)
@@ -459,7 +460,7 @@ def resolve_calibre() -> str | None:
     places: list[Path] = [folder / "ebook-convert" for folder in calibre_own_folders()]      # `pdfmd --install calibre` (Linux)
     if sys.platform == "darwin":
         places += [Path(folder) / "calibre.app" / "Contents" / "MacOS" / "ebook-convert"
-                   for folder in ("/Applications", Path.home() / "Applications")]
+                   for folder in ("/Applications", destination("calibre-app"))]
     found = next((str(place) for place in places if place.is_file()), None)
     if found is None and sys.platform == "win32":
         found = locate_tool("calibre")[0]
@@ -486,9 +487,7 @@ def engine_executable(engine: str) -> str | None:
 
 
 def tools_directory() -> Path:
-    from pdfmd_config.destinations import setting
-
-    return setting("tools-dir") or core.data_root() / "bin"
+    return destination("tools")
 
 
 def bundled_pandoc_directory() -> Path | None:

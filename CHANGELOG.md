@@ -1,5 +1,16 @@
 # Changelog — pdfmd.py
 
+## v3.35.34 — 2026-12-13
+
+Pre-edit state: commit `e7f6c7bb`. Some installs still used the config, cache or
+Applications folder even with a data root. Route kits, pinned templates and CSL,
+math, OCR data, Graphviz and downloaded Calibre through the trusted settings.
+Keep existing defaults and leave the rolling CSL cache and package managers alone.
+Use the same locations in the catalogue, kit discovery and engine registration.
+
+Three new tests failed on the old destinations. All eleven destination tests pass
+with scratch pins and catalogue previews. No downloads, app installs or Windows run.
+
 ## v3.35.33 — 2026-12-13
 
 Pre-edit state: commit `b7e326f0`. A single root still tied font packages to the

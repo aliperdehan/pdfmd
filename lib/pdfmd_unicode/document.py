@@ -33,9 +33,8 @@ def unicode_module():
 
 def fonts_directory() -> Path:
     """Where pdfmd keeps the fonts `pdfmd --install fonts` fetches."""
-    from pdfmd_config.destinations import setting
-
-    return setting("fonts-dir") or core.data_root() / "fonts"
+    from pdfmd_config.destinations import destination
+    return destination("fonts")
 
 
 def managed_index():

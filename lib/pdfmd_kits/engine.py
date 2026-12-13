@@ -152,8 +152,8 @@ def card_locations():
     from .discovery import Location, bundled_card_location
 
     places = [Location("kits: in the config", path, aliases) for path, aliases in core.configured_kits()]
-    if config := core.config_path():
-        places.append(Location("the kits/ folder beside the config file", config.parent / "kits"))
+    from pdfmd_config.destinations import kit_folders
+    places.extend(Location(label, path) for label, path in kit_folders())
     places.append(bundled_card_location())
     return places
 

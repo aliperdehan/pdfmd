@@ -6,10 +6,11 @@ import json
 from pathlib import Path
 
 from pdfmd_base import core
+from .destinations import destination
 
 
 def directory(kind: str, source: str) -> Path:
-    root = core.cache_root() / "csl" if kind == "csl" else core.config_root() / "templates"
+    root = destination("csl" if kind == "csl" else "templates")
     return root / "installed" / hashlib.sha256(source.encode("utf-8")).hexdigest()
 
 

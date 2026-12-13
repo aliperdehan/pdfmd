@@ -10,6 +10,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Callable
 
+from pdfmd_config.destinations import destination
 from pdfmd_base import UsageError, atomic_write_text, core
 
 
@@ -21,7 +22,7 @@ KATEX_PACKAGE = f"https://registry.npmjs.org/katex/-/katex-{KATEX_VERSION}.tgz"
 
 def katex_folder() -> Path | None:
     """The KaTeX files pdfmd installed: this release's, else the newest other one there (an older pdfmd's)."""
-    root = core.data_root() / "katex"
+    root = destination("katex")
 
     def complete(folder: Path) -> bool:
         return (folder / "katex.min.js").is_file() and (folder / "katex.min.css").is_file()
@@ -61,7 +62,7 @@ def mathjax_font_package(font: str) -> str:
 
 def mathjax_folder() -> Path | None:
     """The MathJax files pdfmd installed: this release's, else the newest other one there (an older pdfmd's)."""
-    root = core.data_root() / "mathjax"
+    root = destination("mathjax")
 
     def complete(folder: Path) -> bool:
         return (folder / "node_modules" / "@mathjax" / "src" / "bundle" / "node-main.cjs").is_file() and bool(
