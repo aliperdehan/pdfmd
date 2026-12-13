@@ -69,6 +69,36 @@ def tiny_png() -> bytes:
 
 
 class TypstTemplate(unittest.TestCase):
+    def test_template_and_partial_cache_conflicts(self):
+        from env_support import can_symlink
+        from pdfmd_base import UsageError
+        from pdfmd_lua import typst
+        for partial in (False, True):
+            for link in ([False, True] if can_symlink() else [False]):
+                with self.subTest(partial=partial, link=link), tempfile.TemporaryDirectory() as folder:
+                    root = Path(folder).resolve()
+                    template = root / "custom.typ"
+                    template.write_text("$head.typ()$\n$body$", encoding="utf-8")
+                    (root / "head.typ").write_text("// own rules\n", encoding="utf-8")
+                    command = ["--template", str(template), "-s"]
+                    with mock.patch.object(pdfmd, "cache_root", return_value=root):
+                        args = typst.template_args("typst", command, root)
+                        self.assertEqual(typst.template_args("typst", command, root), args)
+                        cached = Path(args[1])
+                        if partial:
+                            cached, = cached.parent.glob("partial-*.typ")
+                        outside = root / "absent"
+                        if link:
+                            cached.unlink()
+                            cached.symlink_to(outside)
+                        else:
+                            cached.write_bytes(b"conflict")
+                        with self.assertRaisesRegex(UsageError, "template cache"):
+                            typst.template_args("typst", command, root)
+                        self.assertFalse(outside.exists())
+                        if not link:
+                            self.assertEqual(cached.read_bytes(), b"conflict")
+
     def test_cross_drive_partial_obeys_the_asset_budget(self):
         from pdfmd_build import typst as projects
         from pdfmd_lua import typst

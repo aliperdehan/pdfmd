@@ -583,6 +583,9 @@ def catalogue():
     add("style-install-error",
         "The requested style could not be installed.",
         "Check the style source and write access to the destination.")
+    add("typst-template-cache-conflict",
+        "A cached Typst template or partial is not a regular file with the generated contents.",
+        "Check the named entry, move any conflicting file or link aside and rebuild.")
     add("typst-resource-copy",
         "pdfmd could not admit or copy a resource for the Typst project.",
         "Put a readable copy beside the document or export. Check the named refusal setting "

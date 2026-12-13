@@ -1,5 +1,16 @@
 # Changelog — pdfmd.py
 
+## v3.35.41 — 2026-12-14
+
+Pre-edit state: commit `5c5399cc`. Hash names alone let occupied cache entries supply
+arbitrary templates. Writing to a dangling link created its target. Publish complete
+files exclusively and compare the bytes of an existing regular file, including platform
+line endings. Reject conflicts with `typst-template-cache-conflict`.
+
+Four cases failed before the change. All four template tests now pass, covering both
+cache kinds, identical reuse, conflicting files and dangling links. Windows rename and
+line endings remain unverified.
+
 ## v3.35.40 — 2026-12-14
 
 Pre-edit state: commit `67ff9472`. A link change between admission and opening let the

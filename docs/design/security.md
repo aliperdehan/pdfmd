@@ -1,4 +1,5 @@
 # Design: trust and security (draft 1, public-safe body)
+True as of pdfmd 3.35.41 (2026-12-14, Verify cached Typst templates and partials).
 True as of pdfmd 3.35.40 (2026-12-14, Pin checked bibliography reads and Windows Typst copies).
 True as of pdfmd 3.35.30 (2026-12-13, Publish Typst export resources after writer success).
 True as of pdfmd 3.35.27 (2026-12-13, Apply global Typst copy limits to every input format).
@@ -379,6 +380,10 @@ selection of an `ms` template through an outside project link reports
 `ms-template-link-outside` and still uses the template. The containment check follows directory
 aliases and compares directory identity before deciding whether a template
 was reached through the project. Resolution errors refuse the path.
+Generated Typst templates and partials are published exclusively. Reuse requires
+an identical regular file. A link or conflicting entry stops the build with
+`typst-template-cache-conflict`.
+
 An unreadable partial does not end the scan of sibling partials. Preflight
 checks each distinct lookup before sharing a resolved partial across branches.
 The Eisvogel name probe checks the local candidate's path and presence

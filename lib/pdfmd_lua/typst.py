@@ -112,6 +112,20 @@ def _rewrite_calls(text, names):
     return _TEMPLATE_TOKEN.sub(token, text)
 
 
+def cache_template(path, text):
+    from os import linesep
+    import sys
+    from pdfmd_base import cache_exact_bytes
+    from pdfmd_log import emit
+
+    try:
+        cache_exact_bytes(path, text.replace("\n", linesep).encode("utf-8"))
+    except ValueError as error:
+        message = f"Cannot verify Typst template cache {path}: {error}. Check the cache entry and rebuild."
+        emit("warning", "typst-template-cache-conflict", f"WARN  {message}", file=sys.stderr)
+        raise UsageError(message) from error
+
+
 def copy_partials(text: str, origin: Path, command: list[str], target: Path, *, check_path=None) -> str:
     """Keep Pandoc partial calls and their context, changing only their names to cached copies.
 
@@ -124,9 +138,7 @@ def copy_partials(text: str, origin: Path, command: list[str], target: Path, *, 
         if path == origin:
             return rewritten
         name = "partial-" + hashlib.sha256((str(path) + rewritten).encode()).hexdigest() + ".typ"
-        destination = target / name
-        if not destination.is_file():
-            destination.write_text(rewritten, encoding="utf-8")
+        cache_template(target / name, rewritten)
         cached[path] = name
 
 
@@ -244,8 +256,7 @@ def template_args(writer: str, command: list[str], directory: Path | None = None
             # Rules in the user's template or its imported conf take precedence.
             template = heading_rules.replace("$", "$$") + "\n" + template
         target = folder / (hashlib.sha256(template.encode()).hexdigest() + ".typ")
-        if not target.is_file():
-            target.write_text(template, encoding="utf-8")
+        cache_template(target, template)
         if not spacing:
             return ["--template", str(target)]
         marker = "pdfmd-typst-template-rules" if custom is not None else "pdfmd-typst-template-default"
