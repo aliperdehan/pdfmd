@@ -1,5 +1,23 @@
 # Changelog — pdfmd.py
 
+## v3.35.6 — 2026-12-13
+
+Pre-edit state: commit `9dfa4399`. The result and mute lists lacked names for legacy
+diagnostics in filters, history and backups. Remove 41 allowlist rows. The guard failed
+before naming and test_diagnostic_ids passed afterwards. The first backup notice and its
+helper are one diagnostic. No message text changed. Pandoc 3.1.3 was unavailable.
+
+Diagnostic IDs are cover-missing, remote-images-off, md-macro-defined, svg-conversion,
+linebreak-unknown, pagebreak-unknown, remote-image-failed, diagram-timeout-unavailable,
+raw-invalid, hidden-attached, hidden-calculator, filters-disabled, lua-skipped,
+lua-trust-failed, lua-refused, lua-trust-missing, ascii-unmapped, restore-backup-failed,
+history-package, backup-config-disabled, backup-source-failed, history-version-read,
+history-command-package, history-ambiguous, history-document-read, history-note-backup,
+history-file-backup, history-input-missing, history-target, history-merge-backup,
+backup-pdf-failed, history-version-missing, backup-folder, history-write, backup-failed,
+history-read, history-restore, history-rollback, hybrid-conversion, hybrid-pypdf,
+hybrid-attachment.
+
 ## v3.35.5 — 2026-12-13
 
 Pre-edit state: commit `6f6ea474`. The result and mute lists lacked names for legacy

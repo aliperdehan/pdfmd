@@ -137,7 +137,7 @@ def image_filter_args(no_auto: list[str] | None, sources: list[Path], metadata_f
         if pdf is None and str(file) not in SVG_WARNED:
             SVG_WARNED.add(str(file))
             reason = "LaTeX cannot read it" if format == "pdf" else "could not be converted to PNG"
-            emit("warning", None, f"WARN  {core.display_path(source)}: {written} is an SVG and {reason}; {why}", file=sys.stderr)
+            emit("warning", "svg-conversion", f"WARN  {core.display_path(source)}: {written} is an SVG and {reason}; {why}", file=sys.stderr)
         return str(pdf) if pdf is not None else None
 
     for source in sources:
@@ -159,12 +159,12 @@ def image_filter_args(no_auto: list[str] | None, sources: list[Path], metadata_f
                     mapping[reference.path] = ""  # remove it before any writer or engine tries the URL again
                     if down:
                         offline = True
-                        emit("warning", None, f"WARN  {core.display_path(source)}: no network, so remote images ({reference.path} and the "
+                        emit("warning", "remote-images-off", f"WARN  {core.display_path(source)}: no network, so remote images ({reference.path} and the "
                               "others) cannot be fetched; leaving their descriptions instead", file=sys.stderr,
                               source=source, degraded="asset-skipped")
                     elif reference.path not in SVG_WARNED:
                         SVG_WARNED.add(reference.path)
-                        emit("warning", None, f"WARN  {core.display_path(source)}: {reference.path} could not be fetched ({why})", file=sys.stderr,
+                        emit("warning", "remote-image-failed", f"WARN  {core.display_path(source)}: {reference.path} could not be fetched ({why})", file=sys.stderr,
                               source=source, degraded="asset-skipped")
                     continue
                 if local.suffix == ".svg":
@@ -224,7 +224,7 @@ def resolve_raw(md_path: Path, metadata_files: list[Path], flat: bool = False) -
     except ImportError:
         return None
     except ValueError as error:
-        emit("warning", None, f"WARN  raw: {error}; the raw option was ignored", file=sys.stderr)
+        emit("warning", "raw-invalid", f"WARN  raw: {error}; the raw option was ignored", file=sys.stderr)
         return None
     return table
 
@@ -248,7 +248,7 @@ def pagebreak_value(value) -> list[str]:
         return list(PAGEBREAK_KINDS)
     unknown = [word for word in words if word not in PAGEBREAK_KINDS and word not in ("false", "no", "off", "none")]
     if unknown:
-        emit("warning", None, f"WARN  pagebreak: {', '.join(unknown)} {'is' if len(unknown) == 1 else 'are'} not a page-break family "
+        emit("warning", "pagebreak-unknown", f"WARN  pagebreak: {', '.join(unknown)} {'is' if len(unknown) == 1 else 'are'} not a page-break family "
               f"({', '.join(PAGEBREAK_KINDS)}, or all)", file=sys.stderr)
     return [kind for kind in PAGEBREAK_KINDS if kind in words]
 
@@ -329,7 +329,7 @@ def cover_filter_args(sources: Path | list[Path], metadata_files: list[Path]) ->
         return args
     picture = (files[0].parent / str(value).strip()).resolve()
     if not picture.is_file():
-        emit("warning", None, f"WARN  {core.display_path(files[0])}: cover: {value} was not found beside the document; no cover is made", file=sys.stderr)
+        emit("warning", "cover-missing", f"WARN  {core.display_path(files[0])}: cover: {value} was not found beside the document; no cover is made", file=sys.stderr)
         return []
     return ["-M", "pdfmd-cover=image", "-M", f"pdfmd-cover-image={picture}", *args]
 
@@ -437,7 +437,7 @@ def linebreak_value(value) -> tuple[str, list[str]]:
         return "all", list(LINEBREAK_KINDS)
     unknown = [word for word in words if word not in LINEBREAK_KINDS and word not in ("auto", "false", "no", "off", "none")]
     if unknown:
-        emit("warning", None, f"WARN  linebreak: {', '.join(unknown)} {'is' if len(unknown) == 1 else 'are'} not a line-break family "
+        emit("warning", "linebreak-unknown", f"WARN  linebreak: {', '.join(unknown)} {'is' if len(unknown) == 1 else 'are'} not a line-break family "
               f"({', '.join(LINEBREAK_KINDS)}, all, or auto)", file=sys.stderr)
     return "all", [kind for kind in LINEBREAK_KINDS if kind in words]
 
@@ -512,7 +512,7 @@ def md_macro_args(sources: Path | list[Path], metadata_files: list[Path]) -> lis
     if not any(MD_MACRO_RE.search(MD_MACRO_CODE_RE.sub("", core.read_text_best_effort(file))) for file in files):
         return []
     if not any(md_macro_in(core.read_text_best_effort(file)) for file in files):
-        emit("note", None, f"NOTE  {files[0]}: \\md is defined by the document itself, so pdfmd does not read Markdown inside it "
+        emit("note", "md-macro-defined", f"NOTE  {files[0]}: \\md is defined by the document itself, so pdfmd does not read Markdown inside it "
               "(`md-macro: off` silences this)", file=sys.stderr)
         return []
     try:
@@ -693,7 +693,7 @@ def raw_filter_args(sources: Path | list[Path], no_auto: list[str] | None, metad
                 diagram["pdfmd-diagram-python"] = Path(sys.executable).as_posix()
                 diagram["pdfmd-diagram-runner"] = runner.as_posix()
             else:       # a copy of pdfmd without its runner, or a Python that cannot say where it is: the tools run as before
-                emit("note", None, "NOTE  diagram-timeout is not applied: pdfmd_lua/limited_run.py or the Python interpreter was not found",
+                emit("note", "diagram-timeout-unavailable", "NOTE  diagram-timeout is not applied: pdfmd_lua/limited_run.py or the Python interpreter was not found",
                       file=sys.stderr)
     if smiles:
         config.update(smiles_config(files[0], metadata_files))

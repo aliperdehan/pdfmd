@@ -136,10 +136,10 @@ def check_lua_filters(md_path: Path, filters: list[Path], strict: bool, *, role:
         advice = (f"A Lua {role} can run any command: read it, or mark a folder you work in with "
                   "`pdfmd --trust DIR` to stop this note")
         if strict:
-            emit("warning", None, f"WARN  {core.display_path(md_path)}: the Lua {role} {path.name} {what} and was not run (--strict). {advice}",
+            emit("warning", "lua-refused", f"WARN  {core.display_path(md_path)}: the Lua {role} {path.name} {what} and was not run (--strict). {advice}",
                   file=sys.stderr, source=md_path, degraded="code-not-run")
             continue
-        emit("note", None, f"NOTE  {core.display_path(md_path)}: the Lua {role} {path.name} {what}; it runs. {advice}")
+        emit("note", "lua-skipped", f"NOTE  {core.display_path(md_path)}: the Lua {role} {path.name} {what}; it runs. {advice}")
         keep.append(path)
         fresh.append((digest, key))
     remember_lua(fresh)
@@ -166,7 +166,7 @@ def trust_lua(paths: list[Path]) -> bool:
             try:
                 core.load_package("pdfmd_config.trust").trust_folder(path, include_legacy=True)
             except (OSError, ValueError) as error:
-                emit("error", None, f"FAIL  {core.display_path(path)}: {error}", file=sys.stderr)
+                emit("error", "lua-trust-failed", f"FAIL  {core.display_path(path)}: {error}", file=sys.stderr)
                 complete = False
                 continue
             emit("result", None, f"OK    Lua filters under {core.display_path(path)} run without a note")
@@ -174,7 +174,7 @@ def trust_lua(paths: list[Path]) -> bool:
             remember_lua([(lua_digest(path), str(path))])
             emit("result", None, f"OK    {core.display_path(path)} is trusted as it is now (an edit is noted again; trust its folder to stop that)")
         else:
-            emit("error", None, f"FAIL  {core.display_path(path)}: no such file or folder", file=sys.stderr)
+            emit("error", "lua-trust-missing", f"FAIL  {core.display_path(path)}: no such file or folder", file=sys.stderr)
             complete = False
     return complete
 
@@ -191,7 +191,7 @@ def pdfmd_lua_missing(name: str = "") -> None:
     PDFMD_LUA_WARNED.add(key)
     what = (f"pdfmd_lua/{name}.lua is missing from the pdfmd_lua package" if name
             else "the pdfmd_lua package is not installed beside pdfmd.py")
-    emit("warning", None, f"WARN  lua: {what}, so pdfmd's own Lua filters do nothing in this run (tables sized by content, CSV tables, "
+    emit("warning", "filters-disabled", f"WARN  lua: {what}, so pdfmd's own Lua filters do nothing in this run (tables sized by content, CSV tables, "
           "calculations, indents, page breaks, markup ...). Install pdfmd-cli (`pipx install pdfmd-cli`) or keep the pdfmd_* "
           "folders of the repository beside pdfmd.py", file=sys.stderr, degraded="code-not-run")
 

@@ -82,7 +82,7 @@ def record_history(md_path: Path, metadata_files: list[Path], line: str, output:
         try:
             before = path.read_bytes() if path.exists() else None
         except OSError as error:
-            emit("warning", None, f"WARN  {core.display_path(md_path)}: cannot read {core.display_path(path)} ({error.strerror or error})", file=sys.stderr)
+            emit("warning", "history-read", f"WARN  {core.display_path(md_path)}: cannot read {core.display_path(path)} ({error.strerror or error})", file=sys.stderr)
             return True
         if write_history(path, entry, md_path, metadata_files, verbose):
             pending.append((path, entry, md_path, core.BUILD.get("history-reader", {}), before, path.read_bytes()))
@@ -101,7 +101,7 @@ def write_history(path, entry, md_path, metadata_files, verbose) -> bool:
         else:
             history.add_entry(path, entry, md_path.name)
     except OSError as error:
-        emit("warning", None, f"WARN  {core.display_path(md_path)}: cannot write {core.display_path(path)} ({error.strerror or error})",
+        emit("warning", "history-write", f"WARN  {core.display_path(md_path)}: cannot write {core.display_path(path)} ({error.strerror or error})",
              file=sys.stderr, source=md_path, degraded="step-failed:stamp")
         return False
     backup_notice(path.parent, core.resolve_backup_options(md_path, list(metadata_files), None))
@@ -149,7 +149,7 @@ def reader_warnings() -> list[str]:
             reason = f" ({state['reason']})" if state.get("reason") else ""
             warning = f"WARN  {core.display_path(md_path)}: reader changed from {previous} to {current}{reason}"
             warning = " ".join(warning.splitlines())
-            emit("warning", None, warning, file=sys.stderr)
+            emit("warning", "history-rollback", warning, file=sys.stderr)
             warnings.append(warning)
     return warnings
 
@@ -170,7 +170,7 @@ def finish_history(success: bool) -> None:
                     partial.write_bytes(before)
                     partial.replace(path)
             except OSError as error:
-                emit("warning", None, f"WARN  {core.display_path(md_path)}: cannot restore {core.display_path(path)} ({error.strerror or error})", file=sys.stderr)
+                emit("warning", "history-restore", f"WARN  {core.display_path(md_path)}: cannot restore {core.display_path(path)} ({error.strerror or error})", file=sys.stderr)
 
 
 DEFAULT_BACKUP_OPTIONS = {
@@ -192,12 +192,12 @@ DEFAULT_BACKUP_OPTIONS = {
 DEFAULT_BACKUP_DIR = ".backups"
 
 
-def notice_once(name: str, text: str) -> None:
+def backup_notice_once(name: str, text: str) -> None:
     """Say `text` the first time only (a marker file in pdfmd's config folder); never in a pipe or from the API."""
     path = core.config_root() / f"notice-{name}"
     if os.environ.get("PDFMD_NO_PROMPT") or path.exists():
         return
-    emit("note", None, text)
+    emit("note", "backup-folder", text)
     try:
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text("shown\n", encoding="utf-8")
@@ -208,7 +208,7 @@ def notice_once(name: str, text: str) -> None:
 def backup_notice(backup_dir: Path, options: dict) -> None:
     """The first time a backup lands in the default hidden folder, say where it is."""
     if not options.get("dir") and backup_dir.name == DEFAULT_BACKUP_DIR:
-        notice_once("backup-folder", f"NOTE  backups go to {DEFAULT_BACKUP_DIR}/ beside the document by default. It is a "
+        backup_notice_once("backup-folder", f"NOTE  backups go to {DEFAULT_BACKUP_DIR}/ beside the document by default. It is a "
                     "hidden folder (ls -a shows it), so don't worry if you don't see it; "
                     "`pdfmd --setup` or `pdfmd-options: {backup: {dir: ...}}` changes the place.")
 
@@ -401,5 +401,5 @@ def backup_before_edit(md_path: Path, metadata_files: list[Path] | None = None, 
         shutil.copy2(md_path, target)
         return target
     except OSError as error:
-        emit("warning", None, f"WARN  {core.display_path(md_path)}: backup failed: {error}", file=sys.stderr)
+        emit("warning", "backup-failed", f"WARN  {core.display_path(md_path)}: backup failed: {error}", file=sys.stderr)
         return None

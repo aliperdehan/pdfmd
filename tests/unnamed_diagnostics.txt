@@ -1,46 +1,5 @@
 # Grandfathered unnamed diagnostics. This list may only shrink.
 # Source, fingerprint, first line, and occurrence count when greater than one.
-lib/pdfmd_filters/__init__.py	057ae816083fe545	emit("warning", None, f"WARN  {core.display_path(files[0])}: cover: {value} was not found beside the document; no cover is made", file=sys.stderr)
-lib/pdfmd_filters/__init__.py	06eb570d655b2645	emit("warning", None, f"WARN  {core.display_path(source)}: no network, so remote images ({reference.path} and the "
-lib/pdfmd_filters/__init__.py	0fd62e65dff6987f	emit("note", None, f"NOTE  {files[0]}: \\md is defined by the document itself, so pdfmd does not read Markdown inside it "
-lib/pdfmd_filters/__init__.py	3c9a23a7c7730c77	emit("warning", None, f"WARN  {core.display_path(source)}: {written} is an SVG and {reason}; {why}", file=sys.stderr)
-lib/pdfmd_filters/__init__.py	3dcfcd39a1dacd15	emit("warning", None, f"WARN  linebreak: {', '.join(unknown)} {'is' if len(unknown) == 1 else 'are'} not a line-break family "
-lib/pdfmd_filters/__init__.py	773e657ed38c18c9	emit("warning", None, f"WARN  pagebreak: {', '.join(unknown)} {'is' if len(unknown) == 1 else 'are'} not a page-break family "
-lib/pdfmd_filters/__init__.py	7809700cd6c5a5b7	emit("warning", None, f"WARN  {core.display_path(source)}: {reference.path} could not be fetched ({why})", file=sys.stderr,
-lib/pdfmd_filters/__init__.py	9a630e358a0207d6	emit("note", None, "NOTE  diagram-timeout is not applied: pdfmd_lua/limited_run.py or the Python interpreter was not found",
-lib/pdfmd_filters/__init__.py	f94cb489974b14a3	emit("warning", None, f"WARN  raw: {error}; the raw option was ignored", file=sys.stderr)
-lib/pdfmd_filters/hidden.py	9e96872f1e95c24e	emit("warning", None, "WARN  hidden: hidden content travels in the attached source; strip it with "
-lib/pdfmd_filters/hidden.py	a3d00a1ad5529a47	emit("note", None, "NOTE  hidden: the restored source will not define calculator names used outside stripped hidden content: "
-lib/pdfmd_filters/lua.py	66c56757537428fc	emit("warning", None, f"WARN  lua: {what}, so pdfmd's own Lua filters do nothing in this run (tables sized by content, CSV tables, "
-lib/pdfmd_filters/lua.py	b0f40cf71fce189a	emit("note", None, f"NOTE  {core.display_path(md_path)}: the Lua {role} {path.name} {what}; it runs. {advice}")
-lib/pdfmd_filters/lua.py	c0831d5fd1c4bc7f	emit("error", None, f"FAIL  {core.display_path(path)}: {error}", file=sys.stderr)
-lib/pdfmd_filters/lua.py	cc095bc5f179516f	emit("warning", None, f"WARN  {core.display_path(md_path)}: the Lua {role} {path.name} {what} and was not run (--strict). {advice}",
-lib/pdfmd_filters/lua.py	e21fe01cbcbed954	emit("error", None, f"FAIL  {core.display_path(path)}: no such file or folder", file=sys.stderr)
-lib/pdfmd_flat/build.py	34def12250ab2503	emit("warning", None, f"WARN  ascii: {core.display_path(md_path)}: {count} character{'s' if count != 1 else ''} with no ASCII form "
-lib/pdfmd_history/backups.py	04fe54e715d0f7b5	emit("error", None, f"ERROR  {core.display_path(document)}: not restored, since the file as it is could not be backed up.",
-lib/pdfmd_history/backups.py	067c52b27bdb01e6	emit("error", None, "ERROR  --history needs the pdfmd_history package (a full install of pdfmd-cli).", file=sys.stderr)
-lib/pdfmd_history/backups.py	1af2a785a7d26fad	emit("error", None, "ERROR  the config file is switched off or PyYAML is missing.", file=sys.stderr)
-lib/pdfmd_history/backups.py	314d222fb7fe75ed	emit("warning", None, f"WARN  {core.display_path(md_path)}: backup failed: {error}", file=sys.stderr, degraded="step-failed:backups")
-lib/pdfmd_history/backups.py	5acda3c2507f00be	emit("error", None, f"ERROR  cannot read {version.label}", file=sys.stderr)
-lib/pdfmd_history/backups.py	81f624b2dc5ac5f1	emit("error", None, "ERROR  the history commands need the pdfmd_history package (a full install of pdfmd-cli).", file=sys.stderr)
-lib/pdfmd_history/backups.py	87b5a85d1d76e800	emit("error", None, f"ERROR  {reference!r} matches several versions: {error}", file=sys.stderr)
-lib/pdfmd_history/backups.py	8828f4234bed1045	emit("error", None, f"ERROR  {core.display_path(document)}: cannot read {version.label}", file=sys.stderr)
-lib/pdfmd_history/backups.py	8bc7ce4663cd6163	emit("error", None, f"ERROR  {core.display_path(document)}: not changed, since its backup could not be made.", file=sys.stderr)	2
-lib/pdfmd_history/backups.py	a3c48a76557b862d	emit("error", None, f"ERROR  not a file: {', '.join(missing)}", file=sys.stderr)
-lib/pdfmd_history/backups.py	bea8b056ce636127	emit("error", None, f"ERROR  {error}", file=sys.stderr)
-lib/pdfmd_history/backups.py	f1160889d7a02e53	emit("error", None, f"ERROR  {core.display_path(target)}: not changed, since its backup could not be made.", file=sys.stderr)
-lib/pdfmd_history/backups.py	f1482d369067027d	emit("warning", None, f"WARN  {core.display_path(pdf)}: PDF backup failed: {error}", file=sys.stderr, degraded="step-failed:backups")
-lib/pdfmd_history/backups.py	f4ab919f59b7017a	emit("error", None, f"ERROR  no version of {', '.join(core.display_path(item) for item in documents)} matches {reference!r}"
-lib/pdfmd_history/record.py	1ca91208c6f47e14	emit("note", None, text)
-lib/pdfmd_history/record.py	2da50f602b851d85	emit("warning", None, f"WARN  {core.display_path(md_path)}: cannot write {core.display_path(path)} ({error.strerror or error})",
-lib/pdfmd_history/record.py	314d222fb7fe75ed	emit("warning", None, f"WARN  {core.display_path(md_path)}: backup failed: {error}", file=sys.stderr)
-lib/pdfmd_history/record.py	9384bea0c0e2e056	notice_once("backup-folder", f"NOTE  backups go to {DEFAULT_BACKUP_DIR}/ beside the document by default. It is a "
-lib/pdfmd_history/record.py	9cd85a6f968e4a17	emit("warning", None, f"WARN  {core.display_path(md_path)}: cannot read {core.display_path(path)} ({error.strerror or error})", file=sys.stderr)
-lib/pdfmd_history/record.py	bb08d0d868ce7511	emit("warning", None, f"WARN  {core.display_path(md_path)}: cannot restore {core.display_path(path)} ({error.strerror or error})", file=sys.stderr)
-lib/pdfmd_history/record.py	c38e2b4a5cb642ed	emit("warning", None, warning, file=sys.stderr)
-lib/pdfmd_hybrid/__init__.py	9bc44d20e23dad5d	emit("warning", None, f"WARN  hybrid: could not make an OpenDocument copy of {core.display_path(path)}"
-lib/pdfmd_hybrid/__init__.py	c91e27ad39be6cb7	emit("warning", None, "WARN  hybrid: pypdf is not installed (pip install pypdf); nothing was attached", file=sys.stderr)
-lib/pdfmd_hybrid/__init__.py	f8b76b986e04f30b	emit("warning", None, f"WARN  hybrid: could not attach the OpenDocument copy to {core.display_path(pdf_path)} ({error}); "
 lib/pdfmd_install/__init__.py	14958393ec3fef65	emit("warning", None, f"WARN  {warning}", file=sys.stderr)
 lib/pdfmd_install/__init__.py	335f857a8eb4aa70	emit("note", None, f"SHA-256 verified ({sha256[:12]}..., as listed by GitHub for this release)" if sha256	2
 lib/pdfmd_install/__init__.py	56a5b0f80d82c286	emit("error", None, "ERROR  --install diagram:dot needs the pdfmd_lua package (a full install of pdfmd-cli).", file=sys.stderr)

@@ -2685,6 +2685,7 @@ Examples of diagnostic IDs include
 
 - assembly, attachments and builds — `ansi-raw-skipped`, `fallback-engine-generated`
 - checks, citations and editing — `check-calc-no-pandoc`, `skim-archive`
+- filters, history and backups — `cover-missing`, `hybrid-attachment`
 Use the literal ID when matching a diagnostic.
 
 `--mute ID[,ID]` accepts named warnings, notes and automatic discovery messages. For example,

@@ -241,7 +241,7 @@ def restore_version(document: Path, version, metadata_files: list[Path], note: b
     history = core.history_module()
     text = version_text(version)
     if text is None:
-        emit("error", None, f"ERROR  {core.display_path(document)}: cannot read {version.label}", file=sys.stderr)
+        emit("error", "history-document-read", f"ERROR  {core.display_path(document)}: cannot read {version.label}", file=sys.stderr)
         return 1
     current = document.read_text(encoding="utf-8-sig")
     options = core.resolve_stamp_options(document, metadata_files, {})
@@ -268,7 +268,7 @@ def restore_version(document: Path, version, metadata_files: list[Path], note: b
         return 0
     saved = core.backup_before_edit(document, metadata_files)
     if saved is None:
-        emit("error", None, f"ERROR  {core.display_path(document)}: not restored, since the file as it is could not be backed up.",
+        emit("error", "restore-backup-failed", f"ERROR  {core.display_path(document)}: not restored, since the file as it is could not be backed up.",
               file=sys.stderr)
         return 1
     core.atomic_write_text(document, result)
@@ -303,7 +303,7 @@ def history_view_command(args) -> int:
     """--history / --history-diff REF / --history-restore REF."""
     history = core.history_module()
     if history is None:
-        emit("error", None, "ERROR  --history needs the pdfmd_history package (a full install of pdfmd-cli).", file=sys.stderr)
+        emit("error", "history-package", "ERROR  --history needs the pdfmd_history package (a full install of pdfmd-cli).", file=sys.stderr)
         return 1
     documents = history_documents(args)
     reference = args.history_diff or args.history_restore
@@ -331,10 +331,10 @@ def history_view_command(args) -> int:
     try:
         version = history.versions.resolve(reference, all_versions, version_differs)
     except history.versions.Ambiguous as error:
-        emit("error", None, f"ERROR  {reference!r} matches several versions: {error}", file=sys.stderr)
+        emit("error", "history-ambiguous", f"ERROR  {reference!r} matches several versions: {error}", file=sys.stderr)
         return 1
     if version is None or version.kind not in ("backup", "git") or version.document is None:
-        emit("error", None, f"ERROR  no version of {', '.join(core.display_path(item) for item in documents)} matches {reference!r}"
+        emit("error", "history-version-missing", f"ERROR  no version of {', '.join(core.display_path(item) for item in documents)} matches {reference!r}"
               + (" (a recorded entry has no copy of the file to go back to)" if version is not None else "")
               + ". `pdfmd --history FILE` lists them.", file=sys.stderr)
         return 1
@@ -347,7 +347,7 @@ def history_act(version, action: str, args) -> int:
     if action == "diff":
         text = version_text(version)
         if text is None:
-            emit("error", None, f"ERROR  cannot read {version.label}", file=sys.stderr)
+            emit("error", "history-version-read", f"ERROR  cannot read {version.label}", file=sys.stderr)
             return 1
         current = document.read_text(encoding="utf-8-sig")
         diff = history.versions.unified(current, text, version.label, document.name, sys.stdout.isatty())
@@ -401,7 +401,7 @@ def init_backups_command(args) -> int:
               "stamp": {"enabled": True, "store": "file"}}
     if args.global_:
         if yaml is None or core.config_path() is None:
-            emit("error", None, "ERROR  the config file is switched off or PyYAML is missing.", file=sys.stderr)
+            emit("error", "backup-config-disabled", "ERROR  the config file is switched off or PyYAML is missing.", file=sys.stderr)
             return 1
         from pdfmd_config import read_config
 
@@ -461,7 +461,7 @@ def init_backups_command(args) -> int:
                 lines[at + 1:at + 1] = [f"  # {note_text}", *block]
             saved = core.backup_before_edit(target) if target.is_file() else None
             if saved is None:
-                emit("error", None, f"ERROR  {core.display_path(target)}: not changed, since its backup could not be made.", file=sys.stderr)
+                emit("error", "history-merge-backup", f"ERROR  {core.display_path(target)}: not changed, since its backup could not be made.", file=sys.stderr)
                 status = 1
                 continue
             new_body = "\n".join(lines)
@@ -491,13 +491,13 @@ def history_command(args) -> int:
     """--history-to-file / --history-to-notes / --merge-history. Returns the exit status."""
     history = core.history_module()
     if history is None:
-        emit("error", None, "ERROR  the history commands need the pdfmd_history package (a full install of pdfmd-cli).", file=sys.stderr)
+        emit("error", "history-command-package", "ERROR  the history commands need the pdfmd_history package (a full install of pdfmd-cli).", file=sys.stderr)
         return 1
     if args.merge_history:
         sources = [Path(item) for item in args.merge_history]
         missing = [str(item) for item in sources if not item.is_file()]
         if missing:
-            emit("error", None, f"ERROR  not a file: {', '.join(missing)}", file=sys.stderr)
+            emit("error", "history-input-missing", f"ERROR  not a file: {', '.join(missing)}", file=sys.stderr)
             return 1
         lists, other = [], []
         for source in sources:
@@ -518,7 +518,7 @@ def history_command(args) -> int:
         try:
             document = core.find_markdown(target)
         except FileNotFoundError as error:
-            emit("error", None, f"ERROR  {error}", file=sys.stderr)
+            emit("error", "history-target", f"ERROR  {error}", file=sys.stderr)
             return 1
         text = document.read_text(encoding="utf-8-sig")
         metadata = core.find_metadata(document.parent.resolve(), args.metadata_file, document_stem=document.stem,
@@ -539,7 +539,7 @@ def history_command(args) -> int:
             if args.dry_run:
                 continue
             if core.backup_before_edit(document) is None:
-                emit("error", None, f"ERROR  {core.display_path(document)}: not changed, since its backup could not be made.", file=sys.stderr)
+                emit("error", "history-note-backup", f"ERROR  {core.display_path(document)}: not changed, since its backup could not be made.", file=sys.stderr)
                 status = 1
                 continue
             history.write_file(path, merged, document.name, other)       # the file first: nothing is lost if this stops
@@ -558,7 +558,7 @@ def history_command(args) -> int:
             if args.dry_run:
                 continue
             if core.backup_before_edit(document) is None:
-                emit("error", None, f"ERROR  {core.display_path(document)}: not changed, since its backup could not be made.", file=sys.stderr)
+                emit("error", "history-file-backup", f"ERROR  {core.display_path(document)}: not changed, since its backup could not be made.", file=sys.stderr)
                 status = 1
                 continue
             core.atomic_write_text(document, entries_to_notes(text, compiled))
@@ -785,7 +785,7 @@ def backup_after_success(md_path: Path, metadata_files: list[Path], cli_enabled:
         prunable.append(target)
         _prune_snapshots(prunable, md_path, options, "keep", verbose)
     except OSError as error:
-        emit("warning", None, f"WARN  {core.display_path(md_path)}: backup failed: {error}", file=sys.stderr, degraded="step-failed:backups")
+        emit("warning", "backup-source-failed", f"WARN  {core.display_path(md_path)}: backup failed: {error}", file=sys.stderr, degraded="step-failed:backups")
 
 
 def backup_pdf_pattern(pdf: Path) -> re.Pattern:
@@ -826,7 +826,7 @@ def backup_pdf_after_success(md_path: Path, pdf: Path, metadata_files: list[Path
         _prune_snapshots(kept, pdf, options, "pdfs", verbose)
         return target
     except OSError as error:
-        emit("warning", None, f"WARN  {core.display_path(pdf)}: PDF backup failed: {error}", file=sys.stderr, degraded="step-failed:backups")
+        emit("warning", "backup-pdf-failed", f"WARN  {core.display_path(pdf)}: PDF backup failed: {error}", file=sys.stderr, degraded="step-failed:backups")
         return None
 
 

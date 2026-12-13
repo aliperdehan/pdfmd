@@ -104,12 +104,12 @@ def hybrid_after_success(path: Path, pdf_path: Path, metadata_files: list[Path],
     if pdf_path.suffix.lower() != ".pdf" or not pdf_path.is_file():
         return
     if core.pypdf is None:
-        emit("warning", None, "WARN  hybrid: pypdf is not installed (pip install pypdf); nothing was attached", file=sys.stderr)
+        emit("warning", "hybrid-pypdf", "WARN  hybrid: pypdf is not installed (pip install pypdf); nothing was attached", file=sys.stderr)
         return
     try:
         found = odf_source_for(path, metadata_files, variables, no_auto, verbose)
         if found is None:
-            emit("warning", None, f"WARN  hybrid: could not make an OpenDocument copy of {core.display_path(path)}"
+            emit("warning", "hybrid-conversion", f"WARN  hybrid: could not make an OpenDocument copy of {core.display_path(path)}"
                   + ("" if path.suffix.lower() not in core.OFFICE_INPUT_EXTENSIONS else " (LibreOffice was not found)")
                   + "; the PDF itself was built", file=sys.stderr)
             return
@@ -121,7 +121,7 @@ def hybrid_after_success(path: Path, pdf_path: Path, metadata_files: list[Path],
             emit("verbose", None, f"HYBRID    {core.display_path(pdf_path)}: already carries its OpenDocument source",
                  shown=verbose)
     except Exception as error:  # noqa: BLE001 -- the PDF itself is fine; say so and carry on
-        emit("warning", None, f"WARN  hybrid: could not attach the OpenDocument copy to {core.display_path(pdf_path)} ({error}); "
+        emit("warning", "hybrid-attachment", f"WARN  hybrid: could not attach the OpenDocument copy to {core.display_path(pdf_path)} ({error}); "
               "the PDF itself was built", file=sys.stderr)
 
 
