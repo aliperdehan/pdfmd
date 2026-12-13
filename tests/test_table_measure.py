@@ -17,6 +17,7 @@ from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import isolation_support  # noqa: E402,F401
+from env_support import can_symlink  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
@@ -316,7 +317,7 @@ class MeasuredAlgorithm(unittest.TestCase):
         self.assertAlmostEqual(sum(measured), 1)
         self.assertEqual(self.apply("---\npdfmd-options: {column-estimate: count}\n---\n" + text, data), [None, None])
 
-    @unittest.skipIf(os.name == "nt", "symbolic links can require Windows developer mode")
+    @unittest.skipUnless(can_symlink(), "needs symbolic links")
     def test_link_outside_the_measurement_cache_falls_back_to_count(self):
         from tests.test_table_widths import widths
         text = "| A | B |\n|---|---|\n| iii iii iii | WWW WWW WWW |\n"

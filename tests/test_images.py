@@ -18,6 +18,7 @@ from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # tests/, for isolation_support
 import isolation_support  # noqa: E402,F401  (the run's own cache, config and data folders: never the real ones)
+from env_support import can_symlink  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
@@ -82,7 +83,8 @@ class Scan(unittest.TestCase):
         [item] = images.find_references("![p](photo.PNG)")
         self.assertFalse(item.is_svg)
 
-    @unittest.skipUnless(PANDOC and os.name != "nt", "needs Pandoc and symlinks")
+    @unittest.skipIf(os.name == "nt", "the Inkscape stand-in is a sh script")
+    @unittest.skipUnless(PANDOC and can_symlink(), "needs Pandoc and symlinks")
     def test_checkout_converts_both_svg_references(self):
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)

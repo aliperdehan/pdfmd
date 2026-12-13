@@ -641,6 +641,7 @@ class CommandLine(unittest.TestCase):
         environment = {**os.environ, "PDFMD_CONFIG": "", "PDFMD_NO_PROMPT": "1",
                        "XDG_CONFIG_HOME": str(self.directory / "config"),
                        "XDG_CACHE_HOME": str(self.directory / "cache"), "XDG_DATA_HOME": str(self.directory / "data")}
+        environment["APPDATA"] = environment["XDG_DATA_HOME"]
         defaults = folder / "defaults.yaml"
         defaults.write_text('template: "${.}/own.typ"\n', encoding="utf-8")
         self.check_template_pitch(environment, ["--defaults", str(defaults)], 32.4, 38.4)

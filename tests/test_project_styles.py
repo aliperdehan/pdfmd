@@ -13,12 +13,13 @@ from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import isolation_support  # noqa: E402,F401
+from env_support import can_symlink  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
 PANDOC = shutil.which("pandoc")
 
 
-@unittest.skipIf(os.name == "nt", "creating symlinks on Windows requires additional privileges")
+@unittest.skipUnless(can_symlink(), "needs symbolic links")
 class TemplatePathPolicy(unittest.TestCase):
     def setUp(self):
         import pdfmd
@@ -348,7 +349,7 @@ class ProjectStyles(unittest.TestCase):
         self.assertIn("left: Shared marker", output)
         self.assertIn("right: Shared marker", output)
 
-    @unittest.skipIf(os.name == "nt", "creating symlinks on Windows requires additional privileges")
+    @unittest.skipUnless(can_symlink(), "needs symbolic links")
     def test_refuse_checks_pandoc_partials_in_other_writers(self):
         project = self.root / "project"
         self.write("project/sample.md", "Body.\n")

@@ -22,6 +22,7 @@ from urllib.parse import urlencode
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # tests/, for isolation_support
 import isolation_support  # noqa: E402,F401  (the run's own cache, config and data folders: never the real ones)
+from env_support import can_symlink  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
@@ -104,7 +105,7 @@ class Handlers(Folder):
         self.addCleanup(os.chdir, Path.cwd())
         return serve_core(self.root)
 
-    @unittest.skipIf(os.name == "nt", "creating symlinks on Windows requires additional privileges")
+    @unittest.skipUnless(can_symlink(), "needs symbolic links")
     def test_main_ranking_never_opens_an_external_alias(self):
         session = self.tied_session()
         outside = self.root.parent / "outside.md"
@@ -126,7 +127,7 @@ class Handlers(Folder):
             self.assertEqual(session.handle("PUT", "/api/project", {"main": "other.md"})[0], 200)
         self.assertEqual(accessed, [])
 
-    @unittest.skipIf(os.name == "nt", "creating symlinks on Windows requires additional privileges")
+    @unittest.skipUnless(can_symlink(), "needs symbolic links")
     def test_main_ranking_does_not_reopen_a_replaced_candidate(self):
         import pdfmd
         from pdfmd_serve.commands import serve_main_document
@@ -155,7 +156,7 @@ class Handlers(Folder):
             serve_main_document(self.root)
         self.assertEqual(reopened, [])
 
-    @unittest.skipIf(os.name == "nt", "creating symlinks on Windows requires additional privileges")
+    @unittest.skipUnless(can_symlink(), "needs symbolic links")
     def test_main_ranking_excludes_the_direct_routes_private_folders(self):
         session = self.tied_session()
         for directory in (".git", "node_modules"):
@@ -238,6 +239,8 @@ class Handlers(Folder):
         self.assertEqual(self.get("/api/outline?path=refs.bib")[1]["items"], [])
 
     def test_a_file_is_read_and_saved_with_its_mtime(self):
+        # Start on an earlier tick even on a coarse Windows clock.
+        os.utime(self.root / "report.md", (1_600_000_000, 1_600_000_000))
         _, read = self.get("/api/file?path=report.md")
         self.assertIn("# One", read["text"])
         status, saved = self.core.handle("PUT", "/api/file", {"path": "report.md", "text": "# Changed\n", "mtime": read["mtime"]})
@@ -317,11 +320,9 @@ class Handlers(Folder):
             self.assertEqual((status, answer.get("code")), (403, "outside"), name)
             self.assertEqual(self.core.handle("PUT", "/api/file", {"path": name, "text": "x", "mtime": "1"})[0], 403, name)
             self.assertEqual(self.core.handle("POST", "/api/file", {"path": name, "text": "x"})[0], 403, name)
-        try:
+        if can_symlink():
             os.symlink(outside, self.root / "link.md")
-        except (OSError, NotImplementedError):
-            return                          # no symlinks here (Windows without the right)
-        self.assertEqual(self.get("/api/file?path=link.md")[0], 403, "a symlink out of the folder")
+            self.assertEqual(self.get("/api/file?path=link.md")[0], 403, "a symlink out of the folder")
 
     def test_errors_are_json_with_the_api_number(self):
         for method, target, body, code in (("GET", "/api/nothing", None, 404), ("DELETE", "/api/project", None, 405),
@@ -493,6 +494,7 @@ class PreviewCopies(Folder):
         self.assertFalse(copy.exists())
         self.assertEqual(existing.read_text(encoding="utf-8"), "keep\n")
 
+    @unittest.skipUnless(can_symlink(), "needs symbolic links")
     def test_existing_symlink_and_its_target_are_preserved(self):
         victim = self.root.parent / "victim.md"
         victim.write_text("keep\n", encoding="utf-8")
@@ -513,6 +515,7 @@ class PreviewCopies(Folder):
             self.assertEqual(first.read_text(encoding="utf-8"), "first\n")
         self.assertFalse(first.exists())
 
+    @unittest.skipUnless(can_symlink(), "needs symbolic links")
     def test_exclusive_creation_skips_a_symlink_collision(self):
         victim = self.root.parent / "victim.md"
         victim.write_text("keep\n", encoding="utf-8")
@@ -555,6 +558,7 @@ class PreviewCopies(Folder):
         self.assertEqual(answer["warnings"], ["WARN  report.md: sample warning"])
 
     @unittest.skipUnless(PANDOC, "needs Pandoc")
+    @unittest.skipUnless(can_symlink(), "needs symbolic links")
     def test_cli_preview_preserves_existing_symlink(self):
         victim = self.root.parent / "victim.md"
         victim.write_text("keep\n", encoding="utf-8")
@@ -622,7 +626,7 @@ class Render(Folder):
         server = Core(self.root, filters=_pdfmd.serve_live_filters, places=lambda: [_pdfmd.cache_root()],
                       render_text=lambda source, metadata, text: preview_text(source, metadata, text, None))
         cases = [("../shared.json", False), ("excerpts.json", True)]
-        if os.name != "nt":
+        if can_symlink():
             (self.root / "linked.json").symlink_to(self.root.parent / "shared.json")
             cases.append(("linked.json", False))
 
@@ -650,7 +654,7 @@ class Render(Folder):
         server = Core(self.root, filters=_pdfmd.serve_live_filters, places=lambda: [_pdfmd.cache_root()],
                       render_text=lambda source, metadata, text: preview_text(source, metadata, text, None))
         cases = [("bibliography: ../outside.bib\n", True), ("bibliography: refs.bib\n", False)]
-        if os.name != "nt":
+        if can_symlink():
             cases.extend((("bibliography: link.bib\n", True), ("", True)))
         for front, refused in cases:
             if front == "bibliography: link.bib\n":
@@ -708,6 +712,7 @@ class Render(Folder):
         self.assertEqual(status, 200, answer)
         self.assertIn('/api/raw?path=figs%2Fbird+plot.png', answer["html"])
 
+    @unittest.skipUnless(can_symlink(), "needs symbolic links")
     def test_preview_image_rewriting_respects_attributes_and_containment(self):
         outside = self.root.parent / "outside.png"
         outside.write_bytes(b"outside")
@@ -833,7 +838,7 @@ end
                     self.assertNotIn("SECRET-OUTSIDE", answer["html"])
                     self.assertTrue(any("outside the project folder" in line for line in answer["warnings"]), answer)
 
-    @unittest.skipUnless(PANDOC and os.name != "nt", "needs Pandoc and symlinks")
+    @unittest.skipUnless(PANDOC and can_symlink(), "needs Pandoc and symlinks")
     def test_cli_trusted_cache_symlinks_are_checked_after_resolution(self):
         cache = self.root.parent / "cache" / "pdfmd"
         cache.mkdir(parents=True)
@@ -906,7 +911,7 @@ end
         (self.root / "inside.csv").write_text("k,v\ninside-value,2\n", encoding="utf-8")
         core = Core(self.root, filters=pdfmd.serve_live_filters, places=lambda: [pdfmd.cache_root()])
         names = ["../secret.csv", secret.as_posix(), "sub/../../secret.csv"]
-        if os.name != "nt":
+        if can_symlink():
             (self.root / "link.csv").symlink_to(secret)
             (self.root / "out").symlink_to(self.root.parent, target_is_directory=True)
             (self.root / "sub" / "up").symlink_to(self.root, target_is_directory=True)     # a link that stays inside, then `..` out

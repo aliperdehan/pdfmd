@@ -17,6 +17,7 @@ from xml.etree import ElementTree
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # tests/, for isolation_support
 import isolation_support  # noqa: E402,F401  (the run's own cache, config and data folders: never the real ones)
+from env_support import can_symlink  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
@@ -684,7 +685,7 @@ class Pictures(unittest.TestCase):
         self.assertEqual(done.returncode, 0, done.stderr)
         self.assertEqual(sorted(path.name for path in (self.dir / "out").iterdir()), ["note.html", "note.png"])
 
-    @unittest.skipIf(os.name == "nt", "the isolated Poppler path uses POSIX symlinks")
+    @unittest.skipUnless(can_symlink(), "needs symbolic links")
     @unittest.skipUnless(shutil.which("pdftocairo") and shutil.which("pdftoppm"), "needs both Poppler renderers")
     def test_raster_crop_detects_white_ink_even_with_pdftoppm_available(self):
         source = self.dir / "white.pdf"
@@ -692,7 +693,7 @@ class Pictures(unittest.TestCase):
         binaries = self.dir / "bin"
         binaries.mkdir()
         for tool in ("pdftocairo", "pdftoppm"):
-            (binaries / tool).symlink_to(shutil.which(tool))
+            (binaries / (tool + ".exe" if os.name == "nt" else tool)).symlink_to(shutil.which(tool))
         done = self.run_pdfmd(source.name, "--crop", "--crop-pad", "0", path=str(binaries))
         self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
         cropped = self.dir / "white-crop.pdf"

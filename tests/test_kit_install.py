@@ -18,6 +18,7 @@ from pathlib import Path, PureWindowsPath
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # tests/, for isolation_support
 import isolation_support  # noqa: E402,F401  (the run's own cache, config and data folders: never the real ones)
+from env_support import can_symlink  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
@@ -266,6 +267,7 @@ class Safety(Base):
                 with self.assertRaisesRegex(InstallError, "refused"):
                     kits_install.safe_extract(self.archive([(self.info(name), b"x")]), self.tmp / "out", MB, 100)
 
+    @unittest.skipUnless(can_symlink(), "needs symbolic links")
     def test_extraction_refuses_a_pre_existing_symlink_escape(self):
         outside = self.tmp / "outside"
         outside.mkdir()
@@ -278,7 +280,7 @@ class Safety(Base):
             kits_install.safe_extract(archive, destination, MB, 100)
         self.assertEqual(victim.read_text(encoding="utf-8"), "keep\n")
 
-    @unittest.skipIf(os.name == "nt", "symbolic links can require Windows developer mode")
+    @unittest.skipUnless(can_symlink(), "needs symbolic links")
     def test_extraction_refuses_a_dangling_link_inside_the_destination(self):
         destination = self.tmp / "out"
         destination.mkdir()
@@ -338,10 +340,11 @@ class Safety(Base):
         self.assertFalse(self.kits_dir.exists() and any(self.kits_dir.iterdir()))
         self.assertTrue(repo.exists())
 
+    @unittest.skipUnless(can_symlink(), "needs symbolic links")
     def test_a_folder_source_skips_links_and_git(self):
         repo = kit(self.tmp / "folder", "one")
         write(repo / ".git" / "config", "[core]\n")
-        (repo / "link").symlink_to(self.tmp)
+        (repo / "link").symlink_to(self.tmp, target_is_directory=True)
         self.run_install(str(repo))
         self.assertTrue((self.kits_dir / "one" / "one.kit").is_file())
         self.assertFalse((self.kits_dir / "one" / ".git").exists())

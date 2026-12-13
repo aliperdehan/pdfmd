@@ -13,6 +13,7 @@ from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import isolation_support  # noqa: E402,F401
+from env_support import can_symlink  # noqa: E402
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 import pdfmd
@@ -335,7 +336,7 @@ class Builds(Fixture):
 
 
 class LinkedFolder(unittest.TestCase):
-    @unittest.skipIf(os.name == "nt", "a directory symlink needs a privilege on Windows")
+    @unittest.skipUnless(can_symlink(), "needs symbolic links")
     def test_a_local_metadata_folder_linked_to_the_parents_is_one_layer(self):
         """`report/metadata -> ../metadata` (a project sharing its metadata with one report): the parent's folder is the same
         folder, so its files are not added a second time as a parent layer (Pandoc would read each file twice)."""

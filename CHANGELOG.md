@@ -1,5 +1,15 @@
 # Changelog — pdfmd.py
 
+## v3.34.643c — 2026-12-13
+
+Pre-edit state: commit `5f89f283`. A Windows run exposed assumptions about link
+privileges, file names, executable suffixes, data folders and clock resolution. Use the
+shared symlink probe, skip quoted names on Windows, supply APPDATA, name the executable
+links correctly and start the save test with an earlier mtime. Skip the hybrid import
+check only when LibreOffice reports opening the PDF in Draw. No change to conflict
+detection. The mixed-case .ExE regression failed before the regex fix and passed
+afterwards, as did the save and link checks. Windows and LibreOffice remain unverified.
+
 ## v3.34.643b — 2026-12-13
 
 Pre-edit state: commit `28ea4f27`. Windows tests decoded UTF-8 fixtures and tool output

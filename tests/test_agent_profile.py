@@ -15,6 +15,7 @@ import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import isolation_support  # noqa: E402,F401
+from env_support import can_symlink  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 CLI = ROOT / "scripts" / "pdfmd"
@@ -188,7 +189,7 @@ class AgentProfile(unittest.TestCase):
                 self.assertEqual(allowed.returncode, 0, allowed.stdout + allowed.stderr)
                 self.assertIn("writer reached: pdf", allowed.stdout)
 
-    @unittest.skipIf(os.name == "nt", "creating symlinks on Windows requires additional privileges")
+    @unittest.skipUnless(can_symlink(), "needs symbolic links")
     def test_explicit_picture_output_refuses_a_linked_page_folder(self):
         elsewhere = self.root / "elsewhere"
         elsewhere.mkdir()
@@ -259,7 +260,7 @@ with patch.object(pdfmd, "convert_one", side_effect=convert):
                 self.assertEqual(done.returncode, 2, done.stderr)
                 self.assertIn("name one Markdown file by its path", done.stderr)
 
-    @unittest.skipIf(os.name == "nt", "creating directory symlinks on Windows requires additional privileges")
+    @unittest.skipUnless(can_symlink(), "needs symbolic links")
     def test_build_log_refuses_a_cache_link_outside_its_parent(self):
         outside = tempfile.TemporaryDirectory(prefix="pdfmd-external-record-")
         self.addCleanup(outside.cleanup)

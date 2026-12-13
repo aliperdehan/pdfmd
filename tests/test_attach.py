@@ -856,7 +856,7 @@ class BundleReach(unittest.TestCase):
         self.assertEqual(kept, [])
         self.assertEqual([Path(item).resolve() for item in skipped], [outside.resolve()])
 
-    @unittest.skipIf(os.name == "nt", "creating symlinks on Windows requires additional privileges")
+    @unittest.skipUnless(can_symlink(), "needs symbolic links")
     def test_bundle_and_csv_collection_skip_a_link_outside_the_project(self):
         project = self.root / "project"
         project.mkdir()

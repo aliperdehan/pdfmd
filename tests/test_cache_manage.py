@@ -20,6 +20,7 @@ from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # tests/, for isolation_support
 import isolation_support  # noqa: E402,F401  (the run's own cache, config and data folders: never the real ones)
+from env_support import can_symlink  # noqa: E402
 from cache_support import cache_env  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -59,7 +60,8 @@ class FakeCache(unittest.TestCase):
         self.file("0123456789-doc/.pdfmd-source.json", json.dumps({"path": str(self.doc)}))
         self.file("abcdef0123-gone/gone.aux", "a" * 5000)
         self.file("abcdef0123-gone/.pdfmd-source.json", json.dumps({"path": gone}))
-        os.symlink(self.outside, self.root / "abcdef0123-gone" / "out", target_is_directory=True)        # a link inside a stale cache
+        if can_symlink():
+            os.symlink(self.outside, self.root / "abcdef0123-gone" / "out", target_is_directory=True)        # a link inside a stale cache
         self.file("fedcba9876-old/old.aux", "a" * 1000)                          # records no document
         self.file("tex/a.tex", "t" * 10000)
         self.file("office/b.docx", "o" * 4000)
@@ -240,6 +242,7 @@ class Clear(FakeCache):
         self.assertTrue((self.outside / "keep.txt").exists())
         self.assertEqual(out.count("CLEARED"), 3)                               # two folders and the total
 
+    @unittest.skipUnless(can_symlink(), "needs symbolic links")
     def test_a_cache_folder_that_is_a_link_is_not_cleared_by_all(self):
         linked = self.top / "linked"
         linked.mkdir()

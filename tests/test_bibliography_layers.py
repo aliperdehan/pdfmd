@@ -13,6 +13,7 @@ from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import isolation_support  # noqa: E402,F401
+from env_support import can_symlink  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
@@ -319,6 +320,7 @@ class Layers(Tree):
         for key in ("one", "two"):
             self.assertTrue(any(f"key {key}:" in line and "one.bib" in line and "two.bib" in line for line in warnings))
 
+    @unittest.skipUnless(can_symlink(), "needs symbolic links")
     def test_same_named_files_use_existing_resource_lookup_and_symlink_target(self):
         self.bib("metadata/refs.bib", "accessory", "Accessory Book")
         self.write("metadata/metadata.yaml", "bibliography: refs.bib\n")
@@ -428,7 +430,7 @@ class Layers(Tree):
         safe = self.root / "cache-root"
         safe.mkdir()
         cases = [safe.as_posix() + "\x00"]
-        if os.name != "nt":
+        if can_symlink():
             loop = self.root / "loop"
             loop.symlink_to(loop)
             cases.append(loop.as_posix())
@@ -440,7 +442,7 @@ class Layers(Tree):
                 self.assertIn("tex-cache-directory", done.stdout)
                 self.assertNotIn("Traceback", done.stderr)
 
-    @unittest.skipIf(os.name == "nt", "symbolic links can require Windows developer mode")
+    @unittest.skipUnless(can_symlink(), "needs symbolic links")
     def test_tex_safe_cache_children_cannot_link_outside_the_root(self):
         self.write("d.md", "---\ntitle: T\n---\n\nText.\n")
         safe = self.root / "cache-root"
@@ -462,7 +464,7 @@ class Layers(Tree):
                 finally:
                     link.unlink()
 
-    @unittest.skipIf(os.name == "nt", "symbolic links can require Windows developer mode")
+    @unittest.skipUnless(can_symlink(), "needs symbolic links")
     def test_tex_safe_cache_fallback_children_cannot_link_outside(self):
         import pdfmd
         from pdfmd_base import UsageError
@@ -775,6 +777,7 @@ class NativePaths(Tree):
                 self.assertNotIn("Losing Book", text)
 
 
+    @unittest.skipIf(os.name == "nt", "Windows file names cannot contain double quotes")
     def test_typst_native_resource_names_keep_spaces_quotes_and_unicode(self):
         self.prepare()
         metadata = self.doc / "metadata/metadata.yaml"

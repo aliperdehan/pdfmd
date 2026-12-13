@@ -15,6 +15,7 @@ from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import isolation_support  # noqa: E402,F401
+from env_support import can_symlink  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
@@ -444,12 +445,13 @@ class Build(unittest.TestCase):
         self.assertRegex(done.stdout, r"(?m)^SHRINK  .*a\.pdf: \d+ KB -> \d+ KB \((qpdf|pikepdf|mutool)\)$")
         self.assertRegex(done.stdout, r"(?m)^TIME +shrink PDF +[\d.]+ ?m?s")
 
+    @unittest.skipUnless(can_symlink(), "needs symbolic links")
     def test_without_a_tool_nothing_changes_and_the_budget_says_what_would_help(self):
         document = self.document()
         scratch_bin = self.directory / "bin"
         scratch_bin.mkdir()
         for tool in ("pandoc", "typst"):
-            os.symlink(shutil.which(tool), scratch_bin / tool)
+            os.symlink(shutil.which(tool), scratch_bin / (tool + ".exe" if os.name == "nt" else tool))
         blocker = self.directory / "site"
         blocker.mkdir()
         (blocker / "sitecustomize.py").write_text(

@@ -17,6 +17,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # tests/, for isolation_support
 import isolation_support  # noqa: E402,F401  (the run's own cache, config and data folders: never the real ones)
+from env_support import can_symlink  # noqa: E402
 
 try:
     import pypdf
@@ -262,6 +263,7 @@ class Outside(unittest.TestCase):
                         with pdfmd.embedded_resources(document):
                             pass
 
+    @unittest.skipUnless(can_symlink(), "needs symbolic links")
     def test_embedded_resources_refuse_resolved_symlink_escape(self):
         with tempfile.TemporaryDirectory() as folder:
             base = Path(folder)

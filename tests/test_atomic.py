@@ -15,6 +15,7 @@ from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # tests/, for isolation_support
 import isolation_support  # noqa: E402,F401  (the run's own cache, config and data folders: never the real ones)
+from env_support import can_symlink  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
@@ -87,11 +88,14 @@ class Helper(unittest.TestCase):
         self.assertEqual(done.returncode, 9, done.stderr)
         self.assertEqual(self.file.read_text(encoding="utf-8"), "old\n")
 
-    @unittest.skipIf(sys.platform == "win32", "modes and symlinks")
-    def test_the_mode_is_kept_and_a_symlink_is_written_through(self):
+    @unittest.skipIf(sys.platform == "win32", "POSIX permission bits")
+    def test_the_mode_is_kept(self):
         os.chmod(self.file, 0o640)
         pdfmd.atomic_write_text(self.file, "new\n")
         self.assertEqual(stat.S_IMODE(self.file.stat().st_mode), 0o640)
+
+    @unittest.skipUnless(can_symlink(), "needs symbolic links")
+    def test_a_symlink_is_written_through(self):
         link = self.directory / "link.md"
         link.symlink_to(self.file.name)
         pdfmd.atomic_write_text(link, "via the link\n")

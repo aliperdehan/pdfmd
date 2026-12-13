@@ -4,6 +4,7 @@ build itself (what is written, when, where, and how a failure points at it)."""
 from __future__ import annotations
 
 import os
+import re
 import contextlib
 import io
 import shutil
@@ -20,6 +21,7 @@ from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # tests/, for isolation_support
 import isolation_support  # noqa: E402,F401  (the run's own cache, config and data folders: never the real ones)
+from env_support import can_symlink  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
@@ -39,7 +41,13 @@ def record_path(entry: str, field: str) -> Path | None:
     return None
 
 
+TYPST_COMMAND = re.compile(r"(?m)^CMD  .*\btypst(?:\.exe)?['\"]? compile", re.IGNORECASE)
+
+
 class Pure(unittest.TestCase):
+    def test_windows_command_extension(self):
+        self.assertRegex('CMD  "D:/Typesetting/typst.ExE" compile doc.typ', TYPST_COMMAND)
+
     def setUp(self):
         self.folder = tempfile.TemporaryDirectory()
         self.addCleanup(self.folder.cleanup)
@@ -144,6 +152,7 @@ class Pure(unittest.TestCase):
 
     @unittest.skipIf(os.name == "nt" and sys.version_info < (3, 10),
                      "Path.resolve does not follow a dangling Windows symlink before Python 3.10")
+    @unittest.skipUnless(can_symlink(), "needs symbolic links")
     def test_cache_marker_is_checked_again_before_writing(self):
         from pdfmd_buildinfo.build import BuildRecorder
 
@@ -158,7 +167,6 @@ class Pure(unittest.TestCase):
             tag.symlink_to(outside)
             return checked
 
-        self.require_symlinks()
         for existing in (False, True):
             with self.subTest(existing=existing):
                 if existing:
@@ -175,6 +183,7 @@ class Pure(unittest.TestCase):
                 self.assertIsNone(entry)
                 self.assertIn("build log refused", errors.getvalue())
 
+    @unittest.skipUnless(can_symlink(), "needs symbolic links")
     def test_prune_checks_each_record_after_the_directory_is_listed(self):
         from pdfmd_buildinfo.build import BuildRecorder
 
@@ -186,7 +195,6 @@ class Pure(unittest.TestCase):
         (folder / name).write_text("old record", encoding="utf-8")
         extra = outside / name
         extra.write_text("unrelated file", encoding="utf-8")
-        self.require_symlinks()
         records = record.records
 
         def redirect(path):
@@ -202,14 +210,6 @@ class Pure(unittest.TestCase):
         self.assertTrue(extra.is_file(), "prune removed a file outside the cache")
         self.assertIsNone(entry)
         self.assertIn("build log refused", errors.getvalue())
-
-    def require_symlinks(self):
-        probe = self.path / "symlink-probe"
-        try:
-            probe.symlink_to(self.path, target_is_directory=True)
-        except (OSError, NotImplementedError):
-            self.skipTest("cannot create symlinks")
-        probe.unlink()
 
     def test_the_newest_of_several_folders(self):
         other = self.path / "other"
@@ -361,7 +361,7 @@ class Builds(unittest.TestCase):
         self.assertEqual(len(self.records()), 1)
         text = self.records()[0].read_text(encoding="utf-8")
         self.assertIn("result:    ok", text)
-        self.assertRegex(text, r"(?m)^CMD  .*\btypst(?:\.exe)?['\"]? compile")
+        self.assertRegex(text, TYPST_COMMAND)
         self.assertEqual(record_path(text, "output"), (self.path / "a.pdf").resolve())
 
     def test_the_record_holds_every_line_that_only_verbose_prints(self):

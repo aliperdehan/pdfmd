@@ -7,6 +7,7 @@ import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # tests/, for isolation_support
 import isolation_support  # noqa: E402,F401  (the run's own cache, config and data folders: never the real ones)
+from env_support import can_symlink  # noqa: E402
 
 import pdfmd
 
@@ -27,7 +28,7 @@ class DisplayPath(unittest.TestCase):
         self.assertEqual(pdfmd.display_path(self.folder / "metadata" / "preamble.tex"),
                          os.path.join("metadata", "preamble.tex"))
 
-    @unittest.skipIf(os.name == "nt", "a symlink loop needs symbolic links")
+    @unittest.skipUnless(can_symlink(), "needs symbolic links")
     def test_a_symlink_loop_is_shown_as_it_is_written(self):
         # Python before 3.13 raises RuntimeError (not OSError) when resolve() meets a loop.
         loop = self.folder / "loop.html"

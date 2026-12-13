@@ -14,6 +14,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import isolation_support  # noqa: E402,F401
+from env_support import can_symlink  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
@@ -61,7 +62,7 @@ class Selection(unittest.TestCase):
         b = self.source("dir/b.md")
         self.assertEqual(self.collect([a, a.parent, a.parent / "../dir/a.md"]), [a.resolve(), b.resolve()])
 
-    @unittest.skipIf(os.name == "nt", "symlinks need a privilege on Windows")
+    @unittest.skipUnless(can_symlink(), "needs symbolic links")
     def test_symlink_is_the_same_input(self):
         a = self.source("a.md")
         link = self.folder / "link.md"

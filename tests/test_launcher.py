@@ -12,6 +12,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # tests/, for isolation_support
 import isolation_support  # noqa: E402,F401  (the run's own cache, config and data folders: never the real ones)
+from env_support import can_symlink  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 LAUNCHER = ROOT / "scripts" / "pdfmd"
@@ -42,9 +43,8 @@ class Launcher(unittest.TestCase):
         done = launch("--version", cwd=self.folder)
         self.assertEqual(done.returncode, 0, done.stderr)
 
+    @unittest.skipUnless(can_symlink(), "needs symbolic links")
     def test_a_symlink_to_it_finds_the_checkout(self):
-        if os.name == "nt":
-            self.skipTest("symlinks need a privilege on Windows")
         link = self.folder / "bin" / "pdfmd"
         link.parent.mkdir()
         link.symlink_to(LAUNCHER)

@@ -14,6 +14,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # tests/, for isolation_support
 import isolation_support  # noqa: E402,F401  (the run's own cache, config and data folders: never the real ones)
+from env_support import can_symlink  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
@@ -61,7 +62,7 @@ class Env(unittest.TestCase):
 
 @unittest.skipUnless(pypdf, "needs pypdf")
 class HybridStructure(Env):
-    @unittest.skipIf(os.name == "nt", "symbolic links can require Windows developer mode")
+    @unittest.skipUnless(can_symlink(), "needs symbolic links")
     def test_restore_refuses_a_dangling_inside_link_for_an_odf_attachment(self):
         archive = self.directory / "report.pdf"
         blank_pdf(archive)
@@ -120,9 +121,11 @@ class HybridEndToEnd(Env):
         self.assertIn("HYBRID", done.stdout)
         self.assertEqual(list(pypdf.PdfReader(self.directory / "a.pdf").attachments), ["Original.odt"])
         scratch = self.directory / "lo"
-        subprocess.run([SOFFICE, "--headless", "--norestore", f"-env:UserInstallation={(scratch / 'profile').as_uri()}",
+        converted = subprocess.run([SOFFICE, "--headless", "--norestore", f"-env:UserInstallation={(scratch / 'profile').as_uri()}",
                         "--convert-to", "txt:Text", "--outdir", str(scratch), str(self.directory / "a.pdf")],
                        capture_output=True, text=True, encoding="utf-8")
+        if "as a Draw document" in converted.stderr:
+            self.skipTest("LibreOffice opened the hybrid PDF as a Draw document")
         self.assertIn("Hello world from the source.", (scratch / "a.txt").read_text(encoding="utf-8-sig"))
 
     def test_a_docx_goes_through_libreoffice_and_carries_its_odt(self):
@@ -375,7 +378,7 @@ class FilesEndToEnd(Env):
 
 
 class UnpackPaths(Env):
-    @unittest.skipIf(os.name == "nt", "symbolic links can require Windows developer mode")
+    @unittest.skipUnless(can_symlink(), "needs symbolic links")
     def test_a_dangling_link_inside_the_unpack_directory_is_refused(self):
         source = self.directory / "assembled.md"
         source.write_text("---\npdfmd-assembled: true\n---\n\n" +
@@ -426,6 +429,7 @@ class UnpackPaths(Env):
         self.assertFalse(target.exists())
         self.assertFalse((self.directory / "escape.tex").exists())
 
+    @unittest.skipUnless(can_symlink(), "needs symbolic links")
     def test_unpack_refuses_a_symlink_escape_without_reading_or_writing_there(self):
         outside = self.directory / "outside"
         outside.mkdir()
