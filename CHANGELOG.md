@@ -1,5 +1,14 @@
 # Changelog — pdfmd.py
 
+## v3.35.1 — 2026-12-13
+
+Pre-edit state: commit `f67064c6`. An extensionless link could win shutil.which on Windows
+and leave the build trying to run a missing program. When the result lacks a Windows
+executable suffix, issue tool-path-unusable once and search again for executable names,
+including in that folder. The simulated lookup previously accepted a bare pandoc. All 15
+location checks passed, including a neighbour, a later folder, no executable and POSIX
+behaviour. Actual Windows process creation remains unverified.
+
 ## v3.35.0 — 2026-12-13
 
 Pre-edit state: commit `cba91996`. This release opens the Windows line. Pandoc's Windows

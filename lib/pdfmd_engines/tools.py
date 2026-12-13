@@ -63,8 +63,29 @@ def pinned_program(program: str) -> str | None:
     return found[0] if found else None
 
 
+WINDOWS_SUFFIXES = (".exe", ".cmd", ".bat", ".com")
+
+
+def path_program(program: str, *, path=None) -> str | None:
+    """Some Windows versions of shutil.which also return the bare, unlaunchable file."""
+    found = shutil.which(program) if path is None else shutil.which(program, path=path)
+    if not found or sys.platform != "win32" or Path(found).suffix.casefold() in WINDOWS_SUFFIXES:
+        return found
+    key = "tool-path-unusable:" + found
+    if key not in core.TOOL_WARNED:
+        core.TOOL_WARNED.add(key)
+        emit("note", "tool-path-unusable",
+             f"NOTE  skipping {found} on PATH. Windows needs an executable suffix such as .exe.",
+             file=sys.stderr)
+    # Search the same directory too: a bare link can shadow its .exe neighbour.
+    name = Path(program)
+    entries = path.split(os.pathsep) if path is not None else os.get_exec_path()
+    folders = [name.parent] if name.is_absolute() else (Path(entry) for entry in entries if entry)
+    return next((str(file) for folder in folders if (file := tool_program(folder, name.name))), None)
+
+
 def which(program: str) -> str | None:
-    return pinned_program(program) or shutil.which(program)
+    return pinned_program(program) or path_program(program)
 
 
 def tool_setting(name: str) -> str | None:
@@ -125,7 +146,7 @@ def tool_paths(document: Path | None = None, metadata_files=(), *, directory: Pa
             # Search explicit PATH entries so a Windows current-directory lookup cannot
             # turn a bare name from a document into a project executable.
             found = next((result for folder in os.get_exec_path() if folder
-                          and (result := shutil.which(str(Path(folder).absolute() / expanded)))), None)
+                          and (result := path_program(str(Path(folder).absolute() / expanded)))), None)
             if found:
                 file = Path(found)
                 place = file.parent if name == "poppler" else file
@@ -153,7 +174,7 @@ def tool_paths(document: Path | None = None, metadata_files=(), *, directory: Pa
     new_pandoc = pins.get("pandoc", (None, ""))[0]
     pandoc_changed = False
     if old_pandoc != new_pandoc or (new_pandoc is None and updates.get("PATH") != previous.get("PATH")):
-        pandoc_changed = which("pandoc") != (new_pandoc or shutil.which("pandoc", path=updates.get("PATH")))
+        pandoc_changed = which("pandoc") != (new_pandoc or path_program("pandoc", path=updates.get("PATH")))
     probe_cache = {}
     if pandoc_changed:
         for key in ("_PANDOC_INFO", "_PANDOC_HELP"):
@@ -246,7 +267,7 @@ def warn_tool_pin(source, key, named, program):
 
 def tool_program(folder: Path, program: str) -> Path | None:
     """The file of ``program`` in ``folder`` (with the extensions Windows runs a program by there)."""
-    for suffix in ((".exe", ".cmd", ".bat", ".com") if sys.platform == "win32" else ("",)):
+    for suffix in (WINDOWS_SUFFIXES if sys.platform == "win32" else ("",)):
         candidate = folder / (program + suffix)
         if runnable_file(candidate):
             return candidate
@@ -536,7 +557,7 @@ def use_tex_install() -> None:
     """A TeX that is installed but not on PATH (TeX Live's installer on Windows can leave it off, a shell started before
     the install does not have it yet) is used all the same: its folder goes behind PATH, for pdfmd's own runs.
     `PDFMD_TEX_BIN` names a folder for an install in an unusual place. Nothing is done when a TeX engine is on PATH."""
-    if any(shutil.which(name) for name in TEX_ENGINE_NAMES):
+    if any(path_program(name) for name in TEX_ENGINE_NAMES):
         return
     chosen = os.environ.get("PDFMD_TEX_BIN", "").strip()
     folder = find_tex_directory([chosen]) if chosen else None

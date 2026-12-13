@@ -1,4 +1,5 @@
 # Design: output routes, engines and pictures (draft 1, public-safe body)
+True as of pdfmd 3.35.1 (2026-12-13, Windows executable lookup).
 True as of pdfmd 3.35.0 (2026-12-13, Windows Typst templates).
 True as of pdfmd 3.34.639 (2026-12-08, Office defaults preflight timeouts).
 True as of pdfmd 3.34.636 (2026-12-08, Office preamble copy validation).
@@ -65,6 +66,7 @@ History: notes entries 3ac-3bg (3.28-3.29 releases), D15/D25/D27 (Typst parity, 
 - Assembled Markdown with embedded metadata resolves Pandoc key aliases in each layer before merging (D78). For `--unpack`, `pdfmd-options.origin` records where the winning canonical key came from. [docs]
 - The CLI accepts named `--input` and positional files and folders together in command-line order. A later positional run must reach the batch planner as inputs while preserving arguments already forwarded with Pandoc options. [docs]
 - A relative Pandoc CLI input path uses the starting folder when its literal name exists there. Only `--epub-embed-font` also checks for a pattern match. Otherwise the build keeps its working-folder lookup. A forwarded path whose home cannot be resolved is passed to Pandoc as written. An unresolved transcript home is a pdfmd log error. [docs]
+- Windows PATH lookup skips unlaunchable bare files with `tool-path-unusable`, checking the same folder for an executable before moving on.
 - Pandoc template and partial text uses LF before editing, so the Typst page-number override also matches Windows CRLF output.
 - Typst vs LaTeX parity is a standing goal: Typst takes LaTeX's line pitch by default (3.33.73; `typst-line-spacing: latex|pandoc`, default latex); tables, indent, page numbers, margins and metadata are mirrored where possible. [exists]
 - Standard input uses the same default-output selection as a file. The

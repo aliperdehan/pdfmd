@@ -272,14 +272,29 @@ class ToolLocations(unittest.TestCase):
                     self.assertIsNone(pinned_program("pandoc"))
                     self.assertEqual(os.environ["PATH"], original_path)
 
+    def test_windows_passes_over_an_extensionless_path_candidate(self):
+        bad = self.make("bin", "pandoc")
+        self.on_path["pandoc"] = str(bad)
+        shown = io.StringIO()
+        with redirect_stderr(shown):
+            self.assertIsNone(pdfmd.which("pandoc"))
+            valid = self.make("next", "pandoc.exe")
+            os.environ["PATH"] += os.pathsep + str(valid.parent)
+            self.assertEqual(pdfmd.which("pandoc"), str(valid))
+            neighbour = self.make("bin", "pandoc.exe")
+            self.assertEqual(pdfmd.which("pandoc"), str(neighbour))
+        self.assertEqual(shown.getvalue().count(str(bad)), 1)
+        with mock.patch.object(sys, "platform", "linux"):
+            self.assertEqual(pdfmd.which("pandoc"), str(bad))
+
     def test_a_tool_on_path_is_used_before_a_folder(self):
         self.make("pf", "Graphviz", "bin", "dot.exe")
-        self.on_path["dot"] = "elsewhere/dot"
-        self.assertEqual(pdfmd.locate_tool("dot"), ("elsewhere/dot", "path"))
+        self.on_path["dot"] = "elsewhere/dot.exe"
+        self.assertEqual(pdfmd.locate_tool("dot"), ("elsewhere/dot.exe", "path"))
 
     def test_the_config_comes_before_path_and_takes_a_file_or_a_folder(self):
         file = self.make("mine", "bin", "dot.exe")
-        self.on_path["dot"] = "elsewhere/dot"
+        self.on_path["dot"] = "elsewhere/dot.exe"
         self.config = {"dot-path": str(file)}
         self.assertEqual(pdfmd.locate_tool("dot"), (str(file), "key"))
         self.config = {"dot-path": str(file.parent)}
@@ -319,10 +334,10 @@ class ToolLocations(unittest.TestCase):
 
     def test_a_stale_path_is_said_once_and_passed_over(self):
         self.config = {"tesseract-path": str(self.root / "gone")}
-        self.on_path["tesseract"] = "elsewhere/tesseract"
+        self.on_path["tesseract"] = "elsewhere/tesseract.exe"
         shown = io.StringIO()
         with redirect_stderr(shown):
-            self.assertEqual(pdfmd.locate_tool("tesseract"), ("elsewhere/tesseract", "path"))
+            self.assertEqual(pdfmd.locate_tool("tesseract"), ("elsewhere/tesseract.exe", "path"))
             pdfmd.locate_tool("tesseract")
         self.assertEqual(shown.getvalue().count("WARN  config: options.tesseract-path"), 1, shown.getvalue())
         self.assertIn("--tesseract-path", shown.getvalue())

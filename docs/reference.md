@@ -3896,7 +3896,8 @@ An ignored project path emits `document-tool-path`. Permit project paths with
 config, or use `pdfmd --trust DIR` for the resolved folder holding the document and its settings. The permission is off
 by default. Ebook input uses its source folder's pins during unpacking and conversion. A Typst pin can name a renamed
 executable. `pdfmd --doctor FILE` shows the source of an effective pin. `tool-pin-missing` names the setting and flag
-when a selected location holds no usable tool.
+when a selected location holds no usable tool. On Windows, if PATH lookup returns a file without a runnable
+suffix, pdfmd reports `tool-path-unusable` once and looks for an executable in PATH order.
 
 ### Engine card authoring
 
