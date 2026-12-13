@@ -23,7 +23,9 @@ local function source_path(name, relative, kind)
   if project and drive and drive:lower() ~= normal(project.drive):lower() then
     -- Keep the drive until the last filesystem read. Only Typst sees a root-relative name.
     local resource = (kind == "bibliography" or kind == "csl") and kind or "image"
-    local copied = pandoc.pipe(project.python, {"-I", project.helper, resource}, name)
+    local args = {"-I", project.helper, resource}
+    if kind == "fetch" then args[#args + 1] = "fetch" end
+    local copied = pandoc.pipe(project.python, args, name)
     if kind == "fetch" then return copied end
     path = normal(copied)
   elseif project and type(project.confine) == "string" and kind == "bibliography" then

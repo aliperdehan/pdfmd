@@ -1,4 +1,5 @@
 # Design: output routes, engines and pictures (draft 1, public-safe body)
+True as of pdfmd 3.35.30 (2026-12-13, Publish Typst export resources after writer success).
 True as of pdfmd 3.35.29 (2026-12-13, Skip unused native Typst bibliography copies).
 True as of pdfmd 3.35.28 (2026-12-13, Pass managed Typst fonts to patch reports).
 True as of pdfmd 3.35.27 (2026-12-13, Apply global Typst copy limits to every input format).
@@ -75,6 +76,9 @@ History: notes entries 3ac-3bg (3.28-3.29 releases), D15/D25/D27 (Typst parity, 
 - Windows Typst projects (`pdfmd_build.typst`) keep generated sources, managed
   font copies and foreign resources on the project drive. The child environment
   redirects temporary files for Pandoc, including the Office collection pass.
+  Standalone exports stage copies privately until the final writer succeeds.
+  Check all destinations before publishing. Never remove an already published
+  copy, which another export may use.
   An uncited native list that the writer omits needs no bibliography or CSL copy.
   Under refusal the helper also validates native bibliographies that need no copy.
   Copies use the existing asset budget. Global ceilings also apply to inputs

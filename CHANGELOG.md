@@ -1,5 +1,17 @@
 # Changelog — pdfmd.py
 
+## v3.35.30 — 2026-12-13
+
+Pre-edit state: commit `3525d57e`. A later failing copy left earlier resources in the
+output folder. Stage privately and give the writer each eventual name. A fetch still
+receives a readable path. Both report routes and ordinary exports publish on success,
+checking conflicts first and sharing identical files. Never roll back files another build
+may already use.
+
+A simulated over-budget second file previously left a new copy. It now leaves only the
+existing file. All 16 project tests passed, including overlapping projects and a late
+conflict. Real Windows volumes, simultaneous processes and Pandoc 3.1.3 were unavailable.
+
 ## v3.35.29 — 2026-12-13
 
 Pre-edit state: commit `ae41a664`. The native writer staged the bibliography and CSL

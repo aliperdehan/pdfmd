@@ -4036,7 +4036,7 @@ bibliography files remain reachable. An explicit root in `--pdf-engine-opt` is k
 names: compile it with `typst compile --root=/ file.typ file.pdf`. A direct `.typ` input keeps Typst's own project root.
 On Windows, pdfmd copies resources from other drives or shares to the Typst project drive.
 If Pandoc runs on another drive, the default root names the document drive explicitly.
-For a standalone export, keep the `pdfmd-` files beside the exported source.
+After a successful standalone export, keep the `pdfmd-` files beside the exported source.
 
 Use `outside-project-bibliography: refuse` under `options:` in the user config
 to skip bibliographies outside the document's directory. The default allows them

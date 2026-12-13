@@ -788,6 +788,8 @@ def _convert_one_core(md_path: Path, out_dir: Path | None, presentation: bool, f
                     if ansi_scratch is not None:
                         ansi_scratch.cleanup()
                 core.office_finish(office_arguments, md_path, verbose, written=result.returncode == 0)
+                if project and result.returncode == 0 and not ascii_problem:
+                    project.publish_export()
             if result.returncode == 0 and not ascii_problem:
                 if body_classes and target_format in core.HTML_TARGETS:
                     from pdfmd_html import finish_body_classes

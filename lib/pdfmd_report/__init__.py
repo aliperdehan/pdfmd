@@ -503,6 +503,8 @@ def _run(core, *, records,
                     result = pandoc_run(cmd, capture_output=True, encoding="utf-8", errors="replace", cwd=pandoc_cwd,
                                         env=project.environment(None) if project else None)
                 office_finish(report_office_arguments, files[0], args.verbose, written=result.returncode == 0)
+                if project and result.returncode == 0:
+                    project.publish_export()
         else:
             preambles = document_preambles(files[0], pandoc_options, report_no_auto, metadata_files)
             announce_preambles(preambles)

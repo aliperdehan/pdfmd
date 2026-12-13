@@ -81,6 +81,11 @@ def copy_resource(source: Path, folder: Path, limit: float | None, *, expected=N
         temporary.unlink(missing_ok=True)
 
 
+def check_destination(temporary: Path, target: Path):
+    if target.is_symlink() or not target.is_file() or not same_bytes(target, temporary):
+        raise ValueError(f"occupied resource name {target.name}. Choose another output folder")
+
+
 def publish(temporary: Path, target: Path):
     """Install a complete file exclusively or reuse an identical regular file."""
     # A standalone export may already have a copy. Never replace a user's file.
@@ -90,8 +95,7 @@ def publish(temporary: Path, target: Path):
         else:
             os.link(temporary, target)
     except FileExistsError:
-        if target.is_symlink() or not target.is_file() or not same_bytes(target, temporary):
-            raise ValueError("occupied resource name. Choose another output folder")
+        check_destination(temporary, target)
 
 
 def measurement_asset():
@@ -139,9 +143,29 @@ class Project:
         self.scratch = scratch
         self.folder = export.absolute().parent if export else scratch
         self.directory = (export or document).absolute().parent
+        self.staging = scratch / "resources" if export else scratch
+        if export:
+            self.staging.mkdir()
         self.limit = typst_asset_budget(document, metadata)
         self.fonts = {}
         self.problem = scratch / "copy-error.txt"
+
+    def publish_export(self):
+        """Called only after the final writer succeeds, including both report routes."""
+        from pdfmd_base import UsageError
+        if self.staging == self.scratch:
+            return
+        try:
+            copies = [(path, self.folder / path.name) for path in self.staging.iterdir()]
+            # Reject conflicts before installing anything. Recheck races at publication.
+            for path, target in copies:
+                if target.exists() or target.is_symlink():
+                    check_destination(path, target)
+            for path, target in copies:
+                publish(path, target)
+        except (OSError, ValueError) as error:
+            warn(f"{error}. Check the export folder and rebuild.")
+            raise UsageError("Could not publish Typst resources") from error
 
     def font_path(self, value):
         paths = []
@@ -194,7 +218,8 @@ class Project:
             result["TYPST_FONT_PATHS"] = self.font_path(result["TYPST_FONT_PATHS"])
         result["PDFMD_TYPST_PROJECT"] = json.dumps(dict(
             confine=self.confine, merged=self.merged,
-            directory=str(self.directory), drive=self.folder.drive, folder=str(self.folder), python=sys.executable, helper=__file__,
+            directory=str(self.directory), drive=self.folder.drive, folder=str(self.folder),
+            staging=str(self.staging), python=sys.executable, helper=__file__,
             limit=self.limit, problem=str(self.problem)))
         return result
 
@@ -273,7 +298,13 @@ if __name__ == "__main__":
                         raise ValueError("merged bibliography changed. Check the cache entry and rebuild")
                 sys.exit(0)
             source = real
-        copied = copy_resource(source, Path(settings["folder"]), settings["limit"], expected=expected)
+        copied = copy_resource(source, Path(settings["staging"]), settings["limit"], expected=expected)
+        if "fetch" not in sys.argv[1:]:
+            # The writer needs the eventual name. A fetch needs the readable staged file.
+            destination = Path(settings["folder"]) / copied.name
+            if destination != copied and (destination.is_symlink() or destination.exists()):
+                check_destination(copied, destination)
+            copied = destination
     except (OSError, RuntimeError, ValueError) as error:
         remedy = ". Put a readable copy on the project drive" if isinstance(error, OSError) else ""
         Path(settings["problem"]).write_text(f"{source}: {error}{remedy}.", encoding="utf-8")

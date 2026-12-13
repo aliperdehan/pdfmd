@@ -1462,6 +1462,8 @@ If Pandoc runs on another drive, pdfmd names the document drive or share in the 
 pdfmd copies resources on other drives or shares, including native bibliographies
 and CSL files, into the temporary project. It removes these copies after the build.
 For a standalone `--to typst` export the output drive determines the project.
+Copies stay private until the writer succeeds. A failed Pandoc run leaves
+existing copies alone and publishes no new ones.
 Keep the content-named `pdfmd-` copies next to the export, as the source refers
 to them. This applies to paths pdfmd writes. Paths inside handwritten Typst code
 must already work under the chosen root.

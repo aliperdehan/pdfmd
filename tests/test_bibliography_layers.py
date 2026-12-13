@@ -600,6 +600,47 @@ class Native(Tree):
 
 
 class TypstProject(unittest.TestCase):
+    def test_export_conflict_at_publication_preserves_both_destinations(self):
+        from pdfmd_base import UsageError
+        export = self.document.with_suffix(".typ")
+        with self.typst.project(self.document, [], export) as project:
+            self.typst.copy_resource(self.resource, project.staging, None)
+            other = self.typst.copy_resource(self.document, project.staging, None)
+            conflict = export.parent / other.name
+            conflict.write_bytes(b"keep")
+            with self.assertRaisesRegex(UsageError, "publish"):
+                project.publish_export()
+        self.assertEqual(list(export.parent.glob("pdfmd-*")), [conflict])
+        self.assertEqual(conflict.read_bytes(), b"keep")
+
+    def test_successful_exports_can_share_a_copy(self):
+        export = self.document.with_suffix(".typ")
+        with self.typst.project(self.document, [], export) as first, \
+                self.typst.project(self.document, [], export) as second:
+            for project in (first, second):
+                self.typst.copy_resource(self.resource, project.staging, None)
+            first.publish_export()
+            shared, = export.parent.glob("pdfmd-*.bib")
+            original = shared.stat()
+            second.publish_export()
+            self.assertTrue(os.path.samestat(original, shared.stat()))
+        self.assertEqual(shared.read_bytes(), self.resource.read_bytes())
+
+    def test_failed_export_does_not_publish_partial_resources(self):
+        large = self.root / "large.png"
+        large.write_bytes(b"x" * 1024)
+        export = self.document.with_suffix(".typ")
+        shared = self.typst.copy_resource(large, export.parent, None)
+        with self.typst.project(self.document, [], export) as project:
+            project.limit = 0.0001
+            for source in (self.resource, large):
+                done = subprocess.run([sys.executable, "-I", self.typst.__file__, "image"],
+                                      env=project.environment(None), capture_output=True,
+                                      input=str(source).encode("utf-8"))
+                self.assertEqual(done.returncode == 0, source == self.resource, done.stderr)
+        self.assertEqual(list(export.parent.glob("pdfmd-*")), [shared])
+        self.assertEqual(shared.read_bytes(), large.read_bytes())
+
     @unittest.skipUnless(shutil.which("pandoc"), "needs Pandoc")
     def test_unused_native_bibliography_and_style_are_not_staged(self):
         wrapper = self.root / "uncited.lua"
@@ -858,7 +899,7 @@ end
         name = "pdfmd-" + hashlib.sha256(self.resource.read_bytes()).hexdigest() + ".bib"
         for export in (None, self.document.with_suffix(".typ")):
             with self.typst.project(self.document, [], export) as project:
-                wrapper.write_text(script_text % (script.as_posix(), self.resource, project.folder / name),
+                wrapper.write_text(script_text % (script.as_posix(), self.resource, project.staging / name),
                                    encoding="utf-8")
                 env = project.environment(None)
                 settings = json.loads(env["PDFMD_TYPST_PROJECT"])
@@ -866,6 +907,10 @@ end
                 done = subprocess.run(["pandoc", "-t", "plain", "--wrap=none", "--lua-filter", str(wrapper)],
                                       env=env, capture_output=True, input="text", encoding="utf-8")
                 self.assertEqual(done.returncode, 0, done.stderr)
+                if export:
+                    self.assertFalse(list(project.folder.glob("pdfmd-*.bib")))
+                    self.assertEqual((project.staging / name).read_bytes(), self.resource.read_bytes())
+                    project.publish_export()
                 staged, = project.folder.glob("pdfmd-*.bib")
                 self.assertEqual(done.stdout.strip(), staged.as_posix()[len(staged.drive):])
                 self.assertEqual(staged.read_bytes(), self.resource.read_bytes())
