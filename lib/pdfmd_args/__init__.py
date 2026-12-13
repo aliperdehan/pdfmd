@@ -998,8 +998,7 @@ def build_parser() -> argparse.ArgumentParser:
                              "and raw HTML div blocks under GFM")
     parser.add_argument("--csv", action=argparse.BooleanOptionalAction, default=None,
                         help="build a table from a `::: {.csv}` div (on by default); --no-csv leaves the div as written, "
-                             "a plain div with its text. Also `pdfmd-options: {csv: off}` (or `csv: {enabled: false}`), "
-                             "or --setup. With Pandoc, widths= on the div takes numbers, percentages and * for free columns. "
+                             "a plain div with its text. Also `pdfmd-options: {csv: off}`, or --setup. With Pandoc, widths= on the div takes numbers, percentages and * for free columns. "
                              "A wrong width count is repaired with one warning")
     parser.add_argument("--csv-note", type=csv_note_argument, default=None, metavar="MODE",
                         help="note under a cut CSV table: short (default, counts only), full (adds advice), "

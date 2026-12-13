@@ -1,5 +1,20 @@
 # Changelog — pdfmd.py
 
+## v3.35.22 — 2026-12-13
+
+Pre-edit state: commit `34912eca`. `pdfmd --help tables` printed 79 lines at 80 columns on
+Python 3.9 and on the Windows audit's Python 3.12, one over its 78-line cap (the cap is
+in docs/design/tables.md and tests/test_help.py). Older argparse prints the `-h [TOPIC],
+--help [TOPIC]` entry on two lines and heads the options "optional arguments"; Python 3.14,
+which the Mac runs, printed exactly 78, so the Mac suite never saw it and the CI matrix
+(which includes 3.9) would have failed on it. The `--csv` entry no longer repeats the
+long form `csv: {enabled: false}` (reference.md and the README still state it); the page
+is 78 lines on 3.9 and 77 on 3.14. Found by the Windows audit's full suite on 3.35.21
+(test_help was the one failing module of 263). Verified on the Mac with Python 3.9.6 and
+3.14.8 (`COLUMNS=80 python3 scripts/pdfmd --help tables | wc -l`) and the touched tests.
+The page still sits at the cap on the older Pythons: any new line in the tables help
+needs another one removed. Not verified: Windows, which the PC audit re-runs.
+
 ## v3.35.21 — 2026-12-13
 
 Pre-edit state: commit `f30b5a8c`. With Windows TEMP on another drive, Typst
