@@ -38,19 +38,21 @@ def fonts_directory() -> Path:
 
 
 def font_folders():
-    from pdfmd_config.destinations import search
+    from pdfmd_config.destinations import search, setting
     folders = search("fonts", core.fonts_directory())
+    emoji = setting("emoji-dir")
+    if emoji and emoji != folders[0] and (emoji / "emoji").is_dir():
+        folders = (emoji / "emoji", *folders)
     return tuple(folder for folder in folders if folder.is_dir()) or folders[:1]
 
 
 def _index(module, use_system):
-    from pdfmd_config.destinations import fallback, search
-    primary, *old = search("fonts", core.fonts_directory())
-    if not old:
-        return module.FontIndex(primary, use_system=use_system)
-    index = module.FontIndex(primary, use_system=use_system, previous=old[0])
-    if any(face.managed and old[0] in Path(face.path).parents for face in index.faces):
-        fallback(old[0])
+    from pdfmd_config.destinations import fallback, original
+    primary, *extra = font_folders()
+    index = module.FontIndex(primary, use_system=use_system, additional=extra)
+    old = original("fonts")
+    if old != core.fonts_directory() and any(face.managed and old in Path(face.path).parents for face in index.faces):
+        fallback(old)
     return index
 
 

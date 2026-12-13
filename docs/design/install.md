@@ -1,9 +1,10 @@
 # Design: install, upgrade and distribution (draft 1, public-safe body)
+True as of pdfmd 3.35.37 (2026-12-13, individual install kinds).
 True as of pdfmd 3.35.36 (2026-12-13, lookup after a move).
-True as of pdfmd 3.35.25 (2026-12-13, Python install targets).
-True as of pdfmd 3.35.24 (2026-12-13, downloaded assets).
-True as of pdfmd 3.35.23 (2026-12-13, fonts and tools).
-True as of pdfmd 3.35.22 (2026-12-13, install root).
+True as of pdfmd 3.35.35 (2026-12-13, Python install targets).
+True as of pdfmd 3.35.34 (2026-12-13, downloaded assets).
+True as of pdfmd 3.35.33 (2026-12-13, fonts and tools).
+True as of pdfmd 3.35.32 (2026-12-13, install root).
 True as of pdfmd 3.35.16 (2026-12-13, doctor repairs).
 True as of pdfmd 3.34.613 (2026-12-07, generated reference in distribution).
 True as of pdfmd 3.34.195 (2026-12-01; fact-parity audit that day). Re-check: names, files and versions against the checkout (the maintainer's script).
@@ -51,6 +52,9 @@ A configured Python destination uses pip --target directly, keeping the existing
 major.minor layout. A kind's override wins over python-dir and then data-dir.
 Python searches these folders after its own environment and before the old
 managed location. Unconfigured pip still follows its normal PEP 668 route.
+Typst and diagram executables can override tools-dir. Shared node and Tectonic
+stay in tools-dir. The emoji package can override fonts-dir, including in font
+groups. The composite core, full and cortex installs follow their components.
 A bare install or a dry run lists targets. A write probe checks the chosen
 folders before downloading, including the components of a group.
 

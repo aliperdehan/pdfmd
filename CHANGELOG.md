@@ -1,5 +1,16 @@
 # Changelog — pdfmd.py
 
+## v3.35.37 — 2026-12-13
+
+Pre-edit state: commit `cf354e4b`. Checking every install kind showed that Typst,
+diagram programs and emoji still had to share the tools or fonts folder. Give
+them specific overrides and keep the shared folders as defaults. Split mixed
+font groups by destination for both installation and removal.
+
+The new coverage and mixed group tests failed before the change. They now pass
+with fake installers, a scratch font and temporary executable folders. No network
+installs or Windows run.
+
 ## v3.35.36 — 2026-12-13
 
 Pre-edit state: commit `5d63794a`. A new install destination hid earlier downloads.

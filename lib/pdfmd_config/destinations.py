@@ -9,13 +9,16 @@ from pdfmd_base import core
 
 SETTINGS = {
     "fonts-dir": "Folder for downloaded fonts, including emoji. Overrides data-dir/fonts.",
+    "emoji-dir": "Font package folder for emoji, including fonts:emoji. Overrides fonts-dir.",
+    "typst-dir": "Folder for the downloaded Typst executable. Overrides tools-dir.",
+    "diagram-dir": "Folder for D2, resvg and Graphviz launchers. Overrides tools-dir.",
     "tools-dir": "Folder for downloaded programs and launchers. Overrides data-dir/bin.",
     "kits-dir": "Folder for installed kits. Overrides data-dir/kits.",
     "templates-dir": "Folder for templates. Pins go under installed/. Overrides data-dir/templates.",
     "csl-dir": "Folder for CSL styles. Pins go under installed/. Overrides data-dir/csl.",
     "math-dir": "Parent of katex, mathjax and versioned Python math packages.",
     "ocr-data-dir": "Folder for OCR language files. Overrides data-dir/tessdata.",
-    "graphviz-dir": "Folder for Graphviz releases. Launchers use tools-dir.",
+    "graphviz-dir": "Folder for Graphviz releases. Launchers use diagram-dir or tools-dir.",
     "calibre-dir": "Folder for Calibre downloads. A system package manager chooses its own location.",
     "python-dir": "Parent of the versioned Python package folders for pip extras.",
     "pandoc-dir": "Parent of the versioned Python folder for pypandoc_binary.",
@@ -57,6 +60,10 @@ def original(kind: str) -> Path | None:
     """The original paths, including the exceptions outside the data root."""
     from pdfmd_base import default_data_root
 
+    if kind in ("typst", "diagram"):
+        return original("tools")
+    if kind == "emoji":
+        return original("fonts")
     if kind == "kits":
         config = core.config_path()
         return None if config is None else config.parent / "kits"
@@ -80,9 +87,22 @@ def destination(kind: str) -> Path | None:
     override = setting(("calibre" if kind == "calibre-app" else kind) + "-dir")
     if override is not None:
         return override
+    if kind in ("typst", "diagram"):
+        return core.tools_directory()
+    if kind == "emoji":
+        return core.fonts_directory()
     if kind in ("kits", "templates", "csl", "calibre-app") and not setting("data-dir"):
         return original(kind)
     return core.data_root() / child(kind)
+
+
+def font_targets(keys):
+    """Split groups only when emoji has a different destination."""
+    targets = {}
+    for key in keys:
+        folder = destination("emoji") if key == "emoji" else core.fonts_directory()
+        targets.setdefault(folder, []).append(key)
+    return targets.items()
 
 
 def search(kind: str, primary: Path | None = None) -> tuple[Path, ...]:
@@ -123,6 +143,8 @@ def installed_names(kind, primary, read):
         if index and found - names:
             fallback(folder)
         names.update(found)
+    if kind == "fonts" and setting("emoji-dir") and "emoji" in read(destination("emoji")):
+        names.add("emoji")
     return sorted(names)
 
 

@@ -89,8 +89,12 @@ def which(program: str) -> str | None:
     if pinned := pinned_program(program):
         return pinned
     found = path_program(program)
-    if found and Path(found).parent == original("tools") and tools_directory() != original("tools"):
-        fallback(Path(found).parent)
+    if found and Path(found).parent == original("tools"):
+        name = Path(program).stem.casefold()
+        kind = ("typst" if name == "typst" else "diagram" if name in ("d2", "resvg", *core.GRAPHVIZ_COMMANDS)
+                else "tools")
+        if destination(kind) != original("tools"):
+            fallback(Path(found).parent)
     return found
 
 
@@ -517,8 +521,9 @@ def bundled_pandoc_directory() -> Path | None:
 
 
 def managed_tool_directories() -> list[Path]:
-    return [folder for folder in (*search("tools", tools_directory()), bundled_pandoc_directory())
-            if folder is not None and folder.is_dir()]
+    folders = (destination("typst"), destination("diagram"), *search("tools", tools_directory()),
+               bundled_pandoc_directory())
+    return [folder for folder in dict.fromkeys(folders) if folder is not None and folder.is_dir()]
 
 
 def use_managed_tools() -> None:

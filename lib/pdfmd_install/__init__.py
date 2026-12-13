@@ -42,7 +42,7 @@ import zipfile
 from pathlib import Path, PurePosixPath
 from tempfile import NamedTemporaryFile, mkdtemp
 
-from pdfmd_config.destinations import destination
+from pdfmd_config.destinations import destination, font_targets
 from pdfmd_base import core
 from pdfmd_log import emit
 
@@ -81,7 +81,7 @@ def typst_too_old() -> str | None:
     if version == (0,) or version >= TYPST_MIN:
         return None
     found = core.which("typst")
-    own = found is not None and Path(found).resolve().parent == core.tools_directory().resolve()
+    own = found is not None and Path(found).resolve().parent == destination('typst').resolve()
     advice = ("`pdfmd --install typst` puts a current one in its place" if own else
               f"update it ({core.display_path(Path(found)) if found else 'typst'}; github.com/{TYPST_REPOSITORY}/releases), "
               "or take it off PATH and run `pdfmd --install typst`")
@@ -180,7 +180,7 @@ def install_typst() -> bool:
             core.download_file(url, archive, sha256)
             emit("note", "install-typst-checksum", f"SHA-256 verified ({sha256[:12]}..., as listed by GitHub for this release)" if sha256
                   else "NOTE  no checksum was available for this download, so it could not be verified")
-            target = extract_executable(archive, executable, core.tools_directory())
+            target = extract_executable(archive, executable, destination('typst'))
         finally:
             archive.unlink(missing_ok=True)
     except (OSError, tarfile.TarError, zipfile.BadZipFile, ImportError) as error:
@@ -193,7 +193,7 @@ def install_typst() -> bool:
         print(f"Typst was downloaded to {target} but does not run here: {version.stderr.strip() if version else 'it does not answer'}",
               file=sys.stderr)
         return False
-    print(f"Installed {version.stdout.strip()} in {core.tools_directory()} "
+    print(f"Installed {version.stdout.strip()} in {destination('typst')} "
           "(used when no other Typst is on PATH; delete the file to remove it).")
     return True
 
@@ -559,7 +559,7 @@ def install_d2() -> bool:
             core.download_file(asset["browser_download_url"], archive, sha256)
             emit("note", "install-d2-checksum", f"SHA-256 verified ({sha256[:12]}..., as listed by GitHub for this release)" if sha256
                   else "NOTE  no checksum was available for this download, so it could not be verified")
-            target = extract_executable(archive, executable, core.tools_directory(), inside="bin")
+            target = extract_executable(archive, executable, destination('diagram'), inside="bin")
         finally:
             archive.unlink(missing_ok=True)
     except (OSError, tarfile.TarError, zipfile.BadZipFile) as error:
@@ -570,7 +570,7 @@ def install_d2() -> bool:
     if ran is None or ran.returncode != 0:
         print(f"D2 was downloaded to {target} but does not run here: {ran.stderr.strip() if ran else 'it does not answer'}", file=sys.stderr)
         return False
-    print(f"Installed D2 {ran.stdout.strip()} in {core.tools_directory()} (used when no other d2 is on PATH; delete the file "
+    print(f"Installed D2 {ran.stdout.strip()} in {destination('diagram')} (used when no other d2 is on PATH; delete the file "
           "to remove it). A PDF or Word diagram is converted from D2's SVG by the shared SVG chain (including Typst and resvg).")
     return True
 
@@ -640,7 +640,7 @@ def install_graphviz() -> bool:
             unpack_graphviz(archive, target)
         finally:
             archive.unlink(missing_ok=True)
-        launchers = write_graphviz_launchers(target, pdfmd_lua.FILTERS / "graphviz.cjs", core.tools_directory())
+        launchers = write_graphviz_launchers(target, pdfmd_lua.FILTERS / "graphviz.cjs", destination('diagram'))
     except (OSError, tarfile.TarError) as error:
         print(f"Could not install Graphviz ({error}). Install it yourself: brew install graphviz | apt install graphviz",
               file=sys.stderr)
@@ -655,7 +655,7 @@ def install_graphviz() -> bool:
     try:
         ran = subprocess.run([str(launchers[0]), "-Tsvg"], input="digraph { a -> b }", capture_output=True, encoding="utf-8", errors="replace",
                              timeout=60, env={**os.environ, "PATH": os.pathsep.join(
-                                 [str(core.tools_directory()), os.environ.get("PATH", "")])})
+                                 [str(destination('diagram')), os.environ.get("PATH", "")])})
     except (OSError, subprocess.TimeoutExpired) as error:
         ran = None
         problem = str(error)
@@ -665,7 +665,7 @@ def install_graphviz() -> bool:
         print(f"Graphviz was installed in {target} but did not draw a graph here: {problem}", file=sys.stderr)
         return False
     print(f"Installed Graphviz {GRAPHVIZ_VERSION} in {target}: `dot`, `neato` and the other layout commands are in "
-          f"{core.tools_directory()} (used when no other is on PATH; delete them and the folder to remove). They write SVG; a "
+          f"{destination('diagram')} (used when no other is on PATH; delete them and the folder to remove). They write SVG; a "
           "PDF or Word diagram is converted from it by the shared SVG chain (including Typst and resvg).")
     return True
 
@@ -702,7 +702,7 @@ def install_resvg() -> bool:
         try:
             core.download_file(url, archive, sha256)
             print(f"SHA-256 verified ({sha256[:12]}..., as listed by GitHub for this release)")
-            target = extract_executable(archive, executable, core.tools_directory())
+            target = extract_executable(archive, executable, destination('diagram'))
         finally:
             archive.unlink(missing_ok=True)
     except (OSError, tarfile.TarError, zipfile.BadZipFile) as error:
@@ -713,7 +713,7 @@ def install_resvg() -> bool:
     if ran is None or ran.returncode != 0:
         print(f"resvg was downloaded to {target} but does not run here", file=sys.stderr)
         return False
-    print(f"Installed {ran.stdout.strip()} in {core.tools_directory()} (used when no other resvg is on PATH; "
+    print(f"Installed {ran.stdout.strip()} in {destination('diagram')} (used when no other resvg is on PATH; "
           "delete the file to remove it). Converts SVG to PNG without Homebrew.")
     return True
 
@@ -1158,6 +1158,8 @@ def install_fonts(names: str) -> bool:
     if not names.strip():
         from pdfmd_config.destinations import installed_names
         folder = core.fonts_directory()
+        if destination("emoji") != folder:
+            print(f"Emoji install folder: {core.display_path(destination('emoji'))}")
         print(installer.table(folder, have=installed_names("fonts", folder, installer.installed)))
         return True
     try:
@@ -1167,13 +1169,16 @@ def install_fonts(names: str) -> bool:
               file=sys.stderr)
         return False
     from pdfmd_unicode.download import retries_setting
-    failed = installer.install(keys, core.fonts_directory(), retries=retries_setting(core))
+    ok = True
+    for folder, packages in font_targets(keys):
+        failed = installer.install(packages, folder, retries=retries_setting(core))
+        ok = ok and not failed
+        done = [key for key in packages if key not in failed]
+        if done:
+            print(f"Installed {', '.join(done)} in {folder}; pdfmd uses them from now on "
+                  "(delete the folder, or `pdfmd --uninstall fonts:NAME`, to remove).")
     core.reset_font_caches()
-    done = [key for key in keys if key not in failed]
-    if done:
-        print(f"Installed {', '.join(done)} in {core.fonts_directory()}; pdfmd uses them from now on "
-              "(delete the folder, or `pdfmd --uninstall fonts:NAME`, to remove).")
-    return not failed
+    return ok
 
 
 

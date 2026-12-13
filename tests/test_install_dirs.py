@@ -145,7 +145,7 @@ class Destinations(unittest.TestCase):
 
     def test_each_install_folder_in_the_catalogue(self):
         flags = []
-        for name in ("kits", "templates", "csl", "math", "ocr-data", "graphviz", "calibre"):
+        for name in ("kits", "templates", "csl", "math", "ocr-data", "graphviz", "calibre", "typst", "diagram", "emoji"):
             flags.extend(["--" + name + "-dir", str(self.root / (name + " target"))])
         done = self.cli("--install", "--full-paths", *flags)
         self.assertEqual(done.returncode, 0, done.stderr)
@@ -169,7 +169,7 @@ class Destinations(unittest.TestCase):
 
     def test_no_folder_override_even_with_tool_permission(self):
         keys = ("fonts-dir", "tools-dir", "kits-dir", "templates-dir", "csl-dir",
-                "math-dir", "ocr-data-dir", "graphviz-dir", "calibre-dir",
+                "math-dir", "ocr-data-dir", "graphviz-dir", "calibre-dir", "typst-dir", "diagram-dir", "emoji-dir",
                 "python-dir", "pandoc-dir", "tui-dir", "translit-dir", "batchocr-dir")
         attempted = dict.fromkeys(keys, "elsewhere")
         with mock.patch("pdfmd_log.result_event") as event, contextlib.redirect_stderr(io.StringIO()), \
@@ -273,3 +273,33 @@ class Destinations(unittest.TestCase):
             self.assertEqual(pdfmd.find_kit("example", self.root, ["kpsewhich"]).path, kit)
             self.assertEqual(pdfmd.katex_folder(), old)
             self.assertEqual(pdfmd.tessdata_environment([])["TESSDATA_PREFIX"], str(tess))
+
+    def test_specialised_program_and_emoji_folders(self):
+        from pdfmd_install.destinations import targets
+
+        paths = {key: self.root / key for key in ("typst-dir", "diagram-dir", "emoji-dir", "fonts-dir", "tools-dir")}
+        with mock.patch.object(pdfmd, "INSTALL_DIRS_CLI", paths), mock.patch.object(pdfmd, "which", return_value="node"):
+            self.assertIn(("typst-dir", paths["typst-dir"]), targets("core"))
+            self.assertIn(("tools-dir", paths["tools-dir"]), targets("cortex"))
+            self.assertIn(("diagram-dir", paths["diagram-dir"]), targets("diagram:d2"))
+            for folder in paths.values():
+                folder.mkdir()
+            self.assertIn(paths["typst-dir"], pdfmd.managed_tool_directories())
+            self.assertIn(paths["diagram-dir"], pdfmd.managed_tool_directories())
+            font = paths["emoji-dir"] / "emoji" / "NotoColorEmoji.ttf"
+            font.parent.mkdir()
+            font.touch()
+            self.assertEqual(pdfmd.inkmd_emoji_font(), font)
+            with mock.patch("pdfmd_unicode.install.install", return_value=[]) as install, \
+                    mock.patch("pdfmd_unicode.install.uninstall") as remove, contextlib.redirect_stdout(io.StringIO()):
+                self.assertTrue(pdfmd.install_extra("fonts:emoji,stix"))
+                self.assertTrue(pdfmd.uninstall_fonts("emoji,stix"))
+            for action in (install, remove):
+                self.assertCountEqual([call.args for call in action.call_args_list],
+                                      [(["emoji"], paths["emoji-dir"]), (["stix"], paths["fonts-dir"])])
+
+    def test_every_install_kind_has_a_destination_or_is_a_group(self):
+        from pdfmd_config.destinations import SETTINGS
+        names = {"kit": "kits", "template": "templates", "ocr": "ocr-data"}
+        for kind in set(pdfmd.INSTALL_KINDS) - {"core", "full", "cortex"}:
+            self.assertIn(names.get(kind, kind) + "-dir", SETTINGS)

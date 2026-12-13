@@ -233,7 +233,7 @@ def _scanned_faces(folders: list[Path], managed: bool = False) -> list[Face]:
 class FontIndex:
     """The installed faces, found once, looked up by family name."""
 
-    def __init__(self, managed_directory: Path | None = None, use_system: bool = True, *, previous: Path | None = None):
+    def __init__(self, managed_directory: Path | None = None, use_system: bool = True, *, additional=()):
         faces: list[Face] = []
         if use_system:
             found = _fontconfig_faces()
@@ -245,10 +245,10 @@ class FontIndex:
                       if (face.path, face.index) not in known]
         # Keep a family together (including its bold and italic faces). A new
         # copy wins even when the older one has a more conventional style name.
-        if previous is not None and previous.is_dir():
+        for folder in additional:
             families = {face.family.casefold() for face in faces if face.managed}
             known = {(face.path, face.index) for face in faces}
-            faces += [face for face in _scanned_faces([previous], True)
+            faces += [face for face in _scanned_faces([folder], True)
                       if face.family.casefold() not in families and (face.path, face.index) not in known]
         self.faces = faces
         self._by_name: dict[str, list[Face]] = {}

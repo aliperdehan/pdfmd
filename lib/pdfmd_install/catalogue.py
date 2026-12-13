@@ -21,32 +21,34 @@ def table(request: str = "") -> str:
             return core.display_path(python_folder(kind))
         return "Python environment running pdfmd"
 
+    diagram = show("diagram")
+    diagram_and_node = " + ".join(dict.fromkeys((diagram, tools)))
     calibre = (core.display_path(destination("calibre-app") / "calibre.app") if sys.platform == "darwin"
                else show("calibre") + " (Windows: winget)")
     rows = {
         "pandoc": ("pip: pypandoc_binary (PyPI)", python_target("pandoc"), "pip uninstall pypandoc_binary"),
-        "typst": ("download: typst/typst GitHub release", tools, "delete typst in tools folder"),
+        "typst": ("download: typst/typst GitHub release", show("typst"), "delete typst in tools folder"),
         "core:tex": ("pip: pypandoc_binary; download: tectonic-typesetting/tectonic GitHub release and fonts:core",
                      f"{python_target('pandoc')} + {tools} + {fonts}",
                      "pip uninstall pypandoc_binary; delete tectonic in tools folder; --uninstall fonts:core"),
         "full": ("pip: pypandoc_binary; download: typst/typst GitHub release and fonts:core",
-                 f"{python_target('pandoc')} + {tools} + {fonts}",
+                 f"{python_target('pandoc')} + {show('typst')} + {fonts}",
                  "pip uninstall pypandoc_binary; delete typst in tools folder; --uninstall fonts:core"),
         "math": ("pip: pymd2pdf, matplotlib (PyPI)", python_target("math"), "pip uninstall pymd2pdf matplotlib"),
         "math:katex": ("download: KaTeX GitHub release; nodejs.org if needed", show("katex") + " + " + tools, "delete data/katex (shared node may be kept)"),
         "math:mathjax": ("download: MathJax npm packages, STIX Two font; nodejs.org if needed", show("mathjax") + " + " + tools,
                          "delete data/mathjax (shared node may be kept)"),
-        "diagram:d2": ("download: terrastruct/d2 GitHub release", tools, "delete d2 in tools folder"),
-        "diagram:dot": ("download: @hpcc-js/wasm-graphviz (npm); nodejs.org if needed", show("graphviz") + " + " + tools,
+        "diagram:d2": ("download: terrastruct/d2 GitHub release", diagram, "delete d2 in tools folder"),
+        "diagram:dot": ("download: @hpcc-js/wasm-graphviz (npm); nodejs.org if needed", show("graphviz") + " + " + diagram_and_node,
                         "delete graphviz folder and dot launcher (shared node may be kept)"),
-        "diagram:resvg": ("download: linebender/resvg GitHub release", tools, "delete resvg in tools folder"),
-        "diagram": ("download: D2/resvg GitHub releases, Graphviz npm; nodejs.org if needed", show("graphviz") + " + " + tools,
+        "diagram:resvg": ("download: linebender/resvg GitHub release", diagram, "delete resvg in tools folder"),
+        "diagram": ("download: D2/resvg GitHub releases, Graphviz npm; nodejs.org if needed", show("graphviz") + " + " + diagram_and_node,
                     "delete graphviz folder and d2, dot, resvg in tools folder"),
         "calibre": ("package manager, or download: kovidgoyal/calibre GitHub release",
                     calibre,
                     "remove with package manager, or delete downloaded Calibre"),
         "fonts": ("list; fonts:NAME downloads font releases (GitHub)", fonts, "--uninstall fonts:NAME"),
-        "emoji": ("download: Noto colour emoji font (GitHub)", fonts, "--uninstall fonts:emoji"),
+        "emoji": ("download: Noto colour emoji font (GitHub)", show("emoji"), "--uninstall fonts:emoji"),
         "ocr": ("list; ocr:LANG downloads tessdata_fast (GitHub)", show("ocr-data"), "--uninstall ocr:LANG"),
         "template": ("pandoc-templates.org, GitHub or a URL", core.display_path(destination("templates") / "installed"), "delete the named install folder"),
         "csl": ("the CSL styles repository or a URL", core.display_path(destination("csl") / "installed"), "delete the named install folder"),
@@ -64,6 +66,14 @@ def table(request: str = "") -> str:
         if selected and kind != selected:
             continue
         source, target, removal = rows[kind]
+        if kind == "fonts" and show("emoji") != fonts:
+            from pdfmd_unicode.install import resolve, UnknownPackage
+            try:
+                keys = resolve(request.partition(":")[2].split(","))
+            except UnknownPackage:
+                keys = []
+            if "emoji" in keys:
+                target = show("emoji") if len(keys) == 1 else fonts + " + " + show("emoji")
         if (kind in ("tui", "batchocr", "pandoc", "translit", "math") and python_setting(kind)
                 or kind in ("core", "full", "core:typst", "core:tex", "cortex") and python_setting("pandoc")):
             removal = removal.replace(removal.partition(";")[0], "remove only the named packages from the target")

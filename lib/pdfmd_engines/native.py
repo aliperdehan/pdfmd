@@ -103,7 +103,7 @@ def inkmd_emoji_font() -> Path | None:
         own = folder / "emoji" / "NotoColorEmoji.ttf"
         return own if own.is_file() else None
 
-    if own := find_asset("fonts", managed, core.fonts_directory()):
+    if own := find_asset("emoji", managed):
         return own
     try:
         spec = importlib.util.find_spec("inkmd")

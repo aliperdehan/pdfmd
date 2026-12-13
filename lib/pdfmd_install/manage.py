@@ -62,7 +62,9 @@ def uninstall_fonts(names: str) -> bool:
     if not keys:
         print("Name what to remove: pdfmd --uninstall fonts:arabic,cjk-sc", file=sys.stderr)
         return False
-    installer.uninstall(keys, core.fonts_directory())
+    from pdfmd_config.destinations import font_targets
+    for folder, packages in font_targets(keys):
+        installer.uninstall(packages, folder)
     reset_font_caches()
     return True
 

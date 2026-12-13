@@ -588,13 +588,20 @@ such as `PDFMD_OCR_DATA_DIR` (upper case, dashes replaced by underscores).
 
 | Flag | What goes there | Default with `data-dir` set |
 | --- | --- | --- |
+| `--typst-dir` | Typst executable (overrides `tools-dir`) | `bin` |
+| `--diagram-dir` | D2, resvg and Graphviz launchers (overrides `tools-dir`) | `bin` |
+| `--emoji-dir` | Emoji font package under `emoji` (overrides `fonts-dir`) | `fonts` |
 | `--kits-dir` | Installed kits | `kits` |
 | `--templates-dir` | Template pins under `installed` | `templates` |
 | `--csl-dir` | CSL pins under `installed` | `csl` |
 | `--math-dir` | The `katex` and `mathjax` folders | The root itself |
 | `--ocr-data-dir` | Tesseract language files | `tessdata` |
-| `--graphviz-dir` | Graphviz releases, with launchers in the tools folder | `graphviz` |
+| `--graphviz-dir` | Graphviz releases | `graphviz` |
 | `--calibre-dir` | Downloads on Linux and macOS | `calibre` |
+
+The groups `core`, `full` and `cortex` use each component's destination.
+Tectonic and the shared node executable use `tools-dir`. The emoji override
+also applies to `fonts:emoji` and groups that include it.
 
 With no override, kits go beside the user config, template pins under the
 config root and CSL pins under the cache root. Calibre downloads on macOS

@@ -5,7 +5,7 @@ import sys
 from tempfile import NamedTemporaryFile
 
 from pdfmd_base import core
-from pdfmd_config.destinations import PYTHON_KINDS, destination, python_folder, python_setting, setting
+from pdfmd_config.destinations import PYTHON_KINDS, destination, font_targets, python_folder, python_setting, setting
 from pdfmd_log import emit
 
 
@@ -16,10 +16,20 @@ def targets(kind):
             yield key, python_folder(kind)
     elif group in ("core", "full", "cortex"):
         yield from targets("pandoc")
-        yield "tools-dir", core.tools_directory()
+        if kind in ("core:tex", "cortex"):
+            yield "tools-dir", core.tools_directory()
+        else:
+            yield from targets("typst")
         yield "fonts-dir", core.fonts_directory()
     elif group == "emoji" or group == "fonts" and source:
-        yield "fonts-dir", core.fonts_directory()
+        from pdfmd_unicode import install as fonts
+        try:
+            keys = fonts.resolve(["emoji"] if group == "emoji" else source.split(","))
+        except fonts.UnknownPackage:
+            return  # the installer diagnoses this before downloading
+        for folder, packages in font_targets(keys):
+            key = "emoji-dir" if "emoji" in packages and setting("emoji-dir") else "fonts-dir"
+            yield key, folder
     elif group == "kit" and source:
         yield "kits-dir", core.kits_install_directory()
     elif group in ("template", "csl") and source:
@@ -30,9 +40,12 @@ def targets(kind):
     elif group == "ocr" and source:
         yield "ocr-data-dir", core.tessdata_directory()
     elif group == "typst" or group == "diagram" and source:
-        yield "tools-dir", core.tools_directory()
+        key = group + "-dir"
+        yield key if setting(key) else "tools-dir", destination(group)
         if source in ("dot", "all"):
             yield "graphviz-dir", destination("graphviz")
+            if not core.which("node"):
+                yield "tools-dir", core.tools_directory()
     elif group == "math" and source:
         yield "math-dir", destination(source)
         if not core.which("node"):
