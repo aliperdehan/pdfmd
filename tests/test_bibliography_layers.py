@@ -600,6 +600,25 @@ class Native(Tree):
 
 
 class TypstProject(unittest.TestCase):
+    def test_global_asset_budget_applies_to_all_typst_inputs(self):
+        import pdfmd
+        with mock.patch.object(pdfmd, "config_options", return_value={"max-asset-mb": 1}), \
+                mock.patch.dict(os.environ, {"PDFMD_MAX_ASSET_MB": ""}):
+            for suffix in (".md", ".mdown", ".rst", ".docx"):
+                source = self.document.with_suffix(suffix)
+                source.write_bytes(b"Text.")
+                for cli, expected in (("", 1), ("0", None), ("2", 2)):
+                    os.environ["PDFMD_MAX_ASSET_MB"] = cli
+                    with self.subTest(suffix=suffix, cli=cli), self.typst.project(source, []) as project:
+                        self.assertEqual(project.limit, expected)
+            os.environ["PDFMD_MAX_ASSET_MB"] = ""
+            metadata = self.root / "metadata.yaml"
+            metadata.write_text("pdfmd-options: {max-asset-mb: 0.5}", encoding="utf-8")
+            with mock.patch.object(pdfmd, "is_global_metadata", return_value=True), \
+                    mock.patch.object(pdfmd, "frontmatter_pdfmd_options", side_effect=AssertionError), \
+                    self.typst.project(self.document.with_suffix(".docx"), [metadata]) as project:
+                self.assertEqual(project.limit, 0.5)
+
     @unittest.skipUnless(shutil.which("pandoc"), "needs Pandoc")
     def test_late_same_drive_bibliography_checks_the_resolved_file(self):
         self.check_late_bibliography(self.resource, False)

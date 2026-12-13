@@ -133,13 +133,13 @@ def warn(message):
 class Project:
     def __init__(self, document, metadata, scratch, export):
         from pdfmd_bibliography.sources import outside_policy
-        from .results import resolve_budget
+        from .results import typst_asset_budget
         self.confine = str(document.resolve().parent) if outside_policy() == "refuse" else None
         self.merged = {}
         self.scratch = scratch
         self.folder = export.absolute().parent if export else scratch
         self.directory = (export or document).absolute().parent
-        self.limit = resolve_budget(document, metadata)[0]
+        self.limit = typst_asset_budget(document, metadata)
         self.fonts = {}
         self.problem = scratch / "copy-error.txt"
 

@@ -1467,7 +1467,8 @@ The `typst-resource-copy` warning names a failed check or copy and how to correc
 Under `refuse`, Windows builds check native bibliography paths after document
 filters, including links and files on the same drive.
 The existing bibliography and template refusal settings still apply. Where an
-asset budget is set, a cross-drive copy over that budget is refused. Raise
+asset budget is set, a cross-drive copy over that budget is refused. Global
+asset budgets apply to every input format, including reStructuredText. Raise
 `--max-asset-mb` or put the resource on the project drive.
 
 **Local excerpt records** (`--excerpts`). Keep source passages, page pointers,

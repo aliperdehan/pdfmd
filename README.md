@@ -993,7 +993,7 @@ budget, names it and the three largest images behind it. The warnings are
 switches a document's budget off for one run. Each budget uses the smallest enabled
 global value by default. For Markdown reference definitions, the budget scan checks
 containment in the document folder and reports outside targets before probing their size.
-Windows Typst builds refuse cross-drive copies over the asset budget and report
+For every input format, Windows Typst builds refuse cross-drive copies over the asset budget and report
 `typst-resource-copy` with advice.
 
 ### Smaller PDFs, losslessly: `shrink`

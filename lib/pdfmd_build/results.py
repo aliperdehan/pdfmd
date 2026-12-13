@@ -137,7 +137,11 @@ def resolve_budget(md_path: Path, metadata_files: list[Path]) -> tuple[float | N
     return asset, output
 
 
-def _budget(md_path, metadata_files, variable, key):
+def typst_asset_budget(document, metadata):
+    return _budget(document, metadata, "PDFMD_MAX_ASSET_MB", "max-asset-mb", typst=True)
+
+
+def _budget(md_path, metadata_files, variable, key, *, typst=False):
     from pdfmd_config.limits import MISSING, budget_number, resolve
 
     def parse(value):
@@ -150,9 +154,19 @@ def _budget(md_path, metadata_files, variable, key):
         cli = None
     if cli is not None and cli <= 0:
         return None                         # explicit user request to suppress budget diagnostics
+    layers = None
     if md_path.suffix.lower() not in (".md", ".markdown"):
-        return cli
-    return resolve(md_path, metadata_files, key, None, parse,
+        if not typst or cli is not None:
+            return cli
+        # Other readers may have binary inputs. Collect only the global ceilings.
+        from pdfmd_config import metadata_file_yaml, option_layers
+        layers = [layer for layer in option_layers(md_path, [], include_metadata=False) if layer[3]]
+        for path in metadata_files:
+            if core.is_global_metadata(path):
+                options = metadata_file_yaml(path).get("pdfmd-options")
+                if isinstance(options, dict):
+                    layers.append((path.name, path, options, True))
+    return resolve(md_path, metadata_files, key, None, parse, layers=layers,
                    cli=cli if cli is not None else MISSING,
                    rank=lambda value: float("inf") if value is None else value,
                    smallest_global=True)

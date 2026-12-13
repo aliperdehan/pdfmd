@@ -1,5 +1,19 @@
 # Changelog — pdfmd.py
 
+## v3.35.27 — 2026-12-13
+
+Pre-edit state: commit `a3b7389f`. The budget resolver returned only the command-line
+value outside .md and .markdown. That left other Typst inputs without the configured copy
+ceiling.
+
+Collect the global asset limits independently of front matter for those projects.
+Preserve command-line overrides and the existing `typst-resource-copy` diagnostic on
+refusal. Other budget scans are unchanged.
+
+The regression lost a 1 MB ceiling for .mdown, .rst and .docx before the fix. It now
+passes for all four inputs, including explicit zero, a higher override and tighter global
+metadata. No real Windows volume was available.
+
 ## v3.35.26 — 2026-12-13
 
 Pre-edit state: commit `d782b92c`. The Windows Typst filter ran the refusal helper only
