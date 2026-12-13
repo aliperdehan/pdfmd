@@ -261,6 +261,14 @@ class TieredHelp(unittest.TestCase):
         for spelling in ("align=j", "&shrink&", "&no-shrink&", "table-unparsed", "--setup"):
             self.assertIn(spelling, flat.replace("- ", "-"))
 
+    def test_agent_help_fits_a_small_context(self):
+        done = run("--help", "agent")
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertLessEqual(len(done.stdout.splitlines()), 40)
+        for word in ("--profile agent", "--dry-run --json", "--doctor --json", "--explain CODE",
+                     "receipt", "outputs", "degraded", "stderr", "stdout", "--exit-degraded", "exit 3"):
+            self.assertIn(word, done.stdout)
+
     def test_every_topic_prints(self):
         for topic in [*pdfmd_help.TOPICS, "other"]:
             done = run("--help", topic)

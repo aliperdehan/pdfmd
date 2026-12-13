@@ -1,5 +1,12 @@
 # Changelog — pdfmd.py
 
+## v3.35.15 — 2026-12-13
+
+Pre-edit state: commit `baf7fdce`. The help parser rejected agent. Provide a 36-line guide
+to unattended builds, previews, receipts, exit codes and diagnostic lookup. The topic owns
+no options. The new test failed with invalid choice before the change. It now passes the
+40-line limit and content checks, alongside the default help test.
+
 ## v3.35.14 — 2026-12-13
 
 Pre-edit state: commit `a8f4d0bb`. The CLI treated a diagnostic name as a document. Look

@@ -17,6 +17,7 @@ from pdfmd_base import RESULT_LISTENER
 
 # topic -> (what it covers, option strings; a short form or any alias of an option names it)
 TOPICS: dict[str, tuple[str, tuple[str, ...]]] = {
+    "agent": ("unattended builds and the JSON receipt", ()),
     "output": ("where the result goes, in what format, with which engine. "
                "Style and preamble discovery skip selected inputs and recorded outputs.", (
         "-o", "-d", "--rewrite", "--no-rewrite", "-e", "--converter", "--engine-fallback", "-t", "--from", "--flavour", "--wikilink-embed-depth", "--rst-constructs", "--no-rst-constructs", "--numbered-references", "--unclosed-comment", "--edit", "--init-vscode", "-f", "--editor", "-y", "--metadata-precedence", "--preset", "--presets", "--kit", "--kit-stack", "--kits", "--global-metadata", "-V", "--css", "--css-scope", "--open", "--bopen", "-w", "--keep-aux", "--self-contained",
@@ -122,9 +123,8 @@ More:
 
 # Topics the config can switch off as a whole (v3.27.8, `disabled:` in config.yaml, `pdfmd --setup` and `d`): their
 # options are hidden from --help, completion and the setup screen, and refused on the command line unless --disabled
-# is given. An option that also belongs to a topic still on stays. These three stay on: without them pdfmd cannot build
-# anything, or be set up again.
-CORE = ("output", "setup", "debug")
+# is given. An option that also belongs to a topic still on stays. Keep build and setup controls available. The agent guide owns no options.
+CORE = ("output", "setup", "debug", "agent")
 DISABLEABLE = tuple(topic for topic in TOPICS if topic not in CORE)
 
 
@@ -167,6 +167,46 @@ FIGURE_FIT_HELP = ("pdfmd-options.figure-fit: on (default) or off. LaTeX and Typ
 
 FAILED_BUILD_HELP = ("A failed build exits non-zero. If an earlier output is unchanged, pdfmd keeps it and prints "
                      "its name and modification time on stderr, including with -q.\n")
+
+AGENT_HELP = """\
+pdfmd for an agent
+
+Start in the project folder. Name the source and destination explicitly.
+  pdfmd --doctor --json
+  pdfmd report.md -e inkmd -o out.pdf --profile agent --dry-run --json
+  pdfmd report.md -e inkmd -o out.pdf --profile agent --json
+
+The agent profile needs one Markdown file and one PDF engine. It disables prompts,
+automatic user and folder defaults, and engine fallback. It still reads
+the document. Review untrusted input before building.
+Use --rewrite only when replacing an existing output is intended.
+For HTML, use -o out.html and omit -e. Run one build per invocation.
+
+Read the JSON receipt
+  Parse stdout once. Send stderr to a separate log.
+  api is 1. Ignore new fields. Check exit_code and status together.
+  outputs lists path, format and bytes. paths defaults to absolute.
+  A preview gives inputs and engine.chosen without writing the output.
+  engine.requested and engine.used describe the build. Check fallbacks.
+  found lists discovered files or parts. defaults lists names and values.
+  warnings have id, message, source and line. Locations can be null.
+  Warnings alone leave status unchanged. Check every entry in degraded.
+  error has id, message and fix on failure. record points to a log if kept.
+  timings.total_s is elapsed time in seconds.
+
+Build exit codes
+  0  Completed. Check for degraded output even on success.
+  1  Failed. An unchanged earlier file can still exist in stale_outputs.
+  2  Usage error. Check error.message before retrying.
+  With --exit-degraded, a successful engine fallback or font substitution
+  can give exit 3. Other degradations can still give exit 0.
+
+Investigate
+  pdfmd --explain CODE --json       cause and remedy, or similar names
+  pdfmd report.md --check          check the source without a full build
+  pdfmd --doc agents --print        read the agent guide without a pager
+"""
+
 
 JSON_BUILD_HELP = """\
 JSON build result
@@ -281,6 +321,8 @@ ENGINE_CARD_HELP = ("Use -e CARD or pdf-engine to name a registered PDF engine c
 
 def _topic(parser: argparse.ArgumentParser, topic: str) -> str:
     """argparse's own help for the options of one topic (the others are hidden for the moment)."""
+    if topic == "agent":
+        return AGENT_HELP
     summary, names = TOPICS[topic] if topic != "other" else ("options no topic claims", ())
     every = tuple({name for _, listed in TOPICS.values() for name in listed})
     hidden: list[tuple[argparse.Action, object]] = []

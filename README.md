@@ -109,7 +109,7 @@ config or in a folder's settings (`--setup`, under Messages); `--full-paths` is 
 In a folder with a single Markdown file you do not even need the name: `cd` into the folder and run `pdfmd`. It finds
 the file, its metadata, preamble and filters, and writes the PDF beside it. With several Markdown files, pdfmd ranks
 them by document priority and filename. It normally breaks a tie by choosing the newest and warns which files tied.
-Use `-b` to convert the folder's documents separately or `-r` to join them. `pdfmd --help` is one short page; `pdfmd --help all`
+Use `-b` to convert the folder's documents separately or `-r` to join them. `pdfmd --help agent` covers unattended builds. `pdfmd --help` is one short page; `pdfmd --help all`
 is the complete option list and `pdfmd --help tables` (or `source`, `history`, `output` ...) one subject at a time.
 
 <p align="center">

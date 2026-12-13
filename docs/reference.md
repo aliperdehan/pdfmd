@@ -2499,6 +2499,8 @@ If the check fails, `--version` still prints the installed version.
 
 ### JSON build result
 
+Run `pdfmd --help agent` for a short guide to unattended builds and reading the receipt.
+
 Run `pdfmd --api POST /api/build '{"file":"report.md","engine":"inkmd"}'`
 from the project folder for a PDF build. The file must exist inside the project.
 The engine is optional. The command runs a normal build with prompts disabled,

@@ -41,6 +41,8 @@ The JSON warning carries `indent-div-invalid` even with `--mute indent-div-inval
 Use `pdfmd-options.flavour-overrides` to adjust a named flavour. For example, `{comments: false}` keeps `%%` comments in the text.
 Use `[text]{.caps}`, `[text]{.wavy}` and `[text]{.dotted}` for uppercase prose and styled underlines. The `spans` markup kind enables them.
 
+For a short command summary and the build exit codes, run `pdfmd --help agent`.
+
 ## Agent profile
 
 Select it with `--profile agent`, `PDFMD_PROFILE=agent` or top-level `profile: agent`
