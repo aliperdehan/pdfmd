@@ -8,6 +8,11 @@ local function normal(name)
   return (path:gsub("^//%?/[Uu][Nn][Cc]/", "//"):gsub("^//%?/", ""))
 end
 
+local function rooted(path)
+  if path:match("^%a:/") then return (path:gsub("^%a:/+", "/")) end
+  return (path:gsub("^//[^/]+/[^/]+/+", "/"))
+end
+
 local function readable(path)
   local handle = io.open(path, "rb")
   if handle then handle:close(); return true end
@@ -48,6 +53,12 @@ local function source_path(name, relative, kind)
   end
   if name:match("^%a[%w+.-]+:") then return name end
   local path = normal(name)
+  if path:match("^%a://") then
+    path = path:gsub("^(%a:)/+", "%1/")
+    name = path
+    io.stderr:write(os.getenv("PDFMD_LUA_IDS") and "[pdfmd-lua:typst_path.lua:typst-drive-separators] " or "",
+      "WARN  typst: collapsed repeated drive separators in " .. path .. ".\n")
+  end
   local drive = path:match("^(%a:)/") or path:match("^(//[^/]+/[^/]+)/")
   if project and drive and drive:lower() ~= normal(project.drive):lower() then
     -- Keep the drive until the last filesystem read. Only Typst sees a root-relative name.
@@ -64,11 +75,11 @@ local function source_path(name, relative, kind)
     return relative or name
   elseif relative then
     if kind == "export" and not local_picture(name, relative) then
-      return (path:gsub("^%a:/", "/"):gsub("^//[^/]+/[^/]+/", "/"):gsub("%%", "%%25")), true
+      return (rooted(path):gsub("%%", "%%25")), true
     end
     path = normal(relative)
   end
-  return (path:gsub("^%a:/", "/"):gsub("^//[^/]+/[^/]+/", "/"))
+  return rooted(path)
 end
 
 -- Newer Pandoc fetches PDF images itself, as does the measuring pass.

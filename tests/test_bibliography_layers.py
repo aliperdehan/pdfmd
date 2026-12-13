@@ -600,6 +600,26 @@ class Native(Tree):
 
 
 class TypstProject(unittest.TestCase):
+    @unittest.skipUnless(shutil.which("pandoc"), "needs Pandoc")
+    def test_drive_root_is_removed_only_once(self):
+        wrapper = self.root / "roots.lua"
+        script = ROOT / "lib" / "pdfmd_lua" / "typst_path.lua"
+        wrapper.write_text(r'''
+package.config = "\\" .. package.config:sub(2)
+local path = dofile([[%s]])
+function Pandoc(doc)
+  for _, name in ipairs({"D://project/data/refs.bib", [[D:\\\project\data\refs.bib]],
+                         "//host/share/project/data/refs.bib"}) do
+    local result = path(name, nil, "bibliography")
+    assert(result == "/project/data/refs.bib", result)
+  end
+end
+''' % script.as_posix(), encoding="utf-8")
+        done = subprocess.run(["pandoc", "-t", "plain", "--lua-filter", str(wrapper)],
+                              capture_output=True, input="text", encoding="utf-8")
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertIn("repeated drive separators", done.stderr)
+
     def test_export_conflict_at_publication_preserves_both_destinations(self):
         from pdfmd_base import UsageError
         export = self.document.with_suffix(".typ")

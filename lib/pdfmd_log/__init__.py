@@ -139,6 +139,7 @@ LUA_WARNING_FILTERS.update({
     "smiles-file": "smiles.lua",
     "smiles-helper": "smiles.lua",
     "title-missing": "title_note.lua",
+    "typst-drive-separators": "typst_path.lua",
     "typst-export-picture": "typst.lua",
     "typst-anchor-missing": "typst.lua",
     "typst-label-duplicate": "typst.lua",

@@ -1,5 +1,15 @@
 # Changelog — pdfmd.py
 
+## v3.35.39 — 2026-12-14
+
+Pre-edit state: commit `e961d421`. A repeated drive separator left two leading slashes
+after drive removal. The filter then dropped two more folders as a share, sending Typst
+to a different bibliography. Collapse repeated drive separators before checking, warn
+with `typst-drive-separators` and remove exactly one root.
+
+Pandoc 3.13 returned /refs.bib before the fix. All 18 project tests now pass, including
+repeated separators and UNC paths. Real Windows drives and shares remain unverified.
+
 ## v3.35.38 — 2026-12-13
 
 Pre-edit state: commit `c3c9e1c4`. Hardening found by the Windows audit: a partial build
