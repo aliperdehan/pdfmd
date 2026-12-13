@@ -110,6 +110,14 @@ class Scan(unittest.TestCase):
         self.assertIsNone(one.data)
         self.assertEqual(two.data, "x,y")
 
+    def test_a_backslash_in_a_quoted_attribute_stays_unless_it_escapes_a_quote_or_a_backslash(self):
+        """Pandoc unescapes only `\\"` and `\\\\` in a quoted value; a Windows path keeps every backslash."""
+        from pdfmd_tables.scan import csv_file_references, parse_attributes
+        _, _, pairs = parse_attributes(r'file="D:\dev\x\a.csv" two="a\\b" q="say \"hi\" \n"')
+        self.assertEqual(pairs, {"file": r"D:\dev\x\a.csv", "two": "a\\b", "q": 'say "hi" \\n'})
+        text = '::: {.csv file="C:\\data\\in side.csv" sheet="s"}\n:::\n'
+        self.assertEqual(list(csv_file_references(text)), [("C:\\data\\in side.csv", "s")])
+
 
 @unittest.skipUnless(PANDOC, "needs Pandoc")
 class RoundTrip(unittest.TestCase):

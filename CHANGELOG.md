@@ -1,5 +1,22 @@
 # Changelog — pdfmd.py
 
+## v3.35.19 — 2026-12-13
+
+Pre-edit state: commit `979c3160`. Fixes a bug that only shows on Windows: a `file=` path
+with backslashes in a CSV div (`::: {.csv file="D:\dev\x\a.csv"}`) gave an empty table and
+the warning "could not open ...; leaving it empty". Cause: `parse_attributes()` in
+lib/pdfmd_tables/scan.py removed every backslash of a quoted value, so the path map that
+pdfmd builds for Pandoc's Lua filter was keyed `D:devxa.csv`, while Pandoc and the filter
+see the real value and found no entry. Pandoc itself unescapes only `\"` and `\\` in a
+quoted value (checked with Pandoc 3.13: `D:\dev\x` keeps its backslashes, `a\\b` becomes
+`a\b`, `\n` stays). The parser now does the same, so a path with backslashes, a UNC path
+and a path with spaces reach the filter unchanged; on POSIX a value with a backslash before
+any other character now keeps it, as Pandoc does. Found by the Windows audit's sixth pass
+(tests/test_serve.py `test_cli_trusted_cache_symlinks_are_checked_after_resolution` failed
+on every Windows run). Tests: tests/test_tables.py gets a case with a drive path, a doubled
+backslash, an escaped quote and a UNC-style path; it fails without the fix. Not verified:
+the Windows result, which the PC audit session re-runs on this commit.
+
 ## v3.35.18c — 2026-12-13
 
 Pre-edit state: commit `c60a27ec`. Tests only. The Windows audit's sixth pass (a real

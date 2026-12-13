@@ -103,7 +103,7 @@ def parse_attributes(text: str) -> tuple[str, list[str], dict[str, str]]:
     for match in ATTRIBUTE_RE.finditer(text):
         value = match.group(2) if match.group(2) is not None else match.group(3) if match.group(3) is not None \
             else match.group(4)
-        pairs[match.group(1)] = re.sub(r"\\(.)", r"\1", value) if match.group(2) is not None else value
+        pairs[match.group(1)] = re.sub(r'\\(["\\])', r"\1", value) if match.group(2) is not None else value
     return identifier, classes, pairs
 
 
