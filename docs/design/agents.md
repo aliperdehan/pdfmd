@@ -1,5 +1,5 @@
 # Design: pdfmd for agents and the one result format (draft 1, public-safe body)
-True as of pdfmd 3.35.9 (2026-12-13, name diagnostics for tables, TeX and fonts).
+True as of pdfmd 3.35.10 (2026-12-13, name diagnostics for Lua filters).
 True as of pdfmd 3.34.562 (2026-12-06, agent defaults cap provenance).
 True as of pdfmd 3.34.527 (2026-12-05, D224 additive build facts and notes).
 True as of pdfmd 3.34.517 (2026-12-04; cache record checks for existing markers).
@@ -58,7 +58,7 @@ Examples of diagnostic IDs include
 - configuration, kits and output — `kit-install-warning`, `polish-failed`
 - selection, reports and routing — `ranking-scope`, `partial-numbered`
 - tables, TeX and fonts — `serve-parent-invalid`, `figure-fit`
-Use the literal ID when matching a diagnostic.
+- Lua filters — `ascii-helper`, `office-profile-command`
 
 ## 6. Open work
 The shared result shape across the CLI and API; `--explain CODE`; `--help agent` (40 lines) and help topics sized for small contexts; a stale-output fix; per-code `--strict`; `--doctor --json` exists (versioned JSON reports); open is its `{missing:[{need, why, cmd}]}` shape and `--fix`; `--dry-run --json`; `--verify` (reopen the PDF: pages, extractable text, fonts embedded); hosted `llms.txt` and an agent page; (package versions and the TeX year, and the .qmd/direct/report builds, ARE in the build record already: README, CHANGELOG 3.33.x; audit 2026-12-01); the event log behind it all (`emit`: the print sites move, a static test asserts no raw `print(f"WARN` is left: built? partly, see below); an `--api` build-result shape shared with `--json`.

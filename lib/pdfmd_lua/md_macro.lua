@@ -30,7 +30,7 @@ local function is_tex(format)
 end
 
 local function complain(text)
-  io.stderr:write("WARN  md: " .. text .. "\n")
+  io.stderr:write("[pdfmd-lua:md_macro.lua:md-macro] ", "WARN  md: " .. text .. "\n")
 end
 
 -- the text after `\begin{md}` up to `\end{md}`: its content and the position after the end tag, or nil

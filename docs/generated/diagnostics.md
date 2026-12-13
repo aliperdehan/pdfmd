@@ -7,8 +7,12 @@ Literal IDs in diagnostic calls and the Lua warning bridge.
 | ID | Sources |
 | --- | --- |
 | `agent-profile-usage` | [lib/pdfmd_profile/__init__.py](../../lib/pdfmd_profile/__init__.py) |
+| `alias-key-conflict` | [lib/pdfmd_lua/citation_aliases.lua](../../lib/pdfmd_lua/citation_aliases.lua) |
+| `alias-target-missing` | [lib/pdfmd_lua/citation_aliases.lua](../../lib/pdfmd_lua/citation_aliases.lua) |
 | `ansi-builtin-reader` | [lib/pdfmd_ansi/cli.py](../../lib/pdfmd_ansi/cli.py) |
 | `ansi-raw-skipped` | [lib/pdfmd_ansi/cli.py](../../lib/pdfmd_ansi/cli.py) |
+| `appendix-unsupported` | [lib/pdfmd_lua/markup.lua](../../lib/pdfmd_lua/markup.lua) |
+| `ascii-helper` | [lib/pdfmd_lua/ascii.lua](../../lib/pdfmd_lua/ascii.lua) |
 | `ascii-unmapped` | [lib/pdfmd_flat/build.py](../../lib/pdfmd_flat/build.py) |
 | `assemble-filter-failed` | [lib/pdfmd_assemble/__init__.py](../../lib/pdfmd_assemble/__init__.py) |
 | `assemble-leading-title` | [lib/pdfmd_assemble/__init__.py](../../lib/pdfmd_assemble/__init__.py) |
@@ -35,7 +39,7 @@ Literal IDs in diagnostic calls and the Lua warning bridge.
 | `bibliography-tool-failed` | [lib/pdfmd_tex/__init__.py](../../lib/pdfmd_tex/__init__.py) |
 | `body-class-ignored` | [lib/pdfmd_build/__init__.py](../../lib/pdfmd_build/__init__.py) |
 | `book-unnumbered` | [lib/pdfmd_report/__init__.py](../../lib/pdfmd_report/__init__.py) |
-| `box-carrier-ignored` | [lib/pdfmd_log/__init__.py](../../lib/pdfmd_log/__init__.py), [lib/pdfmd_lua/cellalign.lua](../../lib/pdfmd_lua/cellalign.lua) |
+| `box-carrier-ignored` | [lib/pdfmd_lua/cellalign.lua](../../lib/pdfmd_lua/cellalign.lua) |
 | `budget-image-path-refused` | [lib/pdfmd_build/results.py](../../lib/pdfmd_build/results.py) |
 | `build-log-cache-path` | [lib/pdfmd_buildinfo/build.py](../../lib/pdfmd_buildinfo/build.py) |
 | `build-log-invalid` | [lib/pdfmd_buildinfo/build.py](../../lib/pdfmd_buildinfo/build.py) |
@@ -47,15 +51,27 @@ Literal IDs in diagnostic calls and the Lua warning bridge.
 | `cache-mode-invalid` | [lib/pdfmd_cache/__init__.py](../../lib/pdfmd_cache/__init__.py) |
 | `cache-remove-incomplete` | [lib/pdfmd_cache/manage.py](../../lib/pdfmd_cache/manage.py) |
 | `cache-setting-invalid` | [lib/pdfmd_cache/settings.py](../../lib/pdfmd_cache/settings.py) |
+| `calc-answer-format` | [lib/pdfmd_lua/calc.lua](../../lib/pdfmd_lua/calc.lua) |
+| `calc-block` | [lib/pdfmd_lua/calc.lua](../../lib/pdfmd_lua/calc.lua) |
 | `calc-export-failed` | [lib/pdfmd_build/__init__.py](../../lib/pdfmd_build/__init__.py) |
 | `calc-export-partial` | [lib/pdfmd_build/__init__.py](../../lib/pdfmd_build/__init__.py) |
+| `calc-hidden-rich` | [lib/pdfmd_lua/calc.lua](../../lib/pdfmd_lua/calc.lua) |
+| `calc-inline` | [lib/pdfmd_lua/calc.lua](../../lib/pdfmd_lua/calc.lua) |
+| `calc-line` | [lib/pdfmd_lua/calc.lua](../../lib/pdfmd_lua/calc.lua) |
+| `calc-marker-split` | [lib/pdfmd_lua/calc.lua](../../lib/pdfmd_lua/calc.lua) |
 | `calc-names` | [lib/pdfmd_build/__init__.py](../../lib/pdfmd_build/__init__.py) |
+| `calc-source` | [lib/pdfmd_lua/calc.lua](../../lib/pdfmd_lua/calc.lua) |
+| `calc-summary` | [lib/pdfmd_lua/calc.lua](../../lib/pdfmd_lua/calc.lua) |
+| `calc-table` | [lib/pdfmd_lua/calc.lua](../../lib/pdfmd_lua/calc.lua) |
+| `calc-typeset` | [lib/pdfmd_lua/calc.lua](../../lib/pdfmd_lua/calc.lua) |
 | `calibre-author` | [lib/pdfmd_bridge/__init__.py](../../lib/pdfmd_bridge/__init__.py) |
 | `calibre-bridge` | [lib/pdfmd_bridge/goals.py](../../lib/pdfmd_bridge/goals.py) |
 | `calibre-detach` | [lib/pdfmd_install/__init__.py](../../lib/pdfmd_install/__init__.py) |
 | `calibre-engine-ignored` | [lib/pdfmd_run/__init__.py](../../lib/pdfmd_run/__init__.py) |
-| `cell-tag-length` | [lib/pdfmd_log/__init__.py](../../lib/pdfmd_log/__init__.py), [lib/pdfmd_lua/cellalign.lua](../../lib/pdfmd_lua/cellalign.lua) |
+| `caption-candidate` | [lib/pdfmd_lua/table_caption.lua](../../lib/pdfmd_lua/table_caption.lua) |
+| `cell-tag-length` | [lib/pdfmd_lua/cellalign.lua](../../lib/pdfmd_lua/cellalign.lua) |
 | `cell-tags` | [lib/pdfmd_tables/settings.py](../../lib/pdfmd_tables/settings.py) |
+| `centre-unsupported` | [lib/pdfmd_lua/markup.lua](../../lib/pdfmd_lua/markup.lua) |
 | `chatter-invalid` | [lib/pdfmd_log/__init__.py](../../lib/pdfmd_log/__init__.py) |
 | `check-analysis` | [lib/pdfmd_check/command.py](../../lib/pdfmd_check/command.py) |
 | `check-calc-no-pandoc` | [lib/pdfmd_check/command.py](../../lib/pdfmd_check/command.py) |
@@ -66,6 +82,9 @@ Literal IDs in diagnostic calls and the Lua warning bridge.
 | `check-figure-no-pandoc` | [lib/pdfmd_check/figures.py](../../lib/pdfmd_check/figures.py) |
 | `check-options` | [lib/pdfmd_check/command.py](../../lib/pdfmd_check/command.py) |
 | `check-source-read` | [lib/pdfmd_check/command.py](../../lib/pdfmd_check/command.py) |
+| `chem-client` | [lib/pdfmd_lua/chem.lua](../../lib/pdfmd_lua/chem.lua) |
+| `chem-expression` | [lib/pdfmd_lua/chem.lua](../../lib/pdfmd_lua/chem.lua) |
+| `chem-helper` | [lib/pdfmd_lua/chem_client.lua](../../lib/pdfmd_lua/chem_client.lua) |
 | `citation-alias-mapping` | [lib/pdfmd_cite/aliases.py](../../lib/pdfmd_cite/aliases.py) |
 | `citation-alias-warning` | [lib/pdfmd_cite/aliases.py](../../lib/pdfmd_cite/aliases.py) |
 | `citation-engine-unsupported` | [lib/pdfmd_build/__init__.py](../../lib/pdfmd_build/__init__.py) |
@@ -73,6 +92,7 @@ Literal IDs in diagnostic calls and the Lua warning bridge.
 | `column-measure-failed` | [lib/pdfmd_tables/measure.py](../../lib/pdfmd_tables/measure.py) |
 | `column-measure-unsupported` | [lib/pdfmd_tables/measure.py](../../lib/pdfmd_tables/measure.py) |
 | `comment-block-unclosed` | [lib/pdfmd_filters/hidden.py](../../lib/pdfmd_filters/hidden.py) |
+| `comments-unsupported` | [lib/pdfmd_lua/markup.lua](../../lib/pdfmd_lua/markup.lua) |
 | `config-not-mapping` | [lib/pdfmd_config/__init__.py](../../lib/pdfmd_config/__init__.py) |
 | `config-read-failed` | [lib/pdfmd_config/__init__.py](../../lib/pdfmd_config/__init__.py) |
 | `config-setting-unknown` | [lib/pdfmd_config/__init__.py](../../lib/pdfmd_config/__init__.py) |
@@ -81,6 +101,7 @@ Literal IDs in diagnostic calls and the Lua warning bridge.
 | `converter-missing` | [lib/pdfmd_bridge/converters.py](../../lib/pdfmd_bridge/converters.py) |
 | `converter-passed-over` | [lib/pdfmd_bridge/converters.py](../../lib/pdfmd_bridge/converters.py) |
 | `cover-missing` | [lib/pdfmd_filters/__init__.py](../../lib/pdfmd_filters/__init__.py) |
+| `cover-unsupported` | [lib/pdfmd_lua/cover.lua](../../lib/pdfmd_lua/cover.lua) |
 | `crop-already-pdf` | [lib/pdfmd_crop/targets.py](../../lib/pdfmd_crop/targets.py) |
 | `crop-empty-page` | [lib/pdfmd_crop/targets.py](../../lib/pdfmd_crop/targets.py) |
 | `crop-failed` | [lib/pdfmd_crop/targets.py](../../lib/pdfmd_crop/targets.py) |
@@ -93,9 +114,23 @@ Literal IDs in diagnostic calls and the Lua warning bridge.
 | `csl-default` | [lib/pdfmd_cite/__init__.py](../../lib/pdfmd_cite/__init__.py) |
 | `csl-pandoc-copy` | [lib/pdfmd_cite/__init__.py](../../lib/pdfmd_cite/__init__.py) |
 | `css-missing` | [lib/pdfmd_css/latex.py](../../lib/pdfmd_css/latex.py) |
+| `csv-delimiter` | [lib/pdfmd_lua/csv_table.lua](../../lib/pdfmd_lua/csv_table.lua) |
+| `csv-empty` | [lib/pdfmd_lua/csv_table.lua](../../lib/pdfmd_lua/csv_table.lua) |
+| `csv-note-mode` | [lib/pdfmd_lua/csv_table.lua](../../lib/pdfmd_lua/csv_table.lua) |
+| `csv-open` | [lib/pdfmd_lua/csv_table.lua](../../lib/pdfmd_lua/csv_table.lua) |
 | `csv-path-refused` | [lib/pdfmd_tables/command.py](../../lib/pdfmd_tables/command.py) |
+| `csv-preview` | [lib/pdfmd_lua/csv_table.lua](../../lib/pdfmd_lua/csv_table.lua) |
+| `csv-sheet-open` | [lib/pdfmd_lua/csv_table.lua](../../lib/pdfmd_lua/csv_table.lua) |
+| `csv-sheet-unconverted` | [lib/pdfmd_lua/csv_table.lua](../../lib/pdfmd_lua/csv_table.lua) |
+| `csv-widths` | [lib/pdfmd_lua/csv_table.lua](../../lib/pdfmd_lua/csv_table.lua) |
+| `diagram-cache-outside` | [lib/pdfmd_lua/diagram.lua](../../lib/pdfmd_lua/diagram.lua) |
+| `diagram-disabled` | [lib/pdfmd_lua/diagram.lua](../../lib/pdfmd_lua/diagram.lua) |
+| `diagram-draw` | [lib/pdfmd_lua/diagram.lua](../../lib/pdfmd_lua/diagram.lua) |
 | `diagram-node` | [lib/pdfmd_install/__init__.py](../../lib/pdfmd_install/__init__.py) |
+| `diagram-timeout` | [lib/pdfmd_lua/diagram.lua](../../lib/pdfmd_lua/diagram.lua) |
+| `diagram-timeout-skip` | [lib/pdfmd_lua/diagram.lua](../../lib/pdfmd_lua/diagram.lua) |
 | `diagram-timeout-unavailable` | [lib/pdfmd_filters/__init__.py](../../lib/pdfmd_filters/__init__.py) |
+| `diagram-tool-missing` | [lib/pdfmd_lua/diagram.lua](../../lib/pdfmd_lua/diagram.lua) |
 | `direct-html-engine` | [lib/pdfmd_direct/route.py](../../lib/pdfmd_direct/route.py) |
 | `direct-mathml` | [lib/pdfmd_direct/route.py](../../lib/pdfmd_direct/route.py) |
 | `direct-retry` | [lib/pdfmd_build/__init__.py](../../lib/pdfmd_build/__init__.py) |
@@ -110,6 +145,7 @@ Literal IDs in diagnostic calls and the Lua warning bridge.
 | `document-limit-permission` | [lib/pdfmd_config/limits.py](../../lib/pdfmd_config/limits.py) |
 | `document-tool-path` | [lib/pdfmd_config/tool_paths.py](../../lib/pdfmd_config/tool_paths.py) |
 | `document-user-setting` | [lib/pdfmd_config/limits.py](../../lib/pdfmd_config/limits.py) |
+| `ebook-math-text` | [lib/pdfmd_lua/ebook.lua](../../lib/pdfmd_lua/ebook.lua) |
 | `edit-attachment-loss` | [lib/pdfmd_edit/command.py](../../lib/pdfmd_edit/command.py) |
 | `edit-build` | [lib/pdfmd_edit/command.py](../../lib/pdfmd_edit/command.py) |
 | `edit-chapters` | [lib/pdfmd_edit/command.py](../../lib/pdfmd_edit/command.py) |
@@ -142,6 +178,12 @@ Literal IDs in diagnostic calls and the Lua warning bridge.
 | `embed-unavailable` | [lib/pdfmd_assemble/__init__.py](../../lib/pdfmd_assemble/__init__.py) |
 | `emoji-font-missing` | [lib/pdfmd_unicode/fonts_choice.py](../../lib/pdfmd_unicode/fonts_choice.py) |
 | `engine-try-next` | [lib/pdfmd_engines/__init__.py](../../lib/pdfmd_engines/__init__.py) |
+| `excerpt-id-absent` | [lib/pdfmd_lua/excerpts.lua](../../lib/pdfmd_lua/excerpts.lua) |
+| `excerpt-key-absent` | [lib/pdfmd_lua/excerpts.lua](../../lib/pdfmd_lua/excerpts.lua) |
+| `excerpt-key-conflict` | [lib/pdfmd_lua/excerpts.lua](../../lib/pdfmd_lua/excerpts.lua) |
+| `excerpt-marker-key` | [lib/pdfmd_lua/excerpts.lua](../../lib/pdfmd_lua/excerpts.lua) |
+| `excerpt-markers-unresolved` | [lib/pdfmd_lua/excerpts.lua](../../lib/pdfmd_lua/excerpts.lua) |
+| `excerpt-remark-removed` | [lib/pdfmd_lua/excerpts.lua](../../lib/pdfmd_lua/excerpts.lua) |
 | `excerpts-newer` | [lib/pdfmd_excerpts/record.py](../../lib/pdfmd_excerpts/record.py) |
 | `excerpts-resolution` | [lib/pdfmd_excerpts/resolution.py](../../lib/pdfmd_excerpts/resolution.py) |
 | `fallback-engine-generated` | [lib/pdfmd_chain/__init__.py](../../lib/pdfmd_chain/__init__.py) |
@@ -151,6 +193,8 @@ Literal IDs in diagnostic calls and the Lua warning bridge.
 | `filters-disabled` | [lib/pdfmd_filters/lua.py](../../lib/pdfmd_filters/lua.py) |
 | `fix-tables-conflict` | [lib/pdfmd_tables/command.py](../../lib/pdfmd_tables/command.py) |
 | `fix-tables-input` | [lib/pdfmd_tables/command.py](../../lib/pdfmd_tables/command.py) |
+| `flat-raw` | [lib/pdfmd_lua/flat.lua](../../lib/pdfmd_lua/flat.lua) |
+| `flat-rich-table` | [lib/pdfmd_lua/flat.lua](../../lib/pdfmd_lua/flat.lua) |
 | `flavour-override-invalid` | [lib/pdfmd_flavours/markup.py](../../lib/pdfmd_flavours/markup.py) |
 | `flavour-preset-invalid` | [lib/pdfmd_flavours/markup.py](../../lib/pdfmd_flavours/markup.py) |
 | `flavour-preset-scope` | [lib/pdfmd_config/limits.py](../../lib/pdfmd_config/limits.py) |
@@ -161,14 +205,18 @@ Literal IDs in diagnostic calls and the Lua warning bridge.
 | `folder-config-read-failed` | [lib/pdfmd_config/__init__.py](../../lib/pdfmd_config/__init__.py) |
 | `font-download` | [lib/pdfmd_unicode/download.py](../../lib/pdfmd_unicode/download.py) |
 | `font-retry` | [lib/pdfmd_build/__init__.py](../../lib/pdfmd_build/__init__.py) |
+| `fullcite-block-missing` | [lib/pdfmd_lua/fullcite.lua](../../lib/pdfmd_lua/fullcite.lua) |
+| `fullcite-inline-missing` | [lib/pdfmd_lua/fullcite.lua](../../lib/pdfmd_lua/fullcite.lua) |
 | `global-lua-reader-relative` | [lib/pdfmd_reader/__init__.py](../../lib/pdfmd_reader/__init__.py) |
 | `global-metadata-read-cap` | [lib/pdfmd_config/limits.py](../../lib/pdfmd_config/limits.py) |
 | `glyph-undrawn` | [lib/pdfmd_unicode/fonts_choice.py](../../lib/pdfmd_unicode/fonts_choice.py) |
 | `graphviz-node` | [lib/pdfmd_install/__init__.py](../../lib/pdfmd_install/__init__.py) |
 | `graphviz-package` | [lib/pdfmd_install/__init__.py](../../lib/pdfmd_install/__init__.py) |
-| `header-file-unreadable` | [lib/pdfmd_log/__init__.py](../../lib/pdfmd_log/__init__.py), [lib/pdfmd_lua/header_merge.lua](../../lib/pdfmd_lua/header_merge.lua), [lib/pdfmd_tex/inputs.py](../../lib/pdfmd_tex/inputs.py) |
+| `header-file-unreadable` | [lib/pdfmd_lua/header_merge.lua](../../lib/pdfmd_lua/header_merge.lua), [lib/pdfmd_tex/inputs.py](../../lib/pdfmd_tex/inputs.py) |
 | `hidden-attached` | [lib/pdfmd_filters/hidden.py](../../lib/pdfmd_filters/hidden.py) |
 | `hidden-calculator` | [lib/pdfmd_filters/hidden.py](../../lib/pdfmd_filters/hidden.py) |
+| `hidden-label` | [lib/pdfmd_lua/hidden_mark.lua](../../lib/pdfmd_lua/hidden_mark.lua) |
+| `highlight-unsupported` | [lib/pdfmd_lua/markup.lua](../../lib/pdfmd_lua/markup.lua) |
 | `history-ambiguous` | [lib/pdfmd_history/backups.py](../../lib/pdfmd_history/backups.py) |
 | `history-command-package` | [lib/pdfmd_history/backups.py](../../lib/pdfmd_history/backups.py) |
 | `history-document-read` | [lib/pdfmd_history/backups.py](../../lib/pdfmd_history/backups.py) |
@@ -188,16 +236,20 @@ Literal IDs in diagnostic calls and the Lua warning bridge.
 | `hybrid-conversion` | [lib/pdfmd_hybrid/__init__.py](../../lib/pdfmd_hybrid/__init__.py) |
 | `hybrid-pypdf` | [lib/pdfmd_hybrid/__init__.py](../../lib/pdfmd_hybrid/__init__.py) |
 | `image-map-unavailable` | [lib/pdfmd_filters/__init__.py](../../lib/pdfmd_filters/__init__.py) |
+| `indent-div-invalid` | [lib/pdfmd_lua/indent.lua](../../lib/pdfmd_lua/indent.lua) |
+| `indent-invalid` | [lib/pdfmd_lua/indent.lua](../../lib/pdfmd_lua/indent.lua) |
+| `indent-unsupported` | [lib/pdfmd_lua/indent.lua](../../lib/pdfmd_lua/indent.lua) |
 | `install-d2-checksum` | [lib/pdfmd_install/__init__.py](../../lib/pdfmd_install/__init__.py) |
 | `install-managed-python` | [lib/pdfmd_install/__init__.py](../../lib/pdfmd_install/__init__.py) |
 | `install-number-invalid` | [lib/pdfmd_install/__init__.py](../../lib/pdfmd_install/__init__.py) |
 | `install-typst-checksum` | [lib/pdfmd_install/__init__.py](../../lib/pdfmd_install/__init__.py) |
-| `internal-key-ignored` | [lib/pdfmd_log/__init__.py](../../lib/pdfmd_log/__init__.py), [lib/pdfmd_lua/internal_metadata.lua](../../lib/pdfmd_lua/internal_metadata.lua) |
+| `internal-key-ignored` | [lib/pdfmd_lua/internal_metadata.lua](../../lib/pdfmd_lua/internal_metadata.lua) |
 | `katex-node` | [lib/pdfmd_install/__init__.py](../../lib/pdfmd_install/__init__.py) |
 | `keep-source-failed` | [lib/pdfmd_attach/__init__.py](../../lib/pdfmd_attach/__init__.py) |
 | `keep-source-large` | [lib/pdfmd_attach/__init__.py](../../lib/pdfmd_attach/__init__.py) |
 | `keep-source-package` | [lib/pdfmd_attach/__init__.py](../../lib/pdfmd_attach/__init__.py) |
 | `keep-source-packed` | [lib/pdfmd_attach/__init__.py](../../lib/pdfmd_attach/__init__.py) |
+| `keep-unsupported` | [lib/pdfmd_lua/markup.lua](../../lib/pdfmd_lua/markup.lua) |
 | `kit-aliases-invalid` | [lib/pdfmd_kitset/__init__.py](../../lib/pdfmd_kitset/__init__.py) |
 | `kit-check` | [lib/pdfmd_kits/locate.py](../../lib/pdfmd_kits/locate.py) |
 | `kit-code` | [lib/pdfmd_install/__init__.py](../../lib/pdfmd_install/__init__.py) |
@@ -228,6 +280,7 @@ Literal IDs in diagnostic calls and the Lua warning bridge.
 | `kit-uninstall-disabled` | [lib/pdfmd_install/manage.py](../../lib/pdfmd_install/manage.py) |
 | `kit-uninstall-error` | [lib/pdfmd_install/manage.py](../../lib/pdfmd_install/manage.py) |
 | `labels-skipped` | [lib/pdfmd_run/__init__.py](../../lib/pdfmd_run/__init__.py) |
+| `landscape-unsupported` | [lib/pdfmd_lua/markup.lua](../../lib/pdfmd_lua/markup.lua) |
 | `last-build-location` | [lib/pdfmd_buildinfo/build.py](../../lib/pdfmd_buildinfo/build.py) |
 | `last-build-package` | [lib/pdfmd_buildinfo/build.py](../../lib/pdfmd_buildinfo/build.py) |
 | `linebreak-unknown` | [lib/pdfmd_filters/__init__.py](../../lib/pdfmd_filters/__init__.py) |
@@ -241,6 +294,7 @@ Literal IDs in diagnostic calls and the Lua warning bridge.
 | `markdown-engine-ignored` | [lib/pdfmd_run/__init__.py](../../lib/pdfmd_run/__init__.py) |
 | `markup-kind-unknown` | [lib/pdfmd_flavours/markup.py](../../lib/pdfmd_flavours/markup.py) |
 | `math-digit` | [lib/pdfmd_build/results.py](../../lib/pdfmd_build/results.py) |
+| `md-macro` | [lib/pdfmd_lua/md_macro.lua](../../lib/pdfmd_lua/md_macro.lua) |
 | `md-macro-defined` | [lib/pdfmd_filters/__init__.py](../../lib/pdfmd_filters/__init__.py) |
 | `md2pdf-ignored` | [lib/pdfmd_compat/__init__.py](../../lib/pdfmd_compat/__init__.py) |
 | `mdpdf-ignored` | [lib/pdfmd_compat/__init__.py](../../lib/pdfmd_compat/__init__.py) |
@@ -272,6 +326,7 @@ Literal IDs in diagnostic calls and the Lua warning bridge.
 | `odt-reference-writer` | [lib/pdfmd_bridge/odt.py](../../lib/pdfmd_bridge/odt.py) |
 | `odt-soffice-missing` | [lib/pdfmd_bridge/odt.py](../../lib/pdfmd_bridge/odt.py) |
 | `office-build-error` | [lib/pdfmd_office/build.py](../../lib/pdfmd_office/build.py) |
+| `office-chem-client` | [lib/pdfmd_office/office.lua](../../lib/pdfmd_office/office.lua) |
 | `office-collect-missing` | [lib/pdfmd_office/build.py](../../lib/pdfmd_office/build.py) |
 | `office-defaults-timeout` | [lib/pdfmd_config/pandoc_defaults.py](../../lib/pdfmd_config/pandoc_defaults.py), [lib/pdfmd_office/route.py](../../lib/pdfmd_office/route.py) |
 | `office-drawing-failed` | [lib/pdfmd_office/build.py](../../lib/pdfmd_office/build.py) |
@@ -287,6 +342,9 @@ Literal IDs in diagnostic calls and the Lua warning bridge.
 | `office-media` | [lib/pdfmd_office/route.py](../../lib/pdfmd_office/route.py) |
 | `office-page-numbers` | [lib/pdfmd_office/build.py](../../lib/pdfmd_office/build.py) |
 | `office-pictures` | [lib/pdfmd_office/build.py](../../lib/pdfmd_office/build.py) |
+| `office-profile-command` | [lib/pdfmd_office/office.lua](../../lib/pdfmd_office/office.lua) |
+| `office-profile-hook` | [lib/pdfmd_office/office.lua](../../lib/pdfmd_office/office.lua) |
+| `office-profile-message` | [lib/pdfmd_office/office.lua](../../lib/pdfmd_office/office.lua) |
 | `office-profile-refused` | [lib/pdfmd_office/build.py](../../lib/pdfmd_office/build.py) |
 | `office-profile-unusable` | [lib/pdfmd_office/build.py](../../lib/pdfmd_office/build.py) |
 | `office-profile-used` | [lib/pdfmd_office/build.py](../../lib/pdfmd_office/build.py) |
@@ -306,8 +364,11 @@ Literal IDs in diagnostic calls and the Lua warning bridge.
 | `output-stale` | [lib/pdfmd_output/stale.py](../../lib/pdfmd_output/stale.py) |
 | `outside-bibliography-raw-tex` | [lib/pdfmd_bibliography/sources.py](../../lib/pdfmd_bibliography/sources.py) |
 | `outside-bibliography-refused` | [lib/pdfmd_bibliography/sources.py](../../lib/pdfmd_bibliography/sources.py) |
+| `pagebreak-slides` | [lib/pdfmd_lua/pagebreak.lua](../../lib/pdfmd_lua/pagebreak.lua) |
 | `pagebreak-unknown` | [lib/pdfmd_filters/__init__.py](../../lib/pdfmd_filters/__init__.py) |
+| `pagecite-ambiguous` | [lib/pdfmd_lua/pagecite.lua](../../lib/pdfmd_lua/pagecite.lua) |
 | `pagecite-no-locator` | [lib/pdfmd_excerpts/pagecite.py](../../lib/pdfmd_excerpts/pagecite.py) |
+| `pagecite-orphan` | [lib/pdfmd_lua/pagecite.lua](../../lib/pdfmd_lua/pagecite.lua) |
 | `pandoc-defaults-suffix` | [lib/pdfmd_config/pandoc_defaults.py](../../lib/pdfmd_config/pandoc_defaults.py) |
 | `pandoc-old` | [lib/pdfmd_engines/native.py](../../lib/pdfmd_engines/native.py) |
 | `partial-marker-missing` | [lib/pdfmd_assemble/__init__.py](../../lib/pdfmd_assemble/__init__.py) |
@@ -317,6 +378,7 @@ Literal IDs in diagnostic calls and the Lua warning bridge.
 | `partial-references-missing` | [lib/pdfmd_run/__init__.py](../../lib/pdfmd_run/__init__.py) |
 | `partial-references-scanned` | [lib/pdfmd_run/__init__.py](../../lib/pdfmd_run/__init__.py) |
 | `parts-disabled` | [lib/pdfmd_parts/__init__.py](../../lib/pdfmd_parts/__init__.py) |
+| `pdf-image-tool` | [lib/pdfmd_lua/pdf_images.lua](../../lib/pdfmd_lua/pdf_images.lua) |
 | `pdf-source-present` | [lib/pdfmd_routing/__init__.py](../../lib/pdfmd_routing/__init__.py) |
 | `pdf-source-restore` | [lib/pdfmd_routing/__init__.py](../../lib/pdfmd_routing/__init__.py) |
 | `picture-embed-missing` | [lib/pdfmd_obsidian/vault.py](../../lib/pdfmd_obsidian/vault.py) |
@@ -338,7 +400,15 @@ Literal IDs in diagnostic calls and the Lua warning bridge.
 | `ranking-invalid` | [lib/pdfmd_lookup/find.py](../../lib/pdfmd_lookup/find.py) |
 | `ranking-scope` | [lib/pdfmd_ranking/choice.py](../../lib/pdfmd_ranking/choice.py) |
 | `ranking-selection` | [lib/pdfmd_lookup/find.py](../../lib/pdfmd_lookup/find.py) |
+| `raw-block-image` | [lib/pdfmd_lua/raw.lua](../../lib/pdfmd_lua/raw.lua) |
+| `raw-inline-image` | [lib/pdfmd_lua/raw.lua](../../lib/pdfmd_lua/raw.lua) |
 | `raw-invalid` | [lib/pdfmd_filters/__init__.py](../../lib/pdfmd_filters/__init__.py) |
+| `raw-latex-cache` | [lib/pdfmd_lua/raw.lua](../../lib/pdfmd_lua/raw.lua) |
+| `raw-latex-failed` | [lib/pdfmd_lua/raw.lua](../../lib/pdfmd_lua/raw.lua) |
+| `raw-svg-tool` | [lib/pdfmd_lua/raw.lua](../../lib/pdfmd_lua/raw.lua) |
+| `raw-text` | [lib/pdfmd_lua/raw.lua](../../lib/pdfmd_lua/raw.lua) |
+| `raw-typst-cache` | [lib/pdfmd_lua/raw.lua](../../lib/pdfmd_lua/raw.lua) |
+| `raw-typst-failed` | [lib/pdfmd_lua/raw.lua](../../lib/pdfmd_lua/raw.lua) |
 | `remote-image-failed` | [lib/pdfmd_filters/__init__.py](../../lib/pdfmd_filters/__init__.py) |
 | `remote-images-off` | [lib/pdfmd_filters/__init__.py](../../lib/pdfmd_filters/__init__.py) |
 | `report-chapter-unnumbered` | [lib/pdfmd_report/route.py](../../lib/pdfmd_report/route.py) |
@@ -396,6 +466,9 @@ Literal IDs in diagnostic calls and the Lua warning bridge.
 | `single-newline-mode-invalid` | [lib/pdfmd_obsidian/vault.py](../../lib/pdfmd_obsidian/vault.py) |
 | `skim-archive` | [lib/pdfmd_excerpts/skim.py](../../lib/pdfmd_excerpts/skim.py) |
 | `slim-default-folder` | [lib/pdfmd_assemble/__init__.py](../../lib/pdfmd_assemble/__init__.py) |
+| `smiles-draw` | [lib/pdfmd_lua/smiles.lua](../../lib/pdfmd_lua/smiles.lua) |
+| `smiles-file` | [lib/pdfmd_lua/smiles.lua](../../lib/pdfmd_lua/smiles.lua) |
+| `smiles-helper` | [lib/pdfmd_lua/smiles.lua](../../lib/pdfmd_lua/smiles.lua) |
 | `soffice-bridge` | [lib/pdfmd_bridge/__init__.py](../../lib/pdfmd_bridge/__init__.py) |
 | `soffice-engine-ignored` | [lib/pdfmd_run/__init__.py](../../lib/pdfmd_run/__init__.py) |
 | `source-bundle-details` | [lib/pdfmd_attach/__init__.py](../../lib/pdfmd_attach/__init__.py) |
@@ -422,9 +495,9 @@ Literal IDs in diagnostic calls and the Lua warning bridge.
 | `table-command-notice` | [lib/pdfmd_tables/command.py](../../lib/pdfmd_tables/command.py) |
 | `table-height-mode-invalid` | [lib/pdfmd_tables/settings.py](../../lib/pdfmd_tables/settings.py) |
 | `table-height-overflow` | [lib/pdfmd_office/table_layout.py](../../lib/pdfmd_office/table_layout.py) |
-| `table-height-pin-unavailable` | [lib/pdfmd_log/__init__.py](../../lib/pdfmd_log/__init__.py), [lib/pdfmd_lua/cellalign.lua](../../lib/pdfmd_lua/cellalign.lua) |
+| `table-height-pin-unavailable` | [lib/pdfmd_lua/cellalign.lua](../../lib/pdfmd_lua/cellalign.lua) |
 | `table-height-shrink-invalid` | [lib/pdfmd_tables/settings.py](../../lib/pdfmd_tables/settings.py) |
-| `table-height-shrink-unavailable` | [lib/pdfmd_log/__init__.py](../../lib/pdfmd_log/__init__.py), [lib/pdfmd_lua/cellalign.lua](../../lib/pdfmd_lua/cellalign.lua), [lib/pdfmd_tables/settings.py](../../lib/pdfmd_tables/settings.py) |
+| `table-height-shrink-unavailable` | [lib/pdfmd_lua/cellalign.lua](../../lib/pdfmd_lua/cellalign.lua), [lib/pdfmd_tables/settings.py](../../lib/pdfmd_tables/settings.py) |
 | `table-input` | [lib/pdfmd_tables/command.py](../../lib/pdfmd_tables/command.py) |
 | `table-measure-shape` | [lib/pdfmd_tables/settings.py](../../lib/pdfmd_tables/settings.py) |
 | `table-mismatch` | [lib/pdfmd_tables/prepass.py](../../lib/pdfmd_tables/prepass.py) |
@@ -453,15 +526,24 @@ Literal IDs in diagnostic calls and the Lua warning bridge.
 | `tex-retry` | [lib/pdfmd_tex/failure.py](../../lib/pdfmd_tex/failure.py) |
 | `tex-stopped` | [lib/pdfmd_tex/failure.py](../../lib/pdfmd_tex/failure.py) |
 | `text-markdown-kept` | [lib/pdfmd_routing/__init__.py](../../lib/pdfmd_routing/__init__.py) |
+| `title-missing` | [lib/pdfmd_lua/title_note.lua](../../lib/pdfmd_lua/title_note.lua) |
 | `toml-disabled` | [lib/pdfmd_reader/dialect.py](../../lib/pdfmd_reader/dialect.py) |
 | `toml-unavailable` | [lib/pdfmd_reader/dialect.py](../../lib/pdfmd_reader/dialect.py) |
 | `tool-path-unusable` | [lib/pdfmd_engines/tools.py](../../lib/pdfmd_engines/tools.py) |
 | `tool-pin-missing` | [lib/pdfmd_engines/tools.py](../../lib/pdfmd_engines/tools.py) |
 | `translit-invalid` | [lib/pdfmd_run/__init__.py](../../lib/pdfmd_run/__init__.py) |
 | `trusted-read-cap-raised` | [lib/pdfmd_config/limits.py](../../lib/pdfmd_config/limits.py) |
+| `typst-anchor-missing` | [lib/pdfmd_lua/typst.lua](../../lib/pdfmd_lua/typst.lua) |
+| `typst-label-duplicate` | [lib/pdfmd_lua/typst.lua](../../lib/pdfmd_lua/typst.lua) |
 | `typst-font-fallback` | [lib/pdfmd_unicode/fonts_choice.py](../../lib/pdfmd_unicode/fonts_choice.py) |
 | `unclosed-comment-mode-invalid` | [lib/pdfmd_flavours/markup.py](../../lib/pdfmd_flavours/markup.py) |
 | `user-config-disabled` | [lib/pdfmd_config/__init__.py](../../lib/pdfmd_config/__init__.py) |
+| `weasyprint-formula` | [lib/pdfmd_lua/weasyprint.lua](../../lib/pdfmd_lua/weasyprint.lua) |
+| `weasyprint-katex-failed` | [lib/pdfmd_lua/weasyprint.lua](../../lib/pdfmd_lua/weasyprint.lua) |
+| `weasyprint-katex-fallback` | [lib/pdfmd_lua/weasyprint.lua](../../lib/pdfmd_lua/weasyprint.lua) |
+| `weasyprint-math-text` | [lib/pdfmd_lua/weasyprint.lua](../../lib/pdfmd_lua/weasyprint.lua) |
+| `weasyprint-mathjax-failed` | [lib/pdfmd_lua/weasyprint.lua](../../lib/pdfmd_lua/weasyprint.lua) |
+| `weasyprint-mathjax-text` | [lib/pdfmd_lua/weasyprint.lua](../../lib/pdfmd_lua/weasyprint.lua) |
 | `wikilink-embed-depth` | [lib/pdfmd_obsidian/links.py](../../lib/pdfmd_obsidian/links.py) |
 | `wikilink-metadata-discovery-outside` | [lib/pdfmd_obsidian/links.py](../../lib/pdfmd_obsidian/links.py) |
 | `wikilink-metadata-outside` | [lib/pdfmd_obsidian/links.py](../../lib/pdfmd_obsidian/links.py) |

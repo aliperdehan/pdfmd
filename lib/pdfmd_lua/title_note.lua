@@ -12,6 +12,6 @@ function Meta(meta)
     return value ~= nil and value ~= false and pandoc.utils.stringify(value) ~= ""
   end
   if not present("title") and (present("author") or present("date")) then
-    io.stderr:write("NOTE  author/date not printed: no title (add `title:`)\n")
+    io.stderr:write("[pdfmd-lua:title_note.lua:title-missing] ", "NOTE  author/date not printed: no title (add `title:`)\n")
   end
 end

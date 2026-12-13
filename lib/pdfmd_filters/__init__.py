@@ -738,7 +738,14 @@ def document_filter_scope():
 
 
 def temporary_filter_directory(prefix="pdfmd-excerpts-"):
-    return _FILTER_FILES.get().enter_context(TemporaryDirectory(prefix=prefix))
+    from pdfmd_log import STAGED_FILTERS
+
+    stack = _FILTER_FILES.get()
+    folder = stack.enter_context(TemporaryDirectory(prefix=prefix))
+    # The excerpts filter travels with its private data in this scratch folder.
+    path = Path(folder).resolve() / "excerpts.lua"
+    stack.callback(STAGED_FILTERS.reset, STAGED_FILTERS.set((*STAGED_FILTERS.get(), path)))
+    return folder
 
 
 def document_filter_args(inputs: Path | list[Path], md_path: Path | list[Path], metadata_files: list[Path], no_auto: list[str] | None,

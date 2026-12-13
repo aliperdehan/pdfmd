@@ -30,7 +30,7 @@ Examples of diagnostic IDs include
 - configuration, kits and output — `kit-install-warning`, `polish-failed`
 - selection, reports and routing — `ranking-scope`, `partial-numbered`
 - tables, TeX and fonts — `serve-parent-invalid`, `figure-fit`
-Use the literal ID when matching a diagnostic.
+- Lua filters — `ascii-helper`, `office-profile-command`
 
 `--mute ID[,ID]` accepts named warnings under `--strict`.
 Use `pdfmd-options.flavour-overrides` to adjust a named flavour. For example, `{comments: false}` keeps `%%` comments in the text.

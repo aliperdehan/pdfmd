@@ -14,7 +14,7 @@ from contextvars import ContextVar
 from pathlib import Path
 
 from pdfmd_base import UsageError, core
-from pdfmd_base import result_event
+from pdfmd_base import LIVE_PROJECT, result_event
 
 from . import summary, transcript
 
@@ -63,6 +63,93 @@ def emit(level: str, id: str | None, text: str, *, file=None, end="\n", flush=Fa
 LUA_WARNING_FILTERS = {"internal-key-ignored": "internal_metadata.lua", "cell-tag-length": "cellalign.lua",
                        "header-file-unreadable": "header_merge.lua", "box-carrier-ignored": "cellalign.lua",
                        "table-height-pin-unavailable": "cellalign.lua", "table-height-shrink-unavailable": "cellalign.lua"}
+# A separate prefix carries the ID without inserting it into the displayed text.
+LUA_WARNING_FILTERS.update({
+    "alias-key-conflict": "citation_aliases.lua",
+    "alias-target-missing": "citation_aliases.lua",
+    "appendix-unsupported": "markup.lua",
+    "ascii-helper": "ascii.lua",
+    "calc-answer-format": "calc.lua",
+    "calc-block": "calc.lua",
+    "calc-hidden-rich": "calc.lua",
+    "calc-inline": "calc.lua",
+    "calc-line": "calc.lua",
+    "calc-marker-split": "calc.lua",
+    "calc-source": "calc.lua",
+    "calc-summary": "calc.lua",
+    "calc-table": "calc.lua",
+    "calc-typeset": "calc.lua",
+    "caption-candidate": "table_caption.lua",
+    "centre-unsupported": "markup.lua",
+    "chem-client": "chem.lua",
+    "chem-expression": "chem.lua",
+    "chem-helper": "chem_client.lua",
+    "comments-unsupported": "markup.lua",
+    "cover-unsupported": "cover.lua",
+    "csv-delimiter": "csv_table.lua",
+    "csv-empty": "csv_table.lua",
+    "csv-note-mode": "csv_table.lua",
+    "csv-open": "csv_table.lua",
+    "csv-preview": "csv_table.lua",
+    "csv-sheet-open": "csv_table.lua",
+    "csv-sheet-unconverted": "csv_table.lua",
+    "csv-widths": "csv_table.lua",
+    "diagram-cache-outside": "diagram.lua",
+    "diagram-disabled": "diagram.lua",
+    "diagram-draw": "diagram.lua",
+    "diagram-timeout": "diagram.lua",
+    "diagram-timeout-skip": "diagram.lua",
+    "diagram-tool-missing": "diagram.lua",
+    "ebook-math-text": "ebook.lua",
+    "excerpt-id-absent": "excerpts.lua",
+    "excerpt-key-absent": "excerpts.lua",
+    "excerpt-key-conflict": "excerpts.lua",
+    "excerpt-marker-key": "excerpts.lua",
+    "excerpt-markers-unresolved": "excerpts.lua",
+    "excerpt-remark-removed": "excerpts.lua",
+    "flat-raw": "flat.lua",
+    "flat-rich-table": "flat.lua",
+    "fullcite-block-missing": "fullcite.lua",
+    "fullcite-inline-missing": "fullcite.lua",
+    "hidden-label": "hidden_mark.lua",
+    "highlight-unsupported": "markup.lua",
+    "indent-div-invalid": "indent.lua",
+    "indent-invalid": "indent.lua",
+    "indent-unsupported": "indent.lua",
+    "keep-unsupported": "markup.lua",
+    "landscape-unsupported": "markup.lua",
+    "md-macro": "md_macro.lua",
+    "office-chem-client": "office.lua",
+    "office-profile-command": "office.lua",
+    "office-profile-hook": "office.lua",
+    "office-profile-message": "office.lua",
+    "pagebreak-slides": "pagebreak.lua",
+    "pagecite-ambiguous": "pagecite.lua",
+    "pagecite-orphan": "pagecite.lua",
+    "pdf-image-tool": "pdf_images.lua",
+    "raw-block-image": "raw.lua",
+    "raw-inline-image": "raw.lua",
+    "raw-latex-cache": "raw.lua",
+    "raw-latex-failed": "raw.lua",
+    "raw-svg-tool": "raw.lua",
+    "raw-text": "raw.lua",
+    "raw-typst-cache": "raw.lua",
+    "raw-typst-failed": "raw.lua",
+    "smiles-draw": "smiles.lua",
+    "smiles-file": "smiles.lua",
+    "smiles-helper": "smiles.lua",
+    "title-missing": "title_note.lua",
+    "typst-anchor-missing": "typst.lua",
+    "typst-label-duplicate": "typst.lua",
+    "weasyprint-formula": "weasyprint.lua",
+    "weasyprint-katex-failed": "weasyprint.lua",
+    "weasyprint-katex-fallback": "weasyprint.lua",
+    "weasyprint-math-text": "weasyprint.lua",
+    "weasyprint-mathjax-failed": "weasyprint.lua",
+    "weasyprint-mathjax-text": "weasyprint.lua",
+})
+STAGED_FILTERS = ContextVar("staged_filters", default=())
+_LUA_PREFIX = re.compile(r"^\[pdfmd-lua:([a-z0-9_]+\.lua):([a-z0-9-]+)\] (.*)")
 _LUA_WARNING = re.compile(r"^\[pdfmd-lua:([a-z0-9_]+\.lua)\] ((?:WARN|NOTE)  ([a-z0-9-]+): .*)")
 
 
@@ -74,6 +161,9 @@ def _lua_warning_scripts(command, cwd):
     except ImportError:
         return set()
     known = {FILTERS / name for name in LUA_WARNING_FILTERS.values()}
+    known.discard(FILTERS / "office.lua")
+    known.add(FILTERS.parent / "pdfmd_office" / "office.lua")
+    known.update(STAGED_FILTERS.get())
     directory = Path(cwd or ".")
     paths = []
 
@@ -109,6 +199,8 @@ def _lua_warning_scripts(command, cwd):
             continue
         if resolved in known:
             scripts.add(resolved.name)
+            if resolved.name in ("chem.lua", "office.lua"):
+                scripts.add("chem_client.lua")  # loaded by these filters
     return scripts
 
 
@@ -121,28 +213,29 @@ def lua_warnings(result, command=(), *, cwd=None) -> None:
     scripts = None
     for line in result.stderr.splitlines(keepends=True):
         text = line.decode("utf-8", errors="replace") if binary else line
-        match = _LUA_WARNING.match(text)
-        if match and LUA_WARNING_FILTERS.get(match[3]) == match[1]:
-            if scripts is None:
-                scripts = _lua_warning_scripts(command, cwd)
-            if match[1] not in scripts:
-                pending.append(line)
-                continue
-            clean, name = match[2].rstrip(), match[3]
-            if name == "internal-key-ignored":
-                emit("warning", "internal-key-ignored", clean, file=sys.stderr)
-            elif name == "cell-tag-length":
-                emit("warning", "cell-tag-length", clean, file=sys.stderr)
-            elif name == "header-file-unreadable":
-                emit("warning", "header-file-unreadable", clean, file=sys.stderr)
-            elif name == "box-carrier-ignored":
-                emit("note", "box-carrier-ignored", clean, file=sys.stderr)
-            elif name == "table-height-pin-unavailable":
-                emit("note", "table-height-pin-unavailable", clean, file=sys.stderr)
-            elif name == "table-height-shrink-unavailable":
-                emit("note", "table-height-shrink-unavailable", clean, file=sys.stderr)
+        prefix = _LUA_PREFIX.match(text)
+        legacy = None if prefix else _LUA_WARNING.match(text)
+        if prefix:
+            script, name, clean = prefix.groups()
+        elif legacy:
+            script, clean, name = legacy.groups()
         else:
             pending.append(line)
+            continue
+        if scripts is None:
+            scripts = _lua_warning_scripts(command, cwd)
+        if LUA_WARNING_FILTERS.get(name) != script or script not in scripts:
+            pending.append(line)
+            continue
+        if prefix and LIVE_PROJECT.get() is not None:
+            # Studio returns Pandoc's stderr in the preview response.
+            size = prefix.start(3)
+            pending.append(line[size:])
+            continue
+        level = "note" if clean.startswith("NOTE ") else "warning"
+        emit(level, validated_id(name), clean.rstrip(), file=sys.stderr)
+        if name in {"diagram-tool-missing", "diagram-draw", "diagram-timeout", "diagram-timeout-skip"}:
+            result_event("degrade", "diagram-failed", clean.removeprefix("WARN  ").strip())
     result.stderr = result.stderr[:0].join(pending)
 
 
@@ -179,10 +272,10 @@ def parse_mutes(value) -> frozenset[str]:
     return frozenset(word.strip().casefold() for item in items for word in str(item).split(",") if word.strip())
 
 
-def check_id(code: str) -> str:
-    """Keep the public --check and excerpt codes as their diagnostic names."""
+def validated_id(code: str) -> str:
+    """Validate an ID from a registry before emitting a diagnostic."""
     if not isinstance(code, str) or parse_mutes(code) != {code}:
-        raise ValueError(f"Invalid check code: {code!r}")
+        raise ValueError(f"Invalid diagnostic ID: {code!r}")
     return code
 
 

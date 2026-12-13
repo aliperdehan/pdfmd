@@ -11,9 +11,9 @@ for _, extension in ipairs(PANDOC_READER_OPTIONS.extensions or {}) do
   if extension == "smart" then smart = true; break end
 end
 
-local function warn(message)
+local function warn(diagnostic_prefix, message)
   if not seen[message] then
-    io.stderr:write("WARN  ", message, "\n")
+    io.stderr:write(diagnostic_prefix, "WARN  ", message, "\n")
     seen[message] = true
   end
 end
@@ -45,7 +45,7 @@ local function resolve(citation)
           break
         end
       end
-      warn("the bibliography has a key '" .. key .. "': it is used as a source, not as excerpt " .. id ..
+      warn("[pdfmd-lua:excerpts.lua:excerpt-key-conflict] ", "the bibliography has a key '" .. key .. "': it is used as a source, not as excerpt " .. id ..
         (named and " of " .. named or "") .. " (write " .. suggestion .. " for the excerpt)")
     end
     return nil
@@ -55,18 +55,18 @@ local function resolve(citation)
     return nil
   end
   if not record then
-    warn("excerpt " .. id .. " is not in excerpts.json")
+    warn("[pdfmd-lua:excerpts.lua:excerpt-id-absent] ", "excerpt " .. id .. " is not in excerpts.json")
     return nil
   end
   if not matches then
-    warn("@" .. key .. ": excerpt " .. id .. " belongs to " ..
+    warn("[pdfmd-lua:excerpts.lua:excerpt-marker-key] ", "@" .. key .. ": excerpt " .. id .. " belongs to " ..
       (record.key ~= "" and record.key or "a remark without a source"))
     return nil
   end
   if record.remark and citation.mode == "AuthorInText" then
-    warn("excerpt " .. id .. ": removed a narrative remark marker")
+    warn("[pdfmd-lua:excerpts.lua:excerpt-remark-removed] ", "excerpt " .. id .. ": removed a narrative remark marker")
   elseif not record.remark and not config.bibliography[record.key] then
-    warn("excerpt " .. id .. ": its key " .. record.key .. " is not in the bibliography")
+    warn("[pdfmd-lua:excerpts.lua:excerpt-key-absent] ", "excerpt " .. id .. ": its key " .. record.key .. " is not in the bibliography")
   end
   return record
 end
@@ -348,7 +348,7 @@ function Pandoc(doc)
     end})
   end
   if missing > 0 and config.missing then
-    warn(tostring(missing) .. " excerpt marker" .. (missing == 1 and "" or "s") ..
+    warn("[pdfmd-lua:excerpts.lua:excerpt-markers-unresolved] ", tostring(missing) .. " excerpt marker" .. (missing == 1 and "" or "s") ..
       " but no excerpts.json (looked in " .. config.missing .. ")")
   end
   return result

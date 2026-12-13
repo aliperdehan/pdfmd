@@ -41,10 +41,10 @@ local function indent()
   return value
 end
 
-local function warn(key)
+local function warn(diagnostic_prefix, key)
   if warned[key] then return end
   warned[key] = true
-  io.stderr:write("WARN  " .. setting("pdfmd-fullcite-doc", "document") .. ": fullcite: no reference for '" .. key .. "'\n")
+  io.stderr:write(diagnostic_prefix, "WARN  " .. setting("pdfmd-fullcite-doc", "document") .. ": fullcite: no reference for '" .. key .. "'\n")
 end
 
 -- the entries of citeproc's list, by key
@@ -157,7 +157,7 @@ local function place_blocks(block)
           note_placed(key, inline)
           out:extend(entry_blocks(key))
         else
-          warn(key)
+          warn("[pdfmd-lua:fullcite.lua:fullcite-block-missing] ", key)
           missing = true
         end
       end
@@ -181,7 +181,7 @@ local function place_span(span)
         out:extend(content)
       end
     else
-      warn(key)
+      warn("[pdfmd-lua:fullcite.lua:fullcite-inline-missing] ", key)
     end
   end
   if #out == 0 then return span.content end        -- nothing found: the citation stays

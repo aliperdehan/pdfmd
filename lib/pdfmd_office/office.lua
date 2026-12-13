@@ -155,7 +155,7 @@ local here = (debug.getinfo(1, "S").source or ""):match("^@(.*)$") or ""
 local root = (here:gsub("[/\\][^/\\]*$", ""):gsub("[/\\][^/\\]*$", ""))
 local loaded, chem_client = pcall(dofile, root .. "/pdfmd_lua/chem_client.lua")
 if not loaded then
-  io.stderr:write("[pdfmd] WARN pdfmd_lua/chem_client.lua could not be loaded (" .. tostring(chem_client)
+  io.stderr:write("[pdfmd-lua:office.lua:office-chem-client] ", "[pdfmd] WARN pdfmd_lua/chem_client.lua could not be loaded (" .. tostring(chem_client)
     .. "); LaTeX draws \\ce and siunitx\n")
   chem_client = nil
 end
@@ -609,7 +609,7 @@ local helpers = {
   read_file = find_file,
   -- "Table 3. " in front of a table's or figure's caption, from the numbers LaTeX gave (nil without a caption)
   number_caption = function(el, kind) return number_caption(el, kind) end,
-  warn = function(message) io.stderr:write("[pdfmd] " .. message .. "\n") end,
+  warn = function(message) io.stderr:write("[pdfmd-lua:office.lua:office-profile-message] ", "[pdfmd] " .. message .. "\n") end,
   group = group, trim = trim,
   labels = function() return labels end,
   -- the text of the document's LaTeX preamble files (the house style's per-course macros live there)
@@ -645,7 +645,7 @@ local function profile_command(raw, as_block)
   if not handler then return nil end
   local ok, result = pcall(handler, args, raw, helpers, as_block)
   if not ok then
-    io.stderr:write("[pdfmd] profile command \\" .. name .. " failed: " .. tostring(result) .. "\n")
+    io.stderr:write("[pdfmd-lua:office.lua:office-profile-command] ", "[pdfmd] profile command \\" .. name .. " failed: " .. tostring(result) .. "\n")
     return nil
   end
   if type(result) ~= "table" then return nil end
@@ -1400,7 +1400,7 @@ function Pandoc(doc)
   if profile.pandoc then
     local ok, result = pcall(profile.pandoc, doc, helpers)
     if ok and result then doc = result
-    elseif not ok then io.stderr:write("[pdfmd] the office profile's pandoc hook failed: " .. tostring(result) .. "\n") end
+    elseif not ok then io.stderr:write("[pdfmd-lua:office.lua:office-profile-hook] ", "[pdfmd] the office profile's pandoc hook failed: " .. tostring(result) .. "\n") end
   end
   doc = keep_properties(odt_anchors(drop_repeated_anchors(doc)), before)
   write_report()

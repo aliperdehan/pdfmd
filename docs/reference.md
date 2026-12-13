@@ -2689,7 +2689,7 @@ Examples of diagnostic IDs include
 - configuration, kits and output — `kit-install-warning`, `polish-failed`
 - selection, reports and routing — `ranking-scope`, `partial-numbered`
 - tables, TeX and fonts — `serve-parent-invalid`, `figure-fit`
-Use the literal ID when matching a diagnostic.
+- Lua filters — `ascii-helper`, `office-profile-command`
 
 `--mute ID[,ID]` accepts named warnings, notes and automatic discovery messages. For example,
 `--mute table-mismatch,table-unparsed,YAML` accepts table cell-count differences, tables the reader cannot parse,

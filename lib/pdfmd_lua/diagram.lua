@@ -50,10 +50,10 @@ local TIMEOUT_MARK = "PDFMD-DIAGRAM-TIMEOUT"
 local timed_out = {}                                         -- a tool, or a helper of it, that ran past the limit in this build
 local current_tool, stopped_command = nil, nil
 
-local function warn(key, message)
+local function warn(diagnostic_prefix, key, message)
   if not warned[key] then
     warned[key] = true
-    io.stderr:write("WARN  diagram: " .. message .. "\n")
+    io.stderr:write(diagnostic_prefix, "WARN  diagram: " .. message .. "\n")
   end
 end
 
@@ -261,15 +261,15 @@ local function diagram(block)
   local format = wanted_format(tool)
   if not format then return nil end
   if off then
-    warn("off", "diagrams were left as code: the setting `diagram-timeout` is 0 (never draw them)")
+    warn("[pdfmd-lua:diagram.lua:diagram-disabled] ", "off", "diagrams were left as code: the setting `diagram-timeout` is 0 (never draw them)")
     return nil
   end
   if not installed(tool) then
-    warn(tool, "a " .. tool .. " diagram was left as code: `" .. tool .. "` is not installed (" .. HINT[tool] .. ")")
+    warn("[pdfmd-lua:diagram.lua:diagram-tool-missing] ", tool, "a " .. tool .. " diagram was left as code: `" .. tool .. "` is not installed (" .. HINT[tool] .. ")")
     return nil
   end
   if timed_out[tool] then
-    warn(tool .. "skip", "a " .. tool .. " diagram was left as code: " .. tool .. " already ran past the time limit in this build")
+    warn("[pdfmd-lua:diagram.lua:diagram-timeout-skip] ", tool .. "skip", "a " .. tool .. " diagram was left as code: " .. tool .. " already ran past the time limit in this build")
     return nil
   end
   local attributes = {}
@@ -277,13 +277,13 @@ local function diagram(block)
   stopped_command = nil
   local file = draw(tool, block.text, attributes, format)
   if not file and stopped_command then
-    warn(tool .. block.text, "a " .. tool .. " diagram could not be drawn: `" .. stopped_command .. "` did not finish in " .. limit
+    warn("[pdfmd-lua:diagram.lua:diagram-timeout] ", tool .. block.text, "a " .. tool .. " diagram could not be drawn: `" .. stopped_command .. "` did not finish in " .. limit
       .. " s and was stopped (the setting `diagram-timeout`: seconds, 0 = never draw diagrams, -1 = no limit); it was left as code,"
       .. " as are the later diagrams that need `" .. stopped_command .. "` in this build")
     return nil
   end
   if not file then
-    warn(tool .. block.text, "a " .. tool .. " diagram could not be drawn ("
+    warn("[pdfmd-lua:diagram.lua:diagram-draw] ", tool .. block.text, "a " .. tool .. " diagram could not be drawn ("
       .. (last_error ~= "" and last_error or "does the source parse? run `" .. tool .. "` on it to see")
       .. "); it was left as code")
     return nil
@@ -309,7 +309,7 @@ function Pandoc(doc)
   if not cache_dir then return nil end
   if os.getenv("PDFMD_LIVE_ROOT") and (not pdfmd_live_project_path or not pdfmd_live_project_path(cache_dir)) then
     if doc.meta["pdfmd-live-verbose"] then
-      io.stderr:write("NOTE  live view: diagram cache " .. cache_dir .. " is outside the project folder; using the per-render folder\n")
+      io.stderr:write("[pdfmd-lua:diagram.lua:diagram-cache-outside] ", "NOTE  live view: diagram cache " .. cache_dir .. " is outside the project folder; using the per-render folder\n")
     end
     cache_dir = os.getenv("TMPDIR") .. "/diagrams"
   end

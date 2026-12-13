@@ -41,7 +41,7 @@ local function Pandoc(doc)
   end})
   if count > 0 then
     local why = meta_string(doc, "pdfmd-ebook-why")
-    io.stderr:write(string.format("WARN  %s has no math: %d formula%s %s text (the simple ones with their superscripts, "
+    io.stderr:write("[pdfmd-lua:ebook.lua:ebook-math-text] ", string.format("WARN  %s has no math: %d formula%s %s text (the simple ones with their superscripts, "
       .. "the rest as TeX)%s\n", meta_string(doc, "pdfmd-ebook") or "the ebook", count, count == 1 and "" or "s",
       count == 1 and "is" or "are", why and (" - " .. why) or ""))
   end

@@ -32,10 +32,10 @@ local cache_dir, cache_rel = nil, nil
 local flat = false
 local warned = {}
 
-local function warn(key, message)
+local function warn(diagnostic_prefix, key, message)
   if not warned[key] then
     warned[key] = true
-    io.stderr:write("WARN  smiles: " .. message .. "\n")
+    io.stderr:write(diagnostic_prefix, "WARN  smiles: " .. message .. "\n")
   end
 end
 
@@ -126,7 +126,7 @@ local function source_of(el, attributes)
   if not (name:match("^/") or name:match("^%a:[/\\]") or name:match("^~")) then path = document_folder() .. "/" .. name end
   local data = read_file(path)
   if not data then
-    warn("file" .. name, "file=\"" .. name .. "\" was not found (looked for " .. path .. "); the block was left as it is")
+    warn("[pdfmd-lua:smiles.lua:smiles-file] ", "file" .. name, "file=\"" .. name .. "\" was not found (looked for " .. path .. "); the block was left as it is")
     return nil
   end
   return data, name:match("(%.%w+)$") or ""
@@ -182,7 +182,7 @@ function Pandoc(doc)
     local decoded, list = false, nil
     if ok then decoded, list = pcall(pandoc.json.decode, out, false) end
     if not decoded or type(list) ~= "table" then
-      warn("run", "the drawing step (python3 pdfmd_smiles) could not run; the blocks were left as they are")
+      warn("[pdfmd-lua:smiles.lua:smiles-helper] ", "run", "the drawing step (python3 pdfmd_smiles) could not run; the blocks were left as they are")
       return nil
     end
     for position, index in ipairs(sources) do answers[index] = list[position] end
@@ -195,7 +195,7 @@ function Pandoc(doc)
     local answer = answers[counter]
     if not answer then return nil end
     if answer.error then
-      warn("e" .. counter .. answer.error, answer.error .. "; the block was left as it is")
+      warn("[pdfmd-lua:smiles.lua:smiles-draw] ", "e" .. counter .. answer.error, answer.error .. "; the block was left as it is")
       return nil
     end
     local attributes = attributes_of(el)

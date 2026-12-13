@@ -60,7 +60,7 @@ def python_diagnostics(text):
         if name == "emit" and (message := argument(node, 2, "text")) is not None:
             level = choices(argument(node, 0, "level"))
             value = argument(node, 1, "id")
-            if isinstance(value, ast.Call) and isinstance(value.func, ast.Name) and value.func.id == "check_id":
+            if isinstance(value, ast.Call) and isinstance(value.func, ast.Name) and value.func.id == "validated_id":
                 continue  # Dynamic check codes are validated at the call site.
             ident = choices(value)
             if (level & LEVELS or None in level) and not all(
@@ -102,6 +102,13 @@ def lua_diagnostics(text, filename=None):
             if depth == 0:
                 break
         call = words[start:end + 1]
+        first = call[6] if word == "write" else call[2]
+        marker = re.fullmatch(r'"\[pdfmd-lua:([a-z0-9_]+\.lua):([a-z0-9-]+)\] "', first)
+        if marker and LUA_WARNING_FILTERS.get(marker[2]) == marker[1] == filename:
+            continue
+        if first == "diagnostic_prefix" and re.search(
+                r"local function (?:warn|message|warn_images)\(diagnostic_prefix, ", text):
+            continue  # The helper's callers above must supply a registered literal prefix.
         if call[:6] == ["io", ".", "stderr", ":", "write", "("]:
             literal = re.match(r"""["']\[pdfmd-lua:([a-z0-9_]+\.lua)\] (?:WARN|NOTE)  ([a-z0-9-]+): """, call[6])
             if literal and LUA_WARNING_FILTERS.get(literal[2]) == literal[1] == filename:
@@ -245,6 +252,39 @@ class DiagnosticIds(unittest.TestCase):
             self.assertIn(f"could not open '{name}'", done.stderr)
             self.assertNotIn('"id": "cell-tag-length"', done.stdout)
 
+    def test_lua_ids_keep_text_and_require_the_shipped_filter(self):
+        from pdfmd_log import lua_warnings
+
+        marker = "[pdfmd-lua:diagram.lua:diagram-draw] "
+        text = "WARN  diagram: could not draw a diagram"
+        shipped = ROOT / "lib" / "pdfmd_lua" / "diagram.lua"
+        for binary in (True, False):
+            for active in (True, False):
+                raw = marker + text + "\n"
+                result = subprocess.CompletedProcess([], 0, stderr=raw.encode() if binary else raw)
+                with mock.patch("pdfmd_log.emit") as emit:
+                    lua_warnings(result, ["pandoc", "--lua-filter" if active else "-o", str(shipped)])
+                    if active:
+                        emit.assert_called_once_with("warning", "diagram-draw", text, file=sys.stderr)
+                        self.assertFalse(result.stderr)
+                    else:
+                        emit.assert_not_called()
+                        self.assertTrue(result.stderr)
+
+    @unittest.skipUnless(shutil.which("pandoc"), "requires Pandoc")
+    def test_csv_warning_can_be_muted_without_losing_its_id(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "source.md"
+            path.write_text('::: {.csv file="missing.csv"}\n:::\n', encoding="utf-8")
+            for mute in ([], ["--mute", "csv-open"]):
+                done = subprocess.run([sys.executable, str(ROOT / "scripts" / "pdfmd"), path.name,
+                                       "--to", "html", "--json", "--no-backup", "--rewrite", *mute],
+                                      cwd=folder, capture_output=True, encoding="utf-8", timeout=30)
+                self.assertEqual(done.returncode, 0, done.stderr)
+                self.assertNotIn("[pdfmd-lua:", done.stderr)
+                self.assertEqual("could not open 'missing.csv'" in done.stderr, not mute)
+                self.assertIn("csv-open", [w["id"] for w in json.loads(done.stdout)["warnings"]])
+
     def test_a_result_without_captured_stderr_is_left_alone(self):
         from pdfmd_log import lua_warnings
 
@@ -285,15 +325,15 @@ class DiagnosticIds(unittest.TestCase):
         unused = [f"{location} {digest} ({count})" for (location, digest), count in allowed.items() if count]
         self.assertFalse(unused, "Remove unused allowlist occurrences.\n" + "\n".join(unused))
 
-    def test_dynamic_check_ids(self):
+    def test_dynamic_validated_ids(self):
         from pdfmd_check import CODES
-        from pdfmd_log import check_id
+        from pdfmd_log import validated_id
 
         for code in CODES:
-            self.assertEqual(check_id(code), code)
+            self.assertEqual(validated_id(code), code)
         for bad in ("", None, "A", "a,b", " a"):
             with self.assertRaises(ValueError):
-                check_id(bad)
+                validated_id(bad)
 
     def test_new_warnings_require_an_id(self):
         self.assertEqual(len(list(python_diagnostics('emit("warning", None, "a warning")'))), 1)

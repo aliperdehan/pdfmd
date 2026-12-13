@@ -14,10 +14,10 @@ local cache_dir = nil
 local cache_rel = nil
 local warned = {}
 
-local function warn(key, message)
+local function warn(diagnostic_prefix, key, message)
   if not warned[key] then
     warned[key] = true
-    io.stderr:write("WARN  pdf image: " .. message .. "\n")
+    io.stderr:write(diagnostic_prefix, "WARN  pdf image: " .. message .. "\n")
   end
 end
 
@@ -54,7 +54,7 @@ local function to_svg(src)
                          {"pdf2svg", {path, svg}}, {"inkscape", {path, "--export-type=svg", "--export-filename=" .. svg}}}) do
     if pcall(pandoc.pipe, tool[1], tool[2], "") and file_bytes(svg) then return public end
   end
-  warn("tool", "no tool to turn a PDF into an SVG (install poppler's pdftocairo, mutool, pdf2svg or inkscape); "
+  warn("[pdfmd-lua:pdf_images.lua:pdf-image-tool] ", "tool", "no tool to turn a PDF into an SVG (install poppler's pdftocairo, mutool, pdf2svg or inkscape); "
        .. "PDF images are left as written")
   return nil
 end

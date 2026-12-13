@@ -1,7 +1,7 @@
 -- pdfmd P1a: a page marker in a Para/Plain refers to that block's last source.
 -- Runs before crossref and citeproc. Notes and every cell/list paragraph have their own scope.
 local config
-local function message(text) io.stderr:write("WARN  pagecite: " .. text .. "\n") end
+local function message(diagnostic_prefix, text) io.stderr:write(diagnostic_prefix, "WARN  pagecite: " .. text .. "\n") end
 local function clean(text)
   return text:gsub("\194\160", " "):gsub("%-%-", "–")
 end
@@ -61,11 +61,11 @@ process = function(inlines, state, linked)
         if marker(clean(words)) then
           local typed = clean(words)
           if not state.key then
-            message("no citation before [" .. typed .. "]")
+            message("[pdfmd-lua:pagecite.lua:pagecite-orphan] ", "no citation before [" .. typed .. "]")
             pending = pending .. text:sub(first, last)
           else
             changed = true
-            if state.multi then message("[" .. typed .. "] follows several sources, using " .. state.key) end
+            if state.multi then message("[pdfmd-lua:pagecite.lua:pagecite-ambiguous] ", "[" .. typed .. "] follows several sources, using " .. state.key) end
             if config.mode == "drop" then
               pending = pending:gsub("[ \t\n]+$", "")
             else

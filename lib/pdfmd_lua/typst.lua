@@ -117,7 +117,7 @@ local function plain_missing_links(doc)
   if #repeated > 0 then
     local shown = {}
     for index = 1, math.min(#repeated, 5) do shown[index] = repeated[index] end
-    io.stderr:write(string.format("WARN  typst: %d label%s on more than one element (%s%s): only the first keeps it, "
+    io.stderr:write("[pdfmd-lua:typst.lua:typst-label-duplicate] ", string.format("WARN  typst: %d label%s on more than one element (%s%s): only the first keeps it, "
       .. "Typst stops on a label used twice\n", #repeated, #repeated == 1 and "" or "s", table.concat(shown, ", "),
       #repeated > 5 and string.format(" and %d more", #repeated - 5) or ""))
   end
@@ -141,7 +141,7 @@ local function plain_missing_links(doc)
     for _, target in ipairs(order) do count = count + missing[target] end
     local shown = {}
     for index = 1, math.min(#order, 5) do shown[index] = order[index] end
-    io.stderr:write(string.format("WARN  typst: %d link%s to anchors that are not in the document (%s%s) %s plain text: "
+    io.stderr:write("[pdfmd-lua:typst.lua:typst-anchor-missing] ", string.format("WARN  typst: %d link%s to anchors that are not in the document (%s%s) %s plain text: "
       .. "Typst stops on a link to a missing label\n", count, count == 1 and "" or "s", table.concat(shown, ", "),
       #order > 5 and string.format(" and %d more", #order - 5) or "", count == 1 and "was made" or "were made"))
   end

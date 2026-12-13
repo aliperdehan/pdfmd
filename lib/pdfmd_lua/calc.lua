@@ -997,9 +997,9 @@ end
 
 local WARNED = 0                                       -- how many places pass 2 could not evaluate (summed up at the end)
 
-local function warn(shown, reason, kept)
+local function warn(diagnostic_prefix, shown, reason, kept)
   if pass == 2 then WARNED = WARNED + 1 end
-  io.stderr:write(string.format("WARN  calc: %s is not evaluated (%s); %s\n", shown, reason, kept))
+  io.stderr:write(diagnostic_prefix, string.format("WARN  calc: %s is not evaluated (%s); %s\n", shown, reason, kept))
 end
 
 -- ---------------------------------------------------------------------------------------------------------------------
@@ -1346,7 +1346,7 @@ local function typeset_or_warn(record, shown, atoms)
   local ok, pieces, glue = pcall(typeset_record, record, DEFAULT_FMT, atoms)
   LINE_STYLE = nil
   if ok then return pieces, glue, atoms ~= nil and pieces ~= nil end
-  warn(shown, "it cannot be typeset: " .. reason_of(pieces), "it is printed as text")
+  warn("[pdfmd-lua:calc.lua:calc-typeset] ", shown, "it cannot be typeset: " .. reason_of(pieces), "it is printed as text")
   return nil
 end
 
@@ -1401,7 +1401,7 @@ local function process_inlines(inlines)
         elseif ok then
           if result ~= "" then out:insert(pandoc.Str(result .. rest)) elseif rest ~= "" then out:insert(pandoc.Str(rest)) end
         else
-          warn("`" .. text .. "`{=" .. (fmt and (fmt.n .. fmt.kind) or "") .. "}", reason_of(result), "the code is kept")
+          warn("[pdfmd-lua:calc.lua:calc-inline] ", "`" .. text .. "`{=" .. (fmt and (fmt.n .. fmt.kind) or "") .. "}", reason_of(result), "the code is kept")
           out:insert(inlines[i].t == "Code" and inlines[i] or pandoc.Code(text))     -- a RawInline of format 2dp would vanish
           if rest ~= "" then out:insert(pandoc.Str(rest)) end
         end
@@ -1493,7 +1493,7 @@ local function process_line(items, a, b)
     end
     local text = table.concat(parts)
     if not plain then
-      if pass == 2 then warn("line `" .. trim(text) .. "`", "it holds formatting, a link or math before its last {ans}", "the line is left as written") end
+      if pass == 2 then warn("[pdfmd-lua:calc.lua:calc-answer-format] ", "line `" .. trim(text) .. "`", "it holds formatting, a link or math before its last {ans}", "the line is left as written") end
     elseif pass == 1 then
       register(text, nil, trailing_styles)
     else
@@ -1502,7 +1502,7 @@ local function process_line(items, a, b)
       if record then ok, edits = pcall(edits_of, record, DEFAULT_FMT) end
       if ok and record.removed[1] then edits = to_original(record, edits) end            -- {upright:..} / {italic:..} were taken out
       if not ok then
-        warn("line `" .. trim(text) .. "`", reason_of(edits), "the line is left as written")
+        warn("[pdfmd-lua:calc.lua:calc-line] ", "line `" .. trim(text) .. "`", reason_of(edits), "the line is left as written")
       else
         local per_item, marker_items = {}, {}
         local pieces, glue, absorbed
@@ -1529,7 +1529,7 @@ local function process_line(items, a, b)
               if items[index].t == "Str" and offset[1] <= edit.s and edit.e <= offset[2] then home = index end
             end
             if not home then
-              warn("line `" .. trim(text) .. "`", "a {...} marker is split by formatting", "the line is left as written")
+              warn("[pdfmd-lua:calc.lua:calc-marker-split] ", "line `" .. trim(text) .. "`", "a {...} marker is split by formatting", "the line is left as written")
               per_item = nil
               break
             end
@@ -1654,7 +1654,7 @@ local function statement_block(lines, hidden, default)
           out:insert(pandoc.Para(pieces or {pandoc.Str(result)}))
         end
       else
-        warn("`" .. line .. "`", reason_of(result), hidden and "the line is ignored" or "the line is kept")
+        warn("[pdfmd-lua:calc.lua:calc-block] ", "`" .. line .. "`", reason_of(result), hidden and "the line is ignored" or "the line is kept")
         if not hidden then out:insert(pandoc.Para({pandoc.Code(line)})) end
       end
     end
@@ -1724,7 +1724,7 @@ local function fence_block(block)
   end
   if not found then
     if pass == 2 then
-      warn("a ```{=} block", "its lines could not be found in the source", "write ```{=calc}; the block is kept as text")
+      warn("[pdfmd-lua:calc.lua:calc-source] ", "a ```{=} block", "its lines could not be found in the source", "write ```{=calc}; the block is kept as text")
     end
     return false
   end
@@ -1751,7 +1751,7 @@ local function hidden_paragraph(block)
   end
   lines[#lines + 1] = table.concat(current)
   if not plain then
-    if pass == 2 then warn("a hidden calc block", "a line holds formatting, a link or math", "that paragraph is ignored") end
+    if pass == 2 then warn("[pdfmd-lua:calc.lua:calc-hidden-rich] ", "a hidden calc block", "a line holds formatting, a link or math", "that paragraph is ignored") end
   else
     statement_block(block_lines(table.concat(lines, "\n")), true)
   end
@@ -1876,7 +1876,7 @@ local function natural_less(a, b)
 end
 
 local function table_warning(reason, kept)
-  io.stderr:write(string.format("WARN  calc-table: %s; %s\n", reason, kept))
+  io.stderr:write("[pdfmd-lua:calc.lua:calc-table] ", string.format("WARN  calc-table: %s; %s\n", reason, kept))
 end
 
 local TABLE_OWN = {names = true, labels = true, head = true, caption = true, digits = true}
@@ -2284,7 +2284,7 @@ return {{Pandoc = function(doc)
     if which == 1 and below then load_seed(below, true) end   -- after everything of this build: only a name nothing above or inside defines comes from here
   end
   if WARNED >= 3 then                                  -- a report with names where numbers belong must not pass unnoticed
-    io.stderr:write(string.format("WARN  calc: %d places were not evaluated (each is above); the output shows their code or text where the numbers belong\n", WARNED))
+    io.stderr:write("[pdfmd-lua:calc.lua:calc-summary] ", string.format("WARN  calc: %d places were not evaluated (each is above); the output shows their code or text where the numbers belong\n", WARNED))
   end
   -- Internal output paths come only from CLI writer variables, never document metadata.
   local dump = PANDOC_WRITER_OPTIONS.variables["pdfmd-calc-dump"]

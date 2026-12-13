@@ -1,5 +1,32 @@
 # Changelog — pdfmd.py
 
+## v3.35.10 — 2026-12-13
+
+Pre-edit state: commit `81d955de`. The result and mute lists lacked names for legacy
+diagnostics in Lua filters. Remove 90 allowlist rows. The guard failed before naming and
+test_diagnostic_ids passed afterwards. The bridge removes the internal marker before
+printing the original message. No message text changed. Pandoc 3.1.3 was unavailable.
+
+Diagnostic IDs are ascii-helper, calc-source, calc-hidden-rich, calc-marker-split,
+calc-table, calc-summary, calc-typeset, calc-line, calc-answer-format, calc-block,
+calc-inline, chem-expression, chem-client, chem-helper, alias-target-missing,
+alias-key-conflict, cover-unsupported, csv-preview, csv-delimiter, csv-note-mode,
+csv-open, csv-widths, csv-empty, csv-sheet-open, csv-sheet-unconverted, diagram-disabled,
+diagram-timeout, diagram-cache-outside, diagram-timeout-skip, diagram-draw,
+diagram-tool-missing, ebook-math-text, excerpt-key-conflict, excerpt-marker-key,
+excerpt-markers-unresolved, excerpt-remark-removed, excerpt-key-absent, excerpt-id-absent,
+flat-raw, flat-rich-table, fullcite-block-missing, fullcite-inline-missing, hidden-label,
+indent-unsupported, indent-invalid, indent-div-invalid, landscape-unsupported,
+centre-unsupported, appendix-unsupported, highlight-unsupported, keep-unsupported,
+comments-unsupported, md-macro, pagebreak-slides, pagecite-ambiguous, pagecite-orphan,
+pdf-image-tool, raw-svg-tool, raw-block-image, raw-typst-cache, raw-latex-cache,
+raw-typst-failed, raw-latex-failed, raw-inline-image, raw-text, smiles-draw,
+smiles-helper, smiles-file, caption-candidate, title-missing, typst-label-duplicate,
+typst-anchor-missing, weasyprint-formula, weasyprint-katex-fallback,
+weasyprint-mathjax-failed, weasyprint-katex-failed, weasyprint-mathjax-text,
+weasyprint-math-text, office-profile-message, office-chem-client, office-profile-hook,
+office-profile-command.
+
 ## v3.35.9 — 2026-12-13
 
 Pre-edit state: commit `7b8dd7cc`. The result and mute lists lacked names for legacy

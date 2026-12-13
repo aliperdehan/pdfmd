@@ -237,21 +237,21 @@ local function typeset(doc)
   local function formulas(n) return n == 1 and "formula" or "formulas" end
   -- what is said: once, and only what happened
   if have_mathjax and jax_reason then
-    io.stderr:write(string.format("WARN  weasyprint: MathJax could not run (%s)%s\n", jax_reason,
+    io.stderr:write("[pdfmd-lua:weasyprint.lua:weasyprint-mathjax-failed] ", string.format("WARN  weasyprint: MathJax could not run (%s)%s\n", jax_reason,
       have_katex and "; KaTeX typesets the formulas" or "; the formulas are printed as text"))
   elseif have_mathjax and have_katex and jax_miss > left then
-    io.stderr:write(string.format("NOTE  weasyprint: MathJax could not typeset %d of %d formulas, KaTeX did%s; the first: %s\n",
+    io.stderr:write("[pdfmd-lua:weasyprint.lua:weasyprint-katex-fallback] ", string.format("NOTE  weasyprint: MathJax could not typeset %d of %d formulas, KaTeX did%s; the first: %s\n",
       jax_miss, total, left > 0 and string.format(" (not %d)", left) or "", first.mathjax or "?"))
   end
   if left > 0 then
     if have_katex and katex_reason then
-      io.stderr:write(string.format("WARN  weasyprint: KaTeX could not run (%s); %d %s %s printed as text\n",
+      io.stderr:write("[pdfmd-lua:weasyprint.lua:weasyprint-katex-failed] ", string.format("WARN  weasyprint: KaTeX could not run (%s); %d %s %s printed as text\n",
         katex_reason, left, formulas(left), left == 1 and "is" or "are"))
     elseif have_katex then
-      io.stderr:write(string.format("WARN  weasyprint: %s could not typeset %d of %d formulas, printed as text; the first: %s\n",
+      io.stderr:write("[pdfmd-lua:weasyprint.lua:weasyprint-formula] ", string.format("WARN  weasyprint: %s could not typeset %d of %d formulas, printed as text; the first: %s\n",
         have_mathjax and "MathJax and KaTeX" or "KaTeX", left, total, first.katex or first.mathjax or "?"))
     elseif have_mathjax and not jax_reason then
-      io.stderr:write(string.format("WARN  weasyprint: MathJax could not typeset %d of %d formulas, printed as text; the first: %s\n",
+      io.stderr:write("[pdfmd-lua:weasyprint.lua:weasyprint-mathjax-text] ", string.format("WARN  weasyprint: MathJax could not typeset %d of %d formulas, printed as text; the first: %s\n",
         left, total, first.mathjax or "?"))
     end
   end
@@ -271,7 +271,7 @@ local function Pandoc(doc)
   local count = 0
   doc:walk({Math = function() count = count + 1 end})
   if count > 0 then
-    io.stderr:write(string.format("WARN  weasyprint: WeasyPrint does not typeset math; %d formula%s %s printed as text "
+    io.stderr:write("[pdfmd-lua:weasyprint.lua:weasyprint-math-text] ", string.format("WARN  weasyprint: WeasyPrint does not typeset math; %d formula%s %s printed as text "
       .. "(simple ones in Unicode, the others as TeX). Typst or a LaTeX engine typesets %s: -e typst; or "
       .. "`pdfmd --install math:mathjax` (or `pdfmd --install math:katex`) for WeasyPrint itself\n", count,
       count == 1 and "" or "s", count == 1 and "is" or "are", count == 1 and "it" or "them"))

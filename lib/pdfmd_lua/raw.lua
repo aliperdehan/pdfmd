@@ -54,10 +54,10 @@ local preamble_files = {}  -- the document's LaTeX preamble files, which a LaTeX
 local header_tex = {}      -- and its header-includes
 local warned = {}
 
-local function warn(key, message)
+local function warn(diagnostic_prefix, key, message)
   if not warned[key] then
     warned[key] = true
-    io.stderr:write("WARN  raw: " .. message .. "\n")
+    io.stderr:write(diagnostic_prefix, "WARN  raw: " .. message .. "\n")
   end
 end
 
@@ -121,7 +121,7 @@ local function picture_file(pdf, key, what)
       if pcall(pandoc.pipe, tool[1], tool[2], "") and file_exists(svg) then done = true break end
     end
     if not done then
-      warn("svg", "a PDF picture cannot become an SVG for HTML (install poppler's pdftocairo, mutool, pdf2svg or inkscape); " .. what .. " pieces were left out")
+      warn("[pdfmd-lua:raw.lua:raw-svg-tool] ", "svg", "a PDF picture cannot become an SVG for HTML (install poppler's pdftocairo, mutool, pdf2svg or inkscape); " .. what .. " pieces were left out")
       return nil
     end
   end
@@ -130,14 +130,14 @@ end
 
 -- Typst source -> a PDF picture (cropped to its content), cached by content; an SVG for an HTML target.
 local function typst_picture(text)
-  if not ensure_cache() then warn("cache", "no cache folder, so Typst pieces cannot be drawn") return nil end
+  if not ensure_cache() then warn("[pdfmd-lua:raw.lua:raw-typst-cache] ", "cache", "no cache folder, so Typst pieces cannot be drawn") return nil end
   local key = pandoc.sha1(text)
   local pdf = pdf_folder() .. "/" .. key .. ".pdf"
   if not file_exists(pdf) then
     local source = "#set page(width: auto, height: auto, margin: 2pt)\n" .. text .. "\n"
     local ok, data = pcall(pandoc.pipe, "typst", {"compile", "--format", "pdf", "-", "-"}, source)
     if not ok or #data == 0 then
-      warn("typst" .. key, "a Typst piece could not be drawn (is `typst` installed, and is the piece complete?); it was left out")
+      warn("[pdfmd-lua:raw.lua:raw-typst-failed] ", "typst" .. key, "a Typst piece could not be drawn (is `typst` installed, and is the piece complete?); it was left out")
       return nil
     end
     local handle = io.open(pdf, "wb")
@@ -174,7 +174,7 @@ local function read_file(path)
 end
 
 local function tex_picture(text, package)
-  if not ensure_cache() then warn("cache", "no cache folder, so LaTeX pictures cannot be drawn") return nil end
+  if not ensure_cache() then warn("[pdfmd-lua:raw.lua:raw-latex-cache] ", "cache", "no cache folder, so LaTeX pictures cannot be drawn") return nil end
   local parts = {}
   for _, path in ipairs(preamble_files) do parts[#parts + 1] = read_file(path) end
   for _, snippet in ipairs(header_tex) do parts[#parts + 1] = snippet end
@@ -201,7 +201,7 @@ local function tex_picture(text, package)
       end
     end)
     if not data or #data == 0 then
-      warn("tex" .. key, "a LaTeX picture could not be drawn" .. (problem and (" (" .. problem .. ")") or "")
+      warn("[pdfmd-lua:raw.lua:raw-latex-failed] ", "tex" .. key, "a LaTeX picture could not be drawn" .. (problem and (" (" .. problem .. ")") or "")
            .. "; is a LaTeX engine with the `standalone` class installed, and does the picture need a package or macro "
            .. "the document's preamble defines? It was left out")
       return nil
@@ -225,7 +225,7 @@ end
 
 local function picture(text, tex_package)
   if FORMAT == "plain" then
-    warn("text", "a Typst piece is a picture, which a text file cannot show; it was left out")
+    warn("[pdfmd-lua:raw.lua:raw-text] ", "text", "a Typst piece is a picture, which a text file cannot show; it was left out")
     return nil
   end
   local source = tex_package and tex_picture(text, tex_package) or (not tex_package and typst_picture(text)) or nil
@@ -455,26 +455,26 @@ function Meta(meta)
   return nil
 end
 
-local function warn_images(list, kind)
+local function warn_images(diagnostic_prefix, list, kind)
   if family ~= "tex" and family ~= "typst" and family ~= "office" then return end
   if included and included.html then return end
   for _, item in ipairs(list) do
     if item.t == kind and SYNTAX[item.format] == "html" and item.text:lower():match("<img[%s/>]") then
-      warn("dropped-img", "HTML <img> is dropped by this writer; use --raw or pdfmd-options: {raw: {" ..
+      warn(diagnostic_prefix, "dropped-img", "HTML <img> is dropped by this writer; use --raw or pdfmd-options: {raw: {" ..
            family .. ": [html]}} to keep it")
     end
   end
 end
 
 local function Blocks(list)
-  warn_images(list, "RawBlock")
+  warn_images("[pdfmd-lua:raw.lua:raw-block-image] ", list, "RawBlock")
   if not included then return nil end
   local result = process(list, "RawBlock", convert_block)
   return result and pandoc.Blocks(result) or nil
 end
 
 local function Inlines(list)
-  warn_images(list, "RawInline")
+  warn_images("[pdfmd-lua:raw.lua:raw-inline-image] ", list, "RawInline")
   if not included then return nil end
   local result = process(list, "RawInline", convert_inline)
   return result and pandoc.Inlines(result) or nil

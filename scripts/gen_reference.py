@@ -341,7 +341,8 @@ def generate(max_tracked_files=MAX_TRACKED_FILES):
                     if parse_mutes(ident) == {ident}:
                         diagnostics[ident].add(name)
         for ident, name in LUA_WARNING_FILTERS.items():
-            diagnostics[ident].add(f"lib/pdfmd_lua/{name}")
+            package = "pdfmd_office" if name == "office.lua" else "pdfmd_lua"
+            diagnostics[ident].add(f"lib/{package}/{name}")
         return render(parser, settings_for(pdfmd.NO_AUTO_KINDS), inventory.FLAGS, inventory.OPTIONS,
                       inventory.REASONS, topics, help_text, diagnostics, tracked_sources(ROOT, max_tracked_files))
 

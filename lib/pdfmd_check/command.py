@@ -18,7 +18,7 @@ from pathlib import Path
 from pdfmd_base import core
 
 from pdfmd_base import pandoc_run
-from pdfmd_log import check_id, document_chatter, emit, is_muted
+from pdfmd_log import validated_id, document_chatter, emit, is_muted
 
 
 # --- pdfmd --check: a linter (v3.26.15) ---------------------------------------------------------------------
@@ -286,7 +286,7 @@ def check_command(args, pandoc_options: list[str]) -> int:
             warnings = len(problems) - errors - notes
             for problem in problems:
                 place = f"{problem.file}:{problem.line}" if problem.line else problem.file
-                emit(problem.severity, check_id(problem.code), f"{place}: {problem.severity}: {problem.message}  [{problem.code}]")
+                emit(problem.severity, validated_id(problem.code), f"{place}: {problem.severity}: {problem.message}  [{problem.code}]")
             name = core.display_path(document) + (f" and {len(files) - 1} part(s)" if len(files) > 1 else "")
             if not problems:
                 emit("normal", None, f"CHECK  {name}: no problems")
