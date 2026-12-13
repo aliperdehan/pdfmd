@@ -1,5 +1,18 @@
 # Changelog — pdfmd.py
 
+## v3.35.32 — 2026-12-13
+
+Pre-edit state: commit `be1f0a48`. pdfmd chose its data folder from the platform
+alone, leaving Windows users no way to keep downloaded tools off the system drive.
+Add a machine setting, flag and environment override for the root. Keep passing an
+explicit --data-dir to Pandoc on builds. Reject project values even in trusted
+folders because installed files can run code. Check selected folders for writes
+before downloading and show the target without fetching on --install KIND --dry-run.
+
+Three regressions reproduced the ignored config, project override and attempted
+install at an unusable path. They now pass with temporary folders and a fake
+installer. No downloads or Windows run.
+
 ## v3.35.31 — 2026-12-13
 
 Pre-edit state: commit `0c77beee`. A relative path found on the output drive could name a

@@ -11,6 +11,7 @@ import re
 from dataclasses import dataclass, replace
 
 from pdfmd_base import spelling
+from pdfmd_config.destinations import SETTINGS as INSTALL_DIRS
 from pdfmd_config.limits import (LIMITS, PERMISSIONS, READ_CAP_DEFAULTS, READ_CAP_UNITS, RETAINED_METADATA_CAP,
                                 RETAINED_METADATA_DEFAULT, permission)
 
@@ -134,6 +135,7 @@ UNSET = {
     "options.dot-path": "PATH, then the usual install folders", "options.mmdc-path": "PATH, then npm's global folder",
     "options.poppler-path": "PATH, then the usual install folders",
     "options.ghostscript-path": "PATH, then the usual install folders", "options.mutool-path": "PATH, then App Paths on Windows",
+    **{f"options.{key}": "the usual install folder" for key in INSTALL_DIRS},
     "options.pandoc-path": "PATH, then the usual install folders", "options.typst-path": "PATH, then the usual install folders",
     "options.chrome-path": "PATH, then the usual install folders",
     "user-path": "nothing changed until you choose it", "kits": "kits/ folders above the document, then the TeX tree", "options.kit": "no kit", "options.kit-stack": "off (--kit replaces every kit setting)", "options.metadata-append": "nothing appends (a document value replaces)", "options.path-style": "auto", "options.path-up": "2", "options.metadata-parents": "1 (one parent above the scaffold or document folder)",
@@ -144,7 +146,8 @@ UNSET = {
 }
 
 # Settings that belong to this computer, not to a folder: a folder's setup (pdfmd --setup DIR) cannot set them.
-MACHINE = frozenset({*(f"options.{permission(name)}" for name in PERMISSIONS),"setup-ui", "translit", "disabled", "user-path", "kits", "options.cache.max-mb",
+MACHINE = frozenset({*(f"options.{key}" for key in INSTALL_DIRS),
+                     *(f"options.{permission(name)}" for name in PERMISSIONS),"setup-ui", "translit", "disabled", "user-path", "kits", "options.cache.max-mb",
                      "options.version-check", "options.version-check-cache-hours", "options.outside-project-bibliography",
                      "options.tex-safe-cache-dir", "options.project-template-symlink", "options.engine-error-scan-kib",
                      "options.office-profile-fallback", f"options.{RETAINED_METADATA_CAP}"})
@@ -1151,6 +1154,9 @@ def _settings(choice, text, no_auto_kinds, setup_ui_choices, on_off) -> list[Set
              "`nulabreport:qca`, or `none`. Layers stack: the document's own `kit:` is laid over this one.", "Kits"),
         text("options.kit-stack", "What --kit stacks on", "`off` (default: --kit replaces every kit setting), `all`, or the "
              "layers it keeps: global, preset, folder, document (e.g. folder,document).", "Kits"),
+        *(text(f"options.{key}", key[:-4].replace("-", " ").capitalize() + " folder",
+               description + " Relative paths start beside this config file.", "Install folders")
+          for key, description in INSTALL_DIRS.items()),
         # -- tool locations (Windows installers often leave a tool off PATH)
         text("options.tesseract-path", "Tesseract", "The tesseract program, or the folder that holds it. Without it pdfmd looks on "
              "PATH, then in the usual Windows install folders. batchocr 1.3 or newer is given the exact file, so it may "

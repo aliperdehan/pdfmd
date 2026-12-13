@@ -561,6 +561,25 @@ lists the affected kinds in one warning. `--no-markup` switches off these
 interpretations.
 See normalise_gfm() in lib/pdfmd_native and the native renderer in lib/pdfmd_engines/native.py.
 
+### Install folders
+
+Use `--data-dir DIR` to choose the root for pdfmd's downloads. You can also set
+`PDFMD_DATA_DIR` or use `--setup` to save `data-dir` under `options:`. The flag wins,
+then the environment, per-install config and user config. The default is
+`%LOCALAPPDATA%\pdfmd` on Windows, otherwise `$XDG_DATA_HOME/pdfmd` or
+`~/.local/share/pdfmd`. This leaves the cache and config roots alone.
+
+Paths expand `~` and environment variables. Relative paths start in the invocation
+folder for flags and environment variables, or beside the config file. On builds,
+Pandoc also receives an explicit `--data-dir` as before. Use the environment or config
+to change only pdfmd's location. Documents, metadata and folder settings cannot
+change install destinations, even in trusted folders. pdfmd warns with
+`install-dir-untrusted-source` because installed tools can run code.
+
+Run `pdfmd --install` to list destinations or `pdfmd --install typst --dry-run` to
+preview one. Installation creates missing folders and reports `install-dir-unwritable`
+if a chosen destination fails the write check.
+
 `--install core` (also `core:typst`, `full`) installs Pandoc, Typst and `fonts:core` for about 58 MB.
 `--install core:tex` (also `cortex`) installs Pandoc, Tectonic and the same fonts for about 53 to 65 MB.
 The fonts are STIX Two, JetBrains Mono, Noto Serif and symbols (about 8 MB). Tectonic fetches the TeX files a

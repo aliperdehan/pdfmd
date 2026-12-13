@@ -1196,6 +1196,9 @@ def install_extra(kind: str, assume_yes: bool = False) -> bool:
         from .catalogue import table
         print(table())
         return True
+    from .destinations import prepare
+    if not prepare(kind):
+        return False
     group, _, source = kind.partition(":")
     if group in ("template", "csl"):
         from .styles import install_style

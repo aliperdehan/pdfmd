@@ -1,4 +1,5 @@
 # Design: install, upgrade and distribution (draft 1, public-safe body)
+True as of pdfmd 3.35.32 (2026-12-13, install root).
 True as of pdfmd 3.35.16 (2026-12-13, doctor repairs).
 True as of pdfmd 3.34.613 (2026-12-07, generated reference in distribution).
 True as of pdfmd 3.34.195 (2026-12-01; fact-parity audit that day). Re-check: names, files and versions against the checkout (the maintainer's script).
@@ -24,6 +25,18 @@ deduplicates installers and disables prompts. External commands are refused.
 - batchocr: `pdfmd --install batchocr` pip-installs a pinned git tag; `BATCHOCR_TAG` in `lib/pdfmd_routing` is `v1.3.8` since 3.34.190, tagged and pushed (verified 2026-12-01); a fresh machine therefore reads `.txt` (needs 1.2.5+). A later tag is never picked up automatically: moving the pin is a manual step (an unpinned/latest-tag mode is an open idea).
 - Known gap: `pdfmd --install math` pip-installs `pymd2pdf`, whose own `md2pdf` script can replace pdfmd's in the same bin folder. [entry]
 - `--uninstall` covers only fonts, OCR languages and kits installed by pdfmd (`uninstall_kind`); the docs need a table of every install kind (size, removal, whether `--check-dependencies` reports it) decided together with the lean install.
+
+### Install folders (D268 #1, D269 #7)
+
+The data root takes the command line, PDFMD_DATA_DIR, per-install options,
+user options and the platform default in that order. A flag also keeps its
+Pandoc meaning on builds (D229). Cache and config roots are independent.
+Install settings use only these trusted sources. Executables and kit code can
+run from these paths, so even folder trust cannot authorise a project to set
+them. Front matter, folder settings and metadata give
+`install-dir-untrusted-source`. Setup offers them only for this machine.
+A bare install or a dry run lists targets. A write probe checks the chosen
+folders before downloading, including the components of a group.
 
 ## 3. Upgrade design (decided by the author in N146 decisions q61)
 - B now: guidance-only `--upgrade` + the opt-in cached notice (built). Ownership of an upgrade is not derivable from pip metadata alone (Scoop installs with pip inside its own environment), so a copy whose owner cannot be determined (plain pip, Scoop, Homebrew copies with no record) gets NO automatic upgrade: pdfmd prints the owning command. An auto-upgrade is only for a positively identified, supported install.

@@ -347,6 +347,12 @@ def catalogue():
     add("install-d2-checksum install-typst-checksum node-checksum",
         "The download could not be verified against its checksum.",
         "Discard the unverified download and retry from the official distribution.")
+    add("install-dir-untrusted-source",
+        "A document, metadata file or folder tried to choose an install folder.",
+        "Set it in the user or per-install config, the environment or on the command line.")
+    add("install-dir-unwritable",
+        "pdfmd could not create or write to an install folder.",
+        "Check the named setting, free space and folder permissions, then retry the install.")
     add("install-managed-python",
         "The Python installation is externally managed.",
         "Use a virtual environment for Python packages.")

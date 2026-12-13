@@ -7,7 +7,7 @@ import sys
 from pdfmd_base import core
 
 
-def table() -> str:
+def table(request: str = "") -> str:
     tools = core.display_path(core.tools_directory())
     fonts = core.display_path(core.fonts_directory())
     data = core.display_path(core.data_root())
@@ -47,7 +47,10 @@ def table() -> str:
         rows[alias] = rows[original]
     lines = ["Optional pieces (bare group names list choices; nothing is fetched by this table):", "",
              "Kind | Size | Fetch / source | Target | Removal"]
+    selected = request if request in rows else request.partition(":")[0]
     for kind, size in core.INSTALL_SIZES.items():
+        if selected and kind != selected:
+            continue
         source, target, removal = rows[kind]
         lines.append(f"{kind} | {size} | {source} | {target} | {removal}")
     lines += ["", "Install: pdfmd --install KIND. Use the Python running pdfmd for pip removal (python -m pip).",

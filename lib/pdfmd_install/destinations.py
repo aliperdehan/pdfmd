@@ -1,0 +1,45 @@
+"""Check all the selected install folders before the first download of a group."""
+from __future__ import annotations
+
+import sys
+from tempfile import NamedTemporaryFile
+
+from pdfmd_base import core
+from pdfmd_config.destinations import setting
+from pdfmd_log import emit
+
+
+def targets(kind):
+    group, _, source = kind.partition(":")
+    if group in ("core", "full", "cortex"):
+        yield "tools-dir", core.tools_directory()
+        yield "fonts-dir", core.fonts_directory()
+    elif group == "emoji" or group == "fonts" and source:
+        yield "fonts-dir", core.fonts_directory()
+    elif group == "ocr" and source:
+        yield "ocr-data-dir", core.tessdata_directory()
+    elif group == "typst" or group == "diagram" and source:
+        yield "tools-dir", core.tools_directory()
+        if source in ("dot", "all"):
+            yield "graphviz-dir", core.data_root() / "graphviz"
+    elif group == "math" and source:
+        yield "math-dir", core.data_root() / source
+        if not core.which("node"):
+            yield "tools-dir", core.tools_directory()
+
+
+def prepare(kind):
+    for key, folder in targets(kind):
+        if not setting(key):
+            if not setting("data-dir"):
+                continue
+            key = "data-dir"
+        try:
+            folder.mkdir(parents=True, exist_ok=True)
+            with NamedTemporaryFile(dir=folder) as probe:
+                probe.write(b".")
+        except (OSError, ValueError) as error:
+            emit("error", "install-dir-unwritable",
+                 f"ERROR  {key}: cannot write to {folder} ({error})", file=sys.stderr)
+            return False
+    return True

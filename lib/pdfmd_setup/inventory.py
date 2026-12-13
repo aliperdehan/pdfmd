@@ -15,6 +15,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from pdfmd_base import spelling
+from pdfmd_config.destinations import SETTINGS as INSTALL_DIRS
 from pdfmd_config.limits import PERMISSIONS, permission
 
 
@@ -128,6 +129,7 @@ FLAGS: dict[str, str | Omitted] = {
     "line_numbers": "options.line-numbers", "no_code_wrap": "options.code-wrap",
     "apply_defaults": "options.apply-defaults", "hybrid": "options.hybrid", "shrink": "options.shrink",
     "doctor": CMD, "fix": CMD, "deep": CMD, "check_dependencies": CMD, "doc": CMD, "doc_print": CMD, "doc_path": CMD,
+    **{key.replace("-", "_"): f"options.{key}" for key in INSTALL_DIRS},
     "pandoc_path": "options.pandoc-path", "typst_path": "options.typst-path", "chrome_path": "options.chrome-path",
     "tesseract_path": "options.tesseract-path", "soffice_path": "options.soffice-path", "dot_path": "options.dot-path",
     "mmdc_path": "options.mmdc-path", "poppler_path": "options.poppler-path",
@@ -346,6 +348,7 @@ OPTIONS: dict[str, str | Omitted] = {
     "tesseract-path": "options.tesseract-path", "soffice-path": "options.soffice-path", "dot-path": "options.dot-path",
     "mmdc-path": "options.mmdc-path", "poppler-path": "options.poppler-path",
     "ghostscript-path": "options.ghostscript-path", "mutool-path": "options.mutool-path",
+    **{key: f"options.{key}" for key in INSTALL_DIRS},
     "pandoc-path": "options.pandoc-path", "typst-path": "options.typst-path", "chrome-path": "options.chrome-path",
 }
 

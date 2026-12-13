@@ -41,7 +41,8 @@ def apply(missing):
         attempted.add(kind)
         # Invoke this copy and keep the installer's output off the JSON stream.
         try:
-            done = subprocess.run([sys.executable, str(Path(core.__file__).resolve()), "--install", kind],
+            flags = [f"--{key}={path}" for key, path in core.INSTALL_DIRS_CLI.items()]
+            done = subprocess.run([sys.executable, str(Path(core.__file__).resolve()), *flags, "--install", kind],
                                   stdin=subprocess.DEVNULL, stdout=sys.stderr,
                                   env={**os.environ, "PDFMD_NO_PROMPT": "1", "PIP_NO_INPUT": "1"})
             if done.returncode == 0:

@@ -181,6 +181,8 @@ def _run_main(tools, document_tools, argv, excerpts) -> None:
             parser.error("--fix requires --doctor")
         allowed = {"doctor", "fix", "json", "deep", "path", "engine", "engine_occurrences", "profile",
                    "metadata_file", "no_auto", "presentation", "disabled"}
+        from pdfmd_config.destinations import SETTINGS
+        allowed.update(key.replace("-", "_") for key in SETTINGS)
         baseline = vars(parser.parse_known_args([])[0])
         if pandoc_options or any(key not in allowed and value != baseline.get(key)
                                  for key, value in vars(args).items()):
@@ -243,6 +245,9 @@ def _run_main(tools, document_tools, argv, excerpts) -> None:
     args.verbose = select_chatter(source)
     # Build routes resolve the summary setting after path formatting and metadata discovery.
     summary.CURRENT.get().requested = args.summary
+    from pdfmd_config import destinations
+    tools.callback(setattr, core, "INSTALL_DIRS_CLI", core.INSTALL_DIRS_CLI)
+    core.INSTALL_DIRS_CLI = destinations.command_line(args)
     core.use_managed_tools()
     from pdfmd_base.process import CARD_PATH, WRITER_CARD_PATH
     from pdfmd_engines.tools import TOOL_KEYS, tool_paths
@@ -644,6 +649,10 @@ def _run_main(tools, document_tools, argv, excerpts) -> None:
             emit("result", "profile-active", f"Profile: {profile} ({profile_origin})")
         raise SystemExit(0 if core.setup_command(args.setup) else 1)
     if args.install is not None:
+        if args.dry_run:
+            from pdfmd_install.catalogue import table
+            print(table(args.install))
+            raise SystemExit(0)
         raise SystemExit(0 if core.install_extra(args.install, bool(getattr(args, "yes", False))) else 1)
     if args.uninstall:
         if args.uninstall.startswith("kit"):

@@ -179,7 +179,21 @@ def first_command_hint(name: str) -> bool:
     return _first_report(Path.cwd(), "command-hint", name)
 
 
+def without_destinations(path: Path, options: dict) -> dict:
+    from .destinations import SETTINGS
+
+    keys = sorted(key for key in options if isinstance(key, str) and key.replace("_", "-") in SETTINGS)
+    if not keys:
+        return options
+    if _first_report(path, "install-dir", ""):
+        emit("warning", "install-dir-untrusted-source",
+             f"WARN  {core.display_path(path)}: ignoring {', '.join(keys)}. Set install folders in the user "
+             "or per-install config, the environment or on the command line.", file=sys.stderr, source=path)
+    return {key: value for key, value in options.items() if key not in keys}
+
+
 def project_options(path: Path, options: dict) -> dict:
+    options = without_destinations(path, options)
     if "flavour-presets" in options:
         if _first_report(path, "user-option", "flavour-presets"):
             emit("warning", "flavour-preset-scope",

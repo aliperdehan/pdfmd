@@ -42,13 +42,14 @@ class PassThrough(argparse.Action):
         pass
 
 
-def with_pass_through(arguments: list[str], extras: list[str]) -> list[str]:
+def with_pass_through(arguments: list[str], extras: list[str], *, data_dir=False) -> list[str]:
     """`extras` (what argparse left unknown, in order) with each `PASS_THROUGH` option and its value back where it stood in
     `arguments`. After `--` every word is a path, as argparse reads it."""
     out, rest, index = [], 0, 0
     while index < len(arguments) and arguments[index] != "--":
         token = arguments[index]
-        if token.split("=", 1)[0] in PASS_THROUGH:
+        flag = token.partition("=")[0]
+        if flag in PASS_THROUGH or (data_dir and flag == "--data-dir"):
             step = 1 if "=" in token else 2
             out += arguments[index:index + step]
             index += step
@@ -140,7 +141,9 @@ class Parser(argparse.ArgumentParser):
             if named.engine is None and named.to != "html" and not any(
                     token == "--pdf-engine" or token.startswith("--pdf-engine=") for token in extras):
                 named.engine = "html"
-        return named, with_pass_through(arguments, extras)
+        # Keep D229's Pandoc data search in its original position among defaults.
+        forward = named.data_dir is not None and named.install is None and not named.fix
+        return named, with_pass_through(arguments, extras, data_dir=forward)
 
     def _mixed_inputs(self, arguments, extras):
         """Return a parse with unclaimed positional runs treated as inputs.
@@ -692,8 +695,12 @@ def build_parser() -> argparse.ArgumentParser:
                              "The md alias also takes extension modifiers such as md+smart. "
                              "With .hst history on, changes of the automatic "
                              "reader warn; an explicit --from or pdfmd-options reader never warns")
+    from pdfmd_config.destinations import SETTINGS
+    for key, description in SETTINGS.items():
+        parser.add_argument("--" + key, metavar="DIR", help=description)
     parser.add_argument("--install", nargs="?", const="", type=core.install_kind, metavar="KIND",
                         help="alone: list every kind, size, source, target and removal; with KIND, install an optional piece for pdfmd to use. "
+                             "Add --dry-run to show the target without fetching. "
                              "Use template:SOURCE (an index name, GitHub repository or URL) or csl:SOURCE (a CSL name or URL). "
                              "When available, Pandoc checks text templates before saving a pin. "
                              "Use a pinned Office reference with --reference-doc SOURCE. "

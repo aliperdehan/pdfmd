@@ -84,6 +84,12 @@ def split_front_matter(text: str) -> tuple[dict, str]:
 
 
 def data_root() -> Path:
+    from .destinations import setting
+
+    return setting("data-dir") or default_data_root()
+
+
+def default_data_root() -> Path:
     """Where pdfmd keeps tools it installs itself (a sibling of cache_root())."""
     if sys.platform == "win32":
         base = Path(os.environ.get("LOCALAPPDATA") or Path.home() / "AppData" / "Local")
@@ -564,7 +570,10 @@ def option_layers(md_path, metadata_files, *, with_config=True, folder_document=
             found = data.get("pdfmd-options")
             options = found if isinstance(found, dict) else {}
             global_layer = core.is_global_metadata(metadata_file)
-            if not global_layer:
+            if global_layer:
+                from .limits import without_destinations
+                options = without_destinations(metadata_file, options)
+            else:
                 project_options(metadata_file, data)
                 options = project_options(metadata_file, options)
             layers = global_metadata if global_layer else sources

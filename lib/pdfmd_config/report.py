@@ -15,6 +15,7 @@ from .trust import trusted_folder_entries
 # Public environment settings and the keys they correspond to. These are the
 # configured strings, before their individual readers parse them for a build.
 ENVIRONMENT_SETTINGS = {
+    "PDFMD_DATA_DIR": "options.data-dir",
     "PDFMD_TRANSLIT": "translit",
     "PDFMD_BATCHOCR": "batchocr",
     "PDFMD_BROWSER": "browser",

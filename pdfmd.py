@@ -47,7 +47,7 @@ from __future__ import annotations
 # (2026-09-16, the author's call) as an honest baseline: this is where real
 # changelog tracking begins, not a claim about how many changes preceded it.
 
-PDFMD_VERSION = "3.35.31"
+PDFMD_VERSION = "3.35.32"
 import importlib.util
 import json  # noqa: F401 -- retained for the unchanged start-up module set (phase 2 move 17)
 import platform  # noqa: F401 -- preserve startup and the public module attribute
@@ -565,7 +565,7 @@ _PANDOC_HELP: str | None = None
 _PANDOC_INFO: tuple[tuple[int, ...], Path | None] | None = None
 
 TOOL_PATHS_CLI: dict[str, str] = {}
-
+INSTALL_DIRS_CLI: dict[str, Path] = {}
 # --css FILE (repeatable)
 CSS_CLI: list[str] = []
 
