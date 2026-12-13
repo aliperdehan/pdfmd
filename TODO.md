@@ -13,7 +13,7 @@ wait for an answer before any code.
 - [ ] 5b. Build Colophon's Source pane for excerpts, with hover cards, jumps, completion and the Excerpts sidebar [3fq 3fr 3fs D79 D80 Q74]
 - [ ] 5c. Before Colophon, finish Obsidian inter-note link cases, properties and community-plugin support, and decide when to build the Obsidian plugin [3ee 3er D85]
 - [ ] 6. Check Cmd-Q with an unsaved tab by hand and verify the first main-branch gui.yml run, then finish the ordered Colophon review and GUI decisions [D59 D60 D81]
-- [ ] Colophon on Windows: finish the trial shell of PR #38 on a Windows machine with a stronger model; fix the trailers of its last two commits (Beam 1.0) before landing [D119]
+- [ ] Colophon on Windows, PR #38 option A (after both audits end): a new branch from the current main, the trailers of its last two commits fixed first (Beam 1.0) [D119], the five commits cherry-picked keeping the contributor's authorship, the changelog relettered under 3.34, then separate fix commits from the Windows audit's review [D119 D268]
 
 ## Decide first
 
@@ -184,6 +184,10 @@ is low priority. [3di]
 - [ ] Probe the Colophon/Swift edge cases never tested: touching selection ranges in LF-only text, a failed preview-cache removal never retried, lone-CR editing, the handoff, discovery and callback paths [D255]
 - [ ] Stale bytecode after a same-second, same-size edit can make `pdfmd --version` report an old version: a launcher check or hash-based pycs; decide with the author [D234]
 - [ ] v4: the context-free defaults attribution cap shipped as the merged cap (3.34.562); the decided direction is the smallest cap plus a skip note; revisit with the incompatible changes [D236]
+
+## Added 2026-12-13 (the Windows audit)
+
+- [ ] Portable stand-ins for the 154 POSIX-only test mechanisms (shell stand-ins for pandoc, node, soffice and ebook-convert, shebangs, FIFOs): a Python script behind a `.cmd` or `.exe` shim, so the Windows runs execute them instead of skipping [D268]
 
 ## In other repositories
 
