@@ -73,7 +73,7 @@ class HybridStructure(Env):
         (target / "report.odt").symlink_to(absent)
         done = self.run_pdfmd("--restore", archive.name)
         self.assertNotEqual(done.returncode, 0, done.stdout + done.stderr)
-        self.assertIn("dangling link", done.stderr)
+        self.assertRegex(done.stderr, "dangling link|resolves outside its folder")   # Windows reports the second first (same refusal)
         self.assertFalse(absent.exists())
 
     def test_the_attachment_is_what_libreoffice_writes(self):
@@ -389,7 +389,7 @@ class UnpackPaths(Env):
         (target / "attached.txt").symlink_to(referent)
         done = self.run_pdfmd("--unpack", source.name, "-o", target.name)
         self.assertNotEqual(done.returncode, 0, done.stdout + done.stderr)
-        self.assertIn("dangling", done.stderr)
+        self.assertRegex(done.stderr, "dangling|resolves outside its folder")   # Windows reports the second first (same refusal)
         self.assertFalse(referent.exists())
 
     """Origin names and every final destination are untrusted, including preamble pieces."""

@@ -1,5 +1,17 @@
 # Changelog — pdfmd.py
 
+## v3.35.18a — 2026-12-13
+
+Pre-edit state: commit `2dd5c808`. CI run 49069595208 on the Windows batch found three
+failing tests on the Windows runners, all of them tests that used to skip or fake an
+executable: the two dangling-link tests in tests/test_embedding.py expect the wording
+"dangling" where Windows reports "resolves outside its folder" first (the link is refused
+either way, so the tests accept both wordings), and tests/test_tex_bin.py faked a TeX on
+PATH with a bare name, which the new unusable-PATH-entry check of 3.35.1 rightly ignores
+on Windows (the fake now carries `.exe` there). Tests only; no shipped code changed.
+test_embedding and test_tex_bin pass here (37 tests); Windows itself is checked by the
+next CI run.
+
 ## v3.35.18 — 2026-12-13
 
 Pre-edit state: commit `ee73252d`. Landing the Windows batch (3.35.0-3.35.3) and the

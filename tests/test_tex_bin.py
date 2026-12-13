@@ -68,7 +68,7 @@ class Using(unittest.TestCase):
 
     def test_with_a_tex_on_path_nothing_is_changed(self):
         pdfmd.TEX_FOUND_AT = None
-        with mock.patch.object(pdfmd.shutil, "which", return_value="/usr/bin/lualatex"):
+        with mock.patch.object(pdfmd.shutil, "which", return_value="/usr/bin/lualatex.exe" if sys.platform == "win32" else "/usr/bin/lualatex"):   # a bare name is an unusable PATH entry on Windows
             pdfmd.use_tex_install()
         self.assertIsNone(pdfmd.TEX_FOUND_AT)
         self.assertEqual(os.environ["PATH"], "/nowhere")
