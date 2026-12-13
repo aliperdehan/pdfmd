@@ -112,7 +112,7 @@ def _default_monofont() -> str:
     for family in (core.DEFAULT_MONOFONT, *MONOFONT_STAND_INS):
         if not font_missing(family):
             if family != core.DEFAULT_MONOFONT:
-                emit("warning", None, f"WARN  font: {core.DEFAULT_MONOFONT} is not installed; using {family} for code "
+                emit("warning", "mono-font-missing", f"WARN  font: {core.DEFAULT_MONOFONT} is not installed; using {family} for code "
                       "(install it, or set monofont:, to change this)", file=sys.stderr, degraded="font-substituted")
             return family
     return core.DEFAULT_MONOFONT
@@ -130,7 +130,7 @@ def fallback_font() -> str:
     for family in (DEFAULT_FONT, *SERIF_STAND_INS):
         if not font_missing(family):
             if family != DEFAULT_FONT:
-                emit("warning", None, f"WARN  font: {DEFAULT_FONT} is not installed; using {family} for "
+                emit("warning", "main-font-missing", f"WARN  font: {DEFAULT_FONT} is not installed; using {family} for "
                       "missing-glyph fallback", file=sys.stderr)
             return family
     return core.PREFERRED_FONT
@@ -202,7 +202,7 @@ def _preferred_font() -> str:
     if font_missing(core.PREFERRED_FONT):
         replacement = fallback_font()
         if replacement != core.PREFERRED_FONT:
-            emit("warning", None, f"WARN  font: {core.PREFERRED_FONT} is not installed; using {replacement} instead "
+            emit("warning", "preferred-font-missing", f"WARN  font: {core.PREFERRED_FONT} is not installed; using {replacement} instead "
                   "(install it, or set mainfont:/-f, to change this)", file=sys.stderr, degraded="font-substituted")
             return replacement
     return core.PREFERRED_FONT
@@ -442,7 +442,7 @@ def script_fallback(md_paths: list[Path], metadata_files: list[Path], variables:
         usable = EMOJI_FAMILIES if engine != "weasyprint" else EMOJI_FAMILIES[1:4]
         emoji_font = next((family for family in usable if index.has(family)), None)
         if engine in ("typst", "weasyprint") and emoji_font is None:
-            emit("warning", None, f"WARN  {md_paths[0]}: the document has emoji and no colour emoji font {engine} can use is "
+            emit("warning", "emoji-font-missing", f"WARN  {md_paths[0]}: the document has emoji and no colour emoji font {engine} can use is "
                   "installed (" + ("-e typst, with pdfmd --install emoji" if engine == "weasyprint"
                                    else "pdfmd --install emoji") + ")", file=sys.stderr)
         elif engine in core.LATEX_ENGINES or engine is None:
@@ -485,7 +485,7 @@ def script_fallback(md_paths: list[Path], metadata_files: list[Path], variables:
             hint = (f"pdfmd --install fonts:{','.join(wanted)}" if wanted else "pdfmd --install fonts")
             emoji_hint = (f"; {engine} needs extractable emoji pictures; try typst or md2pdf"
                           if engine in ("xelatex", "tectonic") and (plan.emoji | code_emoji) & undrawn.keys() else "")
-            emit("warning", None, f"WARN  {md_paths[0]}: no installed font draws {describe_code_points(undrawn)} "
+            emit("warning", "glyph-undrawn", f"WARN  {md_paths[0]}: no installed font draws {describe_code_points(undrawn)} "
                   f"({hint}, or name a font that does; pdfmd-options: {{missing: box}} marks them{emoji_hint})",
                   file=sys.stderr, source=md_paths[0], degraded="font-substituted")
     if not plan:

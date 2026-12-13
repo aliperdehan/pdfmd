@@ -66,7 +66,7 @@ def watched_parent() -> int | None:
         if pid <= 0:
             raise ValueError(value)
     except ValueError:
-        emit("warning", None, f"WARN  PDFMD_SERVE_PARENT is not a positive process id ({value!r}): the server does not watch a parent", file=sys.stderr)
+        emit("warning", "serve-parent-invalid", f"WARN  PDFMD_SERVE_PARENT is not a positive process id ({value!r}): the server does not watch a parent", file=sys.stderr)
         return None
     return pid
 

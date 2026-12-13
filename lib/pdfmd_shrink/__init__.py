@@ -103,7 +103,7 @@ def resolve_mode(md_path: Path, metadata_files: list[Path]) -> str:
     if chosen is None:
         if value is not None and "mode" not in _SAID:
             _SAID.add("mode")
-            emit("note", None, f"NOTE  shrink: `{value}` is not true, fast or false; using true", file=sys.stderr)
+            emit("note", "shrink-invalid", f"NOTE  shrink: `{value}` is not true, fast or false; using true", file=sys.stderr)
         return "true"
     return chosen
 

@@ -32,6 +32,7 @@ Literal IDs in diagnostic calls and the Lua warning bridge.
 | `batchocr-licence` | [lib/pdfmd_install/__init__.py](../../lib/pdfmd_install/__init__.py) |
 | `bibliography-source-warning` | [lib/pdfmd_bibliography/sources.py](../../lib/pdfmd_bibliography/sources.py) |
 | `bibliography-spacing-ignored` | [lib/pdfmd_bibliography/__init__.py](../../lib/pdfmd_bibliography/__init__.py) |
+| `bibliography-tool-failed` | [lib/pdfmd_tex/__init__.py](../../lib/pdfmd_tex/__init__.py) |
 | `body-class-ignored` | [lib/pdfmd_build/__init__.py](../../lib/pdfmd_build/__init__.py) |
 | `book-unnumbered` | [lib/pdfmd_report/__init__.py](../../lib/pdfmd_report/__init__.py) |
 | `box-carrier-ignored` | [lib/pdfmd_log/__init__.py](../../lib/pdfmd_log/__init__.py), [lib/pdfmd_lua/cellalign.lua](../../lib/pdfmd_lua/cellalign.lua) |
@@ -70,6 +71,7 @@ Literal IDs in diagnostic calls and the Lua warning bridge.
 | `citation-engine-unsupported` | [lib/pdfmd_build/__init__.py](../../lib/pdfmd_build/__init__.py) |
 | `citation-style-override` | [lib/pdfmd_cite/__init__.py](../../lib/pdfmd_cite/__init__.py) |
 | `column-measure-failed` | [lib/pdfmd_tables/measure.py](../../lib/pdfmd_tables/measure.py) |
+| `column-measure-unsupported` | [lib/pdfmd_tables/measure.py](../../lib/pdfmd_tables/measure.py) |
 | `comment-block-unclosed` | [lib/pdfmd_filters/hidden.py](../../lib/pdfmd_filters/hidden.py) |
 | `config-not-mapping` | [lib/pdfmd_config/__init__.py](../../lib/pdfmd_config/__init__.py) |
 | `config-read-failed` | [lib/pdfmd_config/__init__.py](../../lib/pdfmd_config/__init__.py) |
@@ -138,13 +140,17 @@ Literal IDs in diagnostic calls and the Lua warning bridge.
 | `embed-px-to-pt-invalid` | [lib/pdfmd_obsidian/vault.py](../../lib/pdfmd_obsidian/vault.py) |
 | `embed-size-warning` | [lib/pdfmd_assemble/__init__.py](../../lib/pdfmd_assemble/__init__.py) |
 | `embed-unavailable` | [lib/pdfmd_assemble/__init__.py](../../lib/pdfmd_assemble/__init__.py) |
+| `emoji-font-missing` | [lib/pdfmd_unicode/fonts_choice.py](../../lib/pdfmd_unicode/fonts_choice.py) |
 | `engine-try-next` | [lib/pdfmd_engines/__init__.py](../../lib/pdfmd_engines/__init__.py) |
 | `excerpts-newer` | [lib/pdfmd_excerpts/record.py](../../lib/pdfmd_excerpts/record.py) |
 | `excerpts-resolution` | [lib/pdfmd_excerpts/resolution.py](../../lib/pdfmd_excerpts/resolution.py) |
 | `fallback-engine-generated` | [lib/pdfmd_chain/__init__.py](../../lib/pdfmd_chain/__init__.py) |
 | `fallback-engine-unusable` | [lib/pdfmd_chain/__init__.py](../../lib/pdfmd_chain/__init__.py) |
 | `fallback-mode-invalid` | [lib/pdfmd_chain/__init__.py](../../lib/pdfmd_chain/__init__.py) |
+| `figure-fit` | [lib/pdfmd_lua/figure_fit.py](../../lib/pdfmd_lua/figure_fit.py) |
 | `filters-disabled` | [lib/pdfmd_filters/lua.py](../../lib/pdfmd_filters/lua.py) |
+| `fix-tables-conflict` | [lib/pdfmd_tables/command.py](../../lib/pdfmd_tables/command.py) |
+| `fix-tables-input` | [lib/pdfmd_tables/command.py](../../lib/pdfmd_tables/command.py) |
 | `flavour-override-invalid` | [lib/pdfmd_flavours/markup.py](../../lib/pdfmd_flavours/markup.py) |
 | `flavour-preset-invalid` | [lib/pdfmd_flavours/markup.py](../../lib/pdfmd_flavours/markup.py) |
 | `flavour-preset-scope` | [lib/pdfmd_config/limits.py](../../lib/pdfmd_config/limits.py) |
@@ -153,9 +159,11 @@ Literal IDs in diagnostic calls and the Lua warning bridge.
 | `folder-config-not-mapping` | [lib/pdfmd_config/__init__.py](../../lib/pdfmd_config/__init__.py) |
 | `folder-config-owner-mismatch` | [lib/pdfmd_config/__init__.py](../../lib/pdfmd_config/__init__.py) |
 | `folder-config-read-failed` | [lib/pdfmd_config/__init__.py](../../lib/pdfmd_config/__init__.py) |
+| `font-download` | [lib/pdfmd_unicode/download.py](../../lib/pdfmd_unicode/download.py) |
 | `font-retry` | [lib/pdfmd_build/__init__.py](../../lib/pdfmd_build/__init__.py) |
 | `global-lua-reader-relative` | [lib/pdfmd_reader/__init__.py](../../lib/pdfmd_reader/__init__.py) |
 | `global-metadata-read-cap` | [lib/pdfmd_config/limits.py](../../lib/pdfmd_config/limits.py) |
+| `glyph-undrawn` | [lib/pdfmd_unicode/fonts_choice.py](../../lib/pdfmd_unicode/fonts_choice.py) |
 | `graphviz-node` | [lib/pdfmd_install/__init__.py](../../lib/pdfmd_install/__init__.py) |
 | `graphviz-package` | [lib/pdfmd_install/__init__.py](../../lib/pdfmd_install/__init__.py) |
 | `header-file-unreadable` | [lib/pdfmd_log/__init__.py](../../lib/pdfmd_log/__init__.py), [lib/pdfmd_lua/header_merge.lua](../../lib/pdfmd_lua/header_merge.lua), [lib/pdfmd_tex/inputs.py](../../lib/pdfmd_tex/inputs.py) |
@@ -229,6 +237,7 @@ Literal IDs in diagnostic calls and the Lua warning bridge.
 | `lua-skipped` | [lib/pdfmd_filters/lua.py](../../lib/pdfmd_filters/lua.py) |
 | `lua-trust-failed` | [lib/pdfmd_filters/lua.py](../../lib/pdfmd_filters/lua.py) |
 | `lua-trust-missing` | [lib/pdfmd_filters/lua.py](../../lib/pdfmd_filters/lua.py) |
+| `main-font-missing` | [lib/pdfmd_unicode/fonts_choice.py](../../lib/pdfmd_unicode/fonts_choice.py) |
 | `markdown-engine-ignored` | [lib/pdfmd_run/__init__.py](../../lib/pdfmd_run/__init__.py) |
 | `markup-kind-unknown` | [lib/pdfmd_flavours/markup.py](../../lib/pdfmd_flavours/markup.py) |
 | `math-digit` | [lib/pdfmd_build/results.py](../../lib/pdfmd_build/results.py) |
@@ -237,6 +246,7 @@ Literal IDs in diagnostic calls and the Lua warning bridge.
 | `mdpdf-ignored` | [lib/pdfmd_compat/__init__.py](../../lib/pdfmd_compat/__init__.py) |
 | `metadata-alias` | [lib/pdfmd_args/metadata.py](../../lib/pdfmd_args/metadata.py) |
 | `metadata-read` | [lib/pdfmd_metadata/__init__.py](../../lib/pdfmd_metadata/__init__.py) |
+| `mono-font-missing` | [lib/pdfmd_unicode/fonts_choice.py](../../lib/pdfmd_unicode/fonts_choice.py) |
 | `ms-template-link-outside` | [lib/pdfmd_config/project_styles.py](../../lib/pdfmd_config/project_styles.py) |
 | `native-author` | [lib/pdfmd_native/__init__.py](../../lib/pdfmd_native/__init__.py) |
 | `native-info` | [lib/pdfmd_native/__init__.py](../../lib/pdfmd_native/__init__.py) |
@@ -315,6 +325,8 @@ Literal IDs in diagnostic calls and the Lua warning bridge.
 | `polish-error` | [lib/pdfmd_polish/__init__.py](../../lib/pdfmd_polish/__init__.py) |
 | `polish-failed` | [lib/pdfmd_polish/__init__.py](../../lib/pdfmd_polish/__init__.py) |
 | `polish-rotated` | [lib/pdfmd_polish/__init__.py](../../lib/pdfmd_polish/__init__.py) |
+| `preambles-multiple` | [lib/pdfmd_tex/inputs.py](../../lib/pdfmd_tex/inputs.py) |
+| `preferred-font-missing` | [lib/pdfmd_unicode/fonts_choice.py](../../lib/pdfmd_unicode/fonts_choice.py) |
 | `priority-duplicate` | [lib/pdfmd_lookup/__init__.py](../../lib/pdfmd_lookup/__init__.py) |
 | `priority-never` | [lib/pdfmd_lookup/find.py](../../lib/pdfmd_lookup/find.py) |
 | `profile-active` | [lib/pdfmd_run/__init__.py](../../lib/pdfmd_run/__init__.py) |
@@ -378,6 +390,9 @@ Literal IDs in diagnostic calls and the Lua warning bridge.
 | `section-references-estimated` | [lib/pdfmd_run/__init__.py](../../lib/pdfmd_run/__init__.py) |
 | `section-references-missing` | [lib/pdfmd_run/__init__.py](../../lib/pdfmd_run/__init__.py) |
 | `section-references-scanned` | [lib/pdfmd_run/__init__.py](../../lib/pdfmd_run/__init__.py) |
+| `serve-parent-invalid` | [lib/pdfmd_serve/shell.py](../../lib/pdfmd_serve/shell.py) |
+| `setup-comments` | [lib/pdfmd_setup/command.py](../../lib/pdfmd_setup/command.py) |
+| `shrink-invalid` | [lib/pdfmd_shrink/__init__.py](../../lib/pdfmd_shrink/__init__.py) |
 | `single-newline-mode-invalid` | [lib/pdfmd_obsidian/vault.py](../../lib/pdfmd_obsidian/vault.py) |
 | `skim-archive` | [lib/pdfmd_excerpts/skim.py](../../lib/pdfmd_excerpts/skim.py) |
 | `slim-default-folder` | [lib/pdfmd_assemble/__init__.py](../../lib/pdfmd_assemble/__init__.py) |
@@ -390,27 +405,53 @@ Literal IDs in diagnostic calls and the Lua warning bridge.
 | `split-roundtrip` | [lib/pdfmd_parts/__init__.py](../../lib/pdfmd_parts/__init__.py) |
 | `spreadsheet-path-refused` | [lib/pdfmd_tables/command.py](../../lib/pdfmd_tables/command.py) |
 | `spreadsheet-unreadable` | [lib/pdfmd_tables/command.py](../../lib/pdfmd_tables/command.py) |
+| `stamp-info` | [lib/pdfmd_stamp/__init__.py](../../lib/pdfmd_stamp/__init__.py) |
+| `stamp-pypdf` | [lib/pdfmd_stamp/__init__.py](../../lib/pdfmd_stamp/__init__.py) |
+| `stamp-version` | [lib/pdfmd_stamp/__init__.py](../../lib/pdfmd_stamp/__init__.py) |
+| `stamp-warning` | [lib/pdfmd_stamp/__init__.py](../../lib/pdfmd_stamp/__init__.py) |
+| `stamp-write` | [lib/pdfmd_stamp/__init__.py](../../lib/pdfmd_stamp/__init__.py) |
 | `style-install-error` | [lib/pdfmd_install/styles.py](../../lib/pdfmd_install/styles.py) |
 | `svg-conversion` | [lib/pdfmd_filters/__init__.py](../../lib/pdfmd_filters/__init__.py) |
 | `table-ascii` | [lib/pdfmd_tables/settings.py](../../lib/pdfmd_tables/settings.py) |
 | `table-ascii-mixed-box` | [lib/pdfmd_tables/settings.py](../../lib/pdfmd_tables/settings.py) |
+| `table-backup` | [lib/pdfmd_tables/command.py](../../lib/pdfmd_tables/command.py) |
 | `table-box-limit` | [lib/pdfmd_tables/settings.py](../../lib/pdfmd_tables/settings.py) |
 | `table-caption-colon-words-truncated` | [lib/pdfmd_tables/settings.py](../../lib/pdfmd_tables/settings.py) |
+| `table-command-conflict` | [lib/pdfmd_tables/command.py](../../lib/pdfmd_tables/command.py) |
+| `table-command-error` | [lib/pdfmd_tables/command.py](../../lib/pdfmd_tables/command.py) |
+| `table-command-notice` | [lib/pdfmd_tables/command.py](../../lib/pdfmd_tables/command.py) |
 | `table-height-mode-invalid` | [lib/pdfmd_tables/settings.py](../../lib/pdfmd_tables/settings.py) |
 | `table-height-overflow` | [lib/pdfmd_office/table_layout.py](../../lib/pdfmd_office/table_layout.py) |
 | `table-height-pin-unavailable` | [lib/pdfmd_log/__init__.py](../../lib/pdfmd_log/__init__.py), [lib/pdfmd_lua/cellalign.lua](../../lib/pdfmd_lua/cellalign.lua) |
 | `table-height-shrink-invalid` | [lib/pdfmd_tables/settings.py](../../lib/pdfmd_tables/settings.py) |
 | `table-height-shrink-unavailable` | [lib/pdfmd_log/__init__.py](../../lib/pdfmd_log/__init__.py), [lib/pdfmd_lua/cellalign.lua](../../lib/pdfmd_lua/cellalign.lua), [lib/pdfmd_tables/settings.py](../../lib/pdfmd_tables/settings.py) |
+| `table-input` | [lib/pdfmd_tables/command.py](../../lib/pdfmd_tables/command.py) |
 | `table-measure-shape` | [lib/pdfmd_tables/settings.py](../../lib/pdfmd_tables/settings.py) |
+| `table-mismatch` | [lib/pdfmd_tables/prepass.py](../../lib/pdfmd_tables/prepass.py) |
+| `table-names-multiple` | [lib/pdfmd_tables/command.py](../../lib/pdfmd_tables/command.py) |
+| `table-numbers-invalid` | [lib/pdfmd_tables/command.py](../../lib/pdfmd_tables/command.py) |
 | `table-option-invalid` | [lib/pdfmd_tables/settings.py](../../lib/pdfmd_tables/settings.py) |
 | `table-options-scalar` | [lib/pdfmd_tables/settings.py](../../lib/pdfmd_tables/settings.py) |
+| `table-repair` | [lib/pdfmd_tables/prepass.py](../../lib/pdfmd_tables/prepass.py) |
+| `table-roundtrip` | [lib/pdfmd_tables/command.py](../../lib/pdfmd_tables/command.py) |
 | `table-separator` | [lib/pdfmd_tables/prepass.py](../../lib/pdfmd_tables/prepass.py) |
 | `table-style-office` | [lib/pdfmd_tables/settings.py](../../lib/pdfmd_tables/settings.py) |
 | `table-tabularray-unavailable` | [lib/pdfmd_tables/settings.py](../../lib/pdfmd_tables/settings.py) |
 | `table-unparsed` | [lib/pdfmd_tables/prepass.py](../../lib/pdfmd_tables/prepass.py) |
+| `tables-package` | [lib/pdfmd_tables/command.py](../../lib/pdfmd_tables/command.py) |
+| `tex-aux-kept` | [lib/pdfmd_tex/inputs.py](../../lib/pdfmd_tex/inputs.py) |
 | `tex-bibliography-cache-copy` | [lib/pdfmd_bibliography/sources.py](../../lib/pdfmd_bibliography/sources.py) |
 | `tex-cache-child-fallback` | [lib/pdfmd_cache/__init__.py](../../lib/pdfmd_cache/__init__.py) |
 | `tex-cache-directory` | [lib/pdfmd_cache/__init__.py](../../lib/pdfmd_cache/__init__.py) |
+| `tex-error-cause` | [lib/pdfmd_tex/failure.py](../../lib/pdfmd_tex/failure.py) |
+| `tex-error-location` | [lib/pdfmd_tex/failure.py](../../lib/pdfmd_tex/failure.py) |
+| `tex-exhausted` | [lib/pdfmd_tex/failure.py](../../lib/pdfmd_tex/failure.py) |
+| `tex-input-shadow` | [lib/pdfmd_tex/references.py](../../lib/pdfmd_tex/references.py) |
+| `tex-repair-invalid` | [lib/pdfmd_tex/repair.py](../../lib/pdfmd_tex/repair.py) |
+| `tex-repair-packages` | [lib/pdfmd_tex/repair.py](../../lib/pdfmd_tex/repair.py) |
+| `tex-repaired` | [lib/pdfmd_tex/repair.py](../../lib/pdfmd_tex/repair.py) |
+| `tex-retry` | [lib/pdfmd_tex/failure.py](../../lib/pdfmd_tex/failure.py) |
+| `tex-stopped` | [lib/pdfmd_tex/failure.py](../../lib/pdfmd_tex/failure.py) |
 | `text-markdown-kept` | [lib/pdfmd_routing/__init__.py](../../lib/pdfmd_routing/__init__.py) |
 | `toml-disabled` | [lib/pdfmd_reader/dialect.py](../../lib/pdfmd_reader/dialect.py) |
 | `toml-unavailable` | [lib/pdfmd_reader/dialect.py](../../lib/pdfmd_reader/dialect.py) |

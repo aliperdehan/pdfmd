@@ -86,6 +86,6 @@ def fetch(url: str, opener: Callable, log: Callable[[str], None], retries: int =
             if log is print:
                 from pdfmd_log import emit
 
-                emit("warning", None, message)
+                emit("warning", "font-download", message)
             else:
                 log(message)

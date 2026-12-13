@@ -126,11 +126,11 @@ def report_engine_failure(label: str, engine: str, result: subprocess.CompletedP
     reason = core.engine_failure_reason(result.stderr)
     hint = f" ({reason})" if reason else ""
     if stopped:                     # engine-fallback stops the chain here (lib/pdfmd_chain)
-        emit("warning", None, f"WARN  {label}: {engine} failed{hint}; {stopped}", file=sys.stderr)
+        emit("warning", "tex-stopped", f"WARN  {label}: {engine} failed{hint}; {stopped}", file=sys.stderr)
     elif remaining:
-        emit("warning", None, f"WARN  {label}: {engine} failed{hint}; trying {remaining[0]}...", file=sys.stderr)
+        emit("warning", "tex-retry", f"WARN  {label}: {engine} failed{hint}; trying {remaining[0]}...", file=sys.stderr)
     else:
-        emit("warning", None, f"WARN  {label}: {engine} failed{hint}; no more engines to try. "
+        emit("warning", "tex-exhausted", f"WARN  {label}: {engine} failed{hint}; no more engines to try. "
               f"Rerun with --engine {engine} --verbose (or --debug) for the full log.",
               file=sys.stderr)
     details = (result.stderr or "") + "\n" + (result.stdout or "")
@@ -138,13 +138,13 @@ def report_engine_failure(label: str, engine: str, result: subprocess.CompletedP
     if where and (label, where) not in SHOWN_LOCATIONS:       # the next LaTeX engine can fail in the same place
         SHOWN_LOCATIONS.add((label, where))
         tex_line = LATEX_CONTEXT_RE.search(details)["line"]
-        emit("warning", None, f"      TeX line {tex_line}, {where}", file=sys.stderr)
+        emit("warning", "tex-error-location", f"      TeX line {tex_line}, {where}", file=sys.stderr)
     known = core.tex_failure_cause(result.stderr)
     if known is None and engine == "lualatex" and "Fatal error occurred" in result.stderr:
         known = probe_tex_cause(engine)                                  # the cause is in the console, not in Pandoc's text
     if known and (label, known[0]) not in SHOWN_LOCATIONS:             # once per document, not once per engine
         SHOWN_LOCATIONS.add((label, known[0]))
-        emit("warning", None, f"      cause: {known[0]}; {known[1]}", file=sys.stderr)
+        emit("warning", "tex-error-cause", f"      cause: {known[0]}; {known[1]}", file=sys.stderr)
     if (debug or CHATTER.get() == "debug") and result.stderr.strip():
         emit("debug", None, f"----- {label}: {engine} stderr (--debug) -----", file=sys.stderr)
         emit("debug", None, result.stderr.strip(), file=sys.stderr)

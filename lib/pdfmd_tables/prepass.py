@@ -363,7 +363,7 @@ def table_source(text: str, label: str, *, colons: str | None = "ignore", reader
     fixed, notices = repair_pipe_tables(fixed, repair, reader=reader, insertions=insertions)
     if report:
         for line, code, reason in notices:
-            emit("warning", code, f"WARN  table-repair: {label}, line {line}: {reason}", source=source, line=line)
+            emit("warning", "table-mismatch" if code == "table-mismatch" else "table-repair", f"WARN  table-repair: {label}, line {line}: {reason}", source=source, line=line)
     if colons is not None and ":" in fixed:
         fixed, _ = normalise_separators(fixed, colons=colons, reader=reader, columns=columns)
     return fixed

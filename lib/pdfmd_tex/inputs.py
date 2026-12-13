@@ -626,7 +626,7 @@ def announce_preambles(preambles: list[Path]) -> None:
     for preamble in preambles:
         core.AUTO_LOG.record_file("TEX", preamble, core.VERBOSE_OUTPUT)
     if len(preambles) > 1:
-        emit("warning", None, "WARN  Multiple preambles discovered; later files may override earlier definitions.",
+        emit("warning", "preambles-multiple", "WARN  Multiple preambles discovered; later files may override earlier definitions.",
               file=sys.stderr)
 
 
@@ -715,7 +715,7 @@ def compile_tex_source(source: Path, output: Path, engines: list[str], keep_aux:
 
             if keep_aux:
                 folder = Path(mkdtemp(prefix="pdfmd-tex-fragment-"))
-                emit("note", None, f"NOTE  LaTeX fragment and auxiliary files kept in {core.display_path(folder)}")
+                emit("note", "tex-aux-kept", f"NOTE  LaTeX fragment and auxiliary files kept in {core.display_path(folder)}")
                 return compile_wrapped(folder)
             with TemporaryDirectory(prefix="pdfmd-tex-fragment-") as folder:
                 return compile_wrapped(Path(folder))

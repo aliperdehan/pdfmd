@@ -1,5 +1,5 @@
 # Design: pdfmd for agents and the one result format (draft 1, public-safe body)
-True as of pdfmd 3.35.8 (2026-12-13, name diagnostics for selection, reports and routing).
+True as of pdfmd 3.35.9 (2026-12-13, name diagnostics for tables, TeX and fonts).
 True as of pdfmd 3.34.562 (2026-12-06, agent defaults cap provenance).
 True as of pdfmd 3.34.527 (2026-12-05, D224 additive build facts and notes).
 True as of pdfmd 3.34.517 (2026-12-04; cache record checks for existing markers).
@@ -57,6 +57,7 @@ Examples of diagnostic IDs include
 - filters, history and backups — `cover-missing`, `hybrid-attachment`
 - configuration, kits and output — `kit-install-warning`, `polish-failed`
 - selection, reports and routing — `ranking-scope`, `partial-numbered`
+- tables, TeX and fonts — `serve-parent-invalid`, `figure-fit`
 Use the literal ID when matching a diagnostic.
 
 ## 6. Open work

@@ -1,5 +1,22 @@
 # Changelog — pdfmd.py
 
+## v3.35.9 — 2026-12-13
+
+Pre-edit state: commit `7b8dd7cc`. The result and mute lists lacked names for legacy
+diagnostics in tables, TeX and fonts. Remove 40 allowlist rows. The guard failed before
+naming and test_diagnostic_ids passed afterwards. Keep the existing table-mismatch and
+table-repair names explicit. No message text changed. Pandoc 3.1.3 was unavailable.
+
+Diagnostic IDs are serve-parent-invalid, setup-comments, shrink-invalid, stamp-pypdf,
+stamp-write, stamp-version, stamp-info, stamp-warning, table-names-multiple,
+table-command-notice, table-command-error, fix-tables-conflict, table-roundtrip,
+table-command-conflict, tables-package, fix-tables-input, table-backup, table-input,
+table-numbers-invalid, column-measure-unsupported, table-repair, table-mismatch,
+bibliography-tool-failed, tex-error-location, tex-error-cause, tex-retry, tex-stopped,
+tex-exhausted, tex-aux-kept, preambles-multiple, tex-input-shadow, tex-repair-invalid,
+tex-repair-packages, tex-repaired, font-download, glyph-undrawn, preferred-font-missing,
+main-font-missing, emoji-font-missing, mono-font-missing, figure-fit.
+
 ## v3.35.8 — 2026-12-13
 
 Pre-edit state: commit `8807ed4c`. The result and mute lists lacked names for legacy

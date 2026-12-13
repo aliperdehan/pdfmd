@@ -203,7 +203,7 @@ def stamp_summary(options: dict, texts: list[str], verbose: bool) -> str:
         if version:
             parts.append(f"{name} {version}")
         else:
-            emit("warning", None, f"WARN  --stamp: {name} is loaded but its version could not be "
+            emit("warning", "stamp-version", f"WARN  --stamp: {name} is loaded but its version could not be "
                    "determined (kpsewhich missing, package not installed, or no "
                    "\\ProvidesPackage line)", file=sys.stderr, shown=verbose)
     parts.append(f"pdfmd v{core.PDFMD_VERSION}")
@@ -347,7 +347,7 @@ def apply_stamp(md_path: Path, new_line: str, mode: str, verbose: bool) -> None:
     updated, warning = update_build_notes(text, new_line, mode)
     core.atomic_write_text(md_path, updated)
     if warning:
-        emit("warning", None, f"WARN  {md_path}: {warning}", file=sys.stderr)
+        emit("warning", "stamp-warning", f"WARN  {md_path}: {warning}", file=sys.stderr)
     emit("verbose", "STAMP", f"AUTO STAMP  {md_path}: {new_line}", shown=verbose)
 
 
@@ -403,7 +403,7 @@ def record_partial_history(md_path: Path, metadata_files: list[Path], preamble_f
     try:
         history.add_entry(path, entry, md_path.name)
     except OSError as error:
-        emit("warning", None, f"WARN  {core.display_path(md_path)}: cannot write {core.display_path(path)} ({error.strerror or error})",
+        emit("warning", "stamp-write", f"WARN  {core.display_path(md_path)}: cannot write {core.display_path(path)} ({error.strerror or error})",
              file=sys.stderr, source=md_path, degraded="step-failed:stamp")
         return
     emit("verbose", "HISTORY", f"AUTO HISTORY  {core.display_path(path)}: {entry.when} partial ({shown})", shown=verbose)
@@ -532,7 +532,7 @@ def stamp_pdf_metadata_posthoc(pdf_path: Path, options: dict, texts: list[str], 
     if not options.get("pdf_metadata") or pdf_path.suffix.lower() != ".pdf" or not pdf_path.is_file():
         return
     if core.pypdf is None:
-        emit("warning", None, "WARN  --stamp: pdf_metadata is on but pypdf is not installed "
+        emit("warning", "stamp-pypdf", "WARN  --stamp: pdf_metadata is on but pypdf is not installed "
               "(pip install pypdf) -- skipping the PDF Info-dictionary stamp",
               file=sys.stderr, shown=verbose, degraded="step-failed:stamp")
         return
@@ -576,7 +576,7 @@ def stamp_pdf_metadata_posthoc(pdf_path: Path, options: dict, texts: list[str], 
         finally:
             pypdf_logger.setLevel(previous_level)
     except Exception as error:  # noqa: BLE001 -- best-effort, like package_version()
-        emit("warning", None, f"WARN  --stamp: could not write the PDF Info-dictionary stamp "
+        emit("warning", "stamp-info", f"WARN  --stamp: could not write the PDF Info-dictionary stamp "
               f"into {pdf_path} ({error}) -- the compile itself still succeeded",
               file=sys.stderr, degraded="step-failed:stamp")
 

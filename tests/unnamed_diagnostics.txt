@@ -41,7 +41,6 @@ lib/pdfmd_lua/excerpts.lua	7d9a6dbd933484de	warn(tostring(missing) .. " excerpt 
 lib/pdfmd_lua/excerpts.lua	9e8ccf112adc2229	warn("excerpt " .. id .. ": removed a narrative remark marker")
 lib/pdfmd_lua/excerpts.lua	ad7e9be1d09d8ca3	warn("excerpt " .. id .. ": its key " .. record.key .. " is not in the bibliography")
 lib/pdfmd_lua/excerpts.lua	e65dcf391710b181	warn("excerpt " .. id .. " is not in excerpts.json")
-lib/pdfmd_lua/figure_fit.py	69c4ed52e950cb45	emit("warning", None, f"WARN  {core.display_path(source)}: figure {name!r}: {messages[status]}", file=sys.stderr)
 lib/pdfmd_lua/flat.lua	7520edba025366ca	io.stderr:write(string.format("WARN  %s: %d raw %s piece%s (e.g. %s) %s no plain-%s form and %s left out\n",
 lib/pdfmd_lua/flat.lua	9bcb1b2c9f8c5362	io.stderr:write(string.format("NOTE  %s: %d table%s too rich for a Markdown table (spans, several header rows, block cells) "
 lib/pdfmd_lua/fullcite.lua	862bd03a99efe47f	warn(key)	2
@@ -91,42 +90,3 @@ lib/pdfmd_office/office.lua	6552785bed2f3d90	warn = function(message) io.stderr:
 lib/pdfmd_office/office.lua	a317c5f62b3d9796	io.stderr:write("[pdfmd] WARN pdfmd_lua/chem_client.lua could not be loaded (" .. tostring(chem_client)
 lib/pdfmd_office/office.lua	bda7a5d697cd96bd	elseif not ok then io.stderr:write("[pdfmd] the office profile's pandoc hook failed: " .. tostring(result) .. "\n") end
 lib/pdfmd_office/office.lua	e8a898d80648a984	io.stderr:write("[pdfmd] profile command \\" .. name .. " failed: " .. tostring(result) .. "\n")
-lib/pdfmd_serve/shell.py	0320269ada642634	emit("warning", None, f"WARN  PDFMD_SERVE_PARENT is not a positive process id ({value!r}): the server does not watch a parent", file=sys.stderr)
-lib/pdfmd_setup/command.py	802de174bd7e4f3b	emit("note", None, f"NOTE  your comments are not kept in the rewritten file; the old one is {backup.name}")
-lib/pdfmd_shrink/__init__.py	89505c053deecf5a	emit("note", None, f"NOTE  shrink: `{value}` is not true, fast or false; using true", file=sys.stderr)
-lib/pdfmd_stamp/__init__.py	152812f60adbb891	emit("warning", None, "WARN  --stamp: pdf_metadata is on but pypdf is not installed "
-lib/pdfmd_stamp/__init__.py	2da50f602b851d85	emit("warning", None, f"WARN  {core.display_path(md_path)}: cannot write {core.display_path(path)} ({error.strerror or error})",
-lib/pdfmd_stamp/__init__.py	a6610ecf566463ca	emit("warning", None, f"WARN  --stamp: {name} is loaded but its version could not be "
-lib/pdfmd_stamp/__init__.py	f87b8c8a7ee078cc	emit("warning", None, f"WARN  --stamp: could not write the PDF Info-dictionary stamp "
-lib/pdfmd_stamp/__init__.py	fb9c9a623937e62f	emit("warning", None, f"WARN  {md_path}: {warning}", file=sys.stderr)
-lib/pdfmd_tables/command.py	20b2d9f3630d39de	emit("error", None, "ERROR  --table-names names the tables of one document; this is a document in parts "
-lib/pdfmd_tables/command.py	23587a0b8ca44ff8	emit("warning" if warning else "note", None, f"  {line}", file=sys.stderr if warning else sys.stdout)
-lib/pdfmd_tables/command.py	301b21760c4b2ec1	emit("error", None, f"ERROR  {core.display_path(document)}: {error}", file=sys.stderr)
-lib/pdfmd_tables/command.py	3479146f5242db3c	emit("error", None, "ERROR  --fix-tables takes one file and is a separate command from --extract-tables and --expand-tables.", file=sys.stderr)
-lib/pdfmd_tables/command.py	46060dff27baaa05	emit("error", None, f"ERROR  {core.display_path(document)}: Pandoc would read different tables after the change "
-lib/pdfmd_tables/command.py	7251ebbd564caa06	emit("error", None, "ERROR  --extract-tables and --expand-tables are opposites; pick one.", file=sys.stderr)
-lib/pdfmd_tables/command.py	7e0f8051dcb40642	emit("error", None, "ERROR  --extract-tables needs the pdfmd_tables package (a full install of pdfmd-cli).", file=sys.stderr)
-lib/pdfmd_tables/command.py	82ddb3b642452df9	emit("error", None, f"ERROR  --fix-tables needs a Markdown file: {core.display_path(document)}", file=sys.stderr)
-lib/pdfmd_tables/command.py	8bc7ce4663cd6163	emit("error", None, f"ERROR  {core.display_path(document)}: not changed, since its backup could not be made.", file=sys.stderr)
-lib/pdfmd_tables/command.py	bea8b056ce636127	emit("error", None, f"ERROR  {error}", file=sys.stderr)
-lib/pdfmd_tables/command.py	eb92f23a3f0b669d	emit("error", None, f"ERROR  --table-numbers: {piece!r} is not a table number (1, 3 or 2-4)", file=sys.stderr)
-lib/pdfmd_tables/measure.py	d8925617a0ba0097	emit("note", None, f"NOTE  column-estimate: measure is unavailable for {engine}{' exports' if export else ''}; using count", file=sys.stderr)
-lib/pdfmd_tables/prepass.py	3517c59fc5aebbce	emit("warning", code, f"WARN  table-repair: {label}, line {line}: {reason}", source=source, line=line)
-lib/pdfmd_tex/__init__.py	ffb777d972d7bffc	emit("warning", None, f"WARN  {tex_path}: {bib_tool} reported errors; continuing"
-lib/pdfmd_tex/failure.py	3149f48ef6be0de4	emit("warning", None, f"      TeX line {tex_line}, {where}", file=sys.stderr)
-lib/pdfmd_tex/failure.py	60fb26e2a48e207d	emit("warning", None, f"      cause: {known[0]}; {known[1]}", file=sys.stderr)
-lib/pdfmd_tex/failure.py	820830776fd01836	emit("warning", None, f"WARN  {label}: {engine} failed{hint}; trying {remaining[0]}...", file=sys.stderr)
-lib/pdfmd_tex/failure.py	bed1d8ffb239dd5c	emit("warning", None, f"WARN  {label}: {engine} failed{hint}; {stopped}", file=sys.stderr)
-lib/pdfmd_tex/failure.py	e668db476c0acb62	emit("warning", None, f"WARN  {label}: {engine} failed{hint}; no more engines to try. "
-lib/pdfmd_tex/inputs.py	8c0f60c0da123ec2	emit("note", None, f"NOTE  LaTeX fragment and auxiliary files kept in {core.display_path(folder)}")
-lib/pdfmd_tex/inputs.py	b056223d6ef6aa0a	emit("warning", None, "WARN  Multiple preambles discovered; later files may override earlier definitions.",
-lib/pdfmd_tex/references.py	e094cff7f44a452d	emit("warning", None, f"WARN  TeX input path: {core.under_home(local)} and {core.under_home(main)} both exist; "
-lib/pdfmd_tex/repair.py	2e10b1afff4f2c5d	emit("warning", None, f"WARN  {core.display_path(md_path)}: pdfmd-options.tex-repair {value!r} is not one of {', '.join(MODES)}; "
-lib/pdfmd_tex/repair.py	44ff8592c755de8e	emit("warning", None, f"WARN  {STATE['label']}: tex-repair: soul.sty and ulem.sty are not installed, so struck-out text is printed "
-lib/pdfmd_tex/repair.py	a8677e43cd4278ab	emit("note", None, line, file=sys.stderr)
-lib/pdfmd_unicode/download.py	8e71e05d29f359be	emit("warning", None, message)
-lib/pdfmd_unicode/fonts_choice.py	10eca7485804e441	emit("warning", None, f"WARN  {md_paths[0]}: no installed font draws {describe_code_points(undrawn)} "
-lib/pdfmd_unicode/fonts_choice.py	4cc28b14fc022722	emit("warning", None, f"WARN  font: {core.PREFERRED_FONT} is not installed; using {replacement} instead "
-lib/pdfmd_unicode/fonts_choice.py	4dd6635c85c811b2	emit("warning", None, f"WARN  font: {DEFAULT_FONT} is not installed; using {family} for "
-lib/pdfmd_unicode/fonts_choice.py	4f7636df2986728b	emit("warning", None, f"WARN  {md_paths[0]}: the document has emoji and no colour emoji font {engine} can use is "
-lib/pdfmd_unicode/fonts_choice.py	9372a6bf3b1a67d0	emit("warning", None, f"WARN  font: {core.DEFAULT_MONOFONT} is not installed; using {family} for code "

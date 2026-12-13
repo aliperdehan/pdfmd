@@ -57,4 +57,4 @@ def diagnostics(output: str, source: Path) -> None:
     messages = {"s": "shrunk to fit the page body", "c": "caption alone is too tall for the page body",
                 "o": "image and caption are too tall for the page body"}
     for _, status, name in records:
-        emit("warning", None, f"WARN  {core.display_path(source)}: figure {name!r}: {messages[status]}", file=sys.stderr)
+        emit("warning", "figure-fit", f"WARN  {core.display_path(source)}: figure {name!r}: {messages[status]}", file=sys.stderr)

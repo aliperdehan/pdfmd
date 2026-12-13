@@ -460,7 +460,7 @@ def run_tex_engine(engine: str, tex_path: Path, output_dir: Path,
             bib_result = core.load_package("pdfmd_tex.repair").retry_biber(
                 bib_cmd, bib_env, lambda fresh: run(bib_cmd, output_dir, env=fresh)) or bib_result
         if bib_result.returncode != 0:
-            emit("warning", None, f"WARN  {tex_path}: {bib_tool} reported errors; continuing"
+            emit("warning", "bibliography-tool-failed", f"WARN  {tex_path}: {bib_tool} reported errors; continuing"
                   + (f" ({bib_result.stderr.strip().splitlines()[-1]})" if bib_result.stderr.strip() else ""),
                   file=sys.stderr)
         result = run(cmd, work_dir, env=engine_env)

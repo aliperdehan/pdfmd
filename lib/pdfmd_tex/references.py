@@ -121,7 +121,7 @@ class IncludedPaths:
                 pair = local, main
                 if pair not in self.warned:
                     self.warned.add(pair)
-                    emit("warning", None, f"WARN  TeX input path: {core.under_home(local)} and {core.under_home(main)} both exist; "
+                    emit("warning", "tex-input-shadow", f"WARN  TeX input path: {core.under_home(local)} and {core.under_home(main)} both exist; "
                           f"using {core.under_home(local)}", file=sys.stderr)
         return next(iter(found.values()), None)
 
