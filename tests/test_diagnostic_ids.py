@@ -339,6 +339,24 @@ class DiagnosticIds(unittest.TestCase):
                 self.assertEqual("WARN  indent: '.indent3in'" in done.stderr, not mute)
                 self.assertIn("indent-div-invalid", [w["id"] for w in json.loads(done.stdout)["warnings"]])
 
+    @unittest.skipUnless(shutil.which("pandoc"), "requires Pandoc")
+    def test_calc_warning_follows_the_build_stream(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "source.md"
+            path.write_text("---\ntitle: Example\n---\n\nA `ghost`{=} here.\n", encoding="utf-8")
+            for flags in ([], ["--json"], ["--json", "--strict", "--mute", "calc-inline"]):
+                with self.subTest(flags=flags):
+                    done = subprocess.run([sys.executable, str(ROOT / "scripts" / "pdfmd"), path.name,
+                                           "--to", "html", "--no-backup", "--rewrite", *flags],
+                                          cwd=folder, capture_output=True, encoding="utf-8", timeout=30)
+                    self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+                    warning = "WARN  calc: `ghost`"
+                    self.assertEqual(done.stdout.count(warning), int(not flags))
+                    self.assertEqual(done.stderr.count(warning), int(flags == ["--json"]))
+                    if flags:
+                        ids = [w["id"] for w in json.loads(done.stdout)["warnings"]]
+                        self.assertEqual(ids.count("calc-inline"), 1)
+
     def test_a_result_without_captured_stderr_is_left_alone(self):
         from pdfmd_log import lua_warnings
 

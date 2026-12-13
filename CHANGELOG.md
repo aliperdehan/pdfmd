@@ -1,5 +1,13 @@
 # Changelog — pdfmd.py
 
+## v3.35.17 — 2026-12-13
+
+Pre-edit state: commit `5765b58a`. The naming bridge wrote directly to stderr even when
+the writer outcome belonged on stdout. Pass the build stream through warning capture and
+restore it afterwards. Two calculator tests failed with no warnings on stdout. Both and
+all 20 diagnostic tests now pass on Pandoc 3.13, including ordinary, JSON and muted strict
+builds. Pandoc 3.1.3 was unavailable.
+
 ## v3.35.16 — 2026-12-13
 
 Pre-edit state: commit `c93cf4b2`. The doctor's JSON omitted its repair advice and --fix

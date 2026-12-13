@@ -2731,6 +2731,8 @@ Examples of diagnostic IDs include
 
 For an invalid indent div, the console still shows `WARN  indent:`.
 The JSON warning carries `indent-div-invalid` even with `--mute indent-div-invalid`.
+Calculator warnings follow the ordinary build output on stdout. With `--json`
+they go to stderr and the receipt retains their IDs.
 
 `--mute ID[,ID]` accepts named warnings, notes and automatic discovery messages. For example,
 `--mute table-mismatch,table-unparsed,YAML` accepts table cell-count differences, tables the reader cannot parse,

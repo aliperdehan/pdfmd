@@ -148,6 +148,9 @@ LUA_WARNING_FILTERS.update({
     "weasyprint-mathjax-failed": "weasyprint.lua",
     "weasyprint-mathjax-text": "weasyprint.lua",
 })
+# Before naming, ordinary filter messages travelled with the writer outcome.
+# A build supplies its own output stream, redirected to stderr for JSON.
+WRITER_STREAM = ContextVar("writer_stream", default=None)
 STAGED_FILTERS = ContextVar("staged_filters", default=())
 _LUA_PREFIX = re.compile(r"^\[pdfmd-lua:([a-z0-9_]+\.lua):([a-z0-9-]+)\] (.*)")
 _LUA_WARNING = re.compile(r"^\[pdfmd-lua:([a-z0-9_]+\.lua)\] ((?:WARN|NOTE)  ([a-z0-9-]+): .*)")
@@ -233,7 +236,8 @@ def lua_warnings(result, command=(), *, cwd=None) -> None:
             pending.append(line[size:])
             continue
         level = "note" if clean.startswith("NOTE ") else "warning"
-        emit(level, validated_id(name), clean.rstrip(), file=sys.stderr)
+        stream = WRITER_STREAM.get() if prefix else None
+        emit(level, validated_id(name), clean.rstrip(), file=sys.stderr if stream is None else stream)
         if name in {"diagram-tool-missing", "diagram-draw", "diagram-timeout", "diagram-timeout-skip"}:
             result_event("degrade", "diagram-failed", clean.removeprefix("WARN  ").strip())
     result.stderr = result.stderr[:0].join(pending)

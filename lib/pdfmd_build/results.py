@@ -17,7 +17,7 @@ from pdfmd_base import result_event
 from pdfmd_base import timed
 
 from pdfmd_base import pandoc_run
-from pdfmd_log import WARNING_LINE_RE, emit
+from pdfmd_log import WARNING_LINE_RE, WRITER_STREAM, emit
 from pdfmd_reader.controls import diagnostic_scope, repair_controls
 
 
@@ -110,10 +110,12 @@ def warning_capture() -> Iterator[list[str]]:
     lines: list[str] = []
     out, err = sys.stdout, sys.stderr
     sys.stdout, sys.stderr = _WarningTee(out, lines), _WarningTee(err, lines)
+    token = WRITER_STREAM.set(sys.stdout)
     try:
         with diagnostic_scope():
             yield lines
     finally:
+        WRITER_STREAM.reset(token)
         sys.stdout, sys.stderr = out, err
 
 
