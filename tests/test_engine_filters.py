@@ -69,6 +69,49 @@ def tiny_png() -> bytes:
 
 
 class TypstTemplate(unittest.TestCase):
+    def test_cross_drive_partial_obeys_the_asset_budget(self):
+        from pdfmd_build import typst as projects
+        from pdfmd_lua import typst
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder).resolve()
+            document = root / "doc.md"
+            document.write_text("Text", encoding="utf-8")
+            template = root / "custom.typ"
+            template.write_text("$head.typ()$\n$body$", encoding="utf-8")
+            (root / "head.typ").write_text("x" * 1024, encoding="utf-8")
+            command = ["--template", str(template), "-s"]
+            with mock.patch.object(projects, "different_drive", return_value=True), \
+                    projects.project(document, []) as project, mock.patch.object(typst, "os") as system, \
+                    mock.patch.object(projects, "warn") as warn:
+                system.name = "nt"
+                project.limit = 0.0001
+                self.assertEqual(typst.template_args("typst", command, root, document=document), [])
+                self.assertFalse(list(project.scratch.glob("*.typ")))
+                self.assertIn("--max-asset-mb", warn.call_args.args[0])
+                self.assertIn("head.typ", warn.call_args.args[0])
+
+    def test_foreign_template_and_partials_move_together_even_with_spacing_off(self):
+        from pdfmd_build import typst as projects
+        from pdfmd_lua import typst
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder).resolve()
+            document = root / "doc.md"
+            document.write_text("Text", encoding="utf-8")
+            template = root / "custom.typ"
+            template.write_text("$head.typ()$\n$body$", encoding="utf-8")
+            (root / "head.typ").write_text("// own rules", encoding="utf-8")
+            command = ["--template", str(template), "-s", "-M", "pdfmd-typst-line-spacing=pandoc"]
+            with mock.patch.object(projects, "different_drive", return_value=True), \
+                    projects.project(document, []) as project, mock.patch.object(typst, "os") as system:
+                system.name = "nt"
+                flag, target = typst.template_args("typst", command, root, document=document)
+                self.assertEqual(flag, "--template")
+                self.assertEqual(Path(target).parent, project.scratch)
+                partial, = project.scratch.glob("partial-*.typ")
+                self.assertIn(partial.name, Path(target).read_text(encoding="utf-8"))
+                self.assertEqual(partial.read_text(encoding="utf-8"), "// own rules")
+            self.assertFalse(Path(target).exists())
+
     def test_crlf_page_numbering_in_default_and_partial(self):
         from pdfmd_lua import typst
         line = b'  pagenumbering: "$page-numbering$",\r\n'

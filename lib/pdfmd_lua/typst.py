@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import re
 import subprocess
 from pathlib import Path
@@ -166,25 +167,45 @@ def template_args(writer: str, command: list[str], directory: Path | None = None
     metadata = option_values(command, "--metadata", "-M")
     spacing = "pdfmd-typst-line-spacing=pandoc" not in metadata
     unnumbered = "pdfmd-page-numbers=off" in metadata
-    if not (spacing or unnumbered or heading_rules):
+    edit = spacing or unnumbered or heading_rules
+    if not edit and os.name != "nt":
         return []
     directory = directory or Path.cwd()
+    staged = None
     try:
         custom = custom_template(command, directory)
+        check = None
+        if custom is not None:
+            def check(path):
+                nonlocal staged
+                if document is not None:
+                    from pdfmd_config.project_styles import template_path_allowed
+                    if not template_path_allowed(document, path, explicit=True):
+                        return False
+                if os.name == "nt":
+                    from pdfmd_build.typst import check_template, local_folder
+                    if (local := local_folder(path.parent)) != path.parent and path.is_file():
+                        staged = local
+                        check_template(path)
+                return True
+
+        if os.name == "nt":
+            from pdfmd_build.typst import local_folder
+            if custom and not edit:
+                from pdfmd_config.pandoc_defaults import local_template_path
+                local_template_path(custom, directory, command, ".typst", check_path=check)
+            if not edit and staged is None:
+                return []
         pdf = any(word.lower().endswith(".pdf") for word in option_values(command, "--output", "-o"))
         if not pdf and custom is None and not any(word in ("-s", "--standalone") for word in command):
             return ["-V", f"pdfmd-css-headings={heading_rules}"] if heading_rules else []
         folder = core.cache_root() / "typst"
+        if custom is not None:
+            template, origin = template_source(custom, directory, command, check_path=check)
+        if os.name == "nt":
+            folder = staged or local_folder(folder)
         folder.mkdir(parents=True, exist_ok=True)
         if custom is not None:
-            check = None
-            if document is not None:
-                from pdfmd_config.project_styles import template_path_allowed
-
-                def check(path):
-                    return template_path_allowed(document, path, explicit=True)
-
-            template, origin = template_source(custom, directory, command, check_path=check)
             template = copy_partials(template, origin, command, folder, check_path=check)
         else:
             template = pandoc_run(["pandoc", "-D", "typst"], capture_output=True, check=True,
@@ -229,5 +250,8 @@ def template_args(writer: str, command: list[str], directory: Path | None = None
             return ["--template", str(target)]
         marker = "pdfmd-typst-template-rules" if custom is not None else "pdfmd-typst-template-default"
         return ["--template", str(target), "-M", marker + "=true"]
-    except (OSError, ValueError, subprocess.SubprocessError):
+    except (OSError, ValueError, subprocess.SubprocessError) as error:
+        if staged is not None:
+            from pdfmd_build.typst import warn
+            warn(f"{custom}: {error}. Put the template and its partials on the document drive.")
         return []

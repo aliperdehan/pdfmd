@@ -18,7 +18,7 @@ from pdfmd_report import route, titles
 from pdfmd_base import pandoc_run
 from pdfmd_log import emit, emit_outcome, select_chatter, summary, transcript
 from pdfmd_cite.aliases import apply as apply_citation_aliases
-from pdfmd_build import page_numbers, repair_warnings
+from pdfmd_build import page_numbers, repair_warnings, typst_project
 from pdfmd_engines.memory import scoped
 
 
@@ -357,7 +357,8 @@ def _run(core, *, records,
                                mainfont_choice(list(files), metadata_files, variables, args.font,
                                                report_document_font, report_mainfont_auto, report_no_auto,
                                                report_note))
-            with prepared_latex_inputs([*files, *pandoc_metadata_order(metadata_files)], is_tex_target,
+            with typst_project(target_format, files[0], metadata_files, output) as project, \
+                    prepared_latex_inputs([*files, *pandoc_metadata_order(metadata_files)], is_tex_target,
                                        typst_engine=(target_format == "typst"),
                                        doc_count=len(files), named_reader=args.from_format, effective_reader=report_from,
                                        drop_embedded_preamble=not is_tex_target) as prepared, \
@@ -499,7 +500,8 @@ def _run(core, *, records,
                                                args.verbose, args.debug)
                 else:
                     log_cmd(cmd, pandoc_cwd, args.verbose)
-                    result = pandoc_run(cmd, capture_output=True, encoding="utf-8", errors="replace", cwd=pandoc_cwd)
+                    result = pandoc_run(cmd, capture_output=True, encoding="utf-8", errors="replace", cwd=pandoc_cwd,
+                                        env=project.environment(None) if project else None)
                 office_finish(report_office_arguments, files[0], args.verbose, written=result.returncode == 0)
         else:
             preambles = document_preambles(files[0], pandoc_options, report_no_auto, metadata_files)
@@ -551,7 +553,8 @@ def _run(core, *, records,
                     emit("normal", None, f"SKIP  REPORT: {engine} shares the {family} engine with an earlier "
                           f"failure; skipping", file=sys.stderr)
                     continue
-                with prepared_latex_inputs([*files, *pandoc_metadata_order(metadata_files)], engine in LATEX_ENGINES,
+                with typst_project(engine, files[0], metadata_files) as project, \
+                        prepared_latex_inputs([*files, *pandoc_metadata_order(metadata_files)], engine in LATEX_ENGINES,
                                            typst_engine=(engine == "typst"),
                                            doc_count=len(files), named_reader=args.from_format,
                                            effective_reader=report_from) as prepared, \
@@ -666,6 +669,8 @@ def _run(core, *, records,
                     report_last += figure_fit.arguments(engine, files[0], metadata_files)
                     report_last += properties_args
                     cmd = properties_headers(cmd, engine, pandoc_cwd, properties_args)
+                    if project:
+                        project.command(cmd)
 
                     def measure_command(command):
                         from pdfmd_tables.measure import prepare
@@ -683,8 +688,9 @@ def _run(core, *, records,
                         with sources as prepared_command:
                             prepared_command = core.headers_as_metadata(prepared_command, extras_only=True)
                             log_cmd(prepared_command, pandoc_cwd, args.verbose)
+                            env = tex_search_env(files[0].parent, pandoc_cwd, files[0])
                             return pandoc_run(prepared_command, capture_output=True, encoding="utf-8", errors="replace",
-                                              cwd=pandoc_cwd, env=tex_search_env(files[0].parent, pandoc_cwd, files[0]))
+                                              cwd=pandoc_cwd, env=project.environment(env) if project else env)
                     report_page = lambda: (browser_page_css(files[0], metadata_files, variables) if engine in BROWSER_ENGINES
                                          else calibre_page_options(files[0], metadata_files, variables))
                     if engine == "calibre" or engine in BROWSER_ENGINES or (engine in ("typst", "weasyprint") and office_fallback_wanted(

@@ -1,4 +1,5 @@
 # Design: output routes, engines and pictures (draft 1, public-safe body)
+True as of pdfmd 3.35.21 (2026-12-13, Windows Typst project drives).
 True as of pdfmd 3.35.3 (2026-12-13, Typst font discovery).
 True as of pdfmd 3.35.1 (2026-12-13, Windows executable lookup).
 True as of pdfmd 3.35.0 (2026-12-13, Windows Typst templates).
@@ -67,6 +68,11 @@ History: notes entries 3ac-3bg (3.28-3.29 releases), D15/D25/D27 (Typst parity, 
 - Assembled Markdown with embedded metadata resolves Pandoc key aliases in each layer before merging (D78). For `--unpack`, `pdfmd-options.origin` records where the winning canonical key came from. [docs]
 - The CLI accepts named `--input` and positional files and folders together in command-line order. A later positional run must reach the batch planner as inputs while preserving arguments already forwarded with Pandoc options. [docs]
 - A relative Pandoc CLI input path uses the starting folder when its literal name exists there. Only `--epub-embed-font` also checks for a pattern match. Otherwise the build keeps its working-folder lookup. A forwarded path whose home cannot be resolved is passed to Pandoc as written. An unresolved transcript home is a pdfmd log error. [docs]
+- Windows Typst projects (`pdfmd_build.typst`) keep generated sources, managed
+  font copies and foreign resources on the project drive. The child environment
+  redirects temporary files for Pandoc, including the Office collection pass.
+  Copies use the existing asset budget. A failed copy emits `typst-resource-copy`
+  with advice. The direct compiler still uses the input's own project.
 - Typst PDF builds probe `typst fonts` once per executable and search configuration for the automatic main font (D270). If STIX Two Text is unavailable, select bundled Libertinus Serif and emit `typst-font-fallback` once as a note. Other engines keep their system checks and warnings.
 - Windows PATH lookup skips unlaunchable bare files with `tool-path-unusable`, checking the same folder for an executable before moving on.
 - Pandoc template and partial text uses LF before editing, so the Typst page-number override also matches Windows CRLF output.

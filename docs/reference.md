@@ -181,8 +181,8 @@ Pandoc after the engines fail, with a WARN.
 
 The oldest Pandoc pdfmd is tested with is PANDOC_MIN, 3.1.3 (the claude.ai sandbox's); the suite runs against it, with
 a few tests skipped for what an older Pandoc lacks (PANDOC_FEATURES: Word equation tables, caption attributes).
-Typst pictures work with it since v3.27.10-11: pdfmd gives Typst PDF builds --root=/ (unless an explicit root is
-passed through --pdf-engine-opt), and pdfmd_lua/typst.lua
+Typst pictures work with it since v3.27.10-11: pdfmd gives Typst PDF builds the document drive's root
+(`--root=/` on POSIX) unless an explicit root is passed through --pdf-engine-opt, and pdfmd_lua/typst.lua
 makes a picture's relative path absolute (that Pandoc runs Typst in its own working folder). The first compile with
 an older Pandoc warns once (per version, a marker in the config folder), and --doctor lists what the one installed
 does without. The Lua filters work without pandoc.Caption, pandoc.TableBody and
@@ -1452,6 +1452,21 @@ layers and cached copies holding clash winners. Citeproc and LaTeX's natbib/bibl
 export keeps absolute resource names; compile it with `typst compile --root=/ file.typ file.pdf`. Direct `.typ` inputs
 keep Typst's own project root. On Windows, absolute names in Typst source start with `/` at the root of the
 drive or network share and use forward slashes. Run Typst on the same drive or share.
+
+Windows Typst PDF builds use the document drive for temporary sources, even if
+`TEMP` is on another drive. This covers measured tables and their pictures.
+If Pandoc runs on another drive, pdfmd names the document drive or share in the default root.
+pdfmd copies resources on other drives or shares, including native bibliographies
+and CSL files, into the temporary project. It removes these copies after the build.
+For a standalone `--to typst` export the output drive determines the project.
+Keep the content-named `pdfmd-` copies next to the export, as the source refers
+to them. This applies to paths pdfmd writes. Paths inside handwritten Typst code
+must already work under the chosen root.
+
+The `typst-resource-copy` warning names a failed copy and how to correct it.
+The existing bibliography and template refusal settings still apply. Where an
+asset budget is set, a cross-drive copy over that budget is refused. Raise
+`--max-asset-mb` or put the resource on the project drive.
 
 **Local excerpt records** (`--excerpts`). Keep source passages, page pointers,
 area selections and private notes in one `excerpts.json` per project. These commands
@@ -2881,7 +2896,8 @@ build warn about an image (`asset-large`) or output (`output-large`) over the bu
 The smallest enabled global value applies to each budget by default. In builds, the
 containment check covers Markdown reference definitions. The budget scan checks them
 against the document folder before probing their files. Outside targets are reported and skipped
-by the scan. The writer still receives the original image reference.
+by the scan. The writer still receives the original image reference. The budget also limits
+new cross-drive resource copies for Windows Typst projects as described above.
 
 Where it lives (v3.23.12): `cache: {location: global | document}`, --cache-location,
 the config file's `options:`. global (default) is ~/.cache/pdfmd; each folder

@@ -210,7 +210,7 @@ def native_csl_args(command: list[str]) -> list[str]:
     return ["--csl", value] if isinstance(value, str) and value.strip() else []
 
 
-def typst_path_args(command: list[str]) -> list[str]:
+def typst_path_args(command: list[str], *, document: Path | None = None, cwd: Path | None = None) -> list[str]:
     """Native bibliography/style resources may lie outside Pandoc's temporary Typst project."""
     root = []
     if "--pdf-engine=typst" in command and not any(
@@ -218,6 +218,10 @@ def typst_path_args(command: list[str]) -> list[str]:
         or option.startswith(("--root=", "--pdf-engine-opt=--root="))
         for option in command
     ):
-        root = ["--pdf-engine-opt=--root=/"]
+        # A metadata file can put Pandoc's working directory on a different drive.
+        anchor = "/"
+        if document and document.drive and cwd and document.drive.casefold() != cwd.drive.casefold():
+            anchor = document.drive.replace("\\", "/") + "/"
+        root = ["--pdf-engine-opt=--root=" + anchor]
     style = native_csl_args(command) if "--citeproc" not in command else []
     return root + style + native_path_args(command, "typst")

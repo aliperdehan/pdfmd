@@ -50,6 +50,10 @@ def cache_name(svg: Path) -> str:
     return f"{svg.stem[:40]}-{digest}.pdf"
 
 
+def typst_scratch_parent(source: Path, temporary: Path) -> Path | None:
+    return source.parent if source.drive.casefold() != temporary.drive.casefold() else None
+
+
 def convert_svg(svg: Path, cache: Path, which: Callable[[str], str | None] = shutil.which,
                 soffice: Callable[[], str | None] = lambda: None, run=None, *,
                 format: str = "pdf", dpi: float = 192, fonts: Path | None = None) -> tuple[Path | None, str]:
@@ -92,7 +96,15 @@ def convert_svg(svg: Path, cache: Path, which: Callable[[str], str | None] = shu
     cache.mkdir(parents=True, exist_ok=True)
     reasons = []
     for name in converters:
-        scratch = Path(tempfile.mkdtemp(prefix="pdfmd-svg-"))
+        # This standalone Typst project has the drawing as its only input.
+        # A read-only source folder can still use the existing in.svg copy.
+        parent = typst_scratch_parent(svg.absolute(), Path(tempfile.gettempdir())) if name == "typst" else None
+        try:
+            scratch = Path(tempfile.mkdtemp(prefix="pdfmd-svg-", dir=parent))
+        except OSError:
+            if parent is None:
+                raise
+            scratch = Path(tempfile.mkdtemp(prefix="pdfmd-svg-"))
         try:
             suffix = "png" if name == "resvg" else format
             produced = scratch / ("out." + suffix)

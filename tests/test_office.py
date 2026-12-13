@@ -701,6 +701,32 @@ class PackagePick(unittest.TestCase):
 
 
 class TypstOfficeGate(unittest.TestCase):
+    def test_collection_and_final_pass_use_the_same_typst_project(self):
+        from pdfmd_build import typst
+        from pdfmd_office import build
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder).resolve()
+            document = root / "doc.md"
+            document.write_text("Text", encoding="utf-8")
+            output = root / "out.pdf"
+            args = build.OfficeArguments()
+            args.context = {"target": "typst"}
+            args.scratch = root
+            args.filter_arguments = ["--lua-filter=office.lua"]
+            (root / "wanted.json").write_text("[]", encoding="utf-8")
+            command = ["pandoc", str(document), "--pdf-engine=typst", "-o", str(output)]
+            with mock.patch.object(typst, "different_drive", return_value=True), \
+                    typst.project(document, []) as project, mock.patch.object(build, "os", wraps=os) as system, \
+                    mock.patch.object(build, "pandoc_run", return_value=subprocess.CompletedProcess([], 0)) as run:
+                system.name = "nt"
+                system.environ = {}
+                build.build_office_pandoc(command, output, args, root, False)
+                first, final = run.call_args_list
+                self.assertIn(str(project.scratch / "pass1.typ"), first.args[0])
+                self.assertEqual(final.args[0], command)
+                for call in (first, final):
+                    self.assertEqual(call.kwargs["env"]["TEMP"], str(project.scratch))
+
     def test_the_office_route_does_not_probe_typsts_version_again(self):
         from unittest import mock
 

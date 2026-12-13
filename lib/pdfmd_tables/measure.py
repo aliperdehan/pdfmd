@@ -17,8 +17,8 @@ import sys
 import tempfile
 from pathlib import Path
 
-from pdfmd_base import result_event
-from pdfmd_base import UsageError, core, pandoc_run
+from pdfmd_base import UsageError, core, pandoc_run, result_event
+from pdfmd_build.typst import different_drive, environment, measurement_inputs
 from pdfmd_log import emit
 
 # The Lua filter reads the cache through pdfmd_lua/read_measurement.py (a standalone script, so the Python side keeps its
@@ -212,13 +212,18 @@ def prepare(command: list[str], engine: str, sources: list[Path], metadata: list
             folders = [cwd, *(source.parent for source in sources), *core.tectonic_search_folders(sources[0])]
             options += ["-Zsearch-path=" + str(folder) for folder in dict.fromkeys(folders)]
         env = core.tex_search_env(sources[0].parent, cwd, sources[0])
-        with tempfile.TemporaryDirectory(prefix="pdfmd-column-measure-") as folder:
+        document = sources[0].absolute().parent
+        local = engine == "typst" and different_drive(document, Path(tempfile.gettempdir()))
+        if engine == "typst":
+            env = environment(env)
+        with tempfile.TemporaryDirectory(prefix="pdfmd-column-measure-", dir=document if local else None) as folder:
             scratch = Path(folder)
             writer = "typst" if engine == "typst" else "latex"
             source = scratch / ("measure.typ" if engine == "typst" else "measure.tex")
             folder = core.cache_root().resolve() / "column-measure"
-            assets = folder / "assets"
-            if assets.resolve() != assets:
+            local_assets = engine == "typst" and different_drive(document, folder)
+            assets = (scratch if local_assets else folder) / "assets"
+            if not local_assets and assets.resolve() != assets:
                 raise ValueError("measurement cache path leaves its own folder")
             assets.mkdir(parents=True, exist_ok=True)
             dump = core.headers_as_metadata(dump_command(command, source, filter_path, writer))
@@ -228,7 +233,11 @@ def prepare(command: list[str], engine: str, sources: list[Path], metadata: list
             if ("<pdfmd-measure>" if engine == "typst" else "\\pdfmdmeasure{") not in text:
                 return command                      # there were no tables requesting measurement
             identity = str(Path(executable).resolve()) + str(Path(executable).stat().st_mtime_ns)
-            digest = hashlib.sha256((text + identity + repr(options)).encode("utf-8")).hexdigest()
+            # A fresh scratch name is not a change to a content-addressed image.
+            if local_assets:
+                text = text.replace(assets.as_posix()[len(assets.drive):], "/pdfmd-measure-assets")
+            text, key_options = measurement_inputs(text, options) if engine == "typst" else (text, options)
+            digest = hashlib.sha256((text + identity + repr(key_options)).encode("utf-8")).hexdigest()
             cache = folder / (digest + ".json")
             if cache.resolve() != cache:
                 raise ValueError("measurement cache path leaves its own folder")
@@ -243,7 +252,7 @@ def prepare(command: list[str], engine: str, sources: list[Path], metadata: list
                 result_event("cache_hit", "table-widths")
             if data is None:
                 if engine == "typst":
-                    root = [] if any(item == "--root" or item.startswith("--root=") for item in options) else ["--root", str(Path.cwd().anchor)]
+                    root = [] if any(item == "--root" or item.startswith("--root=") for item in options) else ["--root", str(document.anchor)]
                     compile_command = [executable, "query", *options, *root, str(source), "<pdfmd-measure>", "--field", "value"]
                 elif engine == "tectonic":
                     compile_command = [executable, *options, "--outfmt=xdv", "--keep-logs", "--keep-intermediates", "--outdir", str(scratch), str(source)]

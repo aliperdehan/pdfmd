@@ -189,6 +189,46 @@ class Fallbacks(unittest.TestCase):
         self.assertEqual(out.getvalue().count("WARN  column-estimate"), 1)
         self.assertIn("measurement Pandoc: no diagnostic", out.getvalue())
 
+    def test_typst_scratch_and_images_follow_the_document_across_drives(self):
+        from pdfmd_tables.measure import prepare
+
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder).resolve()
+            doc = root / "document"
+            doc.mkdir()
+            source = doc / "page.md"
+            source.write_text(TEXT, encoding="utf-8")
+            captured = {}
+
+            def run(command, *args):
+                if "-o" in command:
+                    path = Path(command[command.index("-o") + 1])
+                    captured["source"] = path
+                    captured["assets"] = Path(next(word.split("=", 1)[1] for word in command
+                                                   if word.startswith("pdfmd-measure-assets=")))
+                    assets = captured["assets"]
+                    image = assets.as_posix()[len(assets.drive):] + "/content.png"
+                    path.write_text(f'#image("{image}") #metadata(()) <pdfmd-measure>', encoding="utf-8")
+                    return subprocess.CompletedProcess(command, 0, "", "")
+                self.assertNotIn("queried", captured)
+                captured["queried"] = True
+                self.assertIn(str(captured["source"]), command)
+                self.assertTrue(captured["assets"].is_dir())
+                records = [{"kind": "T", "table": 1, "line": 100, "inset": 1, "gutter": 1, "sep": 2},
+                           {"kind": "C", "table": 1, "row": 1, "col": 1, "width": 8}]
+                return subprocess.CompletedProcess(command, 0, json.dumps(records), "")
+
+            with mock.patch("pdfmd_tables.measure.different_drive", return_value=True), \
+                    mock.patch.object(pdfmd, "cache_root", return_value=root / "cache"), \
+                    mock.patch.object(pdfmd, "which", return_value=sys.executable), \
+                    mock.patch("pdfmd_tables.measure.run", side_effect=run):
+                result = prepare(["pandoc", "--pdf-engine=typst"], "typst", [source], [], doc)
+                self.assertEqual(prepare(["pandoc", "--pdf-engine=typst"], "typst", [source], [], doc), result)
+            self.assertTrue(any(word.startswith("pdfmd-column-measurements=") for word in result))
+            self.assertEqual(captured["source"].parent.parent, doc)
+            self.assertTrue(captured["assets"].is_relative_to(captured["source"].parent))
+            self.assertFalse(captured["source"].parent.exists())
+
     def test_typst_query_failure_keeps_count_and_names_the_engine_cause(self):
         from contextlib import redirect_stderr
         from io import StringIO

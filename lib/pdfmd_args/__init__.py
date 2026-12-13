@@ -397,7 +397,8 @@ def build_parser() -> argparse.ArgumentParser:
                              "{s2} {ms}, e.g. '{h}:{mm}:{ss}'. Also `pdfmd-options: {time-format: clock}`")
     parser.add_argument("--max-asset-mb", type=core.deferred("pdfmd_config.limits", "cli_budget"), metavar="MB",
                         help="a size budget for one image or data file: the build warns about each one over it before it "
-                             "starts, --check reports it (asset-large). Also `pdfmd-options: {max-asset-mb: 5}`; 0 turns "
+                             "starts, --check reports it (asset-large). Windows Typst builds refuse cross-drive copies "
+                             "over this limit. Also `pdfmd-options: {max-asset-mb: 5}`; 0 turns "
                              "a document's budget off on the CLI. The smallest enabled global value applies by default")
     parser.add_argument("--max-output-mb", type=core.deferred("pdfmd_config.limits", "cli_budget"), metavar="MB",
                         help="a size budget for the file that is made: the build warns when it is over (output-large), and names the "

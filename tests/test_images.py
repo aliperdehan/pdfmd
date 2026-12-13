@@ -43,6 +43,13 @@ def fake(directory: Path, name: str, body: str) -> Path:
 
 
 class Scan(unittest.TestCase):
+    def test_typst_converter_uses_the_drawings_drive_when_temp_is_elsewhere(self):
+        from pathlib import PureWindowsPath as W
+        from pdfmd_images.svg import typst_scratch_parent
+        drawing = W("D:/My drawings/рисунок.svg")
+        self.assertEqual(typst_scratch_parent(drawing, W("C:/Temp")), drawing.parent)
+        self.assertIsNone(typst_scratch_parent(drawing, W("d:/Temp")))
+
     def test_every_kind_is_found_and_code_comments_and_front_matter_are_not(self):
         text = ("---\ntitle: T\nheader-includes: '![x](front.svg)'\n---\n\n![a](one.svg){width=2cm}\n"
                 '![b](<two words.svg> "a title")\n\n```\n![code](code.svg)\n```\n\n<!--\n![c](comment.svg)\n-->\n'

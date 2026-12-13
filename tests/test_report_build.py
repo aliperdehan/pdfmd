@@ -167,6 +167,21 @@ class Builds(unittest.TestCase):
         self.assertRegex(tex, r"\\section\{Beta heading\}")
         self.assertNotIn("\\title{", tex)
 
+    @unittest.skipUnless(shutil.which("typst"), "needs Typst")
+    def test_both_report_routes_measure_tables_and_clean_up(self):
+        self.write("b.md", "| A | B |\n|---|---|\n| one | two |\n")
+        for mode in ("patch", "route"):
+            with self.subTest(mode=mode):
+                self.write("a.md", "---\npdfmd-options: {report-build: " + mode +
+                           ", column-estimate: measure}\n---\n\nFirst chapter.\n")
+                done = subprocess.run([sys.executable, str(ROOT / "scripts/pdfmd"), "-r", ".", "-e", "typst",
+                                       "--no-stamp", "--no-backup", "--verbose"], cwd=self.root,
+                                      capture_output=True, encoding="utf-8", env=self.env)
+                self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+                self.assertIn("MEASURE  typst:", done.stderr)
+                self.assertFalse(list(self.root.glob("pdfmd-typst-*")))
+                self.assertFalse(list(self.root.glob("pdfmd-column-measure-*")))
+
     def test_both_report_routes_export_named_underline_commands_and_their_header(self):
         second = TWO + '\n[A dot]{.dotted} and [a wave]{title="tip" .wavy}.\n'
         for mode in ("patch", "route"):

@@ -54,20 +54,32 @@ end
 -- A writer export keeps relative image paths, unlike Pandoc's PDF route. Give the measuring source stable,
 -- content-addressed copies beside its cache; both cells and word fragments can then find the same picture.
 local function measurement_image(directory, typst)
-  local typst_path = typst and dofile(((PANDOC_SCRIPT_FILE or ""):gsub("[^/\\]*$", "")) .. "typst_path.lua")
+  local typst_path, image_path
+  if typst then typst_path, image_path = dofile(((PANDOC_SCRIPT_FILE or ""):gsub("[^/\\]*$", "")) .. "typst_path.lua") end
   return function(image)
     if not directory then return nil end
-    local ok, mime, bytes = pcall(pandoc.mediabag.fetch, image.src)
+    local src = typst and image_path(image.src, "fetch") or image.src
+    local ok, mime, bytes = pcall(pandoc.mediabag.fetch, src)
     if not ok or not bytes then return nil end
     local extensions = {["image/png"] = ".png", ["image/jpeg"] = ".jpg", ["image/svg+xml"] = ".svg",
                         ["application/pdf"] = ".pdf", ["image/gif"] = ".gif"}
     local extension = extensions[mime] or image.src:match("(%.[A-Za-z0-9]+)$") or ""
     local path = pandoc.path.join({directory, pandoc.utils.sha1(bytes) .. extension})
-    local existing = io.open(path, "rb")
+    local function open_asset(mode)
+      local handle, reason = io.open(path, mode)
+      if not handle and typst and package.config:sub(1, 1) == "\\" then
+        -- The new scratch parent can contain text outside the Windows code page.
+        local ok, opened = pcall(pandoc.system.with_working_directory, directory,
+          function() return io.open(pandoc.path.filename(path), mode) end)
+        if ok then handle = opened end
+      end
+      return handle, reason
+    end
+    local existing = open_asset("rb")
     local intact = false
     if existing then intact = existing:read("*a") == bytes; existing:close() end
     if not intact then
-      local output = assert(io.open(path, "wb"))
+      local output = assert(open_asset("wb"))
       output:write(bytes)
       output:close()
     end

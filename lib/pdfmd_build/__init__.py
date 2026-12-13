@@ -59,6 +59,13 @@ PREFERRED_FONT = "STIX Two Text"
 DEFAULT_MONOFONT = "JetBrains Mono"
 
 
+def typst_project(writer, document, metadata, export=None):
+    if writer != "typst" or os.name != "nt":
+        return contextlib.nullcontext()
+    from .typst import project
+    return project(document, metadata, export)
+
+
 class WriterDiagnostics(str):
     """Complete writer stderr, with a shorter closing message for callers."""
 
@@ -550,7 +557,8 @@ def _convert_one_core(md_path: Path, out_dir: Path | None, presentation: bool, f
             tex_first_font = (None if not is_tex_target else
                               core.mainfont_choice([md_path, *parts_inputs], metadata_files, variables, font,
                                               document_font, mainfont_auto, no_auto, note))
-            with core.prepared_latex_inputs([title_source, *core.pandoc_metadata_order(metadata_files)], is_tex_target,
+            with typst_project(target_format, md_path, metadata_files, output) as project, \
+                    core.prepared_latex_inputs([title_source, *core.pandoc_metadata_order(metadata_files)], is_tex_target,
                                        typst_engine=(target_format == "typst"),
                                        drop_embedded_preamble=not is_tex_target, named_reader=from_format,
                                        effective_reader=effective_from) as prepared, \
@@ -762,8 +770,9 @@ def _convert_one_core(md_path: Path, out_dir: Path | None, presentation: bool, f
                     else:
                         cmd = core.headers_as_metadata(cmd)
                         core.log_cmd(cmd, pandoc_cwd, verbose)
+                        env = core.tex_search_env(md_path.parent, pandoc_cwd, md_path) if flat_markdown else None
                         result = pandoc_run(cmd, capture_output=True, encoding="utf-8", errors="replace", cwd=pandoc_cwd,
-                                                env=core.tex_search_env(md_path.parent, pandoc_cwd, md_path) if flat_markdown else None)
+                                            env=project.environment(env) if project else env)
                     ascii_problem = (core.ascii_finish(output, Path(ascii_scratch.name), ascii_missing_mode, md_path)
                                      if ascii_scratch is not None and result.returncode == 0 else None)
                     if ansi_json is not None and result.returncode == 0:
@@ -904,7 +913,8 @@ def _convert_one_core(md_path: Path, out_dir: Path | None, presentation: bool, f
                     break
                 core.report_engine_failure(str(md_path), engine, result, remaining, debug)
                 continue
-            with core.prepared_latex_inputs([title_source, *core.pandoc_metadata_order(metadata_files)], engine in core.LATEX_ENGINES,
+            with typst_project(engine, md_path, metadata_files) as project, \
+                    core.prepared_latex_inputs([title_source, *core.pandoc_metadata_order(metadata_files)], engine in core.LATEX_ENGINES,
                                        typst_engine=(engine == "typst"), named_reader=from_format,
                                        effective_reader=effective_from) as prepared, \
                     core.document_header_file(md_path, (bool(preamble_files) or core.has_embedded_preamble(md_path) or bool(pdf_meta_snippet_text)),
@@ -1071,6 +1081,8 @@ def _convert_one_core(md_path: Path, out_dir: Path | None, presentation: bool, f
                     last_filters += properties_args
                     if engine == "typst":
                         cmd = properties_headers(cmd, engine, pandoc_cwd, properties_args)
+                    if project:
+                        project.command(cmd)
                     def measure_command(command):
                         from pdfmd_tables.measure import prepare
                         return prepare(command, engine, [md_path, *parts_inputs], metadata_files, pandoc_cwd,
@@ -1108,8 +1120,9 @@ def _convert_one_core(md_path: Path, out_dir: Path | None, presentation: bool, f
                         with sources as prepared_command:
                             prepared_command = core.headers_as_metadata(prepared_command)
                             core.log_cmd(prepared_command, pandoc_cwd, verbose)
+                            env = core.tex_search_env(md_path.parent, pandoc_cwd, md_path)
                             return pandoc_run(prepared_command, capture_output=True, encoding="utf-8", errors="replace",
-                                              cwd=pandoc_cwd, env=core.tex_search_env(md_path.parent, pandoc_cwd, md_path))
+                                              cwd=pandoc_cwd, env=project.environment(env) if project else env)
                     return run_engine_command(cmd, engine, output, run_pandoc, page_options, verbose,
                                               numbered=page_numbers.enabled(md_path, metadata_files),
                                               prepare_command=measure_command)

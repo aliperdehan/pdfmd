@@ -333,6 +333,10 @@ def merge_sources(sources, metadata_files, arguments, no_auto=None, *, native_la
                     kept = {id(item) for citation, item in reversed(entries) if keys.accept(citation, core.display_path(path))}
                     if len(kept) != len(entries):
                         path, rewritten = cached(render(kept), path.suffix, native_latex=native_latex), True
+                        if policy == "refuse" and not native_latex:
+                            # Only this build's admitted winners can cross the project boundary via the cache.
+                            from pdfmd_build.typst import remember_merged
+                            remember_merged(path)
                 if not path.is_file():
                     bibliographies.append(literal(name))
                 else:

@@ -1,4 +1,5 @@
 # Design: citations, bibliographies and excerpts (draft 1, public-safe body)
+True as of pdfmd 3.35.21 (2026-12-13, Windows Typst project drives).
 True as of pdfmd 3.35.2 (2026-12-13, Windows Typst source paths).
 True as of pdfmd 3.34.643 (2026-12-08, Windows Lua cache path fallback).
 True as of pdfmd 3.34.616 (2026-12-08, LaTeX cache child fallback).
@@ -10,6 +11,10 @@ Marks: [exists] found in the checkout by that script; [docs] documented (README,
 History: notes entries 3bo, 3fq, 3fr, 3fs, 3fp, D52/D53, D60-D61, D79-D83, D103, D107 (not re-read), Q74-Q75, Q82, N123 #3. The approved excerpts SPEC is queue/specs/3fq-excerpts.md in the notes (not re-read for this file).
 
 ## 1. Current truth (one screen)
+- On Windows the native Typst filter stages files on another drive or share after
+  lookup. The build retains the names of admitted cache files so a late filter
+  cannot reintroduce a refused outside bibliography. PDF copies are temporary.
+  Standalone exports need persistent copies alongside the output.
 - The native Typst filter converts bibliography and CSL names after lookup. Windows paths lose the drive or UNC share and use forward slashes. Citeproc, BibTeX and Biber still receive filesystem paths.
 - Citations are Pandoc's: citeproc with a CSL style; pdfmd adds layers around it: where bibliographies come from (`bibliography`/`references` ADD UP across layers, clashes WARN), an automatic `.bib` search, key aliases, a shorthand for page-only citations (`pagecite`), formatted full entries in place (`fullcite`), and `excerpts` (records of passages in source PDFs, cited by marker). [docs]
 - CSL discovery respects the metadata keys retained across Pandoc defaults files and their parent defaults.

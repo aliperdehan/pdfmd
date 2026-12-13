@@ -599,7 +599,163 @@ class Native(Tree):
         self.assertIn("citation(s) left as written", done.stdout + done.stderr)
 
 
+class TypstProject(unittest.TestCase):
+    def setUp(self):
+        import pdfmd  # noqa: F401
+        from pdfmd_build import typst
+        self.typst = typst
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.root = Path(temp.name).resolve()
+        self.document = self.root / "report" / "page.md"
+        self.document.parent.mkdir()
+        self.document.write_text("Text.", encoding="utf-8")
+        self.resource = self.root / "local références.bib"
+        self.resource.write_bytes(b"@book{one,title={Book}}")
+
+    def test_drive_comparison_includes_the_share_and_ignores_case(self):
+        from pathlib import PureWindowsPath as W
+        for left, right, different in [
+                ("D:/test", "d:/test", False), ("D:/test", "S:/other", True),
+                ("//server/a/doc", "//SERVER/A/cache", False),
+                ("//server/a/doc", "//server/b/data", True)]:
+            self.assertEqual(self.typst.different_drive(W(left), W(right)), different)
+
+    def test_copy_is_bounded_and_does_not_overwrite_an_existing_destination(self):
+        copy = self.typst.copy_resource
+        folder = self.document.parent
+        with self.assertRaisesRegex(ValueError, "--max-asset-mb"):
+            copy(self.resource, folder, 0.000001)
+        self.assertEqual(list(folder.iterdir()), [self.document])
+        name = copy(self.resource, folder, None)
+        self.assertEqual(name.read_bytes(), self.resource.read_bytes())
+        self.assertEqual(copy(self.resource, folder, None), name)
+        name.write_bytes(b"leave alone")
+        with self.assertRaisesRegex(ValueError, "occupied"):
+            copy(self.resource, folder, None)
+        self.assertEqual(name.read_bytes(), b"leave alone")
+
+    def test_project_keeps_scratch_templates_and_fonts_on_the_document_drive(self):
+        fonts = self.root / "my fonts"
+        fonts.mkdir()
+        (fonts / "font.otf").write_bytes(b"font")
+        (fonts / "ignore.txt").write_bytes(b"other")
+        with mock.patch.object(self.typst, "different_drive", return_value=True), \
+                self.typst.project(self.document, []) as project:
+            env = project.environment({"TYPST_FONT_PATHS": str(fonts), "EXTRA": "preserved"})
+            self.assertEqual(env["EXTRA"], "preserved")
+            self.assertEqual(project.scratch.parent, self.document.parent)
+            for key in ("TMP", "TEMP", "TMPDIR"):
+                self.assertEqual(Path(env[key]), project.scratch)
+            self.assertEqual(self.typst.local_folder(self.root), project.scratch)
+            local = Path(env["TYPST_FONT_PATHS"])
+            self.assertEqual(local.parent, project.scratch)
+            self.assertEqual([p.read_bytes() for p in local.iterdir()], [b"font"])
+            cmd = ["pandoc", "--pdf-engine-opt=--font-path=" + str(fonts),
+                   "--pdf-engine-opt", "--font-path", "--pdf-engine-opt", str(fonts)]
+            project.command(cmd)
+            self.assertEqual(cmd[1], "--pdf-engine-opt=--font-path=" + str(local))
+            self.assertEqual(cmd[-1], str(local))
+            text = project.scratch.as_posix()[len(project.scratch.drive):] + "/pdfmd-hash.bib"
+            stable, options = self.typst.measurement_inputs(text, cmd)
+            self.assertEqual(stable, "/pdfmd-project/pdfmd-hash.bib")
+            self.assertEqual(options[-1], str(fonts))
+        self.assertFalse(project.scratch.exists())
+        self.assertEqual(self.typst.local_folder(self.root), self.root)
+
+    def test_a_late_filter_cannot_reintroduce_a_refused_bibliography(self):
+        with mock.patch("pdfmd_bibliography.sources.outside_policy", return_value="refuse"), \
+                self.typst.project(self.document, []) as project:
+            done = subprocess.run([sys.executable, "-I", self.typst.__file__, "bibliography"],
+                                  env=project.environment(None), capture_output=True,
+                                  input=str(self.resource).encode("utf-8"))
+            self.assertNotEqual(done.returncode, 0)
+            self.assertIn("outside-project-bibliography: allow", project.problem.read_text(encoding="utf-8"))
+            self.assertFalse(list(project.folder.glob("*.bib")))
+
+    def test_permission_for_a_merged_file_ends_with_the_project(self):
+        from pdfmd_bibliography import sources
+        local = self.document.parent / "local.bib"
+        local.write_text("@book{one,title={A}}\n@book{one,title={B}}\n", encoding="utf-8")
+        self.document.write_text("---\nbibliography: local.bib\n---\n\n[@one]", encoding="utf-8")
+        with mock.patch.object(sources, "outside_policy", return_value="refuse"), \
+                mock.patch.object(sources, "cached", return_value=self.resource) as cached:
+            with self.typst.project(self.document, []) as project:
+                sources.merge_sources([self.document], [], [], no_auto=[])
+                cached.assert_called_once()
+                self.assertEqual(json.loads(project.environment(None)["PDFMD_TYPST_PROJECT"])["merged"],
+                                 [str(self.resource)])
+            with self.typst.project(self.document, []) as project:
+                self.assertEqual(json.loads(project.environment(None)["PDFMD_TYPST_PROJECT"])["merged"], [])
+
+    def test_refused_copy_warns_in_the_build_record(self):
+        from pdfmd_base import RESULT_LISTENER
+        events = mock.Mock()
+        token = RESULT_LISTENER.set(events)
+        self.addCleanup(RESULT_LISTENER.reset, token)
+        with self.typst.project(self.document, []) as project:
+            project.limit = 0.000001
+            done = subprocess.run([sys.executable, "-I", self.typst.__file__], env=project.environment(None),
+                                  input=str(self.resource).encode("utf-8"), capture_output=True)
+            self.assertNotEqual(done.returncode, 0)
+        self.assertFalse(project.scratch.exists())
+        warnings = [c.args[3] for c in events.call_args_list
+                    if c.args[:3] == ("diagnostic", "warning", "typst-resource-copy")]
+        self.assertEqual(len(warnings), 1)
+        self.assertIn("--max-asset-mb", warnings[0])
+
+    @unittest.skipUnless(shutil.which("pandoc"), "needs Pandoc")
+    def test_windows_writer_copies_foreign_resources_and_keeps_export_copies(self):
+        # Give the writer two drive letters, translating only the foreign
+        # source at the OS boundary so the real helper can open it everywhere.
+        wrapper = self.root / "drives.lua"
+        script = ROOT / "lib" / "pdfmd_lua" / "typst_path.lua"
+        script_text = r'''
+package.config = "\\" .. package.config:sub(2)
+local path, image_path = dofile([[%s]])
+local pipe = pandoc.pipe
+pandoc.pipe = function(program, args, source)
+  assert(source == [[C:\local références.bib]])
+  return pipe(program, args, [[%s]])
+end
+function Pandoc(doc)
+  assert(path([[d:\same\é.csl]]) == "/same/é.csl")
+  assert(image_path([[d:\same\é.png]], "fetch") == [[d:\same\é.png]])
+  assert(image_path([[C:\local références.bib]], "fetch") == [[%s]])
+  return pandoc.Pandoc({pandoc.Plain({pandoc.Str(path([[C:\local références.bib]]))})})
+end
+'''
+        import hashlib
+        name = "pdfmd-" + hashlib.sha256(self.resource.read_bytes()).hexdigest() + ".bib"
+        for export in (None, self.document.with_suffix(".typ")):
+            with self.typst.project(self.document, [], export) as project:
+                wrapper.write_text(script_text % (script.as_posix(), self.resource, project.folder / name),
+                                   encoding="utf-8")
+                env = project.environment(None)
+                settings = json.loads(env["PDFMD_TYPST_PROJECT"])
+                env["PDFMD_TYPST_PROJECT"] = json.dumps({**settings, "drive": "D:"})
+                done = subprocess.run(["pandoc", "-t", "plain", "--wrap=none", "--lua-filter", str(wrapper)],
+                                      env=env, capture_output=True, input="text", encoding="utf-8")
+                self.assertEqual(done.returncode, 0, done.stderr)
+                staged, = project.folder.glob("pdfmd-*.bib")
+                self.assertEqual(done.stdout.strip(), staged.as_posix()[len(staged.drive):])
+                self.assertEqual(staged.read_bytes(), self.resource.read_bytes())
+            self.assertEqual(staged.exists(), export is not None)
+
+
 class TypstRoot(unittest.TestCase):
+    def test_another_metadata_drive_does_not_move_the_default_root(self):
+        import pdfmd  # noqa: F401
+        from pathlib import PureWindowsPath as W
+        from pdfmd_bibliography import typst_path_args
+        command = ["pandoc", "--pdf-engine=typst", "--citeproc"]
+        for name, anchor in (("D:/doc.md", "D:/"), ("//host/share/doc.md", "//host/share/")):
+            with self.subTest(name=name):
+                def arguments(*extra):
+                    return typst_path_args(command + list(extra), document=W(name), cwd=W("C:/metadata"))
+                self.assertIn("--pdf-engine-opt=--root=" + anchor, arguments())
+                self.assertFalse(any("--root=" in opt for opt in arguments("--pdf-engine-opt=--root=/chosen")))
+
     @unittest.skipUnless(shutil.which("pandoc"), "needs Pandoc")
     def test_windows_native_paths_are_relative_to_the_drive_or_share_root(self):
         # Exercise the final writer boundary, after resource lookup and Markdown parsing.

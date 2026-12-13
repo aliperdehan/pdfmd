@@ -33,6 +33,20 @@ lang: en
 
 
 class PropertiesHeaderProbe(unittest.TestCase):
+    def test_the_generated_typst_header_uses_the_project_drive(self):
+        import pdfmd  # noqa: F401
+        from pdfmd_build import typst
+        from pdfmd_filters.properties import prepare_headers
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder).resolve()
+            document = root / "doc.md"
+            document.write_text("Text", encoding="utf-8")
+            with patch.object(typst, "different_drive", return_value=True), typst.project(document, []) as project:
+                command = prepare_headers(["pandoc", "-H", "own.typ"], "typst", root, [str(root / "properties.lua")])
+                self.assertEqual(Path(command[2]), project.scratch / "properties.typ")
+                self.assertTrue(Path(command[2]).is_file())
+            self.assertFalse(Path(command[2]).exists())
+
     def test_typst_defers_defaults_to_pandoc_if_the_probe_times_out(self):
         import pdfmd
         from pdfmd_filters.properties import prepare_headers

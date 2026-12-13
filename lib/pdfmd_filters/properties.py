@@ -61,6 +61,9 @@ def prepare_headers(command: list[str], writer: str, cwd: Path, properties: list
         if not headers:
             return command
     header = Path(properties[-1]).with_suffix(".typ" if typst else ".tex")
+    if typst:
+        from pdfmd_build.typst import local_folder
+        header = local_folder(header.parent) / header.name
     header.write_text((TYPST_FALLBACK if typst else LATEX_FALLBACK) + "\n", encoding="utf-8")
     if latex:
         return [*command, "--include-in-header", str(header)]

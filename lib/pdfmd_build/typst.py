@@ -1,0 +1,233 @@
+"""Windows Typst projects. A source can address files on just one drive or share.
+
+Pandoc creates the final source itself. Give its children a private temporary
+directory on the document drive, and let the Lua writer stage foreign resources
+after lookup. The same file runs as an isolated, standard-library-only helper
+for Lua so Unicode file names never pass through Windows' ANSI file API.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import os
+import re
+import sys
+import tempfile
+from contextlib import contextmanager
+from contextvars import ContextVar
+from pathlib import Path
+
+_CURRENT = ContextVar("typst_project", default=None)
+
+
+def different_drive(left, right):
+    return left.drive.casefold() != right.drive.casefold()
+
+
+def local_folder(folder: Path) -> Path:
+    """Keep the ordinary cache on one drive and for non-Typst builds."""
+    project = _CURRENT.get()
+    if project and different_drive(folder, project.scratch):
+        return project.scratch
+    return folder
+
+
+def remember_merged(path):
+    project = _CURRENT.get()
+    if project and project.confine:
+        project.merged.add(str(path.absolute()))
+
+
+def check_size(size, limit):
+    if limit and size > limit * 1048576:
+        raise ValueError(f"over {limit:g} MB. Raise --max-asset-mb or put the file on the project drive")
+
+
+def check_template(path):
+    """Apply the copy budget before reading a foreign template or partial."""
+    project = _CURRENT.get()
+    if project and project.limit:
+        try:
+            check_size(path.stat().st_size, project.limit)
+        except ValueError as error:
+            raise ValueError(f"{path}: {error}") from error
+
+
+def copy_resource(source: Path, folder: Path, limit: float | None) -> Path:
+    """Copy a regular file without clobbering another resource or following a destination link."""
+    if not source.is_file():
+        raise ValueError("not a regular file. Put a readable file beside the document")
+    suffix = source.suffix
+    if not re.fullmatch(r"\.[a-zA-Z0-9]+", suffix):
+        suffix = ""
+    digest = hashlib.sha256()
+    total = 0
+    output = tempfile.NamedTemporaryFile(dir=folder, delete=False)
+    temporary = Path(output.name)
+    try:
+        with output as writer, source.open("rb") as reader:
+            for chunk in iter(lambda: reader.read(65536), b""):
+                total += len(chunk)
+                check_size(total, limit)
+                digest.update(chunk)
+                writer.write(chunk)
+        target = folder / ("pdfmd-" + digest.hexdigest() + suffix)
+        # A standalone export may already have a copy. Never replace a user's file.
+        try:
+            if os.name == "nt":
+                temporary.rename(target)  # exclusive on Windows, including volumes without hard links
+            else:
+                os.link(temporary, target)
+        except FileExistsError:
+            if target.is_symlink() or not target.is_file() or not same_bytes(target, temporary):
+                raise ValueError("occupied resource name. Choose another output folder")
+        return target
+    finally:
+        temporary.unlink(missing_ok=True)
+
+
+def same_bytes(left: Path, right: Path) -> bool:
+    with left.open("rb") as a, right.open("rb") as b:
+        while True:
+            chunk = a.read(65536)
+            if chunk != b.read(65536):
+                return False
+            if not chunk:
+                return True
+
+
+def warn(message):
+    from pdfmd_log import emit
+    emit("warning", "typst-resource-copy", f"WARN  Typst resource: {message}", file=sys.stderr)
+
+
+class Project:
+    def __init__(self, document, metadata, scratch, export):
+        from pdfmd_bibliography.sources import outside_policy
+        from .results import resolve_budget
+        self.confine = str(document.resolve().parent) if outside_policy() == "refuse" else None
+        self.merged = set()
+        self.scratch = scratch
+        self.folder = export.absolute().parent if export else scratch
+        self.limit = resolve_budget(document, metadata)[0]
+        self.fonts = {}
+        self.problem = scratch / "copy-error.txt"
+
+    def font_path(self, value):
+        paths = []
+        for word in value.split(os.pathsep):
+            path = Path(word)
+            if not path.is_absolute() or not different_drive(path, self.scratch):
+                paths.append(word)
+                continue
+            if path not in self.fonts:
+                target = self.scratch / f"fonts-{len(self.fonts)}"
+                try:
+                    if not path.is_dir() and not path.is_file():
+                        raise ValueError("font path not found")
+                    target.mkdir()
+                    files = path.rglob("*") if path.is_dir() else [path]
+                    for file in files:
+                        if file.suffix.lower() in (".ttf", ".ttc", ".otf", ".otc"):
+                            copy_resource(file, target, self.limit)
+                except (OSError, ValueError) as error:
+                    warn(f"{path}: {error}. Set --font-path to a readable local directory.")
+                    # Typst can still search an OS font path outside its project.
+                    target = path
+                self.fonts[path] = str(target)
+            paths.append(self.fonts[path])
+        return os.pathsep.join(paths)
+
+    def command(self, command):
+        """Keep Pandoc option spelling, replacing only Typst's font directories."""
+        separate = False
+        for index, word in enumerate(command):
+            if word.startswith("--pdf-engine-opt="):
+                prefix = "--pdf-engine-opt="
+            elif index and command[index - 1] == "--pdf-engine-opt":
+                prefix = ""
+            else:
+                continue
+            option = word[len(prefix):]
+            if separate:
+                command[index] = prefix + self.font_path(option)
+            elif option.startswith("--font-path="):
+                command[index] = prefix + "--font-path=" + self.font_path(option.split("=", 1)[1])
+            separate = option == "--font-path"
+
+    def environment(self, env):
+        result = {**os.environ, **(env or {})}
+        for key in ("TMP", "TEMP", "TMPDIR"):
+            if different_drive(Path(result.get(key) or tempfile.gettempdir()), self.scratch):
+                result[key] = str(self.scratch)
+        if result.get("TYPST_FONT_PATHS"):
+            result["TYPST_FONT_PATHS"] = self.font_path(result["TYPST_FONT_PATHS"])
+        result["PDFMD_TYPST_PROJECT"] = json.dumps(dict(
+            confine=self.confine, merged=sorted(self.merged),
+            drive=self.folder.drive, folder=str(self.folder), python=sys.executable, helper=__file__,
+            limit=self.limit, problem=str(self.problem)))
+        return result
+
+
+def measurement_inputs(text, options):
+    """Keep random paths out of the measurement key, retaining the hashes of staged files."""
+    project = _CURRENT.get()
+    if not project:
+        return text, options
+    folder = project.scratch
+    text = text.replace(folder.as_posix()[len(folder.drive):] + "/", "/pdfmd-project/")
+    for original, local in project.fonts.items():
+        if local != str(original):
+            options = [word.replace(local, str(original)) for word in options]
+    return text, options
+
+
+def environment(env=None):
+    project = _CURRENT.get()
+    return project.environment(env) if project else env
+
+
+@contextmanager
+def project(document, metadata, export=None):
+    """The temporary project lives through both passes, including Office fallbacks."""
+    from pdfmd_base import UsageError
+    directory = (export or document).absolute().parent
+    try:
+        local = different_drive(directory, Path(tempfile.gettempdir()))
+        scratch = tempfile.TemporaryDirectory(prefix="pdfmd-typst-", dir=directory if local else None)
+    except OSError as error:
+        warn(f"{error}. Choose a writable document folder or set TEMP on the document drive.")
+        raise UsageError("Could not create the Typst project") from error
+    with scratch:
+        build = Project(document, metadata, Path(scratch.name), export)
+        token = _CURRENT.set(build)
+        try:
+            yield build
+        finally:
+            _CURRENT.reset(token)
+            if build.problem.is_file():
+                warn(build.problem.read_text(encoding="utf-8"))
+
+
+if __name__ == "__main__":
+    settings = json.loads(os.environ["PDFMD_TYPST_PROJECT"])
+    source = Path(sys.stdin.buffer.read().decode("utf-8"))
+    if "exists" in sys.argv[1:]:
+        sys.stdout.buffer.write(b"1" if source.is_file() else b"0")
+        sys.exit(0)
+    try:
+        if "image" in sys.argv[1:] and "%" in str(source) and not source.is_file():
+            from urllib.parse import unquote
+            source = Path(unquote(str(source)))
+        if settings["confine"] and "bibliography" in sys.argv[1:]:
+            real = source.resolve()
+            if not real.is_relative_to(settings["confine"]) and str(real) not in settings["merged"]:
+                raise ValueError("outside-project bibliography refused. Set outside-project-bibliography: "
+                                 "allow under options in the user config")
+        copied = copy_resource(source, Path(settings["folder"]), settings["limit"])
+    except (OSError, RuntimeError, ValueError) as error:
+        remedy = ". Put a readable copy on the project drive" if isinstance(error, OSError) else ""
+        Path(settings["problem"]).write_text(f"{source}: {error}{remedy}.", encoding="utf-8")
+        sys.exit(1)
+    sys.stdout.buffer.write(str(copied).encode("utf-8"))

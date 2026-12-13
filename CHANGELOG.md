@@ -1,5 +1,25 @@
 # Changelog — pdfmd.py
 
+## v3.35.21 — 2026-12-13
+
+Pre-edit state: commit `f30b5a8c`. With Windows TEMP on another drive, Typst
+could not read the measuring source under the document root. Tables fell back
+to counts. Stripping a different drive from a resource name could also select
+the wrong file.
+
+Keep generated sources and measured pictures on the project drive. Give Pandoc
+a temporary folder there and copy resources from other drives or shares after
+lookup. Keep copies beside standalone exports under names based on their contents.
+Respect the asset budget and the bibliography and template refusal settings.
+Report failed copies with `typst-resource-copy` and explain how to resolve them.
+
+The simulated split-drive test put measure.typ in system TEMP before the fix.
+Pandoc 3.13 and Typst 0.15.1 now measure a table with a picture, reuse its widths
+and clean up. A POSIX export matched the parent byte for byte. Tests cover both
+report routes, Office passes, templates, fonts, conflicting files and refusals.
+The citation-alias stderr assertion also fails on the parent. Sandbox sockets,
+LibreOffice, real Windows volumes and Pandoc 3.1.3 were not verified.
+
 ## v3.35.20 — 2026-12-13
 
 Pre-edit state: commit `705048de`. Naming Lua diagnostics made the bridge print

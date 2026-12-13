@@ -558,6 +558,8 @@ pdfmd-options:
 Build with a LaTeX engine or Typst (`pdfmd report -e typst --verbose`). pdfmd measures the cells and words with
 that engine, using the document's fonts and page setup, then balances columns in points. The verbose output says
 whether measurements were made or cached and shows the available line width and column padding/gaps.
+On Windows, leave room for temporary Typst sources beside the document when
+`TEMP` is on another drive. pdfmd removes these files after the build.
 Unchanged input reuses the measurements; an extra Pandoc pass is still needed. A failed measurement warns with
 its cause and keeps the usual counts. Exports keep counts with a NOTE; `count` remains the default.
 

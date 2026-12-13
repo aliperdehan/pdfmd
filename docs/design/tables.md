@@ -1,4 +1,5 @@
 # Design: tables (PILOT, third version)
+True as of pdfmd 3.35.21 (2026-12-13, Windows Typst project drives).
 True as of pdfmd 3.35.2 (2026-12-13, Windows Typst source paths).
 True as of pdfmd 3.34.641 (2026-12-08, concise tables help).
 True as of pdfmd 3.34.637 (2026-12-08, cell tags between code spans).
@@ -167,6 +168,10 @@ their table styles and report one note per build when a requested style is skipp
 ## 5. Stage 5: measured widths, `column-estimate: count|measure` (3.33.332-333; lib/pdfmd_tables/measure.py, pdfmd_lua/table_measure.lua; tests/test_table_measure.py) [exists][docs: reference.md, pipe-table column widths]
 - Default `count` (today's fast mode). `measure` (opt-in; also per table `{column-estimate=measure}`): pdfmd runs Pandoc once more with the build's own arguments and a dump role of `table_width.lua` that writes one measuring macro per cell; the SAME engine compiles it
   (LaTeX: boxes, `\the\linewidth`, longest unbreakable word per cell, twice `\tabcolsep` per column; Typst: `measure` + `typst query` of labelled metadata, inset and gutter measured). The real build's filter then runs the same algorithm in POINTS.
+- For Typst, `pdfmd_tables.measure.prepare` moves the measurement source beside the
+  document when the system temporary folder is on another drive or share. If the
+  image cache is on another drive, its content-named pictures live in that temporary
+  project. The measurement JSON still lives in the cache.
 - The measuring filter opens images by filesystem name and writes Typst paths relative to the drive or share root on Windows.
 - The extra Pandoc pass uses the build's resolved heap cap (3.34.285).
 - Measured cells are assigned to physical columns, including native Pandoc row and column spans (3.34.281).

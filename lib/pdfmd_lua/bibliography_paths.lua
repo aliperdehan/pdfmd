@@ -1,25 +1,23 @@
 -- Native bibliography resources are literal file names, not prose. Run after citeproc and document filters.
 -- Pandoc escapes underscores in LaTeX and Typst paths, so the engine cannot open layered or cached sources.
 
-local typst_path = dofile(((PANDOC_SCRIPT_FILE or ""):gsub("[^/\\]*$", "")) .. "typst_path.lua")
+local typst_path, _, readable = dofile(((PANDOC_SCRIPT_FILE or ""):gsub("[^/\\]*$", "")) .. "typst_path.lua")
 
-local function typst_name(name)
+local function typst_name(name, kind)
   -- A native writer copies these names into its output; it does not fetch them from --resource-path.
   if not pandoc.path.is_absolute(name) and not name:match("^%a[%w+.-]*:") then
     local here = pandoc.system.get_working_directory()
     for _, folder in ipairs(PANDOC_STATE.resource_path or {"."}) do
       local candidate = pandoc.path.join({folder, name})
       if not pandoc.path.is_absolute(candidate) then candidate = pandoc.path.join({here, candidate}) end
-      local file = io.open(candidate, "rb")
-      if file then
-        file:close()
+      if readable(candidate) then
         name = pandoc.path.normalize(candidate)
         break
       end
     end
   end
   -- The Typst template supplies the quotes: escape their contents as a string, without Markdown's \_.
-  return pandoc.json.encode(typst_path(name)):sub(2, -2)
+  return pandoc.json.encode(typst_path(name, nil, kind)):sub(2, -2)
 end
 
 function Meta(meta)
@@ -38,12 +36,12 @@ function Meta(meta)
       resources[#resources + 1] = pandoc.MetaInlines({pandoc.Str(name)})
     else
       resources[#resources + 1] = pandoc.MetaInlines({pandoc.RawInline(
-        typst and "typst" or "latex", typst and typst_name(name) or name)})
+        typst and "typst" or "latex", typst and typst_name(name, "bibliography") or name)})
     end
   end
   meta.bibliography = pandoc.MetaList(resources)
   if typst and meta.csl then
-    meta.csl = pandoc.MetaInlines({pandoc.RawInline("typst", typst_name(pandoc.utils.stringify(meta.csl)))})
+    meta.csl = pandoc.MetaInlines({pandoc.RawInline("typst", typst_name(pandoc.utils.stringify(meta.csl), "csl"))})
   end
   return meta
 end

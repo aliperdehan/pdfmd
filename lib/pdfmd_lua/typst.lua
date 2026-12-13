@@ -148,38 +148,16 @@ local function plain_missing_links(doc)
   return doc
 end
 
-local function readable(path)
-  local handle = io.open(path, "rb")
-  if handle then handle:close() return true end
-  return false
-end
-
-local typst_path = dofile(((PANDOC_SCRIPT_FILE or ""):gsub("[^/\\]*$", "")) .. "typst_path.lua")
+local _, image_path = dofile(((PANDOC_SCRIPT_FILE or ""):gsub("[^/\\]*$", "")) .. "typst_path.lua")
 
 local function absolute_pictures(doc)
-  local output = (PANDOC_STATE.output_file or ""):lower()
-  -- Newer Pandoc fetches PDF images itself and needs the original filesystem name.
-  local resolve = PANDOC_VERSION < {3, 2} and output:match("%.pdf$")
-  if not resolve and (package.config:sub(1, 1) ~= "\\" or output:match("%.pdf$")) then return doc end
-  local here = pandoc.system.get_working_directory()
-  local folders = PANDOC_STATE.resource_path or {"."}
+  local pdf = (PANDOC_STATE.output_file or ""):lower():match("%.pdf$")
+  local resolve = PANDOC_VERSION < {3, 2} and pdf
+  if not resolve and package.config:sub(1, 1) ~= "\\" then return doc end
+  local mode = resolve and "absolute" or pdf and "fetch" or "export"
   return doc:walk({Image = function(image)
-    local src = image.src
-    if not resolve or src == "" or src:match("^%a[%w+.-]*:") or pandoc.path.is_absolute(src) then
-      local path = typst_path(src)
-      if path ~= src then image.src = path; return image end
-      return nil
-    end
-    for _, folder in ipairs(folders) do
-      for _, name in ipairs({src, decoded(src)}) do
-        local candidate = pandoc.path.join({folder, name})
-        if not pandoc.path.is_absolute(candidate) then candidate = pandoc.path.join({here, candidate}) end
-        if readable(candidate) then
-          image.src = typst_path(pandoc.path.normalize(candidate))
-          return image
-        end
-      end
-    end
+    local path = image_path(image.src, mode)
+    if path ~= image.src then image.src = path; return image end
   end})
 end
 

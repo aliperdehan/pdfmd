@@ -993,6 +993,8 @@ budget, names it and the three largest images behind it. The warnings are
 switches a document's budget off for one run. Each budget uses the smallest enabled
 global value by default. For Markdown reference definitions, the budget scan checks
 containment in the document folder and reports outside targets before probing their size.
+Windows Typst builds refuse cross-drive copies over the asset budget and report
+`typst-resource-copy` with advice.
 
 ### Smaller PDFs, losslessly: `shrink`
 
@@ -4031,6 +4033,9 @@ automatic title ("Bibliography" in English); `reference-section-title` names the
 names through the resource path and gives Pandoc's Typst PDF builds `--root=/`, so metadata, parent-layer and cached
 bibliography files remain reachable. An explicit root in `--pdf-engine-opt` is kept. A standalone `--to typst` export keeps absolute resource
 names: compile it with `typst compile --root=/ file.typ file.pdf`. A direct `.typ` input keeps Typst's own project root.
+On Windows, pdfmd copies resources from other drives or shares to the Typst project drive.
+If Pandoc runs on another drive, the default root names the document drive explicitly.
+For a standalone export, keep the `pdfmd-` files beside the exported source.
 
 Use `outside-project-bibliography: refuse` under `options:` in the user config
 to skip bibliographies outside the document's directory. The default allows them

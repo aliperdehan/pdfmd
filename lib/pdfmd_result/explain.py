@@ -562,6 +562,10 @@ def catalogue():
     add("style-install-error",
         "The requested style could not be installed.",
         "Check the style source and write access to the destination.")
+    add("typst-resource-copy",
+        "Typst needs a resource on the project drive, but pdfmd could not copy it there.",
+        "Put a readable copy beside the document or export. Check the named refusal setting "
+        "or raise --max-asset-mb if the file exceeds the budget.")
     add("typst-font-fallback",
         "Typst cannot see the preferred font family, so pdfmd chose Typst's bundled Libertinus Serif.",
         "Set TYPST_FONT_PATHS or --font-path to a folder that holds the font, or run pdfmd --install fonts.")

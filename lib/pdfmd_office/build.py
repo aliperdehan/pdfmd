@@ -410,8 +410,12 @@ def build_office_pandoc(cmd: list[str], output: Path, arguments, pandoc_cwd: Pat
             destination = pandoc_cwd / command[command.index("-o") + 1]
         before = output_state(destination) if destination is not None else None
         core.log_cmd(command, pandoc_cwd, verbose)    # each run, the plain one too (v3.33.60: --verbose missed it)
+        run_options = {}
+        if os.name == "nt" and context.get("target") == "typst":
+            from pdfmd_build.typst import environment
+            run_options["env"] = environment()
         result = pandoc_run(command, capture_output=True, encoding="utf-8", errors="replace", cwd=pandoc_cwd,
-                            prepass=not final and not os.environ.get("PDFMD_OFFICE_CHECK"))
+                            prepass=not final and not os.environ.get("PDFMD_OFFICE_CHECK"), **run_options)
         if result.returncode == 0 and destination is not None:
             after = output_state(destination)
             if after is None or before == after:
@@ -439,7 +443,11 @@ def build_office_pandoc(cmd: list[str], output: Path, arguments, pandoc_cwd: Pat
         suffix = ".typ" if writer == "typst" else ".html"
     else:
         suffix = output.suffix
-    first[first.index("-o") + 1] = str(scratch / f"pass1{suffix}")
+    first_output = scratch / f"pass1{suffix}"
+    if os.name == "nt" and suffix == ".typ":
+        from pdfmd_build.typst import local_folder
+        first_output = local_folder(scratch) / first_output.name
+    first[first.index("-o") + 1] = str(first_output)
     wanted_path = scratch / "wanted.json"
     first += ["-V", "pdfmd-office-mode=collect", "-V", f"pdfmd-office-wanted={wanted_path}"]
     result = run(first, final=False)
@@ -455,7 +463,6 @@ def build_office_pandoc(cmd: list[str], output: Path, arguments, pandoc_cwd: Pat
     if os.environ.get("PDFMD_OFFICE_CHECK"):
         # `pdfmd --check-docx`: say what the Word file would draw as pictures; draw nothing
         print_office_check(context["md_path"], items, arguments.report)
-        first_output = scratch / f"pass1{suffix}"
         if first_output.is_file():
             shutil.copyfile(first_output, output)
         return result
