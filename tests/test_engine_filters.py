@@ -68,6 +68,19 @@ def tiny_png() -> bytes:
             + chunk(b"IDAT", zlib.compress(b"\x00\xff\x00\x00")) + chunk(b"IEND", b""))
 
 
+class TypstTemplate(unittest.TestCase):
+    def test_crlf_page_numbering_in_default_and_partial(self):
+        from pdfmd_lua import typst
+        line = b'  pagenumbering: "$page-numbering$",\r\n'
+        command = ["-s", "-M", "pdfmd-page-numbers=off", "-M", "pdfmd-typst-line-spacing=pandoc"]
+        for parts in ([line], [b"$template.typst()$\r\n", line]):
+            answers = [subprocess.CompletedProcess([], 0, stdout=data) for data in parts]
+            with self.subTest(parts=parts), mock.patch.object(typst, "pandoc_run", side_effect=answers):
+                flag, target = typst.template_args("typst", command)
+                self.assertEqual(flag, "--template")
+                self.assertEqual(Path(target).read_bytes().splitlines(), [b"  pagenumbering: none,"] + [b""] * (len(parts) - 1))
+
+
 class TypstLineSpacing(unittest.TestCase):
     def test_values_are_normalised_and_bad_values_stop(self):
         for value, expected in ((None, []), ("latex", []), (" LATEX ", []),

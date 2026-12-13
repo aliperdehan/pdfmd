@@ -258,7 +258,10 @@ def template_source(name: str, directory: Path, command: list[str], suffix: str 
                 _note_office_timeout()
             raise
         if done.returncode == 0:
-            return done.stdout.decode("utf-8", errors="replace"), directory / item
+            text = done.stdout.decode("utf-8", errors="replace")
+            if kind == "templates":  # Match the universal newlines of local templates.
+                text = text.replace("\r\n", "\n")
+            return text, directory / item
     raise FileNotFoundError(name)
 
 

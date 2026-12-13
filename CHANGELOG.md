@@ -1,5 +1,15 @@
 # Changelog — pdfmd.py
 
+## v3.35.0 — 2026-12-13
+
+Pre-edit state: commit `cba91996`. This release opens the Windows line. Pandoc's Windows
+line endings left a carriage return after the comma that the page-number override expected
+at the end of a line. Normalise CRLF when decoding default templates, partials and
+template data files. Local files and the Unicode template probe already use text mode.
+Both synthetic CRLF cases failed before the change and now pass. The Typst PDF numbering
+and defaults-path tests passed with Pandoc 3.13. Windows and Pandoc 3.1.3 were
+unavailable.
+
 ## v3.34.643c — 2026-12-13
 
 Pre-edit state: commit `5f89f283`. A Windows run exposed assumptions about link

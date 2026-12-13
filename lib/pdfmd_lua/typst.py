@@ -189,11 +189,12 @@ def template_args(writer: str, command: list[str], directory: Path | None = None
         else:
             template = pandoc_run(["pandoc", "-D", "typst"], capture_output=True, check=True,
                                       timeout=core.PROBE_TIMEOUT).stdout.decode("utf-8", errors="replace")
+            template = template.replace("\r\n", "\n")
             if "$template.typst()$" in template:
                 partial = pandoc_run(["pandoc", "--print-default-data-file", "templates/template.typst"],
                                          capture_output=True, check=True,
                                          timeout=core.PROBE_TIMEOUT).stdout.decode("utf-8", errors="replace")
-                template = template.replace("$template.typst()$", partial)
+                template = template.replace("$template.typst()$", partial.replace("\r\n", "\n"))
             if spacing:
                 original = "leading: linestretch * 0.65em"
                 if original in template:
