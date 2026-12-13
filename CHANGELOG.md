@@ -1,5 +1,11 @@
 # Changelog — pdfmd.py
 
+## v3.35.17b — 2026-12-13
+
+Pre-edit state: commit `541e6641`. The generated diagnostics page lacked the ids that the
+naming pass added after the last regeneration, so `scripts/gen_reference.py --check` failed.
+Regenerated with `python3 scripts/gen_reference.py --write`; no shipped code changed.
+
 ## v3.35.17a — 2026-12-13
 
 Pre-edit state: commit `90457d4b`. The README sentence that opens the live-view answer paragraph

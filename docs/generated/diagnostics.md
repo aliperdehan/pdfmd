@@ -537,8 +537,8 @@ Literal IDs in diagnostic calls and the Lua warning bridge.
 | `translit-invalid` | [lib/pdfmd_run/__init__.py](../../lib/pdfmd_run/__init__.py) |
 | `trusted-read-cap-raised` | [lib/pdfmd_config/limits.py](../../lib/pdfmd_config/limits.py) |
 | `typst-anchor-missing` | [lib/pdfmd_lua/typst.lua](../../lib/pdfmd_lua/typst.lua) |
-| `typst-label-duplicate` | [lib/pdfmd_lua/typst.lua](../../lib/pdfmd_lua/typst.lua) |
 | `typst-font-fallback` | [lib/pdfmd_unicode/fonts_choice.py](../../lib/pdfmd_unicode/fonts_choice.py) |
+| `typst-label-duplicate` | [lib/pdfmd_lua/typst.lua](../../lib/pdfmd_lua/typst.lua) |
 | `unclosed-comment-mode-invalid` | [lib/pdfmd_flavours/markup.py](../../lib/pdfmd_flavours/markup.py) |
 | `user-config-disabled` | [lib/pdfmd_config/__init__.py](../../lib/pdfmd_config/__init__.py) |
 | `weasyprint-formula` | [lib/pdfmd_lua/weasyprint.lua](../../lib/pdfmd_lua/weasyprint.lua) |
