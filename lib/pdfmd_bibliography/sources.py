@@ -279,9 +279,17 @@ def merge_sources(sources, metadata_files, arguments, no_auto=None, *, native_la
         return not (folders[0] / path).resolve().is_relative_to(project)
 
     def checked(path):
+        candidate = folders[0] / path
         if guard is not None:
-            path = guard(folders[0] / path)
-        if path is not None and not bibliography_allowed(folders[0] / path, sources[0], policy=policy):
+            candidate = guard(candidate)
+            if candidate is None:
+                return None
+        elif not path.is_absolute() and not candidate.is_file() and path.is_file():
+            emit("warning", "bibliography-lookup",
+                 f"WARN  {path}: ignoring a namesake in the invocation folder. "
+                 "Put the bibliography beside the document or name its full path.", file=sys.stderr)
+        path = candidate.resolve()
+        if not bibliography_allowed(path, sources[0], policy=policy):
             return None
         return path
 

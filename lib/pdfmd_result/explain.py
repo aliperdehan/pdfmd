@@ -469,6 +469,9 @@ def catalogue():
     add("output-preserved output-stale stale-output",
         "An earlier output remains on disk and may predate this build.",
         "Check the exit code and rebuild successfully before using that file.")
+    add("bibliography-lookup",
+        "The resource search missed a bibliography that exists in the invocation folder.",
+        "Place it beside the document or give its full path.")
     add("outside-bibliography-raw-tex outside-bibliography-refused",
         "A bibliography outside the project was restricted by the resource or raw TeX policy.",
         "Review its contents and use a local data-only bibliography.")

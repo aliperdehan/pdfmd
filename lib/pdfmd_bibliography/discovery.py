@@ -96,7 +96,7 @@ def discover(sources, metadata_files, layers, read, no_auto, arguments=()):
             for name in values(mapping.get(key)):
                 if not name or isinstance(name, (dict, bool)):
                     continue
-                path = locate(name, folders, sources[0], metadata_files, no_auto=no_auto).resolve()
+                path = (folders[0] / locate(name, folders, sources[0], metadata_files, no_auto=no_auto)).resolve()
                 named.add(path)
                 parsed = read(path)
                 if parsed is not None:

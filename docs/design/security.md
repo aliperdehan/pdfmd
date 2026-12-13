@@ -1,4 +1,5 @@
 # Design: trust and security (draft 1, public-safe body)
+True as of pdfmd 3.35.23 (2026-12-13, Read the checked bibliography path).
 True as of pdfmd 3.35.21 (2026-12-13, Windows Typst resource copies).
 True as of pdfmd 3.34.642 (2026-12-08, defaults reuse across line endings).
 True as of pdfmd 3.34.640 (2026-12-08, exact Typst root options).
@@ -327,7 +328,9 @@ Lua reads the expected byte count and checks the digest before using the map.
 ### Outside-project bibliographies (D207 #5)
 
 The bibliography merge resolves paths before comparing them to the primary
-document's folder. The user setting `outside-project-bibliography` defaults
+document's folder. Discovery and merging read the checked path even on a
+lookup miss. A namesake in the invocation folder triggers `bibliography-lookup`.
+The user setting `outside-project-bibliography` defaults
 to `allow`. An outside BibTeX `@preamble` warns that it is raw TeX. `refuse`
 skips outside bibliography sources in the merger, excerpts and check readers,
 with a warning naming the setting. A conversion stops before Pandoc's independent reader runs when pdfmd

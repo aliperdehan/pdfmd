@@ -600,6 +600,20 @@ class Native(Tree):
 
 
 class TypstProject(unittest.TestCase):
+    def test_missing_bibliography_never_reads_the_invocation_folder(self):
+        from pdfmd_bibliography import sources
+        outside = self.root / "refs.bib"
+        outside.write_bytes(b"@book{a,title={outside}}\n@book{a,title={other}}\n")
+        self.document.write_text("---\nbibliography: refs.bib\n---\n\n[@a]", encoding="utf-8")
+        previous = Path.cwd()
+        self.addCleanup(os.chdir, previous)
+        os.chdir(self.root)
+        with mock.patch.object(sources, "outside_policy", return_value="refuse"), \
+                mock.patch.object(sources, "read_entries", wraps=sources.read_entries) as read:
+            result = sources.merge_sources([self.document], [], [], no_auto=["bib"])
+        self.assertNotIn(outside, [call.args[0] for call in read.call_args_list])
+        self.assertEqual(result["bibliography"], [sources.literal("refs.bib")])
+
     def setUp(self):
         import pdfmd  # noqa: F401
         from pdfmd_build import typst

@@ -1,5 +1,18 @@
 # Changelog — pdfmd.py
 
+## v3.35.23 — 2026-12-13
+
+Pre-edit state: commit `55623d29`. When the resource search missed a relative name, the
+merger checked the document path but read a namesake in the invocation folder. Even under
+refuse, a clash could put outside entries in the cache.
+
+Anchor discovery and merging to the same resource folder. Use the checked absolute path
+for the read and warn with `bibliography-lookup` about an ignored namesake. Keep the
+original spelling for Pandoc on a miss.
+
+The regression observed a read of the outside file before the fix and now sees none. Real
+Windows drives were unavailable.
+
 ## v3.35.22 — 2026-12-13
 
 Pre-edit state: commit `34912eca`. `pdfmd --help tables` printed 79 lines at 80 columns on

@@ -2349,8 +2349,9 @@ because it can carry raw TeX. `refuse` skips outside bibliography files in
 pdfmd's merge, excerpts and `--check` readers. When pdfmd resolves a bibliography named
 in local Pandoc defaults outside the project, the conversion stops before Pandoc's
 independent defaults processing. Both paths emit `outside-bibliography-refused`.
-Local files and inline references still
-participate in citation resolution.
+Local files and inline references still participate in citation resolution.
+If the resource search misses a relative name, the merger ignores a namesake
+in the invocation folder and warns with `bibliography-lookup`.
 
 ### Files named by Pandoc defaults
 
