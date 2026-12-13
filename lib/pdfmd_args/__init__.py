@@ -1126,6 +1126,9 @@ def build_parser() -> argparse.ArgumentParser:
                              "--no-shrink leaves the PDF as the engine and pdfmd wrote it. `pdfmd-options: {shrink: true | fast "
                              "| false}` (fast: object streams only), or --setup, sets it for a document or every document. "
                              "shrink-timeout takes finite seconds up to 2147483.647, defaults to 120, and only tightens in project files by default")
+    parser.add_argument("--fix", action="store_true",
+                        help="with --doctor, run only the listed built-in pdfmd --install commands without prompting. "
+                             "Other advice is refused. Review missing in --doctor --json first")
     parser.add_argument("--doctor", action="store_true",
                         help="one report on everything pdfmd uses (Pandoc and engines, fonts, emoji, PDF "
                              "reading, OCR, diagram SVG converters, config, cache) and the command that fixes each missing piece; "

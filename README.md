@@ -501,6 +501,10 @@ For scripts, `pdfmd report.md --dry-run --json` previews the inputs, engine and
 destinations without writing. Remove `--dry-run` to build and read the
 [JSON result](docs/reference.md#json-build-result).
 
+Review the `missing` list in `pdfmd --doctor --json` before using
+`pdfmd --doctor --fix`. It runs the listed built-in installers without
+prompting and refuses other commands. Check the report again afterwards.
+
 For everything at once, `pdfmd --doctor` is one page on the Markdown-to-PDF tools, fonts
 and emoji, PDF reading (batchocr, Tesseract, Poppler, OCR languages), your config file and
 the cache (and, when another program answers one of pdfmd's command names such as `mdpdf` or `md2pdf`, which), ending with the command that fixes each missing piece:

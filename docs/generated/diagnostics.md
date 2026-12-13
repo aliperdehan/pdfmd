@@ -139,6 +139,8 @@ Literal IDs in diagnostic calls and the Lua warning bridge.
 | `direct-typst-missing` | [lib/pdfmd_direct/route.py](../../lib/pdfmd_direct/route.py) |
 | `disabled-invalid` | [lib/pdfmd_run/__init__.py](../../lib/pdfmd_run/__init__.py) |
 | `docs-no-pandoc` | [lib/pdfmd_docs/reader.py](../../lib/pdfmd_docs/reader.py) |
+| `doctor-fix-failed` | [lib/pdfmd_doctor/fixes.py](../../lib/pdfmd_doctor/fixes.py) |
+| `doctor-fix-refused` | [lib/pdfmd_doctor/fixes.py](../../lib/pdfmd_doctor/fixes.py) |
 | `document-header-path` | [lib/pdfmd_tex/inputs.py](../../lib/pdfmd_tex/inputs.py) |
 | `document-limit-clamped` | [lib/pdfmd_config/limits.py](../../lib/pdfmd_config/limits.py) |
 | `document-limit-invalid` | [lib/pdfmd_config/limits.py](../../lib/pdfmd_config/limits.py) |

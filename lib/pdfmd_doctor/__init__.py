@@ -212,14 +212,14 @@ def document_resources(document, metadata_files, no_auto, arguments):
             yield kind, path, source[1]
 
 
-def doctor_report(deep: bool = False, *, as_json: bool = False, requested: str | None = None,
+def doctor_report(deep: bool = False, *, as_json: bool = False, fix: bool = False, requested: str | None = None,
                   presentation: bool = False, document: Path | None = None, metadata_files=(),
                   no_auto=None, pandoc_options=(), metadata_error: str | None = None) -> bool:
     """`--doctor`: one page on everything pdfmd uses (tools, fonts, PDF reading, config, cache) and
-    what to run to fix what is missing. True unless no PDF can be made at all. ``deep`` also builds a small
+    what to run to fix what is missing. True unless no PDF can be made, or a requested repair failed or was refused. ``deep`` also builds a small
     page with each engine, to find the one that is installed but cannot make a PDF."""
     import platform
-    problems: list[tuple[str, str]] = []
+    missing = []
 
     checks = []
 
@@ -235,7 +235,7 @@ def doctor_report(deep: bool = False, *, as_json: bool = False, requested: str |
         else:
             emit("result", None, f"{'OK  ' if ok else 'MISS' if ok is False else 'NOTE'}  {text}")
         if ok is False and fix:
-            problems.append((why or text, fix))
+            missing.append({"need": check_id, "why": why or text, "cmd": fix})
 
     say(f"pdfmd {core.PDFMD_VERSION} -- Python {platform.python_version()}, {platform.system()} {platform.machine()}")
     say(f"  {Path(core.__file__).resolve()}")
@@ -372,9 +372,8 @@ def doctor_report(deep: bool = False, *, as_json: bool = False, requested: str |
         line("unicode", False, "pdfmd_unicode package", "pip install --force-reinstall pdfmd-cli", "the pdfmd_unicode package")
     else:
         for role, family in (("main", core.PREFERRED_FONT), ("mono", core.DEFAULT_MONOFONT)):
-            fix = "pdfmd --install fonts:core"
             line(f"font:{role}", not core.font_missing(family), f"{family}" + ("" if not core.font_missing(family) else "  (a stand-in is used)"),
-                 fix, f"the default font {family}")
+                 "pdfmd --install fonts:core", f"the default font {family}")
         from pdfmd_unicode import install as font_installer
         installed = font_installer.installed(core.fonts_directory())
         line("managed-fonts", None, f"fonts installed by pdfmd: {', '.join(sorted(installed)) if installed else 'none'}"
@@ -389,7 +388,7 @@ def doctor_report(deep: bool = False, *, as_json: bool = False, requested: str |
         cjk = [family for family in ("Songti SC", "PingFang SC", "Noto Serif CJK SC", "Source Han Serif SC",
                                      "SimSun", "Microsoft YaHei", "WenQuanYi Zen Hei") if not core.system_font_missing(family)]
         line("cjk-font", bool(cjk) or "cjk-sc" in installed, "Chinese/Japanese/Korean font" + (f": {cjk[0]}" if cjk else ""),
-             "pdfmd --install fonts:cjk-sc  (cjk-jp, cjk-kr...)", "a CJK font (only needed for documents in those scripts)")
+             "pdfmd --install fonts:cjk-sc", "a CJK font (alternatives include cjk-jp and cjk-kr)")
         packs = sorted(core.TRANSLIT_PACKS)
         rest = [pack for pack in module.translit.PACKS if pack not in core.TRANSLIT_PACKS]
         ready = sorted(pack for pack in rest if module.translit.available(pack))
@@ -489,13 +488,13 @@ def doctor_report(deep: bool = False, *, as_json: bool = False, requested: str |
             line("document-resources", False, str(error))
 
     say()
-    if problems:
-        say(f"{len(set(fix for _, fix in problems))} thing(s) to fix:")
+    if missing:
         merged: dict[str, list[str]] = {}
-        for what, fix in problems:
-            merged.setdefault(fix, []).append(what)
-        for number, (fix, what) in enumerate(merged.items(), start=1):
-            say(f"  {number}. {' and '.join(what)}\n       {fix}")
+        for row in missing:
+            merged.setdefault(row["cmd"], []).append(row["why"])
+        say(f"{len(merged)} thing(s) to fix:")
+        for number, (command, what) in enumerate(merged.items(), start=1):
+            say(f"  {number}. {' and '.join(what)}\n       {command}")
     else:
         say("Everything pdfmd uses is in place.")
     hint = user_path_hint()
@@ -505,7 +504,12 @@ def doctor_report(deep: bool = False, *, as_json: bool = False, requested: str |
         from .tools import tool_reports
 
         emit_json_report({"format": "pdfmd-doctor", "version": 1, "pdfmd": core.PDFMD_VERSION, "checks": checks,
-                          "tools": tool_reports(pandoc, version, quarto, soffice, calibre, reader, reader_version, shrinkers)})
+                          "missing": missing, "tools": tool_reports(pandoc, version, quarto, soffice, calibre, reader, reader_version, shrinkers)})
+    if fix:
+        from .fixes import apply
+
+        sys.stdout.flush()
+        return apply(missing)
     return bool(engines or native)
 
 

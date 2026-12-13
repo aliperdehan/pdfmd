@@ -20,6 +20,12 @@ def catalogue():
                 raise ValueError(f"Duplicate explanation for {name}")
             items[name] = cause, fix
 
+    add("doctor-fix-refused",
+        "The suggested command is outside the built-in doctor installers.",
+        "Review the advice in --doctor and decide whether to follow it manually.")
+    add("doctor-fix-failed",
+        "A built-in installer failed during --doctor --fix.",
+        "Check the installer output and rerun --doctor to see what is still missing.")
     add("agent-profile-usage",
         "The request breaks an agent profile restriction.",
         "Name one Markdown file and a single PDF engine, or select --profile off.")

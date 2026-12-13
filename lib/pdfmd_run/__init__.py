@@ -176,6 +176,15 @@ def _run_main(tools, document_tools, argv, excerpts) -> None:
             args.open = True
     if args.json:
         result_event("arguments", args, parser)
+    if args.fix:
+        if not args.doctor:
+            parser.error("--fix requires --doctor")
+        allowed = {"doctor", "fix", "json", "deep", "path", "engine", "engine_occurrences", "profile",
+                   "metadata_file", "no_auto", "presentation", "disabled"}
+        baseline = vars(parser.parse_known_args([])[0])
+        if pandoc_options or any(key not in allowed and value != baseline.get(key)
+                                 for key, value in vars(args).items()):
+            parser.error("--doctor --fix cannot be combined with other commands or build options")
     if args.explain is not None:
         from pdfmd_result.explain import explain
 
@@ -542,7 +551,7 @@ def _run_main(tools, document_tools, argv, excerpts) -> None:
             else:
                 document = None
         with scope:
-            raise SystemExit(0 if core.doctor_report(deep=args.deep, as_json=args.json, requested=requested,
+            raise SystemExit(0 if core.doctor_report(deep=args.deep, as_json=args.json, fix=args.fix, requested=requested,
                                                     presentation=presentation, document=document, metadata_files=files,
                                                     no_auto=no_auto, pandoc_options=pandoc_options,
                                                     metadata_error=metadata_error) else 1)

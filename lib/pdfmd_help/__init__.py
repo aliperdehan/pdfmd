@@ -67,7 +67,7 @@ TOPICS: dict[str, tuple[str, tuple[str, ...]]] = {
     "serve": ("the local server and JSON API behind the web UI (for the Mac app, a browser, or your own tools)", ("--serve", "--api")),
     "cache": ("faster rebuilds", ("--cache", "--cache-location", "--cache-plots", "--clear-cache", "--cache-info", "--no-cache", "--seed-labels", "--seed-calc")),
     "setup": ("installing, configuring and checking pdfmd itself", (
-        "--setup", "--profile", "--agent-defaults-max-kib", "--disabled", "--init-config", "--show-config", "--install", "--uninstall", "--completion", "--doctor", "--json", "--json-paths",
+        "--setup", "--profile", "--agent-defaults-max-kib", "--disabled", "--init-config", "--show-config", "--install", "--uninstall", "--completion", "--doctor", "--fix", "--json", "--json-paths",
         "--check-dependencies", "--version", "--upgrade", "--allow-document-limits", "--trust", "--untrust", "--trust-lua",
         "--deep", "--init", "--doc", "--print", "--path",
         "--user-path", "--add-to-path", "--remove-from-path", "--show-user-path", "--yes",
@@ -173,6 +173,7 @@ pdfmd for an agent
 
 Start in the project folder. Name the source and destination explicitly.
   pdfmd --doctor --json
+  Review missing before --doctor --fix, which installs without prompting.
   pdfmd report.md -e inkmd -o out.pdf --profile agent --dry-run --json
   pdfmd report.md -e inkmd -o out.pdf --profile agent --json
 

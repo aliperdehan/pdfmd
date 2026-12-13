@@ -2632,6 +2632,18 @@ Usage errors use the same `usage-error` record and exit status 2 as builds.
   Invalid discovery settings and errors finding named metadata or scanning kit resources
   appear as checks in the report.
   Add `--deep` to include smoke-test checks.
+- The doctor report also contains `missing`, one entry per failed check with
+  advice. Each entry carries `need` (check ID), `why` (reason) and `cmd`
+  (the same suggestion as the text report). Several entries can share a command.
+  Some commands need manual review, including system package manager commands.
+
+`pdfmd --doctor --fix` can download and install software without asking.
+Review the report first. It runs each distinct built-in `pdfmd --install`
+command listed for its matching check once, using the running copy of pdfmd.
+It refuses other advice and never evaluates command text in a shell.
+Exit 1 indicates any refusal or failed installation. Other eligible installs
+can still succeed. With `--json`, the report describes the checks before the
+repairs and installation output goes to stderr. Rerun the doctor to verify.
 
 ## The cache (`pdfmd-options: {cache: {aux: true}}`, or --cache)
 

@@ -1,5 +1,14 @@
 # Changelog — pdfmd.py
 
+## v3.35.16 — 2026-12-13
+
+Pre-edit state: commit `c93cf4b2`. The doctor's JSON omitted its repair advice and --fix
+parsed as an abbreviation of --fix-tables. Add missing entries to the existing report. Run
+only exact check and command pairs from the built-in list, once each with no input. Refuse
+other advice. The schema and CLI tests failed before. All 46 doctor, diagnostic and setup
+completeness tests passed. Installer calls were mocked. No downloads or live installations
+were tested.
+
 ## v3.35.15 — 2026-12-13
 
 Pre-edit state: commit `baf7fdce`. The help parser rejected agent. Provide a 36-line guide

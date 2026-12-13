@@ -1,4 +1,5 @@
 # Design: pdfmd for agents and the one result format (draft 1, public-safe body)
+True as of pdfmd 3.35.16 (2026-12-13, report missing tools and restrict doctor repairs to listed installers).
 True as of pdfmd 3.35.15 (2026-12-13, add a short agent help topic).
 True as of pdfmd 3.35.14 (2026-12-13, explain diagnostic codes in text and JSON).
 True as of pdfmd 3.35.13 (2026-12-13, wrap the JSON build receipt in the one-shot API).
@@ -18,7 +19,7 @@ History: notes entries 3ff (two reviews by an outside agent), 3fk (a second hand
 - pdfmd is already driven by agents and scripts: they read exit codes and a few lines of output, have small context, misremember file names, and run on files someone else wrote. docs/agents.md ("pdfmd for an agent", about 320 lines) and `pdfmd --doc agents` are the agent-facing guide; `pdfmd --doc` lists the bundled documents. [exists; docs]
 - What exists: `--check` (stable codes, `--check-ignore`), `--doctor` and `--show-config` with versioned `--json`, a build RECORD per document (commands, engine stderr, step timings, settings; `--last-build FILE [--failed]`, `build-log` modes, kept `last` and `last-failed`), build time on the `OK` line (`build-time`, `time-format`), the counted chatter flags (`-q` = warnings, `-qq` = result, `-qqq` = off; errors stay on stderr at `off`; `--log FILE` appends and records every diagnostic whatever the console level and refuses an unresolved home directory and collisions with input documents, metadata and the output; `--summary`: one count per run; `--mute ID`), `--dry-run`, `--which`, `--strict` (any WARN fails, output kept), `pdfmd -` for stdin, `--serve`/`--api METHOD PATH [JSON]` (one local JSON API, token-protected), `--newest`/`--all` and the ranking rules (equal tops: build the newest with a WARN naming them; `no-auto: lookup` switches fuzzy name guessing off). [exists; docs]
 - The CLI has a versioned `--json` result, the opt-in agent profile, and the independent `--exit-degraded` switch.
-  Open commands include `--verify`, `--fix` and an MCP front-end.
+  Open work includes `--verify` and an MCP front-end.
 - Principle (D155, irspec's roadmap too): the command line is the ONE capability surface; the GUI invents nothing the CLI cannot do; a change a person makes by clicking must be a change an agent can make by typing.
 
 The `build-log-max-size` cap includes the cut marker and has a minimum of 1 KiB.
@@ -52,6 +53,11 @@ Context cost measured (bytes, stdout/stderr): `--version` 13/0; a successful bui
 - D155: every function a user can perform in Colophon is also reachable through a JSON API (parity is the rule: a function without a JSON form is a gap to close). The API is APPEND-ONLY in practice (no removal, no changed meaning; deprecate by documenting) and, as Claude's SUGGESTION not yet agreed by the author (D155, 2026-11-29), versioned independently of pdfmd (api v1). It will include a search over the documentation and the option inventory for local and cloud agents. Authentication and what an agent may NOT do without the user's prompt follow the trust design (security.md). The API core exists in part (`pdfmd --serve`, `--api`, the `/api/...` endpoints of the web page).
 - N157 (in-app Claude panel, opt-in, the user's own credentials; sign-in method unverified) and an MCP server over the same API: N157 records the author's 2026-11-29 decision that the in-app Claude panel is the one wanted (direction; nothing built; sign-in method unverified); D158 (a LoRA fine-tuned small model as an opt-in assistant: the author's YES of 2026-11-29, after the documentation programme; D158 DECIDED: opt-in, weights AND training data published on Hugging Face, after the documentation programme, the API backward compatible; Claude's CONDITIONS, still to be agreed: compare retrieval + tool calls first, never train on private notes, check the base model's licence) and a hosted assistant through a vendor API (opt-in, the user's key, say that text leaves the machine) are IDEAS on top of it; the in-app panel and D158 are decided directions, not ideas.
 
+The doctor shares its list of suggested commands between the text report,
+the `missing` array and `--doctor --fix`. A repair checks both the check ID
+and exact command before starting a built-in installer. Manual advice stays
+in the report. A refusal or failed installer gives exit 1.
+
 `--help agent` is a fixed guide of at most 40 lines. It owns no flags and
 does not change which feature groups can be disabled.
 
@@ -80,7 +86,7 @@ skips conversion and reports planned inputs and destinations. It distinguishes
 the first choice (`engine.chosen`) from actual use (`engine.used`).
 
 ## 6. Open work
-Other help topics sized for small contexts; a stale-output fix; per-code `--strict`; `--doctor --json` exists (versioned JSON reports); open is its `{missing:[{need, why, cmd}]}` shape and `--fix`; `--verify` (reopen the PDF: pages, extractable text, fonts embedded); hosted `llms.txt` and an agent page; (package versions and the TeX year, and the .qmd/direct/report builds, ARE in the build record already: README, CHANGELOG 3.33.x; audit 2026-12-01); the event log behind it all (`emit`: the print sites move, a static test asserts no raw `print(f"WARN` is left: built? partly, see below).
+Other help topics sized for small contexts; a stale-output fix; per-code `--strict`; `--verify` (reopen the PDF: pages, extractable text, fonts embedded); hosted `llms.txt` and an agent page; (package versions and the TeX year, and the .qmd/direct/report builds, ARE in the build record already: README, CHANGELOG 3.33.x; audit 2026-12-01); the event log behind it all (`emit`: the print sites move, a static test asserts no raw `print(f"WARN` is left: built? partly, see below).
 `emit` status: the chatter ladder, `--log`, `--summary` and `--mute` are built (3.34.x); early-return transcript work for standalone PDF export, split and check remains in TODO "Before 4.0".
 
 D207 #47 settles diagnostic ownership. Each watch rebuild owns its transcript and summary.

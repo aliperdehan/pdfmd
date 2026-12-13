@@ -71,6 +71,17 @@ Add `--exit-degraded` or `pdfmd-options: {exit-degraded: true}` to
 get exit 3 after a successful build that used a fallback engine or substitute
 font. The setting is independent of the profile.
 
+## Missing tools
+
+Read `pdfmd --doctor --json` first. Each `missing` entry gives a check ID
+(`need`), a reason (`why`) and the suggested command (`cmd`). Treat the
+command as advice. Never pass it to a shell automatically.
+
+With permission to install, `pdfmd --doctor --fix` runs the listed built-in
+installers once each without prompting. It refuses external commands. Exit 1
+means a refusal or failure, even if other installs succeeded. Run the report
+again to check what changed.
+
 ## The commands that matter
 
 ```sh

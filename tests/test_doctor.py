@@ -45,7 +45,12 @@ class DoctorTests(unittest.TestCase):
             result = doctor(str(empty), directory, "--json")
         self.assertEqual(result.returncode, 0, result.stderr)
         data = json.loads(result.stdout)
-        self.assertEqual(set(data), {"format", "version", "pdfmd", "checks", "tools"})
+        self.assertEqual(set(data), {"format", "version", "pdfmd", "checks", "tools", "missing"})
+        needs = {row["need"]: row for row in data["missing"]}
+        self.assertTrue(all(set(row) == {"need", "why", "cmd"} for row in data["missing"]))
+        self.assertEqual(needs["pandoc"]["cmd"], "pdfmd --install pandoc")
+        self.assertIn("built-in renderer", needs["pandoc"]["why"])
+        self.assertIn("tesseract", needs)
         self.assertEqual((data["format"], data["version"]), ("pdfmd-doctor", 1))
         checks = {check["id"]: check for check in data["checks"]}
         self.assertEqual(len(checks), len(data["checks"]))
@@ -175,6 +180,76 @@ class DoctorTests(unittest.TestCase):
         with mock.patch.object(pdfmd.subprocess, "run", side_effect=run):
             (result,) = pdfmd.deep_checks(["calibre:azw3"])
         self.assertEqual(result[:2], ("calibre:azw3", True))
+
+
+class DoctorFix(unittest.TestCase):
+    def test_only_literal_offered_installs_run_once_without_input(self):
+        sys.path.insert(0, str(ROOT))
+        import pdfmd
+        from pdfmd_doctor import fixes
+
+        def item(need, command):
+            return {"need": need, "why": "pdfmd --install batchocr", "cmd": command}
+
+        offered = [item("font:main", "pdfmd --install fonts:core"), item("font:mono", "pdfmd --install fonts:core")]
+        refused = [item("pandoc", "pdfmd --install pandoc && echo surprise"),
+                   item("pypdf", "pip install pypdf"), item("pandoc", "pdfmd --install kit:example"),
+                   item("other", "pdfmd --install pandoc"), item("poppler", "brew install poppler")]
+        with mock.patch.object(fixes.subprocess, "run", return_value=mock.Mock(returncode=0)) as run:
+            self.assertTrue(fixes.apply(offered))
+            run.assert_called_once()
+            self.assertEqual(run.call_args.args[0], [sys.executable, str(Path(pdfmd.__file__).resolve()),
+                                                     "--install", "fonts:core"])
+            self.assertEqual(run.call_args.kwargs["stdin"], subprocess.DEVNULL)
+            self.assertEqual(run.call_args.kwargs["env"]["PDFMD_NO_PROMPT"], "1")
+            self.assertEqual(run.call_args.kwargs["env"]["PIP_NO_INPUT"], "1")
+            self.assertFalse(run.call_args.kwargs.get("shell"))
+            run.reset_mock()
+            self.assertFalse(fixes.apply(refused))
+            run.assert_not_called()
+            run.return_value.returncode = 1
+            self.assertFalse(fixes.apply(offered))
+
+    def test_fix_requires_doctor(self):
+        with tempfile.TemporaryDirectory() as folder:
+            done = subprocess.run([sys.executable, str(ROOT / "scripts" / "pdfmd"), "--fix", "--json"],
+                                  cwd=folder, capture_output=True, encoding="utf-8", timeout=30)
+            self.assertEqual(done.returncode, 2)
+            self.assertIn("--doctor", json.loads(done.stdout)["error"]["message"])
+
+    def test_cli_fix_is_explicit_and_keeps_the_json_report(self):
+        script = """
+import sys
+sys.path.insert(0, sys.argv.pop(1))
+import pdfmd
+from pdfmd_doctor import fixes
+def record(rows):
+    print("called doctor repairs", file=sys.stderr)
+    return False
+fixes.apply = record
+pdfmd.main()
+"""
+        with tempfile.TemporaryDirectory() as folder:
+            for args, code in (([], 0), (["--fix"], 1), (["--fix", "--dry-run"], 2)):
+                with self.subTest(args=args):
+                    done = subprocess.run([sys.executable, "-c", script, str(ROOT), "--doctor", "--json", *args],
+                                          cwd=folder, capture_output=True, encoding="utf-8", timeout=60)
+                    self.assertEqual(done.returncode, code, done.stdout + done.stderr)
+                    self.assertEqual("called doctor repairs" in done.stderr, code == 1)
+                    if code != 2:
+                        self.assertIn("missing", json.loads(done.stdout))
+
+    def test_doctor_passes_the_same_list_as_the_report(self):
+        import io
+        from contextlib import redirect_stdout
+        sys.path.insert(0, str(ROOT))
+        import pdfmd
+        from pdfmd_doctor import fixes
+
+        output = io.StringIO()
+        with mock.patch.object(fixes, "apply", return_value=False) as apply, redirect_stdout(output):
+            self.assertFalse(pdfmd.doctor_report(as_json=True, fix=True))
+        apply.assert_called_once_with(json.loads(output.getvalue())["missing"])
 
 
 class ReaderThroughCore(unittest.TestCase):

@@ -1,4 +1,5 @@
 # Design: install, upgrade and distribution (draft 1, public-safe body)
+True as of pdfmd 3.35.16 (2026-12-13, doctor repairs).
 True as of pdfmd 3.34.613 (2026-12-07, generated reference in distribution).
 True as of pdfmd 3.34.195 (2026-12-01; fact-parity audit that day). Re-check: names, files and versions against the checkout (the maintainer's script).
 Marks: [exists] found in the checkout by that script; [docs] documented (README install sections, docs/reference.md, `--help`, the `--setup` registry); [entry] only in an old entry, never re-checked.
@@ -12,6 +13,10 @@ History: notes entries 3dk (install source, `--upgrade`), 3dx (lean install), 3e
 - `pdfmd --doctor` and `--check-dependencies` report what is present; the tool-path keys (`pandoc-path`, `typst-path`, `soffice-path`, `dot-path`, `mmdc-path`, `poppler-path`, `tesseract-path`, `chrome-path`) can pin a copy of a tool. [docs]
 - `pdfmd --upgrade` is GUIDANCE-ONLY: it detects how this copy was installed (pipx, pip, Homebrew, Scoop, checkout), names the owning command, and never upgrades itself; a cached opt-in "newer version exists" notice on `--version` uses `version-check` and `version-check-cache-hours` (default 24 h, a setting; the notice itself is opt-in). [exists: lib/pdfmd_install, lib/pdfmd_args; tests/test_upgrade.py]
 - Licence: MIT OR Apache-2.0 (dual; `LICENSE-MIT`, `LICENSE-APACHE`; pyproject license expression covers the vendored pieces); `CITATION.cff` exists. A Zenodo DOI is minted ONLY for 4.0, by publishing one GitHub Release by hand; no workflow may create GitHub Releases. [exists; entry D128]
+
+The explicit `--doctor --fix` operation uses a fixed mapping of check IDs to
+built-in installers in `pdfmd_doctor.fixes`. It checks the complete advice,
+deduplicates installers and disables prompts. External commands are refused.
 
 ## 2. `--install` kinds and the rules behind them [docs; consistency decisions: entry]
 - Interrupted template or CSL HTTP responses report an install error rather than a traceback. Sources of each kind: a pip package into pdfmd's folder (`--target` when the Python is PEP 668 managed), a pinned download of a release asset with a SHA-256 check, or the system package manager offered with a prompt. `core`/`full`/`cortex` ALSO install the default fonts (`fonts:core`: STIX Two, JetBrains Mono, Noto Serif, symbols; about 8 MB) (3ei option A). A bare `diagram` LISTS (an accidental install happened once); `diagram:d2`/`diagram:dot`/`diagram:resvg` install.
