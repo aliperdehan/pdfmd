@@ -1,5 +1,10 @@
 # Changelog — pdfmd.py
 
+## v3.35.18b — 2026-12-13
+
+Pre-edit state: commit `235b12c3`. Docs only: the README's Kits section now links to
+nulabreport, the one real kit, and to its gallery of reports. No shipped code changed.
+
 ## v3.35.18a — 2026-12-13
 
 Pre-edit state: commit `2dd5c808`. CI run 49069595208 on the Windows batch found three

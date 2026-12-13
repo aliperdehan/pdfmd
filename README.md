@@ -4101,6 +4101,10 @@ A **kit** is a named, versioned unit for a whole document pipeline: a LaTeX pack
 citation style and the library files it needs. A kit is a folder that holds a YAML file named `.kit` (or `NAME.kit`); pdfmd
 names no package and no course, the file is the data.
 
+The one real kit is [nulabreport](https://github.com/aliperdehan/nulabreport), the
+Nazarbayev University lab-report house style (its README has a
+[gallery](https://github.com/aliperdehan/nulabreport#gallery) of reports built with it).
+
 ```yaml
 kit-format: 1                  # required; a larger number stops with "needs a newer pdfmd"
 name: nulabreport              # defaults to the folder's name
