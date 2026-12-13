@@ -67,6 +67,40 @@ class Settings(unittest.TestCase):
 
 
 class Fallbacks(unittest.TestCase):
+    @unittest.skipUnless(shutil.which("pandoc"), "needs Pandoc")
+    def test_measurement_does_not_replace_conflicting_asset(self):
+        self.check_asset_conflict(False)
+
+    @unittest.skipUnless(shutil.which("pandoc") and can_symlink(), "needs Pandoc and permission to create symlinks")
+    def test_measurement_does_not_follow_asset_symlink(self):
+        self.check_asset_conflict(True)
+
+    def check_asset_conflict(self, link):
+        import hashlib
+        from io import StringIO
+        from pdfmd_tables.measure import prepare
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder).resolve()
+            source = root / "doc.md"
+            source.write_text(TEXT + "| ![](tiny.png) | text |\n", encoding="utf-8")
+            data = b"\x89PNG\r\n\x1a\nsample"
+            (root / "tiny.png").write_bytes(data)
+            assets = root / "column-measure" / "assets"
+            assets.mkdir(parents=True)
+            name = assets / (hashlib.sha1(data).hexdigest() + ".png")
+            target = root / "unrelated" if link else name
+            target.write_bytes(b"untouched")
+            if link:
+                name.symlink_to(target)
+            for engine in ("typst", "xelatex"):
+                with self.subTest(engine=engine), mock.patch.object(pdfmd, "cache_root", return_value=root), \
+                        mock.patch.object(pdfmd, "which", return_value=sys.executable), \
+                        contextlib.redirect_stderr(StringIO()) as err:
+                    command = ["pandoc", str(source), "-V", "pdfmd-column-estimate=measure"]
+                    self.assertEqual(prepare(command, engine, [source], [], root), command)
+                    self.assertEqual(target.read_bytes(), b"untouched")
+                    self.assertIn("occupied", err.getvalue())
+
     def test_rejected_pandoc_dump_falls_back_in_a_structured_build(self):
         from pdfmd_base import RESULT_LISTENER
         from pdfmd_tables.measure import prepare

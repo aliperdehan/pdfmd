@@ -1,5 +1,19 @@
 # Changelog — pdfmd.py
 
+## v3.35.24 — 2026-12-13
+
+Pre-edit state: commit `f0c53a84`. Since 3.33.333 the measuring filter wrote through a
+picture cache symlink when its target had different bytes. The Windows change in 3.35.21
+retained that write.
+
+Send the picture to the isolated Python helper. Publish exclusively and reuse only
+identical regular files. An occupied name triggers the existing `column-measure-failed`
+warning and count fallback.
+
+Pandoc 3.13 reproduced both overwrites for the Typst and LaTeX passes. Both now preserve
+the files, and a real Typst build measured a relative image. Windows rename and code page
+behaviour and Pandoc 3.1.3 remain unverified.
+
 ## v3.35.23 — 2026-12-13
 
 Pre-edit state: commit `55623d29`. When the resource search missed a relative name, the

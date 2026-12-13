@@ -228,7 +228,10 @@ def prepare(command: list[str], engine: str, sources: list[Path], metadata: list
             assets.mkdir(parents=True, exist_ok=True)
             dump = core.headers_as_metadata(dump_command(command, source, filter_path, writer))
             dump += ["-V", "pdfmd-measure-assets=" + str(assets)]
-            check(run(dump, cwd, env, verbose, True), "measurement Pandoc")
+            from pdfmd_build import typst
+            dump_env = {**os.environ, **(env or {}), "PDFMD_MEASURE_ASSETS": str(assets.resolve()),
+                        "PDFMD_MEASURE_PYTHON": sys.executable, "PDFMD_MEASURE_HELPER": typst.__file__}
+            check(run(dump, cwd, dump_env, verbose, True), "measurement Pandoc")
             text = source.read_text(encoding="utf-8")
             if ("<pdfmd-measure>" if engine == "typst" else "\\pdfmdmeasure{") not in text:
                 return command                      # there were no tables requesting measurement

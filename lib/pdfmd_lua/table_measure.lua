@@ -56,6 +56,7 @@ end
 local function measurement_image(directory, typst)
   local typst_path, image_path
   if typst then typst_path, image_path = dofile(((PANDOC_SCRIPT_FILE or ""):gsub("[^/\\]*$", "")) .. "typst_path.lua") end
+  local saved = {}
   return function(image)
     if not directory then return nil end
     local src = typst and image_path(image.src, "fetch") or image.src
@@ -64,24 +65,13 @@ local function measurement_image(directory, typst)
     local extensions = {["image/png"] = ".png", ["image/jpeg"] = ".jpg", ["image/svg+xml"] = ".svg",
                         ["application/pdf"] = ".pdf", ["image/gif"] = ".gif"}
     local extension = extensions[mime] or image.src:match("(%.[A-Za-z0-9]+)$") or ""
-    local path = pandoc.path.join({directory, pandoc.utils.sha1(bytes) .. extension})
-    local function open_asset(mode)
-      local handle, reason = io.open(path, mode)
-      if not handle and typst and package.config:sub(1, 1) == "\\" then
-        -- The new scratch parent can contain text outside the Windows code page.
-        local ok, opened = pcall(pandoc.system.with_working_directory, directory,
-          function() return io.open(pandoc.path.filename(path), mode) end)
-        if ok then handle = opened end
-      end
-      return handle, reason
-    end
-    local existing = open_asset("rb")
-    local intact = false
-    if existing then intact = existing:read("*a") == bytes; existing:close() end
-    if not intact then
-      local output = assert(open_asset("wb"))
-      output:write(bytes)
-      output:close()
+    local name = pandoc.utils.sha1(bytes) .. extension
+    local path = pandoc.path.join({directory, name})
+    if not saved[name] then
+      local problem = pandoc.pipe(os.getenv("PDFMD_MEASURE_PYTHON"),
+        {"-I", os.getenv("PDFMD_MEASURE_HELPER"), "measure-asset", name}, bytes)
+      if problem ~= "" then error("error: " .. problem, 0) end
+      saved[name] = true
     end
     image.src = typst and typst_path(path) or path
     return image

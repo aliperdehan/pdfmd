@@ -1,4 +1,5 @@
 # Design: trust and security (draft 1, public-safe body)
+True as of pdfmd 3.35.24 (2026-12-13, Publish measured pictures without overwriting files).
 True as of pdfmd 3.35.23 (2026-12-13, Read the checked bibliography path).
 True as of pdfmd 3.35.21 (2026-12-13, Windows Typst resource copies).
 True as of pdfmd 3.34.642 (2026-12-08, defaults reuse across line endings).
@@ -324,6 +325,10 @@ for their filters. The custom page-break marker and converted image map use
 writer variables.
 Python checks cached image-map bytes and replaces changed files or links.
 Lua reads the expected byte count and checks the digest before using the map.
+
+Measured pictures use an exclusive rename or hard link. An existing name
+must hold identical bytes in a regular file. A conflict leaves the file alone
+and triggers `column-measure-failed`.
 
 ### Outside-project bibliographies (D207 #5)
 

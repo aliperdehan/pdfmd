@@ -3354,6 +3354,8 @@ Probes keep their list, blockquote and landscape layout so the engine sees the l
 Typst uses contextual `measure` calls and labelled metadata read by `typst query`, with the same template,
 fonts and page setup. It measures the table's inset and column gutter; column percentages include their inset
 and leave the measured gutters free. Relative cell images use content-addressed copies in the measurement cache.
+A symbolic link or different contents at a picture's cache name leave the file
+untouched. The build warns with `column-measure-failed` and uses counts.
 Word measurements split inline code at spaces in LaTeX's `\texttt` and Typst's inline raw text. The full-cell
 measurement includes the entire phrase.
 The existing balancing algorithm then works in points. `column-outlier-length` and `column-word-floor-limit`

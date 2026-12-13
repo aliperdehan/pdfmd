@@ -73,22 +73,48 @@ def copy_resource(source: Path, folder: Path, limit: float | None) -> Path:
                 digest.update(chunk)
                 writer.write(chunk)
         target = folder / ("pdfmd-" + digest.hexdigest() + suffix)
-        # A standalone export may already have a copy. Never replace a user's file.
-        try:
-            if os.name == "nt":
-                temporary.rename(target)  # exclusive on Windows, including volumes without hard links
-            else:
-                os.link(temporary, target)
-        except FileExistsError:
-            if target.is_symlink() or not target.is_file() or not same_bytes(target, temporary):
-                raise ValueError("occupied resource name. Choose another output folder")
+        publish(temporary, target)
         return target
     finally:
         temporary.unlink(missing_ok=True)
 
 
+def publish(temporary: Path, target: Path):
+    """Install a complete file exclusively or reuse an identical regular file."""
+    # A standalone export may already have a copy. Never replace a user's file.
+    try:
+        if os.name == "nt":
+            temporary.rename(target)  # exclusive on Windows, including volumes without hard links
+        else:
+            os.link(temporary, target)
+    except FileExistsError:
+        if target.is_symlink() or not target.is_file() or not same_bytes(target, temporary):
+            raise ValueError("occupied resource name. Choose another output folder")
+
+
+def measurement_asset():
+    """Pandoc sends binary image data. Only the parent chooses the cache folder."""
+    folder = Path(os.environ["PDFMD_MEASURE_ASSETS"])
+    name = sys.argv[2]
+    if folder.resolve() != folder or not re.fullmatch(r"[0-9a-f]{40}(?:\.[a-zA-Z0-9]+)?", name):
+        raise ValueError("invalid measurement asset path")
+    output = tempfile.NamedTemporaryFile(dir=folder, delete=False)
+    temporary = Path(output.name)
+    try:
+        with output:
+            import shutil
+            shutil.copyfileobj(sys.stdin.buffer, output)
+        try:
+            publish(temporary, folder / name)
+        except ValueError as error:
+            raise ValueError(f"occupied measurement cache name {name}. Check the cache entry") from error
+    finally:
+        temporary.unlink(missing_ok=True)
+
+
 def same_bytes(left: Path, right: Path) -> bool:
-    with left.open("rb") as a, right.open("rb") as b:
+    flags = os.O_RDONLY | getattr(os, "O_BINARY", 0) | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_NONBLOCK", 0)
+    with os.fdopen(os.open(left, flags), "rb") as a, right.open("rb") as b:
         while True:
             chunk = a.read(65536)
             if chunk != b.read(65536):
@@ -211,6 +237,12 @@ def project(document, metadata, export=None):
 
 
 if __name__ == "__main__":
+    if sys.argv[1:2] == ["measure-asset"]:
+        try:
+            measurement_asset()
+        except (OSError, ValueError, RuntimeError) as error:
+            sys.stdout.buffer.write(str(error).encode("utf-8"))
+        sys.exit(0)
     settings = json.loads(os.environ["PDFMD_TYPST_PROJECT"])
     source = Path(sys.stdin.buffer.read().decode("utf-8"))
     if "exists" in sys.argv[1:]:

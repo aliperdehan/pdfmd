@@ -1,4 +1,5 @@
 # Design: tables (PILOT, third version)
+True as of pdfmd 3.35.24 (2026-12-13, Publish measured pictures without overwriting files).
 True as of pdfmd 3.35.21 (2026-12-13, Windows Typst project drives).
 True as of pdfmd 3.35.2 (2026-12-13, Windows Typst source paths).
 True as of pdfmd 3.34.641 (2026-12-08, concise tables help).
@@ -59,7 +60,8 @@ Rule: state what is true NOW. When tables change, update this file in the same c
   The Lua carrier follows the source parser's row-only and table-wide height rules.
   The TeX dimension ceiling applies after resolving font-relative lengths.
 - A saved engine measurement must be a regular file in the measurement cache.
-  A link outside the cache falls back to character counts.
+  A link outside the cache falls back to character counts. Measured pictures
+  use exclusive publication. A link or conflicting file triggers the same fallback.
 - The width filter works in CHARACTERS unless `column-estimate: measure` is set. Characters per line are COMPUTED from paper, margins and font (0.45 em per character); 95 is only the fallback (`table-chars`).
 - Remaining hardcoded guesses in `table_width.lua` (declared exception of the author; grep 2026-11-30 found FALLBACK_BUDGET 95 (= the `table-chars` default), PER_COLUMN_OVERHEAD 3, MATH_LENGTH_DIVISOR 3, SAMPLE 200; the search step sizes {1, 2, 4, 8} are in `table_width.lua`, in the width search), and the raw-TeX count kludge `column-count-raw-tex`. A true width estimator (now partly = measure mode) would replace them.
 - Every behaviour number is a setting (rule of the author); a constant that stays must be told to the author.
