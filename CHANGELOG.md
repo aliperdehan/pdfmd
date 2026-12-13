@@ -1,5 +1,16 @@
 # Changelog — pdfmd.py
 
+## v3.35.2 — 2026-12-13
+
+Pre-edit state: commit `db88723e`. Typst rejects both drive letters and backslashes in
+source paths. Share one Lua helper across native bibliography and CSL output, measured
+images and the final picture filter. Convert after lookup so Pandoc, citeproc, LaTeX and
+FOUND diagnostics retain their original names. This also covers paths resolved by filters
+after the Python command was built. A simulated Windows export previously retained drive
+letters. Drive, subst, share, Unicode, spaces and URL cases passed, along with native
+export compilation, CSL precedence and image measurement on Pandoc 3.13. Windows and
+Pandoc 3.1.3 remain unverified.
+
 ## v3.35.1 — 2026-12-13
 
 Pre-edit state: commit `f67064c6`. An extensionless link could win shutil.which on Windows

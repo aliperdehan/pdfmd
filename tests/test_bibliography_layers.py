@@ -600,6 +600,31 @@ class Native(Tree):
 
 
 class TypstRoot(unittest.TestCase):
+    @unittest.skipUnless(shutil.which("pandoc"), "needs Pandoc")
+    def test_windows_native_paths_are_relative_to_the_drive_or_share_root(self):
+        # Exercise the final writer boundary, after resource lookup and Markdown parsing.
+        script = ROOT / "lib" / "pdfmd_lua" / "bibliography_paths.lua"
+        with tempfile.TemporaryDirectory() as folder:
+            wrapper = Path(folder) / "windows.lua"
+            wrapper.write_text(r'''
+PANDOC_SCRIPT_FILE = [[%s]]
+package.config = "\\" .. package.config:sub(2)
+dofile(PANDOC_SCRIPT_FILE)
+local convert = Meta
+function Meta(meta)
+  meta.bibliography = pandoc.MetaList({
+    pandoc.MetaString([[D:\My docs\текст.bib]]), pandoc.MetaString([[S:/subst/é.bib]]),
+    pandoc.MetaString([[\\server\share\dir\a.bib]]), pandoc.MetaString([[https://host/ref.bib]])})
+  meta.csl = pandoc.MetaString([[D:\My docs\style.csl]])
+  return convert(meta)
+end
+''' % script.as_posix(), encoding="utf-8")
+            done = subprocess.run(["pandoc", "-f", "markdown", "-t", "typst", "-s", "--lua-filter", str(wrapper)],
+                                  input="[@item]", capture_output=True, encoding="utf-8")
+            self.assertEqual(done.returncode, 0, done.stderr)
+            for path in ("/My docs/текст.bib", "/subst/é.bib", "/dir/a.bib", "https://host/ref.bib", "/My docs/style.csl"):
+                self.assertIn('"' + path + '"', done.stdout)
+
     def test_typst_default_root_checks_exact_option_spellings(self):
         import pdfmd
 

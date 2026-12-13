@@ -53,7 +53,8 @@ end
 
 -- A writer export keeps relative image paths, unlike Pandoc's PDF route. Give the measuring source stable,
 -- content-addressed copies beside its cache; both cells and word fragments can then find the same picture.
-local function measurement_image(directory)
+local function measurement_image(directory, typst)
+  local typst_path = typst and dofile(((PANDOC_SCRIPT_FILE or ""):gsub("[^/\\]*$", "")) .. "typst_path.lua")
   return function(image)
     if not directory then return nil end
     local ok, mime, bytes = pcall(pandoc.mediabag.fetch, image.src)
@@ -70,7 +71,7 @@ local function measurement_image(directory)
       output:write(bytes)
       output:close()
     end
-    image.src = path
+    image.src = typst and typst_path(path) or path
     return image
   end
 end
@@ -105,7 +106,7 @@ function M.dump(doc, options)
   local inset = typst and typst_inset()
   local probes = {}
   local assets = PANDOC_WRITER_OPTIONS.variables["pdfmd-measure-assets"]
-  local image = measurement_image(assets and tostring(assets))
+  local image = measurement_image(assets and tostring(assets), typst)
   local latex_probe_options
   local function code_breaks(inline)
     if typst then return true end -- Typst's inline raw text wraps at spaces.

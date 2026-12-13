@@ -1,6 +1,8 @@
 -- Native bibliography resources are literal file names, not prose. Run after citeproc and document filters.
 -- Pandoc escapes underscores in LaTeX and Typst paths, so the engine cannot open layered or cached sources.
 
+local typst_path = dofile(((PANDOC_SCRIPT_FILE or ""):gsub("[^/\\]*$", "")) .. "typst_path.lua")
+
 local function typst_name(name)
   -- A native writer copies these names into its output; it does not fetch them from --resource-path.
   if not pandoc.path.is_absolute(name) and not name:match("^%a[%w+.-]*:") then
@@ -17,7 +19,7 @@ local function typst_name(name)
     end
   end
   -- The Typst template supplies the quotes: escape their contents as a string, without Markdown's \_.
-  return pandoc.json.encode(name):sub(2, -2)
+  return pandoc.json.encode(typst_path(name)):sub(2, -2)
 end
 
 function Meta(meta)

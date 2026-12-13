@@ -1445,7 +1445,8 @@ With `--no-citeproc`, native Typst omits the bibliography block and heading when
 through that resource path and written literally. The PDF build's `--root=/` also reaches bibliography files from parent
 layers and cached copies holding clash winners. Citeproc and LaTeX's natbib/biblatex paths keep their existing behaviour. A standalone `--to typst`
 export keeps absolute resource names; compile it with `typst compile --root=/ file.typ file.pdf`. Direct `.typ` inputs
-keep Typst's own project root.
+keep Typst's own project root. On Windows, absolute names in Typst source start with `/` at the root of the
+drive or network share and use forward slashes. Run Typst on the same drive or share.
 
 **Local excerpt records** (`--excerpts`). Keep source passages, page pointers,
 area selections and private notes in one `excerpts.json` per project. These commands
