@@ -569,7 +569,7 @@ def catalogue():
         "The requested style could not be installed.",
         "Check the style source and write access to the destination.")
     add("typst-resource-copy",
-        "Typst needs a resource on the project drive, but pdfmd could not copy it there.",
+        "pdfmd could not admit or copy a resource for the Typst project.",
         "Put a readable copy beside the document or export. Check the named refusal setting "
         "or raise --max-asset-mb if the file exceeds the budget.")
     add("typst-font-fallback",

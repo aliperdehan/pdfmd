@@ -1,4 +1,5 @@
 # Design: trust and security (draft 1, public-safe body)
+True as of pdfmd 3.35.26 (2026-12-13, Check late native bibliographies on the project drive).
 True as of pdfmd 3.35.25 (2026-12-13, Verify cached bibliography winners before admission).
 True as of pdfmd 3.35.24 (2026-12-13, Publish measured pictures without overwriting files).
 True as of pdfmd 3.35.23 (2026-12-13, Read the checked bibliography path).
@@ -344,7 +345,8 @@ resolves a bibliography named by local defaults outside the project.
 
 The merger verifies cached entries against the rendered winners before use.
 Under refusal the Windows Typst helper checks the digest of the actual copy
-against the one admitted for that build.
+against the one admitted for that build. It also checks late native bibliography
+paths on the same drive, following links before comparing with the project.
 
 ### Reusable LaTeX exports (D207 #6)
 

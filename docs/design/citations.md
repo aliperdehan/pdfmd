@@ -1,4 +1,5 @@
 # Design: citations, bibliographies and excerpts (draft 1, public-safe body)
+True as of pdfmd 3.35.26 (2026-12-13, Check late native bibliographies on the project drive).
 True as of pdfmd 3.35.25 (2026-12-13, Verify cached bibliography winners before admission).
 True as of pdfmd 3.35.23 (2026-12-13, Read the checked bibliography path).
 True as of pdfmd 3.35.21 (2026-12-13, Windows Typst project drives).
@@ -15,7 +16,7 @@ History: notes entries 3bo, 3fq, 3fr, 3fs, 3fp, D52/D53, D60-D61, D79-D83, D103,
 ## 1. Current truth (one screen)
 - On Windows the native Typst filter stages files on another drive or share after
   lookup. The build retains the names and digests of admitted cache files so a late filter
-  cannot reintroduce a refused outside bibliography. PDF copies are temporary.
+  cannot reintroduce a refused outside bibliography, even on the same drive. PDF copies are temporary.
   Standalone exports need persistent copies alongside the output.
 - The native Typst filter converts bibliography and CSL names after lookup. Windows paths lose the drive or UNC share and use forward slashes. Citeproc, BibTeX and Biber still receive filesystem paths.
 - Citations are Pandoc's: citeproc with a CSL style; pdfmd adds layers around it: where bibliographies come from (`bibliography`/`references` ADD UP across layers, clashes WARN), an automatic `.bib` search, key aliases, a shorthand for page-only citations (`pagecite`), formatted full entries in place (`fullcite`), and `excerpts` (records of passages in source PDFs, cited by marker). [docs]

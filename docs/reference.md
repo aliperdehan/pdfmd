@@ -1463,7 +1463,9 @@ Keep the content-named `pdfmd-` copies next to the export, as the source refers
 to them. This applies to paths pdfmd writes. Paths inside handwritten Typst code
 must already work under the chosen root.
 
-The `typst-resource-copy` warning names a failed copy and how to correct it.
+The `typst-resource-copy` warning names a failed check or copy and how to correct it.
+Under `refuse`, Windows builds check native bibliography paths after document
+filters, including links and files on the same drive.
 The existing bibliography and template refusal settings still apply. Where an
 asset budget is set, a cross-drive copy over that budget is refused. Raise
 `--max-asset-mb` or put the resource on the project drive.

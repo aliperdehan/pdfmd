@@ -1,4 +1,5 @@
 # Design: output routes, engines and pictures (draft 1, public-safe body)
+True as of pdfmd 3.35.26 (2026-12-13, Check late native bibliographies on the project drive).
 True as of pdfmd 3.35.21 (2026-12-13, Windows Typst project drives).
 True as of pdfmd 3.35.3 (2026-12-13, Typst font discovery).
 True as of pdfmd 3.35.1 (2026-12-13, Windows executable lookup).
@@ -71,6 +72,7 @@ History: notes entries 3ac-3bg (3.28-3.29 releases), D15/D25/D27 (Typst parity, 
 - Windows Typst projects (`pdfmd_build.typst`) keep generated sources, managed
   font copies and foreign resources on the project drive. The child environment
   redirects temporary files for Pandoc, including the Office collection pass.
+  Under refusal the helper also validates native bibliographies that need no copy.
   Copies use the existing asset budget. A failed copy emits `typst-resource-copy`
   with advice. The direct compiler still uses the input's own project.
 - Typst PDF builds probe `typst fonts` once per executable and search configuration for the automatic main font (D270). If STIX Two Text is unavailable, select bundled Libertinus Serif and emit `typst-font-fallback` once as a note. Other engines keep their system checks and warnings.

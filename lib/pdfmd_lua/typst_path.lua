@@ -26,6 +26,9 @@ local function source_path(name, relative, kind)
     local copied = pandoc.pipe(project.python, {"-I", project.helper, resource}, name)
     if kind == "fetch" then return copied end
     path = normal(copied)
+  elseif project and type(project.confine) == "string" and kind == "bibliography" then
+    -- A later filter can introduce a new path even on the project drive.
+    pandoc.pipe(project.python, {"-I", project.helper, "bibliography", "check"}, name)
   elseif kind == "fetch" then
     return relative or name
   elseif relative then

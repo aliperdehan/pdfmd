@@ -600,6 +600,46 @@ class Native(Tree):
 
 
 class TypstProject(unittest.TestCase):
+    @unittest.skipUnless(shutil.which("pandoc"), "needs Pandoc")
+    def test_late_same_drive_bibliography_checks_the_resolved_file(self):
+        self.check_late_bibliography(self.resource, False)
+        local = self.document.with_suffix(".bib")
+        local.write_bytes(self.resource.read_bytes())
+        self.check_late_bibliography(local, True)
+
+    @unittest.skipUnless(shutil.which("pandoc") and can_symlink(), "needs Pandoc and permission to create symlinks")
+    def test_late_same_drive_bibliography_cannot_escape_by_symlink(self):
+        link = self.document.with_suffix(".bib")
+        link.symlink_to(self.resource)
+        self.check_late_bibliography(link, False)
+
+    def check_late_bibliography(self, source, allowed):
+        wrapper = self.root / "late.lua"
+        script = ROOT / "lib" / "pdfmd_lua" / "typst_path.lua"
+        wrapper.write_text(r'''
+package.config = "\\" .. package.config:sub(2)
+local path = dofile([[%s]])
+local pipe = pandoc.pipe
+pandoc.pipe = function(program, args, source)
+  return pipe(program, args, os.getenv("TEST_SOURCE"))
+end
+function Pandoc(doc)
+  assert(path("D:/shared/late.bib", nil, "bibliography") == "/shared/late.bib")
+end
+''' % script.as_posix(), encoding="utf-8")
+        with self.subTest(source=source), mock.patch("pdfmd_bibliography.sources.outside_policy",
+                                                     return_value="refuse"), \
+                self.typst.project(self.document, []) as project:
+            env = project.environment({"TEST_SOURCE": str(source)})
+            settings = json.loads(env["PDFMD_TYPST_PROJECT"])
+            env["PDFMD_TYPST_PROJECT"] = json.dumps({**settings, "drive": "D:"})
+            done = subprocess.run(["pandoc", "-t", "plain", "--lua-filter", str(wrapper)],
+                                  env=env, capture_output=True, input="text", encoding="utf-8")
+            self.assertEqual(done.returncode == 0, allowed, done.stderr)
+            if not allowed:
+                self.assertIn("outside-project", project.problem.read_text(encoding="utf-8"))
+            self.assertFalse(list(project.folder.glob("*.bib")))
+
     def test_merged_winners_are_verified_before_admission_and_copy(self):
         from pdfmd_bibliography import sources
         from pdfmd_base import UsageError

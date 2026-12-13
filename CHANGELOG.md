@@ -1,5 +1,18 @@
 # Changelog — pdfmd.py
 
+## v3.35.26 — 2026-12-13
+
+Pre-edit state: commit `d782b92c`. The Windows Typst filter ran the refusal helper only
+when copying a resource. A document filter could supply an outside bibliography on the
+project drive, including through a link.
+
+Check same-drive paths too, resolving links and verifying admitted cache digests. Report
+refusals through `typst-resource-copy`. Keep allowed same-drive names without making
+copies.
+
+Pandoc 3.13 accepted both outside cases before the fix. Simulated drives now reject them
+and accept a local file. Native Windows drives, shares and Pandoc 3.1.3 were unavailable.
+
 ## v3.35.25 — 2026-12-13
 
 Pre-edit state: commit `afc1ee81`. A digest in the file name was enough for pdfmd to

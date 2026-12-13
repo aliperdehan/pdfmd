@@ -138,6 +138,7 @@ class Project:
         self.merged = {}
         self.scratch = scratch
         self.folder = export.absolute().parent if export else scratch
+        self.directory = (export or document).absolute().parent
         self.limit = resolve_budget(document, metadata)[0]
         self.fonts = {}
         self.problem = scratch / "copy-error.txt"
@@ -193,7 +194,7 @@ class Project:
             result["TYPST_FONT_PATHS"] = self.font_path(result["TYPST_FONT_PATHS"])
         result["PDFMD_TYPST_PROJECT"] = json.dumps(dict(
             confine=self.confine, merged=self.merged,
-            drive=self.folder.drive, folder=str(self.folder), python=sys.executable, helper=__file__,
+            directory=str(self.directory), drive=self.folder.drive, folder=str(self.folder), python=sys.executable, helper=__file__,
             limit=self.limit, problem=str(self.problem)))
         return result
 
@@ -256,11 +257,22 @@ if __name__ == "__main__":
             source = Path(unquote(str(source)))
         expected = None
         if settings["confine"] and "bibliography" in sys.argv[1:]:
-            real = source.resolve()
+            # An unresolved relative name will be read beside the generated source.
+            real = (Path(settings["directory"]) / source).resolve()
             expected = settings["merged"].get(str(real))
             if not real.is_relative_to(settings["confine"]) and expected is None:
                 raise ValueError("outside-project bibliography refused. Set outside-project-bibliography: "
                                  "allow under options in the user config")
+            if "check" in sys.argv[1:]:
+                if expected is not None:
+                    digest = hashlib.sha256()
+                    with real.open("rb") as reader:
+                        for chunk in iter(lambda: reader.read(65536), b""):
+                            digest.update(chunk)
+                    if digest.hexdigest() != expected:
+                        raise ValueError("merged bibliography changed. Check the cache entry and rebuild")
+                sys.exit(0)
+            source = real
         copied = copy_resource(source, Path(settings["folder"]), settings["limit"], expected=expected)
     except (OSError, RuntimeError, ValueError) as error:
         remedy = ". Put a readable copy on the project drive" if isinstance(error, OSError) else ""
