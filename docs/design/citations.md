@@ -1,4 +1,5 @@
 # Design: citations, bibliographies and excerpts (draft 1, public-safe body)
+True as of pdfmd 3.35.42 (2026-12-14, Verify LaTeX-safe bibliography copies).
 True as of pdfmd 3.35.40 (2026-12-14, Pin checked bibliography reads and Windows Typst copies).
 True as of pdfmd 3.35.39 (2026-12-14, Strip the Windows Typst root only once).
 True as of pdfmd 3.35.29 (2026-12-13, Skip unused native Typst bibliography copies).
@@ -24,6 +25,8 @@ History: notes entries 3bo, 3fq, 3fr, 3fs, 3fp, D52/D53, D60-D61, D79-D83, D103,
   Standalone exports need persistent copies alongside the output.
 - The native filter decides whether to keep the bibliography after visiting
   citations and before resolving or staging either the bibliography or CSL.
+- LaTeX-safe bibliography copies preserve the original bytes and reject links or
+  conflicting contents at the cache name.
 - The native Typst filter converts bibliography and CSL names after lookup. Repeated separators after a drive letter collapse before checking. Windows paths lose exactly one drive or UNC share and use forward slashes. Citeproc, BibTeX and Biber still receive filesystem paths.
 - Citations are Pandoc's: citeproc with a CSL style; pdfmd adds layers around it: where bibliographies come from (`bibliography`/`references` ADD UP across layers, clashes WARN), an automatic `.bib` search, key aliases, a shorthand for page-only citations (`pagecite`), formatted full entries in place (`fullcite`), and `excerpts` (records of passages in source PDFs, cited by marker). [docs]
 - CSL discovery respects the metadata keys retained across Pandoc defaults files and their parent defaults.

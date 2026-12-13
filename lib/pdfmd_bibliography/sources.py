@@ -14,7 +14,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-from pdfmd_base import LIVE_CITATION_PATH, UsageError, atomic_file, core
+from pdfmd_base import LIVE_CITATION_PATH, UsageError, cache_exact_bytes, core
 
 from pdfmd_base import pandoc_run
 from pdfmd_log import emit
@@ -210,26 +210,18 @@ def cached(text, suffix, *, native_latex=False):
     root = (core.tex_export_cache("bibliography", output_asset=True) if native_latex
             else core.cache_root() / "bibliography")
     target = root / (hashlib.sha256(text.encode("utf-8")).hexdigest() + suffix)
-    expected = cache_bytes(text)
     try:
-        if not target.exists():
-            root.mkdir(parents=True, exist_ok=True)
-            try:
-                with atomic_file(target, replace=False) as temporary:
-                    with temporary.open("xb") as output:
-                        output.write(expected)
-            except FileExistsError:
-                pass  # Another build may have published the same winners.
-        if target.is_symlink() or not target.is_file():
-            raise ValueError("not a regular file")
-        with target.open("rb") as existing:
-            if existing.read(len(expected) + 1) != expected:
-                raise ValueError("contents differ from the selected entries")
+        root.mkdir(parents=True, exist_ok=True)
+        cache_exact_bytes(target, cache_bytes(text))
     except (OSError, ValueError) as error:
-        message = f"Cannot verify bibliography cache {target}: {error}. Check the cache entry and rebuild."
-        emit("warning", "bibliography-cache-conflict", f"WARN  {message}", file=sys.stderr)
-        raise UsageError(message) from error
+        cache_conflict(target, error)
     return target
+
+
+def cache_conflict(target, error):
+    message = f"Cannot verify bibliography cache {target}: {error}. Check the cache entry and rebuild."
+    emit("warning", "bibliography-cache-conflict", f"WARN  {message}", file=sys.stderr)
+    raise UsageError(message) from error
 
 
 def native_name(name: str, path: Path, *, verified=False) -> str:
@@ -240,9 +232,11 @@ def native_name(name: str, path: Path, *, verified=False) -> str:
     try:
         data = admitted_bytes(path) if verified else path.read_bytes()
         target = root / (hashlib.sha256(data).hexdigest() + ".bib")
-        if not target.is_file():
-            target.parent.mkdir(parents=True, exist_ok=True)
-            core.atomic_write_bytes(target, data)
+        root.mkdir(parents=True, exist_ok=True)
+        try:
+            cache_exact_bytes(target, data)
+        except ValueError as error:
+            cache_conflict(target, error)
     except OSError:
         if root != core.cache_root() / "bibliography":
             raise

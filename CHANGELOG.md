@@ -1,5 +1,17 @@
 # Changelog — pdfmd.py
 
+## v3.35.42 — 2026-12-14
+
+Pre-edit state: commit `5735f885`. A TeX-special name triggered a copy that trusted an
+occupied hash name, including a link. Share exclusive publication and byte verification
+with the merged bibliography cache. Hash and compare the original bytes without newline
+conversion. Keep the write failure fallback and report a conflicting entry with
+`bibliography-cache-conflict`.
+
+Both conflict cases failed before the fix. Four tests passed, covering CRLF bytes, links,
+merged winners, write failure and Pandoc 3.13 exports. Native Windows paths remain
+unverified.
+
 ## v3.35.41 — 2026-12-14
 
 Pre-edit state: commit `5c5399cc`. Hash names alone let occupied cache entries supply

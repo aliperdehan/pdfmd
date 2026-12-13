@@ -527,7 +527,7 @@ class Layers(Tree):
 
         original = self.bib("refs%2024.bib", "name", "Book")
         with mock.patch.object(pdfmd, "cache_root", return_value=self.root / "cache"), \
-                mock.patch.object(pdfmd, "atomic_write_bytes", side_effect=PermissionError("test write denied")), \
+                mock.patch("pdfmd_base.atomic_file", side_effect=PermissionError("test write denied")), \
                 contextlib.redirect_stderr(io.StringIO()) as messages:
             self.assertEqual(native_name(original.name, original), original.name)
         self.assertIn("tex-safe-cache-dir", messages.getvalue())
@@ -600,6 +600,35 @@ class Native(Tree):
 
 
 class TypstProject(unittest.TestCase):
+    def test_latex_safe_copy_verifies_the_original_bytes(self):
+        import hashlib
+        from pdfmd_bibliography import sources
+        from pdfmd_base import UsageError
+
+        source = self.document.parent / "refs%2024.bib"
+        data = b"@book{one,title={Book}}\r\n"
+        source.write_bytes(data)
+        self.document.write_text("---\nbibliography: refs%2024.bib\n---\n[@one]", encoding="utf-8")
+        target = self.root / (hashlib.sha256(data).hexdigest() + ".bib")
+
+        def merge():
+            return sources.merge_sources([self.document], [], ["--biblatex"], no_auto=["bib"], native_latex=True)
+
+        with mock.patch("pdfmd.tex_export_cache", return_value=self.root), \
+                mock.patch.object(sources, "outside_policy", return_value="refuse"):
+            self.assertEqual(merge()["bibliography"], [sources.literal(target.as_posix())])
+            self.assertEqual(target.read_bytes(), data)
+            for link in ([False, True] if can_symlink() else [False]):
+                with self.subTest(link=link):
+                    if link:
+                        target.unlink()
+                        target.symlink_to(source)
+                    else:
+                        target.write_bytes(b"wrong")
+                    with self.assertRaisesRegex(UsageError, "bibliography cache"):
+                        merge()
+                    self.assertEqual(source.read_bytes(), data)
+
     @unittest.skipUnless(can_symlink(), "needs permission to create symlinks")
     def test_swap_after_admission_cannot_feed_the_merger(self):
         from pdfmd_bibliography import sources
