@@ -1,5 +1,12 @@
 # Changelog — pdfmd.py
 
+## v3.35.17a — 2026-12-13
+
+Pre-edit state: commit `90457d4b`. The README sentence that opens the live-view answer paragraph
+("Every answer carries an API version when it is JSON") was reworded by the one-shot API change,
+and tests/test_docs_consistency.py (`LiveBoundary`) splits the README at that sentence, so the test
+raised IndexError. The sentence is restored and the new text follows it. No shipped code changed.
+
 ## v3.35.17 — 2026-12-13
 
 Pre-edit state: commit `5765b58a`. The naming bridge wrote directly to stderr even when

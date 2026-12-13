@@ -2021,7 +2021,7 @@ pdfmd --api GET '/api/source?key=glass'                # the excerpt source PDF,
 # GET /api/raw?path=photos/a.png                       # a picture or PDF as bytes over --serve only
 ```
 
-`GET /api/source?key=KEY` also serves the source PDF over HTTP. The command-line build returns `ok` and the JSON build receipt in `result`, with the version in `result.api`. Other JSON answers carry an API version (`"api": 1`; additions keep the number). An error is `{"api": 1, "error": ..., "code": ...}` with an HTTP-like
+`GET /api/source?key=KEY` also serves the source PDF over HTTP. Every answer carries an API version when it is JSON (`"api": 1`; additions keep the number); the command-line build returns `ok` and the JSON build receipt in `result`, with the version in `result.api`. An error is `{"api": 1, "error": ..., "code": ...}` with an HTTP-like
 status. A save sends the `mtime` it read and gets **409** when the file changed on disk meanwhile, so an editor and a build never overwrite
 each other; it keeps the file's line endings (CRLF or LF) and byte-order mark. The live view's render runs the same filters a build does on pdfmd's own syntax (CSV tables, calc, callouts, page breaks and
 the rest: one list in `lib/pdfmd_filters/__init__.py`, `document_filter_args`, used by every writer and by this), so a `::: {.csv file=...}` block is a table there
