@@ -31,7 +31,7 @@ function Meta(meta)
   end
   local latex = format:match("latex") or format:match("beamer")
   if not (latex or format:match("^html")) then
-    io.stderr:write("[pdfmd-lua:cover.lua:cover-unsupported] ", "NOTE  cover: is not applied to " .. format .. " (LaTeX and HTML-family PDFs, HTML and EPUB have it)\n")
+    io.stderr:write(os.getenv("PDFMD_LUA_IDS") and "[pdfmd-lua:cover.lua:cover-unsupported] " or "", "NOTE  cover: is not applied to " .. format .. " (LaTeX and HTML-family PDFs, HTML and EPUB have it)\n")
     return nil
   end
   if mode == "image" then

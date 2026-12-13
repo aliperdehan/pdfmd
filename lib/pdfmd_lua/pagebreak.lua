@@ -196,7 +196,7 @@ return {{Pandoc = function(doc)
     end
   end
   if dropped > 0 then
-    io.stderr:write("[pdfmd-lua:pagebreak.lua:pagebreak-slides] ", string.format("NOTE  pagebreak: %d page break%s left out: slides have no pages to break\n", dropped,
+    io.stderr:write(os.getenv("PDFMD_LUA_IDS") and "[pdfmd-lua:pagebreak.lua:pagebreak-slides] " or "", string.format("NOTE  pagebreak: %d page break%s left out: slides have no pages to break\n", dropped,
       dropped == 1 and "" or "s"))
   end
   return doc

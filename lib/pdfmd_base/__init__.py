@@ -314,6 +314,10 @@ def pandoc_run(command, **kwargs):
         from pdfmd_lua import private_metadata_args
 
         command = [*command, *private_metadata_args(map(str, command))]
+    # Only request private filter markers when the stderr bridge can remove them.
+    if kwargs.get("capture_output") or kwargs.get("stderr") == subprocess.PIPE:
+        env = kwargs.get("env")
+        kwargs["env"] = {**(os.environ if env is None else env), "PDFMD_LUA_IDS": "1"}
     header = next((index for index in range(len(command) - 1, 0, -1)
                    if command[index - 1] == "-V" and isinstance(command[index], str)
                    and command[index].startswith("pdfmd-header-files=")), None)

@@ -1,4 +1,5 @@
 # Design: pdfmd for agents and the one result format (draft 1, public-safe body)
+True as of pdfmd 3.35.12 (2026-12-13, keep Lua diagnostic markers out of standalone output).
 True as of pdfmd 3.35.11 (2026-12-13, preview named builds with --dry-run --json).
 True as of pdfmd 3.34.562 (2026-12-06, agent defaults cap provenance).
 True as of pdfmd 3.34.527 (2026-12-05, D224 additive build facts and notes).
@@ -59,6 +60,9 @@ Examples of diagnostic IDs include
 - selection, reports and routing — `ranking-scope`, `partial-numbered`
 - tables, TeX and fonts — `serve-parent-invalid`, `figure-fit`
 - Lua filters — `ascii-helper`, `office-profile-command`
+
+For an invalid indent div, the console still shows `WARN  indent:`.
+The JSON warning carries `indent-div-invalid` even with `--mute indent-div-invalid`.
 
 The CLI preview (`--dry-run --json`) uses the build planner through output
 protection and engine selection. It keeps generated kit metadata in memory,

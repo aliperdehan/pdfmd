@@ -83,7 +83,7 @@ local function asciify(doc)
     if not pieces then
       local why = ok and "it answered with another number of pieces than it was given"
         or (tostring(result):gsub("%s+", " "):sub(1, 240))
-      io.stderr:write("[pdfmd-lua:ascii.lua:ascii-helper] ", "WARN  ascii: the transliteration helper did not answer (" .. why .. "); the text is mapped on the written file instead\n")
+      io.stderr:write(os.getenv("PDFMD_LUA_IDS") and "[pdfmd-lua:ascii.lua:ascii-helper] " or "", "WARN  ascii: the transliteration helper did not answer (" .. why .. "); the text is mapped on the written file instead\n")
     else
       for index, text in ipairs(list) do answers[text] = pieces[index] end
     end

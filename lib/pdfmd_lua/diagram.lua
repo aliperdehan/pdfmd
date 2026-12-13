@@ -53,7 +53,7 @@ local current_tool, stopped_command = nil, nil
 local function warn(diagnostic_prefix, key, message)
   if not warned[key] then
     warned[key] = true
-    io.stderr:write(diagnostic_prefix, "WARN  diagram: " .. message .. "\n")
+    io.stderr:write(os.getenv("PDFMD_LUA_IDS") and diagnostic_prefix or "", "WARN  diagram: " .. message .. "\n")
   end
 end
 
@@ -309,7 +309,7 @@ function Pandoc(doc)
   if not cache_dir then return nil end
   if os.getenv("PDFMD_LIVE_ROOT") and (not pdfmd_live_project_path or not pdfmd_live_project_path(cache_dir)) then
     if doc.meta["pdfmd-live-verbose"] then
-      io.stderr:write("[pdfmd-lua:diagram.lua:diagram-cache-outside] ", "NOTE  live view: diagram cache " .. cache_dir .. " is outside the project folder; using the per-render folder\n")
+      io.stderr:write(os.getenv("PDFMD_LUA_IDS") and "[pdfmd-lua:diagram.lua:diagram-cache-outside] " or "", "NOTE  live view: diagram cache " .. cache_dir .. " is outside the project folder; using the per-render folder\n")
     end
     cache_dir = os.getenv("TMPDIR") .. "/diagrams"
   end

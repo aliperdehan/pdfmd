@@ -103,6 +103,9 @@ def lua_diagnostics(text, filename=None):
                 break
         call = words[start:end + 1]
         first = call[6] if word == "write" else call[2]
+        if (word == "write" and call[6:12] == ["os", ".", "getenv", "(", '"PDFMD_LUA_IDS"', ")"]
+                and call[12] == "and" and call[14:17] == ["or", '""', ","]):
+            first = call[13]
         marker = re.fullmatch(r'"\[pdfmd-lua:([a-z0-9_]+\.lua):([a-z0-9-]+)\] "', first)
         if marker and LUA_WARNING_FILTERS.get(marker[2]) == marker[1] == filename:
             continue
@@ -284,6 +287,20 @@ class DiagnosticIds(unittest.TestCase):
                 self.assertNotIn("[pdfmd-lua:", done.stderr)
                 self.assertEqual("could not open 'missing.csv'" in done.stderr, not mute)
                 self.assertIn("csv-open", [w["id"] for w in json.loads(done.stdout)["warnings"]])
+
+    @unittest.skipUnless(shutil.which("pandoc"), "requires Pandoc")
+    def test_indent_warning_keeps_its_text_and_id(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "source.md"
+            path.write_text("::: .indent3in\nx\n:::\n", encoding="utf-8")
+            for mute in ([], ["--mute", "indent-div-invalid"]):
+                done = subprocess.run([sys.executable, str(ROOT / "scripts" / "pdfmd"), path.name,
+                                       "--to", "html", "--json", "--no-backup", "--rewrite", *mute],
+                                      cwd=folder, capture_output=True, encoding="utf-8", timeout=30)
+                self.assertEqual(done.returncode, 0, done.stderr)
+                self.assertNotIn("[pdfmd-lua:", done.stderr)
+                self.assertEqual("WARN  indent: '.indent3in'" in done.stderr, not mute)
+                self.assertIn("indent-div-invalid", [w["id"] for w in json.loads(done.stdout)["warnings"]])
 
     def test_a_result_without_captured_stderr_is_left_alone(self):
         from pdfmd_log import lua_warnings

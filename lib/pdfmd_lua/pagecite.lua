@@ -1,7 +1,7 @@
 -- pdfmd P1a: a page marker in a Para/Plain refers to that block's last source.
 -- Runs before crossref and citeproc. Notes and every cell/list paragraph have their own scope.
 local config
-local function message(diagnostic_prefix, text) io.stderr:write(diagnostic_prefix, "WARN  pagecite: " .. text .. "\n") end
+local function message(diagnostic_prefix, text) io.stderr:write(os.getenv("PDFMD_LUA_IDS") and diagnostic_prefix or "", "WARN  pagecite: " .. text .. "\n") end
 local function clean(text)
   return text:gsub("\194\160", " "):gsub("%-%-", "–")
 end

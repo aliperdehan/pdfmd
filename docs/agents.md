@@ -32,6 +32,9 @@ Examples of diagnostic IDs include
 - tables, TeX and fonts — `serve-parent-invalid`, `figure-fit`
 - Lua filters — `ascii-helper`, `office-profile-command`
 
+For an invalid indent div, the console still shows `WARN  indent:`.
+The JSON warning carries `indent-div-invalid` even with `--mute indent-div-invalid`.
+
 `--mute ID[,ID]` accepts named warnings under `--strict`.
 Use `pdfmd-options.flavour-overrides` to adjust a named flavour. For example, `{comments: false}` keeps `%%` comments in the text.
 Use `[text]{.caps}`, `[text]{.wavy}` and `[text]{.dotted}` for uppercase prose and styled underlines. The `spans` markup kind enables them.

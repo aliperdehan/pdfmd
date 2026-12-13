@@ -44,7 +44,7 @@ end
 local function warn(diagnostic_prefix, key)
   if warned[key] then return end
   warned[key] = true
-  io.stderr:write(diagnostic_prefix, "WARN  " .. setting("pdfmd-fullcite-doc", "document") .. ": fullcite: no reference for '" .. key .. "'\n")
+  io.stderr:write(os.getenv("PDFMD_LUA_IDS") and diagnostic_prefix or "", "WARN  " .. setting("pdfmd-fullcite-doc", "document") .. ": fullcite: no reference for '" .. key .. "'\n")
 end
 
 -- the entries of citeproc's list, by key

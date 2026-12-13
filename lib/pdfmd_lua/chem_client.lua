@@ -102,7 +102,7 @@ function Client:ask(items)
   if ok then decoded, answers = pcall(pandoc.json.decode, out, false) end
   if not decoded or type(answers) ~= "table" then
     self.failed = true
-    io.stderr:write("[pdfmd-lua:chem_client.lua:chem-helper] ", "[pdfmd] WARN the converter of \\ce and siunitx (pdfmd_chem) could not run; LaTeX draws them\n")
+    io.stderr:write(os.getenv("PDFMD_LUA_IDS") and "[pdfmd-lua:chem_client.lua:chem-helper] " or "", "[pdfmd] WARN the converter of \\ce and siunitx (pdfmd_chem) could not run; LaTeX draws them\n")
     return
   end
   for index, item in ipairs(items) do

@@ -1,5 +1,13 @@
 # Changelog — pdfmd.py
 
+## v3.35.12 — 2026-12-13
+
+Pre-edit state: commit `437aebb5`. The naming pass exposed the private ID prefix when
+Pandoc ran a filter directly. Request the new markers only when pdfmd captures stderr.
+Keep the original text and pass the ID to the result and mute logic. All six indent
+examples failed before and pass afterwards. Diagnostic tests also check muted and visible
+indent warnings through pdfmd with Pandoc 3.13. Pandoc 3.1.3 was unavailable.
+
 ## v3.35.11 — 2026-12-13
 
 Pre-edit state: commit `8d794226`. The JSON guard rejected every build preview. Stop named

@@ -2701,6 +2701,9 @@ Examples of diagnostic IDs include
 - tables, TeX and fonts — `serve-parent-invalid`, `figure-fit`
 - Lua filters — `ascii-helper`, `office-profile-command`
 
+For an invalid indent div, the console still shows `WARN  indent:`.
+The JSON warning carries `indent-div-invalid` even with `--mute indent-div-invalid`.
+
 `--mute ID[,ID]` accepts named warnings, notes and automatic discovery messages. For example,
 `--mute table-mismatch,table-unparsed,YAML` accepts table cell-count differences, tables the reader cannot parse,
 and metadata discovery messages. These warnings are exempt from `--strict`. Other warnings still count, and

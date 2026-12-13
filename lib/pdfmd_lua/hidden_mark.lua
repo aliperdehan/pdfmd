@@ -129,7 +129,7 @@ return {{Pandoc = function(doc)
   for id in pairs(labels) do if used[id] then dangling[#dangling + 1] = id end end
   table.sort(dangling)
   if #dangling > 0 then
-    io.stderr:write("[pdfmd-lua:hidden_mark.lua:hidden-label] ", "WARN  hidden: referenced label(s) " .. table.concat(dangling, ", ")
+    io.stderr:write(os.getenv("PDFMD_LUA_IDS") and "[pdfmd-lua:hidden_mark.lua:hidden-label] " or "", "WARN  hidden: referenced label(s) " .. table.concat(dangling, ", ")
       .. " are hidden; references will dangle\n")
     doc.meta["pdfmd-hidden-labels"] = pandoc.MetaList(dangling)
   end

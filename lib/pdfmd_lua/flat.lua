@@ -460,12 +460,12 @@ local function report_dropped()
   table.sort(names)
   for _, name in ipairs(names) do
     local count = dropped[name]
-    io.stderr:write("[pdfmd-lua:flat.lua:flat-raw] ", string.format("WARN  %s: %d raw %s piece%s (e.g. %s) %s no plain-%s form and %s left out\n",
+    io.stderr:write(os.getenv("PDFMD_LUA_IDS") and "[pdfmd-lua:flat.lua:flat-raw] " or "", string.format("WARN  %s: %d raw %s piece%s (e.g. %s) %s no plain-%s form and %s left out\n",
       label, count, name, count == 1 and "" or "s", samples[name], count == 1 and "has" or "have",
       text_format and "text" or "Markdown", count == 1 and "was" or "were"))
   end
   if html_tables > 0 then
-    io.stderr:write("[pdfmd-lua:flat.lua:flat-rich-table] ", string.format("NOTE  %s: %d table%s too rich for a Markdown table (spans, several header rows, block cells) "
+    io.stderr:write(os.getenv("PDFMD_LUA_IDS") and "[pdfmd-lua:flat.lua:flat-rich-table] " or "", string.format("NOTE  %s: %d table%s too rich for a Markdown table (spans, several header rows, block cells) "
       .. "%s written as an HTML table\n", label, html_tables, html_tables == 1 and "" or "s", html_tables == 1 and "was" or "were"))
   end
 end

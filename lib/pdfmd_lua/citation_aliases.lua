@@ -19,9 +19,9 @@ function Pandoc(doc)
   for short_hex, target_hex in encoded:gmatch("(%x+):(%x+)") do
     local short, target = decode(short_hex), decode(target_hex)
     if keys[short] then
-      io.stderr:write("[pdfmd-lua:citation_aliases.lua:alias-key-conflict] ", "WARN  citation-aliases: '" .. short .. "' is a bibliography key; keeping it\n")
+      io.stderr:write(os.getenv("PDFMD_LUA_IDS") and "[pdfmd-lua:citation_aliases.lua:alias-key-conflict] " or "", "WARN  citation-aliases: '" .. short .. "' is a bibliography key; keeping it\n")
     elseif not keys[target] then
-      io.stderr:write("[pdfmd-lua:citation_aliases.lua:alias-target-missing] ", "WARN  citation-aliases: '" .. short .. "' targets missing key '" .. target .. "'; keeping the citation as written\n")
+      io.stderr:write(os.getenv("PDFMD_LUA_IDS") and "[pdfmd-lua:citation_aliases.lua:alias-target-missing] " or "", "WARN  citation-aliases: '" .. short .. "' targets missing key '" .. target .. "'; keeping the citation as written\n")
     else
       aliases[short] = target
     end

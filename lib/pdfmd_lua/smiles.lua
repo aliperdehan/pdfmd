@@ -35,7 +35,7 @@ local warned = {}
 local function warn(diagnostic_prefix, key, message)
   if not warned[key] then
     warned[key] = true
-    io.stderr:write(diagnostic_prefix, "WARN  smiles: " .. message .. "\n")
+    io.stderr:write(os.getenv("PDFMD_LUA_IDS") and diagnostic_prefix or "", "WARN  smiles: " .. message .. "\n")
   end
 end
 

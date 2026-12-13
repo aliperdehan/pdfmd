@@ -368,13 +368,13 @@ local function csv_blocks(div)
   if path and path ~= "" and is_spreadsheet(path) then
     local converted = sheet_map[path .. "|" .. (div.attributes["sheet"] or "")]
     if not converted then
-      io.stderr:write("[pdfmd-lua:csv_table.lua:csv-sheet-unconverted] ", "WARN  .csv: '" .. path .. "' is a spreadsheet pdfmd did not convert (see the note above); leaving it empty\n")
+      io.stderr:write(os.getenv("PDFMD_LUA_IDS") and "[pdfmd-lua:csv_table.lua:csv-sheet-unconverted] " or "", "WARN  .csv: '" .. path .. "' is a spreadsheet pdfmd did not convert (see the note above); leaving it empty\n")
       return {}
     end
     text = read_file(converted)
     label = path
     if not text then
-      io.stderr:write("[pdfmd-lua:csv_table.lua:csv-sheet-open] ", "WARN  .csv: could not open the converted sheet of '" .. path .. "'; leaving it empty\n")
+      io.stderr:write(os.getenv("PDFMD_LUA_IDS") and "[pdfmd-lua:csv_table.lua:csv-sheet-open] " or "", "WARN  .csv: could not open the converted sheet of '" .. path .. "'; leaving it empty\n")
       return {}
     end
   elseif path and path ~= "" then
@@ -383,14 +383,14 @@ local function csv_blocks(div)
     text = approved and read_file(approved)
     label = path
     if not text then
-      io.stderr:write("[pdfmd-lua:csv_table.lua:csv-open] ", "WARN  .csv: could not open '" .. path .. "'; leaving it empty\n")
+      io.stderr:write(os.getenv("PDFMD_LUA_IDS") and "[pdfmd-lua:csv_table.lua:csv-open] " or "", "WARN  .csv: could not open '" .. path .. "'; leaving it empty\n")
       return {}
     end
   else
     text = inline_data(div)
     label = "inline data"
     if not text then
-      io.stderr:write("[pdfmd-lua:csv_table.lua:csv-empty] ", "WARN  .csv div has neither file= nor data inside it; leaving it empty\n")
+      io.stderr:write(os.getenv("PDFMD_LUA_IDS") and "[pdfmd-lua:csv_table.lua:csv-empty] " or "", "WARN  .csv div has neither file= nor data inside it; leaving it empty\n")
       return {}
     end
   end
@@ -401,7 +401,7 @@ local function csv_blocks(div)
     delim = guess_delimiter(text, path)
     if delim ~= extension_delimiter(path) then
       local word = DELIMITER_WORDS[delim] or delim
-      io.stderr:write("[pdfmd-lua:csv_table.lua:csv-delimiter] ", "WARN  " .. label .. ": read with " .. word .. "s as the delimiter (its records all have the same number of fields " ..
+      io.stderr:write(os.getenv("PDFMD_LUA_IDS") and "[pdfmd-lua:csv_table.lua:csv-delimiter] " or "", "WARN  " .. label .. ": read with " .. word .. "s as the delimiter (its records all have the same number of fields " ..
                        "with them); say delimiter=\"" .. word .. "\" on the div, or `csv: {delimiter: " .. word ..
                        "}` in pdfmd-options, to make it explicit\n")
     end
@@ -414,7 +414,7 @@ local function csv_blocks(div)
   if note_mode == "false" or note_mode == "no" or note_mode == "none" then note_mode = "off" end
   if note_mode == "true" or note_mode == "yes" or note_mode == "on" then note_mode = "short" end
   if note_mode ~= "short" and note_mode ~= "off" and note_mode ~= "full" then
-    io.stderr:write("[pdfmd-lua:csv_table.lua:csv-note-mode] ", "WARN  " .. label .. ": note=" .. note_mode .. " is not short, off or full; short is used\n")
+    io.stderr:write(os.getenv("PDFMD_LUA_IDS") and "[pdfmd-lua:csv_table.lua:csv-note-mode] " or "", "WARN  " .. label .. ": note=" .. note_mode .. " is not short, off or full; short is used\n")
     note_mode = "short"
   end
   local max_rows = limit_or_all(div.attributes["rows"], defaults.rows or DEFAULT_MAX_ROWS)
@@ -456,7 +456,7 @@ local function csv_blocks(div)
   aligns = read_align(div.attributes["align"]) or aligns
   local own_widths, width_words = read_widths(div.attributes["widths"], header_fields, all_rows)
   if own_widths and width_words ~= #header_fields then
-    io.stderr:write("[pdfmd-lua:csv_table.lua:csv-widths] ", string.format("WARN  %s: CSV widths: repaired %d widths for %d columns\n", label, width_words, #header_fields))
+    io.stderr:write(os.getenv("PDFMD_LUA_IDS") and "[pdfmd-lua:csv_table.lua:csv-widths] " or "", string.format("WARN  %s: CSV widths: repaired %d widths for %d columns\n", label, width_words, #header_fields))
   end
   widths = own_widths or widths
 
@@ -556,7 +556,7 @@ local function csv_blocks(div)
     local advice = {}
     if rows_truncated then advice[#advice + 1] = "rows=all or rows=N on the .csv div shows more rows, --csv-rows for every table" end
     if cols_truncated then advice[#advice + 1] = "cols=all or cols=N on the .csv div shows more columns, --csv-cols for every table" end
-    io.stderr:write("[pdfmd-lua:csv_table.lua:csv-preview] ", "WARN  " .. label .. ": showing " .. shown_text .. " -- " .. table.concat(advice, "; ") .. "\n")
+    io.stderr:write(os.getenv("PDFMD_LUA_IDS") and "[pdfmd-lua:csv_table.lua:csv-preview] " or "", "WARN  " .. label .. ": showing " .. shown_text .. " -- " .. table.concat(advice, "; ") .. "\n")
   end
   return blocks, reader
 end

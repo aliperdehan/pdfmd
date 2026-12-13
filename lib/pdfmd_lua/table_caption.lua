@@ -192,7 +192,7 @@ function Pandoc(doc)
   if mode == "off" then return doc end
   local walked = doc:walk({ Blocks = process })
   if mode ~= "on" and noted > 0 then
-    io.stderr:write("[pdfmd-lua:table_caption.lua:caption-candidate] ", string.format(
+    io.stderr:write(os.getenv("PDFMD_LUA_IDS") and "[pdfmd-lua:table_caption.lua:caption-candidate] " or "", string.format(
       "NOTE  table-captions: %d line%s next to a table read%s like %s (first: \"%s\"); pdfmd-options: table-captions: on makes %s the caption, off ends this note\n",
       noted, noted == 1 and "" or "s", noted == 1 and "s" or "", noted == 1 and "a caption" or "captions", first_example,
       noted == 1 and "it" or "them"))

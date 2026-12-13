@@ -12,7 +12,7 @@ local here = (debug.getinfo(1, "S").source or ""):match("^@(.*)$") or ""
 local folder = (here:gsub("[/\\][^/\\]*$", ""))
 local loaded, chem = pcall(dofile, folder .. "/chem_client.lua")
 if not loaded then
-  io.stderr:write("[pdfmd-lua:chem.lua:chem-client] ", "[pdfmd] WARN pdfmd_lua/chem_client.lua could not be loaded (" .. tostring(chem) .. ")\n")
+  io.stderr:write(os.getenv("PDFMD_LUA_IDS") and "[pdfmd-lua:chem.lua:chem-client] " or "", "[pdfmd] WARN pdfmd_lua/chem_client.lua could not be loaded (" .. tostring(chem) .. ")\n")
   return {}
 end
 
@@ -45,7 +45,7 @@ local function lost(client, kind, source, outcome)
   local answer = client.cache[client:key(kind, source)]
   if type(answer) ~= "table" or not answer.error or warned[kind .. source] then return end
   warned[kind .. source] = true
-  io.stderr:write("[pdfmd-lua:chem.lua:chem-expression] ", "[pdfmd] WARN " .. source:gsub("%s+", " ") .. " cannot be converted (" .. tostring(answer.error)
+  io.stderr:write(os.getenv("PDFMD_LUA_IDS") and "[pdfmd-lua:chem.lua:chem-expression] " or "", "[pdfmd] WARN " .. source:gsub("%s+", " ") .. " cannot be converted (" .. tostring(answer.error)
     .. "); " .. outcome .. "\n")
 end
 

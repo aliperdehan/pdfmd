@@ -158,14 +158,14 @@ return {{Div = function(div)
 end,
 Pandoc = function(doc)
   for _, class in ipairs(nearmiss) do
-    io.stderr:write("[pdfmd-lua:indent.lua:indent-div-invalid] ", string.format("WARN  indent: '%s' is not an indent div; write ::: {indent=3in} (or ::: noindent)\n", class))
+    io.stderr:write(os.getenv("PDFMD_LUA_IDS") and "[pdfmd-lua:indent.lua:indent-div-invalid] " or "", string.format("WARN  indent: '%s' is not an indent div; write ::: {indent=3in} (or ::: noindent)\n", class))
   end
   for _, value in ipairs(invalid) do
-    io.stderr:write("[pdfmd-lua:indent.lua:indent-invalid] ", string.format("WARN  indent: '%s' is not an indent (false, true, or a length such as 2em, 12pt, 5mm); "
+    io.stderr:write(os.getenv("PDFMD_LUA_IDS") and "[pdfmd-lua:indent.lua:indent-invalid] " or "", string.format("WARN  indent: '%s' is not an indent (false, true, or a length such as 2em, 12pt, 5mm); "
       .. "the div is left as it is\n", value))
   end
   if unsupported > 0 then
-    io.stderr:write("[pdfmd-lua:indent.lua:indent-unsupported] ", string.format("NOTE  indent: %d indent setting%s left out: %s has no per-block paragraph indent\n",
+    io.stderr:write(os.getenv("PDFMD_LUA_IDS") and "[pdfmd-lua:indent.lua:indent-unsupported] " or "", string.format("NOTE  indent: %d indent setting%s left out: %s has no per-block paragraph indent\n",
       unsupported, unsupported == 1 and "" or "s", target))
   end
   return doc

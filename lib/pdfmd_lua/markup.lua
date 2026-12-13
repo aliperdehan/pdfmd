@@ -316,7 +316,7 @@ local function make_center(blocks)
   else
     if not center_told and format == "pptx" then
       center_told = true
-      io.stderr:write("[pdfmd-lua:markup.lua:centre-unsupported] ", "NOTE  markup: centring is not applied to " .. format .. "; the text is kept as it is\n")
+      io.stderr:write(os.getenv("PDFMD_LUA_IDS") and "[pdfmd-lua:markup.lua:centre-unsupported] " or "", "NOTE  markup: centring is not applied to " .. format .. "; the text is kept as it is\n")
     end
     out:extend(blocks)
   end
@@ -437,7 +437,7 @@ local function marked(inlines)
   else
     if not highlight_told and format == "pptx" then
       highlight_told = true
-      io.stderr:write("[pdfmd-lua:markup.lua:highlight-unsupported] ", "NOTE  markup: highlighting is not applied to " .. format .. "; the text is kept as it is\n")
+      io.stderr:write(os.getenv("PDFMD_LUA_IDS") and "[pdfmd-lua:markup.lua:highlight-unsupported] " or "", "NOTE  markup: highlighting is not applied to " .. format .. "; the text is kept as it is\n")
     end
     out:extend(inlines)
   end
@@ -522,7 +522,7 @@ local function make_keep(blocks)
   else
     if not keep_told and (format == "odt" or format == "pptx") then
       keep_told = true
-      io.stderr:write("[pdfmd-lua:markup.lua:keep-unsupported] ", "NOTE  markup: keeping blocks together is not applied to " .. format .. "; the text is kept as it is\n")
+      io.stderr:write(os.getenv("PDFMD_LUA_IDS") and "[pdfmd-lua:markup.lua:keep-unsupported] " or "", "NOTE  markup: keeping blocks together is not applied to " .. format .. "; the text is kept as it is\n")
     end
     out:extend(blocks)
   end
@@ -575,7 +575,7 @@ local function make_landscape(blocks)
   elseif no_named_pages or format == "pptx" then
     if not landscape_told then
       landscape_told = true
-      io.stderr:write("[pdfmd-lua:markup.lua:landscape-unsupported] ", "NOTE  markup: landscape pages are not made in " .. (no_named_pages and "this PDF engine" or format)
+      io.stderr:write(os.getenv("PDFMD_LUA_IDS") and "[pdfmd-lua:markup.lua:landscape-unsupported] " or "", "NOTE  markup: landscape pages are not made in " .. (no_named_pages and "this PDF engine" or format)
         .. "; the text is kept as it is\n")
     end
     out:extend(blocks)
@@ -640,7 +640,7 @@ local function appendix_blocks()
   end
   if not appendix_told and numbered() then
     appendix_told = true
-    io.stderr:write("[pdfmd-lua:markup.lua:appendix-unsupported] ", "NOTE  markup: the appendix is lettered in LaTeX and Typst only; " .. format .. " keeps its numbering\n")
+    io.stderr:write(os.getenv("PDFMD_LUA_IDS") and "[pdfmd-lua:markup.lua:appendix-unsupported] " or "", "NOTE  markup: the appendix is lettered in LaTeX and Typst only; " .. format .. " keeps its numbering\n")
   end
   return pandoc.Blocks({})
 end
@@ -730,7 +730,7 @@ local function show_comments(blocks)
       else
         if not comment_told then
           comment_told = true
-          io.stderr:write("[pdfmd-lua:markup.lua:comments-unsupported] ", "NOTE  markup: comments are not shown in " .. format .. "\n")
+          io.stderr:write(os.getenv("PDFMD_LUA_IDS") and "[pdfmd-lua:markup.lua:comments-unsupported] " or "", "NOTE  markup: comments are not shown in " .. format .. "\n")
         end
       end
     else

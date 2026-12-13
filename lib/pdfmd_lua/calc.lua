@@ -999,7 +999,7 @@ local WARNED = 0                                       -- how many places pass 2
 
 local function warn(diagnostic_prefix, shown, reason, kept)
   if pass == 2 then WARNED = WARNED + 1 end
-  io.stderr:write(diagnostic_prefix, string.format("WARN  calc: %s is not evaluated (%s); %s\n", shown, reason, kept))
+  io.stderr:write(os.getenv("PDFMD_LUA_IDS") and diagnostic_prefix or "", string.format("WARN  calc: %s is not evaluated (%s); %s\n", shown, reason, kept))
 end
 
 -- ---------------------------------------------------------------------------------------------------------------------
@@ -1876,7 +1876,7 @@ local function natural_less(a, b)
 end
 
 local function table_warning(reason, kept)
-  io.stderr:write("[pdfmd-lua:calc.lua:calc-table] ", string.format("WARN  calc-table: %s; %s\n", reason, kept))
+  io.stderr:write(os.getenv("PDFMD_LUA_IDS") and "[pdfmd-lua:calc.lua:calc-table] " or "", string.format("WARN  calc-table: %s; %s\n", reason, kept))
 end
 
 local TABLE_OWN = {names = true, labels = true, head = true, caption = true, digits = true}
@@ -2284,7 +2284,7 @@ return {{Pandoc = function(doc)
     if which == 1 and below then load_seed(below, true) end   -- after everything of this build: only a name nothing above or inside defines comes from here
   end
   if WARNED >= 3 then                                  -- a report with names where numbers belong must not pass unnoticed
-    io.stderr:write("[pdfmd-lua:calc.lua:calc-summary] ", string.format("WARN  calc: %d places were not evaluated (each is above); the output shows their code or text where the numbers belong\n", WARNED))
+    io.stderr:write(os.getenv("PDFMD_LUA_IDS") and "[pdfmd-lua:calc.lua:calc-summary] " or "", string.format("WARN  calc: %d places were not evaluated (each is above); the output shows their code or text where the numbers belong\n", WARNED))
   end
   -- Internal output paths come only from CLI writer variables, never document metadata.
   local dump = PANDOC_WRITER_OPTIONS.variables["pdfmd-calc-dump"]

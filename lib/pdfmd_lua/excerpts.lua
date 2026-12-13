@@ -13,7 +13,7 @@ end
 
 local function warn(diagnostic_prefix, message)
   if not seen[message] then
-    io.stderr:write(diagnostic_prefix, "WARN  ", message, "\n")
+    io.stderr:write(os.getenv("PDFMD_LUA_IDS") and diagnostic_prefix or "", "WARN  ", message, "\n")
     seen[message] = true
   end
 end
