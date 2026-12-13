@@ -1,5 +1,12 @@
 # Changelog — pdfmd.py
 
+## v3.35.3a — 2026-12-13
+
+Pre-edit state: commit `a100f5dd`. The generated reference pages (docs/generated/diagnostics.md and
+options.md) were not regenerated after the new diagnostic ids and an option line of
+3.35.0-3.35.3, so `scripts/gen_reference.py --check` failed. Regenerated with
+`python3 scripts/gen_reference.py --write`; no shipped code changed. Checked with `--check`.
+
 ## v3.35.3 — 2026-12-13
 
 Pre-edit state: commit `04b761cf`. TeX could find STIX Two Text when Typst could
