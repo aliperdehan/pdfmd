@@ -1,5 +1,16 @@
 # Changelog — pdfmd.py
 
+## v3.35.18 — 2026-12-13
+
+Pre-edit state: commit `ee73252d`. Landing the Windows batch (3.35.0-3.35.3) and the
+agents batch (3.35.4-3.35.17) together exposed two gaps that neither saw alone.
+`pdfmd --explain` had no entry for the two ids the Windows batch added,
+`typst-font-fallback` and `tool-path-unusable`, so `test_diagnostic_ids` failed for them;
+both now explain their cause and the way to change it. The agents batch also added a
+"Missing tools" section to docs/agents.md, which moved the commands section from number 2
+to number 3; tests/test_doc.py now asks for section 3. Tests: test_diagnostic_ids,
+test_doc and test_docs_consistency pass (61 tests).
+
 ## v3.35.17b — 2026-12-13
 
 Pre-edit state: commit `541e6641`. The generated diagnostics page lacked the ids that the

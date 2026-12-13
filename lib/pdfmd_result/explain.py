@@ -562,6 +562,12 @@ def catalogue():
     add("style-install-error",
         "The requested style could not be installed.",
         "Check the style source and write access to the destination.")
+    add("typst-font-fallback",
+        "Typst cannot see the preferred font family, so pdfmd chose Typst's bundled Libertinus Serif.",
+        "Set TYPST_FONT_PATHS or --font-path to a folder that holds the font, or run pdfmd --install fonts.")
+    add("tool-path-unusable",
+        "A PATH entry for a tool exists but cannot be run (for example a link without .exe on Windows).",
+        "Remove or rename the entry, or name the real tool with the tool-path setting or flag.")
     add("table-ascii table-ascii-mixed-box table-box-limit",
         "A text grid resembles a table but needs consistent borders and column boundaries.",
         "Align the borders or use a pipe table with an explicit header separator.")

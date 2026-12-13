@@ -87,7 +87,7 @@ class Command(unittest.TestCase):
         self.assertRegex(search.stdout, r"(?m)^generated/options: ")
 
     def test_a_section_by_number_and_by_word(self):
-        by_number = run("--doc", "agents", "2").stdout          # section 1 is the agent profile (3.34.380)
+        by_number = run("--doc", "agents", "3").stdout          # section 1 is the agent profile (3.34.380), 2 the missing-tools page (3.35)
         self.assertTrue(by_number.startswith("## The commands that matter"), by_number[:60])
         self.assertNotIn("## Reading what pdfmd says", by_number)            # it ends at the next heading of its level
         by_word = run("--doc", "agents", "running", "without").stdout
