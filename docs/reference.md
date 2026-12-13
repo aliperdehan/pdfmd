@@ -601,6 +601,14 @@ config root and CSL pins under the cache root. Calibre downloads on macOS
 go to `~/Applications`. Package managers including winget choose their own
 locations. Other downloads use the same subfolders under the platform root.
 
+For Python extras, set `--python-dir` or a more specific `--pandoc-dir`,
+`--batchocr-dir`, `--tui-dir`, `--translit-dir` or `--math-dir`. Each holds
+a subfolder per Python version, such as `3.14`. With only `data-dir` set this
+is `python/3.14` under the root. With a destination set, pip uses `--target`
+directly. Without one it uses the active Python environment, falling back to
+pdfmd's versioned folder when the system manages that Python (PEP 668).
+The active Python environment retains priority when importing packages.
+
 Run `pdfmd --install` to list destinations or `pdfmd --install typst --dry-run` to
 preview one. Installation creates missing folders and reports `install-dir-unwritable`
 if a chosen destination fails the write check.

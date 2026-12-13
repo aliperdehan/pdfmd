@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import os
+import sys
 from pathlib import Path
 
 from pdfmd_base import core
@@ -12,10 +13,15 @@ SETTINGS = {
     "kits-dir": "Folder for installed kits. Overrides data-dir/kits.",
     "templates-dir": "Folder for templates. Pins go under installed/. Overrides data-dir/templates.",
     "csl-dir": "Folder for CSL styles. Pins go under installed/. Overrides data-dir/csl.",
-    "math-dir": "Parent of katex and mathjax. Overrides the data root for these downloads.",
+    "math-dir": "Parent of katex, mathjax and versioned Python math packages.",
     "ocr-data-dir": "Folder for OCR language files. Overrides data-dir/tessdata.",
     "graphviz-dir": "Folder for Graphviz releases. Launchers use tools-dir.",
     "calibre-dir": "Folder for Calibre downloads. A system package manager chooses its own location.",
+    "python-dir": "Parent of the versioned Python package folders for pip extras.",
+    "pandoc-dir": "Parent of the versioned Python folder for pypandoc_binary.",
+    "translit-dir": "Parent of the versioned Python folder for transliteration packs.",
+    "batchocr-dir": "Parent of the versioned Python folder for batchocr.",
+    "tui-dir": "Parent of the versioned Python folder for the interactive setup package.",
     "data-dir": "Root for pdfmd installs. Overrides PDFMD_DATA_DIR. On builds the flag also goes to Pandoc.",
 }
 
@@ -49,7 +55,7 @@ def setting(key: str) -> Path | None:
 
 def original(kind: str) -> Path | None:
     """The original paths, including the exceptions outside the data root."""
-    from . import default_data_root
+    from pdfmd_base import default_data_root
 
     if kind == "kits":
         config = core.config_path()
@@ -83,3 +89,32 @@ def kit_folders():
     if folder := core.kits_install_directory():
         label = "the kits/ folder beside the config file" if folder == original("kits") else "the kit install folder"
         yield label, folder
+
+
+PYTHON_KINDS = ("pandoc", "batchocr", "tui", "translit", "math")
+
+
+def python_setting(kind: str) -> str | None:
+    return next((key for key in (kind + "-dir", "python-dir", "data-dir") if setting(key)), None)
+
+
+def python_folder(kind: str = "python") -> Path:
+    # Keep different Python ABIs apart, including for per-package overrides.
+    base = setting(kind + "-dir") or destination("python")
+    return base / f"{sys.version_info.major}.{sys.version_info.minor}"
+
+
+def use_python_folder(folder: Path, stack=None):
+    """After Python's environment, before any old PEP 668 fallback."""
+    if not folder.is_dir() or str(folder) in sys.path:
+        return
+    old = str(original("python") / folder.name)
+    sys.path.insert(sys.path.index(old) if old in sys.path else len(sys.path), str(folder))
+    if stack is not None:
+        stack.callback(sys.path.remove, str(folder))
+
+
+def use_python_folders(stack):
+    for kind in PYTHON_KINDS:
+        if python_setting(kind):
+            use_python_folder(python_folder(kind), stack)

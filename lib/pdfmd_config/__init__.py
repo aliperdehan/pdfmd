@@ -7,7 +7,7 @@ from contextvars import ContextVar
 import os
 import re
 import sys
-from pdfmd_base import core
+from pdfmd_base import core, default_data_root
 from pdfmd_base import spelling
 from pdfmd_log import emit
 from pdfmd_yaml_support import safe_load_settings
@@ -87,15 +87,6 @@ def data_root() -> Path:
     from .destinations import setting
 
     return setting("data-dir") or default_data_root()
-
-
-def default_data_root() -> Path:
-    """Where pdfmd keeps tools it installs itself (a sibling of cache_root())."""
-    if sys.platform == "win32":
-        base = Path(os.environ.get("LOCALAPPDATA") or Path.home() / "AppData" / "Local")
-    else:
-        base = Path(os.environ.get("XDG_DATA_HOME") or Path.home() / ".local" / "share")
-    return base / "pdfmd"
 
 
 CONFIG_FILENAME = "config.yaml"

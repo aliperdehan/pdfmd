@@ -169,9 +169,51 @@ class Destinations(unittest.TestCase):
 
     def test_no_folder_override_even_with_tool_permission(self):
         keys = ("fonts-dir", "tools-dir", "kits-dir", "templates-dir", "csl-dir",
-                "math-dir", "ocr-data-dir", "graphviz-dir", "calibre-dir")
+                "math-dir", "ocr-data-dir", "graphviz-dir", "calibre-dir",
+                "python-dir", "pandoc-dir", "tui-dir", "translit-dir", "batchocr-dir")
         attempted = dict.fromkeys(keys, "elsewhere")
         with mock.patch("pdfmd_log.result_event") as event, contextlib.redirect_stderr(io.StringIO()), \
                 mock.patch.object(pdfmd, "ALLOW_DOCUMENT_LIMITS_CLI", ("tool-paths",)):
             self.assertEqual(config.folder_options_safe(str(self.root / "config.yaml"), attempted), {})
         self.assertIn("install-dir-untrusted-source", [call.args[2] for call in event.call_args_list])
+
+    def test_python_targets_are_versioned_and_selected_before_pip(self):
+        version = f"{sys.version_info.major}.{sys.version_info.minor}"
+        with mock.patch.dict(os.environ, PDFMD_DATA_DIR=str(self.root)), \
+                mock.patch("pdfmd.subprocess.run", return_value=mock.Mock(returncode=0, stderr="")) as pip, \
+                mock.patch.object(sys, "path", sys.path.copy()), contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(pdfmd.own_python_folder(), self.root / "python" / version)
+            for kind, key in (("tui", "tui-dir"), ("translit", "translit-dir")):
+                with mock.patch.object(pdfmd, "INSTALL_DIRS_CLI", {key: self.root / kind}):
+                    self.assertTrue(pdfmd.install_extra(kind))
+                    command = pip.call_args.args[0]
+                    self.assertEqual(Path(command[command.index("--target") + 1]), self.root / kind / version)
+                    self.assertIn(str(self.root / kind / version), sys.path)
+
+    def test_python_kind_catalogue(self):
+        flags = ("--pandoc-dir", "--tui-dir", "--batchocr-dir", "--translit-dir", "--python-dir")
+        done = self.cli("--install", "--full-paths", *(f"{flag}={flag[2:]}" for flag in flags))
+        self.assertEqual(done.returncode, 0, done.stderr)
+        for flag in flags:
+            self.assertIn(str(self.root / flag[2:]), done.stdout)
+
+    def test_python_lookup_and_child_process(self):
+        from pdfmd_config.destinations import python_folder, use_python_folders
+
+        with mock.patch.object(pdfmd, "INSTALL_DIRS_CLI", {"batchocr-dir": self.root}), \
+                mock.patch.object(pdfmd, "which", return_value=None), contextlib.ExitStack() as stack:
+            os.environ.pop("PDFMD_BATCHOCR", None)
+            folder = python_folder("batchocr")
+            (folder / "batchocr").mkdir(parents=True)
+            source = folder / "batchocr" / "__init__.py"
+            source.touch()
+            (folder / "batchocr" / "__main__.py").write_text("print('fixture')", encoding="utf-8")
+            use_python_folders(stack)
+            self.assertIn(str(folder), sys.path)
+            with mock.patch("importlib.util.find_spec", return_value=mock.Mock(origin=str(source))):
+                command = pdfmd.find_batchocr()
+            # Exclude site-packages, as on a machine with only pdfmd's managed copy.
+            done = subprocess.run([command[0], "-I", "-S", *command[1:]], cwd=self.root,
+                                  capture_output=True, encoding="utf-8")
+            self.assertEqual(done.stdout.strip(), "fixture", done.stderr)
+        self.assertNotIn(str(folder), sys.path)

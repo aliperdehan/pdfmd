@@ -5,7 +5,7 @@ from __future__ import annotations
 import sys
 
 from pdfmd_base import core
-from pdfmd_config.destinations import destination
+from pdfmd_config.destinations import destination, python_folder, python_setting
 
 
 def table(request: str = "") -> str:
@@ -16,18 +16,23 @@ def table(request: str = "") -> str:
         folder = destination(kind)
         return core.display_path(folder) if folder else "disabled by PDFMD_CONFIG"
 
+    def python_target(kind):
+        if python_setting(kind):
+            return core.display_path(python_folder(kind))
+        return "Python environment running pdfmd"
+
     calibre = (core.display_path(destination("calibre-app") / "calibre.app") if sys.platform == "darwin"
                else show("calibre") + " (Windows: winget)")
     rows = {
-        "pandoc": ("pip: pypandoc_binary (PyPI)", "Python environment running pdfmd", "pip uninstall pypandoc_binary"),
+        "pandoc": ("pip: pypandoc_binary (PyPI)", python_target("pandoc"), "pip uninstall pypandoc_binary"),
         "typst": ("download: typst/typst GitHub release", tools, "delete typst in tools folder"),
         "core:tex": ("pip: pypandoc_binary; download: tectonic-typesetting/tectonic GitHub release and fonts:core",
-                     f"Python environment + {tools} + {fonts}",
+                     f"{python_target('pandoc')} + {tools} + {fonts}",
                      "pip uninstall pypandoc_binary; delete tectonic in tools folder; --uninstall fonts:core"),
         "full": ("pip: pypandoc_binary; download: typst/typst GitHub release and fonts:core",
-                 f"Python environment + {tools} + {fonts}",
+                 f"{python_target('pandoc')} + {tools} + {fonts}",
                  "pip uninstall pypandoc_binary; delete typst in tools folder; --uninstall fonts:core"),
-        "math": ("pip: pymd2pdf, matplotlib (PyPI)", "Python environment running pdfmd", "pip uninstall pymd2pdf matplotlib"),
+        "math": ("pip: pymd2pdf, matplotlib (PyPI)", python_target("math"), "pip uninstall pymd2pdf matplotlib"),
         "math:katex": ("download: KaTeX GitHub release; nodejs.org if needed", show("katex") + " + " + tools, "delete data/katex (shared node may be kept)"),
         "math:mathjax": ("download: MathJax npm packages, STIX Two font; nodejs.org if needed", show("mathjax") + " + " + tools,
                          "delete data/mathjax (shared node may be kept)"),
@@ -46,9 +51,9 @@ def table(request: str = "") -> str:
         "template": ("pandoc-templates.org, GitHub or a URL", core.display_path(destination("templates") / "installed"), "delete the named install folder"),
         "csl": ("the CSL styles repository or a URL", core.display_path(destination("csl") / "installed"), "delete the named install folder"),
         "kit": ("list; kit:SOURCE copies a local folder or downloads a git repository", show("kits"), "--uninstall kit:NAME"),
-        "translit": ("pip: pypinyin, anyascii (PyPI)", "Python environment running pdfmd", "pip uninstall pypinyin anyascii"),
-        "tui": ("pip: prompt_toolkit (PyPI)", "Python environment running pdfmd", "pip uninstall prompt_toolkit"),
-        "batchocr": ("pip: batchocr[md] (GitHub release), including PyMuPDF", "Python environment running pdfmd", "pip uninstall batchocr"),
+        "translit": ("pip: pypinyin, anyascii (PyPI)", python_target("translit"), "pip uninstall pypinyin anyascii"),
+        "tui": ("pip: prompt_toolkit (PyPI)", python_target("tui"), "pip uninstall prompt_toolkit"),
+        "batchocr": ("pip: batchocr[md] (GitHub release), including PyMuPDF", python_target("batchocr"), "pip uninstall batchocr"),
     }
     for alias, original in (("core", "full"), ("core:typst", "full"), ("cortex", "core:tex"), ("diagram:all", "diagram")):
         rows[alias] = rows[original]
@@ -59,6 +64,9 @@ def table(request: str = "") -> str:
         if selected and kind != selected:
             continue
         source, target, removal = rows[kind]
+        if (kind in ("tui", "batchocr", "pandoc", "translit", "math") and python_setting(kind)
+                or kind in ("core", "full", "core:typst", "core:tex", "cortex") and python_setting("pandoc")):
+            removal = removal.replace(removal.partition(";")[0], "remove only the named packages from the target")
         lines.append(f"{kind} | {size} | {source} | {target} | {removal}")
     lines += ["", "Install: pdfmd --install KIND. Use the Python running pdfmd for pip removal (python -m pip).",
               "Downloaded tools have no general --uninstall; delete only the named tool or folder. Shared node can stay."]

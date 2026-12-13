@@ -82,7 +82,17 @@ def find_batchocr() -> list[str] | None:
     if found:
         return [found]
     try:
-        if importlib.util.find_spec("batchocr") is not None:
+        spec = importlib.util.find_spec("batchocr")
+        if spec is not None:
+            # A new Python does not inherit the parent's extra sys.path entries.
+            if spec.origin:
+                from pdfmd_config.destinations import python_folder, original
+                folder = python_folder("batchocr")
+                for candidate in (folder, original("python") / folder.name):
+                    if candidate in Path(spec.origin).parents:
+                        return [sys.executable, "-c",
+                                "import runpy,sys; sys.path.append(sys.argv.pop(1)); "
+                                "runpy.run_module('batchocr', run_name='__main__', alter_sys=True)", str(candidate)]
             return [sys.executable, "-m", "batchocr"]
     except (ImportError, ValueError):
         pass

@@ -202,14 +202,22 @@ def atomic_write_pdf(writer, path: Path) -> None:
             os.fsync(handle.fileno())
 
 
-def own_python_folder() -> Path:
-    """Where `pdfmd --install` puts Python packages when the Python it runs from is managed by the system (PEP 668:
-    Homebrew, Debian), one folder per Python version, beside pdfmd's other tools (data_root())."""
+def default_data_root() -> Path:
+    """Also needed before the config reader is available."""
     if sys.platform == "win32":
         base = Path(os.environ.get("LOCALAPPDATA") or Path.home() / "AppData" / "Local")
     else:
         base = Path(os.environ.get("XDG_DATA_HOME") or Path.home() / ".local" / "share")
-    return base / "pdfmd" / "python" / f"{sys.version_info[0]}.{sys.version_info[1]}"
+    return base / "pdfmd"
+
+
+def own_python_folder() -> Path:
+    """Where `pdfmd --install` puts Python packages when the Python it runs from is managed by the system (PEP 668:
+    Homebrew, Debian), one folder per Python version, beside pdfmd's other tools (data_root())."""
+    if _bound is not None and hasattr(_bound, "INSTALL_DIRS_CLI"):
+        from pdfmd_config.destinations import python_folder
+        return python_folder()
+    return default_data_root() / "python" / f"{sys.version_info.major}.{sys.version_info.minor}"
 
 
 def read_text_best_effort(path: Path) -> str:

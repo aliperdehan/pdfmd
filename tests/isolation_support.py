@@ -160,7 +160,8 @@ def _isolate() -> None:
     for variable, name in places.items():
         Path(scratch, name).mkdir()
         os.environ[variable] = str(Path(scratch, name))
-    for key in ("DATA", "FONTS", "TOOLS", "KITS", "TEMPLATES", "CSL", "MATH", "OCR_DATA", "GRAPHVIZ", "CALIBRE"):
+    for key in ("DATA", "FONTS", "TOOLS", "KITS", "TEMPLATES", "CSL", "MATH", "OCR_DATA", "GRAPHVIZ", "CALIBRE",
+                "PYTHON", "PANDOC", "TRANSLIT", "BATCHOCR", "TUI"):
         os.environ.pop(f"PDFMD_{key}_DIR", None)
     os.environ[MARK] = scratch
     os.environ["PYTHONIOENCODING"] = "utf-8"  # Python children write the UTF-8 their tests read, also on Windows.

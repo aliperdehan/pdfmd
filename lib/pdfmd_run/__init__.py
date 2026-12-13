@@ -248,6 +248,7 @@ def _run_main(tools, document_tools, argv, excerpts) -> None:
     from pdfmd_config import destinations
     tools.callback(setattr, core, "INSTALL_DIRS_CLI", core.INSTALL_DIRS_CLI)
     core.INSTALL_DIRS_CLI = destinations.command_line(args)
+    destinations.use_python_folders(tools)
     core.use_managed_tools()
     from pdfmd_base.process import CARD_PATH, WRITER_CARD_PATH
     from pdfmd_engines.tools import TOOL_KEYS, tool_paths

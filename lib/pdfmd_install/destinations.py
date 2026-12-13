@@ -5,13 +5,17 @@ import sys
 from tempfile import NamedTemporaryFile
 
 from pdfmd_base import core
-from pdfmd_config.destinations import destination, setting
+from pdfmd_config.destinations import PYTHON_KINDS, destination, python_folder, python_setting, setting
 from pdfmd_log import emit
 
 
 def targets(kind):
     group, _, source = kind.partition(":")
-    if group in ("core", "full", "cortex"):
+    if kind in PYTHON_KINDS:
+        if key := python_setting(kind):
+            yield key, python_folder(kind)
+    elif group in ("core", "full", "cortex"):
+        yield from targets("pandoc")
         yield "tools-dir", core.tools_directory()
         yield "fonts-dir", core.fonts_directory()
     elif group == "emoji" or group == "fonts" and source:

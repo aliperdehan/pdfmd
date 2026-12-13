@@ -1,4 +1,5 @@
 # Design: install, upgrade and distribution (draft 1, public-safe body)
+True as of pdfmd 3.35.35 (2026-12-13, Python install targets).
 True as of pdfmd 3.35.34 (2026-12-13, downloaded assets).
 True as of pdfmd 3.35.33 (2026-12-13, fonts and tools).
 True as of pdfmd 3.35.32 (2026-12-13, install root).
@@ -45,6 +46,10 @@ KaTeX and MathJax, OCR languages, Graphviz and Calibre downloads. Each has its o
 override in pdfmd_config.destinations. The math pair shares math-dir. Without
 settings the config, cache and macOS Applications exceptions remain. The rolling
 CSL cache, download receipts and system package managers stay independent.
+A configured Python destination uses pip --target directly, keeping the existing
+major.minor layout. A kind's override wins over python-dir and then data-dir.
+Python searches these folders after its own environment and before the old
+managed location. Unconfigured pip still follows its normal PEP 668 route.
 A bare install or a dry run lists targets. A write probe checks the chosen
 folders before downloading, including the components of a group.
 

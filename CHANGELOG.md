@@ -1,5 +1,16 @@
 # Changelog — pdfmd.py
 
+## v3.35.35 — 2026-12-13
+
+Pre-edit state: commit `6f60ebfc`. The Python package installer derived its own
+path during startup and pip could write to the active Python before considering a
+destination. Use a versioned target when requested, with separate overrides for
+each pip kind. Search these folders before the old managed location. Pass the
+selected location to batchocr when it runs in a child Python.
+
+The new mock pip and catalogue cases failed before this change. They pass in
+scratch folders. No packages were installed and Windows was not exercised.
+
 ## v3.35.34 — 2026-12-13
 
 Pre-edit state: commit `e7f6c7bb`. Some installs still used the config, cache or

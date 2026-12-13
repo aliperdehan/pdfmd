@@ -67,6 +67,7 @@ TOPICS: dict[str, tuple[str, tuple[str, ...]]] = {
     "serve": ("the local server and JSON API behind the web UI (for the Mac app, a browser, or your own tools)", ("--serve", "--api")),
     "cache": ("faster rebuilds", ("--cache", "--cache-location", "--cache-plots", "--clear-cache", "--cache-info", "--no-cache", "--seed-labels", "--seed-calc")),
     "setup": ("installing, configuring and checking pdfmd itself", (
+        "--python-dir", "--pandoc-dir", "--translit-dir", "--batchocr-dir", "--tui-dir",
         "--kits-dir", "--templates-dir", "--csl-dir", "--math-dir", "--ocr-data-dir", "--graphviz-dir", "--calibre-dir",
         "--data-dir", "--fonts-dir", "--tools-dir", "--setup", "--profile", "--agent-defaults-max-kib", "--disabled", "--init-config", "--show-config", "--install", "--uninstall", "--completion", "--doctor", "--fix", "--json", "--json-paths",
         "--check-dependencies", "--version", "--upgrade", "--allow-document-limits", "--trust", "--untrust", "--trust-lua",

@@ -290,7 +290,11 @@ installs all three (like the `fonts:all` group). Python packages are removed wit
 `python -m pip uninstall`; `--uninstall` handles managed fonts, OCR languages and kits. For downloaded tools,
 the table names the file or folder to delete; shared node can stay.
 
-The extras that are Python packages (`pdfmd --install math`, `tui`, `translit`, `batchocr` ...) go into the Python pdfmd runs
+Choose [install folders](docs/reference.md#install-folders) with `--setup` or
+`--data-dir DIR`. Preview a target with `pdfmd --install core --dry-run`. A configured
+Python destination uses pip's `--target` directly.
+
+By default, the extras that are Python packages (`pdfmd --install math`, `tui`, `translit`, `batchocr` ...) go into the Python pdfmd runs
 from; when that Python is managed by the system (Homebrew's, Debian's: "externally-managed-environment", PEP 668) pdfmd puts
 them in its own folder instead, `~/.local/share/pdfmd/python/3.14` (one per Python version), which it adds to the end of
 the module path when it starts. Nothing is installed into the system's Python.

@@ -1239,14 +1239,17 @@ def install_extra(kind: str, assume_yes: bool = False) -> bool:
         specs = [core.batchocr_spec()]
     else:
         specs = INSTALL_SPECS[kind]
-    command = [sys.executable, "-m", "pip", "install", *specs]
+    from pdfmd_config.destinations import python_folder, python_setting, use_python_folder
+    folder = python_folder(kind) if python_setting(kind) else None
+    target = ["--upgrade", "--target", str(folder)] if folder else []
+    command = [sys.executable, "-m", "pip", "install", *target, *specs]
     print(f"INSTALL  {kind} ({core.INSTALL_SIZES[kind]}): " + " ".join(shlex.quote(part) for part in command))
     try:
-        with preserve_md2pdf_launcher() if kind == "math" else contextlib.nullcontext():
+        with preserve_md2pdf_launcher() if kind == "math" and folder is None else contextlib.nullcontext():
             completed = subprocess.run(command, stderr=subprocess.PIPE, encoding="utf-8", errors="replace")
             if completed.stderr:
                 print(completed.stderr, end="", file=sys.stderr)
-            if completed.returncode != 0 and "externally-managed-environment" in (completed.stderr or ""):
+            if folder is None and completed.returncode != 0 and "externally-managed-environment" in (completed.stderr or ""):
                 # PEP 668 (Homebrew's or Debian's Python): not the system's packages, pdfmd's own folder (v3.28.26)
                 folder = core.own_python_folder()
                 command = [sys.executable, "-m", "pip", "install", "--upgrade", "--target", str(folder), *specs]
@@ -1254,9 +1257,9 @@ def install_extra(kind: str, assume_yes: bool = False) -> bool:
                       + " ".join(shlex.quote(part) for part in command))
                 folder.mkdir(parents=True, exist_ok=True)
                 completed = subprocess.run(command)
-                if completed.returncode == 0 and str(folder) not in sys.path:
-                    sys.path.append(str(folder))
-                    importlib.invalidate_caches()
+            if completed.returncode == 0 and folder is not None:
+                use_python_folder(folder)
+                importlib.invalidate_caches()
     except OSError as error:
         print(f"Could not run pip ({error}).", file=sys.stderr)
         return False
