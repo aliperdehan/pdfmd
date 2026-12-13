@@ -411,9 +411,9 @@ def build_office_pandoc(cmd: list[str], output: Path, arguments, pandoc_cwd: Pat
         before = output_state(destination) if destination is not None else None
         core.log_cmd(command, pandoc_cwd, verbose)    # each run, the plain one too (v3.33.60: --verbose missed it)
         run_options = {}
-        if os.name == "nt" and context.get("target") == "typst":
+        if context.get("target") == "typst":
             from pdfmd_build.typst import environment
-            run_options["env"] = environment()
+            run_options["env"] = environment(export=output if output.suffix.lower() != ".pdf" else None)
         result = pandoc_run(command, capture_output=True, encoding="utf-8", errors="replace", cwd=pandoc_cwd,
                             prepass=not final and not os.environ.get("PDFMD_OFFICE_CHECK"), **run_options)
         if result.returncode == 0 and destination is not None:

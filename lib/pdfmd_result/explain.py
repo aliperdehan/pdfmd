@@ -572,6 +572,9 @@ def catalogue():
         "pdfmd could not admit or copy a resource for the Typst project.",
         "Put a readable copy beside the document or export. Check the named refusal setting "
         "or raise --max-asset-mb if the file exceeds the budget.")
+    add("typst-export-picture",
+        "A relative name beside the Typst export would miss the selected picture or open a different file.",
+        "Compile the export with --root=/ or keep the export beside its pictures.")
     add("typst-report-fonts",
         "The patch report route now includes fonts installed through pdfmd in Typst's search.",
         "Check the selected families and pin the desired main font if the layout changes.")

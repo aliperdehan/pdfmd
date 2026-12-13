@@ -400,6 +400,36 @@ class Filter(unittest.TestCase):
 
 @unittest.skipUnless(PANDOC and TYPST, "needs Pandoc and Typst")
 class CommandLine(unittest.TestCase):
+    def test_export_keeps_relative_names_for_the_same_file(self):
+        from env_support import can_symlink
+        if not can_symlink():
+            self.skipTest("needs permission to create symlinks")
+        picture = self.directory / "my logo.png"
+        picture.write_bytes(b"selected")
+        (self.directory / "doc.md").write_text("![logo](my%20logo.png)\n", encoding="utf-8")
+        destination = self.directory / "out"
+        destination.mkdir()
+        (destination / picture.name).symlink_to(picture)
+        done = self.run_pdfmd("doc.md", "--to", "typst", "-o", "out/book.typ", "--no-stamp")
+        self.assertEqual(done.returncode, 0, done.stderr)
+        text = (destination / "book.typ").read_text(encoding="utf-8")
+        self.assertIn('image("my logo.png"', text)
+        self.assertNotIn("relative picture", done.stdout + done.stderr)
+
+    def test_export_points_to_the_selected_picture_despite_a_namesake(self):
+        picture = self.directory / "logo.png"
+        picture.write_bytes(b"selected")
+        (self.directory / "doc.md").write_text("![logo](logo.png)\n", encoding="utf-8")
+        destination = self.directory / "out"
+        destination.mkdir()
+        (destination / picture.name).write_bytes(b"wrong")
+        done = self.run_pdfmd("doc.md", "--to", "typst", "-o", "out/book.typ", "--no-stamp")
+        self.assertEqual(done.returncode, 0, done.stderr)
+        text = (destination / "book.typ").read_text(encoding="utf-8")
+        expected = picture.resolve().as_posix()[len(picture.resolve().drive):]
+        self.assertIn('image("' + expected + '"', text)
+        self.assertIn("relative picture logo.png", done.stdout + done.stderr)
+
     def setUp(self):
         self.directory = Path(tempfile.mkdtemp(prefix="pdfmd-typst-cli-"))
         self.addCleanup(shutil.rmtree, self.directory, ignore_errors=True)

@@ -776,8 +776,11 @@ def _convert_one_core(md_path: Path, out_dir: Path | None, presentation: bool, f
                         cmd = core.headers_as_metadata(cmd)
                         core.log_cmd(cmd, pandoc_cwd, verbose)
                         env = core.tex_search_env(md_path.parent, pandoc_cwd, md_path) if flat_markdown else None
+                        if target_format == "typst":
+                            from .typst import environment
+                            env = environment(env, export=output)
                         result = pandoc_run(cmd, capture_output=True, encoding="utf-8", errors="replace", cwd=pandoc_cwd,
-                                            env=project.environment(env) if project else env)
+                                            env=env)
                     ascii_problem = (core.ascii_finish(output, Path(ascii_scratch.name), ascii_missing_mode, md_path)
                                      if ascii_scratch is not None and result.returncode == 0 else None)
                     if ansi_json is not None and result.returncode == 0:

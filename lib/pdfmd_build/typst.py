@@ -237,9 +237,14 @@ def measurement_inputs(text, options):
     return text, options
 
 
-def environment(env=None):
+def environment(env=None, *, export=None):
     project = _CURRENT.get()
-    return project.environment(env) if project else env
+    if project:
+        return project.environment(env)
+    if export is not None:
+        settings = dict(directory=str(export.absolute().parent), python=sys.executable, helper=__file__)
+        return {**os.environ, **(env or {}), "PDFMD_TYPST_EXPORT": json.dumps(settings)}
+    return env
 
 
 @contextmanager
@@ -265,6 +270,14 @@ def project(document, metadata, export=None):
 
 
 if __name__ == "__main__":
+    if sys.argv[1:2] == ["same-file"]:
+        selected, relative = json.loads(sys.stdin.buffer.read().decode("utf-8"))
+        try:
+            same = os.path.samefile(selected, relative)
+        except (OSError, ValueError):
+            same = False
+        sys.stdout.buffer.write(b"1" if same else b"0")
+        sys.exit(0)
     if sys.argv[1:2] == ["measure-asset"]:
         try:
             measurement_asset()

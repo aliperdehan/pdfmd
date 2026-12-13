@@ -4034,6 +4034,8 @@ automatic title ("Bibliography" in English); `reference-section-title` names the
 names through the resource path and gives Pandoc's Typst PDF builds `--root=/`, so metadata, parent-layer and cached
 bibliography files remain reachable. An explicit root in `--pdf-engine-opt` is kept. A standalone `--to typst` export keeps absolute resource
 names: compile it with `typst compile --root=/ file.typ file.pdf`. A direct `.typ` input keeps Typst's own project root.
+An export keeps a relative picture path only if it still names the selected file
+from the output directory. Otherwise pdfmd warns and writes the selected path.
 On Windows, pdfmd copies resources from other drives or shares to the Typst project drive.
 If Pandoc runs on another drive, the default root names the document drive explicitly.
 After a successful standalone export, keep the `pdfmd-` files beside the exported source.

@@ -1456,6 +1456,11 @@ export keeps absolute resource names; compile it with `typst compile --root=/ fi
 keep Typst's own project root. On Windows, absolute names in Typst source start with `/` at the root of the
 drive or network share and use forward slashes. Run Typst on the same drive or share.
 
+A standalone export keeps a relative picture name when it still selects the same
+file from the export directory. If it would pick a different file or miss the
+picture, pdfmd writes the selected absolute path and warns with
+`typst-export-picture`. Files on another drive use the copies described below.
+
 Windows Typst PDF builds use the document drive for temporary sources, even if
 `TEMP` is on another drive. This covers measured tables and their pictures.
 If Pandoc runs on another drive, pdfmd names the document drive or share in the default root.

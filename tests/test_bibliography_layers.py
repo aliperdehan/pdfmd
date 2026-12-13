@@ -613,6 +613,32 @@ class TypstProject(unittest.TestCase):
         self.assertEqual(list(export.parent.glob("pdfmd-*")), [conflict])
         self.assertEqual(conflict.read_bytes(), b"keep")
 
+    @unittest.skipUnless(shutil.which("pandoc"), "needs Pandoc")
+    def test_export_uses_the_selected_image_on_the_output_drive(self):
+        wrapper = self.root / "export.lua"
+        script = ROOT / "lib" / "pdfmd_lua" / "typst_path.lua"
+        wrapper.write_text(r'''
+package.config = "\\" .. package.config:sub(2)
+local path = dofile([[%s]])
+pandoc.pipe = function(program, args, input)
+  assert(args[3] == "same-file")
+  local files = pandoc.json.decode(input)
+  assert(files[1] == "C:/shared/logo.png" and files[2] == "C:/out/logo.png")
+  return "0"
+end
+function Pandoc(doc)
+  assert(path("C:/shared/logo.png", "logo.png", "export") == "/shared/logo.png")
+  assert(path("C:/out/logo.png", "logo.png", "export") == "logo.png")
+end
+''' % script.as_posix(), encoding="utf-8")
+        with self.typst.project(self.document, [], self.document.with_suffix(".typ")) as project:
+            env = project.environment(None)
+            settings = json.loads(env["PDFMD_TYPST_PROJECT"])
+            env["PDFMD_TYPST_PROJECT"] = json.dumps({**settings, "drive": "C:", "directory": "C:/out"})
+            done = subprocess.run(["pandoc", "-t", "plain", "--lua-filter", str(wrapper)],
+                                  env=env, capture_output=True, input="text", encoding="utf-8")
+            self.assertEqual(done.returncode, 0, done.stderr)
+
     def test_successful_exports_can_share_a_copy(self):
         export = self.document.with_suffix(".typ")
         with self.typst.project(self.document, [], export) as first, \

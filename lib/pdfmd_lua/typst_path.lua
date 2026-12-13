@@ -16,8 +16,37 @@ local function readable(path)
     pandoc.pipe(project.python, {"-I", project.helper, "exists"}, path) == "1"
 end
 
+local export = os.getenv("PDFMD_TYPST_EXPORT")
+local destination = project or (export and pandoc.json.decode(export))
+
+local function local_picture(selected, relative)
+  local directory = destination and destination.directory
+  if not directory then
+    local output = PANDOC_STATE.output_file
+    if not output or output == "-" then return true end
+    directory = pandoc.path.directory(output)
+    if not pandoc.path.is_absolute(directory) then
+      directory = pandoc.path.join({pandoc.system.get_working_directory(), directory})
+    end
+  end
+  -- Pandoc decodes escapes before writing an image name into Typst.
+  local decoded = relative:gsub("%%(%x%x)", function(hex) return string.char(tonumber(hex, 16)) end)
+  local candidate = pandoc.path.normalize(pandoc.path.join({directory, decoded}))
+  if windows then selected, candidate = normal(selected), normal(candidate) end
+  if selected == candidate then return true end
+  return destination and pandoc.pipe(destination.python, {"-I", destination.helper, "same-file"},
+    pandoc.json.encode({selected, candidate})) == "1"
+end
+
 local function source_path(name, relative, kind)
-  if not windows or name:match("^%a[%w+.-]+:") then return name end
+  if not windows then
+    if kind == "export" and relative then
+      if local_picture(name, relative) then return relative end
+      return (name:gsub("%%", "%%25")), true
+    end
+    return name
+  end
+  if name:match("^%a[%w+.-]+:") then return name end
   local path = normal(name)
   local drive = path:match("^(%a:)/") or path:match("^(//[^/]+/[^/]+)/")
   if project and drive and drive:lower() ~= normal(project.drive):lower() then
@@ -34,6 +63,9 @@ local function source_path(name, relative, kind)
   elseif kind == "fetch" then
     return relative or name
   elseif relative then
+    if kind == "export" and not local_picture(name, relative) then
+      return (path:gsub("^%a:/", "/"):gsub("^//[^/]+/[^/]+/", "/"):gsub("%%", "%%25")), true
+    end
     path = normal(relative)
   end
   return (path:gsub("^%a:/", "/"):gsub("^//[^/]+/[^/]+/", "/"))

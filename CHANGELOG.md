@@ -1,5 +1,19 @@
 # Changelog — pdfmd.py
 
+## v3.35.31 — 2026-12-13
+
+Pre-edit state: commit `0c77beee`. A relative path found on the output drive could name a
+different picture beside the export. POSIX exports also retained that spelling without
+checking the destination.
+
+Compare the selected file with the name relative to the export. Preserve working names,
+including links. Otherwise use the selected absolute path and warn with
+`typst-export-picture`. Foreign resources still use staged copies.
+
+Pandoc 3.13 previously wrote logo.png despite a conflicting file. The POSIX export,
+linked name, metadata lookup and simulated drive tests now pass. Windows volumes and
+Pandoc 3.1.3 remain unverified.
+
 ## v3.35.30 — 2026-12-13
 
 Pre-edit state: commit `3525d57e`. A later failing copy left earlier resources in the

@@ -500,8 +500,9 @@ def _run(core, *, records,
                                                args.verbose, args.debug)
                 else:
                     log_cmd(cmd, pandoc_cwd, args.verbose)
+                    from pdfmd_build.typst import environment
                     result = pandoc_run(cmd, capture_output=True, encoding="utf-8", errors="replace", cwd=pandoc_cwd,
-                                        env=project.environment(None) if project else None)
+                                        env=environment(export=output) if target_format == "typst" else None)
                 office_finish(report_office_arguments, files[0], args.verbose, written=result.returncode == 0)
                 if project and result.returncode == 0:
                     project.publish_export()

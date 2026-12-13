@@ -153,10 +153,15 @@ local _, image_path = dofile(((PANDOC_SCRIPT_FILE or ""):gsub("[^/\\]*$", "")) .
 local function absolute_pictures(doc)
   local pdf = (PANDOC_STATE.output_file or ""):lower():match("%.pdf$")
   local resolve = PANDOC_VERSION < {3, 2} and pdf
-  if not resolve and package.config:sub(1, 1) ~= "\\" then return doc end
+  if pdf and not resolve and package.config:sub(1, 1) ~= "\\" then return doc end
   local mode = resolve and "absolute" or pdf and "fetch" or "export"
   return doc:walk({Image = function(image)
-    local path = image_path(image.src, mode)
+    local path, changed = image_path(image.src, mode)
+    if changed then
+      io.stderr:write(os.getenv("PDFMD_LUA_IDS") and "[pdfmd-lua:typst.lua:typst-export-picture] " or "",
+        "WARN  typst: relative picture " .. image.src .. " would resolve differently beside the export. " ..
+        "Using the selected path. Compile with --root=/.\n")
+    end
     if path ~= image.src then image.src = path; return image end
   end})
 end
