@@ -2697,6 +2697,12 @@ Use `-q` for `warnings`, `-qq` for `result` or `-qqq` for `off`. Repeated `-q` f
 to a maximum of three. An explicit `--chatter LEVEL` wins over `-q` for pdfmd. Combining `-q` with
 `-v`/`--verbose` or `--debug` is a usage error (exit 2).
 
+Use `pdfmd --explain table-mismatch` to see the cause and remedy for a diagnostic
+without building a document. This also accepts check codes and degradation IDs.
+With `--json` the answer has `id`, `cause` and `fix`. An unknown code exits 1
+and suggests close names on stderr. Its JSON answer has `id`, `error` and
+`suggestions`, an array that can be empty.
+
 For the complete list of literal diagnostic names see `--doc generated/diagnostics`.
 
 Examples of diagnostic IDs include

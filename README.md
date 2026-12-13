@@ -824,6 +824,7 @@ pdfmd report --check                  # check report.md and its parts without sa
 pdfmd a.md b.md --check               # several files, one report each
 pdfmd report --check --strict         # warnings fail too (exit 1), for CI
 pdfmd report --check --check-ignore heading-jump,link-missing
+pdfmd --explain heading-jump
 ```
 
 `--check` reads the source and prints compiler-style lines

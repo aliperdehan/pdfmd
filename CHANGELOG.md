@@ -1,5 +1,13 @@
 # Changelog — pdfmd.py
 
+## v3.35.14 — 2026-12-13
+
+Pre-edit state: commit `a8f4d0bb`. The CLI treated a diagnostic name as a document. Look
+up causes and remedies for literal IDs, lint codes, aliases and receipt failures without
+starting a build. Unknown names get close matches and exit 1. Regression tests failed
+before and pass for text, JSON, suggestions, missing arguments and catalogue coverage.
+Setup completeness passed.
+
 ## v3.35.13 — 2026-12-13
 
 Pre-edit state: commit `3d7a38bd`. The CLI returned no_route for POST /api/build. Resolve

@@ -131,6 +131,43 @@ def unnamed_diagnostics():
             yield (location, digest), line, lines[line - 1].strip().replace("\t", " ")
 
 
+class Explain(unittest.TestCase):
+    def explain(self, *args):
+        with tempfile.TemporaryDirectory() as folder:
+            return subprocess.run([sys.executable, str(ROOT / "scripts" / "pdfmd"), "--explain", *args],
+                                  cwd=folder, capture_output=True, encoding="utf-8", timeout=30)
+
+    def test_plain_json_and_suggestions(self):
+        plain = self.explain("table-mismatch")
+        self.assertEqual(plain.returncode, 0, plain.stderr)
+        self.assertIn("cells", plain.stdout)
+        done = self.explain("TABLE-MISMATCH", "--json")
+        self.assertEqual(done.returncode, 0, done.stderr)
+        item = json.loads(done.stdout)
+        self.assertEqual(item["id"], "table-mismatch")
+        for key in ("cause", "fix"):
+            self.assertIn(item[key], plain.stdout)
+        unknown = self.explain("table-mismatc", "--json")
+        self.assertNotEqual(unknown.returncode, 0)
+        self.assertIn("table-mismatch", json.loads(unknown.stdout)["suggestions"])
+        self.assertIn("table-mismatch", self.explain("table-mismatc").stderr)
+        self.assertEqual(self.explain("--json").returncode, 2)
+
+    def test_all_registered_names_have_advice(self):
+        from pdfmd_check import CODES
+        from pdfmd_result.explain import catalogue
+
+        names = set(re.findall(r"^\| `([a-z0-9-]+)`", (ROOT / "docs/generated/diagnostics.md").read_text(
+            encoding="utf-8"), re.MULTILINE))
+        self.assertIn("indent-div-invalid", names)
+        items = catalogue()
+        for name in names | set(CODES) | {"step-failed:attach-source", "engine-fallback", "usage-error"}:
+            with self.subTest(name=name):
+                cause, fix = items[name]
+                self.assertTrue(cause and fix)
+                self.assertNotEqual(cause, fix)
+
+
 class DiagnosticIds(unittest.TestCase):
     @unittest.skipUnless(shutil.which("pandoc"), "requires Pandoc")
     def test_private_metadata_keys_share_one_guard(self):

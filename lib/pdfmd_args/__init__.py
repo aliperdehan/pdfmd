@@ -824,6 +824,8 @@ def build_parser() -> argparse.ArgumentParser:
                              "A temporary LaTeX or Typst build can report figures that are too "
                              "tall (figure-too-tall), using the selected engine, kits and tool paths. "
                              "Exit 1 on an error (also on a warning with --strict)")
+    parser.add_argument("--explain", metavar="CODE",
+                        help="explain a diagnostic ID and how to address it, with close names for an unknown ID. Also accepts --json")
     parser.add_argument("--check-ignore", action="append", metavar="CODE[,CODE]",
                         help="with --check: leave out these checks (also `pdfmd-options: {check-ignore: [heading-jump]}`; "
                              "use `<!-- pdfmd-check: ignore CODE -->` on a line or the line above it. "

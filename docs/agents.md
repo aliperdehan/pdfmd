@@ -20,7 +20,9 @@ Use `--summary` to count unmuted warnings, notes and errors after the last build
 `--check-docx` combines the counts from all checked documents, and watch rebuilds each have their own summary.
 For PDF reading, batchocr keeps its own streams and exit status.
 `--fix-tables` preserves code fences inside lists and raw HTML div blocks under GFM.
-Read IDs from the JSON result. Muting affects the console. Errors remain visible.
+Read IDs from the JSON result. Use `pdfmd --explain CODE --json` to get
+`id`, `cause` and `fix`. Unknown codes return `suggestions` and exit 1.
+Muting affects the console. Errors remain visible.
 
 Examples of diagnostic IDs include
 

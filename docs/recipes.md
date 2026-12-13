@@ -1110,7 +1110,7 @@ Each call runs the command-line tool, so a document builds exactly as `pdfmd` wo
 | PDF finishing | `--bookmarks`, `--header`, `--footer`, `--attach-links`, `--shrink`, `--no-shrink`, `--pdf-title`, `--pdf-author`, `--pdf-subject`, `--pdf-keywords` |
 | cache | `--cache`, `--cache-location`, `--cache-plots`, `--no-cache`, `--clear-cache`, `--cache-info` |
 | Word / direct builds | `--check-docx`, `--init-reference`, `--apply-defaults` |
-| check the source | `--check`, `--check-ignore`, `--strict`, `--max-asset-mb`, `--max-output-mb` |
+| check the source | `--check`, `--explain CODE`, `--check-ignore`, `--strict`, `--max-asset-mb`, `--max-output-mb` |
 | a new document | `--init` |
 | crop a PDF to its ink, pictures | `--crop`, `--crop-pad`, `--crop-ignore-bottom`, `--crop-page`, `--page-numbers`, `--to png`, `--to jpg`, `--to tiff`, `--to eps`, `--to ps`, `--to svg`, `--to webp`, `--image-dpi`, `--image-quality`, `--image-background` |
 | tools | `--edit`, `--init-vscode`, `--completion`, `--setup`, `--init-config`, `--show-config`, `--install`, `--uninstall`, `--doctor` (`--deep`), `--check-dependencies`, `--trust`, `--untrust`, `--trust-lua` |

@@ -186,6 +186,7 @@ Literal IDs in diagnostic calls and the Lua warning bridge.
 | `excerpt-remark-removed` | [lib/pdfmd_lua/excerpts.lua](../../lib/pdfmd_lua/excerpts.lua) |
 | `excerpts-newer` | [lib/pdfmd_excerpts/record.py](../../lib/pdfmd_excerpts/record.py) |
 | `excerpts-resolution` | [lib/pdfmd_excerpts/resolution.py](../../lib/pdfmd_excerpts/resolution.py) |
+| `explain-unknown` | [lib/pdfmd_result/explain.py](../../lib/pdfmd_result/explain.py) |
 | `fallback-engine-generated` | [lib/pdfmd_chain/__init__.py](../../lib/pdfmd_chain/__init__.py) |
 | `fallback-engine-unusable` | [lib/pdfmd_chain/__init__.py](../../lib/pdfmd_chain/__init__.py) |
 | `fallback-mode-invalid` | [lib/pdfmd_chain/__init__.py](../../lib/pdfmd_chain/__init__.py) |

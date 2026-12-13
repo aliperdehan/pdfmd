@@ -176,6 +176,12 @@ def _run_main(tools, document_tools, argv, excerpts) -> None:
             args.open = True
     if args.json:
         result_event("arguments", args, parser)
+    if args.explain is not None:
+        from pdfmd_result.explain import explain
+
+        if args.path or args.doctor or args.show_config or args.dry_run or pandoc_options:
+            parser.error("--explain takes one diagnostic code and an optional --json")
+        raise SystemExit(explain(args.explain, args.json))
     preview = args.json and args.dry_run
     if preview:
         from pdfmd_base import PLANNED_METADATA

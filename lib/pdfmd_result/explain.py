@@ -1,0 +1,721 @@
+"""Causes and remedies for diagnostic IDs. Related sites share advice."""
+
+from __future__ import annotations
+
+import difflib
+import sys
+
+from pdfmd_base import emit_json_report
+from pdfmd_log import emit
+
+
+def catalogue():
+    from pdfmd_check.lint import CODES, CODE_ALIASES
+
+    items = {}
+
+    def add(names, cause, fix):
+        for name in names.split():
+            if name in items:
+                raise ValueError(f"Duplicate explanation for {name}")
+            items[name] = cause, fix
+
+    add("agent-profile-usage",
+        "The request breaks an agent profile restriction.",
+        "Name one Markdown file and a single PDF engine, or select --profile off.")
+    add("alias-key-conflict alias-target-missing citation-alias-mapping citation-alias-warning",
+        "A citation alias conflicts with a real key or cannot resolve its target.",
+        "Give each alias its own name and point it at a key in the loaded bibliography.")
+    add("ansi-builtin-reader ansi-raw-skipped",
+        "The terminal reader cannot reproduce all source formatting.",
+        "Use Pandoc and export to the format the raw markup targets.")
+    add("appendix-unsupported centre-unsupported comments-unsupported cover-unsupported "
+        "highlight-unsupported keep-unsupported landscape-unsupported indent-unsupported",
+        "The chosen writer cannot apply this layout feature.",
+        "Select a writer that supports it, or remove the directive for this output.")
+    add("ascii-helper ascii-unmapped",
+        "The ASCII conversion lacks a working helper or a character mapping.",
+        "Check the pdfmd installation and replace the character or choose UTF-8 output.")
+    add("assemble-filter-failed assemble-lua-missing report-filter",
+        "An assembly filter could not run.",
+        "Check the reported Lua file and retry the assembly with --verbose.")
+    add("assemble-leading-title title-missing",
+        "The title depends on the first heading or missing title metadata.",
+        "Set title explicitly in the document metadata.")
+    add("asset-large",
+        "An asset exceeds the configured size budget.",
+        "Compress the file or adjust --max-asset-mb.")
+    add("asset-skipped",
+        "A requested asset was left out of the output.",
+        "Check the named file, its location and read permissions.")
+    add("attach-source-failed step-failed:attach-source hybrid-attachment",
+        "The output could not carry the requested source attachment.",
+        "Check the output format and file permissions before rebuilding with --attach-source.")
+    add("attach-source-pypdf hybrid-pypdf edit-pypdf stamp-pypdf",
+        "PDF processing needs the pypdf module.",
+        "Install pypdf in the Python environment that runs pdfmd.")
+    add("attachment-outside bundle-link-outside embed-outside spreadsheet-path-refused "
+        "csv-path-refused budget-image-path-refused live-citation-outside "
+        "rst-image-outside-resources rst-defaults-outside",
+        "A resource resolves outside the permitted folders.",
+        "Copy the resource inside the project and use a local relative path.")
+    add("auxiliary-read-limit context-free-read-cap global-metadata-read-cap",
+        "An auxiliary input reached a read limit.",
+        "Reduce the file size or set the appropriate --read-cap.")
+    add("backup-path-ignored",
+        "The backup destination cannot be taken from this settings layer.",
+        "Choose a backup folder in the user configuration.")
+    add("backup-failed backup-pdf-failed backup-source-failed step-failed:backups "
+        "history-file-backup history-merge-backup history-note-backup restore-backup-failed",
+        "The backup could not be saved.",
+        "Check free space and write access to the backup folder before retrying.")
+    add("backup-retention-pruned",
+        "The configured retention limit removed older snapshots.",
+        "Increase the retention setting before the next backup.")
+    add("batch-generated-skipped batch-output-skipped",
+        "Batch selection excluded a generated file or output.",
+        "Pass the intended source by name and keep outputs in a separate folder.")
+    add("batch-open-ignored",
+        "The open request does not apply to this batch.",
+        "Use --bopen to select the batch results to open.")
+    add("batch-output-collision",
+        "Two batch inputs would write the same file.",
+        "Choose distinct names or separate output folders.")
+    add("batchocr-licence",
+        "The PDF reader has its own licence terms.",
+        "Review the batchocr licence before using that reader.")
+    add("bibliography-source-warning bibliography-tool-failed",
+        "A bibliography source or its processor reported a problem.",
+        "Check the bibliography path and format, then inspect the tool output with --verbose.")
+    add("bibliography-spacing-ignored",
+        "This citation route does not apply the requested spacing.",
+        "Choose a compatible bibliography processor or set spacing in the citation style.")
+    add("body-class-ignored box-carrier-ignored calibre-engine-ignored markdown-engine-ignored "
+        "md2pdf-ignored mdpdf-ignored quarto-options-ignored soffice-engine-ignored "
+        "writer-engine-ignored",
+        "The selected conversion route does not use this option.",
+        "Remove the option or choose a writer that implements it.")
+    add("book-unnumbered report-unnumbered report-chapter-unnumbered",
+        "The report found parts without sequence numbers.",
+        "Number the chapter filenames to make their order explicit.")
+    add("build-log-cache-path build-log-invalid build-record-location last-build-location run-record "
+        "report-log report-record",
+        "The build record depends on the selected log mode and cache location.",
+        "Check --build-log and choose a writable --cache-location.")
+    add("build-outcome build-report run-result report-outcome report-result report-note "
+        "report-route-note writer-warning",
+        "A build step returned information about its output.",
+        "Read the step message and use --verbose to see the exact command.")
+    add("build-failed report-failed run-error edit-build edit-rebuild office-build-error",
+        "The requested build did not finish successfully.",
+        "Inspect the first error in --last-build FILE --failed or rerun with --verbose.")
+    add("bundle-size embed-size-warning keep-source-large polish-attachment-large "
+        "restore-bundle-size",
+        "Including source files affects the size of the document or archive.",
+        "Reduce large inputs or omit unneeded attachments before building.")
+    add("cache-mode-invalid cache-setting-invalid",
+        "The cache setting is not recognised.",
+        "Check --help cache and correct the cache settings in the active configuration.")
+    add("cache-remove-incomplete",
+        "Some cache entries could not be removed.",
+        "Close users of the cache and check ownership of the remaining files.")
+    add("calc-answer-format calc-typeset",
+        "The requested calculation display could not be applied.",
+        "Check the answer format and calc-typeset options for this writer.")
+    add("calc-block calc-inline calc-line calc-names calc-source calc-table calc-summary",
+        "The calculator could not process part of the expression or data.",
+        "Check the named inputs, operators and definitions on the reported line.")
+    add("calc-export-failed calc-export-partial",
+        "Some calculation results could not be exported.",
+        "Check the expressions and write access to the calc-export destination.")
+    add("calc-hidden-rich calc-marker-split",
+        "Formatting interrupts a calculation marker or hidden expression.",
+        "Keep the complete calculation together as plain source text.")
+    add("calibre-author",
+        "The converter could not remove the placeholder author from the Calibre output.",
+        "Set author explicitly in the front matter.")
+    add("calibre-bridge calibre-detach hybrid-conversion soffice-bridge",
+        "The conversion uses an intermediate document or a separate conversion program.",
+        "Check the intermediate format and converter availability with --doctor.")
+    add("caption-candidate table-caption-colon-words-truncated",
+        "A line near a table looks like a caption.",
+        "Write the caption explicitly and separate unrelated prose from the table.")
+    add("cell-tag-length cell-tags",
+        "Cell formatting tags could not be applied as written.",
+        "Check tag spelling, lengths and the columns they refer to.")
+    add("chatter-invalid",
+        "The requested message level is unknown.",
+        "Use a level listed by --help debug, such as --chatter result.")
+    add("check-analysis check-calc-read check-document check-source-read",
+        "The checker could not analyse a source file.",
+        "Check the path, encoding and read access, then rerun --check.")
+    add("check-calc-no-pandoc check-figure-no-pandoc docs-no-pandoc",
+        "This analysis requires Pandoc, which was unavailable.",
+        "Run --doctor and make Pandoc available on PATH.")
+    add("check-figure-build check-figure-engine",
+        "The figure check needs a working PDF build.",
+        "Choose a working engine and inspect the build with --verbose.")
+    add("check-options",
+        "The requested check options cannot be applied together.",
+        "Review --help debug and run --check separately.")
+    add("chem-client chem-expression chem-helper office-chem-client",
+        "A chemistry expression could not be converted by the helper.",
+        "Check the formula syntax and availability of the chemistry helper.")
+    add("citation-engine-unsupported",
+        "The selected engine cannot process this citation mode.",
+        "Choose a supported engine or use Pandoc citeproc.")
+    add("citation-style-override csl-cached csl-default csl-pandoc-copy",
+        "Citation style selection used an override, default or cached copy.",
+        "Select the intended CSL file explicitly and check discovery with --verbose.")
+    add("column-measure-failed column-measure-unsupported",
+        "Column widths could not be measured on this route.",
+        "Supply explicit column widths or select a writer with measurement support.")
+    add("comment-block-unclosed obsidian-comment-unclosed",
+        "A block comment has no matching end marker.",
+        "Close the comment before the next visible paragraph.")
+    add("config-not-mapping folder-config-not-mapping config-read-failed folder-config-read-failed "
+        "metadata-read retained-global-metadata-invalid-yaml retained-global-metadata-unreadable",
+        "A settings or metadata file could not be read as a mapping.",
+        "Check read access and use a YAML mapping with correctly indented keys.")
+    add("config-setting-unknown option-at-top-level metadata-alias",
+        "A setting has an unexpected name or location.",
+        "Check the key and its nesting against --doc generated/settings.")
+    add("control-characters",
+        "The input contains control characters.",
+        "Remove unintended non-printing characters from the source.")
+    add("converter-missing converter-passed-over engine-try-next engine-fallback "
+        "fallback-engine-generated fallback-engine-unusable",
+        "A conversion candidate was unavailable or failed and pdfmd considered another route.",
+        "Use --doctor to check the requested tools and select a working engine or converter.")
+    add("cover-missing css-missing header-file-unreadable eisvogel-local-unreadable",
+        "A requested style or header resource could not be read.",
+        "Correct the file path and check permissions.")
+    add("crop-already-pdf crop-written picture-pages",
+        "The export selected an existing PDF or wrote cropped pages.",
+        "Check the selected pages and destination with --help crop.")
+    add("crop-empty-page crop-pages-blank",
+        "No visible page content was found for cropping.",
+        "Select a page with content or turn cropping off.")
+    add("crop-failed crop-input-missing",
+        "The requested crop could not be made.",
+        "Check the source PDF, page range and available PDF tools.")
+    add("crossref-unavailable crossref-version",
+        "The cross-reference filter is missing or incompatible with Pandoc.",
+        "Check the versions of Pandoc and pandoc-crossref together.")
+    add("csv-delimiter",
+        "The records suggest a different field separator.",
+        "Specify the delimiter used consistently throughout the file.")
+    add("csv-empty csv-open csv-sheet-open csv-sheet-unconverted spreadsheet-unreadable",
+        "The table has no readable data source.",
+        "Provide inline CSV or a readable file and check the spreadsheet converter.")
+    add("csv-note-mode",
+        "The CSV note setting is unknown.",
+        "Choose short, off or full.")
+    add("csv-preview",
+        "The CSV table exceeds the preview limits.",
+        "Adjust --csv-rows or --csv-cols to include the required data.")
+    add("csv-widths",
+        "The supplied widths do not match the CSV columns.",
+        "Give one width for each column in the header.")
+    add("diagram-cache-outside",
+        "The diagram cache falls outside the live project.",
+        "Choose a cache directory inside the project.")
+    add("diagram-disabled",
+        "A zero diagram timeout leaves diagrams as code.",
+        "Set diagram-timeout to a positive duration to draw them.")
+    add("diagram-draw diagram-failed",
+        "The diagram renderer could not draw the block.",
+        "Check the diagram syntax and the named renderer with --doctor.")
+    add("diagram-node diagram-tool-missing graphviz-node graphviz-package katex-node",
+        "A drawing or maths tool lacks a required program or package.",
+        "Check the named dependency with --doctor and make it available on PATH.")
+    add("diagram-timeout diagram-timeout-skip diagram-timeout-unavailable",
+        "The diagram renderer exceeded its time budget or could not be timed.",
+        "Simplify the diagram and check the diagram-timeout setting.")
+    add("direct-html-engine direct-mathml direct-retry direct-script code-not-run",
+        "The direct conversion route has limited support for the source or its scripts.",
+        "Check the selected engine and pre-render content that depends on scripts.")
+    add("direct-typst-failed direct-typst-missing",
+        "Typst could not compile the source.",
+        "Check Typst with --doctor and inspect the reported source location.")
+    add("disabled-invalid",
+        "The disabled feature list contains an unknown entry.",
+        "Use the feature names in --setup.")
+    add("document-tool-path document-user-setting folder-auto-code-ignored "
+        "folder-config-machine-setting profile-ignored-in-document",
+        "A project tried to set a machine or user preference.",
+        "Move the intended setting to the user configuration after reviewing it.")
+    add("document-limit-clamped document-limit-invalid document-limit-permission "
+        "trusted-read-cap-raised",
+        "A document limit is invalid or subject to a user-level cap.",
+        "Review the effective limit and configure the cap in the user settings.")
+    add("ebook-math-text weasyprint-formula weasyprint-katex-failed weasyprint-katex-fallback "
+        "weasyprint-math-text weasyprint-mathjax-failed weasyprint-mathjax-text",
+        "The chosen route could not typeset some maths as requested.",
+        "Check the formula and maths renderer or choose a TeX engine.")
+    add("edit-attachment-loss edit-source-loss",
+        "Rebuilding from an edited source may discard attached material.",
+        "Keep the original PDF and restore its sources to a separate folder first.")
+    add("edit-chapters edit-empty-folder edit-file-count edit-report edit-target",
+        "The editing command needs a suitable document or chapter selection.",
+        "Choose an existing source and check the chapter filenames.")
+    add("edit-editor-missing",
+        "The editor or terminal interface is unavailable.",
+        "Select an installed editor with --editor.")
+    add("edit-filter edit-package edit-pdf-package history-command-package history-package "
+        "keep-source-package last-build-package obsidian-comment-support-missing tables-package "
+        "toml-unavailable",
+        "A required pdfmd component or optional library is missing.",
+        "Check the running installation with --version and restore the named component.")
+    add("edit-pdf-read edit-read edit-source-missing",
+        "The editor could not read the document or recover its source.",
+        "Check file access and use the original Markdown if the PDF has no source.")
+    add("edit-tasks-exist",
+        "An editor task file already exists.",
+        "Review the existing tasks before changing the editor configuration.")
+    add("embed-external embed-image-ambiguous embed-unavailable embed-failed picture-embed-missing "
+        "image-map-unavailable",
+        "An image or embedded resource could not be selected reliably.",
+        "Give a unique local path and check the file is readable.")
+    add("embed-lua-untrusted lua-refused lua-skipped lua-trust-failed lua-trust-missing",
+        "A Lua filter is unavailable or lacks the required trust.",
+        "Inspect the named script and its path before deciding whether to trust it.")
+    add("embed-macro-data embed-option-invalid embed-px-to-pt-invalid",
+        "An embedding option or macro value could not be applied.",
+        "Check the recorded setting and use the documented type and units.")
+    add("emoji-font-missing main-font-missing mono-font-missing preferred-font-missing "
+        "font-substituted glyph-undrawn font-retry script-font-retry",
+        "A selected font or glyph is unavailable and text may use a substitute or be missing.",
+        "Run --check-fonts and choose an installed font covering the affected characters.")
+    add("excerpt-id-absent excerpt-key-absent excerpt-key-conflict excerpt-marker-key "
+        "excerpt-markers-unresolved excerpt-remark-removed excerpts-newer excerpts-resolution",
+        "An excerpt marker, key or stored record needs reconciliation.",
+        "Run --excerpts check and match the marker to the current record and source key.")
+    add("fallback-mode-invalid",
+        "The fallback setting is unknown.",
+        "Choose an engine-fallback mode from --help output.")
+    add("figure-fit",
+        "The figure needs fitting to the available page area.",
+        "Reduce the image dimensions or shorten its caption.")
+    add("filters-disabled",
+        "The bundled Lua filters are unavailable.",
+        "Check that the pdfmd_lua package and its filter files are installed.")
+    add("fix-tables-conflict fix-tables-input table-command-conflict table-command-error "
+        "table-command-notice table-input table-names-multiple",
+        "The table command needs a compatible input and operation.",
+        "Check --help tables and run one operation on a named Markdown file.")
+    add("flat-raw flat-rich-table",
+        "The target Markdown cannot represent all the original formatting.",
+        "Simplify the raw content or table, or choose a richer writer.")
+    add("flavour-override-invalid flavour-preset-invalid flavour-preset-scope",
+        "The requested Markdown flavour setting cannot be applied here.",
+        "Choose a recognised flavour and check where the override is set.")
+    add("folder-config-owner-mismatch",
+        "The folder settings have an unexpected owner.",
+        "Verify ownership and use your own configuration for trusted settings.")
+    add("font-download",
+        "A font download was requested or failed.",
+        "Check the named font locally and select an installed alternative.")
+    add("fullcite-block-missing fullcite-inline-missing",
+        "The full citation key has no matching reference.",
+        "Correct the key or add its entry to the bibliography.")
+    add("global-lua-reader-relative",
+        "A global Lua reader uses a relative path.",
+        "Give its absolute path in the user configuration.")
+    add("hidden-attached hidden-calculator hidden-label",
+        "Hidden content still affects attachments, calculations or references.",
+        "Check the hidden block and remove references to material you intend to exclude.")
+    add("history-ambiguous history-input-missing history-target history-version-missing",
+        "The requested history entry or document could not be selected uniquely.",
+        "List the document history and specify the exact file and version.")
+    add("history-document-read history-read history-version-read history-write history-restore "
+        "history-rollback",
+        "The history store or document could not be read, written or restored.",
+        "Check the history path, permissions and available backup before retrying.")
+    add("indent-div-invalid",
+        "A class resembles an indent directive but does not match its syntax.",
+        "Write ::: {indent=3in} or ::: noindent.")
+    add("indent-invalid",
+        "The indent value is neither a recognised switch nor a length.",
+        "Use indent=false, indent=true or a length such as indent=2em.")
+    add("install-d2-checksum install-typst-checksum node-checksum",
+        "The download could not be verified against its checksum.",
+        "Discard the unverified download and retry from the official distribution.")
+    add("install-managed-python",
+        "The Python installation is externally managed.",
+        "Use a virtual environment for Python packages.")
+    add("install-number-invalid",
+        "An installation setting is not a valid number.",
+        "Correct the reported setting or remove it to restore its default.")
+    add("internal-key-ignored",
+        "Document metadata contains a private pdfmd control key.",
+        "Remove that key and use the public option for the feature.")
+    add("keep-source-failed",
+        "The writer tried to package the original source with the export.",
+        "Check the recorded outcome and keep the source separately if packing failed.")
+    add("kit-aliases-invalid kit-invalid kit-manifest-invalid kit-manifest-warning kit-path-invalid "
+        "kit-check kit-markup",
+        "A kit declaration needs attention.",
+        "Check the .kit manifest, resource names and paths against --doc kits.")
+    add("kit-code kit-helper-path",
+        "The kit uses executable code or a helper path.",
+        "Review the kit and its helper before enabling it.")
+    add("kit-config-disabled kit-uninstall-disabled user-config-disabled",
+        "The current configuration prevents a persistent settings change.",
+        "Check PDFMD_CONFIG and choose a writable user configuration.")
+    add("kit-dependency-pin-missing kit-dependency-unreadable kit-folder-missing kit-load-failed "
+        "kit-list-warning kit-selected-warning",
+        "A kit or a pinned dependency could not be loaded as requested.",
+        "Run --kits and check the selected kit folder and dependency versions.")
+    add("kit-install-error kit-install-warning kit-uninstall-error kit-event",
+        "A kit management operation reported a change or failure.",
+        "Inspect --kits and check the source and destination before repeating the operation.")
+    add("kit-metadata-write",
+        "Generated kit metadata could not be written.",
+        "Check temporary storage and write permissions.")
+    add("kit-resource-file kit-resource-folder kit-resource-hidden kit-resource-scan",
+        "A kit resource could not be discovered or read.",
+        "Check the resource declaration, visibility and read permissions.")
+    add("kit-resource-shadow kit-resource-shadowed kit-shadowed",
+        "Several kits or resources have the same name.",
+        "Rename the conflicting resource or change kit precedence.")
+    add("partial-references-cached partial-references-counted "
+        "partial-references-missing partial-references-scanned section-references-cached "
+        "section-references-estimated section-references-missing section-references-scanned",
+        "A partial build relies on labels or references from outside the selected text.",
+        "Run a full build to refresh cross-references before exporting the section.")
+    add("linebreak-unknown pagebreak-unknown markup-kind-unknown raw-invalid",
+        "The requested markup kind is unknown.",
+        "Choose a supported kind from --help raw.")
+    add("lookup-fuzzy",
+        "An approximate filename match selected the input.",
+        "Use the exact filename or disable automatic lookup with --no-auto lookup.")
+    add("math-digit",
+        "A digit immediately after the closing dollar prevents inline maths recognition.",
+        "Insert a space after the closing dollar or move the digit inside the formula.")
+    add("md-macro md-macro-defined",
+        "Markdown expansion encountered a macro definition or use.",
+        "Check the macro name, definition and arguments at the reported location.")
+    add("ms-template-link-outside project-template-symlink",
+        "A template link resolves outside the project.",
+        "Use a local template copy or a reviewed installed template.")
+    add("native-info native-selected native-warning feature-lost",
+        "The built-in renderer handles only a subset of document features.",
+        "Check the named feature and choose a compatible Pandoc engine if needed.")
+    add("native-paper-invalid native-paper-unsupported",
+        "The built-in renderer cannot use the requested paper size.",
+        "Select a supported paper size with --paper.")
+    add("newest-ignored priority-duplicate priority-never ranking-choice ranking-generated "
+        "ranking-invalid ranking-scope ranking-selection",
+        "File ranking or an explicit selection affected which input was chosen.",
+        "Use --which to review the candidates and name the intended source explicitly.")
+    add("note-embed-selector-unverified note-embed-unresolved wikilink-note-missing",
+        "An embedded note or its selected section could not be resolved reliably.",
+        "Check the note path and the exact heading or block identifier.")
+    add("note-embed-total-limit wikilink-embed-depth wikilink-target-embed-depth",
+        "Nested note expansion reached a size or depth limit.",
+        "Break recursive links and reduce the number of nested embeds.")
+    add("numbered-reference-list",
+        "A numbered list was considered for reference conversion.",
+        "Check the source list and choose --numbered-references on or off explicitly.")
+    add("obsidian-attachment-folder-outside obsidian-vault-image-outside "
+        "obsidian-vault-settings-outside wikilink-metadata-discovery-outside "
+        "wikilink-metadata-outside",
+        "A vault resource resolves outside its allowed location.",
+        "Move the resource inside the vault and use a vault-relative link.")
+    add("ocr-pin ocr-tools-extract ocr-tools-install ocr-tools-missing",
+        "The requested OCR tools are unavailable or could not be prepared.",
+        "Use --doctor to check the OCR programs, paths and language files.")
+    add("odt-reference-writer odt-soffice-missing office-writer-missing",
+        "The selected Office conversion needs a compatible writer.",
+        "Use --doctor to check the available Office writers and select one explicitly.")
+    add("office-collect-missing office-media office-pictures office-drawing-failed "
+        "office-drawing-tool",
+        "An Office graphic needs a readable source and a working drawing tool.",
+        "Check the named media file and available image converters.")
+    add("office-defaults-timeout",
+        "Preparing Office defaults exceeded the time limit.",
+        "Check the Office converter and its timeout setting.")
+    add("office-kit-preamble-changed office-kit-preamble-invalid-utf8 "
+        "office-kit-preamble-mode-conflict office-kit-preamble-unsettled office-latex-preamble",
+        "An Office preamble could not be used consistently.",
+        "Check UTF-8 encoding, preamble selection and conflicting kit settings.")
+    add("office-latex-engine office-latex-unsupported",
+        "The Office writer cannot render this LaTeX with the current engine.",
+        "Choose a compatible TeX engine or simplify the LaTeX fragment.")
+    add("office-markup office-page-numbers office-properties office-reference "
+        "office-reference-numbers office-styles office-table-centring office-template-text "
+        "table-style-office",
+        "Office formatting depends on the reference document and writer capabilities.",
+        "Check the reference document, named styles and --help office.")
+    add("office-profile-command office-profile-hook office-profile-message",
+        "An Office profile command or hook returned a message.",
+        "Review the profile code and the arguments of the reported command.")
+    add("office-profile-refused office-profile-unusable office-profile-used",
+        "Office profile selection depends on availability and trust.",
+        "Check the selected profile and choose a reviewed user profile.")
+    add("open-command-failed open-windows-failed opener-missing",
+        "The system could not open the generated file.",
+        "Check the file association or open the output manually.")
+    add("output-large",
+        "The generated file exceeds the output size budget.",
+        "Reduce embedded resources or adjust --max-output-mb.")
+    add("output-preserved output-stale stale-output",
+        "An earlier output remains on disk and may predate this build.",
+        "Check the exit code and rebuild successfully before using that file.")
+    add("outside-bibliography-raw-tex outside-bibliography-refused",
+        "A bibliography outside the project was restricted by the resource or raw TeX policy.",
+        "Review its contents and use a local data-only bibliography.")
+    add("pagebreak-slides",
+        "The slide writer handles page boundaries differently.",
+        "Use slide headings or slide separators.")
+    add("pagecite-ambiguous pagecite-no-locator pagecite-orphan",
+        "A page citation lacks an unambiguous source or locator.",
+        "Give the citation key and page locator together.")
+    add("pandoc-defaults-suffix",
+        "Pandoc defaults resolution depends on the filename suffix.",
+        "Name the exact defaults file including its extension.")
+    add("pandoc-old",
+        "The installed Pandoc predates the supported versions.",
+        "Select a supported Pandoc version and check it with --doctor.")
+    add("partial-marker-missing partial-numbered section-numbered section-part-numbering",
+        "Partial output depends on the source markers and section numbering.",
+        "Check the requested section and the order of the parts.")
+    add("pdf-image-tool raw-svg-tool svg-conversion",
+        "The writer needs another image format and conversion is unavailable.",
+        "Check the image tools with --doctor or provide a pre-converted image.")
+    add("pdf-source-present pdf-source-restore source-bundle-details source-bundle-notice "
+        "source-detail source-images-linked",
+        "The PDF source package may include attachments or links to external files.",
+        "Inspect --check-source before restoring and keep any linked assets available.")
+    add("polish-error polish-failed polish-rotated step-failed:polish",
+        "The PDF finishing step could not apply all requested changes.",
+        "Inspect the original pages, rotation and reported PDF error before retrying.")
+    add("preambles-multiple",
+        "Several preamble files are candidates.",
+        "Keep the intended preamble in the discovery folder and move the others.")
+    add("profile-active",
+        "A CLI, environment or user setting selected a run profile.",
+        "Use --profile off for one ordinary run.")
+    add("raw-block-image raw-inline-image raw-text",
+        "The writer cannot preserve this raw fragment directly.",
+        "Supply an equivalent native block, image or text for the selected format.")
+    add("raw-latex-cache raw-typst-cache raw-latex-failed raw-typst-failed",
+        "A raw fragment needs a working compiler and a usable cache.",
+        "Check the fragment syntax, compiler and cache permissions.")
+    add("remote-image-failed remote-images-off",
+        "A remote image is unavailable or remote loading is disabled.",
+        "Use a local copy with a relative path.")
+    add("restore-edited restore-settings-exist",
+        "Restoration found existing settings or local edits.",
+        "Compare the existing files and restore to a separate destination.")
+    add("restore-file-hash restore-manifest-invalid restore-picture-invalid restore-resource-data "
+        "restore-source-hash",
+        "An embedded resource or manifest failed validation.",
+        "Use a verified copy of the original export and compare its source files.")
+    add("restore-excerpts restore-filter restore-global-metadata restore-metadata restore-report "
+        "restore-style",
+        "Restoring the document also involves companion files or settings.",
+        "Review the listed resources and restore missing originals alongside the source.")
+    add("restore-input restore-path restore-pdf-read restore-picture-missing",
+        "A restore input, attachment or destination is unavailable.",
+        "Check the input with --check-source and use a writable destination.")
+    add("rewrite-name-invalid",
+        "The replacement output name is invalid.",
+        "Choose a valid filename with -o.")
+    add("rst-code-options rst-empty-directive rst-unresolved-roles",
+        "The reStructuredText reader cannot apply this directive, role or option.",
+        "Check indentation, directive content and role definitions.")
+    add("scaffold-neighbour scaffold-skipped",
+        "Scaffold discovery found another candidate or skipped an input.",
+        "Check neighbouring filenames and name the intended scaffold explicitly.")
+    add("serve-parent-invalid",
+        "The server parent process setting is invalid.",
+        "Supply a valid parent process ID or unset PDFMD_SERVE_PARENT.")
+    add("setup-comments",
+        "Saving configuration may affect YAML comments.",
+        "Keep a copy or edit the configuration as text to preserve comments.")
+    add("shrink-invalid step-failed:shrink",
+        "PDF compression settings or the shrinker prevented the requested reduction.",
+        "Check --shrink and the available shrinkers with --doctor.")
+    add("single-newline-mode-invalid unclosed-comment-mode-invalid",
+        "The selected text handling mode is invalid.",
+        "Correct the named option or remove it to use the flavour default.")
+    add("skim-archive",
+        "The Skim notes archive could not be read.",
+        "Check read access and export the Skim notes again.")
+    add("smiles-draw smiles-file smiles-helper",
+        "A molecular drawing could not be produced from the SMILES input.",
+        "Check the molecule syntax, file path and drawing helper.")
+    add("split-roundtrip",
+        "The split files did not reproduce the source as expected.",
+        "Compare the reconstructed document with the original before using the parts.")
+    add("stamp-info stamp-version stamp-warning stamp-write step-failed:stamp",
+        "Version stamping depends on the selected history and writable metadata.",
+        "Check --help history and the version field, or use --no-stamp.")
+    add("style-install-error",
+        "The requested style could not be installed.",
+        "Check the style source and write access to the destination.")
+    add("table-ascii table-ascii-mixed-box table-box-limit",
+        "A text grid resembles a table but needs consistent borders and column boundaries.",
+        "Align the borders or use a pipe table with an explicit header separator.")
+    add("table-backup table-roundtrip",
+        "The table operation needs a backup or a successful round trip.",
+        "Keep the original and compare the converted table before replacing it.")
+    add("table-height-mode-invalid table-height-shrink-invalid table-numbers-invalid "
+        "table-option-invalid table-options-scalar",
+        "A table option has an unsupported value or structure.",
+        "Check the table options against --help tables and supply a mapping.")
+    add("table-height-overflow table-height-pin-unavailable table-height-shrink-unavailable "
+        "table-measure-shape",
+        "The table cannot be fitted or measured reliably for the page.",
+        "Split long rows or reduce cell content and check the selected writer.")
+    add("table-mismatch",
+        "A row or separator has a different number of cells from the header.",
+        "Give each row one cell per header column and escape literal pipes.")
+    add("table-repair table-separator table-unparsed",
+        "The reader needs a consistent table structure and header separator.",
+        "Align the columns and put one dashed separator cell below each heading.")
+    add("table-tabularray-unavailable",
+        "The requested table route needs the tabularray TeX package.",
+        "Check the TeX installation or choose another table style.")
+    add("tex-aux-kept tex-bibliography-cache-copy tex-cache-child-fallback tex-cache-directory",
+        "The TeX build retained auxiliary files or changed its working cache.",
+        "Check the reported folder, its permissions and the cache location.")
+    add("tex-error-cause tex-error-location tex-exhausted tex-retry tex-stopped tex-repair-invalid "
+        "tex-repair-packages tex-repaired",
+        "TeX reported a compilation problem or a repair attempt.",
+        "Inspect the first TeX error with --verbose and correct the source or missing package.")
+    add("tex-input-shadow",
+        "A local TeX file shadows another file on the search path.",
+        "Rename the unintended local file and check TeX input directories.")
+    add("text-markdown-kept",
+        "Converted Markdown was retained after input processing.",
+        "Check the recorded path and the text-to-markdown selection.")
+    add("toml-disabled",
+        "TOML metadata processing is disabled.",
+        "Use YAML metadata or enable the TOML reader.")
+    add("tool-pin-missing",
+        "The selected tool path does not resolve to an executable.",
+        "Correct the pinned path or remove it to use normal discovery.")
+    add("translit-invalid",
+        "The requested transliteration is unknown.",
+        "Choose a supported value from --translit list.")
+    add("typst-anchor-missing typst-label-duplicate",
+        "A Typst reference needs a unique, existing label.",
+        "Define the target once and update references to match.")
+    add("usage-error",
+        "The command or document settings are invalid.",
+        "Check the reported argument with --help all and correct its value.")
+    add("wordcraft-alpha",
+        "The selected Wordcraft route is experimental.",
+        "Check the output carefully or select a stable converter.")
+    add("explain-unknown",
+        "The requested name is not in the diagnostic catalogue.",
+        "Check the spelling against --doc generated/diagnostics or --help debug.")
+
+    add("backup-folder",
+        "The backup location was selected for this document.",
+        "Check --backup-folder and the backup settings to change it.")
+
+    add("backup-config-disabled",
+        "The config file is disabled or YAML support is unavailable.",
+        "Check PDFMD_CONFIG and the installed YAML support.")
+
+    add("native-author",
+        "An author entry has no name and was left out.",
+        "Set a name for each author in the document metadata.")
+
+    add("edit-tui",
+        "The editing interface needs prompt_toolkit.",
+        "Use pdfmd --install tui to make the interface available.")
+
+    add("document-header-path",
+        "The header path is invalid or leads outside the document folder.",
+        "Use a local header file without parent segments or outside links.")
+
+    add("labels-skipped",
+        "The partial build cannot number a label after an unfamiliar caption.",
+        "Use --seed-labels draft for exact counts.")
+
+    add("parts-disabled",
+        "Parts mode is switched off for this document.",
+        "Set pdfmd-options.parts to auto to restore parts discovery.")
+
+    add("keep-source-packed",
+        "The readable source would introduce Unicode into an ASCII export.",
+        "Use a Unicode output format for readable embedded source.")
+
+    add("slim-default-folder",
+        "The unpacked folder is outside normal discovery.",
+        "Place it beside the document under the default name shown.")
+
+    def lint(names, fix):
+        for name in names.split():
+            description = CODES[name][1]
+            add(name, description[0].upper() + description[1:] + ".", fix)
+
+    lint("front-matter front-matter-duplicate",
+         "Close the YAML block and keep a single value for each key.")
+    lint("fence-open",
+         "Close the block with a matching fence on its own line.")
+    lint("comment-open",
+         "End the comment with --> before the next visible text.")
+    lint("div-open div-stray",
+         "Pair each opening fenced div with a closing ::: line.")
+    lint("attr-stray",
+         "Attach the attributes to the intended element.")
+    lint("emphasis-empty",
+         "Place text inside the delimiters or escape the literal markers.")
+    lint("math-open",
+         "Pair each opening $$ with a closing $$.")
+    lint("image-missing file-missing link-missing bibliography-missing",
+         "Check the spelling and resolve the path relative to the source file.")
+    lint("figure-too-tall",
+         "Reduce the figure height or shorten its caption.")
+    lint("anchor-missing id-duplicate crossref-missing ref-missing",
+         "Define a unique target and match its identifier exactly in the reference.")
+    lint("cite-missing cite-no-bibliography bib-uncited",
+         "Check the bibliography selection and match citation keys to its entries.")
+    lint("numbered-references-off",
+         "Use --numbered-references on to convert the list.")
+    lint("footnote-missing footnote-unused",
+         "Match each footnote reference to one definition with the same label.")
+    lint("heading-jump",
+         "Use consecutive heading levels for nested sections.")
+    lint("heading-space",
+         "Insert a space after the heading markers.")
+    lint("heading-empty duplicate-heading heading-only",
+         "Give each section a distinct heading and add its body text.")
+    lint("calc-undefined calc-redefined",
+         "Define the name once before using it or choose a distinct variable name.")
+    lint("excerpt-unknown excerpt-key-mismatch excerpt-file excerpt-bib excerpt-locator-differs "
+         "excerpt-remark-narrative excerpt-unused",
+         "Compare the marker, source key and locator with --excerpts list.")
+    lint("excerpt-quote excerpt-overlap",
+         "Check the original wording and mark direct quotations explicitly.")
+    lint("excerpt-source-missing excerpt-source-changed excerpt-box",
+         "Verify the source PDF version, then check the page and selection coordinates.")
+    for alias, name in CODE_ALIASES.items():
+        items[alias] = items[name]
+    return items
+
+
+def explain(code, as_json):
+    items = catalogue()
+    name = code.strip().casefold()
+    if name in items:
+        cause, fix = items[name]
+        if as_json:
+            emit_json_report({"id": name, "cause": cause, "fix": fix})
+        else:
+            print(f"{name}\n{cause}\n{fix}")
+        return 0
+    suggestions = difflib.get_close_matches(name, items)
+    message = f"Unknown diagnostic {name!r}."
+    if suggestions:
+        message += " Try " + ", ".join(suggestions) + "."
+    emit("error", "explain-unknown", message, file=sys.stderr)
+    if as_json:
+        emit_json_report({"id": name, "error": "explain-unknown", "suggestions": suggestions})
+    return 1
