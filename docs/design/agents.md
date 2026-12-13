@@ -1,5 +1,5 @@
 # Design: pdfmd for agents and the one result format (draft 1, public-safe body)
-True as of pdfmd 3.35.10 (2026-12-13, name diagnostics for Lua filters).
+True as of pdfmd 3.35.11 (2026-12-13, preview named builds with --dry-run --json).
 True as of pdfmd 3.34.562 (2026-12-06, agent defaults cap provenance).
 True as of pdfmd 3.34.527 (2026-12-05, D224 additive build facts and notes).
 True as of pdfmd 3.34.517 (2026-12-04; cache record checks for existing markers).
@@ -60,8 +60,13 @@ Examples of diagnostic IDs include
 - tables, TeX and fonts — `serve-parent-invalid`, `figure-fit`
 - Lua filters — `ascii-helper`, `office-profile-command`
 
+The CLI preview (`--dry-run --json`) uses the build planner through output
+protection and engine selection. It keeps generated kit metadata in memory,
+skips conversion and reports planned inputs and destinations. It distinguishes
+the first choice (`engine.chosen`) from actual use (`engine.used`).
+
 ## 6. Open work
-The shared result shape across the CLI and API; `--explain CODE`; `--help agent` (40 lines) and help topics sized for small contexts; a stale-output fix; per-code `--strict`; `--doctor --json` exists (versioned JSON reports); open is its `{missing:[{need, why, cmd}]}` shape and `--fix`; `--dry-run --json`; `--verify` (reopen the PDF: pages, extractable text, fonts embedded); hosted `llms.txt` and an agent page; (package versions and the TeX year, and the .qmd/direct/report builds, ARE in the build record already: README, CHANGELOG 3.33.x; audit 2026-12-01); the event log behind it all (`emit`: the print sites move, a static test asserts no raw `print(f"WARN` is left: built? partly, see below); an `--api` build-result shape shared with `--json`.
+The shared result shape across the CLI and API; `--explain CODE`; `--help agent` (40 lines) and help topics sized for small contexts; a stale-output fix; per-code `--strict`; `--doctor --json` exists (versioned JSON reports); open is its `{missing:[{need, why, cmd}]}` shape and `--fix`; `--verify` (reopen the PDF: pages, extractable text, fonts embedded); hosted `llms.txt` and an agent page; (package versions and the TeX year, and the .qmd/direct/report builds, ARE in the build record already: README, CHANGELOG 3.33.x; audit 2026-12-01); the event log behind it all (`emit`: the print sites move, a static test asserts no raw `print(f"WARN` is left: built? partly, see below); an `--api` build-result shape shared with `--json`.
 `emit` status: the chatter ladder, `--log`, `--summary` and `--mute` are built (3.34.x); early-return transcript work for standalone PDF export, split and check remains in TODO "Before 4.0".
 
 D207 #47 settles diagnostic ownership. Each watch rebuild owns its transcript and summary.
@@ -88,7 +93,7 @@ docs/agents.md mentions `--json` (6), `--doctor` (6), `--api`, `--serve`, `--sum
 The CLI keeps its environment changes visible to tools and worker processes during a command.
 When an in-process command ends, including after interruption, it restores the caller’s environment.
 
-## 11. DECIDED 2026-12-02 (D191: all five questions answered; CLI result shipped separately): the result record, version 1. The shape below is the PROPOSAL; D191 changes it: ADD `found` (closed kinds) and `defaults` (open name/value), a `degraded` list (status degraded iff non-empty; warnings never change it; starting ids engine-fallback, stale-output, font-substituted, step-failed:<step>, feature-lost, asset-skipped, code-not-run, diagram-failed), absolute paths by default with a setting absolute|home|typed and a `paths` field, `id: null` allowed for now (new diagnostics must carry an id; a naming pass is owed), and ONE object for `--json` and `--api`
+## 11. DECIDED 2026-12-02 (D191: all five questions answered; CLI result shipped separately): the result record, version 1. The shape below is the PROPOSAL; D191 changes it: ADD `found` (closed kinds) and `defaults` (open name/value), a `degraded` list (status degraded iff non-empty; warnings never change it; starting ids engine-fallback, stale-output, font-substituted, step-failed:<step>, feature-lost, asset-skipped, code-not-run, diagram-failed), absolute paths by default with a setting absolute|home|typed and a `paths` field, `id: null` allowed for now (new diagnostics must carry an id; legacy naming complete), and ONE object for `--json` and `--api`
 The CLI result in `lib/pdfmd_result` and the reference describe the shipped schema.
 D224 adds `notes` (ID and text), `exit_code`, `routes`, `engine_candidates`,
 `auto`, `cache_hits`, `attachments`, `stale_outputs`, output byte counts and

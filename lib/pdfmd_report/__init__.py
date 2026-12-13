@@ -168,13 +168,26 @@ def _run(core, *, records,
             files[0], output, target_format, metadata_files, export=export)
     from pdfmd_output import stale
 
-    stale.remember_build(output, export, sources=files)
+    preview = args.json and args.dry_run
+    if not preview:
+        stale.remember_build(output, export, sources=files)
     if not core.which("pandoc"):
         raise SystemExit(core.PANDOC_MISSING)
-    log_path = transcript.destination(args.log, files[0], metadata_files)
+    log_path = None if preview else transcript.destination(args.log, files[0], metadata_files)
     if target_format == "pdf":
         engines = core.select_engines(args.engine, args.presentation)
     engines = resolve_engines(files[0], args.engine, engines, args.presentation, target_format, metadata_files, args.verbose)
+    if preview:
+        if args.metadata_file is None:
+            for path in metadata_files:
+                AUTO_LOG.record_file("YAML", path, args.verbose)
+        preambles = []
+        if target_format in {"pdf", *TEX_STANDALONE_FORMATS}:
+            preambles = document_preambles(files[0], pandoc_options, report_no_auto, metadata_files)
+            announce_preambles(preambles)
+        return core.load_package("pdfmd_result.plan").preview(
+            files, output, target_format, export, engines,
+            options=(metadata_files, preambles, variables, report_no_auto))
     report_chapters, title_notes = titles.plan(core, files, metadata_files, titles.resolve_policy(core, files[0], metadata_files))
     if target_format in {"pdf", *TEX_STANDALONE_FORMATS}:
         class_variables, class_options, class_note = titles.chapter_arguments(core, files, metadata_files, list(variables))

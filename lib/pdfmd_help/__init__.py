@@ -172,6 +172,8 @@ JSON_BUILD_HELP = """\
 JSON build result
   pdfmd FILE --json writes one object on stdout. Chatter goes to stderr.
   Use it for one file or one --report build from source documents.
+  --dry-run --json previews a named source without writing. Read inputs,
+  outputs, engine.chosen, found and defaults. No engine has run.
   Run PDF inputs and batch inputs separately.
   Run --help and --version separately from --json.
   --json-paths formats structured path fields. absolute is the default.

@@ -497,6 +497,10 @@ and headless LibreOffice turn it into `.doc`. `.odt` uses that same Word route b
 `-e libreoffice`, `-e office`) first on the command line, with a NOTE; without it Pandoc writes them from the document itself,
 which is the better file. `-e soffice` with another target (`.tex`, `.md`) lists what it writes.
 
+For scripts, `pdfmd report.md --dry-run --json` previews the inputs, engine and
+destinations without writing. Remove `--dry-run` to build and read the
+[JSON result](docs/reference.md#json-build-result).
+
 For everything at once, `pdfmd --doctor` is one page on the Markdown-to-PDF tools, fonts
 and emoji, PDF reading (batchocr, Tesseract, Poppler, OCR languages), your config file and
 the cache (and, when another program answers one of pdfmd's command names such as `mdpdf` or `md2pdf`, which), ending with the command that fixes each missing piece:

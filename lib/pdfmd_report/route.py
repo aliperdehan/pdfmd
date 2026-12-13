@@ -41,14 +41,15 @@ def output_path(core, args, target_format: str, export=None) -> Path:
         many = export.keep_pdf or len(export.formats) > 1
         if not many:
             check_suffix(args.out, export.primary)
-        output_folder(args.out, many)
+        output_folder(args.out, many, create=not (args.json and args.dry_run))
     if (export or (target_format == "pdf" and args.crop)) and len(args.path or []) == 1:
         source = args.path[0].resolve()
         name = (source.name if source.is_dir() else source.stem) + extension
         if args.out is None:
             return (Path.cwd() if args.destination_cwd else source if source.is_dir() else source.parent) / name
         if args.out.is_dir() or not args.out.suffix:
-            args.out.mkdir(parents=True, exist_ok=True)
+            if not (args.json and args.dry_run):
+                args.out.mkdir(parents=True, exist_ok=True)
             return (args.out / name).resolve()
     if args.out:
         # Check is-a-directory BEFORE adding a default suffix -- a dot-less directory name (e.g. "out/") would otherwise

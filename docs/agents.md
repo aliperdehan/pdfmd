@@ -148,6 +148,10 @@ Use `--page-numbers` when a cropped result should keep them.
 
 ## Reading a build result in code
 
+Preview a named source with `pdfmd report.md --dry-run --json`. Read
+`inputs`, `outputs`, `found`, `defaults` and `engine.chosen`. Filters and writers
+have not run. The preview writes no files, even with `--log`.
+
 Use `--json` on one file build or one combined report from source documents.
 Parse stdout as a single JSON object and keep stderr for diagnostics. Run
 PDF inputs and batch inputs separately. Check the exit code and `status` before

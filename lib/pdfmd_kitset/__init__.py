@@ -283,6 +283,12 @@ def kit_overlay(kit, label: str, mapping: dict) -> Path | None:
     text = core.yaml.safe_dump(mapping, allow_unicode=True, sort_keys=False)
     from pdfmd_kits import normalise
     path = core.cache_root() / "kit-metadata" / f"{normalise(kit.name)}-{label}-{hashlib.sha1(text.encode('utf-8')).hexdigest()[:10]}.yaml"
+    from pdfmd_base import PLANNED_METADATA
+
+    planned = PLANNED_METADATA.get()
+    if planned is not None:
+        planned[path] = text
+        return path
     try:
         if not path.is_file():
             path.parent.mkdir(parents=True, exist_ok=True)

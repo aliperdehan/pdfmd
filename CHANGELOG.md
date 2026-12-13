@@ -1,5 +1,14 @@
 # Changelog — pdfmd.py
 
+## v3.35.11 — 2026-12-13
+
+Pre-edit state: commit `8d794226`. The JSON guard rejected every build preview. Stop named
+source and report builds after planning, before logs, output folders or conversions. Keep
+generated kit metadata in memory. Record inputs and the chosen engine separately from
+actual use. Preview tests failed with exit 2 before the change and pass for native PDF,
+LaTeX discovery, reports, picture targets and invalid requests. Pandoc 3.13 only. Input
+conversions that need a file first are excluded.
+
 ## v3.35.10 — 2026-12-13
 
 Pre-edit state: commit `81d955de`. The result and mute lists lacked names for legacy

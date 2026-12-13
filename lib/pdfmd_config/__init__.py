@@ -343,7 +343,10 @@ def metadata_file_yaml(path: Path, *, text: str | None = None, raise_yaml_error:
         return {}
     try:
         if text is None:
-            text = path.read_text(encoding="utf-8-sig")
+            from pdfmd_base import PLANNED_METADATA
+
+            planned = PLANNED_METADATA.get()
+            text = planned[path] if planned and path in planned else path.read_text(encoding="utf-8-sig")
         front = LEADING_FRONT_MATTER_RE.match(text)
         data = safe_load_settings(core.yaml, front.group("yaml") if front else text)
     except core.yaml.YAMLError:

@@ -28,7 +28,7 @@ _NON_BUILD = (
     "history_diff", "history_restore", "init_backups", "history_to_file", "history_to_notes",
     "merge_history", "check_fonts", "edit", "init_vscode", "init_config", "presets", "kits",
     "which", "check_source", "doc", "setup", "install", "uninstall", "unpack", "split",
-    "list_parts", "watch", "dry_run",
+    "list_parts", "watch",
 )
 _WARNING = re.compile(r"^\s*(?:\[pdfmd\]\s*)?(?:WARN\b|\[WARNING\])\s*")
 
@@ -96,6 +96,7 @@ class Result:
         self.error = None
         self.usage_message = None
         self.report = None
+        self.inputs = None
 
     def invocation(self, argv):
         self.cwd = Path.cwd()
@@ -136,6 +137,8 @@ class Result:
         # Early errors and stdin have no document layer.
         fallback = str(core.config_options().get("json-paths", "absolute")).strip().casefold()
         self.mode = self.cli_mode or (fallback if fallback in PATH_FORMS else "absolute")
+        if args.dry_run and (not args.path or args.doctor or args.show_config or args.deep):
+            parser.error("--dry-run --json needs a named build input")
         if args.excerpts is not None:
             parser.error("Put --json after the --excerpts action to request JSON from it.")
         if args.show_config or args.doctor:
@@ -237,9 +240,15 @@ class Result:
         if not built[1] and built[2]:
             self.error = {"id": "build-failed", "message": str(built[2]).strip(), "fix": None}
 
+    def preview(self, files, outputs, choices):
+        self.inputs = files
+        self.candidates(choices)
+        for path, kind in outputs:
+            self.written(path, kind)
+
     def output_entry(self, path, kind):
         try:
-            size = path.stat().st_size
+            size = path.stat().st_size if self.inputs is None else None
         except OSError:
             size = None
         return {"path": self.path(path), "format": kind or core.format_from_output(path) or path.suffix.lstrip("."),
@@ -285,7 +294,13 @@ class Result:
         elif not ok:
             error = (self.error if detail is None else None) or {
                 "id": "build-failed", "message": detail or "pdfmd could not finish the build.", "fix": None}
+        engine = {"requested": self.requested_engine, "used": self.engine}
+        preview = {}
+        if self.inputs is not None:
+            preview = {"dry_run": True, "inputs": [self.path(path) for path in self.inputs]}
+            engine["chosen"] = next(iter(self.engine_candidates), None)
         return {
+            **preview,
             "api": 1,
             "status": "degraded" if self.degraded else "ok" if ok else "failed",
             "paths": self.mode,
@@ -294,7 +309,7 @@ class Result:
             "exit_code": status if isinstance(status, int) else 0 if status is None else 1,
             "routes": list(self.routes),
             "engine_candidates": self.engine_candidates,
-            "engine": {"requested": self.requested_engine, "used": self.engine},
+            "engine": engine,
             "fallbacks": fallbacks,
             "found": [{"kind": kind, "count": value} if kind == "parts" else {"kind": kind, "path": self.path(value)}
                       for kind, value in self.found],

@@ -102,6 +102,8 @@ class _Core:
 core = _Core()
 
 
+# During a JSON preview generated kit YAML exists only in memory.
+PLANNED_METADATA = ContextVar("planned_metadata", default=None)
 RESULT_LISTENER = ContextVar("build_result", default=None)
 # The live view checks citation inputs before its Python passes can open them.
 LIVE_CITATION_PATH = ContextVar("live_citation_path", default=None)

@@ -1097,7 +1097,8 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--tables-inline", action="store_true",
                         help="with --extract-tables: write each table's data inside its `.csv` block, no files")
     parser.add_argument("--dry-run", action="store_true",
-                        help="with --fix-tables, --extract-tables, --expand-tables, --history-to-file, --history-to-notes or "
+                        help="with --json and a named input, preview a build without writing. "
+                             "With --fix-tables, --extract-tables, --expand-tables, --history-to-file, --history-to-notes or "
                              "--history-restore: show what would change and write nothing")
     parser.add_argument("--line-numbers", nargs="?", const="1", metavar="STEP",
                         help="number the lines of every code block (LaTeX builds); STEP numbers every STEP-th line. "

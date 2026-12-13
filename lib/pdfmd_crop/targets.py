@@ -127,11 +127,12 @@ def check_suffix(output: Path, target: str) -> None:
         raise UsageError(f"-o {output} is a {named} file, but the target is {target}")
 
 
-def output_folder(output: Path | None, many: bool) -> Path | None:
+def output_folder(output: Path | None, many: bool, *, create=True) -> Path | None:
     if output is not None and (many or not output.suffix):
         if output.is_file() or (output.suffix and not output.is_dir()):
             raise UsageError(f"Several outputs: -o names a folder, not a file ({output})")
-        output.mkdir(parents=True, exist_ok=True)
+        if create:
+            output.mkdir(parents=True, exist_ok=True)
     return output
 
 

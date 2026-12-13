@@ -2504,6 +2504,16 @@ stderr. This also works for one combined report (`--report`) from source
 documents. Use separate invocations for PDF inputs, batch files or unrelated
 writers. The command needs a file destination.
 
+Add `--dry-run` to preview a named source or combined report. The result
+includes `dry_run: true`, the ordered `inputs` in the selected path form,
+the planned `outputs` with null byte counts and the first available engine
+in `engine.chosen` (null for an engine-free writer). `engine.used` stays null.
+`found` and `defaults` describe decisions available before conversion, including
+metadata, preambles, candidate Lua filters and the default margin where applicable.
+The preview cannot predict retries, changes made by filters or the final page count.
+It writes no outputs, logs, backups or cache entries. Input conversions from
+PDF, ebooks, stdin and text through batchocr need a separate real run.
+
 `--json-paths absolute|home|typed` formats the structured path fields
 `outputs[].path`, `stale_outputs[]`, `attachments[].path`, `found[].path`,
 `warnings[].source`, `record` and `defaults[].value` when the default is a path. URLs keep their spelling.

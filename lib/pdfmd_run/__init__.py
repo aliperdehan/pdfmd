@@ -176,6 +176,14 @@ def _run_main(tools, document_tools, argv, excerpts) -> None:
             args.open = True
     if args.json:
         result_event("arguments", args, parser)
+    preview = args.json and args.dry_run
+    if preview:
+        from pdfmd_base import PLANNED_METADATA
+
+        tools.callback(PLANNED_METADATA.reset, PLANNED_METADATA.set({}))
+        for path in args.path:
+            if str(path) == "-" or path.suffix.casefold() in {".pdf", *pdfmd_routing.EBOOK_INPUT_EXTENSIONS}:
+                raise UsageError("--dry-run --json needs a source document, without an input conversion")
     if args.upgrade:
         from pdfmd_install.provenance import upgrade_command
 
@@ -640,6 +648,8 @@ def _run_main(tools, document_tools, argv, excerpts) -> None:
         prepare_inputs(core, args)
     else:
         with tool_paths(directory=source.parent if source else None):
+            if preview and args.path[0].suffix.casefold() == ".txt" and pdfmd_routing.text_to_markdown_mode(args):
+                raise UsageError("--dry-run --json cannot convert text to Markdown")
             routed = core.route_pdf_input(args, pandoc_options)
             if routed is not None:
                 raise SystemExit(routed)
@@ -685,7 +695,7 @@ def _run_main(tools, document_tools, argv, excerpts) -> None:
             raise SystemExit(core.split_into_parts(document, args.split.resolve(), max(1, args.split_depth)))
         except FileNotFoundError as error:
             raise UsageError(str(error)) from error
-    if agent:
+    if agent and not preview:
         tools.enter_context(profiles.scratch_state())
     variables = core.DEFAULT_VARS + args.variable
     if args.paper and not any(variable.startswith("papersize") for variable in args.variable):
@@ -786,7 +796,7 @@ def _run_main(tools, document_tools, argv, excerpts) -> None:
     if args.to_many and len(args.to_many) == 1:
         args.to_many = None
     if args.to_many:
-        output_folder(args.out, True)
+        output_folder(args.out, True, create=not preview)
     requested_formats = ",".join(args.to_many or [target_format])
     target_format, cli_export = build_target(requested_formats, cropped=args.crop is True)
     target_format = target_format.split(",")[0]
@@ -951,6 +961,8 @@ def _run_main(tools, document_tools, argv, excerpts) -> None:
                 profiles.require_engine(args, pandoc_options)
                 if not core.calibre_asked_first(args.engine):
                     profiles.reject("this output requires -e calibre, or use --profile off.")
+            if preview:
+                return target_format, {"tool": "calibre", "goal": goal, "final": args.out}, agent
             if args.engine is not None and not core.calibre_asked_first(args.engine):
                 emit("warning", "calibre-engine-ignored", f"WARN  --engine is ignored for --to {target_format}: Calibre writes it", file=sys.stderr)
             return "epub", core.start_calibre_job(args, goal, target_format, pandoc_options), agent
@@ -960,6 +972,8 @@ def _run_main(tools, document_tools, argv, excerpts) -> None:
                 profiles.require_engine(args, pandoc_options)
                 if not core.soffice_asked_first(args.engine):
                     profiles.reject("this output requires -e soffice, or use --profile off.")
+            if preview:
+                return target_format, {"tool": "soffice", "goal": goal, "final": args.out}, agent
             if args.engine is not None and not core.soffice_asked_first(args.engine):
                 emit("warning", "soffice-engine-ignored", f"WARN  --engine is ignored for --to {target_format}: LibreOffice writes it", file=sys.stderr)
             return "docx", core.start_soffice_job(args, goal, target_format), agent
@@ -995,7 +1009,7 @@ def _run_main(tools, document_tools, argv, excerpts) -> None:
             engines_error = error
     native_auto = (bool(engines) and not args.engine
                    and all(core.is_native_engine(engine) for engine in engines))
-    if native_auto:
+    if native_auto and not preview:
         core.native_run_note(engines)
 
     def need_engines(format_name: str) -> None:
@@ -1135,10 +1149,10 @@ def _run_main(tools, document_tools, argv, excerpts) -> None:
         if not agent:
             target_format, export = build_target(chosen, cropped=cropped)
         if "," in chosen:
-            output_folder(args.out, True)
+            output_folder(args.out, True, create=not preview)
         if export is not None and args.out and not export.keep_pdf and len(export.formats) == 1:
             check_suffix(args.out, export.primary)
-            output_folder(args.out, False)
+            output_folder(args.out, False, create=not preview)
         elif export is None:
             if args.image_background is not None:
                 raise UsageError("--image-background goes with a picture output format")
@@ -1152,7 +1166,8 @@ def _run_main(tools, document_tools, argv, excerpts) -> None:
             output_stem += "-crop"
         out_dir = None
         output_file = None
-        if args.out and not args.destination_cwd and args.out.is_dir():
+        planned_folder = preview and export and ("," in chosen or not export.keep_pdf) and args.out and not args.out.suffix
+        if args.out and not args.destination_cwd and (args.out.is_dir() or planned_folder):
             # Check is-a-directory BEFORE adding a default suffix -- a dot-less
             # directory name would otherwise get an extension appended to the
             # directory's own name instead of being used as a directory.
@@ -1189,12 +1204,26 @@ def _run_main(tools, document_tools, argv, excerpts) -> None:
         log_metadata = metadata_for(source, announce=False) if source.suffix.lower() != ".qmd" else None
         log_metadata = log_metadata if isinstance(log_metadata, list) else [log_metadata] if log_metadata else []
         logged_output = convert_job.get("resolved_final", convert_job["final"]) if convert_job else output
-        stale.remember_build(logged_output, export, sources=scaffold_plan.files if scaffold_plan else (source,))
+        if not preview:
+            stale.remember_build(logged_output, export, sources=scaffold_plan.files if scaffold_plan else (source,))
         if agent and target_format == "pdf":
             profiles.require_engine(args, pandoc_options)
         if direct_kind is None and not presentation:
             need_engines(target_format)
-        transcript.CURRENT.get().start(transcript.destination(args.log, source, log_metadata), source, logged_output, log_metadata)
+        if not preview:
+            transcript.CURRENT.get().start(transcript.destination(args.log, source, log_metadata), source, logged_output, log_metadata)
+        if preview and (source.suffix.lower() in {".qmd", *core.OFFICE_INPUT_EXTENSIONS} or direct_kind):
+            choices = engines if target_format == "pdf" else []
+            if source.suffix.lower() == ".qmd":
+                choices = ["quarto"]
+            elif direct_kind == "html":
+                attempts = core.load_package("pdfmd_direct").html_attempts(
+                    core.read_text_best_effort(source), args.engine, core.which, core.resolve_soffice)
+                choices = [name for name, _ in attempts]
+            elif direct_kind:
+                choices = [direct_kind]
+            return core.load_package("pdfmd_result.plan").preview(
+                [source], logged_output, target_format, export, choices, job=convert_job)
         if source.suffix.lower() == ".qmd" and target_format != "pdf":
             converters = core.load_package("pdfmd_bridge.converters")
             if converters.configured(source, source_metadata, converters.output_name(target_format)):
@@ -1243,6 +1272,11 @@ def _run_main(tools, document_tools, argv, excerpts) -> None:
                                                                      target_format, engine_metadata_files, args.verbose))
             if target_format == "pdf":
                 result_event("candidates", file_engines)
+            if preview:
+                files = scaffold_plan.files if scaffold_plan else [source]
+                return core.load_package("pdfmd_result.plan").preview(
+                    files, logged_output, target_format, export, file_engines, job=convert_job,
+                    options=(engine_metadata_files, preambles, variables, core.effective_no_auto(source, args.no_auto)))
             results = [core.convert_one(source, out_dir, presentation, args.font, file_engines, variables, args.slide_level, pandoc_options, metadata, output_file, preambles, target_format=target_format, from_format=args.from_format, no_auto=args.no_auto, verbose=args.verbose, debug=args.debug, stamp_overrides=stamp_overrides, keep_aux=args.keep_aux, backup=False if agent else args.backup, backup_format=args.backup_format,
                                    extra_inputs=(scaffold_plan.files[1:] if scaffold_plan is not None else None),
                                    all_parts=(scaffold_plan.parts if scaffold_plan is not None else None),

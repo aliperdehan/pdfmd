@@ -51,6 +51,50 @@ class Result(unittest.TestCase):
         self.assertGreaterEqual(record["timings"]["total_s"], 0)
         return record
 
+    def test_preview_resolves_native_engine_without_building_or_logging(self):
+        self.write("chapter.md", "---\npdf-engine: inkmd\npdfmd-options: {json-paths: typed}\n---\nHello\n")
+        self.write("metadata.yaml", "title: Discovery\n")
+        before = {p: p.read_bytes() for p in self.folder.iterdir()}
+        done = self.run_pdfmd("--dry-run", "./chapter.md", "-o", "./out.pdf", "--log", "run.log",
+                              "--build-log", "on")
+        self.assertEqual(done.returncode, 0, done.stderr)
+        plan = json.loads(done.stdout)
+        self.assertEqual(plan["inputs"], ["./chapter.md"])
+        self.assertEqual(plan["engine"], {"requested": "inkmd", "used": None, "chosen": "inkmd"})
+        self.assertEqual(plan["outputs"], [{"path": "./out.pdf", "format": "pdf", "bytes": None}])
+        self.assertIn({"kind": "metadata", "path": "metadata.yaml"}, plan["found"])
+        self.assertIsNone(plan["record"])
+        self.assertTrue(plan["dry_run"])
+        self.assertEqual({p: p.read_bytes() for p in self.folder.iterdir()}, before)
+
+    @unittest.skipUnless(PANDOC, "needs Pandoc")
+    def test_preview_discovery_defaults_report_and_picture_folder(self):
+        self.write("metadata.yaml", "title: Discovery\n")
+        self.write("preamble.tex", "% preview\n")
+        self.write("chapter.lua", "error('must never run')\n")
+        self.write("second.md", "Second.\n")
+        for extra in ([], ["--no-auto", "margin"]):
+            done = self.run_pdfmd("--dry-run", "chapter.md", "-t", "latex", *extra)
+            self.assertEqual(done.returncode, 0, done.stderr)
+            plan = json.loads(done.stdout)
+            self.assertEqual(plan["outputs"][0]["path"], str(self.folder / "chapter.tex"))
+            self.assertTrue({"metadata", "preamble", "filter"} <= {v["kind"] for v in plan["found"]}, plan)
+            self.assertEqual(any(v["name"] == "margin" for v in plan["defaults"]), not extra)
+            self.assertFalse((self.folder / "chapter.tex").exists())
+        report = self.run_pdfmd("--dry-run", "-r", "chapter.md", "second.md", "-o", "book.html")
+        self.assertEqual(report.returncode, 0, report.stderr)
+        self.assertEqual({Path(p).name for p in json.loads(report.stdout)["inputs"]}, {"chapter.md", "second.md"})
+        self.assertFalse((self.folder / "book.html").exists())
+        images = self.run_pdfmd("--dry-run", "chapter.md", "-e", "inkmd", "-t", "pdf,png", "-o", "pictures")
+        self.assertEqual(images.returncode, 0, images.stderr)
+        self.assertEqual({entry["format"] for entry in json.loads(images.stdout)["outputs"]}, {"pdf", "png"})
+        self.assertFalse((self.folder / "pictures").exists())
+
+    def test_preview_cannot_dispatch_a_writing_command(self):
+        for args in (("chapter.md", "--fix-tables", "chapter.md"), ("-",), ("input.pdf",), ("--doctor", "--deep")):
+            with self.subTest(args=args):
+                self.record(self.run_pdfmd("--dry-run", *args), 2, "failed")
+
     def test_usage_and_batch(self):
         cases = [
             (("chapter.md", "--json=true"), "ignored explicit argument"),
