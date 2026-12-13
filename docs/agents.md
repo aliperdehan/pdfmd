@@ -274,7 +274,15 @@ optional `pages`. The file must be inside the project.
 `GET /api/source?key=KEY` returns the registered primary PDF, with single byte
 ranges supported over HTTP. From the project folder, `--api METHOD PATH [JSON]`
 uses the same handlers and writes a successful source response as PDF bytes.
-The top-level `api` field in a JSON answer is the API version.
+These answers carry the API version in `api`.
+
+Run `pdfmd --api POST /api/build '{"file":"report.md","engine":"inkmd"}'`
+from the project folder for a PDF build. The file must exist inside the project.
+The engine is optional. The command runs a normal build with prompts disabled,
+so use it only with sources you trust. It is available through the CLI only.
+Success returns `{"ok":true,"result":...}` with the full `--json` receipt,
+including `result.api`. Failure returns `ok: false` and `error` with exit 1.
+When a build ran, its receipt remains in `result` with its own `exit_code`.
 
 `pdfmd-options.excerpts` names the record file relative to the file setting it;
 `off` disables discovery. Otherwise it is the nearest `excerpts.json` beside the

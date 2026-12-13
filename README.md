@@ -2005,6 +2005,7 @@ The JSON is a public contract for other programs too, and `pdfmd --api METHOD PA
 (`JSON` may be `-` to read it from standard input; the exit status is 1 for an error answer):
 
 ```
+pdfmd --api POST /api/build '{"file":"report.md","engine":"inkmd"}'   # CLI build receipt
 pdfmd --api GET /api/project                       # the folder: main document and why, discovered files, tree
 pdfmd --api GET '/api/file?path=report.md'         # {text, encoding, lineEnding, mtime}
 pdfmd --api PUT /api/file '{"path": "report.md", "text": "...", "mtime": "..."}'
@@ -2015,7 +2016,7 @@ pdfmd --api GET '/api/source?key=glass'                # the excerpt source PDF,
 # GET /api/raw?path=photos/a.png                       # a picture or PDF as bytes over --serve only
 ```
 
-`GET /api/source?key=KEY` also serves the source PDF over HTTP. Every answer carries an API version when it is JSON (`"api": 1`; additions keep the number). An error is `{"api": 1, "error": ..., "code": ...}` with an HTTP-like
+`GET /api/source?key=KEY` also serves the source PDF over HTTP. The command-line build returns `ok` and the JSON build receipt in `result`, with the version in `result.api`. Other JSON answers carry an API version (`"api": 1`; additions keep the number). An error is `{"api": 1, "error": ..., "code": ...}` with an HTTP-like
 status. A save sends the `mtime` it read and gets **409** when the file changed on disk meanwhile, so an editor and a build never overwrite
 each other; it keeps the file's line endings (CRLF or LF) and byte-order mark. The live view's render runs the same filters a build does on pdfmd's own syntax (CSV tables, calc, callouts, page breaks and
 the rest: one list in `lib/pdfmd_filters/__init__.py`, `document_filter_args`, used by every writer and by this), so a `::: {.csv file=...}` block is a table there
@@ -2024,8 +2025,7 @@ excluding its private `.git` folder; paths through `..`, absolute paths and syml
 generated assets and filter helpers may use the cache, filter and temporary folders named by pdfmd itself.
 Project filters are trusted code: they can run programs and reach any file, as can the Pandoc functions they call, including
 native filesystem and loader APIs. The live view does not use Pandoc's user data folder. what only the Markdown reader reads does not show yet (citations `[@key]` and `: caption` lines under tables stay as typed:
-Pandoc's CommonMark reader gives block positions but not those). Builds, checks, history and settings are not
-in the API yet.
+Pandoc's CommonMark reader gives block positions but not those). The HTTP server has no build, checks, history or settings endpoint.
 
 ### Other command names: `mdpdf`, `md2pdf`, `inkmd`, `batchmd` and `pan-tec`
 

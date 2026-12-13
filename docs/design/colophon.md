@@ -1,4 +1,5 @@
 # Design: Colophon, the GUI, its API and what is planned around it (draft 1, public-safe body)
+True as of pdfmd 3.35.13 (2026-12-13, one-shot CLI builds).
 True as of pdfmd 3.34.631 (2026-12-08, Studio Origin matching).
 True as of pdfmd 3.34.599 (2026-12-07, authored heading IDs in the live preview).
 True as of pdfmd 3.34.589 (2026-12-07, backup pruning note).
@@ -24,6 +25,9 @@ destinations follow the containment and trust rules in [security.md](security.md
   `request-target` (400) through the HTTP handler or direct API.
   The API preview marks authored heading IDs on the draft with the build's per-render token.
   The hide filter keeps those IDs and their links while removing hidden text from automatic IDs.
+
+The one-shot CLI accepts `--api POST /api/build` with a project file and optional
+engine. It wraps the JSON build receipt. HTTP and the studio still have no build handler.
 
 The main-file chooser ranks only canonical, in-project regular UTF-8 files.
 It shares the direct API routes' private-folder exclusions.

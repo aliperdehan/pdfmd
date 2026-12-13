@@ -487,7 +487,7 @@ def _run_main(tools, document_tools, argv, excerpts) -> None:
     if args.serve is not None:
         raise SystemExit(core.serve_command(args))
     if args.api is not None:
-        raise SystemExit(core.api_command(list(args.api)))
+        raise SystemExit(core.api_command(list(args.api), profile=args.profile))
     if args.init_reference:
         raise SystemExit(0 if core.init_reference(args.init_reference) else 1)
     if args.completion:

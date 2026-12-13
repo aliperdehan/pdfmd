@@ -51,6 +51,38 @@ class Result(unittest.TestCase):
         self.assertGreaterEqual(record["timings"]["total_s"], 0)
         return record
 
+    def test_api_wraps_the_complete_build_record(self):
+        def build(**body):
+            return self.run_pdfmd("--api", "POST", "/api/build", json.dumps(body), add_json=False)
+
+        done = build(file="chapter.md", engine="inkmd")
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        reply = json.loads(done.stdout)
+        self.assertEqual(set(reply), {"ok", "result"})
+        self.assertIs(reply["ok"], True)
+        receipt = reply["result"]
+        self.assertEqual(set(receipt), FIELDS)
+        self.assertEqual(receipt["engine"], {"requested": "inkmd", "used": "inkmd"})
+        self.assertEqual(receipt["outputs"][0]["path"], str(self.folder / "chapter.pdf"))
+        self.assertTrue((self.folder / "chapter.pdf").is_file())
+
+        for body in ({"file": "../outside.md"}, {"file": ".git/config"}, {"file": "absent.md"},
+                     {"file": "chapter.md", "engine": ["inkmd"]}, {"file": "chapter.md", "args": ["--open"]}):
+            with self.subTest(body=body):
+                done = build(**body)
+                self.assertEqual(done.returncode, 1, done.stdout + done.stderr)
+                reply = json.loads(done.stdout)
+                self.assertIs(reply["ok"], False)
+                self.assertTrue(reply["error"]["message"])
+
+        self.write("bad.md", "---\npdfmd-options: {json-paths: nowhere}\n---\nHello\n")
+        done = build(file="bad.md", engine="inkmd")
+        reply = json.loads(done.stdout)
+        self.assertEqual(done.returncode, 1, reply)
+        self.assertIs(reply["ok"], False)
+        self.assertEqual(reply["result"]["exit_code"], 2)
+        self.assertEqual(reply["error"], reply["result"]["error"])
+
     def test_preview_resolves_native_engine_without_building_or_logging(self):
         self.write("chapter.md", "---\npdf-engine: inkmd\npdfmd-options: {json-paths: typed}\n---\nHello\n")
         self.write("metadata.yaml", "title: Discovery\n")

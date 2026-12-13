@@ -181,7 +181,29 @@ def serve_command(args) -> int:
                if 0 <= megabytes < float("inf") else None)
 
 
-def api_command(words: list[str]) -> int:
+def _build_answer(project, raw, profile):
+    """The CLI may start a build. HTTP requests never enter this handler."""
+    from .core import ApiError, parse_body
+    from pdfmd_result.api import build, failure
+
+    try:
+        body = parse_body(raw or b"")
+        if not isinstance(body, dict) or body.keys() - {"file", "engine"}:
+            return failure("body", "Supply a JSON object with file and an optional engine.")
+        source, _ = project.resolve(body.get("file"))
+        if not source.is_file():
+            return failure("no_file", "Name an existing source file in this project.")
+        engine = body.get("engine", "")
+        if not isinstance(engine, str) or "\0" in engine:
+            return failure("body", "The engine must be a string.")
+        return build(source, engine, profile)
+    except ApiError as error:
+        return failure(error.code, error.message)
+    except (OSError, RuntimeError, ValueError) as error:
+        return failure("path", str(error))
+
+
+def api_command(words: list[str], *, profile=None) -> int:
     """`pdfmd --api METHOD PATH [JSON]`: answer from the working folder, as JSON or the requested source PDF on stdout.
     JSON may be `-` for standard input. Exit 1 when the answer is an error."""
     if len(words) not in (2, 3) or words[0].upper() not in ("GET", "POST", "PUT", "DELETE"):
@@ -192,7 +214,12 @@ def api_command(words: list[str]) -> int:
     except OSError as error:
         print(f"--api: {error}", file=sys.stderr)
         return 2
-    status, answer = serve_core(Path.cwd()).handle(words[0], words[1], body)
+    project = serve_core(Path.cwd())
+    if words[0].upper() == "POST" and words[1].rstrip("/") == "/api/build":
+        answer = _build_answer(project, body, profile)
+        print(json.dumps(answer))
+        return 0 if answer["ok"] else 1
+    status, answer = project.handle(words[0], words[1], body)
     if not isinstance(answer, dict):
         with answer.file:
             answer.write_to(sys.stdout.buffer)

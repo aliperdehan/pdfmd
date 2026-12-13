@@ -2499,6 +2499,14 @@ If the check fails, `--version` still prints the installed version.
 
 ### JSON build result
 
+Run `pdfmd --api POST /api/build '{"file":"report.md","engine":"inkmd"}'`
+from the project folder for a PDF build. The file must exist inside the project.
+The engine is optional. The command runs a normal build with prompts disabled,
+so use it only with sources you trust. It is available through the CLI only.
+Success returns `{"ok":true,"result":...}` with the full `--json` receipt,
+including `result.api`. Failure returns `ok: false` and `error` with exit 1.
+When a build ran, its receipt remains in `result` with its own `exit_code`.
+
 `pdfmd FILE --json` writes one JSON object on stdout and sends chatter to
 stderr. This also works for one combined report (`--report`) from source
 documents. Use separate invocations for PDF inputs, batch files or unrelated

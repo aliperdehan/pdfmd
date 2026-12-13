@@ -1,4 +1,5 @@
 # Design: pdfmd for agents and the one result format (draft 1, public-safe body)
+True as of pdfmd 3.35.13 (2026-12-13, wrap the JSON build receipt in the one-shot API).
 True as of pdfmd 3.35.12 (2026-12-13, keep Lua diagnostic markers out of standalone output).
 True as of pdfmd 3.35.11 (2026-12-13, preview named builds with --dry-run --json).
 True as of pdfmd 3.34.562 (2026-12-06, agent defaults cap provenance).
@@ -70,7 +71,7 @@ skips conversion and reports planned inputs and destinations. It distinguishes
 the first choice (`engine.chosen`) from actual use (`engine.used`).
 
 ## 6. Open work
-The shared result shape across the CLI and API; `--explain CODE`; `--help agent` (40 lines) and help topics sized for small contexts; a stale-output fix; per-code `--strict`; `--doctor --json` exists (versioned JSON reports); open is its `{missing:[{need, why, cmd}]}` shape and `--fix`; `--verify` (reopen the PDF: pages, extractable text, fonts embedded); hosted `llms.txt` and an agent page; (package versions and the TeX year, and the .qmd/direct/report builds, ARE in the build record already: README, CHANGELOG 3.33.x; audit 2026-12-01); the event log behind it all (`emit`: the print sites move, a static test asserts no raw `print(f"WARN` is left: built? partly, see below); an `--api` build-result shape shared with `--json`.
+`--explain CODE`; `--help agent` (40 lines) and help topics sized for small contexts; a stale-output fix; per-code `--strict`; `--doctor --json` exists (versioned JSON reports); open is its `{missing:[{need, why, cmd}]}` shape and `--fix`; `--verify` (reopen the PDF: pages, extractable text, fonts embedded); hosted `llms.txt` and an agent page; (package versions and the TeX year, and the .qmd/direct/report builds, ARE in the build record already: README, CHANGELOG 3.33.x; audit 2026-12-01); the event log behind it all (`emit`: the print sites move, a static test asserts no raw `print(f"WARN` is left: built? partly, see below).
 `emit` status: the chatter ladder, `--log`, `--summary` and `--mute` are built (3.34.x); early-return transcript work for standalone PDF export, split and check remains in TODO "Before 4.0".
 
 D207 #47 settles diagnostic ownership. Each watch rebuild owns its transcript and summary.
@@ -81,7 +82,9 @@ batchocr’s streams and exit status with batchocr. The pdfmd summary counts pdf
 
 ## 7. Decisions pending
 1. Decision A: ANSWERED 2026-12-01 (D170): option (1) one schema for everything, additive-only, starting small; exit 3 = degraded is OPT-IN only (a separate setting). [was: options (1) one schema (recommended), (2) a shape per feature, (3) wait for 4.0; exit 3 opt-in or never]
-2. Does `--json` replace or sit beside the `--api` build result? Recommendation: the same object, the API wraps it.
+2. D191 settled the shared result. The CLI handles `POST /api/build` with the planned
+   file and engine fields. A child runs the normal JSON build. Its entire receipt goes
+   in `result`, including on a failed build. Request errors have no receipt.
 3. Are `AGENTS.md`/`llms.txt` hosted files wanted in the public repo (whose CLAUDE.md is process-only)? Recommendation: `docs/agents.md` stays the one agent page; `llms.txt` is generated from it on the docs site.
 4. Whether an MCP server lives in pdfmd or in its own repository. Recommendation: its own thin repository over the API.
 
@@ -118,7 +121,7 @@ Smallest useful record (one JSON object on stdout, nothing else; chatter stays o
 ```
 Why this small: `pages`, `fonts`, file sizes, hashes and a per-step timing list are left OUT on purpose (each could be added later; none could be removed). `status: degraded` is defined narrowly: the engine used is not the engine requested (a fallback), or the PDF on disk is an older one kept after a failed build (D171). A warning does NOT make a build degraded until severity classes exist (agents.md section 3 item 3 is still open). Warning ids reuse the names `--mute` already accepts (not every diagnostic has one yet: an unnamed one would carry `id: null`, which the author may prefer to forbid until all have names). Paths are absolute. A usage error (exit 2) also prints a record, with `status: failed` and an `error`.
 Exit codes: unchanged (0 ok, 1 failed, 2 usage); 3 for degraded only when opted in (D170).
-`--api`: wraps the same object, `{"ok": true, "result": <record>}` (this is the open sub-question 2 of section 7).
+`--api`: wraps the same object, `{"ok": true, "result": <record>}`.
 QUESTIONS FOR THE AUTHOR, in this order: (1) are these field NAMES and this small set acceptable? (2) `degraded` = fallback or stale output only: yes/no? (3) absolute paths, or as typed? (4) may an unnamed warning appear with `id: null`, or must every diagnostic get an id first? (5) `--json` and `--api` share one object (recommended)?
 Waits on these answers: `--json`, `--dry-run --json`, `--doctor --json`/`--fix`, `--explain CODE`, `--profile agent`, the `--strict=codes` question.
 

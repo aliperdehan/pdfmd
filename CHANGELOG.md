@@ -1,5 +1,13 @@
 # Changelog — pdfmd.py
 
+## v3.35.13 — 2026-12-13
+
+Pre-edit state: commit `3d7a38bd`. The CLI returned no_route for POST /api/build. Resolve
+the project file, pass the optional engine to a non-interactive PDF build and wrap its
+JSON result intact. Keep the HTTP surface unchanged. The regression failed on the missing
+route and passes for an inkmd build, invalid settings and refused requests. No HTTP server
+was needed.
+
 ## v3.35.12 — 2026-12-13
 
 Pre-edit state: commit `437aebb5`. The naming pass exposed the private ID prefix when
