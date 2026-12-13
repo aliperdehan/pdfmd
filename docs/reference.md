@@ -2687,6 +2687,7 @@ Examples of diagnostic IDs include
 - checks, citations and editing — `check-calc-no-pandoc`, `skim-archive`
 - filters, history and backups — `cover-missing`, `hybrid-attachment`
 - configuration, kits and output — `kit-install-warning`, `polish-failed`
+- selection, reports and routing — `ranking-scope`, `partial-numbered`
 Use the literal ID when matching a diagnostic.
 
 `--mute ID[,ID]` accepts named warnings, notes and automatic discovery messages. For example,

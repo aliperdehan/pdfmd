@@ -157,7 +157,7 @@ def check_source_command(paths: list[Path], recursive: bool = False) -> bool:
         elif path.suffix.lower() == ".pdf" and path.is_file():
             pdfs.append(path)
         else:
-            emit("warning", None, f"WARN  {core.display_path(path)}: not a PDF or a folder", file=sys.stderr)
+            emit("warning", "restore-input", f"WARN  {core.display_path(path)}: not a PDF or a folder", file=sys.stderr)
     carrying = 0
     missing: list[str] = []
     for pdf in pdfs:
@@ -165,7 +165,7 @@ def check_source_command(paths: list[Path], recursive: bool = False) -> bool:
         try:
             attachments = core.read_pdf_attachments(pdf)
         except Exception as error:  # noqa: BLE001
-            emit("error", None, f"{'ERROR':<9} {name}  not readable as a PDF ({str(error)[:60]})")
+            emit("error", "restore-pdf-read", f"{'ERROR':<9} {name}  not readable as a PDF ({str(error)[:60]})")
             missing.append(name)
             continue
         beside = [pdf.with_suffix(suffix) for suffix in (".md", ".markdown", ".qmd") if pdf.with_suffix(suffix).is_file()]
@@ -375,7 +375,7 @@ def restore_attachments_in_place(pdf_path: Path, attachments: dict[str, bytes], 
         return restore_size_refusal(pdf_path, limit)
     status = 0
     if core.sha256_text(merged) != manifest.get("sha256"):
-        emit("warning", None, "WARN  the attached source does not match its recorded hash (edited since it was attached)",
+        emit("warning", "restore-source-hash", "WARN  the attached source does not match its recorded hash (edited since it was attached)",
               file=sys.stderr)
         status = 1
     chunks = manifest.get("chunks") or []
@@ -385,7 +385,7 @@ def restore_attachments_in_place(pdf_path: Path, attachments: dict[str, bytes], 
     for line in manifest.get("bibliography") or []:
         print(f"          bibliography {line}")
     if manifest.get("csl_left"):
-        emit("note", None, f"NOTE  the citation style {', '.join(manifest['csl_left'])} is not in the source (--attach-csl carries it): "
+        emit("note", "restore-style", f"NOTE  the citation style {', '.join(manifest['csl_left'])} is not in the source (--attach-csl carries it): "
               "a build needs a style of that name (Pandoc's own csl/ folder, or beside the document)")
     # The files are counted by folder unless --verbose or --list asks for each (v3.28.15)
     compact = not core.VERBOSE_OUTPUT and not list_only
@@ -433,12 +433,12 @@ def restore_attachments_in_place(pdf_path: Path, attachments: dict[str, bytes], 
         where = restore_target_name(item["path"])
         data = attachments.get(core.extra_key(item["path"]))
         if where is None or data is None:
-            emit("warning", None, f"WARN  {item['path']}: {'not a path that can be restored' if where is None else 'missing from the PDF'}; skipped",
+            emit("warning", "restore-path", f"WARN  {item['path']}: {'not a path that can be restored' if where is None else 'missing from the PDF'}; skipped",
                   file=sys.stderr)
             status = 1
             continue
         if hashlib.sha256(data).hexdigest() != item.get("sha256"):
-            emit("warning", None, f"WARN  {item['path']} does not match its recorded hash (edited since it was attached)",
+            emit("warning", "restore-file-hash", f"WARN  {item['path']} does not match its recorded hash (edited since it was attached)",
                   file=sys.stderr)
             status = 1
         files[str(where)] = data
@@ -457,7 +457,7 @@ def restore_attachments_in_place(pdf_path: Path, attachments: dict[str, bytes], 
 
         data = attachments.get(ATTACH_EXCERPTS)
         if data is None or hashlib.sha256(data).hexdigest() != private_record.get("sha256"):
-            emit("warning", None, "WARN  excerpts.json is missing from the PDF or does not match its recorded hash; skipped", file=sys.stderr)
+            emit("warning", "restore-excerpts", "WARN  excerpts.json is missing from the PDF or does not match its recorded hash; skipped", file=sys.stderr)
             status = 1
         else:
             files[str(main_name.with_name(ATTACH_EXCERPTS))] = data
@@ -472,7 +472,7 @@ def restore_attachments_in_place(pdf_path: Path, attachments: dict[str, bytes], 
     pictures, renamed, failed = (extract_pdf_images(pdf_path, manifest.get("images") or [], stored)
                                  if is_pdf else ({}, {}, []))
     for name in failed:
-        emit("warning", None, f"WARN  {name}: the PDF's picture could not be taken out; put the file back beside the document",
+        emit("warning", "restore-picture-missing", f"WARN  {name}: the PDF's picture could not be taken out; put the file back beside the document",
               file=sys.stderr)
     for name, data in pictures.items():
         where = restore_target_name(name)
@@ -503,7 +503,7 @@ def restore_attachments_in_place(pdf_path: Path, attachments: dict[str, bytes], 
                 redirect_private_source()
             differ = [f"{key}: {value}" for key, value in layers.items() if own.get(key) != value]
             if differ:
-                emit("note", None, f"NOTE  {settings} is already in {core.display_path(target)} and is kept as it is; the build also used "
+                emit("note", "restore-settings-exist", f"NOTE  {settings} is already in {core.display_path(target)} and is kept as it is; the build also used "
                       f"{'; '.join(differ)}")
         else:
             files[settings] = ("# written by pdfmd --restore: the folder settings (the options of the .pdfmd/config.yaml files above\n"
@@ -532,10 +532,10 @@ def restore_attachments_in_place(pdf_path: Path, attachments: dict[str, bytes], 
              + (f"; {len(pictures)} picture{'s' if len(pictures) != 1 else ''} taken out of the PDF" if pictures else "")
              + ")" if compact else ""))
     if manifest.get("mode") == "report":
-        emit("note", None, f"NOTE  this PDF came from a -r/--report build: `pdfmd -r {core.display_path(target)}` builds it again")
+        emit("note", "restore-report", f"NOTE  this PDF came from a -r/--report build: `pdfmd -r {core.display_path(target)}` builds it again")
     filters = [item for item in files if item.lower().endswith(".lua")]
     if filters:
-        emit("note", None, f"NOTE  {', '.join(filters)}: a Lua filter is code, and pdfmd runs one that sits beside a "
+        emit("note", "restore-filter", f"NOTE  {', '.join(filters)}: a Lua filter is code, and pdfmd runs one that sits beside a "
               "document when it builds -- read it first if the PDF is not from you")
     return status
 
@@ -566,7 +566,7 @@ def restore_from_markdown(path: Path, out_dir: Path | None, list_only: bool = Fa
     if core.ATTACH_MANIFEST not in attachments:
         raise SystemExit(f"{core.display_path(path)}: the kept source has no manifest")
     if trailer.body_hash and keep.digest(body) != trailer.body_hash:
-        emit("note", None, "NOTE  the Markdown was edited since pdfmd wrote it; the restored source is what it was made from, "
+        emit("note", "restore-edited", "NOTE  the Markdown was edited since pdfmd wrote it; the restored source is what it was made from, "
               "not these edits", file=sys.stderr)
     return restore_attachments(path, attachments, out_dir, list_only)
 
@@ -792,10 +792,10 @@ def layout_from_source(merged: str, manifest: dict, main_name: PurePosixPath,
         moved.append(where + (f" (was {entry['path']})" if entry is not None else ""))
     if moved:
         order = " ".join(f"-y {item['restored']}" for item in metadata_entries if item.get("restored"))
-        emit("warning", None, f"WARN  {', '.join(moved)}: metadata from outside the document's folder, where no build finds it by "
+        emit("warning", "restore-metadata", f"WARN  {', '.join(moved)}: metadata from outside the document's folder, where no build finds it by "
               f"itself; build with {order} to layer it as before", file=sys.stderr)
     if global_keys:
-        emit("note", None, f"NOTE  {', '.join(str(key) for key in global_keys)}: from pdfmd's global metadata (pdfmd --setup) on "
+        emit("note", "restore-global-metadata", f"NOTE  {', '.join(str(key) for key in global_keys)}: from pdfmd's global metadata (pdfmd --setup) on "
               "the machine that built it; not restored: a build here uses this machine's own")
     # The document itself: the assembled marker is how a build knew the text was
     # finished, so it goes (a restored file is a source again).

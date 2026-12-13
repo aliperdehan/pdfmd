@@ -67,7 +67,7 @@ def build(core, *, args, files: list[Path], excluded: list[Path], metadata, meta
         preambles = core.document_preambles(files[0], pandoc_options, no_auto, metadata_files)
         core.announce_preambles(preambles)
     for note in notes:
-        emit("note", None, f"NOTE  {note}")
+        emit("note", "report-route-note", f"NOTE  {note}")
     given = None if metadata is core.AUTO_METADATA_DISABLED else metadata
     core.REPORT_BUILD.clear()
     core.REPORT_BUILD.update(chapters=chapters, files=list(files), base=core.report_common_folder(files))
@@ -85,7 +85,7 @@ def build(core, *, args, files: list[Path], excluded: list[Path], metadata, meta
     ok = bool(built[1])
     for file in files:
         if not core.has_chapter_field(file):
-            emit("warning", None, f"[WARNING] unnumbered Markdown included: {core.display_path(file)}")
+            emit("warning", "report-chapter-unnumbered", f"[WARNING] unnumbered Markdown included: {core.display_path(file)}")
         emit("normal", None, f"OK    {core.display_path(file)}")
     for file in excluded:
         emit("normal", None, f"SKIP  {core.display_path(file)}")
@@ -97,13 +97,13 @@ def build(core, *, args, files: list[Path], excluded: list[Path], metadata, meta
                 emit("normal", None, f"YAML  {core.display_path(metadata_file)}")
     core.AUTO_LOG.flush(shown=not args.verbose)
     output = getattr(built, "output", None) or output
-    emit("result" if ok else "error", None, f"{'OK  ' if ok else 'FAIL'}  REPORT  {core.display_path(output)}" + core.time_label(built) + core.engine_label(built))
+    emit("result" if ok else "error", "report-result", f"{'OK  ' if ok else 'FAIL'}  REPORT  {core.display_path(output)}" + core.time_label(built) + core.engine_label(built))
     if args.verbose:
         for line in core.time_breakdown(built):
             emit("verbose", None, line)
     emit_outcome(built[2], ok, full_text=getattr(built, "diagnostics", None))
     if getattr(built, "record_path", None) and (args.verbose or not ok):
-        emit("verbose" if ok else "error", None, f"{'      full record: ' if not ok else 'RECORD  '}{core.under_home(built.record_path)}",
+        emit("verbose" if ok else "error", "report-record", f"{'      full record: ' if not ok else 'RECORD  '}{core.under_home(built.record_path)}",
              counted=False)
     if not ok:
         raise SystemExit(1)

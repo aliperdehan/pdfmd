@@ -139,12 +139,12 @@ def prepare(text: str, path: Path, metadata_files, relax: bool = False) -> str:
     front, body = text[:start], text[start:]
     if toml:
         if not deep(path, metadata_files):
-            emit("warning", None, f"WARN  {core.display_path(path)}: TOML front matter is read as text; set dialect-detect: deep to use it",
+            emit("warning", "toml-disabled", f"WARN  {core.display_path(path)}: TOML front matter is read as text; set dialect-detect: deep to use it",
                   file=sys.stderr)
             return text
         metadata = toml[1]
         if metadata is None:
-            emit("note", None, f"NOTE  {core.display_path(path)}: TOML front matter needs Python 3.11; the block was dropped",
+            emit("note", "toml-unavailable", f"NOTE  {core.display_path(path)}: TOML front matter needs Python 3.11; the block was dropped",
                   file=sys.stderr)
             front = ""
         else:

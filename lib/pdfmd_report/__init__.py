@@ -182,7 +182,7 @@ def _run(core, *, records,
         pandoc_options = [*pandoc_options, *class_options]
         title_notes = [*title_notes, *([class_note] if class_note else [])]
     for note in (title_notes if report_build == "patch" else []):
-        emit("note", None, f"NOTE  {note}")
+        emit("note", "report-note", f"NOTE  {note}")
     companions = export.destinations(output).values() if export else ()
     transcript.CURRENT.get().start(log_path, files[0], output, metadata_files, companions=companions)
     if report_build == "route" and target_format != ASSEMBLED_FORMAT:
@@ -233,7 +233,7 @@ def _run(core, *, records,
                 ([] if "preamble" not in kinds else document_preambles(files[0], pandoc_options, report_no_auto, metadata_files)),
                 [], no_auto=report_no_auto)  # a report build applies no discovered Lua filter
             if "lua" in kinds:
-                emit("note", None, "NOTE  a report/book build applies no discovered Lua filter, so none is embedded")
+                emit("note", "report-filter", "NOTE  a report/book build applies no discovered Lua filter, so none is embedded")
         ok, reason = write_assembled_markdown(files, output, False, report_plan,
                                               strip_comments=resolve_strip_comments(files[0], metadata_files),
                                               metadata_files=metadata_files, no_auto=report_no_auto,
@@ -245,7 +245,7 @@ def _run(core, *, records,
         result_event("written", output, target_format)
         for file in files:
             if not has_chapter_field(file):
-                emit("warning", None, f"[WARNING] unnumbered Markdown included: {display_path(file)}")
+                emit("warning", "report-unnumbered", f"[WARNING] unnumbered Markdown included: {display_path(file)}")
             emit("normal", None, f"OK    {display_path(file)}")
         for file in excluded:
             emit("normal", None, f"SKIP  {display_path(file)}")
@@ -751,7 +751,7 @@ def _run(core, *, records,
     history_record.finish_history(result.returncode == 0 and not report_strict_failed)
     for file in files:
         if not has_chapter_field(file):
-            emit("warning", None, f"[WARNING] unnumbered Markdown included: {display_path(file)}")
+            emit("warning", "book-unnumbered", f"[WARNING] unnumbered Markdown included: {display_path(file)}")
         emit("normal", None, f"OK    {display_path(file)}")
     for file in excluded:
         emit("normal", None, f"SKIP  {display_path(file)}")
@@ -769,16 +769,16 @@ def _run(core, *, records,
     report_built.stopped = core.chain_stopped()
     report_built.wrote_output = result.returncode == 0
     result_event("build", report_built, None if export else target_format)
-    emit("result" if result.returncode == 0 and (not report_strict_failed) else "error", None, f"{'OK  ' if result.returncode == 0 and not report_strict_failed else 'FAIL'}  REPORT  {display_path(output)}"
+    emit("result" if result.returncode == 0 and (not report_strict_failed) else "error", "report-outcome", f"{'OK  ' if result.returncode == 0 and not report_strict_failed else 'FAIL'}  REPORT  {display_path(output)}"
           + time_label(report_built) + engine_label(report_built))
     if args.verbose:
         for line in time_breakdown(report_built):
             emit("verbose", None, line)
     emit_outcome(result.stderr[-3000:], result.returncode == 0)
     if report_strict_failed:
-        emit("error", None, report_answer, counted=False)
+        emit("error", "report-failed", report_answer, counted=False)
     if recorder and (where := recorder.finish(report_built, wrote_output=result.returncode == 0)) and (args.verbose or not report_ok):
-        emit("verbose" if report_ok else "error", None,
+        emit("verbose" if report_ok else "error", "report-log",
              f"{'RECORD  ' if report_ok else '      full record: '}{core.under_home(where)}", counted=False)
     if result.returncode or report_strict_failed:
         raise SystemExit(1)

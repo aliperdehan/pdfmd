@@ -91,67 +91,6 @@ lib/pdfmd_office/office.lua	6552785bed2f3d90	warn = function(message) io.stderr:
 lib/pdfmd_office/office.lua	a317c5f62b3d9796	io.stderr:write("[pdfmd] WARN pdfmd_lua/chem_client.lua could not be loaded (" .. tostring(chem_client)
 lib/pdfmd_office/office.lua	bda7a5d697cd96bd	elseif not ok then io.stderr:write("[pdfmd] the office profile's pandoc hook failed: " .. tostring(result) .. "\n") end
 lib/pdfmd_office/office.lua	e8a898d80648a984	io.stderr:write("[pdfmd] profile command \\" .. name .. " failed: " .. tostring(result) .. "\n")
-lib/pdfmd_ranking/choice.py	216bf9e6ade0a2f4	emit("warning", None, f"WARN  ranking: {where}: {', '.join(ignored)} can be set by a folder or the config, not by a document; ignored",
-lib/pdfmd_ranking/choice.py	a8677e43cd4278ab	emit("warning", None, line, file=sys.stderr)
-lib/pdfmd_ranking/choice.py	dc97bdcc1733a370	emit("note", None, f"NOTE  not candidates (pdfmd's own output): {', '.join(core.display_path(file) for file in files if file not in sources)}")
-lib/pdfmd_reader/__init__.py	2f42dc3cc870e4dc	emit("warning", None, f"WARN  {label}: uses pandoc-crossref syntax, but the installed pandoc-crossref was built for Pandoc "
-lib/pdfmd_reader/__init__.py	52b288083411151f	emit("warning", None, f"WARN  {label}: uses pandoc-crossref syntax (@fig:/@eq:/@tbl:/@sec:/@lst: or a "
-lib/pdfmd_reader/controls.py	acfd1d4753dff1cb	emit("warning", None, f"WARN  {core.display_path(path)}: source control characters: " + "; ".join(details), file=sys.stderr)
-lib/pdfmd_reader/dialect.py	7705ca38abc7d7f1	emit("warning", None, f"WARN  {core.display_path(path)}: TOML front matter is read as text; set dialect-detect: deep to use it",
-lib/pdfmd_reader/dialect.py	c0bb005b6ca56e5e	emit("note", None, f"NOTE  {core.display_path(path)}: TOML front matter needs Python 3.11; the block was dropped",
-lib/pdfmd_report/__init__.py	356c122cc80f5c14	emit("note", None, "NOTE  a report/book build applies no discovered Lua filter, so none is embedded")
-lib/pdfmd_report/__init__.py	667542a9d4fd3e63	emit("result" if result.returncode == 0 and (not report_strict_failed) else "error", None, f"{'OK  ' if result.returncode == 0 and not report_strict_failed else 'FAIL'}  REPORT  {display_path(output)}"
-lib/pdfmd_report/__init__.py	b34df8a0bae23801	emit("verbose" if report_ok else "error", None,
-lib/pdfmd_report/__init__.py	bfcc54b68ded872c	emit("warning", None, f"[WARNING] unnumbered Markdown included: {display_path(file)}")	2
-lib/pdfmd_report/__init__.py	df0f412e4d3c2f0b	emit("note", None, f"NOTE  {note}")
-lib/pdfmd_report/__init__.py	fdd927ea4eb52cab	emit("error", None, report_answer, counted=False)
-lib/pdfmd_report/route.py	01062d58cf2caabb	emit("verbose" if ok else "error", None, f"{'      full record: ' if not ok else 'RECORD  '}{core.under_home(built.record_path)}",
-lib/pdfmd_report/route.py	6f0da76c2c6ec843	emit("warning", None, f"[WARNING] unnumbered Markdown included: {core.display_path(file)}")
-lib/pdfmd_report/route.py	b7110f4d128f733f	emit("result" if ok else "error", None, f"{'OK  ' if ok else 'FAIL'}  REPORT  {core.display_path(output)}" + core.time_label(built) + core.engine_label(built))
-lib/pdfmd_report/route.py	df0f412e4d3c2f0b	emit("note", None, f"NOTE  {note}")
-lib/pdfmd_restore/__init__.py	0fc110253a30f315	emit("note", None, f"NOTE  {', '.join(str(key) for key in global_keys)}: from pdfmd's global metadata (pdfmd --setup) on "
-lib/pdfmd_restore/__init__.py	1c6ba0ab3efd8f6a	emit("error", None, f"{'ERROR':<9} {name}  not readable as a PDF ({str(error)[:60]})")
-lib/pdfmd_restore/__init__.py	1d5463707fbec6f5	emit("warning", None, "WARN  the attached source does not match its recorded hash (edited since it was attached)",
-lib/pdfmd_restore/__init__.py	8209feec580a8667	emit("note", None, f"NOTE  {settings} is already in {core.display_path(target)} and is kept as it is; the build also used "
-lib/pdfmd_restore/__init__.py	9d6b43a0ce1008a0	emit("warning", None, f"WARN  {name}: the PDF's picture could not be taken out; put the file back beside the document",
-lib/pdfmd_restore/__init__.py	a3209593acd29bfc	emit("warning", None, f"WARN  {item['path']} does not match its recorded hash (edited since it was attached)",
-lib/pdfmd_restore/__init__.py	a7b0bea43588ae8c	emit("warning", None, "WARN  excerpts.json is missing from the PDF or does not match its recorded hash; skipped", file=sys.stderr)
-lib/pdfmd_restore/__init__.py	b59b6d961183b05d	emit("warning", None, f"WARN  {item['path']}: {'not a path that can be restored' if where is None else 'missing from the PDF'}; skipped",
-lib/pdfmd_restore/__init__.py	c7ba0fae196b4353	emit("warning", None, f"WARN  {core.display_path(path)}: not a PDF or a folder", file=sys.stderr)
-lib/pdfmd_restore/__init__.py	caed09441baf8915	emit("note", None, f"NOTE  this PDF came from a -r/--report build: `pdfmd -r {core.display_path(target)}` builds it again")
-lib/pdfmd_restore/__init__.py	cbadfd1fd9bcc53f	emit("warning", None, f"WARN  {', '.join(moved)}: metadata from outside the document's folder, where no build finds it by "
-lib/pdfmd_restore/__init__.py	d93e8a49fa31cd80	emit("note", None, "NOTE  the Markdown was edited since pdfmd wrote it; the restored source is what it was made from, "
-lib/pdfmd_restore/__init__.py	ed006ea23eb8c075	emit("note", None, f"NOTE  {', '.join(filters)}: a Lua filter is code, and pdfmd runs one that sits beside a "
-lib/pdfmd_restore/__init__.py	fbcc393d6971b6b9	emit("note", None, f"NOTE  the citation style {', '.join(manifest['csl_left'])} is not in the source (--attach-csl carries it): "
-lib/pdfmd_routing/__init__.py	2ae62f652029ca38	emit("note", None, f"NOTE  Tesseract is pinned to {Path(pin).name}, but batchocr {found} only finds a program called "
-lib/pdfmd_routing/__init__.py	3d2bb3626963181a	emit("note", None, f"NOTE  {pdf.name} carries its own source; `pdfmd --restore {pdf.name}` writes it back "
-lib/pdfmd_routing/__init__.py	75db9205bfda8311	emit("note", None, f"NOTE  {' and '.join(missing)} not found; scanned pages need them (pdfmd does not bundle them).")
-lib/pdfmd_routing/__init__.py	8849b706674f475e	emit("note", None, f"NOTE  {' and '.join(missing)} not found; scanned pages need them: {core.tesseract_install_hint()}")	2
-lib/pdfmd_routing/__init__.py	e2a3cb1410e86dbc	emit("note", None, f"NOTE  {pdf.name} carries its own source; restoring it (--extract reads the pages instead)",
-lib/pdfmd_routing/__init__.py	fe6254afc5505ee3	emit("note", None, "NOTE  the Markdown is kept beside the text file: " + ", ".join(path.name for path in produced), file=sys.stderr)
-lib/pdfmd_routing/output.py	c77d95f40510a076	emit("note", None, f"NOTE  writing {core.display_path(output)} to keep {core.display_path(planned)}")
-lib/pdfmd_run/__init__.py	06aeeded37f8f9b7	emit("note", None, "NOTE  section build: references to other sections print as ??, and heading, "
-lib/pdfmd_run/__init__.py	3719a0eb7b5fd988	emit("note", None, "NOTE  partial build: references to parts left out print as ??, and figure/"
-lib/pdfmd_run/__init__.py	41a15895109a7993	emit("note", None, f"NOTE  partial build: numbers of parts left out ({core.LAST_SCANNED} labels) come from a draft "
-lib/pdfmd_run/__init__.py	4d9a6f9761eb70fb	emit("note", None, f"NOTE  section build: references to other sections ({core.LAST_SCANNED} labels) come from a draft "
-lib/pdfmd_run/__init__.py	714215e9253d76ca	emit("note", None, f"NOTE  section build: references to other sections ({core.LAST_SCANNED} labels) are counted "
-lib/pdfmd_run/__init__.py	78123e0a0ce87ecf	emit("warning", None, "WARN  --newest picks among the Markdown files of a folder for a bare `pdfmd` (or `pdfmd '#section'`); "
-lib/pdfmd_run/__init__.py	7bd6a13dcb30ea22	emit("note", None, "NOTE  section build: the whole document was numbered and this section kept, so its "
-lib/pdfmd_run/__init__.py	7d20524988cc02c7	emit("note", None, f"NOTE  {core.LAST_SKIPPED} label{'' if core.LAST_SKIPPED == 1 else 's'} came after a caption in an "
-lib/pdfmd_run/__init__.py	8732bcb62109c76c	emit("note", None, "NOTE  section build: references to other sections come from the last full build "
-lib/pdfmd_run/__init__.py	9fd570f791335f57	emit("note", None, f"NOTE  partial build: numbers of parts left out are counted from the sources "
-lib/pdfmd_run/__init__.py	a51d5aa07637c2a6	emit("warning", None, f"WARN  config {core.config_path()}: disabled: {', '.join(wrong)} "
-lib/pdfmd_run/__init__.py	b446ef00d240968d	emit("warning", None, f"WARN  --engine is ignored for --to {target_format}: Calibre writes it", file=sys.stderr)
-lib/pdfmd_run/__init__.py	d223716812b836d7	emit("warning", None, f"WARN  --engine is ignored for --to {target_format}: LibreOffice writes it", file=sys.stderr)
-lib/pdfmd_run/__init__.py	d4d89d2b9a7360ee	emit("error", None, error, file=sys.stderr, counted=False)
-lib/pdfmd_run/__init__.py	d58187197b9e3765	emit("note", None, "NOTE  a section or element cut out of a part is numbered from its own start, "
-lib/pdfmd_run/__init__.py	d6ad3959853258aa	emit("note", None, "NOTE  partial build: numbers of parts left out come from the last full build "
-lib/pdfmd_run/__init__.py	e1c5dcef2604d387	emit("warning", None, f"WARN  --translit: {problem}", file=sys.stderr)
-lib/pdfmd_run/__init__.py	e1e9c01bf816d6b9	emit("warning", None, "WARN  --engine is ignored for --stop-at markdown: no engine is involved",
-lib/pdfmd_run/__init__.py	e79d6658fb68ce66	emit("warning", None, f"WARN  --engine is ignored for "
-lib/pdfmd_run/__init__.py	ea43added0cf9dea	emit("verbose" if ok else "error", None,
-lib/pdfmd_run/__init__.py	f2cc4a7c28da8f0b	emit("result" if ok else "error", None,
-lib/pdfmd_run/__init__.py	f62ead0c969ee718	emit("note", None, "NOTE  partial build: the whole document was numbered and these parts kept, so their "
 lib/pdfmd_serve/shell.py	0320269ada642634	emit("warning", None, f"WARN  PDFMD_SERVE_PARENT is not a positive process id ({value!r}): the server does not watch a parent", file=sys.stderr)
 lib/pdfmd_setup/command.py	802de174bd7e4f3b	emit("note", None, f"NOTE  your comments are not kept in the rewritten file; the old one is {backup.name}")
 lib/pdfmd_shrink/__init__.py	89505c053deecf5a	emit("note", None, f"NOTE  shrink: `{value}` is not true, fast or false; using true", file=sys.stderr)

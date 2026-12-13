@@ -99,14 +99,14 @@ def install_ocr_tools() -> None:
         return
     manager = core.system_package_manager()
     if not manager:
-        emit("note", None, f"NOTE  {' and '.join(missing)} not found; scanned pages need them: {core.tesseract_install_hint()}")
+        emit("note", "ocr-tools-missing", f"NOTE  {' and '.join(missing)} not found; scanned pages need them: {core.tesseract_install_hint()}")
         return
     command = core.ocr_install_command(manager, tuple(missing))
     base = core.OCR_PACKAGE_MANAGERS[manager][0]
     if command[-len(base):] == base:  # nothing this manager can install (Poppler under winget)
-        emit("note", None, f"NOTE  {' and '.join(missing)} not found; scanned pages need them: {core.tesseract_install_hint()}")
+        emit("note", "ocr-tools-extract", f"NOTE  {' and '.join(missing)} not found; scanned pages need them: {core.tesseract_install_hint()}")
         return
-    emit("note", None, f"NOTE  {' and '.join(missing)} not found; scanned pages need them (pdfmd does not bundle them).")
+    emit("note", "ocr-tools-install", f"NOTE  {' and '.join(missing)} not found; scanned pages need them (pdfmd does not bundle them).")
     print(f"      {shlex.join(command)}")
     if os.environ.get("PDFMD_NO_PROMPT") or not sys.stdin.isatty() or not sys.stdout.isatty():
         print("      (run it yourself; pdfmd asks only on an interactive terminal)")
@@ -230,7 +230,7 @@ def tesseract_option(version: tuple[int, ...] | None) -> list[str]:
         return ["--tesseract-path", pin]
     if Path(pin).stem.casefold() != "tesseract":
         found = ".".join(map(str, version)) if version else "an unknown version"
-        emit("note", None, f"NOTE  Tesseract is pinned to {Path(pin).name}, but batchocr {found} only finds a program called "
+        emit("note", "ocr-pin", f"NOTE  Tesseract is pinned to {Path(pin).name}, but batchocr {found} only finds a program called "
               "`tesseract`, so the pin is not used: `pdfmd --install batchocr` fetches a batchocr that takes the exact file",
               file=sys.stderr)
     return []
@@ -266,11 +266,11 @@ def route_pdf_input(args, extra: list[str]) -> int | None:
         if has_source and not read_pages:
             restorable.append(pdf)
         elif has_source:
-            emit("note", None, f"NOTE  {pdf.name} carries its own source; `pdfmd --restore {pdf.name}` writes it back "
+            emit("note", "pdf-source-present", f"NOTE  {pdf.name} carries its own source; `pdfmd --restore {pdf.name}` writes it back "
                   "(reading its pages, as asked)", file=sys.stderr)
     status = 0
     for pdf in restorable:
-        emit("note", None, f"NOTE  {pdf.name} carries its own source; restoring it (--extract reads the pages instead)",
+        emit("note", "pdf-source-restore", f"NOTE  {pdf.name} carries its own source; restoring it (--extract reads the pages instead)",
               file=sys.stderr)
         folder = None if out is None else (out if len(pdfs) == 1 else out / pdf.stem)
         status = max(status, core.restore_from_pdf(pdf, folder))
@@ -387,7 +387,7 @@ def route_text_input(args, extra: list[str]) -> int | None:
         for path in produced:
             result_event("written", path, "markdown")
         return 0
-    emit("note", None, "NOTE  the Markdown is kept beside the text file: " + ", ".join(path.name for path in produced), file=sys.stderr)
+    emit("note", "text-markdown-kept", "NOTE  the Markdown is kept beside the text file: " + ", ".join(path.name for path in produced), file=sys.stderr)
     args.path = produced
     return None
 

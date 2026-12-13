@@ -1,5 +1,28 @@
 # Changelog — pdfmd.py
 
+## v3.35.8 — 2026-12-13
+
+Pre-edit state: commit `8807ed4c`. The result and mute lists lacked names for legacy
+diagnostics in selection, reports and routing. Remove 61 allowlist rows. The guard failed
+before naming and test_diagnostic_ids passed afterwards. No message text changed. Pandoc
+3.1.3 was unavailable.
+
+Diagnostic IDs are ranking-scope, ranking-choice, ranking-generated, crossref-version,
+crossref-unavailable, control-characters, toml-disabled, toml-unavailable, report-filter,
+report-outcome, report-log, report-unnumbered, book-unnumbered, report-note,
+report-failed, report-record, report-chapter-unnumbered, report-result, report-route-note,
+restore-global-metadata, restore-pdf-read, restore-source-hash, restore-settings-exist,
+restore-picture-missing, restore-file-hash, restore-excerpts, restore-path, restore-input,
+restore-report, restore-metadata, restore-edited, restore-filter, restore-style, ocr-pin,
+pdf-source-present, ocr-tools-install, ocr-tools-missing, ocr-tools-extract,
+pdf-source-restore, text-markdown-kept, output-preserved, section-references-missing,
+partial-references-missing, partial-references-scanned, section-references-scanned,
+section-references-estimated, newest-ignored, section-numbered, labels-skipped,
+section-references-cached, partial-references-counted, disabled-invalid,
+calibre-engine-ignored, soffice-engine-ignored, run-error, section-part-numbering,
+partial-references-cached, translit-invalid, markdown-engine-ignored,
+writer-engine-ignored, run-record, run-result, partial-numbered.
+
 ## v3.35.7 — 2026-12-13
 
 Pre-edit state: commit `6e789309`. The result and mute lists lacked names for legacy

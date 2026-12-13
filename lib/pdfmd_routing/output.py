@@ -42,7 +42,7 @@ def cropped_office(source, output, target, metadata, sources, reserved):
                 fingerprint = before
         output = protected(source, output, target, metadata, reserved=reserved, source_clash=fingerprint is None)
     if output != planned:
-        emit("note", None, f"NOTE  writing {core.display_path(output)} to keep {core.display_path(planned)}")
+        emit("note", "output-preserved", f"NOTE  writing {core.display_path(output)} to keep {core.display_path(planned)}")
     reserved.add(output.resolve())
     return output, fingerprint if output == planned else None
 

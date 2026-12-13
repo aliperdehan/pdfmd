@@ -63,5 +63,5 @@ def repair_controls(text: str, path: Path | None = None) -> str:
             if actions["replaced"]:
                 edits.append("replaced " + ", ".join(actions["replaced"]) + " with newlines")
             details.append(f"line {number}: " + ", ".join(edits))
-        emit("warning", None, f"WARN  {core.display_path(path)}: source control characters: " + "; ".join(details), file=sys.stderr)
+        emit("warning", "control-characters", f"WARN  {core.display_path(path)}: source control characters: " + "; ".join(details), file=sys.stderr)
     return repaired
