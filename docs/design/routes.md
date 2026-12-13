@@ -1,4 +1,5 @@
 # Design: output routes, engines and pictures (draft 1, public-safe body)
+True as of pdfmd 3.35.44 (2026-12-14, Keep embedded resources beside Typst exports).
 True as of pdfmd 3.35.43 (2026-12-14, Skip special files during Typst resource lookup).
 True as of pdfmd 3.35.40 (2026-12-14, Pin checked bibliography reads and Windows Typst copies).
 True as of pdfmd 3.35.31 (2026-12-13, Keep the selected picture in standalone Typst exports).
@@ -81,6 +82,8 @@ History: notes entries 3ac-3bg (3.28-3.29 releases), D15/D25/D27 (Typst parity, 
 - Standalone Typst exports keep a relative picture path if it names the
   selected file beside the export. Otherwise use the selected absolute path
   and warn with `typst-export-picture`. Foreign drives still require copies.
+  Extracted resources also need lasting copies on every platform. Only the
+  active temporary extraction folder qualifies, never the unpacked folder.
 - Windows Typst projects (`pdfmd_build.typst`) keep generated sources, managed
   font copies and foreign resources on the project drive. The child environment
   redirects temporary files for Pandoc, including the Office collection pass.

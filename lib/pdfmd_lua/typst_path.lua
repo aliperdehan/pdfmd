@@ -1,7 +1,7 @@
 -- Filesystem operations need the original name. Only the final Typst source uses
 -- forward slashes and interprets an absolute path from the project's drive or share.
 local windows = package.config:sub(1, 1) == "\\"
-local settings = windows and os.getenv("PDFMD_TYPST_PROJECT")
+local settings = os.getenv("PDFMD_TYPST_PROJECT")
 local project = settings and pandoc.json.decode(settings)
 local function normal(name)
   local path = name:gsub("\\", "/")
@@ -17,12 +17,13 @@ local export = os.getenv("PDFMD_TYPST_EXPORT")
 local destination = project or (export and pandoc.json.decode(export))
 
 -- Opening even for a moment can block on a named pipe. Cache probes for this pass.
-local probes = {}
+local probes, embedded = {}, {}
 local function readable(path)
   if probes[path] == nil then
     if destination then
       local status = pandoc.pipe(destination.python, {"-I", destination.helper, "exists"}, path)
-      probes[path] = status == "1"
+      embedded[path] = status == "embedded"
+      probes[path] = status == "1" or embedded[path]
       if status == "special" then
         io.stderr:write(os.getenv("PDFMD_LUA_IDS") and "[pdfmd-lua:typst_path.lua:typst-resource-type] " or "",
           "WARN  typst: skipping " .. path .. " because it is not a regular file.\n")
@@ -55,6 +56,17 @@ local function local_picture(selected, relative)
 end
 
 local function source_path(name, relative, kind)
+  if project and type(project.embedded) == "string" and kind ~= "fetch"
+      and (kind == "export" or kind == "bibliography" or kind == "csl")
+      and not name:match("^%a[%w+.-]+:") and readable(name) and embedded[name] then
+    local resource = kind == "export" and "image" or kind
+    local copy = pandoc.pipe(project.python, {"-I", project.helper, resource}, name)
+    io.stderr:write(os.getenv("PDFMD_LUA_IDS") and "[pdfmd-lua:typst_path.lua:typst-export-embedded] " or "",
+      "WARN  typst: keeping an embedded resource beside the export. Keep " .. copy .. " with it.\n")
+    if windows then copy = rooted(normal(copy)) end
+    if kind == "export" then return (copy:gsub("%%", "%%25")) end
+    return copy
+  end
   if not windows then
     if kind == "export" and relative then
       if local_picture(name, relative) then return relative end

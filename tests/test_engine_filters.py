@@ -70,6 +70,28 @@ def tiny_png() -> bytes:
 
 @unittest.skipUnless(PANDOC, "needs Pandoc")
 class TypstExport(unittest.TestCase):
+    def test_embedded_picture_outlives_the_export(self):
+        from pdfmd_assemble import render_embedded_file
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder).resolve()
+            picture = tiny_png()
+            block = render_embedded_file("logo.png", "logo.png", picture)
+            (root / "doc.md").write_text("![](logo.png)\n\n" + block, encoding="utf-8")
+            destination = root / "out"
+            destination.mkdir()
+            (destination / "logo.png").write_bytes(b"another picture")
+            done = subprocess.run([sys.executable, str(ROOT / "scripts/pdfmd"), "doc.md", "--to", "typst",
+                                   "-o", "out/book.typ", "--no-stamp"], cwd=root, capture_output=True,
+                                  encoding="utf-8", env={**os.environ, "PDFMD_NO_PROMPT": "1"})
+            self.assertEqual(done.returncode, 0, done.stderr)
+            text = (destination / "book.typ").read_text(encoding="utf-8")
+            self.assertNotIn("pdfmd-resources-", text)
+            copy, = destination.glob("pdfmd-*.png")
+            self.assertEqual(copy.read_bytes(), picture)
+            self.assertIn(copy.as_posix()[len(copy.drive):], text)
+            self.assertEqual((destination / "logo.png").read_bytes(), b"another picture")
+            self.assertIn("embedded resource", done.stdout + done.stderr)
+
     @unittest.skipUnless(hasattr(os, "mkfifo"), "needs a FIFO")
     def test_picture_lookup_skips_a_fifo_without_opening_it(self):
         from pdfmd_build.typst import environment

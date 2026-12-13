@@ -142,6 +142,7 @@ LUA_WARNING_FILTERS.update({
     "typst-bibliography-snapshot": "typst_path.lua",
     "typst-resource-type": "typst_path.lua",
     "typst-drive-separators": "typst_path.lua",
+    "typst-export-embedded": "typst_path.lua",
     "typst-export-picture": "typst.lua",
     "typst-anchor-missing": "typst.lua",
     "typst-label-duplicate": "typst.lua",

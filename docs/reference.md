@@ -1524,6 +1524,8 @@ A standalone export keeps a relative picture name when it still selects the same
 file from the export directory. If it would pick a different file or miss the
 picture, pdfmd writes the selected absolute path and warns with
 `typst-export-picture`. Files on another drive use the copies described below.
+On every platform an embedded resource extracted for this build needs a lasting
+copy beside the export. `typst-export-embedded` names the copy to keep.
 
 Windows Typst PDF builds use the document drive for temporary sources, even if
 `TEMP` is on another drive. This covers measured tables and their pictures.

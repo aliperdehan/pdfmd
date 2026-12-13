@@ -157,6 +157,7 @@ def warn(message):
 
 class Project:
     def __init__(self, document, metadata, scratch, export):
+        from pdfmd_base import EMBEDDED_RESOURCE_ROOT
         from pdfmd_bibliography.sources import outside_policy
         from .results import typst_asset_budget
         self.confine = str(document.resolve().parent) if outside_policy() == "refuse" else None
@@ -164,6 +165,8 @@ class Project:
         self.scratch = scratch
         self.folder = export.absolute().parent if export else scratch
         self.directory = (export or document).absolute().parent
+        embedded = EMBEDDED_RESOURCE_ROOT.get() if export else None
+        self.embedded = str(embedded[1]) if embedded else None
         self.staging = scratch / "resources" if export else scratch
         if export:
             self.staging.mkdir()
@@ -238,7 +241,7 @@ class Project:
         if result.get("TYPST_FONT_PATHS"):
             result["TYPST_FONT_PATHS"] = self.font_path(result["TYPST_FONT_PATHS"])
         result["PDFMD_TYPST_PROJECT"] = json.dumps(dict(
-            confine=self.confine, merged=self.merged,
+            confine=self.confine, merged=self.merged, embedded=self.embedded,
             directory=str(self.directory), drive=self.folder.drive, folder=str(self.folder),
             staging=str(self.staging), python=sys.executable, helper=__file__,
             limit=self.limit, problem=str(self.problem)))
@@ -275,6 +278,9 @@ def project(document, metadata, export=None):
     directory = (export or document).absolute().parent
     try:
         local = different_drive(directory, Path(tempfile.gettempdir()))
+        if export and os.name != "nt":
+            # Publication uses a hard link, so staging must share the output filesystem.
+            local = directory.stat().st_dev != Path(tempfile.gettempdir()).stat().st_dev
         scratch = tempfile.TemporaryDirectory(prefix="pdfmd-typst-", dir=directory if local else None)
     except OSError as error:
         warn(f"{error}. Choose a writable document folder or set TEMP on the document drive.")
@@ -310,7 +316,10 @@ if __name__ == "__main__":
         import stat
         try:
             status = b"1" if stat.S_ISREG(source.stat().st_mode) else b"special"
-        except (OSError, ValueError):
+            embedded = json.loads(os.environ.get("PDFMD_TYPST_PROJECT", "{}")).get("embedded")
+            if status == b"1" and embedded and source.resolve().is_relative_to(embedded):
+                status = b"embedded"
+        except (OSError, RuntimeError, ValueError):
             status = b"0"
         sys.stdout.buffer.write(status)
         sys.exit(0)

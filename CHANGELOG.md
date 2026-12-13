@@ -1,5 +1,17 @@
 # Changelog — pdfmd.py
 
+## v3.35.44 — 2026-12-14
+
+Pre-edit state: commit `5192233f`. A selected picture from an assembled document pointed
+into a folder deleted after conversion. Recognise the active extraction directory on
+every drive and stage selected resources for publication beside the export after writer
+success. `typst-export-embedded` names the copy to retain. Ordinary resources keep their
+lookup rules.
+
+A Pandoc 3.13 export previously named a deleted picture. The embedded PNG, FIFO, linked
+name and conflicting name cases pass. Windows drive changes and real multi-volume
+publication remain unverified.
+
 ## v3.35.43 — 2026-12-14
 
 Pre-edit state: commit `3de26f92`. Opening a candidate to check its existence blocked

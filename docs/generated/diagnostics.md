@@ -545,6 +545,7 @@ Literal IDs in diagnostic calls and the Lua warning bridge.
 | `typst-anchor-missing` | [lib/pdfmd_lua/typst.lua](../../lib/pdfmd_lua/typst.lua) |
 | `typst-bibliography-snapshot` | [lib/pdfmd_lua/typst_path.lua](../../lib/pdfmd_lua/typst_path.lua) |
 | `typst-drive-separators` | [lib/pdfmd_lua/typst_path.lua](../../lib/pdfmd_lua/typst_path.lua) |
+| `typst-export-embedded` | [lib/pdfmd_lua/typst_path.lua](../../lib/pdfmd_lua/typst_path.lua) |
 | `typst-export-picture` | [lib/pdfmd_lua/typst.lua](../../lib/pdfmd_lua/typst.lua) |
 | `typst-font-fallback` | [lib/pdfmd_unicode/fonts_choice.py](../../lib/pdfmd_unicode/fonts_choice.py) |
 | `typst-label-duplicate` | [lib/pdfmd_lua/typst.lua](../../lib/pdfmd_lua/typst.lua) |

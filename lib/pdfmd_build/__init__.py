@@ -68,7 +68,8 @@ def managed_typst_fonts(engine):
 
 
 def typst_project(writer, document, metadata, export=None):
-    if writer != "typst" or os.name != "nt":
+    from pdfmd_base import EMBEDDED_RESOURCE_ROOT
+    if writer != "typst" or (os.name != "nt" and not (export and EMBEDDED_RESOURCE_ROOT.get())):
         return contextlib.nullcontext()
     from .typst import project
     return project(document, metadata, export)
