@@ -1,5 +1,17 @@
 # Changelog — pdfmd.py
 
+## v3.35.47a — 2026-12-14
+
+Pre-edit state: commit `fa555c08`. Tests only. tests/test_doc.py
+`test_every_flag_the_agent_guide_names_exists` failed in the full Mac suite on 3.35.47: it
+collects the flags that `pdfmd --help all` prints, and at the default 80 columns argparse
+broke `--reference-doc` at its hyphen (`--reference-` and `doc` on two lines) because the
+help texts above it had changed, so the regex never saw the flag the guide names. The test
+now runs `--help all` with `COLUMNS=400` (the run helper takes a `columns` argument).
+Verified: tests/test_doc.py, 23 tests, OK on Python 3.14 and 3.9. The flag check is not
+affected by the width otherwise: it is the same flag list. The next help-text change can
+move a break again, so the test must never read the wrapped text at 80 columns.
+
 ## v3.35.47 — 2026-12-14
 
 Pre-edit state: commit `8495e477`. [kits] The Eisvogel name already selected the

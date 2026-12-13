@@ -20,8 +20,10 @@ sys.path.insert(0, str(ROOT))
 import pdfmd  # noqa: E402
 
 
-def run(*args: str) -> subprocess.CompletedProcess:
+def run(*args: str, columns: str | None = None) -> subprocess.CompletedProcess:
     env = {**os.environ, "PDFMD_NO_PROMPT": "1", "PDFMD_CONFIG": ""}
+    if columns:
+        env["COLUMNS"] = columns
     return subprocess.run([sys.executable, str(ROOT / "pdfmd.py"), *args], capture_output=True, text=True, encoding="utf-8", errors="replace", env=env)
 
 
@@ -147,7 +149,8 @@ class Contents(unittest.TestCase):
     def test_every_flag_the_agent_guide_names_exists(self):
         guide = (ROOT / "docs" / "agents.md").read_text(encoding="utf-8")
         flags = set(re.findall(r"(?<![\w-])(--[a-z][a-z0-9-]*)", guide))
-        known = set(re.findall(r"(--[a-z][a-z0-9-]*)", run("--help", "all").stdout))
+        # a wide terminal: at 80 columns argparse breaks a long flag at its hyphen (`--reference-` / `doc`) and the regex misses it
+        known = set(re.findall(r"(--[a-z][a-z0-9-]*)", run("--help", "all", columns="400").stdout))
         known |= set(re.findall(r"(--[a-z][a-z0-9-]*)", run("--excerpts", "--help").stdout))    # its actions' own options
         known |= {"--defaults"}                      # Pandoc's own option, passed through (the guide names it for the agent profile)
         self.assertTrue(flags)
