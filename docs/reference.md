@@ -1447,7 +1447,8 @@ For duplicate citation keys from explicitly selected `-y` files, `--metadata-pre
 applies to their selected order, including folder metadata named on the command line.
 
 With `--no-citeproc`, native Typst omits the bibliography block and heading when there are no citations, unless
-`nocite` or `full-bibliography: true` explicitly requests uncited entries. Cited lists keep Typst's automatic title
+`nocite` or `full-bibliography: true` explicitly requests uncited entries. The native writer skips copies of both
+the bibliography and its CSL style when it omits the list. Cited lists keep Typst's automatic title
 ("Bibliography" in English); `reference-section-title` names the citeproc list. Bibliography and CSL names are resolved
 through that resource path and written literally. The PDF build's `--root=/` also reaches bibliography files from parent
 layers and cached copies holding clash winners. Citeproc and LaTeX's natbib/biblatex paths keep their existing behaviour. A standalone `--to typst`

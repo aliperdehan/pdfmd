@@ -600,6 +600,37 @@ class Native(Tree):
 
 
 class TypstProject(unittest.TestCase):
+    @unittest.skipUnless(shutil.which("pandoc"), "needs Pandoc")
+    def test_unused_native_bibliography_and_style_are_not_staged(self):
+        wrapper = self.root / "uncited.lua"
+        script = ROOT / "lib" / "pdfmd_lua" / "bibliography_paths.lua"
+        wrapper.write_text(r'''
+PANDOC_SCRIPT_FILE = [[%s]]
+package.config = "\\" .. package.config:sub(2)
+dofile(PANDOC_SCRIPT_FILE)
+local convert = Meta
+function Meta(meta)
+  meta.bibliography = pandoc.MetaString("C:/missing.bib")
+  meta.csl = pandoc.MetaString("C:/missing.csl")
+  return convert(meta)
+end
+function forbidden() error("unused resource requested") end
+pandoc.pipe = forbidden
+''' % script.as_posix(), encoding="utf-8")
+        with self.typst.project(self.document, [], self.document.with_suffix(".typ")) as project:
+            env = project.environment(None)
+            settings = json.loads(env["PDFMD_TYPST_PROJECT"])
+            env["PDFMD_TYPST_PROJECT"] = json.dumps({**settings, "drive": "D:"})
+            for text, needed in [("Text.", False), ("[@one]", True), ("---\nnocite: '@*'\n---\nText.", True),
+                                 ("---\nfull-bibliography: true\n---\nText.", True), ("`@one`{=typst}", True)]:
+                with self.subTest(text=text):
+                    done = subprocess.run(["pandoc", "-t", "typst", "-s", "--lua-filter", str(wrapper)],
+                                          env=env, capture_output=True, input=text, encoding="utf-8")
+                    self.assertEqual("unused resource requested" in done.stderr, needed, done.stderr)
+                    if not needed:
+                        self.assertEqual(done.returncode, 0, done.stderr)
+                        self.assertNotIn("#bibliography(", done.stdout)
+
     def test_global_asset_budget_applies_to_all_typst_inputs(self):
         import pdfmd
         with mock.patch.object(pdfmd, "config_options", return_value={"max-asset-mb": 1}), \

@@ -4028,7 +4028,8 @@ unique entries. Citeproc, `--biblatex` and `--natbib` use the same winners; inli
 for BibTeX/Biber. The built-in renderer still leaves citations as written and reports that citation processing needs Pandoc.
 
 With `--no-citeproc`, Typst reads bibliography and CSL files itself. An uncited document has no bibliography block or
-heading, unless `nocite` or `full-bibliography: true` explicitly requests uncited entries. Cited lists keep Typst's
+heading, unless `nocite` or `full-bibliography: true` explicitly requests uncited entries. The writer skips copies of the
+bibliography and CSL files when it omits the list. Cited lists keep Typst's
 automatic title ("Bibliography" in English); `reference-section-title` names the citeproc list. pdfmd resolves resource
 names through the resource path and gives Pandoc's Typst PDF builds `--root=/`, so metadata, parent-layer and cached
 bibliography files remain reachable. An explicit root in `--pdf-engine-opt` is kept. A standalone `--to typst` export keeps absolute resource

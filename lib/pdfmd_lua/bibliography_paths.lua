@@ -20,12 +20,20 @@ local function typst_name(name, kind)
   return pandoc.json.encode(typst_path(name, nil, kind)):sub(2, -2)
 end
 
+-- Pandoc visits inlines and blocks before Meta, including raw Typst citations.
+local has_citations = false
 function Meta(meta)
   local method = PANDOC_WRITER_OPTIONS.cite_method
   local typst = FORMAT:match("^typst") ~= nil
   if not meta.bibliography or (not typst and
       ((FORMAT ~= "latex" and FORMAT ~= "beamer") or (method ~= "natbib" and method ~= "biblatex"))) then
     return nil
+  end
+  -- Drop an unused native list before resolving or staging either file.
+  if typst and not has_citations and meta["full-bibliography"] ~= true and
+      not (meta.nocite and pandoc.utils.stringify(meta.nocite):match("%S")) then
+    meta.bibliography = nil
+    return meta
   end
   local names = pandoc.utils.type(meta.bibliography) == "List" and meta.bibliography or {meta.bibliography}
   local resources = {}
@@ -49,7 +57,6 @@ end
 -- Pandoc 3.1.3 writes cite("a", "b") and ignores modes/supplements. Keep that key-only rendering,
 -- adapting strings and multi-key calls to current Typst's label API. Probe the writer rather than guessing a version.
 local string_citations
-local has_citations = false
 function Cite(element)
   if not FORMAT:match("^typst") then return nil end
   has_citations = true
@@ -73,15 +80,3 @@ local function raw_citations(element)
 end
 RawInline = raw_citations
 RawBlock = raw_citations
-
-function Pandoc(doc)
-  if not FORMAT:match("^typst") or has_citations then return nil end
-  -- Source accumulation can supply a bibliography to an uncited document (even with bibliography: null).
-  -- Pandoc's template emits #bibliography whenever that field exists; Typst's title: auto adds an empty heading.
-  -- Keep explicit requests for uncited entries, but otherwise omit the native block altogether.
-  if (doc.meta.nocite and pandoc.utils.stringify(doc.meta.nocite):match("%S")) or doc.meta["full-bibliography"] == true then
-    return nil
-  end
-  doc.meta.bibliography = nil
-  return doc
-end

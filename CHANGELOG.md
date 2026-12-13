@@ -1,5 +1,18 @@
 # Changelog — pdfmd.py
 
+## v3.35.29 — 2026-12-13
+
+Pre-edit state: commit `ae41a664`. The native writer staged the bibliography and CSL
+style in Meta, then discarded the list in Pandoc. An unused foreign resource could leave
+a copy or fail an export.
+
+Decide in Meta after Pandoc has visited citations and raw Typst. Keep explicit requests
+for uncited entries. The rendered list rules are unchanged.
+
+Pandoc 3.13 requested a missing resource for uncited prose before the fix. The simulated
+drive test now skips it and retains cited and explicit lists. Real Typst raw and uncited
+tests passed. Windows drives and Pandoc 3.1.3 were unavailable.
+
 ## v3.35.28 — 2026-12-13
 
 Pre-edit state: commit `8effeb0a`. The patch report command omitted the managed font
