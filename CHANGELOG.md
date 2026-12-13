@@ -1,5 +1,15 @@
 # Changelog — pdfmd.py
 
+## v3.35.46 — 2026-12-14
+
+Pre-edit state: commit `cf00eee8`. A font dry run only named the package root. Resolve
+groups and aliases with the install catalogue and list each file, its size and
+landing folder, counting files already present there or at the original default
+separately from missing bytes. No download, write probe or change to refreshes.
+Two fake-catalogue tests failed before the change and now cover split emoji
+destinations, duplicate requests, old and new files and unknown sizes. Also
+checked the real core catalogue offline. No remote kit or style was fetched.
+
 ## v3.35.45 — 2026-12-14
 
 Pre-edit state: commit `175e8fa4`. The install table shortened destinations under the

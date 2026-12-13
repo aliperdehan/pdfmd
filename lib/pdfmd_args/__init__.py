@@ -704,7 +704,7 @@ def build_parser() -> argparse.ArgumentParser:
         parser.add_argument("--" + key, metavar="DIR", help=description)
     parser.add_argument("--install", nargs="?", const="", type=core.install_kind, metavar="KIND",
                         help="alone: list every kind, size, source, target and removal; with KIND, install an optional piece for pdfmd to use. "
-                             "Add --dry-run to show the target without fetching. "
+                             "Add --dry-run to show the target without fetching. For fonts:NAME it lists files, sizes and missing bytes. "
                              "Use template:SOURCE (an index name, GitHub repository or URL) or csl:SOURCE (a CSL name or URL). "
                              "When available, Pandoc checks text templates before saving a pin. "
                              "Use a pinned Office reference with --reference-doc SOURCE. "

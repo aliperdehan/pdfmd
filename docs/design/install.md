@@ -1,4 +1,5 @@
 # Design: install, upgrade and distribution (draft 1, public-safe body)
+True as of pdfmd 3.35.46 (2026-12-14, per-file font previews).
 True as of pdfmd 3.35.45 (2026-12-14, absolute install paths).
 True as of pdfmd 3.35.37 (2026-12-13, individual install kinds).
 True as of pdfmd 3.35.36 (2026-12-13, lookup after a move).
@@ -61,6 +62,11 @@ Keep the spelling of links and use the platform's path separators. The normal
 shortening of paths in build messages does not apply to these destinations.
 A bare install or a dry run lists targets. A write probe checks the chosen
 folders before downloading, including the components of a group.
+
+D274. A dry run for fonts:NAME or emoji reads the package catalogue and checks
+each file in the chosen and original locations. The plan counts unpacked bytes,
+skipping existing files in its missing total. A real refresh still replaces a
+package as a unit. Remote styles and kits have no local catalogue of their files.
 
 Read a managed asset from the chosen folder first, then the original default.
 The first fallback in a command emits `install-dir-fallback`. Do not migrate files.

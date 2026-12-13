@@ -101,6 +101,46 @@ class Destinations(unittest.TestCase):
             fallback(old)
         self.assertIn(str(old), err.getvalue())
 
+    def test_font_plan_uses_catalogue_and_both_locations_without_writing(self):
+        from pdfmd_install.catalogue import table
+        from pdfmd_unicode import install
+
+        old = pdfmd.fonts_directory()
+        new = self.root / "new fonts"
+        emoji = self.root / "pictures"
+        packages = {
+            "alpha": {"files": [{"name": "A.ttf", "size": 10}, {"name": "B.ttf", "size": 20}]},
+            "emoji": {"files": [{"name": "E.ttf", "size": 30}]},
+        }
+        for folder, filename in ((new, "A.ttf"), (old, "B.ttf")):
+            (folder / "alpha").mkdir(parents=True)
+            (folder / "alpha" / filename).touch()
+        with mock.patch.object(install, "PACKAGES", packages), mock.patch.object(install, "_download") as fetch, \
+                mock.patch.dict(install.GROUPS, sample=("alpha", "emoji")), \
+                mock.patch.object(pdfmd, "INSTALL_DIRS_CLI", {"fonts-dir": new, "emoji-dir": emoji}):
+            plan = table("fonts: Sample ,alpha")
+            self.assertEqual(plan.count("A.ttf"), 1)
+            self.assertIn(f"A.ttf | 10 | {new / 'alpha'} | present (skip)", plan)
+            self.assertIn(f"B.ttf | 20 | {new / 'alpha'} | old default (skip) {old / 'alpha'}", plan)
+            self.assertIn(f"E.ttf | 30 | {emoji / 'emoji'} | missing", plan)
+            self.assertIn("Total: 60 bytes", plan)
+            self.assertIn("Missing: 30 bytes", plan)
+            self.assertFalse(emoji.exists())
+            fetch.assert_not_called()
+
+    def test_single_font_plan_does_not_guess_a_missing_size(self):
+        from pdfmd_install.catalogue import table
+        from pdfmd_unicode import install
+
+        packages = {"alpha": {"files": [{"name": "A.ttf"}]}}
+        with mock.patch.object(install, "PACKAGES", packages), mock.patch.object(install, "_download") as fetch:
+            plan = table("fonts:alpha")
+        self.assertIn(f"A.ttf | ? | {pdfmd.fonts_directory() / 'alpha'} | missing", plan)
+        self.assertIn("Total: ?", plan)
+        self.assertIn("Missing: ?", plan)
+        fetch.assert_not_called()
+        self.assertFalse(pdfmd.fonts_directory().exists())
+
     def test_bad_destination_stops_before_download(self):
         blocked = self.root / "occupied"
         blocked.touch()

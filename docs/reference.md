@@ -884,10 +884,18 @@ fallback of its own that finds CJK) and WeasyPrint styled spans. The
 fonts: `pdfmd --install fonts` lists what pdfmd can fetch (STIX Two,
 JetBrains Mono, Noto and Amiri for most scripts, CJK, DejaVu, colour emoji),
 `--install fonts:arabic,cjk-sc` (groups core, scripts, cjk, all; aliases
-such as ja, kazakh) fetches into ~/.local/share/pdfmd/fonts, every file
+such as ja, kazakh) fetches into the [chosen fonts folder](#install-folders), every file
 checked against a checksum pinned in pdfmd; `--uninstall fonts:NAME`
 removes. Those fonts are found by every engine: LaTeX gets them by file and
 Path, Typst by --font-path, WeasyPrint by @font-face.
+
+`pdfmd --install fonts:core --dry-run` lists the files in a group. Substitute a
+single package such as `fonts:arabic` or a comma-separated list. The plan shows
+each absolute target folder and the unpacked sizes in bytes. A `?` means the
+catalogue lacks a size. The missing total skips files already present there or
+in the original default folder. The preview neither downloads nor writes files.
+An explicit install still refreshes whole packages in the chosen folder.
+
 Both Typst report routes include managed fonts. With `report-build: patch`,
 `typst-report-fonts` warns when the added search directory may change the layout.
 

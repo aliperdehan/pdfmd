@@ -4,8 +4,40 @@ from __future__ import annotations
 
 import sys
 
-from pdfmd_base import core
-from pdfmd_config.destinations import destination, python_folder, python_setting
+from pdfmd_base import UsageError, core
+from pdfmd_config.destinations import destination, font_targets, python_folder, python_setting, search
+
+
+def file_plan(files):
+    """Sizes are unpacked bytes from the local catalogue, including licence files."""
+    lines = ["File | Bytes | Target | State"]
+    sizes, missing = [], []
+    for name, size, folder, previous in files:
+        sizes.append(size)
+        if (folder / name).is_file():
+            state = "present (skip)"
+        elif previous and (previous / name).is_file():
+            state = f"old default (skip) {previous}"
+        else:
+            state = "missing"
+            missing.append(size)
+        lines.append(f"{name} | {size if size is not None else '?'} | {folder} | {state}")
+
+    def total(values):
+        return "?" if None in values else f"{sum(values)} bytes"
+
+    lines.append(f"Total: {total(sizes)}    Missing: {total(missing)}")
+    return "\n".join(lines)
+
+
+def font_files(keys):
+    from pdfmd_unicode import install
+
+    for root, packages in font_targets(keys):
+        previous = search("fonts", root)[1:]
+        for key in packages:
+            for item in install.PACKAGES[key]["files"]:
+                yield item["name"], item.get("size"), root / key, previous[0] / key if previous else None
 
 
 def table(request: str = "") -> str:
@@ -61,23 +93,28 @@ def table(request: str = "") -> str:
         rows[alias] = rows[original]
     lines = ["Optional pieces (bare group names list choices; nothing is fetched by this table):", "",
              "Kind | Size | Fetch / source | Target | Removal"]
+    keys = []
+    if request == "emoji" or request.startswith("fonts:"):
+        from pdfmd_unicode import install
+
+        names = "emoji" if request == "emoji" else request.partition(":")[2]
+        try:
+            keys = install.resolve(names.split(","))
+        except install.UnknownPackage as error:
+            raise UsageError(f"No font package or group called {error.args[0]!r}. See --install fonts.") from None
     selected = request if request in rows else request.partition(":")[0]
     for kind, size in core.INSTALL_SIZES.items():
         if selected and kind != selected:
             continue
         source, target, removal = rows[kind]
-        if kind == "fonts" and show("emoji") != fonts:
-            from pdfmd_unicode.install import resolve, UnknownPackage
-            try:
-                keys = resolve(request.partition(":")[2].split(","))
-            except UnknownPackage:
-                keys = []
-            if "emoji" in keys:
-                target = show("emoji") if len(keys) == 1 else fonts + " + " + show("emoji")
+        if kind == "fonts" and "emoji" in keys and show("emoji") != fonts:
+            target = show("emoji") if len(keys) == 1 else fonts + " + " + show("emoji")
         if (kind in ("tui", "batchocr", "pandoc", "translit", "math") and python_setting(kind)
                 or kind in ("core", "full", "core:typst", "core:tex", "cortex") and python_setting("pandoc")):
             removal = removal.replace(removal.partition(";")[0], "remove only the named packages from the target")
         lines.append(f"{kind} | {size} | {source} | {target} | {removal}")
     lines += ["", "Install: pdfmd --install KIND. Use the Python running pdfmd for pip removal (python -m pip).",
               "Downloaded tools have no general --uninstall; delete only the named tool or folder. Shared node can stay."]
+    if keys:
+        lines += ["", file_plan(font_files(keys))]
     return "\n".join(lines)
