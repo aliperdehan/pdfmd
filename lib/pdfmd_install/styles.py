@@ -14,7 +14,7 @@ from pathlib import Path, PurePosixPath
 from urllib.parse import quote, unquote, urlsplit
 
 from pdfmd_base import core
-from pdfmd_config.installed_styles import save_style
+from pdfmd_config.installed_styles import directory, save_style
 from pdfmd_log import emit
 
 
@@ -203,6 +203,37 @@ def validate_template(asset: Asset) -> None:
     if result.returncode not in (0, 97):
         detail = result.stderr.decode("utf-8", errors="replace").replace(str(path), asset.filename).strip()
         raise InstallError(detail or f"Pandoc could not check {asset.filename}")
+
+
+def eisvogel_bundle():
+    """Keep the release details and digest in the shipped provenance notice."""
+    from pdfmd_config.project_styles import EISVOGEL_PATH
+
+    provenance = EISVOGEL_PATH.with_name("EISVOGEL-PROVENANCE.txt")
+    details = dict(line.split(": ", 1) for line in provenance.read_text(encoding="utf-8").splitlines())
+    digest = details["eisvogel.latex SHA-256"]
+    if not re.fullmatch("[0-9a-f]{64}", digest):
+        raise ValueError("invalid Eisvogel release digest")
+    target = directory("template", "eisvogel") / digest
+    return details, target, (EISVOGEL_PATH, EISVOGEL_PATH.with_name("EISVOGEL-LICENSE"), provenance)
+
+
+def install_eisvogel():
+    try:
+        details, target, (template, *notices) = eisvogel_bundle()
+        data = template.read_bytes()
+        if hashlib.sha256(data).hexdigest() != target.name:
+            raise ValueError("bundled Eisvogel template does not match its release digest")
+        target.mkdir(parents=True, exist_ok=True)
+        for notice in notices:
+            core.atomic_write_bytes(target / notice.name, notice.read_bytes())
+        path = save_style("template", "eisvogel", template.name, details["Project"],
+                          "v" + details["Version"], details["Licence"], data)
+        print(f"Installed Eisvogel {details['Version']} ({details['Licence']}): {path.absolute()}")
+    except (OSError, ValueError, KeyError) as error:
+        emit("error", "style-install-error", f"ERROR  --install eisvogel: {error}", file=sys.stderr)
+        return False
+    return True
 
 
 def install_style(kind: str, source: str, assume_yes: bool) -> bool:

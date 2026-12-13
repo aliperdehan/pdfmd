@@ -2756,6 +2756,7 @@ position.
 Use `--template SOURCE` or `pdfmd-options: {template: SOURCE}` to set a Pandoc template.
 Try `pdfmd report.md --template eisvogel -e pdflatex` for the bundled Eisvogel 3.5.1
 layout. It needs TeX packages and also works with XeLaTeX and LuaLaTeX.
+For a separate copy, run `pdfmd --install eisvogel` and use the printed path with `--template`.
 In a chain such as `-e tectonic,xelatex`, pdfmd uses the bundled template
 if the local Eisvogel preflight exceeds `eisvogel-template-max-bytes` (8 MiB
 by default). One note names the engines that can try the bundle and gives the

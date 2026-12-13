@@ -11,6 +11,8 @@ from pdfmd_log import emit
 
 def targets(kind):
     group, _, source = kind.partition(":")
+    if kind == "eisvogel":
+        group, source = "template", kind
     if kind in PYTHON_KINDS:
         if key := python_setting(kind):
             yield key, python_folder(kind)

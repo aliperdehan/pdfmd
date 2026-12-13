@@ -3567,7 +3567,12 @@ The local template preflight in that chain reads up to `eisvogel-template-max-by
 `auxiliary-read-limit` note naming the original chain and the engines that can
 try the bundle. Set the cap in `--setup` or override it for one
 run with `--read-cap eisvogel-template-max-bytes=COUNT`.
-Give the installed file's path to select it explicitly.
+
+For a separate copy of [Eisvogel v3.5.1](https://github.com/Wandmalfarbe/pandoc-latex-template/releases/tag/v3.5.1),
+run `pdfmd --install eisvogel`. This copies the bundled template, licence and
+provenance into the [templates destination](#install-folders) offline.
+Use `--dry-run` to preview the files. The short name still selects the bundle
+after any local file. Give `--template` the printed path to select the copy explicitly.
 Use an explicit path with the writer's extension for a local template if your
 Pandoc version adds a suffix to extensionless paths.
 Eisvogel works with LaTeX output and restricts PDF builds to pdflatex, xelatex

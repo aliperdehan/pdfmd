@@ -357,6 +357,6 @@ class Destinations(unittest.TestCase):
 
     def test_every_install_kind_has_a_destination_or_is_a_group(self):
         from pdfmd_config.destinations import SETTINGS
-        names = {"kit": "kits", "template": "templates", "ocr": "ocr-data"}
+        names = {"kit": "kits", "template": "templates", "eisvogel": "templates", "ocr": "ocr-data"}
         for kind in set(pdfmd.INSTALL_KINDS) - {"core", "full", "cortex"}:
             self.assertIn(names.get(kind, kind) + "-dir", SETTINGS)

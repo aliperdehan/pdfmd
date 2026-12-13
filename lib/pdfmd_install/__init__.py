@@ -1220,6 +1220,9 @@ def install_extra(kind: str, assume_yes: bool = False) -> bool:
     if kind != "calibre" and not prepare(kind):
         return False
     group, _, source = kind.partition(":")
+    if kind == "eisvogel":
+        from .styles import install_eisvogel
+        return install_eisvogel()
     if group in ("template", "csl"):
         from .styles import install_style
 

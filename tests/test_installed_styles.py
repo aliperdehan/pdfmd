@@ -67,6 +67,33 @@ class InstalledStyles(unittest.TestCase):
         self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
         return output.read_text(encoding="utf-8"), done.stderr
 
+    def test_eisvogel_pin_is_an_offline_copy_with_notices(self):
+        from pdfmd_config.installed_styles import directory, pinned_style
+        from pdfmd_install.catalogue import table
+
+        bundle = ROOT / "lib" / "pdfmd_config" / "templates"
+        self.assertEqual(pdfmd.install_kind("eisvogel"), "eisvogel")
+        for settings, expected in (({}, pdfmd.config_root() / "templates"),
+                                   ({"data-dir": self.root}, self.root / "templates"),
+                                   ({"data-dir": self.root, "templates-dir": self.root / "my templates"},
+                                    self.root / "my templates")):
+            with self.subTest(expected=expected), mock.patch.object(pdfmd, "INSTALL_DIRS_CLI", settings):
+                plan = table("eisvogel")
+                self.assertFalse(expected.exists())
+                ok, message = self.install("eisvogel", assume_yes=False)
+                self.assertTrue(ok, message)
+                path = pinned_style("template", "eisvogel")
+                self.assertIn(expected / "installed", path.parents)
+                self.assertIn(str(path), message)
+                self.assertIn(str(path.parent), plan)
+                for name in ("eisvogel.latex", "EISVOGEL-LICENSE", "EISVOGEL-PROVENANCE.txt"):
+                    self.assertIn(name, plan)
+                    self.assertEqual((path.parent / name).read_bytes(), (bundle / name).read_bytes())
+                record = directory("template", "eisvogel") / "asset.json"
+                info = json.loads(record.read_text(encoding="utf-8"))
+                self.assertEqual(info["revision"], "v3.5.1")
+                self.assertEqual(info["licence"], "BSD-3-Clause")
+
     def test_install_arguments_are_explicit(self):
         self.assertEqual(pdfmd.install_kind("template:fixture"), "template:fixture")
         self.assertEqual(pdfmd.install_kind("csl:fixture"), "csl:fixture")

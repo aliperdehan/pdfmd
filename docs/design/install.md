@@ -1,4 +1,5 @@
 # Design: install, upgrade and distribution (draft 1, public-safe body)
+True as of pdfmd 3.35.47 (2026-12-14, offline Eisvogel installation).
 True as of pdfmd 3.35.46 (2026-12-14, per-file font previews).
 True as of pdfmd 3.35.45 (2026-12-14, absolute install paths).
 True as of pdfmd 3.35.37 (2026-12-13, individual install kinds).
@@ -32,6 +33,12 @@ deduplicates installers and disables prompts. External commands are refused.
 - batchocr: `pdfmd --install batchocr` pip-installs a pinned git tag; `BATCHOCR_TAG` in `lib/pdfmd_routing` is `v1.3.8` since 3.34.190, tagged and pushed (verified 2026-12-01); a fresh machine therefore reads `.txt` (needs 1.2.5+). A later tag is never picked up automatically: moving the pin is a manual step (an unpinned/latest-tag mode is an open idea).
 - Known gap: `pdfmd --install math` pip-installs `pymd2pdf`, whose own `md2pdf` script can replace pdfmd's in the same bin folder. [entry]
 - `--uninstall` covers only fonts, OCR languages and kits installed by pdfmd (`uninstall_kind`); the docs need a table of every install kind (size, removal, whether `--check-dependencies` reports it) decided together with the lean install.
+
+<!-- Eisvogel v3.5.1, https://github.com/Wandmalfarbe/pandoc-latex-template/releases/tag/v3.5.1 -->
+D206 #49. `--install eisvogel` copies the bundled LaTeX template, BSD-3-Clause
+licence and provenance into a template pin. The dry run lists all three files.
+Keep local then bundled then installed name precedence. An explicit path selects
+the copy. A newer release through the kit tier remains open.
 
 ### Install folders (D268 #1, D269 #7)
 
@@ -93,7 +100,7 @@ forms of install flags. Further installer work remains in section 6.
 - CI coverage (3db, queued 2026-10-26): Pandoc + TeX tests ran on Linux only; Windows and macOS had `native` jobs; `windows-latex` and `macos-latex` now exist as non-gating (`continue-on-error`) jobs; a fix of the macos-latex BasicTeX/tlmgr step is an idea; making them gating is undecided.
 
 ## 6. Open work
-Lean install (section 4); `--upgrade` design A; `--install eisvogel`/templates (kits.md); `requires:` in kits; Ghostscript and the other PDF tools from pip/brew/winget (`gswin64c` on Windows) through `--install` and `--doctor`; (tool-path keys per document and as command-line flags are BUILT: `pandoc-path`, `typst-path`, `chrome-path`, `tesseract-path`, `soffice-path`, `dot-path`, `mmdc-path`, `poppler-path`, `ghostscript-path`, `mutool-path` are `pdfmd-options` keys and flags; docs/reference.md; audit 2026-12-01); (the table of install kinds is documented: a bare `pdfmd --install` prints every kind with size, source, target and removal; whether every size is complete is unchecked); deleting the old tap repository; VS Code publishing; Obsidian plugin; `--version` notice default wording; (the Windows guide, docs/windows.md, is already wired into `pdfmd --doc`: lib/pdfmd_docs/reader.py).
+Lean install (section 4); `--upgrade` design A; newer Eisvogel releases through template kits (kits.md); `requires:` in kits; Ghostscript and the other PDF tools from pip/brew/winget (`gswin64c` on Windows) through `--install` and `--doctor`; (tool-path keys per document and as command-line flags are BUILT: `pandoc-path`, `typst-path`, `chrome-path`, `tesseract-path`, `soffice-path`, `dot-path`, `mmdc-path`, `poppler-path`, `ghostscript-path`, `mutool-path` are `pdfmd-options` keys and flags; docs/reference.md; audit 2026-12-01); (the table of install kinds is documented: a bare `pdfmd --install` prints every kind with size, source, target and removal; whether every size is complete is unchecked); deleting the old tap repository; VS Code publishing; Obsidian plugin; `--version` notice default wording; (the Windows guide, docs/windows.md, is already wired into `pdfmd --doc`: lib/pdfmd_docs/reader.py).
 
 ## 7. Decisions pending
 1. `--upgrade` design A (own installer): needs the four postponed answers of investigation DA (where the record lives, pipx vs uv, Windows, rollback). Recommendation: after the lean-install boundary audit, because the installer's job changes with the package split.

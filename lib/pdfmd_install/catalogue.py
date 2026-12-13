@@ -82,6 +82,8 @@ def table(request: str = "") -> str:
         "fonts": ("list; fonts:NAME downloads font releases (GitHub)", fonts, "--uninstall fonts:NAME"),
         "emoji": ("download: Noto colour emoji font (GitHub)", show("emoji"), "--uninstall fonts:emoji"),
         "ocr": ("list; ocr:LANG downloads tessdata_fast (GitHub)", show("ocr-data"), "--uninstall ocr:LANG"),
+        "eisvogel": ("bundled Eisvogel 3.5.1 (BSD-3-Clause)", str(destination("templates") / "installed"),
+                     "delete the named install folder"),
         "template": ("pandoc-templates.org, GitHub or a URL", str(destination("templates") / "installed"), "delete the named install folder"),
         "csl": ("the CSL styles repository or a URL", str(destination("csl") / "installed"), "delete the named install folder"),
         "kit": ("list; kit:SOURCE copies a local folder or downloads a git repository", show("kits"), "--uninstall kit:NAME"),
@@ -115,6 +117,13 @@ def table(request: str = "") -> str:
         lines.append(f"{kind} | {size} | {source} | {target} | {removal}")
     lines += ["", "Install: pdfmd --install KIND. Use the Python running pdfmd for pip removal (python -m pip).",
               "Downloaded tools have no general --uninstall; delete only the named tool or folder. Shared node can stay."]
+    if request == "eisvogel":
+        from .styles import eisvogel_bundle
+        try:
+            _, target, files = eisvogel_bundle()
+            lines += ["", file_plan((path.name, path.stat().st_size, target, None) for path in files)]
+        except (OSError, ValueError, KeyError) as error:
+            raise UsageError(f"Cannot read the bundled Eisvogel template: {error}") from None
     if keys:
         lines += ["", file_plan(font_files(keys))]
     return "\n".join(lines)

@@ -1,5 +1,15 @@
 # Changelog — pdfmd.py
 
+## v3.35.47 — 2026-12-14
+
+Pre-edit state: commit `8495e477`. [kits] The Eisvogel name already selected the
+bundled 3.5.1 template, but --install rejected it. Copy that exact template,
+licence and provenance to the chosen template pin and preview them offline.
+The short name retains its existing precedence. The new test failed on the
+unknown kind before the change and now checks all three destination choices
+and the bytes of the copies. Pandoc 3.13 produced LaTeX through both the name
+and the installed path. Pandoc 3.1.3 was unavailable. No marketplace fetch.
+
 ## v3.35.46 — 2026-12-14
 
 Pre-edit state: commit `cf00eee8`. A font dry run only named the package root. Resolve

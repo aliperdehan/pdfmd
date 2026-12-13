@@ -11,6 +11,10 @@ For a bundled LaTeX layout, run `pdfmd report.md --template eisvogel -e pdflatex
 The pinned Eisvogel template also works with XeLaTeX and LuaLaTeX. See the
 [template reference](reference.md#project-templates-csl-and-css) for package requirements.
 
+Run `pdfmd --install eisvogel` for an offline copy with its licence and provenance.
+Select that copy by passing the printed path to `--template`. The short name
+continues to select the bundle unless a local file takes precedence.
+
 ## Keep a template in a kit
 
 Put the template and any partials together in your shared template kit. For

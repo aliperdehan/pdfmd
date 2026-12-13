@@ -1,4 +1,5 @@
 # Design: kits, templates and themes (draft 1, public-safe body)
+True as of pdfmd 3.35.47 (2026-12-14, offline Eisvogel installation).
 True as of pdfmd 3.35.34 (2026-12-13, install folders).
 True as of pdfmd 3.34.636 (2026-12-08, Office preamble copy validation).
 True as of pdfmd 3.34.635 (2026-12-08, unstaged kit dependencies).
@@ -83,8 +84,9 @@ it after the configured engine or converter choices for its outputs. See
   bundle when `eisvogel-template-max-bytes` (8 MiB by default) caps the read.
   One `auxiliary-read-limit` note describes the engine chain change and names the override.
   The bundled name precedes an installed name and selects the LaTeX writer, with PDF
-  engines restricted to pdflatex, xelatex and lualatex. `--install eisvogel` and the
-  marketplace route for newer versions remain open.
+  engines restricted to pdflatex, xelatex and lualatex. `--install eisvogel` copies
+  the bundle and notices into the templates destination. The marketplace route
+  for newer versions remains open.
 - `--install template:SOURCE` and `--install csl:SOURCE` take an index ID, a GitHub
   `owner/repo` or a direct link, and show source, revision and licence before
   accepting. First-use trust confirmation is open.
