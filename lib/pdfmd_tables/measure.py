@@ -169,8 +169,8 @@ def run(command: list[str], cwd: Path, env: dict, verbose: bool, pandoc: bool = 
     from pdfmd_engines.memory import run as run_tool
 
     core.log_cmd(command, cwd, verbose)
-    runner = pandoc_run if pandoc else run_tool
-    return runner(command, cwd=cwd, env=env, capture_output=True, text=True, encoding="utf-8", errors="replace")
+    options = dict(cwd=cwd, env=env, capture_output=True, text=True, encoding="utf-8", errors="replace")
+    return pandoc_run(command, prepass=True, **options) if pandoc else run_tool(command, **options)
 
 
 def check(result: subprocess.CompletedProcess, stage: str) -> None:

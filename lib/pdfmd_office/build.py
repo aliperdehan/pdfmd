@@ -410,7 +410,8 @@ def build_office_pandoc(cmd: list[str], output: Path, arguments, pandoc_cwd: Pat
             destination = pandoc_cwd / command[command.index("-o") + 1]
         before = output_state(destination) if destination is not None else None
         core.log_cmd(command, pandoc_cwd, verbose)    # each run, the plain one too (v3.33.60: --verbose missed it)
-        result = pandoc_run(command, capture_output=True, encoding="utf-8", errors="replace", cwd=pandoc_cwd)
+        result = pandoc_run(command, capture_output=True, encoding="utf-8", errors="replace", cwd=pandoc_cwd,
+                            prepass=not final and not os.environ.get("PDFMD_OFFICE_CHECK"))
         if result.returncode == 0 and destination is not None:
             after = output_state(destination)
             if after is None or before == after:

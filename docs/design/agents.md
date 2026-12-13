@@ -1,4 +1,5 @@
 # Design: pdfmd for agents and the one result format (draft 1, public-safe body)
+True as of pdfmd 3.35.20 (2026-12-13, report Lua diagnostics once per occurrence).
 True as of pdfmd 3.35.17 (2026-12-13, preserve the build stream for newly named Lua warnings).
 True as of pdfmd 3.35.16 (2026-12-13, report missing tools and restrict doctor repairs to listed installers).
 True as of pdfmd 3.35.15 (2026-12-13, add a short agent help topic).
@@ -82,6 +83,9 @@ For an invalid indent div, the console still shows `WARN  indent:`.
 The JSON warning carries `indent-div-invalid` even with `--mute indent-div-invalid`.
 Calculator warnings follow the ordinary build output on stdout. With `--json`
 they go to stderr and the receipt retains their IDs.
+Citation alias warnings always go to stderr when shown. Preliminary passes
+for Office fragments, calculator names, labels and column widths leave
+the final writer to report each occurrence of these messages.
 
 The CLI preview (`--dry-run --json`) uses the build planner through output
 protection and engine selection. It keeps generated kit metadata in memory,

@@ -38,6 +38,9 @@ For an invalid indent div, the console still shows `WARN  indent:`.
 The JSON warning carries `indent-div-invalid` even with `--mute indent-div-invalid`.
 Calculator warnings follow the ordinary build output on stdout. With `--json`
 they go to stderr and the receipt retains their IDs.
+Citation alias warnings always go to stderr when shown. Preliminary passes
+for Office fragments, calculator names, labels and column widths leave
+the final writer to report each occurrence of these messages.
 
 `--mute ID[,ID]` accepts named warnings under `--strict`.
 Use `pdfmd-options.flavour-overrides` to adjust a named flavour. For example, `{comments: false}` keeps `%%` comments in the text.

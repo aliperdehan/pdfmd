@@ -294,7 +294,7 @@ def build_calc_seed(md_path: Path, metadata_files: list[Path], selected: list[Pa
                 first.write_text(masked, encoding="utf-8")
                 prepared = [first, *prepared[1:]]
             cmd[1:1 + len(inputs)] = [str(path.resolve()) for path in prepared]
-            done = pandoc_run(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace", cwd=cwd)
+            done = pandoc_run(cmd, prepass=True, capture_output=True, text=True, encoding="utf-8", errors="replace", cwd=cwd)
     except OSError as error:
         core.vprint(verbose, f"CALC      the names of the parts left out could not be evaluated ({error})")
         return nothing

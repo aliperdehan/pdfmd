@@ -357,6 +357,21 @@ class DiagnosticIds(unittest.TestCase):
                         ids = [w["id"] for w in json.loads(done.stdout)["warnings"]]
                         self.assertEqual(ids.count("calc-inline"), 1)
 
+    @unittest.skipUnless(shutil.which("pandoc"), "requires Pandoc")
+    def test_docx_prints_each_calc_warning_once(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "source.md"
+            for count in (1, 2):
+                with self.subTest(count=count):
+                    path.write_text("A `ghost`{=} here.\n\n" * count, encoding="utf-8")
+                    done = subprocess.run([sys.executable, str(ROOT / "scripts" / "pdfmd"), path.name,
+                                           "-o", "out.docx", "--no-backup", "--rewrite"],
+                                          cwd=folder, capture_output=True, encoding="utf-8", timeout=30)
+                    self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+                    warning = "WARN  calc: `ghost`"
+                    self.assertEqual((done.stdout + done.stderr).count(warning), count)
+                    self.assertEqual(done.stdout.count(warning), count)
+
     def test_a_result_without_captured_stderr_is_left_alone(self):
         from pdfmd_log import lua_warnings
 

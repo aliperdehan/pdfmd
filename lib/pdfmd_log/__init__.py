@@ -207,7 +207,7 @@ def _lua_warning_scripts(command, cwd):
     return scripts
 
 
-def lua_warnings(result, command=(), *, cwd=None) -> None:
+def lua_warnings(result, command=(), *, cwd=None, prepass=False) -> None:
     """Record warnings carrying a shipped filter's identity and retain other writer output."""
     if not isinstance(result.stderr, (str, bytes)):
         return                                      # nothing was captured (stderr is None) or not text
@@ -235,8 +235,13 @@ def lua_warnings(result, command=(), *, cwd=None) -> None:
             size = prefix.start(3)
             pending.append(line[size:])
             continue
+        # A successful preparatory run discards its writer output. The final
+        # run owns these messages, including genuine repeats in the source.
+        if prefix and prepass and result.returncode == 0:
+            continue
         level = "note" if clean.startswith("NOTE ") else "warning"
-        stream = WRITER_STREAM.get() if prefix else None
+        # Citation aliases already went to stderr via pdfmd_cite.aliases.show_warnings.
+        stream = WRITER_STREAM.get() if prefix and script != "citation_aliases.lua" else None
         emit(level, validated_id(name), clean.rstrip(), file=sys.stderr if stream is None else stream)
         if name in {"diagram-tool-missing", "diagram-draw", "diagram-timeout", "diagram-timeout-skip"}:
             result_event("degrade", "diagram-failed", clean.removeprefix("WARN  ").strip())

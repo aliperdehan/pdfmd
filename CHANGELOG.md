@@ -1,5 +1,25 @@
 # Changelog — pdfmd.py
 
+## v3.35.20 — 2026-12-13
+
+Pre-edit state: commit `705048de`. Naming Lua diagnostics made the bridge print
+messages from preliminary Pandoc runs whose output the build used to discard.
+Office fragment collection and the calculator's scan of other parts then repeated
+the final writer's messages. The bridge also intercepted citation alias warnings
+before their stderr handler saw them.
+
+Leave the newly named diagnostics to the final writer after successful collection,
+calculator, label and column measurement passes. Keep them on failure and when
+collection is the only pass for `--check-docx`. Send citation alias warnings to
+stderr with their individual IDs. Keep the original message text throughout.
+
+Five tests failed before the fix. A new DOCX test counted two calculator warnings
+for one occurrence and four for two. It checks both streams together and stdout
+alone, so genuinely repeated warnings must survive. All 309 tests in the cover,
+calculator, diagram, bibliography layer, diagnostic ID, agent profile and result
+modules passed with Pandoc 3.13. Pandoc 3.1.3 was unavailable. LibreOffice was
+not run in the sandbox.
+
 ## v3.35.19 — 2026-12-13
 
 Pre-edit state: commit `979c3160`. Fixes a bug that only shows on Windows: a `file=` path
