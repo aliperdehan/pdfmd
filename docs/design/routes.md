@@ -1,4 +1,5 @@
 # Design: output routes, engines and pictures (draft 1, public-safe body)
+True as of pdfmd 3.35.43 (2026-12-14, Skip special files during Typst resource lookup).
 True as of pdfmd 3.35.40 (2026-12-14, Pin checked bibliography reads and Windows Typst copies).
 True as of pdfmd 3.35.31 (2026-12-13, Keep the selected picture in standalone Typst exports).
 True as of pdfmd 3.35.30 (2026-12-13, Publish Typst export resources after writer success).
@@ -75,6 +76,8 @@ History: notes entries 3ac-3bg (3.28-3.29 releases), D15/D25/D27 (Typst parity, 
 - Assembled Markdown with embedded metadata resolves Pandoc key aliases in each layer before merging (D78). For `--unpack`, `pdfmd-options.origin` records where the winning canonical key came from. [docs]
 - The CLI accepts named `--input` and positional files and folders together in command-line order. A later positional run must reach the batch planner as inputs while preserving arguments already forwarded with Pandoc options. [docs]
 - A relative Pandoc CLI input path uses the starting folder when its literal name exists there. Only `--epub-embed-font` also checks for a pattern match. Otherwise the build keeps its working-folder lookup. A forwarded path whose home cannot be resolved is passed to Pandoc as written. An unresolved transcript home is a pdfmd log error. [docs]
+- Typst resource lookup probes regular-file status without opening candidates.
+  A FIFO cannot block this lookup.
 - Standalone Typst exports keep a relative picture path if it names the
   selected file beside the export. Otherwise use the selected absolute path
   and warn with `typst-export-picture`. Foreign drives still require copies.

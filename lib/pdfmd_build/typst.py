@@ -305,11 +305,16 @@ if __name__ == "__main__":
         except (OSError, ValueError, RuntimeError) as error:
             sys.stdout.buffer.write(str(error).encode("utf-8"))
         sys.exit(0)
-    settings = json.loads(os.environ["PDFMD_TYPST_PROJECT"])
     source = Path(sys.stdin.buffer.read().decode("utf-8"))
     if "exists" in sys.argv[1:]:
-        sys.stdout.buffer.write(b"1" if source.is_file() else b"0")
+        import stat
+        try:
+            status = b"1" if stat.S_ISREG(source.stat().st_mode) else b"special"
+        except (OSError, ValueError):
+            status = b"0"
+        sys.stdout.buffer.write(status)
         sys.exit(0)
+    settings = json.loads(os.environ["PDFMD_TYPST_PROJECT"])
     try:
         if "image" in sys.argv[1:] and "%" in str(source) and not source.is_file():
             from urllib.parse import unquote

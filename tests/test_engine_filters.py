@@ -68,6 +68,27 @@ def tiny_png() -> bytes:
             + chunk(b"IDAT", zlib.compress(b"\x00\xff\x00\x00")) + chunk(b"IEND", b""))
 
 
+@unittest.skipUnless(PANDOC, "needs Pandoc")
+class TypstExport(unittest.TestCase):
+    @unittest.skipUnless(hasattr(os, "mkfifo"), "needs a FIFO")
+    def test_picture_lookup_skips_a_fifo_without_opening_it(self):
+        from pdfmd_build.typst import environment
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder).resolve()
+            os.mkfifo(root / "logo.png")
+            images = root / "images"
+            images.mkdir()
+            (images / "logo.png").write_bytes(tiny_png())
+            output = root / "book.typ"
+            done = subprocess.run(["pandoc", "-t", "typst", "--lua-filter", str(TYPST_LUA),
+                                   "--resource-path", os.pathsep.join([".", "images"]), "-o", str(output)],
+                                  input="![](logo.png)", encoding="utf-8", capture_output=True, cwd=root,
+                                  env=environment(export=output), timeout=5)
+            self.assertEqual(done.returncode, 0, done.stderr)
+            self.assertIn((images / "logo.png").as_posix(), output.read_text(encoding="utf-8"))
+            self.assertIn("not a regular file", done.stderr)
+
+
 class TypstTemplate(unittest.TestCase):
     def test_template_and_partial_cache_conflicts(self):
         from env_support import can_symlink

@@ -586,6 +586,9 @@ def catalogue():
     add("typst-template-cache-conflict",
         "A cached Typst template or partial is not a regular file with the generated contents.",
         "Check the named entry, move any conflicting file or link aside and rebuild.")
+    add("typst-resource-type",
+        "A Typst resource candidate is not a regular file. Opening a named pipe can block the build.",
+        "Supply a regular file in the resource search path.")
     add("typst-resource-copy",
         "pdfmd could not admit or copy a resource for the Typst project.",
         "Put a readable copy beside the document or export. Check the named refusal setting "

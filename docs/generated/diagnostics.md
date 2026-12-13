@@ -550,6 +550,7 @@ Literal IDs in diagnostic calls and the Lua warning bridge.
 | `typst-label-duplicate` | [lib/pdfmd_lua/typst.lua](../../lib/pdfmd_lua/typst.lua) |
 | `typst-report-fonts` | [lib/pdfmd_report/__init__.py](../../lib/pdfmd_report/__init__.py) |
 | `typst-resource-copy` | [lib/pdfmd_build/typst.py](../../lib/pdfmd_build/typst.py) |
+| `typst-resource-type` | [lib/pdfmd_lua/typst_path.lua](../../lib/pdfmd_lua/typst_path.lua) |
 | `typst-template-cache-conflict` | [lib/pdfmd_lua/typst.py](../../lib/pdfmd_lua/typst.py) |
 | `unclosed-comment-mode-invalid` | [lib/pdfmd_flavours/markup.py](../../lib/pdfmd_flavours/markup.py) |
 | `user-config-disabled` | [lib/pdfmd_config/__init__.py](../../lib/pdfmd_config/__init__.py) |

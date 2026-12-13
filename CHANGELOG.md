@@ -1,5 +1,16 @@
 # Changelog — pdfmd.py
 
+## v3.35.43 — 2026-12-14
+
+Pre-edit state: commit `3de26f92`. Opening a candidate to check its existence blocked
+Pandoc on a FIFO without a writer. Check regular-file status without opening, memoise the
+result for this pass and continue searching. The project and export helper reports
+skipped special files through `typst-resource-type`.
+
+A Pandoc 3.13 test with a real FIFO timed out after five seconds before the fix. It now
+selects the regular picture in the second folder. Windows named pipes and Unicode names
+remain unverified.
+
 ## v3.35.42 — 2026-12-14
 
 Pre-edit state: commit `5735f885`. A TeX-special name triggered a copy that trusted an

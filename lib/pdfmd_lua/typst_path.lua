@@ -13,16 +13,27 @@ local function rooted(path)
   return (path:gsub("^//[^/]+/[^/]+/+", "/"))
 end
 
-local function readable(path)
-  local handle = io.open(path, "rb")
-  if handle then handle:close(); return true end
-  -- Windows Lua's narrow file API misses names outside the local code page.
-  return project and path:find("[\128-\255]") and
-    pandoc.pipe(project.python, {"-I", project.helper, "exists"}, path) == "1"
-end
-
 local export = os.getenv("PDFMD_TYPST_EXPORT")
 local destination = project or (export and pandoc.json.decode(export))
+
+-- Opening even for a moment can block on a named pipe. Cache probes for this pass.
+local probes = {}
+local function readable(path)
+  if probes[path] == nil then
+    if destination then
+      local status = pandoc.pipe(destination.python, {"-I", destination.helper, "exists"}, path)
+      probes[path] = status == "1"
+      if status == "special" then
+        io.stderr:write(os.getenv("PDFMD_LUA_IDS") and "[pdfmd-lua:typst_path.lua:typst-resource-type] " or "",
+          "WARN  typst: skipping " .. path .. " because it is not a regular file.\n")
+      end
+    else
+      -- POSIX PDF writers and standalone filter runs have no export settings.
+      probes[path] = not windows and pcall(pandoc.pipe, "/bin/test", {"-f", path}, "")
+    end
+  end
+  return probes[path]
+end
 
 local function local_picture(selected, relative)
   local directory = destination and destination.directory
