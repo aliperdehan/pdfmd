@@ -77,8 +77,8 @@ header; five of the eight fail without the change. A real LuaLaTeX build in
 tests/test_font_retry_note.py (STIX Two Text with `mathfont: DejaVu Math TeX Gyre`, the
 arrow comes from DejaVuMathTeXGyre and not STIXTwoMath; skipped without LuaLaTeX and the
 font), and the existing second-build test now asserts the named font. Not run: Windows,
-Pandoc 3.1.3 (the order does not depend on the Pandoc version), XeLaTeX and Typst builds
-of the new real test.
+XeLaTeX and Typst builds of the new real test. (The Pandoc 3.1.3 run of
+tests/test_font_retry_note.py, 15 tests, was made and passed; see v3.35.63.)
 
 ## v3.35.61 — 2026-12-14
 
