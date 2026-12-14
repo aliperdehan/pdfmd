@@ -1114,6 +1114,26 @@ class FilterWrittenGlyphs(unittest.TestCase):
         pdfmd.UNICODE_EXTRA.add(0x2190)
         self.assertEqual(self.codes(), [])                                 # already added once: the whole-document retry is next
 
+    def test_a_second_build_is_worth_it_only_when_a_filter_may_have_written_the_glyph(self):
+        may_write = pdfmd.filters_may_write
+        source = pdfmd.unicode_source_text([self.doc], [])
+        self.assertTrue(may_write([self.doc], [], [], [], None, source))                   # the calculator's planned arrow
+        self.doc.write_text("---\nmainfont: Main Test\n---\n\nx \\geq 3\n", encoding="utf-8")
+        plain = pdfmd.unicode_source_text([self.doc], [])
+        self.assertFalse(may_write([self.doc], [], [], [], None, plain))                   # raw TeX in text mode: no filter
+        self.assertFalse(may_write([self.doc], [], [], ["--wrap=none", "--toc", "-V", "a=1", "-s"], None, plain))
+        self.assertTrue(may_write([self.doc], [], [Path("own.lua")], [], None, plain))     # a Lua filter of the document's own
+        for options in (["--lua-filter", "a.lua"], ["--lua-filter=a.lua"], ["--filter", "tool"], ["-L", "a.lua"], ["-La.lua"],
+                        ["-F", "tool"], ["--defaults=d.yaml"], ["--defaults", "d.yaml"], ["-d", "d.yaml"]):
+            with self.subTest(options=options):
+                self.assertTrue(may_write([self.doc], [], [], options, None, plain))
+        self.doc.write_text("---\nmainfont: Main Test\n---\n\n::: {.csv file=\"t.csv\"}\n:::\n", encoding="utf-8")
+        csv_text = pdfmd.unicode_source_text([self.doc], [])
+        self.assertTrue(may_write([self.doc], [], [], [], None, csv_text))                 # the CSV file is not in the text
+        self.assertFalse(may_write([self.doc], [], [], [], ["csvtable"], csv_text))
+        self.doc.write_text(self.ARROW.replace("arrow: true", "arrow: false"), encoding="utf-8")
+        self.assertFalse(may_write([self.doc], [], [], [], None, pdfmd.unicode_source_text([self.doc], [])))   # no arrow planned
+
     def test_the_text_a_build_plans_carries_the_extra_codes(self):
         pdfmd.UNICODE_EXTRA.add(0x2192)
         self.assertTrue(pdfmd.unicode_filter_text([self.doc], [], "plain").startswith("plain"))

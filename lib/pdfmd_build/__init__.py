@@ -197,6 +197,7 @@ def _convert_one_core(md_path: Path, out_dir: Path | None, presentation: bool, f
     if body_classes and target_format not in core.HTML_TARGETS:
         ignored = ", ".join(f"--body-class {value}" for value in body_classes)
         emit("note", "body-class-ignored", f"NOTE  md2pdf: pdfmd has no use for {ignored}; left out", file=sys.stderr)
+    core.UNICODE_EXTRA.clear()       # glyphs an earlier build of this process found missing are not this document's
     parts_inputs = list(extra_inputs or [])
     if partial:      # for the history (stamp_build): which parts this build is made of, or the text of the sections
         chosen = ([item for item in parts_inputs if item in selection]
@@ -1176,14 +1177,19 @@ def _convert_one_core(md_path: Path, out_dir: Path | None, presentation: bool, f
                         and core.missing_glyph_warning(combined_output)):
                     # a glyph a filter wrote (not in the source text, so not planned): one more build sets just those
                     # characters in the font that draws them; the whole-document retry below stays for what is left
-                    extra = core.extra_fallback_fonts([md_path, *parts_inputs], metadata_files, variables,
-                                                      preamble_files or [], first_font, engine, no_auto,
-                                                      core.missing_glyph_codes(combined_output))
+                    # (only when a filter may have written it: a TeX command in text mode, which no font switch
+                    # can wrap, would cost a whole extra run before the retry below)
+                    extra = (core.extra_fallback_fonts([md_path, *parts_inputs], metadata_files, variables,
+                                                       preamble_files or [], first_font, engine, no_auto,
+                                                       core.missing_glyph_codes(combined_output))
+                             if core.filters_may_write([md_path, *parts_inputs], metadata_files, lua_filters, pandoc_options,
+                                                       no_auto, core.unicode_source_text([md_path, *parts_inputs], metadata_files))
+                             else {})
                     if extra:
                         core.UNICODE_EXTRA.update(extra)
                         note("UNICODE", f"{md_path}: {first_font or PREFERRED_FONT} lacks "
-                                        f"{', '.join(f'U+{code:04X}' for code in extra)} that a filter printed; "
-                                        "setting just those characters in "
+                                        f"{', '.join(f'U+{code:04X}' for code in extra)}, which the document's text does not "
+                                        "hold (a filter may have printed it); setting just those characters in "
                                         + ", ".join(dict.fromkeys(extra.values())))
                         result = run(first_font, fallback=False)
                         combined_output = figure_fit.without_diagnostics(result.stdout + "\n" + result.stderr)
@@ -1196,6 +1202,7 @@ def _convert_one_core(md_path: Path, out_dir: Path | None, presentation: bool, f
                     result = run(retry_font)
                     if result.returncode == 0 and retry_font != first_font:
                         core.load_package("pdfmd_profile.degraded").font_substituted()
+                core.UNICODE_EXTRA.clear()   # this document's own: a report or a cite build in this process starts without it
                 if result.returncode == 0:
                     if replaced_font:
                         result_event("degrade", "font-substituted", replaced_font)

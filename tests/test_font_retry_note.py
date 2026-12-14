@@ -132,7 +132,8 @@ class PerSymbolFallback(unittest.TestCase):
                 continue
             with self.subTest(engine=engine):
                 log = self.check(engine, "---\ntitle: T\n---\n\nA QQQ b.\n", "--lua-filter", "arrow.lua")
-                self.assertIn("lacks U+2190 that a filter printed; setting just those characters in STIX Two Math", log)
+                self.assertIn("lacks U+2190, which the document's text does not hold (a filter may have printed it); "
+                              "setting just those characters in STIX Two Math", log)
 
     def test_the_documents_own_math_font_draws_the_arrow_before_the_ranked_list(self):
         """STIX Two Text and DejaVu Math TeX Gyre, not the STIX pair (v3.35.62, D292): the arrow comes from the maths font the
@@ -153,6 +154,87 @@ class PerSymbolFallback(unittest.TestCase):
         log, fonts, _text = self.build("lualatex", self.CALC.replace("title: T\n", "title: T\npdfmd-options:\n  fallback: off\n"))
         self.assertIn("STIX Two Text lacks U+2190; rebuilt in DejaVu Serif", log)
         self.assertIn("DejaVu", fonts)
+
+
+@unittest.skipUnless(shutil.which("pandoc") and shutil.which("lualatex") and shutil.which("fc-list")
+                     and {"stix two text", "stix two math", "dejavu serif"} <= set(pdfmd.installed_font_families() or ()),
+                     "needs Pandoc, LuaLaTeX, STIX Two Text, STIX Two Math and DejaVu Serif")
+class EngineRuns(unittest.TestCase):
+    """The second, per-symbol build runs only when a filter may have written the missing glyph (v3.35.63, D291 (a)): a
+    TeX command in text mode (`\\geq`) cannot be wrapped in a font, so it used to cost one LaTeX run for nothing before the
+    whole-document rebuild. The engine runs are counted through the build's own Pandoc runner."""
+
+    RAW = "---\ntitle: T\n---\n\nx \\geq 3 y (text-mode command)\n"
+    CALC = "---\ntitle: T\n---\n\n::: calc\nx <- 2 * 3 = {ans}\n:::\n"
+    FILTERED = "---\ntitle: T\n---\n\nA QQQ b.\n"
+
+    def setUp(self):
+        self.directory = Path(tempfile.mkdtemp(prefix="pdfmd-runs-"))
+        self.addCleanup(shutil.rmtree, self.directory, ignore_errors=True)
+        self.filter = self.directory / "arrow.lua"
+        self.filter.write_text('function Str(s) if s.text == "QQQ" then return pandoc.Str("\\u{2190}") end end\n', encoding="utf-8")
+
+    def build(self, source: str, *options: str) -> tuple[int, str]:
+        import contextlib
+        import io
+        from unittest import mock
+        module = pdfmd.load_package("pdfmd_build")
+        real = module.pandoc_run
+        engine_runs: list[list[str]] = []
+
+        def counting(command, *arguments, **keywords):
+            if "--pdf-engine=lualatex" in command:
+                engine_runs.append(list(command))
+            return real(command, *arguments, **keywords)
+        document = self.directory / "d.md"
+        document.write_text(source, encoding="utf-8")
+        shown = io.StringIO()
+        with mock.patch.object(module, "pandoc_run", counting), mock.patch.dict(pdfmd.BUILD), \
+                contextlib.redirect_stdout(shown), contextlib.redirect_stderr(shown):
+            result = pdfmd._convert_one_core(document, None, False, "", ["lualatex"], [], None, list(options), no_auto=None,
+                                             verbose=True, cache_cli=False, skip_stamp=True)
+        self.assertTrue(result[1], shown.getvalue())
+        return len(engine_runs), shown.getvalue()
+
+    def test_raw_tex_in_text_mode_with_no_filter_goes_straight_to_the_whole_document_rebuild(self):
+        runs, log = self.build(self.RAW)
+        self.assertEqual(runs, 2, log)                                      # the first run and the DejaVu Serif rebuild
+        self.assertIn("rebuilt in DejaVu Serif", log)
+        self.assertNotIn("setting just those characters", log)
+
+    def test_the_calculator_arrow_is_planned_and_needs_one_run(self):
+        runs, log = self.build(self.CALC)
+        self.assertEqual(runs, 1, log)
+        self.assertNotIn("rebuilt in", log)
+
+    def test_a_filter_of_the_users_keeps_the_per_symbol_build(self):
+        runs, log = self.build(self.FILTERED, "--lua-filter", str(self.filter))
+        self.assertEqual(runs, 2, log)                                      # the first run and the build with the glyph set apart
+        self.assertIn("setting just those characters in STIX Two Math", log)
+        self.assertNotIn("rebuilt in", log)
+
+    def test_the_glyphs_one_build_found_missing_do_not_reach_the_next_build(self):
+        from unittest import mock
+        pdfmd.UNICODE_EXTRA.add(0x2192)
+        self.addCleanup(pdfmd.UNICODE_EXTRA.clear)
+        self.build(self.RAW, "--lua-filter", str(self.filter))
+        self.assertEqual(pdfmd.UNICODE_EXTRA, set())                       # the build that used it clears it when it is done
+        pdfmd.UNICODE_EXTRA.add(0x2192)
+        document = self.directory / "h.md"
+        document.write_text(self.CALC, encoding="utf-8")
+        import contextlib
+        import io
+        with mock.patch.dict(pdfmd.BUILD), contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+            result = pdfmd._convert_one_core(document, None, False, "", [], [], None, [], target_format="html", no_auto=None,
+                                             cache_cli=False, skip_stamp=True)
+        self.assertTrue(result[1], result)
+        self.assertEqual(pdfmd.UNICODE_EXTRA, set())                       # a build that is not a PDF one starts without it
+
+    def test_raw_tex_beside_a_filter_still_takes_the_second_build_before_the_rebuild(self):
+        runs, log = self.build(self.RAW, "--lua-filter", str(self.filter))
+        self.assertEqual(runs, 3, log)
+        self.assertIn("which the document's text does not hold (a filter may have printed it)", log)
+        self.assertIn("rebuilt in DejaVu Serif", log)
 
 
 if __name__ == "__main__":

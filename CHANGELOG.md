@@ -1,5 +1,41 @@
 # Changelog — pdfmd.py
 
+## v3.35.63 — 2026-12-14
+
+Pre-edit state: commit `887db41b`. A raw TeX macro in text mode (`\geq` from a `$...$`
+that Pandoc did not take for math) cost one LaTeX run for nothing (D291, option (a), the
+author). Since 3.35.60 a missing-glyph line of the first run made pdfmd build once more
+with the missing code points set in another font (`extra_fallback_codes`); for `\geq`
+that glyph is made by TeX inside the paragraph, no font switch can wrap it, so the second
+build still printed the line and the whole-document rebuild in DejaVu Serif followed: three
+runs where two were enough. The `--verbose` note of that build also said "a filter printed"
+when no filter was involved. Now the second build runs only when a filter may have written
+the glyph (`pdfmd_unicode.document.filters_may_write`): a Lua filter of the document's own
+(found beside it, in its front matter, or embedded), a `--lua-filter`, `--filter`, `-L`,
+`-F` or `--defaults`/`-d` option given to Pandoc (a defaults file may name filters), a CSV
+table (its file is not in the text the plan reads), or a glyph the calculator's filter was
+planned to print before the build (`pdfmd_calc.filter_characters`, the arrow). Otherwise
+the build goes straight to the old whole-document retry, as before 3.35.60. The note now
+reads `lacks U+2190, which the document's text does not hold (a filter may have printed
+it); setting just those characters in STIX Two Math`. Not on the list: other pdfmd filters
+that print text from outside the source (the excerpts); a missing glyph from one of them
+takes the whole-document retry, as before 3.35.60. Also: `UNICODE_EXTRA` (the glyphs one
+build found missing) is cleared at the start of every conversion, so an HTML or Typst
+build after a LaTeX one in the same process (a batch, `--serve`) no longer plans them, and
+after the retries of a PDF build, so a report or cite build does not inherit them.
+
+Tests: `EngineRuns` in tests/test_font_retry_note.py builds in process with LuaLaTeX and
+counts the engine runs through the build's own Pandoc runner: raw `\geq` with no filter is
+2 runs (the first and the DejaVu Serif rebuild; 3 before the change, checked by switching
+the gate off), the calculator arrow is 1 run, a `--lua-filter` that writes the glyph is 2
+runs with the second build and the font named, raw `\geq` beside a filter still takes the
+second build (3 runs), and `UNICODE_EXTRA` does not reach the next build (fails without
+the clearing).
+`FilterWrittenGlyphs.test_a_second_build_is_worth_it_only_when_a_filter_may_have_written_the_glyph` (test_unicode.py) covers `filters_may_write`:
+each option spelling, a document's own Lua filter, a CSV table with and without
+`--no-auto csvtable`, the arrow on and off. Not run: Windows, XeLaTeX and Tectonic builds
+of the new tests. Run with both Pandoc 3.13 and 3.1.3: test_font_retry_note (15 tests).
+
 ## v3.35.62 — 2026-12-14
 
 Pre-edit state: commit `d637306e`. The font a glyph a filter writes is drawn from now

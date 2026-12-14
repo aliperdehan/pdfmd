@@ -924,9 +924,14 @@ A character that a filter writes, so that the source text does not hold it
 not rebuild the document: the calculator's arrow is planned with the text
 before the build, and any other glyph the build reports missing that an
 installed font draws makes pdfmd build once more with just those characters
-set in that font (`UNICODE  ... lacks U+2190 that a filter printed; setting
-just those characters in STIX Two Math`, shown by `--verbose`), the text
-font unchanged. The font is the first installed one that draws the glyph in
+set in that font (`UNICODE  ... lacks U+2190, which the document's text does
+not hold (a filter may have printed it); setting just those characters in
+STIX Two Math`, shown by `--verbose`), the text font unchanged. That second
+build runs only when a filter may have written the glyph: a Lua filter of the
+document's (beside it, in its front matter or embedded), a `--lua-filter`,
+`--filter`, `-L`, `-F` or `--defaults` given to Pandoc, a CSV table, or the
+calculator's arrow planned before the build. Without one, a missing glyph
+goes straight to the whole-document rebuild above and saves a LaTeX run. The font is the first installed one that draws the glyph in
 this order: the main font (the glyph is asked for because it lacks it), the
 document's math font (its `mathfont:`, else the math font that goes with
 the main font: STIX Two Math for STIX Two Text, Libertinus Math for

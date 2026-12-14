@@ -393,6 +393,30 @@ def unicode_filter_codes(md_paths: list[Path], metadata_files: list[Path], text:
     return frozenset(ord(character) for character in filter_added_text(md_paths, metadata_files, text))
 
 
+# Pandoc options that bring a filter (or a defaults file, which may name some) of the user's own into a build.
+USER_FILTER_OPTIONS = ("--lua-filter", "--filter", "-L", "-F", "--defaults", "-d")
+
+
+def filters_may_write(md_paths: list[Path], metadata_files: list[Path], lua_filters: list[Path],
+                      pandoc_options: list[str], no_auto: list[str] | None, text: str) -> bool:
+    """Whether a build may print characters the document's source text does not hold (v3.35.63, D291 (a)): a Lua filter
+    of the document's own (found beside it, named in its front matter or embedded), a filter or defaults file given to
+    Pandoc (`--lua-filter`, `--filter`, `-L`, `-F`, `--defaults`), a CSV table (its file is not in the text), or the
+    calculator printing a glyph that was planned before the build (`pdfmd_calc.filter_characters`). Only then is a missing-glyph
+    line of the first run worth a second build that sets those glyphs in another font; otherwise the line is about
+    raw TeX in text mode (`\\geq`), which no font switch can wrap, and the second build would be one run wasted."""
+    if lua_filters:
+        return True
+    for option in pandoc_options:
+        if isinstance(option, str) and (option.split("=", 1)[0] in USER_FILTER_OPTIONS
+                                        or (option[:2] in ("-L", "-F", "-d") and not option.startswith("--") and len(option) > 2)):
+            return True
+    if (not core.auto_disabled(no_auto, "csvtable") and any(core.contains_csv_table(path) for path in md_paths)
+            and not core.csv_is_off(md_paths[0], metadata_files)):
+        return True
+    return bool(core.load_package("pdfmd_calc").filter_characters(md_paths[0], metadata_files, text))
+
+
 def math_font_names(main_font: str | None, md_paths: list[Path], metadata_files: list[Path],
                     variables: list[str]) -> tuple[str, ...]:
     """The math font(s) a glyph a filter writes is tried in, before pdfmd's ranked symbol fonts (v3.35.62, D292): the

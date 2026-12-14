@@ -47,7 +47,7 @@ from __future__ import annotations
 # (2026-09-16, the author's call) as an honest baseline: this is where real
 # changelog tracking begins, not a claim about how many changes preceded it.
 
-PDFMD_VERSION = "3.35.62"
+PDFMD_VERSION = "3.35.63"
 import importlib.util
 import json  # noqa: F401 -- retained for the unchanged start-up module set (phase 2 move 17)
 import platform  # noqa: F401 -- preserve startup and the public module attribute
@@ -329,7 +329,7 @@ names("pdfmd_lookup.find", "announce_lookup CYRILLIC_STRICT CYRILLIC_LOOSE LATIN
 names("pdfmd_unicode.document", "unicode_module managed_index managed_face template_has_variable mathfont_args "
                                 "document_font_args font_index strip_code_text unicode_source_text own_script_setup "
                                 "fallback_settings mainfont_choice name_candidates has_mainfont has_font_setting "
-                                "has_code_spans unicode_filter_text unicode_filter_codes math_font_names UNICODE_UNCOVERED UNICODE_CODE_FONTS UNICODE_EXTRA missing_glyph_warning "
+                                "has_code_spans unicode_filter_text unicode_filter_codes math_font_names filters_may_write UNICODE_UNCOVERED UNICODE_CODE_FONTS UNICODE_EXTRA missing_glyph_warning "
                                 "missing_glyph_codes retry_font_note document_font_setting fonts_directory")
 names("pdfmd_stamp", "STAMP_MODES STAMP_SCOPES STAMP_STORES DEFAULT_STAMP_OPTIONS stamp_fields frontmatter_stamp "
                      "resolve_stamp_options stamp_summary stamp_line_pattern history_heading_pattern IGNORE_MARK_RE "
