@@ -140,8 +140,9 @@ pin and sets `status` back to `verified`. A page with a stale pin and no re-read
 
 ## Findings (private, outside the checkout)
 
-`$SITE_NOTES` is an environment variable naming a folder outside the repository; the launcher sets it. Never write its
-value into a committed file. There:
+The findings folder is outside the repository. Its path is given in your start prompt (the launcher also sets the environment
+variable `$SITE_NOTES`, but your shell may not see it: use the path you were told). If you were not given a path, ask for it
+before you start. Never write the path into a committed file. There:
 
 If you cannot write to that folder, STOP and say so; never skip the ledger and never move on without it.
 
