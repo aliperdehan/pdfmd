@@ -2453,6 +2453,15 @@ folder settings, kits and Pandoc defaults cannot select a profile. The
 `profile-ignored-in-document` warning requires a known profile name, such
 as `agent`. Ordinary metadata can still use the field.
 
+`pdfmd --doctor DOCUMENT` reads the document's own selections whatever the
+profile: the `pdf-engine` and `converters` lists (in the engine order and the
+converter lines) and the `kit` it names (in the kit checks), and a name that is not
+installed is a `pdf-engine-skip` check ("Requested PDF engine ... was not found").
+The doctor builds nothing, so it describes what the document asks for, not what
+a profile build would run: the profile build ignores a document's engine
+(it needs one explicit `-e ENGINE`). A tool location pin in the document is
+ignored with the same warning as in a build.
+
 The profile builds one existing Markdown file by path, including with `--view`
 or `-o -`. Stdin, directory input, existing-PDF exports, batch, report, watch
 and documents in parts need `--profile off`. The build uses built-in defaults, the named
@@ -2829,6 +2838,7 @@ Usage errors use the same `usage-error` record and exit status 2 as builds.
   setting name, `managed` or `bundled`). Unknown or inapplicable fields are
   null. Versions are included for tools the report queries for a version.
   When given a document, `--doctor` honours its metadata discovery settings and `--no-auto metadata`.
+  It also reads the document's own engine, converter and kit selections, under the agent profile too.
   Its kit resource scan honours the same preamble discovery settings as a build, including `--no-auto preamble`.
   Invalid discovery settings and errors finding named metadata or scanning kit resources
   appear as checks in the report.

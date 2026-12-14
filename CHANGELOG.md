@@ -1,5 +1,20 @@
 # Changelog — pdfmd.py
 
+## v3.35.56f — 2026-12-14
+
+Pre-edit state: commit `b63b2306`. Tests and documentation only, no shipped code changed.
+D257 #2 decided to keep what `--doctor DOCUMENT` does and to write it down: it reads the
+document's own selections (the `pdf-engine` and `converters` lists, the `kit` it names, and
+a tool location pin, which it ignores with the build's warning), also under
+`--profile agent`, where a profile build takes no engine from the document and asks for
+one explicit `-e ENGINE`. The doctor builds nothing, so its report says what the document
+asks for, not what a profile build would run. docs/reference.md now says so in the agent
+profile section and in the doctor JSON paragraph, and
+`test_doctor_reads_the_document_engine_selection_under_the_profile` in
+tests/test_agent_profile.py checks it with a document that names an engine installed
+nowhere (`pdf-engine-skip:1` names it, with and without the profile; a document without
+the key has no such check). Run: test_agent_profile (Pandoc 3.13). Not verified: Windows.
+
 ## v3.35.56e — 2026-12-14
 
 Pre-edit state: commit `b57dd636`. Tests only, no shipped code changed. Follow-up to

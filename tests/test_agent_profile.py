@@ -94,6 +94,21 @@ class AgentProfile(unittest.TestCase):
     def test_doctor_names_the_source(self):
         self.assert_origin(self.call("--profile", "agent", "--doctor"), "--profile")
 
+    def test_doctor_reads_the_document_engine_selection_under_the_profile(self):
+        # `--doctor DOCUMENT` reports what the document asks for (docs/reference.md, Agent profile) even though
+        # a profile build ignores the document's engine. The name is not installed anywhere.
+        self.source.write_text("---\npdfmd-options: {pdf-engine: nosuchengine}\n---\nA document\n", encoding="utf-8")
+        for args in (("--profile", "agent"), ()):
+            with self.subTest(args=args):
+                done = self.call(self.source, "--doctor", "--json", *args)
+                checks = {check["id"]: check for check in json.loads(done.stdout)["checks"]}
+                self.assertIn("pdf-engine-skip:1", checks, done.stdout)
+                self.assertIn("nosuchengine", checks["pdf-engine-skip:1"]["message"])
+        plain = self.root / "plain.md"
+        plain.write_text("A document\n", encoding="utf-8")
+        done = self.call(plain, "--doctor", "--json", "--profile", "agent")
+        self.assertNotIn("pdf-engine-skip:1", {check["id"] for check in json.loads(done.stdout)["checks"]})
+
     def test_document_and_folder_cannot_select_profile(self):
         self.source.write_text("---\npdfmd-options: {profile: agent}\n---\nA document\n", encoding="utf-8")
         project = self.root / ".pdfmd"
