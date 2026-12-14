@@ -665,7 +665,7 @@ Rows from `--setup` and keys from the `pdfmd-options` inventory.
 | `templates-dir` | `options.templates-dir` | [`--setup`](settings.md), [test_install_dirs.py](../../tests/test_install_dirs.py) |
 | `tesseract-path` | `options.tesseract-path` | `--help`, [README](../../README.md), [docs/reference.md](../../docs/reference.md), [install.md](../../docs/design/install.md), [`--setup`](settings.md), [test_tool_locations.py](../../tests/test_tool_locations.py) |
 | `tex-repair` | `options.tex-repair` | [README](../../README.md), [`--setup`](settings.md), [test_table_measure.py](../../tests/test_table_measure.py) |
-| `tex-resources` | `options.tex-resources` | `--help`, [README](../../README.md), [docs/reference.md](../../docs/reference.md), [routes.md](../../docs/design/routes.md), [`--setup`](settings.md) |
+| `tex-resources` | `options.tex-resources` | `--help`, [README](../../README.md), [docs/reference.md](../../docs/reference.md), [routes.md](../../docs/design/routes.md), [`--setup`](settings.md), [test_tex_resources.py](../../tests/test_tex_resources.py) |
 | `tex-safe-cache-dir` | `options.tex-safe-cache-dir` | `--help`, [README](../../README.md), [docs/reference.md](../../docs/reference.md), [citations.md](../../docs/design/citations.md), [`--setup`](settings.md), [test_bibliography_layers.py](../../tests/test_bibliography_layers.py) |
 | `text-to-markdown` | `options.text-to-markdown` | [README](../../README.md), [`--setup`](settings.md), [test_text_input.py](../../tests/test_text_input.py) |
 | `time-format` | `options.time-format` | `--help`, [README](../../README.md), [docs/reference.md](../../docs/reference.md), [agents.md](../../docs/design/agents.md), [`--setup`](settings.md), [test_build_time.py](../../tests/test_build_time.py) |

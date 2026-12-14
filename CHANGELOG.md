@@ -1,5 +1,16 @@
 # Changelog — pdfmd.py
 
+## v3.35.59a — 2026-12-14
+
+Pre-edit state: commit `c8c58009`. Tests and generated pages only; `PDFMD_VERSION` stays
+3.35.59. The permission test of
+tests/test_tex_resources.py now also covers folder trust (`--trust` on the project folder
+lets the outside folder in) and is renamed for what it does; a build test covers the
+report's own case, the CSV beside the `\input`-ed file with `tex-resources: [parts]`
+(25 tests, 22 failing on the previous tree). The generated pages (gaps.md, settings.md) are
+regenerated now that the test module is tracked. Corrects the test count of the 3.35.59
+entry (21 of 24 failed before, not all). Not run: Tectonic, Windows, `--check`.
+
 ## v3.35.59 — 2026-12-14
 
 Pre-edit state: commit `fb1b7c90`. A path read by a macro of the author's own inside a

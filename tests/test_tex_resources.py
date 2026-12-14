@@ -235,13 +235,23 @@ class Receipt(Fresh):
         result, errors = self.build(project, "--mute", "tex-resources-missing")
         self.assertNotIn("does not exist", errors)                    # hidden from the screen, as --mute does everywhere
 
-    def test_the_permission_lets_an_outside_folder_in_and_trust_does_too(self):
+    def test_the_permission_and_then_folder_trust_let_an_outside_folder_in(self):
         project = self.root / "project"
         (self.root / "out").mkdir()
         write(project / "a.md", "---\npdfmd-options:\n  tex-resources: ['../out']\n---\n\nText.\n")
-        result, _ = self.build(project, "--allow-document-limits", "tool-paths")
-        listed = {entry["name"]: entry["value"] for entry in result["defaults"]}
-        self.assertEqual(listed["tex-resources"], [str((self.root / "out").resolve())])
+        wanted = [str((self.root / "out").resolve())]
+
+        def listed(result):
+            return {entry["name"]: entry["value"] for entry in result["defaults"]}.get("tex-resources")
+
+        self.assertIsNone(listed(self.build(project)[0]))                         # refused without either
+        self.assertEqual(listed(self.build(project, "--allow-document-limits", "tool-paths")[0]), wanted)
+        env = {**os.environ, "PDFMD_CONFIG": "off", "XDG_CONFIG_HOME": str(self.root / "config"),
+               "XDG_CACHE_HOME": str(self.root / "cache"), "APPDATA": str(self.root / "config"), "PDFMD_NO_PROMPT": "1"}
+        done = subprocess.run([sys.executable, str(ROOT / "scripts" / "pdfmd"), "--trust", str(project)], cwd=project, env=env,
+                              capture_output=True, encoding="utf-8", timeout=120)
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.assertEqual(listed(self.build(project)[0]), wanted)
 
 
 @unittest.skipUnless(PDFLATEX, "pdflatex is not installed")
@@ -274,6 +284,13 @@ class Compile(Fresh):
 
     def test_one_folder_finds_it_from_markdown(self):
         project = self.project("pdfmd-options:\n  tex-resources: [data]\n")
+        done = self.run_pdfmd(project, "report.md")
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.assertTrue((project / "out.pdf").read_bytes().startswith(b"%PDF"))
+
+    def test_the_csv_beside_the_input_file_itself(self):
+        """The case of the report: parts/fig.tex reads uvvis.csv that sits next to it."""
+        project = self.project("pdfmd-options:\n  tex-resources: [parts]\n", folder="parts")
         done = self.run_pdfmd(project, "report.md")
         self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
         self.assertTrue((project / "out.pdf").read_bytes().startswith(b"%PDF"))
