@@ -18,8 +18,7 @@ is inert for every piece, and a list kept in the user's config for other documen
 otherwise warn on every build. The other pieces of the same marker or list are applied as
 before. Upright or italic Greek is not built: it stays a documented limit (README,
 docs/design/calc.md); the declarations of `TYPESET` and the Greek table moved up in
-calc.lua so that the style reader can see them. The 3cw line of TODO.md lost its Greek
-part in a commit of its own.
+calc.lua so that the style reader can see them.
 
 Tests: one in test_calc (Switches): the marker warns once with the piece named, the Greek
 name is still `\alpha` and the non-Greek piece of the same marker (`V`) is still upright;
@@ -54,9 +53,9 @@ Tests: three in test_calc (Variables): the message with both values for `=` and 
 for an earlier span (and one warning for a name defined once); the same value, the same
 number from another expression and a constants-file override are silent; the id reaches
 the `--json` record and `--mute` removes it. The first and the last fail without the
-change. Not verified by hand: a part built alone from a redefinition in an earlier part
-(the earlier parts are evaluated by a separate Pandoc run whose messages pdfmd does not
-show), and Pandoc 3.1.3 was not available here.
+change. A part built alone against a redefinition in an earlier part was checked by hand
+afterwards (`pdfmd @60` with `M = 3 g` after `M = 2` in part 50 warns against the seeded
+value). Pandoc 3.1.3 was not available here.
 
 ## v3.35.54a — 2026-12-14
 
