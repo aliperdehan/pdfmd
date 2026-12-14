@@ -1115,8 +1115,17 @@ end
             done = subprocess.run(["pandoc", "-f", "markdown", "-t", "typst", "-s", "--lua-filter", str(wrapper)],
                                   input="[@item]", capture_output=True, encoding="utf-8")
             self.assertEqual(done.returncode, 0, done.stderr)
-            for path in ("/My docs/текст.bib", "/subst/é.bib", "/dir/a.bib", "https://host/ref.bib", "/My docs/style.csl"):
+            for path in ("/My docs/текст.bib", "/subst/é.bib", "/dir/a.bib", "https://host/ref.bib"):
                 self.assertIn('"' + path + '"', done.stdout)
+            # Pandoc 3.1.3's Typst writer never writes the `csl` metadata (no `#set bibliography(style: ...)`);
+            # newer ones do. Ask the same Pandoc without the filter whether it can show the style at all.
+            probe = subprocess.run(["pandoc", "-f", "markdown", "-t", "typst", "-s", "-M", "csl=probe.csl"],
+                                   input="[@item]", capture_output=True, encoding="utf-8")
+            self.assertEqual(probe.returncode, 0, probe.stderr)
+            if 'bibliography(style: "probe.csl")' not in probe.stdout:
+                self.skipTest("this Pandoc's Typst writer does not write the csl metadata (3.1.3); "
+                              "the bibliography paths above were checked")
+            self.assertIn('"/My docs/style.csl"', done.stdout)
 
     def test_typst_default_root_checks_exact_option_spellings(self):
         import pdfmd

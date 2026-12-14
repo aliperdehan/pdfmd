@@ -1,5 +1,24 @@
 # Changelog — pdfmd.py
 
+## v3.35.54a — 2026-12-14
+
+Pre-edit state: commit `a7d85125`. Tests only, no shipped code changed. CI on Linux with
+Pandoc 3.1.3 (the oldest supported) failed one test,
+`TypstRoot.test_windows_native_paths_are_relative_to_the_drive_or_share_root` in
+test_bibliography_layers: the quoted style path was not in the Typst output. The CI log
+shows the output had the four `#bibliography("...")` lines with the drive-stripped,
+root-relative paths (so the shipped Lua filter did its work) but no
+`#set bibliography(style: ...)` line at all: Pandoc 3.1.3's Typst writer does not write
+the `csl` metadata, while 3.13 does (checked here: `-M csl=x.csl` gives
+`#set bibliography(style: "x.csl")`). Which release added it was not looked up; the test
+now asks the Pandoc in use, with the same command without the filter, and only checks the
+style path when that Pandoc can show a style; otherwise it skips that last check with a
+reason after the four bibliography paths have been asserted. The purpose of the test is
+kept (drive or share prefix stripped, root-relative). Not verified: Pandoc 3.1.3 was not
+installed here, so the skip branch was read from the CI log and not run; the test passes
+with Pandoc 3.13. Pandoc 3.1.3 ignores a `csl:` style for a Typst PDF whatever pdfmd does,
+which is a limit of that Pandoc and not a change made here.
+
 ## v3.35.54 — 2026-12-14
 
 Pre-edit state: commit `a510a63a`. The 3.35.53 key `calc: {arrow}` printed the `<-` of
