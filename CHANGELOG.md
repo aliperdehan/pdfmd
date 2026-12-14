@@ -1,5 +1,19 @@
 # Changelog — pdfmd.py
 
+## v3.35.56h — 2026-12-14
+
+Pre-edit state: commit `a582a5c7`. Tests and documentation only, no shipped code changed.
+D257 #6 decided to keep a reStructuredText `:math:` role inside a pipe-table cell as real
+maths and to write that down. With `--rst-constructs` the role in a cell becomes maths
+like the one in prose (LaTeX `\(x^2\)`, Typst, plain text, HTML and Word checked), a
+backslash before the opener keeps one role literal, a bar inside a role is written `\|`
+as in any pipe-table cell, and without the switch the role stays text. No setting keeps
+roles literal in cells only; a literal-cell policy would be new and opt-in. docs/reference.md
+(reStructuredText constructs in Markdown) now says so, and
+`test_a_math_role_in_a_pipe_table_cell_is_real_maths` in tests/test_rst_constructs.py
+checks the HTML cells with the switch on and off. Run: test_rst_constructs (Pandoc 3.13);
+the new test again with Pandoc 3.1.3. Not verified: Windows.
+
 ## v3.35.56g — 2026-12-14
 
 Pre-edit state: commit `c0426c94`. Tests and documentation only, no shipped code changed.

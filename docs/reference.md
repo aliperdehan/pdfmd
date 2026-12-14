@@ -2141,6 +2141,11 @@ roles. Escape the opener with a backslash to show a supported directive or role
 as written. Code, maths, raw blocks, HTML comments and Pandoc metadata blocks
 are protected.
 
+Roles are read inside pipe-table cells too: a `:math:` role in a cell is real
+maths, as in prose, and no setting keeps a role literal in cells only. Escape the
+opener with a backslash for one literal role. A bar inside a role is written `\|`,
+as in any pipe-table cell.
+
 #### Obsidian note embeds
 
 In the Obsidian flavour, `![[Note]]` inserts another Markdown note without its

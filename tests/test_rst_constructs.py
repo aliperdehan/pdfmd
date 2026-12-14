@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import base64
 import os
+import re
 import struct
 import subprocess
 import sys
@@ -454,6 +455,21 @@ class RstWriters(unittest.TestCase):
                 self.assertIn("linenos", messages)
                 self.assertEqual(messages.count("unresolved rst roles"), 1)
                 self.assertEqual(messages.count("rst directive has no body"), 1)
+
+    def test_a_math_role_in_a_pipe_table_cell_is_real_maths(self):
+        # docs/reference.md (reStructuredText constructs in Markdown): roles convert inside pipe-table cells too,
+        # a backslash keeps one literal, and a bar inside a role is written `\|` as in any pipe-table cell.
+        self.source.write_text("| Name | Value |\n|------|-------|\n| sq | :math:`x^2` |\n"
+                               "| esc | \\:math:`y` |\n| bar | :math:`a\\|b` |\n", encoding="utf-8")
+        html, _ = self.build("html", "--rst-constructs")
+        cells = re.findall(r"<td[^>]*>(.*?)</td>", html, re.S)
+        self.assertEqual(len(cells), 6, html)
+        self.assertIn("<math", cells[1])
+        self.assertIn(":math:", cells[3])
+        self.assertNotIn("<math", cells[3])
+        self.assertIn("<math", cells[5])
+        plain, _ = self.build("html", "--no-rst-constructs")
+        self.assertNotIn("<math", plain)
 
     def test_check_does_not_lint_literal_code_body_as_markdown(self):
         self.source.write_text(".. code:: text\n\n ![missing](missing.png)\n\nAfter.\n", encoding="utf-8")
