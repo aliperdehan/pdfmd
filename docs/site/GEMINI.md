@@ -100,6 +100,22 @@ whole tree); sections are `##` and below. Link to another page as `[text](#other
 default values or option tables: they are generated and change. Explain what an option does and when to use it, and link
 `docs/generated/` for its type and default. Keep a page honest about what it does not cover.
 
+## Completeness: a name in a list is not coverage
+
+The knowledge base must be comprehensive, so a page is not `verified` until every item it claims is described, not just
+named. Before you set `status: verified`:
+
+1. Get the program's own inventory for the page's subject (for example `python3 scripts/pdfmd --install` lists every
+   install kind; `--help` and `docs/generated/` list options and keys) and write it down in your scratch folder.
+2. Every item gets its own heading or its own paragraph that says what it is, when to use it, what it needs, what it
+   changes or installs (size, source, target folder, how to remove it, where the program has such facts), the platform
+   differences, what happens when it is missing or fails, and one command you ran with its real output. A bullet that only
+   names the item does not count.
+3. List each old section the outline assigned to the page (by file and line range) and confirm that every fact in it is
+   either on the page, on a page it links to, or filed as `doc-wrong` because the program contradicts it.
+4. If the page would pass about 300 lines, split it: keep the guide short and put the per-item detail on `reference`
+   pages (one section per item). A guide is a path through the tool; the reference pages hold the detail.
+
 ## Pins: how drift is seen
 
 Whenever a page states something you checked in the code, add a pin to `code:`: `path:first-last@commit`, where
