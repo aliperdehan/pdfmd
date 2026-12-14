@@ -359,6 +359,12 @@ def catalogue():
     add("install-managed-python",
         "The Python installation is externally managed.",
         "Use a virtual environment for Python packages.")
+    add("pdf-tool-install",
+        "A PDF tool installer was unavailable, failed or could not verify the Windows Ghostscript download.",
+        "Check the command with --dry-run and the package source. For Ghostscript use a release with a SHA-256 digest.")
+    add("pdf-tool-confirm",
+        "A system PDF tool installation was not approved.",
+        "Review the command with --dry-run. Confirm in a terminal or add --yes to approve it.")
     add("install-number-invalid",
         "An installation setting is not a valid number.",
         "Correct the reported setting or remove it to restore its default.")

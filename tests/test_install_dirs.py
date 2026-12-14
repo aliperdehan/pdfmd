@@ -227,7 +227,7 @@ class Destinations(unittest.TestCase):
     def test_no_folder_override_even_with_tool_permission(self):
         keys = ("fonts-dir", "tools-dir", "kits-dir", "templates-dir", "csl-dir",
                 "math-dir", "ocr-data-dir", "graphviz-dir", "calibre-dir", "typst-dir", "diagram-dir", "emoji-dir",
-                "python-dir", "pandoc-dir", "tui-dir", "translit-dir", "batchocr-dir")
+                "python-dir", "pandoc-dir", "pikepdf-dir", "tui-dir", "translit-dir", "batchocr-dir")
         attempted = dict.fromkeys(keys, "elsewhere")
         with mock.patch("pdfmd_log.result_event") as event, contextlib.redirect_stderr(io.StringIO()), \
                 mock.patch.object(pdfmd, "ALLOW_DOCUMENT_LIMITS_CLI", ("tool-paths",)):
@@ -248,7 +248,7 @@ class Destinations(unittest.TestCase):
                     self.assertIn(str(self.root / kind / version), sys.path)
 
     def test_python_kind_catalogue(self):
-        flags = ("--pandoc-dir", "--tui-dir", "--batchocr-dir", "--translit-dir", "--python-dir")
+        flags = ("--pandoc-dir", "--pikepdf-dir", "--tui-dir", "--batchocr-dir", "--translit-dir", "--python-dir")
         done = self.cli("--install", "--full-paths", *(f"{flag}={flag[2:]}" for flag in flags))
         self.assertEqual(done.returncode, 0, done.stderr)
         for flag in flags:
@@ -355,8 +355,17 @@ class Destinations(unittest.TestCase):
                 self.assertCountEqual([call.args for call in action.call_args_list],
                                       [(["emoji"], paths["emoji-dir"]), (["stix"], paths["fonts-dir"])])
 
-    def test_every_install_kind_has_a_destination_or_is_a_group(self):
+    def test_every_install_kind_has_a_destination_or_is_a_group_or_system_install(self):
         from pdfmd_config.destinations import SETTINGS
+        from pdfmd_install.catalogue import table
+        from pdfmd_install.destinations import targets
+
         names = {"kit": "kits", "template": "templates", "eisvogel": "templates", "ocr": "ocr-data"}
+        system = {"qpdf", "mutool", "mupdf", "ghostscript", "poppler"}
+        self.assertTrue(system.issubset(pdfmd.INSTALL_KINDS))
         for kind in set(pdfmd.INSTALL_KINDS) - {"core", "full", "cortex"}:
-            self.assertIn(names.get(kind, kind) + "-dir", SETTINGS)
+            if kind in system:
+                self.assertIn("installer chooses", table(kind))
+                self.assertEqual(list(targets(kind)), [])
+            else:
+                self.assertIn(names.get(kind, kind) + "-dir", SETTINGS)

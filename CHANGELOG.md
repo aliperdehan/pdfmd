@@ -1,5 +1,22 @@
 # Changelog — pdfmd.py
 
+## v3.35.50 — 2026-12-14
+
+Pre-edit state: commit `d0579002`. The installer rejected the PDF tools used for
+shrinking, cropping and conversion. Add qpdf, mutool (also mupdf), Ghostscript
+and Poppler through Homebrew or winget. Windows Ghostscript uses the matching
+Artifex installer after a SHA-256 check. System tools choose their own location
+and require confirmation or --yes. Add pikepdf through pip with --pikepdf-dir
+and the usual Python folder rules. A dry run prints the command offline,
+including the conditional pip retry for a system-managed Python.
+
+The new tests failed on unknown kinds before the change. Fake installers cover
+the commands, destinations, confirmation, failures and Windows release selection.
+All ten PDF tool tests passed. Two related Calibre tests failed here and on the
+parent commit. The disk image could not be created and ebook-convert stopped
+at 1%. No network or real installs. The winget catalogue, installer prompts
+and resulting executables still need checking on Windows.
+
 ## v3.35.49 — 2026-12-14
 
 Pre-edit state: commit `ac32df25`. A serial batch kept the first document's set of

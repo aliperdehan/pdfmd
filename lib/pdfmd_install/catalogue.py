@@ -5,7 +5,7 @@ from __future__ import annotations
 import sys
 
 from pdfmd_base import UsageError, core
-from pdfmd_config.destinations import destination, font_targets, python_folder, python_setting, search
+from pdfmd_config.destinations import PYTHON_KINDS, destination, font_targets, python_folder, python_setting, search
 
 
 def file_plan(files):
@@ -41,6 +41,8 @@ def font_files(keys):
 
 
 def table(request: str = "") -> str:
+    from . import INSTALL_SPECS, command_text, pdf_tools, pip_command
+
     tools = str(core.tools_directory())
     fonts = str(core.fonts_directory())
 
@@ -58,6 +60,7 @@ def table(request: str = "") -> str:
     calibre = (str(destination("calibre-app") / "calibre.app") if sys.platform == "darwin"
                else show("calibre") + " (Windows: winget)")
     rows = {
+        "pikepdf": ("pip: pikepdf (PyPI)", python_target("pikepdf"), "pip uninstall pikepdf"),
         "pandoc": ("pip: pypandoc_binary (PyPI)", python_target("pandoc"), "pip uninstall pypandoc_binary"),
         "typst": ("download: typst/typst GitHub release", show("typst"), "delete typst in tools folder"),
         "core:tex": ("pip: pypandoc_binary; download: tectonic-typesetting/tectonic GitHub release and fonts:core",
@@ -91,6 +94,10 @@ def table(request: str = "") -> str:
         "tui": ("pip: prompt_toolkit (PyPI)", python_target("tui"), "pip uninstall prompt_toolkit"),
         "batchocr": ("pip: batchocr[md] (GitHub release), including PyMuPDF", python_target("batchocr"), "pip uninstall batchocr"),
     }
+    for kind in pdf_tools.PACKAGES:
+        argv = pdf_tools.command(kind)
+        removal = "Windows installed apps" if argv[0] == pdf_tools.WINDOWS_COMMAND else f"remove with {argv[0]}"
+        rows[kind] = (pdf_tools.preview(argv), pdf_tools.TARGET, removal)
     for alias, original in (("core", "full"), ("core:typst", "full"), ("cortex", "core:tex"), ("diagram:all", "diagram")):
         rows[alias] = rows[original]
     lines = ["Optional pieces (bare group names list choices; nothing is fetched by this table):", "",
@@ -111,12 +118,24 @@ def table(request: str = "") -> str:
         source, target, removal = rows[kind]
         if kind == "fonts" and "emoji" in keys and show("emoji") != fonts:
             target = show("emoji") if len(keys) == 1 else fonts + " + " + show("emoji")
-        if (kind in ("tui", "batchocr", "pandoc", "translit", "math") and python_setting(kind)
+        if (kind in PYTHON_KINDS and python_setting(kind)
                 or kind in ("core", "full", "core:typst", "core:tex", "cortex") and python_setting("pandoc")):
             removal = removal.replace(removal.partition(";")[0], "remove only the named packages from the target")
         lines.append(f"{kind} | {size} | {source} | {target} | {removal}")
     lines += ["", "Install: pdfmd --install KIND. Use the Python running pdfmd for pip removal (python -m pip).",
               "Downloaded tools have no general --uninstall; delete only the named tool or folder. Shared node can stay."]
+    if request in pdf_tools.PACKAGES:
+        program = pdf_tools.command(request)[0]
+        if program != pdf_tools.WINDOWS_COMMAND and not core.which(program):
+            lines.append(f"Requires {program} on PATH. You can also install the tool with your system package manager.")
+        lines.append("Review the command before confirming. Without a terminal use --yes to approve it.")
+    if request == "pikepdf":
+        specs = INSTALL_SPECS[request]
+        folder = python_folder(request) if python_setting(request) else None
+        lines += ["", command_text(pip_command(specs, folder))]
+        if folder is None:
+            lines.append("If Python is externally managed (PEP 668): "
+                         + command_text(pip_command(specs, core.own_python_folder())))
     if request == "eisvogel":
         from .styles import eisvogel_bundle
         try:

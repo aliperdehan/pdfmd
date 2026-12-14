@@ -210,6 +210,9 @@ list and IDs are in [the reference](reference.md#json-build-result).
 ## Running without a person
 
 - `PDFMD_NO_PROMPT=1` stops every question and every offer (an install, the setup hint). An explicitly requested
+  system PDF tool install (`qpdf`, `mutool`, `mupdf`, `poppler` or `ghostscript`) requires
+  `--yes` in this mode. Preview it with `--dry-run`. Only approve it with permission to
+  install system software. `--install pikepdf` uses pip and accepts `--pikepdf-dir`.
   `--install calibre` takes the default package manager if available, otherwise the SHA-256-checked GitHub download.
   On macOS, a downloaded Calibre disk image that stays attached produces a WARN with the manual detach command.
 - An empty or unset `PDFMD_CONFIG` uses the usual user config.

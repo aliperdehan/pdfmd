@@ -19,8 +19,10 @@ NATIVE_ENGINES = ("calibre", "md2pdf", "inkmd")
 NATIVE_ALIASES = {"ink": "inkmd", "reportlab": "md2pdf", "pymd2pdf": "md2pdf", "ebook-convert": "calibre"}
 
 
-# Kinds that are not pip packages (see install_typst), and the one that is both.
-INSTALL_KINDS = ("pandoc", "typst", "full", "core", "cortex", "math", "diagram", "calibre", "emoji", "batchocr", "fonts", "translit", "ocr", "tui", "kit", "template", "csl", "eisvogel")
+# All names accepted by --install, including aliases.
+SYSTEM_PDF_TOOLS = ("qpdf", "mutool", "mupdf", "ghostscript", "poppler")
+INSTALL_KINDS = ("pandoc", "typst", "full", "core", "cortex", "math", "diagram", "calibre", "emoji", "batchocr",
+                 "fonts", "translit", "ocr", "tui", "kit", "template", "csl", "eisvogel", "pikepdf", *SYSTEM_PDF_TOOLS)
 
 
 CORE_TYPST_SIZE = "Pandoc 35 MB, Typst 15 MB and fonts 8 MB (about 58 MB download)"
@@ -38,7 +40,9 @@ INSTALL_SIZES = {"eisvogel": "about 32 kB", "template": "one asset", "csl": "one
                  "core:typst": CORE_TYPST_SIZE,
                  "core:tex": CORE_TEX_SIZE,
                  "cortex": CORE_TEX_SIZE,
-                 "batchocr": "about 40 MB with PyMuPDF"}
+                 "batchocr": "about 40 MB with PyMuPDF",
+                 "pikepdf": "varies by Python and platform",
+                 **dict.fromkeys(SYSTEM_PDF_TOOLS, "varies by platform")}
 
 
 # The oldest Pandoc pdfmd is tested with: 3.1.3, which is what the claude.ai sandbox has (the suite runs against it). An

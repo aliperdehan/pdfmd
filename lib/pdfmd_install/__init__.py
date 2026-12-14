@@ -54,6 +54,7 @@ INSTALL_SPECS = {
     "emoji": ["inkmd>=0.5,<0.6"],
     "math": ["pymd2pdf>=0.6,<0.7", "matplotlib"],
     "pandoc": ["pypandoc_binary"],
+    "pikepdf": ["pikepdf"],
     "tui": ["prompt_toolkit>=3"],
 }
 
@@ -1209,6 +1210,15 @@ def preserve_md2pdf_launcher():
             path.chmod(mode)
 
 
+def pip_command(specs, folder=None):
+    target = ["--upgrade", "--target", str(folder)] if folder else []
+    return [sys.executable, "-m", "pip", "install", *target, *specs]
+
+
+def command_text(command):
+    return subprocess.list2cmdline(command) if sys.platform == "win32" else shlex.join(command)
+
+
 def install_extra(kind: str, assume_yes: bool = False) -> bool:
     """Install an optional piece: pip packages into the Python environment pdfmd runs
     from (math, emoji, pandoc), or Typst's own binary into pdfmd's tools folder."""
@@ -1216,6 +1226,9 @@ def install_extra(kind: str, assume_yes: bool = False) -> bool:
         from .catalogue import table
         print(table())
         return True
+    from . import pdf_tools
+    if kind in pdf_tools.PACKAGES:
+        return pdf_tools.install(kind, assume_yes)
     from .destinations import prepare
     if kind != "calibre" and not prepare(kind):
         return False
@@ -1259,9 +1272,8 @@ def install_extra(kind: str, assume_yes: bool = False) -> bool:
         specs = INSTALL_SPECS[kind]
     from pdfmd_config.destinations import python_folder, python_setting, use_python_folder
     folder = python_folder(kind) if python_setting(kind) else None
-    target = ["--upgrade", "--target", str(folder)] if folder else []
-    command = [sys.executable, "-m", "pip", "install", *target, *specs]
-    print(f"INSTALL  {kind} ({core.INSTALL_SIZES[kind]}): " + " ".join(shlex.quote(part) for part in command))
+    command = pip_command(specs, folder)
+    print(f"INSTALL  {kind} ({core.INSTALL_SIZES[kind]}): " + command_text(command))
     try:
         with preserve_md2pdf_launcher() if kind == "math" and folder is None else contextlib.nullcontext():
             completed = subprocess.run(command, stderr=subprocess.PIPE, encoding="utf-8", errors="replace")
@@ -1270,19 +1282,26 @@ def install_extra(kind: str, assume_yes: bool = False) -> bool:
             if folder is None and completed.returncode != 0 and "externally-managed-environment" in (completed.stderr or ""):
                 # PEP 668 (Homebrew's or Debian's Python): not the system's packages, pdfmd's own folder (v3.28.26)
                 folder = core.own_python_folder()
-                command = [sys.executable, "-m", "pip", "install", "--upgrade", "--target", str(folder), *specs]
+                command = pip_command(specs, folder)
                 emit("note", "install-managed-python", f"NOTE  this Python is managed by the system (PEP 668); installing into pdfmd's own folder {folder.absolute()}: "
-                      + " ".join(shlex.quote(part) for part in command))
+                      + command_text(command))
                 folder.mkdir(parents=True, exist_ok=True)
                 completed = subprocess.run(command)
             if completed.returncode == 0 and folder is not None:
                 use_python_folder(folder)
                 importlib.invalidate_caches()
     except OSError as error:
-        print(f"Could not run pip ({error}).", file=sys.stderr)
+        if kind == "pikepdf":
+            emit("error", "pdf-tool-install", f"ERROR  --install pikepdf: {error}", file=sys.stderr)
+        else:
+            print(f"Could not run pip ({error}).", file=sys.stderr)
         return False
     if completed.returncode != 0:
-        print(f'pip failed. Install by hand: pip install "pdfmd-cli[{kind}]"', file=sys.stderr)
+        if kind == "pikepdf":
+            emit("error", "pdf-tool-install", f"ERROR  --install pikepdf: pip exited with status {completed.returncode}",
+                 file=sys.stderr)
+        else:
+            print(f'pip failed. Install by hand: pip install "pdfmd-cli[{kind}]"', file=sys.stderr)
         return False
     if kind == "batchocr":
         importlib.invalidate_caches()

@@ -1,4 +1,5 @@
 # Design: install, upgrade and distribution (draft 1, public-safe body)
+True as of pdfmd 3.35.50 (2026-12-14, PDF tool installers).
 True as of pdfmd 3.35.47 (2026-12-14, offline Eisvogel installation).
 True as of pdfmd 3.35.46 (2026-12-14, per-file font previews).
 True as of pdfmd 3.35.45 (2026-12-14, absolute install paths).
@@ -39,6 +40,17 @@ D206 #49. `--install eisvogel` copies the bundled LaTeX template, BSD-3-Clause
 licence and provenance into a template pin. The dry run lists all three files.
 Keep local then bundled then installed name precedence. An explicit path selects
 the copy. A newer release through the kit tier remains open.
+
+### PDF tools (3dv)
+
+The explicit kinds `qpdf`, `mutool` (alias `mupdf`), `poppler` and `ghostscript`
+use Homebrew or, on Windows, exact winget names and a separate Ghostscript
+installer. pdfmd_install.pdf_tools shares the command with the offline preview.
+System installs require confirmation or `--yes` and choose their own folders.
+For Windows Ghostscript require a matching x86 or x64 Artifex release asset and
+a verified SHA-256 before running the downloaded installer in a temporary folder.
+The `pikepdf` kind uses the pip route below. Its `pikepdf-dir` override and
+PEP 668 fallback also apply to the preview. None joins a group or doctor repair.
 
 ### Install folders (D268 #1, D269 #7)
 
@@ -100,7 +112,7 @@ forms of install flags. Further installer work remains in section 6.
 - CI coverage (3db, queued 2026-10-26): Pandoc + TeX tests ran on Linux only; Windows and macOS had `native` jobs; `windows-latex` and `macos-latex` now exist as non-gating (`continue-on-error`) jobs; a fix of the macos-latex BasicTeX/tlmgr step is an idea; making them gating is undecided.
 
 ## 6. Open work
-Lean install (section 4); `--upgrade` design A; newer Eisvogel releases through template kits (kits.md); `requires:` in kits; Ghostscript and the other PDF tools from pip/brew/winget (`gswin64c` on Windows) through `--install` and `--doctor`; (tool-path keys per document and as command-line flags are BUILT: `pandoc-path`, `typst-path`, `chrome-path`, `tesseract-path`, `soffice-path`, `dot-path`, `mmdc-path`, `poppler-path`, `ghostscript-path`, `mutool-path` are `pdfmd-options` keys and flags; docs/reference.md; audit 2026-12-01); (the table of install kinds is documented: a bare `pdfmd --install` prints every kind with size, source, target and removal; whether every size is complete is unchecked); deleting the old tap repository; VS Code publishing; Obsidian plugin; `--version` notice default wording; (the Windows guide, docs/windows.md, is already wired into `pdfmd --doc`: lib/pdfmd_docs/reader.py).
+Lean install (section 4); `--upgrade` design A; newer Eisvogel releases through template kits (kits.md); `requires:` in kits; PDF tool advice through `--doctor`; (tool-path keys per document and as command-line flags are BUILT: `pandoc-path`, `typst-path`, `chrome-path`, `tesseract-path`, `soffice-path`, `dot-path`, `mmdc-path`, `poppler-path`, `ghostscript-path`, `mutool-path` are `pdfmd-options` keys and flags; docs/reference.md; audit 2026-12-01); (the table of install kinds is documented: a bare `pdfmd --install` prints every kind with size, source, target and removal; whether every size is complete is unchecked); deleting the old tap repository; VS Code publishing; Obsidian plugin; `--version` notice default wording; (the Windows guide, docs/windows.md, is already wired into `pdfmd --doc`: lib/pdfmd_docs/reader.py).
 
 ## 7. Decisions pending
 1. `--upgrade` design A (own installer): needs the four postponed answers of investigation DA (where the record lives, pipx vs uv, Windows, rollback). Recommendation: after the lean-install boundary audit, because the installer's job changes with the package split.

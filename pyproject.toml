@@ -41,6 +41,7 @@ math = ["pymd2pdf>=0.6,<0.7; python_version >= '3.11'", "matplotlib"]
 emoji = ["inkmd>=0.5,<0.6"]
 translit = ["pypinyin", "anyascii"]
 pandoc = ["pypandoc_binary"]
+pikepdf = ["pikepdf"]
 tui = ["prompt_toolkit>=3"]
 # Optional installed PyYAML, including its LibYAML C speed-up when available.
 yaml = ["pyyaml"]

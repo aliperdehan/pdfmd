@@ -65,6 +65,15 @@ class TheRun(unittest.TestCase):
                 self.assertEqual(done.returncode, 0, done.stderr)
                 self.assertEqual(done.stdout.strip(), "0" if sandbox else "None")
 
+    def test_the_pikepdf_destination_does_not_enter_the_test_import_path(self):
+        with tempfile.TemporaryDirectory() as folder:
+            env = {**os.environ, "PDFMD_TESTS_SCRATCH": "", "PDFMD_PIKEPDF_DIR": folder}
+            code = ("import sys, os; sys.path.insert(0, %r); import isolation_support; "
+                    "print('PDFMD_PIKEPDF_DIR' in os.environ)" % str(TESTS))
+            done = subprocess.run([sys.executable, "-c", code], env=env, capture_output=True, encoding="utf-8")
+            self.assertEqual(done.returncode, 0, done.stderr)
+            self.assertEqual(done.stdout.strip(), "False")
+
     def test_the_variables_point_at_the_runs_own_folder(self):
         self.assertTrue(Path(os.environ[isolation_support.MARK]).is_dir())
         self.assertTrue(isolation_support.REAL)

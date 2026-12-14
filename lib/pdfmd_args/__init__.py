@@ -705,6 +705,9 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--install", nargs="?", const="", type=core.install_kind, metavar="KIND",
                         help="alone: list every kind, size, source, target and removal; with KIND, install an optional piece for pdfmd to use. "
                              "Add --dry-run to show the target without fetching. For fonts:NAME it lists files, sizes and missing bytes. "
+                             "PDF tools show the command too. Use pikepdf (pip), qpdf, mutool (also mupdf), ghostscript or poppler. "
+                             "System installs (brew, winget or the Windows Ghostscript installer) choose their own folder "
+                             "and need confirmation or --yes. "
                              "Use eisvogel to copy the bundled LaTeX template and licence into the templates folder. "
                              "Use template:SOURCE (an index name, GitHub repository or URL) or csl:SOURCE (a CSL name or URL). "
                              "When available, Pandoc checks text templates before saving a pin. "
@@ -820,7 +823,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--remove-from-path", action="store_true", help="the same as --user-path remove")
     parser.add_argument("--show-user-path", action="store_true", help="the same as --user-path show")
     parser.add_argument("--yes", action="store_true",
-                        help="with --user-path, or --install for a kit, template or CSL style: approve without asking")
+                        help="with --user-path, or --install for a kit, template, CSL style or system PDF tool: approve without asking")
     parser.add_argument("--init", nargs="?", const="", metavar="TEMPLATE",
                         help="start a new document from a template: `pdfmd --init article paper` makes the folder paper/ "
                              "(a template that is one file makes paper.md) with the title, author and date filled in "

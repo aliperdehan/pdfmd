@@ -1021,6 +1021,8 @@ pdfmd --completion zsh > ~/.zfunc/_pdfmd        # bash and fish too; generated f
 pdfmd --doctor                       # one report: tools, fonts, OCR, config, cache, and the command that fixes each gap
 pdfmd --install full                 # Pandoc, Typst and the default fonts, no admin rights
 pdfmd --install pandoc               # choose one target, e.g. pandoc, typst, math, emoji, fonts, translit, ocr, batchocr or tui
+pdfmd --install pikepdf --pikepdf-dir tools --dry-run  # preview pip for lossless shrinking
+pdfmd --install mutool --dry-run     # preview the system command for MuPDF tools
 pdfmd --uninstall fonts:NAME         # or ocr:LANG
 ```
 

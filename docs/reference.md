@@ -608,7 +608,7 @@ config root and CSL pins under the cache root. Calibre downloads on macOS
 go to `~/Applications`. Package managers including winget choose their own
 locations. Other downloads use the same subfolders under the platform root.
 
-For Python extras, set `--python-dir` or a more specific `--pandoc-dir`,
+For Python extras, set `--python-dir` or a more specific `--pandoc-dir`, `--pikepdf-dir`,
 `--batchocr-dir`, `--tui-dir`, `--translit-dir` or `--math-dir`. Each holds
 a subfolder per Python version, such as `3.14`. With only `data-dir` set this
 is `python/3.14` under the root. With a destination set, pip uses `--target`
@@ -630,6 +630,42 @@ if a chosen destination fails the write check.
 `--install core:tex` (also `cortex`) installs Pandoc, Tectonic and the same fonts for about 53 to 65 MB.
 The fonts are STIX Two, JetBrains Mono, Noto Serif and symbols (about 8 MB). Tectonic fetches the TeX files a
 document needs on first use and then caches them.
+
+### Installing PDF tools
+
+Run `pdfmd --install qpdf --dry-run` to see the command without contacting a
+package source or writing to the destination. Replace `qpdf` with any kind below.
+
+| Kind | What pdfmd uses | Installer |
+| --- | --- | --- |
+| `pikepdf` | Python bindings for lossless PDF shrinking | pip in the Python running pdfmd |
+| `qpdf` | Lossless PDF shrinking | Homebrew or winget |
+| `mutool` or `mupdf` | MuPDF tools for cropping, conversion and shrinking | Homebrew or winget |
+| `poppler` | `pdftotext`, `pdftoppm` and `pdftocairo` | Homebrew or winget |
+| `ghostscript` | Measuring page ink and converting pages to pictures | Homebrew or the Windows installer |
+
+`pdfmd --install pikepdf` uses the [Python install folders](#install-folders).
+Set `--pikepdf-dir`, `PDFMD_PIKEPDF_DIR` or the `pikepdf-dir` setup row to
+override `python-dir` just for this package. Without a chosen folder the preview
+also shows the conditional pip command for a system-managed Python.
+
+For the system tools, pdfmd shows the command and asks before running it.
+Use `--yes` to approve it without a prompt. The installer chooses its own
+location and may ask for administrator rights. Neither `--tools-dir` nor
+`--data-dir` redirects it. Outside Windows these commands need Homebrew.
+On Windows, winget looks for an exact package name in its community source.
+If your catalogue lacks a tool, install it separately and make it available
+on PATH. For Poppler you can also set `poppler-path` to its binary folder.
+
+On Windows, `--install ghostscript` selects the x86 or x64 installer from the
+latest Artifex Ghostscript release on GitHub. The preview shows the command
+in a temporary folder. After approval pdfmd prints the release URL and checks
+the file against GitHub's SHA-256 digest before running it. A missing or
+mismatched digest stops the install. Use `ghostscript-path` if pdfmd cannot
+find `gswin64c.exe` or `gswin32c.exe` afterwards.
+
+See `--explain pdf-tool-confirm` for an unapproved system install and
+`--explain pdf-tool-install` for an installer or download failure.
 
 ## Finding a document by name
 

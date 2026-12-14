@@ -21,6 +21,7 @@ SETTINGS = {
     "graphviz-dir": "Folder for Graphviz releases. Launchers use diagram-dir or tools-dir.",
     "calibre-dir": "Folder for Calibre downloads. A system package manager chooses its own location.",
     "python-dir": "Parent of the versioned Python package folders for pip extras.",
+    "pikepdf-dir": "Parent of the versioned Python folder for pikepdf. Overrides python-dir.",
     "pandoc-dir": "Parent of the versioned Python folder for pypandoc_binary.",
     "translit-dir": "Parent of the versioned Python folder for transliteration packs.",
     "batchocr-dir": "Parent of the versioned Python folder for batchocr.",
@@ -159,7 +160,7 @@ def kit_hit(found):
         fallback(original("kits"))
 
 
-PYTHON_KINDS = ("pandoc", "batchocr", "tui", "translit", "math")
+PYTHON_KINDS = ("pandoc", "batchocr", "tui", "translit", "math", "pikepdf")
 
 
 def python_setting(kind: str) -> str | None:

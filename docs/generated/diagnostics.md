@@ -390,6 +390,8 @@ Literal IDs in diagnostic calls and the Lua warning bridge.
 | `pdf-image-tool` | [lib/pdfmd_lua/pdf_images.lua](../../lib/pdfmd_lua/pdf_images.lua) |
 | `pdf-source-present` | [lib/pdfmd_routing/__init__.py](../../lib/pdfmd_routing/__init__.py) |
 | `pdf-source-restore` | [lib/pdfmd_routing/__init__.py](../../lib/pdfmd_routing/__init__.py) |
+| `pdf-tool-confirm` | [lib/pdfmd_install/pdf_tools.py](../../lib/pdfmd_install/pdf_tools.py) |
+| `pdf-tool-install` | [lib/pdfmd_install/__init__.py](../../lib/pdfmd_install/__init__.py), [lib/pdfmd_install/pdf_tools.py](../../lib/pdfmd_install/pdf_tools.py) |
 | `picture-embed-missing` | [lib/pdfmd_obsidian/vault.py](../../lib/pdfmd_obsidian/vault.py) |
 | `picture-pages` | [lib/pdfmd_crop/build.py](../../lib/pdfmd_crop/build.py) |
 | `polish-attachment-large` | [lib/pdfmd_polish/__init__.py](../../lib/pdfmd_polish/__init__.py) |

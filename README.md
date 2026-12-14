@@ -931,6 +931,12 @@ A rotated page is handled. A page that draws nothing keeps its page boxes and pr
 `crop-pad`, `crop-ignore-bottom`, `crop-page`, `image-dpi`, `image-quality`, `image-background` and `page-folder` are also
 `pdfmd-options` keys in front matter or metadata. Folder settings, global configuration and `--setup`
 provide defaults. Command-line values take precedence.
+Preview a [PDF tool installation](docs/reference.md#installing-pdf-tools) with
+`pdfmd --install ghostscript --dry-run`. Other choices are `mutool` (also `mupdf`),
+`poppler`, `qpdf` and `pikepdf`. The last uses pip and accepts `--pikepdf-dir DIR`.
+The system tools use Homebrew, winget or the Windows Ghostscript installer.
+They ask for confirmation and choose their own locations.
+
 Use the `ghostscript-path`, `mutool-path` and `poppler-path` rows in `--setup` to choose installed converters.
 
 ### A small editor
