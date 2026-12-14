@@ -1,5 +1,23 @@
 # Changelog — pdfmd.py
 
+## v3.35.56g — 2026-12-14
+
+Pre-edit state: commit `c0426c94`. Tests and documentation only, no shipped code changed.
+D257 #4 decided to keep the picture links of a transcluded note as they are and to write
+the boundary down. The vault boundary covers pdfmd's own lookups, the `![[picture]]`
+embeds and the wikilinks of an embedded note. A picture written as an ordinary Markdown
+link (`![alt](path)`) inside an embedded note is neither rewritten nor checked: the path
+stays as written and Pandoc reads it for the host document, relative to the host's folder
+and its resource path rather than the note's folder, and a path that leaves the vault is
+read if Pandoc can read it (probed with a vault, an embedded note in a subfolder and a
+picture outside it: a Typst PDF embedded `../outside/o.png`, and `in.png` beside the note
+was not found). docs/reference.md (Obsidian note embeds) now says so, and
+`test_a_markdown_picture_link_in_an_embedded_note_is_left_to_pandoc` in
+tests/test_note_embeds.py checks that both paths reach the HTML as written with no
+diagnostic. The policy question of the TODO line stays "keep"; a stricter option would be
+new and opt-in. Run: test_note_embeds (Pandoc 3.13) and the new test again with Pandoc 3.1.3. Not
+verified: Windows.
+
 ## v3.35.56f — 2026-12-14
 
 Pre-edit state: commit `b63b2306`. Tests and documentation only, no shipped code changed.

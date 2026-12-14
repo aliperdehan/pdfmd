@@ -2152,6 +2152,12 @@ and refuses a tie. `embed-search: folder` limits the recursive search to the doc
 folder, and `none` disables broad name lookup. A candidate must resolve inside the
 document's folder tree or its vault and be a regular file. Picture lookups
 and linked-heading reads from an embedded note stay within the same boundary.
+The boundary covers pdfmd's own lookups: `![[picture]]` embeds and wikilinks. A
+picture written as an ordinary Markdown link (`![alt](path)`) inside an embedded
+note is not rewritten or checked: the path stays as written and Pandoc reads it
+for the host document, relative to the host's folder and its resource path (not
+the note's folder), and a path that leaves the vault is read if Pandoc can read
+it. Write such a picture as `![[picture]]`, or give a path that is right for the host.
 YAML metadata blocks and leading TOML front matter are removed from inserted
 notes. An unclosed HTML comment in a note ends at that note's boundary.
 

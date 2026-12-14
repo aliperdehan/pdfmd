@@ -507,6 +507,16 @@ class NoteEmbeds(unittest.TestCase):
         self.assertNotIn("OutsideHeading.html", html)
         self.assertIn("Visible link text", html)
 
+    def test_a_markdown_picture_link_in_an_embedded_note_is_left_to_pandoc(self):
+        # The vault boundary covers `![[picture]]` embeds only (docs/reference.md, Obsidian note embeds): a plain
+        # Markdown link in the embedded note keeps the path as written, read as Pandoc reads it for the host.
+        self.write("outside/picture.png", "placeholder\n")
+        self.write("vault/notes/Note.md", "![near](near.png)\n\n![away](../../outside/picture.png)\n")
+        html, warnings = self.build("Host.\n\n![[notes/Note]]\n")
+        self.assertEqual(warnings, [])
+        self.assertIn('src="near.png"', html)
+        self.assertIn('src="../../outside/picture.png"', html)
+
     def test_lookup_ignores_non_files_and_private_repository_folders(self):
         (self.document.parent / "nested" / "Directory.md").mkdir(parents=True)
         self.write("vault/.GiT/RepoNote.md", "Do not include.\n")
