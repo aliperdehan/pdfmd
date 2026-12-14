@@ -24,7 +24,22 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - name: Pandoc on Windows from Chocolatey (pandoc/actions/setup needs unzip, which the Windows image of 2026-12-07 lacks in Git Bash)
+        if: runner.os == 'Windows'
+        run: |
+          ok=
+          for try in 1 2 3; do
+            choco install pandoc -y --no-progress || echo "WARN Chocolatey attempt $try failed"
+            # Chocolatey can return success after installing zero packages: look for the executable itself
+            if [ -x "/c/Program Files/Pandoc/pandoc.exe" ]; then ok=1; break; fi
+            echo "WARN pandoc.exe is still missing after attempt $try"
+            if [ "$try" -lt 3 ]; then sleep 15; fi
+          done
+          if [ -z "$ok" ]; then echo "::error::Pandoc is unavailable after 3 Chocolatey attempts." >&2; exit 1; fi
+          echo 'C:\Program Files\Pandoc' >> "$GITHUB_PATH"     # for the later steps; this one calls it by its path
+          "/c/Program Files/Pandoc/pandoc.exe" --version | head -1
       - uses: pandoc/actions/setup@v1         # installs Pandoc
+        if: runner.os != 'Windows'
       - uses: typst-community/setup-typst@v4  # installs Typst (a PDF engine)
       - run: pip install .                    # installs pdfmd like a user would
       - run: pdfmd --version
@@ -228,7 +243,19 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.13"
-      - uses: pandoc/actions/setup@v1
+      - name: Pandoc on Windows from Chocolatey (pandoc/actions/setup needs unzip, which the Windows image of 2026-12-07 lacks in Git Bash)
+        run: |
+          ok=
+          for try in 1 2 3; do
+            choco install pandoc -y --no-progress || echo "WARN Chocolatey attempt $try failed"
+            # Chocolatey can return success after installing zero packages: look for the executable itself
+            if [ -x "/c/Program Files/Pandoc/pandoc.exe" ]; then ok=1; break; fi
+            echo "WARN pandoc.exe is still missing after attempt $try"
+            if [ "$try" -lt 3 ]; then sleep 15; fi
+          done
+          if [ -z "$ok" ]; then echo "::error::Pandoc is unavailable after 3 Chocolatey attempts." >&2; exit 1; fi
+          echo 'C:\Program Files\Pandoc' >> "$GITHUB_PATH"     # for the later steps; this one calls it by its path
+          "/c/Program Files/Pandoc/pandoc.exe" --version | head -1
       - name: A LaTeX engine (MiKTeX from Chocolatey, since the organisation blocks third-party actions)
         run: |
           choco install miktex -y --no-progress

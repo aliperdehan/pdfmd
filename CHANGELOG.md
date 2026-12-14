@@ -1,5 +1,29 @@
 # Changelog — pdfmd.py
 
+## v3.35.56a — 2026-12-14
+
+Pre-edit state: commit `cf651533`. Workflow only, no shipped code changed. The CI jobs
+`examples (windows-latest)` and `windows-latex` in `.github/workflows/test.yml` (and so
+the test gate of `publish.yml`, which calls the same file) failed at the step `Run
+pandoc/actions/setup@v1` with `unzip: command not found`: the action downloads the
+Windows zip and unpacks it with `unzip` in Git Bash, and the Windows runner image of
+2026-12-07 no longer has that command there. The failure repeated on a re-run, so it is
+not a passing outage. Both jobs now install Pandoc on Windows with `choco install pandoc
+-y --no-progress`, the way the same file already installs MiKTeX and Poppler (the
+organisation blocks third-party actions, and Chocolatey needs no `unzip`): up to three
+attempts, accepted only when `C:\Program Files\Pandoc\pandoc.exe` exists (Chocolatey can
+report success after installing nothing), then that folder is added to `$GITHUB_PATH` for
+the later steps. In the `examples` matrix the Chocolatey step has `if: runner.os ==
+'Windows'` and `pandoc/actions/setup@v1` has `if: runner.os != 'Windows'`, so macOS and
+Linux are unchanged, as are the Linux Pandoc matrix (3.1.3 and latest) and `macos-latex`.
+Chosen over a `gh release download` plus `Expand-Archive`: it needs no new tool, matches
+the file's existing pattern and is the smaller change. The other workflows hold no use of
+the action on Windows (calibre.yml installs Pandoc with apt or brew; the Windows jobs of
+publish.yml and scoop.yml do not use Pandoc). Not verified: the workflow was not run on a
+Windows runner (none here); the YAML parses and the package's workflow tests pass. The
+Chocolatey package's install folder and the version it brings (it may trail the latest
+release) are to be confirmed by a CI run.
+
 ## v3.35.56 — 2026-12-14
 
 Pre-edit state: commit `ec460e19`. A style list or marker that names a Greek piece
