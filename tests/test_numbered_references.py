@@ -12,6 +12,7 @@ from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import isolation_support  # noqa: E402,F401
+from env_support import hidden_tools  # noqa: E402
 
 from pandoc_support import needs_pandoc  # noqa: E402
 
@@ -299,7 +300,7 @@ class NativeNumberedReferences(unittest.TestCase):
             source.write_text("Claim [3].\n\n[3]: https://example.org/three\n", encoding="utf-8")
             done = subprocess.run([sys.executable, str(ROOT / "scripts" / "pdfmd"), str(source),
                                    "-t", "ansi", "-o", str(output)], cwd=directory, capture_output=True, encoding="utf-8",
-                                  env={**os.environ, "PATH": ""})
+                                  env={**os.environ, "PATH": "", **hidden_tools(Path(directory) / "none")})
             self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
             self.assertIn("example.org/three", output.read_text(encoding="utf-8"))
 
@@ -311,7 +312,7 @@ class NativeNumberedReferences(unittest.TestCase):
             source.write_text("Claim [3].\n\n[3]: https://example.org/three\n", encoding="utf-8")
             done = subprocess.run([sys.executable, str(ROOT / "scripts" / "pdfmd"), str(source),
                                    "-e", "inkmd", "-o", str(output)], cwd=directory, capture_output=True, encoding="utf-8",
-                                  env={**os.environ, "PATH": ""})
+                                  env={**os.environ, "PATH": "", **hidden_tools(Path(directory) / "none")})
             self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
             result = subprocess.run(["pdftotext", str(output), "-"], check=True, capture_output=True, encoding="utf-8")
             self.assertIn("[3] https://example.org/three", " ".join(result.stdout.split()))

@@ -15,6 +15,7 @@ from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import isolation_support  # noqa: E402,F401
+from env_support import hidden_tools  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
@@ -1590,7 +1591,7 @@ class NativeCanary(ResolverFixture, unittest.TestCase):
         except ImportError:
             self.skipTest("needs pypdf")
         self.write("draft.md", "A claim [@x:1].\n")
-        self.build("draft.md", "-e", "inkmd", "-o", "native.pdf", "--no-backup", "--no-stamp", env={"PATH": ""})
+        self.build("draft.md", "-e", "inkmd", "-o", "native.pdf", "--no-backup", "--no-stamp", env={"PATH": "", **hidden_tools(self.root / "none")})
         text = PdfReader(self.root / "native.pdf").pages[0].extract_text()
         self.assertIn("@glass, p. 41", text)
         self.assertNotIn("CANARY_EXCERPT", text)

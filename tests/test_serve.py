@@ -1427,8 +1427,9 @@ class CommandLine(unittest.TestCase):
 
     def test_render_without_pandoc_on_an_empty_path(self):
         # An empty PATH is not enough on Windows: pdfmd also looks in %ProgramFiles%\Pandoc, where the CI runner installs it.
-        env = {**os.environ, "PATH": "", **hidden_tools(self.folder)}
-        done = self.pdfmd("--api", "POST", "/api/render", '{"text": "# x"}', env=env)
+        with tempfile.TemporaryDirectory() as nothing:      # an empty folder of its own, outside the served project
+            env = {**os.environ, "PATH": "", **hidden_tools(nothing)}
+            done = self.pdfmd("--api", "POST", "/api/render", '{"text": "# x"}', env=env)
         self.assertEqual(done.returncode, 1, done.stderr)
         self.assertEqual(json.loads(done.stdout)["code"], "no_pandoc")
 

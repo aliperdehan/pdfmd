@@ -1,5 +1,31 @@
 # Changelog — pdfmd.py
 
+## v3.35.56e — 2026-12-14
+
+Pre-edit state: commit `b57dd636`. Tests only, no shipped code changed. Follow-up to
+3.35.56d, which left the other tests that empty PATH alone and so is corrected here. On
+the Windows CI runner Pandoc sits in `C:\Program Files\Pandoc`, where pdfmd's own lookup
+finds it although PATH is empty, so a test that empties PATH to mean "no Pandoc" quietly
+runs with Pandoc. These passed either way, but they no longer tested their premise: both
+`*_without_pandoc_*` tests of `test_numbered_references`, the inkmd stamp test of
+`test_history` and the `NativeCanary` inkmd build of `test_excerpts`. Each now adds
+`hidden_tools()` (`tests/env_support.py`) pointing at a folder of its own that holds no
+tool (`test_history` keeps its own `APPDATA`). `test_serve`'s test, fixed in 3.35.56d with
+the served project folder, now uses a separate empty folder too: `hidden_tools` sets
+`APPDATA` and `LOCALAPPDATA` there, where pdfmd keeps settings and cache on Windows, and
+`/api/project` lists the project tree. Left alone on purpose: `test_upgrade` (does not
+need Pandoc and already sets `LOCALAPPDATA`) and `test_excerpts`
+`test_remainder_preserves_option_like_passages_and_no_pandoc_is_needed` (patches
+`os.environ` in-process after start-up, so no lookup follows). Evidence for 3.35.56c,
+checked in the CI log:
+`test_windows_writer_copies_foreign_resources_and_keeps_export_copies` (which sends
+`C:\local références.bib` to the helper through `pandoc.pipe`) ran and passed on Windows,
+and `PDFMD_TYPST_PROJECT` and `PDFMD_TYPST_EXPORT` are built with `json.dumps` (ASCII
+escapes), so no shipped filter reads a non-ASCII path from the environment (`rg os.getenv
+lib/pdfmd_lua` finds only those two and the `PDFMD_LUA_IDS` flag). Run: test_serve,
+test_tool_locations, test_numbered_references, test_history, test_excerpts (Pandoc 3.13).
+Not verified: the Windows runner itself.
+
 ## v3.35.56d — 2026-12-14
 
 Pre-edit state: commit `7f0687c5`. Tests only, no shipped code changed. The CI job

@@ -13,6 +13,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # tests/, for isolation_support
 import isolation_support  # noqa: E402,F401  (the run's own cache, config and data folders: never the real ones)
+from env_support import hidden_tools  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
@@ -201,6 +202,7 @@ class CommandLine(unittest.TestCase):
         text = DOCUMENT.replace(f"{LINE}Compiled with nulabreport", prefix + f"{LINE}Compiled with nulabreport", 1)
         self.document.write_text(text, encoding="utf-8")
         env = dict(self.env, PDFMD_CONFIG="", PDFMD_NO_PROMPT="1", PATH="")
+        env.update(hidden_tools(self.directory / "none"), APPDATA=self.env["APPDATA"])      # no Pandoc in a Windows install folder either
         for key in ("XDG_CONFIG_HOME", "XDG_CACHE_HOME", "XDG_DATA_HOME"):
             env[key] = str(self.directory / key)
         done = subprocess.run([sys.executable, str(ROOT / "scripts" / "pdfmd"), "doc.md", "-e", "inkmd",
