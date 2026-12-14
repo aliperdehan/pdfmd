@@ -1129,6 +1129,114 @@ class FilterWrittenGlyphs(unittest.TestCase):
         self.assertEqual(pdfmd.extra_fallback_codes([self.doc], [], [], [], "No Such Font", "lualatex", None, [0x2190]), [])
 
 
+class GlyphCandidateOrder(unittest.TestCase):
+    """The fonts tried for a glyph a filter writes (v3.35.62, D292): the main font (the code points asked for are the
+    ones it lacks), the document's math font (its `mathfont`, else the partner of its main font in MATH_COMPANIONS, any
+    pair of the table), then pdfmd's ranked symbol list. The first installed font that draws the glyph wins. Fake fonts
+    that hold just a name and a character table, so nothing is installed."""
+
+    ARROW = "---\nmainfont: {main}\n{extra}pdfmd-options:\n  calc: {{arrow: true}}\n---\n\n::: calc\nx <- 2 * 3 = {{ans}}\n:::\n"
+
+    def setUp(self):
+        self._directory = tempfile.TemporaryDirectory()
+        self.addCleanup(self._directory.cleanup)
+        self.root = Path(self._directory.name)
+        self.doc = self.root / "d.md"
+        pdfmd.UNICODE_EXTRA.clear()
+
+        def restore():
+            pdfmd._FONT_INDEX = None
+            pdfmd.UNICODE_EXTRA.clear()
+            pdfmd.reset_font_caches()
+        self.addCleanup(restore)
+
+    def fonts(self, **families):
+        """Write one fake font per family (name -> ranges) and index them, nothing from the system."""
+        self.folder = self.root / f"fonts{len(list(self.root.glob('fonts*')))}"       # a folder of its own: coverage is cached by path
+        self.folder.mkdir()
+        for number, (family, ranges) in enumerate(families.items()):
+            make_font(self.folder / f"font{number}.ttf", family.replace("_", " "), ranges)
+        pdfmd._FONT_INDEX = pu.FontIndex(self.folder, use_system=False)
+
+    def document(self, main="Main Test", extra=""):
+        self.doc.write_text(self.ARROW.format(main=main, extra=extra), encoding="utf-8")
+
+    def chosen(self, main="Main Test", codes=(0x2190,), no_auto=None, variables=()):
+        return pdfmd.extra_fallback_fonts([self.doc], [], list(variables), [], main, "lualatex", no_auto, list(codes))
+
+    ARROWS = [(0x2190, 0x21FF)]
+    LATIN = [(0x20, 0x7E)]
+
+    def test_the_math_partner_of_a_pair_that_is_not_the_stix_one_comes_before_the_ranked_list(self):
+        self.fonts(Libertinus_Serif=self.LATIN, Libertinus_Math=self.ARROWS, STIX_Two_Math=self.ARROWS, DejaVu_Sans=self.ARROWS)
+        self.document("Libertinus Serif")
+        self.assertEqual(self.chosen("Libertinus Serif"), {0x2190: "Libertinus Math"})   # STIX Two Math heads the ranked list
+        for text_font, candidates in pdfmd.load_package("pdfmd_unicode.document").MATH_COMPANIONS:
+            with self.subTest(text_font=text_font):
+                self.assertTrue(pdfmd.math_font_names(text_font, [self.doc], [], []) == candidates)
+
+    def test_a_pair_the_table_does_not_know_goes_to_the_ranked_list(self):
+        self.fonts(Some_Serif=self.LATIN, Libertinus_Math=self.ARROWS, STIX_Two_Math=self.ARROWS)
+        self.document("Some Serif")
+        self.assertEqual(pdfmd.math_font_names("Some Serif", [self.doc], [], []), ())
+        self.assertEqual(self.chosen("Some Serif"), {0x2190: "STIX Two Math"})
+
+    def test_a_spelling_of_the_partner_that_is_installed_is_found(self):
+        self.fonts(New_Computer_Modern=self.LATIN, NewComputerModern_Math=self.ARROWS, STIX_Two_Math=self.ARROWS)
+        self.document("New Computer Modern")
+        self.assertEqual(self.chosen("New Computer Modern"), {0x2190: "NewComputerModern Math"})
+
+    def test_a_math_font_that_lacks_the_glyph_passes_it_on_down_the_list(self):
+        self.fonts(Libertinus_Serif=self.LATIN, Libertinus_Math=[(0x2200, 0x22FF)], STIX_Two_Math=self.ARROWS, DejaVu_Sans=self.ARROWS)
+        self.document("Libertinus Serif")
+        self.assertEqual(self.chosen("Libertinus Serif"), {0x2190: "STIX Two Math"})
+        self.fonts(Libertinus_Serif=self.LATIN, Libertinus_Math=[(0x2200, 0x22FF)], STIX_Two_Math=[(0x2200, 0x22FF)],
+                   Noto_Sans_Symbols_2=[(0x2300, 0x23FF)], DejaVu_Sans=self.ARROWS)
+        self.assertEqual(self.chosen("Libertinus Serif"), {0x2190: "DejaVu Sans"})          # the last of the ranked list that draws it
+        self.fonts(Libertinus_Serif=self.LATIN, Libertinus_Math=[(0x2200, 0x22FF)], DejaVu_Serif=self.ARROWS)
+        self.assertEqual(self.chosen("Libertinus Serif"), {0x2190: "DejaVu Serif"})         # then the broad list
+        self.fonts(Libertinus_Serif=self.LATIN, Libertinus_Math=[(0x2200, 0x22FF)])
+        self.assertEqual(self.chosen("Libertinus Serif"), {})                               # nothing draws it: the old rebuild is next
+
+    def test_a_math_font_that_is_not_installed_is_skipped(self):
+        self.fonts(Libertinus_Serif=self.LATIN, STIX_Two_Math=self.ARROWS)
+        self.document("Libertinus Serif")
+        self.assertEqual(self.chosen("Libertinus Serif"), {0x2190: "STIX Two Math"})
+
+    def test_the_documents_own_mathfont_is_tried_first_and_the_partner_is_not(self):
+        self.fonts(Libertinus_Serif=self.LATIN, Libertinus_Math=self.ARROWS, Cambria_Math=self.ARROWS, STIX_Two_Math=self.ARROWS)
+        self.document("Libertinus Serif", "mathfont: Cambria Math\n")
+        self.assertEqual(pdfmd.math_font_names("Libertinus Serif", [self.doc], [], []), ("Cambria Math",))
+        self.assertEqual(self.chosen("Libertinus Serif"), {0x2190: "Cambria Math"})
+        self.assertEqual(pdfmd.math_font_names("Libertinus Serif", [self.doc], [], ["mathfont=Other Math"]), ("Other Math",))
+        self.fonts(Libertinus_Serif=self.LATIN, Libertinus_Math=self.ARROWS, Cambria_Math=[(0x2200, 0x22FF)], STIX_Two_Math=self.ARROWS)
+        self.assertEqual(self.chosen("Libertinus Serif"), {0x2190: "STIX Two Math"})          # it lacks the glyph: the ranked list
+
+    def test_only_a_glyph_a_filter_writes_goes_to_the_math_font_first(self):
+        self.fonts(Libertinus_Serif=self.LATIN, Libertinus_Math=self.ARROWS, STIX_Two_Math=self.ARROWS)
+        self.document("Libertinus Serif")
+        index = pdfmd.font_index()
+        typed = pu.plan_text("a \u2190 b", "Libertinus Serif", index, None, prefer=("Libertinus Math",))
+        self.assertEqual([choice.family for choice in typed.choices.values()], ["STIX Two Math"])         # not asked for: as before
+        written = pu.plan_text("a \u2190 b", "Libertinus Serif", index, None, prefer=("Libertinus Math",),
+                               prefer_codes=frozenset({0x2190}))
+        self.assertEqual([choice.family for choice in written.choices.values()], ["Libertinus Math"])
+        self.assertEqual(pdfmd.unicode_filter_codes([self.doc], [], pdfmd.unicode_source_text([self.doc], [])), frozenset({0x2190}))
+        pdfmd.UNICODE_EXTRA.add(0x2192)
+        self.assertEqual(pdfmd.unicode_filter_codes([self.doc], [], "plain"), frozenset({0x2192}))
+
+    def test_the_fonts_a_build_writes_are_the_planned_ones(self):
+        self.fonts(Libertinus_Serif=self.LATIN, Libertinus_Math=self.ARROWS, STIX_Two_Math=self.ARROWS)
+        self.document("Libertinus Serif")
+        notes = []
+        with pdfmd.script_fallback([self.doc], [], [], [], "Libertinus Serif", "lualatex", None,
+                                   lambda kind, text: notes.append(text)) as (header, filter_file):
+            text = header.read_text(encoding="utf-8")
+        self.assertIn("font1.ttf", text)                       # Libertinus Math, loaded by file
+        self.assertNotIn("font2.ttf", text)                    # not STIX Two Math
+        self.assertTrue(any("-> Libertinus Math" in line for line in notes), notes)
+
+
 class Integration(unittest.TestCase):
     def test_a_document_with_its_own_script_setup_is_left_alone(self):
         with tempfile.TemporaryDirectory() as directory:

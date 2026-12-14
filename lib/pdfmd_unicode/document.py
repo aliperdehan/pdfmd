@@ -376,11 +376,36 @@ UNICODE_EXTRA: set[int] = set()
 UNICODE_CODE_FONTS: list[str] = []
 
 
-def unicode_filter_text(md_paths: list[Path], metadata_files: list[Path], text: str) -> str:
-    """``text`` (the document's source text) with the characters that filters will add: what the calculator prints
+def filter_added_text(md_paths: list[Path], metadata_files: list[Path], text: str) -> str:
+    """The characters that filters will add to ``text`` (the document's source text): what the calculator prints
     (`pdfmd_calc.filter_characters`) and the codes a build found missing (UNICODE_EXTRA)."""
     extra = core.load_package("pdfmd_calc").filter_characters(md_paths[0], metadata_files, text)
-    return text + extra + "".join(chr(code) for code in sorted(UNICODE_EXTRA))
+    return extra + "".join(chr(code) for code in sorted(UNICODE_EXTRA))
+
+
+def unicode_filter_text(md_paths: list[Path], metadata_files: list[Path], text: str) -> str:
+    """``text`` (the document's source text) with the characters that filters will add (`filter_added_text`)."""
+    return text + filter_added_text(md_paths, metadata_files, text)
+
+
+def unicode_filter_codes(md_paths: list[Path], metadata_files: list[Path], text: str) -> frozenset[int]:
+    """The code points of the characters that filters will add (the ones `math_font_names` goes first for)."""
+    return frozenset(ord(character) for character in filter_added_text(md_paths, metadata_files, text))
+
+
+def math_font_names(main_font: str | None, md_paths: list[Path], metadata_files: list[Path],
+                    variables: list[str]) -> tuple[str, ...]:
+    """The math font(s) a glyph a filter writes is tried in, before pdfmd's ranked symbol fonts (v3.35.62, D292): the
+    `mathfont` the document sets (a -V, its front matter, a metadata file), else every spelling of the font that
+    goes with ``main_font`` in MATH_COMPANIONS. Names only: whether one is installed, and draws the glyph, is for
+    the planner to find out, so the table and the document decide and no font is named here."""
+    explicit = core.document_font_setting("mathfont", md_paths, metadata_files, variables)
+    if explicit:
+        return (explicit,)
+    for text_font, candidates in MATH_COMPANIONS:
+        if main_font and text_font.casefold() == main_font.casefold():
+            return candidates
+    return ()
 
 
 MISSING_GLYPH_LINE_RE = re.compile(r"missing character|Missing character|Unicode character .* not set|font .* not found")

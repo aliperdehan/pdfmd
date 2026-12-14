@@ -1,5 +1,49 @@
 # Changelog — pdfmd.py
 
+## v3.35.62 — 2026-12-14
+
+Pre-edit state: commit `d637306e`. The font a glyph a filter writes is drawn from now
+tries the document's math font first (D292, the author: "it should try first the main
+font, then math font (should work with any combination, not only the stix two), then the
+other fonts in the list until it passes"). Until now the planner (`plan_text`,
+pdfmd_unicode) took, for a code point the main font lacks, the first installed font of
+the ranked `SYMBOLS` list and then `BROAD`; the math font that goes with the main font was
+never asked, so a document in Libertinus Serif with a glyph a filter wrote got STIX Two
+Math (the head of the list) instead of its own Libertinus Math. Now, for the code points
+a filter writes (what `pdfmd_calc.filter_characters` plans before the build, and what a
+first run reports missing, `UNICODE_EXTRA`), the candidates are: (1) the main font (the
+code points are only asked for because it lacks them), (2) the document's math font: the
+`mathfont` it sets (`-V`, front matter, metadata file), else every spelling of the
+partner of the main font in `MATH_COMPANIONS`, whichever pair of that table it is, (3) the
+ranked `SYMBOLS` list, then `BROAD`. The first installed font that draws the glyph wins,
+by the check the planner always made (`FontIndex.covers`, static before variable): a
+math font that is not installed, or that lacks the glyph, is passed over. Nothing names
+STIX in code; the table and the lists are data. A document in STIX Two Text builds as
+before (the partner is STIX Two Math). New in `plan_text`: `prefer` and `prefer_codes`;
+new in `pdfmd_unicode.document`: `unicode_filter_codes` and `math_font_names`;
+`extra_fallback_fonts` (code point to the family that will draw it) is what
+`extra_fallback_codes` now wraps, and the `--verbose` note of the second build names the
+font (`... that a filter printed; setting just those characters in Libertinus Math`).
+`--check-fonts` uses the same order. Not changed: glyphs a document types itself keep the
+ranked list (the wish was about glyphs a filter writes; extending it is a choice for the
+author); the mathfont an explicit setting names is tried instead of the partner, not as
+well. Docs: `docs/reference.md`, `docs/design/routes.md` and `calc.md`.
+
+Tests: `GlyphCandidateOrder` in tests/test_unicode.py (fake fonts that hold a name and a
+character table, nothing installed): a pair that is not the STIX one (Libertinus Serif
+with Libertinus Math, ahead of STIX Two Math), every pair of the table gives its
+spellings, a pair the table does not know goes to the ranked list, the second spelling of
+a partner (New Computer Modern) is found, a math font without the glyph passes it down the
+ranked list and the broad list and to nothing, a math font that is not installed is
+skipped, an explicit `mathfont` goes first and the partner is not tried, a glyph typed in
+the source keeps the ranked list, and `script_fallback` writes the math font into the
+header; five of the eight fail without the change. A real LuaLaTeX build in
+tests/test_font_retry_note.py (STIX Two Text with `mathfont: DejaVu Math TeX Gyre`, the
+arrow comes from DejaVuMathTeXGyre and not STIXTwoMath; skipped without LuaLaTeX and the
+font), and the existing second-build test now asserts the named font. Not run: Windows,
+Pandoc 3.1.3 (the order does not depend on the Pandoc version), XeLaTeX and Typst builds
+of the new real test.
+
 ## v3.35.61 — 2026-12-14
 
 Pre-edit state: commit `7687ba41`. `calc.arrow` is on by default again (D291, the author:

@@ -132,7 +132,20 @@ class PerSymbolFallback(unittest.TestCase):
                 continue
             with self.subTest(engine=engine):
                 log = self.check(engine, "---\ntitle: T\n---\n\nA QQQ b.\n", "--lua-filter", "arrow.lua")
-                self.assertIn("lacks U+2190 that a filter printed", log)
+                self.assertIn("lacks U+2190 that a filter printed; setting just those characters in STIX Two Math", log)
+
+    def test_the_documents_own_math_font_draws_the_arrow_before_the_ranked_list(self):
+        """STIX Two Text and DejaVu Math TeX Gyre, not the STIX pair (v3.35.62, D292): the arrow comes from the maths font the
+        document names, where the ranked list would have taken STIX Two Math."""
+        if not shutil.which("lualatex") or "dejavu math tex gyre" not in set(pdfmd.installed_font_families() or ()):
+            self.skipTest("needs LuaLaTeX and DejaVu Math TeX Gyre")
+        source = self.CALC.replace("title: T\n", "title: T\nmainfont: STIX Two Text\nmathfont: DejaVu Math TeX Gyre\n")
+        log, fonts, text = self.build("lualatex", source)
+        self.assertNotIn("rebuilt in", log)
+        self.assertIn("STIXTwoText", fonts, fonts)
+        self.assertIn("DejaVuMathTeXGyre", fonts, fonts)
+        self.assertNotIn("STIXTwoMath", fonts, fonts)
+        self.assertIn("\u2190", text)
 
     def test_with_the_per_character_fallback_off_the_old_rebuild_is_the_result(self):
         if not shutil.which("lualatex") or "dejavu serif" not in set(pdfmd.installed_font_families() or ()):

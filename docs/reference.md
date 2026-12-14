@@ -923,10 +923,18 @@ A character that a filter writes, so that the source text does not hold it
 (the calculator's assignment arrow U+2190, which STIX Two Text lacks), does
 not rebuild the document: the calculator's arrow is planned with the text
 before the build, and any other glyph the build reports missing that an
-installed font draws (STIX Two Math, say) makes pdfmd build once more with
-just those characters set in that font (`UNICODE  ... lacks U+2190 that a
-filter printed; setting just those characters in another font`, shown by
-`--verbose`), the text font unchanged. This is the LuaLaTeX and XeLaTeX
+installed font draws makes pdfmd build once more with just those characters
+set in that font (`UNICODE  ... lacks U+2190 that a filter printed; setting
+just those characters in STIX Two Math`, shown by `--verbose`), the text
+font unchanged. The font is the first installed one that draws the glyph in
+this order: the main font (the glyph is asked for because it lacks it), the
+document's math font (its `mathfont:`, else the math font that goes with
+the main font: STIX Two Math for STIX Two Text, Libertinus Math for
+Libertinus Serif, and so on for every pair pdfmd knows), then pdfmd's ranked
+list of symbol fonts and its broad fallbacks (STIX Two Math, Noto Sans
+Symbols 2, DejaVu Sans, ...). A math font that is not installed, or does
+not draw the glyph, is passed over. Text a document types itself keeps the
+ranked list. This is the LuaLaTeX and XeLaTeX
 path with `fallback: word` or `char`; the whole-document rebuild stays for
 what remains missing (a TeX command in text mode, `fallback: off`, a
 document that sets its own fonts). Typst and WeasyPrint get the same plan (the

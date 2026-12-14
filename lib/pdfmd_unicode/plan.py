@@ -278,10 +278,15 @@ def _key(number: int) -> str:
 
 
 def plan_text(text: str, main_family: str, index: FontIndex, document_language: str | None = None,
-              skip: frozenset[int] = frozenset(), fonts: bool = True, words: bool = False) -> Plan | None:
+              skip: frozenset[int] = frozenset(), fonts: bool = True, words: bool = False,
+              prefer: tuple[str, ...] = (), prefer_codes: frozenset[int] = frozenset()) -> Plan | None:
     """The fonts ``text`` needs besides ``main_family``, or None when the main font
     cannot be found (so nothing can be said about what it lacks). With ``fonts`` false nothing is
-    looked for: every character the main font lacks is reported as one no font draws."""
+    looked for: every character the main font lacks is reported as one no font draws.
+
+    ``prefer`` (v3.35.62, D292) are families tried first, in order, for the code points of ``prefer_codes`` (the
+    glyphs a filter writes: the document's math font, then the one that goes with its main font), before the
+    script's own ranked list; one that is not installed, or does not draw the glyph, is passed over."""
     main = index.regular(main_family)
     if main is None:
         return None
@@ -314,8 +319,10 @@ def plan_text(text: str, main_family: str, index: FontIndex, document_language: 
     uncovered: dict[int, int] = {}
 
     def pick(code_point: int, extra: tuple[str, ...] = ()) -> str | None:
-        installed = [family for family in chain_for(code_point, script_of(code_point), cjk, document_language)
-                     if index.covers(family, code_point)]
+        chain = chain_for(code_point, script_of(code_point), cjk, document_language)
+        if prefer and code_point in prefer_codes:
+            chain = (*prefer, *chain)
+        installed = list(dict.fromkeys(family for family in chain if index.covers(family, code_point)))
         # A variable font would be set at its thinnest weight; use one only if nothing else will do.
         better = [family for family in installed if index.static(family)]
         found = (better or installed or [family for family in extra if index.covers(family, code_point)])

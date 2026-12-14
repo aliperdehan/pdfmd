@@ -1176,14 +1176,15 @@ def _convert_one_core(md_path: Path, out_dir: Path | None, presentation: bool, f
                         and core.missing_glyph_warning(combined_output)):
                     # a glyph a filter wrote (not in the source text, so not planned): one more build sets just those
                     # characters in the font that draws them; the whole-document retry below stays for what is left
-                    extra = core.extra_fallback_codes([md_path, *parts_inputs], metadata_files, variables,
+                    extra = core.extra_fallback_fonts([md_path, *parts_inputs], metadata_files, variables,
                                                       preamble_files or [], first_font, engine, no_auto,
                                                       core.missing_glyph_codes(combined_output))
                     if extra:
                         core.UNICODE_EXTRA.update(extra)
                         note("UNICODE", f"{md_path}: {first_font or PREFERRED_FONT} lacks "
                                         f"{', '.join(f'U+{code:04X}' for code in extra)} that a filter printed; "
-                                        "setting just those characters in another font")
+                                        "setting just those characters in "
+                                        + ", ".join(dict.fromkeys(extra.values())))
                         result = run(first_font, fallback=False)
                         combined_output = figure_fit.without_diagnostics(result.stdout + "\n" + result.stderr)
                 if (mainfont_auto and not explicit_font and result.returncode == 0
