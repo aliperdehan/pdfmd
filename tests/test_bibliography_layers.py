@@ -283,6 +283,26 @@ class Layers(Tree):
         for name in ("BibTeX", "JSON", "YAML"):
             self.assertNotIn("Outside " + name, html)
 
+    def test_shared_outside_bibliography_warns_once_per_serial_batch_document(self):
+        self.write("../shared.bib", '@preamble{"example"}\n@book{one, title={Book}}\n')
+        for name in ("a.md", "b.md"):
+            self.write(name, "---\ntitle: Test\nbibliography: [../shared.bib, ../shared.bib]\n---\n\nText.\n")
+        for policy, warning in (("refuse", "outside-project bibliography refused"),
+                                ("allow", "outside-project bibliography contains a BibTeX @preamble")):
+            with self.subTest(policy=policy):
+                self.env["PDFMD_CONFIG"] = str(self.write("../../user.yaml",
+                                                         f"options: {{outside-project-bibliography: {policy}}}\n"))
+                done = subprocess.run([sys.executable, str(ROOT / "scripts/pdfmd"), "-b", ".", "-j", "1",
+                                       "--to", "html", "--strict", "--no-backup", "--no-stamp"],
+                                      cwd=self.doc, env=self.env, stdin=subprocess.DEVNULL,
+                                      capture_output=True, text=True, encoding="utf-8")
+                log = done.stdout + done.stderr
+                self.assertEqual(done.returncode, 1, log)
+                # The strict failure summary repeats each warning with indentation.
+                reports = [line for line in log.splitlines() if line.startswith("WARN") and warning in line]
+                self.assertEqual(len(reports), 2, log)
+                self.assertEqual(log.count("--strict: the build printed"), 2, log)
+
     def test_refusal_covers_a_bibliography_named_only_by_defaults(self):
         self.bib("../shared.bib", "outside", "Outside Defaults Book")
         self.write("d.md", "---\ntitle: T\n---\n\n[@outside]\n")

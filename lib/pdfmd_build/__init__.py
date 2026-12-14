@@ -1266,6 +1266,7 @@ def convert_one(md_path: Path, *args, export=None, convert_job=None, **kwargs) -
     core.BUILD.pop("project-template", None)
     core.BUILD.pop("bibliography-discovery", None)
     core.BUILD.pop("bibliography-warnings", None)
+    core.BUILD.pop("outside-bibliography-warnings", None)
     history_record = core.load_package("pdfmd_history.record")
     history_record.begin_history()
     core.begin_timer()

@@ -1,4 +1,5 @@
 # Design: trust and security (draft 1, public-safe body)
+True as of pdfmd 3.35.49 (2026-12-14, Report outside bibliographies in each build).
 True as of pdfmd 3.35.48 (2026-12-14, Keep inline references out of the Typst file check).
 True as of pdfmd 3.35.44 (2026-12-14, Keep embedded resources beside Typst exports).
 True as of pdfmd 3.35.42 (2026-12-14, Verify LaTeX-safe bibliography copies).
@@ -349,6 +350,8 @@ to `allow`. An outside BibTeX `@preamble` warns that it is raw TeX. `refuse`
 skips outside bibliography sources in the merger, excerpts and check readers,
 with a warning naming the setting. A conversion stops before Pandoc's independent reader runs when pdfmd
 resolves a bibliography named by local defaults outside the project.
+Each build reports a refusal or raw TeX warning once per resolved path.
+In a batch, `--strict` counts the warning for each affected document.
 
 The merger verifies cached entries against the rendered winners before use.
 LaTeX-safe copies require the same verification against the original bytes.

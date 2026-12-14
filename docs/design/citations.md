@@ -1,4 +1,5 @@
 # Design: citations, bibliographies and excerpts (draft 1, public-safe body)
+True as of pdfmd 3.35.49 (2026-12-14, Scope outside bibliography warnings to one build).
 True as of pdfmd 3.35.48 (2026-12-14, Convert inline references only for native LaTeX).
 True as of pdfmd 3.35.42 (2026-12-14, Verify LaTeX-safe bibliography copies).
 True as of pdfmd 3.35.40 (2026-12-14, Pin checked bibliography reads and Windows Typst copies).
@@ -50,6 +51,8 @@ History: notes entries 3bo, 3fq, 3fr, 3fs, 3fp, D52/D53, D60-D61, D79-D83, D103,
   folder. A namesake in the invocation folder cannot supply clash winners.
 - The user config can refuse bibliography files resolved outside the primary document folder.
   The default allows them and warns about raw TeX in outside BibTeX preambles. [D207 #5]
+  Repeated uses of the same path share a warning within one build. Each document
+  in a batch gets its own warning even when a worker handles several documents.
 - Only the native LaTeX route converts inline references to a cached `.bib` for
   BibTeX or Biber. Other routes keep the entries in Pandoc metadata even when
   the document selects `citation-engine: natbib` or `biblatex`.

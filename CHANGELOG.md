@@ -1,5 +1,18 @@
 # Changelog — pdfmd.py
 
+## v3.35.49 — 2026-12-14
+
+Pre-edit state: commit `ac32df25`. A serial batch kept the first document's set of
+outside bibliography warnings. The next document using the same file lost its
+warning and could pass --strict. Clear that set alongside discovery and clash
+warnings at the start of each build. Repeated mentions still warn only once
+within a document.
+
+With Pandoc 3.13 the two-document regression previously saw one warning and one
+strict failure for each policy. It now sees two of each, both for refused files
+and for raw TeX preambles in allowed files. Native Windows batch paths and Pandoc
+3.1.3 were unavailable.
+
 ## v3.35.48 — 2026-12-14
 
 Pre-edit state: commit `6d2b1cc0`. The bibliography merger consulted the document's
