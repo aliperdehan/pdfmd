@@ -1220,7 +1220,7 @@ it. Since every such line defines a name, `pdfmd --check` lists redefinitions of
 A printed `<-` is the arrow U+2190 (`x <- a * b = {ans}` prints `x ← a * b = 6`, in every writer; typeset maths draws an arrow
 too). `calc: {arrow: false}` keeps the typed `<-` (`x <- a * b = 6`). The text face of STIX Two, pdfmd's default font, has no
 U+2190: a LaTeX PDF (LuaLaTeX, XeLaTeX) draws just that character from another font (STIX Two Math) and keeps the document's
-font; Typst, HTML and Word choose a font for the glyph themselves.
+font; Typst and WeasyPrint draw it from STIX Two Math as well, and a browser or Word picks a font for it itself.
 
 **More than one `{ans}` in a span or a line** (3.30.8). After text that does not end in `=`, a second `{ans}` prints the value just
 shown in its own format: `n = t^2 * R^2 / e^2 = {ans:1dp}, so {ans:0dp}` gives "... = 94.1, so 94". After text that ends in `=`

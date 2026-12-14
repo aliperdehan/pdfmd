@@ -929,8 +929,10 @@ filter printed; setting just those characters in another font`, shown by
 `--verbose`), the text font unchanged. This is the LuaLaTeX and XeLaTeX
 path with `fallback: word` or `char`; the whole-document rebuild stays for
 what remains missing (a TeX command in text mode, `fallback: off`, a
-document that sets its own fonts). Typst, HTML and Word choose a font for
-each missing glyph themselves; pdfLaTeX draws the arrow from its maths font.
+document that sets its own fonts). Typst and WeasyPrint get the same plan (the
+arrow in STIX Two Math); without it they pick a font for the missing glyph
+themselves (Libertinus Serif, DejaVu Sans), silently, as a browser or Word
+does. pdfLaTeX draws the arrow with Latin Modern's own glyph.
 
 For Typst PDF builds, pdfmd checks `typst fonts` with the selected executable and font paths.
 If Typst cannot find STIX Two Text, pdfmd selects Typst's bundled Libertinus Serif explicitly.

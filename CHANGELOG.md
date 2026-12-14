@@ -44,10 +44,11 @@ no `--no-auto unicode`, the document not setting its own fonts), they go into
 font (a `UNICODE` note under `--verbose` names them); the whole-document retry follows
 only for what is still missing, as before. So the arrow now comes from STIX Two Math (the
 `pdffonts` list is STIXTwoText and STIXTwoMath, no DejaVu) and nothing warns. `calc.arrow`
-stays off by default in this commit. Not changed: pdfLaTeX (it draws the arrow itself) and
-Typst, which already fell back per glyph (checked with a built PDF: STIX Two Text plus STIX
-Two Math, no message); HTML and Word choose a font per glyph in the viewer, which was not
-run here. Raw TeX in text mode (`\geq`) cannot be wrapped: that case now pays one extra
+stays off by default in this commit. Not changed: pdfLaTeX (Latin Modern draws the arrow
+itself, silently). Typst and WeasyPrint use the same plan (STIX Two Math); with
+`--no-auto unicode` Typst falls back silently to Libertinus Serif and WeasyPrint to
+DejaVu Sans (checked with built PDFs); a browser and Word pick a font in the viewer, which
+was not run here. Raw TeX in text mode (`\geq`) cannot be wrapped: that case now pays one extra
 build, then the old rebuild, unchanged. Not verified on Windows.
 
 Tests (failed before: the functions did not exist and the build warned `rebuilt in`):
