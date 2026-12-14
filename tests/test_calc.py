@@ -1526,7 +1526,8 @@ class Statistics(unittest.TestCase):
                     self.assertIn("oMath" if writer == "docx" else "draw:object", text)
                 else:
                     text = output.read_text(encoding="utf-8")
-                    self.assertGreaterEqual(text.count("+"), 6)
+                    # Pandoc 3.1.3's Typst writer spells the sign "plus"; newer ones write "+".
+                    self.assertGreaterEqual(text.count("+") + text.count(" plus "), 6)
                 self.assertIn("Result 3", text)
             done = build("exp: true, shorten: false", "html")
             self.assertEqual(done.returncode, 0, done.stderr)

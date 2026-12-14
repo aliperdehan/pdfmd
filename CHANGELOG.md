@@ -1,5 +1,19 @@
 # Changelog — pdfmd.py
 
+## v3.35.56b — 2026-12-14
+
+Pre-edit state: commit `46bfd512`. Tests only, no shipped code changed. The CI job
+`linux-pandoc (Pandoc 3.1.3)` failed one test,
+`test_calc.Statistics.test_family_writers_and_settings`, with `0 not greater than or
+equal to 6`. Cause: for the Typst writer the test counted the character "+" in the
+output, but Pandoc 3.1.3's Typst writer spells the sign as the Typst symbol name `plus`
+(`$eq lr((x_1 plus x_2 plus dots.h plus x_5)) slash 5$`), where Pandoc 3.13 writes "+".
+The calculator output is the same expansion on both and both spellings are valid Typst
+maths, so only the test's assumption was wrong. The test now counts "+" and " plus "
+together (6 signs in the two expanded sums either way). Checked by hand on Pandoc 3.1.3
+and 3.13: the HTML and LaTeX outputs carry the "+" signs on both, and the DOCX and ODT
+branches are unchanged. Run: the module test_calc.Statistics on both Pandoc versions.
+
 ## v3.35.56a — 2026-12-14
 
 Pre-edit state: commit `cf651533`. Workflow only, no shipped code changed. The CI jobs
