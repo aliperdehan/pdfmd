@@ -1,5 +1,29 @@
 # Changelog — pdfmd.py
 
+## v3.35.61 — 2026-12-14
+
+Pre-edit state: commit `7687ba41`. `calc.arrow` is on by default again (D291, the author:
+the arrow printing is "ON by default as originally decided"). 3.35.53 printed the `<-` of
+a calculation line as U+2190 (`x ← a * b = 6`); 3.35.54 made that opt-in only because the
+missing glyph rebuilt the whole PDF in DejaVu Serif, and 3.35.60 draws the one glyph from
+STIX Two Math and keeps the document's font, so the reason is gone. A printed `<-` is the
+arrow again in every writer, `calc: {arrow: false}` keeps the typed `<-` (a non-boolean
+value stays a usage error naming the key), typeset maths is unchanged (it always drew
+`\leftarrow`), and a `<-` after the last `{ans}` of a line stays text. The filter's
+default, the key that reaches it (only an override of the default is sent), the planning
+of the arrow's font (`pdfmd_calc.filter_characters`), the `--setup` row, the README, the
+reference and the design file say on. This changes the printed text of existing documents
+that print a `<-`: they now show an arrow (the 3.35.53 behaviour); `arrow: false` or
+`--setup` brings the typed form back. The 3.35.54 entry's reasoning stays as history.
+
+Tests: the two tests that pinned the off default now pin on (the default and
+`arrow=true` print the arrow, `arrow=false` and `off` keep `<-`, the HTML build with no key
+prints the arrow); the two left-arrow tests expect the arrow; the LuaLaTeX build test of the
+calculator lines no longer sets the key and asserts no `rebuilt in`;
+`PerSymbolFallback` builds with the default (STIXTwoText stays, STIXTwoMath draws the
+arrow) and with `fallback: off` still gives the old DejaVu rebuild. Not run: Windows,
+Pandoc 3.1.3 (the arrow does not depend on the Pandoc version).
+
 ## v3.35.60 — 2026-12-14
 
 Pre-edit state: commit `9c86eb25`. One glyph the text font lacks rebuilt the whole PDF in

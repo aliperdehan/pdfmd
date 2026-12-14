@@ -673,7 +673,7 @@ end
 local DEFAULT_FMT = nil
 local AUTO_SUBS = false
 local AUTO_EXP, SHORTEN = false, true
-local ARROW = false                                          -- print the assignment arrow `<-` as U+2190 (calc: {arrow: true}; off: the typed `<-`)
+local ARROW = true                                           -- print the assignment arrow `<-` as U+2190 (calc: {arrow: false} keeps the typed `<-`)
 local SPACE, CENTER = nil, false                         -- pdfmd-calc-space / pdfmd-calc-align (3.30.14), see framed
 local NOINDENT = false                                  -- "lines" or "all", from pdfmd-calc-noindent (3.30.9, lines 3.33.18), see attributes_of
 local STATEMENTS = {}          -- every statement, in document order (id = position)
@@ -2522,7 +2522,7 @@ return {{Pandoc = function(doc)
   AUTO_EXP = exp ~= nil and pandoc.utils.stringify(exp):lower() == "true"
   SHORTEN = shorten == nil or pandoc.utils.stringify(shorten):lower() ~= "false"
   local arrow = doc.meta["pdfmd-calc-arrow"]
-  ARROW = arrow ~= nil and pandoc.utils.stringify(arrow):lower() == "true"
+  ARROW = arrow == nil or pandoc.utils.stringify(arrow):lower() ~= "false"
   local typeset = doc.meta["pdfmd-calc-typeset"]
   local writer = FORMAT:lower():gsub("[+-].*$", "")
   typeset = typeset ~= nil and pandoc.utils.stringify(typeset):lower() or ""

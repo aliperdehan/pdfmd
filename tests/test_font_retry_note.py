@@ -90,9 +90,9 @@ def pdf_text(pdf: Path) -> str:
                      "needs Pandoc, Poppler, STIX Two Text and STIX Two Math")
 class PerSymbolFallback(unittest.TestCase):
     """One glyph the text font lacks (U+2190, which a filter writes) is drawn from another font; the document's font stays
-    (3.35.60: it used to rebuild the whole PDF in DejaVu Serif)."""
+    (3.35.60: the arrow is on by default since 3.35.61; it used to rebuild the whole PDF in DejaVu Serif)."""
 
-    CALC = "---\ntitle: T\npdfmd-options:\n  calc: {arrow: true}\n---\n\n::: calc\nx <- 2 * 3 = {ans}\n:::\n"
+    CALC = "---\ntitle: T\n---\n\n::: calc\nx <- 2 * 3 = {ans}\n:::\n"
 
     def setUp(self):
         self.directory = Path(tempfile.mkdtemp(prefix="pdfmd-symbol-"))
@@ -137,7 +137,7 @@ class PerSymbolFallback(unittest.TestCase):
     def test_with_the_per_character_fallback_off_the_old_rebuild_is_the_result(self):
         if not shutil.which("lualatex") or "dejavu serif" not in set(pdfmd.installed_font_families() or ()):
             self.skipTest("needs LuaLaTeX and DejaVu Serif")
-        log, fonts, _text = self.build("lualatex", self.CALC.replace("calc: {arrow: true}", "calc: {arrow: true}\n  fallback: off"))
+        log, fonts, _text = self.build("lualatex", self.CALC.replace("title: T\n", "title: T\npdfmd-options:\n  fallback: off\n"))
         self.assertIn("STIX Two Text lacks U+2190; rebuilt in DejaVu Serif", log)
         self.assertIn("DejaVu", fonts)
 

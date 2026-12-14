@@ -123,7 +123,7 @@ def calc_subs_on(md_path: Path, metadata_files: list[Path]) -> bool:
 def expansion_args(md_path: Path, metadata_files: list[Path]) -> list[str]:
     """Send only overrides of the filter's display defaults (`exp`, `shorten`, `arrow`)."""
     arguments = []
-    for key, default in (("exp", False), ("shorten", True), ("arrow", False)):
+    for key, default in (("exp", False), ("shorten", True), ("arrow", True)):
         value = calc_option(md_path, metadata_files, key)
         if value is None:
             continue
@@ -136,10 +136,10 @@ def expansion_args(md_path: Path, metadata_files: list[Path]) -> list[str]:
 
 
 def calc_arrow_on(md_path: Path, metadata_files: list[Path]) -> bool:
-    """`calc: {arrow}` (default off): a printed `<-` is the arrow U+2190."""
+    """`calc: {arrow}` (default on): a printed `<-` is the arrow U+2190."""
     value = calc_option(md_path, metadata_files, "arrow")
     flag = core.option_flag(value) if value is not None else None
-    return False if flag is None else flag
+    return True if flag is None else flag
 
 
 def filter_characters(md_path: Path, metadata_files: list[Path], text: str) -> str:
