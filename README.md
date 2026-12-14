@@ -1216,8 +1216,9 @@ usual warning (`calc-line`) and stays as written. `x = a * b` with names and no 
 it. Since every such line defines a name, `pdfmd --check` lists redefinitions of a name typed this way too. A hidden
 `::: {.calc .hide}` div and a statements block keep their own rule (the unit goes after a `#`).
 
-The printed `<-` of a calculation line becomes the arrow U+2190 (`x <- a * b = {ans}` prints `x ← a * b = 6`; typeset maths always draws
-it). `calc: {arrow: false}` keeps the typed `<-`.
+A printed `<-` stays as typed (`x <- a * b = {ans}` prints `x <- a * b = 6`; typeset maths draws an arrow). `calc: {arrow: true}`
+prints it as the arrow U+2190 (`x ← a * b = 6`) in every writer. It is off because the text face of STIX Two, pdfmd's default
+font, has no U+2190: a PDF whose text holds the arrow is rebuilt in a font that has it, with a WARN (`pdfmd` then names that font).
 
 **More than one `{ans}` in a span or a line** (3.30.8). After text that does not end in `=`, a second `{ans}` prints the value just
 shown in its own format: `n = t^2 * R^2 / e^2 = {ans:1dp}, so {ans:0dp}` gives "... = 94.1, so 94". After text that ends in `=`
@@ -1475,7 +1476,7 @@ pdfmd-options:
     round: even       # or away
     exp: false        # expand aggregates with names, then values
     shorten: true     # shorten long expansions with an ellipsis
-    arrow: true       # print `<-` as an arrow (U+2190) in a printed calculation line; false keeps `<-`
+    arrow: false      # true prints `<-` as an arrow (U+2190) in a printed calculation line (see the note on fonts)
     subs: false       # true puts the numbers into every calculation, see 5
     typeset: false    # true: each calculation as inline maths (names with subscripts, a centred dot); display: a centred formula per line
     typeset-upright: []   # pieces of names a typeset calculation sets upright, e.g. [V, s]

@@ -231,7 +231,7 @@ pdfmd_lua/calc.lua has its own small parser (+ - * / ^ ** % // %/%, parentheses,
 deg, sin cos tan cot sec csc and their inverses, hyperbolics, sind cosd tand asind acosd atand, exp ln log log10 log2
 sqrt cbrt abs sign floor ceil trunc round min max hypot factorial qnorm pnorm qt pt, and sum mean median ss var sd stdev sem rsd ci
 gstat gcrit of a few numbers) and runs nothing; a `::: {.calc-table names="t*"}` div lists names with their values as a table. What it cannot evaluate keeps its
-text, with one WARN. `<-` assigns like `=` (and a printed `<-` shows as U+2190, `arrow: false` keeps it); in a `::: calc` div a line with no {ans} that is `NAME = number [unit]` stores the name and prints as written, `NAME <- expression` stores and prints nothing; a second {ans} on a line repeats the value in another format
+text, with one WARN. `<-` assigns like `=` (a printed `<-` stays as typed; `arrow: true` shows it as U+2190); in a `::: calc` div a line with no {ans} that is `NAME = number [unit]` stores the name and prints as written, `NAME <- expression` stores and prints nothing; a second {ans} on a line repeats the value in another format
 (`= {ans:1dp}, so {ans:0dp}`) or calculates a new expression (`so round(n) = {ans:0dp}`); whatever follows the last {ans}
 of a `::: calc` line is copied as it is (`ppm Ca^2+^`); `x = a * b = {subs} = {ans}` prints the expression with the
 names replaced by their values (the digits each was defined with; the computation keeps the full value), and

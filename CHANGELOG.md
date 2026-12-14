@@ -1,5 +1,27 @@
 # Changelog — pdfmd.py
 
+## v3.35.54 — 2026-12-14
+
+Pre-edit state: commit `a510a63a`. The 3.35.53 key `calc: {arrow}` printed the `<-` of
+every calculation line as U+2190 by default. The text face of STIX Two (pdfmd's default
+font, and the one on this Mac) has no U+2190, so a PDF that holds the arrow was rebuilt
+in DejaVu Serif with a WARN: with the key on, every existing document with a printed `<-`
+changed its font. Checked with a built PDF: LuaLaTeX and XeLaTeX switch to DejaVu Serif,
+pdfLaTeX and Typst build without a message. The default is now off, so a printed `<-`
+stays as typed (the old result, and the old test of it, are back unchanged), and
+`calc: {arrow: true}` is the opt-in; the `--setup` row, README, reference and design
+file say so, and the design file lists default-on as open until the arrow is drawn from
+a maths font or a glyph fallback. No change to the arithmetic, to constant assignment
+lines or to typeset maths (which always drew an arrow). A tests-only fix rides along: the
+prose test asserted that `calc-line` was absent from stderr, which is vacuous unless
+`PDFMD_LUA_IDS` is set, and now asserts on `WARN  calc: line`. A quoted unit
+(`M = 5 "g"` under smart quotes) and a degree sign were probed by hand after the
+3.35.53 entry claimed them: both are read as units.
+
+Tests: the default and the two off spellings print `<-`, `arrow: true` prints the arrow
+in HTML and in a LuaLaTeX PDF, a bad value is a usage error naming the key. Pandoc 3.1.3
+was not available here.
+
 ## v3.35.53 — 2026-12-14
 
 Pre-edit state: commit `f0dd5a75`. A line of a `::: calc` div with no `{ans}` was only

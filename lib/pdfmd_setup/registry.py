@@ -107,7 +107,7 @@ UNSET = {
     "options.shrink": "on: object streams and recompression, when qpdf, pikepdf or mutool is installed", "options.shrink-timeout": "120 seconds",
     "options.smiles.engine": "auto", "options.smiles.format": "auto", "options.smiles.office-format": "png", "options.smiles.palette": "colour", "options.smiles.cell-width": "250", "options.smiles.cell-height": "200", "options.smiles.per-row": "3", "options.smiles.bond-length": "40", "options.smiles.dpi": "300",
     "options.pagebreak-marker": "none",
-    "options.raw": "off", "options.pagebreak": "every family, in the pdfmd and obsidian flavours", "options.markup": "all but space, in the pdfmd and obsidian flavours", "options.show-comments": "off", "options.show-hidden": "off", "options.calc.enabled": "on", "options.calc.digits": "as R prints (up to 7 figures)", "options.calc.round": "even", "options.calc.subs": "off", "options.calc.exp": "off", "options.calc.shorten": "on", "options.calc.arrow": "on", "options.calc.typeset": "off", "options.calc.typeset-upright": "none", "options.calc.typeset-italic": "none", "options.calc.noindent": "lines", "options.calc.space": "0.75em", "options.calc.align": "left", "options.calc.constants": "none", "options.calc.export": "none", "options.attach-source": "off",
+    "options.raw": "off", "options.pagebreak": "every family, in the pdfmd and obsidian flavours", "options.markup": "all but space, in the pdfmd and obsidian flavours", "options.show-comments": "off", "options.show-hidden": "off", "options.calc.enabled": "on", "options.calc.digits": "as R prints (up to 7 figures)", "options.calc.round": "even", "options.calc.subs": "off", "options.calc.exp": "off", "options.calc.shorten": "on", "options.calc.arrow": "off", "options.calc.typeset": "off", "options.calc.typeset-upright": "none", "options.calc.typeset-italic": "none", "options.calc.noindent": "lines", "options.calc.space": "0.75em", "options.calc.align": "left", "options.calc.constants": "none", "options.calc.export": "none", "options.attach-source": "off",
     "options.bundle": "the files the text reads (LaTeX inputs, data), not images", "options.bundle-max-mb": "100",
     "options.cache.aux": "off", "options.text-to-markdown": "off",
     "options.lua-filter": "none", "options.lua-filter-before-citeproc": "none", "options.preamble": "none",
@@ -909,8 +909,9 @@ def _settings(choice, text, no_auto_kinds, setup_ui_choices, on_off) -> list[Set
         choice("options.calc.shorten", "Shorten long aggregate expansions", on_off, "",
                "Show a + b + ... + z when this saves terms. The result uses every value. On by default.", "Calculations"),
         choice("options.calc.arrow", "Print the assignment arrow <- as an arrow", on_off, "",
-               "A printed line such as `x <- a * b = {ans}` shows the left arrow U+2190 in place of <-. Off keeps the typed <-. "
-               "Typeset maths draws the arrow either way. On by default.", "Calculations"),
+               "A printed line such as `x <- a * b = {ans}` shows the left arrow U+2190 in place of <-. Off (the default) keeps the "
+               "typed <-: the text face of STIX Two has no U+2190, so a PDF that prints it is rebuilt in another font. "
+               "Typeset maths draws the arrow either way.", "Calculations"),
         choice("options.calc.typeset", "Print a calculation as typeset maths",
                (("inline", "a line of inline maths, the label and the unit stay text"),
                 ("display", "a centred display formula per line, the label and the unit inside it (it does not wrap)"),

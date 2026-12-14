@@ -494,22 +494,22 @@ class Variables(unittest.TestCase):
     def test_the_left_arrow_assigns(self):
         done = self.convert("`t18 <- 2.10092204`{=} `t18`{=4sf} ppm1 and\n\n::: calc\nppm1 <- t18 * 10 = {ans:2dp}\n\nk = ppm1 / 2 = {ans:1dp}\n:::\n")
         self.assertEqual(done.stderr, "")
-        self.assertEqual(self.flat(done.stdout), "2.101 ppm1 and ppm1 \u2190 t18 * 10 = 21.01 k = ppm1 / 2 = 10.5")
+        self.assertEqual(self.flat(done.stdout), "2.101 ppm1 and ppm1 <- t18 * 10 = 21.01 k = ppm1 / 2 = 10.5")
         self.assertEqual(self.flat(self.convert("`a <- b <- 4`{=} `a + b`{=}\n").stdout), "8")
         self.assertEqual(self.flat(self.convert("`x<-2`{=}`x`{=}\n").stdout), "2")
 
-    def test_the_assignment_arrow_prints_as_u2190_unless_the_setting_is_off(self):
+    def test_the_assignment_arrow_prints_as_u2190_only_when_the_setting_is_on(self):
         source = ("`t <- 2`{=}\n\n::: calc\nx <- t * 3 = {ans}, then y <- x * 2 = {ans} (a <- b stays after the last answer)\n:::\n\n"
                   "```{=calc}\nz <- t + 1 = {ans}\n```\n\nSpan: `w <- t * 5 = {ans}`{=}.\n")
-        done = self.convert(source)
+        done = self.convert(source, "pdfmd-calc-arrow=true")
         self.assertEqual(done.stderr, "")
         flat = self.flat(done.stdout)
-        for line in ("x ← t * 3 = 6", "z ← t + 1 = 3", "w ← t * 5 = 10"):
+        for line in ("x \u2190 t * 3 = 6", "z \u2190 t + 1 = 3", "w \u2190 t * 5 = 10"):
             self.assertIn(line, flat)
         self.assertIn("(a <- b stays after the last answer)", flat)
-        old = self.flat(self.convert(source, "pdfmd-calc-arrow=false").stdout)
-        self.assertIn("x <- t * 3 = 6", old)
-        self.assertNotIn("←", old)
+        for old in (self.convert(source), self.convert(source, "pdfmd-calc-arrow=false")):          # off is the default
+            self.assertIn("x <- t * 3 = 6", self.flat(old.stdout))
+            self.assertNotIn("\u2190", old.stdout)
         typeset = self.convert(source, "pdfmd-calc-typeset=inline", writer="latex")
         self.assertIn("\\leftarrow", typeset.stdout)                                     # typeset mode had its own arrow already
 
@@ -524,8 +524,9 @@ class Variables(unittest.TestCase):
                                       cwd=root, capture_output=True, text=True, encoding="utf-8")
             self.assertEqual(build("true").returncode, 0)
             self.assertIn("x \u2190 2 * 3 = 6", (root / "out.html").read_text(encoding="utf-8"))
-            self.assertEqual(build("false").returncode, 0)
-            self.assertIn("x &lt;- 2 * 3 = 6", (root / "out.html").read_text(encoding="utf-8"))
+            for value in ("false", "off"):
+                self.assertEqual(build(value).returncode, 0)
+                self.assertIn("x &lt;- 2 * 3 = 6", (root / "out.html").read_text(encoding="utf-8"))
             bad = build("sideways")
             self.assertNotEqual(bad.returncode, 0)
             self.assertIn("calc.arrow", bad.stdout + bad.stderr)
@@ -544,7 +545,7 @@ class Variables(unittest.TestCase):
     def test_a_left_arrow_assignment_stores_and_is_not_printed_unless_it_has_an_answer(self):
         done = self.convert("Before.\n\n::: calc\nx <- 3 * 2\ny <- x + 1 g\nz = y * 2 = {ans}\nshown <- 4 = {ans}\nw <- z\n:::\n\nAfter.\n")
         self.assertEqual(done.stderr, "")
-        self.assertEqual(self.flat(done.stdout), "Before. z = y * 2 = 14 shown ← 4 = 4 After.")
+        self.assertEqual(self.flat(done.stdout), "Before. z = y * 2 = 14 shown <- 4 = 4 After.")
         only = self.convert("Before.\n\n::: calc\nx <- 3 * 2\ny <- x + 1\n:::\n\nAfter `y`{=}.\n")
         self.assertEqual(only.stderr, "")
         self.assertEqual(self.flat(only.stdout), "Before. After 7.")                       # no empty paragraph is left behind
@@ -558,7 +559,7 @@ class Variables(unittest.TestCase):
             with self.subTest(line=line):
                 done = self.convert(f"::: calc\n{line}\n:::\n\nUse `x`{{=}}.\n")
                 self.assertIn("is not defined", done.stderr)                           # nothing stored x
-                self.assertNotIn("calc-line", done.stderr)
+                self.assertNotIn("WARN  calc: line", done.stderr)                       # nothing was found unevaluable either
         emphasised = self.convert("::: calc\nx = 2*3 + 4*5\n:::\n", writer="html")
         self.assertEqual(emphasised.stderr, "")
         self.assertIn("2<em>3 + 4</em>5", emphasised.stdout)                             # Pandoc's reading; nothing is guessed
@@ -2069,6 +2070,7 @@ class RealOutput(unittest.TestCase):
 
     def test_assignment_lines_and_the_arrow_in_a_pdf(self):
         (self.directory / "doc.md").write_text(
+            "---\npdfmd-options:\n  calc: {arrow: true}\n---\n\n"
             "::: calc\nM_Ca = 40.078 g/mol\nh <- 2 * M_Ca\nn = 2 / M_Ca = {ans:3sf} mol\nx <- h / 4 = {ans:2dp} g\n:::\n\nSee `h`{=}.\n",
             encoding="utf-8")
         done = self.build("doc.md", "-e", "lualatex")
