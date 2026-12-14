@@ -597,6 +597,8 @@ def _run_main(tools, document_tools, argv, excerpts) -> None:
         raise SystemExit(core.init_command(args))
     if args.check_ignore and not args.check:
         raise UsageError("--check-ignore goes with --check: pdfmd --check --check-ignore heading-jump")
+    if args.expand_calc:
+        raise SystemExit(core.load_package("pdfmd_calc.each").preview(args))
     if args.check:
         raise SystemExit(core.check_command(args, pandoc_options))
     if args.check_dependencies:

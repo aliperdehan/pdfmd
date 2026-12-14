@@ -485,7 +485,8 @@ def _convert_one_core(md_path: Path, out_dir: Path | None, presentation: bool, f
         from pdfmd_filters.properties import arguments as properties_arguments
         from pdfmd_filters.properties import prepare_headers as properties_headers
 
-        title_source, *part_files = linked
+        title_source, *part_files = reference_files.enter_context(core.load_package("pdfmd_calc.each").inputs(
+            linked, [md_path, *parts_inputs], md_path, metadata_files, reader=effective_from))
         properties_args = properties_arguments(md_path, metadata_files, no_auto)
         reference_args = references.metadata_args(reference_files, include_uncited=not partial) if references else []
         lua_filters = [*lua_filters, *embedded_filters]

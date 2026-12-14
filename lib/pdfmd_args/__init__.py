@@ -1048,6 +1048,8 @@ def build_parser() -> argparse.ArgumentParser:
                         help="evaluate inline code followed by `{=}` (`2026 - 2006`{=} is 20) and the lines of a `::: calc` div "
                              "(`C = n / V = {ans:4sf}`); --no-calc leaves them as written. On by default; also "
                              "`pdfmd-options: {calc: {enabled: false}}` (or `calc: off`), or --setup")
+    parser.add_argument("--expand-calc", action="store_true",
+                        help="Print one Markdown file with .calc-each CSV templates expanded, before Pandoc.")
     parser.add_argument("--calc-digits", type=calc_digits_argument, default=None, metavar="4sf|2dp",
                         help="how many figures a calculated value shows: 4sf (four significant figures), 2dp (two decimal "
                              "places). Unset: as R prints, up to 7 figures. `{ans:2dp}` in a span wins. Also "

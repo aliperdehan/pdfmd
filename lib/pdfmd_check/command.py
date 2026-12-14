@@ -98,7 +98,7 @@ def check_bibliography(files: list[Path], metadata_files: list[Path], variables:
                               frozenset(keys), frozenset(exempt), has_files=bool(names), aliases=aliases), missing
 
 
-def calc_check_records(files: list[Path], metadata_files: list[Path]) -> "tuple[list, list] | None":
+def calc_check_records(files: list[Path], metadata_files: list[Path], analyses=None) -> "tuple[list, list] | None":
     """What the calculator's filter finds in ``files`` for `--check` (pdfmd_lua/calc.lua, `-V pdfmd-calc-check=FILE`): ([(name, place)] of the
     uses of a name nothing defines, [(name, place, origin)] of every definition of a name that has several). None when there is
     no calculator in them, `calc` is off, Pandoc is not there or could not read them: the check then says nothing about names
@@ -122,6 +122,11 @@ def calc_check_records(files: list[Path], metadata_files: list[Path]) -> "tuple[
             masked = core.block_comment_source(original, file, metadata_files)
             masked = core.mkdocs_source(masked, file, metadata_files, "check")
             masked = core.rst_source(masked, file, metadata_files, "check")
+            if "calc-each" in masked:
+                locations = []
+                masked = core.load_package("pdfmd_calc.each").expand(masked, file, files[0], metadata_files, locations=locations)
+                if analyses is not None:
+                    analyses[index].calc_lines = [(line, text) for _, line, _, text in locations]
             if masked != original:
                 file = Path(scratch) / f"{index}-{file.name}"
                 file.write_text(masked, encoding="utf-8")
@@ -264,7 +269,7 @@ def check_command(args, pandoc_options: list[str]) -> int:
                                               "numbered source list matches but numbered-references is off"))
             problems = check.lint(sources, bibliography, ignore, folders, int(limit * 1048576) if limit else None,
                                   citation_key=citation_key, extra_problems=excerpts, excerpt_keys=excerpt_keys,
-                                  calc=calc_check_records(files, metadata_files),
+                                  calc=calc_check_records(files, metadata_files, analyses),
                                   read_heading_ids=lambda: check_heading_ids(sources, document, metadata_files, args),
                                   analyses=analyses)
             if "figure-too-tall" not in ignore:

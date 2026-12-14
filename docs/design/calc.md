@@ -1,5 +1,5 @@
 # Design: the calculator and `\md{}` (draft 1, public-safe body)
-True as of pdfmd 3.34.195 (2026-12-01; fact-parity audit against the code that day). Re-check: names, files and versions against the checkout (the maintainer's script).
+True as of pdfmd 3.35.51 (2026-12-14, calculator updates).
 Marks: [exists] found in the checkout by that script; [docs] documented (README "Calculations inside the text", docs/reference.md "Inline calculator", the `--setup` registry); [entry] only in an old entry, never re-checked.
 History: notes entries 3bw, 3ci (3cg-3cs), 3cu, 3cw, 3da (memory note), 3dc, 3eg + D93, 3ez (`.calc` kind), D96/D97 (hide), N146 (`&command&` collision).
 
@@ -41,7 +41,7 @@ History: notes entries 3bw, 3ci (3cg-3cs), 3cu, 3cw, 3da (memory note), 3dc, 3eg
 - Open: definitions inside `hide`, unifying `hide`/`hidden`, a nest-safe `::: comment` (see flavour.md, pending decision 5).
 
 ## 6. Open work (TODO "Calculator" lines and the 3da design; nothing is promised)
-1. `calc-each` over a CSV: a source-level template, one expansion per row (`{column}` placeholders, `ppm{run}` names, `where`, `skip`, `map`), expanded as TEXT in Python before Pandoc (line map for errors), canonical form the attribute `{.calc-each data= where=}`; the friendly `each ... of FILE where ...:` header line only with an exact grammar, WARN with line and column for every miss, a "matched 0 rows" WARN, an error listing columns for an unknown `{column}`, and `--expand-calc` to SEE the expansion. NOT built [exists: no `calc-each` in code]. Reuse the reader of `csv_table.lua`; CSV numbers print as people read them (`.17` -> `0.17`, each column with the decimals of its widest entry).
+1. Built in `lib/pdfmd_calc/each.py`. The attribute form of `.calc-each` expands one calc div per CSV row before Pandoc, including the seed and name-check passes. `--expand-calc FILE` prints that source. `where="column=value"` tests a trimmed cell, `skip="value"` excludes rows containing that exact cell, and `map="alias=column,..."` aliases placeholders. The Python counterpart of csv_table.lua guesses delimiters. Decimal padding uses the full column. The expansion records template lines for warnings and checks. See the README for the grammar.
 2. Aggregates over name families: `mean(a, b, c)` itself is BUILT; the proposal is `mean(ppm1..ppm9)` (a name family) shown expanded (`{exp}`: names first, then values; an option `calc.exp`); `{subs}` expands aggregates too; `ss()` (sum of squared deviations) so `sd` need not expand to the full formula; shortening long expansions is an option with a default that the author turns off in his own reports; NO `meane`/`sde` function copies. The name-family range and the expansion display are NOT built [exists: no `{exp}` in code].
 3. Constant assignment in a `::: calc` div: `M_Ca = 40.078 g/mol` stores AND prints the line as written (no second `= value`); `x <- expr` stores hidden. The proposal "bare `x = expr` prints `= value`" was REJECTED. Printed `<-` becomes U+2190 (STIX Two has it), with tests. [entry; built? unverified]
 4. A `.calc` FILE kind: `::: {.calc file=NAME.calc}` imports a file as it is; needs the syntax map, `--merge`/`--check` carrying it. NOT built.
@@ -50,7 +50,7 @@ History: notes entries 3bw, 3ci (3cg-3cs), 3cu, 3cw, 3da (memory note), 3dc, 3eg
 
 ## 7. Decisions pending
 1. Is the calculator a core feature or a bundled kit (D151/D164 #4)? It has no heavy dependency and runs no code; recommendation: stay in the core, packaged as it is (`lib/pdfmd_calc`) with its narrow seam.
-2. `calc-each` spelling: attribute form only first, or also the friendly header line? Recommendation: attribute form first (exact, testable), the header line after the `--expand-calc` view exists.
+2. Only the attribute form is settled. The friendly header line remains open.
 3. Default for shortening long expansions and for `calc.exp` in ordinary documents (recommendation: shorten ON, `exp` OFF).
 
 ## 8. Rules not to re-ask
@@ -62,5 +62,3 @@ README has "Calculations inside the text" and "Markdown inside raw LaTeX"; refer
 ## 10. Old items awaiting reproduction on main (2026-11-30)
 - 3gb (found 2026-11-17 on 3.33.191 and main): a top-level ```` ```{=calc} ```` block printed raw and defined nothing in HTML, LaTeX and Word although statement blocks had existed since 3.30.11 and `::: {.calc .hide}` worked; the README promised it. Whether the 3.33 close fixed it is [entry, unverified]: it goes into the Codex "reproduce on main" run.
 - 3eg/D93 (non-adjacent parts): see section 2.
-
-<!-- proposed: calc-each expand-calc -->

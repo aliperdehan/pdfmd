@@ -131,6 +131,9 @@ def catalogue():
     add("calc-block calc-inline calc-line calc-names calc-source calc-table calc-summary",
         "The calculator could not process part of the expression or data.",
         "Check the named inputs, operators and definitions on the reported line.")
+    add("calc-each",
+        "A CSV template could not be expanded as written or has missing data.",
+        "Use --expand-calc FILE to check attributes, placeholders and the rows selected by where and skip.")
     add("calc-export-failed calc-export-partial",
         "Some calculation results could not be exported.",
         "Check the expressions and write access to the calc-export destination.")

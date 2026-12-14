@@ -1037,7 +1037,7 @@ def calc_places(analysis: Analysis) -> list[tuple[int, str]]:
             fence = (found.group(2), found.group(3).strip() in CALC_FENCES)
             continue
         places.append((number + 1, " ".join(line.split())))
-    return places
+    return sorted(places + getattr(analysis, "calc_lines", []), key=lambda item: item[0])
 
 
 def calc_names(analyses: list[Analysis], findings: Findings, uses: list, definitions: list) -> None:

@@ -247,7 +247,12 @@ def lua_warnings(result, command=(), *, cwd=None, prepass=False) -> None:
         level = "note" if clean.startswith("NOTE ") else "warning"
         # Citation aliases already went to stderr via pdfmd_cite.aliases.show_warnings.
         stream = WRITER_STREAM.get() if prefix and script != "citation_aliases.lua" else None
-        emit(level, validated_id(name), clean.rstrip(), file=sys.stderr if stream is None else stream)
+        location = {}
+        if script == "calc.lua":
+            clean, source, number = core.load_package("pdfmd_calc.each").locate(clean)
+            if source is not None:
+                location = {"source": source, "line": number}
+        emit(level, validated_id(name), clean.rstrip(), file=sys.stderr if stream is None else stream, **location)
         if name in {"diagram-tool-missing", "diagram-draw", "diagram-timeout", "diagram-timeout-skip"}:
             result_event("degrade", "diagram-failed", clean.removeprefix("WARN  ").strip())
     result.stderr = result.stderr[:0].join(pending)

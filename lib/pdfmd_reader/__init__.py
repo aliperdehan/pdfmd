@@ -517,6 +517,7 @@ READER_NEEDS = (
     ("attributes on inline code", re.compile(r"`[^`\n]+`\{[#.][^}\n]*\}"), "attributes", "fences"),
     ("fenced code attributes ({.class key=value})", re.compile(r"(?m)^[ \t]*(?:`{3,}|~{3,})[ \t]*\{"), "attributes", "text"),
     ("raw attributes (`x`{=html})", re.compile(r"`[^`\n]+`\{=[A-Za-z]+\}"), "raw_attribute", "fences"),
+    ("an indented calculator template", re.compile(r"(?m)^[ \t]+:{3,}[ \t]*\{[ \t]*\.calc-each\b"), None, "prose"),
     ("fenced divs (:::)", re.compile(r"(?m)^:{3,}[ \t]*\{?[.\w#]"), "fenced_divs", "prose"),
     ("definition lists", re.compile(r"(?m)^:[ \t]"), "definition_lists", "prose"),
     ("inline footnotes (^[...])", re.compile(r"\^\["), None, "prose"),

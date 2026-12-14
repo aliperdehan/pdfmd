@@ -294,8 +294,10 @@ def build_calc_seed(md_path: Path, metadata_files: list[Path], selected: list[Pa
                 first = scratch / "comment-masked.md"
                 first.write_text(masked, encoding="utf-8")
                 prepared = [first, *prepared[1:]]
-            cmd[1:1 + len(inputs)] = [str(path.resolve()) for path in prepared]
-            done = pandoc_run(cmd, prepass=True, capture_output=True, text=True, encoding="utf-8", errors="replace", cwd=cwd)
+            with core.load_package("pdfmd_calc.each").inputs(
+                    prepared, [md_path, *inputs[1:]], md_path, metadata_files, reader=from_format, seed=True) as expanded:
+                cmd[1:1 + len(inputs)] = [str(path.resolve()) for path in expanded]
+                done = pandoc_run(cmd, prepass=True, capture_output=True, text=True, encoding="utf-8", errors="replace", cwd=cwd)
     except OSError as error:
         core.vprint(verbose, f"CALC      the names of the parts left out could not be evaluated ({error})")
         return nothing

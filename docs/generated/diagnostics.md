@@ -56,6 +56,7 @@ Literal IDs in diagnostic calls and the Lua warning bridge.
 | `cache-setting-invalid` | [lib/pdfmd_cache/settings.py](../../lib/pdfmd_cache/settings.py) |
 | `calc-answer-format` | [lib/pdfmd_lua/calc.lua](../../lib/pdfmd_lua/calc.lua) |
 | `calc-block` | [lib/pdfmd_lua/calc.lua](../../lib/pdfmd_lua/calc.lua) |
+| `calc-each` | [lib/pdfmd_calc/each.py](../../lib/pdfmd_calc/each.py) |
 | `calc-export-failed` | [lib/pdfmd_build/__init__.py](../../lib/pdfmd_build/__init__.py) |
 | `calc-export-partial` | [lib/pdfmd_build/__init__.py](../../lib/pdfmd_build/__init__.py) |
 | `calc-hidden-rich` | [lib/pdfmd_lua/calc.lua](../../lib/pdfmd_lua/calc.lua) |

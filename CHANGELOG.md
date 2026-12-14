@@ -1,5 +1,18 @@
 # Changelog — pdfmd.py
 
+## v3.35.51 — 2026-12-14
+
+Pre-edit state: commit `8975aca0`. The calculator only saw a literal CSV template. Expand
+attribute-form .calc-each divs before Pandoc, including the scans for skipped parts
+and --check. Share the CSV table delimiter rules, preserve decimal places and report
+misses at the template. --expand-calc prints the source without a build. An indented
+template needs the Markdown reader because GFM printed its fences in lists.
+
+The six initial regression tests and the list case failed before the fixes. Checked
+with Pandoc 3.13, including quoted and empty cells, missing headers, no matches,
+aliases, spans, lists, seeded names, warnings, HTML, Word, Typst, LaTeX and a real
+PDF. The native route is unchanged. Pandoc 3.1.3 was unavailable.
+
 ## v3.35.50 — 2026-12-14
 
 Pre-edit state: commit `d0579002`. The installer rejected the PDF tools used for

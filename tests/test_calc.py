@@ -68,6 +68,108 @@ FAILS = (
 )
 
 
+class CalcEach(unittest.TestCase):
+    def setUp(self):
+        self.directory = Path(tempfile.mkdtemp(prefix="pdfmd-each-"))
+        self.addCleanup(shutil.rmtree, self.directory, True)
+        self.doc = self.directory / "doc.md"
+        self.csv = self.directory / "water data.csv"
+        self.csv.write_text('run,bottle,volume read,comment\n1,A,.17,"warm, ""clear"""\n'
+                            '2,A,1,\n3,A,.9,scout\n4,B,-.123,other\n', encoding="utf-8")
+        self.source = ('::: {.calc-each data="water data.csv" where="bottle=A" skip="scout" map="v=volume read"}\n'
+                       'ppm{run} = {v} * 2 = {ans:2dp} ppm\n'
+                       'Read {comment}.\n:::\n\nTotal `ppm1 + ppm2`{=}.\n')
+
+    def run_doc(self, source, *args):
+        self.doc.write_text(source, encoding="utf-8")
+        return subprocess.run([sys.executable, str(ROOT / "scripts" / "pdfmd"), *args, self.doc.name],
+                              cwd=self.directory, capture_output=True, text=True, encoding="utf-8")
+
+    def test_expand_before_pandoc(self):
+        done = self.run_doc(self.source, "--expand-calc")
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertEqual(done.stdout, '::: calc\nppm1 = 0.170 * 2 = {ans:2dp} ppm\nRead warm, "clear".\n:::\n\n'
+                         '::: calc\nppm2 = 1.000 * 2 = {ans:2dp} ppm\nRead .\n:::\n\nTotal `ppm1 + ppm2`{=}.\n')
+        self.assertIn("line 3, column 6", done.stderr)
+        self.assertEqual(self.doc.read_text(encoding="utf-8"), self.source)
+
+    def test_masks_and_switch(self):
+        example = "```markdown\n" + self.source + "```\n"
+        self.assertEqual(self.run_doc(example, "--expand-calc").stdout, example)
+        self.assertEqual(self.run_doc(self.source, "--expand-calc", "--no-calc").stdout, self.source)
+        self.assertEqual(self.run_doc(self.source.replace(
+            'map="v=volume read"', '').replace('{v}', '{volume read}'), "--expand-calc").stdout.count("0.170"), 1)
+
+    def test_no_placeholders_no_matches_and_misses(self):
+        source = self.source.splitlines()[0] + "\nRepeat.\n:::\n"
+        done = self.run_doc(source, "--expand-calc")
+        self.assertEqual(done.stdout.count("Repeat."), 2)
+        self.assertIn("no placeholders", done.stderr)
+        done = self.run_doc(source.replace("bottle=A", "bottle=C"), "--expand-calc")
+        self.assertIn("matched 0 rows", done.stderr)
+        self.assertNotIn("Repeat.", done.stdout)
+        done = self.run_doc(self.source.replace("{v}", "{wrong}"), "--expand-calc")
+        self.assertNotEqual(done.returncode, 0)
+        for word in ("line 2, column 12", "{wrong}", "run, bottle, volume read, comment"):
+            self.assertIn(word, done.stderr)
+        for bad in ('where="bottle"', 'what="bottle=A"', 'map="v"'):
+            done = self.run_doc(source.replace('where="bottle=A"', bad), "--expand-calc")
+            self.assertIn("line 1, column", done.stderr)
+            self.assertEqual(done.stdout.count("Repeat."), 1)
+
+    def test_bad_csv_and_outside_paths(self):
+        for csv in ('x,x\n1,2\n', 'x,y\n1\n', 'x,y\n1,"open\n'):
+            self.csv.write_text(csv, encoding="utf-8")
+            done = self.run_doc(self.source, "--expand-calc")
+            self.assertNotEqual(done.returncode, 0)
+            self.assertIn("line 1, column", done.stderr)
+        done = self.run_doc(self.source.replace("water data.csv", "../water.csv"), "--expand-calc")
+        self.assertIn("document folder", done.stderr)
+
+    @unittest.skipUnless(PANDOC, "needs Pandoc")
+    def test_list_with_spans_and_no_front_matter(self):
+        source = ('- Run\n\n  ::: {.calc-each data="water data.csv" where="bottle=A" skip="scout"}\n'
+                  '  `ppm{run} = {volume read} * 2`{=}Read `ppm{run}`{=}\n  :::\n')
+        done = self.run_doc(source, "-t", "html")
+        self.assertEqual(done.returncode, 0, done.stderr)
+        body = (self.directory / "doc.html").read_text(encoding="utf-8")
+        self.assertIn("Read 0.34", body)
+        self.assertNotIn(":::", body)
+
+    @unittest.skipUnless(PANDOC, "needs Pandoc")
+    def test_writers_and_line_map(self):
+        for writer in ("html", "docx", "latex", "typst"):
+            output = self.directory / ("out." + writer)
+            done = self.run_doc(self.source, "-t", writer, "-o", output.name)
+            self.assertEqual(done.returncode, 0, done.stderr)
+            if writer == "docx":
+                import zipfile
+                with zipfile.ZipFile(output) as archive:
+                    body = archive.read("word/document.xml").decode("utf-8")
+            else:
+                body = output.read_text(encoding="utf-8")
+            for value in ("0.34", "2.00", "2.34"):
+                self.assertIn(value, body)
+        bad = self.source.replace("* 2", "* missing")
+        done = self.run_doc(bad, "--check")
+        self.assertRegex(done.stdout + done.stderr, r"doc\.md:2.*missing")
+        done = self.run_doc(bad, "-t", "html", "--json")
+        self.assertIn("calc-each", done.stdout)
+        self.assertIn("line 2, column", done.stdout)
+
+    @unittest.skipUnless(PANDOC, "needs Pandoc")
+    def test_seed_from_skipped_part(self):
+        parts = self.directory / "parts"
+        parts.mkdir()
+        (parts / "10-read.md").write_text(self.source, encoding="utf-8")
+        (parts / "20-total.md").write_text("Total `ppm1 + ppm2`{=}.\n", encoding="utf-8")
+        self.doc.write_text("---\npdfmd-options: {parts: auto}\n---\n", encoding="utf-8")
+        done = subprocess.run([sys.executable, str(ROOT / "scripts" / "pdfmd"), "doc.md#20", "-t", "html", "-o", "out.html"],
+                              cwd=self.directory, capture_output=True, text=True, encoding="utf-8")
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertIn("Total 2.34", (self.directory / "out.html").read_text(encoding="utf-8"))
+
+
 class Detection(unittest.TestCase):
     def test_what_adds_the_filter(self):
         for text in ("so `1/2`{=} is half", "`1/2`{=}.", "``1/2``{=}", "a `2+2`{=}, b", "`1/3`{=4sf}", "`1/3`{=2dp}", "::: calc", "::: {.calc}",
@@ -1746,6 +1848,15 @@ class RealOutput(unittest.TestCase):
     def build(self, name: str, *arguments: str) -> subprocess.CompletedProcess:
         return subprocess.run([sys.executable, str(ROOT / "pdfmd.py"), name, "--no-backup", *arguments], cwd=self.directory,
                               capture_output=True, text=True, encoding="utf-8")
+
+    def test_calc_each_pdf(self):
+        (self.directory / "water.csv").write_text("run,v\n1,.17\n2,1\n", encoding="utf-8")
+        (self.directory / "doc.md").write_text(
+            '::: {.calc-each data="water.csv"}\nppm{run} = {v} * 2 = {ans:2dp}\n:::\n\nTotal `ppm1 + ppm2`{=}.\n',
+            encoding="utf-8")
+        done = self.build("doc.md", "-e", "lualatex")
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertIn("Total 2.34", words(self.directory / "doc.pdf"))
 
     def test_a_pdf_has_the_values(self):
         (self.directory / "doc.md").write_text("Years: `2026 - 2006`{=}, half: `1/2`{=}, angle: `sind(30)`{=}, "

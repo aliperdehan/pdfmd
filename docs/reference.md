@@ -252,6 +252,37 @@ positions, including gaps in `report#20+40`. Each selected part sees the same ne
 as the full build; document-level constants retain their place before the text. `seed-calc: off` disables that context.
 A part's own leading front matter remains discarded.
 
+**Repeat a calculation for each CSV row.** With columns `run,bottle,volume read,comment`
+in `r/water.csv`, write
+
+```markdown
+::: {.calc-each data="r/water.csv" where="bottle=A" skip="scout" map="v=volume read"}
+ppm{run} = {v} * 2 = {ans:2dp} ppm
+:::
+```
+
+`pdfmd --expand-calc FILE` prints the Markdown before Pandoc reads it. Each matching
+record makes one `::: calc` div in file order. The names, spans, `{ans}` and `{subs}`
+work as if you had typed those lines. `calc: off` leaves the template alone.
+
+- Put `.calc-each` first. Use space-separated, double-quoted attributes once each.
+  Only `data` is required. Give a relative path inside the document folder, including
+  for a part. Use UTF-8 CSV or TSV with a unique, non-empty header for each column.
+  As for CSV tables, commas, semicolons, tabs and pipes are recognised outside quotes.
+- `where="column=value"` keeps exact matches. `skip="value"` excludes a record if any
+  cell equals that value. Both compare trimmed cells before formatting, case-sensitive.
+  `map="alias=column,other=second column"` gives short names for placeholders only.
+  Use letters, digits and underscores for aliases, starting with a letter or underscore.
+- Write `{volume read}` or its alias `{v}`. Column names in braces start with a word
+  character and can include spaces, dots and hyphens. Map other names to aliases.
+  `ans`, `subs`, `nosubs` and `exp` are reserved. Numbers like `.17` print as `0.17`,
+  padded to the widest decimal part in the whole column. Text becomes Markdown,
+  with line breaks in quoted cells replaced by spaces. Empty cells insert nothing
+  and warn. A missing column stops the build and lists the headers.
+- A malformed header stays visible in the source. It warns, as do an unused template
+  with no matching records and a repeated body without placeholders (`calc-each`).
+  A template ends at the next closing `:::`. Use a separate template for each div.
+
 ## Office markup
 
 Word carries `::: keep` (also `nobreak`, `keep-together`, a div with

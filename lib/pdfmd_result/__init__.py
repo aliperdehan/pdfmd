@@ -24,7 +24,7 @@ _NON_BUILD = (
     "api", "serve", "upgrade", "trust", "untrust", "trust_lua", "ascii_stdio", "view",
     "restore", "init_reference", "completion", "user_path", "add_to_path", "remove_from_path",
     "show_user_path", "cache_info", "clear_cache", "check_docx", "init", "check", "check_dependencies",
-    "extract_tables", "expand_tables", "extract_inline_csv", "fix_tables", "last_build", "history",
+    "extract_tables", "expand_tables", "expand_calc", "extract_inline_csv", "fix_tables", "last_build", "history",
     "history_diff", "history_restore", "init_backups", "history_to_file", "history_to_notes",
     "merge_history", "check_fonts", "edit", "init_vscode", "init_config", "presets", "kits",
     "which", "check_source", "doc", "setup", "install", "uninstall", "unpack", "split",
