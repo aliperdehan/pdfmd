@@ -1,5 +1,27 @@
 # Changelog — pdfmd.py
 
+## v3.35.56c — 2026-12-14
+
+Pre-edit state: commit `e4c58dc1`. Tests only, no shipped code changed. The CI job
+`windows-latex` failed one subtest of
+`test_bibliography_layers.TypstProject.test_late_same_drive_bibliography_checks_the_resolved_file`
+(the source `local références.bib`, the one with a non-ASCII name): the expected
+`copy-error.txt` was never written, so reading it raised FileNotFoundError. Cause: the
+test handed the file name to its Lua wrapper through the environment variable
+`TEST_SOURCE` and `os.getenv` in Pandoc's Lua. On Windows the C `getenv` answers in the
+ANSI code page, so "é" arrived as the single byte 0xE9, the Python helper
+(`pdfmd_build/typst.py`, which reads the name from stdin as UTF-8) died with
+UnicodeDecodeError before its `try` block and so never wrote the problem file. The
+shipped code is not at fault: it receives names from Pandoc's AST as UTF-8 Lua strings
+and passes them over stdin (the test of `C:\local références.bib` in the same module
+already proves that route on Windows). The wrapper now carries the name as a UTF-8
+literal in the generated Lua script, which is read as bytes on every system, and the
+test asserts that `copy-error.txt` exists (with Pandoc's stderr as the message) before it
+reads it. Reproduced on macOS by giving the wrapper the name as cp1252 bytes in
+`TEST_SOURCE`: the same FileNotFoundError, with the helper's pipe failing and no output.
+After the change the module passes on macOS with Pandoc 3.13 and 3.1.3. Not verified:
+the Windows runner itself.
+
 ## v3.35.56b — 2026-12-14
 
 Pre-edit state: commit `46bfd512`. Tests only, no shipped code changed. The CI job

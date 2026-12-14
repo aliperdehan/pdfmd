@@ -864,29 +864,33 @@ pandoc.pipe = forbidden
     def check_late_bibliography(self, source, allowed):
         wrapper = self.root / "late.lua"
         script = ROOT / "lib" / "pdfmd_lua" / "typst_path.lua"
+        # The name sits in the script as a UTF-8 literal, not in an environment variable: Lua's
+        # os.getenv on Windows answers in the ANSI code page, so a name like "références" reached
+        # the helper as invalid UTF-8 and it died before it could write copy-error.txt.
         wrapper.write_text(r'''
 package.config = "\\" .. package.config:sub(2)
 local path = dofile([[%s]])
 local pipe = pandoc.pipe
 pandoc.pipe = function(program, args, source)
   assert(source == "D:/shared/late.bib")
-  return pipe(program, args, os.getenv("TEST_SOURCE"))
+  return pipe(program, args, [==[%s]==])
 end
 function Pandoc(doc)
   local result = path("D://shared/late.bib", nil, "bibliography")
   assert(result:match("/pdfmd%%-[0-9a-f]+%%.bib$"), result)
 end
-''' % script.as_posix(), encoding="utf-8")
+''' % (script.as_posix(), source), encoding="utf-8")
         with self.subTest(source=source), mock.patch("pdfmd_bibliography.sources.outside_policy",
                                                      return_value="refuse"), \
                 self.typst.project(self.document, []) as project:
-            env = project.environment({"TEST_SOURCE": str(source)})
+            env = project.environment(None)
             settings = json.loads(env["PDFMD_TYPST_PROJECT"])
             env["PDFMD_TYPST_PROJECT"] = json.dumps({**settings, "drive": "D:"})
             done = subprocess.run(["pandoc", "-t", "plain", "--lua-filter", str(wrapper)],
                                   env=env, capture_output=True, input="text", encoding="utf-8")
             self.assertEqual(done.returncode == 0, allowed, done.stderr)
             if not allowed:
+                self.assertTrue(project.problem.is_file(), done.stderr)
                 self.assertIn("outside-project", project.problem.read_text(encoding="utf-8"))
                 self.assertFalse(list(project.folder.glob("*.bib")))
             else:
