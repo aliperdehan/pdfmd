@@ -76,6 +76,7 @@ LUA_WARNING_FILTERS.update({
     "calc-inline": "calc.lua",
     "calc-line": "calc.lua",
     "calc-marker-split": "calc.lua",
+    "calc-redefine": "calc.lua",
     "calc-source": "calc.lua",
     "calc-summary": "calc.lua",
     "calc-table": "calc.lua",

@@ -134,6 +134,9 @@ def catalogue():
     add("calc-block calc-inline calc-line calc-names calc-source calc-table calc-summary",
         "The calculator could not process part of the expression or data.",
         "Check the named inputs, operators and definitions on the reported line.")
+    add("calc-redefine",
+        "A calculation line gave a name a new value after an earlier definition.",
+        "A use sees the nearest definition above it. Rename one of the two, or mute calc-redefine if reusing the name is meant.")
     add("calc-each",
         "A CSV template could not be expanded as written or has missing data.",
         "Use --expand-calc FILE to check attributes, placeholders and the rows selected by where and skip.")

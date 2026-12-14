@@ -677,6 +677,7 @@ local ARROW = false                                          -- print the assign
 local SPACE, CENTER = nil, false                         -- pdfmd-calc-space / pdfmd-calc-align (3.30.14), see framed
 local NOINDENT = false                                  -- "lines" or "all", from pdfmd-calc-noindent (3.30.9, lines 3.33.18), see attributes_of
 local STATEMENTS = {}          -- every statement, in document order (id = position)
+local CONSTANTS_END = 0       -- the statements up to this id come from the constants file (known after pass 1)
 local OCCURRENCES = {}         -- the n-th place in the document that holds statements -> its statements and text
 local BUILT_NOW = false        -- between the marks `pdfmd-calc-mark-in` and `-out` (a names-only pass over a whole document, see halves)
 local BUILT_SLOT = 0           -- selected runs seen so far; unbuilt statements between runs belong to that gap
@@ -1663,6 +1664,28 @@ local function assignment_line(items, a, b)
   return nil
 end
 
+-- 3.35.55: an assignment line (`V = 30 mL`, `V <- 30`) that gives a name the document already defined, with another
+-- value, is `calc-redefine`. A use sees the nearest definition above it, so the old value stays in force for the text
+-- between the two lines. The constants file only supplies defaults and is not counted; the same value again (the same
+-- expression, or another one that comes to the same number) is silent. Units are text, not compared.
+local function warn_redefined(assign, statement)
+  local name = statement.names[1]
+  local before
+  for _, other in ipairs(NAMED[name] or {}) do
+    if other.id < statement.id and other.id > CONSTANTS_END and not other.below then before = other end
+  end
+  if not before then return end
+  local ok, old = pcall(value_of, before)
+  local new = value_of(statement)
+  local same
+  if ok then same = old == new else same = trim(before.expr or "") == trim(statement.expr) end
+  if same then return end
+  local was = ok and show(old, before.fmt or DEFAULT_FMT) or before.expr
+  io.stderr:write(os.getenv("PDFMD_LUA_IDS") and "[pdfmd-lua:calc.lua:calc-redefine] " or "",
+    "WARN  calc-redefine: line `", assign.text, "` gives ", name, " a new value (", show(new, statement.fmt or DEFAULT_FMT),
+    "; it was ", was, " above). A use sees the nearest definition above it; give one of them another name if both are meant.\n")
+end
+
 -- one line (items a..b) of a ::: calc paragraph. The line's own {ans} come first (the text through the calculation has to be
 -- plain; what follows may hold anything: a unit, \ce{Ca^2+}, math), then the `code`{=} spans of the line, so that
 -- everything is registered in the order it is read. Returns the new items of the line, or nil when nothing changed.
@@ -1693,6 +1716,7 @@ local function process_line(items, a, b)
         warn("[pdfmd-lua:calc.lua:calc-line] ", "line `" .. assign.text .. "`", reason_of(reason), "the line is left as written")
         return nil
       end
+      warn_redefined(assign, record.statements[1])
       if assign.hidden then return pandoc.Inlines({}), true end         -- stored, and the line is not printed
       return nil                                                          -- stored, and the line prints as written
     end
@@ -2517,7 +2541,7 @@ return {{Pandoc = function(doc)
   for _, which in ipairs({1, 2}) do
     pass, occurrence, fence_cursor, table_count = which, 0, 1, 0
     statement_block(constant_lines, true)                 -- from `calc: {constants: file.csv}`: first in the document
-    if which == 1 then constants_end = #STATEMENTS end
+    if which == 1 then constants_end = #STATEMENTS; CONSTANTS_END = constants_end end
     if which == 1 and seed and not seed:match("%.json$") then load_seed(seed) end -- legacy value seeds
     doc = doc:walk({traverse = "topdown", Div = function(div)
         local out, descend = calc_div(div)               -- two results: `x or y` would drop the second (do not walk into the output)

@@ -1,5 +1,35 @@
 # Changelog — pdfmd.py
 
+## v3.35.55 — 2026-12-14
+
+Pre-edit state: commit `887cb02c`. Since 3.35.53 a calculator assignment line
+(`V = 25.00 mL`, `V <- 25`) defines a name, and a later line that assigns the same name
+again silently replaced it: a use between the two lines saw the first value, a use below
+saw the second, and only `pdfmd --check` (note `calc-redefined`) said anything. A copied
+line with one digit changed is easy to miss. An assignment line that gives a name another
+value than the nearest definition above it now writes the build WARN `calc-redefine`
+(`WARN  calc-redefine: line V = 30.00 gives V a new value (30; it was 25 above)...`):
+the id is registered with the other calculator ids, `--mute calc-redefine` accepts it, and
+the `--json` build record reports it. The comparison is of numbers: the same expression
+again, or another one that comes to the same number (`W = 2 * 3`, then `W = 6.0`), is
+silent; when the earlier definition cannot be evaluated the expression text is compared.
+The earlier definition may be a `{=}` span, an `{ans}` line, another assignment line or a
+name seeded from an earlier part when a part is built alone; the constants file is a
+default and is not counted, so overriding a constant stays silent. Units are text and are
+not compared (`V = 25 mL` then `V = 25 L` is silent). The line still stores and prints as
+before. A `{=}` span, an `{ans}` line and a `{=calc}` block that redefine a name stay
+silent in a build, as before; this is only for assignment lines, as asked. README, the
+design file and `--explain` say so; the README sentence that "a normal build says nothing"
+about redefinition now names the exception.
+
+Tests: three in test_calc (Variables): the message with both values for `=` and `<-` and
+for an earlier span (and one warning for a name defined once); the same value, the same
+number from another expression and a constants-file override are silent; the id reaches
+the `--json` record and `--mute` removes it. The first and the last fail without the
+change. Not verified by hand: a part built alone from a redefinition in an earlier part
+(the earlier parts are evaluated by a separate Pandoc run whose messages pdfmd does not
+show), and Pandoc 3.1.3 was not available here.
+
 ## v3.35.54a — 2026-12-14
 
 Pre-edit state: commit `a7d85125`. Tests only, no shipped code changed. CI on Linux with

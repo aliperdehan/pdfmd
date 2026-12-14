@@ -576,6 +576,57 @@ class Variables(unittest.TestCase):
         self.assertIn("'pi' is built in", done.stderr)
         self.assertEqual(self.flat(done.stdout), "b <- zz + 1 pi = 3 x fine = 2 g")
 
+    def test_an_assignment_line_that_redefines_a_name_with_another_value_warns(self):
+        env = {**os.environ, "PDFMD_LUA_IDS": "1"}
+
+        def run(text, *meta):
+            arguments = [PANDOC, "-f", "markdown", "-t", "plain", "--wrap=none", "--lua-filter", str(CALC_LUA)]
+            for item in meta:
+                arguments += ["-M", item]
+            return subprocess.run(arguments, input=text, capture_output=True, text=True, encoding="utf-8", env=env)
+
+        done = run("::: calc\nV = 25.00 mL\nV = 30.00 mL\n:::\n\nUse `V`{=}.\n")
+        self.assertEqual(done.stderr.count("calc-redefine"), 2, done.stderr)      # the id prefix and the WARN label
+        self.assertIn("WARN  calc-redefine: line `V = 30.00` gives V a new value (30; it was 25 above)", done.stderr)
+        self.assertEqual(self.flat(done.stdout), "V = 25.00 mL V = 30.00 mL Use 30.")      # the line still prints as written
+        quiet = run("::: calc\nx <- 4\ny <- 5\nx <- 6\n:::\n\n`x + y`{=}\n")
+        self.assertIn("line `x <- 6` gives x a new value (6; it was 4 above)", quiet.stderr)
+        self.assertEqual(quiet.stderr.count("WARN  calc-redefine"), 1, quiet.stderr)      # y is defined once
+        self.assertEqual(self.flat(quiet.stdout), "11")
+        self.assertIn("gives k a new value (2; it was 1 above)", run("`k = 1`{=}\n\n::: calc\nk = 2 g\n:::\n").stderr)
+
+    def test_an_assignment_line_that_repeats_a_value_or_overrides_a_constant_is_silent(self):
+        env = {**os.environ, "PDFMD_LUA_IDS": "1"}
+        same = subprocess.run([PANDOC, "-f", "markdown", "-t", "plain", "--wrap=none", "--lua-filter", str(CALC_LUA)],
+                              input="::: calc\nV = 25.00 mL\nV = 25.00 mL\nW = 2 * 3 g\nW = 6.0 g\nZ <- 1\nZ <- 1\n:::\n",
+                              capture_output=True, text=True, encoding="utf-8", env=env)
+        self.assertNotIn("calc-redefine", same.stderr)                              # the same value is not a redefinition
+        constants = subprocess.run([PANDOC, "-f", "markdown", "-t", "plain", "--wrap=none", "--lua-filter", str(CALC_LUA),
+                                    "-M", "pdfmd-calc-constants=M = 1"],
+                                   input="::: calc\nM = 5 g\n:::\n\n`M`{=}\n", capture_output=True, text=True,
+                                   encoding="utf-8", env=env)
+        self.assertNotIn("calc-redefine", constants.stderr)                         # the constants file is a default
+        self.assertEqual(self.flat(constants.stdout), "M = 5 g 5")
+
+    def test_calc_redefine_has_an_id_the_build_record_reports_and_mute_accepts(self):
+        directory = Path(tempfile.mkdtemp(prefix="pdfmd-calc-redefine-"))
+        self.addCleanup(shutil.rmtree, directory, True)
+        (directory / "doc.md").write_text("::: calc\nV = 25.00 mL\nV = 30.00 mL\n:::\n", encoding="utf-8")
+
+        def build(*arguments):
+            return subprocess.run([sys.executable, str(ROOT / "pdfmd.py"), "doc.md", "--no-backup", "--to", "html", "-o", "out.html",
+                                   *arguments], cwd=directory, capture_output=True, text=True, encoding="utf-8")
+
+        loud = build("--json")
+        self.assertEqual(loud.returncode, 0, loud.stdout + loud.stderr)
+        self.assertIn("WARN  calc-redefine: line `V = 30.00` gives V a new value", loud.stderr)
+        import json
+        record = json.loads(loud.stdout)
+        self.assertEqual([item["id"] for item in record["warnings"] if item["id"] == "calc-redefine"], ["calc-redefine"], record["warnings"])
+        muted = build("--mute", "calc-redefine")
+        self.assertEqual(muted.returncode, 0, muted.stdout + muted.stderr)
+        self.assertNotIn("calc-redefine", muted.stdout + muted.stderr)
+
     def test_assignment_lines_in_every_writer(self):
         import zipfile
         source = ("::: calc\nM_Ca = 40.078 g/mol\nh <- 2 * M_Ca\nn = 2 / M_Ca = {ans:3sf} mol\nk = h / 2 = {ans} g\n:::\n\n"

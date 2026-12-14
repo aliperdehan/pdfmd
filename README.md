@@ -860,7 +860,8 @@ pdfmd --explain heading-jump
 | `attr-stray` | an attribute block alone at the start of the body or after a blank line, which prints as text |
 | `emphasis-empty` | empty emphasis markers in prose, such as `****`, `__` or `**  **` |
 | `front-matter`, `front-matter-duplicate` | YAML that does not parse (with its line) or never closes; a key set twice |
-| `calc-undefined`, `calc-redefined` | a calculator span, `::: calc` line or `{ans}` that uses a name no span, line or constants file defines (one line per statement, with its line and part, in document order); a name defined more than once: a note listing where, and which definition a use below them sees (a normal build says nothing: redefining a name on purpose is how a report reuses `V`) |
+| `calc-undefined`, `calc-redefined` | a calculator span, `::: calc` line or `{ans}` that uses a name no span, line or constants file defines (one line per statement, with its line and part, in document order); a name defined more than once: a note listing where, and which definition a use below them sees (`--check` only; a normal build says nothing for a `{=}` span or an `{ans}` line, because redefining a name on purpose is how a report reuses `V`: only an assignment line warns, see `calc-redefine`) |
+| `calc-redefine` | a build WARN: an assignment line (`V = 30 mL`, `V <- 30`) gives a name another value than the nearest definition above it (a span, an `{ans}` line or another assignment line); the same value again, and a name the constants file supplies, are silent. The line still stores the value and a use below sees it; units are text and are not compared. `--mute calc-redefine` silences it |
 
 The attribute, heading, empty-emphasis and citation-use checks treat the contents of an HTML
 `<pre>…</pre>` block as literal text. The block itself counts as section body content.
