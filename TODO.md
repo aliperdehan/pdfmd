@@ -19,6 +19,9 @@ wait for an answer before any code.
 
 - [ ] **decide** the list: text shorthands such as `+/-` -> ±, beside the `--`/`---` dashes; opt-in, never inside code or maths [D44 N144]
 - [ ] **later** PlantUML as a diagram language next to mermaid, d2 and dot: not now (author, 2026-11-02: no second Java for it); pick up if asked [3en]
+- [ ] **decide** a path read by a macro of the author's own (`\labplot{uvvis.csv}` around `\pgfplotstableread`) inside an `\input`-ed .tex: put the `\input` targets' folders on TEXINPUTS after the document's, or a `tex-resources:` list [3fg D125]
+- [ ] **decide** Pandoc 3.1.3's Typst writer keeps `%20` in picture names, so a standalone `.typ` export names a missing file and `test_export_keeps_relative_names_for_the_same_file` fails with 3.1.3: decode the name in `typst.lua` for the old writer, or document the limit [3gd]
+- [ ] **decide** make the non-gating `windows-latex` and `macos-latex` CI jobs gating, or fix `macos-latex` first [3db]
 
 ## Features, agreed
 
@@ -47,7 +50,7 @@ wait for an answer before any code.
 
 ## Kits, carried inside 3.31 (no minor of its own); a report without a `metadata/` folder; started [3du]
 
-- [ ] Kits, later — add settings, kit options, a Pandoc-template kit, fetched-kit trust, missing-package checks and install hints for requires, Typst/HTML/Word parts and --kit new/check/pack [3du, 3dg, 3et]
+- [ ] Kits, later — add settings, kit options, a Pandoc-template kit, fetched-kit trust, a `requires:` check before the build (a failed TeX run already names `tlmgr install X`), Typst/HTML/Word parts and --kit new/check/pack [3du, 3dg, 3et]
 - [ ] Finish the kit extension model with code-running kinds, their trust and discovery rules, and the remaining core-to-kit decisions before 4.0 [D151]
 - [ ] Implement kit tier policies and data-only themes, and settle the CONTRIBUTING policy [D161 D162]
 - [ ] Fetch kit dependencies [D135]
@@ -172,11 +175,8 @@ is low priority. [3di]
 - [ ] Q2: an independent, measured ceiling for PDF decoding and scratch allocation, with a remedy; the restore output budget stays; postponed by the author [D245 D255]
 - [ ] Q3: the verified-open race fix; postponed by the author [D245]
 - [ ] Measure Office sizing ranges (font size, row height, shrink floor) per writer before any limit [D257]
-- [ ] Document that `--doctor` reads the document's own selections [D257]
 - [ ] Decide the reusable fallback and link rules for cache paths under a folder name with a percent sign in agent exports [D257]
-- [ ] Document the boundary for a transcluded note's picture links outside the vault, then choose a policy [D257]
 - [ ] Stream or bound the ranking input read if ranking and assembly detection keep parity [D257]
-- [ ] Document rst `:math:` inside pipe-table cells; an opt-in literal-cell policy is an option [D257]
 - [ ] Fancy-list heading IDs: an alias for the generated `fancy-authored-fancy` before any remap; decide duplicate authored IDs [D257]
 - [ ] Typst partial chains past a depth lose the leaf in Pandoc itself: a diagnostic once a reliable signal exists [D257]
 - [ ] Kit dependency promotion: optionally require the folder-trust rule for styles promoted from outside the report folder [D257]
