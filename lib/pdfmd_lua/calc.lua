@@ -677,6 +677,12 @@ local ARROW = false                                          -- print the assign
 local SPACE, CENTER = nil, false                         -- pdfmd-calc-space / pdfmd-calc-align (3.30.14), see framed
 local NOINDENT = false                                  -- "lines" or "all", from pdfmd-calc-noindent (3.30.9, lines 3.33.18), see attributes_of
 local STATEMENTS = {}          -- every statement, in document order (id = position)
+local TYPESET = false            -- false, "inline" or "display" (set from the writer and pdfmd-calc-typeset)
+local GREEK = {}                 -- the Greek names a typeset formula draws as letters: name -> its TeX command
+for word in ([[alpha beta gamma delta epsilon varepsilon zeta eta theta vartheta iota kappa lambda mu nu xi pi rho sigma
+  tau upsilon phi varphi chi psi omega Gamma Delta Theta Lambda Xi Pi Sigma Upsilon Phi Psi Omega]]):gmatch("%a+") do
+  GREEK[word] = "\\" .. word
+end
 local CONSTANTS_END = 0       -- the statements up to this id come from the constants file (known after pass 1)
 local OCCURRENCES = {}         -- the n-th place in the document that holds statements -> its statements and text
 local BUILT_NOW = false        -- between the marks `pdfmd-calc-mark-in` and `-out` (a names-only pass over a whole document, see halves)
@@ -892,6 +898,18 @@ local function trim_style_piece(piece)
   end)))
 end
 
+-- 3.35.56: a Greek piece in {upright: ...}, {italic: ...} or the document's lists is never styled (a technical limit: texmath and
+-- pdfLaTeX have no \upalpha), so say so, once, when the build typesets (otherwise the lists are inert for every piece).
+local function warn_greek_style(where, pieces)
+  if not TYPESET then return end
+  local found = {}
+  for _, piece in ipairs(pieces) do if GREEK[piece] then found[#found + 1] = piece end end
+  if #found == 0 then return end
+  io.stderr:write(os.getenv("PDFMD_LUA_IDS") and "[pdfmd-lua:calc.lua:calc-greek-style] " or "",
+    "WARN  calc-greek-style: ", where, " names ", #found == 1 and "a Greek piece" or "Greek pieces", " (", table.concat(found, ", "),
+    "); Greek names keep the writer's default style in a typeset formula, so the style is ignored for them.\n")
+end
+
 local function strip_styles(text, styles)
   styles = styles or {}
   local removed, out, position, from = {}, {}, 1, 1
@@ -900,6 +918,7 @@ local function strip_styles(text, styles)
     if not s then break end
     from = e + 1
     if word == "upright" or word == "italic" then
+      local named = {}
       for piece in (list .. ","):gmatch("([^,]*),") do
         piece = trim_style_piece(piece)
         if not piece:match("^%a+$") then
@@ -907,7 +926,9 @@ local function strip_styles(text, styles)
         end
         if styles[piece] and styles[piece] ~= word then fail("'" .. piece .. "' is both {upright:...} and {italic:...} in one text") end
         styles[piece] = word
+        named[#named + 1] = piece
       end
+      if pass == 1 then warn_greek_style("`{" .. word .. ":" .. list .. "}`", named) end
       local first = s
       if text:sub(s - 1, s - 1):match("%s") and (e == #text or text:sub(e + 1, e + 1):match("%s")) then first = s - 1 end
       out[#out + 1] = text:sub(position, first - 1)
@@ -1180,18 +1201,11 @@ end
 -- digits after the letters are a subscript too: A260_s is A with 260, s below), Greek names are letters, other words upright.
 -- `*` is a centred dot, `^` a superscript, sqrt/abs/floor/ln/sin the usual signs, e-notation `1.2e-5` is 1.2 x 10^-5.
 
-local TYPESET = false            -- false, "inline" or "display"
 local NBSP = "\u{00A0}"
 
 local MATH_WRITERS = {latex = true, beamer = true, typst = true, html = true, html4 = true, html5 = true, epub = true,
   epub2 = true, epub3 = true, revealjs = true, slidy = true, slideous = true, s5 = true, dzslides = true,
   chunkedhtml = true, docx = true, odt = true, opendocument = true}
-
-local GREEK = {}
-for word in ([[alpha beta gamma delta epsilon varepsilon zeta eta theta vartheta iota kappa lambda mu nu xi pi rho sigma
-  tau upsilon phi varphi chi psi omega Gamma Delta Theta Lambda Xi Pi Sigma Upsilon Phi Psi Omega]]):gmatch("%a+") do
-  GREEK[word] = "\\" .. word
-end
 
 -- A piece of a name (the base's letters, or a word after an _) is set italic when it is one letter and upright when it is longer;
 -- `calc: {typeset-upright: [...], typeset-italic: [...]}` (STYLE: piece -> "upright"|"italic") names the exceptions. An upright
@@ -2512,13 +2526,18 @@ return {{Pandoc = function(doc)
   local typeset = doc.meta["pdfmd-calc-typeset"]
   local writer = FORMAT:lower():gsub("[+-].*$", "")
   typeset = typeset ~= nil and pandoc.utils.stringify(typeset):lower() or ""
+  local listed = {}
   for _, style in ipairs({"upright", "italic"}) do
     local list = doc.meta["pdfmd-calc-typeset-" .. style]
     if list ~= nil then
-      for word in pandoc.utils.stringify(list):gmatch("[^,%s]+") do STYLE[word] = style end
+      listed[style] = {}
+      for word in pandoc.utils.stringify(list):gmatch("[^,%s]+") do STYLE[word] = style; table.insert(listed[style], word) end
     end
   end
   TYPESET = MATH_WRITERS[writer] == true and ((typeset == "display" and "display") or ((typeset == "true" or typeset == "inline") and "inline")) or false
+  for _, style in ipairs({"upright", "italic"}) do
+    if listed[style] then warn_greek_style("`calc: {typeset-" .. style .. "}`", listed[style]) end
+  end
   local noindent = doc.meta["pdfmd-calc-noindent"]
   noindent = noindent and pandoc.utils.stringify(noindent):lower()
   NOINDENT = (noindent == "lines" and "lines") or (noindent == "true" and "all") or false

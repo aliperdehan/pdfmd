@@ -60,6 +60,7 @@ Literal IDs in diagnostic calls and the Lua warning bridge.
 | `calc-each` | [lib/pdfmd_calc/each.py](../../lib/pdfmd_calc/each.py) |
 | `calc-export-failed` | [lib/pdfmd_build/__init__.py](../../lib/pdfmd_build/__init__.py) |
 | `calc-export-partial` | [lib/pdfmd_build/__init__.py](../../lib/pdfmd_build/__init__.py) |
+| `calc-greek-style` | [lib/pdfmd_lua/calc.lua](../../lib/pdfmd_lua/calc.lua) |
 | `calc-hidden-rich` | [lib/pdfmd_lua/calc.lua](../../lib/pdfmd_lua/calc.lua) |
 | `calc-inline` | [lib/pdfmd_lua/calc.lua](../../lib/pdfmd_lua/calc.lua) |
 | `calc-line` | [lib/pdfmd_lua/calc.lua](../../lib/pdfmd_lua/calc.lua) |

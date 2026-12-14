@@ -1,5 +1,33 @@
 # Changelog — pdfmd.py
 
+## v3.35.56 — 2026-12-14
+
+Pre-edit state: commit `ec460e19`. A style list or marker that names a Greek piece
+(`{upright: alpha}`, `calc: {typeset-upright: [alpha]}`, and the italic forms) was
+dropped without a word: the typeset formula draws a Greek name as its letter before it
+looks at any style, because upright Greek is a technical limit (texmath and pdfLaTeX have
+no `\upalpha`; `\mathrm` does not reach a Greek letter), so the author saw the text
+change nowhere and had no way to know why. The build now writes the WARN
+`calc-greek-style` once for each marker and once for each list that names a Greek piece
+(`WARN  calc-greek-style: ... names a Greek piece (alpha); Greek names keep the writer's
+default style in a typeset formula, so the style is ignored for them.`): the id is
+registered with the other calculator ids, `--mute calc-greek-style` accepts it, the
+`--json` record reports it, and `--explain` has a line for it. It is written only when the
+build typesets (`calc.typeset` on and a writer with maths): with typeset off every style
+is inert for every piece, and a list kept in the user's config for other documents would
+otherwise warn on every build. The other pieces of the same marker or list are applied as
+before. Upright or italic Greek is not built: it stays a documented limit (README,
+docs/design/calc.md); the declarations of `TYPESET` and the Greek table moved up in
+calc.lua so that the style reader can see them. The 3cw line of TODO.md lost its Greek
+part in a commit of its own.
+
+Tests: one in test_calc (Switches): the marker warns once with the piece named, the Greek
+name is still `\alpha` and the non-Greek piece of the same marker (`V`) is still upright;
+both lists warn, one each, naming Greek pieces in the plural form; the document's
+`pdfmd-options` list warns; no Greek piece, typeset off and `--mute` give no
+`calc-greek-style`. Not verified: Pandoc 3.1.3 was not available here; a part built alone
+was not tried.
+
 ## v3.35.55 — 2026-12-14
 
 Pre-edit state: commit `887cb02c`. Since 3.35.53 a calculator assignment line

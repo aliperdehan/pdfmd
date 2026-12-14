@@ -976,6 +976,39 @@ class Switches(unittest.TestCase):
                 self.assertIn(word, done.stdout + done.stderr)
                 self.assertIn("WARN", done.stdout + done.stderr)
 
+    def test_a_style_for_a_greek_piece_warns_that_greek_names_keep_their_style(self):
+        source = ("---\ntitle: T\n---\n\n```{=calc}\nalpha_s = 2\nV_el = 75\n```\n\n"
+                  "::: calc\nm = alpha_s * V_el = {ans:2dp} ng {upright: alpha, V}\n:::\n")
+
+        def convert(*arguments, text=source, writer="latex"):
+            (self.directory / "doc.md").write_text(text, encoding="utf-8")
+            done = subprocess.run([sys.executable, str(ROOT / "pdfmd.py"), "doc.md", "--to", writer, "--no-backup", "-o", "out.tex",
+                                   "--no-auto", "font", *arguments], cwd=self.directory, capture_output=True, text=True,
+                                  encoding="utf-8")
+            self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+            return done, " ".join((self.directory / "out.tex").read_text(encoding="utf-8").split())
+        done, marked = convert("--calc-typeset", "display")
+        text = done.stdout + done.stderr
+        self.assertEqual(text.count("calc-greek-style"), 1, text)
+        self.assertIn("WARN  calc-greek-style: `{upright: alpha, V}` names a Greek piece (alpha); Greek names keep the writer's "
+                      "default style", text)
+        self.assertIn("\\alpha_{", marked)                                  # the Greek name is still drawn, in the writer's style
+        self.assertNotIn("\\mathrm{\\alpha}", marked)
+        self.assertIn("\\mathrm{V}", marked)                                # the non-Greek piece of the same marker is applied
+        done, _ = convert("--calc-typeset", "--calc-typeset-italic", "Omega,el", "--calc-typeset-upright", "alpha,beta",
+                          text=source.replace(" {upright: alpha, V}", ""))
+        text = done.stdout + done.stderr
+        self.assertIn("WARN  calc-greek-style: `calc: {typeset-upright}` names Greek pieces (alpha, beta);", text)
+        self.assertIn("WARN  calc-greek-style: `calc: {typeset-italic}` names a Greek piece (Omega);", text)
+        self.assertEqual(text.count("calc-greek-style"), 2, text)
+        header = "---\ntitle: T\npdfmd-options:\n  calc:\n    typeset: true\n    typeset-upright: [alpha]\n---\n\n"
+        done, _ = convert(text=source.replace("---\ntitle: T\n---\n\n", header).replace(" {upright: alpha, V}", ""))
+        self.assertIn("`calc: {typeset-upright}` names a Greek piece (alpha)", done.stdout + done.stderr)
+        for quiet, why in ((convert("--calc-typeset", text=source.replace("alpha", "a"))[0], "no Greek piece"),
+                           (convert(text=source)[0], "typeset off: the style changes nothing for any piece"),
+                           (convert("--calc-typeset", "--mute", "calc-greek-style")[0], "muted")):
+            self.assertNotIn("calc-greek-style", quiet.stdout + quiet.stderr, why)
+
     def test_style_markers_after_formatted_units_keep_the_units_and_register_the_value(self):
         def build(line, writer, *options):
             source = self.directory / "doc.md"

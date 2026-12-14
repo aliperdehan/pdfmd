@@ -137,6 +137,9 @@ def catalogue():
     add("calc-redefine",
         "A calculation line gave a name a new value after an earlier definition.",
         "A use sees the nearest definition above it. Rename one of the two, or mute calc-redefine if reusing the name is meant.")
+    add("calc-greek-style",
+        "A style list or marker names a Greek piece, which cannot be set upright or italic.",
+        "Greek names keep the writer's default style (a technical limit); remove the Greek piece from the list or marker.")
     add("calc-each",
         "A CSV template could not be expanded as written or has missing data.",
         "Use --expand-calc FILE to check attributes, placeholders and the rows selected by where and skip.")

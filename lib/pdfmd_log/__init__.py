@@ -72,6 +72,7 @@ LUA_WARNING_FILTERS.update({
     "calc-aggregate": "calc.lua",
     "calc-answer-format": "calc.lua",
     "calc-block": "calc.lua",
+    "calc-greek-style": "calc.lua",
     "calc-hidden-rich": "calc.lua",
     "calc-inline": "calc.lua",
     "calc-line": "calc.lua",
