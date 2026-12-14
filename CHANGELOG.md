@@ -1,5 +1,32 @@
 # Changelog — pdfmd.py
 
+## v3.35.57 — 2026-12-14
+
+Pre-edit state: commit `128a6c3e`. A regression on the Pandoc 3.1.3 floor, found by the
+verify sweep: since 3.35.31 (picture export) `test_export_keeps_relative_names_for_the_same_file`
+failed with Pandoc 3.1.3 and passed with 3.13. Pandoc 3.13's Typst writer decodes `%XX` in
+a picture name before it prints it (`my%20logo.png` becomes `my logo.png`), and the shipped
+Lua hands it names made for that writer (the relative name as written, a selected absolute
+path with each literal `%` doubled to `%25`). Pandoc 3.1.3's writer decodes nothing, so a
+standalone `.typ` export named `my%20logo.png` or `50%25 off.png`, files that do not exist
+(the PDF build was not affected: it does not go through the export mode). `typst_path.lua`
+now asks the writer in use once, by writing a picture named `%41.png` through
+`pandoc.write` and looking at whether the text still holds `%41`; for an export, when the
+writer does not decode, the name is decoded in `image_path`, the one place every export name
+passes, so both Pandocs write the same name (a data URI is left alone, and a failed probe
+counts as a decoding writer, which keeps the old behaviour). Nothing is removed and no
+setting is added.
+
+Tests: two new ones in test_engine_filters (TypstExport) that need Pandoc only, not Typst
+(the `linux-pandoc` 3.1.3 CI job has none): `%20` in a missing picture and in a found one
+beside a different output folder, and a literal `%` in an absolute name (`50% off.png`
+written as `50%25%20off.png`), both read from the exported `.typ` text. Both fail with
+Pandoc 3.1.3 before the change (`missing%20one.png`, `50%25 off.png` in the text) and pass
+after; with 3.13 they pass before and after. The old
+`test_export_keeps_relative_names_for_the_same_file` passes with both. Run with both
+Pandocs: test_engine_filters, test_bibliography_layers, test_images, test_typst_input and
+test_isolation. Not verified: Windows (the absolute-name assertions skip there).
+
 ## v3.35.56h — 2026-12-14
 
 Pre-edit state: commit `a582a5c7`. Tests and documentation only, no shipped code changed.

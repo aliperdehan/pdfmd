@@ -107,9 +107,30 @@ local function source_path(name, relative, kind)
   return rooted(path)
 end
 
+-- Newer Pandoc decodes %XX in a picture name before its Typst writer prints it (3.13 does, 3.1.3 does
+-- not), and the names above are made for that writer: a literal % is doubled to %25. Ask the writer in
+-- use once, with a name only a decoding writer changes, so that an export reads the same with both.
+local decoding
+local function writer_decodes()
+  if decoding == nil then
+    local ok, text = pcall(pandoc.write, pandoc.Pandoc({pandoc.Plain({pandoc.Image({}, "%41.png")})}), "typst")
+    decoding = not ok or type(text) ~= "string" or text:find("%41", 1, true) == nil
+  end
+  return decoding
+end
+
 -- Newer Pandoc fetches PDF images itself, as does the measuring pass.
 -- Old PDF writers need absolute Typst names. Exports keep local relative names.
+local locate
 local function image_path(src, mode)
+  local path, changed = locate(src, mode)
+  if mode == "export" and path ~= "" and not path:match("^data:") and not writer_decodes() then
+    path = path:gsub("%%(%x%x)", function(hex) return string.char(tonumber(hex, 16)) end)
+  end
+  return path, changed
+end
+
+function locate(src, mode)
   if mode == "fetch" and not project then return src end
   if src == "" or src:match("^%a[%w+.-]*:") or pandoc.path.is_absolute(src) then
     return source_path(src, nil, mode)

@@ -110,6 +110,44 @@ class TypstExport(unittest.TestCase):
             self.assertIn((images / "logo.png").as_posix(), output.read_text(encoding="utf-8"))
             self.assertIn("not a regular file", done.stderr)
 
+    @unittest.skipUnless(PANDOC, "needs Pandoc")
+    def test_export_names_come_out_decoded_with_every_pandoc(self):
+        # v3.35.57: Pandoc 3.1.3's Typst writer keeps %20 in a picture name; 3.13 decodes it. Both must write the same.
+        from pdfmd_build.typst import environment
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder).resolve()
+            (root / "my logo.png").write_bytes(tiny_png())
+            (root / "out").mkdir()
+            output = root / "out" / "book.typ"
+            done = subprocess.run([PANDOC, "-t", "typst", "--lua-filter", str(TYPST_LUA), "-o", str(output)],
+                                  input="![](my%20logo.png)\n\n![](missing%20one.png)\n", encoding="utf-8",
+                                  capture_output=True, cwd=root, env=environment(export=output), timeout=60)
+            self.assertEqual(done.returncode, 0, done.stderr)
+            text = output.read_text(encoding="utf-8")
+            self.assertNotIn("%20", text)
+            self.assertIn('image("missing one.png"', text)
+            if os.name != "nt":
+                # beside the export the relative name would find another file: the selected path, spaces and all
+                self.assertIn('image("' + (root / "my logo.png").as_posix() + '"', text)
+
+    @unittest.skipUnless(PANDOC, "needs Pandoc")
+    def test_export_keeps_a_literal_percent_in_an_absolute_name(self):
+        from pdfmd_build.typst import environment
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder).resolve()
+            (root / "50% off.png").write_bytes(tiny_png())
+            (root / "out").mkdir()
+            output = root / "out" / "book.typ"
+            done = subprocess.run([PANDOC, "-t", "typst", "--lua-filter", str(TYPST_LUA), "-o", str(output)],
+                                  input="![](50%25%20off.png)\n", encoding="utf-8", capture_output=True, cwd=root,
+                                  env=environment(export=output), timeout=60)
+            self.assertEqual(done.returncode, 0, done.stderr)
+            text = output.read_text(encoding="utf-8")
+            self.assertNotIn("%20", text)
+            self.assertNotIn("%25", text)
+            if os.name != "nt":
+                self.assertIn('image("' + (root / "50% off.png").as_posix() + '"', text)
+
 
 class TypstTemplate(unittest.TestCase):
     def test_template_and_partial_cache_conflicts(self):
