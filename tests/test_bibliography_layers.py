@@ -231,6 +231,19 @@ class Layers(Tree):
                 for resource in resources:
                     self.assertIn(resource.resolve().as_posix(), tex)     # paths reach BibTeX/Biber literally, including `_`
 
+    def test_typst_keeps_inline_references_when_a_latex_engine_is_configured(self):
+        self.env["PDFMD_CONFIG"] = str(self.write("../../user.yaml",
+                                                 "options: {outside-project-bibliography: refuse}\n"))
+        for method in ("biblatex", "natbib"):
+            with self.subTest(method=method):
+                self.write("d.md", "---\ntitle: Test\nreferences: [{id: inline, type: book, title: Inline Book}]\n"
+                           f"pdfmd-options: {{citation-engine: {method}}}\n---\n\n[@inline]\n")
+                done = self.run_pdfmd("--no-citeproc", "--standalone", target="typst")
+                typ = self.output(done, "typst")
+                self.assertNotIn("#bibliography(", typ)
+                self.assertFalse(list((self.root / "cache").rglob("*.bib")))
+                self.assertNotIn("outside-project bibliography refused", done.stderr)
+
     def test_outside_bibliography_keeps_its_cached_copy_and_names_raw_tex(self):
         original = self.bib("../shared refs%2024.bib", "outside", "Outside Book")
         original.write_text(original.read_text(encoding="utf-8") + '@PREAMBLE{"example"}\n', encoding="utf-8")
@@ -600,6 +613,19 @@ class Native(Tree):
 
 
 class TypstProject(unittest.TestCase):
+    def test_only_the_effective_native_latex_route_converts_inline_references(self):
+        from pdfmd_bibliography import sources
+
+        self.document.write_text("---\nreferences: [{id: one, type: book}]\n---\n[@one]\n", encoding="utf-8")
+        with mock.patch.object(sources, "native_references", return_value=self.resource) as convert:
+            for flag in ("--biblatex", "--natbib"):
+                result = sources.merge_sources([self.document], [], [flag], no_auto=["bib"])
+                self.assertEqual(result, {"references": [{"id": "one", "type": "book"}], "bibliography": []})
+            convert.assert_not_called()
+            native = sources.merge_sources([self.document], [], [], no_auto=["bib"], native_latex=True)
+            convert.assert_called_once_with([{"id": "one", "type": "book"}])
+            self.assertEqual(native, {"references": [], "bibliography": [sources.literal(self.resource.as_posix())]})
+
     def test_latex_safe_copy_verifies_the_original_bytes(self):
         import hashlib
         from pdfmd_bibliography import sources

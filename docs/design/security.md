@@ -1,4 +1,5 @@
 # Design: trust and security (draft 1, public-safe body)
+True as of pdfmd 3.35.48 (2026-12-14, Keep inline references out of the Typst file check).
 True as of pdfmd 3.35.44 (2026-12-14, Keep embedded resources beside Typst exports).
 True as of pdfmd 3.35.42 (2026-12-14, Verify LaTeX-safe bibliography copies).
 True as of pdfmd 3.35.41 (2026-12-14, Verify cached Typst templates and partials).
@@ -351,6 +352,8 @@ resolves a bibliography named by local defaults outside the project.
 
 The merger verifies cached entries against the rendered winners before use.
 LaTeX-safe copies require the same verification against the original bytes.
+Inline references stay in metadata on the Typst route. A LaTeX citation setting
+there creates no outside file and needs no exception to the project boundary.
 Under refusal the Windows Typst helper checks the digest of the actual copy
 against the one admitted for that build. It also checks late native bibliography
 paths on the same drive, following links before comparing with the project.

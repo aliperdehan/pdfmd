@@ -387,8 +387,7 @@ def merge_sources(sources, metadata_files, arguments, no_auto=None, *, native_la
     keys.report_clashes()
     if not declared:
         return {}
-    method = core.first_pdfmd_option(sources[0], metadata_files, "citation-engine")
-    if references and ("--biblatex" in arguments or "--natbib" in arguments or method in ("biblatex", "natbib")):
+    if references and native_latex:
         bibliographies.append(literal(native_references(references).resolve().as_posix()))
         references = []
     return {"bibliography": bibliographies, "references": references}

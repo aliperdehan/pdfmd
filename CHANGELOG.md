@@ -1,5 +1,18 @@
 # Changelog — pdfmd.py
 
+## v3.35.48 — 2026-12-14
+
+Pre-edit state: commit `6d2b1cc0`. The bibliography merger consulted the document's
+LaTeX citation setting and Pandoc flags even on a Typst export. It turned inline
+references into an outside cache file with no admission digest. The Windows Typst
+helper correctly refused that file. Use the build's native LaTeX decision for this
+conversion and keep the references inline on other routes.
+
+The route test and both Typst export cases failed before the fix. They pass with
+Pandoc 3.13, as do the native LaTeX export and late outside-file refusal checks.
+The helper reproduced the refusal on macOS. Native Windows exports and Pandoc
+3.1.3 were unavailable.
+
 ## v3.35.47a — 2026-12-14
 
 Pre-edit state: commit `fa555c08`. Tests only. tests/test_doc.py
