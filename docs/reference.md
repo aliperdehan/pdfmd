@@ -231,7 +231,7 @@ pdfmd_lua/calc.lua has its own small parser (+ - * / ^ ** % // %/%, parentheses,
 deg, sin cos tan cot sec csc and their inverses, hyperbolics, sind cosd tand asind acosd atand, exp ln log log10 log2
 sqrt cbrt abs sign floor ceil trunc round min max hypot factorial qnorm pnorm qt pt, and sum mean median ss var sd stdev sem rsd ci
 gstat gcrit of a few numbers) and runs nothing; a `::: {.calc-table names="t*"}` div lists names with their values as a table. What it cannot evaluate keeps its
-text, with one WARN. `<-` assigns like `=`; a second {ans} on a line repeats the value in another format
+text, with one WARN. `<-` assigns like `=` (and a printed `<-` shows as U+2190, `arrow: false` keeps it); in a `::: calc` div a line with no {ans} that is `NAME = number [unit]` stores the name and prints as written, `NAME <- expression` stores and prints nothing; a second {ans} on a line repeats the value in another format
 (`= {ans:1dp}, so {ans:0dp}`) or calculates a new expression (`so round(n) = {ans:0dp}`); whatever follows the last {ans}
 of a `::: calc` line is copied as it is (`ppm Ca^2+^`); `x = a * b = {subs} = {ans}` prints the expression with the
 names replaced by their values (the digits each was defined with; the computation keeps the full value), and
@@ -242,7 +242,7 @@ that hold a calculation line have no first-line indent and its prose keeps the d
 default since 3.33.18; true takes it off every paragraph of the div, false gives the whole div the document's own; an `indent=`
 on the div, or a nested `::: indent` / `::: noindent` div, wins). Added by
 `calc_filter_args()` only for a document that has such a span or div. The settings are
-`pdfmd-options: {calc: {enabled, digits: 4sf|2dp, round: even|away, subs, exp, shorten, typeset: true|display, noindent, space, align}}` (`calc: off` is the short form), --calc /
+`pdfmd-options: {calc: {enabled, digits: 4sf|2dp, round: even|away, subs, exp, shorten, arrow, typeset: true|display, noindent, space, align}}` (`calc: off` is the short form), --calc /
 --no-calc, --calc-digits, --calc-round, --calc-subs / --no-calc-subs, --calc-typeset [inline|display] / --no-calc-typeset, --calc-typeset-upright, --calc-typeset-italic, --calc-noindent [lines|all] / --no-calc-noindent, --calc-space, --calc-align or --setup; round() sends an exact half to the
 even digit (R, Python) unless away. A calculation can override its line's name styles with markers such as `{upright: s, V}`
 or `{italic: el, DNA}`. Spaces around the pieces are optional. Needs Pandoc (the built-in renderer shows the source as written).

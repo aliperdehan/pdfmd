@@ -1,5 +1,36 @@
 # Changelog — pdfmd.py
 
+## v3.35.53 — 2026-12-14
+
+Pre-edit state: commit `f0dd5a75`. A line of a `::: calc` div with no `{ans}` was only
+text: `M_Ca = 40.078 g/mol` stored nothing, so a constant needed a hidden span or a
+statements block, and a line `x <- expr` printed as typed. A line with no `{ans}` that is
+a name, `=` (or `<-`) and an expression now stores the name: the expression is the longest
+run of words that reads as one, the rest (a unit) must start with a letter or a non-ASCII
+character and stays text. An `=` line prints as written, with no second `= value`; a `<-`
+line is the quiet form and prints nothing (a paragraph made only of such lines is dropped,
+with no empty paragraph or stray line break left); `x <- expr = {ans}` still prints. An `=`
+line has to begin with a digit, a point, a sign or a parenthesis, so prose such as
+`Result = good` or `1 mol = 6.022e23 particles` defines nothing; a line with a span, a
+marker or formatting inside the expression (`2*3 + 4*5` read as emphasis) is not touched;
+a line that cannot be evaluated gives `calc-line` and stays as written. Names defined this
+way seed a part built alone and are seen by `--check`. The proposal that a bare `x = expr`
+prints `= value` stays rejected. The printed `<-` of a calculation line is now U+2190
+(`x ← a * b = 6`; typeset maths already drew an arrow). That changes the printed text of
+existing `<-` lines, so the new `calc: {arrow: false}` (default on, a `--setup` row)
+keeps the typed `<-`; the key reaches the filter only when it differs from the default and
+a non-boolean value is a usage error naming it. The one existing test that expected the
+typed `<-` now expects the arrow.
+
+New tests failed before the change (assignment lines, the quiet form, prose and unclear
+lines, unevaluable lines with their ids, the arrow and its setting, every writer with and
+without typeset, a part built alone, a LuaLaTeX PDF with the arrow in STIX Two Text).
+Checked with Pandoc 3.13: HTML, LaTeX, Typst, Word, OpenDocument and a PDF; quoted units
+and a unit in emphasis, forward references, redefinition and undefined names in
+`--check`. Pandoc 3.1.3 was not available here. Not built: setting a constant line as
+maths in typeset mode (it stays text); a hidden div and a statements block keep their own
+rule (the unit goes after a `#`).
+
 ## v3.35.52 — 2026-12-14
 
 Pre-edit state: commit `1d33c19e`. The calculator rejected the dots in

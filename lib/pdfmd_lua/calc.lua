@@ -673,6 +673,7 @@ end
 local DEFAULT_FMT = nil
 local AUTO_SUBS = false
 local AUTO_EXP, SHORTEN = false, true
+local ARROW = true                                           -- print the assignment arrow `<-` as U+2190 (calc: {arrow: false} keeps it)
 local SPACE, CENTER = nil, false                         -- pdfmd-calc-space / pdfmd-calc-align (3.30.14), see framed
 local NOINDENT = false                                  -- "lines" or "all", from pdfmd-calc-noindent (3.30.9, lines 3.33.18), see attributes_of
 local STATEMENTS = {}          -- every statement, in document order (id = position)
@@ -1108,13 +1109,25 @@ local function working_edits(statement, nosubs, edits, shown)
 end
 
 -- what each {ans}, {exp}, {subs} and {nosubs} of a record is replaced by
-local function edits_of(record, default)
+local function edits_of(record, default, for_maths)
   local edits = {}
   for _, edit in ipairs(record.edits) do edits[#edits + 1] = edit end
   for _, statement in ipairs(record.statements) do
     local shown = show(value_of(statement), statement.fmt or default)
     shown = working_edits(statement, record.nosubs, edits, shown)
     edits[#edits + 1] = {s = statement.start, e = statement.stop, text = shown}
+  end
+  if ARROW and not for_maths then               -- `x <- a * b = {ans}` prints x ← a * b = ...; the text after the last {ans} stays
+    local limit, at = 0, 1
+    for _, statement in ipairs(record.statements) do
+      if statement.stop and statement.stop > limit then limit = statement.stop end
+    end
+    while true do
+      local found = record.text:find("<-", at, true)
+      if not found or found > limit then break end
+      edits[#edits + 1] = {s = found, e = found + 1, text = "\u{2190}"}
+      at = found + 2
+    end
   end
   table.sort(edits, function(a, b) return a.s < b.s end)
   return edits
@@ -1438,7 +1451,7 @@ local function typeset_record(record, default, atoms)
     if statement.from then formulas = formulas + 1 elseif not statement.repeat_of then return nil end
   end
   if formulas == 0 then return nil end
-  local text, edits = record.text, edits_of(record, default)
+  local text, edits = record.text, edits_of(record, default, true)     -- maths draws `<-` as \leftarrow itself
   local out, parts, position = pandoc.Inlines({}), {}, 1
   local function prose(s)
     if atoms then
@@ -1608,6 +1621,48 @@ local function styled_tail(items, first, last)
   return tail, table.concat(markers)
 end
 
+-- A constant assignment in a `::: calc` div (3.35.53): a line with no {ans} that reads `NAME = EXPRESSION UNIT` or
+-- `NAME <- EXPRESSION UNIT`, the name alone before the sign. The expression is the longest run of words that reads as one; the
+-- rest (a unit such as `g/mol`) must start with a letter or a non-ASCII character and stays text. `=` stores the name and the line
+-- prints as written, with no second `= value`; `<-` stores and the line is not printed. An `=` line has to start with a digit, a
+-- point, a sign or a parenthesis, so that a sentence such as `Result = good` stays prose; a `<-` is never prose. Returns
+-- {text = "NAME = EXPRESSION" (what is registered), hidden = whether the line is not printed} or nil.
+local function assignment_line(items, a, b)
+  local parts, stop = {}, nil
+  for index = a, b do
+    local item = items[index]
+    if item.t == "Str" then
+      if calculation_marker(item.text) or has_style_marker(item.text) then return nil end
+      parts[#parts + 1] = item.text
+    elseif item.t == "Space" then
+      parts[#parts + 1] = " "
+    elseif item.t == "Code" then
+      return nil                                       -- a `{=}` span on the line keeps the line for the span reader
+    else
+      stop = index
+      break
+    end
+  end
+  local text = table.concat(parts)
+  if stop and text:sub(-1) ~= " " then return nil end   -- `2*3 + 4*5`: Pandoc read emphasis, so the expression is unclear
+  local name, operator, rest = text:match("^%s*([%a_][%w_]*)%s*(<%-)%s*(.-)%s*$")
+  if not name then name, operator, rest = text:match("^%s*([%a_][%w_]*)%s*(=)%s*(.-)%s*$") end
+  if not name or rest == "" or rest:sub(1, 1) == "=" then return nil end
+  if operator == "=" and not rest:match("^[%d%.%(%+%-]") then return nil end
+  local ends = {#rest}
+  for at in rest:gmatch("()%s+%S") do table.insert(ends, 2, at - 1) end     -- longest first
+  for _, last in ipairs(ends) do
+    local candidate = trim(rest:sub(1, last))
+    local remainder = trim(rest:sub(last + 1))
+    if candidate ~= "" and (remainder == "" or remainder:match("^[%a\128-\255]")) and parses(candidate)
+        and not candidate:find("[=<]") then
+      if stop and remainder ~= "" then return nil end
+      return {text = name .. " " .. operator .. " " .. candidate, hidden = operator == "<-"}
+    end
+  end
+  return nil
+end
+
 -- one line (items a..b) of a ::: calc paragraph. The line's own {ans} come first (the text through the calculation has to be
 -- plain; what follows may hold anything: a unit, \ce{Ca^2+}, math), then the `code`{=} spans of the line, so that
 -- everything is registered in the order it is read. Returns the new items of the line, or nil when nothing changed.
@@ -1625,6 +1680,21 @@ local function process_line(items, a, b)
       end
     elseif item.t ~= "Space" and item.t ~= "Code" then
       formatted = formatted or index
+    end
+  end
+  if not last then                                   -- no {ans}, {subs} or style marker: maybe `M_Ca = 40.078 g/mol` or `x <- 2 * 3`
+    local assign = assignment_line(items, a, b)
+    if assign then
+      if pass == 1 then register(assign.text, nil); return nil end
+      local record, problem = fetch(assign.text)
+      local ok, reason = false, problem
+      if record then ok, reason = pcall(value_of, record.statements[1]) end
+      if not ok then
+        warn("[pdfmd-lua:calc.lua:calc-line] ", "line `" .. assign.text .. "`", reason_of(reason), "the line is left as written")
+        return nil
+      end
+      if assign.hidden then return pandoc.Inlines({}), true end         -- stored, and the line is not printed
+      return nil                                                          -- stored, and the line prints as written
     end
   end
   local changed, line = false, nil
@@ -1760,16 +1830,20 @@ local function process_paragraph(inlines)
   for index = 1, #items + 1 do
     local item = items[index]
     if index == #items + 1 or item.t == "SoftBreak" or item.t == "LineBreak" then
+      local skipped = false
       if index > first then
-        local line = process_line(items, first, index - 1)
-        if line then
+        local line, hidden = process_line(items, first, index - 1)
+        if hidden then
+          changed, skipped = true, true
+          if not item and #out > 0 and (out[#out].t == "SoftBreak" or out[#out].t == "LineBreak") then out:remove(#out) end
+        elseif line then
           changed = true
           for _, piece in ipairs(line) do out:insert(piece) end
         else
           for position = first, index - 1 do out:insert(items[position]) end
         end
       end
-      if item then out:insert(item) end
+      if item and not skipped then out:insert(item) end
       first = index + 1
     end
   end
@@ -1917,6 +1991,7 @@ local function paragraph(block)
   local handled, replacement = fence_block(block)
   if handled then return (pass == 2 and replacement or block), false end
   local out = process_paragraph(block.content)
+  if out and #out == 0 then return pandoc.Blocks({}), false end         -- every line was a hidden `x <- ...`
   if out then block.content = out end
   return block, false                                  -- its inlines are done: the document-wide walk must not read them again
 end
@@ -1964,6 +2039,16 @@ local function lines_without_indent(div)
     if block.t == "Para" or block.t == "Plain" then
       for _, item in ipairs(block.content) do
         if has_marker(item) then calculation = true; break end
+      end
+      if not calculation then                                   -- a constant assignment is a calculation line too
+        local first = 1
+        for index = 1, #block.content + 1 do
+          local item = block.content[index]
+          if not item or item.t == "SoftBreak" or item.t == "LineBreak" then
+            if index > first and assignment_line(block.content, first, index - 1) then calculation = true; break end
+            first = index + 1
+          end
+        end
       end
     end
     blocks:insert(calculation and pandoc.Div({block}, pandoc.Attr("", {}, {indent = "false"})) or block)
@@ -2398,6 +2483,8 @@ return {{Pandoc = function(doc)
   local exp, shorten = doc.meta["pdfmd-calc-exp"], doc.meta["pdfmd-calc-shorten"]
   AUTO_EXP = exp ~= nil and pandoc.utils.stringify(exp):lower() == "true"
   SHORTEN = shorten == nil or pandoc.utils.stringify(shorten):lower() ~= "false"
+  local arrow = doc.meta["pdfmd-calc-arrow"]
+  ARROW = arrow == nil or pandoc.utils.stringify(arrow):lower() ~= "false"
   local typeset = doc.meta["pdfmd-calc-typeset"]
   local writer = FORMAT:lower():gsub("[+-].*$", "")
   typeset = typeset ~= nil and pandoc.utils.stringify(typeset):lower() or ""

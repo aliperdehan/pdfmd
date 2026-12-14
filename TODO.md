@@ -28,7 +28,6 @@ wait for an answer before any code.
 - [ ] CSS: MathJax for the non-STIX fonts (tall brackets) [3am, 3ao]
 - [ ] Calculator: `.qmd` spellings and the `all` mode, native tier, constants file included from the body, check mode, significant-figure tracking [3bw, 3cu]
 - [ ] Calculator typeset styling: Greek names (upright/italic) and styling one occurrence of a piece in a line (the in-name `V_[x]s`) [3cw]
-- [ ] Calculator: constant assignments printed as written [3da]
 - [ ] `table-keep` limits: grid tables, a height-based rule and orphan control, and the Pandoc floor for caption attributes; height is postponed [3cf 3dl D84]
 - [ ] Quarto islands and streams, the trust model, `pdfmd --install quarto`, then the tiers [3bs, 3bt, 3bn]
 - [ ] Agent-friendly pdfmd, low priority — add per-code --strict, a compact result format, and a tool schema or MCP front-end last [3ff, 3fk]

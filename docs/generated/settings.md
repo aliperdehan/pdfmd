@@ -66,6 +66,7 @@ Rows from `--setup` and keys from the `pdfmd-options` inventory.
 | `options.cache.max-mb` | Cache size --doctor notes (MB) | Cache | config | machine | text | — | — | 1000 (1 GB) | pdfmd --doctor says so (a NOTE) when ~/.cache/pdfmd is larger. Default 1000 (1 GB); 0: never. pdfmd --cache-info shows the parts, pdfmd --clear-cache WHAT clears one. |
 | `options.cache.plots` | Keep the plots a build draws | Cache | config | any | choice | `on` (yes), `off` (no) | — | off | Plots drawn by code in the document are reused while the code is unchanged. |
 | `options.calc.align` | Alignment of a ::: calc div | Calculations | config | any | choice | `left` (flush left (the default)), `centre` (centred) | `left` | left | Centres the lines of a `::: calc` div. Per run: --calc-align. |
+| `options.calc.arrow` | Print the assignment arrow <- as an arrow | Calculations | config | any | choice | `on` (yes), `off` (no) | — | on | A printed line such as `x <- a * b = {ans}` shows the left arrow U+2190 in place of <-. Off keeps the typed <-. Typeset maths draws the arrow either way. On by default. |
 | `options.calc.constants` | A file of named values for the calculator | Calculations | config | any | text | — | — | none | A CSV file, columns name,value[,digits[,note]] (a header row is fine, # lines are skipped), read before the document: `t18` then works in `t18`{=4sf} and {subs}. Looked for beside the document and its metadata files. Empty: none. Per run: --calc-constants. |
 | `options.calc.digits` | Figures a calculated value shows | Calculations | config | any | text | — | — | as R prints (up to 7 figures) | 4sf (four significant figures), 2dp (two decimal places). Empty: as R prints, up to 7 figures. A span's {ans:2dp} wins. Per run: --calc-digits. |
 | `options.calc.enabled` | Calculate `2 + 2`{=} and the lines of a ::: calc div | Calculations | config | any | choice | `on` (yes), `off` (no) | — | on | Inline code followed by a bare {=} becomes its value; `C = n / V = {ans:4sf}` prints the text with the value in and keeps C. Pure arithmetic only, nothing is run. On unless set to off. Needs Pandoc. Per run: --calc / --no-calc. |
@@ -375,6 +376,7 @@ Rows from `--setup` and keys from the `pdfmd-options` inventory.
 | `cache.plots` | `options.cache.plots` | [`--setup`](settings.md), [test_setup.py](../../tests/test_setup.py) |
 | `calc` | `options.calc.enabled` | `--help`, [README](../../README.md), [docs/reference.md](../../docs/reference.md), [docs/recipes.md](../../docs/recipes.md), [INDEX.md](../../docs/design/INDEX.md), [`--setup`](settings.md), [test_attach.py](../../tests/test_attach.py) |
 | `calc.align` | `options.calc.align` | [`--setup`](settings.md) |
+| `calc.arrow` | `options.calc.arrow` | [calc.md](../../docs/design/calc.md), [`--setup`](settings.md), [test_calc.py](../../tests/test_calc.py) |
 | `calc.constants` | `options.calc.constants` | [calc.md](../../docs/design/calc.md), [`--setup`](settings.md) |
 | `calc.digits` | `options.calc.digits` | [calc.md](../../docs/design/calc.md), [`--setup`](settings.md), [test_calc.py](../../tests/test_calc.py) |
 | `calc.enabled` | `options.calc.enabled` | [`--setup`](settings.md) |

@@ -494,9 +494,114 @@ class Variables(unittest.TestCase):
     def test_the_left_arrow_assigns(self):
         done = self.convert("`t18 <- 2.10092204`{=} `t18`{=4sf} ppm1 and\n\n::: calc\nppm1 <- t18 * 10 = {ans:2dp}\n\nk = ppm1 / 2 = {ans:1dp}\n:::\n")
         self.assertEqual(done.stderr, "")
-        self.assertEqual(self.flat(done.stdout), "2.101 ppm1 and ppm1 <- t18 * 10 = 21.01 k = ppm1 / 2 = 10.5")
+        self.assertEqual(self.flat(done.stdout), "2.101 ppm1 and ppm1 \u2190 t18 * 10 = 21.01 k = ppm1 / 2 = 10.5")
         self.assertEqual(self.flat(self.convert("`a <- b <- 4`{=} `a + b`{=}\n").stdout), "8")
         self.assertEqual(self.flat(self.convert("`x<-2`{=}`x`{=}\n").stdout), "2")
+
+    def test_the_assignment_arrow_prints_as_u2190_unless_the_setting_is_off(self):
+        source = ("`t <- 2`{=}\n\n::: calc\nx <- t * 3 = {ans}, then y <- x * 2 = {ans} (a <- b stays after the last answer)\n:::\n\n"
+                  "```{=calc}\nz <- t + 1 = {ans}\n```\n\nSpan: `w <- t * 5 = {ans}`{=}.\n")
+        done = self.convert(source)
+        self.assertEqual(done.stderr, "")
+        flat = self.flat(done.stdout)
+        for line in ("x ← t * 3 = 6", "z ← t + 1 = 3", "w ← t * 5 = 10"):
+            self.assertIn(line, flat)
+        self.assertIn("(a <- b stays after the last answer)", flat)
+        old = self.flat(self.convert(source, "pdfmd-calc-arrow=false").stdout)
+        self.assertIn("x <- t * 3 = 6", old)
+        self.assertNotIn("←", old)
+        typeset = self.convert(source, "pdfmd-calc-typeset=inline", writer="latex")
+        self.assertIn("\\leftarrow", typeset.stdout)                                     # typeset mode had its own arrow already
+
+    def test_the_arrow_setting_reaches_the_filter_and_rejects_a_bad_value(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+
+            def build(value):
+                (root / "doc.md").write_text("---\npdfmd-options:\n  calc: {arrow: " + value + "}\n---\n\n::: calc\nx <- 2 * 3 = {ans}\n:::\n",
+                                             encoding="utf-8")
+                return subprocess.run([sys.executable, str(ROOT / "scripts" / "pdfmd"), "doc.md", "-t", "html", "-o", "out.html", "--no-backup"],
+                                      cwd=root, capture_output=True, text=True, encoding="utf-8")
+            self.assertEqual(build("true").returncode, 0)
+            self.assertIn("x \u2190 2 * 3 = 6", (root / "out.html").read_text(encoding="utf-8"))
+            self.assertEqual(build("false").returncode, 0)
+            self.assertIn("x &lt;- 2 * 3 = 6", (root / "out.html").read_text(encoding="utf-8"))
+            bad = build("sideways")
+            self.assertNotEqual(bad.returncode, 0)
+            self.assertIn("calc.arrow", bad.stdout + bad.stderr)
+
+    def test_a_constant_assignment_stores_and_prints_as_written(self):
+        done = self.convert("::: calc\nM_Ca = 40.078 g/mol\nm = 2 g\nn = m / M_Ca = {ans:3sf} mol\n:::\n")
+        self.assertEqual(done.stderr, "")
+        self.assertEqual(self.flat(done.stdout), "M_Ca = 40.078 g/mol m = 2 g n = m / M_Ca = 0.0499 mol")
+        words = self.convert("::: calc\nb = a * 2 = {subs} = {ans}\nA = 4 - 2 mol\na = 3 * 5\nrest = 1 kg\nc <- 2 kg\n"
+                             "d = c + 1 = {ans}\n:::\n")
+        self.assertEqual(words.stderr, "")
+        self.assertIn("b = a * 2 = 15 * 2 = 30", self.flat(words.stdout))                # the line is printed with no second = value
+        self.assertIn("A = 4 - 2 mol a = 3 * 5 rest = 1 kg", self.flat(words.stdout))
+        self.assertIn("d = c + 1 = 3", self.flat(words.stdout))
+
+    def test_a_left_arrow_assignment_stores_and_is_not_printed_unless_it_has_an_answer(self):
+        done = self.convert("Before.\n\n::: calc\nx <- 3 * 2\ny <- x + 1 g\nz = y * 2 = {ans}\nshown <- 4 = {ans}\nw <- z\n:::\n\nAfter.\n")
+        self.assertEqual(done.stderr, "")
+        self.assertEqual(self.flat(done.stdout), "Before. z = y * 2 = 14 shown ← 4 = 4 After.")
+        only = self.convert("Before.\n\n::: calc\nx <- 3 * 2\ny <- x + 1\n:::\n\nAfter `y`{=}.\n")
+        self.assertEqual(only.stderr, "")
+        self.assertEqual(self.flat(only.stdout), "Before. After 7.")                       # no empty paragraph is left behind
+        html = self.convert("::: calc\nx <- 3 * 2\n:::\n\nAfter.\n", writer="html").stdout
+        self.assertNotIn("<p></p>", html)
+        self.assertNotIn("<br", self.convert("::: calc\nk = 1 g\nx <- 3 * 2\n:::\n", writer="html").stdout)
+
+    def test_assignment_lines_that_are_prose_or_unclear_are_left_alone(self):
+        for line in ("Result = good", "1 mol = 6.022e23 particles", "x = 2*3 + 4*5", "x = 5 = 7", "a == 5", "k = 5 + 3 = {nosubs}",
+                     "T = see below 4", "Note: x <- 4 is read"):
+            with self.subTest(line=line):
+                done = self.convert(f"::: calc\n{line}\n:::\n\nUse `x`{{=}}.\n")
+                self.assertIn("is not defined", done.stderr)                           # nothing stored x
+                self.assertNotIn("calc-line", done.stderr)
+        emphasised = self.convert("::: calc\nx = 2*3 + 4*5\n:::\n", writer="html")
+        self.assertEqual(emphasised.stderr, "")
+        self.assertIn("2<em>3 + 4</em>5", emphasised.stdout)                             # Pandoc's reading; nothing is guessed
+        unit = self.convert("::: calc\nk = 0.5 *mol*\n:::\n\n`k * 2`{=}\n")
+        self.assertEqual(unit.stderr, "")
+        self.assertIn("1", self.flat(unit.stdout).split()[-1])
+
+    def test_assignment_lines_that_cannot_be_evaluated_warn_and_stay_as_written(self):
+        done = subprocess.run([PANDOC, "-f", "markdown", "-t", "plain", "--wrap=none", "--lua-filter", str(CALC_LUA)],
+                              input="::: calc\nb <- zz + 1\npi = 3 x\nfine = 2 g\n:::\n", capture_output=True, text=True,
+                              encoding="utf-8", env={**os.environ, "PDFMD_LUA_IDS": "1"})
+        self.assertEqual(done.stderr.count("calc-line"), 2, done.stderr)
+        self.assertIn("'zz' is not defined", done.stderr)
+        self.assertIn("'pi' is built in", done.stderr)
+        self.assertEqual(self.flat(done.stdout), "b <- zz + 1 pi = 3 x fine = 2 g")
+
+    def test_assignment_lines_in_every_writer(self):
+        import zipfile
+        source = ("::: calc\nM_Ca = 40.078 g/mol\nh <- 2 * M_Ca\nn = 2 / M_Ca = {ans:3sf} mol\nk = h / 2 = {ans} g\n:::\n\n"
+                  "See `h`{=2dp}.\n")
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            for writer in ("html", "latex", "typst", "docx", "odt"):
+                for typeset in ("", "typeset: inline"):
+                    with self.subTest(writer=writer, typeset=typeset):
+                        (root / "doc.md").write_text(f"---\npdfmd-options:\n  calc: {{{typeset}}}\n---\n\n" + source, encoding="utf-8")
+                        output = root / ("out." + writer)
+                        done = subprocess.run([sys.executable, str(ROOT / "scripts" / "pdfmd"), "doc.md", "-t", writer, "-o", output.name, "--no-backup"],
+                                              cwd=root, capture_output=True, text=True, encoding="utf-8")
+                        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+                        if writer in ("docx", "odt"):
+                            with zipfile.ZipFile(output) as archive:
+                                text = archive.read("word/document.xml" if writer == "docx" else "content.xml").decode("utf-8")
+                            text = re.sub(r"<[^>]+>", "", text)
+                        else:
+                            text = output.read_text(encoding="utf-8")
+                        flat = " ".join(text.replace("\\_", "_").split())
+                        self.assertIn("40.078", flat)
+                        self.assertIn("g/mol", flat)
+                        self.assertIn("See 80.16", flat)
+                        self.assertEqual(flat.count("40.078 g/mol"), 1)                       # printed once, with no second = value
+                        self.assertNotIn("h <-", flat)                                       # the hidden line is gone
+                        self.assertNotIn("2 * M_Ca", flat.replace("2 / M_Ca", ""))
 
     def test_subs_puts_the_values_into_the_expression(self):
         source = ("`C_dil <- 0.002039`{=} `V <- 34.41`{=2dp} `neg <- -0.5`{=}\n\n::: calc\n"
@@ -1533,6 +1638,20 @@ class PartBuiltAlone(unittest.TestCase):
         self.assertIn("The tap volume was 11.82 mL, so 5.91 and 2.101;", whole)
         self.assertIn("NOTE  calc: 3 names taken from parts 10-50 (evaluated, not typeset)", alone.stdout)
 
+    def test_constant_assignment_lines_seed_a_part_built_alone(self):
+        (self.parts / "50-calculations.md").write_text(
+            "# Calculations\n\n::: calc\nM_Ca = 40.078 g/mol\nk <- M_Ca * 2\n:::\n", encoding="utf-8")
+        (self.parts / "60-discussion.md").write_text("# Discussion\n\nHalf `M_Ca / 2`{=3sf} and `k`{=}.\n", encoding="utf-8")
+        full = self.build()
+        self.assertEqual(full.returncode, 0, full.stdout + full.stderr)
+        whole = self.tex()
+        alone = self.build("@60")
+        self.assertEqual(alone.returncode, 0, alone.stdout + alone.stderr)
+        for text in (whole, self.tex()):
+            self.assertIn("Half 20.0 and 80.16.", text)
+        self.assertIn("M\\_Ca = 40.078 g/mol", whole)
+        self.assertNotIn("k \\textless", whole)
+
     def test_a_name_that_is_nowhere_prints_as_code_with_one_warning_in_both_builds(self):
         for arguments in ((), ("@60",)):
             with self.subTest(arguments=arguments):
@@ -1947,6 +2066,20 @@ class RealOutput(unittest.TestCase):
         text = words(self.directory / "doc.pdf")
         self.assertIn("Result 3", text)
         self.assertIn("2+4", "".join(text.split()))
+
+    def test_assignment_lines_and_the_arrow_in_a_pdf(self):
+        (self.directory / "doc.md").write_text(
+            "::: calc\nM_Ca = 40.078 g/mol\nh <- 2 * M_Ca\nn = 2 / M_Ca = {ans:3sf} mol\nx <- h / 4 = {ans:2dp} g\n:::\n\nSee `h`{=}.\n",
+            encoding="utf-8")
+        done = self.build("doc.md", "-e", "lualatex")
+        self.assertEqual(done.returncode, 0, done.stderr)
+        text = words(self.directory / "doc.pdf")
+        self.assertIn("M_Ca = 40.078 g/mol", text)
+        self.assertIn("n = 2 / M_Ca = 0.0499 mol", text)
+        self.assertIn("x \u2190 h / 4 = 20.04 g", text)
+        self.assertIn("See 80.156.", text)
+        self.assertNotIn("h <-", text)
+        self.assertNotIn("Missing character", done.stdout + done.stderr)
 
     def test_a_pdf_has_the_values(self):
         (self.directory / "doc.md").write_text("Years: `2026 - 2006`{=}, half: `1/2`{=}, angle: `sind(30)`{=}, "

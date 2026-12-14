@@ -121,9 +121,9 @@ def calc_subs_on(md_path: Path, metadata_files: list[Path]) -> bool:
 
 
 def expansion_args(md_path: Path, metadata_files: list[Path]) -> list[str]:
-    """Send only overrides of the filter's aggregate display defaults."""
+    """Send only overrides of the filter's display defaults (`exp`, `shorten`, `arrow`)."""
     arguments = []
-    for key, default in (("exp", False), ("shorten", True)):
+    for key, default in (("exp", False), ("shorten", True), ("arrow", True)):
         value = calc_option(md_path, metadata_files, key)
         if value is None:
             continue

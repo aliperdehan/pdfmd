@@ -1195,6 +1195,30 @@ stored when it is a plain identifier (letters, digits, `_`: `C_EDTA`, `ppm1`) st
 `ppm1 <- C_dil * V = {ans:2dp}`; the `{ans}` still goes after the last `=`). Text between the expression and the `=` breaks it
 (`so 2 + 2 = {ans}` is an error: `so` is not a number), and units go after `{ans}`, never inside an expression.
 
+**Constants typed as lines of a `::: calc` div** (3.35.53). In a `::: calc` div a line with no `{ans}` that is a name, `=` and a
+number (or any expression that begins with a digit, a point, a sign or a parenthesis) stores the name and prints as written, with no
+second `= value`; a unit after the expression stays text:
+
+```markdown
+::: calc
+M_Ca = 40.078 g/mol
+T <- 273.15 + 25
+n = m / M_Ca = {ans:3sf} mol
+:::
+```
+
+`M_Ca = 40.078 g/mol` prints as it is and `M_Ca` is 40.078 from then on (anywhere in the document, like any name). `T <- 273.15 + 25`
+stores `T` and the line is not printed at all (a `<-` line is the quiet form; a line with an answer, `T <- 273.15 + 25 = {ans}`, prints
+as usual). The expression is the longest run of words that reads as one, and what follows it has to start with a letter or a symbol
+(`g/mol`, `°C`, `µL`); a line that does not read this way is prose and stays as it is, so `Result = good` or `1 mol = 6.022e23
+particles` define nothing. A `<-` line that cannot be evaluated, or an `=` line whose expression names something undefined, gives the
+usual warning (`calc-line`) and stays as written. `x = a * b` with names and no `{ans}` is still just text: add `= {ans}` to calculate
+it. Since every such line defines a name, `pdfmd --check` lists redefinitions of a name typed this way too. A hidden
+`::: {.calc .hide}` div and a statements block keep their own rule (the unit goes after a `#`).
+
+The printed `<-` of a calculation line becomes the arrow U+2190 (`x <- a * b = {ans}` prints `x ← a * b = 6`; typeset maths always draws
+it). `calc: {arrow: false}` keeps the typed `<-`.
+
 **More than one `{ans}` in a span or a line** (3.30.8). After text that does not end in `=`, a second `{ans}` prints the value just
 shown in its own format: `n = t^2 * R^2 / e^2 = {ans:1dp}, so {ans:0dp}` gives "... = 94.1, so 94". After text that ends in `=`
 it is a new calculation, and its expression is the longest tail of that text that reads as one, so the words before it are prose:
@@ -1451,6 +1475,7 @@ pdfmd-options:
     round: even       # or away
     exp: false        # expand aggregates with names, then values
     shorten: true     # shorten long expansions with an ellipsis
+    arrow: true       # print `<-` as an arrow (U+2190) in a printed calculation line; false keeps `<-`
     subs: false       # true puts the numbers into every calculation, see 5
     typeset: false    # true: each calculation as inline maths (names with subscripts, a centred dot); display: a centred formula per line
     typeset-upright: []   # pieces of names a typeset calculation sets upright, e.g. [V, s]
