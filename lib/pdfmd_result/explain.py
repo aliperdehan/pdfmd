@@ -706,6 +706,13 @@ def catalogue():
         "The editing interface needs prompt_toolkit.",
         "Use pdfmd --install tui to make the interface available.")
 
+    add("tex-resources-path",
+        "A tex-resources entry is not a usable folder name or leaves the folder of the file that names it.",
+        "Name a folder inside the project, or use the tool-paths permission or a trusted folder.")
+    add("tex-resources-missing",
+        "A tex-resources folder does not exist, so it was left out of TeX's search path.",
+        "Correct the folder name (relative entries start beside the file that names them).")
+
     add("document-header-path",
         "The header path is invalid or leads outside the document folder.",
         "Use a local header file without parent segments or outside links.")

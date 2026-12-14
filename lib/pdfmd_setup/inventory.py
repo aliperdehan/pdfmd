@@ -252,6 +252,7 @@ OPTIONS: dict[str, str | Omitted] = {
     "lua-filter": "options.lua-filter",
     "lua-filter-before-citeproc": "options.lua-filter-before-citeproc",
     "preamble": "options.preamble",
+    "tex-resources": "options.tex-resources",
     "yaml": Omitted("document", "the metadata files one document names"),
     "metadata": Omitted("document", "the files one document names, grouped: metadata files, preambles, filters"),
     "metadata.yaml": Omitted("document", "the files one document names, grouped: metadata files, preambles, filters"),

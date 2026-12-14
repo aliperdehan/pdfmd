@@ -1268,6 +1268,7 @@ def convert_one(md_path: Path, *args, export=None, convert_job=None, **kwargs) -
     core.BUILD.pop("bibliography-discovery", None)
     core.BUILD.pop("bibliography-warnings", None)
     core.BUILD.pop("outside-bibliography-warnings", None)
+    core.BUILD.pop("tex-resources", None)
     history_record = core.load_package("pdfmd_history.record")
     history_record.begin_history()
     core.begin_timer()
@@ -1290,6 +1291,7 @@ def convert_one(md_path: Path, *args, export=None, convert_job=None, **kwargs) -
         core.deferred("pdfmd_engines.memory", "set_limit")(md_path, metadata_files)
         stack.callback(setattr, core, "SOFFICE_TIMEOUT_NOW", core.SOFFICE_TIMEOUT_NOW)
         set_soffice_limit(md_path, metadata_files)
+        core.deferred("pdfmd_tex.inputs", "register_tex_resources")(md_path, metadata_files)      # tex-resources: (D291)
         recorder = core.load_package("pdfmd_buildinfo.build").BuildRecorder.start(md_path, metadata_files)
         try:
             if export is not None:

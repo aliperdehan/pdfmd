@@ -538,6 +538,8 @@ Literal IDs in diagnostic calls and the Lua warning bridge.
 | `tex-repair-invalid` | [lib/pdfmd_tex/repair.py](../../lib/pdfmd_tex/repair.py) |
 | `tex-repair-packages` | [lib/pdfmd_tex/repair.py](../../lib/pdfmd_tex/repair.py) |
 | `tex-repaired` | [lib/pdfmd_tex/repair.py](../../lib/pdfmd_tex/repair.py) |
+| `tex-resources-missing` | [lib/pdfmd_tex/inputs.py](../../lib/pdfmd_tex/inputs.py) |
+| `tex-resources-path` | [lib/pdfmd_tex/inputs.py](../../lib/pdfmd_tex/inputs.py) |
 | `tex-retry` | [lib/pdfmd_tex/failure.py](../../lib/pdfmd_tex/failure.py) |
 | `tex-stopped` | [lib/pdfmd_tex/failure.py](../../lib/pdfmd_tex/failure.py) |
 | `text-markdown-kept` | [lib/pdfmd_routing/__init__.py](../../lib/pdfmd_routing/__init__.py) |

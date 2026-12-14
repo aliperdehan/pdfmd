@@ -85,6 +85,7 @@ Options without a mention in hand-written documentation and keys without a menti
 - `key-test stamp.restored-note`
 - `key-test stamp.restored_note`
 - `key-test stamp.store`
+- `key-test tex-resources`
 - `key-test txt.math`
 - `option-doc --add-to-path`
 - `option-doc --ascii-stdio`

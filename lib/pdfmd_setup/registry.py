@@ -110,7 +110,7 @@ UNSET = {
     "options.raw": "off", "options.pagebreak": "every family, in the pdfmd and obsidian flavours", "options.markup": "all but space, in the pdfmd and obsidian flavours", "options.show-comments": "off", "options.show-hidden": "off", "options.calc.enabled": "on", "options.calc.digits": "as R prints (up to 7 figures)", "options.calc.round": "even", "options.calc.subs": "off", "options.calc.exp": "off", "options.calc.shorten": "on", "options.calc.arrow": "off", "options.calc.typeset": "off", "options.calc.typeset-upright": "none", "options.calc.typeset-italic": "none", "options.calc.noindent": "lines", "options.calc.space": "0.75em", "options.calc.align": "left", "options.calc.constants": "none", "options.calc.export": "none", "options.attach-source": "off",
     "options.bundle": "the files the text reads (LaTeX inputs, data), not images", "options.bundle-max-mb": "100",
     "options.cache.aux": "off", "options.text-to-markdown": "off",
-    "options.lua-filter": "none", "options.lua-filter-before-citeproc": "none", "options.preamble": "none",
+    "options.lua-filter": "none", "options.lua-filter-before-citeproc": "none", "options.preamble": "none", "options.tex-resources": "none (TeX searches the document's folder and its own path)",
     "options.crop": "off",
     "options.crop-pad": "2 pt", "options.crop-ignore-bottom": "0 pt", "options.crop-page": "all pages",
     "options.image-quality": "90", "options.default-output": "pdf",
@@ -1144,6 +1144,12 @@ def _settings(choice, text, no_auto_kinds, setup_ui_choices, on_off) -> list[Set
         text("options.preamble", "Named LaTeX preambles",
              "Comma-separated paths, relative to this settings file. Nearest list replaces; preamble+: appends. "
              "Added after discovered preambles.", "Automatic behaviour", "config", "list"),
+        text("options.tex-resources", "Extra folders on TeX's search path",
+             "Comma-separated folders a raw-TeX macro of your own reads files from (for example a CSV beside an `\\input`-ed "
+             "file). Relative paths start beside this settings file. Added to TEXINPUTS after the document's folder, so nothing "
+             "that resolves today changes. Nearest list replaces; tex-resources+: appends. Folders of a document or project "
+             "must stay inside it unless `--allow-document-limits tool-paths` or folder trust allows more.",
+             "Automatic behaviour", "config", "list"),
         Setting("options.no-auto", "Automatic behaviour to switch off", "multi",
                 tuple((kind, AUTO_HELP.get(kind, "")) for kind in sorted(no_auto_kinds)), "",
                 "What pdfmd does by itself, off for every document (`--no-auto`).", "Automatic behaviour"),

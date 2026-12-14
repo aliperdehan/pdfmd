@@ -1,4 +1,5 @@
 # Design: trust and security (draft 1, public-safe body)
+True as of pdfmd 3.35.59 (2026-12-14, TeX search folders).
 True as of pdfmd 3.35.49 (2026-12-14, Report outside bibliographies in each build).
 True as of pdfmd 3.35.48 (2026-12-14, Keep inline references out of the Typst file check).
 True as of pdfmd 3.35.44 (2026-12-14, Keep embedded resources beside Typst exports).
@@ -339,6 +340,17 @@ Lua reads the expected byte count and checks the digest before using the map.
 Measured pictures use an exclusive rename or hard link. An existing name
 must hold identical bytes in a regular file. A conflict leaves the file alone
 and triggers `column-measure-failed`.
+
+### TeX search folders (D291)
+
+`pdfmd-options.tex-resources` names extra folders for TeX's input search path. A relative entry
+starts beside the file that names it. An entry from the document or a project layer follows the
+header-file rule: it stays beside or below that file, with no absolute path, no parent segment and
+no link out, unless `allow-document-tool-paths`, `--allow-document-limits tool-paths` or folder
+trust allows it; the user's own setup may name any folder. A refusal is `tex-resources-path`, a
+folder that does not exist `tex-resources-missing`. The folders go after the document's folder and
+the default path, and an entry with a character kpathsea reads as syntax (`{ } , $ !`) is refused.
+This widens nothing a raw `\input{/absolute}` in the same document could not already reach.
 
 ### Outside-project bibliographies (D207 #5)
 

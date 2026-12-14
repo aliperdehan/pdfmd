@@ -1,5 +1,53 @@
 # Changelog — pdfmd.py
 
+## v3.35.59 — 2026-12-14
+
+Pre-edit state: commit `fb1b7c90`. A path read by a macro of the author's own inside a
+file pulled in with `\input` (`\labplot{uvvis.csv}` in `parts/fig.tex`, the CSV beside
+that file) failed with "Could not read table file": pdfmd's `\input` handling (3.34.37,
+D125) rewrites the paths of the commands it recognises, but it cannot see through a
+macro, and TeX searches such a path in the main document's folder only (TEXINPUTS holds
+the document's folder, not the folder of an `\input` target). The author chose, in D291,
+a list of folders over appending the targets' folders to TEXINPUTS (which would have put
+the main folder before the included file's, the reverse of D125). New key
+`pdfmd-options.tex-resources` (also `tex-resources+:`, and a `--setup` row "Extra folders
+on TeX's search path"): the folders go on TEXINPUTS after everything the path already
+names, the document's folder and TeX's default path included (`with_tex_resources`: a
+doubled separator stands for the default path), and into the Tectonic search folders, so a
+file that resolves without the list resolves to the same file with it. The list is read
+like `preamble` (document, metadata files, folder settings, user setup; the nearest list
+replaces, `+` appends; a relative entry starts beside the file that names it). An entry
+from the document or a project layer must stay beside or below that file, with no
+absolute path, no `..` (also in Windows spelling, checked as a string, so `C:\x` and
+`..\x` mean the same on every system) and no link out, unless `--allow-document-limits
+tool-paths`, `allow-document-tool-paths` or folder trust allows more, the rule of
+`pdfmd-header-file-N`; the user's own setup may name any folder. Two new WARNs with ids:
+`tex-resources-path` (a refused or unusable entry, with the usual permission advice) and
+`tex-resources-missing` (a folder that is not there); both leave the entry out and accept
+`--mute`. An entry holding a character that kpathsea reads as syntax (`{ } , $ !` or the
+path separator) is refused with the first id. The list is resolved once per build in
+`convert_one` (`register_tex_resources`), reported in the `--json` result under
+`defaults` and by a `TEX-RESOURCES` line with `--verbose`, and read by `tex_search_env`
+(Markdown to PDF, the cache route, the report build, the table measurement run) and, for a
+`.tex` compiled as it is, by `tex_resources_env`. The default is empty and then nothing
+changes: `tex_search_env` still returns None where it did. Docs: README, docs/reference.md,
+docs/design/routes.md (3fg) and security.md, `--help` (the output topic). The setting is a list of
+folders, not a number, so no constant was added.
+
+Tests: tests/test_tex_resources.py, 24 tests, all failing on the previous tree (the new
+functions do not exist; the real builds fail with the neighbour file missing): the string
+level (relative and Windows-style entries, refusal outside the project, kpathsea
+characters, the order on the path) and the lists (off, one folder, two, a folder with
+spaces, a missing folder and a file, a link out, the user's setup replaced and appended
+to) run everywhere; a Pandoc `--json` receipt (folders, both ids, `--mute`, the
+permission); with pdflatex, a real build of a Markdown document whose `\input`-ed file
+reads a CSV beside itself through a toy macro (off: the build stops; one folder, two
+folders with a missing one, a folder with spaces: it builds) and of a `.tex` file with the
+list from the user's setup. Tried by hand with lualatex too. Not verified: Tectonic
+(not installed), a Windows run (the Windows spelling is tested as a string), engines other
+than pdflatex and lualatex in the tests, and `--check`, which does not report a macro path
+that no folder reaches.
+
 ## v3.35.58 — 2026-12-14
 
 Pre-edit state: commit `6e0e9ec1`. With Pandoc 3.1.3 a `csl:` style for a native Typst
@@ -16182,8 +16230,9 @@ to set the gap.
   - The HTML engines and `--to html` are not given it: pdfmd adds no style sheet of its own in one place there; the docs say
     a style sheet's `p { margin: ... }` sets theirs.
 - `--setup` row (`options.paragraph-spacing`, with its UNSET words, a folder option) and
-  `lib/pdfmd_setup/inventory.py`; the flag is in `--help output`; README (settings inside
-  the document), `docs/recipes.md` (beside `indent`) and `pdfmd.py`'s opening docstring.
+  `lib/pdfmd_setup/inventory.py`; the flag is in `--help` (the output topic); README
+  (settings inside the document), `docs/recipes.md` (beside `indent`) and `pdfmd.py`'s
+  opening docstring.
 - Checked through pdfmd on real PDFs, `pdftotext -bbox-layout`, three four-line paragraphs
   at 11 pt, the gap at a paragraph break minus the line pitch (LuaLaTeX; Typst): default
   6.78; 6.05 (unchanged); `6pt` 5.98; 6.0; `0` 0.0; 0.0; `1em` 10.91; 11.0. With

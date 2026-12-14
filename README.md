@@ -1811,6 +1811,17 @@ files are errors, and the ordinary Lua trust check applies. `--setup` has rows
 for both lists; unset, neither adds a named file. Discovered files still precede
 the named files, and `--no-auto lua` / `--no-auto preamble` suppress them.
 
+`pdfmd-options.tex-resources` lists extra folders for TeX's input search path, for a file that
+a macro of your own reads inside an `\input`-ed file (`\labplot{uvvis.csv}` in `parts/fig.tex`,
+the CSV beside it). pdfmd searches the folders of `\input`-ed files for the commands it knows,
+but cannot see through your macro, and TeX looks in the main document's folder only. The
+folders go after the document's own folder and TeX's default path, so nothing that resolves
+today changes. Layers and `tex-resources+:` work as for `preamble`; a relative entry starts
+beside the file that names it; an entry of a document or project must stay inside that folder
+unless the tool-paths permission or folder trust allows it (WARN `tex-resources-path`), and a
+folder that is not there is left out with the WARN `tex-resources-missing`. Empty by default; a
+`--setup` row sets it for every document; `--json` reports the folders under `defaults`.
+
 Use `pdfmd-options.lua-filter-before-citeproc` for Lua filters that create or
 edit citations before Pandoc resolves them. It follows the same path, layer and
 trust rules as `lua-filter`. Use `lua-filter-before-citeproc+:` to append.

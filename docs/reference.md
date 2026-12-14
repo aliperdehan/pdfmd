@@ -1604,6 +1604,29 @@ that file for literal paths in commands such as `\includegraphics`,
 If both folders have a match, pdfmd uses the one beside the included file
 and warns once, naming both paths.
 The resolver skips raw TeX examples inside HTML comments.
+A path read by a macro of your own (`\labplot{uvvis.csv}` defined as a wrapper around
+`\pgfplotstableread`, called inside an `\input`-ed file) is out of the resolver's sight, and TeX
+searches it in the main document's folder only. `tex-resources` names the extra folders:
+
+```yaml
+pdfmd-options:
+  tex-resources: [parts, "my data"]    # tex-resources+: [more] appends to a lower list
+```
+
+pdfmd puts them on TeX's input search path (`TEXINPUTS`; Tectonic's `-Zsearch-path`) after the
+document's own folder and after TeX's default path, so a file that resolves without the list
+resolves to the same file with it. The list is read like `preamble`: the document, its metadata
+files, the folder settings and the user's setup, the nearest list replaces, `tex-resources+:`
+appends, and a relative entry starts beside the file that names it. An entry from the document or a
+project layer must stay beside or below that file (no absolute path, no `..`, no link out; the rule
+of `pdfmd-header-file-N`) unless `--allow-document-limits tool-paths`, `allow-document-tool-paths` or
+a trusted folder allows it; the user's own setup may name any folder. A refused entry is the WARN
+`tex-resources-path`; a folder that does not exist is the WARN `tex-resources-missing` (both leave
+the entry out, both accept `--mute`). Default: empty, nothing changes. `--setup` has the row
+"Extra folders on TeX's search path". The build's `--json` result lists the folders in force under
+`defaults` (`tex-resources`), and `--verbose` prints a `TEX-RESOURCES` line. It reaches the LaTeX
+engines (a Markdown document, a `.tex` file, the table measurement run); Typst and HTML builds have no
+TeX search path to extend.
 For duplicate citation keys from explicitly selected `-y` files, `--metadata-precedence`
 applies to their selected order, including folder metadata named on the command line.
 

@@ -123,6 +123,128 @@ def _tectonic_search_folders(kit_dirs, dependency_folder):
     return list(dict.fromkeys(folders))
 
 
+TEX_RESOURCES = "tex-resources"
+TEX_RESOURCES_KEY = "tex-resources"      # BUILD's record: (the document, its folders), set by register_tex_resources
+KPATHSEA_SPECIAL = frozenset("{},$!")    # characters kpathsea reads as syntax in a TEXINPUTS entry
+
+
+def resolve_tex_resource(base: Path, value, permitted: bool) -> tuple[Path | None, str]:
+    """The folder a `tex-resources` entry names as (path, ""), or (None, why) when it is not usable.
+
+    ``base`` is the folder of the settings file that names it (relative entries start there). A string-level check, so a
+    Windows-style entry (`C:\\data`, `..\\shared`) means the same on every system. Without ``permitted`` (the document
+    and project layers, unless the tool-path permission or folder trust allows it) an entry must stay beside or below
+    ``base``: no absolute path, no parent segment, no link that leaves it (the rule of `pdfmd-header-file-N`)."""
+    if not isinstance(value, str) or not value.strip() or "\x00" in value:
+        return None, "is not a folder name"
+    text = value.strip()
+    windows = PureWindowsPath(text)
+    absolute = Path(text).expanduser().is_absolute() or windows.is_absolute() or bool(windows.drive) or text.startswith("~")
+    if not permitted and (absolute or ".." in windows.parts):
+        return None, "leaves the folder of the file that names it"
+    if KPATHSEA_SPECIAL & set(text) or os.pathsep in text:
+        return None, "holds a character that TeX's search path cannot carry"
+    try:
+        path = (base / Path(text).expanduser()).resolve()
+        if not permitted and not path.is_relative_to(base.resolve()):
+            return None, "leaves the folder of the file that names it"
+    except (OSError, RuntimeError, ValueError):
+        return None, "cannot be resolved"
+    return path, ""
+
+
+def tex_resource_folders(document: Path, metadata_files=()) -> list[str]:
+    """The `tex-resources` folders of ``document`` in force, as strings, in order, each once (D291).
+
+    The list is read like `preamble`: the document, its metadata files, the folder layers and the user's setup, the
+    nearest list replaces, `tex-resources+:` appends; a relative entry starts beside the file that names it. An entry
+    from the document or a project layer must stay inside that file's folder unless `--allow-document-limits
+    tool-paths` or folder trust allows more (`tex-resources-path`); a folder that is not there is left out with
+    `tex-resources-missing`. Empty by default."""
+    from pdfmd_config import global_option_layers
+    from pdfmd_config.limits import TOOL_PATHS, _first_report, granted, permission_advice, trusted_roots, trusted_source
+
+    sources = core.deferred("pdfmd_assemble.named", "sources")
+    names = core.deferred("pdfmd_assemble.named", "names")
+    held: list[tuple[Path, str]] = []
+    for owner, options in reversed(list(sources(document, list(metadata_files or ())))):
+        present, values = names(options, TEX_RESOURCES)
+        if present:
+            held = [(owner, name) for name in values]
+        for suffix in ("+", "+="):
+            held.extend((owner, name) for name in names(options, TEX_RESOURCES, suffix)[1])
+    if not held:
+        return []
+    user_files = {path for _, path, _ in global_option_layers()}
+    allow = granted(TOOL_PATHS)
+    roots = trusted_roots(document) if not allow else ()
+    folders: list[str] = []
+    for owner, name in held:
+        permitted = allow or owner in user_files or core.is_global_metadata(owner) or trusted_source(owner, roots)
+        path, reason = resolve_tex_resource(owner.parent, name, permitted)
+        if path is None:
+            if _first_report(owner, "tex-resources", name):
+                emit("warning", "tex-resources-path", f"WARN  {core.display_path(owner)}: tex-resources entry {name!r} "
+                     f"{reason}; left out. " + permission_advice(document, owner, TOOL_PATHS), file=sys.stderr, source=owner)
+            continue
+        if not path.is_dir():
+            if _first_report(owner, "tex-resources-missing", name):
+                emit("warning", "tex-resources-missing", f"WARN  {core.display_path(owner)}: tex-resources folder "
+                     f"{name!r} does not exist ({core.display_path(path)}); left out", file=sys.stderr, source=owner)
+            continue
+        if str(path) not in folders:
+            folders.append(str(path))
+    return folders
+
+
+def register_tex_resources(document: Path, metadata_files=()) -> None:
+    """Resolve the document's `tex-resources` once for this build (tex_search_env reads it) and report the list."""
+    folders = tex_resource_folders(document, metadata_files)
+    core.BUILD[TEX_RESOURCES_KEY] = (document.resolve(), folders)
+    if folders:
+        from pdfmd_base import result_event
+
+        result_event("default", TEX_RESOURCES, folders)
+        emit("verbose", "TEX-RESOURCES", "TEX-RESOURCES  " + os.pathsep.join(core.display_path(Path(item)) for item in folders),
+             shown=core.VERBOSE_OUTPUT)
+
+
+def build_tex_resources(document: Path | None) -> list[str]:
+    """The folders register_tex_resources found for ``document`` in this build; else those the document, its folder
+    layers and the user's setup name (a caller that has no metadata files at hand)."""
+    if document is None:
+        return []
+    recorded = core.BUILD.get(TEX_RESOURCES_KEY)
+    if recorded is not None and recorded[0] == document.resolve():
+        return recorded[1]
+    try:
+        return tex_resource_folders(document)
+    except (OSError, ValueError, UnicodeDecodeError):
+        return []
+
+
+def with_tex_resources(texinputs: str | None, folders: list[str]) -> str:
+    """TEXINPUTS that keeps ``texinputs`` and puts ``folders`` after everything it names, the default path included, so
+    nothing that resolves without them resolves differently. An entry that is empty at an end or doubled stands for the
+    default path (kpathsea); a TEXINPUTS without one never had the default, and gets none."""
+    if not folders:
+        return texinputs or ""
+    tail = os.pathsep.join(folders)
+    return f"{texinputs}{os.pathsep}{tail}" if texinputs else os.pathsep + tail
+
+
+def tex_resources_env(document: Path) -> dict[str, str] | None:
+    """The environment of a `.tex` compiled as it is, with only the `tex-resources` folders added (None: none named, the
+    process's own environment stays)."""
+    folders = build_tex_resources(document)
+    if not folders:
+        return None
+    env = os.environ.copy()
+    env["TEXINPUTS"] = with_tex_resources(env.get("TEXINPUTS"), folders)
+    env[TECTONIC_SEARCH_ENV] = os.pathsep.join(folders)
+    return env
+
+
 def tex_search_env(document_directory: Path, pandoc_cwd: Path, document: Path | None = None) -> dict[str, str] | None:
     """TEXINPUTS for the pdf-engine subprocess, so a raw LaTeX command with a
     relative path still resolves against the document's own directory even
@@ -153,7 +275,8 @@ def tex_search_env(document_directory: Path, pandoc_cwd: Path, document: Path | 
     where nothing is broken and nothing needs fixing.
     """
     kit_dirs = kit_search_folders(document)
-    if document_directory == pandoc_cwd and not EMBEDDED_RESOURCE_DIRS and not kit_dirs:
+    resource_dirs = build_tex_resources(document)                 # `tex-resources:` (D291), after everything else
+    if document_directory == pandoc_cwd and not EMBEDDED_RESOURCE_DIRS and not kit_dirs and not resource_dirs:
         return None
     env = os.environ.copy()
     if document_directory != pandoc_cwd:
@@ -172,6 +295,10 @@ def tex_search_env(document_directory: Path, pandoc_cwd: Path, document: Path | 
         env[TECTONIC_SEARCH_ENV] = os.pathsep.join(_tectonic_search_folders(tex_dirs, dependency_folder))
         if dependency_folder is not None:
             env["TEXINPUTS"] = str(dependency_folder) + os.pathsep + env["TEXINPUTS"]
+    if resource_dirs:                    # last: the document's folder, the kits and the default path all win a clash
+        env["TEXINPUTS"] = with_tex_resources(env.get("TEXINPUTS"), resource_dirs)
+        env[TECTONIC_SEARCH_ENV] = os.pathsep.join(dict.fromkeys(
+            [*filter(None, env.get(TECTONIC_SEARCH_ENV, "").split(os.pathsep)), *resource_dirs]))
     return env
 
 
@@ -719,7 +846,8 @@ def compile_tex_source(source: Path, output: Path, engines: list[str], keep_aux:
                 return compile_wrapped(folder)
             with TemporaryDirectory(prefix="pdfmd-tex-fragment-") as folder:
                 return compile_wrapped(Path(folder))
-    ok, reason = core.compile_tex_direct(source, output, engines, keep_aux, verbose, debug)
+    ok, reason = core.compile_tex_direct(source, output, engines, keep_aux, verbose, debug,
+                                         env=tex_resources_env(source))
     if fragment and not ok and "undefined control sequence" in reason.casefold():
         return False, ("This LaTeX fragment needs its project preamble. Put the macro definitions in a discovered "
                        "preamble.tex or supply them with --include-in-header FILE."), True
