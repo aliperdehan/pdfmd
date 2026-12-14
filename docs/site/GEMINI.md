@@ -116,6 +116,20 @@ named. Before you set `status: verified`:
 4. If the page would pass about 300 lines, split it: keep the guide short and put the per-item detail on `reference`
    pages (one section per item). A guide is a path through the tool; the reference pages hold the detail.
 
+## Ownership: who describes what
+
+`covers:` names what a page owns, and exactly one `reference` page owns a name. Use the program's spelling: an option as
+`--flag`, a setting by its key, a diagnostic id by its id, an install kind as `install:KIND` (for example `install:fonts`,
+`install:diagram:d2`). Install pages own fetching, listing and removing; the feature page (templates, kits, CSL styles,
+the PDF engine choice) owns how it is used and links back. A guide may mention any name but owns none. The orchestrator runs a script that
+counts the names without an owner; the list is your queue for pages.
+
+## Code sweeps
+
+Some rows are sweeps (`Sweep: lib/pdfmd_x`). A sweep writes no page: read every file of the package, and for each range you read append
+a line to `reviewed.tsv`; file findings; file an `undocumented` finding for every feature, option or behaviour that no page or old
+document mentions. Read the package's own docstring and its tests for what it promises.
+
 ## Pins: how drift is seen
 
 Whenever a page states something you checked in the code, add a pin to `code:`: `path:first-last@commit`, where
@@ -129,11 +143,13 @@ pin and sets `status` back to `verified`. A page with a stale pin and no re-read
 `$SITE_NOTES` is an environment variable naming a folder outside the repository; the launcher sets it. Never write its
 value into a committed file. There:
 
+If you cannot write to that folder, STOP and say so; never skip the ledger and never move on without it.
+
 - `findings.tsv`, append only, one line per finding, tab-separated, no tabs or newlines inside a field:
   `date<TAB>id<TAB>kind<TAB>severity<TAB>path:line@commit<TAB>claim or problem<TAB>evidence`. `id` is `F-` and the next
   number. `kind`: `doc-wrong` (an existing document says something the program does not do), `code-bug`, `code-smell`
   (sloppy code: duplicated logic, dead code, a hard-coded number that should be a setting, an unhandled error, a name that
-  misleads, a missing test), `question` (a choice that changes what pdfmd does or promises; do not decide it), `idea`.
+  misleads, a missing test), `question` (a choice that changes what pdfmd does or promises; do not decide it), `undocumented` (a feature, option, syntax or behaviour you found in the code that no old document and no page mentions; the orchestrator turns it into a page row), `idea`.
   `severity`: `high`, `medium`, `low`. Anything security-relevant is `high` and appears ONLY here, never in a commit.
 - `reviewed.tsv`, append only: `date<TAB>path<TAB>first-last<TAB>commit<TAB>verdict` for every code range you read, with
   `ok` or the finding id. This is the review ledger: it says what has been read, at which commit.

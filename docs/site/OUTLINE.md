@@ -13,7 +13,9 @@ Areas are folders under `docs/site/parts/`, numbered in steps of 10. Pages insid
 
 ## `10-install/` — Installing and updating
 
-1. `10-install.md` — **Install pdfmd and its tools** (`guide`, `#install-guide`)
+Flat files, one family per page. The guide is the short path; each `reference` page owns fetching, listing and removing one family of `--install` kinds (`covers: install:KIND`) and links the feature page that owns its use.
+
+1. `10-install.md` — **Install pdfmd and its tools** (`guide`, `#install-guide`) — the short path; links every family page
    - Old: `README.md:156-545`, `README.md:576-596`, `docs/reference.md:180-193`, `docs/reference.md:616-721`, `docs/reference.md:2762-2777`, `docs/recipes.md:1021-1034`, `docs/design/install.md:1-101`, `docs/design/install.md:107-128`
    - Code: `lib/pdfmd_install/`, `lib/pdfmd_doctor/`, `lib/pdfmd_compat/`
 2. `20-no-pandoc-native.md` — **Built-in fallback without Pandoc** (`reference`, `#install-native`)
@@ -22,6 +24,17 @@ Areas are folders under `docs/site/parts/`, numbered in steps of 10. Pages insid
 3. `30-docs-and-completion.md` — **Built-in docs and tab completion** (`reference`, `#install-docs-completion`)
    - Old: `README.md:546-575`, `docs/recipes.md:1015-1020`
    - Code: `lib/pdfmd_docs/`, `lib/pdfmd_help/`, `lib/pdfmd_args/`
+4. `40-install-engines.md` — **Pandoc, Typst, Tectonic and the PDF engines** (`reference`, `#install-engines`): pandoc, typst, tectonic, core, core:typst, core:tex, cortex, full; TeX Live, MiKTeX
+5. `50-install-fonts-emoji.md` — **Font packs and emoji** (`reference`, `#install-fonts`)
+6. `60-install-diagrams.md` — **Diagram renderers** (`reference`, `#install-diagrams`): diagram, d2, dot, resvg, all
+7. `70-install-math.md` — **Math renderers** (`reference`, `#install-math`): math, katex, mathjax
+8. `80-install-pdf-tools.md` — **PDF tools** (`reference`, `#install-pdf-tools`): pikepdf, qpdf, mutool, mupdf, poppler, ghostscript
+9. `90-install-calibre.md` — **Calibre** (`reference`, `#install-calibre`)
+10. `100-install-ocr.md` — **OCR languages and batchocr** (`reference`, `#install-ocr`)
+11. `110-install-templates-csl-kits.md` — **Installing templates, CSL styles, kits and Eisvogel** (`reference`, `#install-templates-csl-kits`)
+12. `120-install-tui-translit.md` — **The interactive setup and transliteration extras** (`reference`, `#install-tui-translit`)
+13. `130-install-folders.md` — **Install folders, checksums, dry runs, removal and updates** (`reference`, `#install-folders`)
+   - Old (items 4-13): `README.md:156-545`, `docs/design/install.md:1-128`, `docs/reference.md:616-721`; code `lib/pdfmd_install/`, `lib/pdfmd_config/destinations.py`
 
 ## `20-basics/` — Everyday building and document discovery
 

@@ -31,7 +31,7 @@ covers:
   - --tui-dir
   - version-check
   - version-check-cache-hours
-status: verified
+status: draft
 code:
   - lib/pdfmd_install/__init__.py:1037-1059@3ffbf127c56d
   - lib/pdfmd_install/__init__.py:1187-1260@3ffbf127c56d
