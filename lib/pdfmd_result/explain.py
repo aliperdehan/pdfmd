@@ -617,6 +617,9 @@ def catalogue():
     add("typst-export-embedded",
         "The Typst export uses a resource extracted temporarily from an assembled document.",
         "Keep the content-named copy beside the exported source.")
+    add("typst-csl-old-pandoc",
+        "Pandoc before 3.1.10 writes no style for a native Typst bibliography (--no-citeproc), so the CSL style is dropped.",
+        "Upgrade Pandoc, or use citeproc (drop --no-citeproc) or the LaTeX route.")
     add("typst-export-picture",
         "A relative name beside the Typst export would miss the selected picture or open a different file.",
         "Compile the export with --root=/ or keep the export beside its pictures.")

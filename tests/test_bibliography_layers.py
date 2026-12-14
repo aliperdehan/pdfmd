@@ -1350,3 +1350,63 @@ class NativePaths(Tree):
             with self.subTest(flags=flags):
                 self.assertNotIn("--pdf-engine-opt=--root=/", pdfmd.typst_filter_args("typst", command + flags))
         self.assertNotIn("--pdf-engine-opt=--root=/", pdfmd.typst_filter_args("typst", ["pandoc", "-t", "typst"]))
+
+
+class CslOldPandoc(Tree):
+    """v3.35.58 (D290): Pandoc before 3.1.10 drops a CSL style for a native Typst bibliography; pdfmd says so."""
+
+    def warn(self, version, *extra, citations=True, style="s.csl"):
+        import pdfmd
+        import pdfmd_bibliography
+        document = self.write("d.md", "---\nbibliography: r.bib\ncsl: " + style + "\n---\n\nSee @k.\n")
+        command = ["pandoc", "-t", "typst", *extra]
+        with mock.patch.object(pdfmd, "pandoc_version", return_value=version), \
+                mock.patch.object(pdfmd, "contains_citations", return_value=citations), \
+                mock.patch.object(pdfmd_bibliography, "emit") as emit:
+            pdfmd.BUILD.pop("csl-old-pandoc-warnings", None)
+            pdfmd_bibliography.warn_csl_dropped(command, document=document, metadata_files=[])
+            pdfmd_bibliography.warn_csl_dropped(command, document=document, metadata_files=[])
+        return [call.args for call in emit.call_args_list]
+
+    def test_only_a_pandoc_before_3_1_10_warns_and_only_once(self):
+        for version in ((3, 1, 3), (3, 1, 9)):
+            with self.subTest(version=version):
+                calls = self.warn(version)
+                self.assertEqual(len(calls), 1, calls)
+                level, ident, text = calls[0]
+                self.assertEqual((level, ident), ("warning", "typst-csl-old-pandoc"))
+                self.assertIn("the CSL style s.csl is not applied: Pandoc " + ".".join(map(str, version)) + " writes no style "
+                              "for a native Typst bibliography", text)
+                self.assertIn("upgrade Pandoc", text)
+        for version in ((3, 1, 10), (3, 13), (0,)):
+            with self.subTest(version=version):
+                self.assertEqual(self.warn(version), [])
+
+    def test_no_warning_without_a_native_bibliography_a_citation_or_a_style(self):
+        self.assertEqual(self.warn((3, 1, 3), "--citeproc"), [])
+        self.assertEqual(self.warn((3, 1, 3), "--template", "own.typ"), [])
+        self.assertEqual(self.warn((3, 1, 3), "--template=own.typ"), [])
+        self.assertEqual(self.warn((3, 1, 3), citations=False), [])
+        self.assertEqual(len(self.warn((3, 1, 3), "--csl", "other.csl")), 1)
+        self.assertIn("other.csl", self.warn((3, 1, 3), "--csl=other.csl")[0][2])
+        self.assertIn("meta.csl", self.warn((3, 1, 3), "-M", "csl=meta.csl")[0][2])
+
+    @unittest.skipUnless(shutil.which("pandoc"), "needs Pandoc")
+    def test_the_build_warns_exactly_when_pandoc_leaves_the_style_out(self):
+        import re
+        banner = subprocess.run(["pandoc", "--version"], capture_output=True, text=True, encoding="utf-8").stdout
+        version = tuple(int(part) for part in re.search(r"pandoc (\d+(?:\.\d+)*)", banner).group(1).split("."))
+        self.bib("r.bib", "k", "A Book")
+        self.write("s.csl", "<style/>\n")
+        self.write("d.md", "---\nbibliography: r.bib\ncsl: s.csl\n---\n\nSee @k.\n")
+        done = self.run_pdfmd("--no-citeproc", "--standalone", "--chatter", "normal", target="typst")
+        typst = self.output(done, "typst")
+        written = bool(re.search(r'#set bibliography\(style: "[^"]*s\.csl"\)', typst))
+        warned = "typst-csl-old-pandoc" in done.stderr or "the CSL style s.csl is not applied" in done.stderr + done.stdout
+        self.assertEqual(warned, not written, (version, done.stdout + done.stderr))
+        self.assertEqual(written, version >= (3, 1, 10), version)
+        if warned:
+            self.assertEqual((done.stdout + done.stderr).count("the CSL style s.csl is not applied"), 1)
+            muted = self.run_pdfmd("--no-citeproc", "--standalone", "--mute", "typst-csl-old-pandoc", target="typst")
+            self.output(muted, "typst")
+            self.assertNotIn("is not applied", muted.stdout + muted.stderr)

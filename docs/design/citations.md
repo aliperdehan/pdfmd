@@ -1,4 +1,5 @@
 # Design: citations, bibliographies and excerpts (draft 1, public-safe body)
+True as of pdfmd 3.35.58 (2026-12-14, CSL style dropped by Pandoc before 3.1.10 warns).
 True as of pdfmd 3.35.49 (2026-12-14, Scope outside bibliography warnings to one build).
 True as of pdfmd 3.35.48 (2026-12-14, Convert inline references only for native LaTeX).
 True as of pdfmd 3.35.42 (2026-12-14, Verify LaTeX-safe bibliography copies).
@@ -65,6 +66,7 @@ History: notes entries 3bo, 3fq, 3fr, 3fs, 3fp, D52/D53, D60-D61, D79-D83, D103,
   command when the defaults supply both citeproc and a style.
   [docs; 3.34.292, 3.34.385]
 - `--bibliography` and other Pandoc long options that are a unique prefix of one of pdfmd's own flags are registered as exact pass-throughs (D82: keeps argparse abbreviations, forwards to Pandoc); a guard test fails when a new pdfmd flag swallows a Pandoc option. `--bibliography-indent` returned after this. [entry]
+- LIMIT of old Pandoc (D290, built 3.35.58): Pandoc before 3.1.10 (changelog: "Typst template: Support csl (#9186)"; its 3.1.3 template has only `bibliographystyle`) writes a native Typst bibliography (`--no-citeproc`) with no `#set bibliography(style: ...)`, so a `csl:` style is dropped silently by Pandoc. pdfmd cannot add the line, so `warn_csl_dropped` (lib/pdfmd_bibliography; called from `typst_filter_args`) writes the WARN `typst-csl-old-pandoc` once per build and style when the Pandoc in use is older than `CSL_TYPST_PANDOC`, no `--citeproc` and no `--template` is in the command, the document cites and a style is selected. The boundary is from Pandoc's changelog and the two local Pandocs (3.1.3 writes no line, 3.13 does); 3.1.4 to 3.1.9 were not run. A template given by a defaults file is not seen, and citations that appear only through `nocite` do not trigger it. [exists: test_bibliography_layers CslOldPandoc]
 - CSL: remote styles are cached (30-day refresh); a pinned/attached style travels with `attach-csl`; the CSL `line-spacing` can be applied to the bibliography in LaTeX, Typst, Word and HTML (built 3.33.327, then the DEFAULT was reversed to `off`; `bibliography-line-spacing: style` opts in). [docs]
 - Builds and source checks discover bibliographies for alias targets when citeproc is explicitly requested, even with automatic citeproc off.
 

@@ -22,6 +22,7 @@ from __future__ import annotations
 
 import os
 import re
+import sys
 from decimal import Decimal
 from math import isfinite
 from pathlib import Path
@@ -208,6 +209,58 @@ def native_csl_args(command: list[str]) -> list[str]:
     for source in command[1:command.index("-o")]:
         value = core.front_matter_dict(core.read_text_best_effort(Path(source))).get("csl", value)
     return ["--csl", value] if isinstance(value, str) and value.strip() else []
+
+
+# The Pandoc release whose Typst template first writes `#set bibliography(style: ...)` from `csl` (Pandoc's changelog,
+# pandoc 3.1.10, "Typst template: Support csl (#9186)"). Before it, a style for the native bibliography is dropped.
+CSL_TYPST_PANDOC = (3, 1, 10)
+
+
+def selected_csl(command: list[str], document: Path | None, metadata_files) -> str | None:
+    """The style the build selects: the command's --csl, else its csl metadata, else the document's own."""
+    value = None
+    tokens = iter(command)
+    for token in tokens:
+        setting = None
+        if token == "--csl":
+            value = next(tokens, None) or value
+        elif token.startswith("--csl="):
+            value = token.split("=", 1)[1] or value
+        elif token in ("-M", "--metadata"):
+            setting = next(tokens, "")
+        elif token.startswith("--metadata="):
+            setting = token.split("=", 1)[1]
+        elif token.startswith("-M"):
+            setting = token[2:]
+        match = re.match(r"csl[:=](.+)$", setting or "")
+        if match:
+            value = match.group(1)
+    if value is None and document is not None:
+        value = core.document_csl([document], list(metadata_files))
+    return value or None
+
+
+def warn_csl_dropped(command: list[str], *, document: Path | None = None, metadata_files=()) -> None:
+    """Pandoc before 3.1.10 writes no style for a native Typst bibliography: say so, once per build (D290)."""
+    if "--citeproc" in command or any(word == "--template" or word.startswith("--template=") for word in command):
+        return          # citeproc sets the list itself; a template of the author's own may write the style
+    version = tuple(core.pandoc_version())
+    if version < (1,) or version >= CSL_TYPST_PANDOC:
+        return
+    if document is None or not core.contains_citations(document, metadata_files):
+        return
+    style = selected_csl(command, document, metadata_files)
+    if style is None:
+        return
+    seen = core.BUILD.setdefault("csl-old-pandoc-warnings", set())
+    if (document, style) in seen:
+        return
+    seen.add((document, style))
+    emit("warning", "typst-csl-old-pandoc",
+         f"WARN  {core.display_path(document)}: the CSL style {style} is not applied: Pandoc {'.'.join(map(str, version))} "
+         f"writes no style for a native Typst bibliography (--no-citeproc), so Typst uses its own. Pandoc "
+         f"{'.'.join(map(str, CSL_TYPST_PANDOC))} and later write it: upgrade Pandoc, or use citeproc (drop "
+         "--no-citeproc) or the LaTeX route.", file=sys.stderr, source=document)
 
 
 def typst_path_args(command: list[str], *, document: Path | None = None, cwd: Path | None = None) -> list[str]:

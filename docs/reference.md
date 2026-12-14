@@ -1617,6 +1617,12 @@ export keeps absolute resource names; compile it with `typst compile --root=/ fi
 keep Typst's own project root. On Windows, absolute names in Typst source start with `/` at the root of the
 drive or network share and use forward slashes. Run Typst on the same drive or share.
 
+A `csl:` style for a native Typst bibliography needs Pandoc 3.1.10 or later: an older Pandoc (3.1.3 is the oldest
+pdfmd supports) prints the bibliography lines but no `#set bibliography(style: ...)`, so Typst falls back to its own
+style without a word. When the document cites, selects a style (`csl:`, `--csl`) and has no template of its own,
+pdfmd writes the WARN `typst-csl-old-pandoc` (`--mute` accepts it) naming the Pandoc version. Upgrade Pandoc, or use
+citeproc (the default: drop `--no-citeproc`), which formats the list itself, or the LaTeX route.
+
 A standalone export keeps a relative picture name when it still selects the same
 file from the export directory. If it would pick a different file or miss the
 picture, pdfmd writes the selected absolute path and warns with

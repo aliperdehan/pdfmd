@@ -550,6 +550,7 @@ Literal IDs in diagnostic calls and the Lua warning bridge.
 | `trusted-read-cap-raised` | [lib/pdfmd_config/limits.py](../../lib/pdfmd_config/limits.py) |
 | `typst-anchor-missing` | [lib/pdfmd_lua/typst.lua](../../lib/pdfmd_lua/typst.lua) |
 | `typst-bibliography-snapshot` | [lib/pdfmd_lua/typst_path.lua](../../lib/pdfmd_lua/typst_path.lua) |
+| `typst-csl-old-pandoc` | [lib/pdfmd_bibliography/__init__.py](../../lib/pdfmd_bibliography/__init__.py) |
 | `typst-drive-separators` | [lib/pdfmd_lua/typst_path.lua](../../lib/pdfmd_lua/typst_path.lua) |
 | `typst-export-embedded` | [lib/pdfmd_lua/typst_path.lua](../../lib/pdfmd_lua/typst_path.lua) |
 | `typst-export-picture` | [lib/pdfmd_lua/typst.lua](../../lib/pdfmd_lua/typst.lua) |

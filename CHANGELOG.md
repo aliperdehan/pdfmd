@@ -1,5 +1,41 @@
 # Changelog — pdfmd.py
 
+## v3.35.58 — 2026-12-14
+
+Pre-edit state: commit `6e0e9ec1`. With Pandoc 3.1.3 a `csl:` style for a native Typst
+bibliography (`--no-citeproc`) was dropped without a word: Pandoc's own Typst template
+before 3.1.10 prints the `#bibliography(...)` lines but never the
+`#set bibliography(style: ...)` line, so Typst formatted the list in its default style
+and the author saw only a wrong-looking bibliography (D290: document the limit and warn).
+Boundary from evidence: Pandoc's changelog (shipped with the 3.13 install) lists "Typst
+template: Support csl (#9186)" under pandoc 3.1.10 (2023-12-12), and the two local
+Pandocs agree (`pandoc -D typst`: 3.1.3 has only `bibliographystyle`, 3.13 has
+`$if(csl)$ #set bibliography(style: "$csl$")`; a build with a `csl:` writes the line with
+3.13 and not with 3.1.3). 3.1.4 to 3.1.9 were not run, so those releases rest on the
+changelog alone. The build now writes the WARN `typst-csl-old-pandoc` (`WARN  d.md: the CSL
+style s.csl is not applied: Pandoc 3.1.3 writes no style for a native Typst bibliography
+(--no-citeproc), so Typst uses its own. ...`) with `warn_csl_dropped` in
+lib/pdfmd_bibliography, called from `typst_filter_args` so every Typst route (a PDF, a
+`--to typst` export, a report) reaches it. It is written once per build and style, and only
+when the Pandoc in use is older than `CSL_TYPST_PANDOC` (3.1.10), the command has no
+`--citeproc` and no `--template`, the document cites (`contains_citations`) and a style
+is selected (the command's `--csl` or `-M csl=`, else the front matter or metadata
+files). The id is registered with `--mute`, `--explain` and docs/generated/diagnostics.md,
+and the `--json` record reports it. A template given only by a defaults file is not seen,
+and a document that cites only through `nocite` is not warned. The limit is also in
+docs/reference.md and docs/design/citations.md. The boundary is a constant, not a setting:
+it is a Pandoc release fact. No setting was added.
+
+Tests: three in test_bibliography_layers (CslOldPandoc): the warning text, id and level
+for Pandoc 3.1.3 and 3.1.9, once for two calls, and none for 3.1.10, 3.13 and an
+unknown version (the version is mocked, so no old Pandoc is needed); none with
+`--citeproc`, `--template`, no citation, and the style read from `--csl`, `--csl=` and
+`-M csl=`; and a real build to a standalone `.typ` with `--no-citeproc` that warns exactly
+when the output lacks the `#set bibliography(style: ...)` line (Pandoc 3.1.3: warns, no
+line; Pandoc 3.13: no warning, line written) and is silent under `--mute`. Run with both
+Pandocs: test_bibliography_layers, test_engine_filters, test_docs_consistency,
+test_diagnostic_ids, test_help. Not verified: Windows.
+
 ## v3.35.57 — 2026-12-14
 
 Pre-edit state: commit `128a6c3e`. A regression on the Pandoc 3.1.3 floor, found by the

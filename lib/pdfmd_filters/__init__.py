@@ -917,6 +917,7 @@ def typst_filter_args(writer: str, command: list[str] | None = None, directory: 
     # Explicitly use that text; current Pandoc writes the same output with either extension setting.
     citations = ["-t", "typst-citations"] if "--citeproc" in (command or []) else []
     paths = core.deferred("pdfmd_bibliography", "typst_path_args")(command or [], document=document, cwd=directory)
+    core.deferred("pdfmd_bibliography", "warn_csl_dropped")(command or [], document=document, metadata_files=metadata_files)
     if shipped is None:
         return []
     from pdfmd_lua.typst import css_heading_rules, heading_args
