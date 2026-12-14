@@ -1,5 +1,30 @@
 # Changelog — pdfmd.py
 
+## v3.35.56d — 2026-12-14
+
+Pre-edit state: commit `7f0687c5`. Tests only, no shipped code changed. The CI job
+`windows-latex` failed
+`test_serve.CommandLine.test_render_without_pandoc_on_an_empty_path` (exit code 0 instead
+of 1). The test runs pdfmd with `PATH` empty to mean "no Pandoc", but on Windows pdfmd
+also looks for Pandoc beyond PATH (`FOUND_TOOLS` and `locate_tool` in
+`pdfmd_engines/tools.py`: `%ProgramFiles%\Pandoc`, `%LOCALAPPDATA%\Pandoc`, then the
+registry's App Paths), and the job has installed Pandoc with Chocolatey into `C:\Program
+Files\Pandoc` since v3.35.56a, so the lookup found it and the render succeeded. The CI log
+shows `pandoc installed to 'C:\Program Files\Pandoc'`. The setup action used before
+reached Pandoc through PATH only (inferred from the earlier green runs, not checked),
+which is why the test passed. The lookup is intended and unchanged. The test now adds
+`hidden_tools()` from `tests/env_support.py` (the helper that other tests use for the same
+purpose: it points the install-folder variables, `LOCALAPPDATA` and `APPDATA` at an empty
+folder and sets `PDFMD_NO_APP_PATHS`) to its environment. A new test in
+`test_tool_locations` (a fake Program Files tree with `sys.platform` set to win32, so it
+runs on every system) shows both halves: with an empty PATH `locate_tool("pandoc")` finds
+`Pandoc\pandoc.exe` in the install folder, and with `hidden_tools()` it finds nothing.
+Other tests that set `PATH` to "" (test_history, test_excerpts, test_numbered_references,
+test_upgrade) do not assert that Pandoc is absent, so they pass whether or not the lookup
+finds it and are left alone. Run: test_serve, test_tool_locations. Not verified: the
+Windows runner itself (the old failure cannot be reproduced on macOS, where the
+install-folder lookup is skipped).
+
 ## v3.35.56c — 2026-12-14
 
 Pre-edit state: commit `e4c58dc1`. Tests only, no shipped code changed. The CI job

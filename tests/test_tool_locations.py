@@ -242,6 +242,18 @@ class ToolLocations(unittest.TestCase):
         self.make("local", "Microsoft", "WinGet", "Links", "typst.exe")
         self.assertEqual(pdfmd.locate_tool("typst")[1], "probe")
 
+    def test_hidden_tools_removes_pandoc_from_the_standard_install_folders(self):
+        """A test that empties PATH to mean "no Pandoc" must also name the install folders: a CI runner puts Pandoc in
+        %ProgramFiles%\\Pandoc, which is where pdfmd looks when PATH has none."""
+        from env_support import hidden_tools
+        pandoc = self.make("pf", "Pandoc", "pandoc.exe")
+        empty = self.root / "nothing-installed"
+        empty.mkdir()
+        with mock.patch.dict(os.environ, {"PATH": ""}):
+            self.assertEqual(pdfmd.locate_tool("pandoc"), (str(pandoc), "probe"))
+            with mock.patch.dict(os.environ, hidden_tools(empty)):
+                self.assertEqual(pdfmd.locate_tool("pandoc"), (None, ""))
+
     def test_a_named_chrome_is_the_browser_the_engines_use(self):
         chrome = self.make("mine", "chrome.exe")
         self.config = {"chrome-path": str(chrome.parent)}
