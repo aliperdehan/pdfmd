@@ -1,0 +1,385 @@
+# Snapshot of the headings (levels 1-3) of the existing documents at commit b4cb9602c3e1; line numbers are of that commit.
+# columns: file<TAB>level<TAB>first line<TAB>last line<TAB>heading. Made by a throwaway script; not kept in step with later edits.
+README.md	2	126	155	Why
+README.md	2	156	666	Install
+README.md	3	546	564	The documents of your version: `pdfmd --doc`
+README.md	3	565	575	Tab completion
+README.md	3	576	596	An older Pandoc, and a machine with no network
+README.md	3	597	666	No Pandoc? The built-in fallback
+README.md	2	667	3611	Usage
+README.md	3	671	710	One document
+README.md	3	711	807	Several documents in a folder: `priority`
+README.md	3	808	827	Keep the old file: `--no-rewrite`
+README.md	3	828	883	Check a document before you build it
+README.md	3	884	942	Crop a PDF to what it draws
+README.md	3	943	977	A small editor
+README.md	3	978	986	In VS Code
+README.md	3	987	1009	A size budget for images and output
+README.md	3	1010	1034	Smaller PDFs, losslessly: `shrink`
+README.md	3	1035	1053	Start from a template
+README.md	3	1054	1070	One section
+README.md	3	1071	1081	Other output formats
+README.md	3	1082	1150	Plain Markdown: `--to gfm`
+README.md	3	1151	1168	Plain text: `--to txt`
+README.md	3	1169	1531	Calculations inside the text: `{=}`, `{ans}` and `::: calc`
+README.md	3	1532	1585	Read it in the terminal: `--view` and `--to ansi`
+README.md	3	1586	1610	ASCII only: `--to ascii`
+README.md	3	1611	1742	Word and OpenDocument output
+README.md	3	1743	1855	Stopping part-way
+README.md	3	1856	1871	Cite a passage from local excerpt records
+README.md	3	1872	1992	The PDF carries its own source
+README.md	3	1993	2053	PDF to Markdown
+README.md	3	2054	2071	Bookmarks, header and footer, linked files
+README.md	3	2072	2090	Use it from Python
+README.md	3	2091	2139	A local server for the web UI and for your own tools: `--serve` and `--api`
+README.md	3	2140	2196	Other command names: `mdpdf`, `md2pdf`, `inkmd`, `batchmd` and `pan-tec`
+README.md	3	2197	2233	Slides
+README.md	3	2234	2269	A whole folder
+README.md	3	2270	2304	A book or report from several files
+README.md	3	2305	2448	One long document in several files
+README.md	3	2449	2852	Tables straight from a CSV file
+README.md	3	2853	2882	Project Pandoc templates and citation styles
+README.md	3	2883	2927	One style sheet for the page: `--css`, `pdfmd.css`, `css-scope`
+README.md	3	2928	2936	A cover: `cover`
+README.md	3	2937	2955	Code: wrapping and line numbers
+README.md	3	2956	2973	Images: SVG and remote ones
+README.md	3	2974	3017	Diagrams written as code
+README.md	3	3018	3032	Editable in LibreOffice, and one file that carries its data
+README.md	3	3033	3439	HTML, LaTeX, Typst and Word pieces inside Markdown
+README.md	3	3440	3573	Flavours: `flavour`
+README.md	3	3574	3611	Not just Markdown
+README.md	2	3612	4052	What it does automatically
+README.md	3	3734	3816	Other scripts
+README.md	3	3817	3841	Switching defaults off
+README.md	3	3842	3867	Passing options to Pandoc
+README.md	3	3868	3950	Settings inside the document
+README.md	3	3951	4052	Your own defaults: the config file
+README.md	2	4053	4209	Project files
+README.md	2	4210	4420	Kits
+README.md	2	4421	4498	Build stamps, history and snapshots
+README.md	2	4499	4507	Reference
+README.md	2	4508	4515	License
+docs/reference.md	1	1	4352	pdfmd reference
+docs/reference.md	2	11	29	Examples
+docs/reference.md	2	30	179	Input formats
+docs/reference.md	2	180	193	Older Pandoc, and no network (v3.25.11)
+docs/reference.md	2	194	200	Packages a document's commands need (v3.27.16; auto kind `texpackages`)
+docs/reference.md	2	201	224	Header files and header-includes (v3.27.18)
+docs/reference.md	2	225	306	Inline calculator (v3.30.4, names and `::: calc` v3.30.6, {subs} v3.30.8)
+docs/reference.md	2	307	321	Office markup
+docs/reference.md	2	322	343	Named spans
+docs/reference.md	2	344	351	Lists of figures and tables
+docs/reference.md	2	352	359	Pandoc's memory cap
+docs/reference.md	2	360	372	A byline without a title
+docs/reference.md	2	373	381	Paragraph indent for a stretch of text (v3.30.0)
+docs/reference.md	2	382	389	The space between paragraphs (v3.33.58)
+docs/reference.md	2	390	422	Hidden content
+docs/reference.md	2	423	457	Typst's line spacing (v3.33.73)
+docs/reference.md	2	458	484	Page breaks (v3.27.13, off unless asked since v3.27.15)
+docs/reference.md	2	485	498	Math in WeasyPrint (v3.27.12, v3.28.11, v3.28.46)
+docs/reference.md	2	499	509	Tables in an HTML engine's PDF (v3.28.3)
+docs/reference.md	2	510	520	A file's properties (v3.28.5)
+docs/reference.md	2	521	559	Print front-matter properties
+docs/reference.md	2	560	565	Links Typst would stop on (v3.27.11)
+docs/reference.md	2	566	577	Figures that fit the page
+docs/reference.md	2	578	594	Images LaTeX cannot read (v3.25.7; the package pdfmd_images)
+docs/reference.md	2	595	721	No Pandoc, or no PDF engine (v3.20.0)
+docs/reference.md	3	616	685	Install folders
+docs/reference.md	3	686	721	Installing PDF tools
+docs/reference.md	2	722	778	Finding a document by name
+docs/reference.md	2	779	959	Output formats
+docs/reference.md	2	960	1106	Text in other scripts (v3.23.0, lualatex/xelatex/tectonic)
+docs/reference.md	2	1107	1147	HTML output and a default format (v3.19.4)
+docs/reference.md	2	1148	1161	Beamer slides
+docs/reference.md	2	1162	1559	Stopping early (--stop-at, v3.19.0)
+docs/reference.md	2	1560	1969	built-in renderers' page. The built-in renderer's own options are flags too
+docs/reference.md	2	1970	2241	Reader selection for a Markdown source
+docs/reference.md	3	2069	2241	Flavour preset overrides
+docs/reference.md	2	2242	2356	CSV/TSV table inclusion
+docs/reference.md	2	2357	2372	Code blocks and inline code (v3.25.3; pdfmd_lua/code.lua, LaTeX engines)
+docs/reference.md	2	2373	2391	Tables to CSV and back (v3.25.2; the package pdfmd_tables)
+docs/reference.md	2	2392	2448	A long document in parts (parts mode)
+docs/reference.md	2	2449	2488	One section of any document (`pdfmd doc#NAME`)
+docs/reference.md	2	2489	2926	The global config file (v3.23.6)
+docs/reference.md	3	2513	2580	Agent profile
+docs/reference.md	3	2581	2596	Trusted folders
+docs/reference.md	3	2597	2617	Outside-project bibliographies
+docs/reference.md	3	2618	2635	Files named by Pandoc defaults
+docs/reference.md	3	2636	2761	Document limits
+docs/reference.md	3	2762	2777	Installation source and updates
+docs/reference.md	3	2778	2880	JSON build result
+docs/reference.md	3	2881	2926	JSON reports
+docs/reference.md	2	2927	3680	The cache (`pdfmd-options: {cache: {aux: true}}`, or --cache)
+docs/reference.md	3	3339	3414	Pandoc Markdown table forms
+docs/reference.md	3	3415	3453	Cell tags and the attribute line
+docs/reference.md	3	3454	3480	Exact row heights
+docs/reference.md	3	3481	3514	Shrink content in pinned cells
+docs/reference.md	3	3515	3553	Captions and labels
+docs/reference.md	3	3554	3575	Keeping short tables together
+docs/reference.md	3	3576	3680	Counting and measuring column widths
+docs/reference.md	2	3681	3790	Project templates, CSL and CSS
+docs/reference.md	3	3759	3790	Installing a pinned template or citation style
+docs/reference.md	2	3791	3902	Suppressing pdfmd's own defaults, and the `pdfmd-options:` front-matter block
+docs/reference.md	2	3903	3917	The hybrid PDF and single files that carry their data (v3.25.10)
+docs/reference.md	2	3918	3940	Versions: --history, --history-diff, --history-restore, --init-backups (v3.25.9)
+docs/reference.md	2	3941	4032	Build-provenance stamping (--stamp)
+docs/reference.md	2	4033	4099	Automatic source backups (--backup, v3.8.0; formats v3.9.0)
+docs/reference.md	2	4100	4342	Kits (--kit, --kits, --install kit:SOURCE; v3.31.34 on)
+docs/reference.md	3	4150	4197	Template kit dependencies
+docs/reference.md	3	4198	4253	Engine cards and package discovery
+docs/reference.md	3	4254	4342	Engine card authoring
+docs/reference.md	2	4343	4352	Licence
+docs/reference.md	3	4348	4352	Bundled third-party files
+docs/recipes.md	1	1	1127	pdfmd recipes
+docs/recipes.md	2	28	251	1. The basics
+docs/recipes.md	3	30	40	1.1 Build the document of this folder
+docs/recipes.md	3	41	52	1.2 Name a document loosely
+docs/recipes.md	3	53	68	1.3 Another format
+docs/recipes.md	3	69	83	1.4 Choose the PDF engine
+docs/recipes.md	3	84	90	1.5 Open it, watch it
+docs/recipes.md	3	91	102	1.6 One section only
+docs/recipes.md	3	103	112	1.7 Pass options to Pandoc
+docs/recipes.md	3	113	124	1.8 Start a new document
+docs/recipes.md	3	125	174	1.9 Turn the paragraph indent off (or on) for a stretch of text
+docs/recipes.md	3	175	191	1.10 Read a document in the terminal
+docs/recipes.md	3	192	251	1.11 Compute the numbers of a calculation
+docs/recipes.md	2	252	353	2. A project with a house style
+docs/recipes.md	3	273	305	2.1 One style for a whole course folder
+docs/recipes.md	3	306	320	2.2 Settings inside the document
+docs/recipes.md	3	321	332	2.3 Switch the automatic behaviour off
+docs/recipes.md	3	333	344	2.4 Citations
+docs/recipes.md	3	345	353	2.5 A LaTeX package that tells pdfmd about itself
+docs/recipes.md	2	354	469	3. Long documents
+docs/recipes.md	3	356	373	3.1 A folder of chapters as one PDF
+docs/recipes.md	3	374	417	3.2 One document in parts
+docs/recipes.md	3	418	425	3.3 Cut a single file into parts, or join parts back
+docs/recipes.md	3	426	439	3.4 Look at what pdfmd builds from
+docs/recipes.md	3	440	469	3.5 Lists of figures and tables
+docs/recipes.md	2	470	590	4. Tables
+docs/recipes.md	3	472	513	4.1 A table from a CSV file
+docs/recipes.md	3	514	532	4.2 Turn the tables you already have into CSV files
+docs/recipes.md	3	533	544	4.3 Keep one table out of it
+docs/recipes.md	3	545	551	4.4 Wide tables
+docs/recipes.md	3	552	572	4.5 Measured column widths
+docs/recipes.md	3	573	590	4.6 A pasted NotebookLM table
+docs/recipes.md	2	591	684	5. Code, images and pieces that are not Markdown
+docs/recipes.md	3	593	604	5.1 Code blocks
+docs/recipes.md	3	605	620	5.2 Images
+docs/recipes.md	3	621	634	5.2b Keep images and the result small
+docs/recipes.md	3	635	648	5.2a Diagrams as code
+docs/recipes.md	3	649	684	5.3 Raw HTML, LaTeX, Typst and Word inside Markdown
+docs/recipes.md	2	685	715	6. Other inputs
+docs/recipes.md	3	701	715	6.1 A PDF back to Markdown
+docs/recipes.md	2	716	811	7. Other outputs
+docs/recipes.md	3	718	743	7.1 Word and OpenDocument that follow the PDF's page setup
+docs/recipes.md	3	744	753	7.2 A PDF that LibreOffice opens as an editable document
+docs/recipes.md	3	754	765	7.3 HTML
+docs/recipes.md	3	766	779	7.4 Typst and slides
+docs/recipes.md	3	780	811	7.5 Plain Markdown that any viewer shows
+docs/recipes.md	2	812	849	8. The PDF that carries its source
+docs/recipes.md	2	850	904	9. History, backups and build notes
+docs/recipes.md	3	852	873	9.1 Backups on every build
+docs/recipes.md	3	874	885	9.2 Look back, compare, restore
+docs/recipes.md	3	886	904	9.3 Build notes: in the document or in a file
+docs/recipes.md	2	905	950	10. Fonts, scripts and emoji
+docs/recipes.md	3	907	921	10.1 A paper in several scripts
+docs/recipes.md	3	922	934	10.2 Choose fonts
+docs/recipes.md	3	935	942	10.3 Transliteration for names
+docs/recipes.md	3	943	950	10.4 Find a document by a name in another script
+docs/recipes.md	2	951	967	11. Finishing a PDF
+docs/recipes.md	2	968	995	12. Speed
+docs/recipes.md	3	970	986	12.1 Faster rebuilds
+docs/recipes.md	3	987	995	12.2 Parallel and watching
+docs/recipes.md	2	996	1063	13. The tools around it
+docs/recipes.md	3	998	1005	13.1 A small editor in the terminal (alpha)
+docs/recipes.md	3	1006	1014	13.2 VS Code
+docs/recipes.md	3	1015	1020	13.3 Tab completion
+docs/recipes.md	3	1021	1034	13.4 Install what is missing
+docs/recipes.md	3	1035	1048	13.5 Your own defaults
+docs/recipes.md	3	1049	1063	13.6 From Python
+docs/recipes.md	2	1064	1101	14. When something looks wrong
+docs/recipes.md	2	1102	1127	15. Option reference by task
+docs/agents.md	1	1	450	pdfmd for an agent
+docs/agents.md	2	51	78	Agent profile
+docs/agents.md	2	79	89	Missing tools
+docs/agents.md	2	90	147	The commands that matter
+docs/agents.md	2	148	175	Reading what pdfmd says
+docs/agents.md	2	176	209	Reading a build result in code
+docs/agents.md	2	210	341	Running without a person
+docs/agents.md	2	342	402	When a build fails
+docs/agents.md	2	403	450	Choosing, in one line each
+docs/windows.md	1	1	198	pdfmd on Windows: environment problems and how to fix them
+docs/windows.md	2	9	29	1. A tool is installed, but pdfmd (or `pdfmd --doctor`) says it is missing
+docs/windows.md	2	30	44	2. A terminal started before the install does not see the new tool
+docs/windows.md	2	45	61	3. "UnicodeDecodeError", garbled letters, or `None` instead of output (cp1251, cp1252, cp866 ...)
+docs/windows.md	2	62	72	4. "A required privilege is not held by the client" (WinError 1314) when pdfmd makes a link
+docs/windows.md	2	73	83	5. `python3` does nothing, or opens the Microsoft Store
+docs/windows.md	2	84	91	6. A leftover copy of pdfmd hides the one you are testing
+docs/windows.md	2	92	111	7. LibreOffice: a conversion never finishes, a console window asks to press Enter
+docs/windows.md	2	112	119	8. "The process cannot access the file because it is being used by another process" (WinError 32)
+docs/windows.md	2	120	127	9. A Git Bash command is given a Windows path
+docs/windows.md	2	128	134	10. Native-command quirks in Windows PowerShell 5.1 (not 7)
+docs/windows.md	2	135	142	11. Not enough memory for long test runs
+docs/windows.md	2	143	149	12. Non-English Windows
+docs/windows.md	2	150	163	13. A Windows path inside a value that another program re-reads (backslashes disappear)
+docs/windows.md	2	164	172	14. Where pdfmd keeps its files on Windows (matters for scripts and tests)
+docs/windows.md	2	173	183	15. Shell scripts that pdfmd prints get CRLF line ends
+docs/windows.md	2	184	191	16. Tests that need a symbolic link or a POSIX shell
+docs/windows.md	2	192	198	Quick check before reporting a Windows problem
+docs/templates.md	1	1	64	Sharing Pandoc templates
+docs/templates.md	2	8	17	Use bundled Eisvogel
+docs/templates.md	2	18	30	Keep a template in a kit
+docs/templates.md	2	31	45	Install a pinned template
+docs/templates.md	2	46	64	Control project template links
+docs/design/INDEX.md	1	1	23	Design index
+docs/design/agents.md	1	1	224	Design: pdfmd for agents and the one result format (draft 1, public-safe body)
+docs/design/agents.md	2	19	28	1. Current truth (one screen)
+docs/design/agents.md	2	29	44	2. The proposal that six entries share (decision A of the roadmap)
+docs/design/agents.md	2	45	48	3. Findings of the outside reviews, mapped (checked against 3.32.12; 3.33.191 for the second) [entry]
+docs/design/agents.md	2	49	53	4. The author's answers and standing requirement (2026-11-07)
+docs/design/agents.md	2	54	94	5. The Colophon API, the plug-in routes and the assistant (directions; what is built: `--serve`, `--api METHOD PATH`, the Colophon JSON core's first slice (lib/pdfmd_serve) and the versioned JSON reports; the rest is not built)
+docs/design/agents.md	2	95	104	6. Open work
+docs/design/agents.md	2	105	112	7. Decisions pending
+docs/design/agents.md	2	113	115	8. Rules not to re-ask
+docs/design/agents.md	2	116	118	9. Documentation coverage (2026-11-30)
+docs/design/agents.md	2	119	124	10. Configuration isolation (D139)
+docs/design/agents.md	2	125	152	11. DECIDED 2026-12-02 (D191: all five questions answered; CLI result shipped separately): the result record, version 1. The shape below is the PROPOSAL; D191 changes it: ADD `found` (closed kinds) and `defaults` (open name/value), a `degraded` list (status degraded iff non-empty; warnings never change it; starting ids engine-fallback, stale-output, font-substituted, step-failed:<step>, feature-lost, asset-skipped, code-not-run, diagram-failed), absolute paths by default with a setting absolute|home|typed and a `paths` field, `id: null` allowed for now (new diagnostics must carry an id; legacy naming complete), and ONE object for `--json` and `--api`
+docs/design/agents.md	2	153	224	12. D207 (2026-12-03) — agent profile
+docs/design/calc.md	1	1	64	Design: the calculator and `\md{}` (draft 1, public-safe body)
+docs/design/calc.md	2	7	14	1. Current truth (one screen)
+docs/design/calc.md	2	15	24	2. How the calculator reads a document
+docs/design/calc.md	2	25	31	3. Typeset mode (3.32.14-17) [docs]
+docs/design/calc.md	2	32	39	4. `\md{...}` (3.32.0; lib/pdfmd_lua/md_macro.lua; tests/test_md_macro.py) [exists]
+docs/design/calc.md	2	40	43	5. Hiding and comments (shared with the flavour design file)
+docs/design/calc.md	2	44	51	6. Open work (TODO "Calculator" lines and the 3da design; nothing is promised)
+docs/design/calc.md	2	52	55	7. Decisions pending
+docs/design/calc.md	2	56	58	8. Rules not to re-ask
+docs/design/calc.md	2	59	61	9. Documentation coverage (2026-11-30)
+docs/design/calc.md	2	62	64	10. Old items awaiting reproduction on main (2026-11-30)
+docs/design/citations.md	1	1	125	Design: citations, bibliographies and excerpts (draft 1, public-safe body)
+docs/design/citations.md	2	23	41	1. Current truth (one screen)
+docs/design/citations.md	2	42	72	2. Bibliography sources and layers [exists; behaviour: docs/entries]
+docs/design/citations.md	2	73	80	3. fullcite and pagecite
+docs/design/citations.md	2	81	101	4. Excerpts (lib/pdfmd_excerpts; tests/test_excerpts.py) [exists; behaviour: docs/entries]
+docs/design/citations.md	2	102	107	5. Open work
+docs/design/citations.md	2	108	112	6. Decisions pending
+docs/design/citations.md	2	113	115	7. Rules and answers not to re-ask
+docs/design/citations.md	2	116	118	8. Documentation coverage (2026-11-30)
+docs/design/citations.md	2	119	125	9. Old items awaiting reproduction on main (2026-11-30)
+docs/design/colophon.md	1	1	93	Design: Colophon, the GUI, its API and what is planned around it (draft 1, public-safe body)
+docs/design/colophon.md	2	15	42	1. Current truth (one screen)
+docs/design/colophon.md	2	43	53	2. What the 3fu review found (Colophon 0.3.24; fixes are TODO lines; the author-approved ORDER in 3fu puts typing parity, Find/Replace and menus before the settings hygiene, which the numbering below does not) [entry]
+docs/design/colophon.md	2	54	68	3. Decided directions (nothing built beyond what section 1 says, with the excerpt and source routes of the JSON core)
+docs/design/colophon.md	2	69	71	4. Product risks and audience (D150)
+docs/design/colophon.md	2	72	74	5. Open work
+docs/design/colophon.md	2	75	77	6. The three GUI plans that overlap
+docs/design/colophon.md	2	78	84	7. Decisions pending
+docs/design/colophon.md	2	85	87	8. Rules not to re-ask
+docs/design/colophon.md	2	88	90	9. Documentation coverage (2026-11-30)
+docs/design/colophon.md	2	91	93	10. Entries behind this file
+docs/design/container.md	1	1	140	Design: the kit container (decision C): kinds, engine kits, the chemistry kit, GUI kits, presets and the first-run setup (draft 1, public-safe body)
+docs/design/container.md	2	9	17	1. Current truth (one screen; no proposals)
+docs/design/container.md	2	18	26	2. What the container has to carry (requirements, each with its source)
+docs/design/container.md	2	27	35	3. Proposal (written 2026-12-01; ALL EIGHT QUESTIONS OF SECTION 5 WERE ANSWERED 2026-12-02: P2 is decided by D176 (cards first), P1 by D178, P4 by D179, P5 by D180 (the Light preset is Pandoc and Typst; the native renderer stays in the wheel until 4.0, D183), P3 by D184; the soffice and Calibre glue stays in the core as a shared helper that their cards name, D176/D182)
+docs/design/container.md	2	36	38	4. What is NOT in the container
+docs/design/container.md	2	39	50	5. Decisions: ALL ANSWERED 2026-12-02 (question, options, recommendation, then the answer)
+docs/design/container.md	2	51	53	6. Rules not to re-ask
+docs/design/container.md	2	54	58	7. Open work
+docs/design/container.md	2	59	136	Engine roles and converter lists
+docs/design/container.md	3	61	79	Current routes (checked at 3.34.348)
+docs/design/container.md	3	80	94	Settled rules (D189 point 4 and D207 answers 20–22)
+docs/design/container.md	3	95	106	Built in 3.34.377
+docs/design/container.md	3	107	136	Setting design
+docs/design/container.md	2	137	140	9. Entries behind this file
+docs/design/docs-and-4.0.md	1	1	70	Design: the documentation programme and the road to 4.0 (draft 1, public-safe body)
+docs/design/docs-and-4.0.md	2	11	16	1. Current truth (one screen)
+docs/design/docs-and-4.0.md	2	17	45	2. The programme (3dg, N152)
+docs/design/docs-and-4.0.md	3	25	45	Built
+docs/design/docs-and-4.0.md	2	46	55	3. 4.0: what must be true (the gate list)
+docs/design/docs-and-4.0.md	2	56	62	4. Decisions pending
+docs/design/docs-and-4.0.md	2	63	65	5. Rules not to re-ask
+docs/design/docs-and-4.0.md	2	66	68	6. Documentation coverage
+docs/design/docs-and-4.0.md	2	69	70	7. Entries behind this file
+docs/design/flavour.md	1	1	267	Design: flavours and extra syntax (draft 1, public-safe body)
+docs/design/flavour.md	2	57	66	1. Current truth (stop here if you only need the picture)
+docs/design/flavour.md	2	67	90	2. How a file's reader is decided (lib/pdfmd_reader, READER_NEEDS) [exists; behaviour: docs/entries]
+docs/design/flavour.md	2	91	126	3. pdfmd's own syntax: inventory (the `pdfmd` and `obsidian` presets turn these on) [exists; behaviour: docs]
+docs/design/flavour.md	2	127	184	4. The Obsidian layer (lib/pdfmd_obsidian: comments, embeds, wikilinks, links, properties, markup, vault) [exists]
+docs/design/flavour.md	2	185	188	5. Dialects and ideas that exist only as proposals (nothing here is built unless marked)
+docs/design/flavour.md	2	189	209	6. Collisions: the same characters, different meanings (condensed from the audit; how each is handled TODAY)
+docs/design/flavour.md	2	210	240	7. Open work and decisions pending (kept OUT of "Current truth")
+docs/design/flavour.md	2	241	257	8. Rules and answers not to re-ask
+docs/design/flavour.md	2	258	260	9. Documentation coverage check (2026-11-30)
+docs/design/flavour.md	2	261	263	10. Entries behind this file (history)
+docs/design/flavour.md	2	264	267	11. Old item awaiting reproduction (2026-11-30)
+docs/design/install.md	1	1	128	Design: install, upgrade and distribution (draft 1, public-safe body)
+docs/design/install.md	2	18	30	1. Current truth (one screen)
+docs/design/install.md	2	31	96	2. `--install` kinds and the rules behind them [docs; consistency decisions: entry]
+docs/design/install.md	3	44	54	PDF tools (3dv)
+docs/design/install.md	3	55	96	Install folders (D268 #1, D269 #7)
+docs/design/install.md	2	97	101	3. Upgrade design (decided by the author in N146 decisions q61)
+docs/design/install.md	2	102	106	4. Lean install (3dx; NOT built)
+docs/design/install.md	2	107	113	5. Distribution inside this repository and the other channels
+docs/design/install.md	2	114	116	6. Open work
+docs/design/install.md	2	117	122	7. Decisions pending
+docs/design/install.md	2	123	125	8. Rules not to re-ask
+docs/design/install.md	2	126	128	9. Documentation coverage (2026-11-30)
+docs/design/kits.md	1	1	153	Design: kits, templates and themes (draft 1, public-safe body)
+docs/design/kits.md	2	28	38	1. Current truth (one screen)
+docs/design/kits.md	2	39	71	2. How a kit takes part in a build [exists: lib/pdfmd_kits; behaviour: docs/entries]
+docs/design/kits.md	2	72	94	3. Templates (Pandoc template files) [exists: registry `template`, `attach-template`; behaviour: docs]
+docs/design/kits.md	2	95	104	4. The `.pdfmd/` course layer and appending metadata [docs]
+docs/design/kits.md	2	105	109	5. Direction for kits (decided as DIRECTION, nothing built)
+docs/design/kits.md	2	110	112	6. Open work
+docs/design/kits.md	2	113	122	7. Decisions pending
+docs/design/kits.md	2	123	125	8. Rules not to re-ask
+docs/design/kits.md	2	126	153	9. Documentation coverage (2026-11-30)
+docs/design/routes.md	1	1	244	Design: output routes, engines and pictures (draft 1, public-safe body)
+docs/design/routes.md	2	53	124	1. Current truth (one screen)
+docs/design/routes.md	2	125	136	2. Engine chain and fallback [exists; behaviour: docs/entries]
+docs/design/routes.md	2	137	181	3. Office, Calibre, e-books, slides
+docs/design/routes.md	2	182	194	4. Diagrams, SVG, images
+docs/design/routes.md	2	195	203	5. Pictures and the derivatives step (3dv)
+docs/design/routes.md	2	204	207	6. Quarto (NOT built beyond the whole-file route)
+docs/design/routes.md	2	208	210	7. Open work
+docs/design/routes.md	2	211	219	8. Decisions pending
+docs/design/routes.md	2	220	222	9. Rules not to re-ask
+docs/design/routes.md	2	223	225	10. Documentation coverage (2026-11-30)
+docs/design/routes.md	2	226	244	11. Old items awaiting reproduction on main, and other entries behind this file (2026-11-30)
+docs/design/security.md	1	1	541	Design: trust and security (draft 1, public-safe body)
+docs/design/security.md	2	85	90	1. Current truth (one screen)
+docs/design/security.md	2	91	97	2. The approved trust model (3bt, applies to anything that runs code; NOT built as approved: today only `--trust-lua` marks filters the user owns and discovered Lua filters run without a prompt; D173 refines the model)
+docs/design/security.md	2	98	514	3. `--security basic|default|strict` (decided shape; NOT built)
+docs/design/security.md	3	105	224	Document resource limits (D206 #3, 2026-12-03)
+docs/design/security.md	3	225	308	Executable pins (D207 #4)
+docs/design/security.md	3	309	315	Package metadata in LaTeX
+docs/design/security.md	3	316	329	Numbered LaTeX headers (D210 #1)
+docs/design/security.md	3	330	343	Private Pandoc metadata
+docs/design/security.md	3	344	354	TeX search folders (D291)
+docs/design/security.md	3	355	377	Outside-project bibliographies (D207 #5)
+docs/design/security.md	3	378	392	Reusable LaTeX exports (D207 #6)
+docs/design/security.md	3	393	418	Project template links (D207 #7, D208 #7)
+docs/design/security.md	3	419	443	Files and paths named in Pandoc defaults (D255)
+docs/design/security.md	3	444	450	Naming ignored settings and resources (D206 #2)
+docs/design/security.md	3	451	514	Per-route security map (study of 2026-12-02)
+docs/design/security.md	2	515	524	4. Gaps, known and measured
+docs/design/security.md	2	525	527	5. Open work
+docs/design/security.md	2	528	534	6. Decisions pending
+docs/design/security.md	2	535	537	7. Rules not to re-ask
+docs/design/security.md	2	538	541	8. Documentation coverage (2026-11-30)
+docs/design/tables.md	1	1	397	Design: tables (PILOT, third version)
+docs/design/tables.md	2	49	72	1. Current truth (stop here if you only need the picture)
+docs/design/tables.md	2	73	126	2. Stage 1: text pre-passes (lib/pdfmd_tables: prepass.py, ascii.py, scan.py, command.py) [exists; behaviour: docs/entries]
+docs/design/tables.md	2	127	133	3. Stage 2: what Pandoc's READER does to widths (measured; the root of most surprises)
+docs/design/tables.md	2	134	169	4. Stage 3: the width filter (lib/pdfmd_lua/table_width.lua; LaTeX engines and Beamer; tests/test_table_widths.py) [exists]
+docs/design/tables.md	3	157	169	Row style design (D207)
+docs/design/tables.md	2	170	188	5. Stage 5: measured widths, `column-estimate: count|measure` (3.33.332-333; lib/pdfmd_tables/measure.py, pdfmd_lua/table_measure.lua; tests/test_table_measure.py) [exists][docs: reference.md, pipe-table column widths]
+docs/design/tables.md	2	189	335	6. Cell tags and the attribute line (3.31.31-3.32.33; lib/pdfmd_tables/celltags.py, pdfmd_lua/cellalign.lua; tests/test_celltags.py, 64 test methods) [exists]
+docs/design/tables.md	3	217	314	D247 justification and row height design
+docs/design/tables.md	3	315	335	What tags promise
+docs/design/tables.md	2	336	364	7. Keeping a table on one page (`table-keep`, 3.30.2; tests/test_table_keep.py) and CSV tables
+docs/design/tables.md	2	365	370	8. Open items (TODO.md "Tables line" and related; nothing is promised)
+docs/design/tables.md	2	371	376	8b. Decisions pending (format: question / options / recommendation / what it blocks). Never mixed into "Current truth".
+docs/design/tables.md	2	377	385	9. Rules and answers not to re-ask
+docs/design/tables.md	2	386	389	10. Entries behind this file (history; read only for the story)
+docs/design/tables.md	2	390	397	11. Documentation coverage (2026-12-05)

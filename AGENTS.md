@@ -42,6 +42,13 @@ line names the pdfmd version it was last checked against. Read the theme file be
 changes a feature updates that file in the same commit, and an idea that is not built stays marked as a proposal, never
 as current truth. The history of how a decision was reached is the maintainer's, outside this repository.
 
+## The documentation site (`docs/site/`)
+
+`docs/site/` is the tree of the documentation programme: a pdfmd parts book (`site.md` plus `parts/`) that one writing agent
+at a time fills under `docs/site/GEMINI.md`, which wins over this file for that work. Other agents do not edit it, stage
+its files or rely on it yet: until a page there is marked `verified`, README.md, `docs/reference.md`, `docs/recipes.md`
+and `docs/design/` stay the documents to keep true, and a commit that changes behaviour still updates them.
+
 ## Changing code
 
 `git status` is clean before an edit, so the last commit is the exact pre-edit state; no `.bak` copies. The change, its
