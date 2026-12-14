@@ -1,5 +1,6 @@
 # Design: output routes, engines and pictures (draft 1, public-safe body)
-True as of pdfmd 3.35.59 (2026-12-14, `tex-resources:` built for the 3fg residual).
+True as of pdfmd 3.35.60 (2026-12-14, per-symbol glyph fallback).
+True as of pdfmd 3.35.57 (2026-12-14, verify sweep of the 3gd and 3fg reproductions).
 True as of pdfmd 3.35.50 (2026-12-14, PDF tool installers).
 True as of pdfmd 3.35.44 (2026-12-14, Keep embedded resources beside Typst exports).
 True as of pdfmd 3.35.43 (2026-12-14, Skip special files during Typst resource lookup).
@@ -99,6 +100,7 @@ History: notes entries 3ac-3bg (3.28-3.29 releases), D15/D25/D27 (Typst parity, 
   with advice. The direct compiler still uses the input's own project.
 - Both report routes pass the managed font directory to Typst before project
   staging. The patch route warns with `typst-report-fonts` when it adds the directory.
+- Missing glyphs (3.35.60, D291): the per-character font plan (pdfmd_unicode) is made from the source text, so a glyph a filter writes was invisible to it and the build's missing-glyph line rebuilt the WHOLE document in DejaVu Serif. Now the calculator's arrow is added to the planned text before the build (`pdfmd_calc.filter_characters`), and any other code point the first LuaLaTeX/XeLaTeX run reports missing that an installed font draws is added (`UNICODE_EXTRA`) for one more build (`extra_fallback_codes`, `fallback: word|char`, no document font of its own); the whole-document retry stays for what is still missing. Raw TeX in text mode (`\geq`) cannot be wrapped, so it pays the extra build and then the old retry. Not built: pdfLaTeX (draws the arrow itself), a Typst/HTML change (they fall back per glyph).
 - Typst PDF builds probe `typst fonts` once per executable and search configuration for the automatic main font (D270). If STIX Two Text is unavailable, select bundled Libertinus Serif and emit `typst-font-fallback` once as a note. Other engines keep their system checks and warnings.
 - Windows PATH lookup skips unlaunchable bare files with `tool-path-unusable`, checking the same folder for an executable before moving on.
 - Pandoc template and partial text uses LF before editing, so the Typst page-number override also matches Windows CRLF output.

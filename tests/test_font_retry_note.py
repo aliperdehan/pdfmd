@@ -77,5 +77,70 @@ class InABuild(unittest.TestCase):
         self.assertNotIn("rebuilt in", self.build("-f", "STIX Two Text"))
 
 
+def pdf_fonts(pdf: Path) -> str:
+    return subprocess.run(["pdffonts", str(pdf)], capture_output=True, text=True, encoding="utf-8", errors="replace").stdout
+
+
+def pdf_text(pdf: Path) -> str:
+    return subprocess.run(["pdftotext", str(pdf), "-"], capture_output=True, text=True, encoding="utf-8", errors="replace").stdout
+
+
+@unittest.skipUnless(shutil.which("pandoc") and shutil.which("fc-list") and shutil.which("pdffonts") and shutil.which("pdftotext")
+                     and {"stix two text", "stix two math"} <= set(pdfmd.installed_font_families() or ()),
+                     "needs Pandoc, Poppler, STIX Two Text and STIX Two Math")
+class PerSymbolFallback(unittest.TestCase):
+    """One glyph the text font lacks (U+2190, which a filter writes) is drawn from another font; the document's font stays
+    (3.35.60: it used to rebuild the whole PDF in DejaVu Serif)."""
+
+    CALC = "---\ntitle: T\npdfmd-options:\n  calc: {arrow: true}\n---\n\n::: calc\nx <- 2 * 3 = {ans}\n:::\n"
+
+    def setUp(self):
+        self.directory = Path(tempfile.mkdtemp(prefix="pdfmd-symbol-"))
+        self.addCleanup(shutil.rmtree, self.directory, ignore_errors=True)
+        (self.directory / "arrow.lua").write_text('function Str(s) if s.text == "QQQ" then return pandoc.Str("\\u{2190}") end end\n',
+                                                  encoding="utf-8")
+
+    def build(self, engine: str, source: str, *arguments: str) -> tuple[str, str, str]:
+        (self.directory / "d.md").write_text(source, encoding="utf-8")
+        (self.directory / "d.pdf").unlink(missing_ok=True)
+        environment = {**os.environ, "PDFMD_CONFIG": "", "PDFMD_NO_PROMPT": "1"}
+        environment.pop("PDFMD_STRICT", None)
+        done = subprocess.run([sys.executable, str(ROOT / "pdfmd.py"), "d.md", "-e", engine, "--verbose", "--no-backup", *arguments],
+                              cwd=self.directory, env=environment, capture_output=True, text=True, encoding="utf-8", timeout=300)
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        return done.stdout + done.stderr, pdf_fonts(self.directory / "d.pdf"), pdf_text(self.directory / "d.pdf")
+
+    def check(self, engine: str, source: str, *arguments: str) -> str:
+        log, fonts, text = self.build(engine, source, *arguments)
+        self.assertNotIn("rebuilt in", log)
+        self.assertIn("STIXTwoText", fonts, fonts)
+        self.assertNotIn("DejaVu", fonts)
+        self.assertIn("STIXTwoMath", fonts, fonts)                            # the arrow comes from the maths face
+        self.assertIn("\u2190", text)
+        return log
+
+    def test_the_calculator_arrow_keeps_the_text_font_in_lualatex_and_xelatex(self):
+        for engine in ("lualatex", "xelatex"):
+            if not shutil.which(engine):
+                continue
+            with self.subTest(engine=engine):
+                self.check(engine, self.CALC)
+
+    def test_a_glyph_only_a_filter_writes_is_set_in_another_font_in_a_second_build(self):
+        for engine in ("lualatex", "xelatex"):
+            if not shutil.which(engine):
+                continue
+            with self.subTest(engine=engine):
+                log = self.check(engine, "---\ntitle: T\n---\n\nA QQQ b.\n", "--lua-filter", "arrow.lua")
+                self.assertIn("lacks U+2190 that a filter printed", log)
+
+    def test_with_the_per_character_fallback_off_the_old_rebuild_is_the_result(self):
+        if not shutil.which("lualatex") or "dejavu serif" not in set(pdfmd.installed_font_families() or ()):
+            self.skipTest("needs LuaLaTeX and DejaVu Serif")
+        log, fonts, _text = self.build("lualatex", self.CALC.replace("calc: {arrow: true}", "calc: {arrow: true}\n  fallback: off"))
+        self.assertIn("STIX Two Text lacks U+2190; rebuilt in DejaVu Serif", log)
+        self.assertIn("DejaVu", fonts)
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -365,9 +365,22 @@ def has_code_spans(text: str) -> bool:
 UNICODE_UNCOVERED: set[int] = set()
 
 
+# Characters a build printed that the document's source text does not hold (a filter wrote them, such as the
+# calculator's assignment arrow) and that the main font lacks: the build adds them to what it plans per-character
+# fonts for, so the one missing glyph is drawn from another font and the document's font stays (`extra_fallback_codes`).
+UNICODE_EXTRA: set[int] = set()
+
+
 # The families code needs for the characters its monofont lacks, for Typst's `codefont` list and
 # WeasyPrint's CSS (script_fallback sets it; LaTeX gets them through its Lua filter instead).
 UNICODE_CODE_FONTS: list[str] = []
+
+
+def unicode_filter_text(md_paths: list[Path], metadata_files: list[Path], text: str) -> str:
+    """``text`` (the document's source text) with the characters that filters will add: what the calculator prints
+    (`pdfmd_calc.filter_characters`) and the codes a build found missing (UNICODE_EXTRA)."""
+    extra = core.load_package("pdfmd_calc").filter_characters(md_paths[0], metadata_files, text)
+    return text + extra + "".join(chr(code) for code in sorted(UNICODE_EXTRA))
 
 
 MISSING_GLYPH_LINE_RE = re.compile(r"missing character|Missing character|Unicode character .* not set|font .* not found")

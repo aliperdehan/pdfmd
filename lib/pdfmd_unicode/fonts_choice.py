@@ -2,13 +2,13 @@
 (`font_missing`, `system_font_missing`), the stand-ins for a code font and for the missing-glyph retry when the defaults are not
 installed (`default_monofont`, `fallback_font`, `preferred_font`), the `-V` arguments that name a font in pdfmd's own folder by file
 (`font_args`), WeasyPrint's `@font-face` rules for that folder (`managed_fonts_css`), `--check-fonts` (`check_fonts`) and the
-per-script fallback of a build (`script_fallback`, with `unicode_code_text`, `unicode_forced` and `describe_code_points`).
+per-script fallback of a build (`script_fallback`, `extra_fallback_codes` for a glyph a filter wrote, with `unicode_code_text`, `unicode_forced` and `describe_code_points`).
 
 Moved out of `pdfmd.py` unchanged (v3.33.34, SPLIT.md), with `DEFAULT_FONT`, `MONOFONT_STAND_INS`, `SERIF_STAND_INS`,
 `CODE_FONTS_TYPST`, `CODE_FONTS_HTML`, `EMOJI_FAMILIES` and `UNICODE_ENGINES`. Unlike the rest of this package, it reads pdfmd: `core`
 is the `pdfmd` module, bound when the module is first loaded (a stand-in in `pdfmd.py` loads it on the first call; the first binding
 wins), and the pdfmd names the code uses (`DEFAULT_MONOFONT`, `EMBED_BLOCK_RE`, `LATEX_ENGINES`, `PREFERRED_FONT`, `UNICODE_CODE_FONTS`,
-`UNICODE_UNCOVERED`, `auto_disabled`, `config_options`, `document_cache_root`, `document_font_setting`, `fallback_settings`,
+`UNICODE_UNCOVERED`, `UNICODE_EXTRA`, `unicode_filter_text`, `auto_disabled`, `config_options`, `document_cache_root`, `document_font_setting`, `fallback_settings`,
 `find_metadata`, `font_index`, `frontmatter_pdfmd_options`, `has_mainfont`, `mainfont_choice`, `managed_face`, `managed_index`,
 `own_script_setup`, `unicode_module` and `unicode_source_text`) are read as `core.X` when it runs. Tests patch `pdfmd.system_font_missing`
 and `pdfmd.preferred_font` (and `pdfmd.config_options`), so `font_missing`, `font_args` and `check_fonts` call them as `core.X`.
@@ -333,7 +333,7 @@ def check_fonts(md_path: Path, no_auto: list[str] | None, variables: list[str]) 
     if core.own_script_setup(paths, [], variables, metadata_files) and not unicode_forced(md_path):
         print("  the document sets up its own fonts for other scripts; pdfmd leaves them to it")
         return True
-    text = core.unicode_source_text(paths, metadata_files)
+    text = core.unicode_filter_text(paths, metadata_files, core.unicode_source_text(paths, metadata_files))
     language = core.document_font_setting("lang", paths, metadata_files, variables)
     plan = module.plan_text(text, main, index, language, fonts=mode in ("char", "word", "document"))
     undrawn = dict(plan.uncovered)
@@ -382,6 +382,32 @@ def describe_code_points(code_points, limit: int = 12) -> str:
     return "; ".join(shown) + (f"; and {more} more" if more > 0 else "")
 
 
+def extra_fallback_codes(md_paths: list[Path], metadata_files: list[Path], variables: list[str],
+                         preamble_files: list[Path], main_font: str | None, engine: str | None,
+                         no_auto: list[str] | None, codes: list[int]) -> list[int]:
+    """Of the code points a LaTeX build found missing in ``main_font`` (a filter wrote them, so the source text
+    did not show them to `script_fallback`), those another installed font draws, so one more build can set just
+    those characters in that font instead of rebuilding the whole document in another one. Empty when the
+    per-character fallback is off, the document sets up its own fonts, or nothing installed draws them."""
+    module, index = core.unicode_module(), core.font_index()
+    if (module is None or index is None or core.auto_disabled(no_auto, "unicode")
+            or engine is None or engine not in core.LATEX_ENGINES or engine not in UNICODE_ENGINES):
+        return []
+    if core.fallback_settings(md_paths[0], metadata_files)[0] not in ("char", "word"):
+        return []
+    if not unicode_forced(md_paths[0]) and core.own_script_setup(md_paths, preamble_files, variables, metadata_files):
+        return []
+    main = main_font or core.document_font_setting("mainfont", md_paths, metadata_files, variables)
+    wanted = [code for code in codes if code not in core.UNICODE_EXTRA]
+    if not main or not wanted or index.regular(main) is None:
+        return []
+    language = core.document_font_setting("lang", md_paths, metadata_files, variables)
+    plan = module.plan_text("".join(chr(code) for code in wanted), main, index, language, fonts=True)
+    if plan is None:
+        return []
+    return [code for code in wanted if code not in plan.uncovered and code not in plan.emoji]
+
+
 @contextmanager
 def script_fallback(md_paths: list[Path], metadata_files: list[Path], variables: list[str],
                     preamble_files: list[Path], main_font: str | None, engine: str | None,
@@ -404,7 +430,7 @@ def script_fallback(md_paths: list[Path], metadata_files: list[Path], variables:
     if skip or not main:
         yield None, None
         return
-    text = core.unicode_source_text(md_paths, metadata_files)
+    text = core.unicode_filter_text(md_paths, metadata_files, core.unicode_source_text(md_paths, metadata_files))
     language = core.document_font_setting("lang", md_paths, metadata_files, variables)
     fonts_on = mode in ("char", "word", "document")
     plan = module.plan_text(text, main, index, language, fonts=fonts_on, words=mode == "word")

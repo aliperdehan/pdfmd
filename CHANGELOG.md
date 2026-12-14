@@ -1,5 +1,39 @@
 # Changelog — pdfmd.py
 
+## v3.35.60 — 2026-12-14
+
+Pre-edit state: commit `9c86eb25`. One glyph the text font lacks rebuilt the whole PDF in
+another font (D291, the author: "it is a bug"). pdfmd plans per-character fonts from the
+document's source text (`script_fallback`, pdfmd_unicode), so a character that a FILTER
+writes is not in what it reads. The calculator's arrow (`calc: {arrow: true}`, U+2190,
+which STIX Two Text lacks) is such a character: the first LuaLaTeX or XeLaTeX run printed
+a missing-glyph line, and `build` rebuilt the whole document in DejaVu Serif with
+`STIX Two Text lacks U+2190; rebuilt in DejaVu Serif`. That is why 3.35.54 made the arrow
+opt-in. Two changes, both general. (1) `pdfmd_calc.filter_characters` tells the plan, before
+the build, that the calculator will print U+2190 (a `::: calc` or fenced calc block with a
+`<-`, the calculator on and the arrow on); `unicode_filter_text` adds it to the planned
+text, in the build and in `--check-fonts`. (2) For any other glyph a filter wrote:
+when the first LuaLaTeX, XeLaTeX or Tectonic run reports missing code points that
+`extra_fallback_codes` finds another installed font drawing (`fallback: word` or `char`,
+no `--no-auto unicode`, the document not setting its own fonts), they go into
+`UNICODE_EXTRA` and the same engine runs once more with just those characters set in that
+font (a `UNICODE` note under `--verbose` names them); the whole-document retry follows
+only for what is still missing, as before. So the arrow now comes from STIX Two Math (the
+`pdffonts` list is STIXTwoText and STIXTwoMath, no DejaVu) and nothing warns. `calc.arrow`
+stays off by default in this commit. Not changed: pdfLaTeX (it draws the arrow itself) and
+Typst, which already fell back per glyph (checked with a built PDF: STIX Two Text plus STIX
+Two Math, no message); HTML and Word choose a font per glyph in the viewer, which was not
+run here. Raw TeX in text mode (`\geq`) cannot be wrapped: that case now pays one extra
+build, then the old rebuild, unchanged. Not verified on Windows.
+
+Tests (failed before: the functions did not exist and the build warned `rebuilt in`):
+`tests.test_unicode.FilterWrittenGlyphs` (string level, any OS: the arrow is planned only
+with the setting on and a `<-` in a calc block; codes offered or refused; engines, modes,
+own-font documents); `tests.test_font_retry_note.PerSymbolFallback` (LuaLaTeX and XeLaTeX
+builds: STIXTwoText stays, STIXTwoMath draws the arrow, `pdftotext` has U+2190, no
+`rebuilt in`; the second-build path with a Lua filter; `fallback: off` still gives the
+old DejaVu rebuild); the existing `\geq` retry tests pass unchanged.
+
 ## v3.35.59a — 2026-12-14
 
 Pre-edit state: commit `c8c58009`. Tests and generated pages only; `PDFMD_VERSION` stays

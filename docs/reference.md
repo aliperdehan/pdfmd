@@ -919,6 +919,19 @@ Pandoc did not take for math) only shows up as a missing-glyph line of
 the build. -f/--font, or the document's own `mainfont:`, always wins
 outright over both and is never retried.
 
+A character that a filter writes, so that the source text does not hold it
+(the calculator's assignment arrow U+2190, which STIX Two Text lacks), does
+not rebuild the document: the calculator's arrow is planned with the text
+before the build, and any other glyph the build reports missing that an
+installed font draws (STIX Two Math, say) makes pdfmd build once more with
+just those characters set in that font (`UNICODE  ... lacks U+2190 that a
+filter printed; setting just those characters in another font`, shown by
+`--verbose`), the text font unchanged. This is the LuaLaTeX and XeLaTeX
+path with `fallback: word` or `char`; the whole-document rebuild stays for
+what remains missing (a TeX command in text mode, `fallback: off`, a
+document that sets its own fonts). Typst, HTML and Word choose a font for
+each missing glyph themselves; pdfLaTeX draws the arrow from its maths font.
+
 For Typst PDF builds, pdfmd checks `typst fonts` with the selected executable and font paths.
 If Typst cannot find STIX Two Text, pdfmd selects Typst's bundled Libertinus Serif explicitly.
 The `typst-font-fallback` note appears once and does not fail `--strict`. To make STIX available,

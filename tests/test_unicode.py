@@ -1058,6 +1058,77 @@ class FallbackErrors(unittest.TestCase):
                 pdfmd.reset_font_caches()
 
 
+class FilterWrittenGlyphs(unittest.TestCase):
+    """A glyph a filter writes (the calculator's U+2190) is not in the source text: it is planned as a per-character
+    font, so the document's font stays (the whole-document rebuild is the last resort)."""
+
+    ARROW = "---\nmainfont: Main Test\npdfmd-options:\n  calc: {arrow: true}\n---\n\n::: calc\nx <- 2 * 3 = {ans}\n:::\n"
+
+    def setUp(self):
+        self._directory = tempfile.TemporaryDirectory()
+        self.addCleanup(self._directory.cleanup)
+        self.root = Path(self._directory.name)
+        make_font(self.root / "main.ttf", "Main Test", [(0x20, 0x7E)])
+        make_font(self.root / "math.ttf", "STIX Two Math", [(0x20, 0x7E), (0x2190, 0x21FF)])
+        self.doc = self.root / "d.md"
+        self.doc.write_text(self.ARROW, encoding="utf-8")
+        pdfmd._FONT_INDEX = pu.FontIndex(self.root, use_system=False)
+        pdfmd.UNICODE_EXTRA.clear()
+
+        def restore():
+            pdfmd._FONT_INDEX = None
+            pdfmd.UNICODE_EXTRA.clear()
+            pdfmd.reset_font_caches()
+        self.addCleanup(restore)
+
+    def codes(self, text=None, *, engine="lualatex", no_auto=None, variables=()):
+        if text is not None:
+            self.doc.write_text(text, encoding="utf-8")
+        return pdfmd.extra_fallback_codes([self.doc], [], list(variables), [], "Main Test", engine, no_auto, [0x2190])
+
+    def test_the_arrow_the_calculator_prints_is_planned_before_the_build(self):
+        self.assertEqual(pdfmd.load_package("pdfmd_calc").filter_characters(self.doc, [], self.ARROW), "\u2190")
+        text = pdfmd.unicode_filter_text([self.doc], [], pdfmd.unicode_source_text([self.doc], []))
+        self.assertIn("\u2190", text)
+        plan = pu.plan_text(text, "Main Test", pdfmd.font_index(), None)
+        self.assertEqual([choice.family for choice in plan.choices.values()], ["STIX Two Math"])
+        self.assertEqual(plan.uncovered, {})
+        self.assertIn("math.ttf", plan.latex_header())                      # a font of pdfmd's own folder is loaded by file
+
+    def test_no_arrow_is_planned_when_the_setting_is_off_or_nothing_prints_one(self):
+        filter_characters = pdfmd.load_package("pdfmd_calc").filter_characters
+
+        def printed(source):
+            self.doc.write_text(source, encoding="utf-8")
+            return filter_characters(self.doc, [], source)
+        self.assertEqual(printed(self.ARROW), "\u2190")
+        self.assertEqual(printed(self.ARROW.replace("arrow: true", "arrow: false")), "")
+        self.assertEqual(printed(self.ARROW.replace("<-", "=")), "")                      # no <- to print
+        self.assertEqual(printed("text <- here\n"), "")                                  # no calc block
+        self.assertEqual(printed(self.ARROW.replace("{arrow: true}", "{enabled: false}")), "")
+
+    def test_a_missing_code_another_font_draws_is_offered_and_one_nothing_draws_is_not(self):
+        self.assertEqual(self.codes(), [0x2190])
+        self.assertEqual(pdfmd.extra_fallback_codes([self.doc], [], [], [], "Main Test", "lualatex", None, [0x2190, 0x4E2D]),
+                         [0x2190])                                         # no installed font draws the Han character
+        pdfmd.UNICODE_EXTRA.add(0x2190)
+        self.assertEqual(self.codes(), [])                                 # already added once: the whole-document retry is next
+
+    def test_the_text_a_build_plans_carries_the_extra_codes(self):
+        pdfmd.UNICODE_EXTRA.add(0x2192)
+        self.assertTrue(pdfmd.unicode_filter_text([self.doc], [], "plain").startswith("plain"))
+        self.assertIn("\u2192", pdfmd.unicode_filter_text([self.doc], [], "plain"))
+
+    def test_nothing_is_offered_when_the_fallback_cannot_apply(self):
+        self.assertEqual(self.codes(no_auto=["unicode"]), [])
+        self.assertEqual(self.codes(engine="pdflatex"), [])
+        self.assertEqual(self.codes(engine="typst"), [])
+        self.assertEqual(self.codes("---\nmainfont: Main Test\npdfmd-options:\n  fallback: off\n---\nx\n"), [])
+        self.assertEqual(self.codes("---\nmainfont: Main Test\npdfmd-options:\n  fallback: document\n---\nx\n"), [])
+        self.assertEqual(self.codes("---\nmainfont: Main Test\nheader-includes: |\n  \\usepackage{ucharclasses}\n---\nx\n"), [])
+        self.assertEqual(pdfmd.extra_fallback_codes([self.doc], [], [], [], "No Such Font", "lualatex", None, [0x2190]), [])
+
+
 class Integration(unittest.TestCase):
     def test_a_document_with_its_own_script_setup_is_left_alone(self):
         with tempfile.TemporaryDirectory() as directory:

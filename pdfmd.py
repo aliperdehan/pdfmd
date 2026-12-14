@@ -47,7 +47,7 @@ from __future__ import annotations
 # (2026-09-16, the author's call) as an honest baseline: this is where real
 # changelog tracking begins, not a claim about how many changes preceded it.
 
-PDFMD_VERSION = "3.35.59"
+PDFMD_VERSION = "3.35.60"
 import importlib.util
 import json  # noqa: F401 -- retained for the unchanged start-up module set (phase 2 move 17)
 import platform  # noqa: F401 -- preserve startup and the public module attribute
@@ -270,7 +270,7 @@ names("pdfmd_history.backups", "backup_after_success backup_directory backup_pdf
                                "notes_to_entries version_differs version_text")
 names("pdfmd_unicode.fonts_choice", "font_missing system_font_missing default_monofont fallback_font preferred_font "
                                     "font_args unicode_forced managed_fonts_css check_fonts script_fallback "
-                                    "installed_font_families")
+                                    "installed_font_families extra_fallback_codes")
 names("pdfmd_edit.command", "put_outside_blocks source_carried source_lost edit_command gather_stamp_texts "
                             "init_vscode_command part_digests stamp_scope_matches")
 names("pdfmd_run", "DISABLED_OK_ENV command_line_parser run_main")
@@ -329,7 +329,7 @@ names("pdfmd_lookup.find", "announce_lookup CYRILLIC_STRICT CYRILLIC_LOOSE LATIN
 names("pdfmd_unicode.document", "unicode_module managed_index managed_face template_has_variable mathfont_args "
                                 "document_font_args font_index strip_code_text unicode_source_text own_script_setup "
                                 "fallback_settings mainfont_choice name_candidates has_mainfont has_font_setting "
-                                "has_code_spans UNICODE_UNCOVERED UNICODE_CODE_FONTS missing_glyph_warning "
+                                "has_code_spans unicode_filter_text UNICODE_UNCOVERED UNICODE_CODE_FONTS UNICODE_EXTRA missing_glyph_warning "
                                 "missing_glyph_codes retry_font_note document_font_setting fonts_directory")
 names("pdfmd_stamp", "STAMP_MODES STAMP_SCOPES STAMP_STORES DEFAULT_STAMP_OPTIONS stamp_fields frontmatter_stamp "
                      "resolve_stamp_options stamp_summary stamp_line_pattern history_heading_pattern IGNORE_MARK_RE "

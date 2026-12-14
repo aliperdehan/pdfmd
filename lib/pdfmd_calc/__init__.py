@@ -135,6 +135,26 @@ def expansion_args(md_path: Path, metadata_files: list[Path]) -> list[str]:
     return arguments
 
 
+def calc_arrow_on(md_path: Path, metadata_files: list[Path]) -> bool:
+    """`calc: {arrow}` (default off): a printed `<-` is the arrow U+2190."""
+    value = calc_option(md_path, metadata_files, "arrow")
+    flag = core.option_flag(value) if value is not None else None
+    return False if flag is None else flag
+
+
+def filter_characters(md_path: Path, metadata_files: list[Path], text: str) -> str:
+    """The characters the calculator's filter prints that the source text does not hold, for the font fallback to plan:
+    U+2190 when the document has a `::: calc` block with a `<-` and the arrow is on. Empty when the calculator is off."""
+    if "<-" not in text or not CALC_SPAN_RE.search(text):
+        return ""
+    try:
+        if calc_is_off(md_path, metadata_files) or not calc_arrow_on(md_path, metadata_files):
+            return ""
+    except UsageError:
+        return ""
+    return "\u2190"
+
+
 def calc_typeset_mode(md_path: Path, metadata_files: list[Path]) -> str:
     """`calc: {typeset: ...}`: "off" (the default; the calculator prints the plain text it was written in), "inline" (true; each
     calculation a line of inline maths, its label and unit text) or "display" (a centred display formula per `::: calc` line,

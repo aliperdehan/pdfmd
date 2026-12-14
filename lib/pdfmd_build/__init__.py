@@ -1163,6 +1163,7 @@ def _convert_one_core(md_path: Path, out_dir: Path | None, presentation: bool, f
                 # lualatex on this line's old `fallback=document_font` even
                 # though nothing was actually missing a glyph yet.
                 replaced_font = None
+                core.UNICODE_EXTRA.clear()
                 result = run(first_font, fallback=False)
                 if result.returncode != 0 and "pdfmdf" in result.stdout + result.stderr:
                     # a font pdfmd picked for another script would not load: build without them
@@ -1171,6 +1172,20 @@ def _convert_one_core(md_path: Path, out_dir: Path | None, presentation: bool, f
                     replaced_font = "Built without the chosen fonts for other scripts."
                     result = run(first_font, fallback=False, plain=True)
                 combined_output = figure_fit.without_diagnostics(result.stdout + "\n" + result.stderr)
+                if (mainfont_auto and not explicit_font and result.returncode == 0
+                        and core.missing_glyph_warning(combined_output)):
+                    # a glyph a filter wrote (not in the source text, so not planned): one more build sets just those
+                    # characters in the font that draws them; the whole-document retry below stays for what is left
+                    extra = core.extra_fallback_codes([md_path, *parts_inputs], metadata_files, variables,
+                                                      preamble_files or [], first_font, engine, no_auto,
+                                                      core.missing_glyph_codes(combined_output))
+                    if extra:
+                        core.UNICODE_EXTRA.update(extra)
+                        note("UNICODE", f"{md_path}: {first_font or PREFERRED_FONT} lacks "
+                                        f"{', '.join(f'U+{code:04X}' for code in extra)} that a filter printed; "
+                                        "setting just those characters in another font")
+                        result = run(first_font, fallback=False)
+                        combined_output = figure_fit.without_diagnostics(result.stdout + "\n" + result.stderr)
                 if (mainfont_auto and not explicit_font and result.returncode == 0
                         and core.missing_glyph_warning(combined_output)):
                     retry_font = font or core.fallback_font()
