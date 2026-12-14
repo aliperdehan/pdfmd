@@ -125,6 +125,9 @@ def catalogue():
     add("cache-remove-incomplete",
         "Some cache entries could not be removed.",
         "Close users of the cache and check ownership of the remaining files.")
+    add("calc-aggregate",
+        "An aggregate substitution also shows how the result was calculated.",
+        "The previous substitution is retained. Use {exp} to request the working explicitly.")
     add("calc-answer-format calc-typeset",
         "The requested calculation display could not be applied.",
         "Check the answer format and calc-typeset options for this writer.")

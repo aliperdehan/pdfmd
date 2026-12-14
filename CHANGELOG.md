@@ -1,5 +1,33 @@
 # Changelog — pdfmd.py
 
+## v3.35.52 — 2026-12-14
+
+Pre-edit state: commit `1d33c19e`. The calculator rejected the dots in
+`mean(ppm1..ppm9)` and could only substitute individual names. A whole aggregate
+argument may now be a name family (`ppm1..ppm9`, the same case-sensitive prefix,
+ascending integers without leading zeroes, optional spaces around `..`), expanded
+after the names are registered, so a later definition still counts; lookup and
+`--check` stop at the first missing name, even for an enormous upper bound. `ss()`
+(the sum of squared deviations) is new and shared with `var`, `sd` and `stdev`; like
+the other statistics names it stays usable as a variable. `{exp}` in a line (or the
+new `calc: {exp: true}`, off by default) prints the working, names first and then
+values (`(a + b + c) / 3 = (2 + 4 + 6) / 3`), `sd` as `sqrt(ss(a, b, c) / 2)`;
+`{subs}` now expands aggregates too. A `mean(a, b) = {subs}` line used to show only
+the substituted call: that step is kept, the working is added after it, and one
+WARN (`calc-aggregate`) says so. The new `calc: {shorten: false}` (default on, so
+ordinary documents get `a + b + ... + z` when that saves terms; the author turns it
+off in his own reports) shows every term. Neither key changes the arithmetic. Both
+have `--setup` rows and are carried to the filter only when they differ from the
+default; a non-boolean value is a usage error naming the key. Typeset mode draws the
+ellipsis as `\ldots`.
+
+Four new tests failed before the change (families and a soft `ss`, expansion and
+substitution, shortening, every writer and the settings) and a PDF build is added to
+the real-output class. Checked forward references, gaps, a descending family, a
+prefix mismatch, a huge bound, rounding and nesting with Pandoc 3.13: HTML, Word,
+OpenDocument, Typst, LaTeX and a LuaLaTeX PDF. Pandoc 3.1.3 was not available here.
+The native tier does not evaluate, so it is unchanged.
+
 ## v3.35.51 — 2026-12-14
 
 Pre-edit state: commit `8975aca0`. The calculator only saw a literal CSV template. Expand

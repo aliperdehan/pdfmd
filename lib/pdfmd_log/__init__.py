@@ -69,6 +69,7 @@ LUA_WARNING_FILTERS.update({
     "alias-target-missing": "citation_aliases.lua",
     "appendix-unsupported": "markup.lua",
     "ascii-helper": "ascii.lua",
+    "calc-aggregate": "calc.lua",
     "calc-answer-format": "calc.lua",
     "calc-block": "calc.lua",
     "calc-hidden-rich": "calc.lua",

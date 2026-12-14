@@ -120,6 +120,21 @@ def calc_subs_on(md_path: Path, metadata_files: list[Path]) -> bool:
     return flag
 
 
+def expansion_args(md_path: Path, metadata_files: list[Path]) -> list[str]:
+    """Send only overrides of the filter's aggregate display defaults."""
+    arguments = []
+    for key, default in (("exp", False), ("shorten", True)):
+        value = calc_option(md_path, metadata_files, key)
+        if value is None:
+            continue
+        enabled = core.option_flag(value)
+        if enabled is None:
+            raise UsageError(f"{core.display_path(md_path)}: pdfmd-options.calc.{key} must be true or false, not {value!r}")
+        if enabled != default:
+            arguments += ["-M", f"pdfmd-calc-{key}={str(enabled).lower()}"]
+    return arguments
+
+
 def calc_typeset_mode(md_path: Path, metadata_files: list[Path]) -> str:
     """`calc: {typeset: ...}`: "off" (the default; the calculator prints the plain text it was written in), "inline" (true; each
     calculation a line of inline maths, its label and unit text) or "display" (a centred display formula per `::: calc` line,

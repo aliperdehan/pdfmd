@@ -229,7 +229,7 @@ the span prints the text with the value put in and stores C (full precision, fou
 included); `A = 4 - 2` stores and prints nothing; `::: calc` calculates the lines that hold {ans} without backticks.
 pdfmd_lua/calc.lua has its own small parser (+ - * / ^ ** % // %/%, parentheses, |abs|, a trailing % as a label, pi,
 deg, sin cos tan cot sec csc and their inverses, hyperbolics, sind cosd tand asind acosd atand, exp ln log log10 log2
-sqrt cbrt abs sign floor ceil trunc round min max hypot factorial qnorm pnorm qt pt, and sum mean median var sd stdev sem rsd ci
+sqrt cbrt abs sign floor ceil trunc round min max hypot factorial qnorm pnorm qt pt, and sum mean median ss var sd stdev sem rsd ci
 gstat gcrit of a few numbers) and runs nothing; a `::: {.calc-table names="t*"}` div lists names with their values as a table. What it cannot evaluate keeps its
 text, with one WARN. `<-` assigns like `=`; a second {ans} on a line repeats the value in another format
 (`= {ans:1dp}, so {ans:0dp}`) or calculates a new expression (`so round(n) = {ans:0dp}`); whatever follows the last {ans}
@@ -242,7 +242,7 @@ that hold a calculation line have no first-line indent and its prose keeps the d
 default since 3.33.18; true takes it off every paragraph of the div, false gives the whole div the document's own; an `indent=`
 on the div, or a nested `::: indent` / `::: noindent` div, wins). Added by
 `calc_filter_args()` only for a document that has such a span or div. The settings are
-`pdfmd-options: {calc: {enabled, digits: 4sf|2dp, round: even|away, subs, typeset: true|display, noindent, space, align}}` (`calc: off` is the short form), --calc /
+`pdfmd-options: {calc: {enabled, digits: 4sf|2dp, round: even|away, subs, exp, shorten, typeset: true|display, noindent, space, align}}` (`calc: off` is the short form), --calc /
 --no-calc, --calc-digits, --calc-round, --calc-subs / --no-calc-subs, --calc-typeset [inline|display] / --no-calc-typeset, --calc-typeset-upright, --calc-typeset-italic, --calc-noindent [lines|all] / --no-calc-noindent, --calc-space, --calc-align or --setup; round() sends an exact half to the
 even digit (R, Python) unless away. A calculation can override its line's name styles with markers such as `{upright: s, V}`
 or `{italic: el, DNA}`. Spaces around the pieces are optional. Needs Pandoc (the built-in renderer shows the source as written).
@@ -251,6 +251,27 @@ docs/recipes.md 1.11. Partial builds replay the skipped parts' defining calc sta
 positions, including gaps in `report#20+40`. Each selected part sees the same nearest definition above, else first below,
 as the full build; document-level constants retain their place before the text. `seed-calc: off` disables that context.
 A part's own leading front matter remains discarded.
+
+**Aggregates over a family of names.** `mean(ppm1..ppm9)` uses every name from
+`ppm1` to `ppm9`, inclusive. Use the same case-sensitive prefix and ascending
+integer suffixes without leading zeroes. Spaces around `..` are optional. The
+range fills a whole argument, so `sum(1, ppm1..ppm9)` and `ci(0.95, ppm1..ppm9)`
+work too. A missing name gives the usual warning. `--check` finds the first gap.
+Use `ss(ppm1..ppm9)` for the sum of squared deviations from the mean.
+
+With `ppm1`, `ppm2` and `ppm3` set to 2, 4 and 6, write
+`mean(ppm1..ppm3) = {exp} = {ans}` in a calc div to print
+`mean(ppm1..ppm3) = (ppm1 + ppm2 + ppm3) / 3 = (2 + 4 + 6) / 3 = 4`.
+Set `calc: {exp: true}` to show these steps before each aggregate answer
+(default off). `{subs}` alone shows the working with numbers. For older calls
+such as `mean(a, b)`, the previous substitution stays alongside the added
+working with a `calc-aggregate` warning. Use `{exp}` to request the steps explicitly.
+
+`sum` and `mean` show the addition. Sample variance and standard deviation
+use `ss`, as in `sqrt(ss(a, b, c) / 2)`. Other summaries show the argument list.
+By default a long expansion shows the first two terms, `...` and the last term
+when that saves terms. Set `calc: {shorten: false}` to show them all. The
+calculation always uses every term at full precision.
 
 **Repeat a calculation for each CSV row.** With columns `run,bottle,volume read,comment`
 in `r/water.csv`, write

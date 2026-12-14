@@ -1060,7 +1060,8 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--calc-subs", action=argparse.BooleanOptionalAction, default=None,
                         help="a calculation shows its expression with the names replaced by their values in front of the result "
                              "(`ppm = C * V = 0.002 * 34.41 = 28.12`); the computation keeps the full values. {subs} on a line "
-                             "forces it, {nosubs} stops it. Also `pdfmd-options: {calc: {subs: true}}`, or --setup")
+                             "forces it, {nosubs} stops it. Use {exp} or calc.exp for aggregate working (names then values), "
+                             "calc.shorten to shorten long expansions. Also `pdfmd-options: {calc: {subs: true}}`, or --setup")
     parser.add_argument("--calc-typeset", nargs="?", const="inline", choices=("inline", "display"), default=None, metavar="inline|display",
                         help="print each calculation as typeset maths instead of plain text: names with subscripts (C_EDTA becomes C with an "
                              "EDTA subscript), a centred dot for *, Greek letters. `--calc-typeset` (inline) keeps the label and the unit as "

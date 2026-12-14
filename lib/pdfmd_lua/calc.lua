@@ -251,18 +251,22 @@ function stats.mean(args, name)
   return total / #args
 end
 
+function stats.ss(args, name)
+  local m, total = stats.mean(args, name), 0.0
+  for i = 1, #args do total = total + (args[i] - m) ^ 2 end
+  return total
+end
+
 -- the sample variance (n - 1), from the deviations about the mean
 function stats.variance(args, name)
   if #args < 2 then fail(name .. " needs at least two numbers") end
-  local m, total = stats.mean(args, name), 0.0
-  for i = 1, #args do total = total + (args[i] - m) ^ 2 end
-  return total / (#args - 1)
+  return stats.ss(args, name) / (#args - 1)
 end
 
 -- Functions a document may also use as a variable name (`mean = 2.5` and `mean(a, b)` side by side): the names a
 -- statistics function takes are ones a calculation is likely to have already (3.30.20); the older functions stay reserved.
 local SOFT = {sum = true, mean = true, median = true, var = true, stdev = true, sd = true, sem = true, rsd = true,
-  ci = true, gstat = true, gcrit = true}
+  ci = true, gstat = true, gcrit = true, ss = true}
 
 local FUNCTIONS = {
   sin = function(args) return snap(math.sin((argument(args, 1, "sin")))) end,
@@ -341,6 +345,7 @@ local FUNCTIONS = {
     local total = 0.0; for i = 1, #args do total = total + args[i] end; return total
   end,
   mean = function(args) return stats.mean(args, "mean") end,
+  ss = function(args) return stats.ss(args, "ss") end,
   median = function(args)
     if #args == 0 then fail("median needs a number") end
     local sorted = {}; for i = 1, #args do sorted[i] = args[i] end
@@ -436,7 +441,11 @@ local function tokenize(text)
       i = e + 1
     else
       local three, two = text:sub(i, i + 2), text:sub(i, i + 1)
-      if three == "%/%" then
+      if three == "..." then
+        add("op", "...", i, i + 2); i = i + 3
+      elseif two == ".." then
+        add("op", "..", i, i + 1); i = i + 2
+      elseif three == "%/%" then
         add("op", "//", i, i + 2); i = i + 3
       elseif two == "%%" then
         add("op", "%", i, i + 1); i = i + 2
@@ -457,6 +466,53 @@ local function tokenize(text)
   end
   tokens[#tokens + 1] = {kind = "end", from = n + 1, to = n + 1}
   return tokens
+end
+
+local NAMED = {}               -- name -> its statements, in order
+local function aggregate(name)
+  return (SOFT[name] and name ~= "gcrit") or name == "min" or name == "max"
+end
+
+-- A range must occupy a whole argument of an aggregate. Expand only after registration,
+-- stopping at the first undefined name even for an enormous upper bound. A syntax probe
+-- needs just the endpoints, since definitions below this use may not have been read yet.
+local function families(text, probe)
+  if not text:find("..", 1, true) then return text end
+  local tokens, calls, out, start = tokenize(text), {}, {}, 1
+  for i, t in ipairs(tokens) do
+    if t.value == "(" then
+      calls[#calls + 1] = i > 1 and aggregate(tokens[i - 1].value) or false
+    elseif t.value == ")" then
+      calls[#calls] = nil
+    elseif t.value == ".." then
+      local a, b = tokens[i - 1], tokens[i + 1]
+      if not calls[#calls] or not a or a.kind ~= "name" or b.kind ~= "name"
+          or (tokens[i - 2].value ~= "(" and tokens[i - 2].value ~= ",")
+          or (tokens[i + 2].value ~= ")" and tokens[i + 2].value ~= ",") then
+        fail("expected a name family such as mean(ppm1..ppm9)")
+      end
+      local left, first = a.value:match("^(.-)(%d+)$")
+      local right, last = b.value:match("^(.-)(%d+)$")
+      local lo, hi = math.tointeger(tonumber(first)), math.tointeger(tonumber(last))
+      if not lo or not hi or left ~= right or lo > hi or tostring(lo) ~= first or tostring(hi) ~= last then
+        fail("expected an ascending name family such as ppm1..ppm9")
+      end
+      out[#out + 1] = text:sub(start, a.from - 1)
+      if probe then
+        out[#out + 1] = a.value .. ", " .. b.value
+      else
+        for n = lo, hi do
+          local name = left .. n
+          if n ~= lo then out[#out + 1] = ", " end
+          out[#out + 1] = name
+          if not NAMED[name] or n == hi then break end
+        end
+      end
+      start = b.to + 1
+    end
+  end
+  out[#out + 1] = text:sub(start)
+  return table.concat(out)
 end
 
 local function evaluate(text, lookup)
@@ -616,10 +672,10 @@ end
 
 local DEFAULT_FMT = nil
 local AUTO_SUBS = false
+local AUTO_EXP, SHORTEN = false, true
 local SPACE, CENTER = nil, false                         -- pdfmd-calc-space / pdfmd-calc-align (3.30.14), see framed
 local NOINDENT = false                                  -- "lines" or "all", from pdfmd-calc-noindent (3.30.9, lines 3.33.18), see attributes_of
 local STATEMENTS = {}          -- every statement, in document order (id = position)
-local NAMED = {}               -- name -> its statements, in order
 local OCCURRENCES = {}         -- the n-th place in the document that holds statements -> its statements and text
 local BUILT_NOW = false        -- between the marks `pdfmd-calc-mark-in` and `-out` (a names-only pass over a whole document, see halves)
 local BUILT_SLOT = 0           -- selected runs seen so far; unbuilt statements between runs belong to that gap
@@ -655,7 +711,7 @@ local function is_identifier(text) return text:match("^[%a_][%w_]*$") ~= nil end
 local SYNTAX_ERRORS = {"^unexpected", "^expected", "ends too soon", "is not arithmetic", "is not a function pdfmd knows",
   "is not a number or a name"}
 local function parses(text)
-  local ok, err = pcall(evaluate, text, function() return 1.2345678 end)
+  local ok, err = pcall(function() evaluate(families(text, true), function() return 1.2345678 end) end)
   if ok then return true end
   local reason = reason_of(err)
   for _, pattern in ipairs(SYNTAX_ERRORS) do
@@ -676,7 +732,7 @@ local function tail_expression(piece)
   fail("'" .. piece .. "' holds no expression to calculate")
 end
 
--- every {ans[:fmt]}, {subs}, {subs:off} and {nosubs} of a text, in order
+-- every {ans[:fmt]}, {exp}, {subs}, {subs:off} and {nosubs} of a text, in order
 local function find_markers(text)
   local list, position = {}, 1
   while true do
@@ -685,8 +741,8 @@ local function find_markers(text)
     if word == "ans" then
       if spec ~= "" and spec:sub(1, 1) ~= ":" then fail("'{ans" .. spec .. "}': a format goes after a colon, {ans:4sf}") end
       list[#list + 1] = {kind = "ans", s = s, e = e, spec = spec}
-    elseif word == "subs" and spec == "" then
-      list[#list + 1] = {kind = "subs", s = s, e = e}
+    elseif (word == "subs" or word == "exp") and spec == "" then
+      list[#list + 1] = {kind = word, s = s, e = e}
     elseif (word == "subs" and spec:lower() == ":off") or (word == "nosubs" and spec == "") then
       list[#list + 1] = {kind = "nosubs", s = s, e = e}
     end
@@ -748,12 +804,16 @@ local function read_statements(text, default)
       shifted = true
       nosubs = true
       edits[#edits + 1] = {s = marker.s, e = marker.e, text = "", swallow = true}
-    elseif marker.kind == "subs" then
+    elseif marker.kind == "subs" or marker.kind == "exp" then
       segment_at = segment_at + #segment:match("^%s*")
       segment = trim(segment)
       if segment:sub(-1) ~= "=" then segment = segment .. " =" end
       local _, stop = text:find("^%s*=", position)                  -- the = after {subs} is the one before {ans}: already there
       if stop then position = stop + 1 end
+      if pending then
+        if pending.kind ~= "exp" or marker.kind ~= "subs" then fail("expected {exp} before {subs}") end
+        marker.exp = pending
+      end
       pending = marker
     else
       found = true
@@ -767,18 +827,18 @@ local function read_statements(text, default)
         local source = previous.repeat_of or previous
         statement = {fmt = fmt or default, names = {}, expr = source.expr, repeat_of = source, placeholder = true}
         statements[#statements + 1] = statement
-        if pending then fail("{subs} has to stand in front of an {ans} that follows its own expression") end
+        if pending then fail("{" .. pending.kind .. "} has to stand in front of an {ans} that follows its own expression") end
       else
         if piece:sub(-1) ~= "=" then fail("{ans} has to come right after an =, as in `2 + 2 = {ans}`") end
         statement = add(piece:sub(1, -2), previous and "later" or "first", fmt,
           piece_at)
       end
       statement.start, statement.stop = marker.s, marker.e
-      if pending then statement.subs_start, statement.subs_stop = pending.s, pending.e; pending = nil end
+      statement.working, pending = pending, nil
       previous = statement
     end
   end
-  if pending then fail("{subs} has to stand in front of an {ans}, as in `x = a * b = {subs} = {ans}`") end
+  if pending then fail("{" .. pending.kind .. "} has to stand in front of an {ans} that follows its own expression") end
   if not found then add(text, "plain", nil) end
   return statements, found, edits, nosubs
 end
@@ -799,7 +859,10 @@ local function value_of(statement)
   if statement.failure then fail(statement.failure) end
   if statement.busy then fail("'" .. (statement.names[1] or statement.expr) .. "' depends on itself") end
   statement.busy = true
-  local ok, result = pcall(evaluate, statement.expr, function(name) return value_of(resolve(name, statement.id)) end)
+  local ok, result = pcall(function()
+    statement.listed = families(statement.expr)
+    return evaluate(statement.listed, function(name) return value_of(resolve(name, statement.id)) end)
+  end)
   statement.busy = nil
   if not ok then
     local reason = reason_of(result)
@@ -920,8 +983,7 @@ end
 
 -- the expression of a statement with every name replaced by its value, in the digits that name was defined with; and
 -- whether any name was replaced. A negative value gets parentheses unless nothing before it could take it for a sign.
-local function substitute(statement)
-  local text = statement.expr
+local function substitute(statement, text)
   local tokens = tokenize(text)
   local out, position, changed = {}, 1, false
   for index, token in ipairs(tokens) do
@@ -949,19 +1011,109 @@ local function substitute(statement)
   return table.concat(out), changed
 end
 
--- what each {ans}, {subs} and {nosubs} of a record is replaced by: a list of {s, e, text} over the record's text
+-- Display only. Summands and a mean used as a factor must keep their grouping.
+local function working_call(name, args, whole)
+  local count = #args
+  if SHORTEN and args[2] then
+    local preview = {args[1], args[2], "...", args[count]}
+    if #preview < count then args = preview end
+  end
+  if name == "sum" or name == "mean" then
+    local sum = "(" .. table.concat(args, " + ") .. ")"
+    if name == "sum" then return sum end
+    local mean = sum .. " / " .. count
+    return whole and mean or "(" .. mean .. ")"
+  end
+  local list = table.concat(args, ", ")
+  if name == "sd" or name == "stdev" or name == "var" then
+    local variance = "ss(" .. list .. ") / " .. (count - 1)
+    if name == "var" then return whole and variance or "(" .. variance .. ")" end
+    return "sqrt(" .. variance .. ")"
+  end
+  return name .. "(" .. list .. ")"
+end
+
+-- The evaluator has already checked the expression. Use its token boundaries to
+-- expand nested calls without splitting at a comma inside another function.
+local function working_expression(text)
+  local tokens, found = tokenize(text), false
+  local function expand(first, last)
+    local out, start, i = {}, tokens[first].from, first
+    while i <= last do
+      local t = tokens[i]
+      if t.kind == "name" and aggregate(t.value) and tokens[i + 1].value == "(" then
+        found = true
+        local args, depth, arg = {}, 0, i + 2
+        out[#out + 1] = text:sub(start, t.from - 1)
+        i = arg
+        while i <= last do
+          local v = tokens[i].value
+          if depth == 0 and (v == "," or v == ")") then
+            args[#args + 1] = expand(arg, i - 1)
+            if v == ")" then break end
+            arg = i + 1
+          elseif v == "(" then depth = depth + 1
+          elseif v == ")" then depth = depth - 1 end
+          i = i + 1
+        end
+        out[#out + 1] = working_call(t.value, args, t == tokens[1] and i == #tokens - 1)
+        start = tokens[i].to + 1
+      end
+      i = i + 1
+    end
+    out[#out + 1] = text:sub(start, tokens[last + 1].from - 1):gsub("%s+$", "")
+    return table.concat(out)
+  end
+  local result = expand(1, #tokens - 1)
+  return result, found
+end
+
+local function working_edits(statement, nosubs, edits, shown)
+  local marker, text = statement.working, statement.listed
+  if statement.repeat_of or not (marker or AUTO_EXP or (AUTO_SUBS and not nosubs)) then return shown end
+  local names, has_call = working_expression(text)
+  if not has_call then
+    if not marker and (not AUTO_SUBS or nosubs) then return shown end
+    names = text
+  end
+  local expand = has_call and (AUTO_EXP or (marker and (marker.kind == "exp" or marker.exp)))
+  local values, changed = substitute(statement, names)
+  local steps = {}
+  if marker and marker.exp then
+    edits[#edits + 1] = {s = marker.exp.s, e = marker.exp.e, text = names}
+  elseif expand and names ~= statement.expr then
+    steps[#steps + 1] = names
+  end
+  if has_call and not expand and not nosubs and text == statement.expr and names ~= text then
+    local old, replaced = substitute(statement, text)
+    if marker or replaced then
+      steps[#steps + 1] = old
+      if not statement.warned then
+        io.stderr:write(os.getenv("PDFMD_LUA_IDS") and "[pdfmd-lua:calc.lua:calc-aggregate] " or "",
+          "WARN  calc-aggregate: `", text, "` keeps its substitution and adds the working. Use {exp} for explicit expansion.\n")
+        statement.warned = true
+      end
+    end
+  end
+  if (marker and marker.kind == "subs") or (changed and not nosubs and #tokenize(text) > 2 and values ~= shown) then
+    if steps[#steps] ~= values then steps[#steps + 1] = values end
+  end
+  if marker then
+    if #steps == 0 then steps[1] = names end
+    edits[#edits + 1] = {s = marker.s, e = marker.e, text = table.concat(steps, " = ")}
+  elseif #steps > 0 then
+    return table.concat(steps, " = ") .. " = " .. shown
+  end
+  return shown
+end
+
+-- what each {ans}, {exp}, {subs} and {nosubs} of a record is replaced by
 local function edits_of(record, default)
   local edits = {}
   for _, edit in ipairs(record.edits) do edits[#edits + 1] = edit end
   for _, statement in ipairs(record.statements) do
     local shown = show(value_of(statement), statement.fmt or default)
-    if statement.subs_start then
-      edits[#edits + 1] = {s = statement.subs_start, e = statement.subs_stop, text = (substitute(statement))}
-    elseif AUTO_SUBS and not record.nosubs and not statement.repeat_of then
-      local substituted, changed = substitute(statement)
-      local lone_name = #tokenize(statement.expr) == 2          -- `y = C = {ans}`: the copy would only repeat the value
-      if changed and not lone_name and substituted ~= shown then shown = substituted .. " = " .. shown end
-    end
+    shown = working_edits(statement, record.nosubs, edits, shown)
     edits[#edits + 1] = {s = statement.start, e = statement.stop, text = shown}
   end
   table.sort(edits, function(a, b) return a.s < b.s end)
@@ -1096,7 +1248,9 @@ local function lex(text)
       add("name", text:sub(s, e)); i = e + 1
     else
       local three, two = text:sub(i, i + 2), text:sub(i, i + 1)
-      if three == "%/%" then add("op", "//"); i = i + 3
+      if three == "..." then add("dots", "\\ldots "); i = i + 3
+      elseif two == ".." then add("op", ".."); i = i + 2
+      elseif three == "%/%" then add("op", "//"); i = i + 3
       elseif two == "%%" then add("op", "%"); i = i + 2
       elseif two == "//" then add("op", "//"); i = i + 2
       elseif two == "**" then add("op", "^"); i = i + 2
@@ -1113,7 +1267,7 @@ end
 local TEX_FUNCTIONS = {sin = "\\sin", cos = "\\cos", tan = "\\tan", cot = "\\cot", sec = "\\sec", csc = "\\csc",
   asin = "\\arcsin", acos = "\\arccos", atan = "\\arctan", sinh = "\\sinh", cosh = "\\cosh", tanh = "\\tanh",
   exp = "\\exp", ln = "\\ln", log = "\\log", log10 = "\\log_{10}", log2 = "\\log_{2}"}
-local TEX_OPERATORS = {["+"] = "+", ["-"] = "-", ["*"] = "\\cdot ", ["/"] = "/", ["%"] = "\\mathbin{\\%}",
+local TEX_OPERATORS = {[".."] = "\\ldots ", ["+"] = "+", ["-"] = "-", ["*"] = "\\cdot ", ["/"] = "/", ["%"] = "\\mathbin{\\%}",
   ["//"] = "\\mathbin{/\\!/}"}
 
 local function tex_call(name, args)
@@ -1141,6 +1295,7 @@ local function tex_operand(tokens, i)           -- a number, a name, a call, a g
   local t = tokens[i]
   if not t then fail("the expression ends too soon") end
   if t.k == "num" then return tex_number(t.v), i + 1 end
+  if t.k == "dots" then return t.v, i + 1 end
   if t.k == "name" then
     local following = tokens[i + 1]
     if following and following.k == "op" and following.v == "(" then
@@ -1417,7 +1572,7 @@ end
 
 local function calculation_marker(text)
   if text:find("{ans", 1, true) then return "ans" end
-  if text:find("{subs", 1, true) or text:find("{nosubs", 1, true) then return "subs" end
+  if text:find("{subs", 1, true) or text:find("{nosubs", 1, true) or text:find("{exp}", 1, true) then return "subs" end
 end
 
 local function has_style_marker(text)
@@ -2177,7 +2332,7 @@ local function check_report(path, constants_end)
   if not file then return end
   for _, statement in ipairs(STATEMENTS) do
     if not statement.repeat_of and statement.expr and statement.source then
-      local ok, tokens = pcall(tokenize, statement.expr)       -- a statement that does not parse is the build's WARN, not a name
+      local ok, tokens = pcall(function() return tokenize(families(statement.expr)) end)
       if ok then
         local seen = {}
         for index, token in ipairs(tokens) do
@@ -2240,6 +2395,9 @@ return {{Pandoc = function(doc)
   end
   local subs = doc.meta["pdfmd-calc-subs"]
   AUTO_SUBS = subs ~= nil and pandoc.utils.stringify(subs):lower() == "true"
+  local exp, shorten = doc.meta["pdfmd-calc-exp"], doc.meta["pdfmd-calc-shorten"]
+  AUTO_EXP = exp ~= nil and pandoc.utils.stringify(exp):lower() == "true"
+  SHORTEN = shorten == nil or pandoc.utils.stringify(shorten):lower() ~= "false"
   local typeset = doc.meta["pdfmd-calc-typeset"]
   local writer = FORMAT:lower():gsub("[+-].*$", "")
   typeset = typeset ~= nil and pandoc.utils.stringify(typeset):lower() or ""

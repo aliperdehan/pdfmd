@@ -1274,6 +1274,27 @@ To have it everywhere, set `calc: {subs: true}`: every `{ans}` that follows an e
 in front of it, without typing `{subs}`. An expression with no names (nothing to put in), a lone name, and a second `{ans}` that
 only repeats a value get no copy. For one line, `{subs}` forces it and `{nosubs}` (or `{subs:off}`) stops it.
 
+**Aggregates over a family of names.** `mean(ppm1..ppm9)` uses every name from
+`ppm1` to `ppm9`, inclusive. Use the same case-sensitive prefix and ascending
+integer suffixes without leading zeroes. Spaces around `..` are optional. The
+range fills a whole argument, so `sum(1, ppm1..ppm9)` and `ci(0.95, ppm1..ppm9)`
+work too. A missing name gives the usual warning. `--check` finds the first gap.
+Use `ss(ppm1..ppm9)` for the sum of squared deviations from the mean.
+
+With `ppm1`, `ppm2` and `ppm3` set to 2, 4 and 6, write
+`mean(ppm1..ppm3) = {exp} = {ans}` in a calc div to print
+`mean(ppm1..ppm3) = (ppm1 + ppm2 + ppm3) / 3 = (2 + 4 + 6) / 3 = 4`.
+Set `calc: {exp: true}` to show these steps before each aggregate answer
+(default off). `{subs}` alone shows the working with numbers. For older calls
+such as `mean(a, b)`, the previous substitution stays alongside the added
+working with a `calc-aggregate` warning. Use `{exp}` to request the steps explicitly.
+
+`sum` and `mean` show the addition. Sample variance and standard deviation
+use `ss`, as in `sqrt(ss(a, b, c) / 2)`. Other summaries show the argument list.
+By default a long expansion shows the first two terms, `...` and the last term
+when that saves terms. Set `calc: {shorten: false}` to show them all. The
+calculation always uses every term at full precision.
+
 **Typeset, not typed: `calc: {typeset: true}`** (3.32.14, off by default). A calculation line prints as a formula instead of the text it was
 typed as: `Total DNA: m = c_s * V_el = {subs} = {ans:2dp} ng` becomes *Total DNA:* m = c<sub>s</sub> · V<sub>el</sub> = 28.07 · 75 = 2105.25 ng, with
 real subscripts and a centred dot, in the maths font of the document. The line is split in three: the label before the first name (`Total DNA:`,
@@ -1410,7 +1431,7 @@ division, `7 // 2` is 3), parentheses, `|a - b|` (absolute value), and a `%` wit
 distribution, `qt(p, df)` and `pt(t, df)` for Student's t. `df` may be a fraction (a Welch value such as 13.947) or `Inf`, so
 `t = qt(0.975, 18) = {ans:4sf}` prints 2.101 and `qt(0.975, df_w)` takes a name; `qt` is good to about 1e-12 and agrees with
 R's to the 12 figures it prints. **Summaries of a few numbers** (3.30.20; the numbers are written out or names, `mean(R_A, R_B2)`):
-`sum mean median`, `var sd stdev sem` (the sample ones, n - 1), `rsd` (the relative standard deviation **in percent**: `rsd(10, 12, 11)` is
+`sum mean median ss`, `var sd stdev sem` (the sample ones, n - 1), `rsd` (the relative standard deviation **in percent**: `rsd(10, 12, 11)` is
 9.09), `ci(0.95, x1, x2, ...)` (the half-width of the confidence interval, t * s / sqrt(n)), `gstat(x1, x2, ...)` (Grubbs' G, the largest
 |x - mean| / s) and `gcrit(n, 0.05)` (its two-sided critical value, as SciPy and the usual tables give it). `They are
 ~`R_E4 / mean(R_A, R_B2)`{=0dp} times lower` works as written. These names may still be used for variables (`mean = 5`
@@ -1428,6 +1449,8 @@ pdfmd-options:
     enabled: true     # false (or `calc: off`) leaves every {=} and ::: calc as written
     digits: 4sf       # the default format: 4sf, 2dp; empty = as R prints
     round: even       # or away
+    exp: false        # expand aggregates with names, then values
+    shorten: true     # shorten long expansions with an ellipsis
     subs: false       # true puts the numbers into every calculation, see 5
     typeset: false    # true: each calculation as inline maths (names with subscripts, a centred dot); display: a centred formula per line
     typeset-upright: []   # pieces of names a typeset calculation sets upright, e.g. [V, s]

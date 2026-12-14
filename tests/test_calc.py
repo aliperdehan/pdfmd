@@ -1268,6 +1268,85 @@ class Statistics(unittest.TestCase):
         self.assertEqual(done.stderr, "")
         return [float(part) for part in done.stdout.split("|")]
 
+    def test_family_values_and_soft_ss(self):
+        source = ("`ss=7`{=} `R_A1=2`{=} `R_A3=6`{=}\n\n"
+                  "`mean(R_A1 .. R_A3)`{=} `ss(R_A1..R_A3)`{=} `sd(R_A1..R_A3)`{=} "
+                  "`sum(1, R_A1..R_A3, ss)`{=} `ss(3)`{=}\n\n`R_A2=4`{=}")
+        done = self.convert(source)
+        self.assertEqual(" ".join(done.stdout.split()), "4 8 2 20 0", done.stderr)
+        for bad, why in (("x1..x3", "'x2' is not defined"), ("x3..x1", "family"), ("x1..y3", "family"),
+                         ("x1..x99999999999999999", "'x2' is not defined")):
+            done = self.convert(f"`x1=1`{{=}} `x3=3`{{=}} `mean({bad})`{{=}}")
+            self.assertIn(why, done.stderr)
+            self.assertIn(bad, done.stdout)
+
+    def test_family_expansion_and_substitution(self):
+        names = "`x1=1/3`{=2dp} `x2=2`{=} `x3=-2`{=}\n\n"
+        body = "::: calc\nm = mean(x1..x3) = {ans:3dp}, so {ans:1dp}\n:::\n"
+        self.assertIn("mean(x1..x3) = 0.111, so 0.1", self.convert(names + body).stdout)
+        steps = "(x1 + x2 + x3) / 3 = (0.33 + 2 + (-2)) / 3 = 0.111, so 0.1"
+        self.assertIn(steps, self.convert(names + body, "pdfmd-calc-exp=true").stdout)
+        self.assertIn(steps, self.convert(names + body.replace("{ans:3dp}", "{exp} = {ans:3dp}")).stdout)
+        self.assertIn("(0.33 + 2 + (-2)) / 3 = 0.111", self.convert(
+            names + body.replace("{ans:3dp}", "{subs} = {ans:3dp}")).stdout)
+        done = self.convert(names + "`sd(x1..x3) = {exp} = {subs} = {ans}`{=}")
+        self.assertIn("sqrt(ss(x1, x2, x3) / 2) = sqrt(ss(0.33, 2, -2) / 2)", done.stdout)
+        old = self.convert(names + "`mean(x1, x2) = {subs} = {ans}`{=}")
+        self.assertIn("mean(0.33, 2) = (0.33 + 2) / 2", old.stdout)
+        self.assertIn("calc-aggregate", old.stderr)
+        nested = self.convert(names + "`mean(1, sum(x2..x3), 2) = {ans}`{=} `2 * x2 = {ans}`{=}",
+                              "pdfmd-calc-exp=true")
+        self.assertIn("(1 + (x2 + x3) + 2) / 3 = (1 + (2 + (-2)) + 2) / 3 = 1", nested.stdout)
+        self.assertIn("2 * x2 = 4", nested.stdout)
+        no_values = self.convert(names + body.replace("{ans:3dp}", "{ans:3dp} {nosubs}"), "pdfmd-calc-exp=true")
+        self.assertIn("(x1 + x2 + x3) / 3 = 0.111", no_values.stdout)
+
+    def test_shortening_keeps_every_value_in_the_result(self):
+        source = "".join(f"`x{i}={i}`{{=}}" for i in range(1, 10)) + "\n\n`2 * sum(x1..x9) = {ans}`{=}"
+        short = self.convert(source, "pdfmd-calc-exp=true")
+        self.assertIn("2 * (x1 + x2 + ... + x9) = 2 * (1 + 2 + ... + 9) = 90", short.stdout)
+        full = self.convert(source, "pdfmd-calc-exp=true", "pdfmd-calc-shorten=false")
+        self.assertIn("2 * (1 + 2 + 3 + 4 + 5 + 6 + 7 + 8 + 9) = 90", full.stdout)
+
+    def test_family_writers_and_settings(self):
+        import zipfile
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            doc = root / "doc.md"
+            body = ("`x1=1`{=} `x2=2`{=} `x3=3`{=} `x4=4`{=} `x5=5`{=}\n\n"
+                    "::: calc\nm = mean(x1..x5) = {ans}\n:::\n\nResult `m`{=}.")
+
+            def build(options, writer):
+                doc.write_text("---\npdfmd-options:\n  calc: {" + options + "}\n---\n\n" + body, encoding="utf-8")
+                return subprocess.run([sys.executable, str(ROOT / "scripts" / "pdfmd"), doc.name, "-t", writer,
+                                       "-o", "out." + writer], cwd=root, capture_output=True, text=True, encoding="utf-8")
+
+            for key in ("calc.exp", "calc.shorten"):
+                bad = build(key.split(".")[1] + ": sideways", "html")
+                self.assertNotEqual(bad.returncode, 0)
+                self.assertIn(key, bad.stdout + bad.stderr)
+            for writer in ("html", "docx", "latex", "typst", "odt"):
+                done = build("exp: true, typeset: true", writer)
+                self.assertEqual(done.returncode, 0, done.stderr)
+                self.assertNotIn("cannot be typeset", done.stdout + done.stderr)
+                output = root / ("out." + writer)
+                if writer in ("docx", "odt"):
+                    with zipfile.ZipFile(output) as archive:
+                        text = archive.read("word/document.xml" if writer == "docx" else "content.xml").decode("utf-8")
+                    self.assertIn("oMath" if writer == "docx" else "draw:object", text)
+                else:
+                    text = output.read_text(encoding="utf-8")
+                    self.assertGreaterEqual(text.count("+"), 6)
+                self.assertIn("Result 3", text)
+            done = build("exp: true, shorten: false", "html")
+            self.assertEqual(done.returncode, 0, done.stderr)
+            self.assertIn("(1 + 2 + 3 + 4 + 5) / 5", " ".join((root / "out.html").read_text(encoding="utf-8").split()))
+            body = body.replace("`x3=3`{=}", "")
+            doc.write_text(body, encoding="utf-8")
+            check = subprocess.run([sys.executable, str(ROOT / "scripts" / "pdfmd"), doc.name, "--check"],
+                                   cwd=root, capture_output=True, text=True, encoding="utf-8")
+            self.assertIn("'x3' is not defined", check.stdout + check.stderr)
+
     def test_the_summary_functions_against_python(self):
         data = [2.0, 4.0, 4.0, 4.0, 5.0, 5.0, 7.0, 9.0]
         listing = ", ".join(str(x) for x in data)
@@ -1857,6 +1936,17 @@ class RealOutput(unittest.TestCase):
         done = self.build("doc.md", "-e", "lualatex")
         self.assertEqual(done.returncode, 0, done.stderr)
         self.assertIn("Total 2.34", words(self.directory / "doc.pdf"))
+
+    def test_family_pdf(self):
+        (self.directory / "doc.md").write_text(
+            "---\npdfmd-options:\n  calc: {exp: true, typeset: true}\n---\n\n"
+            "`x1=2`{=} `x2=4`{=}\n\n::: calc\nm = mean(x1..x2) = {ans}\n:::\n\nResult `m`{=}.",
+            encoding="utf-8")
+        done = self.build("doc.md", "-e", "lualatex")
+        self.assertEqual(done.returncode, 0, done.stderr)
+        text = words(self.directory / "doc.pdf")
+        self.assertIn("Result 3", text)
+        self.assertIn("2+4", "".join(text.split()))
 
     def test_a_pdf_has_the_values(self):
         (self.directory / "doc.md").write_text("Years: `2026 - 2006`{=}, half: `1/2`{=}, angle: `sind(30)`{=}, "

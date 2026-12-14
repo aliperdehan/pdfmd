@@ -219,6 +219,9 @@ gives "Since 20 years have passed, the angle is 0.5.", the two lines with 20.60 
   (`ppm \ce{Ca^2+}`), and a span inside the div sees the definition above it.
 - `ppm = C * V = {subs} = {ans:2dp}` prints the expression with the numbers put in (`0.002039 * 34.41`), each in the digits its name
   was defined with; the computation keeps the full values. `calc: {subs: true}` does it before every `{ans}`, `{nosubs}` stops it on a line.
+- For readings `ppm1` through `ppm9`, write `mean(ppm1..ppm9) = {exp} = {ans}` to show the working,
+  names first and then values. Use `calc: {exp: true, shorten: false}` to print every term throughout
+  a report. `ss(ppm1..ppm9)` gives the sum of squared deviations from the mean.
 - A dozen definitions at once: a ```` ```{=calc} ```` block (or ```` ```{=} ````, or `::: {.calc .hide}`), one `name = value` per line, nothing
   printed for them; or `calc: {constants: tables/constants.csv}` with the columns `name,value[,digits[,note]]`
   (`calc: {export: tables/results.csv}` or `--calc-export FILE` writes the names after a build in that same format: the value of each

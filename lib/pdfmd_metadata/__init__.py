@@ -277,6 +277,7 @@ def calc_filter_args(sources: Path | list[Path], metadata_files: list[Path]) -> 
         arguments += ["-M", "pdfmd-calc-digits=" + digits]
     if core.calc_subs_on(files[0], metadata_files):
         arguments += ["-M", "pdfmd-calc-subs=true"]
+    arguments += core.load_package("pdfmd_calc").expansion_args(files[0], metadata_files)
     typeset = core.calc_typeset_mode(files[0], metadata_files)
     if typeset != "off":
         arguments += ["-M", "pdfmd-calc-typeset=" + typeset]
