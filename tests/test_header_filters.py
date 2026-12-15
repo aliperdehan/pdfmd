@@ -215,14 +215,15 @@ class Pandoc(unittest.TestCase):
     def test_a_header_file_with_crlf_line_ends_reaches_the_tex_with_lf_only(self):
         # Python writes pdfmd's own header files with CRLF on Windows (and a user's file may have them anywhere); the
         # merge filter reads them in binary mode, so every CR went into the raw block and Pandoc on Windows wrote
-        # CR CR LF, a blank line after each header line once pdfmd read the .tex back
+        # CR CR LF, a blank line after each header line once pdfmd read the .tex back. `--eol=lf` because Pandoc on
+        # Windows writes CRLF by default (the PC audit saw the first version fail there): a CR left by the filter still shows
         with tempfile.TemporaryDirectory(prefix="pdfmd-crlf-header-") as folder:
             root = Path(folder)
             (root / "a.md").write_text("Body.\n", encoding="utf-8")
             (root / "k.lua").write_text("function Meta(m) return m end\n", encoding="utf-8")
             (root / "h.tex").write_bytes(b"\\usepackage{crlfone}\r\n\\newcommand{\\crlftwo}{x}\r\n")
             cmd = pdfmd.headers_as_metadata(["pandoc", "a.md", "--standalone", "--pdf-engine=lualatex", "--to", "latex",
-                                             "-o", "a.tex", "--include-in-header", "h.tex", "--lua-filter", "k.lua"])
+                                             "-o", "a.tex", "--eol=lf", "--include-in-header", "h.tex", "--lua-filter", "k.lua"])
             self.assertTrue(any(word.startswith("pdfmd-header-files=") for word in cmd))
             done = subprocess.run(cmd, cwd=root, capture_output=True, encoding="utf-8", check=False)
             self.assertEqual(done.returncode, 0, done.stderr)

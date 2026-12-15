@@ -1,5 +1,16 @@
 # Changelog — pdfmd.py
 
+## v3.35.65a — 2026-12-15
+
+Pre-edit state: commit `86de2067`. Tests only, no shipped change. The test added with
+3.35.64 (`test_a_header_file_with_crlf_line_ends_reaches_the_tex_with_lf_only`) failed on
+the PC audit's Windows machine although the fix worked there: Pandoc on Windows writes CRLF
+line ends by default (`--eol native`), so the test's "no CR in the `.tex`" assertion saw the
+output's own line ends (single CRLF, no doubling; the audit measured 317 CR for 317 LF and
+no CR CR). The test now passes `--eol=lf`, so a CR in the output can only come from the
+filter; it still fails with the old filter (checked by putting the pre-3.35.64 Lua file back:
+1 failure) and passes with the fix; `test_header_filters` 9 tests OK on macOS. Not run: Windows.
+
 ## v3.35.65 — 2026-12-15
 
 Pre-edit state: commit `d3cc68c1`. `--help` no longer breaks a flag at its hyphen (found by the
