@@ -75,6 +75,20 @@ class HelpFormatter(argparse.HelpFormatter):
         # then assert that wrapping the usage does not change its spacing.
         return " ".join(super()._format_actions_usage(actions, groups).split())
 
+    # argparse wraps help text with textwrap's defaults, which break a word at its hyphen: a full line
+    # ended `--reference-` and the next began `doc`, so a flag copied from `--help` was wrong. Flags and
+    # compound words now stay whole (a word longer than the line is still broken, as before).
+    def _split_lines(self, text, width):
+        import textwrap
+        text = self._whitespace_matcher.sub(" ", text).strip()
+        return textwrap.wrap(text, width, break_on_hyphens=False)
+
+    def _fill_text(self, text, width, indent):
+        import textwrap
+        text = self._whitespace_matcher.sub(" ", text).strip()
+        return textwrap.fill(text, width, initial_indent=indent, subsequent_indent=indent,
+                             break_on_hyphens=False)
+
 
 class _ArgumentToken(str):
     """Give each argument its own identity, even when two have the same text."""

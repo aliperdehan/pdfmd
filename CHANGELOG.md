@@ -1,5 +1,27 @@
 # Changelog — pdfmd.py
 
+## v3.35.65 — 2026-12-15
+
+Pre-edit state: commit `d3cc68c1`. `--help` no longer breaks a flag at its hyphen (found by the
+PC audit when a Windows suite run failed `test_doc`; the author asked for the fix, D300).
+argparse wraps help text with `textwrap`, whose defaults break a word after any hyphen, so
+a full line ended `--reference-` and the next began `doc SOURCE`: a flag copied from
+`pdfmd --help all` was wrong, and `test_doc`'s flag scan saw only the fragment at 80
+columns (the test now asks for 400 columns; that was the earlier, separate fix). The
+formatter (`HelpFormatter` in `lib/pdfmd_args/__init__.py`) now overrides `_split_lines`
+and `_fill_text` to wrap with `break_on_hyphens=False`; a word longer than the whole line
+(such as a run of slash-joined flags at 60 columns) is still broken, as before. Before:
+16 lines of `--help all` at 80 columns ended in a flag cut at its hyphen (6 at 100, 19 at
+60); after: none at 80 or 100, one at 60 (the slash-joined run). Tests in
+`tests/test_help.py` (`FlagsStayWhole`): the formatter keeps `--reference-doc` whole at
+every width from 24 to 59 and `_fill_text` does the same, and no line of the complete help
+ends in a broken flag at 80 columns (both fail without the fix: 7 failures). Words now move
+down whole, so `--help tables` is one line longer on Python 3.10 (79 lines at 80 columns);
+the size guard in `test_help` went from 78 to 80 lines. Tests run:
+`test_help` (44), `test_doc`, `test_docs_consistency`, `test_packaging`,
+`test_wrap_changelog`; `gen_reference --check` is up to date. Not run: Windows, the full
+suite.
+
 ## v3.35.64 — 2026-12-15
 
 Pre-edit state: commit `850b24a5`. On Windows every line of a LaTeX header file that pdfmd

@@ -61,7 +61,7 @@ class TieredHelp(unittest.TestCase):
             tables = run("--help", "tables").stdout
         self.assertIn("--extract-tables", tables)
         self.assertNotIn("--stamp-mode", tables)
-        self.assertLessEqual(len(tables.splitlines()), 78)
+        self.assertLessEqual(len(tables.splitlines()), 80)    # 78 until flags stopped breaking at hyphens (3.35.65: 79 lines on 3.10)
 
     def test_profile_is_in_setup_help(self):
         text = run("--help", "setup").stdout
@@ -306,6 +306,31 @@ class TieredHelp(unittest.TestCase):
         done = run("--help", "nonsense")
         self.assertNotEqual(done.returncode, 0)
         self.assertIn("tables", done.stderr)
+
+
+class FlagsStayWhole(unittest.TestCase):
+    """A full help line used to end `--reference-` with `doc` on the next, so a flag copied from `--help` was wrong."""
+
+    def test_the_formatter_does_not_break_a_flag_at_its_hyphen(self):
+        from pdfmd_args import HelpFormatter
+        formatter = HelpFormatter("pdfmd")
+        for width in range(24, 60):
+            with self.subTest(width=width):
+                lines = formatter._split_lines("Use a pinned Office reference with --reference-doc SOURCE today", width)
+                self.assertIn("--reference-doc", " ".join(lines).split())
+                self.assertFalse([line for line in lines if line.endswith("-")], lines)
+        self.assertEqual(formatter._fill_text("see --reference-doc and --assemble-only now", 24, "  ").splitlines(),
+                         ["  see --reference-doc", "  and --assemble-only", "  now"])
+
+    def test_no_line_of_the_complete_help_ends_in_a_broken_flag_at_80_columns(self):
+        done = subprocess.run([sys.executable, str(ROOT / "pdfmd.py"), "--help", "all"], capture_output=True, text=True,
+                              encoding="utf-8", check=False,
+                              env={**os.environ, "COLUMNS": "80", "XDG_CONFIG_HOME": os.environ["XDG_CONFIG_HOME"],
+                                   "APPDATA": os.environ["XDG_CONFIG_HOME"]})
+        self.assertEqual(done.returncode, 0)
+        broken = [line for line in done.stdout.splitlines() if re.search(r"(?<![\w-])--[a-z][a-z0-9-]*-$", line)]
+        self.assertEqual(broken, [])
+        self.assertIn("--reference-doc", done.stdout)
 
 
 if __name__ == "__main__":
