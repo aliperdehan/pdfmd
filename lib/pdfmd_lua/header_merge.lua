@@ -45,6 +45,9 @@ function Meta(meta)
     if handle then
       local text = handle:read("a")
       handle:close()
+      -- opened in binary mode, so a CRLF file keeps its CR: Pandoc then writes CR CR LF on Windows, which pdfmd reads
+      -- back as two line ends (a blank line after every header line, `\par` inside the page-number `\write`s)
+      text = (text:gsub("\r\n", "\n"))
       merged[#merged + 1] = pandoc.MetaBlocks({ pandoc.RawBlock("latex", text) })
     else
       io.stderr:write("[pdfmd-lua:header_merge.lua] WARN  header-file-unreadable: could not read " .. name .. "\n")

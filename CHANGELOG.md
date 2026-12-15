@@ -1,5 +1,30 @@
 # Changelog — pdfmd.py
 
+## v3.35.64 — 2026-12-15
+
+Pre-edit state: commit `850b24a5`. On Windows every line of a LaTeX header file that pdfmd
+approved was followed by a blank line in the `.tex` it kept (found by the PC audit, D299;
+the author asked for the fix). Python writes pdfmd's own header files (the packages
+header, the one with `\pdfmdpart`, the temporary `.NAME.pdfmd-header-*.tex`) with CRLF on
+Windows, and a user's own header may have CRLF anywhere. The merge filter
+(`lib/pdfmd_lua/header_merge.lua`) reads them in binary mode, so each CR went into the raw
+block; Pandoc on Windows then wrote CR CR LF, and pdfmd, reading the `.tex` back with
+universal newlines, saw two line ends and wrote CRLF CRLF. In a parts book the blank lines
+split the `\pdfmdpart` macro lines, so TeX put a `\par` into the page-number `\write`s
+and the `.aux` counter names became `\par section`; the strip of `\par` in the label
+seeding (3.35.38) hid that, not the cause. Now the filter turns CRLF into LF after it
+reads a header file, for every file it merges. Not done on purpose: writing the files with
+`newline="\n"` in Python (`Path.write_text` has no `newline` argument before Python 3.10,
+and a user's CRLF file needs the filter's fix anyway). New test
+`test_a_header_file_with_crlf_line_ends_reaches_the_tex_with_lf_only`
+(tests/test_header_filters.py): a CRLF header file through the real filter and Pandoc,
+the `.tex` holds no CR; it fails without the fix on macOS too (two CRs kept) and passes
+with it. The Windows doubling itself can only be seen on Windows; the PC audit's
+minimal case (the same filter with `gsub("\r\n", "\n")`) was clean there. Tests run:
+test_header_filters, test_header_includes, test_table_widths, test_lua_review,
+test_lua_trust, test_labels, test_docs_consistency, test_packaging, test_setup (280 tests,
+0 failures, 1 skipped). Not run: Pandoc 3.1.3, Windows (the CI `ci` branch will).
+
 ## v3.35.63 — 2026-12-14
 
 Pre-edit state: commit `887db41b`. A raw TeX macro in text mode (`\geq` from a `$...$`
