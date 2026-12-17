@@ -1,5 +1,25 @@
 # Changelog — pdfmd.py
 
+## v3.35.82 — 2026-12-17
+
+Pre-edit state: commit `5f89e312`. Focus mode's way out, as added in 3.35.81, drew a
+"Leave focus mode" button over the author's text and was placed badly. It is now off:
+`focusLeaveButton` (a flag, default 0) shows the button, at the bottom-right corner
+instead of the top, and `focusHint` (a flag, default 1) controls the one notice that
+entering focus mode shows, now only "Focus mode: press Esc to leave it", so a person who
+does not want even that sets it to 0. Both are rows of the page's own settings (Editor
+tab) read through the page's `flag()`, as the other page-only rows are. The page's own
+self-test is rewritten for this and has 69 checks: by default nothing is drawn over the
+text and the notice names Esc, with the button setting on the button is shown and leaves
+the mode, with the notice setting off entering the mode says nothing. A screenshot of a
+real window in focus mode with the button on shows it in the corner and the notice at the
+bottom centre. The repo tests of the web page, the server, the docs, packaging and the
+changelog pass and `--smoke` still passes 26/26. Known limit: the page keeps its settings
+per localhost address and port, and the shell gets a new port on every start, so a
+page-side setting is not kept between runs of the Windows shell until server-kept
+preferences land (the TODO item "server-kept preferences"). Not verified by hand on
+screen.
+
 ## v3.35.81 — 2026-12-17
 
 Pre-edit state: commit `5086a0ff`. The page's layouts had no way back without the Mac
