@@ -1,5 +1,19 @@
 # Changelog — pdfmd.py
 
+## v3.35.77a — 2026-12-17
+
+Pre-edit state: commit `e9e6ad16`. Workflow only, no shipped change and no version bump.
+`.github/workflows/gui-win.yml` (new) compiles the Windows trial shell in `gui-win/` on
+`windows-latest`, as `gui.yml` does for the Mac app: .NET 8 SDK, `dotnet build`,
+`colophon-win.exe --selftest` (started and waited for, as it is a windowed program),
+`tests/test_colophon_win_publish.py` and one real `publish.ps1` into the runner's temp
+folder. It runs by hand and on a pull request that changes `gui-win/`, the workflow or
+that test, and is not part of a release. Left out, and said in the file and in
+`gui-win/README.md`: `--smoke` (it needs pdfmd and a PDF engine on the runner) and
+everything that needs a person at the screen. Checked here: the YAML parses, and
+`Start-Process -Wait` on the self-test gives its last line and exit status 0 on this PC.
+Not run: the workflow itself, which cannot run before it is pushed to GitHub.
+
 ## v3.35.77 — 2026-12-17
 
 Pre-edit state: commit `8d679a0e`. `gui-win/publish.ps1` emptied whatever folder `-Output`

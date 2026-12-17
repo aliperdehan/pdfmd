@@ -58,6 +58,13 @@ it uses a scratch project and never a real document. `--smoke-crash` simulates a
 (`COLOPHON_CRASH_PIDFILE` names the file that receives the server's process id). The close prompt and the visual
 result on screen are not verified by hand.
 
+## CI
+
+`.github/workflows/gui-win.yml` (by hand, and on a pull request that changes `gui-win/`) runs on `windows-latest`: it
+builds the project, runs `--selftest`, runs `tests/test_colophon_win_publish.py` and does one real `publish.ps1`. It does
+not run `--smoke` (that needs pdfmd and a PDF engine on the runner) and cannot check anything that needs a person at the
+screen.
+
 ## What it has
 
 The shell, its `pdfmd --serve` page, the build pane, light and dark, window placement, the close prompt and the
