@@ -1,5 +1,25 @@
 # Changelog — pdfmd.py
 
+## v3.35.76 — 2026-12-17
+
+Pre-edit state: commit `fb414d07`. `gui-win/` `ServeSession` (the `pdfmd --serve` child)
+had four faults found in the Windows audit's review. Its exit handler was registered after
+`Start()`, so an exit in between was missed; the object returned to the window was a
+second one made after the URL came, while stderr kept filling the first, so `ErrorText`
+was always empty once the server ran; a server that died before printing its URL was
+reported as "did not print a URL within N s", a timeout it never was; and a server that
+had stopped before the window subscribed to `Stopped` was never reported. It is now one
+object: the output, error and exit handlers are attached before `Start()`, the exit waits
+for the redirected streams before it is judged (a URL printed just before the end still
+counts), a start fails with one of three messages (stopped before a URL, with the exit
+status and stderr; no URL within N s; cancelled), the window checks `HasExited` right
+after subscribing, and the status bar adds the server's last stderr line when it stops.
+`--selftest` gains four checks with fake `pdfmd.cmd` scripts: dies early, stays silent,
+prints a URL and a warning then ends with status 7 (stderr kept, one `Stopped` call,
+status 7), prints a URL and ends at once. By reading the old code, the first three could
+not have passed. Not verified by hand: the status text in the window when a real server
+crashes.
+
 ## v3.35.75 — 2026-12-17
 
 Pre-edit state: commit `c7cd7068`. `gui-win/` the job object that kills pdfmd when

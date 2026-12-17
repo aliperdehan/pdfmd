@@ -6,38 +6,48 @@ namespace ColophonWin;
 
 public sealed record ServeInfo(string Url, int Port, string Token);
 
+/// <summary>One <c>pdfmd --serve FOLDER</c> child: its address once it prints one, what it wrote to stderr, and when it stopped.</summary>
 public sealed class ServeSession : IDisposable
 {
     private readonly StringBuilder _error = new();
     private readonly object _gate = new();
+    private readonly TaskCompletionSource<ServeInfo> _started = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    private int _exitHandled;
     private bool _disposed;
 
     public Process Process { get; }
-    public ServeInfo Info { get; }
+    public ServeInfo Info { get; private set; } = new("", 0, "");
     public string Folder { get; }
     public string CommandLine { get; }
 
     /// <summary>Set when the server could not be put in the window's job: it then outlives a crash of the shell.</summary>
-    public string? JobWarning { get; private init; }
+    public string? JobWarning { get; private set; }
 
+    /// <summary>Raised once when the server stops by itself after it was running (not when the window stops it).</summary>
     public event Action<int>? Stopped;
 
-    private ServeSession(Process process, ServeInfo info, string folder, string commandLine)
+    private ServeSession(Process process, string folder, string commandLine)
     {
         Process = process;
-        Info = info;
         Folder = folder;
         CommandLine = commandLine;
-        process.EnableRaisingEvents = true;
-        process.Exited += (_, _) =>
-        {
-            if (!_disposed) Stopped?.Invoke(SafeExitCode());
-        };
     }
 
+    /// <summary>Everything the server wrote to stderr so far (the first 20,000 characters).</summary>
     public string ErrorText
     {
         get { lock (_gate) return _error.ToString(); }
+    }
+
+    /// <summary>True once the server process has ended, whether or not <see cref="Stopped"/> was raised yet.</summary>
+    public bool HasExited
+    {
+        get { try { return Process.HasExited; } catch { return true; } }
+    }
+
+    public int ExitCode
+    {
+        get { try { return Process.ExitCode; } catch { return -1; } }
     }
 
     public static async Task<ServeSession> StartAsync(string folder, ChildJob job, int timeoutSeconds, CancellationToken cancellation)
@@ -46,38 +56,13 @@ public sealed class ServeSession : IDisposable
         var arguments = new[] { "--serve", folder };
         var start = PdfmdLocator.StartInfo(command, folder, arguments);
         start.Environment["PDFMD_SERVE_PARENT"] = Environment.ProcessId.ToString(System.Globalization.CultureInfo.InvariantCulture);
-        var process = new Process { StartInfo = start };
-        var started = new TaskCompletionSource<ServeInfo>(TaskCreationOptions.RunContinuationsAsynchronously);
-        var session = new ServeSession(process, new ServeInfo("", 0, ""), folder,
-                                       PdfmdLocator.Display(command, folder, arguments));
+        var process = new Process { StartInfo = start, EnableRaisingEvents = true };
+        var session = new ServeSession(process, folder, PdfmdLocator.Display(command, folder, arguments));
 
-        process.OutputDataReceived += (_, e) =>
-        {
-            if (e.Data is null) return;
-            var line = e.Data.Trim();
-            if (!line.StartsWith('{')) return;
-            try
-            {
-                using var document = JsonDocument.Parse(line);
-                var root = document.RootElement;
-                var url = root.GetProperty("url").GetString();
-                var port = root.GetProperty("port").GetInt32();
-                var token = root.GetProperty("token").GetString();
-                if (!string.IsNullOrEmpty(url) && !string.IsNullOrEmpty(token))
-                    started.TrySetResult(new ServeInfo(url, port, token));
-            }
-            catch (JsonException)
-            {
-            }
-        };
-        process.ErrorDataReceived += (_, e) =>
-        {
-            if (e.Data is null) return;
-            lock (session._gate)
-            {
-                if (session._error.Length < 20000) session._error.AppendLine(e.Data);
-            }
-        };
+        // Every handler is in place before the process starts, so no output line and no exit can be missed.
+        process.OutputDataReceived += (_, e) => session.OnOutput(e.Data);
+        process.ErrorDataReceived += (_, e) => session.OnError(e.Data);
+        process.Exited += (_, _) => session.OnExited();
 
         try
         {
@@ -85,40 +70,92 @@ public sealed class ServeSession : IDisposable
         }
         catch (Exception ex)
         {
+            process.Dispose();
             throw new InvalidOperationException("pdfmd could not be started: " + ex.Message, ex);
         }
 
-        var jobWarning = job.Assign(process) ? null : job.Warning;
+        session.JobWarning = job.Assign(process) ? null : job.Warning;
         process.BeginOutputReadLine();
         process.BeginErrorReadLine();
-        process.Exited += (_, _) =>
-        {
-            if (!started.Task.IsCompleted)
-                started.TrySetException(new InvalidOperationException("pdfmd --serve stopped before it printed a URL"));
-        };
+        if (process.HasExited) session.OnExited();   // it ended before anything could be said about it
 
         try
         {
-            var info = await started.Task.WaitAsync(TimeSpan.FromSeconds(timeoutSeconds), cancellation);
-            var running = new ServeSession(process, info, folder, session.CommandLine) { JobWarning = jobWarning };
-            session._disposed = true;
-            return running;
+            session.Info = await session._started.Task.WaitAsync(TimeSpan.FromSeconds(timeoutSeconds), cancellation);
+            return session;
         }
-        catch (Exception ex) when (ex is TimeoutException or OperationCanceledException or InvalidOperationException)
+        catch (Exception ex)
         {
             Kill(process);
-            await Task.Delay(100);
-            throw new InvalidOperationException(
-                $"pdfmd --serve did not print a URL within {timeoutSeconds} s" + Detail(session.ErrorText), ex);
+            await Task.Delay(100, CancellationToken.None);
+            var detail = Detail(session.ErrorText);
+            session._disposed = true;
+            throw ex switch
+            {
+                TimeoutException => new InvalidOperationException(
+                    $"pdfmd --serve did not print a URL within {timeoutSeconds} s" + detail, ex),
+                OperationCanceledException => new InvalidOperationException("Starting pdfmd --serve was cancelled.", ex),
+                ServeStoppedException stopped => new InvalidOperationException(
+                    $"pdfmd --serve stopped before it printed a URL (exit status {stopped.ExitCode})" + detail, ex),
+                _ => ex
+            };
         }
+    }
+
+    private void OnOutput(string? data)
+    {
+        if (data is null) return;
+        var line = data.Trim();
+        if (!line.StartsWith('{')) return;
+        try
+        {
+            using var document = JsonDocument.Parse(line);
+            var root = document.RootElement;
+            var url = root.GetProperty("url").GetString();
+            var port = root.GetProperty("port").GetInt32();
+            var token = root.GetProperty("token").GetString();
+            if (!string.IsNullOrEmpty(url) && !string.IsNullOrEmpty(token))
+                _started.TrySetResult(new ServeInfo(url, port, token));
+        }
+        catch (Exception ex) when (ex is JsonException or KeyNotFoundException or InvalidOperationException or FormatException)
+        {
+        }
+    }
+
+    private void OnError(string? data)
+    {
+        if (data is null) return;
+        lock (_gate)
+        {
+            if (_error.Length < 20000) _error.AppendLine(data);
+        }
+    }
+
+    private void OnExited()
+    {
+        if (Interlocked.Exchange(ref _exitHandled, 1) == 1) return;
+        try { Process.WaitForExit(); } catch { }   // lets the redirected output and error lines that are still coming arrive first
+        var code = ExitCode;
+        // A line the server printed just before it ended may still be on its way; the start task is settled first so a
+        // started server that then stops is reported as stopped, and one that never started as a failed start.
+        if (!_started.Task.IsCompleted) { _started.TrySetException(new ServeStoppedException(code)); return; }
+        if (!_disposed) Stopped?.Invoke(code);
+    }
+
+    private sealed class ServeStoppedException : Exception
+    {
+        public ServeStoppedException(int exitCode) : base("pdfmd --serve stopped") => ExitCode = exitCode;
+        public int ExitCode { get; }
     }
 
     private static string Detail(string error) =>
         string.IsNullOrWhiteSpace(error) ? "." : ":\n" + error.Trim();
 
-    private int SafeExitCode()
+    /// <summary>The last non-empty line the server wrote to stderr, or an empty string.</summary>
+    public string LastErrorLine()
     {
-        try { return Process.ExitCode; } catch { return -1; }
+        var lines = ErrorText.Split('\n').Select(l => l.Trim()).Where(l => l.Length > 0).ToArray();
+        return lines.Length == 0 ? "" : lines[^1];
     }
 
     private static void Kill(Process process)
@@ -135,7 +172,7 @@ public sealed class ServeSession : IDisposable
 
     public void Dispose()
     {
-        if (_disposed && Process.HasExited) return;
+        if (_disposed && HasExited) return;
         _disposed = true;
         Kill(Process);
         Process.Dispose();

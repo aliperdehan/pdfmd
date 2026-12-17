@@ -299,9 +299,102 @@ internal static class SelfTest
             True(ping.WaitForExit(5000), "the adopted child is still running after the job closed");
         });
 
+        const string UrlLine = "echo {\"url\":\"http://127.0.0.1:1/\",\"port\":1,\"token\":\"t\"}";
+
+        Check("serve: a server that dies before its URL is reported as stopped, with what it wrote", () =>
+        {
+            var message = StartFake("@echo off\r\necho no such folder 1>&2\r\nexit /b 3\r\n", 20, out _);
+            True(message is not null, "the start should have failed");
+            True(message!.Contains("stopped before it printed a URL (exit status 3)"), "the wording: " + message);
+            True(message.Contains("no such folder"), "its stderr is in the message: " + message);
+            True(!message.Contains("within"), "it is not called a timeout: " + message);
+        });
+
+        Check("serve: a server that stays silent is reported as a timeout", () =>
+        {
+            var message = StartFake("@echo off\r\nping -n 30 127.0.0.1 >nul\r\n", 2, out _);
+            True(message is not null && message.Contains("did not print a URL within 2 s"), "the wording: " + message);
+        });
+
+        Check("serve: a server's stderr is kept and its exit is reported once, with its status", () =>
+        {
+            ServeSession? session = null;
+            var stops = new List<int>();
+            var message = StartFake("@echo off\r\n" + UrlLine + "\r\necho late warning 1>&2\r\nping -n 3 127.0.0.1 >nul\r\nexit /b 7\r\n",
+                                    20, out session, s => s.Stopped += stops.Add);
+            True(message is null && session is not null, "the start failed: " + message);
+            try
+            {
+                for (var i = 0; i < 100 && !session!.HasExited; i++) Thread.Sleep(100);
+                True(session!.HasExited, "the server did not end");
+                Thread.Sleep(500);
+                Equal("1", session.Info.Port.ToString(), "port");
+                True(session.ErrorText.Contains("late warning"), "ErrorText was: [" + session.ErrorText + "]");
+                Equal("late warning", session.LastErrorLine(), "last error line");
+                Equal("7", string.Join(",", stops), "Stopped calls and exit status");
+            }
+            finally { session?.Dispose(); }
+        });
+
+        Check("serve: a server that prints its URL and ends at once still starts, and is seen to have ended", () =>
+        {
+            var message = StartFake("@echo off\r\n" + UrlLine + "\r\nexit /b 5\r\n", 20, out var session);
+            True(message is null && session is not null, "the start failed: " + message);
+            try
+            {
+                for (var i = 0; i < 50 && !session!.HasExited; i++) Thread.Sleep(100);
+                True(session!.HasExited, "the server did not end");
+                Equal(5, session.ExitCode, "exit status");
+            }
+            finally { session?.Dispose(); }
+        });
+
+        foreach (var dir in FakeDirs)
+        {
+            try { Directory.Delete(dir, true); } catch { }
+        }
         output.WriteLine($"{passed} passed, {failed} failed.");
         return failed == 0 ? 0 : 1;
     }
+
+    /// <summary>
+    /// Starts a <see cref="ServeSession"/> against a fake pdfmd script with the given text. Returns null and the session when it
+    /// started, or the failure message and no session. <paramref name="listen"/> runs on the session before the caller sees it.
+    /// </summary>
+    private static string? StartFake(string script, int timeoutSeconds, out ServeSession? session, Action<ServeSession>? listen = null)
+    {
+        var dir = Scratch();
+        var previous = Environment.GetEnvironmentVariable("COLOPHON_PDFMD");
+        try
+        {
+            var fake = Path.Combine(dir, "pdfmd.cmd");
+            File.WriteAllText(fake, script);
+            Environment.SetEnvironmentVariable("COLOPHON_PDFMD", fake);
+            FakeDirs.Add(dir);
+            ServeSession? made = null;
+            try
+            {
+                made = Task.Run(() => ServeSession.StartAsync(dir, TestJob, timeoutSeconds, CancellationToken.None)).GetAwaiter().GetResult();
+                if (listen is not null) listen(made);
+                session = made;
+                return null;
+            }
+            catch (InvalidOperationException ex)
+            {
+                session = null;
+                return ex.Message;
+            }
+        }
+        finally
+        {
+            Environment.SetEnvironmentVariable("COLOPHON_PDFMD", previous);
+        }
+    }
+
+    // The fake scripts are read by cmd.exe line by line while they run, so their folders go at the end of the run, and the
+    // servers they start must not be killed by a job that closes early.
+    private static readonly List<string> FakeDirs = new();
+    private static readonly ChildJob TestJob = new();
 
     private static string Scratch()
     {

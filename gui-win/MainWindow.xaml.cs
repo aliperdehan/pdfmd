@@ -190,6 +190,7 @@ public partial class MainWindow : Window
         {
             _serve = await ServeSession.StartAsync(full, _job, Math.Max(3, _settings.ServerStartTimeoutSeconds), CancellationToken.None);
             _serve.Stopped += OnServeStopped;
+            if (_serve.HasExited) OnServeStopped(_serve.ExitCode);   // it ended before anyone was listening
             var url = _serve.Info.Url;
             if (!string.IsNullOrEmpty(file))
             {
@@ -211,9 +212,10 @@ public partial class MainWindow : Window
 
     private void OnServeStopped(int code)
     {
+        var last = _serve?.LastErrorLine() ?? "";
         Dispatcher.BeginInvoke(() =>
         {
-            StatusText.Text = $"pdfmd --serve stopped (exit status {code}).";
+            StatusText.Text = $"pdfmd --serve stopped (exit status {code})." + (last.Length > 0 ? " Its last message: " + last : "");
         });
     }
 
