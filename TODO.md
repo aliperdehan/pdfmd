@@ -13,7 +13,7 @@ wait for an answer before any code.
 - [ ] 5b. Build Colophon's Source pane for excerpts, with hover cards, jumps, completion and the Excerpts sidebar [3fq 3fr 3fs D79 D80 Q74]
 - [ ] 5c. Before Colophon, finish Obsidian inter-note link cases, properties and community-plugin support, and decide when to build the Obsidian plugin [3ee 3er D85]
 - [ ] 6. Check Cmd-Q with an unsaved tab by hand and verify the first main-branch gui.yml run, then finish the ordered Colophon review and GUI decisions [D59 D60 D81]
-- [ ] Colophon on Windows (`gui-win/`, landed from PR #38 as 3.35.66 to 3.35.70, audit fixes 3.35.71 to 3.35.77a): try it by hand on screen (open a folder, edit, save, Ctrl+B, the close prompt, light and dark, a non-Latin layout), **decide** the move from .NET 8 (its support ended in November 2026) to .NET 10, then open the replacement PR, run `gui-win.yml` on GitHub and close PR #38 with a thank-you and a link [D119 D268]
+- [ ] Colophon on Windows (`gui-win/`, landed from PR #38 as 3.35.66 to 3.35.70, audit fixes and the move to .NET 10 as 3.35.71 to 3.35.79): try it by hand on screen (open a folder, edit, save, Ctrl+B, the close prompt, light and dark, a non-Latin layout); run `gui-win.yml` once on GitHub (it has never run; it can only be started by hand once it is on `main`); then close PR #38 with a thank-you and a link to the commits [D119 D268]
 
 ## Decide first
 
