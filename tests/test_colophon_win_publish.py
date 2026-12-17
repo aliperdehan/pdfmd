@@ -30,7 +30,7 @@ class PublishScript(unittest.TestCase):
         env = {**os.environ, "PATH": str(bin_dir)}
         return subprocess.run(
             [POWERSHELL, "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", str(SCRIPT), "-Output", str(output)],
-            capture_output=True, text=True, env=env, timeout=120)
+            capture_output=True, text=True, encoding="utf-8", errors="replace", env=env, timeout=120)
 
     def test_a_folder_that_holds_files_and_is_not_ours_is_left_alone(self):
         out = self.root / "important"

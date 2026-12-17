@@ -1,5 +1,15 @@
 # Changelog — pdfmd.py
 
+## v3.35.84a — 2026-12-17
+
+Pre-edit state: commit `26f5fa4e`. `tests/test_colophon_win_publish.py` ran PowerShell
+with `text=True` and no `encoding=`, which `tests/test_encoding_guard.py` refuses; the
+guard's failure was the only red job in the CI run on 3.35.84 (the same on every `native`
+job of the `Test` workflow), and it had been so since 3.35.77, which added the test,
+because that test and the guard were never run together before the push. The call now says
+`encoding="utf-8", errors="replace"`, and what it checks (exit codes and the script's
+messages) does not depend on the console's code page. Tests only; the version stays.
+
 ## v3.35.84 — 2026-12-17
 
 Pre-edit state: commit `d207f33d`. The Mac app moves from `gui/` to `gui/mac/`, the second
