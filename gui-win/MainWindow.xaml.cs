@@ -359,7 +359,7 @@ public partial class MainWindow : Window
         try
         {
             var command = PdfmdLocator.Find();
-            var shown = PdfmdLocator.Display(command, working, new[] { argument });
+            var shown = PdfmdLocator.Display(command, working, new[] { BuildRunner.FileArgument(argument) });
             AppendLog("$ " + shown);
             StatusText.Text = "Building " + argument + " …";
             var outcome = await BuildRunner.RunAsync(command, working, argument, root, _job,

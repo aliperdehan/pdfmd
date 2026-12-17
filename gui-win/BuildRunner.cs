@@ -23,7 +23,7 @@ public static class BuildRunner
                                                     ChildJob job, int timeoutSeconds, Action<string> output,
                                                     CancellationToken cancellation)
     {
-        var arguments = new[] { fileArgument };
+        var arguments = new[] { FileArgument(fileArgument) };
         var start = PdfmdLocator.StartInfo(command, folder, arguments);
         var text = new StringBuilder();
         var gate = new object();
@@ -89,6 +89,12 @@ public static class BuildRunner
             Error = timedOut ? $"the build ran for more than {timeoutSeconds} s" : null
         };
     }
+
+    /// <summary>
+    /// The word that names the file on pdfmd's command line. A name that starts with a dash (<c>--x.md</c>) would be read as
+    /// an option, so it goes as <c>./--x.md</c>, which is the same file in the folder pdfmd runs in.
+    /// </summary>
+    public static string FileArgument(string name) => name.StartsWith('-') ? "./" + name : name;
 
     public static string? FindMadePdf(string output, string sourceFile, string workingDirectory, string? projectRoot = null)
     {

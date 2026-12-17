@@ -1,5 +1,16 @@
 # Changelog — pdfmd.py
 
+## v3.35.71 — 2026-12-17
+
+Pre-edit state: commit `329d0c18`. `gui-win/` Build: a file whose name starts with a dash
+(`--x.md`) was passed to pdfmd as that bare word, and pdfmd read it as an option, so the
+build made no PDF (found by the Windows audit's review of PR #38).
+`BuildRunner.FileArgument()` now passes `./--x.md`, the same file in the folder pdfmd runs
+in, for any name that starts with `-`; the log line shows the word that was passed.
+`--selftest` gains one check (four names) and `--smoke` builds a real `--dash.md` (it made
+no PDF before the change and does after; `pdfmd ./--dash.md` was also run by hand). Not
+verified by hand: Ctrl+B on such a file in the window.
+
 ## v3.35.70 — 2026-11-18
 
 Pre-edit state: commit `dca0ebf`. `gui-win/publish.ps1` runs `dotnet publish` for win-x64,

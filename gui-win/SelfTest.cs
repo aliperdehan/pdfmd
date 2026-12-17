@@ -159,6 +159,14 @@ internal static class SelfTest
             True(MainWindow.IsText("data.txt"), "text");
         });
 
+        Check("build: a file name that starts with a dash is not read as an option", () =>
+        {
+            Equal("./--x.md", BuildRunner.FileArgument("--x.md"), "double dash");
+            Equal("./-v.md", BuildRunner.FileArgument("-v.md"), "single dash");
+            Equal("report.md", BuildRunner.FileArgument("report.md"), "plain name");
+            Equal("my -v file.md", BuildRunner.FileArgument("my -v file.md"), "dash inside the name");
+        });
+
         Check("placement: a window off every screen is centred", () =>
         {
             var window = new Window();

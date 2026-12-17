@@ -146,6 +146,15 @@ internal static class Smoke
                 checks.Check("a failed build keeps its exit status and output",
                     !bad.Ok && bad.ExitCode != 0 && bad.Output.Length > 0,
                     "exit=" + bad.ExitCode + " output=" + LastLines(bad.Output, 4));
+
+                File.WriteAllText(Path.Combine(folder, "--dash.md"),
+                    "---\npdfmd-options: {pdf-engine: typst}\n---\n\n# Dash\n\nA file name that looks like an option.\n",
+                    new UTF8Encoding(false));
+                var dash = await BuildRunner.RunAsync(PdfmdLocator.Find(), folder, "--dash.md", folder, job, 120,
+                    _ => { }, CancellationToken.None);
+                checks.Check("a file whose name starts with a dash builds",
+                    dash.Ok && dash.PdfPath is not null && File.Exists(dash.PdfPath),
+                    "exit=" + dash.ExitCode + " pdf=" + (dash.PdfPath ?? "none") + " output=" + LastLines(dash.Output, 4));
             }
         }
         catch (Exception ex)
