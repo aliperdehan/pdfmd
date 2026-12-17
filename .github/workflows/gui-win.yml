@@ -12,6 +12,8 @@ on:
   pull_request:
     paths:
       - "gui/win/**"
+      - "gui/mac/Sources/Settings/Settings.swift"   # the one Colophon version is read from here
+      - "tests/test_colophon_version.py"
       - "tests/test_colophon_win_publish.py"
       - ".github/workflows/gui-win.yml"
 
@@ -51,5 +53,7 @@ jobs:
         run: |
           python -m unittest discover -s tests -p "test_colophon_win_publish.py" -v
           if ($LASTEXITCODE -ne 0) { throw "the publish script tests failed" }
+          python -m unittest discover -s tests -p "test_colophon_version.py" -v
+          if ($LASTEXITCODE -ne 0) { throw "the version test failed" }
           powershell -NoProfile -ExecutionPolicy Bypass -File gui/win/publish.ps1 -Output "$env:RUNNER_TEMP/colophon-publish"
           if ($LASTEXITCODE -ne 0) { throw "publish.ps1 failed (exit status $LASTEXITCODE)" }

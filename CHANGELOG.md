@@ -1,5 +1,26 @@
 # Changelog — pdfmd.py
 
+## v3.35.84d — 2026-12-17 — Colophon 0.4.20
+
+Pre-edit state: commit `ef2cee81`. The Windows shell takes its version from the one
+Colophon version: `gui/win/ColophonWin.csproj` reads `appVersion` from
+`gui/mac/Sources/Settings/Settings.swift` (a property function; no Swift is built), so the
+exe's File properties say Colophon 0.4.19 for FileVersion and ProductVersion, with
+ProductName "Colophon" and the description "Colophon for Windows". If the file or the line
+is missing the version stays 0.0.0 and the shell's `--selftest` fails (29 checks now; the
+new one also prints the version). The new `tests/test_colophon_version.py` reads both
+consumers and fails when they differ: it applies the project's own pattern to the Mac
+app's file, checks that the project carries no fixed version of its own and that the
+workflow runs when `Settings.swift` changes, and, where the .NET SDK is on the path, has
+MSBuild evaluate the project's `Version` and compares it. `.github/workflows/gui-win.yml`
+now also watches `gui/mac/Sources/Settings/Settings.swift` and the new test, and runs it.
+Nothing under `gui/mac/` is touched: the heading names 0.4.20, the number this change
+takes under the rule of 3.35.84c, but `appVersion` still reads 0.4.19 until the Mac side
+raises it, and the project follows whatever it says. Checked on this PC: the build,
+`--selftest` (29 passed) and `--smoke` (26 passed), the exe's File properties (0.4.19), a
+build with the version file missing (self-test fails, exit status 1), and the new test
+with the .NET 10 SDK. Not verified: the workflow has still never run on GitHub.
+
 ## v3.35.84c — 2026-12-17 — Colophon 0.4.19
 
 Pre-edit state: commit `9957aba3`. **Colophon has one version, on every platform.** The
