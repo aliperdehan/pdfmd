@@ -86,6 +86,7 @@ public partial class MainWindow : Window
         core.Settings.IsZoomControlEnabled = true;
         await core.AddScriptToExecuteOnDocumentCreatedAsync(NativeScript);
         core.WebMessageReceived += OnWebMessage;
+        core.NavigationStarting += OnNavigationStarting;
         core.NewWindowRequested += OnNewWindow;
         core.PermissionRequested += (_, e) => { e.State = CoreWebView2PermissionState.Deny; e.Handled = true; };
         ApplyWebTheme();
@@ -253,8 +254,17 @@ public partial class MainWindow : Window
         "pre{background:#1b1b1b;border-color:#3c3c3c}.dim{color:#a0a0a0}}</style><h2>" +
         System.Net.WebUtility.HtmlEncode(title) + "</h2>" + body;
 
+    private void OnNavigationStarting(object? sender, CoreWebView2NavigationStartingEventArgs e)
+    {
+        if (Origins.MayNavigate(e.Uri, _serve?.Info.Port)) return;
+        e.Cancel = true;
+        if (e.IsUserInitiated && Origins.IsWeb(e.Uri)) OpenExternal(e.Uri);
+    }
+
     private async void OnWebMessage(object? sender, CoreWebView2WebMessageReceivedEventArgs e)
     {
+        // Only the page this shell's own server serves may send commands or state (see Origins).
+        if (!Origins.IsServeOrigin(e.Source, _serve?.Info.Port)) return;
         try
         {
             using var document = JsonDocument.Parse(e.WebMessageAsJson);
@@ -295,10 +305,13 @@ public partial class MainWindow : Window
     private void OnNewWindow(object? sender, CoreWebView2NewWindowRequestedEventArgs e)
     {
         e.Handled = true;
-        if (Uri.TryCreate(e.Uri, UriKind.Absolute, out var uri) && (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps))
-        {
-            try { Process.Start(new ProcessStartInfo(uri.AbsoluteUri) { UseShellExecute = true }); } catch { }
-        }
+        OpenExternal(e.Uri);
+    }
+
+    private static void OpenExternal(string address)
+    {
+        if (!Origins.IsWeb(address)) return;
+        try { Process.Start(new ProcessStartInfo(new Uri(address).AbsoluteUri) { UseShellExecute = true }); } catch { }
     }
 
     internal async Task BuildAsync()

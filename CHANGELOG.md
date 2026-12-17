@@ -1,5 +1,23 @@
 # Changelog — pdfmd.py
 
+## v3.35.74 — 2026-12-17
+
+Pre-edit state: commit `8c04260c`. `gui-win/` the shell trusted every page and every
+message: it had no navigation guard, so a link or script in the page could send the window
+to any address, and it acted on a command or a state message from whatever page sent it,
+including a page the shell drew itself with NavigateToString. `Origins` (new) now names
+the one origin that counts, `http://127.0.0.1:PORT` for the port of the server this window
+started: `WebMessageReceived` ignores a message whose source is anything else, and
+`NavigationStarting` cancels a navigation that is not that origin, `about:blank` or the
+`data:` and `blob:` pages (a refused http or https address that the user clicked goes to
+the default browser instead). `--selftest` gains two checks of the address rules (ten and
+nine cases: other port, `localhost`, a longer host name, user-info tricks, https, `file:`,
+other `about:` pages, no server). `--smoke` gains two checks, and both were shown to fail
+with the guards removed (the window went to `chrome-error://` and a `data:` page set the
+unsaved flag and the file name): the window stays on the served page when told to navigate
+to an outside address, and a `data:` page cannot send state. Not changed: the server's own
+Origin and token checks.
+
 ## v3.35.73 — 2026-12-17
 
 Pre-edit state: commit `2ef6b037`. `gui-win/` Ctrl+O and Ctrl+B taken from the page: the

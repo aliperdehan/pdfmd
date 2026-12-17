@@ -200,6 +200,33 @@ internal static class SelfTest
             Equal("my -v file.md", BuildRunner.FileArgument("my -v file.md"), "dash inside the name");
         });
 
+        Check("origin: only http://127.0.0.1 on the server's own port may send commands", () =>
+        {
+            True(Origins.IsServeOrigin("http://127.0.0.1:5000/?token=abc", 5000), "the served page");
+            True(Origins.IsServeOrigin("http://127.0.0.1:5000", 5000), "no path");
+            True(!Origins.IsServeOrigin("http://127.0.0.1:5001/", 5000), "another port");
+            True(!Origins.IsServeOrigin("http://localhost:5000/", 5000), "localhost is not the served host");
+            True(!Origins.IsServeOrigin("http://127.0.0.1.example.com:5000/", 5000), "a longer host name");
+            True(!Origins.IsServeOrigin("http://user@127.0.0.1:5000@example.com/", 5000), "user-info tricks");
+            True(!Origins.IsServeOrigin("https://127.0.0.1:5000/", 5000), "https");
+            True(!Origins.IsServeOrigin("about:blank", 5000), "the blank page");
+            True(!Origins.IsServeOrigin("http://127.0.0.1:5000/", null), "no server running");
+            True(!Origins.IsServeOrigin(null, 5000), "no address");
+        });
+
+        Check("origin: the window stays on the server, the blank page and its own data pages", () =>
+        {
+            True(Origins.MayNavigate("http://127.0.0.1:5000/a?open=x.md", 5000), "the served page");
+            True(Origins.MayNavigate("about:blank", 5000), "blank");
+            True(Origins.MayNavigate("data:text/html;charset=utf-8,hello", null), "a page the shell drew");
+            True(Origins.MayNavigate("blob:http://127.0.0.1:5000/1234", 5000), "a blob");
+            True(!Origins.MayNavigate("https://example.com/", 5000), "another site");
+            True(!Origins.MayNavigate("http://127.0.0.1:6000/", 5000), "another local port");
+            True(!Origins.MayNavigate("file:///C:/Windows/win.ini", 5000), "a local file");
+            True(!Origins.MayNavigate("about:config", 5000), "another about: page");
+            True(Origins.IsWeb("https://example.com/x") && !Origins.IsWeb("file:///C:/x") && !Origins.IsWeb("javascript:alert(1)"), "what may go to the browser");
+        });
+
         Check("placement: a window off every screen is centred", () =>
         {
             var window = new Window();

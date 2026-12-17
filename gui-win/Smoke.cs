@@ -164,6 +164,19 @@ internal static class Smoke
                     dash.Ok && dash.PdfPath is not null && File.Exists(dash.PdfPath),
                     "exit=" + dash.ExitCode + " pdf=" + (dash.PdfPath ?? "none") + " output=" + LastLines(dash.Output, 4));
             }
+
+            // Last, because the second check leaves the studio page for a page of ours: the window must not follow an outside
+            // address, and a page that is not the server's must not be able to send state to the shell.
+            var served = await EvalString(window, "location.href");
+            window.Browser!.Navigate("http://example.invalid/");
+            await Task.Delay(2000);
+            checks.Check("the window refuses to leave the server for another address",
+                await EvalString(window, "location.href") == served, "now at " + (await EvalString(window, "location.href")));
+            window.Browser!.NavigateToString(
+                "<script>window.chrome.webview.postMessage({type:'state',dirty:true,cur:'evil.md'})</script>");
+            await Task.Delay(2000);
+            checks.Check("a page that is not the server's cannot send state to the shell",
+                !window.Dirtied && window.CurrentFile == "sample.md", "dirty=" + window.Dirtied + " cur=" + window.CurrentFile);
         }
         catch (Exception ex)
         {
