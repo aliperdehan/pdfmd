@@ -14,6 +14,7 @@ wait for an answer before any code.
 - [ ] 5c. Before Colophon, finish Obsidian inter-note link cases, properties and community-plugin support, and decide when to build the Obsidian plugin [3ee 3er D85]
 - [ ] 6. Check Cmd-Q with an unsaved tab by hand and verify the first main-branch gui.yml run, then finish the ordered Colophon review and GUI decisions [D59 D60 D81]
 - [ ] Colophon on Windows (`gui/win/`, landed from PR #38 as 3.35.66 to 3.35.70, audit fixes and the move to .NET 10 as 3.35.71 to 3.35.79): try it by hand on screen (open a folder, edit, save, Ctrl+B, the close prompt, light and dark, a non-Latin layout); run `gui-win.yml` once on GitHub (it has never run; it can only be started by hand once it is on `main`); then close PR #38 with a thank-you and a link to the commits [D119 D268]
+- [ ] Decide whether `lib/pdfmd_serve` and the page `lib/pdfmd_web` are core or belong with the shells (`gui/core`), at the pre-v4 split; until then both stay in `lib/` and ship in the wheel [D306]
 
 ## Decide first
 
