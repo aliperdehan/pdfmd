@@ -18,7 +18,7 @@ viewer window of their own (below); the editor and the viewer are not yet wired 
 
 ## Build and try
 
-    cd gui
+    cd gui/mac
     ./build.sh              # swift build + build.noindex/Colophon.app (ad-hoc signed); nothing is launched
     ./build.sh --install    # also copies the app to ~/Applications
     build.noindex/Colophon.app/Contents/MacOS/pdfmdedit FILE.md   # blocks until its windows are closed
