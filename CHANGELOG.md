@@ -1,5 +1,22 @@
 # Changelog — pdfmd.py
 
+## v3.35.72 — 2026-12-17
+
+Pre-edit state: commit `961581c1`. `gui-win/` COLOPHON_PDFMD (or a `pdfmd.cmd` /
+`pdfmd.bat` found on PATH): the shell started such a script as
+`cmd.exe /c "script" words...` through an argument list, and cmd.exe cut the line at the
+first space of the script's folder (`'C:\cmdcheck\my' is not recognized`, exit 1,
+run by hand on the old form), and a word with `&` was a second command.
+`PdfmdLocator.CmdLine()` now builds the one line cmd wants, `/d /s /c "script word word"`,
+with every word quoted (spaces, `&`, `|`, `^`, `(` and `)` stay literal), trailing
+backslashes doubled, and refuses a word with `%`, `"` or a line break (cmd expands
+`%NAME%` even inside quotes) with a message that names the way out (`pdfmd.exe`).
+`PdfmdCommand` carries the script's path in a new `Script` field; the log line shows the
+real command line. `--selftest` gains three checks: the line built for a script, a real
+fake script in a folder named `my tools & more` that must see `R&D report (v2).md`, `a b`
+and `--x.md` whole, and the refusals. Not changed: pdfmd.exe is still started directly.
+Not verified by hand: a real pip-made `pdfmd.cmd`.
+
 ## v3.35.71 — 2026-12-17
 
 Pre-edit state: commit `329d0c18`. `gui-win/` Build: a file whose name starts with a dash

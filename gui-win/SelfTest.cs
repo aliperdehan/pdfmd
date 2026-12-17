@@ -74,11 +74,44 @@ internal static class SelfTest
                 File.WriteAllText(cmd, "@echo off\r\n");
                 var command = PdfmdLocator.Command(cmd, "test");
                 True(command.FileName.EndsWith("cmd.exe", StringComparison.OrdinalIgnoreCase), "cmd.exe");
-                Equal(2, command.Prefix.Count, "two prefix words");
-                Equal("/c", command.Prefix[0], "first prefix");
-                Equal(cmd, command.Prefix[1], "second prefix");
+                Equal(cmd, command.Script, "the script");
+                Equal("/d /s /c \"\"" + cmd + "\" \"--serve\" \"D:\\\\\"\"",
+                      PdfmdLocator.CmdLine(command, new[] { "--serve", "D:\\" }), "the command line (trailing backslash doubled)");
             }
             finally { Directory.Delete(dir, true); }
+        });
+
+        Check("pdfmd: a .cmd in a folder with a space gets every word whole, & and spaces included", () =>
+        {
+            var dir = Scratch();
+            try
+            {
+                var folder = Path.Combine(dir, "my tools & more");
+                Directory.CreateDirectory(folder);
+                var cmd = Path.Combine(folder, "fake pdfmd.cmd");
+                File.WriteAllText(cmd, "@echo off\r\nfor %%a in (%*) do echo [%%~a]\r\n");
+                var command = PdfmdLocator.Command(cmd, "test");
+                var info = PdfmdLocator.StartInfo(command, dir, "R&D report (v2).md", "a b", "--x.md");
+                using var process = System.Diagnostics.Process.Start(info)!;
+                var text = process.StandardOutput.ReadToEnd();
+                process.WaitForExit(20000);
+                Equal(0, process.ExitCode, "exit status");
+                var lines = text.Split('\n').Select(l => l.TrimEnd('\r')).Where(l => l.StartsWith('[')).ToArray();
+                Equal("[R&D report (v2).md]|[a b]|[--x.md]", string.Join("|", lines), "the words the script saw");
+            }
+            finally { Directory.Delete(dir, true); }
+        });
+
+        Check("pdfmd: a word cmd.exe would expand or cut is refused, not passed on", () =>
+        {
+            var command = PdfmdLocator.Command("C:\\tools\\pdfmd.cmd", "test");
+            foreach (var bad in new[] { "50%.md", "%PATH%.md", "say \"hi\".md" })
+            {
+                var refused = false;
+                try { PdfmdLocator.CmdLine(command, new[] { bad }); }
+                catch (InvalidOperationException) { refused = true; }
+                True(refused, "was accepted: " + bad);
+            }
         });
 
         Check("pdfmd: the child environment asks for UTF-8", () =>
