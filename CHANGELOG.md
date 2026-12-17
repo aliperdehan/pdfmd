@@ -1,5 +1,33 @@
 # Changelog — pdfmd.py
 
+## v3.35.84c — 2026-12-17 — Colophon 0.4.19
+
+Pre-edit state: commit `9957aba3`. **Colophon has one version, on every platform.** The
+Mac app, the Windows shell and the web page are numbered 0.4.N together; the 0.4 family
+opens with the Windows shell of PR 38 (3.35.66 = Colophon 0.4.0). The author decided the
+form on 2026-12-17. A commit that changes `gui/` only (no shipped pdfmd code) gets a
+lettered entry and no `PDFMD_VERSION` bump; a commit that also changes shipped code
+(`lib/pdfmd_web`, `lib/pdfmd_serve`, anything in the wheel) bumps pdfmd as usual; either
+way the heading carries ` — Colophon 0.4.N` after the date, so `grep 'Colophon 0\.4\.5\b'
+CHANGELOG.md` finds the entry. Tests-only, workflow-only and docs-only commits do not bump
+Colophon. AGENTS.md says so. Before this, 3.34.349 to 3.35.84 gave gui changes a pdfmd
+patch bump and no Colophon number (the Mac app stood at 0.3.24 since 2026-11-13; the
+Windows shell had none), and in November (Colophon 0.2.7 to 0.3.24) each gui change bumped
+Colophon and got a lettered entry, the practice this restores with one number. The 3.35.66
+to 3.35.84 headings above now carry their number and their pdfmd numbers stay as published
+(no history is rewritten): 3.35.66 = 0.4.0, 3.35.67 = 0.4.1, 3.35.68 = 0.4.2, 3.35.69 =
+0.4.3, 3.35.70 = 0.4.4, 3.35.71 = 0.4.5, 3.35.72 = 0.4.6, 3.35.73 = 0.4.7, 3.35.74 =
+0.4.8, 3.35.75 = 0.4.9, 3.35.76 = 0.4.10, 3.35.77 = 0.4.11, 3.35.78 = 0.4.12, 3.35.79 =
+0.4.13, 3.35.80 = 0.4.14, 3.35.81 = 0.4.15, 3.35.82 = 0.4.16, 3.35.83 = 0.4.17, 3.35.84 =
+0.4.18. Under the new rule 3.35.66 to 3.35.79 and 3.35.84 would have been lettered entries
+without a pdfmd bump (3.35.80 to 3.35.83 also change the page, which ships in the wheel,
+and so still bump). The Mac app's `appVersion` is now 0.4.19, the number of this change,
+and `docs/design/colophon.md` says so. The Windows project does not read a version yet
+(the Windows session adds that, from the same constant). Checked: the touched
+`tests/test_colophon_*.py`, `test_docs_consistency`, `test_packaging`,
+`test_wrap_changelog` and `pdfmd --doc changelog` on a changed heading; the gui build is
+run by hand.
+
 ## v3.35.84b — 2026-12-17
 
 Pre-edit state: commit `eaa3f308`. Colophon's `--smoke-build` check "with a watcher running,
@@ -25,7 +53,7 @@ because that test and the guard were never run together before the push. The cal
 `encoding="utf-8", errors="replace"`, and what it checks (exit codes and the script's
 messages) does not depend on the console's code page. Tests only; the version stays.
 
-## v3.35.84 — 2026-12-17
+## v3.35.84 — 2026-12-17 — Colophon 0.4.18
 
 Pre-edit state: commit `d207f33d`. The Mac app moves from `gui/` to `gui/mac/`, the second
 half of the move that began in 3.35.83 (the Windows shell is `gui/win/`), so `gui/` now
@@ -46,7 +74,7 @@ code is unchanged. Not verified: no Swift build was run (this was done on a PC w
 every `gui/mac/` file named by those tests, the Swift sources, the build and brand scripts,
 the workflow and the docs exists. The page stays in `lib/pdfmd_web`.
 
-## v3.35.83 — 2026-12-17
+## v3.35.83 — 2026-12-17 — Colophon 0.4.17
 
 Pre-edit state: commit `f06f8344`. The Windows shell moves from `gui-win/` to `gui/win/`,
 the first half of one `gui/` folder that holds the native shells side by side (the Mac app
@@ -62,7 +90,7 @@ comment in `lib/pdfmd_web/js/api.js`, `docs/design/colophon.md`, `TODO.md` and
 `tests/test_colophon_win_publish.py` (the path of the script it exercises). Old changelog
 entries keep the old name, as they describe what was true then.
 
-## v3.35.82 — 2026-12-17
+## v3.35.82 — 2026-12-17 — Colophon 0.4.16
 
 Pre-edit state: commit `5f89e312`. Focus mode's way out, as added in 3.35.81, drew a
 "Leave focus mode" button over the author's text and was placed badly. It is now off:
@@ -82,7 +110,7 @@ page-side setting is not kept between runs of the Windows shell until server-kep
 preferences land (the TODO item "server-kept preferences"). Not verified by hand on
 screen.
 
-## v3.35.81 — 2026-12-17
+## v3.35.81 — 2026-12-17 — Colophon 0.4.15
 
 Pre-edit state: commit `5086a0ff`. The page's layouts had no way back without the Mac
 app's native menu, which the Windows shell does not have. The author found the side panel
@@ -103,7 +131,7 @@ changelog, `--selftest` 28/28 and `--smoke` 26/26. Not verified by hand on scree
 keyboard binding for the side panel is not added (the page's keys are still written in the
 page, not settings).
 
-## v3.35.80 — 2026-12-17
+## v3.35.80 — 2026-12-17 — Colophon 0.4.14
 
 Pre-edit state: commit `4ed71078`. The Windows shell's own chrome is gone and the page
 does the work. The author's first look at the trial found two native buttons above the
@@ -141,7 +169,7 @@ bindings (Ctrl+S, Ctrl+Enter, Ctrl+R, ...) are still written in the page and are
 settings, and the shell's settings are its own file, not rows of the shared settings
 table; nothing here was verified by hand on screen.
 
-## v3.35.79 — 2026-12-17
+## v3.35.79 — 2026-12-17 — Colophon 0.4.13
 
 Pre-edit state: commit `f983414f`. `gui-win/` moves from .NET 8 to .NET 10, the
 long-term-support release: Microsoft ended support for .NET 8 on 2026-11-10, and .NET 10
@@ -156,7 +184,7 @@ whose `colophon-win.exe` passes `--selftest` 26/26 with no .NET on PATH and no
 `DOTNET_ROOT`. Not run: the new workflow on GitHub, and the self-contained folder on a
 machine other than this one.
 
-## v3.35.78 — 2026-12-17
+## v3.35.78 — 2026-12-17 — Colophon 0.4.12
 
 Pre-edit state: commit `1079cc2e`. `gui-win/` `--smoke` opened the default browser: its
 check that the window refuses an outside address navigates to `http://example.invalid/`,
@@ -183,7 +211,7 @@ everything that needs a person at the screen. Checked here: the YAML parses, and
 `Start-Process -Wait` on the self-test gives its last line and exit status 0 on this PC.
 Not run: the workflow itself, which cannot run before it is pushed to GitHub.
 
-## v3.35.77 — 2026-12-17
+## v3.35.77 — 2026-12-17 — Colophon 0.4.11
 
 Pre-edit state: commit `8d679a0e`. `gui-win/publish.ps1` emptied whatever folder `-Output`
 named, without asking, and ignored the exit status of `dotnet publish`, so a mistyped
@@ -201,7 +229,7 @@ for real twice into a scratch folder (13 s each, 146.6 MB, the stale file of the
 gone after the second). The README's Package section says so. Not verified: the published
 folder on a clean machine (as before).
 
-## v3.35.76 — 2026-12-17
+## v3.35.76 — 2026-12-17 — Colophon 0.4.10
 
 Pre-edit state: commit `fb414d07`. `gui-win/` `ServeSession` (the `pdfmd --serve` child)
 had four faults found in the Windows audit's review. Its exit handler was registered after
@@ -221,7 +249,7 @@ status 7), prints a URL and ends at once. By reading the old code, the first thr
 not have passed. Not verified by hand: the status text in the window when a real server
 crashes.
 
-## v3.35.75 — 2026-12-17
+## v3.35.75 — 2026-12-17 — Colophon 0.4.9
 
 Pre-edit state: commit `c7cd7068`. `gui-win/` the job object that kills pdfmd when
 Colophon closes or crashes had two gaps. It was assigned after the process had started,
@@ -239,7 +267,7 @@ construction the old `Assign()` could not pass its adoption step. The existing
 .NET start a process suspended, so a child spawned between `Start()` and the snapshot is
 found only if it is still alive at the snapshot.
 
-## v3.35.74 — 2026-12-17
+## v3.35.74 — 2026-12-17 — Colophon 0.4.8
 
 Pre-edit state: commit `8c04260c`. `gui-win/` the shell trusted every page and every
 message: it had no navigation guard, so a link or script in the page could send the window
@@ -257,7 +285,7 @@ unsaved flag and the file name): the window stays on the served page when told t
 to an outside address, and a `data:` page cannot send state. Not changed: the server's own
 Origin and token checks.
 
-## v3.35.73 — 2026-12-17
+## v3.35.73 — 2026-12-17 — Colophon 0.4.7
 
 Pre-edit state: commit `2ef6b037`. `gui-win/` Ctrl+O and Ctrl+B taken from the page: the
 page script named the key by the letter it typed (`e.key`), which on a Russian or Greek
@@ -270,7 +298,7 @@ letter with no code, Ctrl+Shift+B and a wrong code; the answers are open, build,
 build, none, none. A real key press on a real non-Latin layout was not made (not verified
 by hand).
 
-## v3.35.72 — 2026-12-17
+## v3.35.72 — 2026-12-17 — Colophon 0.4.6
 
 Pre-edit state: commit `961581c1`. `gui-win/` COLOPHON_PDFMD (or a `pdfmd.cmd` /
 `pdfmd.bat` found on PATH): the shell started such a script as
@@ -287,7 +315,7 @@ fake script in a folder named `my tools & more` that must see `R&D report (v2).m
 and `--x.md` whole, and the refusals. Not changed: pdfmd.exe is still started directly.
 Not verified by hand: a real pip-made `pdfmd.cmd`.
 
-## v3.35.71 — 2026-12-17
+## v3.35.71 — 2026-12-17 — Colophon 0.4.5
 
 Pre-edit state: commit `329d0c18`. `gui-win/` Build: a file whose name starts with a dash
 (`--x.md`) was passed to pdfmd as that bare word, and pdfmd read it as an option, so the
@@ -298,7 +326,7 @@ in, for any name that starts with `-`; the log line shows the word that was pass
 no PDF before the change and does after; `pdfmd ./--dash.md` was also run by hand). Not
 verified by hand: Ctrl+B on such a file in the window.
 
-## v3.35.70 — 2026-11-18
+## v3.35.70 — 2026-11-18 — Colophon 0.4.4
 
 Pre-edit state: commit `dca0ebf`. `gui-win/publish.ps1` runs `dotnet publish` for win-x64,
 self-contained, into `gui-win/publish/` (about 146 MB); that folder runs on a clean
@@ -306,7 +334,7 @@ Windows 11 carrying only the WebView2 runtime, with no installer, and `colophon-
 is its entry point. `--selftest` passes in the published folder. Not verified by hand: the
 published folder on a clean machine.
 
-## v3.35.69 — 2026-11-18
+## v3.35.69 — 2026-11-18 — Colophon 0.4.3
 
 Pre-edit state: commit `55ebbb2`. Light and dark follow Windows and update live, the
 window's size and position are remembered, the page's own shortcuts keep working inside
@@ -316,7 +344,7 @@ rectangle is remembered. `dotnet build`, `--selftest` (16 passed) and `--smoke` 
 passed) pass. Not verified by hand: the light/dark switch, the close prompt and the visual
 result on screen.
 
-## v3.35.68 — 2026-11-18
+## v3.35.68 — 2026-11-18 — Colophon 0.4.2
 
 Pre-edit state: commit `117011b`. Ctrl+B saves the page (through `appSave`) and runs
 `pdfmd FILE.md` in the file's folder as a child process; stdout and stderr go to a log
@@ -329,7 +357,7 @@ save, build, the PDF pane and a failed build's log. `--selftest` grows to 16 che
 `dotnet build`, `--selftest` (16 passed) and `--smoke` (13 passed; the PDF pane drew a
 PNG) pass. Not verified by hand: the build pane and the rendered PDF on screen.
 
-## v3.35.67 — 2026-11-18
+## v3.35.67 — 2026-11-18 — Colophon 0.4.1
 
 Pre-edit state: commit `0685f99`. The shell opens a folder (`Ctrl+O`, and the page's
 Ctrl+O too) with the native folder dialogue, starts `pdfmd --serve` on the port the server
@@ -342,7 +370,7 @@ and its UTF-8 child environment join the earlier ones. `dotnet build` passes and
 `--selftest` reports 11 passed, 0 failed. Not verified by hand: the folder dialogue and
 the page on screen.
 
-## v3.35.66 — 2026-11-18
+## v3.35.66 — 2026-11-18 — Colophon 0.4.0
 
 Pre-edit state: commit `fa5a9f7`. `gui-win/` starts Colophon's Windows trial: a thin .NET
 8 shell around the web UI and `pdfmd --serve`, not a port of the Swift app. WPF with

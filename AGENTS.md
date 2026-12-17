@@ -89,6 +89,14 @@ a workflow) keeps `PDFMD_VERSION` and gets a lettered heading under the current 
 `b`, `c`. The letter lives only in CHANGELOG.md (as a version it would be a PEP 440 pre-release); the tests that read
 the changelog skip lettered headings. Tests-only commits keep their lettered entry and never bump the version (the author, 2026-12-14; the same rule in pdfmd, nulabreport and irspec).
 
+Colophon (`gui/mac/`, `gui/win/` and the web page `lib/pdfmd_web/`) has one version, `0.4.N`, the same on every platform; its
+source is `appVersion` in `gui/mac/Sources/Settings/Settings.swift` (the author, 2026-12-17). A commit that changes `gui/` only and no
+shipped pdfmd code keeps `PDFMD_VERSION`, bumps Colophon's patch number and gets a lettered entry (`## v3.35.84c — date — Colophon
+0.4.19`); a commit that also changes what the wheel ships (`lib/pdfmd_web`, `lib/pdfmd_serve`, any package) bumps pdfmd as above and
+its heading carries the Colophon number too. The Colophon number sits at the end of the heading, so `grep 'Colophon 0\.4\.5\b'
+CHANGELOG.md` finds the entry. Tests-only, workflow-only and docs-only commits do not bump Colophon. A minor of the family (`0.5.0`)
+is the author's call, as for pdfmd.
+
 Commits use the repository's identity, never `--author` or a `git config` change. The last line names the model that
 wrote the change: `Co-authored-by: <Agent> (<Model>) <address>`. From 3.34.0, a commit written by one agent and reviewed
 and landed by another carries the writer's trailer and then `Reviewed-by: <Agent> <Model> <address>` for the reviewer,
