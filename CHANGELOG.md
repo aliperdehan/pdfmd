@@ -1,5 +1,20 @@
 # Changelog — pdfmd.py
 
+## v3.35.84b — 2026-12-17
+
+Pre-edit state: commit `eaa3f308`. Colophon's `--smoke-build` check "with a watcher running,
+no build starts" had failed since Colophon 0.3.11 (3.33.185c), which made `BuildWatcher`
+match a `pdfmd --watch` process by its own working folder: the check started its stand-in
+watcher with a relative file name and no folder of its own, so the watcher inherited the
+app's folder, never matched the temporary folder of the file, and the build ran. The stand-in
+now starts in the file's folder (`currentDirectoryURL`). Found on 2026-12-17 when the Mac app
+was built and its headless checks run by hand after the move to `gui/mac/`: `--smoke-build`
+reported 2 failures (this check and its subtitle check) and now says `BUILD SMOKE OK`. The
+smoke checks are not run by any test module, which is why it went unseen; `--smoke-prefs`
+also needs a long file (a 4000-line one passes; a 6-line one fails its line-number jump
+check), which is what its documentation should say and is left as it is. Smoke code only,
+no shipped code: the version stays, and the Colophon version (0.3.24) is untouched.
+
 ## v3.35.84a — 2026-12-17
 
 Pre-edit state: commit `26f5fa4e`. `tests/test_colophon_win_publish.py` ran PowerShell

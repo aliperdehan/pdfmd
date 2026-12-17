@@ -144,6 +144,7 @@ enum BuildSmoke {
         let watcher = Process()
         watcher.executableURL = URL(fileURLWithPath: "/bin/sh")
         watcher.arguments = ["-c", "sleep 60; :", "pdfmd", "--watch", md.lastPathComponent]
+        watcher.currentDirectoryURL = dir   // BuildWatcher (0.3.11) resolves a relative file name against the process's own folder
         try! watcher.run()
         spin(0.3)
         let n6 = b.builds
