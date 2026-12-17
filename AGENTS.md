@@ -168,7 +168,7 @@ Never edit it by hand: change scripts/vendor_pyyaml.py and regenerate against th
 ## Colophon and the web UI
 
 Read gui/mac/README.md and lib/pdfmd_web/README.md before changing either. gui/mac/ is the Swift app, lib/pdfmd_web/ its web UI,
-lib/pdfmd_serve/ the JSON core; pdfmd's logic stays in pdfmd, never in the GUI.
+lib/pdfmd_serve/ the JSON core; pdfmd's logic stays in pdfmd, never in the GUI (the one accepted exception is the Mac equation popup, `Pop/`, which renders LaTeX itself for speed).
 
 The syntax table (lib/pdfmd_web/syntax/syntaxes.json and cases.json) is shared by Python's reference test, JavaScript's
 engine.js (node and the page) and Swift's Highlighter: use their common regex subset (no `\w`, `\d`, `\s`, `\b`, no
