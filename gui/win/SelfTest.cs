@@ -210,6 +210,55 @@ internal static class SelfTest
             Equal("my -v file.md", BuildRunner.FileArgument("my -v file.md"), "dash inside the name");
         });
 
+        Check("page settings: what the page set is written, read back by the next run, and a change of a key is kept", () =>
+        {
+            var dir = Scratch();
+            try
+            {
+                var file = Path.Combine(dir, "page-settings.json");
+                var first = PageStorage.Load(file, 100000);
+                True(first.Set("app.layout", "\"editor\""), "set layout");
+                True(first.Set("app.side", "false"), "set side");
+                True(first.Set("app.layout", "\"preview\""), "change layout");
+                True(first.Save(), "save");
+                var second = PageStorage.Load(file, 100000);
+                Equal(2, second.Count, "keys after a restart");
+                Equal("\"preview\"", second.Get("app.layout"), "the changed value");
+                Equal("false", second.Get("app.side"), "side");
+                True(second.Remove("app.side"), "remove");
+                True(second.Save(), "save again");
+                Equal(1, PageStorage.Load(file, 100000).Count, "keys after a removal");
+                second.Clear();
+                True(second.Save(), "save after clear");
+                Equal(0, PageStorage.Load(file, 100000).Count, "keys after a clear");
+            }
+            finally { try { Directory.Delete(dir, true); } catch { } }
+        });
+
+        Check("page settings: only the page's own keys are kept, a limit is kept to, and a damaged file starts empty", () =>
+        {
+            var dir = Scratch();
+            try
+            {
+                var file = Path.Combine(dir, "page-settings.json");
+                var storage = PageStorage.Load(file, 1000);
+                True(!storage.Set("other.key", "1"), "a key of another prefix");
+                True(!storage.Set("app.", "1"), "the bare prefix");
+                True(storage.Set("app.a", new string('x', 900)), "a value inside the limit");
+                True(!storage.Set("app.b", new string('y', 900)), "a value that would pass the limit");
+                True(storage.Set("app.a", "short"), "a smaller value for the same key");
+                True(storage.Set("app.b", new string('y', 900)), "room again");
+                Equal(2, storage.Count, "kept keys");
+                File.WriteAllText(file, "{ this is not json");
+                Equal(0, PageStorage.Load(file, 1000).Count, "a damaged file");
+                File.WriteAllText(file, "{\"app.x\":\"1\",\"evil\":\"2\"}");
+                var loaded = PageStorage.Load(file, 1000);
+                Equal(1, loaded.Count, "a file with a foreign key");
+                Equal(null, loaded.Get("evil"), "the foreign key");
+            }
+            finally { try { Directory.Delete(dir, true); } catch { } }
+        });
+
         Check("origin: only http://127.0.0.1 on the server's own port may send commands", () =>
         {
             True(Origins.IsServeOrigin("http://127.0.0.1:5000/?token=abc", 5000), "the served page");

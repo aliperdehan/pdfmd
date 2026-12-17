@@ -212,6 +212,41 @@ internal static class Smoke
                     "exit=" + dash.ExitCode + " pdf=" + (dash.PdfPath ?? "none") + " output=" + LastLines(dash.Output, 4));
             }
 
+            // The page's own settings must outlive the window: the server has another port at every start, so browser storage alone
+            // would begin empty. A second window, with its own server and port, must find what this one's page set.
+            await window.EvalAsync("window.appCommand('layoutEditor')");
+            checks.Check("the window hears the page's layout setting",
+                await WaitUntil(() => window.PageSettings.Get("app.layout") == "\"editor\"", 5), "kept: " + window.PageSettings.ToJson());
+            window.FlushPageSettings();
+            var firstPort = await EvalString(window, "location.port");
+            var second = new MainWindow(new CommandLineTarget(folder, "sample.md", null))
+            {
+                IsSmoke = true,
+                ShowInTaskbar = false,
+                ShowActivated = false,
+                WindowStartupLocation = WindowStartupLocation.Manual,
+                Left = -32000,
+                Top = -32000
+            };
+            try
+            {
+                second.Show();
+                await second.StartAsync();
+                var ready = await WaitUntil(() => second.CurrentFile == "sample.md", 30);
+                var secondPort = await EvalString(second, "location.port");
+                checks.Check("a second window has another origin (another port)", ready && secondPort is not null && secondPort != firstPort,
+                    "ports " + firstPort + " and " + secondPort);
+                checks.Check("the second window's page starts in the layout the first one set",
+                    await WaitUntilBool(second, "document.body.dataset.layout === 'editor'", true, 10),
+                    "layout=" + await EvalString(second, "document.body.dataset.layout"));
+            }
+            finally
+            {
+                second.CloseForSmoke();
+                await Task.Delay(500);
+            }
+            await window.EvalAsync("window.appCommand('layoutSplit')");
+
             // Last, because the second check leaves the studio page for a page of ours: the window must not follow an outside
             // address, and a page that is not the server's must not be able to send state to the shell.
             var served = await EvalString(window, "location.href");

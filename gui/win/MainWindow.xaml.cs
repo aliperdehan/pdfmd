@@ -15,6 +15,8 @@ public partial class MainWindow : Window
 {
     private readonly CommandLineTarget _target;
     private readonly AppSettings _settings = AppSettings.Load();
+    private readonly PageStorage _pageStorage;
+    private readonly System.Windows.Threading.DispatcherTimer _pageStorageTimer = new();
     private readonly ChildJob _job = new();
     private readonly ThemeWatcher _theme = new();
 
@@ -38,6 +40,10 @@ public partial class MainWindow : Window
         _target = target;
         InitializeComponent();
 
+        _pageStorage = PageStorage.Load(AppPaths.PageStorageFile, _settings.PageSettingsMaxCharacters);
+        _pageStorageTimer.Interval = TimeSpan.FromMilliseconds(Math.Max(50, _settings.PageSettingsSaveDelayMilliseconds));
+        _pageStorageTimer.Tick += (_, _) => { _pageStorageTimer.Stop(); _pageStorage.Save(); };
+
         var placement = WindowPlacement.Load();
         if (placement is not null) placement.ApplyTo(this);
 
@@ -47,6 +53,8 @@ public partial class MainWindow : Window
     }
 
     internal bool IsSmoke { get; set; }
+    internal PageStorage PageSettings => _pageStorage;
+    internal void FlushPageSettings() { _pageStorageTimer.Stop(); _pageStorage.Save(); }
     internal bool WebReady => _webReady;
     internal string? CurrentFile => _currentFile;
     internal string? ProjectName => _project;
@@ -84,7 +92,7 @@ public partial class MainWindow : Window
         core.Settings.IsStatusBarEnabled = false;
         core.Settings.AreDefaultContextMenusEnabled = true;
         core.Settings.IsZoomControlEnabled = true;
-        await core.AddScriptToExecuteOnDocumentCreatedAsync(NativeScript(_settings));
+        await core.AddScriptToExecuteOnDocumentCreatedAsync(NativeScript(_settings, _settings.KeepPageSettings ? _pageStorage.ToJson() : "{}", _settings.KeepPageSettings));
         core.WebMessageReceived += OnWebMessage;
         core.NavigationStarting += OnNavigationStarting;
         core.NewWindowRequested += OnNewWindow;
@@ -256,6 +264,11 @@ public partial class MainWindow : Window
             using var document = JsonDocument.Parse(e.WebMessageAsJson);
             var root = document.RootElement;
             var type = root.TryGetProperty("type", out var t) ? t.GetString() : null;
+            if (type == "storage")
+            {
+                if (_settings.KeepPageSettings) OnPageStorage(root);
+                return;
+            }
             if (type == "command")
             {
                 var command = root.TryGetProperty("command", out var c) ? c.GetString() : null;
@@ -281,6 +294,19 @@ public partial class MainWindow : Window
         catch (JsonException)
         {
         }
+    }
+
+    private void OnPageStorage(JsonElement message)
+    {
+        var op = message.TryGetProperty("op", out var o) ? o.GetString() : null;
+        var key = message.TryGetProperty("key", out var k) && k.ValueKind == JsonValueKind.String ? k.GetString() : null;
+        if (op == "set" && key is not null && message.TryGetProperty("value", out var v) && v.ValueKind == JsonValueKind.String)
+            _pageStorage.Set(key, v.GetString() ?? "");
+        else if (op == "remove" && key is not null) _pageStorage.Remove(key);
+        else if (op == "clear") _pageStorage.Clear();
+        else return;
+        _pageStorageTimer.Stop();
+        _pageStorageTimer.Start();
     }
 
     private void UpdateTitle()
@@ -526,6 +552,7 @@ public partial class MainWindow : Window
         if (_closingApproved)
         {
             WindowPlacement.Save(this);
+            FlushPageSettings();
             return;
         }
         e.Cancel = true;
@@ -539,6 +566,7 @@ public partial class MainWindow : Window
 
     protected override void OnClosed(EventArgs e)
     {
+        FlushPageSettings();
         _theme.Dispose();
         StopServe();
         _job.Dispose();
@@ -546,11 +574,14 @@ public partial class MainWindow : Window
         base.OnClosed(e);
     }
 
-    private static string NativeScript(AppSettings settings)
+    private static string NativeScript(AppSettings settings, string pageStorage, bool keepPageSettings)
     {
         var chord = settings.OpenFolderChord;
         return NativeScriptTemplate
             .Replace("@@CHORD@@", JsonSerializer.Serialize(new { ctrl = chord.Ctrl, alt = chord.Alt, shift = chord.Shift, code = chord.Code, letter = chord.Letter }))
+            .Replace("@@STORE@@", pageStorage)
+            .Replace("@@KEEP@@", keepPageSettings ? "true" : "false")
+            .Replace("@@PREFIX@@", JsonSerializer.Serialize(PageStorage.KeyPrefix))
             .Replace("@@LABEL@@", JsonSerializer.Serialize(chord.Label))
             .Replace("@@ANSWER@@", Math.Max(0, settings.HostAnswerSeconds).ToString(System.Globalization.CultureInfo.InvariantCulture));
     }
@@ -574,6 +605,28 @@ public partial class MainWindow : Window
     line: function (text) { if (this.onLine) this.onLine(text); },
     done: function (result) { if (this.onDone) this.onDone(result); }
   };
+  // The page keeps its settings in localStorage, which belongs to the origin and so to the port of this run's server. The window
+  // keeps a copy of the page's own keys, puts the ones this origin lacks back before the page starts, and hears every later change.
+  if (@@KEEP@@) {
+    var prefix = @@PREFIX@@, seed = @@STORE@@, ls = window.localStorage, proto = Storage.prototype;
+    try {
+      Object.keys(seed).forEach(function (k) { if (ls.getItem(k) === null) ls.setItem(k, seed[k]); });
+    } catch (e) { }
+    var tell = function (m) { try { window.chrome.webview.postMessage(m); } catch (e) { } };
+    var setItem = proto.setItem, removeItem = proto.removeItem, clear = proto.clear;
+    proto.setItem = function (k, v) {
+      setItem.apply(this, arguments);
+      if (this === ls && String(k).indexOf(prefix) === 0) tell({ type: 'storage', op: 'set', key: String(k), value: String(v) });
+    };
+    proto.removeItem = function (k) {
+      removeItem.apply(this, arguments);
+      if (this === ls && String(k).indexOf(prefix) === 0) tell({ type: 'storage', op: 'remove', key: String(k) });
+    };
+    proto.clear = function () {
+      clear.apply(this, arguments);
+      if (this === ls) tell({ type: 'storage', op: 'clear' });
+    };
+  }
   window.__colophonKey = function (e) {
     var c = window.__colophonHost.keys.openFolder;
     if (!c) return null;

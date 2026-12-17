@@ -36,10 +36,17 @@ but the one that opens a folder: Ctrl+B is Bold and Ctrl+R is Render in the page
 Light and dark follow Windows and update live; the window's size and position are remembered between runs. Closing with
 unsaved changes asks first, using the page's own answer when it can answer, otherwise the last state it reported.
 
+The page's own settings (layout, side panel, the rows of its settings tab) are kept between runs in
+`%LOCALAPPDATA%\Colophon\page-settings.json`. The page keeps them in browser storage, which belongs to one address and so to the
+server's port, a different one at every start; the window copies every change of a key that starts with `app.` into that file
+and puts the keys the new address lacks back before the page starts.
+
 Settings are read from `%LOCALAPPDATA%\Colophon\settings.json` (defaults in brackets): `BuildTimeoutSeconds` [600],
 `ServerStartTimeoutSeconds` [20], `SaveTimeoutSeconds` [15], `HostAnswerSeconds` [15; how long the page waits for the window to
 say anything about a build before it calls it unanswered], `ServerErrorCharacters` [20000; how much of the server's stderr
-is kept], and `OpenFolderKey` ["Ctrl+O"; Ctrl or Alt, optional Shift, then a letter, a digit or F1 to F24; one that cannot be
+is kept], `KeepPageSettings` [true; false leaves the page with its defaults at every start], `PageSettingsMaxCharacters`
+[200000; the most that is kept, a change past it is not kept], `PageSettingsSaveDelayMilliseconds` [500; the wait after the
+last change before the file is written, and it is always written when the window closes], and `OpenFolderKey` ["Ctrl+O"; Ctrl or Alt, optional Shift, then a letter, a digit or F1 to F24; one that cannot be
 read falls back to Ctrl+O]. The keys the page itself uses (Ctrl+S, Ctrl+Enter, Ctrl+R, and so on) are written in the page and
 are not settings yet; that is the next piece of work for the page, shared with the Mac app. These settings are the shell's own
 file, not yet rows of the shared settings table.

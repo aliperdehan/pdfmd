@@ -1,5 +1,31 @@
 # Changelog — pdfmd.py
 
+## v3.35.85b — 2026-12-17 — Colophon 0.4.21
+
+Pre-edit state: commit `403ba112`. The Windows shell keeps the page's own settings between
+runs. The page keeps its layout, side panel state and the rows of its settings tab in
+browser storage, which belongs to one origin, and the origin includes the port of
+`pdfmd --serve`: a random one at every start, so each run of the shell began with the
+defaults (found while the author tried it; the Mac app is not affected, it has its own
+settings). Pinning the port would fail whenever it is taken and would stop two windows
+from running side by side, so the window keeps a copy instead: `gui/win/PageStorage.cs`
+holds the keys that start with `app.` in `page-settings.json` in the shell's data folder;
+the script the window adds to every page patches `localStorage` so that each set, remove
+or clear is posted to the window (only the server's own address may post), and before the
+page starts it puts back the keys its new address lacks. The file is written a short time
+after the last change and always when the window closes, through a temporary file; a
+damaged file is ignored; foreign keys and anything past the size limit are not kept. Three
+new settings, none hard-coded: `KeepPageSettings` (true), `PageSettingsMaxCharacters`
+(200000) and `PageSettingsSaveDelayMilliseconds` (500). Tests: two new `--selftest` groups
+(write, read back, change, remove, clear; prefix, limit, damaged file and foreign key; 31
+checks) and three new `--smoke` checks that open a second window, with its own server and
+port, beside the first one: it must find the layout the first one's page set (29 checks);
+with the setting switched off in the build, two of the three fail, as they should.
+Colophon is 0.4.21 (`appVersion` in `Settings.swift`, the one line of Swift that changes),
+and the README and the design note say so. Not verified: a real restart of the program by
+hand (the two-window check stands for it), Swift (no macOS here), and the page's other
+keys beyond the layout.
+
 ## v3.35.85a — 2026-12-17 — Colophon 0.4.20
 
 Pre-edit state: commit `1fd6f9de`. `appVersion` in

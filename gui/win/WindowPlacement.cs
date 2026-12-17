@@ -31,6 +31,7 @@ public static class AppPaths
 
     public static string WindowFile => Path.Combine(DataDir, "window.json");
     public static string SettingsFile => Path.Combine(DataDir, "settings.json");
+    public static string PageStorageFile => Path.Combine(DataDir, "page-settings.json");
 }
 
 public sealed class WindowPlacement
@@ -104,6 +105,15 @@ public sealed class AppSettings
 
     /// <summary>How many characters of the server's stderr are kept for the status bar and the start-up message.</summary>
     public int ServerErrorCharacters { get; set; } = 20000;
+
+    /// <summary>Whether the window keeps the page'"'"'s own settings (layout, side panel, its settings rows) from one run to the next.</summary>
+    public bool KeepPageSettings { get; set; } = true;
+
+    /// <summary>The most characters (keys and values) of the page'"'"'s settings the window keeps; a change that would pass it is not kept.</summary>
+    public int PageSettingsMaxCharacters { get; set; } = 200000;
+
+    /// <summary>How long after the last change of a page setting the window writes them to disk (they are always written at close).</summary>
+    public int PageSettingsSaveDelayMilliseconds { get; set; } = 500;
 
     /// <summary>The key that opens a folder, written "Ctrl+O", "Ctrl+Shift+K" or "Alt+F2"; one that cannot be read falls back to Ctrl+O.</summary>
     public string OpenFolderKey { get; set; } = "Ctrl+O";
