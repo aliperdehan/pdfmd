@@ -1,5 +1,18 @@
 # Changelog — pdfmd.py
 
+## v3.35.73 — 2026-12-17
+
+Pre-edit state: commit `2ef6b037`. `gui-win/` Ctrl+O and Ctrl+B taken from the page: the
+page script named the key by the letter it typed (`e.key`), which on a Russian or Greek
+layout is `щ` or `ο`, so the page's own two shortcuts did nothing there (read from the
+code, not run on a Russian layout). The script now names the key by its position
+(`e.code`: `KeyO`, `KeyB`), falling back to the letter only for an event without a code,
+in a function the smoke test can call (`window.__colophonKey`). `--smoke` gains one check
+that feeds it six events: Russian `щ` and `и` with their codes, the Latin letters, a Latin
+letter with no code, Ctrl+Shift+B and a wrong code; the answers are open, build, open,
+build, none, none. A real key press on a real non-Latin layout was not made (not verified
+by hand).
+
 ## v3.35.72 — 2026-12-17
 
 Pre-edit state: commit `961581c1`. `gui-win/` COLOPHON_PDFMD (or a `pdfmd.cmd` /

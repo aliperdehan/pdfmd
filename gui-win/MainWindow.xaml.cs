@@ -587,14 +587,19 @@ public partial class MainWindow : Window
       postMessage: function (m) { window.chrome.webview.postMessage(m); }
     };
   }
+  // The key is named by its position (e.code), not by the letter it types (e.key): on a Russian or Greek layout Ctrl+O types
+  // 'щ' or 'ο', so e.key never says 'o'. e.key is the fallback for an event without a code.
+  window.__colophonKey = function (e) {
+    if (!(e.ctrlKey || e.metaKey) || e.altKey || e.shiftKey) return null;
+    var k = e.code === 'KeyO' ? 'o' : e.code === 'KeyB' ? 'b' : (e.code ? '' : (e.key || '').toLowerCase());
+    return k === 'o' ? 'openFolder' : k === 'b' ? 'build' : null;
+  };
   window.addEventListener('keydown', function (e) {
-    if (!(e.ctrlKey || e.metaKey) || e.altKey || e.shiftKey) return;
-    var k = (e.key || '').toLowerCase();
-    if (k === 'o' || k === 'b') {
-      e.preventDefault();
-      e.stopPropagation();
-      window.chrome.webview.postMessage({ type: 'command', command: k === 'o' ? 'openFolder' : 'build' });
-    }
+    var command = window.__colophonKey(e);
+    if (!command) return;
+    e.preventDefault();
+    e.stopPropagation();
+    window.chrome.webview.postMessage({ type: 'command', command: command });
   }, true);
 })();
 """;

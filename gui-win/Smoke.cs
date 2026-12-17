@@ -94,6 +94,14 @@ internal static class Smoke
                 await EvalBool(window, "window.appCommand && window.appCommand('layoutEditor')") == true,
                 "appCommand('layoutEditor') was refused");
 
+            // Ctrl+O and Ctrl+B by position, on layouts whose letters are not Latin (Russian 'щ' and 'и', Greek 'ο' and 'β')
+            var keys = await EvalString(window,
+                "[{ctrlKey:true,key:'щ',code:'KeyO'},{ctrlKey:true,key:'и',code:'KeyB'},{ctrlKey:true,key:'o',code:'KeyO'}," +
+                "{ctrlKey:true,key:'b'},{ctrlKey:true,shiftKey:true,key:'B',code:'KeyB'},{ctrlKey:true,key:'щ',code:'KeyK'}]" +
+                ".map(function(e){return String(window.__colophonKey(e))}).join(',')");
+            checks.Check("Ctrl+O and Ctrl+B are found by key position on a non-Latin layout",
+                keys == "openFolder,build,openFolder,build,null,null", keys ?? "no answer");
+
             await window.EvalAsync("window.__app.editor.replaceSelection('\\n\\nA smoke edit.', false)");
             checks.Check("a page edit shows as unsaved",
                 await WaitUntilBool(window, "window.appDirty ? window.appDirty() : null", true, 5),
