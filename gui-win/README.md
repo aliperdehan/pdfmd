@@ -55,7 +55,7 @@ it uses a scratch project and never a real document. `--smoke-crash` simulates a
 (`COLOPHON_CRASH_PIDFILE` names the file that receives the server's process id). The close prompt and the visual
 result on screen are not verified by hand.
 
-## What this commit has
+## What it has
 
-The shell, its `pdfmd --serve` page and the build pane. The native window behaviour follows in the next commit of the
-trial.
+The shell, its `pdfmd --serve` page, the build pane, light and dark, window placement, the close prompt and the
+package script. Nothing in it has been verified by hand on screen yet.
