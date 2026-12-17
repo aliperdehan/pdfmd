@@ -198,6 +198,8 @@ public partial class MainWindow : Window
             }
             Web.CoreWebView2.Navigate(url);
             StatusText.Text = $"pdfmd --serve on 127.0.0.1:{_serve.Info.Port}";
+            if (_serve.JobWarning is not null)
+                StatusText.Text += " (not tied to this window: it keeps running if Colophon crashes; " + _serve.JobWarning + ")";
         }
         catch (Exception ex)
         {

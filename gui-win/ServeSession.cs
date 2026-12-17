@@ -16,6 +16,10 @@ public sealed class ServeSession : IDisposable
     public ServeInfo Info { get; }
     public string Folder { get; }
     public string CommandLine { get; }
+
+    /// <summary>Set when the server could not be put in the window's job: it then outlives a crash of the shell.</summary>
+    public string? JobWarning { get; private init; }
+
     public event Action<int>? Stopped;
 
     private ServeSession(Process process, ServeInfo info, string folder, string commandLine)
@@ -84,7 +88,7 @@ public sealed class ServeSession : IDisposable
             throw new InvalidOperationException("pdfmd could not be started: " + ex.Message, ex);
         }
 
-        job.Assign(process);
+        var jobWarning = job.Assign(process) ? null : job.Warning;
         process.BeginOutputReadLine();
         process.BeginErrorReadLine();
         process.Exited += (_, _) =>
@@ -96,7 +100,7 @@ public sealed class ServeSession : IDisposable
         try
         {
             var info = await started.Task.WaitAsync(TimeSpan.FromSeconds(timeoutSeconds), cancellation);
-            var running = new ServeSession(process, info, folder, session.CommandLine);
+            var running = new ServeSession(process, info, folder, session.CommandLine) { JobWarning = jobWarning };
             session._disposed = true;
             return running;
         }

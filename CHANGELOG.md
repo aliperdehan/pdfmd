@@ -1,5 +1,23 @@
 # Changelog — pdfmd.py
 
+## v3.35.75 — 2026-12-17
+
+Pre-edit state: commit `c7cd7068`. `gui-win/` the job object that kills pdfmd when
+Colophon closes or crashes had two gaps. It was assigned after the process had started,
+and a launcher that spawns its worker at once (pdfmd.exe, or cmd.exe running a .cmd) could
+already have a child outside the job, which then outlived the shell; and the result of the
+assignment was ignored. `ChildJob.Assign()` now also assigns every process the child had
+started before the call (found by parent id with a Toolhelp snapshot; whatever starts
+later joins the job by itself), and when the child itself cannot be assigned the shell
+says so, in the build log for a build and in the status bar for the server
+(`ServeSession.JobWarning`), instead of staying silent. `--selftest` gains a check that
+starts `cmd /c ping`, waits until `ping` runs, asserts it is not in the job, assigns the
+parent, asserts both are now in the job, closes the job and asserts both exit; by
+construction the old `Assign()` could not pass its adoption step. The existing
+`--smoke-crash` check of the server was not run again by hand. Not changed: nothing makes
+.NET start a process suspended, so a child spawned between `Start()` and the snapshot is
+found only if it is still alive at the snapshot.
+
 ## v3.35.74 — 2026-12-17
 
 Pre-edit state: commit `8c04260c`. `gui-win/` the shell trusted every page and every

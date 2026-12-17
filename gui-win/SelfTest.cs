@@ -268,6 +268,37 @@ internal static class SelfTest
             Equal(null, job.Warning, "warning");
         });
 
+        Check("job: a child started before the assignment is adopted and dies with the job", () =>
+        {
+            using var job = new ChildJob();
+            var info = new System.Diagnostics.ProcessStartInfo("cmd.exe") { UseShellExecute = false, CreateNoWindow = true };
+            info.ArgumentList.Add("/c");
+            info.ArgumentList.Add("ping -n 60 127.0.0.1 > nul");
+            using var parent = System.Diagnostics.Process.Start(info)!;
+            System.Diagnostics.Process? ping = null;
+            for (var i = 0; i < 60 && ping is null; i++)
+            {
+                Thread.Sleep(100);
+                foreach (var id in ChildJob.Descendants(parent.Id))
+                {
+                    try
+                    {
+                        var candidate = System.Diagnostics.Process.GetProcessById(id);
+                        if (candidate.ProcessName.Equals("ping", StringComparison.OrdinalIgnoreCase)) ping = candidate;
+                    }
+                    catch (ArgumentException) { }
+                }
+            }
+            True(ping is not null, "cmd.exe never started ping");
+            True(!job.Contains(ping!.Id), "the child was already in the job before the assignment (no race to test)");
+            True(job.Assign(parent), "assign failed: " + job.Warning);
+            True(job.Contains(parent.Id), "the parent is not in the job");
+            True(job.Contains(ping.Id), "the child that was already running was not adopted");
+            job.Dispose();
+            True(parent.WaitForExit(5000), "the parent is still running after the job closed");
+            True(ping.WaitForExit(5000), "the adopted child is still running after the job closed");
+        });
+
         output.WriteLine($"{passed} passed, {failed} failed.");
         return failed == 0 ? 0 : 1;
     }

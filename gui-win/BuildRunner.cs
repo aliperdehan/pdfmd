@@ -43,7 +43,8 @@ public static class BuildRunner
         {
             if (!process.Start())
                 return new BuildOutcome { ExitCode = -1, CouldNotStart = true, Error = "pdfmd did not start." };
-            job.Assign(process);
+            if (!job.Assign(process))
+                Add("warning: this build is not tied to the window and will not stop if Colophon crashes (" + job.Warning + ")");
             process.BeginOutputReadLine();
             process.BeginErrorReadLine();
         }
