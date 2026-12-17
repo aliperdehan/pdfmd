@@ -1,5 +1,23 @@
 # Changelog — pdfmd.py
 
+## v3.35.77 — 2026-12-17
+
+Pre-edit state: commit `8d679a0e`. `gui-win/publish.ps1` emptied whatever folder `-Output`
+named, without asking, and ignored the exit status of `dotnet publish`, so a mistyped
+`-Output` could wipe a real folder and a failed publish still printed "Published to" and a
+size. It now empties only the default `gui-win/publish` or a folder it made before (it
+leaves a `.colophon-publish` marker there), refuses any other folder that holds files
+before it deletes anything, stops with a message when `dotnet` is not on PATH, when
+`dotnet publish` fails (the status is quoted) or when the folder has no
+`colophon-win.exe`, and writes the marker only after a good publish.
+`tests/test_colophon_win_publish.py` (Windows only, four tests with a fake `dotnet.cmd` on
+an otherwise empty PATH) covers the refusal, the emptying of a marked folder, the status
+and the missing dotnet; they found a parse error in the first version of the message
+(`$Output:` is a drive reference in PowerShell), now `${Output}`. The script was also run
+for real twice into a scratch folder (13 s each, 146.6 MB, the stale file of the first run
+gone after the second). The README's Package section says so. Not verified: the published
+folder on a clean machine (as before).
+
 ## v3.35.76 — 2026-12-17
 
 Pre-edit state: commit `fb414d07`. `gui-win/` `ServeSession` (the `pdfmd --serve` child)

@@ -41,7 +41,10 @@ Settings are read from `%LOCALAPPDATA%\Colophon\settings.json` (all seconds; def
 
 runs `dotnet publish` for win-x64, self-contained, into `gui-win\publish\` (about 146 MB). That folder runs on a
 clean Windows 11 with only the WebView2 runtime, which Windows 11 carries by default; there is no installer. The
-executable is `colophon-win.exe`.
+executable is `colophon-win.exe`. `-Output FOLDER` publishes elsewhere. The script empties its output folder first, but
+only the default one or one it made before (it leaves a `.colophon-publish` marker); a different folder that holds
+files is refused. It stops with an error when `dotnet` is missing, when `dotnet publish` fails or when no
+`colophon-win.exe` came out.
 
 ## Tests
 
