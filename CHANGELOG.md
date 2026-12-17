@@ -1,5 +1,17 @@
 # Changelog — pdfmd.py
 
+## v3.35.85a — 2026-12-17 — Colophon 0.4.20
+
+Pre-edit state: commit `1fd6f9de`. `appVersion` in
+`gui/mac/Sources/Settings/Settings.swift` is raised from 0.4.19 to 0.4.20, the number that
+the heading of 3.35.84d took for the Windows shell's reading of this very constant (the
+constant was left at 0.4.19 then, as nothing under `gui/mac/` was to be touched without a
+Swift build). It is the one line of Swift that changes, and `docs/design/colophon.md` says
+0.4.20. The Windows shell follows the constant by itself: its build now gives File
+properties of 0.4.20 and its self-test passes. Not verified: no Swift build was run here
+(no macOS), so the Mac app's own build with the new number rests on the `gui` workflow and
+the Mac session.
+
 ## v3.35.85 — 2026-12-17
 
 Pre-edit state: commit `eb723bdd`. Pandoc 3.15 (released 2026-12-17) broke five tests of
