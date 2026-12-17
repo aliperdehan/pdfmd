@@ -1,5 +1,26 @@
 # Changelog — pdfmd.py
 
+## v3.35.81 — 2026-12-17
+
+Pre-edit state: commit `5086a0ff`. The page's layouts had no way back without the Mac
+app's native menu, which the Windows shell does not have. The author found the side panel
+could not be closed (nothing in the page toggles it) and feared being stuck in focus mode,
+which hides the top bar, the rail, the side panel and the status bar and says only in a
+button tooltip that Esc leaves it. In `lib/pdfmd_web`: the rail button of the open panel
+now closes the side panel (a click on any panel button opens it again), View has a Side
+panel entry with a tick, the `toggleSide` command is added to `appCommand` for a native
+menu to call, and the choice is kept like the layout; focus mode shows a "Leave focus
+mode" button in the corner (faint until the pointer is on it) and a notice when it is
+entered that names Esc and the button. Esc itself was not broken: `--smoke` now sends a
+real Escape through the browser's input pipeline while the editor has the keyboard and the
+layout returns to split. The page's own self-test gains six checks (67 in all): the button
+is shown and leaves focus mode, the rail button closes and reopens the side panel,
+`toggleSide` works, and choosing another panel opens it. The headless page self-test
+passes, as do the repo tests of the web page, the server, the docs, packaging and the
+changelog, `--selftest` 28/28 and `--smoke` 26/26. Not verified by hand on screen, and a
+keyboard binding for the side panel is not added (the page's keys are still written in the
+page, not settings).
+
 ## v3.35.80 — 2026-12-17
 
 Pre-edit state: commit `4ed71078`. The Windows shell's own chrome is gone and the page

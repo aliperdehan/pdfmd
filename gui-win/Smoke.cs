@@ -102,6 +102,17 @@ internal static class Smoke
             checks.Check("Ctrl+O is found by key position on a non-Latin layout, and Ctrl+B is left to the page",
                 keys == "openFolder,null,openFolder,null,null,null", keys ?? "no answer");
 
+            // A layout must always have a way back. Real key events (through the browser's input pipeline, not a script-made event)
+            // go to the editor, which has the keyboard, as they would from the person's hands.
+            await window.EvalAsync("window.appCommand('layoutFocus');window.__app.editor.focus()");
+            checks.Check("focus mode takes the chrome away",
+                await EvalBool(window, "document.body.dataset.layout==='focus' && getComputedStyle(document.getElementById('topbar')).display==='none'") == true,
+                "layout=" + await EvalString(window, "document.body.dataset.layout"));
+            await SendKey(window, "Escape", 27);
+            checks.Check("Escape leaves focus mode while the editor has the keyboard",
+                await WaitUntilBool(window, "document.body.dataset.layout==='split'", true, 5),
+                "layout=" + await EvalString(window, "document.body.dataset.layout"));
+
             // The binding is a setting: a different chord in the host object is the one that is found, and the default no longer is.
             await window.EvalAsync("window.__colophonHost.keys.openFolder={ctrl:true,alt:false,shift:true,code:'KeyK',letter:'k'}");
             var custom = await EvalString(window,
@@ -247,6 +258,14 @@ internal static class Smoke
         {
             return false;
         }
+    }
+
+    private static async Task SendKey(MainWindow window, string key, int virtualKey)
+    {
+        var core = window.Browser!;
+        foreach (var type in new[] { "keyDown", "keyUp" })
+            await core.CallDevToolsProtocolMethodAsync("Input.dispatchKeyEvent",
+                "{\"type\":\"" + type + "\",\"key\":\"" + key + "\",\"code\":\"" + key + "\",\"windowsVirtualKeyCode\":" + virtualKey + "}");
     }
 
     private static async Task<bool> WaitUntil(Func<bool> test, int seconds)
