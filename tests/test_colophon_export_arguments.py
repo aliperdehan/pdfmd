@@ -15,7 +15,7 @@ ROOT = Path(__file__).resolve().parents[1]
 @unittest.skipUnless(sys.platform == 'darwin' and shutil.which('swiftc'), 'Colophon is a Mac app: this check compiles Swift against macOS frameworks')
 class ExportArguments(unittest.TestCase):
     def test_escaped_spaces_and_quotes_stay_in_whole_words(self):
-        source = (ROOT / 'gui/Sources/Editor/Export.swift').read_text(encoding="utf-8")
+        source = (ROOT / 'gui/mac/Sources/Editor/Export.swift').read_text(encoding="utf-8")
         source = source[source.index('enum ExportArguments {'):source.index('// MARK: which engines')]
         main = r'''
 let cases = [

@@ -17,7 +17,7 @@ class StudioReopen(unittest.TestCase):
     def test_preview_cache_close_refuses_a_late_render(self):
         from test_colophon_lost_edits import swift
 
-        source = (ROOT / 'gui/Sources/Studio/PreviewCache.swift').read_text(encoding='utf-8')
+        source = (ROOT / 'gui/mac/Sources/Studio/PreviewCache.swift').read_text(encoding='utf-8')
         swift(self, source + r'''
 let cache = PreviewCache(), other = PreviewCache()
 let bytes = Data("preview".utf8)
@@ -37,7 +37,7 @@ exit(!fm.fileExists(atPath: cache.directory.path) && fm.fileExists(atPath: other
 ''')
 
     def test_ruler_counts_a_crlf_or_stray_cr_as_one_break(self):
-        source = (ROOT / 'gui/Sources/Editor/LineNumbers.swift').read_text(encoding='utf-8')
+        source = (ROOT / 'gui/mac/Sources/Editor/LineNumbers.swift').read_text(encoding='utf-8')
         method = source[source.index('    private func newlines('):source.index('    /// The line number of the paragraph')]
         shim = r'''
 import Foundation
@@ -66,7 +66,7 @@ exit(ruler.count(boundary, NSRange(location: 0, length: boundary.length)) == 1 ?
             self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
 
     def test_fresh_pane_renders_after_an_earlier_preview(self):
-        source = (ROOT / 'gui/Sources/Studio/Studio.swift').read_text(encoding="utf-8")
+        source = (ROOT / 'gui/mac/Sources/Studio/Studio.swift').read_text(encoding="utf-8")
         method = source[source.index('    private func applyMode()'):source.index('\n}', source.index('    private func applyMode()'))]
         shim = r'''
 import Foundation

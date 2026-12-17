@@ -41,9 +41,9 @@ class ConverterCleanup(unittest.TestCase):
 @unittest.skipUnless(sys.platform == 'darwin' and shutil.which('swiftc'), 'Colophon is a Mac app: this check compiles Swift against macOS frameworks')
 class ToolTimeout(unittest.TestCase):
     def test_timeout_kills_a_child_ignoring_term(self):
-        source = (ROOT / 'gui/Sources/App/PdfmdTool.swift').read_text(encoding="utf-8")
+        source = (ROOT / 'gui/mac/Sources/App/PdfmdTool.swift').read_text(encoding="utf-8")
         function = source[source.index('    static func run(_ script:'):source.rindex('\n}')]
-        build = (ROOT / 'gui/Sources/Editor/Build.swift').read_text(encoding="utf-8")
+        build = (ROOT / 'gui/mac/Sources/Editor/Build.swift').read_text(encoding="utf-8")
         build = build[build.index('enum PdfmdBuild {'):build.index('/// The build log:')]
         stub = 'enum Settings { struct Item { let key: String; let value: Double }; static let items = [Item(key: "buildStopGrace", value: 0.3)]; static func number(_ key: String) -> Double { 0.3 } }\n'
         main = r'''
@@ -57,7 +57,7 @@ exit(kill(pid, 0) == -1 && errno == ESRCH ? 0 : 1)
 '''
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)
-            (root / 'main.swift').write_text('import Foundation\nimport Darwin\n' + stub + (ROOT / 'gui/Sources/Editor/BuildWatcher.swift').read_text(encoding="utf-8") + build + 'enum Tool {\n' + function + '\n}\n' + main, encoding="utf-8")
+            (root / 'main.swift').write_text('import Foundation\nimport Darwin\n' + stub + (ROOT / 'gui/mac/Sources/Editor/BuildWatcher.swift').read_text(encoding="utf-8") + build + 'enum Tool {\n' + function + '\n}\n' + main, encoding="utf-8")
             _, settings = write_converter(root, 'fake-tool', 'timeout')
             env = {**os.environ, **settings, 'CLANG_MODULE_CACHE_PATH': str(root / 'clang'),
                    'HOME': str(root), 'ZDOTDIR': str(root)}

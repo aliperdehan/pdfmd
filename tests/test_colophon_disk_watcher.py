@@ -16,7 +16,7 @@ ROOT = Path(__file__).resolve().parents[1]
 @unittest.skipUnless(sys.platform == 'darwin' and shutil.which('swiftc'), 'Colophon is a Mac app: this check compiles Swift against macOS frameworks')
 class DiskWatcher(unittest.TestCase):
     def test_recreated_file_and_later_write_are_watched(self):
-        source = (ROOT / 'gui/Sources/Editor/DiskWatcher.swift').read_text(encoding="utf-8").replace('import Cocoa', 'import Foundation\nimport Darwin')
+        source = (ROOT / 'gui/mac/Sources/Editor/DiskWatcher.swift').read_text(encoding="utf-8").replace('import Cocoa', 'import Foundation\nimport Darwin')
         main = r'''
 enum Settings { static func number(_ key: String) -> Double { 50 } }
 let url = URL(fileURLWithPath: CommandLine.arguments[1])

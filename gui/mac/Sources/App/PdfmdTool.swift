@@ -179,7 +179,7 @@ enum PdfmdTool {
         } else if executable.lastPathComponent != "pdfmd.py" {
             return nil
         }
-        let settings = checkout.appendingPathComponent("gui/Sources/Settings/Settings.swift")
+        let settings = checkout.appendingPathComponent("gui/mac/Sources/Settings/Settings.swift")
         guard FileManager.default.fileExists(atPath: checkout.appendingPathComponent("pdfmd.py").path),
               let source = try? String(contentsOf: settings, encoding: .utf8),
               let declaration = source.range(of: #"(?m)^let appVersion = "[0-9]+\.[0-9]+\.[0-9]+"$"#, options: .regularExpression)

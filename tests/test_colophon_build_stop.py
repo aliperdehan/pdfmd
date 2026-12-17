@@ -17,7 +17,7 @@ ROOT = Path(__file__).resolve().parents[1]
 @unittest.skipUnless(sys.platform == 'darwin' and shutil.which('swiftc'), 'Colophon is a Mac app: this check compiles Swift against macOS frameworks')
 class BuildStop(unittest.TestCase):
     def test_timeout_finishes_when_child_ignores_term_and_holds_pipe(self):
-        source = (ROOT / 'gui/Sources/Editor/Build.swift').read_text(encoding="utf-8")
+        source = (ROOT / 'gui/mac/Sources/Editor/Build.swift').read_text(encoding="utf-8")
         runner = source[source.index('enum PdfmdBuild {'):source.index('/// The build log:')]
         main = r'''
 let file = URL(fileURLWithPath: CommandLine.arguments[1])
@@ -30,7 +30,7 @@ dispatchMain()
 '''
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)
-            (root / 'main.swift').write_text('import Foundation\nimport Darwin\nenum Settings { struct Item { let key: String; let value: Double }; static let items = [Item(key: "buildStopGrace", value: 0.3)]; static func number(_ key: String) -> Double { 0.3 } }\n' + (ROOT / 'gui/Sources/Editor/BuildWatcher.swift').read_text(encoding="utf-8") + runner + main, encoding="utf-8")
+            (root / 'main.swift').write_text('import Foundation\nimport Darwin\nenum Settings { struct Item { let key: String; let value: Double }; static let items = [Item(key: "buildStopGrace", value: 0.3)]; static func number(_ key: String) -> Double { 0.3 } }\n' + (ROOT / 'gui/mac/Sources/Editor/BuildWatcher.swift').read_text(encoding="utf-8") + runner + main, encoding="utf-8")
             env = os.environ.copy()
             env['CLANG_MODULE_CACHE_PATH'] = str(root / 'clang')
             subprocess.run(['swiftc', '-module-cache-path', str(root / 'modules'), str(root / 'main.swift'), '-o', str(root / 'test')], check=True, capture_output=True, env=env, timeout=120)

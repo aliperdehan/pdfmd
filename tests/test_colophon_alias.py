@@ -16,10 +16,10 @@ ROOT = Path(__file__).resolve().parents[1]
 @unittest.skipUnless(sys.platform == 'darwin' and shutil.which('swiftc'), 'Colophon is a Mac app: this check compiles Swift against macOS frameworks')
 class Alias(unittest.TestCase):
     def test_alias_with_quoted_path_is_discovered_and_runs(self):
-        tool = (ROOT / 'gui/Sources/App/PdfmdTool.swift').read_text(encoding="utf-8")
-        build = (ROOT / 'gui/Sources/Editor/Build.swift').read_text(encoding="utf-8")
+        tool = (ROOT / 'gui/mac/Sources/App/PdfmdTool.swift').read_text(encoding="utf-8")
+        build = (ROOT / 'gui/mac/Sources/Editor/Build.swift').read_text(encoding="utf-8")
         build = build[build.index('enum PdfmdBuild {'):build.index('/// The build log:')]
-        words = (ROOT / 'gui/Sources/Studio/Studio.swift').read_text(encoding='utf-8')
+        words = (ROOT / 'gui/mac/Sources/Studio/Studio.swift').read_text(encoding='utf-8')
         words = words[words.index('func shellWords('):words.index('/// Markdown to a web page')]
         stub = '''let appVersion = "0.9.0"
 enum Settings {
@@ -37,7 +37,7 @@ print(PdfmdTool.aboutHead())
             script = root / 'My Docs' / 'pdfmd.py'
             script.parent.mkdir()
             script.write_text('print("pdfmd 9.8.7")', encoding="utf-8")
-            version = script.parent / 'gui' / 'Sources' / 'Settings' / 'Settings.swift'
+            version = script.parent / 'gui' / 'mac' / 'Sources' / 'Settings' / 'Settings.swift'
             version.parent.mkdir(parents=True)
             version.write_text('let appVersion = "0.10.0"\n', encoding='utf-8')
             command = shlex.quote(sys.executable) + ' ' + shlex.quote(str(script))
@@ -46,7 +46,7 @@ print(PdfmdTool.aboutHead())
                 'alias pdfmd=' + shlex.quote(command) + '\n', encoding="utf-8"
             )
             (root / '.zshenv').write_text("print -r -- 'shell startup 8.8.8'\n", encoding="utf-8")
-            (root / 'main.swift').write_text('import Foundation\nimport Darwin\n' + stub + words + (ROOT / 'gui/Sources/Editor/BuildWatcher.swift').read_text(encoding="utf-8") + build + tool + main, encoding="utf-8")
+            (root / 'main.swift').write_text('import Foundation\nimport Darwin\n' + stub + words + (ROOT / 'gui/mac/Sources/Editor/BuildWatcher.swift').read_text(encoding="utf-8") + build + tool + main, encoding="utf-8")
             env = os.environ.copy()
             env.update(CLANG_MODULE_CACHE_PATH=str(root / 'clang'), HOME=str(root), ZDOTDIR=str(root), COLOPHON_DOMAIN='test')
             subprocess.run(['swiftc', '-module-cache-path', str(root / 'modules'), str(root / 'main.swift'), '-o', str(root / 'test')], check=True, capture_output=True, env=env, timeout=120)

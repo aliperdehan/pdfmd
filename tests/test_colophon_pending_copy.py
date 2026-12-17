@@ -15,7 +15,7 @@ ROOT = Path(__file__).resolve().parents[1]
 @unittest.skipUnless(sys.platform == 'darwin' and shutil.which('swiftc'), 'Colophon is a Mac app: this check compiles Swift against macOS frameworks')
 class PendingCopy(unittest.TestCase):
     def test_old_completion_does_not_copy_after_an_edit(self):
-        source = (ROOT / 'gui/Sources/Pop/PopPanel.swift').read_text(encoding="utf-8")
+        source = (ROOT / 'gui/mac/Sources/Pop/PopPanel.swift').read_text(encoding="utf-8")
         field = next(line for line in source.splitlines() if 'var wantCopy' in line)
         copy = source[source.index('    @objc func copyRendered()'):source.index('    func finishCopy(', source.index('    @objc func copyRendered()'))]
         start = source.index('                if self.wantCopy')

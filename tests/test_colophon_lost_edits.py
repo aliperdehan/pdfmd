@@ -26,7 +26,7 @@ def swift(test, source):
 @unittest.skipUnless(sys.platform == 'darwin' and shutil.which('swiftc'), 'Colophon needs Swift and macOS frameworks')
 class LostEdits(unittest.TestCase):
     def test_only_fragment_jumps_bypass_the_dirty_check(self):
-        source = (ROOT / 'gui/Sources/Web/WebStudio.swift').read_text(encoding="utf-8")
+        source = (ROOT / 'gui/mac/Sources/Web/WebStudio.swift').read_text(encoding="utf-8")
         method = source[source.index('    func webView(_ webView: WKWebView, decidePolicyFor'):source.index('    /// The file of the project a link', source.index('    func webView(_ webView: WKWebView, decidePolicyFor'))]
         swift(self, r'''
 import Foundation
@@ -75,7 +75,7 @@ studio.webView(web, decidePolicyFor: WKNavigationAction("http://localhost:8000/#
 ''')
 
     def test_unreadable_pop_file_is_not_replaced_but_missing_file_is_recreated(self):
-        source = (ROOT / 'gui/Sources/Pop/PopPanel.swift').read_text(encoding="utf-8")
+        source = (ROOT / 'gui/mac/Sources/Pop/PopPanel.swift').read_text(encoding="utf-8")
         method = source[source.index('    func savePane(to file: URL)'):source.index('    private func keepPaneOverDisk')]
         swift(self, r'''
 import Foundation
@@ -109,7 +109,7 @@ if pane.questions != 1 || pane.preambleView.string != "changed again" { exit(5) 
 ''')
 
     def test_disk_changes_use_the_last_successful_read_or_write(self):
-        source = (ROOT / 'gui/Sources/Editor/EditorView.swift').read_text(encoding='utf-8')
+        source = (ROOT / 'gui/mac/Sources/Editor/EditorView.swift').read_text(encoding='utf-8')
         watcher = source[source.index('    private var watcher:'):source.index('    override class var readableTypes:')]
         reading = source[source.index('    override func read(from'):source.index('    override func showWindows()')]
         writing = source[source.index('    override func data(ofType typeName:'):source.index('    override func fileNameExtension(')]

@@ -19,10 +19,10 @@ class NumericSettings(unittest.TestCase):
         cls.folder = tempfile.TemporaryDirectory()
         cls.addClassCleanup(cls.folder.cleanup)
         root = Path(cls.folder.name)
-        cli = (ROOT / 'gui/Sources/App/CLI.swift').read_text(encoding='utf-8')
+        cli = (ROOT / 'gui/mac/Sources/App/CLI.swift').read_text(encoding='utf-8')
         cli = cli[cli.index('enum SettingsCLI {'):cli.index('    static func jsonObject(')] + '\n}\n'
         cli = cli.replace('CFPreferencesCopyAppValue(', 'fakeCopyAppValue(')
-        preferences = (ROOT / 'gui/Sources/Settings/Preferences.swift').read_text(encoding='utf-8')
+        preferences = (ROOT / 'gui/mac/Sources/Settings/Preferences.swift').read_text(encoding='utf-8')
         start = preferences.index('            case .number:', preferences.index('if let item = Settings.items.first(where: { $0.key == id })'))
         branch = preferences[start:preferences.index('            case .choice', start)]
         shim = r'''
@@ -110,8 +110,8 @@ if mode == "cli" {
     }
 }
 '''
-        extra = ROOT / 'gui/Sources/Settings/SettingsNumeric.swift'
-        sources = [str(ROOT / 'gui/Sources/Settings/Settings.swift'), str(ROOT / 'gui/Sources/Pop/PopPDFTools.swift')]
+        extra = ROOT / 'gui/mac/Sources/Settings/SettingsNumeric.swift'
+        sources = [str(ROOT / 'gui/mac/Sources/Settings/Settings.swift'), str(ROOT / 'gui/mac/Sources/Pop/PopPDFTools.swift')]
         if extra.exists():
             sources.append(str(extra))
         # Put the extracted CLI alongside the stubs, without invoking the app or preferences daemon.

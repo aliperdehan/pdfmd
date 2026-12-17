@@ -1,7 +1,7 @@
 # Colophon for Windows (trial)
 
 A thin native Windows shell for the web UI in `../../lib/pdfmd_web/`, served by `pdfmd --serve`: .NET 10, WPF and
-WebView2. It is not a port of the Mac app in `gui/`; pdfmd's logic stays in pdfmd.
+WebView2. It is not a port of the Mac app in `../mac/`; pdfmd's logic stays in pdfmd.
 
 WPF is the frame because it needs no Windows App SDK and no extra installer: a `dotnet publish` folder plus the
 WebView2 runtime that Windows 11 already has is enough. WinUI 3 would add the Windows App SDK runtime and a

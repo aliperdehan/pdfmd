@@ -1,6 +1,6 @@
-# Colophon, the Mac app in gui/: builds it as gui/build.sh does (swift build -c release and the app bundle; nothing is launched or
-# installed) and runs its in-binary checks that never show a window. Started by hand, and on a pull request that changes gui/; not part
-# of a release (publish.yml), as nothing of gui/ ships in the wheel.
+# Colophon, the Mac app in gui/mac/: builds it as gui/mac/build.sh does (swift build -c release and the app bundle; nothing is launched or
+# installed) and runs its in-binary checks that never show a window. Started by hand, and on a pull request that changes gui/mac/; not part
+# of a release (publish.yml), as nothing of gui/mac/ ships in the wheel.
 # Left out: the checks that put a window on screen (--smoke-web, --smoke-tabs, --live-*) and the ones that need Pandoc, TeX or an installed
 # pdfmd (--smoke-studio, --smoke-export, --smoke-cli, --smoke-build, --smoke-pdf); --smoke-pop skips its TeX renders when there is no TeX.
 name: gui
@@ -9,7 +9,7 @@ on:
   workflow_dispatch:        # adds a "Run workflow" button in the Actions tab
   pull_request:
     paths:
-      - "gui/**"
+      - "gui/mac/**"
 
 permissions:
   contents: read
@@ -22,11 +22,11 @@ jobs:
       - uses: actions/checkout@v4
 
       - name: Build Colophon.app
-        working-directory: gui
+        working-directory: gui/mac
         run: ./build.sh
 
       - name: In-binary checks (headless)
-        working-directory: gui
+        working-directory: gui/mac
         run: |
           set -euo pipefail
           app=build.noindex/Colophon.app/Contents/MacOS/pdfmdedit

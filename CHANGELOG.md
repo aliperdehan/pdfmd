@@ -1,5 +1,26 @@
 # Changelog — pdfmd.py
 
+## v3.35.84 — 2026-12-17
+
+Pre-edit state: commit `d207f33d`. The Mac app moves from `gui/` to `gui/mac/`, the second
+half of the move that began in 3.35.83 (the Windows shell is `gui/win/`), so `gui/` now
+holds the native shells side by side and the repository root has no per-platform folder.
+`git mv` keeps the history and no line of Swift changes except the two paths that name the
+checkout's `Settings.swift` (`PdfmdTool.swift` for the About box's "newer Colophon in this
+checkout" warning, and its stand-in in `PDFSmoke.swift`). What the move needed:
+`gui/mac/build.sh` reaches the page and `scripts/build_brand.py` two levels up instead of
+one; `scripts/build_brand.py` writes the icon and PNGs into `gui/mac/Resources/`;
+`.github/workflows/gui.yml` filters on `gui/mac/**` and builds in `gui/mac`; the fourteen
+`tests/test_colophon_*.py` that read the Swift sources name `gui/mac/Sources/`; and
+`AGENTS.md`, `.gitignore`, `docs/design/` and the READMEs name the new place. The Mac app
+still finds the page by walking up from its executable to `lib/pdfmd_web` (it looks in six
+folders upward and the checkout root is the fifth from `gui/mac/.build/release`), so that
+code is unchanged. Not verified: no Swift build was run (this was done on a PC without macOS), so
+`gui/mac/build.sh` and the `gui` workflow are untested after the move, and the
+`tests/test_colophon_*.py` skip off macOS, so they did not run; a check by script found that
+every `gui/mac/` file named by those tests, the Swift sources, the build and brand scripts,
+the workflow and the docs exists. The page stays in `lib/pdfmd_web`.
+
 ## v3.35.83 — 2026-12-17
 
 Pre-edit state: commit `f06f8344`. The Windows shell moves from `gui-win/` to `gui/win/`,

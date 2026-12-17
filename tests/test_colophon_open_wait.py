@@ -15,7 +15,7 @@ ROOT = Path(__file__).resolve().parents[1]
 @unittest.skipUnless(sys.platform == 'darwin' and shutil.which('swiftc'), 'Colophon is a Mac app: this check compiles Swift against macOS frameworks')
 class OpenWait(unittest.TestCase):
     def test_wait_uses_a_dedicated_instance(self):
-        source = (ROOT / 'gui/Sources/App/CLI.swift').read_text(encoding="utf-8")
+        source = (ROOT / 'gui/mac/Sources/App/CLI.swift').read_text(encoding="utf-8")
         function = source[source.index('    static func open(_ files:'):source.index('    // MARK: check')]
         shim = r'''
 import Foundation

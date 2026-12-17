@@ -20,11 +20,11 @@ class SVGTimeout(unittest.TestCase):
         cls.folder = tempfile.TemporaryDirectory()
         cls.addClassCleanup(cls.folder.cleanup)
         root = Path(cls.folder.name)
-        source = (ROOT / 'gui/Sources/Pop/PopToolchain.swift').read_text(encoding="utf-8")
+        source = (ROOT / 'gui/mac/Sources/Pop/PopToolchain.swift').read_text(encoding="utf-8")
         runner = source[source.index('    /// Runs a helper'):source.rindex('\n}')]
-        build = (ROOT / 'gui/Sources/Editor/Build.swift').read_text(encoding="utf-8")
+        build = (ROOT / 'gui/mac/Sources/Editor/Build.swift').read_text(encoding="utf-8")
         build = build[build.index('enum PdfmdBuild {'):build.index('/// The build log:')]
-        pdf = (ROOT / 'gui/Sources/Pop/PopPDFTools.swift').read_text(encoding="utf-8")
+        pdf = (ROOT / 'gui/mac/Sources/Pop/PopPDFTools.swift').read_text(encoding="utf-8")
         async_call = 'PopPDFTools.svg(from: Data(), completion: finish)'
         if 'completion:' not in pdf:
             # The pre-fix saveAs path calls this directly on the main thread.
@@ -81,7 +81,7 @@ dispatchMain()
         cls.env = os.environ.copy()
         cls.env['CLANG_MODULE_CACHE_PATH'] = str(root / 'clang')
         cls.binary = root / 'test'
-        compile_result = subprocess.run(['swiftc', '-module-cache-path', str(root / 'modules'), str(root / 'main.swift'), str(root / 'BuildRunner.swift'), str(ROOT / 'gui/Sources/Editor/BuildWatcher.swift'), str(ROOT / 'gui/Sources/Pop/PopPDFTools.swift'), '-o', str(cls.binary)], capture_output=True, text=True, encoding="utf-8", env=cls.env, timeout=120)
+        compile_result = subprocess.run(['swiftc', '-module-cache-path', str(root / 'modules'), str(root / 'main.swift'), str(root / 'BuildRunner.swift'), str(ROOT / 'gui/mac/Sources/Editor/BuildWatcher.swift'), str(ROOT / 'gui/mac/Sources/Pop/PopPDFTools.swift'), '-o', str(cls.binary)], capture_output=True, text=True, encoding="utf-8", env=cls.env, timeout=120)
         if compile_result.returncode:
             raise AssertionError(compile_result.stdout + compile_result.stderr)
 
@@ -109,7 +109,7 @@ dispatchMain()
         self.run_converter('pdftocairo', 'success')
 
     def test_save_panel_uses_asynchronous_svg_completion(self):
-        panel = (ROOT / 'gui/Sources/Pop/PopPanel.swift').read_text(encoding="utf-8")
+        panel = (ROOT / 'gui/mac/Sources/Pop/PopPanel.swift').read_text(encoding="utf-8")
         branch = panel[panel.index('        case "svg":', panel.index('    @objc func saveAs')):]
         branch = branch[:branch.index('        default:')]
         self.assertIn('PopPDFTools.svg(from: pdf) {', branch)

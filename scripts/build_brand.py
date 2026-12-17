@@ -2,7 +2,7 @@
 """Build the pdfmd logo files from one source of geometry.
 
     python3 scripts/build_brand.py            # SVGs into docs/brand/
-    python3 scripts/build_brand.py --render   # also the macOS icon and PNGs into gui/Resources/
+    python3 scripts/build_brand.py --render   # also the macOS icon and PNGs into gui/mac/Resources/
 
 The mark is three tilted sheets on a tile; the front sheet carries a `#`
 heading, a bar and text lines.  Below 48 px the front sheet shows the `#`
@@ -35,7 +35,7 @@ from fontTools.ttLib import TTFont
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "docs" / "brand"
-RES = ROOT / "gui" / "Resources"
+RES = ROOT / "gui" / "mac" / "Resources"
 
 # colours: the pdfmd Edit palette (light values)
 NAVY, TEAL, ROSE, CREAM = "#22304A", "#3F7F86", "#A05A72", "#F4F1EA"

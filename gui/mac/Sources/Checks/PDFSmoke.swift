@@ -234,7 +234,7 @@ enum PDFSmoke {
             check("a missing command is not found", PdfmdTool.probe("no-such-command-xyz-123", timeout: 4) == nil)
             check("versions compare as numbers", PdfmdTool.newer("3.10.0", than: "3.9.9") && PdfmdTool.newer("3.32.29", than: "3.31.46") && !PdfmdTool.newer("3.2.0", than: "3.2.0"))
             let checkout = dir.appendingPathComponent("test checkout")
-            let appSource = checkout.appendingPathComponent("gui/Sources/Settings/Settings.swift")
+            let appSource = checkout.appendingPathComponent("gui/mac/Sources/Settings/Settings.swift")
             try! fm.createDirectory(at: appSource.deletingLastPathComponent(), withIntermediateDirectories: true)
             try! Data().write(to: checkout.appendingPathComponent("pdfmd.py"))
             try! Data("let appVersion = \"0.10.0\"\n".utf8).write(to: appSource)

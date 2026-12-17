@@ -15,7 +15,7 @@ ROOT = Path(__file__).resolve().parents[1]
 @unittest.skipUnless(sys.platform == 'darwin' and shutil.which('swiftc'), 'Colophon is a Mac app: this check compiles Swift against macOS frameworks')
 class LoginRestore(unittest.TestCase):
     def test_restore_unregisters_only_an_app_managed_item(self):
-        source = (ROOT / 'gui/Sources/Settings/Preferences.swift').read_text(encoding="utf-8")
+        source = (ROOT / 'gui/mac/Sources/Settings/Preferences.swift').read_text(encoding="utf-8")
         method = source[source.index('    private func restore(_ tab:'):source.index('\n}\n\n/// A page', source.index('    private func restore(_ tab:'))]
         shim = r'''
 import Foundation
