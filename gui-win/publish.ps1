@@ -25,7 +25,7 @@ if (Test-Path -LiteralPath $Output) {
     }
 }
 if (-not (Get-Command dotnet -ErrorAction SilentlyContinue)) {
-    throw "dotnet was not found on PATH. Install the .NET 8 SDK, or run this from a shell that has it."
+    throw "dotnet was not found on PATH. Install the .NET 10 SDK, or run this from a shell that has it."
 }
 $held | Remove-Item -Recurse -Force
 

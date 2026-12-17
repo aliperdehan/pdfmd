@@ -1,6 +1,6 @@
 # Colophon for Windows (trial)
 
-A thin native Windows shell for the web UI in `../lib/pdfmd_web/`, served by `pdfmd --serve`: .NET 8, WPF and
+A thin native Windows shell for the web UI in `../lib/pdfmd_web/`, served by `pdfmd --serve`: .NET 10, WPF and
 WebView2. It is not a port of the Mac app in `../gui/`; pdfmd's logic stays in pdfmd.
 
 WPF is the frame because it needs no Windows App SDK and no extra installer: a `dotnet publish` folder plus the
@@ -10,9 +10,9 @@ packaging step for no gain in a window that is mostly a WebView2.
 ## Build and run
 
     dotnet build gui-win/ColophonWin.csproj
-    gui-win/bin/Debug/net8.0-windows/colophon-win.exe [FILE|FOLDER]
+    gui-win/bin/Debug/net10.0-windows/colophon-win.exe [FILE|FOLDER]
 
-Needs the .NET 8 SDK and the WebView2 runtime. `pdfmd` must be on `PATH` (`pip install -e .` in the pdfmd clone);
+Needs the .NET 10 SDK (the long-term-support release; .NET 8 went out of support in November 2026) and the WebView2 runtime. `pdfmd` must be on `PATH` (`pip install -e .` in the pdfmd clone);
 `COLOPHON_PDFMD` may name its executable instead. Startup data (WebView2 profile, window rectangle, settings) lives
 in `%LOCALAPPDATA%\Colophon`; `COLOPHON_DATA_DIR` moves it.
 

@@ -1,5 +1,20 @@
 # Changelog — pdfmd.py
 
+## v3.35.79 — 2026-12-17
+
+Pre-edit state: commit `f983414f`. `gui-win/` moves from .NET 8 to .NET 10, the
+long-term-support release: Microsoft ended support for .NET 8 on 2026-11-10, and .NET 10
+is supported until 2028-11-14. `ColophonWin.csproj` targets `net10.0-windows` (the
+WebView2 package is unchanged), the Debug output path in `gui-win/README.md` and in
+`.github/workflows/gui-win.yml` follows, the workflow installs `10.0.x`, and the README,
+`gui-win/publish.ps1` and `docs/design/colophon.md` name the .NET 10 SDK. No source file
+needed a change. Checked on this PC with SDK 10.0.405 (downloaded from Microsoft, its
+SHA-512 matching the release metadata): 0 warnings and 0 errors, `--selftest` 26/26,
+`--smoke` 18/18, and a real `publish.ps1` (133.4 MB, smaller than 146.6 MB with .NET 8),
+whose `colophon-win.exe` passes `--selftest` 26/26 with no .NET on PATH and no
+`DOTNET_ROOT`. Not run: the new workflow on GitHub, and the self-contained folder on a
+machine other than this one.
+
 ## v3.35.78 — 2026-12-17
 
 Pre-edit state: commit `1079cc2e`. `gui-win/` `--smoke` opened the default browser: its

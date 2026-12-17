@@ -1,4 +1,4 @@
-# Colophon for Windows, the trial shell in gui-win/: compiles it with the .NET 8 SDK, runs its in-binary checks that need no
+# Colophon for Windows, the trial shell in gui-win/: compiles it with the .NET 10 SDK, runs its in-binary checks that need no
 # pdfmd run (--selftest), checks the package script (a real self-contained publish, and the script's own tests) and runs
 # the Python tests that cover gui-win/publish.ps1. Started by hand, and on a pull request that changes gui-win/; not part of a
 # release (publish.yml), as nothing of gui-win/ ships in the wheel.
@@ -27,7 +27,7 @@ jobs:
 
       - uses: actions/setup-dotnet@v4
         with:
-          dotnet-version: "8.0.x"
+          dotnet-version: "10.0.x"
 
       - uses: actions/setup-python@v5
         with:
@@ -40,7 +40,7 @@ jobs:
         shell: pwsh
         run: |
           # a windowed program: PowerShell does not wait for it or give its exit status unless it is started and waited for
-          $exe = (Resolve-Path "gui-win/bin/Release/net8.0-windows/colophon-win.exe").Path
+          $exe = (Resolve-Path "gui-win/bin/Release/net10.0-windows/colophon-win.exe").Path
           $log = Join-Path $env:RUNNER_TEMP "selftest.txt"
           $run = Start-Process -FilePath $exe -ArgumentList "--selftest" -Wait -PassThru -RedirectStandardOutput $log
           Get-Content $log
