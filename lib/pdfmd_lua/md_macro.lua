@@ -183,5 +183,27 @@ return {
       if not has_env and not TEX_WRITERS[FORMAT_BASE] then return nil end
       return block_result(element.format, pieces)
     end,
+    -- Pandoc 3.15 reads `\md{open {brace} b.` as the raw TeX `\md` followed by the text `{open`, no longer as the one string
+    -- `\md{open` of 3.14 and before: put the two back together as text and say so, as the string handler above does
+    Inlines = function(inlines)
+      local out, changed, i = {}, false, 1
+      while i <= #inlines do
+        local element, following = inlines[i], inlines[i + 1]
+        if element.t == "RawInline" and is_tex(element.format) and element.text == "\\md"
+            and following and following.t == "Str" and following.text:find("^{") then
+          if not WARNED_STR then
+            WARNED_STR = true
+            complain("a `\\md{` was left as text: its braces do not balance (write a brace of the Markdown as \\{ or \\})")
+          end
+          out[#out + 1] = pandoc.Str(element.text .. following.text)
+          i, changed = i + 2, true
+        else
+          out[#out + 1] = element
+          i = i + 1
+        end
+      end
+      if changed then return out end
+      return nil
+    end,
   },
 }

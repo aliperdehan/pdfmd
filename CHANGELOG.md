@@ -1,5 +1,21 @@
 # Changelog — pdfmd.py
 
+## v3.35.85 — 2026-12-17
+
+Pre-edit state: commit `eb723bdd`. Pandoc 3.15 (released 2026-12-17) broke five tests of
+the CI job that uses the newest Pandoc, none of them from the Windows work. (1) It reads
+`\md{open {brace} b.` as the raw TeX `\md` followed by the text `{open`, where 3.14 and
+before read one string `\md{open`, so `lib/pdfmd_lua/md_macro.lua` never saw the
+unbalanced macro, kept the raw `\md` (which would take the next token as its argument in
+the TeX) and gave no warning. The filter now puts the two back together as text and warns
+once, as it did, in a new `Inlines` handler; the string handler stays for the older
+Pandoc. (2) It writes `<math xmlns="..." display="block">`, with the namespace first, so
+three assertions that looked for `<math display=` (`tests/test_calc.py` once,
+`tests/test_rst_constructs.py` twice) now look for the `display` attribute anywhere in the
+tag. Checked with Pandoc 3.15 and with 3.14: the five tests and the whole of
+`tests/test_md_macro.py` pass on both. Not run here: Pandoc 3.1.3, which the CI job of
+that version uses (its reading is the old one, which the string handler still covers).
+
 ## v3.35.84d — 2026-12-17 — Colophon 0.4.20
 
 Pre-edit state: commit `ef2cee81`. The Windows shell takes its version from the one

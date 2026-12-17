@@ -914,7 +914,7 @@ class Switches(unittest.TestCase):
         self.assertEqual(convert("latex", "--calc-typeset", "display", "--no-calc-typeset"), convert("latex"))
         self.assertEqual(convert("latex", "--calc-typeset", "inline"), convert("latex", "--calc-typeset"))
         self.assertIn('upright("Total DNA: ")', convert("typst", "--calc-typeset", "display"))
-        self.assertIn("<math display=\"block\"", convert("html", "--calc-typeset", "display"))
+        self.assertRegex(convert("html", "--calc-typeset", "display"), r'<math\b[^>]*\bdisplay="block"')
         for target in ("markdown", "plain"):
             with self.subTest(target=target):
                 self.assertEqual(convert(target, "--calc-typeset", "display"), convert(target))

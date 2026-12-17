@@ -438,7 +438,7 @@ class RstWriters(unittest.TestCase):
                 self.assertNotIn("DroppedComment", out)
                 if writer == "html":
                     self.assertIn("<kbd>Enter</kbd>", out)
-                    self.assertRegex(out, r'<math display="block"(?:(?!</math>)[\s\S])*a\+b=c')
+                    self.assertRegex(out, r'<math\b[^>]*\bdisplay="block"(?:(?!</math>)[\s\S])*a\+b=c')
                     self.assertIn("<sub>2</sub>", out)
                     self.assertIn("<sup>3</sup>", out)
                     self.assertIn(":ref:`RefLiteral`", out)
@@ -715,7 +715,7 @@ class RstWriters(unittest.TestCase):
                 self.assertIn(".. math::", html)
                 self.assertIn('class="callout callout-note"', html)
                 active, _ = self.build("html", "--from", "markdown-tex_math_dollars+tex_math_dollars")
-                self.assertIn('<math display="inline"', active)
+                self.assertRegex(active, r'<math\b[^>]*\bdisplay="inline"')
 
     def test_metadata_and_flag_in_strict_flavour(self):
         self.source.write_text("---\npdfmd-options: {rst-constructs: true}\n---\n\n"
