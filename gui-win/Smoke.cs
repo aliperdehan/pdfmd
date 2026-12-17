@@ -94,13 +94,29 @@ internal static class Smoke
                 await EvalBool(window, "window.appCommand && window.appCommand('layoutEditor')") == true,
                 "appCommand('layoutEditor') was refused");
 
-            // Ctrl+O and Ctrl+B by position, on layouts whose letters are not Latin (Russian 'щ' and 'и', Greek 'ο' and 'β')
+            // Ctrl+O by position, on layouts whose letters are not Latin (Russian 'щ', Greek 'ο'); Ctrl+B is Bold in the page and is not taken
             var keys = await EvalString(window,
                 "[{ctrlKey:true,key:'щ',code:'KeyO'},{ctrlKey:true,key:'и',code:'KeyB'},{ctrlKey:true,key:'o',code:'KeyO'}," +
-                "{ctrlKey:true,key:'b'},{ctrlKey:true,shiftKey:true,key:'B',code:'KeyB'},{ctrlKey:true,key:'щ',code:'KeyK'}]" +
+                "{ctrlKey:true,key:'b'},{ctrlKey:true,shiftKey:true,key:'O',code:'KeyO'},{ctrlKey:true,key:'щ',code:'KeyK'}]" +
                 ".map(function(e){return String(window.__colophonKey(e))}).join(',')");
-            checks.Check("Ctrl+O and Ctrl+B are found by key position on a non-Latin layout",
-                keys == "openFolder,build,openFolder,build,null,null", keys ?? "no answer");
+            checks.Check("Ctrl+O is found by key position on a non-Latin layout, and Ctrl+B is left to the page",
+                keys == "openFolder,null,openFolder,null,null,null", keys ?? "no answer");
+
+            // The binding is a setting: a different chord in the host object is the one that is found, and the default no longer is.
+            await window.EvalAsync("window.__colophonHost.keys.openFolder={ctrl:true,alt:false,shift:true,code:'KeyK',letter:'k'}");
+            var custom = await EvalString(window,
+                "[{ctrlKey:true,shiftKey:true,key:'л',code:'KeyK'},{ctrlKey:true,key:'щ',code:'KeyO'}]" +
+                ".map(function(e){return String(window.__colophonKey(e))}).join(',')");
+            checks.Check("a binding from the settings replaces Ctrl+O", custom == "openFolder,null", custom ?? "no answer");
+            await window.EvalAsync("window.__colophonHost.keys.openFolder={ctrl:true,alt:false,shift:false,code:'KeyO',letter:'o'}");
+
+            // The window has no toolbar: Open Folder is in the page's File menu, Build is the page's own button.
+            await window.EvalAsync("document.querySelector('[data-menu=file]').click()");
+            await Task.Delay(300);
+            checks.Check("the page's File menu offers Open Folder",
+                await EvalBool(window, "document.body.innerText.indexOf('Open Folder') >= 0") == true, "no such menu entry");
+            await window.EvalAsync("document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true}));document.body.click();" +
+                "window.appCommand('layoutSplit')");
 
             await window.EvalAsync("window.__app.editor.replaceSelection('\\n\\nA smoke edit.', false)");
             checks.Check("a page edit shows as unsaved",
@@ -116,35 +132,55 @@ internal static class Smoke
                 "the file does not hold the edit");
 
             server = window.ServePid;
-            await window.BuildAsync();
-            checks.Check("Build writes a PDF and shows it in the pane",
-                window.PdfShown is not null && File.Exists(window.PdfShown), window.PdfShown ?? "no PDF");
-            checks.Check("Build finds pdfmd's own OK line",
-                window.BuildLog.Contains("OK", StringComparison.Ordinal), LastLines(window.BuildLog, 6));
+            // The page's own Build (the same call as its button and Ctrl+Enter): the window runs pdfmd and the page shows the rest.
+            await window.EvalAsync("window.appCommand('build')");
+            checks.Check("the page's Build runs pdfmd and ends on 'built'",
+                await WaitUntilBool(window, "document.getElementById('stBuild').textContent.indexOf('built') === 0", true, 120),
+                "status: " + await EvalString(window, "document.getElementById('stBuild').textContent"));
+            checks.Check("Build writes a PDF next to the source",
+                window.PdfShown is not null && File.Exists(window.PdfShown) &&
+                string.Equals(Path.GetFileName(window.PdfShown), "sample.pdf", StringComparison.OrdinalIgnoreCase), window.PdfShown ?? "no PDF");
+            checks.Check("the page shows that PDF in its own PDF tab",
+                await EvalBool(window, "(function(){var f=document.getElementById('pdfFrame');" +
+                    "return !document.getElementById('pdfView').hidden && f.src.indexOf('/api/raw?path=sample.pdf') >= 0})()") == true,
+                "pdfView hidden or frame on " + await EvalString(window, "document.getElementById('pdfFrame').src"));
+            var pageLog = await EvalString(window, "document.getElementById('log').textContent") ?? "";
+            checks.Check("the log is in the page's Log tab, with the command and pdfmd's own OK line",
+                pageLog.Contains("$ ", StringComparison.Ordinal) && pageLog.Contains("OK", StringComparison.Ordinal), LastLines(pageLog, 6));
 
-            if (window.PdfShown is not null && window.PdfBrowser.CoreWebView2 is not null)
+            await window.EvalAsync("window.__got=null;fetch(document.getElementById('pdfFrame').src.split('#')[0],{credentials:'same-origin'})" +
+                ".then(function(r){return r.arrayBuffer().then(function(b){var u=new Uint8Array(b);" +
+                "window.__got=r.status+' '+r.headers.get('content-type')+' '+String.fromCharCode(u[0],u[1],u[2],u[3])})})" +
+                ".catch(function(e){window.__got='error '+e})");
+            string? got = null;
+            for (var i = 0; i < 50 && got is null; i++) { await Task.Delay(100); got = await EvalString(window, "window.__got"); }
+            checks.Check("the server hands the built PDF to the page", got is not null && got.StartsWith("200 application/pdf %PDF", StringComparison.Ordinal),
+                got ?? "no answer");
+
+            // The engine the page's Build menu picked reaches pdfmd, and a file that is not in the folder is refused with a failed result.
+            await window.EvalAsync("window.__lines=[];window.__res=null;window.api.build({file:'sample.md',engine:'typst'}," +
+                "function(l){window.__lines.push(l)}).then(function(r){window.__res=r})");
+            checks.Check("a build with an engine passes -e to pdfmd and succeeds",
+                await WaitUntilBool(window, "window.__res!==null && window.__res.ok===true && /.-e.\\s+.?typst/.test(window.__lines.join(' '))", true, 120),
+                "res=" + await EvalString(window, "JSON.stringify(window.__res)") + " lines=" + await EvalString(window, "window.__lines.join(' | ')"));
+            await window.EvalAsync("window.__lines=[];window.__res=null;window.api.build({file:'missing.md',engine:''}," +
+                "function(l){window.__lines.push(l)}).then(function(r){window.__res=r})");
+            checks.Check("a build of a file that is not in the folder comes back failed, with the reason in the log",
+                await WaitUntilBool(window, "window.__res!==null && window.__res.ok===false && window.__res.failed===true && window.__lines.join(' ').indexOf('not in this folder')>=0", true, 30),
+                "res=" + await EvalString(window, "JSON.stringify(window.__res)") + " lines=" + await EvalString(window, "window.__lines.join(' | ')"));
+
+            try
             {
-                await WaitUntil(() => window.PdfBrowser.Source is { IsFile: true }, 10);
-                var source = window.PdfBrowser.Source;
-                checks.Check("the PDF pane is on the built file",
-                    source is not null && source.IsFile && string.Equals(Path.GetFullPath(source.LocalPath),
-                        Path.GetFullPath(window.PdfShown), StringComparison.OrdinalIgnoreCase),
-                    source?.ToString() ?? "no source");
-                try
-                {
-                    await Task.Delay(1200);
-                    using var image = new MemoryStream();
-                    await window.PdfBrowser.CoreWebView2.CapturePreviewAsync(CoreWebView2CapturePreviewImageFormat.Png, image);
-                    checks.Note($"the PDF pane drew {image.Length} bytes of PNG");
-                }
-                catch (Exception ex)
-                {
-                    checks.Note("the PDF pane could not be captured: " + ex.Message);
-                }
+                await Task.Delay(2500);
+                using var image = new MemoryStream();
+                await window.Browser!.CapturePreviewAsync(CoreWebView2CapturePreviewImageFormat.Png, image);
+                checks.Note($"the window drew {image.Length} bytes of PNG");
+                var shot = Environment.GetEnvironmentVariable("COLOPHON_SMOKE_SHOT");
+                if (!string.IsNullOrWhiteSpace(shot)) File.WriteAllBytes(shot, image.ToArray());
             }
-            else
+            catch (Exception ex)
             {
-                checks.Fail("the PDF pane exists", "PdfWeb2 has no CoreWebView2");
+                checks.Note("the window could not be captured: " + ex.Message);
             }
 
             using (var job = new ChildJob())

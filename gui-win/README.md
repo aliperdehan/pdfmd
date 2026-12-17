@@ -16,24 +16,33 @@ Needs the .NET 10 SDK (the long-term-support release; .NET 8 went out of support
 `COLOPHON_PDFMD` may name its executable instead. Startup data (WebView2 profile, window rectangle, settings) lives
 in `%LOCALAPPDATA%\Colophon`; `COLOPHON_DATA_DIR` moves it.
 
-`Open Folder` (Ctrl+O) shows the folder's project in the web studio. The shell starts `pdfmd --serve FOLDER` and
-loads the URL the server prints; the server chooses a free localhost port and its own token. A file argument opens
-that folder on that file. The child runs in a job object that kills it when the shell closes, including when the
-shell is killed or crashes; the status bar says when a server has stopped. Ctrl+O is also taken from the page and
-sent back to the native folder dialogue.
+The window is the page and nothing else: no toolbar, no bottom pane. A thin bar under the page appears only when the page
+cannot speak (no folder yet, the server did not start, the server stopped, a job warning) and then carries an Open
+Folder button.
 
-`Build` (Ctrl+B) saves the file the studio is on, runs `pdfmd FILE.md` in its folder and shows the PDF in a pane below
-the page, beside a log of what pdfmd printed. A failed build, a timeout or a PDF pdfmd did not name is reported in the
-status bar and in the log. The PDF is the one named in pdfmd's `OK source > output in ... (engine)` line; a part of a
-project therefore shows its parent's PDF. Ctrl+B is the shell's: the page's own Ctrl+B (bold) does not reach the
-editor while the shell is in front.
+Opening a folder: File, Open Folder… in the page, or the key in `OpenFolderKey` (Ctrl+O by default). The shell starts
+`pdfmd --serve FOLDER` and loads the URL the server prints; the server chooses a free localhost port and its own token. A
+file argument opens that folder on that file. The child runs in a job object that kills it when the shell closes, including
+when the shell is killed or crashes; the bar says when a server has stopped.
 
-Light and dark follow Windows and update live; the window's size and position are remembered between runs; the page's
-own shortcuts keep working inside WebView2. Closing with unsaved changes asks first, using the page's own answer when it
-can answer, otherwise the last state it reported.
+Building: the page's own Build button (and its Ctrl+Enter, and the engine menu beside the button). The page saves, then asks
+the window to run `pdfmd [-e ENGINE] FILE.md` in the file's folder, where FILE is the page's main file; the window streams
+pdfmd's lines into the page's Log tab and, when pdfmd names a PDF inside the project, the page shows it in its own PDF tab
+(read through the server's `/api/raw`, so the editor and the PDF sit side by side). A failed build, a timeout or a PDF
+outside the project is a failed result with the reason in the log. The PDF is the one named in pdfmd's
+`OK source > output in ... (engine)` line; a part of a project therefore shows its parent's PDF. The shell takes no key
+but the one that opens a folder: Ctrl+B is Bold and Ctrl+R is Render in the page, and they reach it.
 
-Settings are read from `%LOCALAPPDATA%\Colophon\settings.json` (all seconds; defaults in brackets):
-`BuildTimeoutSeconds` [600], `ServerStartTimeoutSeconds` [20], `SaveTimeoutSeconds` [15], `BuildPaneHeight` [260].
+Light and dark follow Windows and update live; the window's size and position are remembered between runs. Closing with
+unsaved changes asks first, using the page's own answer when it can answer, otherwise the last state it reported.
+
+Settings are read from `%LOCALAPPDATA%\Colophon\settings.json` (defaults in brackets): `BuildTimeoutSeconds` [600],
+`ServerStartTimeoutSeconds` [20], `SaveTimeoutSeconds` [15], `HostAnswerSeconds` [15; how long the page waits for the window to
+say anything about a build before it calls it unanswered], `ServerErrorCharacters` [20000; how much of the server's stderr
+is kept], and `OpenFolderKey` ["Ctrl+O"; Ctrl or Alt, optional Shift, then a letter, a digit or F1 to F24; one that cannot be
+read falls back to Ctrl+O]. The keys the page itself uses (Ctrl+S, Ctrl+Enter, Ctrl+R, and so on) are written in the page and
+are not settings yet; that is the next piece of work for the page, shared with the Mac app. These settings are the shell's own
+file, not yet rows of the shared settings table.
 
 ## Package
 
@@ -51,9 +60,9 @@ files is refused. It stops with an error when `dotnet` is missing, when `dotnet 
     colophon-win.exe --selftest
 
 runs the checks that need no window: the command line, pdfmd's location and child environment, the build-line parser,
-window placement, settings and the child job.
+window placement, settings, key bindings and the child job.
 
-`--smoke` runs a real page through `pdfmd --serve`, saves an edit, builds a PDF through pdfmd and checks the PDF pane;
+`--smoke` runs a real page through `pdfmd --serve`, saves an edit, builds through the page's own Build and checks the page's PDF and Log tabs, the engine passed to pdfmd and the refusal of a file outside the folder;
 it uses a scratch project and never a real document. `--smoke-crash` simulates a crash for the job-object check
 (`COLOPHON_CRASH_PIDFILE` names the file that receives the server's process id). The close prompt and the visual
 result on screen are not verified by hand.
@@ -67,5 +76,5 @@ screen.
 
 ## What it has
 
-The shell, its `pdfmd --serve` page, the build pane, light and dark, window placement, the close prompt and the
+The shell, its `pdfmd --serve` page, the page-driven build, light and dark, window placement, the close prompt and the
 package script. Nothing in it has been verified by hand on screen yet.

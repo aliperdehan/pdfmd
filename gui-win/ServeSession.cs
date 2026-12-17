@@ -13,6 +13,7 @@ public sealed class ServeSession : IDisposable
     private readonly object _gate = new();
     private readonly TaskCompletionSource<ServeInfo> _started = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private int _exitHandled;
+    private int _errorLimit = 20000;
     private bool _disposed;
 
     public Process Process { get; }
@@ -33,7 +34,7 @@ public sealed class ServeSession : IDisposable
         CommandLine = commandLine;
     }
 
-    /// <summary>Everything the server wrote to stderr so far (the first 20,000 characters).</summary>
+    /// <summary>Everything the server wrote to stderr so far (the first characters, up to the limit the settings give).</summary>
     public string ErrorText
     {
         get { lock (_gate) return _error.ToString(); }
@@ -50,14 +51,15 @@ public sealed class ServeSession : IDisposable
         get { try { return Process.ExitCode; } catch { return -1; } }
     }
 
-    public static async Task<ServeSession> StartAsync(string folder, ChildJob job, int timeoutSeconds, CancellationToken cancellation)
+    public static async Task<ServeSession> StartAsync(string folder, ChildJob job, int timeoutSeconds, CancellationToken cancellation,
+                                                      int errorCharacters = 20000)
     {
         var command = PdfmdLocator.Find();
         var arguments = new[] { "--serve", folder };
         var start = PdfmdLocator.StartInfo(command, folder, arguments);
         start.Environment["PDFMD_SERVE_PARENT"] = Environment.ProcessId.ToString(System.Globalization.CultureInfo.InvariantCulture);
         var process = new Process { StartInfo = start, EnableRaisingEvents = true };
-        var session = new ServeSession(process, folder, PdfmdLocator.Display(command, folder, arguments));
+        var session = new ServeSession(process, folder, PdfmdLocator.Display(command, folder, arguments)) { _errorLimit = errorCharacters };
 
         // Every handler is in place before the process starts, so no output line and no exit can be missed.
         process.OutputDataReceived += (_, e) => session.OnOutput(e.Data);
@@ -127,7 +129,7 @@ public sealed class ServeSession : IDisposable
         if (data is null) return;
         lock (_gate)
         {
-            if (_error.Length < 20000) _error.AppendLine(data);
+            if (_error.Length < _errorLimit) _error.AppendLine(data);
         }
     }
 

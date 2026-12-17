@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using System.Diagnostics;
 using System.IO;
+using System.Text;
 using System.Text.Json;
 using System.Windows;
 using System.Windows.Input;
@@ -21,8 +22,7 @@ public partial class MainWindow : Window
     private ServeSession? _serve;
     private CancellationTokenSource? _build;
     private bool _webReady;
-    private bool _pdfReady;
-    private bool _pdfFailed;
+    private readonly StringBuilder _buildText = new();
     private bool _building;
     private bool _closingApproved;
     private bool _dirty;
@@ -43,6 +43,7 @@ public partial class MainWindow : Window
 
         Theme.Apply(Theme.IsDark());
         _theme.Changed += OnThemeChanged;
+        OpenButton.ToolTip = "Open a folder (" + _settings.OpenFolderChord.Label + ")";
     }
 
     internal bool IsSmoke { get; set; }
@@ -51,11 +52,10 @@ public partial class MainWindow : Window
     internal string? ProjectName => _project;
     internal string? PdfShown => _lastPdf;
     internal bool Dirtied => _dirty;
-    internal string BuildLog => LogText.Text;
+    internal string BuildLog => _buildText.ToString();
     internal int? ServePid => _serve?.Process.Id;
     internal string? Folder => _folder;
     internal Microsoft.Web.WebView2.Core.CoreWebView2? Browser => _webReady ? Web.CoreWebView2 : null;
-    internal Microsoft.Web.WebView2.Wpf.WebView2 PdfBrowser => PdfWeb;
 
     public async Task StartAsync()
     {
@@ -65,7 +65,7 @@ public partial class MainWindow : Window
         }
         catch (Exception ex)
         {
-            StatusText.Text = "WebView2 could not start.";
+            Status("WebView2 could not start.");
             MessageBox.Show(this, "Colophon needs the Microsoft Edge WebView2 runtime, which Windows 11 has by default.\n\n" + ex.Message,
                             "Colophon", MessageBoxButton.OK, MessageBoxImage.Error);
             return;
@@ -84,7 +84,7 @@ public partial class MainWindow : Window
         core.Settings.IsStatusBarEnabled = false;
         core.Settings.AreDefaultContextMenusEnabled = true;
         core.Settings.IsZoomControlEnabled = true;
-        await core.AddScriptToExecuteOnDocumentCreatedAsync(NativeScript);
+        await core.AddScriptToExecuteOnDocumentCreatedAsync(NativeScript(_settings));
         core.WebMessageReceived += OnWebMessage;
         core.NavigationStarting += OnNavigationStarting;
         core.NewWindowRequested += OnNewWindow;
@@ -93,32 +93,10 @@ public partial class MainWindow : Window
         _webReady = true;
     }
 
-    private async Task EnsurePdfAsync()
-    {
-        if (_pdfReady || _pdfFailed) return;
-        if (_environment is null) { _pdfFailed = true; return; }
-        try
-        {
-            await PdfWeb.EnsureCoreWebView2Async(_environment);
-            var core = PdfWeb.CoreWebView2;
-            core.Settings.AreDevToolsEnabled = false;
-            core.Settings.IsStatusBarEnabled = false;
-            core.Settings.AreDefaultContextMenusEnabled = true;
-            ApplyWebTheme();
-            _pdfReady = true;
-        }
-        catch (Exception ex)
-        {
-            _pdfFailed = true;
-            AppendLog("The PDF pane could not start: " + ex.Message);
-        }
-    }
-
     private void ApplyWebTheme()
     {
         var mode = Theme.IsDark() ? CoreWebView2PreferredColorScheme.Dark : CoreWebView2PreferredColorScheme.Light;
         try { if (_webReady && Web.CoreWebView2 is { } core) core.Profile.PreferredColorScheme = mode; } catch { }
-        try { if (_pdfReady && PdfWeb.CoreWebView2 is { } core) core.Profile.PreferredColorScheme = mode; } catch { }
     }
 
     private void OnThemeChanged(bool dark)
@@ -135,21 +113,15 @@ public partial class MainWindow : Window
 
     private void Window_PreviewKeyDown(object sender, KeyEventArgs e)
     {
-        if (Keyboard.Modifiers != ModifierKeys.Control) return;
-        if (e.Key == Key.O)
+        var key = e.Key == Key.System ? e.SystemKey : e.Key;
+        if (_settings.OpenFolderChord.Matches(key, Keyboard.Modifiers))
         {
             e.Handled = true;
             _ = ChooseFolderAsync();
         }
-        else if (e.Key == Key.B)
-        {
-            e.Handled = true;
-            _ = BuildAsync();
-        }
     }
 
     private async void OpenFolder_Click(object sender, RoutedEventArgs e) => await ChooseFolderAsync();
-    private async void Build_Click(object sender, RoutedEventArgs e) => await BuildAsync();
 
     private async Task ChooseFolderAsync()
     {
@@ -175,7 +147,6 @@ public partial class MainWindow : Window
         if (!await MayLeaveAsync("opening another folder")) return;
 
         StopServe();
-        HideBuildPane();
         _folder = full;
         _lastPdf = null;
         _currentFile = null;
@@ -183,12 +154,12 @@ public partial class MainWindow : Window
         _main = null;
         _tabs = 0;
         _dirty = false;
-        ProjectLabel.Text = _project;
-        StatusText.Text = "Starting pdfmd --serve …";
+        Status("Starting pdfmd --serve …");
 
         try
         {
-            _serve = await ServeSession.StartAsync(full, _job, Math.Max(3, _settings.ServerStartTimeoutSeconds), CancellationToken.None);
+            _serve = await ServeSession.StartAsync(full, _job, Math.Max(3, _settings.ServerStartTimeoutSeconds), CancellationToken.None,
+                                                   Math.Max(1000, _settings.ServerErrorCharacters));
             _serve.Stopped += OnServeStopped;
             if (_serve.HasExited) OnServeStopped(_serve.ExitCode);   // it ended before anyone was listening
             var url = _serve.Info.Url;
@@ -198,15 +169,15 @@ public partial class MainWindow : Window
                 url += (url.Contains('?') ? "&" : "?") + "open=" + Uri.EscapeDataString(relative);
             }
             Web.CoreWebView2.Navigate(url);
-            StatusText.Text = $"pdfmd --serve on 127.0.0.1:{_serve.Info.Port}";
             if (_serve.JobWarning is not null)
-                StatusText.Text += " (not tied to this window: it keeps running if Colophon crashes; " + _serve.JobWarning + ")";
+                Status("pdfmd --serve is not tied to this window: it keeps running if Colophon crashes (" + _serve.JobWarning + ").");
+            else if (!_serve.HasExited) HideStatus();
         }
         catch (Exception ex)
         {
             _serve = null;
             ShowError("The studio could not start", ex.Message);
-            StatusText.Text = "pdfmd --serve did not start.";
+            Status("pdfmd --serve did not start.", openButton: true);
         }
     }
 
@@ -215,7 +186,7 @@ public partial class MainWindow : Window
         var last = _serve?.LastErrorLine() ?? "";
         Dispatcher.BeginInvoke(() =>
         {
-            StatusText.Text = $"pdfmd --serve stopped (exit status {code})." + (last.Length > 0 ? " Its last message: " + last : "");
+            Status($"pdfmd --serve stopped (exit status {code})." + (last.Length > 0 ? " Its last message: " + last : ""), openButton: true);
         });
     }
 
@@ -228,15 +199,25 @@ public partial class MainWindow : Window
         _serve = null;
     }
 
+    /// <summary>The bar under the page: hidden while the studio runs, shown for what the page cannot say itself.</summary>
+    private void Status(string text, bool openButton = false)
+    {
+        StatusText.Text = text;
+        OpenButton.Visibility = openButton ? Visibility.Visible : Visibility.Collapsed;
+        StatusBar.Visibility = Visibility.Visible;
+    }
+
+    private void HideStatus() => StatusBar.Visibility = Visibility.Collapsed;
+
     private void ShowWelcome()
     {
         if (!_webReady) return;
         Web.CoreWebView2.NavigateToString(Page(
             "Colophon",
             "<p>Open a folder to work on its Markdown with the web studio.</p>" +
-            "<p><b>Ctrl+O</b> opens a folder. <b>Ctrl+B</b> builds the file the studio is on.</p>" +
+            "<p><b>" + System.Net.WebUtility.HtmlEncode(_settings.OpenFolderChord.Label) + "</b> opens a folder; so does File, Open Folder… inside the studio.</p>" +
             "<p class='dim'>The page is served by <code>pdfmd --serve</code> on 127.0.0.1. Its server stops with this window.</p>"));
-        StatusText.Text = "No folder open.";
+        Status("No folder open.", openButton: true);
     }
 
     private void ShowError(string title, string detail)
@@ -248,6 +229,7 @@ public partial class MainWindow : Window
         }
         Web.CoreWebView2.NavigateToString(Page(title,
             "<pre>" + System.Net.WebUtility.HtmlEncode(detail) + "</pre>"));
+        Status(title + ".", openButton: true);
     }
 
     private static string Page(string title, string body) =>
@@ -278,7 +260,12 @@ public partial class MainWindow : Window
             {
                 var command = root.TryGetProperty("command", out var c) ? c.GetString() : null;
                 if (command == "openFolder") await ChooseFolderAsync();
-                else if (command == "build") await BuildAsync();
+                else if (command == "build")
+                {
+                    string? file = root.TryGetProperty("file", out var f) && f.ValueKind == JsonValueKind.String ? f.GetString() : null;
+                    string? engine = root.TryGetProperty("engine", out var g) && g.ValueKind == JsonValueKind.String ? g.GetString() : null;
+                    await BuildAsync(file, engine);
+                }
                 return;
             }
             if (type != "state") return;
@@ -302,8 +289,6 @@ public partial class MainWindow : Window
         var project = string.IsNullOrEmpty(_project) ? null : _project;
         var name = file is not null && project is not null ? $"{file} — {project}" : file ?? project ?? "Colophon";
         Title = _dirty ? name + " *" : name;
-        ProjectLabel.Text = project ?? "";
-        StateText.Text = file is null ? (_tabs > 0 ? $"{_tabs} tabs" : "") : file;
     }
 
     private void OnNewWindow(object? sender, CoreWebView2NewWindowRequestedEventArgs e)
@@ -323,113 +308,134 @@ public partial class MainWindow : Window
         try { Process.Start(new ProcessStartInfo(new Uri(address).AbsoluteUri) { UseShellExecute = true }); } catch { }
     }
 
-    internal async Task BuildAsync()
+    private static readonly System.Text.RegularExpressions.Regex EngineName = new(@"^[A-Za-z0-9][A-Za-z0-9:_.\-]{0,40}$");
+
+    /// <summary>
+    /// Builds for the page. Its Build button posts <c>{command:"build", file, engine}</c>; every line goes back to it as it comes
+    /// (<c>window.__colophonHost.line</c>) and the end as one <c>{ok, seconds, pdf, output}</c> (<c>window.__colophonHost.done</c>),
+    /// where <c>pdf</c> is the built file's path inside the project. The page shows the log and the PDF itself.
+    /// </summary>
+    internal async Task BuildAsync(string? requested = null, string? engine = null)
     {
-        if (_building) return;
-        if (!_webReady || _serve is null)
+        if (_building)
         {
-            StatusText.Text = "Open a folder before building.";
+            await PageLineAsync("A build is already running.");
+            await PageDoneAsync(false, 0, null, "");
+            return;
+        }
+        _building = true;
+        _buildText.Clear();
+        _build = new CancellationTokenSource();
+        try { await BuildCoreAsync(requested, engine); }
+        catch (OperationCanceledException) { await FailAsync("The build was stopped."); }
+        catch (Exception ex) { await FailAsync("BUILD FAILED: " + ex.Message); }
+        finally
+        {
+            _building = false;
+            _build?.Dispose();
+            _build = null;
+        }
+    }
+
+    private async Task FailAsync(string why)
+    {
+        await LineAsync(why);
+        await PageDoneAsync(false, 0, null, "");
+    }
+
+    private async Task LineAsync(string line)
+    {
+        _buildText.AppendLine(line);
+        await PageLineAsync(line);
+    }
+
+    private Task PageLineAsync(string line) =>
+        EvalAsync("window.__colophonHost && window.__colophonHost.line(" + JsonSerializer.Serialize(line) + ")");
+
+    private Task PageDoneAsync(bool ok, double seconds, string? pdf, string output) =>
+        EvalAsync("window.__colophonHost && window.__colophonHost.done(" +
+                  JsonSerializer.Serialize(new { ok, seconds, pdf, output }) + ")");
+
+    private async Task BuildCoreAsync(string? requested, string? engine)
+    {
+        var root = _folder;
+        if (!_webReady || _serve is null || root is null)
+        {
+            await FailAsync("Open a folder before building.");
             return;
         }
         if (!await SavePageAsync())
         {
-            StatusText.Text = "Build cancelled: the page could not save the file.";
-            ShowBuildPane();
-            SelectPane(pdf: false);
-            AppendLog("Build cancelled: the page has changes that could not be saved. A file may have changed on disk.");
+            await FailAsync("Build cancelled: the page has changes that could not be saved. A file may have changed on disk.");
             return;
         }
 
-        var relative = _currentFile ?? _main;
+        var relative = !string.IsNullOrWhiteSpace(requested) ? requested : (_currentFile ?? _main);
         if (string.IsNullOrEmpty(relative))
         {
-            StatusText.Text = "Build cancelled: the studio is on no file.";
+            await FailAsync("Build cancelled: the studio is on no file.");
             return;
         }
         if (!IsText(relative))
         {
-            StatusText.Text = "Build cancelled: " + relative + " is not a text file.";
+            await FailAsync("Build cancelled: " + relative + " is not a text file.");
             return;
         }
 
-        var root = _folder;
-        if (root is null) return;
         string file;
         try { file = Path.GetFullPath(Path.Combine(root, relative.Replace('/', '\\'))); }
         catch (Exception ex)
         {
-            StatusText.Text = "Build cancelled: " + ex.Message;
+            await FailAsync("Build cancelled: " + ex.Message);
             return;
         }
         if (!file.StartsWith(Path.GetFullPath(root).TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar,
                              StringComparison.OrdinalIgnoreCase) || !File.Exists(file))
         {
-            StatusText.Text = "Build cancelled: " + relative + " is not in this folder.";
+            await FailAsync("Build cancelled: " + relative + " is not in this folder.");
             return;
+        }
+
+        var words = new List<string>();
+        if (!string.IsNullOrEmpty(engine))
+        {
+            if (EngineName.IsMatch(engine)) { words.Add("-e"); words.Add(engine); }
+            else await LineAsync("The engine name was not used: " + engine);
         }
 
         var working = Path.GetDirectoryName(file)!;
         var argument = Path.GetFileName(file);
-        _building = true;
-        BuildButton.IsEnabled = false;
-        _build = new CancellationTokenSource();
-        ShowBuildPane();
-        SelectPane(pdf: false);
-        LogText.Clear();
-        PaneTitle.Text = "Build log: " + argument;
+        var command = PdfmdLocator.Find();
+        words.Add(BuildRunner.FileArgument(argument));
+        await LineAsync("$ " + PdfmdLocator.Display(command, working, words.ToArray()));
 
-        try
-        {
-            var command = PdfmdLocator.Find();
-            var shown = PdfmdLocator.Display(command, working, new[] { BuildRunner.FileArgument(argument) });
-            AppendLog("$ " + shown);
-            StatusText.Text = "Building " + argument + " …";
-            var outcome = await BuildRunner.RunAsync(command, working, argument, root, _job,
-                Math.Max(30, _settings.BuildTimeoutSeconds),
-                line => Dispatcher.BeginInvoke(() => AppendLog(line)),
-                _build.Token);
+        var outcome = await BuildRunner.RunAsync(command, working, argument, root, _job,
+            Math.Max(30, _settings.BuildTimeoutSeconds),
+            line => Dispatcher.InvokeAsync(() => LineAsync(line)),
+            _build!.Token, words.Take(words.Count - 1).ToArray());
 
-            if (outcome.Ok)
-            {
-                if (outcome.PdfPath is not null)
-                {
-                    await ShowPdfAsync(outcome.PdfPath);
-                    StatusText.Text = $"Built {Path.GetFileName(outcome.PdfPath)} in {outcome.Seconds:0.0} s.";
-                }
-                else
-                {
-                    SelectPane(pdf: false);
-                    StatusText.Text = "pdfmd finished but named no PDF. See the log.";
-                    AppendLog("pdfmd exited 0 but no PDF was found.");
-                }
-            }
-            else
-            {
-                SelectPane(pdf: false);
-                var why = outcome.CouldNotStart ? outcome.Error
-                    : outcome.TimedOut ? outcome.Error
-                    : "exit status " + outcome.ExitCode;
-                StatusText.Text = "Build failed (" + why + "). See the log.";
-                AppendLog("");
-                AppendLog("BUILD FAILED: " + why);
-            }
-        }
-        catch (OperationCanceledException)
+        if (!outcome.Ok)
         {
+            var why = outcome.CouldNotStart || outcome.TimedOut ? outcome.Error : "exit status " + outcome.ExitCode;
+            await LineAsync("");
+            await FailAsync("BUILD FAILED: " + why);
+            return;
         }
-        catch (Exception ex)
+        if (outcome.PdfPath is null)
         {
-            SelectPane(pdf: false);
-            StatusText.Text = "Build failed. See the log.";
-            AppendLog("BUILD FAILED: " + ex.Message);
+            await FailAsync("pdfmd exited 0 but named no PDF, so there is nothing to show.");
+            return;
         }
-        finally
+
+        var pdf = Path.GetFullPath(outcome.PdfPath);
+        var inside = Path.GetRelativePath(root, pdf);
+        if (inside.StartsWith("..", StringComparison.Ordinal) || Path.IsPathRooted(inside) || !File.Exists(pdf))
         {
-            _building = false;
-            BuildButton.IsEnabled = true;
-            _build?.Dispose();
-            _build = null;
+            await FailAsync("pdfmd wrote " + pdf + ", which is outside the project folder, so the studio cannot show it.");
+            return;
         }
+        _lastPdf = pdf;
+        await PageDoneAsync(true, outcome.Seconds, inside.Replace('\\', '/'), Path.GetFileName(pdf));
     }
 
     internal static bool IsText(string path)
@@ -508,69 +514,11 @@ public partial class MainWindow : Window
         catch { return null; }
     }
 
-    private void ShowBuildPane()
-    {
-        if (BuildPane.Visibility == Visibility.Visible) return;
-        SplitterRow.Height = new GridLength(5);
-        PaneRow.Height = new GridLength(Math.Max(120, _settings.BuildPaneHeight));
-        BuildSplitter.Visibility = Visibility.Visible;
-        BuildPane.Visibility = Visibility.Visible;
-    }
-
-    private void HideBuildPane()
-    {
-        BuildPane.Visibility = Visibility.Collapsed;
-        BuildSplitter.Visibility = Visibility.Collapsed;
-        PaneRow.Height = new GridLength(0);
-        SplitterRow.Height = new GridLength(0);
-    }
-
-    private void ClosePane_Click(object sender, RoutedEventArgs e) => HideBuildPane();
-    private void PdfTab_Click(object sender, RoutedEventArgs e) => SelectPane(pdf: true);
-    private void LogTab_Click(object sender, RoutedEventArgs e) => SelectPane(pdf: false);
-
-    private void SelectPane(bool pdf)
-    {
-        PdfWeb.Visibility = pdf ? Visibility.Visible : Visibility.Collapsed;
-        LogText.Visibility = pdf ? Visibility.Collapsed : Visibility.Visible;
-        PdfTab.Foreground = (Brush)FindResource(pdf ? "AccentBrush" : "MutedBrush");
-        LogTab.Foreground = (Brush)FindResource(pdf ? "MutedBrush" : "AccentBrush");
-    }
-
-    private async Task ShowPdfAsync(string path)
-    {
-        await EnsurePdfAsync();
-        ShowBuildPane();
-        if (!_pdfReady)
-        {
-            SelectPane(pdf: false);
-            AppendLog("The PDF pane is not available; the build still wrote " + path);
-            return;
-        }
-        SelectPane(pdf: true);
-        PaneTitle.Text = $"PDF: {Path.GetFileName(path)}";
-        if (string.Equals(_lastPdf, path, StringComparison.OrdinalIgnoreCase))
-        {
-            PdfWeb.CoreWebView2.Reload();
-        }
-        else
-        {
-            _lastPdf = path;
-            PdfWeb.CoreWebView2.Navigate(new Uri(path).AbsoluteUri);
-        }
-    }
-
     internal void CloseForSmoke()
     {
         _closingApproved = true;
         try { WindowPlacement.Save(this); } catch { }
         Close();
-    }
-
-    private void AppendLog(string line)
-    {
-        LogText.AppendText(line + Environment.NewLine);
-        LogText.ScrollToEnd();
     }
 
     private async void Window_Closing(object? sender, CancelEventArgs e)
@@ -595,11 +543,19 @@ public partial class MainWindow : Window
         StopServe();
         _job.Dispose();
         try { Web.Dispose(); } catch { }
-        try { PdfWeb.Dispose(); } catch { }
         base.OnClosed(e);
     }
 
-    private const string NativeScript = """
+    private static string NativeScript(AppSettings settings)
+    {
+        var chord = settings.OpenFolderChord;
+        return NativeScriptTemplate
+            .Replace("@@CHORD@@", JsonSerializer.Serialize(new { ctrl = chord.Ctrl, alt = chord.Alt, shift = chord.Shift, code = chord.Code, letter = chord.Letter }))
+            .Replace("@@LABEL@@", JsonSerializer.Serialize(chord.Label))
+            .Replace("@@ANSWER@@", Math.Max(0, settings.HostAnswerSeconds).ToString(System.Globalization.CultureInfo.InvariantCulture));
+    }
+
+    private const string NativeScriptTemplate = """
 (function () {
   if (!window.chrome || !window.chrome.webview) return;
   window.webkit = window.webkit || {};
@@ -609,12 +565,21 @@ public partial class MainWindow : Window
       postMessage: function (m) { window.chrome.webview.postMessage(m); }
     };
   }
-  // The key is named by its position (e.code), not by the letter it types (e.key): on a Russian or Greek layout Ctrl+O types
-  // 'щ' or 'ο', so e.key never says 'o'. e.key is the fallback for an event without a code.
+  // What this window can do for the page: the page shows Build, the log and the PDF itself and asks the window only to run pdfmd
+  // (the lines come back through line(), the end through done()) and to open a folder (the File menu entry). The key that opens a folder
+  // is a setting (OpenFolderKey), found by its position (e.code) so a Russian or Greek layout works; Ctrl+B is Bold in the page.
+  window.__colophonHost = {
+    build: true, openFolder: true, onLine: null, onDone: null,
+    keys: { openFolder: @@CHORD@@ }, openFolderLabel: @@LABEL@@, answerSeconds: @@ANSWER@@,
+    line: function (text) { if (this.onLine) this.onLine(text); },
+    done: function (result) { if (this.onDone) this.onDone(result); }
+  };
   window.__colophonKey = function (e) {
-    if (!(e.ctrlKey || e.metaKey) || e.altKey || e.shiftKey) return null;
-    var k = e.code === 'KeyO' ? 'o' : e.code === 'KeyB' ? 'b' : (e.code ? '' : (e.key || '').toLowerCase());
-    return k === 'o' ? 'openFolder' : k === 'b' ? 'build' : null;
+    var c = window.__colophonHost.keys.openFolder;
+    if (!c) return null;
+    if (!!(e.ctrlKey || e.metaKey) !== c.ctrl || !!e.altKey !== c.alt || !!e.shiftKey !== c.shift) return null;
+    var hit = e.code ? e.code === c.code : (e.key || '').toLowerCase() === c.letter;
+    return hit ? 'openFolder' : null;
   };
   window.addEventListener('keydown', function (e) {
     var command = window.__colophonKey(e);

@@ -98,7 +98,18 @@ public sealed class AppSettings
     public int BuildTimeoutSeconds { get; set; } = 600;
     public int ServerStartTimeoutSeconds { get; set; } = 20;
     public int SaveTimeoutSeconds { get; set; } = 15;
-    public int BuildPaneHeight { get; set; } = 260;
+
+    /// <summary>How long the page waits for the window to say anything about a build it asked for, before it calls it unanswered.</summary>
+    public int HostAnswerSeconds { get; set; } = 15;
+
+    /// <summary>How many characters of the server's stderr are kept for the status bar and the start-up message.</summary>
+    public int ServerErrorCharacters { get; set; } = 20000;
+
+    /// <summary>The key that opens a folder, written "Ctrl+O", "Ctrl+Shift+K" or "Alt+F2"; one that cannot be read falls back to Ctrl+O.</summary>
+    public string OpenFolderKey { get; set; } = "Ctrl+O";
+
+    [System.Text.Json.Serialization.JsonIgnore]
+    public KeyChord OpenFolderChord => KeyChord.Parse(OpenFolderKey) ?? KeyChord.Parse("Ctrl+O")!;
 
     public static AppSettings Load()
     {

@@ -1,5 +1,43 @@
 # Changelog — pdfmd.py
 
+## v3.35.80 — 2026-12-17
+
+Pre-edit state: commit `4ed71078`. The Windows shell's own chrome is gone and the page
+does the work. The author's first look at the trial found two native buttons above the
+page (Open Folder, Build) and a second web view under it holding the PDF and a log, while
+the page's own right-hand PDF tab sat empty and its own Build button said "not connected
+to the core yet". The window is now the page alone: no toolbar, no bottom pane. A thin bar
+under the page appears only when the page cannot speak (no folder yet, the server did not
+start or stopped, a job warning) and then carries an Open Folder button. In
+`lib/pdfmd_web` (shipped, and shared with the Mac app) a host object
+`window.__colophonHost`, set only by the Windows shell, makes the live `api.build` ask the
+window to run pdfmd (`{type:"command", command:"build", file, engine}`), print the lines
+it sends back and end with `{ok, seconds, output}`, makes `api.pdfUrl()` the built PDF
+through `/api/raw` (so the page's PDF tab shows it beside the editor and the Log tab shows
+the lines), adds File, Open Folder… and sets the footer to "core: pdfmd --serve" when the
+core answers (it was the fixed text "core: fixtures (prototype)"). The engine chosen in
+the Build menu now reaches pdfmd as `-e ENGINE` (a name that is not letters, digits,
+`: _ . -` is refused); the file built is the page's main file. Without the host object the
+page behaves as before. Also fixed: the shell took Ctrl+B for Build, which is Bold in the
+page (the page's own Build key is Ctrl+Enter, and Ctrl+R renders), so Bold never reached
+the editor; the shell now takes no key but the one that opens a folder. That key is a
+setting (`OpenFolderKey`, default "Ctrl+O", read as Ctrl or Alt, optional Shift, then a
+letter, a digit or F1 to F24, matched by key position and shown in the menu), as are two
+numbers the new code needed (`HostAnswerSeconds` 15, `ServerErrorCharacters` 20,000); the
+unused `BuildPaneHeight` is gone. `--selftest` gains two checks (reading, matching and
+refusing bindings; an unreadable one falls back to Ctrl+O) and `--smoke` is rewritten for
+the new design: the page's Build runs pdfmd and ends on "built", writes `sample.pdf`,
+shows it in the page's PDF frame (served as `application/pdf`, starting `%PDF`) and its
+lines in the Log tab, a build with an engine passes `-e typst`, a file outside the folder
+comes back failed with the reason, File offers Open Folder, and a binding from the
+settings replaces Ctrl+O. A screenshot of the smoke run shows the PDF drawn in the page's
+PDF tab. The page's own self-test still passes (61 checks) and the repo tests of the web
+page, the server, the docs, packaging and the changelog pass. Not covered: the page's host
+path is exercised only by `--smoke`, which the CI job does not run; the page's own key
+bindings (Ctrl+S, Ctrl+Enter, Ctrl+R, ...) are still written in the page and are not
+settings, and the shell's settings are its own file, not rows of the shared settings
+table; nothing here was verified by hand on screen.
+
 ## v3.35.79 — 2026-12-17
 
 Pre-edit state: commit `f983414f`. `gui-win/` moves from .NET 8 to .NET 10, the

@@ -259,7 +259,6 @@ internal static class SelfTest
             True(settings.BuildTimeoutSeconds >= 30, "build timeout");
             True(settings.ServerStartTimeoutSeconds >= 3, "server timeout");
             True(settings.SaveTimeoutSeconds >= 3, "save timeout");
-            True(settings.BuildPaneHeight >= 120, "pane height");
         });
 
         Check("job: a child job is created and closed", () =>
@@ -297,6 +296,33 @@ internal static class SelfTest
             job.Dispose();
             True(parent.WaitForExit(5000), "the parent is still running after the job closed");
             True(ping.WaitForExit(5000), "the adopted child is still running after the job closed");
+        });
+
+        Check("keys: a binding in the settings is read, matched by position and labelled", () =>
+        {
+            var plain = KeyChord.Parse("Ctrl+O");
+            True(plain is { Ctrl: true, Alt: false, Shift: false, Code: "KeyO", Letter: "o" }, "Ctrl+O: " + plain);
+            Equal("Ctrl+O", plain!.Label, "label");
+            var odd = KeyChord.Parse(" shift + CTRL + k ");
+            True(odd is { Ctrl: true, Shift: true, Code: "KeyK" }, "spaces and case: " + odd);
+            Equal("Ctrl+Shift+K", odd!.Label, "label with shift");
+            var fkey = KeyChord.Parse("Alt+F12");
+            True(fkey is { Alt: true, Code: "F12", Letter: "" }, "Alt+F12: " + fkey);
+            True(KeyChord.Parse("Ctrl+5") is { Code: "Digit5", Letter: "5" }, "Ctrl+5");
+            True(plain.Matches(System.Windows.Input.Key.O, System.Windows.Input.ModifierKeys.Control), "WPF match");
+            True(!plain.Matches(System.Windows.Input.Key.O, System.Windows.Input.ModifierKeys.Control | System.Windows.Input.ModifierKeys.Shift), "extra shift");
+            True(!plain.Matches(System.Windows.Input.Key.B, System.Windows.Input.ModifierKeys.Control), "other key");
+            foreach (var bad in new[] { "", "O", "Shift+O", "Ctrl+", "Ctrl+Ctrl+O", "Ctrl+O+P", "Ctrl+F25", "Ctrl+Enter", "Win+O" })
+                True(KeyChord.Parse(bad) is null, "should be refused: [" + bad + "]");
+        });
+
+        Check("keys: an unreadable binding in the settings falls back to Ctrl+O", () =>
+        {
+            Equal("Ctrl+O", new AppSettings { OpenFolderKey = "nonsense" }.OpenFolderChord.Label, "fallback");
+            Equal("Alt+F2", new AppSettings { OpenFolderKey = "alt+f2" }.OpenFolderChord.Label, "custom");
+            var read = System.Text.Json.JsonSerializer.Deserialize<AppSettings>("{\"OpenFolderKey\":\"Ctrl+Shift+K\",\"HostAnswerSeconds\":30}");
+            Equal("Ctrl+Shift+K", read!.OpenFolderChord.Label, "from the settings file");
+            Equal(30, read.HostAnswerSeconds, "answer seconds from the settings file");
         });
 
         const string UrlLine = "echo {\"url\":\"http://127.0.0.1:1/\",\"port\":1,\"token\":\"t\"}";

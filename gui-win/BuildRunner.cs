@@ -21,9 +21,9 @@ public static class BuildRunner
 {
     public static async Task<BuildOutcome> RunAsync(PdfmdCommand command, string folder, string fileArgument, string projectRoot,
                                                     ChildJob job, int timeoutSeconds, Action<string> output,
-                                                    CancellationToken cancellation)
+                                                    CancellationToken cancellation, IReadOnlyList<string>? before = null)
     {
-        var arguments = new[] { FileArgument(fileArgument) };
+        var arguments = (before ?? Array.Empty<string>()).Append(FileArgument(fileArgument)).ToArray();
         var start = PdfmdLocator.StartInfo(command, folder, arguments);
         var text = new StringBuilder();
         var gate = new object();
