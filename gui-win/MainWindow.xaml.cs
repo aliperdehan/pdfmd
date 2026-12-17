@@ -312,9 +312,14 @@ public partial class MainWindow : Window
         OpenExternal(e.Uri);
     }
 
-    private static void OpenExternal(string address)
+    /// <summary>The web addresses this window would have handed to the default browser while it ran under <c>--smoke</c>.</summary>
+    internal List<string> ExternalRequests { get; } = new();
+
+    private void OpenExternal(string address)
     {
         if (!Origins.IsWeb(address)) return;
+        // A test run must never start the person's browser (it did: one tab per run): it records the request instead.
+        if (IsSmoke) { ExternalRequests.Add(address); return; }
         try { Process.Start(new ProcessStartInfo(new Uri(address).AbsoluteUri) { UseShellExecute = true }); } catch { }
     }
 

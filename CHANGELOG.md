@@ -1,5 +1,18 @@
 # Changelog — pdfmd.py
 
+## v3.35.78 — 2026-12-17
+
+Pre-edit state: commit `1079cc2e`. `gui-win/` `--smoke` opened the default browser: its
+check that the window refuses an outside address navigates to `http://example.invalid/`,
+and the window, which hands a web address it will not follow to the default browser,
+started the person's browser with it on every run (one tab per run). Under `--smoke` the
+window now only records such a request (`ExternalRequests`) and starts nothing; the smoke
+output has a note listing what was recorded. `--selftest` never started a browser. Checked
+on this PC: a full `--smoke` run (18/18) records `http://example.invalid/` and no browser
+tab appears. Not shown by test: that `--smoke` starts no other program on a person's
+screen; its windows are placed off-screen and it starts only the fake `pdfmd --serve` and
+the builds.
+
 ## v3.35.77a — 2026-12-17
 
 Pre-edit state: commit `e9e6ad16`. Workflow only, no shipped change and no version bump.

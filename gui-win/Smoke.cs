@@ -172,6 +172,8 @@ internal static class Smoke
             await Task.Delay(2000);
             checks.Check("the window refuses to leave the server for another address",
                 await EvalString(window, "location.href") == served, "now at " + (await EvalString(window, "location.href")));
+            checks.Note("addresses it would have handed to the browser (recorded, none opened): " +
+                        (window.ExternalRequests.Count == 0 ? "none" : string.Join(", ", window.ExternalRequests)));
             window.Browser!.NavigateToString(
                 "<script>window.chrome.webview.postMessage({type:'state',dirty:true,cur:'evil.md'})</script>");
             await Task.Delay(2000);
