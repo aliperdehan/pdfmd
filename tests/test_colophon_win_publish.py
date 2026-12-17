@@ -1,4 +1,4 @@
-"""gui-win/publish.ps1 must not empty a folder it did not make, and must say when dotnet fails."""
+"""gui/win/publish.ps1 must not empty a folder it did not make, and must say when dotnet fails."""
 from pathlib import Path
 import os
 import shutil
@@ -10,7 +10,7 @@ import unittest
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import isolation_support  # noqa: E402,F401
 ROOT = Path(__file__).resolve().parents[1]
-SCRIPT = ROOT / "gui-win" / "publish.ps1"
+SCRIPT = ROOT / "gui" / "win" / "publish.ps1"
 POWERSHELL = shutil.which("powershell") or shutil.which("pwsh")
 
 

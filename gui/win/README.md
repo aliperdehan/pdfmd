@@ -1,7 +1,7 @@
 # Colophon for Windows (trial)
 
-A thin native Windows shell for the web UI in `../lib/pdfmd_web/`, served by `pdfmd --serve`: .NET 10, WPF and
-WebView2. It is not a port of the Mac app in `../gui/`; pdfmd's logic stays in pdfmd.
+A thin native Windows shell for the web UI in `../../lib/pdfmd_web/`, served by `pdfmd --serve`: .NET 10, WPF and
+WebView2. It is not a port of the Mac app in `gui/`; pdfmd's logic stays in pdfmd.
 
 WPF is the frame because it needs no Windows App SDK and no extra installer: a `dotnet publish` folder plus the
 WebView2 runtime that Windows 11 already has is enough. WinUI 3 would add the Windows App SDK runtime and a
@@ -9,8 +9,8 @@ packaging step for no gain in a window that is mostly a WebView2.
 
 ## Build and run
 
-    dotnet build gui-win/ColophonWin.csproj
-    gui-win/bin/Debug/net10.0-windows/colophon-win.exe [FILE|FOLDER]
+    dotnet build gui/win/ColophonWin.csproj
+    gui/win/bin/Debug/net10.0-windows/colophon-win.exe [FILE|FOLDER]
 
 Needs the .NET 10 SDK (the long-term-support release; .NET 8 went out of support in November 2026) and the WebView2 runtime. `pdfmd` must be on `PATH` (`pip install -e .` in the pdfmd clone);
 `COLOPHON_PDFMD` may name its executable instead. Startup data (WebView2 profile, window rectangle, settings) lives
@@ -46,9 +46,9 @@ file, not yet rows of the shared settings table.
 
 ## Package
 
-    powershell -ExecutionPolicy Bypass -File gui-win\publish.ps1
+    powershell -ExecutionPolicy Bypass -File gui\win\publish.ps1
 
-runs `dotnet publish` for win-x64, self-contained, into `gui-win\publish\` (about 146 MB). That folder runs on a
+runs `dotnet publish` for win-x64, self-contained, into `gui\win\publish\` (about 146 MB). That folder runs on a
 clean Windows 11 with only the WebView2 runtime, which Windows 11 carries by default; there is no installer. The
 executable is `colophon-win.exe`. `-Output FOLDER` publishes elsewhere. The script empties its output folder first, but
 only the default one or one it made before (it leaves a `.colophon-publish` marker); a different folder that holds
@@ -69,7 +69,7 @@ result on screen are not verified by hand.
 
 ## CI
 
-`.github/workflows/gui-win.yml` (by hand, and on a pull request that changes `gui-win/`) runs on `windows-latest`: it
+`.github/workflows/gui-win.yml` (by hand, and on a pull request that changes `gui/win/`) runs on `windows-latest`: it
 builds the project, runs `--selftest`, runs `tests/test_colophon_win_publish.py` and does one real `publish.ps1`. It does
 not run `--smoke` (that needs pdfmd and a PDF engine on the runner) and cannot check anything that needs a person at the
 screen.

@@ -1,7 +1,7 @@
-# Colophon for Windows, the trial shell in gui-win/: compiles it with the .NET 10 SDK, runs its in-binary checks that need no
+# Colophon for Windows, the trial shell in gui/win/: compiles it with the .NET 10 SDK, runs its in-binary checks that need no
 # pdfmd run (--selftest), checks the package script (a real self-contained publish, and the script's own tests) and runs
-# the Python tests that cover gui-win/publish.ps1. Started by hand, and on a pull request that changes gui-win/; not part of a
-# release (publish.yml), as nothing of gui-win/ ships in the wheel.
+# the Python tests that cover gui/win/publish.ps1. Started by hand, and on a pull request that changes gui/win/; not part of a
+# release (publish.yml), as nothing of gui/win/ ships in the wheel.
 # Left out: --smoke (it runs a real page through `pdfmd --serve` and builds a PDF, which needs pdfmd installed and a PDF engine on
 # the runner), the checks that need a person at the screen (the close prompt, light and dark, how the window looks) and, as in
 # gui.yml, anything that installs a tool by itself.
@@ -11,7 +11,7 @@ on:
   workflow_dispatch:        # adds a "Run workflow" button in the Actions tab
   pull_request:
     paths:
-      - "gui-win/**"
+      - "gui/win/**"
       - "tests/test_colophon_win_publish.py"
       - ".github/workflows/gui-win.yml"
 
@@ -34,13 +34,13 @@ jobs:
           python-version: "3.12"
 
       - name: Build ColophonWin
-        run: dotnet build gui-win/ColophonWin.csproj -c Release
+        run: dotnet build gui/win/ColophonWin.csproj -c Release
 
       - name: In-binary checks (no window is shown, no pdfmd is run)
         shell: pwsh
         run: |
           # a windowed program: PowerShell does not wait for it or give its exit status unless it is started and waited for
-          $exe = (Resolve-Path "gui-win/bin/Release/net10.0-windows/colophon-win.exe").Path
+          $exe = (Resolve-Path "gui/win/bin/Release/net10.0-windows/colophon-win.exe").Path
           $log = Join-Path $env:RUNNER_TEMP "selftest.txt"
           $run = Start-Process -FilePath $exe -ArgumentList "--selftest" -Wait -PassThru -RedirectStandardOutput $log
           Get-Content $log
@@ -51,5 +51,5 @@ jobs:
         run: |
           python -m unittest discover -s tests -p "test_colophon_win_publish.py" -v
           if ($LASTEXITCODE -ne 0) { throw "the publish script tests failed" }
-          powershell -NoProfile -ExecutionPolicy Bypass -File gui-win/publish.ps1 -Output "$env:RUNNER_TEMP/colophon-publish"
+          powershell -NoProfile -ExecutionPolicy Bypass -File gui/win/publish.ps1 -Output "$env:RUNNER_TEMP/colophon-publish"
           if ($LASTEXITCODE -ne 0) { throw "publish.ps1 failed (exit status $LASTEXITCODE)" }

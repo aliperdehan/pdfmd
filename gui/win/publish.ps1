@@ -4,7 +4,7 @@ param(
 )
 
 # Builds the self-contained win-x64 folder (see README.md). The output folder is emptied first, but only when it is the
-# default gui-win\publish folder or one this script made before (it leaves a .colophon-publish marker); any other folder
+# default gui\win\publish folder or one this script made before (it leaves a .colophon-publish marker); any other folder
 # that holds files is refused, so a wrong -Output cannot wipe a real folder.
 $ErrorActionPreference = "Stop"
 $root = Split-Path -Parent $MyInvocation.MyCommand.Path
@@ -35,7 +35,7 @@ if ($LASTEXITCODE -ne 0) { throw "dotnet publish failed (exit status $LASTEXITCO
 if (-not (Test-Path -LiteralPath (Join-Path $Output "colophon-win.exe"))) {
     throw "dotnet publish finished but ${Output} has no colophon-win.exe."
 }
-Set-Content -LiteralPath $marker -Value "made by gui-win\publish.ps1; it may be emptied by the next run" -Encoding ASCII
+Set-Content -LiteralPath $marker -Value "made by gui\win\publish.ps1; it may be emptied by the next run" -Encoding ASCII
 
 $size = (Get-ChildItem -LiteralPath $Output -Recurse -File | Measure-Object -Property Length -Sum).Sum
 Write-Host ("Published to {0}" -f $Output)

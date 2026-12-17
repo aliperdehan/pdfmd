@@ -1,5 +1,21 @@
 # Changelog — pdfmd.py
 
+## v3.35.83 — 2026-12-17
+
+Pre-edit state: commit `f06f8344`. The Windows shell moves from `gui-win/` to `gui/win/`,
+the first half of one `gui/` folder that holds the native shells side by side (the Mac app
+follows in 3.35.84), so the repository root has one folder for them instead of one per
+platform. Nothing in it changes: `git mv` keeps the history, the shell builds and passes
+its own checks (`--selftest`, `--smoke`) from the new place, and the page it serves stays
+in `lib/pdfmd_web` (a Python package that the wheel ships; whether it should live under
+`gui/` is a separate question, left open). What named the old path is updated:
+`.github/workflows/gui-win.yml` (the pull-request filter and the build, run and publish
+paths; the workflow keeps its name), `gui/win/publish.ps1` (its messages),
+`gui/win/README.md` (the relative link to the page), `lib/pdfmd_web/README.md` and the
+comment in `lib/pdfmd_web/js/api.js`, `docs/design/colophon.md`, `TODO.md` and
+`tests/test_colophon_win_publish.py` (the path of the script it exercises). Old changelog
+entries keep the old name, as they describe what was true then.
+
 ## v3.35.82 — 2026-12-17
 
 Pre-edit state: commit `5f89e312`. Focus mode's way out, as added in 3.35.81, drew a
