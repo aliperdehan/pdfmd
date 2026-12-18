@@ -1169,10 +1169,10 @@ def install_fonts(names: str) -> bool:
         print(f"No font package or group called {error.args[0]!r}. `pdfmd --install fonts` lists them.",
               file=sys.stderr)
         return False
-    from pdfmd_unicode.download import retries_setting
+    from pdfmd_unicode.download import retries_setting, tls_fallback_setting
     ok = True
     for folder, packages in font_targets(keys):
-        failed = installer.install(packages, folder, retries=retries_setting(core))
+        failed = installer.install(packages, folder, retries=retries_setting(core), tls_fallback=tls_fallback_setting(core))
         ok = ok and not failed
         done = [key for key in packages if key not in failed]
         if done:

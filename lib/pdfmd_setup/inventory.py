@@ -278,6 +278,7 @@ OPTIONS: dict[str, str | Omitted] = {
     "obsidian-vault-max-bytes": "options.obsidian-vault-max-bytes",
     "retained-global-metadata-max-bytes": "options.retained-global-metadata-max-bytes",
     "download-retries": "options.download-retries",
+    "download-tls-fallback": "options.download-tls-fallback",
     "no-auto": "options.no-auto",
     "auto": "options.auto.explicit-only", "auto.explicit-only": "options.auto.explicit-only", "auto.on": "options.auto.on",
     "office.latex": "options.office.latex", "office.labels": "options.office.labels",

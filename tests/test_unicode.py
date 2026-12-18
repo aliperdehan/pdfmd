@@ -389,7 +389,7 @@ class Installer(unittest.TestCase):
     def test_overlapping_installs_keep_both_manifest_entries(self):
         from unittest import mock
 
-        def download(item, archives, opener, log, retries):
+        def download(item, archives, opener, log, retries, unverified=False):
             if item["name"] == "A.ttf":
                 self.assertTrue(pdfmd.install_extra("fonts:beta"))
             return self.blob

@@ -1005,7 +1005,11 @@ checked against a checksum pinned in pdfmd; `--uninstall fonts:NAME`
 removes. STIX Two comes from CTAN first (`mirrors.ctan.org` picks a random mirror, so a bad
 mirror is asked again, `download-retries` times); when CTAN fails it is fetched from a copy in
 pdfmd's own repository, then from the TrueType copy in nulabreport's, and the install folder's
-`manifest.json` records which one was used. Those fonts are found by every engine: LaTeX gets them by file and
+`manifest.json` records which one was used. When every source fails on a
+certificate check (a machine whose certificate store is out of date), pdfmd asks them once more
+with certificate checking off and says so in a WARN: each file is still checked against the
+checksum pinned in pdfmd. The setting `download-tls-fallback: off` (machine setup only)
+forbids that. Those fonts are found by every engine: LaTeX gets them by file and
 Path, Typst by --font-path, WeasyPrint by @font-face.
 
 `pdfmd --install fonts:core --dry-run` lists the files in a group. Substitute a

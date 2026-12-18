@@ -51,7 +51,7 @@ def opener_for(answers):
     """`answers` maps a URL to bytes or an exception (an exception is raised every time that URL is asked for)."""
     calls = []
 
-    def opener(request, timeout=None):
+    def opener(request, timeout=None, context=None):
         calls.append(request.full_url)
         answer = answers[request.full_url]
         if isinstance(answer, BaseException):
@@ -218,7 +218,7 @@ class Falling(unittest.TestCase):
         asked = []
         answers = opener_for({CTAN: self.archive})
 
-        def flaky(request, timeout=None):
+        def flaky(request, timeout=None, context=None):
             asked.append(request.full_url)
             if len(asked) <= DEFAULT_RETRIES:
                 raise CERT
