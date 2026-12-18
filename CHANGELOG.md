@@ -1,5 +1,20 @@
 # Changelog — pdfmd.py
 
+## v3.35.85c — 2026-12-18
+
+Pre-edit state: commit `06e9cb74`. The five STIX Two OpenType files are kept in the
+repository as the installer's second source. A full `pdfmd --install fonts:core` run on a
+Windows machine (the author's) failed on the STIX package three times in a row:
+`mirrors.ctan.org` is a redirector that sends each request to a different CTAN mirror, and
+the mirrors it chose had an expired certificate. The files are the upstream ones, byte for
+byte (compared with the CTAN archive pinned in the catalogue and with the TeX Live copy),
+with the OFL licence text and the upstream author and contributor lists, in
+`data/fonts/stix-two/`, outside the wheel; a README there records where they came from and
+their SHA-256. `.gitattributes` marks the folder `-text`, so a Windows checkout keeps the
+bytes. Nothing reads the folder yet: the catalogue and the installer use it in the next
+commit (3.35.86), which has to name this commit's hash. Added files only, no code: no
+version bump.
+
 ## v3.35.85b — 2026-12-17 — Colophon 0.4.21
 
 Pre-edit state: commit `403ba112`. The Windows shell keeps the page's own settings between

@@ -3,3 +3,5 @@ lib/pdfmd_config/templates/eisvogel.latex -text
 lib/pdfmd_config/templates/EISVOGEL-LICENSE -text
 # The generated reference pages are compared byte for byte: keep LF on every platform (Windows checkouts).
 docs/generated/*.md text eol=lf
+# The vendored STIX Two fallback copies are compared by their git blob SHA-1: keep their bytes exactly.
+data/fonts/** -text
