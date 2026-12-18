@@ -2,7 +2,6 @@
 
 import hashlib
 import io
-import re
 import ssl
 import sys
 import tempfile

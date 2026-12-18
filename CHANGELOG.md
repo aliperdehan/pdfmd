@@ -1,5 +1,13 @@
 # Changelog — pdfmd.py
 
+## v3.35.86a — 2026-12-18
+
+Pre-edit state: commit `7989b231`. An unused `import re` in `tests/test_font_fallback.py`
+(added in 3.35.86) made the non-gating `lint` job of the Test workflow fail; it is
+removed. Tests only: no version bump. `ruff check --select F` with the workflow's own
+arguments now reports nothing over `pdfmd.py`, `lib/`, `scripts/` and `tests/`, and the 15
+tests of the module still pass.
+
 ## v3.35.86 — 2026-12-18
 
 Pre-edit state: commit `4eeab332`. `pdfmd --install fonts:stix` falls back to copies of
