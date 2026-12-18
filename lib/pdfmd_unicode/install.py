@@ -24,7 +24,7 @@ from typing import Callable
 from pdfmd_base import atomic_write_text
 
 from ._catalog import PACKAGES
-from .download import DEFAULT_RETRIES, ChecksumMismatch, fetch
+from .download import DEFAULT_RETRIES, DEFAULT_TLS_FALLBACK, ChecksumMismatch, fetch, is_certificate_error
 from .scripts import SCRIPT_NAMES
 
 MANIFEST = "manifest.json"
@@ -143,8 +143,9 @@ def packages_for(code_points, language: str | None = None) -> list[str]:
 # -- fetching ----------------------------------------------------------------------
 
 def _download(url: str, opener: Callable = urllib.request.urlopen, log: Callable[[str], None] = print,
-              retries: int = DEFAULT_RETRIES, check: Callable[[bytes], None] | None = None) -> bytes:
-    return fetch(url, opener, log, retries, check=check)
+              retries: int = DEFAULT_RETRIES, check: Callable[[bytes], None] | None = None,
+              unverified: bool = False) -> bytes:
+    return fetch(url, opener, log, retries, check=check, unverified=unverified)
 
 
 def _git_blob_sha1(data: bytes) -> str:
@@ -152,7 +153,7 @@ def _git_blob_sha1(data: bytes) -> str:
 
 
 def _file_bytes(item: dict, archives: dict[str, bytes], opener: Callable, log: Callable[[str], None] = print,
-                retries: int = DEFAULT_RETRIES) -> bytes:
+                retries: int = DEFAULT_RETRIES, unverified: bool = False) -> bytes:
     """One catalog file's content, checked against its pin."""
     if "zip" in item:
         url = item["zip"]
@@ -160,13 +161,13 @@ def _file_bytes(item: dict, archives: dict[str, bytes], opener: Callable, log: C
             def check_zip(data: bytes) -> None:
                 if hashlib.sha256(data).hexdigest() != item["zip_sha256"]:
                     raise ChecksumMismatch(f"SHA-256 mismatch for {url}")
-            archives[url] = _download(url, opener, log, retries, check_zip)
+            archives[url] = _download(url, opener, log, retries, check_zip, unverified)
         with zipfile.ZipFile(io.BytesIO(archives[url])) as bundle:
             return bundle.read(item["member"])
     def check_blob(data: bytes) -> None:
         if _git_blob_sha1(data) != item["git_sha1"]:
             raise ChecksumMismatch(f"checksum mismatch for {item['url']}")
-    return _download(item["url"], opener, log, retries, check_blob)
+    return _download(item["url"], opener, log, retries, check_blob, unverified)
 
 
 MAIN_SOURCE = "the main download"
@@ -179,24 +180,43 @@ def sources(package: dict) -> list[tuple[str, tuple]]:
             *((alternate["label"], alternate["files"]) for alternate in package.get("alternates", ()))]
 
 
+def _write(staging: Path, files: tuple, archives: dict[str, bytes], opener: Callable, log: Callable[[str], None],
+           retries: int, unverified: bool) -> list[str]:
+    for item in files:
+        (staging / item["name"]).write_bytes(_file_bytes(item, archives, opener, log, retries, unverified))
+    return [item["name"] for item in files]
+
+
 def _fill(staging: Path, package: dict, archives: dict[str, bytes], opener: Callable, log: Callable[[str], None],
-          retries: int) -> tuple[str, list[str]]:
+          retries: int, tls_fallback: bool = DEFAULT_TLS_FALLBACK) -> tuple[str, list[str]]:
     """Write the package's files into `staging` from the first source that gives all of them: the label of that source and
-    the names it wrote. A source that fails (after the retries of download.py) is named in one WARN and the next is tried;
-    the last failure is raised."""
+    the names it wrote. A source that fails (after the retries of download.py) is named in one WARN and the next is tried.
+    When every source has failed and one of the failures was a certificate check (a machine with an out-of-date store), and
+    `tls_fallback` allows it, the sources are tried once more with certificate checking off: every file is still checked
+    against its pinned checksum. The last failure is raised."""
     ways = sources(package)
+    last: BaseException | None = None
+    certificate = False
     for number, (label, files) in enumerate(ways):
         try:
-            for item in files:
-                (staging / item["name"]).write_bytes(_file_bytes(item, archives, opener, log, retries))
-            return label, [item["name"] for item in files]
+            return label, _write(staging, files, archives, opener, log, retries, False)
         except (OSError, zipfile.BadZipFile, KeyError) as error:
-            if number + 1 == len(ways):
-                raise
+            last, certificate = error, certificate or is_certificate_error(error)
             for partial in staging.iterdir():
                 partial.unlink()
-            log(f"WARN  {label} failed: {error}; trying {ways[number + 1][0]}")
-    raise AssertionError("a package has at least one source")
+            if number + 1 < len(ways):
+                log(f"WARN  {label} failed: {error}; trying {ways[number + 1][0]}")
+    if tls_fallback and certificate:
+        log("WARN  every source failed a certificate check; asking again with certificate checking off (setting "
+            "download-tls-fallback: the files are still checked against their pinned checksums)")
+        for label, files in ways:
+            try:
+                return label + ", certificate not checked", _write(staging, files, archives, opener, log, retries, True)
+            except (OSError, zipfile.BadZipFile, KeyError) as error:
+                last = error
+                for partial in staging.iterdir():
+                    partial.unlink()
+    raise last
 
 
 @contextmanager
@@ -220,9 +240,11 @@ def write_manifest(directory: Path, manifest: dict) -> None:
 
 
 def install(keys: list[str], directory: Path, log: Callable[[str], None] = print,
-            opener: Callable = urllib.request.urlopen, retries: int = DEFAULT_RETRIES) -> list[str]:
+            opener: Callable = urllib.request.urlopen, retries: int = DEFAULT_RETRIES,
+            tls_fallback: bool = DEFAULT_TLS_FALLBACK) -> list[str]:
     """Install packages; returns the keys that failed. Re-installing replaces the folder. `retries`: extra tries of a
-    mirrors.ctan.org download (download.py). A package with `alternates` falls back to them when its main source fails."""
+    mirrors.ctan.org download (download.py). A package with `alternates` falls back to them when its main source fails; `tls_fallback`:
+    the last-resort try without certificate checking (_fill)."""
     failed: list[str] = []
     archives: dict[str, bytes] = {}
     directory.mkdir(parents=True, exist_ok=True)
@@ -234,7 +256,7 @@ def install(keys: list[str], directory: Path, log: Callable[[str], None] = print
             with TemporaryDirectory(prefix=f".{key}-", dir=directory) as work:
                 staging, previous = Path(work) / "new", Path(work) / "previous"
                 staging.mkdir()
-                source, names = _fill(staging, package, archives, opener, log, retries)
+                source, names = _fill(staging, package, archives, opener, log, retries, tls_fallback)
                 licence = (f"{package['title']}\n\nLicence: {package['license']}\n"
                            f"{LICENCE_TEXT.get(package['license'], '')}\nUpstream: {package['homepage']}\n"
                            f"Installed by pdfmd on {date.today().isoformat()} from {source}; the files are the upstream "

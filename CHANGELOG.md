@@ -1,5 +1,34 @@
 # Changelog — pdfmd.py
 
+## v3.35.89 — 2026-12-18
+
+Pre-edit state: commit `487429c4`. A font download that fails only because the machine
+does not trust the site's certificate now has a last resort, and a new machine setting,
+`download-tls-fallback` (on by default; `off` forbids it), controls it. The case: the
+author's Windows 10 PC could not install STIX Two from CTAN at all, because its
+certificate store holds an expired root and Python rejects `mirrors.ctan.org` (3.35.86
+added copies in two repositories so that the package installs anyway); the same happens on
+old Windows and in minimal containers, and asking again cannot help. When every source of
+a font package has failed, and one failure was a failed certificate check, the sources are
+tried once more with certificate checking off: `fetch(..., unverified=True)`, which
+refuses to run without a `check` of the content, so a file that is not verified by its
+pinned checksum (SHA-256 of the archive, or the git blob SHA-1 of a Noto, JetBrains or
+repository file) can never be fetched that way. Verified connections are always tried
+first: the main source, then each fallback copy; a failure that is not a certificate error
+(a refused connection, a 404, a wrong checksum) never starts the last resort. It prints
+one WARN, the manifest's `source` says "certificate not checked", and the setting is read
+from the machine's setup only (it is in `MACHINE`: a document or a folder cannot switch it
+on). Only the font installer uses it; the other downloads are untouched. Tests: the new
+`tests/test_font_tls_fallback.py` (11: the context, the error kinds, the refusal without a
+check, a wrong checksum still refused, setting off, non-certificate failures, a working
+fallback copy used verified, the setting's scope and default) and the stand-in openers of
+`tests/test_font_fallback.py` take the new argument (so does a mock in
+`tests/test_unicode.py`); two mutations of the rule (drop the setting, drop the
+certificate condition) each fail a test. Checked by hand over the network on the author's
+PC: CTAN alone, setting on, installs all five STIX files (SHA-256 checked); setting off,
+fails as before. Not verified: a machine with a different kind of certificate fault (a
+wrong clock, an intercepting proxy), Windows 7 or an old Python.
+
 ## v3.35.88 — 2026-12-22
 
 Pre-edit state: commit `bea7ca86`. Three small defects that an audit of `docs/site/` filed.

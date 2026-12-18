@@ -118,7 +118,7 @@ UNSET = {
     "options.no-auto": "nothing switched off", "options.auto.explicit-only": "none", "options.auto.on": "none",
     "options.dialect-detect": "basic", "options.flavour": "auto: obsidian in a vault, pdfmd elsewhere", "options.embed-px-to-pt": "0.75 (1 CSS pixel)", "options.embed-fit": "text-width", "options.embed-search": "vault", "options.single-newline": "the flavour's: a line break in obsidian (or as the vault says), a space elsewhere", "options.unclosed-comment": "hide in an Obsidian vault (the rest of the note, as Obsidian does), keep elsewhere",
     "options.page-numbers": "keep the writer's page numbering",
-    "options.page-folder": "on", "options.report-build": "route", "options.report-titles": "chapters", "options.strict": "off", "options.exit-degraded": "off", "options.build-time": "on", "options.time-format": "auto", "options.build-log": "on", "options.build-log-keep": "5", "options.build-log-max-size": "512 KB", "options.max-asset-mb": "no limit", "options.max-output-mb": "no limit", "options.soffice-timeout": "300 seconds", "options.diagram-timeout": "120 seconds", "options.image-dpi": "192 embedded SVG; 300 exported page", "options.serve-max-request-mb": "100 MB", "options.download-retries": "5 extra tries",
+    "options.page-folder": "on", "options.report-build": "route", "options.report-titles": "chapters", "options.strict": "off", "options.exit-degraded": "off", "options.build-time": "on", "options.time-format": "auto", "options.build-log": "on", "options.build-log-keep": "5", "options.build-log-max-size": "512 KB", "options.max-asset-mb": "no limit", "options.max-output-mb": "no limit", "options.soffice-timeout": "300 seconds", "options.diagram-timeout": "120 seconds", "options.image-dpi": "192 embedded SVG; 300 exported page", "options.serve-max-request-mb": "100 MB", "options.download-retries": "5 extra tries", "options.download-tls-fallback": "on, once every verified source has failed",
     "options.chatter": "normal", "options.mute": "none", "options.log": "none", "options.summary": "off",
     "options.check-ignore": "none",
     "options.html.standalone": "off (a page fragment)", "options.html.css": "none",
@@ -149,7 +149,7 @@ UNSET = {
 MACHINE = frozenset({*(f"options.{key}" for key in INSTALL_DIRS),
                      *(f"options.{permission(name)}" for name in PERMISSIONS),"setup-ui", "translit", "disabled", "user-path", "kits", "options.cache.max-mb",
                      "options.version-check", "options.version-check-cache-hours", "options.outside-project-bibliography",
-                     "options.tex-safe-cache-dir", "options.project-template-symlink", "options.engine-error-scan-kib",
+                     "options.tex-safe-cache-dir", "options.download-tls-fallback", "options.project-template-symlink", "options.engine-error-scan-kib",
                      "options.office-profile-fallback", f"options.{RETAINED_METADATA_CAP}"})
 
 # What `pdfmd --setup DIR` offers (v3.29.29), by the key of the row: the `options:` a document's build reads through its folder
@@ -1134,6 +1134,14 @@ def _settings(choice, text, no_auto_kinds, setup_ui_choices, on_off) -> list[Set
              "repository, one in nulabreport's) is fetched from them in turn, each file checked against its pinned checksum. "
              "Read from this setup only, by `pdfmd --install fonts`.",
              "Checks and limits", "config", "number"),
+        choice("options.download-tls-fallback", "Last resort for a font download: certificate checking off", on_off, "",
+               "A machine with an out-of-date certificate store (an expired root, a missing one: old Windows, a minimal container) rejects "
+               "sites that are fine, so a font download can fail however often it is asked again. On (the default): when every source of "
+               "a font package has failed and one failure was a certificate check, pdfmd asks the sources once more with certificate "
+               "checking off. It prints one WARN, and the files are still checked against the checksum pinned in pdfmd before they are kept, "
+               "so a wrong or tampered file is refused. Verified connections are always tried first. Off: a failed certificate check "
+               "stays a failed download. Read from this machine's setup only (a document cannot switch it on), by `pdfmd --install fonts`.",
+               "Checks and limits"),
         text("options.check-ignore", "Codes `pdfmd --check` leaves out", "Comma-separated, e.g. heading-skip, link-anchor.",
              "Checks and limits", "config", "list"),
         text("options.lua-filter", "Named Lua filters",
