@@ -169,6 +169,36 @@ def _file_bytes(item: dict, archives: dict[str, bytes], opener: Callable, log: C
     return _download(item["url"], opener, log, retries, check_blob)
 
 
+MAIN_SOURCE = "the main download"
+
+
+def sources(package: dict) -> list[tuple[str, tuple]]:
+    """The ways to get a package, in the order they are tried: its main files, then each of its `alternates` (a label and a
+    whole set of files that may be named differently, for example TrueType in place of OpenType)."""
+    return [(package.get("source", MAIN_SOURCE), package["files"]),
+            *((alternate["label"], alternate["files"]) for alternate in package.get("alternates", ()))]
+
+
+def _fill(staging: Path, package: dict, archives: dict[str, bytes], opener: Callable, log: Callable[[str], None],
+          retries: int) -> tuple[str, list[str]]:
+    """Write the package's files into `staging` from the first source that gives all of them: the label of that source and
+    the names it wrote. A source that fails (after the retries of download.py) is named in one WARN and the next is tried;
+    the last failure is raised."""
+    ways = sources(package)
+    for number, (label, files) in enumerate(ways):
+        try:
+            for item in files:
+                (staging / item["name"]).write_bytes(_file_bytes(item, archives, opener, log, retries))
+            return label, [item["name"] for item in files]
+        except (OSError, zipfile.BadZipFile, KeyError) as error:
+            if number + 1 == len(ways):
+                raise
+            for partial in staging.iterdir():
+                partial.unlink()
+            log(f"WARN  {label} failed: {error}; trying {ways[number + 1][0]}")
+    raise AssertionError("a package has at least one source")
+
+
 @contextmanager
 def locked_manifest(directory: Path):
     # The lock file must stay in place so waiting installers share the lock.
@@ -192,7 +222,7 @@ def write_manifest(directory: Path, manifest: dict) -> None:
 def install(keys: list[str], directory: Path, log: Callable[[str], None] = print,
             opener: Callable = urllib.request.urlopen, retries: int = DEFAULT_RETRIES) -> list[str]:
     """Install packages; returns the keys that failed. Re-installing replaces the folder. `retries`: extra tries of a
-    mirrors.ctan.org download (download.py)."""
+    mirrors.ctan.org download (download.py). A package with `alternates` falls back to them when its main source fails."""
     failed: list[str] = []
     archives: dict[str, bytes] = {}
     directory.mkdir(parents=True, exist_ok=True)
@@ -204,12 +234,11 @@ def install(keys: list[str], directory: Path, log: Callable[[str], None] = print
             with TemporaryDirectory(prefix=f".{key}-", dir=directory) as work:
                 staging, previous = Path(work) / "new", Path(work) / "previous"
                 staging.mkdir()
-                for item in package["files"]:
-                    (staging / item["name"]).write_bytes(_file_bytes(item, archives, opener, log, retries))
+                source, names = _fill(staging, package, archives, opener, log, retries)
                 licence = (f"{package['title']}\n\nLicence: {package['license']}\n"
                            f"{LICENCE_TEXT.get(package['license'], '')}\nUpstream: {package['homepage']}\n"
-                           f"Installed by pdfmd on {date.today().isoformat()}; the files are exactly the upstream ones "
-                           "(checked against the checksums pinned in pdfmd).\n")
+                           f"Installed by pdfmd on {date.today().isoformat()} from {source}; the files are the upstream "
+                           "ones of the version pdfmd pins (checked against the checksums pinned in pdfmd).\n")
                 (staging / "LICENSE-pdfmd.txt").write_text(licence, encoding="utf-8")
                 with locked_manifest(directory) as manifest:
                     if target.exists():
@@ -217,7 +246,7 @@ def install(keys: list[str], directory: Path, log: Callable[[str], None] = print
                     try:
                         staging.replace(target)
                         manifest.setdefault("packages", {})[key] = {
-                            "files": [item["name"] for item in package["files"]],
+                            "files": names, "source": source,
                             "installed": date.today().isoformat(), "scripts": list(package["scripts"])}
                         manifest["version"] = 1
                         write_manifest(directory, manifest)

@@ -3,8 +3,9 @@
 `mirrors.ctan.org` is a redirector: every request is sent on to some CTAN mirror, and a mirror with an incomplete certificate
 chain, a dead connection or a corrupt copy fails a download that the next mirror would serve. For a URL on that host (only that
 host) a TLS/certificate, connection or time-out error, or a file that fails its checksum, is retried: the setting
-`download-retries` is the number of EXTRA tries after the first (default 2; 0: no retry; a negative number: no limit, Ctrl-C
-stops it). Each failed try logs one WARN naming the mirror it reached and the error; the last failure is raised as it is.
+`download-retries` is the number of EXTRA tries after the first (default 5; 0: no retry; a negative number: no limit, Ctrl-C
+stops it). Each failed try logs one WARN naming the mirror it reached (or saying that the redirector itself failed, as with a
+certificate that this machine's own store rejects) and the error; the last failure is raised as it is.
 """
 
 from __future__ import annotations
@@ -18,7 +19,7 @@ from typing import Callable
 from urllib.parse import urlsplit
 
 REDIRECTOR = "mirrors.ctan.org"
-DEFAULT_RETRIES = 2
+DEFAULT_RETRIES = 5
 
 
 class ChecksumMismatch(OSError):
@@ -80,9 +81,11 @@ def fetch(url: str, opener: Callable, log: Callable[[str], None], retries: int =
             if not again or not _retryable(error) or (retries >= 0 and tries >= retries):
                 raise
             tries += 1
-            host = mirror or urlsplit(recorder.last).hostname or "an unknown mirror"
+            host = mirror or urlsplit(recorder.last).hostname
             more = "" if retries < 0 else f" of {retries}"
-            message = (f"WARN  {REDIRECTOR} sent the download to {host}, which failed: {error}; asking again (retry {tries}{more})")
+            who = (f"{REDIRECTOR} sent the download to {host}, which failed" if host
+                   else f"{REDIRECTOR} itself could not be reached (before it named a mirror)")
+            message = f"WARN  {who}: {error}; asking again (retry {tries}{more})"
             if log is print:
                 from pdfmd_log import emit
 

@@ -455,6 +455,28 @@ PACKAGES = {
             {'zip': 'https://mirrors.ctan.org/fonts/stix2-otf.zip', 'zip_sha256': '4a50d82ae4f1b10ae8b23ce8ad0a636ed6790ffc9ca3647639141b0ca213455f', 'member': 'stix2-otf/STIXTwoMath-Regular.otf', 'name': 'STIXTwoMath-Regular.otf', 'size': 838508},
             {'zip': 'https://mirrors.ctan.org/fonts/stix2-otf.zip', 'zip_sha256': '4a50d82ae4f1b10ae8b23ce8ad0a636ed6790ffc9ca3647639141b0ca213455f', 'member': 'stix2-otf/STIXTwoText-Bold.otf', 'name': 'STIXTwoText-Bold.otf', 'size': 296140},
         ),
+        'alternates': (
+            {
+                'label': 'the copy in the pdfmd repository (OpenType)',
+                'files': (
+                    {'url': 'https://raw.githubusercontent.com/aliperdehan/pdfmd/4eeab33272a13b9ce9b9882745e7f471e1d80bc6/data/fonts/stix-two/STIXTwoMath-Regular.otf', 'name': 'STIXTwoMath-Regular.otf', 'size': 838508, 'git_sha1': '637aa6ece747aa895c6f750041ecf11a0aad9c47'},
+                    {'url': 'https://raw.githubusercontent.com/aliperdehan/pdfmd/4eeab33272a13b9ce9b9882745e7f471e1d80bc6/data/fonts/stix-two/STIXTwoText-Bold.otf', 'name': 'STIXTwoText-Bold.otf', 'size': 296140, 'git_sha1': '9d39a2c7a2fb8b9949db6217949b6440e5613649'},
+                    {'url': 'https://raw.githubusercontent.com/aliperdehan/pdfmd/4eeab33272a13b9ce9b9882745e7f471e1d80bc6/data/fonts/stix-two/STIXTwoText-BoldItalic.otf', 'name': 'STIXTwoText-BoldItalic.otf', 'size': 316136, 'git_sha1': '24dd299fa2ef15c2a81f29fe848437c226a77ff0'},
+                    {'url': 'https://raw.githubusercontent.com/aliperdehan/pdfmd/4eeab33272a13b9ce9b9882745e7f471e1d80bc6/data/fonts/stix-two/STIXTwoText-Italic.otf', 'name': 'STIXTwoText-Italic.otf', 'size': 308500, 'git_sha1': '697702e1f9a27526c6d8256d82d96739b47d9667'},
+                    {'url': 'https://raw.githubusercontent.com/aliperdehan/pdfmd/4eeab33272a13b9ce9b9882745e7f471e1d80bc6/data/fonts/stix-two/STIXTwoText-Regular.otf', 'name': 'STIXTwoText-Regular.otf', 'size': 292268, 'git_sha1': 'fdce0423b7f8820969d8f96c305d8ce1a33c6602'},
+                ),
+            },
+            {
+                'label': 'the copy in the nulabreport repository (TrueType)',
+                'files': (
+                    {'url': 'https://raw.githubusercontent.com/aliperdehan/nulabreport/8fe8f949ee70d10da3ed98b38cc520d2834ace2c/vendor/fonts/STIXTwoMath-Regular.ttf', 'name': 'STIXTwoMath-Regular.ttf', 'size': 1471976, 'git_sha1': 'd68a5af60e297270c86a12f5c12fab43d70cf45d'},
+                    {'url': 'https://raw.githubusercontent.com/aliperdehan/nulabreport/8fe8f949ee70d10da3ed98b38cc520d2834ace2c/vendor/fonts/STIXTwoText-Bold.ttf', 'name': 'STIXTwoText-Bold.ttf', 'size': 294544, 'git_sha1': '1c58ab31b32fa98952037d425f3233cde6b1879f'},
+                    {'url': 'https://raw.githubusercontent.com/aliperdehan/nulabreport/8fe8f949ee70d10da3ed98b38cc520d2834ace2c/vendor/fonts/STIXTwoText-BoldItalic.ttf', 'name': 'STIXTwoText-BoldItalic.ttf', 'size': 320452, 'git_sha1': '7c2478f8c3bfb616edcf28598a58d1397e6b3cb4'},
+                    {'url': 'https://raw.githubusercontent.com/aliperdehan/nulabreport/8fe8f949ee70d10da3ed98b38cc520d2834ace2c/vendor/fonts/STIXTwoText-Italic.ttf', 'name': 'STIXTwoText-Italic.ttf', 'size': 320332, 'git_sha1': 'd0fbe972d2eba3433198e58bdd096a4be52a285c'},
+                    {'url': 'https://raw.githubusercontent.com/aliperdehan/nulabreport/8fe8f949ee70d10da3ed98b38cc520d2834ace2c/vendor/fonts/STIXTwoText-Regular.ttf', 'name': 'STIXTwoText-Regular.ttf', 'size': 294348, 'git_sha1': '4277a4a9f4d875b9f11684d704da22b741fa9cda'},
+                ),
+            },
+        ),
     },
     'symbols': {
         'title': 'Symbols, arrows, dingbats, mathematical alphanumerics (Noto Sans Symbols, Symbols 2, Math)',

@@ -1,5 +1,44 @@
 # Changelog — pdfmd.py
 
+## v3.35.86 — 2026-12-18
+
+Pre-edit state: commit `4eeab332`. `pdfmd --install fonts:stix` falls back to copies of
+the files when CTAN cannot be reached, and the default of `download-retries` is 5. The
+cause, found on the author's Windows 10 PC: every request to `mirrors.ctan.org` failed
+certificate verification in Python (OpenSSL) with "certificate has expired", at the
+redirector itself and not at a random mirror, because the machine's Windows certificate
+store holds an expired copy of "ISRG Root X2" and OpenSSL builds the Let's Encrypt chain
+of the redirector up to it; curl, which asks Windows to verify, gets through. So the STIX
+package failed in three runs of `pdfmd --install fonts:core`, and asking again changes
+nothing (five more tries failed in the same way). A catalogue package may now list
+`alternates`: whole sets of files, each with a label, tried in order when its main source
+has failed after its retries. STIX Two has two. The first is the OpenType copy in this
+repository, `data/fonts/stix-two/` (previous commit), the second the TrueType copy that
+nulabreport vendors (STIX Two Text 2.13 and Math 2.12; the CTAN files are 2.12). Each file
+is pinned by the commit it is fetched at and by its git blob SHA-1;
+`scripts/gen_font_catalog.py` knows both sets (`STIX_FALLBACKS`) and writes them. A source
+that fails is named in one WARN, the files it had written are removed and the next one
+starts clean; if all fail the last error is reported and an installed copy stays as it
+was. The manifest records the names that were written and the `source`, and
+`LICENSE-pdfmd.txt` names it, so a TrueType install counts as installed (fonts are found
+by family name, so nothing else changed). The warning for a failure of the redirector
+itself said "an unknown mirror"; it now says that `mirrors.ctan.org` itself could not be
+reached. The default of `download-retries` goes from 2 to 5 (the setting's text, the
+generated settings page and `docs/reference.md` follow). Tests: the new
+`tests/test_font_fallback.py` (15 tests: the catalogue's pins against the vendored files,
+the order and shape of the fallbacks, the vendored files being STIX Two, a fallback after
+a main source that fails half way, after a wrong checksum and after a 404, no partial file
+left, an installed copy kept, the retries spent before any fallback, the default in the
+code and the settings text) and one in `tests/test_download_retry.py`; against the old
+installer three of them fail and two error. Checked by hand: with CTAN made to fail, a
+real install from each fallback over the network (both give the five STIX Two faces), the
+real `pdfmd --install fonts:stix` on the author's PC (five failed tries, then the
+repository copy), and a Typst build with only the TrueType set installed (STIX Two Text
+Regular, Bold and Italic embedded). Not verified: a LaTeX build with the TrueType set,
+STIX Two Math from the TrueType copy in a build (Typst drew the formula in its own math
+font), and the whole catalogue regenerated (only the STIX fallbacks were added, since a
+full run would also move the Noto pins).
+
 ## v3.35.85c — 2026-12-18
 
 Pre-edit state: commit `06e9cb74`. The five STIX Two OpenType files are kept in the

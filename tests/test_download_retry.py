@@ -17,7 +17,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "lib"))
 
 from pdfmd_unicode import install  # noqa: E402
-from pdfmd_unicode.download import fetch, retries_setting  # noqa: E402
+from pdfmd_unicode.download import DEFAULT_RETRIES, fetch, retries_setting  # noqa: E402
 
 CTAN = "https://mirrors.ctan.org/fonts/x.zip"
 OTHER = "https://example.invalid/x.zip"
@@ -96,6 +96,12 @@ class Fetch(unittest.TestCase):
         self.assertIn("good.mirror.example", log[0])
         self.assertIn("SHA-256 mismatch", log[0])
 
+    def test_a_failure_before_any_mirror_is_named_says_the_redirector_itself_failed(self):
+        opener, log = opener_of(CERT, b"data"), []
+        fetch(CTAN, opener, log.append, retries=1)
+        self.assertIn("mirrors.ctan.org itself could not be reached", log[0])
+        self.assertNotIn("unknown", log[0])
+
     def test_dns_retry_only_for_temporary_resolution_on_redirector(self):
         temporary = urllib.error.URLError(socket.gaierror(socket.EAI_AGAIN, "temporary"))
         permanent = urllib.error.URLError(socket.gaierror(socket.EAI_NONAME, "unknown"))
@@ -132,7 +138,7 @@ class Fetch(unittest.TestCase):
 
             def config_options(self):
                 return {} if self.value is None else {"download-retries": self.value}
-        self.assertEqual([retries_setting(Core(v)) for v in (None, 0, 5, -1)], [2, 0, 5, -1])
+        self.assertEqual([retries_setting(Core(v)) for v in (None, 0, 7, -1)], [DEFAULT_RETRIES, 0, 7, -1])
 
 
 class Installing(unittest.TestCase):

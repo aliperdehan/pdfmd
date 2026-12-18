@@ -31,6 +31,16 @@ TARGET = Path(__file__).resolve().parent.parent / "lib" / "pdfmd_unicode" / "_ca
 NOTO_REPOSITORY = "notofonts/notofonts.github.io"
 CJK_REPOSITORY = "notofonts/noto-cjk"
 STYLES = ("Regular", "Bold", "Italic", "BoldItalic")
+# Where STIX Two comes from when its CTAN archive does not answer (mirrors.ctan.org sends each request to a random mirror, and
+# some have an expired certificate): (label, repository, commit, folder, extension), tried in this order. Each commit is pinned
+# on purpose and moves only when this tuple is edited. The first is pdfmd's own copy of the CTAN files (data/fonts/stix-two/,
+# the same bytes); the second is the TrueType copy that the nulabreport kit vendors.
+STIX_FALLBACKS = (
+    ("the copy in the pdfmd repository (OpenType)", "aliperdehan/pdfmd", "4eeab33272a13b9ce9b9882745e7f471e1d80bc6",
+     "data/fonts/stix-two", "otf"),
+    ("the copy in the nulabreport repository (TrueType)", "aliperdehan/nulabreport", "8fe8f949ee70d10da3ed98b38cc520d2834ace2c",
+     "vendor/fonts", "ttf"),
+)
 
 # key -> (title, scripts, [Noto family folders]); serif where Noto has one
 NOTO_SCRIPTS = {
@@ -112,6 +122,18 @@ def raw_files(repository: str, commit: str, directory: str, wanted) -> list[dict
     return found
 
 
+def stix_alternates() -> tuple[dict, ...]:
+    """The fallback sets of the `stix` package (STIX_FALLBACKS): the five files of each, named as that copy names them."""
+    found = []
+    for label, repository, commit, folder, extension in STIX_FALLBACKS:
+        names = {f"STIXTwoText-{style}.{extension}" for style in STYLES} | {f"STIXTwoMath-Regular.{extension}"}
+        files = raw_files(repository, commit, folder, lambda name, names=names: name in names)
+        if len(files) != len(names):
+            raise SystemExit(f"{label}: found {len(files)} of the {len(names)} STIX Two files in {repository}@{commit[:8]}")
+        found.append({"label": label, "files": tuple(sorted(files, key=lambda item: item["name"]))})
+    return tuple(found)
+
+
 def archive_files(url: str, members: dict[str, str]) -> list[dict]:
     """Files out of a zip: ``members`` maps a name pattern's end to the file name it is kept as."""
     data = fetch(url)
@@ -173,6 +195,8 @@ def build() -> dict:
                          | {"STIXTwoMath-Regular.otf": "STIXTwoMath-Regular.otf"})
     add("stix", "STIX Two Text and Math (pdfmd's default main font)", ("Latn", "Grek", "Cyrl", "Zyyy"), stix,
         homepage="https://github.com/stipub/stixfonts")
+    if "stix" in packages:
+        packages["stix"]["alternates"] = stix_alternates()
     jetbrains = archive_files(
         "https://github.com/JetBrains/JetBrainsMono/releases/download/v2.304/JetBrainsMono-2.304.zip",
         {f"fonts/ttf/JetBrainsMono-{style}.ttf": f"JetBrainsMono-{style}.ttf" for style in STYLES})
@@ -213,6 +237,17 @@ def render(packages: dict) -> str:
         for item in package["files"]:
             lines.append(f"            {item!r},")
         lines.append("        ),")
+        if package.get("alternates"):
+            lines.append("        'alternates': (")
+            for alternate in package["alternates"]:
+                lines.append("            {")
+                lines.append(f"                'label': {alternate['label']!r},")
+                lines.append("                'files': (")
+                for item in alternate["files"]:
+                    lines.append(f"                    {item!r},")
+                lines.append("                ),")
+                lines.append("            },")
+            lines.append("        ),")
         lines.append("    },")
     lines += ["}", ""]
     return "\n".join(lines)

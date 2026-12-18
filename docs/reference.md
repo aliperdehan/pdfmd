@@ -1002,7 +1002,10 @@ JetBrains Mono, Noto and Amiri for most scripts, CJK, DejaVu, colour emoji),
 `--install fonts:arabic,cjk-sc` (groups core, scripts, cjk, all; aliases
 such as ja, kazakh) fetches into the [chosen fonts folder](#install-folders), every file
 checked against a checksum pinned in pdfmd; `--uninstall fonts:NAME`
-removes. Those fonts are found by every engine: LaTeX gets them by file and
+removes. STIX Two comes from CTAN first (`mirrors.ctan.org` picks a random mirror, so a bad
+mirror is asked again, `download-retries` times); when CTAN fails it is fetched from a copy in
+pdfmd's own repository, then from the TrueType copy in nulabreport's, and the install folder's
+`manifest.json` records which one was used. Those fonts are found by every engine: LaTeX gets them by file and
 Path, Typst by --font-path, WeasyPrint by @font-face.
 
 `pdfmd --install fonts:core --dry-run` lists the files in a group. Substitute a
