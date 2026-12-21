@@ -579,7 +579,9 @@ The oldest Pandoc `pdfmd` is tested with is **3.1.3** (what the claude.ai sandbo
 it. An older one may work, and the first build with it says so once; `pdfmd --doctor` lists what a given Pandoc does
 without. With 3.1.3: a numbered equation in a Word file
 sits in a plain table instead of a borderless one (before 3.4), and `--extract-tables` leaves a table whose caption has
-a `{#tbl:id}` (before 3.8.2: Pandoc reads that as words, so the change could not be checked). A `pandoc-crossref` must be
+a `{#tbl:id}` (before 3.8.2: Pandoc reads that as words, so the change could not be checked). A Typst PDF with no main font
+set (`--no-auto font` turns the automatic one off) fails before Pandoc 3.8.3: its Typst template writes an empty font list,
+which Typst 0.15 and newer refuses; the failed build says so, and `mainfont:` in the metadata cures it. A `pandoc-crossref` must be
 the release built for the Pandoc you run; one built for another is not run, with a warning, because it would put `??` where
 the numbers go.
 

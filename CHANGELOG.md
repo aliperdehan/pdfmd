@@ -1,5 +1,25 @@
 # Changelog — pdfmd.py
 
+## v3.35.88 — 2026-12-21
+
+Pre-edit state: commit `79c42380`. A Typst PDF build on Pandoc before 3.8.3 that sets no
+main font now fails with a reason, and the limit is documented. Pandoc's Typst template
+writes an empty default font list (`font: ()`) until 3.8.3 (read in the template of every
+release from 3.1.3 to 3.14); Typst 0.15 refuses it with the one line `font fallback list
+must not be empty`, which said nothing about Pandoc or the font. pdfmd sets STIX Two Text
+as the main font by default, so an ordinary build is not affected (checked: Pandoc 3.1.3
+with Typst 0.15.1 builds a plain document); the failure needs the automatic font turned off
+(`--no-auto font`) or no usable font, as in the six tests that 3.35.87a skips on that
+Pandoc. The failed build now prints `cause: Typst refused an empty font list, ...` with the
+fix (`mainfont:` in the metadata, leave the automatic font on, or Pandoc 3.8.3 or newer),
+once per document like the other known causes (a `TEX_CAUSES` signature), and `--doctor`
+lists the limit among what an older Pandoc does without (`PANDOC_FEATURES`); README and
+docs/reference.md say so. Tests: the signature, also across a wrapped line; the warning
+printed by `report_engine_failure` for a failed Typst build; the doctor list for Pandoc
+3.1.3, 3.4, 3.8.2 and 3.8.3. The behaviour is documentation and a warning only: pdfmd does
+not give an old Pandoc a template of its own and `PANDOC_MIN` stays 3.1.3 (the author's
+decision, 2026-12-21).
+
 ## v3.35.87a — 2026-12-21
 
 Pre-edit state: commit `e3455937`. Four test failures that a full run on Ubuntu 24.04 (Pandoc 3.15

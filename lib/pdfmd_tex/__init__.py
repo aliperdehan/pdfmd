@@ -231,6 +231,9 @@ TEX_CAUSES = (
      "run `luaotfload-tool --update --force`, or delete the luatex-cache folders"),
     (r"module 'luaotfload-main' not found|not loadable: metric d", "the LuaTeX font loader (luaotfload) is missing",
      "install it (tlmgr install luaotfload; Debian/Ubuntu: apt install texlive-luatex), or use -e xelatex"),
+    (r"font\s+fallback\s+list\s+must\s+not\s+be\s+empty",
+     "Typst refused an empty font list, which Pandoc's Typst template (before Pandoc 3.8.3) writes when no main font is set",
+     "set `mainfont:` in the metadata (and leave the automatic font on: no --no-auto font), or use Pandoc 3.8.3 or newer"),
     (r"File `([^']+\.sty)' not found", "the LaTeX package {0} is missing", None),
 )
 TEX_PACKAGES = {"lmodern.sty": ("lmodern", "lmodern"), "soul.sty": ("soul", "texlive-plain-generic"),
