@@ -13,6 +13,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # tests/, for isolation_support
 import isolation_support  # noqa: E402,F401  (the run's own cache, config and data folders: never the real ones)
+from pandoc_support import needs_typst_pdf  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
@@ -48,6 +49,7 @@ class Pieces(unittest.TestCase):
 @unittest.skipUnless(shutil.which("pandoc"), "needs Pandoc")
 class Builds(unittest.TestCase):
     @unittest.skipUnless(shutil.which("typst"), "needs Typst")
+    @needs_typst_pdf
     def test_patch_report_supplies_managed_typst_fonts(self):
         from test_unicode import make_font
         fonts = self.root / "data" / "pdfmd" / "fonts"
@@ -185,6 +187,7 @@ class Builds(unittest.TestCase):
         self.assertNotIn("\\title{", tex)
 
     @unittest.skipUnless(shutil.which("typst"), "needs Typst")
+    @needs_typst_pdf
     def test_both_report_routes_measure_tables_and_clean_up(self):
         self.write("b.md", "| A | B |\n|---|---|\n| one | two |\n")
         for mode in ("patch", "route"):

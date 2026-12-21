@@ -1004,12 +1004,14 @@ class Pictures(unittest.TestCase):
         folder = self.dir / ".pdfmd"
         folder.mkdir()
         (folder / "config.yaml").write_text("options: {crop: false}\n", encoding="utf-8")
-        metadata = self.dir / "metadata.yaml"
+        # not `metadata.yaml`: beside config.yaml that name is the global metadata file (is_global_metadata), which ranks below the
+        # folder's config, so crop would stay off and --crop-ignore-bottom would be refused
+        metadata = self.dir / "crop-metadata.yaml"
         metadata.write_text("pdfmd-options: {crop: true}\n", encoding="utf-8")
         variants = [
             ("folder.pdf", ("-y",), False),
-            ("metadata.pdf", ("-y", "metadata.yaml", "--crop-ignore-bottom", "60"), True),
-            ("off.pdf", ("--no-crop",), False),
+            ("metadata.pdf", ("-y", "crop-metadata.yaml", "--crop-ignore-bottom", "60"), True),
+            ("off.pdf", ("-y", "crop-metadata.yaml", "--no-crop"), False),    # --no-crop beats the metadata file's crop: true
         ]
         for name, arguments, cropped in variants:
             with self.subTest(name=name):
@@ -1019,7 +1021,7 @@ class Pictures(unittest.TestCase):
                 box = media(self.dir / name)
                 self.assertEqual(box[3] - box[1] < 100, cropped, box)
         document.write_text("---\npdfmd-options: {crop: false}\n---\n\nOne line.\n", encoding="utf-8")
-        done = self.run_pdfmd("note.md", "-e", "inkmd", "-y", "metadata.yaml", "-o", "front.pdf", "--no-stamp", "--no-backup",
+        done = self.run_pdfmd("note.md", "-e", "inkmd", "-y", "crop-metadata.yaml", "-o", "front.pdf", "--no-stamp", "--no-backup",
                               path=self.native_path(), config=str(config))
         self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
         box = media(self.dir / "front.pdf")

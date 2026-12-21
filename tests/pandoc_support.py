@@ -69,6 +69,13 @@ def needs_pandoc(*version: int, why: str = ""):
     return unittest.skipIf(PANDOC_VERSION < tuple(version), f"needs Pandoc {wanted}" + (f" ({why})" if why else ""))
 
 
+def needs_typst_pdf(test):
+    """Skip the test unless Pandoc's Typst template and a current Typst can build a PDF together: before Pandoc 3.8.3 the
+    template's default font list is empty (`font: ()`), which Typst 0.15 rejects ("font fallback list must not be empty"),
+    unless the document sets a main font. Tests that name no font and build a PDF with `-e typst` fail whatever pdfmd does."""
+    return needs_pandoc(3, 8, 3, why="its Typst template has an empty default font list before that, which a current Typst rejects")(test)
+
+
 def needs_crossref(test):
     """Skip the test unless pdfmd would run pandoc-crossref (installed, and built for this Pandoc)."""
     return unittest.skipUnless(CROSSREF_USABLE, "needs a pandoc-crossref built for this Pandoc")(test)

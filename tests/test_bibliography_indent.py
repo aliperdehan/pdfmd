@@ -294,8 +294,8 @@ class Builds(unittest.TestCase):
         odt = self.build("odt", "bibliography-indent: 0.5in")
         with zipfile.ZipFile(odt) as archive:
             styles = archive.read("styles.xml").decode("utf-8")
-        # LibreOffice (the route of an .odt when it is installed) writes 1.27cm, Pandoc's own route 0.5000in
-        self.assertRegex(styles, r'style:name="pdfmd-hang-0p5in".*?fo:margin-left="(?:0.5000in|1.27cm)" fo:text-indent="-(?:0.5000in|1.27cm)"')
+        # LibreOffice (the route of an .odt when it is installed) writes 0.5in (24.2) or 1.27cm (newer), Pandoc's own route 0.5000in
+        self.assertRegex(styles, r'style:name="pdfmd-hang-0p5in".*?fo:margin-left="(?:0.5000in|0.5in|1.27cm)" fo:text-indent="-(?:0.5000in|0.5in|1.27cm)"')
 
     def test_fullcite_entries_take_the_same_value(self):
         body = "[@a]{.fullcite}\n"

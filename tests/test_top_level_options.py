@@ -14,6 +14,7 @@ from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import isolation_support  # noqa: F401
+from pandoc_support import needs_typst_pdf  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
@@ -144,6 +145,7 @@ class Options(unittest.TestCase):
         self.assertEqual(len(lines), len(set(lines)), log)
 
     @unittest.skipUnless(shutil.which("pandoc") and shutil.which("typst"), "needs Pandoc and Typst")
+    @needs_typst_pdf
     def test_top_level_engine_builds_with_typst(self):
         self.write("d.md", "---\nengine: typst\n---\n\nHello.\n")
         log = self.run_pdfmd("d.md", "-o", "out.pdf", "--verbose", "--no-auto", "font")
