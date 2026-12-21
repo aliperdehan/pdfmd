@@ -13,6 +13,7 @@ from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import isolation_support  # noqa: E402,F401
+from pandoc_support import needs_typst_pdf  # noqa: E402
 from env_support import can_symlink  # noqa: E402
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
@@ -307,6 +308,7 @@ class Builds(Fixture):
         self.assertNotIn('\\ParentAuto', text)
 
     @unittest.skipUnless(shutil.which('typst'), 'needs Typst')
+    @needs_typst_pdf
     def test_parent_engine_and_author_in_a_real_pdf(self):
         self.doc.write_text('% DocumentTitle\n\nBody\n', encoding="utf-8")
         self.parent.write_text('author: ParentAuthor\npdfmd-options: {engine: typst, shrink: false}\n', encoding="utf-8")

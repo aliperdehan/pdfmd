@@ -15,6 +15,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # tests/, for isolation_support
 import isolation_support  # noqa: E402,F401  (the run's own cache, config and data folders: never the real ones)
+from pandoc_support import needs_typst_pdf  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
@@ -198,6 +199,7 @@ class TypstAuthorFonts(unittest.TestCase):
                 self.assertEqual("\n".join(lines[:at] + lines[at + 2:]), plain)
 
     @unittest.skipUnless(shutil.which("typst"), "needs Typst")
+    @needs_typst_pdf
     def test_the_pdfs_author_holds_the_names(self):
         try:
             import pypdf

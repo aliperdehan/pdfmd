@@ -1,5 +1,26 @@
 # Changelog — pdfmd.py
 
+## v3.35.87a — 2026-12-21
+
+Pre-edit state: commit `e3455937`. Four test failures that a full run on Ubuntu 24.04 (Pandoc 3.15
+and Pandoc 3.1.3, Typst 0.15.1, LibreOffice 24.2.7, librsvg installed) showed, none a defect in
+pdfmd; each test assumed something about the machine it ran on. Tests only: no version bump.
+(1) `test_crop_settings_follow_layers_and_the_cli_can_turn_them_off` wrote its metadata to
+`metadata.yaml` beside `config.yaml`, a pair pdfmd reads as the global metadata file, which ranks
+below the folder's own config; the file is now `crop-metadata.yaml` and the run that turns crop
+off names it, so `--no-crop` is also checked against a metadata file that says `crop: true`.
+(2) `test_checkout_converts_both_svg_references` kept `/usr/bin` on the PATH it gave pdfmd; where
+`rsvg-convert` is installed pdfmd leaves a Markdown SVG to Pandoc, wrote no map and never reached
+the Inkscape stand-in. The test's PATH is now the stand-in folder alone. (3)
+`test_word_and_opendocument_get_the_style_written_in` accepted the hanging indent as `0.5000in` or
+`1.27cm`; LibreOffice 24.2 writes `0.5in`, which is now accepted too. (4) Six tests that build a
+PDF with `-e typst` and name no font fail under Pandoc before 3.8.3: its Typst template's default
+font list is empty (`font: ()`), which Typst 0.15 rejects. They now carry `needs_typst_pdf`
+(`tests/pandoc_support.py`), a skip below Pandoc 3.8.3 with the reason. Checked: the seven
+modules touched pass on Ubuntu with Pandoc 3.15 and with Pandoc 3.1.3 (nine tests skipped for
+the old Pandoc) and on Windows with Pandoc 3.15; `ruff check --select F` with the workflow's
+arguments reports nothing. The full suite was not re-run: no code outside `tests/` changed.
+
 ## v3.35.87 — 2026-12-18
 
 Pre-edit state: commit `4ae74ff8`. A font download that fails only because the machine

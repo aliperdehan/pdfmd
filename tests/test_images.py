@@ -102,7 +102,9 @@ class Scan(unittest.TestCase):
             (root / "x.svg").write_text(SVG, encoding="utf-8")
             (root / "y.svg").write_text(SVG.replace("#c33", "#c34"), encoding="utf-8")
             (root / "doc.md").write_text("![a [b] c](x.svg)\n\n![ref][id]\n\n[id]:\n  y.svg\n", encoding="utf-8")
-            env = {**os.environ, "PATH": str(bindir) + os.pathsep + "/usr/bin:/bin", "PDFMD_CONFIG": "", "PDFMD_NO_PROMPT": "1",
+            # the folder alone: with a real rsvg-convert on PATH (/usr/bin) pdfmd leaves a Markdown SVG to Pandoc, writes no map and
+            # never reaches the Inkscape stand-in
+            env = {**os.environ, "PATH": str(bindir), "PDFMD_CONFIG": "", "PDFMD_NO_PROMPT": "1",
                    "XDG_CONFIG_HOME": str(root / "config"), "XDG_CACHE_HOME": str(root / "cache"), "XDG_DATA_HOME": str(root / "data")}
             done = subprocess.run([sys.executable, str(ROOT / "scripts/pdfmd"), "doc.md", "--to", "latex", "-o", "out.tex", "--verbose"],
                                   cwd=root, env=env, stdin=subprocess.DEVNULL, capture_output=True, text=True, encoding="utf-8")
