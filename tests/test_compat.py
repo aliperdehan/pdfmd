@@ -38,9 +38,12 @@ class Sources(unittest.TestCase):
 class Versions(unittest.TestCase):
     def test_what_an_older_pandoc_does_without(self):
         self.assertEqual(pdfmd.pandoc_limits((3, 12)), [])
-        self.assertEqual(len(pdfmd.pandoc_limits((3, 1, 3))), 2)
-        self.assertEqual(len(pdfmd.pandoc_limits((3, 4))), 1)
+        self.assertEqual(len(pdfmd.pandoc_limits((3, 1, 3))), 3)
+        self.assertEqual(len(pdfmd.pandoc_limits((3, 4))), 2)
+        self.assertEqual(len(pdfmd.pandoc_limits((3, 8, 2))), 1)
+        self.assertEqual(len(pdfmd.pandoc_limits((3, 8, 3))), 0)
         self.assertIn("{#id}", pdfmd.pandoc_limits((3, 4))[0])
+        self.assertIn("Typst", pdfmd.pandoc_limits((3, 8, 2))[-1])         # v3.35.90: an empty font list in Pandoc's Typst template
         self.assertEqual(pdfmd.PANDOC_MIN, (3, 1, 3))
 
     def test_the_first_compile_with_an_older_pandoc_says_so_once(self):

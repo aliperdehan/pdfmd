@@ -45,6 +45,12 @@ class Causes(unittest.TestCase):
     def test_the_signature_is_found_across_a_wrapped_console_line(self):
         self.assertIn("writable", pdfmd.tex_failure_cause("luaotfload | load : FATAL ERROR\nsystem : no writeable cache\npath, quiting")[0])
 
+    def test_typst_refusing_an_empty_font_list_is_explained(self):                    # v3.35.90
+        for text in ("error: font fallback list must not be empty", "Error producing PDF.\nerror: font fallback\nlist must not be empty\n"):
+            cause, fix = pdfmd.tex_failure_cause(text)
+            self.assertIn("Pandoc 3.8.3", cause)
+            self.assertIn("mainfont", fix)
+
     def test_an_ordinary_error_is_not_classified(self):
         self.assertIsNone(pdfmd.tex_failure_cause("! Undefined control sequence.\nl.12 \\nosuchmacro"))
 
@@ -62,6 +68,20 @@ class Reported(unittest.TestCase):
         self.assertIn("cause: the LaTeX package lmodern.sty is missing; install it (tlmgr install lmodern", first)
         self.assertNotIn("cause:", self.report(stderr, "cause-doc-a.md"))        # the next engine fails the same way
         self.assertIn("cause:", self.report(stderr, "cause-doc-b.md"))
+
+
+class TypstFontList(unittest.TestCase):
+    """v3.35.90: a Typst build on Pandoc before 3.8.3 with no main font fails with Typst's one-line error; the warning now says why."""
+
+    def test_the_cause_follows_the_failed_typst_build(self):
+        pdfmd.SHOWN_LOCATIONS.clear()
+        out = io.StringIO()
+        with redirect_stderr(out):
+            pdfmd.report_engine_failure("typst-font-doc.md", "typst", failed("Error producing PDF.\nerror: font fallback list must not be empty\n"), [], False)
+        text = out.getvalue()
+        self.assertIn("typst failed", text)
+        self.assertIn("cause: Typst refused an empty font list", text)
+        self.assertIn("set `mainfont:` in the metadata", text)
 
 
 CONSOLE = "luaotfload | load : FATAL ERROR\nluaotfload-init.lua:301: system : no writeable cache path, quiting\n"

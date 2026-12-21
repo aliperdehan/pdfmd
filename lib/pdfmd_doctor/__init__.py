@@ -63,6 +63,8 @@ PANDOC_FEATURES = (
     ((3, 4), "Word files: the borderless style of numbered equations (the equation and its number sit in a plain table)"),
     ((3, 8, 2), "a table caption's {#id} read as the table's identifier: --extract-tables leaves a table whose caption "
                 "has one, and a table's own {widths=... word-floor=...} reaches the width filter"),
+    ((3, 8, 3), "Typst PDFs with no main font set (the automatic font turned off with --no-auto font): the template's empty "
+                "font list is refused by Typst 0.15 and newer, so the build fails; set mainfont in the metadata"),
 )
 
 

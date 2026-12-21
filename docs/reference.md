@@ -180,7 +180,10 @@ Pandoc after the engines fail, with a WARN.
 ## Older Pandoc, and no network (v3.25.11)
 
 The oldest Pandoc pdfmd is tested with is PANDOC_MIN, 3.1.3 (the claude.ai sandbox's); the suite runs against it, with
-a few tests skipped for what an older Pandoc lacks (PANDOC_FEATURES: Word equation tables, caption attributes).
+a few tests skipped for what an older Pandoc lacks (PANDOC_FEATURES: Word equation tables, caption attributes, and Typst PDFs
+with no main font: before Pandoc 3.8.3 the Typst template's default font list is empty, which Typst 0.15 and newer refuses
+with "font fallback list must not be empty"; with the automatic font off (`--no-auto font`) and no `mainfont:` the build
+fails, and the warning names that cause and the cure).
 Typst pictures work with it since v3.27.10-11: pdfmd gives Typst PDF builds the document drive's root
 (`--root=/` on POSIX) unless an explicit root is passed through --pdf-engine-opt, and pdfmd_lua/typst.lua
 makes a picture's relative path absolute (that Pandoc runs Typst in its own working folder). The first compile with
