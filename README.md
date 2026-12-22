@@ -2999,7 +2999,8 @@ Typst cannot show), a PNG for Word and OpenDocument, and for flat Markdown (`--t
 beside the output, except a Mermaid block, which stays as it is because GitHub draws it. A text output keeps the source.
 Drawings are kept in the cache by their content, so a rebuild does not draw them again. `caption="..."` makes a figure
 (`{#fig:id}` with pandoc-crossref numbers it), `width=` sizes it, `engine=` picks the Graphviz layout (`dot`, `neato`,
-`fdp`, `sfdp`, `circo`, `twopi`), `theme=` the Mermaid theme, `layout=` the D2 layout (`dagre`, `elk`). A tool that is
+`fdp`, `sfdp`, `circo`, `twopi`, `osage`, `patchwork`), `theme=` the Mermaid theme, `layout=` the D2 layout (`dagre`,
+`elk`). A tool that is
 not installed leaves the block as code with one warning (`--strict` makes it an error) and says how to install it;
 a diagram the tool cannot parse stays as code too, and the warning gives the tool's own words, and so does one whose tool does not
 finish in `diagram-timeout` seconds (120 by default, with project values limited by the user's ceiling; see "Diagram time limit" above). `pdfmd --install diagram:d2`

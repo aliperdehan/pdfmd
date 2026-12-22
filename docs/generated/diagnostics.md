@@ -133,7 +133,6 @@ Literal IDs in diagnostic calls and the Lua warning bridge.
 | `diagram-cache-outside` | [lib/pdfmd_lua/diagram.lua](../../lib/pdfmd_lua/diagram.lua) |
 | `diagram-disabled` | [lib/pdfmd_lua/diagram.lua](../../lib/pdfmd_lua/diagram.lua) |
 | `diagram-draw` | [lib/pdfmd_lua/diagram.lua](../../lib/pdfmd_lua/diagram.lua) |
-| `diagram-node` | [lib/pdfmd_install/__init__.py](../../lib/pdfmd_install/__init__.py) |
 | `diagram-timeout` | [lib/pdfmd_lua/diagram.lua](../../lib/pdfmd_lua/diagram.lua) |
 | `diagram-timeout-skip` | [lib/pdfmd_lua/diagram.lua](../../lib/pdfmd_lua/diagram.lua) |
 | `diagram-timeout-unavailable` | [lib/pdfmd_filters/__init__.py](../../lib/pdfmd_filters/__init__.py) |
@@ -307,6 +306,7 @@ Literal IDs in diagnostic calls and the Lua warning bridge.
 | `markdown-engine-ignored` | [lib/pdfmd_run/__init__.py](../../lib/pdfmd_run/__init__.py) |
 | `markup-kind-unknown` | [lib/pdfmd_flavours/markup.py](../../lib/pdfmd_flavours/markup.py) |
 | `math-digit` | [lib/pdfmd_build/results.py](../../lib/pdfmd_build/results.py) |
+| `mathjax-node` | [lib/pdfmd_install/__init__.py](../../lib/pdfmd_install/__init__.py) |
 | `md-macro` | [lib/pdfmd_lua/md_macro.lua](../../lib/pdfmd_lua/md_macro.lua) |
 | `md-macro-defined` | [lib/pdfmd_filters/__init__.py](../../lib/pdfmd_filters/__init__.py) |
 | `md2pdf-ignored` | [lib/pdfmd_compat/__init__.py](../../lib/pdfmd_compat/__init__.py) |

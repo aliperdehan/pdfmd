@@ -9,7 +9,7 @@
 -- Typst cannot show) for Typst, a PNG for Word and OpenDocument, an SVG beside the output for flat Markdown (--to gfm), where a
 -- Mermaid block stays as it is because GitHub draws it. A tool that is not installed leaves the block as code, with one
 -- warning. Attributes: `caption="..."` (a figure; `{#fig:id}` works with pandoc-crossref), `width=`, `engine=` (Graphviz:
--- dot, neato, fdp, sfdp, circo, twopi), `theme=` (Mermaid), `layout=` (D2: dagre, elk).
+-- dot, neato, fdp, sfdp, circo, twopi, osage, patchwork), `theme=` (Mermaid), `layout=` (D2: dagre, elk).
 --
 -- Configuration arrives in writer variables set by pdfmd, the same keys raw.lua reads: `pdfmd-raw-cache` (where pictures are
 -- kept), `pdfmd-raw-rel` (flat Markdown: the folder's name beside the output), `pdfmd-flat` (flat Markdown is on).
@@ -36,7 +36,7 @@ local HINT = {
   d2 = "brew install d2, or pdfmd --install diagram:d2",
   dot = "brew install graphviz, apt install graphviz, or pdfmd --install diagram:dot",
 }
-local GRAPHVIZ_ENGINES = {dot = true, neato = true, fdp = true, sfdp = true, circo = true, twopi = true}
+local GRAPHVIZ_ENGINES = {dot = true, neato = true, fdp = true, sfdp = true, circo = true, twopi = true, osage = true, patchwork = true}
 local MERMAID_THEMES = {default = true, dark = true, forest = true, neutral = true}
 local D2_LAYOUTS = {dagre = true, elk = true}
 

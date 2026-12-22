@@ -25,6 +25,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
 import pdfmd  # noqa: E402
+import pdfmd_install  # noqa: E402
 
 LUA = ROOT / "lib" / "pdfmd_lua" / "weasyprint.lua"
 PANDOC = shutil.which("pandoc")
@@ -130,6 +131,15 @@ class Install(unittest.TestCase):
     def test_the_pinned_names_are_the_ones_the_table_uses(self):
         self.assertEqual(set(pdfmd.MATHJAX_FONT_FOR.values()) | {pdfmd.MATHJAX_DEFAULT_FONT}, set(pdfmd.MATHJAX_FONT_SHA256))
         self.assertEqual(set(pdfmd.MATHJAX_FONT_SIZES), set(pdfmd.MATHJAX_FONT_SHA256))
+
+
+class NodeNote(unittest.TestCase):
+    def test_the_note_that_node_is_fetched_for_mathjax_is_named_for_mathjax(self):
+        with mock.patch.object(pdfmd_install.core, "which", return_value=None), \
+                mock.patch.object(pdfmd_install, "install_node", return_value=False), \
+                mock.patch.object(pdfmd_install, "emit") as said:
+            self.assertIsNone(pdfmd_install.ensure_node("MathJax"))
+        self.assertEqual(said.call_args.args[1], "mathjax-node")
 
 
 class FontChoice(unittest.TestCase):

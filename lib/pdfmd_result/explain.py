@@ -244,7 +244,7 @@ def catalogue():
     add("diagram-draw diagram-failed",
         "The diagram renderer could not draw the block.",
         "Check the diagram syntax and the named renderer with --doctor.")
-    add("diagram-node diagram-tool-missing graphviz-node graphviz-package katex-node",
+    add("diagram-tool-missing graphviz-node graphviz-package katex-node mathjax-node",
         "A drawing or maths tool lacks a required program or package.",
         "Check the named dependency with --doctor and make it available on PATH.")
     add("diagram-timeout diagram-timeout-skip diagram-timeout-unavailable",

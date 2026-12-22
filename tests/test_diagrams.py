@@ -25,6 +25,7 @@ import isolation_support  # noqa: E402,F401  (the run's own cache, config and da
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "tests"))
+import pdfmd  # noqa: E402
 
 os.environ["PDFMD_CONFIG"] = ""
 os.environ["XDG_CONFIG_HOME"] = tempfile.mkdtemp(prefix="pdfmd-test-config-")
@@ -525,6 +526,13 @@ class Diagrams(unittest.TestCase):
         self.write('---\ntitle: T\n---\n\n```{.dot engine=neato}\ngraph { a -- b }\n```\n\n```{.dot engine="rm -rf"}\ngraph { c -- d }\n```\n')
         self.run_pdfmd("doc.md", "-t", "html", "-o", "doc.html")
         self.assertEqual(sorted(self.ran()), ["dot -Tsvg", "neato -Tsvg"])
+
+    def test_every_installed_graphviz_launcher_is_a_layout_engine(self):
+        self.install(**{name: GRAPHVIZ for name in pdfmd.GRAPHVIZ_COMMANDS})
+        self.write("---\ntitle: T\n---\n\n" + "".join(f"```{{.dot engine={name}}}\ngraph {{ a{number} -- b }}\n```\n\n"
+                                                      for number, name in enumerate(pdfmd.GRAPHVIZ_COMMANDS)))
+        self.run_pdfmd("doc.md", "-t", "html", "-o", "doc.html")
+        self.assertEqual(sorted(self.ran()), sorted(f"{name} -Tsvg" for name in pdfmd.GRAPHVIZ_COMMANDS))
 
     def test_the_doctor_names_the_tools(self):
         self.install(dot=GRAPHVIZ)

@@ -1,5 +1,17 @@
 # Changelog — pdfmd.py
 
+## v3.35.88 — 2026-12-22
+
+Pre-edit state: commit `bea7ca86`. Three small defects that an audit of `docs/site/` filed.
+(1) `{.dot engine=osage}` and `engine=patchwork` were drawn with `dot` without a word,
+although `--install diagram:dot` writes a launcher for each: `GRAPHVIZ_ENGINES` in
+`lib/pdfmd_lua/diagram.lua` now lists the same eight engines as `GRAPHVIZ_COMMANDS`. (2) The
+`--install` table said that removing `diagram:dot` or `diagram` means deleting the `dot`
+launcher; it now says "its launchers", of which there are eight. (3) The note that node is
+being fetched for MathJax had the ID `diagram-node`, although nothing about diagrams emits
+it; it is now `mathjax-node`, beside `katex-node` and `graphviz-node`. Anyone who muted
+`diagram-node` sees the note again until they mute the new ID.
+
 ## v3.35.87 — 2026-12-22
 
 Pre-edit state: commit `d9ef03af`. Two program texts and one recipe that a local agent

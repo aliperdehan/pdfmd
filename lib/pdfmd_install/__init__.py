@@ -459,7 +459,7 @@ def ensure_node(what: str) -> str | None:
     """node's path: the one on PATH, else pdfmd fetches node's own release (as for Typst); None when neither works."""
     node = core.which("node")
     if node is None:
-        emit("note", "diagram-node", f"NOTE  {what} runs with node, which is not on PATH: pdfmd fetches node's own release (a package manager "
+        emit("note", "mathjax-node", f"NOTE  {what} runs with node, which is not on PATH: pdfmd fetches node's own release (a package manager "
               f"would do too: {node_install_hint()})")
         if not install_node():
             return None

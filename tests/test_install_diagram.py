@@ -23,6 +23,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
 import pdfmd  # noqa: E402
+from pdfmd_install.catalogue import table  # noqa: E402
 
 NODE = shutil.which("node")
 
@@ -64,6 +65,14 @@ class Names(unittest.TestCase):
                 pdfmd.install_kind(bad)
         self.assertIn("diagram", pdfmd.INSTALL_KINDS)
         self.assertIn("diagram", pdfmd.INSTALL_SIZES)
+
+
+class Removal(unittest.TestCase):
+    def test_the_table_says_that_every_graphviz_launcher_is_removed_not_only_dot(self):
+        for kind in ("diagram:dot", "diagram", "diagram:all"):
+            row = table(kind)
+            self.assertIn("its launchers", row, kind)
+            self.assertNotIn("dot launcher", row, kind)
 
 
 class Installs(unittest.TestCase):
