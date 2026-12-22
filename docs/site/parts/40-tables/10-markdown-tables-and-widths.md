@@ -2,31 +2,39 @@
 title: Markdown tables and column widths
 type: reference
 summary: How pdfmd reads Markdown tables, decides column widths, counts or measures cells, styles and captions tables, and repairs broken ones.
-covers: [column-widths, table-widths, --no-auto tablewidth, column-estimate, table-chars, column-word-floor, column-word-floor-limit, column-word-ceil, column-ceil-margin, column-outlier, column-outlier-rows, column-outlier-length, column-count-raw-tex, table-colons, table-repair, --table-repair, --fix-tables, table-ascii, table-box-max-bytes, --read-cap, table-style, table-row-spacing, table-captions, table-caption-label, table-caption-need-label, table-caption-words, table-caption-colon-words, table-keep, --table-keep, tablekeep, table-unparsed, table-mismatch, table-repair, table-ascii, table-ascii-mixed-box, table-box-limit, table-measure-shape, column-measure-failed, column-measure-unsupported, table-style-office, table-caption-colon-words-truncated]
+covers: [column-widths, table-widths, --no-auto tablewidth, column-estimate, table-chars, column-word-floor, column-word-floor-limit, column-word-ceil, column-ceil-margin, column-outlier, column-outlier-rows, column-outlier-length, column-count-raw-tex, table-colons, table-repair, --table-repair, --fix-tables, table-ascii, table-box-max-bytes, --read-cap, table-style, table-row-spacing, table-captions, table-caption-label, table-caption-need-label, table-caption-words, table-caption-colon-words, table-keep, --table-keep, tablekeep, table-unparsed, table-mismatch, table-ascii-mixed-box, table-box-limit, table-measure-shape, column-measure-failed, column-measure-unsupported, table-style-office, table-caption-colon-words-truncated]
 status: draft
 code:
-  - lib/pdfmd_lua/table_width.lua:1-22@4ae74ff8d1e7
-  - lib/pdfmd_lua/table_width.lua:493-507@4ae74ff8d1e7
-  - lib/pdfmd_lua/table_width.lua:602-680@4ae74ff8d1e7
-  - lib/pdfmd_lua/table_width.lua:700-728@4ae74ff8d1e7
-  - lib/pdfmd_lua/table_width.lua:757-833@4ae74ff8d1e7
-  - lib/pdfmd_tables/settings.py:272-386@4ae74ff8d1e7
-  - lib/pdfmd_tables/settings.py:388-419@4ae74ff8d1e7
-  - lib/pdfmd_tables/settings.py:511-553@4ae74ff8d1e7
-  - lib/pdfmd_tables/settings.py:1005-1127@4ae74ff8d1e7
-  - lib/pdfmd_tables/prepass.py:176-230@4ae74ff8d1e7
-  - lib/pdfmd_tables/prepass.py:238-368@4ae74ff8d1e7
-  - lib/pdfmd_tables/measure.py:26-77@4ae74ff8d1e7
-  - lib/pdfmd_tables/measure.py:149-166@4ae74ff8d1e7
-  - lib/pdfmd_tables/measure.py:188-299@4ae74ff8d1e7
-  - lib/pdfmd_tables/captions.py:9-26@4ae74ff8d1e7
-  - lib/pdfmd_lua/table_caption.lua:7-19@4ae74ff8d1e7
-  - lib/pdfmd_lua/table_caption.lua:124-201@4ae74ff8d1e7
-  - lib/pdfmd_tables/command.py:83-95@4ae74ff8d1e7
-  - lib/pdfmd_tables/command.py:268-282@4ae74ff8d1e7
-  - lib/pdfmd_tables/command.py:302-420@4ae74ff8d1e7
-  - lib/pdfmd_tables/ascii.py:75-90@4ae74ff8d1e7
-  - lib/pdfmd_tables/ascii.py:212-276@4ae74ff8d1e7
+  - lib/pdfmd_lua/table_width.lua:1-22@2ea71887cbe0
+  - lib/pdfmd_lua/table_width.lua:34-68@2ea71887cbe0
+  - lib/pdfmd_lua/table_width.lua:161-183@2ea71887cbe0
+  - lib/pdfmd_lua/table_width.lua:410-484@2ea71887cbe0
+  - lib/pdfmd_lua/table_width.lua:493-507@2ea71887cbe0
+  - lib/pdfmd_lua/table_width.lua:553-595@2ea71887cbe0
+  - lib/pdfmd_lua/table_width.lua:602-680@2ea71887cbe0
+  - lib/pdfmd_lua/table_width.lua:700-728@2ea71887cbe0
+  - lib/pdfmd_lua/table_width.lua:757-834@2ea71887cbe0
+  - lib/pdfmd_tables/settings.py:125-165@2ea71887cbe0
+  - lib/pdfmd_tables/settings.py:272-386@2ea71887cbe0
+  - lib/pdfmd_tables/settings.py:388-419@2ea71887cbe0
+  - lib/pdfmd_tables/settings.py:511-553@2ea71887cbe0
+  - lib/pdfmd_tables/settings.py:1005-1127@2ea71887cbe0
+  - lib/pdfmd_tables/prepass.py:19-30@2ea71887cbe0
+  - lib/pdfmd_tables/prepass.py:176-230@2ea71887cbe0
+  - lib/pdfmd_tables/prepass.py:238-369@2ea71887cbe0
+  - lib/pdfmd_tables/measure.py:26-77@2ea71887cbe0
+  - lib/pdfmd_tables/measure.py:149-166@2ea71887cbe0
+  - lib/pdfmd_tables/measure.py:188-300@2ea71887cbe0
+  - lib/pdfmd_tables/captions.py:9-26@2ea71887cbe0
+  - lib/pdfmd_lua/table_caption.lua:7-19@2ea71887cbe0
+  - lib/pdfmd_lua/table_caption.lua:111-201@2ea71887cbe0
+  - lib/pdfmd_tables/command.py:83-95@2ea71887cbe0
+  - lib/pdfmd_tables/command.py:268-282@2ea71887cbe0
+  - lib/pdfmd_tables/command.py:302-423@2ea71887cbe0
+  - lib/pdfmd_tables/ascii.py:75-90@2ea71887cbe0
+  - lib/pdfmd_tables/ascii.py:212-276@2ea71887cbe0
+  - lib/pdfmd_bridge/__init__.py:185-189@2ea71887cbe0
+  - lib/pdfmd_lua/weasyprint.lua:21-43@2ea71887cbe0
 ---
 # Markdown tables and column widths {#tables-widths}
 
@@ -102,17 +110,18 @@ resolved (custom template, context writer, two-column), `table-chars` (default 9
 
 All guards are on by default. They stop the balancing from producing columns that look wrong:
 
-- **Word floor** (`column-word-floor`, default on; `column-word-floor-limit`, default 16 characters): a column is
-  never narrower than its longest word, up to the limit. If the longest word exceeds the limit, the column is capped
-  at the limit.
-- **Word ceiling** (`column-word-ceil`, default on; `column-ceil-margin`, default 25% of the line): a column wider
-  than its longest cell plus the margin gives its excess back to columns that need it. Set `column-word-ceil: off`
-  or `column-ceil-margin: 0` to disable.
+- **Word floor** (`column-word-floor`, default on; `column-word-floor-limit`, default 16 characters): for
+  author-chosen (unequal-dash) widths, a column narrower than its longest word is raised to that word, with the
+  minimum capped at the limit so a very long word such as a URL is not protected from breaking. (For balanced tables,
+  the floor is the column's longest word up to its cap, with no limit.)
+- **Word ceiling** (`column-word-ceil`, default on; `column-ceil-margin`, default 25% of the line): for
+  author-chosen (unequal-dash) widths, a column wider than its longest cell plus the margin gives its excess back to
+  columns that need it. Set `column-word-ceil: off` or `column-ceil-margin: 0` to disable.
 - **Outlier rule** (`column-outlier`, default ratio 2; `column-outlier-rows`, default 4; `column-outlier-length`,
-  default 30 characters): if one column's first cell is more than `column-outlier` times longer than the second
-  column's, and the table has at least `column-outlier-rows` rows and the first cell is at least
-  `column-outlier-length` characters, the first column is capped at the second column's length. Set
-  `column-outlier: 0` to disable.
+  default 30 characters): for each column with at least `column-outlier-rows` non-empty cells, if its longest cell is
+  at least `column-outlier-length` characters and more than `column-outlier` times longer than its second-longest
+  cell, that column is capped at its second-longest cell while balancing (leftover room after other columns unwrap
+  still goes back to it). Set `column-outlier: 0` to disable.
 - **Raw TeX count** (`column-count-raw-tex`, default on, labelled KLUDGE): cells containing raw TeX commands like
   `\SI`, `\SIrange`, `\num`, `\ce` are counted by what they print, not by their source length.
 
@@ -142,10 +151,11 @@ attribute (Pandoc 3.8.2 or newer):
 ```markdown
 | Name | Value |
 |------|-------|
-{widths=force}
+
+: Caption {widths=force}
 ```
 
-The attribute line can also use `col2.width=3cm` or `widths="25% 3cm * auto"`.
+A separate attribute line below the table or its caption can also use `col2.width=3cm` or `widths="25% 3cm * auto"`.
 
 `--no-auto tablewidth` switches the filter off entirely. In front matter, `pdfmd-options: false` replaces the
 linked metadata map.
@@ -169,7 +179,8 @@ The setting `column-estimate` decides how the filter knows how wide a cell's con
 
 `table-chars` is a positive whole number in decimal digits. It is the fallback characters-per-line budget when the
 layout cannot be resolved. YAML hex scalars are accepted: `0x78` is read as 120. A quoted string `"0x78"` is
-skipped. You can set it per table with `{table-chars=120}` (Pandoc 3.8.2+) or on a `.csv` div.
+skipped. You can set it per table with `{table-chars=120}` (Pandoc 3.8.2+) or on a `.csv` div; a resolved layout
+budget still wins over a per-table `{table-chars=...}`.
 
 ### Measure mode
 
@@ -189,7 +200,7 @@ For **Typst**, contextual measure calls plus labelled metadata via `typst query`
 If measurement is missing or has the wrong shape, pdfmd falls back to count and emits a `table-measure-shape`
 note. If measurement fails, it falls back to count and emits a `column-measure-failed` warning.
 
-Exports (`--to latex`, `--to typst`, `--to Word`, `--to ODT`, `--to HTML`, `--to EPUB`) run no engine: they keep
+Exports (`--to latex`, `--to typst`, `--to docx`, `--to odt`, `--to html`, `--to epub`) run no engine: they keep
 count mode and emit one `column-measure-unsupported` note.
 
 With `--verbose`, pdfmd reports measured or cached widths, line width, padding and gaps per table.
@@ -236,7 +247,7 @@ Related settings:
 - `table-caption-need-label` (default `on`): when `on`, the bold line must start with a label word. When `off`,
   any bold span qualifies.
 - `table-caption-words`: extra label words beyond English and the document language.
-- `table-caption-colon-words` (default 0, GFM): when greater than 0, a short line ending with `: ` counts as a
+- `table-caption-colon-words` (default 0, GFM): when greater than 0, a short paragraph starting with `: ` counts as a
   caption under GFM.
 
 Label words are built from English first, then the document language, then any extras. The filter sorts them
@@ -245,7 +256,7 @@ longest first so "Tableau" is tried before "Table".
 ## Keeping a table on one page: `table-keep`
 
 `--table-keep N` sets the Pandoc metadata `tablekeep=N` for a Lua filter that reads it (the `nulabreport` filter
-keeps a table of up to N body rows on one page). The default is 10 rows; `0` lets every table break.
+keeps a table of up to N body rows on one page, defaulting to 10 there when unset; `0` lets every table break).
 
 Priority: CLI flag > `pdfmd-options` > `--setup` > existing metadata. Per table, you can use `{.keep}`,
 `{.nokeep}` or `{keep=N}` in the caption or on a `.csv` div. Caption attributes win over div attributes.
@@ -274,9 +285,10 @@ When a pipe table has a mismatched header or separator, `table-repair` decides h
 - **`header`** — pads or cuts rows to match the header's column count.
 - **`widest`** — pads to the highest column count found.
 
-Both `header` and `widest` make outer pipes consistent, insert a `---` separator if missing, and add an empty
-header if none is found. Quoted tables keep their prefixes. An ATX heading ends the scan. GFM masks named HTML
-blocks. Repairs warn with the original line number (`table-repair`, `table-mismatch`).
+Both `header` and `widest` make outer pipes consistent, insert a `---` separator if missing (when all rows have the
+same column count), and add an empty header if a table has a separator at the top and at least one body row. Quoted
+tables keep their prefixes. An ATX heading ends the scan. GFM masks named HTML blocks. Notices print under
+`WARN  table-repair:` with the original line number (diagnostic IDs `table-repair` and `table-mismatch`).
 
 Set the mode with `--table-repair MODE` or in `pdfmd-options`.
 
@@ -305,8 +317,8 @@ separator. A mixed box (closed corners plus bare rules) emits `table-ascii-mixed
 spanning header. `table-box-max-bytes` (default 16 MiB) caps the box size; `--read-cap table-box-max-bytes=COUNT`
 overrides it.
 
-Org tables: `#+CAPTION` and `#+NAME` become the caption and id; alignment cookies set alignment; `#+TBLFM` is
-dropped with a warning.
+Org tables: `#+CAPTION` becomes the caption and `#+NAME` becomes the id when it matches `tbl:...`; alignment cookies
+set alignment; `#+TBLFM` is dropped with a warning.
 
 ## HTML-engine PDF tables
 

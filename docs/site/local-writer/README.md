@@ -23,7 +23,9 @@ refuses anything else. Its commits are landed here as patches, with the reposito
   sandbox and compared with the page, the commit's trailer and paths.
 - A hand check of 11 to 15 factual claims per page against the code. Over four pages: 48 of 50 exact, one loosely attributed, one wrong
   (corrected).
-- **Not done**: a full read of every sentence. Treat these pages as `draft` until a reader has checked the claims that matter to them.
+- **2026-12-22**: an independent audit read every claim of all four pages (`basics-finding`, `install-diagrams`, `install-math`,
+  `tables-widths`) against the code and dry-run output, re-pinned every range at `2ea71887cbe0`, and made 37 corrections (11, 10, 7
+  and 9). Real `--install` / `--uninstall` commands without `--dry-run` were not re-run.
 
 ## Known weak spots
 
@@ -36,4 +38,4 @@ The facts were mostly right; the bookkeeping was not. Check these first on a pag
 - pins that end past the end of the file;
 - examples that print a placeholder (`{data}`) or need files that the page does not show.
 
-Commands in install examples can really install: re-run them with scratch `XDG_CONFIG_HOME`, `XDG_CACHE_HOME` and `XDG_DATA_HOME`.
+`--install KIND` without `--dry-run` really installs: use `--dry-run` and scratch `XDG_CONFIG_HOME`, `XDG_CACHE_HOME` and `XDG_DATA_HOME`.

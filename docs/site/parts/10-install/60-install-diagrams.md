@@ -10,22 +10,24 @@ covers:
   - install:diagram:all
 status: draft
 code:
-  - lib/pdfmd_install/catalogue.py:58-101@4ae74ff8d1e7
-  - lib/pdfmd_install/__init__.py:496-515@4ae74ff8d1e7
-  - lib/pdfmd_install/__init__.py:1037-1060@4ae74ff8d1e7
-  - lib/pdfmd_install/__init__.py:1222-1262@4ae74ff8d1e7
-  - lib/pdfmd_install/destinations.py:47-71@4ae74ff8d1e7
-  - lib/pdfmd_config/destinations.py:14-28@4ae74ff8d1e7
-  - lib/pdfmd_config/destinations.py:84-99@4ae74ff8d1e7
-  - lib/pdfmd_engines/native.py:24-38@4ae74ff8d1e7
-  - lib/pdfmd_engines/tools.py:507-537@4ae74ff8d1e7
-  - lib/pdfmd_lua/diagram.lua:33-41@4ae74ff8d1e7
-  - lib/pdfmd_lua/diagram.lua:160-228@4ae74ff8d1e7
-  - lib/pdfmd_lua/graphviz.cjs:1-58@4ae74ff8d1e7
-  - lib/pdfmd_images/svg.py:17-18@4ae74ff8d1e7
-  - lib/pdfmd_images/svg.py:185-222@4ae74ff8d1e7
-  - lib/pdfmd_filters/__init__.py:855-857@4ae74ff8d1e7
-  - lib/pdfmd_doctor/__init__.py:340-360@4ae74ff8d1e7
+  - lib/pdfmd_install/catalogue.py:58-101@2ea71887cbe0
+  - lib/pdfmd_install/__init__.py:204-275@2ea71887cbe0
+  - lib/pdfmd_install/__init__.py:496-524@2ea71887cbe0
+  - lib/pdfmd_install/__init__.py:538-722@2ea71887cbe0
+  - lib/pdfmd_install/__init__.py:1037-1060@2ea71887cbe0
+  - lib/pdfmd_install/__init__.py:1222-1262@2ea71887cbe0
+  - lib/pdfmd_install/destinations.py:47-71@2ea71887cbe0
+  - lib/pdfmd_config/destinations.py:14-28@2ea71887cbe0
+  - lib/pdfmd_config/destinations.py:84-99@2ea71887cbe0
+  - lib/pdfmd_engines/native.py:24-38@2ea71887cbe0
+  - lib/pdfmd_engines/tools.py:507-537@2ea71887cbe0
+  - lib/pdfmd_lua/diagram.lua:33-41@2ea71887cbe0
+  - lib/pdfmd_lua/diagram.lua:160-228@2ea71887cbe0
+  - lib/pdfmd_lua/graphviz.cjs:1-58@2ea71887cbe0
+  - lib/pdfmd_images/svg.py:17-18@2ea71887cbe0
+  - lib/pdfmd_images/svg.py:185-222@2ea71887cbe0
+  - lib/pdfmd_filters/__init__.py:840-857@2ea71887cbe0
+  - lib/pdfmd_doctor/__init__.py:340-360@2ea71887cbe0
 ---
 # Diagram renderers: D2, Graphviz and resvg {#install-diagrams}
 
@@ -53,16 +55,17 @@ behind your `PATH`, so a `d2`, `dot` or `resvg` you installed yourself always wi
 $ python3 scripts/pdfmd --install diagram
 Diagram tools (nothing installed):
 Kind | Size | Fetch / source | Target | Removal
-diagram:resvg | about 3 MB download | download: linebender/resvg GitHub release | {data}/pdfmd/bin | delete resvg in tools folder
-diagram:d2 | about 17 MB download | download: terrastruct/d2 GitHub release | {data}/pdfmd/bin | delete d2 in tools folder
-diagram:dot | about 2 MB, plus node if needed | download: @hpcc-js/wasm-graphviz (npm); nodejs.org if needed | {data}/pdfmd/graphviz + {data}/pdfmd/bin | delete graphviz folder and dot launcher (shared node may be kept)
-diagram:all | about 22 MB, plus node if needed | download: D2/resvg GitHub releases, Graphviz npm; nodejs.org if needed | {data}/pdfmd/graphviz + {data}/pdfmd/bin | delete graphviz folder and d2, dot, resvg in tools folder
+diagram:resvg | about 3 MB download | download: linebender/resvg GitHub release | $S/data/pdfmd/bin | delete resvg in tools folder
+diagram:d2 | about 17 MB download | download: terrastruct/d2 GitHub release | $S/data/pdfmd/bin | delete d2 in tools folder
+diagram:dot | about 2 MB, plus node if needed | download: @hpcc-js/wasm-graphviz (npm); nodejs.org if needed | $S/data/pdfmd/graphviz + $S/data/pdfmd/bin | delete graphviz folder and dot launcher (shared node may be kept)
+diagram:all | about 22 MB, plus node if needed | download: D2/resvg GitHub releases, Graphviz npm; nodejs.org if needed | $S/data/pdfmd/graphviz + $S/data/pdfmd/bin | delete graphviz folder and d2, dot, resvg in tools folder
 Install all: pdfmd --install diagram:all
 ```
 
-`{data}` is pdfmd's data root: `~/.local/share/pdfmd` on Linux and macOS (`$XDG_DATA_HOME/pdfmd` if that variable
-is set), `%LOCALAPPDATA%\pdfmd` on Windows. The `bin` part is the tools folder (`--tools-dir` or `--diagram-dir`
-override it; see [Install folders](#install-folders) below).
+In the example outputs on this page, `$S` is a scratch folder used as `XDG_DATA_HOME`. By default pdfmd's data root is
+`~/.local/share/pdfmd` on Linux and macOS (`$XDG_DATA_HOME/pdfmd` if that variable is set) and `%LOCALAPPDATA%\pdfmd` on
+Windows. The `bin` part is the tools folder (`--tools-dir` or `--diagram-dir` override it; see
+[Install folders](#install-folders) below).
 ## `diagram:d2`: the D2 diagram tool
 
 - **What it is:** Downloads the latest D2 release binary from `github.com/terrastruct/d2`. D2 draws diagrams from
@@ -71,17 +74,19 @@ override it; see [Install folders](#install-folders) below).
 - **What it needs:** Network access to GitHub, and a platform D2 publishes: Linux, macOS or Windows on `x86_64` or
   `aarch64`.
 - **What it installs and where:** About 17 MB download (`d2-<tag>-<target>.tar.gz`). `pdfmd` checks the file
-  against the SHA-256 digest GitHub lists for the release, extracts `d2` (or `d2.exe`) from the archive's `bin`
-  folder into the tools folder (`--diagram-dir` if set, otherwise `--tools-dir`, otherwise `bin` under the data
-  root), and runs `d2 --version` to confirm it works.
+  against the SHA-256 digest GitHub lists for the release (if GitHub lists no digest, it continues unchecked and
+  emits `NOTE  no checksum was available for this download, so it could not be verified`), extracts `d2` (or
+  `d2.exe`) from the archive's `bin` folder into the diagram tools folder (`--diagram-dir` if set, otherwise
+  `--tools-dir`, otherwise `bin` under the data root), and runs `d2 --version` to confirm it works.
 - **Removal:** Delete the `d2` (or `d2.exe`) file from the tools folder. There is no `--uninstall` for it.
-- **Platform differences:** The asset name follows your OS and architecture (`d2-linux-x86_64.tar.gz`,
-  `d2-macos-aarch64.tar.gz`, `d2-windows-x86_64.zip` and so on). A release with no asset for your platform is
-  reported as an error.
+- **Platform differences:** The asset name follows your OS and architecture (`d2-<tag>-linux-amd64.tar.gz`,
+  `d2-<tag>-macos-arm64.tar.gz`, `d2-<tag>-windows-amd64.tar.gz` and so on; all are `.tar.gz`). A release with no
+  asset for your platform is reported as an error.
 - **Failure notes:** If GitHub's release list cannot be read, `pdfmd` prints `Could not read D2's release list
   (...). Install it yourself: https://d2lang.com/tour/install`. If no release matches your platform it prints
   `No D2 release is listed for <system> <machine>`. A failed download or extraction prints `Could not install D2
-  (...)`. On success it prints `Installed D2 ... (used when no other d2 is on PATH; delete the file to remove it).
+  (...)`. If `d2 --version` fails, it prints `D2 was downloaded to <target> but does not run here: <problem>`. On
+  success it prints `Installed D2 ... in <folder> (used when no other d2 is on PATH; delete the file to remove it).
   A PDF or Word diagram is converted from D2's SVG by the shared SVG chain (including Typst and resvg).`
 
 D2 writes SVG. For a PDF or Word document, `pdfmd` converts that SVG with the shared SVG converter chain
@@ -93,7 +98,7 @@ $ python3 scripts/pdfmd --install diagram:d2 --dry-run
 Optional pieces (bare group names list choices; nothing is fetched by this table):
 
 Kind | Size | Fetch / source | Target | Removal
-diagram:d2 | about 17 MB download | download: terrastruct/d2 GitHub release | {data}/pdfmd/bin | delete d2 in tools folder
+diagram:d2 | about 17 MB download | download: terrastruct/d2 GitHub release | $S/data/pdfmd/bin | delete d2 in tools folder
 
 Install: pdfmd --install KIND. Use the Python running pdfmd for pip removal (python -m pip).
 Downloaded tools have no general --uninstall; delete only the named tool or folder. Shared node can stay.
@@ -113,19 +118,20 @@ Downloaded tools have no general --uninstall; delete only the named tool or fold
 - **What it needs:** Node.js on `PATH`. If node is missing, `pdfmd` fetches it (see the node notes below).
 - **What it installs and where:** About 2 MB for the WebAssembly package, plus about 30 MB download and 120 MB on
   disk for node if node is not already on `PATH`. The package goes to the Graphviz folder; the launchers go to the
-  tools folder. After installing, `pdfmd` tests the launchers by drawing `digraph { a -> b }` with `-Tsvg` (60
-  second limit).
+  diagram tools folder (`--diagram-dir`, otherwise `--tools-dir`, otherwise `bin` under the data root). After
+  installing, `pdfmd` tests the launchers by drawing `digraph { a -> b }` with `-Tsvg` (60 second limit).
 - **Removal:** Delete the launchers and the Graphviz folder. Node can stay: it is shared with other `pdfmd` tools.
 - **Platform differences:** Launchers are `.cmd` files on Windows and `sh` scripts on macOS and Linux. The
   WebAssembly package is the same everywhere.
 - **Failure notes:** If the `pdfmd_lua` package is missing, `pdfmd` prints an error: `--install diagram:dot needs
-  the pdfmd_lua package (a full install of pdfmd-cli)`. If no node release matches your platform, it prints
-  `No node release is listed for <system> <machine>. Install node yourself: <hint>` (the hint is
-  `brew install node`, `winget install OpenJS.NodeJS.LTS` or `sudo apt install nodejs`). If the test drawing fails,
-  it prints `Graphviz was installed in <target> but did not draw a graph here: <problem>`. On success it prints
-  `Installed Graphviz 1.29.2 in <target>: dot, neato and the other layout commands are in <tools folder> (used when
-  no other is on PATH; delete them and the folder to remove). They write SVG; a PDF or Word diagram is converted
-  from it by the shared SVG chain (including Typst and resvg).`
+  the pdfmd_lua package (a full install of pdfmd-cli)`. A failed download or extraction prints `Could not install
+  Graphviz (...). Install it yourself: brew install graphviz | apt install graphviz`. If no node release matches
+  your platform, it prints `No node release is listed for <system> <machine>. Install node yourself: <hint>` (the
+  hint is `brew install node`, `winget install OpenJS.NodeJS.LTS` or `sudo apt install nodejs (or your package
+  manager)`). If the test drawing fails, it prints `Graphviz was installed in <target> but did not draw a graph here:
+  <problem>`. On success it prints `Installed Graphviz 1.29.2 in <target>: \`dot\`, \`neato\` and the other layout
+  commands are in <diagram folder> (used when no other is on PATH; delete them and the folder to remove). They write
+  SVG; a PDF or Word diagram is converted from it by the shared SVG chain (including Typst and resvg).`
 
 This Graphviz writes SVG only, not PDF or PNG directly. `pdfmd` asks it for SVG and converts that for PDF and Word
 (see [SVG conversion](#images-svg)). Label boxes are sized with Graphviz's own font estimate rather than the
@@ -136,7 +142,7 @@ $ python3 scripts/pdfmd --install diagram:dot --dry-run
 Optional pieces (bare group names list choices; nothing is fetched by this table):
 
 Kind | Size | Fetch / source | Target | Removal
-diagram:dot | about 2 MB, plus node if needed | download: @hpcc-js/wasm-graphviz (npm); nodejs.org if needed | {data}/pdfmd/graphviz + {data}/pdfmd/bin | delete graphviz folder and dot launcher (shared node may be kept)
+diagram:dot | about 2 MB, plus node if needed | download: @hpcc-js/wasm-graphviz (npm); nodejs.org if needed | $S/data/pdfmd/graphviz + $S/data/pdfmd/bin | delete graphviz folder and dot launcher (shared node may be kept)
 
 Install: pdfmd --install KIND. Use the Python running pdfmd for pip removal (python -m pip).
 Downloaded tools have no general --uninstall; delete only the named tool or folder. Shared node can stay.
@@ -144,21 +150,23 @@ Downloaded tools have no general --uninstall; delete only the named tool or fold
 ## `diagram:resvg`: SVG to PNG conversion
 
 - **What it is:** Downloads the latest `resvg` release binary from `github.com/linebender/resvg`. `resvg` converts
-  SVG to PNG (and to other raster formats); `pdfmd` uses it as the last converter in the SVG chain.
+  SVG to PNG; `pdfmd` uses it as the last converter in the SVG chain.
 - **When to use it:** When you need SVG-to-PNG conversion and have no other converter on `PATH`. The install note
   says it converts SVG to PNG without Homebrew, so it is the easy option on macOS.
 - **What it needs:** Network access to GitHub, and a release asset for your OS and architecture that carries a
   SHA-256 digest. `pdfmd` refuses to download when GitHub lists no such file or no digest.
 - **What it installs and where:** About 3 MB download (`resvg-macos-aarch64.zip`, `resvg-linux-x86_64.tar.gz`,
   `resvg-win-x86_64.zip` and similar; source archives are never chosen). `pdfmd` verifies the SHA-256 GitHub lists,
-  extracts `resvg` (or `resvg.exe`) into the tools folder, and runs `resvg --version`.
+  extracts `resvg` (or `resvg.exe`) into the diagram tools folder (`--diagram-dir`, otherwise `--tools-dir`,
+  otherwise `bin` under the data root), and runs `resvg --version`.
 - **Removal:** Delete the `resvg` (or `resvg.exe`) file from the tools folder. There is no `--uninstall` for it.
 - **Platform differences:** The asset name follows your OS and architecture; only `x86_64` and `aarch64` are
   covered. Linux assets are `.tar.gz`, macOS and Windows assets are `.zip`.
 - **Failure notes:** If no matching release asset with a SHA-256 is listed, `pdfmd` prints `No resvg release with a
   SHA-256 is listed for this OS/architecture; see https://github.com/linebender/resvg/releases`. A failed download
-  or extraction prints `Could not install resvg (...)`. On success it prints `Installed <version> in <tools folder>
-  (used when no other resvg is on PATH; delete the file to remove it). Converts SVG to PNG without Homebrew.`
+  or extraction prints `Could not install resvg (...)`. If `resvg --version` fails, it prints `resvg was downloaded
+  to <target> but does not run here`. On success it prints `Installed <version> in <diagram folder> (used when no
+  other resvg is on PATH; delete the file to remove it). Converts SVG to PNG without Homebrew.`
 
 `resvg` always writes PNG. When `pdfmd` needs a PDF from an SVG, `resvg` produces a PNG as a fallback.
 
@@ -167,7 +175,7 @@ $ python3 scripts/pdfmd --install diagram:resvg --dry-run
 Optional pieces (bare group names list choices; nothing is fetched by this table):
 
 Kind | Size | Fetch / source | Target | Removal
-diagram:resvg | about 3 MB download | download: linebender/resvg GitHub release | {data}/pdfmd/bin | delete resvg in tools folder
+diagram:resvg | about 3 MB download | download: linebender/resvg GitHub release | $S/data/pdfmd/bin | delete resvg in tools folder
 
 Install: pdfmd --install KIND. Use the Python running pdfmd for pip removal (python -m pip).
 Downloaded tools have no general --uninstall; delete only the named tool or folder. Shared node can stay.
@@ -175,23 +183,25 @@ Downloaded tools have no general --uninstall; delete only the named tool or fold
 
 ## `diagram:all`: all three at once
 
-- **What it is:** Installs D2, Graphviz (WebAssembly) and `resvg` in that order. It is the same as `diagram`.
+- **What it is:** Installs D2, Graphviz (WebAssembly) and `resvg` in that order. (Bare `diagram` only lists them
+  and installs nothing.)
 - **When to use it:** On a fresh machine when you want every diagram tool in one command.
 - **What it needs:** The requirements of each tool: GitHub access, and node for the Graphviz part (fetched if
   missing).
 - **What it installs and where:** About 22 MB total (D2 about 17 MB, Graphviz about 2 MB, `resvg` about 3 MB), plus
-  node if node is not on `PATH`. Each piece goes to its own target: D2 and `resvg` to the tools folder, the
-  Graphviz package to the Graphviz folder, the launchers to the tools folder.
-- **Removal:** Delete the Graphviz folder and the `d2`, `dot` and `resvg` files in the tools folder. Node can stay.
+  node if node is not on `PATH`. Each piece goes to its own target: D2, `resvg` and the Graphviz launchers to the
+  diagram tools folder, and the Graphviz package to the Graphviz folder.
+- **Removal:** Delete the Graphviz folder, `d2`, `resvg` and the eight Graphviz launchers (`dot`, `neato`, `fdp`,
+  `sfdp`, `circo`, `twopi`, `osage`, `patchwork`) in the tools folder. Node can stay.
 - **Platform differences:** Follows each tool's platform rules.
-- **Failure notes:** Stops at the first tool that fails; the tools already installed stay installed.
+- **Failure notes:** Runs all three installers even if an earlier one fails; returns failure if any of them failed.
 
 ```text
 $ python3 scripts/pdfmd --install diagram:all --dry-run
 Optional pieces (bare group names list choices; nothing is fetched by this table):
 
 Kind | Size | Fetch / source | Target | Removal
-diagram:all | about 22 MB, plus node if needed | download: D2/resvg GitHub releases, Graphviz npm; nodejs.org if needed | {data}/pdfmd/graphviz + {data}/pdfmd/bin | delete graphviz folder and d2, dot, resvg in tools folder
+diagram:all | about 22 MB, plus node if needed | download: D2/resvg GitHub releases, Graphviz npm; nodejs.org if needed | $S/data/pdfmd/graphviz + $S/data/pdfmd/bin | delete graphviz folder and d2, dot, resvg in tools folder
 
 Install: pdfmd --install KIND. Use the Python running pdfmd for pip removal (python -m pip).
 Downloaded tools have no general --uninstall; delete only the named tool or folder. Shared node can stay.
@@ -199,17 +209,17 @@ Downloaded tools have no general --uninstall; delete only the named tool or fold
 
 ## node
 
-- **What it is:** Node.js, fetched from `nodejs.org` when a tool that needs it is not already on `PATH`. Only
-  `diagram:dot` (and `diagram:all`) needs node, because the WebAssembly Graphviz runs with node. D2 and `resvg`
-  are standalone binaries and do not need node.
+- **What it is:** Node.js, fetched from `nodejs.org` when a tool that needs it is not already on `PATH`. Among the
+  diagram tools, only `diagram:dot` (and `diagram:all`) needs node, because the WebAssembly Graphviz runs with
+  node (`math:katex` and `math:mathjax` also use it). D2 and `resvg` are standalone binaries and do not need node.
 - **When to use it:** Automatically, when `pdfmd --install diagram:dot` (or `diagram:all`) finds no node on
   `PATH`. You can also install node yourself with your package manager; `pdfmd` then leaves it alone.
 - **What it needs:** Network access to `nodejs.org`, and a platform node publishes (`x86_64` or `aarch64` on
   Linux, macOS and Windows).
 - **What it installs and where:** The newest LTS release, about 30 MB download and 120 MB on disk
-  (`node-<version>-<target>.tar.xz`, or `.zip` on Windows), checked against the SHA-256 in `SHASUMS256.txt`. It
-  goes into the tools folder, shared with Typst, Tectonic and the math tools. `pdfmd` runs `node --version` to
-  confirm it works.
+  (`node-<version>-<target>.tar.xz`, or `.zip` on Windows), checked against the SHA-256 in `SHASUMS256.txt` (if
+  no checksum is listed for the file, it continues unchecked with a `NOTE`). It goes into the tools folder, shared
+  with Typst, Tectonic and the math renderers' node calls. `pdfmd` runs `node --version` to confirm it works.
 - **Removal:** Delete the `node` (or `node.exe`) file from the tools folder. Other `pdfmd` tools that need node
   will fetch it again.
 - **Platform differences:** The hint `pdfmd` prints when node cannot be fetched is `brew install node` on macOS,
@@ -224,7 +234,7 @@ $ python3 scripts/pdfmd --install diagram:dot --dry-run
 Optional pieces (bare group names list choices; nothing is fetched by this table):
 
 Kind | Size | Fetch / source | Target | Removal
-diagram:dot | about 2 MB, plus node if needed | download: @hpcc-js/wasm-graphviz (npm); nodejs.org if needed | {data}/pdfmd/graphviz + {data}/pdfmd/bin | delete graphviz folder and dot launcher (shared node may be kept)
+diagram:dot | about 2 MB, plus node if needed | download: @hpcc-js/wasm-graphviz (npm); nodejs.org if needed | $S/data/pdfmd/graphviz + $S/data/pdfmd/bin | delete graphviz folder and dot launcher (shared node may be kept)
 
 Install: pdfmd --install KIND. Use the Python running pdfmd for pip removal (python -m pip).
 Downloaded tools have no general --uninstall; delete only the named tool or folder. Shared node can stay.

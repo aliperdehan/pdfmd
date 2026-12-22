@@ -59,11 +59,13 @@ NOTE  the TeX user tree (font names, formats) cannot be written (a read-only hom
 Optional pieces (bare group names list choices; nothing is fetched by this table):
 
 Kind | Size | Fetch / source | Target | Removal
-typst | about 15 MB download | download: typst/typst GitHub release | /var/folders/35/5xz8j5md0gz5y_7s0nk562sw0000gn/T/site.lI6zG2/data/pdfmd/bin | delete typst in tools folder
+typst | about 15 MB download | download: typst/typst GitHub release | $S/data/pdfmd/bin | delete typst in tools folder
 
 Install: pdfmd --install KIND. Use the Python running pdfmd for pip removal (python -m pip).
 Downloaded tools have no general --uninstall; delete only the named tool or folder. Shared node can stay.
 ```
+
+In the example outputs on this page, `$S` is a scratch folder used as `XDG_DATA_HOME`.
 
 ## `core`, `core:typst` and `full`
 
@@ -80,7 +82,7 @@ NOTE  the TeX user tree (font names, formats) cannot be written (a read-only hom
 Optional pieces (bare group names list choices; nothing is fetched by this table):
 
 Kind | Size | Fetch / source | Target | Removal
-full | Pandoc 35 MB, Typst 15 MB and fonts 8 MB (about 58 MB download) | pip: pypandoc_binary; download: typst/typst GitHub release and fonts:core | Python environment running pdfmd + /var/folders/35/5xz8j5md0gz5y_7s0nk562sw0000gn/T/site.lI6zG2/data/pdfmd/bin + /var/folders/35/5xz8j5md0gz5y_7s0nk562sw0000gn/T/site.lI6zG2/data/pdfmd/fonts | pip uninstall pypandoc_binary; delete typst in tools folder; --uninstall fonts:core
+full | Pandoc 35 MB, Typst 15 MB and fonts 8 MB (about 58 MB download) | pip: pypandoc_binary; download: typst/typst GitHub release and fonts:core | Python environment running pdfmd + $S/data/pdfmd/bin + $S/data/pdfmd/fonts | pip uninstall pypandoc_binary; delete typst in tools folder; --uninstall fonts:core
 
 Install: pdfmd --install KIND. Use the Python running pdfmd for pip removal (python -m pip).
 Downloaded tools have no general --uninstall; delete only the named tool or folder. Shared node can stay.
@@ -101,7 +103,7 @@ NOTE  the TeX user tree (font names, formats) cannot be written (a read-only hom
 Optional pieces (bare group names list choices; nothing is fetched by this table):
 
 Kind | Size | Fetch / source | Target | Removal
-core:tex | Pandoc 35 MB, Tectonic 10 to 22 MB and fonts 8 MB (about 53 to 65 MB download) | pip: pypandoc_binary; download: tectonic-typesetting/tectonic GitHub release and fonts:core | Python environment running pdfmd + /var/folders/35/5xz8j5md0gz5y_7s0nk562sw0000gn/T/site.lI6zG2/data/pdfmd/bin + /var/folders/35/5xz8j5md0gz5y_7s0nk562sw0000gn/T/site.lI6zG2/data/pdfmd/fonts | pip uninstall pypandoc_binary; delete tectonic in tools folder; --uninstall fonts:core
+core:tex | Pandoc 35 MB, Tectonic 10 to 22 MB and fonts 8 MB (about 53 to 65 MB download) | pip: pypandoc_binary; download: tectonic-typesetting/tectonic GitHub release and fonts:core | Python environment running pdfmd + $S/data/pdfmd/bin + $S/data/pdfmd/fonts | pip uninstall pypandoc_binary; delete tectonic in tools folder; --uninstall fonts:core
 
 Install: pdfmd --install KIND. Use the Python running pdfmd for pip removal (python -m pip).
 Downloaded tools have no general --uninstall; delete only the named tool or folder. Shared node can stay.
