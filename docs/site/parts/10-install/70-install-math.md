@@ -11,11 +11,11 @@ code:
   - lib/pdfmd_install/__init__.py:52-58@2ea71887cbe0
   - lib/pdfmd_install/__init__.py:202-203@2ea71887cbe0
   - lib/pdfmd_install/__init__.py:279-360@2ea71887cbe0
-  - lib/pdfmd_install/__init__.py:362-495@2ea71887cbe0
+  - lib/pdfmd_install/__init__.py:362-495@17a50ee5f4cf
   - lib/pdfmd_install/__init__.py:1036-1052@2ea71887cbe0
   - lib/pdfmd_install/__init__.py:1187-1219@2ea71887cbe0
   - lib/pdfmd_install/__init__.py:1245-1321@2ea71887cbe0
-  - lib/pdfmd_install/catalogue.py:43-126@2ea71887cbe0
+  - lib/pdfmd_install/catalogue.py:43-126@17a50ee5f4cf
   - lib/pdfmd_install/destinations.py:13-71@2ea71887cbe0
   - lib/pdfmd_config/destinations.py:19-19@2ea71887cbe0
   - lib/pdfmd_config/destinations.py:84-87@2ea71887cbe0
@@ -119,7 +119,7 @@ Downloaded tools have no general --uninstall; delete only the named tool or fold
 
 - **What it is:** downloads MathJax 4.1.3 and the STIX Two math font from the npm registry (`https://registry.npmjs.org/@mathjax`), checks each package against the SHA-256 pinned in `pdfmd`, and unpacks only what `pdfmd` needs: the TeX input, the CHTML output and the bundle that loads them (not the sources, the other outputs, the accessibility and speech code, nor the other input languages), plus the font's CHTML script and its woff2 files.
 - **When to use it:** when you build PDFs with WeasyPrint and want the widest math coverage. MathJax is asked first; KaTeX, when installed, takes the formulas MathJax cannot read.
-- **What it needs:** node, fetched the same way as for KaTeX (the note is `diagram-node` here). The install prints `INSTALL  MathJax 4.1.3 and the math fonts stix2 (downloads: 7.5 MB and stix2 4.8 MB; about 1 MB on disk for MathJax and 1 MB per font): https://registry.npmjs.org/@mathjax`.
+- **What it needs:** node, fetched the same way as for KaTeX (the note is `mathjax-node` here). The install prints `INSTALL  MathJax 4.1.3 and the math fonts stix2 (downloads: 7.5 MB and stix2 4.8 MB; about 1 MB on disk for MathJax and 1 MB per font): https://registry.npmjs.org/@mathjax`.
 - **What it installs and where:** about 12 MB to download and about 2 MB on disk into `~/.local/share/pdfmd/mathjax/4.1.3` (the `math-dir` setting moves the parent). After unpacking, `pdfmd` runs node on `pdfmd_lua/mathjax.cjs` with the test formula `\hat{x}^2` (a 120-second timeout) and checks the answer contains MathJax's `mjx-container`.
 - **Removal:** delete the `~/.local/share/pdfmd/mathjax` folder. The node `pdfmd` fetched may be kept.
 - **Platform differences and failures:** each package is pinned and SHA-256 checked. A font an earlier install already put in the folder is skipped, and an earlier install's other fonts stay. If node cannot typeset with the installed MathJax, `pdfmd` prints `MathJax was installed in <folder> but node (<node>) could not typeset with it: <problem>` and the install fails. The success line reads `Installed MathJax 4.1.3 in <folder> (delete the folder to remove it): a PDF made by WeasyPrint now has its math typeset by MathJax (KaTeX, when installed, takes what MathJax cannot read), with node <node>.`
@@ -168,7 +168,7 @@ The type and default of each setting are in the generated reference; this page d
 - KaTeX only: `typeset by KaTeX <version> (node <node>); MathJax typesets more of it (pdfmd --install math:mathjax)`;
 - neither: `printed as text, no MathJax or KaTeX`.
 
-The fix hint is `pdfmd --install math:mathjax`, or `pdfmd --install math:katex` when only KaTeX is missing. `pdfmd --doctor --fix` maps the check to `math:mathjax` (so it installs MathJax when missing, and refuses the `math:katex` suggestion when MathJax is already present). The `--check-dependencies` output names the same two renderers (when WeasyPrint is on `PATH`) and the `md2pdf` and `matplotlib` packages, each with the install command that adds it.
+The check passes when either renderer is installed. Only when neither is does it give a fix hint, `pdfmd --install math:mathjax`, which `pdfmd --doctor --fix` runs. The `--check-dependencies` output names the same two renderers (when WeasyPrint is on `PATH`) and the `md2pdf` and `matplotlib` packages, each with the install command that adds it.
 
 ## Pitfalls
 

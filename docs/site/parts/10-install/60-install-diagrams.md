@@ -10,7 +10,7 @@ covers:
   - install:diagram:all
 status: draft
 code:
-  - lib/pdfmd_install/catalogue.py:58-101@2ea71887cbe0
+  - lib/pdfmd_install/catalogue.py:58-101@17a50ee5f4cf
   - lib/pdfmd_install/__init__.py:204-275@2ea71887cbe0
   - lib/pdfmd_install/__init__.py:496-524@2ea71887cbe0
   - lib/pdfmd_install/__init__.py:538-722@2ea71887cbe0
@@ -21,7 +21,7 @@ code:
   - lib/pdfmd_config/destinations.py:84-99@2ea71887cbe0
   - lib/pdfmd_engines/native.py:24-38@2ea71887cbe0
   - lib/pdfmd_engines/tools.py:507-537@2ea71887cbe0
-  - lib/pdfmd_lua/diagram.lua:33-41@2ea71887cbe0
+  - lib/pdfmd_lua/diagram.lua:33-41@17a50ee5f4cf
   - lib/pdfmd_lua/diagram.lua:160-228@2ea71887cbe0
   - lib/pdfmd_lua/graphviz.cjs:1-58@2ea71887cbe0
   - lib/pdfmd_images/svg.py:17-18@2ea71887cbe0
@@ -57,8 +57,8 @@ Diagram tools (nothing installed):
 Kind | Size | Fetch / source | Target | Removal
 diagram:resvg | about 3 MB download | download: linebender/resvg GitHub release | $S/data/pdfmd/bin | delete resvg in tools folder
 diagram:d2 | about 17 MB download | download: terrastruct/d2 GitHub release | $S/data/pdfmd/bin | delete d2 in tools folder
-diagram:dot | about 2 MB, plus node if needed | download: @hpcc-js/wasm-graphviz (npm); nodejs.org if needed | $S/data/pdfmd/graphviz + $S/data/pdfmd/bin | delete graphviz folder and dot launcher (shared node may be kept)
-diagram:all | about 22 MB, plus node if needed | download: D2/resvg GitHub releases, Graphviz npm; nodejs.org if needed | $S/data/pdfmd/graphviz + $S/data/pdfmd/bin | delete graphviz folder and d2, dot, resvg in tools folder
+diagram:dot | about 2 MB, plus node if needed | download: @hpcc-js/wasm-graphviz (npm); nodejs.org if needed | $S/data/pdfmd/graphviz + $S/data/pdfmd/bin | delete graphviz folder and its launchers (shared node may be kept)
+diagram:all | about 22 MB, plus node if needed | download: D2/resvg GitHub releases, Graphviz npm; nodejs.org if needed | $S/data/pdfmd/graphviz + $S/data/pdfmd/bin | delete graphviz folder and its launchers, d2 and resvg in tools folder
 Install all: pdfmd --install diagram:all
 ```
 
@@ -142,7 +142,7 @@ $ python3 scripts/pdfmd --install diagram:dot --dry-run
 Optional pieces (bare group names list choices; nothing is fetched by this table):
 
 Kind | Size | Fetch / source | Target | Removal
-diagram:dot | about 2 MB, plus node if needed | download: @hpcc-js/wasm-graphviz (npm); nodejs.org if needed | $S/data/pdfmd/graphviz + $S/data/pdfmd/bin | delete graphviz folder and dot launcher (shared node may be kept)
+diagram:dot | about 2 MB, plus node if needed | download: @hpcc-js/wasm-graphviz (npm); nodejs.org if needed | $S/data/pdfmd/graphviz + $S/data/pdfmd/bin | delete graphviz folder and its launchers (shared node may be kept)
 
 Install: pdfmd --install KIND. Use the Python running pdfmd for pip removal (python -m pip).
 Downloaded tools have no general --uninstall; delete only the named tool or folder. Shared node can stay.
@@ -201,7 +201,7 @@ $ python3 scripts/pdfmd --install diagram:all --dry-run
 Optional pieces (bare group names list choices; nothing is fetched by this table):
 
 Kind | Size | Fetch / source | Target | Removal
-diagram:all | about 22 MB, plus node if needed | download: D2/resvg GitHub releases, Graphviz npm; nodejs.org if needed | $S/data/pdfmd/graphviz + $S/data/pdfmd/bin | delete graphviz folder and d2, dot, resvg in tools folder
+diagram:all | about 22 MB, plus node if needed | download: D2/resvg GitHub releases, Graphviz npm; nodejs.org if needed | $S/data/pdfmd/graphviz + $S/data/pdfmd/bin | delete graphviz folder and its launchers, d2 and resvg in tools folder
 
 Install: pdfmd --install KIND. Use the Python running pdfmd for pip removal (python -m pip).
 Downloaded tools have no general --uninstall; delete only the named tool or folder. Shared node can stay.
@@ -234,7 +234,7 @@ $ python3 scripts/pdfmd --install diagram:dot --dry-run
 Optional pieces (bare group names list choices; nothing is fetched by this table):
 
 Kind | Size | Fetch / source | Target | Removal
-diagram:dot | about 2 MB, plus node if needed | download: @hpcc-js/wasm-graphviz (npm); nodejs.org if needed | $S/data/pdfmd/graphviz + $S/data/pdfmd/bin | delete graphviz folder and dot launcher (shared node may be kept)
+diagram:dot | about 2 MB, plus node if needed | download: @hpcc-js/wasm-graphviz (npm); nodejs.org if needed | $S/data/pdfmd/graphviz + $S/data/pdfmd/bin | delete graphviz folder and its launchers (shared node may be kept)
 
 Install: pdfmd --install KIND. Use the Python running pdfmd for pip removal (python -m pip).
 Downloaded tools have no general --uninstall; delete only the named tool or folder. Shared node can stay.
