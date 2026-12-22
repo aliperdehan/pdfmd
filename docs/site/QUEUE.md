@@ -33,7 +33,7 @@ reorder rows that are `done`.
 | todo | U14 | Page: flavours-raw-spans | Write `docs/site/parts/30-flavours/30-raw-blocks-and-spans.md` (`#flavours-raw-spans`) from its sources and code, with pins and examples. |
 | todo | U15 | Page: flavours-layout | Write `docs/site/parts/30-flavours/40-layout-typography.md` (`#flavours-layout`) from its sources and code, with pins and examples. |
 | todo | U16 | Page: flavours-scripts-fonts | Write `docs/site/parts/30-flavours/50-scripts-and-fonts.md` (`#flavours-scripts-fonts`) from its sources and code, with pins and examples. |
-| todo | U17 | Page: tables-widths | Write `docs/site/parts/40-tables/10-markdown-tables-and-widths.md` (`#tables-widths`) from its sources and code, with pins and examples. |
+| done | U17 | Page: tables-widths | Write `docs/site/parts/40-tables/10-markdown-tables-and-widths.md` (`#tables-widths`) from its sources and code, with pins and examples. |
 | todo | U18 | Page: tables-cell-tags | Write `docs/site/parts/40-tables/20-cell-tags.md` (`#tables-cell-tags`) from its sources and code, with pins and examples. |
 | todo | U19 | Page: tables-csv | Write `docs/site/parts/40-tables/30-csv-tables.md` (`#tables-csv`) from its sources and code, with pins and examples. |
 | todo | U20 | Page: calc-inline | Write `docs/site/parts/50-calc-and-code/10-inline-calc.md` (`#calc-inline`) from its sources and code, with pins and examples. |
