@@ -23,7 +23,7 @@ reorder rows that are `done`.
 | todo | U4 | Page: start-first-build | Write `docs/site/parts/00-start/10-why-and-first-build.md` (`#start-first-build`) from its sources and code, with pins and examples. |
 | todo | U5 | Page: install-docs-completion | Write `docs/site/parts/10-install/30-docs-and-completion.md` (`#install-docs-completion`) from its sources and code, with pins and examples. |
 | todo | U6 | Page: install-native | Write `docs/site/parts/10-install/20-no-pandoc-native.md` (`#install-native`) from its sources and code, with pins and examples. |
-| todo | U7 | Page: basics-finding | Write `docs/site/parts/20-basics/10-finding-documents.md` (`#basics-finding`) from its sources and code, with pins and examples. |
+| done | U7 | Page: basics-finding | Write `docs/site/parts/20-basics/10-finding-documents.md` (`#basics-finding`) from its sources and code, with pins and examples. |
 | todo | U8 | Page: basics-output-names | Write `docs/site/parts/20-basics/20-output-names-and-rewrite.md` (`#basics-output-names`) from its sources and code, with pins and examples. |
 | todo | U9 | Page: basics-check-stop | Write `docs/site/parts/20-basics/30-check-and-stop-at.md` (`#basics-check-stop`) from its sources and code, with pins and examples. |
 | todo | U10 | Page: basics-sections-templates | Write `docs/site/parts/20-basics/40-sections-and-templates.md` (`#basics-sections-templates`) from its sources and code, with pins and examples. |
