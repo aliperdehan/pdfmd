@@ -32,7 +32,7 @@ code:
   - lib/pdfmd_ranking/rules.py:374-417@4ae74ff8d1e7
   - lib/pdfmd_ranking/choose.py:102-233@4ae74ff8d1e7
   - lib/pdfmd_ranking/choice.py:26-157@4ae74ff8d1e7
-  - lib/pdfmd_ranking/choice.py:160-240@4ae74ff8d1e7
+  - lib/pdfmd_ranking/choice.py:160-230@4ae74ff8d1e7
   - lib/pdfmd_run/__init__.py:886-910@4ae74ff8d1e7
   - lib/pdfmd_args/__init__.py:754-758@4ae74ff8d1e7
   - lib/pdfmd_args/__init__.py:1284-1341@4ae74ff8d1e7
@@ -176,7 +176,7 @@ warning and the newer wins.
 
 - `--newest` builds the most recently changed file whatever the priorities say (only `never` keeps a document out).
 - `--all` (or `--include-never`) counts the `never` documents too, as if they had written nothing.
-- `-b`, `-r` and `--view` include the `never` documents.
+- `-b`, `-r` and `--view` leave the `never` documents out as well; `--all` (or `--include-never`) brings them in.
 - `pdfmd -w` keeps the chosen document when it watches a folder.
 
 ## Turning the choice off

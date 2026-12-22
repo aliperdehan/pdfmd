@@ -45,7 +45,7 @@ pdfmd lecture             # lecture.md  (the .md is optional)
 pdfmd lect                # a unique start of a name or title works, with a warning saying what it matched
 pdfmd glyukoza            # finds Глюкоза.md: case, spaces, accents and script do not matter
 pdfmd ~/notes/lecture.md -d      # build it, but put the PDF in the current folder (-d)
-pdfmd --no-auto lookup lect      # exact names only
+pdfmd lecture --no-auto lookup   # exact names only (the name goes first: --no-auto takes every word after it)
 ```
 
 A name that fits two documents is an error, never a guess. Names in other scripts: see [10.4](#104-find-a-document-by-a-name-in-another-script).

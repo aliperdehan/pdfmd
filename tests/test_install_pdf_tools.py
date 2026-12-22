@@ -61,6 +61,13 @@ class PdfTools(unittest.TestCase):
         self.download.assert_not_called()
         self.run_command.assert_not_called()
 
+    def test_the_katex_row_names_the_npm_registry_that_the_installer_downloads_from(self):
+        import pdfmd_html
+        row = " ".join(table("math:katex").split())
+        self.assertIn("download: KaTeX npm package", row)
+        self.assertNotIn("GitHub release", row)
+        self.assertIn("registry.npmjs.org", pdfmd_html.KATEX_PACKAGE)    # the row and the installer say the same (3.35.87)
+
     def test_pikepdf_preview_matches_pip_and_respects_the_most_specific_folder(self):
         self.assertEqual(pdfmd.install_kind("pikepdf"), "pikepdf")
         for key in ("data-dir", "python-dir", "pikepdf-dir"):

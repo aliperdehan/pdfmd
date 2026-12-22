@@ -237,6 +237,11 @@ class TieredHelp(unittest.TestCase):
         self.assertIn("style (CSL line-spacing)", text)
         self.assertIn("pdfmd-options.csl", text)
 
+    def test_tables_help_names_auto_as_the_default_of_column_widths(self):
+        flat = " ".join(run("--help", "tables").stdout.split()).replace("- ", "-")
+        self.assertIn("column-widths: auto (default) | keep | force", flat)
+        self.assertNotIn("column-widths: keep.", flat)       # `keep` is a choice; the default is `auto` (3.35.87)
+
     def test_tables_help_explains_column_estimate(self):
         text = run("--help", "tables").stdout
         self.assertIn("column-estimate", text)

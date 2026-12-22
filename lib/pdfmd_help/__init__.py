@@ -347,7 +347,7 @@ def _topic(parser: argparse.ArgumentParser, topic: str) -> str:
                                "table-height-mode: grow (default) | pin (&pin&). "
                                "table-height-shrink: off (default) | on (&shrink&, &no-shrink&). "
                                "table-height-shrink-min: 50 (percent). "
-                               "table-colons: ignore | count. column-widths: keep. column-word-ceil: on | off. "
+                               "table-colons: ignore | count. column-widths: auto (default) | keep | force. column-word-ceil: on | off. "
                                "column-ceil-margin: 25%. --check: table-unparsed. See --setup.")
     try:
         text = parser.format_help()

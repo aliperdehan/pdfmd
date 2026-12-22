@@ -1,5 +1,30 @@
 # Changelog — pdfmd.py
 
+## v3.35.87 — 2026-12-22
+
+Pre-edit state: commit `d9ef03af`. Two program texts and one recipe that a local agent
+found wrong while writing four pages of `docs/site/` against the code, each checked by
+hand before the change. (1) `pdfmd --help tables` ended its list with "column-widths:
+keep", but the default is `auto` (`GLOBAL.mode` in `lib/pdfmd_lua/table_width.lua`, and
+`docs/generated/settings.md`); the line now reads "column-widths: auto (default) | keep |
+force". (2) The `--install` table said that `math:katex` downloads a "KaTeX GitHub
+release", but `install_katex` fetches the npm registry package (`KATEX_PACKAGE` in
+`lib/pdfmd_html/__init__.py`, the URL the installer prints); the row now says "download:
+KaTeX npm package". (3) Recipe 1.2 in `docs/recipes.md` showed
+`pdfmd --no-auto lookup lect` as "exact names only", but `--no-auto` takes every word that
+follows it, so the command failed with "Unknown --no-auto kind(s): lect" (exit 2); it is
+now `pdfmd lecture --no-auto lookup`. Run in scratch config, cache and data folders: that
+command builds `lecture.md`, and `pdfmd lect --no-auto lookup` says it could not find
+`lect`. Two tests pin the new texts (`tests/test_help.py`,
+`tests/test_install_pdf_tools.py`, the second also checks that the installer's URL is the
+npm registry's). The same commit lands the review corrections of the four `docs/site/`
+pages (the commits before it): quoted front matter values that contain a colon, one range
+per pin, ids and `covers` names that exist, a wrong claim about `-b`, `-r` and `--view`
+and the `priority: never` documents, the 0.45 factor attributed to pdfmd's Python side and
+not to the filter, and `status: draft` for the install-math page. Ran: `test_help` (45
+tests), `test_install_pdf_tools` (11), `test_mathjax` (27, 3 skipped), `test_setup` (78, 1
+skipped) and `test_docs_consistency` (18). Not run: the full suite.
+
 ## v3.35.86a — 2026-12-18
 
 Pre-edit state: commit `7989b231`. An unused `import re` in `tests/test_font_fallback.py`

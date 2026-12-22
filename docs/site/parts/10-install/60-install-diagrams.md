@@ -1,5 +1,5 @@
 ---
-title: Diagram renderers: D2, Graphviz and resvg
+title: "Diagram renderers: D2, Graphviz and resvg"
 type: reference
 summary: How to install the tools that draw ```d2 and ```dot blocks (D2, Graphviz as WebAssembly, resvg), where they go, and how to remove them.
 covers:
@@ -8,7 +8,6 @@ covers:
   - install:diagram:dot
   - install:diagram:resvg
   - install:diagram:all
-  - install:node
 status: draft
 code:
   - lib/pdfmd_install/catalogue.py:58-101@4ae74ff8d1e7
@@ -33,7 +32,7 @@ code:
 `pdfmd` draws ` ```d2 ` and ` ```dot ` blocks with external tools: D2 for `d2` blocks, Graphviz for `dot` and
 `graphviz` blocks. This page covers every diagram-related `pdfmd --install` kind, where the files go, how to remove
 them, and the node requirement for the WebAssembly Graphviz. How the tools are used when building a document is
-described on the [diagram blocks page](#diagrams) (not written yet; see the notes at the end of this page).
+described on the [diagram blocks page](#images-diagrams) (not written yet; see the notes at the end of this page).
 
 The tools are downloaded, not pip-installed. `pdfmd` puts them in its own data folders and appends those folders
 behind your `PATH`, so a `d2`, `dot` or `resvg` you installed yourself always wins.
@@ -87,7 +86,7 @@ override it; see [Install folders](#install-folders) below).
 
 D2 writes SVG. For a PDF or Word document, `pdfmd` converts that SVG with the shared SVG converter chain
 (`rsvg-convert`, `inkscape`, `cairosvg`, `svglib`, LibreOffice, Typst, `resvg`, in that order); see
-[SVG conversion](#svg-conversion).
+[SVG conversion](#images-svg).
 
 ```text
 $ python3 scripts/pdfmd --install diagram:d2 --dry-run
@@ -111,7 +110,7 @@ Downloaded tools have no general --uninstall; delete only the named tool or fold
 - **When to use it:** When you write ` ```dot ` or ` ```graphviz ` blocks and have no Graphviz on `PATH`. This is
   the Graphviz `pdfmd` can install without admin rights on macOS and Linux, where no native Graphviz download is
   offered.
-- **What it needs:** Node.js on `PATH`. If node is missing, `pdfmd` fetches it (see [node](#node)).
+- **What it needs:** Node.js on `PATH`. If node is missing, `pdfmd` fetches it (see the node notes below).
 - **What it installs and where:** About 2 MB for the WebAssembly package, plus about 30 MB download and 120 MB on
   disk for node if node is not already on `PATH`. The package goes to the Graphviz folder; the launchers go to the
   tools folder. After installing, `pdfmd` tests the launchers by drawing `digraph { a -> b }` with `-Tsvg` (60
@@ -129,7 +128,7 @@ Downloaded tools have no general --uninstall; delete only the named tool or fold
   from it by the shared SVG chain (including Typst and resvg).`
 
 This Graphviz writes SVG only, not PDF or PNG directly. `pdfmd` asks it for SVG and converts that for PDF and Word
-(see [SVG conversion](#svg-conversion)). Label boxes are sized with Graphviz's own font estimate rather than the
+(see [SVG conversion](#images-svg)). Label boxes are sized with Graphviz's own font estimate rather than the
 fonts installed on your machine, so a box can differ by a couple of percent from the real Graphviz tool.
 
 ```text

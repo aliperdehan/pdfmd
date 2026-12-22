@@ -89,14 +89,14 @@ The width filter (`lib/pdfmd_lua/table_width.lua`) runs after Pandoc has read th
 
 ### The line budget
 
-The filter estimates how many characters fit on one line:
+pdfmd (`lib/pdfmd_tables/settings.py`) works out how many characters fit on one line and hands the number to the filter:
 
 ```
 chars per line = available width / (0.45 × font size), floored
 ```
 
 The available width comes from the paper size, orientation, margins and font size. When the layout cannot be
-resolved (custom template, context writer, two-column), the filter falls back to `table-chars` (default 95).
+resolved (custom template, context writer, two-column), `table-chars` (default 95) is used instead.
 
 ### Guards
 

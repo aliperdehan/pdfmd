@@ -1,12 +1,12 @@
 ---
 title: Math renderers for WeasyPrint
 type: reference
-summary: How to install the math extras: md2pdf with offline math for the built-in renderer, and KaTeX and MathJax for math in WeasyPrint's PDFs.
+summary: "How to install the math extras: md2pdf with offline math for the built-in renderer, and KaTeX and MathJax for math in WeasyPrint's PDFs."
 covers:
   - install:math
   - install:math:katex
   - install:math:mathjax
-status: verified
+status: draft
 code:
   - lib/pdfmd_install/__init__.py:52-58@4ae74ff8d1e7
   - lib/pdfmd_install/__init__.py:202-203@4ae74ff8d1e7
@@ -17,20 +17,35 @@ code:
   - lib/pdfmd_install/__init__.py:1245-1321@4ae74ff8d1e7
   - lib/pdfmd_install/catalogue.py:43-126@4ae74ff8d1e7
   - lib/pdfmd_install/destinations.py:13-71@4ae74ff8d1e7
-  - lib/pdfmd_config/destinations.py:19,84-87,163-170@4ae74ff8d1e7
-  - lib/pdfmd_html/__init__.py:17-105,108,135-162,163-202,240-262@4ae74ff8d1e7
-  - lib/pdfmd_lua/weasyprint.lua:1-16,175-275@4ae74ff8d1e7
+  - lib/pdfmd_config/destinations.py:19-19@4ae74ff8d1e7
+  - lib/pdfmd_config/destinations.py:84-87@4ae74ff8d1e7
+  - lib/pdfmd_config/destinations.py:163-170@4ae74ff8d1e7
+  - lib/pdfmd_html/__init__.py:17-105@4ae74ff8d1e7
+  - lib/pdfmd_html/__init__.py:108-108@4ae74ff8d1e7
+  - lib/pdfmd_html/__init__.py:135-162@4ae74ff8d1e7
+  - lib/pdfmd_html/__init__.py:163-202@4ae74ff8d1e7
+  - lib/pdfmd_html/__init__.py:240-262@4ae74ff8d1e7
+  - lib/pdfmd_lua/weasyprint.lua:1-16@4ae74ff8d1e7
+  - lib/pdfmd_lua/weasyprint.lua:175-275@4ae74ff8d1e7
   - lib/pdfmd_lua/mathjax.cjs:3-34@4ae74ff8d1e7
   - lib/pdfmd_lua/katex.cjs:4-27@4ae74ff8d1e7
-  - lib/pdfmd_engines/native.py:14-40,85-98,150-154,227-233@4ae74ff8d1e7
+  - lib/pdfmd_engines/native.py:14-40@4ae74ff8d1e7
+  - lib/pdfmd_engines/native.py:85-98@4ae74ff8d1e7
+  - lib/pdfmd_engines/native.py:150-154@4ae74ff8d1e7
+  - lib/pdfmd_engines/native.py:227-233@4ae74ff8d1e7
   - lib/pdfmd_engines/__init__.py:394-410@4ae74ff8d1e7
   - lib/pdfmd_doctor/__init__.py:315-333@4ae74ff8d1e7
   - lib/pdfmd_doctor/fixes.py:10-20@4ae74ff8d1e7
-  - lib/pdfmd_native/__init__.py:114-128,816-840,1585-1600@4ae74ff8d1e7
+  - lib/pdfmd_native/__init__.py:114-128@4ae74ff8d1e7
+  - lib/pdfmd_native/__init__.py:816-840@4ae74ff8d1e7
+  - lib/pdfmd_native/__init__.py:1585-1600@4ae74ff8d1e7
   - lib/pdfmd_base/__init__.py:230-245@4ae74ff8d1e7
-  - lib/pdfmd_args/__init__.py:730-752,1284-1323@4ae74ff8d1e7
-  - lib/pdfmd_config/auto.py:25-63,139-152@4ae74ff8d1e7
-  - lib/pdfmd_result/explain.py:247-249,270-273@4ae74ff8d1e7
+  - lib/pdfmd_args/__init__.py:730-752@4ae74ff8d1e7
+  - lib/pdfmd_args/__init__.py:1284-1323@4ae74ff8d1e7
+  - lib/pdfmd_config/auto.py:25-63@4ae74ff8d1e7
+  - lib/pdfmd_config/auto.py:139-152@4ae74ff8d1e7
+  - lib/pdfmd_result/explain.py:247-249@4ae74ff8d1e7
+  - lib/pdfmd_result/explain.py:270-273@4ae74ff8d1e7
   - lib/pdfmd_log/__init__.py:150-160@4ae74ff8d1e7
   - lib/pdfmd_help/__init__.py:70-74@4ae74ff8d1e7
 ---
@@ -44,7 +59,7 @@ Run `pdfmd --install` with no argument to see every kind, its size, source, targ
 $ pdfmd --install
 Kind | Size | Fetch / source | Target | Removal
 math | about 150 MB | pip: pymd2pdf, matplotlib (PyPI) | Python environment running pdfmd | pip uninstall pymd2pdf matplotlib
-math:katex | about 1.5 MB, plus node if needed | download: KaTeX GitHub release; nodejs.org if needed | ~/.local/share/pdfmd/katex + ~/.local/share/pdfmd/bin | delete data/katex (shared node may be kept)
+math:katex | about 1.5 MB, plus node if needed | download: KaTeX npm package; nodejs.org if needed | ~/.local/share/pdfmd/katex + ~/.local/share/pdfmd/bin | delete data/katex (shared node may be kept)
 math:mathjax | about 12 MB, plus node if needed | download: MathJax npm packages, STIX Two font; nodejs.org if needed | ~/.local/share/pdfmd/mathjax + ~/.local/share/pdfmd/bin | delete data/mathjax (shared node may be kept)
 ```
 
@@ -79,10 +94,9 @@ math | about 150 MB | pip: pymd2pdf, matplotlib (PyPI) | Python environment runn
 ```text
 $ pdfmd --install math:katex --dry-run
 Kind | Size | Fetch / source | Target | Removal
-math:katex | about 1.5 MB, plus node if needed | download: KaTeX GitHub release; nodejs.org if needed | ~/.local/share/pdfmd/katex + ~/.local/share/pdfmd/bin | delete data/katex (shared node may be kept)
+math:katex | about 1.5 MB, plus node if needed | download: KaTeX npm package; nodejs.org if needed | ~/.local/share/pdfmd/katex + ~/.local/share/pdfmd/bin | delete data/katex (shared node may be kept)
 ```
 
-The table says "KaTeX GitHub release", but the installer downloads the npm registry package (the URL it prints is `https://registry.npmjs.org/katex/-/katex-0.18.9.tgz`). The download is the same files either way; the table's wording is the older one.
 
 ## `math:mathjax`
 
@@ -137,7 +151,6 @@ The fix hint is `pdfmd --install math:mathjax`, or `pdfmd --install math:katex` 
 
 - `math` and the two WeasyPrint renderers are unrelated: installing `math` does nothing for WeasyPrint's PDFs, and installing `math:katex` or `math:mathjax` does nothing for the built-in renderer.
 - `math:katex` and `math:mathjax` need node. When there is none on `PATH`, `pdfmd` fetches node's own release (about 30 MB download, 120 MB on disk); a package manager would do too, and the note names the command for your system.
-- The `--install` table's KaTeX row says "GitHub release" while the installer downloads the npm package; the files are the same.
 - `--uninstall` does not accept any math kind. Remove `math` with pip, and the two renderers by deleting their folders.
 - A formula neither renderer reads (a macro from your LaTeX preamble, say) stays text, with one `WARN` for all of them. Typst or a LaTeX engine typesets it.
 - The math fonts other than STIX Two are not offered yet for MathJax; their tall delimiters came out broken in WeasyPrint.

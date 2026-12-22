@@ -70,7 +70,7 @@ def table(request: str = "") -> str:
                  f"{python_target('pandoc')} + {show('typst')} + {fonts}",
                  "pip uninstall pypandoc_binary; delete typst in tools folder; --uninstall fonts:core"),
         "math": ("pip: pymd2pdf, matplotlib (PyPI)", python_target("math"), "pip uninstall pymd2pdf matplotlib"),
-        "math:katex": ("download: KaTeX GitHub release; nodejs.org if needed", show("katex") + " + " + tools, "delete data/katex (shared node may be kept)"),
+        "math:katex": ("download: KaTeX npm package; nodejs.org if needed", show("katex") + " + " + tools, "delete data/katex (shared node may be kept)"),
         "math:mathjax": ("download: MathJax npm packages, STIX Two font; nodejs.org if needed", show("mathjax") + " + " + tools,
                          "delete data/mathjax (shared node may be kept)"),
         "diagram:d2": ("download: terrastruct/d2 GitHub release", diagram, "delete d2 in tools folder"),
