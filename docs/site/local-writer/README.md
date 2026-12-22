@@ -7,8 +7,9 @@ author's laptop), instead of by a hosted agent. You can tell them by the trailer
 Co-authored-by: Qwen4-35B-A3B (local, UD-IQ2_XXS) <noreply@localhost>
 ```
 
-`git log --grep 'Qwen4'` lists them. This note says what that means for a reader or an agent that works on such a page. The scripts,
-the model files, the run logs and the full measurements are kept by the author outside this repository; ask the author for them.
+`git log --grep 'Qwen4'` lists them. This note says what that means for a reader or an agent that works on such a page. The writer
+was retired on 22 December 2026: no new pages come from it, and its scripts survive only in the author's own version history. The
+model files, the run logs and the full measurements are kept by the author outside this repository; ask the author for them.
 
 ## How such a page was made
 
