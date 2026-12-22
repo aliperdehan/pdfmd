@@ -15,6 +15,7 @@ pdfmd docs/site/site.md
 - `SOURCES.tsv`: a snapshot of the headings of the existing documents, with line ranges, so a unit reads only what it needs.
 - `_templates/`: the page templates (`reference`, `guide`, `recipe`).
 - `examples/`: small input files and expected outputs that pages use.
+- `local-writer/`: a note on the pages that a local model wrote first (how to tell them, what was checked, the known weak spots).
 
 Until a page is marked `verified` in its front matter, the older documents (`README.md`, `docs/reference.md`,
 `docs/recipes.md`, the guides and `docs/design/`) stay as they are and remain the shipped text.
