@@ -13,7 +13,7 @@ wait for an answer before any code.
 - [ ] 5b. Build Colophon's Source pane for excerpts, with hover cards, jumps, completion and the Excerpts sidebar [3fq 3fr 3fs D79 D80 Q74]
 - [ ] 5c. Before Colophon, finish Obsidian inter-note link cases, properties and community-plugin support, and decide when to build the Obsidian plugin [3ee 3er D85]
 - [ ] 6. Check Cmd-Q with an unsaved tab by hand and verify the first main-branch gui.yml run, then finish the ordered Colophon review and GUI decisions [D59 D60 D81]
-- [ ] Colophon on Windows (`gui/win/`, landed from PR #38 as 3.35.66 to 3.35.70, audit fixes and the move to .NET 10 as 3.35.71 to 3.35.79): try it by hand on screen (open a folder, edit, save, Ctrl+B, the close prompt, light and dark, a non-Latin layout); run `gui-win.yml` once on GitHub (it has never run; it can only be started by hand once it is on `main`); then close PR #38 with a thank-you and a link to the commits [D119 D268]
+- [ ] Colophon on Windows (`gui/win/`, landed from PR #38 as 3.35.66 to 3.35.70, audit fixes and the move to .NET 10 as 3.35.71 to 3.35.79): try it by hand on screen (open a folder, edit, save, Ctrl+B, the close prompt, light and dark, a non-Latin layout); run `gui-win.yml` once on GitHub (it has never run; it can only be started by hand once it is on `main`) [D119 D268]
 - [ ] Decide whether `lib/pdfmd_serve` and the page `lib/pdfmd_web` are core or belong with the shells (`gui/core`), at the pre-v4 split; until then both stay in `lib/` and ship in the wheel [D306]
 - [ ] Colophon: make the page's own key bindings (Mod+S, Mod+Enter, Mod+R, Mod+B and the rest, written in `lib/pdfmd_web/js/app.js`) rows of the settings table, matched by key position (`e.code`) so a Russian or Greek layout works, with a capture field and a warning on a clash; shared by the Mac app and the Windows shell, whose Open Folder key (`OpenFolderKey`) is already a setting. After it, move the Windows shell's own `settings.json` rows into the shared table. Long work, postponed by the author on 2026-12-17; nothing may stay hard-coded
 
@@ -115,7 +115,12 @@ is low priority. [3di]
 
 ## Colophon after the review of 2026-11-16, agreed, in this order [3fu 3fw D81]
 
-- [ ] Verify the first hosted `gui.yml` run, including `--smoke-prefs` [3fu B12]
+- [ ] Fix: a file opened in the studio gets a wrong path when the project folder's path occurs twice in it [docs/design/colophon.md, "Known faults"]
+- [ ] Fix: the Mac editor types a bare LF into a CRLF file, and Control-K does nothing at the end of a CRLF line [docs/design/colophon.md, "Known faults"]
+- [ ] Fix: the server's save-conflict check compares only file times, so two quick writes can look the same; compare the content [docs/design/colophon.md, "Known faults"]
+- [ ] Fix: `pdfmd --serve` lists a project by walking the whole folder with no limit, and reads files of any size [docs/design/colophon.md, "Known faults"]
+- [ ] The studio page never saves by itself, so a crash loses unsaved text [docs/design/colophon.md, "Known faults"]
+- [ ] The smaller faults of the Mac editor and the server (YAML not at line 1, observers, file reads on the main thread, tool version) [docs/design/colophon.md, "Known faults"]
 - [ ] Check whether typing two spaces inserts ". " in a real editor window [3fw L2]
 - [ ] Match CotEditor’s typing: spike TextKit 2 layout first, then add 1.3 line height, hanging wraps, tab width and spaces, Return indent, Shift Left/Right, Go to Line and font-size keys, then selection, word and grapheme counts [3fu B, 3fw D]
 - [ ] Find and Replace with regular expressions (Find All, Replace All) [3fu B]
