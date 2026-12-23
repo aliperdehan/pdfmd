@@ -105,10 +105,12 @@ Not built. 4.0 is a checkpoint, not a feature. It is also the one place for inco
 4. Lean install: optional packages survive their absence with one message and a core-only CI leg exists (install.md).
 5. Tests before 4.0.
 6. The changelog split.
-7. Release list: ONE GitHub Release for `v4.0.0`, published by hand (Zenodo mints a DOI only on a published Release; no
-   workflow may create Releases; no Release for any earlier tag); then the concept-DOI badge in the README and the DOI
-   in `CITATION.cff` (which exists; licence MIT OR Apache-2.0). Steps: install.md, "Zenodo DOI at 4.0". `SPLIT.md` is
-   archived with its tools, or deleted.
+7. Release list: ONE GitHub Release of pdfmd 4, published by hand (Zenodo mints a DOI only on a published Release; no
+   workflow may create Releases; no Release for any earlier tag; a later one only if it is wanted then). It is the
+   version the DOI pins, so it has to be the most polished one. The Obsidian plugin's files go on the same Release, under
+   a bare tag. Then the concept-DOI badge in the README and the DOI in `CITATION.cff` (which exists; licence MIT OR
+   Apache-2.0). Steps and the open question about the day: install.md, "Zenodo DOI at 4.0", "Obsidian plugin" and
+   "Decisions pending". `SPLIT.md` is archived with its tools, or deleted.
 8. Colophon (the author's route to a possible audience) is not part of the gate unless the author says so.
 
 ### Writing the knowledge base in `docs/site/`

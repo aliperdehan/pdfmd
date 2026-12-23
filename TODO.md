@@ -33,7 +33,7 @@ wait for an answer before any code.
 - [ ] `table-keep` limits: grid tables, a height-based rule and orphan control, and the Pandoc floor for caption attributes; height is postponed [3cf 3dl D84]
 - [ ] Quarto islands and streams, the trust model, `pdfmd --install quarto`, then the tiers [3bs, 3bt, 3bn]
 - [ ] Agent-friendly pdfmd, low priority — add per-code --strict, a compact result format, and a tool schema or MCP front-end last [3ff, 3fk]
-- [ ] Share result record v1 with --api, and add --help agent, --explain CODE and --fix [D170 D191]
+- [ ] Share result record v1 with --api, and add --fix (today it only works with --doctor) [D170 D191]
 - [ ] Name the remaining legacy diagnostics (about 413 rows left in `tests/unnamed_diagnostics.txt`), then forbid id: null in the result record [D191]
 - [ ] Classify the user guide's Pandoc gaps and closed won't-fix requests as done, worth doing or refused [3dk]
 - [ ] Add --install eisvogel and a marketplace route for newer Eisvogel versions [3dk D206]
@@ -183,7 +183,7 @@ is low priority. [3di]
 - [ ] Kit dependency promotion: optionally require the folder-trust rule for styles promoted from outside the report folder [D257]
 - [ ] Probe the Colophon/Swift edge cases never tested: touching selection ranges in LF-only text, a failed preview-cache removal never retried, lone-CR editing, the handoff, discovery and callback paths [D255]
 - [ ] Stale bytecode after a same-second, same-size edit can make `pdfmd --version` report an old version: a launcher check or hash-based pycs; decide with the author [D234]
-- [ ] v4: the context-free defaults attribution cap shipped as the merged cap (3.34.562); the decided direction is the smallest cap plus a skip note; revisit with the incompatible changes [D236]
+- [ ] v4: look again at the defaults-attribution cap (the smallest cap plus a skip note, since 3.34.578) together with the incompatible changes [D236]
 
 ## Added 2026-12-13 (the Windows audit)
 

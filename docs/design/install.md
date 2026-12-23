@@ -134,10 +134,10 @@ install, so nobody's `pip install pdfmd-cli` loses a feature.
 - The split it waited for is done: the packages are flat under `lib/`, loaded through pdfmd's names table.
 - Size at 3.35.90 (tracked files): `lib/` about 8.0 MB, of which the vendored inkmd is 1.75 MB and the web UI 0.9 MB.
   The vendored inkmd (the "no Pandoc" tier) is the obvious first cut.
-- Direction, not a final decision: the native renderer (`lib/pdfmd_native` with `lib/pdfmd_inkmd`) may leave the wheel
-  as an opt-in kit. It needs a first-run offer, so that a clean machine is not left with nothing ("no Pandoc: install it
-  now? about 35 MB"). Today's prompt (`offer_native_upgrade`) comes only after a native build lost something, in an
-  interactive terminal. Under the only-add rule (section 7) the move out waits for version 4.
+- Decided for the 4.0 checkpoint (container.md): the native renderer (`lib/pdfmd_native` with `lib/pdfmd_inkmd`) leaves
+  the wheel as an opt-in kit, not before, because of the only-add rule (section 7). Wise first, but not a condition: a
+  first-run offer, so that a clean machine is not left with nothing ("no Pandoc: install it now? about 35 MB"). Today's
+  prompt (`offer_native_upgrade`) comes only after a native build lost something, in an interactive terminal.
 
 ### Install sizes and dependency report
 Not built (a review, best done together with the lean install, whose core and extras split changes the table).
