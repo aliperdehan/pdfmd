@@ -64,9 +64,17 @@ destinations follow the containment and trust rules in [security.md](security.md
   larger configured count would keep.
 
 ## 2. Standing rules and directions
-- The GUI is never obligatory; every function stays reachable from the shell (for agents). Every number is a setting. The
-  one known exception is the syntax table's front-matter scan of 20,000 characters
-  (`lib/pdfmd_web/syntax/syntaxes.json`).
+- The GUI is never obligatory; every function stays reachable from the shell (for agents). Every setting can be listed,
+  read and changed from the command line (`colophon settings`), so an agent can be told to change a font.
+- Every number is a setting. Known constants: the syntax table's front-matter scan of 20,000 characters
+  (`lib/pdfmd_web/syntax/syntaxes.json`), the server's 60-second render timeout (kept on purpose: no sensible knob) and
+  the 36 pt margin of the thumbnail view in `PDFViewer.swift`.
+- Colophon is not meant for pdfmd documents only: an editor for whatever the user writes, with Markdown as the default
+  preset, and a familiar offline editor for TeX and Typst users as well as the way into pdfmd.
+- Keep every new feature behind the seams that allow a later port: the settings table as data with the command line as its
+  API, pdfmd and Pandoc run as commands, HTML as the preview format, themes and presets as files. Nothing should be
+  Swift-only except the window code.
+- A page that changes behaviour is shipped code (`lib/pdfmd_web` is in the wheel).
 - One web UI served by pdfmd plus thin native wrappers per platform (Swift with WKWebView, .NET with WebView2, a browser
   elsewhere). A wrapper holds no UI and no logic: only the window, server start and stop, file dialogs, menus and "open
   with". The Mac app also has native parts (editor, PDF viewer, popup); it is native, its content is web, with seams kept
@@ -76,7 +84,11 @@ destinations follow the containment and trust rules in [security.md](security.md
   are fine. Node is never needed to use the page.
 - The server is reached by a flag, not a bare word: `pdfmd serve` would build `serve.md`.
 - Real-time collaboration, comments and sharing are not planned: a project is a plain folder, shared with git.
-- A headless check must assert that no window is visible, and no window is opened while the author types.
+- A headless check must assert that no window is visible, and no window is opened while the author types. The windows
+  that do appear come from `--pdf-live` and `--live-studio` (and `--smoke-web`, `--smoke-tabs`).
+- Testing traps: a hidden WKWebView throttles timers; `loadFileURL` crashes on a relative bundle URL with a fragment;
+  synthetic input cannot reproduce some viewer faults (an inactive app gets no thumbnail clicks), so have a traced build
+  (`PDFMDEDIT_TRACE=1`) tried by hand early; test that nothing happens when nothing changed (count reloads with ==).
 - The editor contract (`setText`, `getText`, `onChange`, `selection`, `scrollTo`, `decorate`, `focus`) hides which editor
   runs (setting `editorKind`: CodeMirror 6 or a plain text box). Keep new editor work behind it.
 - In the Mac app, web and native parts are PANELS of one split view, never a native view laid over the page (rejected as
@@ -162,7 +174,8 @@ Not built (the parity seen every second, and one of the main reasons the author 
 - Other CotEditor commands Colophon lacks, none agreed as a line of its own: toggle comment, surround the selection with,
   move, duplicate, delete, join and sort lines, trim trailing whitespace, case changes, select word or line, completion,
   substitutions, show invisibles, indent guides and page guide, syntax, encoding, line-ending and theme menus, a file
-  sidebar, quick actions, Share, Show in Finder.
+  sidebar, quick actions, Share, Show in Finder, Unicode normalisation (it matters for pdfmd's fonts and `--translit`),
+  and export and import of the settings (easy: all are in UserDefaults).
 
 ### Find and Replace
 Not built. Today it is the system find bar: no regular expression, and its field starts with the last search of any app.
@@ -181,7 +194,8 @@ Not built.
 - Back and Forward after following a link (Cmd-[ and Cmd-]; a document full of cross-references and citations needs it).
   In an editor window those keys are Shift Left and Right, so the menu item follows the window kind.
 - Menu commands for the page layouts (today a setting only), and Print.
-- Long outline titles are cut, with no way to see them whole at the default sidebar width.
+- Long outline titles are cut, with no way to see them whole at the default sidebar width. Also wished: a breadcrumb of
+  the current section, and the sidebar mode remembered per file.
 
 ### PDF viewer: background, sidebar and horizontal scrolling
 Not built (D129).
@@ -205,12 +219,16 @@ Not built. The viewer's own notes on PDFs, better than Skim's. Design from 2026-
   saved file; pdftoppm and mutool draw text, ink (path coordinates relative to the annotation's bounds) and a translucent
   marker (alpha 0.4) correctly. Trap: qpdf warns "object has offset 0" on PDFKit's output; check before saving in place.
 - Not in the first cut: partial erasing, resize handles, outline sidebar, stickers, forms, dark page.
+- Reload and notes: the viewer reloads a changed file by itself only while the PDF has no unsaved notes; with notes it
+  behaves as with `pdfAutoReload` off (says "file changed") and a reload asks what to do with them: keep them (re-applied
+  where the page still exists) or drop them.
 - Facts about the viewer that matter to anyone who watches a PDF: `pdfmd file.md` writes its PDF twice about a second
   apart (an unfinished copy in place, then a rename over it); a PDFView given a new document blinks, so a second PDFView
   and thumbnail view under the old ones are removed after `pdfReloadCoverMs` (400); `cacheDisplay` of a PDFView comes out
   white; restore zoom, then place, then fit; `presentedItemDidChange` fires for in-place writes, atomic renames and `cp`,
-  so no polling is needed; 868 pages, 46 MB: opening 9 ms, 26 to 70 MB resident, a middle page 482 ms at 1x, 194 ms at
-  4x, 944 ms at 16x.
+  so no polling is needed; it ALSO fires for an access-time change, and a reload reads the file, so compare modification
+  time, size and inode taken BEFORE the read or it reloads for ever; 868 pages, 46 MB: opening 9 ms, 26 to 70 MB
+  resident, a middle page 482 ms at 1x, 194 ms at 4x, 944 ms at 16x.
 
 ### Studio connected to the core
 Not built. The page's Build (outside the Windows shell), Checks, History, Settings values and export table are
@@ -221,11 +239,23 @@ fixtures.
 - Then `GET /api/checks` (line, column, kind, message from `pdfmd --check`, which drives squiggles and the outline),
   `/api/formats` (one export table owned by pdfmd, which replaces the Swift one), the engines that are there (browsers are
   not listed by `--check-dependencies`, so they look available when they are not), `/api/settings` and its schema,
-  `/api/history`, `/api/search`, and installs as jobs with a streamed log.
+  `/api/history`, `/api/search`, the last build record of a file (`/api/build/last`), and installs as jobs with a
+  streamed log. JSON forms of the export list and of `--check-dependencies` are needed first.
 - One event stream for settings changed, a file changed on disk and job state.
+- The page's "Stop on first error" and "Clear cache" build entries are samples. Also wished: opening a standalone
+  Markdown file or a PDF with attached source as a project (unpacked into a folder), and a list of recent projects kept
+  in the settings file.
 - Every response carries `api: N`; only additions within a number; every endpoint also works through `--api` (D155: the
   full rules are in [agents.md](agents.md)).
 - After that, further live CLI-backed workflows and more thin shells, when approved.
+
+### Studio window of panels
+Not built. Today the Mac studio window is one web view. The agreed form: a split view of web panels (files, outline,
+preview, history) around the native editor, the editor switchable (`editorKind: native | web`; the page offers only
+`codemirror | plain`), the web panels also usable without panelling in one web view.
+- The position of every panel is a setting. The preview can sit in a side panel or a separate popup window, in both the
+  notepad and the full mode, with a different default per mode.
+- A small terminal panel comes last.
 
 ### One settings schema and values file
 Not built. Today the table is in `Settings.swift`, the values are in UserDefaults, and the page has its own schema rows.
@@ -248,6 +278,43 @@ Mac's menu keys (fixed in `App.swift`, except `keySwitchMode`) become rows of th
 (`e.code`), so a Russian or Greek layout works, with a capture field, a warning on a clash and presets. Shared by the Mac
 app and the Windows shell, whose `OpenFolderKey` is already a setting; after that the Windows shell's `settings.json` rows
 move into the shared table. Long work, postponed; nothing may stay hard-coded.
+An earlier sketch: one table of action id to default shortcut, an override setting `shortcut.<id>`, presets (Colophon,
+CotEditor, Xcode-like) as files like themes, `colophon shortcuts list|set|reset|preset`, menus rebuilt live and a
+Shortcuts tab generated from the table.
+
+### Markdown keys, commenting and inserts
+Not built in the native editor (the page has Bold, Italic and an Insert menu that toggle).
+- Cmd-/ comments exactly the SELECTION when it lies inside one line, whole lines when it covers lines or is empty, and
+  toggles off (CotEditor comments whole lines only, which was found frustrating). The syntax is a setting: `<!-- -->` or
+  Obsidian's `%% %%` (which pdfmd hides only where the Obsidian syntax is on: do not write what a build would print; a
+  `%%` block over several lines must be coloured).
+- Cmd-B and Cmd-I toggle bold and italic as in MS Word; with no selection, insert the pair and put the caret inside. A
+  first version may wrap and unwrap only exactly adjacent markers; full parsing (nested `***`, code spans, escapes,
+  pdfmd's own markup) is later.
+- Shortcuts for the most used of pdfmd's own syntax (comment, code, fence, `:::` div, image, link, calc block) in the
+  plain editor too.
+
+### Quick Look extension
+Not built (later than the editor). Finder's Space preview for ANY file type pdfmd reads (`.md`, `.qmd`, `.tex`, `.sty`,
+`.cls`, `.typ`, `.hst`, `.yaml`, `.csl`, `.bak`, `.html`, `.docx` and the rest).
+- The extension is sandboxed and cannot run pdfmd or LaTeX, so it shows a cached or simple render (question never
+  answered).
+- For `.md` it competes with Obsidian's Quick Look plugin; whether a soft line break renders as a break is a setting
+  (Pandoc's reading against Obsidian's).
+- Only the Command Line Tools are assumed (no Xcode), which makes an `.appex` the hard part.
+
+### Command line verbs
+Not built. `colophon` has render, restore, install, pandoc, check, open, export, settings and `eq`. Wished, mirroring
+Quarto's verbs: `preview FILE` (the studio on a file), `create` and `use` (kits and templates), `shortcuts`; `publish` is
+not planned. The link into the PATH is printed by `build.sh --install`, on purpose not made.
+
+### Installing and distribution
+Not built. Settled: a source build now, a notarised cask later (D207). The wish: one install brings `pdfmd-cli` and the
+GUI, by pip and by a Homebrew cask in the pdfmd repository (`Casks/`, beside the formula).
+- An ad-hoc signed, not notarised app needs the user to remove the quarantine flag; notarising needs a paid Apple
+  Developer account.
+- A pip package cannot sensibly carry a `.app`: a thin command that depends on `pdfmd-cli` and fetches or opens the app,
+  or points at the cask. The name `colophon` is taken on PyPI (Decisions pending).
 
 ### Web studio polish
 Not built.
@@ -277,6 +344,15 @@ Not built (design approved). The page's History panel shows sample data.
 - Measured on 8 rebuilt PDFs, 1,591,803 bytes: zip 1,577,298; tar.gz 1,580,712; tar.xz 398,788; tar.zst 396,496; 7z
   397,211; a git pack about 512 KB. So a solid xz or zstd archive saves 75 to 85 % (all three within 1 %), zip and gz 1 to
   7 %, and `7zz` is not worth a dependency. Successive builds of one document compress far better than unrelated parts.
+- A second set (11 builds, 8.58 MB): gzip each 7.98 MB, a solid tar.xz 4.24, a git pack 5.24; 29 source versions of
+  3.12 MB: xz 43 KB, git 184 KB. So the gain on PDFs depends on the document; on text git is very good.
+- PDFs are KEPT, not rebuilt on restore: after pdfmd or nulabreport changes, an old source no longer gives the old PDF.
+  PDFs never go into the text repository (history could not be pruned). The archive's format is a setting (zip, tar.gz,
+  tar.xz, optional 7z); a solid archive is rewritten whole on each addition (0.7 s at 8 builds), so it needs a segment
+  rule, also a setting. `.hst` holds only build history; its line may store the commit hash.
+- Existing `.backups/` pairs need an import and prune path (a dry run first, nothing deleted without asking). Open: does
+  `.backups/` stay for folders that are not repositories (a compressed store?) or is git required.
+- Wished, like a word processor: an autosave commit ("AUTOSAVE: file"), periodically and on every render.
 - Autosave to a hidden git ref (such as `refs/colophon/autosave`) or a branch is a setting proposal, NOT approved. A ref
   outside `refs/heads` is not listed by `git branch` or `git log`, survives gc and is not pushed unless named;
   `git commit-tree` on a temporary index (`GIT_INDEX_FILE`) leaves the user's staging alone.
@@ -293,13 +369,21 @@ readers, for blocks only (a list item has none, and a list's end runs on to the 
 - Render mode `auto` chosen by the MEASURED time of the last renders (instant while under a setting, else watch). Today it
   goes by line count (`renderAutoMaxLines`).
 - The wished modes: auto, instant, watch (on save), manual; the live view and the build may use different engines (live:
-  fast HTML; Cmd-R: a TeX build). Selecting in the source highlights the preview and back; fast previews of calc results.
+  fast HTML; Cmd-R: a TeX build). The page already marks the block of a selection, and the lines of a pointed block.
+- The source and preview mirror is the live view's reason to exist: do not trade it for a reader without positions.
+- The native preview pane runs plain Pandoc, not pdfmd's defaults or filters. Not built: a faithful `pdfmd -t html`
+  engine for it as a setting (about 3 s), scroll following by heading instead of by fraction, more than one preview per
+  window.
+- Much later, maybe: inline rendering (Obsidian or Quarto style, source shown only on the caret's line), the author's
+  dislike noted; Quarto could serve it.
 
 ### Previews for other text formats
 Not built. Reader-aware previews for Pandoc's text formats (rst, Org, Textile, MediaWiki, AsciiDoc and so on), chosen by
 file extension, by `--from` or by a YAML key. Pandoc reads a small rst file to HTML in 0.09 s, so the live view can
 follow. Also a later note: `.tex`, `.typ` and HTML as editable kinds with a render. Today the page previews Markdown, CSV
 and pictures or PDFs, and says "No preview" for the rest.
+- Per format: a preset with its highlighter, build command and preview kind (`.tex` and `.typ` build by their own
+  engines; YAML, CSV and BibTeX get a structural view instead of a PDF, for YAML perhaps a hierarchy diagram).
 
 ### Syntax table and syntax chooser
 Not built. Citations, footnotes, attributes, div fences, `{=}` and `{ans}` are coloured already.
@@ -312,6 +396,10 @@ Not built. Citations, footnotes, attributes, div fences, `{=}` and `{ans}` are c
   reads the JSON table and CotEditor's syntax definitions (the user's own folder is safe to read; check the licence before
   shipping any copy). CotEditor's current format is the `.cotsyntax` bundle (`Info.json`, `Edit.json`); older ones are
   YAML. Importing needs a regex translation step.
+- Also open: `.csl` and XML syntaxes, raw HTML blocks inside Markdown coloured as HTML, a header-row rule for CSV (a
+  rule cannot say "the first line"), the cost per line on very long lines.
+- Trap: CotEditor's rules span lines (`(?:.|\R)*?`, `\A`), which the engine that colours only the visible range cannot
+  do; its syntaxes cannot be promised "as they are" until multi-line rules are bounded like the fence list.
 - A marker-greying role (dim the markup characters) and per-role overrides (colour, style, on or off) in both clients
   wait for the author's go and a decision on where overrides live.
 - For reference, CotEditor's scheme: bold uses the `commands` colour, italic the `attributes` colour; math has no
@@ -342,12 +430,18 @@ pdf.js would in a page.
 Not built. Running R and Python from the editor: a settings-table extension of command and mode per extension (one-shot
 `Rscript` or `python3`, or a file sent to a live session), after a terminal window, which is the expensive part. Plugins
 only if the table is not enough.
+- One shot: run in the file's folder in a login shell, show the output, open the plots or PDF it writes.
+- Live session: a process on a pseudo-terminal keeps the workspace (R: `source("x.R", chdir=TRUE)`; Python:
+  `runpy.run_path(path, run_name="__main__")` or IPython's `%run`, NOT `import`, which caches and skips the main guard),
+  with a PNG plot device for previews.
 
 ### Equation popup
 Not built.
 - It calls `pdfmd --crop` when it can; its own AppKit crop stays as the fallback.
 - A non-activating popup: showing it may lift every editor window (not observed by hand).
-- A login launch with `popMenuBar` on must open no untitled window; only a real login shows it.
+- A login launch with `popMenuBar` on is meant to open no untitled window (built: setting `popNoStartWindow`, or the
+  login-item event); only a real login shows whether it does.
+- Two apps can register one global shortcut and macOS reports no clash.
 
 ### Optional Chromium window
 Not decided. For platforms without a native shell: the cheapest form downloads nothing (an installed Chrome, Edge or
@@ -438,6 +532,9 @@ Read from the code; not run unless said.
   writes can look the same. A content hash was suggested.
 - The studio page never autosaves, so a crash loses unsaved text; the plain editor autosaves in place.
 - The dark background looks about 10 grey levels lighter than CotEditor's (unexplained).
+- The server lists a project by walking the whole folder with no limit on every `/api/project`, so
+  `pdfmd --serve ~` would walk the home folder. Wanted: a limit that is a setting, or a refusal. It also reads a file
+  whole, with no size limit.
 
 ### Test cases from CotEditor's history
 For features Colophon does not have yet (or has only from AppKit), these are the places where CotEditor had bugs:
