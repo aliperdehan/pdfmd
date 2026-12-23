@@ -259,6 +259,8 @@ Conditions proposed and not yet agreed:
 
 Whether the training fits on the intended machine is not measured. A hosted assistant through a vendor's API (opt-in,
 the user's own key, with a prompt that says document text leaves the machine) is an idea, not a decision.
+Another idea: a separate local-model tool, offered as a pdfmd kit that gives Colophon AI features (sources,
+summaries, grammar, illustrations, audio).
 
 ### The pre-4.0 pass and the model test
 Not built (a pass, not code). The pass as a whole is in docs-and-4.0.md, "The pre-4.0 pass as an agent"; the standing
