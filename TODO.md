@@ -80,6 +80,11 @@ wait for an answer before any code.
 
 - [ ] Implement Obsidian YAML property semantics for `aliases`, `tags` and `cssclasses` [3ee]
 - [ ] Extend `flavour` one syntax at a time with MyST, MkDocs/pymdown abbreviations and keys, CriticMarkup, Logseq/Roam, Quarto extras, MultiMarkdown and Djot, each opt-in with a collision rule and probe corpus [3eo D167]
+- [ ] Fix: text between two `---` rules at the top of a file without front matter is read as settings by several lookups; one helper for all [docs/design/flavour.md, "One front-matter rule for every setting lookup"]
+- [ ] Fix: a wikilink whose note name is shared, or whose heading does not exist, turns into plain text without a warning; `[[paper.pdf]]` is reported as a missing note [docs/design/flavour.md, "Inter-note link cases"]
+- [ ] Fix: line blocks (`| line`) do not select Pandoc's reader, and raw LaTeX inside indented code does [docs/design/flavour.md, "Gaps in the reader detector"]
+- [ ] Fix: a missing local image or unconvertible maths still gives `status: ok` in the result record [docs/design/agents.md, "Degradations that are not reported yet"]
+- [ ] Fix: `widths="keep"` on a `.csv` block is ignored without a warning [docs/design/tables.md, section 4]
 - [ ] Double and dashed underline spans, then the shorthand (`++x++`, `!!x!!`, `??x??`) as opt-in `markup` kinds; CriticMarkup and abbreviations later [3eq]
 - [ ] Community plugins: a vault report from `.obsidian/community-plugins.json`, adapters for plain-text plugin formats, rendering through Obsidian for the rest (never headless: the CLI needs the running app); unknown stays as code with one note; the other tiers settled when built [3er D85]
 - [ ] Opt-in `&command&` and `&& wrapped &&` syntax with kit commands and R-style masking; collision rule and probe corpus [N146 D167]
