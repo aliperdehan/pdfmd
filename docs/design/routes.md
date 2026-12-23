@@ -229,7 +229,8 @@ global limit supplies each budget by default.
 - Built since: picture tools fall back along a chain (`INK_CHAIN`, `PNG_CHAIN`, `SVG_CHAIN` in
   lib/pdfmd_crop/tools.py), with the pins `ghostscript-path`, `mutool-path` and `poppler-path`;
   `--image-background`; WebP; `page-numbers`; `crop-ignore-bottom`. A document's `default-output` may be a list
-  (`[pdf, png]` with `crop: true` probed) and the crop keys are read from the document and its metadata.
+  (`[pdf, png]` with `crop: true` probed) and the crop keys are read from the document and its metadata. BMP, GIF,
+  AVIF and HEIC targets were judged not worth adding.
 - Lossless shrinking is on by default (`shrink`, `shrink-timeout` 120 s): `qpdf`, else `pikepdf`, else `mutool`
   (lib/pdfmd_shrink). A project may only tighten the user's time limit; an invalid value gives the default.
   pikepdf runs in its own process under that limit. Finishing passes keep the reader's `%PDF` header
@@ -363,6 +364,7 @@ escapes). One image sink in lib/pdfmd_ansi/render.py serves figures and display 
   there (`sips`, `pdftoppm`, `rsvg-convert`, the maths picture route), else alt text.
 - Never fetch a remote image (the remote-file switches stay the rule). Draw only on a terminal or with an explicit
   `on`, never into a pipe or an `-o` file unless asked. tmux needs passthrough.
+- Not decided: whether this line also shows a drawn first page of a built PDF as a preview.
 
 ### MathJax with other math fonts
 Not built: only STIX Two Math is offered, and a body font that is not STIX Two Text gets it, sized to its x-height.
@@ -451,7 +453,9 @@ pdfLaTeX has no per-glyph fallback. See the pending question on typed glyphs.
 
 ### Other tools' command lines: what is left
 Not built: front matter with Jinja tags as context for `.md.j2` files (today `{{ x }}` prints as it stands), and the
-theme files and `--dump-theme` of the Go `mdpdf` (themes light, dark, atlas or a JSON file).
+theme files and `--dump-theme` of the Go `mdpdf` (themes light, dark, atlas or a JSON file). The context file of
+`md2pdf -C` is dropped, and `!!! note` blocks (another tool's admonitions) are not read (probed; the `[!NOTE]` and
+`::: callout` forms are).
 The rules: a translator lives only under the other tool's own command name (`mdpdf`, `inkmd`, `md2pdf`), never under
 `pdfmd` where the same key already means something (`-p` is slides); pdfmd never delegates to an installed copy of
 another tool (it cannot tell its own command from theirs, and several are AGPL); PDF-to-Markdown options belong to
