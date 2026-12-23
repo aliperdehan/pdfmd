@@ -98,6 +98,8 @@ its heading carries the Colophon number too. The Colophon number sits at the end
 CHANGELOG.md` finds the entry. Tests-only, workflow-only and docs-only commits do not bump Colophon. A minor of the family (`0.5.0`)
 is the author's call, as for pdfmd.
 
+The subject of a commit with a version starts with `v` and the number, as the changelog heading does: `v3.35.93: what
+changed`, `v3.35.93a: ...` (the author, 2026-12-23); a commit without a version of its own names the file or area.
 Commits use the repository's identity, never `--author` or a `git config` change. The last line names the model that
 wrote the change: `Co-authored-by: <Agent> (<Model>) <address>`. From 3.34.0, a commit written by one agent and reviewed
 and landed by another carries the writer's trailer and then `Reviewed-by: <Agent> <Model> <address>` for the reviewer,
