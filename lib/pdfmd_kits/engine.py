@@ -6,6 +6,7 @@ from __future__ import annotations
 import math
 import os
 import re
+import shlex
 import shutil
 import subprocess
 import sys
@@ -275,6 +276,13 @@ def find_program(card: EngineCard) -> str | None:
         return None
     program = shutil.which(card.program, path=search_path)
     return str(Path(program).absolute()) if program else None
+
+
+def shown_command(card: EngineCard, arguments: tuple[str, ...]) -> str:
+    """The program with ``arguments`` as a shell line to read, whole. Characters that do not print are escaped, so a card
+    cannot hide a part of its command behind a carriage return, an ANSI sequence or a change of writing direction."""
+    line = shlex.join([card.program, *arguments])
+    return "".join(char if char.isprintable() else char.encode("unicode_escape").decode("ascii") for char in line)
 
 
 def probe_version(card: EngineCard, program: str) -> str | None:

@@ -1140,6 +1140,12 @@ def install_kits(value: str, assume_yes: bool = False) -> bool:
                 emit("note", "kit-code", "NOTE  " + ", ".join(f"{item.name} ({', '.join(item.lua)})" for item in code) + " ships a Lua filter: pdfmd "
                       "runs it, and a Lua filter can run any command, so read it (pdfmd --kits NAME shows where it is) before you "
                       "use a kit from a source you do not know. Choose a kit with --kit NAME[:MODE].")
+            for item in done:
+                if item.runs:
+                    emit("note", "kit-code", f"NOTE  {item.name} is an engine card: when you or a document name it as an engine, "
+                         f"pdfmd runs this command on this machine:  {item.runs}"
+                         + (f"  and `pdfmd --doctor` asks for its version with: {item.probe}" if item.probe else "")
+                         + f"  Read it before you use a card from a source you do not know (pdfmd --kits {item.name} shows it again).")
             return True
         raise kit_installer.InstallError(f"no kit {value!r} in the repositories of `kit-sources`: " + "; ".join(problems))
     except kit_installer.InstallError as error:

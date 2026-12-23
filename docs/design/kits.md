@@ -215,7 +215,8 @@ Not built. The pinned 3.5.1 is bundled (`lib/pdfmd_config/templates/`, with lice
   `--syntax-highlighting idiomatic`, which older Pandoc spells `--listings`.
 
 ### First-use prompt for fetched kits
-Not built. Today `--install kit:SOURCE` runs nothing, names the kit's Lua files in a `kit-code` NOTE and records source,
+Not built. Today `--install kit:SOURCE` runs nothing, names the kit's Lua files and an engine card's whole command in a
+`kit-code` NOTE (cards since 3.35.91) and records source,
 ref, commit and (GitHub only) the archive's SHA-256 in `.pdfmd-install.json`; after that the kit is trusted like a
 local one.
 - Agreed (D173, D181; security.md): a fetched kit is pinned by SHA-256. Sizes and checksums live in one index in the

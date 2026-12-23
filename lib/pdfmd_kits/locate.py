@@ -230,6 +230,12 @@ def kits_report(names: list[str], no_auto: list[str] | None = None) -> bool:
             if record:
                 print(f"  from      {record.get('source', '?')}" + (f"@{record['ref']}" if record.get("ref") else "")
                       + (f" {record['commit'][:10]}" if record.get("commit") else "") + f"  (installed {record.get('installed', '?')[:10]})")
+            if kit.engine is not None:
+                from .engine import shown_command
+
+                print(f"  runs      {shown_command(kit.engine, kit.engine.command)}")
+                if kit.engine.version_regex:
+                    print(f"  version   {shown_command(kit.engine, kit.engine.version_probe)}")
             if kit.package:
                 print(f"  package   {kit.package}")
             for mode in kit.modes.values():

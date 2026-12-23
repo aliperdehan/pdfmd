@@ -1,5 +1,22 @@
 # Changelog — pdfmd.py
 
+## v3.35.91 — 2026-12-23
+
+Pre-edit state: commit `016a1347`. [kits] `pdfmd --install kit:SOURCE` now says when a kit is an
+engine card, that is, when it makes pdfmd run a program. A kit with a Lua filter has always been
+announced with a `kit-code` note; a card was installed without a word, although its command may
+start any program on PATH, a shell included, and a document may then select the card. The same note
+now prints the whole command of each card and, where the card declares one, the command that asks
+for its version: `--doctor` runs that one for every installed card, named by a document or not.
+`pdfmd --kits NAME` shows both lines again (`runs`, `version`). Characters that do not print
+(carriage returns, ANSI sequences, a change of writing direction) are escaped in the text, so a
+card cannot hide a part of its command. Nothing is refused and nothing new runs. Unchanged, and
+checked by a build: a card in a `kits/` folder beside a document cannot register an engine at all.
+Tests (tests/test_kit_install.py, `Notices`): a card's note and its listing, `--mute kit-code`, the
+version command, control characters, and a kit that runs nothing; three of the four failed before.
+README, docs/reference.md and the design files say so. Not covered: the first-use prompt for
+fetched kits, which stays open (docs/design/kits.md).
+
 ## v3.35.90 — 2026-12-21
 
 Pre-edit state: commit `31498d71`. A Typst PDF build on Pandoc before 3.8.3 that sets no

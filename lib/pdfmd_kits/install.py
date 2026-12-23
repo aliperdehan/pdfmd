@@ -78,6 +78,8 @@ class Installed:
     modes: tuple[str, ...] = ()
     lua: tuple[str, ...] = ()
     warnings: tuple[str, ...] = ()
+    runs: str = ""                # an engine card's command, as text to read
+    probe: str = ""               # and the command that asks for its version (`--doctor` runs it)
 
 
 _SHORT = re.compile(r"^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$")
@@ -308,6 +310,16 @@ def uninstall(name: str, kits_dir: Path) -> Path:
     raise InstallError(f"no kit called {name!r} was installed by pdfmd in {kits_dir} (a kit you put there yourself is not touched)")
 
 
+def _commands(kit: Kit) -> tuple[str, str]:
+    """What an engine card runs: its command and its version probe, as text; empty for a kit that is no card."""
+    if kit.engine is None:
+        return "", ""
+    from .engine import shown_command
+
+    card = kit.engine
+    return shown_command(card, card.command), shown_command(card, card.version_probe) if card.version_regex else ""
+
+
 def install(source: Source, kits_dir: Path, *, depth: int, max_bytes: int, max_files: int,
             download: Callable[[str, Path, str | None], None], assume_yes: bool = False,
             say: Callable[[str], None] = print, run=subprocess.run, workdir: Path | None = None) -> list[Installed]:
@@ -373,5 +385,6 @@ def install(source: Source, kits_dir: Path, *, depth: int, max_bytes: int, max_f
             if replaced:
                 shutil.rmtree(old)
             done.append(Installed(kit.name, target, kit.version, source.location, source.ref, fetched.commit, replaced,
-                                  tuple(kit.modes), tuple(path.name for path in kit.lua), tuple(kit.warnings)))
+                                  tuple(kit.modes), tuple(path.name for path in kit.lua), tuple(kit.warnings),
+                                  *_commands(kit)))
         return done

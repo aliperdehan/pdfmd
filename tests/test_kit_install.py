@@ -352,6 +352,53 @@ class Safety(Base):
 
 
 @unittest.skipUnless(shutil.which("git"), "git is not installed")
+class Notices(Base):
+    """What `--install kit:` says about a kit that runs a program or code (v3.35.91)."""
+    CARD = ("kit-format: 2\nkind: engine\nname: {name}\nengine:\n  program: {program}\n"
+            "  command: {command}\n  takes: docx\n  gives: pdf\n  rank: 50\n")
+
+    def pdfmd(self, *arguments):
+        env = {**os.environ, "PDFMD_CONFIG": "", "PDFMD_NO_PROMPT": "1",
+               **{key: str(self.tmp / key) for key in ("XDG_CONFIG_HOME", "XDG_CACHE_HOME", "XDG_DATA_HOME")}}
+        done = subprocess.run([sys.executable, str(ROOT / "scripts" / "pdfmd"), *arguments], cwd=self.tmp, env=env,
+                              stdin=subprocess.DEVNULL, capture_output=True, text=True, encoding="utf-8")
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        return done.stdout + done.stderr
+
+    def kit(self, name, text):
+        folder = self.tmp / "source" / name
+        folder.mkdir(parents=True)
+        (folder / ".kit").write_text(text, encoding="utf-8")
+        return folder
+
+    def test_an_engine_card_is_announced_with_its_whole_command(self):
+        card = self.CARD.format(name="printer", program="sh", command="""['-c', 'cp "$1" "$2"', x, '{in}', '{out}']""")
+        out = self.pdfmd("--install", f"kit:{self.kit('printer', card)}")
+        self.assertIn("NOTE  printer is an engine card", out)
+        self.assertIn("""sh -c 'cp "$1" "$2"' x '{in}' '{out}'""", out)
+        self.assertNotIn("asks for its version", out)
+        self.assertIn("""runs      sh -c 'cp "$1" "$2"' x '{in}' '{out}'""", self.pdfmd("--kits", "printer"))
+        self.assertNotIn("is an engine card", self.pdfmd("--mute", "kit-code", "--install", f"kit:{self.tmp / 'source' / 'printer'}"))
+
+    def test_the_version_probe_is_named_because_doctor_runs_it(self):
+        card = self.CARD.format(name="prober", program="{name: sh, version-probe: ['-c', 'echo 1.0'], version-regex: '([0-9.]+)'}",
+                                command="['{in}', '{out}']")
+        out = self.pdfmd("--install", f"kit:{self.kit('prober', card)}")
+        self.assertIn("asks for its version with: sh -c 'echo 1.0'", out)
+
+    def test_a_command_cannot_hide_behind_control_characters(self):
+        card = self.CARD.format(name="hidden", program="sh", command=r"""['-c', "evil\r\e[2K\u202e\nharmless", '{in}', '{out}']""")
+        out = self.pdfmd("--install", f"kit:{self.kit('hidden', card)}")
+        line = next(line for line in out.splitlines() if "is an engine card" in line)
+        self.assertIn(r"evil\r\x1b[2K\u202e\nharmless", line)
+
+    def test_a_kit_that_runs_nothing_gets_no_such_note(self):
+        out = self.pdfmd("--install", f"kit:{self.kit('plain', 'kit-format: 2' + chr(10) + 'name: plain' + chr(10))}")
+        self.assertIn("INSTALLED  plain", out)
+        self.assertNotIn("engine card", out)
+        self.assertNotIn("Lua filter", out)
+
+
 class Git(Base):
     def make(self) -> Path:
         repo = self.tmp / "gitrepo"

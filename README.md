@@ -4405,7 +4405,7 @@ A kit that is there and was not installed by pdfmd is never replaced, and one fr
 at install**, not a script of the repository nor a kit's Lua filter; the archive is data (no name may leave the folder, links and
 special files are dropped) and capped by `kit-install-max-mb` (200) and `kit-install-max-files` (5000). A kit's Lua filter and its
 `latex:` lines are code that runs when a document selects the kit, so the install says which kits carry one: read it first, as with
-any filter. These settings go under `options:` in the config file: `kit-search-depth` (3), `kit-install-max-mb`,
+any filter. An engine card makes pdfmd run a program, so the install prints its whole command as well. These settings go under `options:` in the config file: `kit-search-depth` (3), `kit-install-max-mb`,
 `kit-install-max-files` and `kit-sources` (a list of `owner/repo` or URLs, the repositories a bare name is looked for in; the author's
 collection by default).
 

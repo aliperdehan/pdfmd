@@ -4215,6 +4215,9 @@ is a positive number of seconds. If omitted, the default is 300 seconds.
 Set `engine-card-timeout` under `options:` in the global config to change
 that default. A document, its metadata or a folder can lower that limit
 with `engine-card-timeout` in its options, never raise it above the configured one.
+`pdfmd --install kit:SOURCE` runs nothing. When it installs an engine card, the
+`kit-code` note prints the whole command the card runs, and its version command,
+which `--doctor` runs for every installed card. `pdfmd --kits NAME` shows both again.
 
 For a package found by `kpsewhich`, pdfmd checks beside its `.sty`, then in `pdfmd/`, then in `.pdfmd/`.
 The first folder with a kit wins. Within it, pdfmd uses `.kit` if present, otherwise the first `*.kit` in filename order.

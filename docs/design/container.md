@@ -200,7 +200,9 @@ Not built. The prompt and the trusted cases are in kits.md, "First-use prompt fo
 - One index in the official kits repository holds each kit's size and SHA-256 and is read at install time. A kit never
   vouches for its own checksum, so its `install.sha256` proves nothing. `--doctor` and the setup window can show sizes
   before a download. A kit outside the index gets the prompt, or the user pins it.
-- The prompt covers engine cards as well as Lua files.
+- The prompt covers engine cards as well as Lua files. Until it exists, the install note is the only warning: a card can
+  name any program on PATH, a shell included, and a document may then name the card. Since 3.35.91 the note prints the
+  whole command, and the version command, which `--doctor` runs for every installed card without its being named.
 - `--install` fetches no card's program today (section 8). For wordcraft-cli that would be its release archive, with
   its checksum and signature checked.
 
