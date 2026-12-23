@@ -25,12 +25,12 @@ wait for an answer before any code.
 ## Features, agreed
 
 - [ ] Images and display math in `--view` through the kitty graphics protocol, after the queue: first a spike of Unicode placeholders in Ghostty (they survive the pager), else no pager when images are drawn [3dm D84]
-- [ ] `\md{...}`: nulabreport's macros taking `\md{}`; native tier; text-level pre-passes (table-ascii, includes, embed blocks) inside the macro, unchecked [3dc]
+- [ ] `\md{...}`: nulabreport's macros taking `\md{}`; native tier; text-level pre-passes inside the macro (ASCII tables and cell tags do not act there; includes and embed blocks unchecked) [3dc]
 - [ ] Mixed-format parts: docx, tex, odt, html parts inside a `parts: auto` build [3cl]
 - [ ] CSS: MathJax for the non-STIX fonts (tall brackets) [3am, 3ao]
 - [ ] Calculator: `.qmd` spellings and the `all` mode, native tier, constants file included from the body, check mode, significant-figure tracking [3bw, 3cu]
 - [ ] Calculator typeset styling: styling one occurrence of a piece in a line (the in-name `V_[x]s`); Greek upright/italic stays a technical limit (texmath, pdflatex), only warned since 3.35.56 [3cw]
-- [ ] `table-keep` limits: grid tables, a height-based rule and orphan control, and the Pandoc floor for caption attributes; height is postponed [3cf 3dl D84]
+- [ ] `table-keep` limits: grid tables, an opt-in orphan control, and a height-based rule (postponed) [3cf 3dl D84]
 - [ ] Quarto islands and streams, the trust model, `pdfmd --install quarto`, then the tiers [3bs, 3bt, 3bn]
 - [ ] Agent-friendly pdfmd, low priority — add per-code --strict, a compact result format, and a tool schema or MCP front-end last [3ff, 3fk]
 - [ ] Give the HTTP server and the studio a build handler that returns the result record (`--api POST /api/build` has one) [D170 D191]
@@ -45,7 +45,7 @@ wait for an answer before any code.
 
 ## Tables line, one feature line (3.31.0, full suite) [3dj]
 
-- [ ] Measured column widths beyond LaTeX and Typst (`column-estimate: measure`, 3.33.332-333): Word/ODT through LibreOffice, then measure as the default (4.0 at the earliest) and the raw-TeX kludge (`column-count-raw-tex`) retired [3dl 3ge]
+- [ ] Measured column widths beyond LaTeX and Typst (`column-estimate: measure`, 3.33.332-333): Word/ODT through LibreOffice, then measure as the default (4.0, after validation) and a decision on the raw-TeX count (`column-count-raw-tex`) [3dl 3ge]
 
 ## Kits, carried inside 3.31 (no minor of its own); a report without a `metadata/` folder; started [3du]
 

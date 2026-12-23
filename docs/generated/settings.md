@@ -477,7 +477,7 @@ Rows from `--setup` and keys from the `pdfmd-options` inventory.
 | `flavour-overrides.wikilinks` | `options.flavour-overrides` | [`--setup`](settings.md) |
 | `flavour-presets` | About one document or project: its front matter, or its folder's metadata.yaml. define named presets at the top level of the user config; select one with the Flavour row | `--help`, [README](../../README.md), [docs/reference.md](../../docs/reference.md), [test_obsidian.py](../../tests/test_obsidian.py) |
 | `fonts-dir` | `options.fonts-dir` | `--help`, [docs/reference.md](../../docs/reference.md), [install.md](../../docs/design/install.md), [`--setup`](settings.md), [test_install_dirs.py](../../tests/test_install_dirs.py) |
-| `footer` | `options.footer` | `--help`, [README](../../README.md), [docs/reference.md](../../docs/reference.md), [docs/recipes.md](../../docs/recipes.md), [`--setup`](settings.md), [test_markup_word.py](../../tests/test_markup_word.py) |
+| `footer` | `options.footer` | `--help`, [README](../../README.md), [docs/reference.md](../../docs/reference.md), [docs/recipes.md](../../docs/recipes.md), [tables.md](../../docs/design/tables.md), [`--setup`](settings.md), [test_markup_word.py](../../tests/test_markup_word.py) |
 | `found-style` | `options.found-style` | [`--setup`](settings.md), [test_autolog.py](../../tests/test_autolog.py) |
 | `fullcite-list` | `options.fullcite-list` | `--help`, [README](../../README.md), [citations.md](../../docs/design/citations.md), [`--setup`](settings.md), [test_fullcite.py](../../tests/test_fullcite.py) |
 | `gfm.math` | `options.gfm.math` | [`--setup`](settings.md), [test_setup.py](../../tests/test_setup.py) |

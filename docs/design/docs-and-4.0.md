@@ -328,12 +328,13 @@ that they flip once; each further one is decided case by case.
 - Coloured links (above; decided).
 - The native renderer leaves the wheel and becomes an opt-in kit, irreversibly (decided; container.md). A first-run
   offer and an install trial on a clean machine first would be wise, but are not a condition.
-- `column-estimate: measure` as the default (4.0 at the earliest; would also retire the raw-TeX kludge; tables.md).
+- `column-estimate: measure` as the default (decided, after validation). Whether the raw-TeX count then goes is a pending
+  question in tables.md.
 - `pagecite: auto` as the default: a suggestion only; it was made off on purpose (citations.md).
 - Typeset calculations (`calc.typeset`): off in the core, on in kits or setup; flipping it is on the list.
 - Off-by-default toggles in general (rst and others): review which become defaults.
-- Orphan and widow control for every table: whether it is on by default is still an open question; opt-in until 4.0's
-  list is only the recommendation (tables.md).
+- Orphan and widow control for every table: opt-in when it is built (decided); whether it becomes a default is looked at
+  here (tables.md).
 - The defaults-attribution cap: the smallest valid global cap, with a note for a skipped file, is built (3.34.578).
   It changed behaviour and is marked for a second look here.
 - NOT on the list: Typst's line pitch (it has followed LaTeX's since 3.33.73; `typst-line-spacing` is a setting); a
