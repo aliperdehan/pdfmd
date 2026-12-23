@@ -140,6 +140,16 @@ route per engine (or Typst and MathML only).
 Not built. In typeset mode a constant assignment line stays text, and the constants file and export are not typeset. No
 design is agreed.
 
+### Data tables with computed cells
+Not built. The direction is agreed (2026-11-18); the design comes before code. It is the third form beside `::: calc`
+and files of named values (`calc.constants` covers much of the latter; comments or prose inside such a file are open).
+- Any number of columns; a cell holds a title, text, a name, a value or a formula that prints only its value.
+- Computed at every build, so values are not stale, unless the user freezes them.
+- Names for columns, rows and cells beside spreadsheet references: row 1 is the header, `$B$2` keeps its meaning (`$`
+  matters only when a formula is filled down), and `table!B2` reads another table.
+- The header names a column; a note column is the row's label.
+- Conversion from CSV and xlsx first; Markdown and code output (for example Python f-strings) later.
+
 ## 7. Decisions pending
 1. (Answered 2026-12-03: the calculator stays in the core, as its own package `lib/pdfmd_calc` with a narrow seam.)
 2. Only the attribute form of CSV templates is settled. Is the friendly header line wanted, and with what grammar?
