@@ -9,6 +9,13 @@ not yours.
 
 Otherwise you are the agent that works with the author directly and runs the work, and the sections below are yours.
 
+## Where things are
+
+One question, one place: how we work is here and in AGENTS.md; what is true, and the design of what is open, is in
+`docs/design/`; what is left is in TODO.md, whose lines name their design; what is going on now is `now.md` in the
+maintainer's private notes (at most 40 lines, rewritten, never added to); why something is so is
+`decisions/THEME.md` there, with the same theme names as `docs/design/`. Nothing that git can tell is written down.
+
 ## Who does what
 
 The author decides design, behaviour and releases. You run the work: record the author's decisions, plan, write the code
@@ -19,11 +26,12 @@ goes to the author with options and a recommendation.
 
 ## Decisions first
 
-Every decision of the author's (a choice between options, a wish, a design answer, a refusal) is recorded in the
-maintainer's working notes in the same turn and before any code: the question, the options, the answer verbatim, the
-reason, what it touches; a postponed one also gets its TODO.md line. Chat is lost at the next compaction; a decision
-that lives only there gets re-asked or never built. Code follows the record; a decision changed later is changed in the
-record too.
+Every decision of the author's (a choice between options, a wish, a design answer, a refusal) is recorded in
+`decisions/THEME.md` of the private notes in the same turn and before any code: a short paragraph with what was decided,
+the date, the author's words and the reason, no number. A design answer also goes into the theme's file in
+`docs/design/`, without quotes; a postponed one gets its TODO.md line. Chat is lost at the next compaction; a decision
+that lives only there gets re-asked or never built. Code follows the record; a decision changed later replaces the
+old paragraph.
 
 ## Delegating and reviewing
 
