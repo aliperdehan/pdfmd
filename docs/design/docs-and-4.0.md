@@ -351,6 +351,10 @@ or moved out gets one line here, "stay" or "move out" with the reason; delegated
 Other moves to kits before 4.0 are planned in kits.md and container.md; each moved feature gets a "moved to kit X" line
 in its design file.
 
+### Troubleshooting in the recipes
+Not built. A troubleshooting section, so that `pdfmd --doc search lmodern` and similar searches find the fix. Today the
+`lmodern` case is described in README.md only.
+
 ## 5. Decisions pending
 1. Does hosting still wait for a final product name? It was made a condition on 2026-12-02. On 2026-12-14 the site was
    treated as pdfmd's own documentation and Colophon's name as a separate question; that reading is not confirmed.
