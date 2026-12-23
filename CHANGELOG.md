@@ -1,5 +1,21 @@
 # Changelog — pdfmd.py
 
+## v3.35.93 — 2026-12-23
+
+Pre-edit state: commit `3074485e`. `pdfmd --install batchocr` fetches batchocr v1.3.13 instead of
+v1.3.8. On a Windows with a Russian system language, 1.3.8 decoded the output of Tesseract,
+Poppler and Pandoc, and text files, with the system's code page, so Russian and Kazakh text came
+out garbled; output with a character outside that code page stopped with an error, and Office
+files with absolute paths inside could not be opened. 1.3.11 to 1.3.13 mend these. The step also
+brings 1.3.9 (a batch goes on after a file fails, and the exit status stays non-zero) and 1.3.10
+(slide text that Pandoc misses is recovered). An installed batchocr is not changed until
+`--install batchocr` runs again. Checked: batchocr's 66 tests on macOS, a fresh install of the tag
+in an empty Python environment, and PDFs read with it through pdfmd (Markdown, text, a missing
+and a broken file). The Windows faults were found and mended on a Windows with a Russian system
+language; `--install batchocr` with the new tag was not run there. Test: the pinned tag is 1.3.11
+or newer. Not mended, the same in both versions: a PDF whose text is Russian or Kazakh is read by
+OCR in English unless `--lang rus+kaz` or `--ocr off` is given.
+
 ## v3.35.92a — 2026-12-23
 
 Pre-edit state: commit `6ac48377`. The release jobs title their own commits like every other one:

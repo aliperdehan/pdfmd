@@ -393,7 +393,7 @@ removing features from a finished PDF needs Ghostscript and is lossy: out of sco
 compression, so nothing is gained by going up.
 
 ### Standard input and URLs through batchocr
-Idea, not agreed to build. batchocr (1.3.8, the pinned tag) reads one PDF, Office file or text from `-` and downloads
+Idea, not agreed to build. batchocr (1.3.13, the pinned tag) reads one PDF, Office file or text from `-` and downloads
 http(s) URLs itself. pdfmd needs a PDF path: a URL stops with "no such file", and `-` is read as Markdown, so a PDF
 piped in stops with a raw codec error. To settle before building:
 1. what `-` means when the input is not Markdown (today it builds Markdown);
