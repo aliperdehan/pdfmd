@@ -1,4 +1,5 @@
 # Design: kits, templates and themes (draft 1, public-safe body)
+True as of pdfmd 3.35.90 (2026-12-23, the open work checked against the code).
 True as of pdfmd 3.35.56 (2026-12-14, verify sweep of the kits open-work list: still open are settings, kit options, a kit that carries a Pandoc template, the fetched-kit prompt, Typst and HTML parts and `--kit new|check|pack`; partly built are the `requires:` hints and Word parts).
 True as of pdfmd 3.35.47 (2026-12-14, offline Eisvogel installation).
 True as of pdfmd 3.35.34 (2026-12-13, install folders).
@@ -23,7 +24,7 @@ True as of pdfmd 3.34.478 (2026-12-04; bundle collection and restore budgets).
 True as of pdfmd 3.34.475 (2026-12-04; project template path and partial checks).
 True as of pdfmd 3.34.420 (2026-12-03; Keep kit shadow advice accurate and advisory).
 Marks: [exists] found in the checkout by that script; [docs] documented (README "Kits", docs/reference.md "Kits (--kit, --kits, --install kit:SOURCE)", the `--setup` registry); [entry] only in an old entry, never re-checked.
-History: notes entries 3du (design and build log C1-C4), 3et (kits repository, Tectonic), 3dw (three levels), 3dk (Eisvogel), 3dl (template files), D151, D153 #4, D161, D162 and the repository `~/dev/tex/kits` (published as pdfmd-kits).
+History: notes entries 3du (design and build log C1-C4), 3et (kits repository, Tectonic), 3dw (three levels), 3dk (Eisvogel), 3dl (template files), D151, D153 #4, D161, D162, D174, D175 and the public `pdfmd-kits` repository.
 
 ## 1. Current truth (one screen)
 - A KIT is a named, versioned unit for a whole document pipeline, described by a `.kit` file (YAML, `kit-format: 1`): its LaTeX package or class, modes, default metadata, Lua filter, citation style, carried files, helper keys. A folder holding a `.kit` is a kit. pdfmd names no package and no course: the `.kit` is data. [docs]
@@ -33,7 +34,11 @@ History: notes entries 3du (design and build log C1-C4), 3et (kits repository, T
   `kits-dir`, then `data-dir/kits`, then the folder beside the config. Template
   and CSL pins follow the install settings in [install.md](install.md).
 - A kit is found by path, by a `kits/` folder beside the document and up its parents, by the config's `kits:` list (a path or `{path:, aliases:}`), by the config folder's `kits/`, by the TeX tree (`kpsewhich NAME.sty`) with a cached location, or fetched with `pdfmd --install kit:SOURCE` (a folder, a git repository, or a bare name from the default repository). [docs]
-- The kits repository (`pdfmd-kits`, public, tag v0.1.0) ships apa7, achemso, acmart, elsarticle, ieeetran, llncs, mla, moderncv, revtex and a `csl` kit of citation styles, each with an example built over lualatex, xelatex and Tectonic and a provenance table (sources, licences, SHA-256). nulabreport (private) ships `nulabreport.kit` with modes qca, orgchem, genchem, prelab, biochem. [entry]
+- The kits repository (`pdfmd-kits`, public, GitHub topic `pdfmd-kit`, tag v0.1.0) ships apa7, achemso, acmart,
+  elsarticle, ieeetran, llncs, mla, moderncv, revtex and a `csl` kit of citation styles, each with an example built
+  over lualatex, xelatex and Tectonic (not Tectonic for mla and moderncv) and a provenance table (sources, licences,
+  SHA-256). Upstream classes and styles are byte-identical copies; the pdfmd glue is in files of its own.
+  nulabreport (public) ships `nulabreport.kit` with modes qca, orgchem, genchem, prelab, biochem. [entry]
 - `.pdfmd/` COURSE LAYERS (a folder's `metadata.yaml` and `config.yaml`, nearest wins, `inherit: false` ends the walk) make a report as lean as `report.md` + `parts/`; verified pixel-identical to the old `metadata/` folder setup. [docs]
 
 ## 2. How a kit takes part in a build [exists: lib/pdfmd_kits; behaviour: docs/entries]
@@ -53,7 +58,19 @@ History: notes entries 3du (design and build log C1-C4), 3et (kits repository, T
   `office-kit-preamble-invalid-utf8` and leaves replacement text available to the profile.
   `--no-auto preamble` leaves just the kit header.
 - The PREAMBLE: the kit writes its lines first (`\usepackage[<mode options>]{pkg}`, `\input{…}`), then the user's text, which is scanned in the BUILD COPY only: the same line is dropped (KIT-SAME; the C3 build log of 3du says it shows under verbose output: not re-verified); extra options are merged into the kit's one line (KIT-MERGE, verbose); a contradiction (another mode's option) makes an auto-discovered file yield with a WARN (KIT-YIELD) and an explicit source (`header-includes:`, `-H`) STOP the build naming both sides; anything else (fonts, `\labsetup`, macros) follows with no message. Only whole-line `\usepackage[..]{..}` (options may span lines) and `\input{..}` are rewritten; a package line of an odd shape stops, naming the line, while a non-whole-line `\input` is left alone (3du C3 log; lib/pdfmd_kits/preamble.py). Message IDs are fixed so a later chatter ladder only changes the sink.
-- Carrying: `carry:` names files; a named FILE keeps its kit-relative path, a named FOLDER is carried flat beside the document (TeX looks there first). attach-source and bundle record the kit name/version/mode; a restored report gets no `kit:` selection of its own (the 3.31.38 log says the embedded source gets `kit: none` so nothing is inherited; not re-verified), everything the kit contributed is MATERIALISED (preamble in the source, defaults + Lua as embedded files), so a rebuild works without the kit. Verified pixel-identical with an empty config and TeX tree. The kit's Lua filter is not in `carry:` (the embedded one is what ran).
+- Carrying: `carry:` names files; a named FILE keeps its kit-relative path, a named FOLDER is carried flat beside the document (TeX looks there first). attach-source and bundle record the kit name/version/mode; a restored report gets no `kit:` selection of its own (its source says `kit: none`, so nothing is inherited); what the kit contributed is MATERIALISED (preamble in the source, defaults + Lua as embedded files), so a rebuild works without the kit (one exception, inline helper blocks: section 6). Verified pixel-identical with an empty config and TeX tree. The kit's Lua filter is not in `carry:` (the embedded one is what ran).
+- A package's helper file (`<package>-pdfmd.yaml`) is looked for beside the `.sty` that wins, then in the selected
+  kits that ship the package, then beside the installed copy `kpsewhich` finds (`--no-auto kit` and
+  `--no-auto kpsewhich` drop those two). So a lone `.sty` copied beside a document keeps its `latex-keys:`. The
+  installed copy is asked for from an empty temporary folder: from the document's folder `kpsewhich` answers with the
+  lone copy. A lone old `.sty` with no installed package and no kit is not covered: the package must ship its file
+  beside the `.sty`.
+- A path takes its mode from the mapping form; `--kit PATH:mode` is not part of the grammar (`--kit NAME:mode` is).
+- A bare name given to `--install kit:` is looked for in `kit-sources` (default: the public kits repository).
+  `kit-sources`, `kit-search-depth`, `kit-install-max-mb` and `kit-install-max-files` are config `options:` keys
+  with no `--setup` row (they act at install time, not per document).
+- TRAP for new kit code: nothing may import `pdfmd_kits` unless a kit is asked for (`tests/test_lua_missing.py` runs
+  `pdfmd.py` alone, with the packages hidden).
 - No `install.sh` needed: the kit folder goes on TEXINPUTS and BIBINPUTS (the kit folder plain, `carry:` folders recursive), the CSL resolved by path; plain `lualatex` runs outside pdfmd still need the installer. Tectonic ignores TEXINPUTS: kit folders reach it as `-Zsearch-path` (3.32.6; not recursive, so every subfolder holding files is listed).
 - `no-auto:` in a `.kit` lets a kit take over pdfmd's automatic margin/mainfont/monofont/mathfont/font/tablewidth defaults (3.32.8; only kinds decided after kit selection; a document's `auto: {margin: on}` still beats the kit). `markup-off:` (3.33.68) switches markup kinds off for a kit.
 - `package:` is optional (a class kit uses `documentclass:` in its defaults); a kit with a `package:` and no `version:` takes the version from the package's `\ProvidesPackage` line, so it cannot go stale.
@@ -96,58 +113,161 @@ it after the configured engine or converter choices for its outputs. See
 `.pdfmd/metadata.yaml` (Pandoc metadata) and `.pdfmd/config.yaml` (`options:`) in the document's folder or ANY folder above it, nearest first; `inherit: false` ends the walk. Winning order for metadata, lowest to highest: global, folder layers (farthest first), the document's `metadata/` or beside-document files, front matter; lists REPLACE. `key+:` appends (`author+: [B, C]` = inherited, then B, C) and `metadata-append: [author]` makes a key append by default. A `kit:` in a layer is by name. Carrying the layers in attach-source/bundle: `layers: {options}` in the manifest, restored into `.pdfmd/config.yaml` (an existing file is kept, a NOTE lists differences). Project `bundle-max-mb` caps the total of carried kit resources and project bundle files and follows the user ceiling. Kit files use the budget first.
 The image manifest hashes pictures in chunks within the same size cap. It skips an
 entry if the image would exceed the remaining hashing budget.
-KNOWN: pdfmd RESOLVES symlinked document paths, so a build in a symlinked `done/LR*` folder does not see the parent's `.pdfmd/` (observed; unresolved) [entry].
+KNOWN: pdfmd RESOLVES symlinked document paths, so a build in a symlinked folder does not see the `.pdfmd/` of the folder that holds the link (seen again on
+3.35.90; see section 7).
 Restore checks decoded attachments, kept-source entries and embedded payloads before
 creating scratch files. It checks chunk padding before expanding it.
 It also uses `bundle-max-mb` for the total size it writes, including restored
 settings and file aliases. Project collection skips links leaving its root.
 
-## 5. Direction for kits (decided as DIRECTION, nothing built)
-- D151: kits become the plugin/extension model: several KINDS; a template kit (TeX class, Lua, metadata, style) is the safest; a kind that can run code is flagged and has stricter trust (first-use prompt; folder options cannot name code). Candidates to move out of the core: excerpts, chemistry (SMILES, mhchem), maybe Obsidian, calc. The mechanism for code-running kinds is OPEN (leaning: separate PyPI packages pdfmd discovers when installed). DESIGN RULE already in AGENTS.md: a new feature is a package with a narrow seam (few `core.NAME` reads, no reaching into other packages) so a later move is a copy plus a loader.
-- D161: tiers: BUNDLED (ships in the wheel, on by default, can be switched off: "built-in kit"; calc could live here) / OFFICIAL (the `pdfmd-kits` repository: installed by name, own release cadence, pinned by hash) / LOCAL (a path, a `.kit` file, or found by a search the user STARTS: Spotlight `mdfind` on demand, never a whole-disk crawl) / COMMUNITY (an index later) / plus the plain-template tier. The difference between bundled and official is trust, cadence and size, not authorship. The author's picture: pdfmd as "a decent core plus a library ecosystem, like Python itself": built-ins are the standard library, community kits are PyPI; rebuilding built-ins as bundled kits keeps the seam honest.
-- D162: themes as DATA (colour/spacing tokens: one schema serves an AI prompt and a manual editor); a kit that changes layout is code and falls under D151's flag. CONTRIBUTING: free forking, AI use allowed, tests + gates + some human review; pull requests sparingly, for the core; contributors pointed to kits; DCO and an AI-disclosure line undecided; the Linus Torvalds quotation is NOT verified (search when the file is written).
+## 5. Direction for kits (the direction is decided; of the new kinds only the data-only engine kit is built)
+- D151: kits become the plugin/extension model: several KINDS; a template kit (TeX class, Lua, metadata, style) is the
+  safest; a kind that can run code is flagged and has stricter trust (first-use prompt; folder options cannot name
+  code). Candidates to move out of the core: excerpts, chemistry (SMILES, mhchem), maybe Obsidian, calc. How a code-running
+  kind is built is decided when the chemistry kit or Quarto needs it; the leaning is files listed by the `.kit` over
+  Python entry points (D184, container.md). DESIGN RULE already in AGENTS.md: a new feature is a package with a narrow
+  seam (few `core.NAME` reads, no reaching into other packages) so a later move is a copy plus a loader.
+- D161: tiers: BUNDLED (ships in the wheel, on by default, can be switched off: "built-in kit"; calc could live here) /
+  OFFICIAL (the `pdfmd-kits` repository: installed by name, own release cadence, pinned by hash) / LOCAL (a path, a
+  `.kit` file, or found by a search the user STARTS: Spotlight `mdfind` on demand, never a whole-disk crawl) / COMMUNITY
+  (an index later) / plus the plain-template tier. The difference between bundled and official is trust, cadence and
+  size, not authorship. The aim is a small core plus a library ecosystem, as Python has: built-ins are the standard
+  library, community kits are the package index, and rebuilding built-ins as bundled kits keeps the seam honest.
+- D162: themes as DATA (colour/spacing tokens: one schema serves an AI prompt and a manual editor); a kit that changes
+  layout is code and falls under D151's flag. CONTRIBUTING: free forking, AI use allowed, tests + gates + some human
+  review; pull requests sparingly, for the core; contributors pointed to kits; DCO and an AI-disclosure line undecided;
+  a quotation meant for that file is not verified (search when the file is written).
 
 ## 6. Open work
-`settings:` (named settings with a line template) and a kit `options:` list (so `draft` needs no preamble); a Pandoc-template kit after an Eisvogel spike (not built: Eisvogel ships bundled, `--install eisvogel` and `--install template:SOURCE` exist since 3.34.463 and 3.35.47, but a kit's `template:` in its metadata is read relative to the document, so a probe kit with its own `t.html5` failed with "template 't.html5' does not exist"); first-use trust prompt for fetched kits; `requires:` (descriptive only today: `--kits` shows it; a check before the build and in `--doctor` is not built, while a TeX run that fails on a missing `.sty` already says "install it (tlmgr install X)" and `dependencies:` resolves offline packages); Typst, HTML and Word parts (kits 0.2: `typst/`, `css/`, `office/`; the `office:` helper block folds into a `.kit` and a template kit carries `resources:` folders, but no `typst/`, `css/` or reference-document part of a kit is read); `--kit new|check|pack` (not built: `--kit new` is read as a kit named `new`; `--kits NAME-OR-PATH` shows and checks one kit); did-you-mean polish; the kit guide and docs (recipes and agents guides have nothing on kits); the GUI's "new project from a kit"; kits switching from `geometry: " "` to `no-auto` (needs a kits release requiring pdfmd 3.32.8); per-kit tags (a kits-repository CHANGELOG exists per the 3et log; that repository was not re-read); compile-each-kit tests (only apa7 was tested well and it found many bugs); the default `kit-sources` repository; a physics house style undecided (no single one exists).
+
+### Named settings
+Not built. A kit declares named settings, each with the line it writes, so a document sets a value instead of writing
+raw LaTeX. Agreed shape: a `settings:` block; for example a setting `scheme` whose value `word` writes
+`\LabScheme{word}` into the preamble.
+- `settings` is already a reserved key in both kit formats, so adding it changes no format. Today it is accepted and
+  ignored without a message.
+- Until then such lines go in a mode's `latex:` or in a folder layer's `header-includes:`.
+- `latex-keys:` only writes `\renewcommand{\Macro}{value}`, so it cannot call a class's setter commands; a kit's Lua
+  filter writes those (as the apa7 kit does).
+- Not agreed: the schema, where a document gives the value, and whether `--setup` shows it.
+
+### Kit options
+Not built. A kit-level `options:` list, so that an option such as `draft` needs no preamble.
+- `options` is a reserved key, ignored today. A mode's `options:` (package options) is built.
+- The mapping form of a selection keeps keys besides `mode:` (`Selection.options`, merged across layers); nothing reads
+  them.
+- Today a `\usepackage[draft]{pkg}` line in a preamble is merged into the kit's line (KIT-MERGE).
+- Not agreed: what the list holds (the options offered, or the ones on by default) and how a document turns one on.
+
+### A kit that carries a Pandoc template
+Not built. The second tier of kit: a Pandoc template and little else (Eisvogel is the model), after the full-pipeline
+kit, which is built. `template` stays the word for a Pandoc skeleton.
+- Measured on 3.35.90: a plain `template:` in a kit's metadata has no effect and gives no message.
+  `pdfmd-options: {template: t.html5}` there stops with "template 't.html5' does not exist", also when the file is in a
+  declared `resources:` folder: the path is not looked up in the kit.
+- To build: resolve a kit's template in the kit folder and its `resources:`, and try the natural variants (each writer,
+  attach-source with `attach-template`, the template link policy).
+- A kit's `defaults:` is a Pandoc metadata file, not a Pandoc defaults file.
+- Not agreed: how a `.kit` spells it.
+
+### Newer Eisvogel versions
+Not built. The pinned 3.5.1 is bundled (`lib/pdfmd_config/templates/`, with licence and provenance) and
+`--install eisvogel` copies that bundle; nothing fetches a newer one.
+- Agreed (D206): the bundled copy stays the quick start and the fallback; newer versions come later through the
+  template-kit tier from a marketplace. It needs the item above.
+- Also agreed: watch upstream and vendor with a script that has a `--check` drift mode, like `scripts/vendor_inkmd.py`.
+  No such script exists.
+- Upstream facts (measured 2026-10-27): BSD-3-Clause; keep the notice with the file and do not use its authors' names
+  to endorse pdfmd. Release tags are `vX.Y.Z`. `eisvogel.latex` is about 30 KB and `eisvogel.beamer` about 20 KB (not
+  bundled). The release zip is about 30 MB only because of example PDFs: keep the template and LICENSE, nothing else.
+  A raw download URL on `master` returned 404.
+- It needs TeX packages footnotebackref, mdframed, sourcesans, xecjk, draftwatermark and more; an error should name a
+  missing one (not tried with Eisvogel).
+- A newer copy must work with the oldest Pandoc CI runs (3.1.3 then) or be refused politely: upstream's README uses
+  `--syntax-highlighting idiomatic`, which older Pandoc spells `--listings`.
+
+### First-use prompt for fetched kits
+Not built. Today `--install kit:SOURCE` runs nothing, names the kit's Lua files in a `kit-code` NOTE and records source,
+ref, commit and (GitHub only) the archive's SHA-256 in `.pdfmd-install.json`; after that the kit is trusted like a
+local one.
+- Agreed (D173, D181; security.md): a fetched kit is pinned by SHA-256. Sizes and checksums live in one index in the
+  official kits repository, read at install time; a kit never vouches for its own checksum. A kit outside the index gets
+  the first-use prompt, the same one Quarto will use; when nobody can answer, pdfmd refuses and names the fix.
+- A kit named by a path, found in the search places or listed in `kits:` stays trusted.
+- The index does not exist yet. Public kits are meant to carry Lua, so the prompt matters.
+
+### Checking `requires:`
+Not built. In format 2 `requires:` is a mapping that `--kits NAME` prints; nothing checks it (on 3.35.90 a kit asking
+for a program that is not there builds without a word). In format 1 the key is reserved and ignored.
+- To build: a check before the build and in `--doctor`. A missing class or package names `tlmgr install X`. It covers
+  programs and how they are found, Python packages, other kits and the fonts a kit expects (fonts stay the user's
+  install: `--install fonts`).
+- Already there: a TeX run that fails on a missing `.sty` says what to install, and `dependencies:` resolves offline
+  LaTeX packages. An engine card finds its program through its own `engine:` block.
+- Not agreed: the key names inside the mapping.
+
+### Typst, HTML and Word parts
+Not built (planned as "kits 0.2"): `typst/`, `css/` and `office/` parts in a kit. No `typst/`, `css/` or reference
+document of a kit is read. Word is partly there: the `office:` helper block can sit in a `.kit`, and an Office profile
+reads the kit's header lines. Not agreed: keys and file names.
+
+### `--kit new`, `check` and `pack`
+Not built. Helpers for kit authors. Today `--kit` only selects, so `--kit new` looks for a kit called `new` and stops;
+`--kits NAME-OR-PATH` already shows and checks one kit. Not agreed: what each does, its arguments, and a spelling that
+cannot collide with a kit's name.
+
+### Inline helper blocks are lost on restore
+Not built (a fix; silent wrong output). A kit that keeps `latex-keys:` inside its `.kit`, with no
+`<package>-pdfmd.yaml`, restores without them.
+- Reproduced on 3.35.90: a package sets `\Course` to `NOCOURSE`; the kit has `latex-keys: {course: Course}` and carries
+  the `.sty`; the front matter says `course: CHEMTEST`. A build with `--attach-source` prints CHEMTEST; after
+  `pdfmd --restore`, a rebuild of the restored source prints NOCOURSE, with no message.
+- The restored source says `kit: none`, the `.kit` is not carried, and the embedded preamble lacks the
+  `\renewcommand` lines, which are written at build time.
+- Suggestion, not decided: put those lines into the embedded preamble, or carry a helper file written from the blocks.
+- Only `latex-keys:` was tried; check `picture-cache`, `draft-skip` and `office` too. A kit whose blocks are in the
+  package's carried helper file should be unaffected (not tried).
+
+### Kit guide and recipes
+Not built. README and `docs/reference.md` describe kits; there is no guide for kit authors here and no recipe.
+Agreed content: what a kit is, the `.kit` format, a tutorial that builds one, and a house-style package as the worked
+case. The kits repository's `docs/WRITING-A-KIT.md` can be drawn on; it records the clashes between Pandoc's template
+and document classes (geometry, babel against `lang:`, empty `\author{}` and `\date{}`, `\cite` against citeproc,
+variable fonts without bold, abstract placement).
+
+### New project from a kit
+Not built. The graphical editor (colophon.md) offers a new project made from a kit.
+
+### Follow-ups in the kits repository
+Not built.
+- mla (biblatex and biber versions disagree) and moderncv 2.6.1 (fontawesome6) do not build under Tectonic; pdflatex
+  is untested with the kits.
+- Class kits stop pdfmd's automatic margin with `geometry: " "`. Moving to `no-auto: [margin]` is a kits release that
+  requires pdfmd 3.32.8 (an older pdfmd warns on the unknown key).
+- Changes made after v0.1.0 are not tagged or released. The repository is tagged `vX.Y.Z` and each kit has its own
+  `version:`.
+- Only apa7 has been used in earnest, which found many bugs; the others need the same. Their examples are built by
+  `scripts/check-examples.sh`. In this repository `tests/test_kit_cards.py` loads every `.kit` under `lib/` and
+  `tests/`; it compiles no document.
 
 ## 7. Decisions pending
-THE CONTAINER DESIGN (decision C) now has its own file: container.md (2026-12-01). The items below that it settles are marked there.
-D174 (2026-12-01): the author: everything we want needs a container regardless, so kits must be built anyway: the container (decision C) is the next major piece of work; chemistry (RDKit, chemfig, Indigo) and the bridge engines (soffice, Calibre, wordcraft-cli) move into kits after it; Quarto too.
-00. D175 (2026-12-01): decision E ANSWERED (engine split agreed; native renderer leans opt-in). The container design (C) now has to carry: engine kits (N165), the chemistry kit (D174), GUI kits (N166), presets and a first-run setup (N167), Quarto, fetched templates.
-0. N165 (D171): should engines (soffice, calibre, wordcraft, maybe the TeX engines) become KITS, so a user installs only the outputs they want? Part of the kit-kind model (decision C) and of E (built / moved / kept). Decided in part by D174/D175 (2026-12-01): soffice, Calibre and wordcraft-cli are engine kits; TeX and Typst stay in the core; the container design is decision C (container.md).
-1. The kit-kind model (decision C of the roadmap): which kinds exist (template, code-running, theme, dialect) and which tier each lives in. Recommendation: define three kinds now (template = no code; filter = Lua only, today's trust rules; code = flagged, stricter), build NOTHING for `code` until the trust design (security.md) is settled.
-2. Eisvogel updates and distribution through the template-kit tier, including the marketplace route.
-3. Which built-ins become bundled kits and when (D164 #4: "built, moved to a kit, or kept as is" per feature): recommendation: do nothing until the kit mechanism can carry Python; then move heavy or optional ones first (chemistry engines, Quarto), keep calc/tables/excerpts/Obsidian flavour in the core.
-4. Where themes live (data in a kit vs a core setting) and the CONTRIBUTING details (DCO, disclosure).
+The container design (decision C) is closed: D176 and D178-D184, in container.md. It settles engine kits, the chemistry
+kit, presets and the first-run offer, and moves the native renderer to an opt-in kit at the 4.0 checkpoint.
+1. Which other built-ins become bundled kits, and when. An unconfirmed recommendation: heavy or optional ones move
+   first; calc, tables, excerpts and the Obsidian flavour stay in the core. D161 allows calc to move out as opt-out.
+2. Where themes live (data in a kit, or a core setting) and the CONTRIBUTING details (DCO, disclosure).
+3. What the marketplace route for newer Eisvogel versions looks like.
+4. A physics house style: no single one exists to follow.
+5. A document reached through a symlinked folder: should the `.pdfmd/` walk also look above the path as typed? Today
+   the path is resolved first, so only the real folder's parents count.
 
 ## 8. Rules not to re-ask
 Kits get no minor version of their own (3.31.x patches, then D153: no versioning change in v3); `--kit` replaces by default; a kit never carries course-staff material; a folder layer cannot name a path; nothing course-specific lives in pdfmd; `kits:` entries are trusted; the old `nulabreport-pdfmd.yaml` helper keeps working (the `.kit` generalises it); no `install.sh` for a pdfmd user once a kit is found by name.
+pdfmd keeps no table of packages and their macros (removed in 3.28.37): the package or its kit ships the mapping.
 
-## 9. Documentation coverage (2026-11-30)
-README "Kits" and reference.md "Kits (--kit, --kits, --install kit:SOURCE; v3.31.34 on)" both exist; the guide for kit authors is a docs-programme item; recipes.md and agents.md do not mention kits. Not compared line by line for `markup-off`, `no-auto:` and the layer-carrying keys.
+## 9. Documentation coverage (2026-12-23)
+README "Kits" and reference.md "Kits (--kit, --kits, --install kit:SOURCE; v3.31.34 on)" both exist. agents.md shows
+`--kit` and what `--no-auto kit` covers; recipes.md mentions a selected kit only in passing; neither has a section on
+kits. `kit-sources` and the install limits are in the README, not in reference.md. The author's guide is in section 6.
+Not compared line by line for `markup-off`, `no-auto:` and the layer-carrying keys.
 
-The user may refuse project template symlinks that leave the document directory.
-The offline templates guide shows reuse through a kit or a pinned installation.
-
-The resource scan also reports unreadable shelves, rejected entries and later kit
-copies displaced by earlier ones. Ordinary resources follow the manifest's
-search order.
-The same mutable note covers declared package styles and filters. Each style path
-includes its published date and version when present. Installed paths are looked
-up away from the report directory and honour `--no-auto kpsewhich`.
-
-Template kits declare TeX packages in `dependencies` (empty by default). A
-`NAME: VERSION` pin at the root or in an individual mode is valid only for a
-declared package. Kit keys cannot be reused as names. The resolver ranks local
-copies, explicit TeX search paths and the installed copy by announcement date
-and numeric version, with the installed copy winning a tie. Unknown values
-sort below known values, and an unknown version never meets a pin. The first
-declaring kit in the active stack supplies the pin. Each declaring kit supplies
-its bundled copies. The chosen styles occupy a content-addressed directory at
-the front of TEXINPUTS and Tectonic's search list. The resolver searches local
-files. A missed pin warns and leaves the best
-available copy in use. A report-local dependency is called a shadow only when
-the resolver chooses it. TeX lookup ends option parsing before file names.
-`kit-style-max-bytes` limits version and staging reads, including the shadow
-report. A capped style has an unknown version. If a selected kit copy cannot
-be read or staged, TeX also searches its original directory.
