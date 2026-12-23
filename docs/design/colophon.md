@@ -74,18 +74,17 @@ destinations follow the containment and trust rules in [security.md](security.md
 - Keep every new feature behind the seams that allow a later port: the settings table as data with the command line as its
   API, pdfmd and Pandoc run as commands, HTML as the preview format, themes and presets as files. Nothing should be
   Swift-only except the window code.
-- A page that changes behaviour is shipped code (`lib/pdfmd_web` is in the wheel).
+- A change to the page alone is shipped code (`lib/pdfmd_web` is in the wheel), so it takes a pdfmd patch version.
 - One web UI served by pdfmd plus thin native wrappers per platform (Swift with WKWebView, .NET with WebView2, a browser
   elsewhere). A wrapper holds no UI and no logic: only the window, server start and stop, file dialogs, menus and "open
   with". The Mac app also has native parts (editor, PDF viewer, popup); it is native, its content is web, with seams kept
   so a later port is possible. Colophon should in time be cross-platform (no date).
-- No Electron-style heavy shell ("pdfmd should always be light"): the author is mainly against Electron (a bundled
-  Chromium) but it can be built later if cheap. Tauri is POSTPONED until a Linux shell is wanted. CodeMirror 6 and pdf.js
+- No heavy shell of the Electron kind: pdfmd is to stay light and to ship light. The author is mainly against Electron
+  (a bundled Chromium) but it can be built later if cheap. Tauri is POSTPONED until a Linux shell is wanted. CodeMirror 6 and pdf.js
   are fine. Node is never needed to use the page.
 - The server is reached by a flag, not a bare word: `pdfmd serve` would build `serve.md`.
-- Real-time collaboration, comments and sharing are not planned: a project is a plain folder, shared with git.
 - A headless check must assert that no window is visible, and no window is opened while the author types. The windows
-  that do appear come from `--pdf-live` and `--live-studio` (and `--smoke-web`, `--smoke-tabs`).
+  that do appear come from `--live-pdf` and `--live-studio` (and `--smoke-web`, `--smoke-tabs`).
 - Testing traps: a hidden WKWebView throttles timers; `loadFileURL` crashes on a relative bundle URL with a fragment;
   synthetic input cannot reproduce some viewer faults (an inactive app gets no thumbnail clicks), so have a traced build
   (`PDFMDEDIT_TRACE=1`) tried by hand early; test that nothing happens when nothing changed (count reloads with ==).
@@ -188,6 +187,7 @@ Not built.
 - A View menu per window kind: it is one flat list that mixes editor, PDF, HTML and studio commands, most greyed in any
   one window.
 - Missing Mac staples: Find and Replace, Bring All to Front, Services, Show All, Print.
+- A small one: the popup's "Save..." has three dots where the rest of the app uses the ellipsis character.
 
 ### PDF viewer: links, layouts and Print
 Not built.
@@ -286,8 +286,8 @@ Shortcuts tab generated from the table.
 Not built in the native editor (the page has Bold, Italic and an Insert menu that toggle).
 - Cmd-/ comments exactly the SELECTION when it lies inside one line, whole lines when it covers lines or is empty, and
   toggles off (CotEditor comments whole lines only, which was found frustrating). The syntax is a setting: `<!-- -->` or
-  Obsidian's `%% %%` (which pdfmd hides only where the Obsidian syntax is on: do not write what a build would print; a
-  `%%` block over several lines must be coloured).
+  Obsidian's `%% %%` (pdfmd hides a pair; a lone opener hides to the end only in a vault, see [flavour.md](flavour.md);
+  a `%%` block over several lines must be coloured).
 - Cmd-B and Cmd-I toggle bold and italic as in MS Word; with no selection, insert the pair and put the caret inside. A
   first version may wrap and unwrap only exactly adjacent markers; full parsing (nested `***`, code spans, escapes,
   pdfmd's own markup) is later.
@@ -297,8 +297,8 @@ Not built in the native editor (the page has Bold, Italic and an Insert menu tha
 ### Quick Look extension
 Not built (later than the editor). Finder's Space preview for ANY file type pdfmd reads (`.md`, `.qmd`, `.tex`, `.sty`,
 `.cls`, `.typ`, `.hst`, `.yaml`, `.csl`, `.bak`, `.html`, `.docx` and the rest).
-- The extension is sandboxed and cannot run pdfmd or LaTeX, so it shows a cached or simple render (question never
-  answered).
+- The extension is sandboxed and cannot run pdfmd or LaTeX. Whether a cached or simple render is acceptable was asked
+  and never answered.
 - For `.md` it competes with Obsidian's Quick Look plugin; whether a soft line break renders as a break is a setting
   (Pandoc's reading against Obsidian's).
 - Only the Command Line Tools are assumed (no Xcode), which makes an `.appex` the hard part.
@@ -394,8 +394,14 @@ Not built. Citations, footnotes, attributes, div fences, `{=}` and `{ans}` are c
   common regex subset of Python, JavaScript and Swift (AGENTS.md).
 - A syntax chooser button like CotEditor's (None, recently used, the alphabetical list, a tick on the current one) that
   reads the JSON table and CotEditor's syntax definitions (the user's own folder is safe to read; check the licence before
-  shipping any copy). CotEditor's current format is the `.cotsyntax` bundle (`Info.json`, `Edit.json`); older ones are
-  YAML. Importing needs a regex translation step.
+  shipping any copy). A syntax set by hand, by extension or by content.
+- CotEditor's format: a folder `NAME.cotsyntax` with `Info.json` (file map: extensions; kind), `Edit.json` (comment and
+  string delimiters) and `Regex/Highlights.json`, the colouring rules: an object keyed by the SAME ten categories as the
+  themes (attributes, characters, commands, comments, keywords, numbers, strings, types, values, variables), each a list
+  of rules `{begin, end?, regularExpression, ignoreCase?, description}`. `SyntaxMap.json` maps names to extensions,
+  filenames and interpreters. Older CotEditor versions used YAML files. Importing needs a regex translation step.
+- Fenced code takes the rules of its language only for languages the table has; more (Python shown as Python) are wanted,
+  driven by the table, with a user folder for added syntaxes.
 - Also open: `.csl` and XML syntaxes, raw HTML blocks inside Markdown coloured as HTML, a header-row rule for CSV (a
   rule cannot say "the first line"), the cost per line on very long lines.
 - Trap: CotEditor's rules span lines (`(?:.|\R)*?`, `\A`), which the engine that colours only the visible range cannot
@@ -409,8 +415,13 @@ Not built. Citations, footnotes, attributes, div fences, `{=}` and `{ans}` are c
 Not built. `.hst` entry previews and kit previews; whether YAML needs a diagram preview is undecided.
 
 ### Inspector, syntax popup and split editor
-Not built. An inspector sidebar (document, outline, warnings), a syntax popup, and a split editor with an outline popup
-in each pane.
+Not built (CotEditor's, as wished).
+- Inspector, a sidebar with three tabs: Document (created, modified, size, tags, permissions, owner, full path with a
+  reveal arrow, encoding, line endings, mode, counts of lines, characters and words), Outline, and Warnings, whose source
+  is pdfmd's checks.
+- Syntax popup at the window's top right: recently used, then the alphabetical list.
+- Split editor: several views on ONE text storage, each with its own caret and, in its header bar, its own outline popup
+  with arrows to the previous and next heading (setext headings recognised), for working at several places of a text.
 
 ### Colophon's Source pane for excerpts
 Not built. The full design (Source | Draft | Render, records, keys, settings) is in [citations.md](citations.md). Two
@@ -533,6 +544,12 @@ Read from the code; not run unless said.
 - The server's save check (409) compares modification times only; Windows file times tick at about 15 ms, so two quick
   writes can look the same. A content hash was suggested.
 - The studio page never autosaves, so a crash loses unsaved text; the plain editor autosaves in place.
+- Tool discovery takes the first `N.N.N` anywhere in the output of `pdfmd --version`, error output included; it should
+  match `pdfmd N.N.N`.
+- Every live render repeats pdfmd's metadata discovery (and the main-file ranking when no path is sent); cache it for a
+  burst of requests.
+- The line-number column of the Mac editor looks wider than CotEditor's: measure gutter, digit size and text start on the
+  same file and font (today at least 3 digits, `lineNumberMinDigits`, and `lineNumberPadding` 8 on each side).
 - The dark background looks about 10 grey levels lighter than CotEditor's (unexplained).
 - The server lists a project by walking the whole folder with no limit on every `/api/project`, so
   `pdfmd --serve ~` would walk the home folder. Wanted: a limit that is a setting, or a refusal. It also reads a file
@@ -582,7 +599,7 @@ be tried. Add a line here whenever a batch leaves a hand check.
   bottom (non-contiguous layout is on for every size in TextKit 1; CotEditor turns it on above 5 MB only, cascades its
   windows by hand and saves their place on a move).
 - The preview pane on a small screen (the window grows only to the right, and the pane was far narrower than
-  `studioPaneWidth`).
+  `studioPaneWidth`: 324 pt of 520 in one measurement).
 - Two plain-text windows as full-screen tiles: minimise or close the left one; the right one must not be left in a broken
   space (CotEditor has a bug there).
 - Colours on screen after `--smoke` on a 1 MB file (two colour checks once failed locally).
@@ -605,7 +622,8 @@ a GUI". Whether they share one server and UI codebase is open (repos.md).
 3. Are `lib/pdfmd_serve` and `lib/pdfmd_web` core, or do they belong with the shells (`gui/core`)? Falls due at the split
    before 4.0; until then both stay in `lib/` and ship in the wheel (D306).
 4. Do the three GUI plans share a server and UI codebase (section 7)?
-5. Say in the documentation that there is no real-time collaboration? (Proposed: yes.)
+5. Is a project a plain folder with no database, shared with git, with no real-time collaboration or comments, and do
+   the docs say so? (Proposed: yes to all; the server already treats a folder as the project.)
 
 ## 9. Rules not to re-ask
 Never launch a window while the author types; off-screen renders for pictures; self-tests never write the real settings;
