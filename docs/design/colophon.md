@@ -522,7 +522,7 @@ today every file shows the one app icon.
   (`/Library/Caches/com.apple.iconservices.store`, cleared with sudo), not a bug of the app.
 
 ### Encodings and line endings
-Not built. No TODO line of their own.
+Not built.
 - A file that is not UTF-8 opens read-only, read as Latin-1. Wanted: detection from a candidate list with BOM and UTF-16,
   the encoding remembered per file, a warning on a lossy save, fixture tests.
 - A file with mixed endings is shown as plain "LF" or "CRLF" (the first break decides) with no warning; CotEditor warns.

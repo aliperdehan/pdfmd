@@ -28,12 +28,16 @@ shell script written.
 
 ## TODO.md
 
-TODO.md lists postponed open work only: one short line per item with the bracketed id of its decision record; work done
-in the session of its decision gets no line. The commit that does the work carries the TODO.md change with its code,
-tests and changelog entry: a finished item's line is deleted, a half-finished item's line loses the part that is done.
-If that was forgotten, a small commit afterwards fixes it; nothing is reverted or amended for it. A commit that adds
-items, or changes the plan, is a commit of its own without a changelog entry, and no changelog entry lists a TODO line;
-the author is told afterwards what it contained. Design, measurements and long explanations belong in `docs/design/`.
+TODO.md lists postponed open work only: one short line per item that ends with the design behind it, as a file of
+`docs/design/` and its headings (`[routes.md: Mixed-format parts]`); work done in the session of its decision gets no
+line. Every heading there that says "Not built", "Partly built" or the like is named by a line; what nobody has agreed
+to yet is named in the last section and is not built (tests/test_docs_consistency.py checks both directions).
+
+The commit that does the work carries the TODO.md change with its code, tests and changelog entry: a finished item's
+line is deleted, a half-finished item's line loses the part that is done. If that was forgotten, a small commit
+afterwards fixes it; nothing is reverted or amended for it. A commit that adds items, or changes the plan, is a commit
+of its own without a changelog entry, and no changelog entry lists a TODO line; the author is told afterwards what it
+contained. Design, measurements and long explanations belong in `docs/design/`.
 
 ## Design documents
 

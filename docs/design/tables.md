@@ -409,7 +409,7 @@ even without an attribute line.
   the last ⌊√cap⌋; caps below three and `head` keep the first items only.
 - CSV tables (`::: {.csv file=… widths=…}`, lib/pdfmd_lua/csv_table.lua): auto width unless `widths="5,1,1"`/`30%,60%` or a second data row of unequal dashes; a `widths=` count that differs from the column count is repaired: the filter accepts `*` for a free column, fills unspecified widths and WARNS (lib/pdfmd_lua/csv_table.lua). A header shorter than the data keeps every column (the extra ones get an empty header) without a warning; a `widths=` list shorter than the columns is repaired with one (probed 3.35.92). A `widths=` word that is not a size is ignored without one.
 
-## 8. Open work (TODO.md "Tables line" and related; nothing is promised)
+## 8. Open work (nothing is promised)
 
 ### Orphan and widow control for tables
 Not built. LaTeX only, for every table whatever its length: never leave one body row alone at the top or bottom of a
@@ -490,7 +490,7 @@ all accepted. Kept so until measured: find what each writer does across the rang
 ## 8b. Decisions pending (format: question / options / recommendation / what it blocks). Never mixed into "Current truth".
 1. The default share of a page for keeping a table by height: 25 % (proposed), another share, or off until asked for.
    Recommendation: 25 %. Blocks: that feature only.
-2. When `measure` becomes the default, the raw-TeX count (`column-count-raw-tex`): delete it, as TODO.md says, or keep
+2. When `measure` becomes the default, the raw-TeX count (`column-count-raw-tex`): delete it, or keep
    it for `count` builds and the exports that cannot measure. The advice behind the 4.0 decision
    was to keep it for `count` mode and fallbacks; the accepted line does not mention it. Recommendation: keep it while
    such exports use `count`. Blocks: the 4.0 flip.

@@ -195,7 +195,7 @@ Not built: there is no `lib/pdfmd_site/`, no Pages workflow, no sitemap or searc
   Colophon (design open).
 
 ### Part metadata and part order
-Not built (pdfmd code, wanted whether or not the site uses it; no TODO line yet).
+Not built (pdfmd code, wanted whether or not the site uses it).
 - Today parts are joined in natural filename order (digit runs compare as numbers: `v3.35.63` comes after `v3.33.333`,
   `0059` before `0059a`), with the front-matter `chapter:` value going first (always-first, first, numbers, letters,
   unnumbered, last, always-last). A part's front matter is stripped before Pandoc.
@@ -296,7 +296,7 @@ Not built (a checkpoint). The full suite (`scripts/test_parallel.py -j N`, never
 matrix green; the web studio tried on three browser engines (WebKit, Chromium, Gecko; colophon.md).
 
 ### Reusable regression tests
-Not built (a review, not urgent; no TODO line). Some delegated work wrote its checks only in a scratch folder; whether
+Not built (a review, not urgent). Some delegated work wrote its checks only in a scratch folder; whether
 reusable tests followed has not been checked. The landing gate reports whether a commit touches a test, not whether
 that test is reusable. Per feature: (a) is there a regression test in the area's test module that fails without the
 change; (b) which checks ran only in scratch folders and never became tests; (c) which features have only a smoke

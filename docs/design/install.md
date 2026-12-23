@@ -278,11 +278,6 @@ Zenodo archives it). One DOI per patch was rejected: records cannot be deleted. 
 candidate becomes `4.0.0` (docs-and-4.0.md, "Release candidates before 4.0.0"). Suggested: switch Zenodo's connection off
 after it, so that a later Release makes no second DOI by accident.
 
-### Old Homebrew tap repository
-Not built (a step for the author, no code): delete the old separate tap repository after a verified real install from
-this one (a real install was recorded on 2026-11-02; whether the repository is deleted is unverified). It needs
-`gh auth refresh -s delete_repo`.
-
 ### PDF tool advice in `--doctor`
 Not built. `--doctor` lists Ghostscript, mutool and the other converters without advice, and the shrinker line suggests
 brew, scoop, apt or pip. Name `pdfmd --install qpdf|mutool|poppler|ghostscript` in that advice. Advice only: these kinds

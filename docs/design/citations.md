@@ -300,7 +300,7 @@ which claim. Today each claim keeps its own citation with its locator.
 
 ### Later excerpt ideas
 
-Not built. Proposals only, with no TODO line:
+Not built. Proposals only:
 
 - `add --find TEXT`: pdfmd locates the passage in the source itself, for command-line and agent use.
 - A numbers check: figures in a sentence against the cited excerpt.

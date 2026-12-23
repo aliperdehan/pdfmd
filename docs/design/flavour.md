@@ -459,7 +459,7 @@ file that opens with a rule and has a second rule later, the text between is pri
 (probed with `flavour`). Use one helper everywhere, with that file as the test.
 
 ### Typst route warnings on inline maths
-Not built: nothing is known to need building. The report was of "could not draw" warnings (`\mathrm`, `\degree`, `\to`)
+Nothing is known to need building. The report was of "could not draw" warnings (`\mathrm`, `\degree`, `\to`)
 on a note whose LaTeX engines had failed on control characters, since repaired. Probes: `\to` and `\mathrm{Ca}` inside
 maths give no warning; `\degree` with `gensymb` in `header-includes` gives none; without it LaTeX fails as well; and
 `\mathrm` outside maths is an error in the source. Reopen only with a source that the LaTeX engines build and the Typst
