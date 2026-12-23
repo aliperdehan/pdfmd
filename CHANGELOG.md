@@ -1,5 +1,14 @@
 # Changelog — pdfmd.py
 
+## v3.35.94a — 2026-12-23
+
+Pre-edit state: commit `651ead4b`. Tests only. TODO.md and `docs/design/` now have to name each
+other: every line of TODO.md ends with a design file and its headings, every heading named there
+exists, and every design heading that says it is not built, or only partly, has a line. A renamed
+heading, a new item without a design or a finished item deleted on one side only fails
+`tests/test_docs_consistency.py`. Tried by breaking TODO.md in each of these three ways: the
+matching test failed each time.
+
 ## v3.35.94 — 2026-12-23
 
 Pre-edit state: commit `b0c26459`. `pdfmd --install batchocr` fetches batchocr v1.3.14. Reading a

@@ -183,6 +183,45 @@ class Reference(unittest.TestCase):
 
 
 @unittest.skipUnless(shutil.which("pandoc"), "needs Pandoc")
+class TodoPointers(unittest.TestCase):
+    """TODO.md and docs/design/ name each other: a line ends with the headings behind it, an open heading has a line."""
+
+    POINTER = re.compile(r"\[([\w.-]+\.md): ([^\]]*)\]")
+    OPEN = re.compile(r"(Not (built|fixed|verified|decided|now)|Partly built|Idea)\b")
+
+    @classmethod
+    def setUpClass(cls):
+        cls.items = [line for line in (ROOT / "TODO.md").read_text(encoding="utf-8").splitlines() if line.startswith("- [ ] ")]
+        cls.sections = {}  # file name -> [(heading, the first words under it)]
+        for path in sorted((ROOT / "docs" / "design").glob("*.md")):
+            found, fenced = [], False
+            for line in path.read_text(encoding="utf-8").splitlines():
+                if line.startswith("```"):
+                    fenced = not fenced
+                heading = None if fenced else re.match(r"#{2,4} (.*)", line)
+                if heading:
+                    found.append([heading[1].strip(), ""])
+                elif found and line.strip() and not found[-1][1]:
+                    found[-1][1] = line.strip()
+            cls.sections[path.name] = found
+        cls.named = {(name, part.strip()) for item in cls.items for name, parts in cls.POINTER.findall(item)
+                     for part in parts.split("; ")}
+
+    def test_every_item_ends_with_the_design_behind_it(self):
+        self.assertTrue(self.items)
+        self.assertEqual([item for item in self.items if not re.search(self.POINTER.pattern + r"$", item)], [])
+
+    def test_every_pointer_starts_a_real_heading(self):
+        lost = [f"{name}: {part}" for name, part in sorted(self.named)
+                if not any(heading.startswith(part) for heading, _ in self.sections.get(name, []))]
+        self.assertEqual(lost, [], "TODO.md names headings that docs/design/ does not have")
+
+    def test_every_open_heading_has_a_line(self):
+        orphans = [f"{name}: {heading}" for name, found in self.sections.items() for heading, text in found
+                   if self.OPEN.match(text) and not any(name == n and heading.startswith(p) for n, p in self.named)]
+        self.assertEqual(orphans, [], "open designs that no TODO.md line names")
+
+
 class TableExamples(unittest.TestCase):
     def test_worked_table_examples_build(self):
         sources = {}
