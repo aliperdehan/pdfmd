@@ -1,4 +1,5 @@
 # Design: tables (PILOT, third version)
+True as of pdfmd 3.35.92 (2026-12-23, the open work checked against the code).
 True as of pdfmd 3.35.24 (2026-12-13, Publish measured pictures without overwriting files).
 True as of pdfmd 3.35.21 (2026-12-13, Windows Typst project drives).
 True as of pdfmd 3.35.2 (2026-12-13, Windows Typst source paths).
@@ -44,7 +45,7 @@ manual. The reference documents the settings and worked examples. The README des
 the attribute line, captions, foreign repair and CSV inputs. The `--setup` registry supplies the
 setting defaults. Section 11 tracks coverage across those sources.
 It replaces reading 3dj, 3dl, 3cf, 3ge, 3el, 3fa, 3ez (about 130 KB of entries) for anyone who is NOT retelling the story.
-Rule: state what is true NOW. When tables change, update this file in the same commit and add the new entry id in section 9.
+Rule: state what is true NOW. When tables change, update this file in the same commit and add the new entry id in section 10.
 
 ## 1. Current truth (stop here if you only need the picture)
 - A table passes five stages: (1) TEXT PRE-PASSES that repair the Markdown source in memory (never the file); (2) Pandoc READS it (the reader changes what the dashes mean);
@@ -124,10 +125,40 @@ A fresh quote or list item starts a new paragraph context for `<search>`.
   Tags in repaired tables reach the writer. Two quoted blank lines leave a following attribute
   paragraph separate from the table.
 
+**The spellings `table-ascii` reads** (the module docstring of `ascii.py` shows them): the loose ASCII borders above
+(a border as short as `+-+`, rows without outer bars, middle borders left out), Unicode boxes, psql output, MySQL
+console output, Org tables (`|---+---|`) and a block of `|` lines with no separator row. The rules are structural, so
+no number decides anything:
+- A row is split on its bars, wherever they stand, because hand-drawn bars drift. The lines between two borders are one
+  row. With no border inside the body, a line whose first cell is empty continues the row above. psql and MySQL rows are
+  one line each, so an empty first cell there is a NULL, not a continuation.
+- A valid pipe or grid table is never touched. The MySQL shape is taken conservatively: a body line with an empty first
+  cell leaves the table alone, so such console output is not converted.
+- A block with no separator row needs outer bars on every line, at least two lines, two cells and equal counts.
+- Org extras: a cookie row (`<l> <r10> <c>`) sets alignment and is dropped (the number is ignored). `#+CAPTION:` and
+  `#+NAME: tbl:id` work above any table, valid pipe tables too; a name without `tbl:` is dropped. `#+ATTR_*` gives only
+  `:align`, and a valid table's own separator row wins over it. `#+TBLFM:` is dropped and never evaluated. Each dropped
+  option warns. A file with `#+CAPTION:` keeps the `markdown` reader, because gfm has no table captions.
+- Traps for a pre-pass: unequal dashes mean a chosen width, so a written separator must use equal cells; Pandoc reads a
+  line with no bar right under a table as one more row; a `|` in a code span or written `\|` does not split a cell in
+  either Pandoc reader (the GFM specification differs, and pdfmd follows Pandoc).
+- Limits: a literal `|` inside a cell must be written `\|`; a cell that needs several paragraphs needs a real grid table.
+  The built-in renderer without Pandoc runs the pipe-row repair and the colon rule only: an ASCII table stays text
+  (probed 3.35.92). Cell tags stay text there and the `linebreak` filter does not run (the built-in parser reads
+  `<br>` itself).
+
+**One line break for every writer** (`linebreak`; lib/pdfmd_lua/linebreak.lua). A table cell cannot hold `\par`, and
+`<br>` is dropped by the LaTeX, Word and Typst writers. The filter reads `<br>`, `\newline`, `\linebreak`,
+`#linebreak()`, a raw Word break and `\crlf`, and gives each writer a real line break. The setting mirrors `pagebreak`:
+unset or `auto` = every family, inside table cells only; `true`/`all` = everywhere; a list = those families (html, tex,
+typst, word, context) everywhere; `false` = none. `--linebreak [KIND ...]` and `--no-linebreak` do it for one run. It is
+not a `--no-auto` kind. Markdown writers keep what was written. A break at the start or end of a run of text is
+dropped, and a paragraph or cell that is only breaks is left as it is.
+
 ## 3. Stage 2: what Pandoc's READER does to widths (measured; the root of most surprises)
 - The `markdown` reader reads dash widths only when a row LINE is longer than 72 columns; the `gfm` reader gives every column `ColWidthDefault`. pdfmd reads a file with no front matter and no linked metadata as gfm UNLESS Pandoc-only syntax is detected, which switches it to Pandoc Markdown (3eo, README; re-audit 2026-12-02), so the SAME table behaves
   differently depending on the machine: before 3.32.4 a global metadata file counted as "linked" and made EVERY file read as Pandoc markdown; since 3.32.4 it does not. [entry 3dj, 3eo build log]
-- Pandoc then writes widths as fractions of 72 columns for grid tables; a grid table with equal columns counts as "no opinion" for pdfmd's filter.
+- Pandoc then writes widths as fractions of 72 columns for grid tables; on the LaTeX path a grid table with equal columns counts as "no opinion"; other writers clear only exact 1/n shares, so a narrow grid table keeps its narrow widths there (probed 3.35.92 with Typst).
 - Typst, HTML, Word, ODT and EPUB show equal thirds for a long-line `---|---` table unless something gives the choice back to the engine: the filter clears "no opinion" tables to `ColWidthDefault` for non-LaTeX writers. [docs: reference.md; entry 3dj item 1]
 - Per-table attributes after a caption (`{widths=… word-floor=off …}`) need Pandoc 3.8.2+ (caption attributes land on `Table.attr`); the floor of pdfmd is Pandoc 3.1.3, so older Pandoc prints the braces in the caption.
 
@@ -143,12 +174,20 @@ Order of decisions per table:
 2. Equal or default dashes = "no opinion": if the sum of the longest cells + 3 per column fits the line budget the table is returned at natural width; otherwise widths are searched that give the FEWEST LINES (floor, longest-cell cap, steps 1/2/4/8, at most 200 sampled rows on a long table).
 3. Unequal dashes = a choice: kept, then the guards below act; `force` ignores the dashes and balances every table.
 The line budget: characters per line = available width / (0.45 x font size), rounded down, from the resolved paper, orientation, horizontal margins and font size; fallback `table-chars` (95) when the layout cannot be resolved (custom templates). [docs: reference.md, pipe-table column widths]
+The mode per table is a caption attribute, `{widths=auto|keep|force}`, on Pandoc 3.8.2+; a `.csv` block takes it from
+its caption too. The attribute line's `widths=` is a list of sizes and rejects `force`, and `widths="keep"` on a `.csv`
+div is ignored without a warning (both probed 3.35.92). More modes were rejected (decided 2026-12-03): no conditional
+combinations (such as force only for long tables) and no second mode spelling for older Pandoc or `.csv` blocks.
+Explicit per-column widths on the attribute line cover those cases.
+
 Guards (all settings, all per table through `{…}` after the caption, all default ON unless noted):
 - WORD FLOOR `column-word-floor` (+ `column-word-floor-limit`, default 16 characters: a longer word, such as a URL or a chemical name, is not protected). A chosen column narrower than its longest word is raised to it, the others give up room proportionally,
-  none below its own floor; a table whose columns all fit is returned byte for byte. Motivating case: a 9:60:38 dash table made "Sustained" break mid-word.
-- WORD CEILING `column-word-ceil` + `column-ceil-margin` (default 25 % of the line; `0`/`off` disables): a chosen column wider than its longest CELL by more than the margin gives the excess to columns that need it (the "airy" mucus table). It measures the longest cell, not the longest word (so "word-ceil" is a slight misnomer).
-- OUTLIER `column-outlier` (ratio 2; 0 = off), `column-outlier-rows` (4), `column-outlier-length` (30): a cell more than 2x its column's second-longest, at least 30 characters, in a column of at least 4 nonempty cells, does not size the column (the cap is the next-longest cell); leftover room then goes to the outlier's column. The "fits on one line" test still uses the REAL longest cell.
-- RAW-TeX COUNT KLUDGE `column-count-raw-tex` (default on, labelled KLUDGE in code/README/changelog): `pandoc.utils.stringify` counts raw TeX as ZERO characters, so `\SIrange{10}{20}{\minute}` looked 17 characters narrower than it prints. Rules: `\SI{a}{u}` = number + unit word, `\SIrange` = "a to b" + units, `\num{a}`, `\ce{…}` = its text without commands, any other raw inline = its characters outside command names; a unit counts 2 characters per command in it. Delete when a true estimator exists.
+  none below its own floor; a table whose columns all fit is returned byte for byte. Motivating case: a 9:60:38 dash table made a long word break mid-word.
+- WORD CEILING `column-word-ceil` + `column-ceil-margin` (default 25 % of the line; `0`/`off` disables): a chosen column wider than its longest CELL by more than the margin gives the excess to columns that need it (the "airy" table: a column of 4-15 character names given 38 %). It measures the longest cell, not the longest word (so "word-ceil" is a slight misnomer).
+- OUTLIER `column-outlier` (ratio 2; 0 = off), `column-outlier-rows` (4), `column-outlier-length` (30): a cell more than 2x its column's second-longest, at least 30 characters, in a column of at least 4 nonempty cells, does not size the column (the cap is the next-longest cell); leftover room then goes to the outlier's column. The "fits on one line" test still uses the REAL longest cell. Rejected: a percentile (meaningless with six rows), a cost
+  penalty for wasted space (needs a tuned weight), and a default ratio of 2.5 (a cell twice the next one is already too much).
+  A hand-written line break in the long cell is the escape hatch.
+- RAW-TeX COUNT KLUDGE `column-count-raw-tex` (default on, labelled KLUDGE in code/README/changelog): `pandoc.utils.stringify` counts raw TeX as ZERO characters, so `\SIrange{10}{20}{\minute}` looked 17 characters narrower than it prints. Rules: `\SI{a}{u}` = number + unit word, `\SIrange` = "a to b" + units, `\num{a}`, `\ce{…}` = its text without commands, any other raw inline = its characters outside command names; a unit counts 2 characters per command in it. It is to be retired; see open work.
 - `table-style: spaced` (3.34.83; default off; `table-row-spacing` default 1.4): `\arraystretch` on a LaTeX longtable only when the filter estimates at least one wrapping cell (gap bigger than the line spacing, no rules). Zebra and rules shipped in 3.34.376. A styled caption or CSV attribute can enable the LaTeX header merger. Style spellings in prose and code do not enable it. [docs: reference.md, pipe-table column widths]
 - `table-style`, `table-row-spacing` and the `table-chars` fallback follow the shared option layers. Invalid values are skipped. Both Python and Lua require a positive decimal integer in digits for `table-chars` after YAML decoding.
 An unquoted YAML `0x78` is accepted as 120; a quoted `"0x78"` is skipped. Folder and per-install configuration outrank global metadata.
@@ -183,8 +222,10 @@ their table styles and report one note per build when a requested style is skipp
 - Fallbacks: exports that run no engine (`--to latex`, Word, ODT, HTML, EPUB) keep `count` with one NOTE; a failed measurement, including a rejected Pandoc pass, keeps `count` for that build with one `column-measure-failed` warning naming the cause. A missing cell array, a malformed row, or a mismatch in row or cell counts triggers the count fallback and note for the affected table. An empty or malformed measurement file, or one without a table map, also uses count and reports the mismatch. The cache hand-off uses a hash-named JSON file from pdfmd's own cache and rejects files above the fixed 16 MiB format ceiling. Every measured cell must contain valid numbers.
 - A missing ordinal affects only its table. The regression covers a missing first record followed
   by a second table with valid measurements.
-- `column-outlier-length` and `column-word-floor-limit` KEEP their character meaning (they decide which cells are judged); the floor's cap in points = limit x the column's measured points per character. (Decided mechanically by Claude 2026-11-17, told to the author.)
-- Not built: Word/ODT through LibreOffice; making `measure` the default (4.0 at the earliest) and retiring the kludge.
+- A code span's word is split at the spaces where the writer breaks it (`code_breaks` in table_measure.lua). Measured
+  as one word, a multiword code cell forces its column wide (fixed 3.34.54).
+- `column-outlier-length` and `column-word-floor-limit` KEEP their character meaning (they decide which cells are judged); the floor's cap in points = limit x the column's measured points per character. (Settled 2026-11-17.)
+- Not built: Word and ODT, and `measure` as the default (section 8).
 
 ## 6. Cell tags and the attribute line (3.31.31-3.32.33; lib/pdfmd_tables/celltags.py, pdfmd_lua/cellalign.lua; tests/test_celltags.py, 64 test methods) [exists]
 - Syntax decided with the author over three rounds. Tag found ANYWHERE in the cell, cut out with one adjacent space. Tokens: horizontal `l r c j`, vertical `t m b`, merge `<<` `>>` `^^` `vv` = "this cell belongs to the neighbour in that direction" (the arrow points at the OWNER of the content; chains followed; the region must be a rectangle, else WARN and no merge; an empty cell is never merged on its own). Full words and spellings accepted (`merge-up`, `merge_up`, `mergeup`, case-insensitive).
@@ -211,8 +252,11 @@ their table styles and report one note per build when a requested style is skipp
   `w:trHeight w:hRule="atLeast"`. ODT clones styles for the affected cells and rows, setting `style:vertical-align`
   and `style:min-row-height`. A row's height overrides the table height, which supplies the default minimum for each row.
 - The source and carrier readers validate each dimension and scope. Absolute lengths fit TeX's 16383 pt range. The relative multiplier is at most 16383, and a width percentage is at most 100%.
-- Open: a tool that writes tags into the source.
-- nulabreport side (owed in ITS repo): `nulabreport.lua` `render_row` ignores `row_span` and forces `\multicolumn{n}{c}`: plan `\multirow` in all three writers + a smoke case. Because pdfmd's cell filter runs BEFORE `nulabreport.lua`, a valign/height table is a raw longtblr that nulabreport never styles: pdfmd draws hlines/vlines itself under `tablestyle: grid`.
+- Not built: a tool that writes tags into the source (section 8).
+- nulabreport side: its `render_row` now draws row spans with `\multirow` (read in its source 2026-12-23, not build-tested
+  here). Because pdfmd's cell filter runs BEFORE `nulabreport.lua`, a valign/height table is still a raw longtblr that
+  nulabreport never styles: under `tablestyle: grid` pdfmd draws hlines/vlines itself, without copying nulabreport's
+  padding or caption position.
 
 ### D247 justification and row height design
 
@@ -317,7 +361,6 @@ without a request skip the extra reads.
 The source pre-pass recognises pipe tables, including inside blockquotes. It keeps
 their quote markers and skips quoted code fences (3.34.519). A table that starts a
 list item keeps the list marker when its first row is edited (3.34.522). Grid tables use Pandoc's own syntax and span model, and the native
-their quote markers and skips quoted code fences (3.34.519). Grid tables use Pandoc's own syntax and span model, and the native
 tier reads the pipe-table tags and the attribute line as ordinary source text. A pipe table with tags for
 horizontal alignment and spans reaches later Lua filters as a Pandoc table with the spans already in its cells.
 Per-cell horizontal alignment is also expressed in raw LaTeX where Pandoc's LaTeX writer needs it.
@@ -326,7 +369,7 @@ A pipe table rebuilt as tabularray `longtblr` reaches later filters as a raw LaT
 places the block inside its frame. A downstream `Table` handler, including the route that makes
 nulabreport's `labtabular`, skips the block. pdfmd still forwards `tablekeep` metadata. The later filter
 cannot apply it through a `Table` handler to that block. pdfmd draws the rebuilt table's rules itself when
-`tablestyle: grid` is set. The `row_span` handling in nulabreport's own writers belongs in its repository.
+`tablestyle: grid` is set.
 The regression uses project-filter stand-ins to check the hand-off on both Pandoc versions.
 
 Pandoc 3.1.3's Typst writer flattens spans. The newer writer can emit invalid Typst when a span covers an
@@ -334,9 +377,9 @@ entire row. Pandoc 3.13 was checked with a header span covering the next row, wh
 even without an attribute line.
 
 ## 7. Keeping a table on one page (`table-keep`, 3.30.2; tests/test_table_keep.py) and CSV tables
-- `--table-keep N` / `table-keep` is ONLY a pass-through (`-M tablekeep=N`) to nulabreport's Lua filter (default 10 rows there; 0 = let every table break; per table `{.keep}`/`{.nokeep}`/`{keep=N}`). For any other document it does nothing.
+- `--table-keep N` / `table-keep` is ONLY a pass-through (`-M tablekeep=N`) to nulabreport's Lua filter (default 10 rows there; 0 = let every table break; per table `{.keep}`/`{.nokeep}`/`{keep=N}`, or `keep=N`, `.keep`, `.nokeep` on a `.csv` div). For any other document it does nothing. Caption attributes need Pandoc 3.8.2+; an older one prints the braces in the caption.
 - Known limits [entry 3cf]: grid tables (nulabreport `tablestyle: grid`) cannot be kept whole (longtable's own break after every `\hline`; needs a `labtabular` change in nulabreport.sty); the limit counts ROWS, not height; no Word effect.
-- Proposed and NOT built: tier A orphan/widow control for every table (default on? UNANSWERED), tier B keep-whole by a table's estimated height (working name table-keep-height, NOT in code; the author found 35-40 % already a lot; Claude's pick 25 %; D84 #4: not now). A forced `\\*` run longer than a page overflows. Mechanics unspiked (Pandoc ends rows with `\\`; a RawBlock wrapper steals the table from project filters).
+- Not built: orphan and widow control, keeping by height, keeping grid tables whole (section 8).
 - Spreadsheet expansion honours the document limit policy and any tighter enclosing build limit (3.34.362).
 - In Pandoc builds, CSV and spreadsheet paths resolve within the document or a trusted
   folder by default. The tool-path permission allows outside paths. Only pdfmd's
@@ -360,23 +403,97 @@ even without an attribute line.
   so a document or folder may raise them above the user's values (D228).
 - The CSV display cap is independent from table repair. The default `ends` retains the first items and
   the last ⌊√cap⌋; caps below three and `head` keep the first items only.
-- CSV tables (`::: {.csv file=… widths=…}`, lib/pdfmd_lua/csv_table.lua): auto width unless `widths="5,1,1"`/`30%,60%` or a second data row of unequal dashes; a `widths=` count that differs from the column count is repaired: the filter accepts `*` for a free column, fills unspecified widths and WARNS (lib/pdfmd_lua/csv_table.lua; verified in the 2026-12-01 audit; that the repair never drops data in every case is still unchecked).
+- CSV tables (`::: {.csv file=… widths=…}`, lib/pdfmd_lua/csv_table.lua): auto width unless `widths="5,1,1"`/`30%,60%` or a second data row of unequal dashes; a `widths=` count that differs from the column count is repaired: the filter accepts `*` for a free column, fills unspecified widths and WARNS (lib/pdfmd_lua/csv_table.lua). A header and a `widths=` list shorter than the data keep every column, with a warning (probed 3.35.92). A `widths=` word that is not a size is ignored without one.
 
-## 8. Open items (TODO.md "Tables line" and related; nothing is promised)
-1. True width estimator (kills the constants and the kludge): measure mode covers LaTeX/Typst; the count mode keeps its guesses on purpose as "fast, imperfect, good enough" (author, D103).
-2. Source-writing tools for cell tags remain open.
-4. `table-keep` tiers (section 7, N144).
-5. `measure` for Word/ODT, then as default at 4.0.
+## 8. Open work (TODO.md "Tables line" and related; nothing is promised)
+
+### Orphan and widow control for tables
+Not built. LaTeX only, for every table whatever its length: never leave one body row alone at the top or bottom of a
+page (the first two body rows stay with the header, the last two stay together). The repeated header stays and breaks
+fall between rows. It is opt-in (decided 2026-12-03); whether it becomes a default is looked at with the 4.0 list
+(docs-and-4.0.md). No setting name is chosen.
+- Nothing about the mechanics has been tried. Pandoc ends each row with `\\`, so a filter cannot write `\\*`. Turning the
+  table into a RawBlock takes it away from project filters.
+- Candidates to try in scratch first: a longtable patch in an auto header (a `\LTpost` or `\LT@sep` penalty, or a
+  redefinition of `\\` inside the environment), a Table attribute read by a LaTeX-side hook, or a RawBlock wrapper only
+  when no other filter has claimed the table.
+
+### Keeping a table whole by its height
+Not built (postponed). A row count does not measure height: ten rows of wrapped cells can be most of a page. The rule
+would keep a table whole when its estimated height (the lines the width filter already computes per row, against the
+lines per page from paper, margins and font size) is at most a share of the text height.
+- Working setting name `table-keep-height`, a percentage, 0 = off. 25 % is a proposal (section 8b); 35-40 % was judged
+  too much. `table-keep: N` stays as the explicit override in rows. A longer table gets only the orphan control above.
+- pdfmd keeping short tables whole itself, for any document and not only by forwarding `tablekeep`, was answered "not
+  now" (2026-11-16). It has the same mechanical problem as above, and a `\\*` run longer than a page gives an overfull
+  page. Word has no effect from either.
+
+### Keeping grid tables whole
+Not built; the work is mostly in nulabreport's `labtabular`. `tablekeep` is silently ignored for `tablestyle: grid`.
+- Cause: longtable adds its own break point (`\LT@sep`, a negative penalty and a skip) after every `\hline`, so `\\*` is
+  not enough.
+- Tried: `\\* \hline\noalign{\penalty10000}`; a four-row table still split 3 / 1.
+- Needed: no break after an `\hline` while a keep flag is set, or a local redefinition of `\LT@sep`.
+
+### A true width estimator
+Not built. An estimate of the printed width of maths, raw HTML, markup, chemistry and raw TeX for the `count` mode,
+which would replace the fixed guesses of `table_width.lua` and the raw-TeX count. `measure` already answers this for
+LaTeX and Typst PDF builds, and `count` keeps its guesses on purpose as the fast, imperfect mode.
+
+### Measured widths for Word and ODT
+Not built. The idea is to measure through LibreOffice; no method has been worked out or tried. Today `measure` gives
+these exports one `column-measure-unsupported` note, and pdfmd balances no Word or ODT table by content (it only clears
+equal shares back to the writer). The algorithm needs, per cell, the natural width and the widest unbreakable word, and
+the line width and column padding, in points (section 5).
+
+### Measured widths as the default
+Not built. Decided for 4.0, after validation (2026-12-03); the flip is listed in
+[docs-and-4.0.md](docs-and-4.0.md), "Defaults to review at 4.0". Cases named for validation when the mode was designed:
+uneven cells, a long note among short cells, bold, italic, code and maths, `\SI{}` and `\ce{}`, an image in a cell, A5
+and landscape, every LaTeX engine and Typst, `count` output unchanged, and the time of a rebuild with a warm cache.
+
+### A dash template line inside a `.csv` block
+Not built. A line such as `---+--+------` under the header, read as another spelling of `widths=`. Today it becomes a
+data row. The comma form (a second data row of dash cells) already works, as does `widths="3,2,6"`.
+
+### A tool that writes cell tags into the source
+Not built. No design exists beyond the wish. `--fix-tables` writes repaired tables and the `<<` tags of a box title,
+nothing more.
+
+### Stacked cards for a table too wide for its output
+Not built; a proposal. A table that does not fit would be printed as one block per row of `Column: value` lines, as a
+terminal reflows a narrow table. Meant for the txt, ascii and terminal writers, perhaps narrow HTML or PDF. Opt-in, and
+the old output stays the default. Not designed: the setting, what counts as too wide, and which outputs take part.
+
+### Markdown inside raw LaTeX: what is left
+Not built. This is here because the feature grew out of cell contents. Built: `\md{...}` and `\begin{md}...\end{md}`
+(3.32.0; README "Markdown inside raw LaTeX", `md-macro: on|off`, lib/pdfmd_lua/md_macro.lua, which runs before crossref
+and citeproc). Left:
+- nulabreport's macros taking `\md{}` (its repository; its citations filter notes that a later `\md` argument can hand
+  its inlines to the same staging).
+- The built-in renderer without Pandoc.
+- The text pre-passes inside the macro, which work on the source before the filter parses the argument. Probed 3.35.92:
+  inside `\begin{md}` an ASCII table is not repaired (it comes out as one column) and a cell tag prints as text, while
+  Lua filters such as `linebreak` do act. Includes and embed blocks inside the macro are unchecked.
+- Traps to keep: a `|` inside `\md{}` in a pipe cell is written `\|`; a lone brace in a code span needs `\begin{md}`; a
+  file with no front matter that uses `\md` must be read by the `markdown` reader. An identity `.sty`, so that the source
+  compiles without pdfmd, was rejected.
 
 ## 8b. Decisions pending (format: question / options / recommendation / what it blocks). Never mixed into "Current truth".
-1. Tier A orphan/widow control for every table (LaTeX): default on or off? Options: on (never strand one body row; breaks nothing but changes page breaks of existing documents), opt-in. Recommendation: opt-in until 4.0's defaults list. Blocks: `table-keep` redesign.
-2. Tier B keep-whole by height: the default share of a page (the author said 35-40 % is a lot; Claude's pick 25 %) and whether to build it in the core at all (D84 #4 "not now"). Blocks: nothing urgent.
-4. `column-estimate: measure` as the DEFAULT at 4.0 and deleting the kludge: needs the 4.0 defaults list (decision G). Blocks: the true-estimator line.
-5. The remaining table-keep questions (N144) and the shipped-but-unconfirmed choices of section 6.
+1. The default share of a page for keeping a table by height: 25 % (proposed), another share, or off until asked for.
+   Recommendation: 25 %. Blocks: that feature only.
+2. When `measure` becomes the default, the raw-TeX count (`column-count-raw-tex`): delete it, as TODO.md says, or keep
+   it for `count` builds and the exports that cannot measure. Recommendation: keep it while such exports use `count`.
+   Blocks: the 4.0 flip.
+3. Should `linebreak` also be a `--no-auto` word? `--no-linebreak` already exists. Recommendation: no. Blocks: nothing.
+4. The shipped choices of section 6 and the word-ceiling margin of 25 % of the line were never explicitly confirmed.
+   Recommendation: leave them unless one bites. Blocks: nothing.
 
 ## 9. Rules and answers not to re-ask
-- The `column-` family is the naming scheme; a whole-table width would be a separate future key `table-width`. `table-widths` stays accepted for ever (shipped in 3.25.0).
-- Bare `pdfmd` with no argument never reads stdin (`pdfmd -` does). No `table-word-floor: off` in nulabreport ("a wrong report is traceable: the stamp carries both versions").
+- The `column-` family is the naming scheme; a whole table's width is `width=` on the attribute line, and a document-wide key,
+  if ever wanted, would be `table-width`. `table-widths` stays accepted for ever (shipped in 3.25.0).
+- Three width modes and explicit widths on the attribute line; no combined modes (decided 2026-12-03).
+- Bare `pdfmd` with no argument never reads stdin (`pdfmd -` does). No `table-word-floor: off` in nulabreport: a report that came out wrong is traceable, because the stamp carries both versions.
 - Never hardcode a behaviour number; the five declared guesses are the author's explicit exception. Long keys of the persona commands (`--border`, `--format`…) are accepted in plain pdfmd only when no downstream program has the key.
 - `table-colons` default is `ignore`; `table-repair` default is `pandoc` (today's behaviour) and every repair WARNs; the source file is never rewritten except by `--fix-tables`.
 - Push/release rules: D150 (pushes need the author's go; the old wait-for-the-tables-line rule is superseded).
@@ -385,7 +502,7 @@ even without an attribute line.
 
 ## 10. Entries behind this file (history; read only for the story)
 3dj (plan 2026-10-26: 9 decisions), 3dl (word floor/ceiling/outlier, nine additions, raw-TeX kludge), 3cf (table-keep), 3ge (measure design, mechanical choices of 2026-11-17), 3el (ASCII repair), 3fa and 3ez (cell tags, prototype answers), 3dc (`\md{}` inside cells: Markdown in a raw TeX wrapper is parsed),
-v3.34.512 (quoted cell tags), v3.34.381 (layered table and measurement notes), D207, v3.34.349 (absolute widths) and v3.34.350 (vertical layout), v3.34.350a (tag compatibility), v3.34.351 (zebra and rules), v3.34.351a (width modes), N145 (measured widths took a multiword inline-code cell as one word: fixed 3.34.54), N144 #10-13, D84 #4, D103 #5 (measure as opt-in, kludge kept as fast mode), D106 #1 (built overnight), D247 (justification and row-height modes).
+v3.34.512 (quoted cell tags), v3.34.381 (layered table and measurement notes), D207, v3.34.349 (absolute widths) and v3.34.350 (vertical layout), v3.34.350a (tag compatibility), v3.34.351 (zebra and rules), v3.34.351a (width modes), N145 (measured widths took a multiword inline-code cell as one word: fixed 3.34.54), N144 #10-13, D84 #4, D103 #5 (measure as opt-in, kludge kept as fast mode), D106 #1 (built overnight), D247 (justification and row-height modes), D228 (box tables restored, caption word limits), D254 (stacked cards).
 
 ## 11. Documentation coverage (2026-12-05)
 
