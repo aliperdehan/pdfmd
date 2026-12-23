@@ -186,7 +186,7 @@ engine.js (node and the page) and Swift's Highlighter: use their common regex su
 flags, named groups or cross-line matches; fixed-width lookbehind only). After an edit: `python3
 lib/pdfmd_web/tools/sync_syntax_fixture.py`, test_syntax_table, the page selftest, and `gui/mac/build.sh` with
 `pdfmdedit --smoke-syntax`. gui/mac/build.sh builds without launching; the headless `pdfmdedit --smoke-*` checks open no
-window. `--install`, launching the app, `--pdf-live` and `--live-studio` only when the author asks. What was not checked
+window. `--install`, launching the app, `--live-pdf` and `--live-studio` only when the author asks. What was not checked
 by hand on screen (windows, save panels, visual behaviour) is reported as "not verified by hand".
 
 ## Releases

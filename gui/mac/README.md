@@ -13,8 +13,8 @@ package** (`pip install pdfmd-cli` is unchanged), and it contains no pdfmd logic
 Tools (no Xcode), macOS 13 or newer.
 
 Goal of this alpha: typing, pasting and scrolling that stay instant on very large files, to decide whether the
-GUI is worth pursuing. There is no preview pane and no Quick Look extension yet. Since 0.2.0 the same app also opens PDFs in a
-viewer window of their own (below); the editor and the viewer are not yet wired together (no build button).
+GUI is worth pursuing. The same app opens PDFs in a viewer window of their own, builds the document with ⌘R and has a preview
+pane beside the text (all below). There is no Quick Look extension yet.
 
 ## Build and try
 
@@ -41,7 +41,7 @@ this is **not tested yet** in this alpha.
 - A status bar like CotEditor's (Lines, Characters, Location, Line; file size, encoding, line ending), every element a setting. The
   counts of a big text are made in slices between key presses (a 50 MB file: nothing waits), the caret's line from an anchor that
   typing does not invalidate. "Characters" counts UTF-16 units (an emoji is two); the encoding and line ending are shown, not yet
-  changeable. No preview; no pdfmd build.
+  changeable.
 - Line numbers in the margin (View > Hide/Show Line Numbers, ⌥⌘N; setting `lineNumbers`): only the visible lines are numbered, a wrapped line once,
   the caret's line at full strength. The number of the first visible line is counted from an anchor kept between draws, so
   scrolling and typing never count from the top again. CRLF and stray CR each advance

@@ -521,14 +521,13 @@ Not built. No TODO line of their own.
 
 ### Windows shell: what is left
 Not verified by hand. Try it on screen (open a folder, edit, save, Ctrl+B, the close prompt, light and dark, a non-Latin
-layout); run `gui-win.yml` once on GitHub (it has never run; it can be started by hand only once it is on `main`). PR #38
-is closed with a thank-you and a link to the commits.
+layout); run `gui-win.yml` once on GitHub (it has never run; it can be started by hand only once it is on `main`).
 
 ### Untested edge cases in the Swift code
 Not verified. Touching selection ranges in LF-only text, a failed preview-cache removal that is never retried, editing
 with lone CRs, the handover between editor and studio, and the discovery and callback paths (D255).
 
-### Known faults without a TODO line
+### Known faults
 Read from the code; not run unless said.
 - `openStudio(near:)` in `App.swift` builds the relative path by replacing every occurrence of "folder/", not by dropping
   the prefix: project `/tmp/a` with file `/tmp/a/tmp/a/f.md` gives `f.md`.
