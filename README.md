@@ -3567,9 +3567,9 @@ What the flavours read so far (the rest of Obsidian's syntax, and pdfmd's own, a
   fitted by Pandoc anyway; Word scales to the page). The name is looked for as written (beside the document, or from the vault's top),
   in the vault's attachment folder (`attachmentFolderPath` of `.obsidian/app.json`), then by name anywhere below the vault, or outside
   a vault anywhere below the document's folder; the nearest wins when several share a name, with a note (`embed-search: vault|folder|none`
-  narrows it). A name that is not found is a warning and a visible `[missing image: name]` in the output. Notes, PDFs and other files
-  (`![[note]]`, `![[doc.pdf]]`) and anything in code, math, the front matter or an HTML comment are left as they are for now. All three
-  settings are rows of `pdfmd --setup`.
+  narrows it). A name that is not found is a warning and a visible `[missing image: name]` in the output. PDFs and other files
+  (`![[doc.pdf]]`) and anything in code, math, the front matter or an HTML comment are left as they are for now; notes
+  (`![[note]]`) are read in the Obsidian flavour, as described above. All three settings are rows of `pdfmd --setup`.
 
 `flavour: pandoc` (or `gfm`, `commonmark`) turns all of this off. Pandoc reads the markup and page-break spellings, and `%%`
 stays literal.

@@ -49,7 +49,8 @@ History: notes entries 3bw, 3ci (3cg-3cs), 3cu, 3cw, 3da (memory note), 3dc, 3eg
 
 ## 5. Hiding and comments (shared with the flavour design file)
 - `hide`: read, not printed, in every writer; calc statements inside still define names; the attached source keeps hidden blocks (one-line WARN, strip-comments kind `hidden`, off by default); `show-hidden` prints them. A plain `.hidden` is an ordinary div (Quarto macro idiom); `::: {.calc .hide}`/`.hidden` is calc's own silent form.
-- Open: definitions inside `hide`, unifying `hide`/`hidden`, a nest-safe `::: comment` (see flavour.md, pending decision 5).
+- Built since: macro definitions inside `hide` (3.34.448) and a nest-safe `::: comment`. Making `hide` and `hidden` one
+  word is only a possible later wish.
 
 ## 6. Open work
 
@@ -140,7 +141,7 @@ Not built. In typeset mode a constant assignment line stays text, and the consta
 design is agreed.
 
 ## 7. Decisions pending
-1. Is the calculator a core feature or a bundled kit (D151/D164 #4)? It has no heavy dependency and runs no code; recommendation: stay in the core, packaged as it is (`lib/pdfmd_calc`) with its narrow seam.
+1. (Answered 2026-12-03: the calculator stays in the core, as its own package `lib/pdfmd_calc` with a narrow seam.)
 2. Only the attribute form of CSV templates is settled. Is the friendly header line wanted, and with what grammar?
 3. Which spelling includes a constants file from the body (and a `.calc` file)?
 4. Do `.qmd` files evaluate `r` and `python` spans by default, and what is the sub-key that lists spellings?
