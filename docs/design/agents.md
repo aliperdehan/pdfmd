@@ -1,4 +1,5 @@
 # Design: pdfmd for agents and the one result format (draft 1, public-safe body)
+True as of pdfmd 3.35.92 (2026-12-23, the open work checked against the code).
 True as of pdfmd 3.35.20 (2026-12-13, report Lua diagnostics once per occurrence).
 True as of pdfmd 3.35.17 (2026-12-13, preserve the build stream for newly named Lua warnings).
 True as of pdfmd 3.35.16 (2026-12-13, report missing tools and restrict doctor repairs to listed installers).
@@ -14,19 +15,18 @@ True as of pdfmd 3.34.474 (2026-12-04; build record cache confinement).
 True as of pdfmd 3.34.473 (2026-12-04; profile output and engine checks).
 True as of pdfmd 3.34.431 (2026-12-03; Apply the profile engine rule to converter and ODT routes).
 Marks: [exists] found in the checkout by that script; [docs] documented (docs/agents.md, README, docs/reference.md, `--help`, the `--setup` registry); [entry] only in an old entry, never re-checked.
-History: notes entries 3ff (two reviews by an outside agent), 3fk (a second hands-on review), 3dn (build time and record), 3dj item 5 + N146 (the chatter ladder), 3bh (`--show-config`/`--doctor --json`), 3do S3 (`--serve`/`--api`), 3dg (agent surfaces), D155/N157 (the Colophon API and plug-ins), D158 (assistant), N156.
+History: notes entries 3ff (two reviews by an outside agent), 3fk (a second hands-on review), 3dn (build time and record), 3dj item 5 + N146 (the chatter ladder), 3bh (`--show-config`/`--doctor --json`), 3do S3 (`--serve`/`--api`), 3dg (agent surfaces), D155/N157 (the Colophon API and plug-ins), D158 (assistant), N156, D139, D170, D171, D191, D207, D224.
 
 ## 1. Current truth (one screen)
 - A failed build reports unchanged earlier outputs. Pictures are checked at their exact planned names and at the page filenames once rendering determines them.
-- pdfmd is already driven by agents and scripts: they read exit codes and a few lines of output, have small context, misremember file names, and run on files someone else wrote. docs/agents.md ("pdfmd for an agent", about 320 lines) and `pdfmd --doc agents` are the agent-facing guide; `pdfmd --doc` lists the bundled documents. [exists; docs]
+- pdfmd is already driven by agents and scripts: they read exit codes and a few lines of output, have small context, misremember file names, and run on files someone else wrote. docs/agents.md ("pdfmd for an agent", about 450 lines) and `pdfmd --doc agents` are the agent-facing guide; `pdfmd --doc` lists the bundled documents. [exists; docs]
 - What exists: `--check` (stable codes, `--check-ignore`), `--doctor` and `--show-config` with versioned `--json`, a build RECORD per document (commands, engine stderr, step timings, settings; `--last-build FILE [--failed]`, `build-log` modes, kept `last` and `last-failed`), build time on the `OK` line (`build-time`, `time-format`), the counted chatter flags (`-q` = warnings, `-qq` = result, `-qqq` = off; errors stay on stderr at `off`; `--log FILE` appends and records every diagnostic whatever the console level and refuses an unresolved home directory and collisions with input documents, metadata and the output; `--summary`: one count per run; `--mute ID`), `--dry-run`, `--which`, `--strict` (any WARN fails, output kept), `pdfmd -` for stdin, `--serve`/`--api METHOD PATH [JSON]` (one local JSON API, token-protected), `--newest`/`--all` and the ranking rules (equal tops: build the newest with a WARN naming them; `no-auto: lookup` switches fuzzy name guessing off). [exists; docs]
 - The CLI has a versioned `--json` result, the opt-in agent profile, and the independent `--exit-degraded` switch.
-  Open work includes `--verify` and an MCP front-end.
+  Open work (section 6) includes per-code `--strict`, `--verify` and an MCP front-end.
 - Principle (D155, irspec's roadmap too): the command line is the ONE capability surface; the GUI invents nothing the CLI cannot do; a change a person makes by clicking must be a change an agent can make by typing.
 
 The `build-log-max-size` cap includes the cut marker and has a minimum of 1 KiB.
 
-## 2. The proposal that six entries share (decision A of the roadmap)
 The existing text report from `--show-config DOCUMENT` lists explicitly
 selected metadata files even when the document disables automatic metadata discovery.
 
@@ -38,22 +38,76 @@ and dollar-delimited display maths keep the directive literal.
 The temporary figure-height build receives the command-line kit and
 kit-stack selections and explicit tool paths.
 
-ONE structured RESULT RECORD per run, versioned and additive-only (never remove or change the meaning of a field), from which the human line and every other view are RENDERED. Today about 215 print sites write their own sentences, so each feature re-invents the wording (the drift the author noticed). The same record would serve: `--json` for a build, `--api` build results (Colophon S3), `--doctor --json`, `--check --json`, `--explain CODE`, the build record, an MCP/tool-schema front-end (N157), the assistant's tools (D158) and irspec's `--json` (its schema doc says `kind` from the start).
-Proposed fields (not decided): `status` (ok | degraded | failed), `output` paths, `engine_requested`/`engine_used`, `fallbacks`, `pages`, `fonts`, `warnings` with stable codes and source line, `record` path, timings, `api` version. `--json` prints ONE object on stdout and nothing else; chatter goes to stderr.
-Exit codes: today 0 ok / 1 failed (and 2 usage); a "degraded" success (a fallback engine, a substituted font) hides behind an `OK` line and exit 0. The outside reviewer proposed exit 3; scripts treat any non-zero as failure, so it can only be OPT-IN (a separate setting). The question is ANSWERED by D170 (2026-12-01): exit 3 = degraded is opt-in only (N144 #10-13 stay open for the other items).
+## 2. One result record for every view
+Decided: ONE structured result record per run, versioned and additive-only (never remove or change the meaning of a
+field), from which the human line and the other views are rendered. The reason to start small: a field can be added
+later but never taken back. `--json` prints that one object on stdout and nothing else; chatter goes to stderr.
+`pdfmd --api POST /api/build` returns the same object. Later users of it: an MCP or tool-schema front-end, the Colophon
+build, the assistant and irspec's `--json`.
 
-## 3. Findings of the outside reviews, mapped (checked against 3.32.12; 3.33.191 for the second) [entry]
-1. Success hides a degraded result (all LaTeX engines failed, a fallback printed `OK`, exit 0): partly addressed (the `OK` line names the engine and fallbacks); no exit code. 2. Bad TeX math builds exit 0 with Pandoc's message buried: only `--strict` catches it. 3. `--strict` is all-or-nothing (a missing preferred font with a working substitute fails like a missing figure): wanted severity classes (fatal resource / formatting degradation / harmless substitution) or per-code `--strict=a,b`. 4. A failed forced-engine build left the OLD PDF on disk and the record listed it as output: the one plain bug-shaped item, no compatibility cost; check what the 3.30.18 atomic write covers. 5. Three .md files and no argument pick the newest with a WARN: dangerous for an agent: unnamed selection can still pick the newest tied file (fuzzy lookup is separate; `no-auto: lookup`). 6. Output is human-shaped and noisy (progress bars, AUTO/DEFAULTS lines, Pandoc warnings mixed on stdout/stderr); no result summary (pages, engine, fonts, size). 7. `--help` has 16 topics, `--help all` about 83 KB (about 20,000 tokens; one topic about 4,000): too big for a 4B-9B model. 8. `--doctor` is prose with fix commands at the end and does not name `lmodern`/`texlive-luatex` as the cause. 9. TeX's "Type X to quit or <RETURN> to proceed" leaks through and reads like a prompt. 10. Missing image builds with exit 0 (Pandoc writes alt text; `--check` catches it). 11. A reproducibility manifest per build (engine, fonts, Pandoc version, filters, file dependencies): = the build record, still missing package versions + the TeX year (the author said YES, N144 #15). 12. An agent/CI preset: deterministic, no prompts, no guessing, no fallback, tiny fixed-shape output (`status=ok pages=2 engine=lualatex out=out.pdf`; a failure line "what / why / fix" with a literal command, the cause first). 13. Auto-discovery of metadata, preambles and Lua filters is uncertain for an agent in an unfamiliar or untrusted folder (`--verbose`, `--which`, `--no-auto`, an empty `PDFMD_CONFIG` help).
-Context cost measured (bytes, stdout/stderr): `--version` 13/0; a successful build 606/245; a failed build 426/557; `--doctor` 2,435; `--help` 2,263; `--help output` 15,452; `--help all` 83,557.
+As built, `--doctor --json` and `--show-config --json` print their own versioned shapes (`pdfmd-doctor` and
+`pdfmd-config`), not the record. `--explain CODE --json` prints `id`, `cause` and `fix`. `--json` is refused together
+with `--check` or `--split`.
+
+Exit codes: 0 ok, 1 failed, 2 usage. A degraded success (a fallback engine, a substituted font) exits 3 only when asked
+for (`--exit-degraded`), because scripts treat any non-zero status as failure. 3 has no standard meaning; it is the next
+free number.
+
+## 3. Findings of the outside reviews, mapped
+Two outside reviews drove the pdfmd of 3.32.12 and 3.33.191 as an agent would. Status of their findings at 3.35.92:
+
+| Finding | Status |
+|---|---|
+| Success hides a degraded result | `degraded` in the record; exit 3 with `--exit-degraded` |
+| Bad TeX math builds with exit 0; only `--strict` catches it | [entry], not re-checked |
+| `--strict` is all or nothing | open: "Per-code strictness" |
+| A failed build leaves the old output | built: the file is kept and reported as stale, never deleted |
+| Several `.md` files and no argument: newest picked | the profile needs one named file; the default is unchanged |
+| An inexact name is guessed | the profile refuses it (exit 2); open: "Candidates on a refused name" |
+| Output is human-shaped and noisy | `--json`, the chatter levels |
+| Help is too big for a small model | `--help agent` built; open: "Help sized for a small context" |
+| `--doctor` is prose and does not name the missing package | `--doctor --json` with a `missing` array and `--fix` |
+| TeX's "Type X to quit" line reads like a waiting prompt | [entry], not re-checked |
+| A missing image builds with exit 0 | open: "Degradations that are not reported yet" |
+| A reproducibility manifest per build | built: the build record, with the TeX Live year and package versions |
+| An agent preset with a tiny fixed-shape output | `--profile agent` built; open: "Compact result lines" |
+| Auto-discovery is uncertain in an untrusted folder | partly: the profile, `--no-auto`; security.md for the rest |
+
+Output sizes, in bytes of stdout/stderr. The two columns are not like for like: the machine, the installed tools and the
+test document differ.
+
+| Command | Review at 3.32.12 | At 3.35.92 |
+|---|---|---|
+| `--version` | 13/0 | 14/0 |
+| a successful one-page build | 606/245 | 165/0 (Typst) |
+| the same with `--json` | | 1,297/166 |
+| a failed build | 426/557 | 219/273 (LuaLaTeX, undefined command) |
+| `--doctor` | 2,435/0 | 4,712/0 |
+| `--doctor --json` | | 12,861/0 |
+| `--help` | 2,263/0 | 2,427/0 |
+| `--help output` | 15,452/0 | 31,943/0 |
+| `--help all` | 83,557/0 (about 20,000 tokens) | 133,543/0 |
+| `--help agent` | | 1,929/0 |
+
+A command-line usage error also prints about 8 KB of usage text on stderr, with or without `--json`.
 
 ## 4. The author's answers and standing requirement (2026-11-07)
-- The whole agent-friendliness list is WANTED but LOW PRIORITY: shipped when there is spare usage; no order fixed (the cheap order suggested: stale-output fix -> `--explain CODE` and `--help agent` (about 40 lines) -> `--json` result shared with `--api` -> `--profile agent` over existing switches (`no-auto: lookup`, a no-fallback key, per-code strict) -> `--doctor --json` and `--fix` -> `--security` including raw TeX -> an MCP/tool-schema front-end last (it is the `--api` layer in another coat)). The current decision leaves the human output in the profile. `--json` requests the fixed-shape output.
-- STANDING REQUIREMENT: the grand pre-4.0 pass (code review, edge-case hunt, documentation programme) reads pdfmd as an AGENT would: exit codes, output size, non-TTY, name guessing, stale outputs, untrusted documents; documentation gets a short agent page and help topics sized for a small context; at the end the agent side is TESTED on the author's real local small models with the 3ff byte counts re-measured; a test plan (models, tasks: build, fix a failing build, check, doctor, wrong file name, untrusted document) is written then.
-- The build stays deterministic and model-free; model-backed helpers (image description in batchocr, an assistant) are opt-in and labelled as generated.
+- The whole agent-friendliness list is WANTED but LOW PRIORITY: shipped when there is spare time, in no fixed order.
+  Built since: the stale-output report, `--explain CODE`, `--help agent`, `--json`, `--profile agent`,
+  `--doctor --json` and `--doctor --fix`. The rest is in section 6. The profile leaves the human output as it is;
+  `--json` requests the fixed-shape output.
+- STANDING REQUIREMENT, which matters more than any one flag: the pre-4.0 pass treats agents as users of pdfmd, not
+  only people. An agent reads exit codes and output, has a small context (models of 4B to 9B with 8,000 to 32,000
+  tokens), misremembers file names, sees no progress bar and builds files that someone else wrote. "The pre-4.0 pass
+  and the model test" in section 6 says what that means for each part of the pass.
+- The build stays deterministic and model-free. Model-backed helpers (image description in batchocr, an assistant) are
+  opt-in and labelled as generated.
 
-## 5. The Colophon API, the plug-in routes and the assistant (directions; what is built: `--serve`, `--api METHOD PATH`, the Colophon JSON core's first slice (lib/pdfmd_serve) and the versioned JSON reports; the rest is not built)
-- D155: every function a user can perform in Colophon is also reachable through a JSON API (parity is the rule: a function without a JSON form is a gap to close). The API is APPEND-ONLY in practice (no removal, no changed meaning; deprecate by documenting) and, as Claude's SUGGESTION not yet agreed by the author (D155, 2026-11-29), versioned independently of pdfmd (api v1). It will include a search over the documentation and the option inventory for local and cloud agents. Authentication and what an agent may NOT do without the user's prompt follow the trust design (security.md). The API core exists in part (`pdfmd --serve`, `--api`, the `/api/...` endpoints of the web page).
-- N157 (in-app Claude panel, opt-in, the user's own credentials; sign-in method unverified) and an MCP server over the same API: N157 records the author's 2026-11-29 decision that the in-app Claude panel is the one wanted (direction; nothing built; sign-in method unverified); D158 (a LoRA fine-tuned small model as an opt-in assistant: the author's YES of 2026-11-29, after the documentation programme; D158 DECIDED: opt-in, weights AND training data published on Hugging Face, after the documentation programme, the API backward compatible; Claude's CONDITIONS, still to be agreed: compare retrieval + tool calls first, never train on private notes, check the base model's licence) and a hosted assistant through a vendor API (opt-in, the user's key, say that text leaves the machine) are IDEAS on top of it; the in-app panel and D158 are decided directions, not ideas.
+## 5. The JSON API and the agent surfaces that are built
+Built: `--serve`, `--api METHOD PATH [JSON]`, the first slice of the JSON core that Colophon uses (lib/pdfmd_serve)
+and the versioned JSON reports. The project, file, outline, render and excerpt routes are served over HTTP and through
+`--api`. The build (`POST /api/build`) is available through `--api` only; the HTTP server and the web studio have no
+build handler. Full parity for Colophon, the in-app panel and the assistant are in section 6.
 
 The doctor shares its list of suggested commands between the text report,
 the `missing` array and `--doctor --fix`. A repair checks both the check ID
@@ -67,7 +121,7 @@ does not change which feature groups can be disabled.
 The catalogue includes the literal diagnostic inventory, check codes and aliases,
 build errors and degradation IDs. Plain text and JSON share the same advice.
 
-The naming pass retains message text and existing check codes. The result still accepts null IDs.
+The naming pass retains message text and existing check codes.
 
 Examples of diagnostic IDs include
 
@@ -93,8 +147,66 @@ skips conversion and reports planned inputs and destinations. It distinguishes
 the first choice (`engine.chosen`) from actual use (`engine.used`).
 
 ## 6. Open work
-Other help topics sized for small contexts; a stale-output fix; per-code `--strict`; `--verify` (reopen the PDF: pages, extractable text, fonts embedded); hosted `llms.txt` and an agent page; (package versions and the TeX year, and the .qmd/direct/report builds, ARE in the build record already: README, CHANGELOG 3.33.x; audit 2026-12-01); the event log behind it all (`emit`: the print sites move, a static test asserts no raw `print(f"WARN` is left: built? partly, see below).
-`emit` status: the chatter ladder, `--log`, `--summary` and `--mute` are built (3.34.x); early-return transcript work for standalone PDF export, split and check remains in TODO "Before 4.0".
+Each item below is not built unless it says otherwise. The documentation items for agents (`--help` as JSON, a hosted
+`llms.txt`, a task table, errors that name the fix) are in docs-and-4.0.md under "Surfaces for agents".
+
+### Per-code strictness
+Not built. `--strict` and `pdfmd-options.strict` are on or off (`--strict=math` is a usage error): any warning fails,
+and the output is kept. The case to design against: a missing preferred font with a working substitute fails the build
+exactly like a missing figure. Two shapes were proposed: severity classes (fatal missing resource, formatting
+degradation, harmless substitution), each configurable; or codes, `--strict=math,missing-image,engine-fallback`,
+following the pattern `--check-ignore CODE[,CODE]` already has. Which one is undecided (section 7). The default of
+`--strict` and the exit codes do not change.
+
+### Compact result lines
+Not built. The proposal: about five lines on success and eight on failure instead of the human chatter, for example
+`status=ok pages=2 engine=lualatex out=out.pdf`; on failure one line that says what, why and the literal fix command,
+the cause first (`FAIL engine lualatex unavailable | cause: texlive-luatex missing | fix: apt install texlive-luatex`).
+It belongs to the agent profile or an option, never to the default. `--json` already gives a fixed shape, at about
+1.3 KB for a one-page build, and the profile leaves the human output as it is, so whether this is still wanted is a
+question (section 7). The record has no page count today, and its `error.fix` is null for a failed build (see "errors
+that name the fix" in docs-and-4.0.md).
+
+### Candidates on a refused name
+Not built. Under the agent profile an inexact name is a usage error (`agent-profile-usage`) that does not say which files
+were there. The proposal was to list them (`candidates=...`), for an ambiguous tie as well as for a miss, at least when
+the output is not a terminal.
+
+### Tool schema and MCP front-end
+Not built, and last in order: it is the `--api` layer in another form. Either a `pdfmd mcp` server or a function-calling
+tool schema with `build(path, format)`, `check(path)` and `doctor()`, each returning a compact JSON object. Only the
+build has a one-shot `--api` route today (PDF only). `check` has no JSON form yet ("`--check --json`"), and the doctor's
+JSON is its own shape. The same server could expose Colophon's API
+("JSON API parity for Colophon"). Where the server lives is in section 7.
+
+### An identifier for every diagnostic
+Partly built. The naming pass is done: `tests/unnamed_diagnostics.txt` has no entries left, and a new diagnostic without
+an id fails `tests/test_diagnostic_ids.py`. Not built: forbidding `id: null` in the record. Warnings that pdfmd only
+relays from a tool's output still arrive with `id: null` (measured: Pandoc's "Could not fetch resource" for a missing
+image on a Typst build), and notes may carry null too. Forbidding it needs an id for relayed lines first. Giving a
+warning an id only adds information, so it breaks no reader; until then programs must not depend on a null id.
+
+### `--check --json`
+Not built. `--json cannot be combined with --check` is the message today. It was decided with the record that the same
+versioned object serves `--check`. The check codes already exist and `--explain CODE` answers for them.
+
+### Degradations that are not reported yet
+Partly built. `status` is `degraded` only where pdfmd knows the result is worse than asked, and each case is added where
+pdfmd can detect it. Two gaps, measured or read at 3.35.92:
+- `feature-lost` is emitted by the native renderer only; other routes and engines that drop a feature are to follow.
+- A missing local image builds with exit 0, `status: ok` and an empty `degraded` list (measured with Typst); only a
+  relayed warning says so, and `--check` catches it. `asset-skipped` is emitted for remote images that could not be
+  fetched.
+
+### `--verify`
+Not built. Reopen the finished PDF and report the page count, whether text can be extracted and whether the fonts are
+embedded. Which checks make it fail is undecided (section 7). `--dry-run --json`, proposed beside it, is built.
+
+### Transcripts for check, split and PDF export
+Partly built. `--check`, `--split` and the standalone PDF export (`pdfmd file.pdf -o page.png`) accept `--log FILE` but
+write no file (measured at 3.35.92). `--summary` does count for check and split. What remains: the transcript for these
+early-return routes, with the same refusals as elsewhere (an unresolved home directory, a path that collides with an
+input, metadata or the output).
 
 D207 #47 settles diagnostic ownership. Each watch rebuild owns its transcript and summary.
 The Word check relays child output and collects structured counts once, with any requested summary
@@ -102,19 +214,86 @@ printed by the parent. Parallel batch workers return counts to the parent, which
 Split and merge count their own diagnostics in the running invocation. PDF reading leaves
 batchocr’s streams and exit status with batchocr. The pdfmd summary counts pdfmd’s own diagnostics.
 
+### JSON API parity for Colophon
+Partly built (section 5). Decided as a direction: every function a user can perform in Colophon is also reachable
+through the JSON API, so that an agent drives the same operations as a person (open a folder, edit, build, read the
+build record, change settings, export). Parity is the rule: a function without a JSON form is a gap to close. To build,
+in order:
+1. A design report first: an inventory of endpoints drawn from the GUI's command list (menus, editor actions,
+   settings, builds, live preview).
+2. The missing endpoints, and the native app's own actions going through the same core (pdfmd's logic stays in pdfmd,
+   never in the GUI). An HTTP build returns the same result record.
+3. A documented, versioned contract an agent can discover, with a machine-readable list of the endpoints.
+4. A search over the documentation and the option inventory, for local and cloud agents.
+
+The API is append-only: no removal and no changed meaning; deprecate by documenting. Versioning it independently of
+pdfmd (api 1) has been suggested and not yet agreed. Authentication and what an agent may NOT do without the user's
+prompt follow the trust design (security.md).
+
+### In-app Claude panel
+Not built. The decided direction is a panel inside Colophon, as Claude for Word and Excel have, driven through the API
+above. Opt-in, with the user's own credentials. An API key kept in the Keychain is the plain way to sign in; whether a
+third-party app may use a Claude subscription is NOT verified. An MCP server over the same API stays possible beside it,
+for people who use Claude Desktop or Claude Code. Check the current plug-in and MCP mechanisms in their documentation
+before designing.
+
+### Local assistant
+Not built. Decided: an opt-in assistant made by LoRA fine-tuning a model of about 4B, never bundled (an explicit
+download), with the weights AND the training data published on Hugging Face. It comes after the documentation programme,
+so that the data is not stale, and needs a stable, backward-compatible API. Its work: explain options, write
+`pdfmd-options`, diagnose a build record, drive Colophon through the API. The build itself still calls no model.
+Conditions proposed and not yet agreed:
+- compare retrieval plus tool calls on an untuned small model first;
+- take training data from public material only (documentation, tests, option inventory, synthetic cases), never from
+  private notes;
+- set aside an evaluation set of real tasks before training;
+- check that the base model's licence allows publishing derived weights.
+
+Whether the training fits on the intended machine is not measured. A hosted assistant through a vendor's API (opt-in,
+the user's own key, with a prompt that says document text leaves the machine) is an idea, not a decision.
+
+### The pre-4.0 pass and the model test
+Not built (a pass, not code). Each part of the pre-4.0 pass asks its own agent question:
+- code review: what does a caller get wrong if it checks only the exit code or the first lines of output;
+- edge cases: the same inputs through `--json` and the profile, with no terminal, with ambiguous names, with a stale
+  output in place, with an untrusted document;
+- documentation: a short agent page and help topics sized for a small context.
+
+At the end the agent side is tested on real small models that drive pdfmd through the documented short guide or tool
+schema. Tasks: build a document, fix a failing build, check, doctor, a wrong file name, an untrusted document. Re-measure
+the sizes in section 3. Which models, and the exact test plan, are written then. The outside reviews did not try batch
+and recursive builds, `file#section`, `--view`, PDF to Markdown with OCR, or whether the output is still noisy with a
+working LaTeX: the pass covers these too.
+
+### Help sized for a small context
+Partly built: `--help agent` is under 2 KB. The other topics are not sized for a small model (`--help output` is about
+32 KB and `--help all` about 134 KB). Candidates: shorter topics, and a line near the top of `--help all` that points to
+`--help agent`.
+
+### Removing old build records
+Not built (a proposal only). Each document keeps its newest records and its last failure; the records of a document
+that is never built again stay until `--clear-cache`. A setting such as `build-log-days` could remove them by age.
+
 ## 7. Decisions pending
-1. Decision A: ANSWERED 2026-12-01 (D170): option (1) one schema for everything, additive-only, starting small; exit 3 = degraded is OPT-IN only (a separate setting). [was: options (1) one schema (recommended), (2) a shape per feature, (3) wait for 4.0; exit 3 opt-in or never]
-2. D191 settled the shared result. The CLI handles `POST /api/build` with the planned
-   file and engine fields. A child runs the normal JSON build. Its entire receipt goes
-   in `result`, including on a failed build. Request errors have no receipt.
-3. Are `AGENTS.md`/`llms.txt` hosted files wanted in the public repo (whose CLAUDE.md is process-only)? Recommendation: `docs/agents.md` stays the one agent page; `llms.txt` is generated from it on the docs site.
-4. Whether an MCP server lives in pdfmd or in its own repository. Recommendation: its own thin repository over the API.
+1. Per-code strictness: severity classes or a list of codes?
+2. Are the compact result lines still wanted now that `--json` is the fixed shape? Recommendation: not unless the model
+   test shows that the receipt costs a small model too much.
+3. `--verify`: which checks, and which of them fail the run?
+4. `llms.txt`: provisionally accepted that `docs/agents.md` stays the one agent page and `llms.txt` is generated from it.
+   Hosting is in docs-and-4.0.md.
+5. Where an MCP server lives. The newer recommendation is a folder inside this repository first (not objected to, not
+   explicitly confirmed); the older one was a thin repository of its own over the API.
+6. How an agent connects to the running app: HTTP with the token, `--api`, or an MCP server; and whether the live app
+   and a headless core share one session.
+7. The assistant's conditions (section 6, "Local assistant").
 
 ## 8. Rules not to re-ask
 Output for humans stays the default and `--json` requests the compact shape; `--strict` exit codes never change by default; the build never calls a model; every new flag or key goes into `lib/pdfmd_setup/inventory.py` (a `--setup` row or an `Omitted` entry with the reason) in the same commit; plain `pdfmd` with no argument never reads stdin.
 
-## 9. Documentation coverage (2026-11-30)
-docs/agents.md mentions `--json` (6), `--doctor` (6), `--api`, `--serve`, `--summary`, `--log`, `--mute`, `--dry-run`; it does not mention `--check-ignore`, `--last-build`, `--build-log`, `--which`. README and reference carry the same flags more thinly. There is no document that says which source wins on disagreement.
+## 9. Documentation coverage (3.35.92)
+docs/agents.md mentions `--json`, `--doctor`, `--api`, `--serve`, `--summary`, `--log`, `--mute`, `--dry-run` and
+`--build-log`; it does not mention `--check-ignore`, `--last-build` or `--which`. README and reference carry the same
+flags more thinly. There is no document that says which source wins on disagreement.
 
 ## 10. Configuration isolation (D139)
 `PDFMD_CONFIG=off` (also `none`; case-insensitive) switches the user config file off; an empty value means "unset"; messages and docs say so. This is the switch tests and agents use to get a clean, reproducible run.
@@ -122,32 +301,26 @@ docs/agents.md mentions `--json` (6), `--doctor` (6), `--api`, `--serve`, `--sum
 The CLI keeps its environment changes visible to tools and worker processes during a command.
 When an in-process command ends, including after interruption, it restores the caller’s environment.
 
-## 11. DECIDED 2026-12-02 (D191: all five questions answered; CLI result shipped separately): the result record, version 1. The shape below is the PROPOSAL; D191 changes it: ADD `found` (closed kinds) and `defaults` (open name/value), a `degraded` list (status degraded iff non-empty; warnings never change it; starting ids engine-fallback, stale-output, font-substituted, step-failed:<step>, feature-lost, asset-skipped, code-not-run, diagram-failed), absolute paths by default with a setting absolute|home|typed and a `paths` field, `id: null` allowed for now (new diagnostics must carry an id; legacy naming complete), and ONE object for `--json` and `--api`
-The CLI result in `lib/pdfmd_result` and the reference describe the shipped schema.
-D224 adds `notes` (ID and text), `exit_code`, `routes`, `engine_candidates`,
-`auto`, `cache_hits`, `attachments`, `stale_outputs`, output byte counts and
-the build and step timings. Permission advice stays in diagnostic text.
-The separate text record holds commands, environment details and tool output.
-The text below records the earlier design discussion. Decision A (D170) agreed the principle (one versioned, additive-only record, started small) and a rough field list; it did not fix NAMES or SHAPES, and those become a permanent promise once released. So no code is written until the author has answered the questions below.
-Smallest useful record (one JSON object on stdout, nothing else; chatter stays on stderr):
-```
-{ "api": 1,
-  "status": "ok" | "degraded" | "failed",
-  "outputs": [ { "path": "/abs/out.pdf", "format": "pdf" } ],
-  "engine": { "requested": "lualatex" | null, "used": "typst" },
-  "fallbacks": [ { "from": "lualatex", "to": "typst", "why": "engine-failed" } ],
-  "warnings": [ { "id": "table-mismatch", "message": "...", "source": "a.md", "line": 12 } ],
-  "error": null | { "id": "...", "message": "...", "fix": "pdfmd --doctor" },
-  "timings": { "total_s": 3.2 },
-  "record": "/abs/path/to/the/build/record" }
-```
-Why this small: `pages`, `fonts`, file sizes, hashes and a per-step timing list are left OUT on purpose (each could be added later; none could be removed). `status: degraded` is defined narrowly: the engine used is not the engine requested (a fallback), or the PDF on disk is an older one kept after a failed build (D171). A warning does NOT make a build degraded until severity classes exist (agents.md section 3 item 3 is still open). Warning ids reuse the names `--mute` already accepts (not every diagnostic has one yet: an unnamed one would carry `id: null`, which the author may prefer to forbid until all have names). Paths are absolute. A usage error (exit 2) also prints a record, with `status: failed` and an `error`.
-Exit codes: unchanged (0 ok, 1 failed, 2 usage); 3 for degraded only when opted in (D170).
-`--api`: wraps the same object, `{"ok": true, "result": <record>}`.
-QUESTIONS FOR THE AUTHOR, in this order: (1) are these field NAMES and this small set acceptable? (2) `degraded` = fallback or stale output only: yes/no? (3) absolute paths, or as typed? (4) may an unnamed warning appear with `id: null`, or must every diagnostic get an id first? (5) `--json` and `--api` share one object (recommended)?
-Waits on these answers: `--json`, `--dry-run --json`, `--doctor --json`/`--fix`, `--explain CODE`, `--profile agent`, the `--strict=codes` question.
+## 11. The result record, version 1 (decided and built)
+The field table is in docs/reference.md, "JSON build result"; `lib/pdfmd_result` implements it. Rules agreed for it:
+- One object. `--json` prints it; `--api` returns `{"ok": true, "result": <record>}`.
+- `warnings` are information only and never change `status`. A separate `degraded` list of `{id, message}` holds the
+  places where pdfmd knows the result is worse than asked; `status` is `degraded` exactly when that list is not empty.
+- The degradation ids only grow. A program treats an id it does not know as degraded. The first set: `engine-fallback`,
+  `stale-output`, `font-substituted`, `step-failed:<step>`, `feature-lost`, `asset-skipped`, `code-not-run`,
+  `diagram-failed`.
+- `found` is a short closed list of kinds (a kind is only ever added); `defaults` is an open list of name and value
+  pairs, and a program ignores names it does not know.
+- Paths are absolute by default, because `~` is not expanded everywhere. One setting (`json-paths`: `absolute`, `home`,
+  `typed`) changes that, and the record's `paths` field names the form used.
+- A usage error (exit 2) also prints a record, with `status: failed` and an `error`.
 
-<!-- proposed: last-failed no-fallback -->
+Version 1 began small on purpose. D224 then added `notes` (ID and text), `exit_code`, `routes`, `engine_candidates`,
+`auto`, `cache_hits`, `attachments`, `stale_outputs`, output byte counts and the build and step timings. Page counts,
+a font list and hashes are still left out. Permission advice stays in diagnostic text. The separate text record holds
+commands, environment details and tool output.
+
+<!-- proposed: last-failed no-fallback build-log-days -->
 
 
 ## 12. D207 (2026-12-03) — agent profile
