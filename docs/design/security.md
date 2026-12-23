@@ -595,6 +595,12 @@ Not built (a proposal). Resolve the files named in Pandoc defaults as the writer
 data-file fallback included, on every supported Pandoc version. This comes before further containment and before any
 change in which bibliographies are accepted. Current behaviour: "Files and paths named in Pandoc defaults".
 
+### Exports under a folder with TeX-special characters
+Not built. An agent-profile LaTeX export under a folder whose name holds a percent sign writes an escaped bibliography
+path, and the PDF then lacks the entry (seen 2026-12-07, not re-run). The outputs stay as they are until one rule covers
+both the fallback folder and the link rules. A permitted outside bibliography keeps its escaping copy and needs a
+regression with a spaced percent path.
+
 ## 6. Decisions pending
 The trust questions are answered (D173, sections 2 and 3). Open:
 1. What each level can enforce on each route, and what it refuses.
