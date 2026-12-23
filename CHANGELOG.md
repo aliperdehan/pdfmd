@@ -1,5 +1,18 @@
 # Changelog — pdfmd.py
 
+## v3.35.94 — 2026-12-23
+
+Pre-edit state: commit `b0c26459`. `pdfmd --install batchocr` fetches batchocr v1.3.14. Reading a
+PDF whose own text is Russian, Kazakh or Greek (`pdfmd report.pdf`) gave gibberish such as
+`KOHLeHTpaljvad` unless `--lang` or `--ocr off` was given: batchocr compares one page with OCR,
+the OCR read English, nothing matched, and the good text was thrown away. Now OCR that is not
+sure of its own words no longer overrules the PDF's text, and the note names the `--lang` to use.
+A page without text of its own still needs the right `--lang`. The two new settings,
+`--ocr-check-confidence` and `--ocr-check-share`, pass through pdfmd as every batchocr option
+does. An installed batchocr is not changed until `--install batchocr` runs again. Checked:
+batchocr's 74 tests on macOS, a fresh install of the tag, and a Russian and Kazakh PDF read with
+it through pdfmd. Test: the pinned tag is 1.3.14 or newer.
+
 ## v3.35.93 — 2026-12-23
 
 Pre-edit state: commit `3074485e`. `pdfmd --install batchocr` fetches batchocr v1.3.13 instead of

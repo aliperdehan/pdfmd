@@ -212,10 +212,11 @@ class Install(unittest.TestCase):
         from pdfmd_routing import BATCHOCR_TESSERACT_PATH_MIN
         self.assertGreaterEqual(tag, BATCHOCR_TESSERACT_PATH_MIN)
 
-    def test_the_installed_batchocr_reads_its_programs_as_utf8(self):
-        # before 1.3.11 a Russian Windows decoded Tesseract, Poppler and Pandoc output as cp1251 (v3.35.93)
+    def test_the_installed_batchocr_reads_cyrillic(self):
+        # before 1.3.11 a Russian Windows decoded Tesseract, Poppler and Pandoc output as cp1251 (v3.35.93); before
+        # 1.3.14 a Russian PDF's own text was replaced by OCR in English, on every system (v3.35.94)
         tag = tuple(int(part) for part in pdfmd.BATCHOCR_TAG.lstrip("v").split("."))
-        self.assertGreaterEqual(tag, (1, 3, 11))
+        self.assertGreaterEqual(tag, (1, 3, 14))
 
 
 if __name__ == "__main__":
