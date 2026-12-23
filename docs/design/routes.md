@@ -1,4 +1,5 @@
 # Design: output routes, engines and pictures (draft 1, public-safe body)
+True as of pdfmd 3.35.92 (2026-12-23, the open work checked against the code).
 True as of pdfmd 3.35.63 (2026-12-14, the second glyph build only for filters).
 True as of pdfmd 3.35.57 (2026-12-14, verify sweep of the 3gd and 3fg reproductions).
 True as of pdfmd 3.35.50 (2026-12-14, PDF tool installers).
@@ -117,7 +118,12 @@ History: notes entries 3ac-3bg (3.28-3.29 releases), D15/D25/D27 (Typst parity, 
   An explicit target list for an existing PDF still goes through standalone
   export when normalisation leaves one target. An unchanged PDF-only export
   reports `crop-already-pdf` as an error.
-
+- A failed build keeps the old output file and says that it is from an earlier build and is out of date
+  (`output-stale`, lib/pdfmd_output/stale.py). Nothing is deleted or renamed. [D171]
+- Several paths in one run: a readable file is skipped as an earlier output only while its path, file identity and
+  contents match a retained build record (3.34.94). With records off or expired it is an input again. Among inputs
+  that would write the same output, one is built and the rest are named: Markdown, then other text markup, then
+  HTML, then office and e-book files; within one rank by name. [D33]
 The rst image pre-check resolves an absolute target into the verified resource
 folders before testing whether it is a file. The size-budget pass reports an
 oversized output as `output-large`.
@@ -129,9 +135,19 @@ oversized output as `output-large`.
 - Typst version probes are cached by the absolute path of the active executable, including when a document's tool paths change which one is found.
 - The native Markdown renderer removes the callout marker and keeps the
   title as quote text, including leading inline code.
-- Default order and mirroring: the chain mirrors an earlier successful engine recorded in the build record or in the PDF's Producer/Creator; document errors are classed by TeX cause (missing package, unusable TeX, file-line error, Typst source error); an engine-independent error (missing bibliography, bad YAML, unknown CSL) should stop the chain at once instead of trying eight engines (N123: owed). `engine-fallback on|missing|off|auto` (default auto). A `.tex` build that stops no longer retries through Pandoc. Five choices of the fallback agent were approved as built (D25): mirroring moves the engine to the front; an unrecognised failure counts as the engine's and falls through; all matching records failed -> nothing mirrored; under `off` a too-old Typst is still skipped; no mtime check on a stale record.
-- An unrecognisable HTML saved from a website renders badly in WeasyPrint WITHOUT failing, so no fallback happens; proposed (not built): more signals that pick a browser first (a saved-page signature, remote stylesheets, CSS grid/custom properties, fixed/sticky, `@media screen` only), each a setting, plus `--html-kind document|site|auto`. [entry 3do]
-- Slow-engine facts (measured): XeLaTeX built one chemistry document about 4.7 times faster than LuaLaTeX in an outside review, but a first LuaLaTeX run builds the font cache (measure warm first). TODO "Engine speed": measure warm, decide on numbers. Skipping engines that would fail for the same cause saves whole passes (needs the cause classifier: built 3.30.31).
+- Default order and mirroring: the chain mirrors an earlier successful engine recorded in the build record or in the
+  PDF's Producer/Creator; document errors are classed by TeX cause (missing package, unusable TeX, file-line error,
+  Typst source error); an engine-independent error stops the chain at once instead of trying the other engines (a
+  missing bibliography or CSL file, bad YAML, an unknown CSL: all probed at 3.35.92). `engine-fallback
+  on|missing|off|auto` (default auto). A `.tex` build that stops no longer retries through Pandoc. Five choices of the
+  fallback agent were approved as built (D25): mirroring moves the engine to the front; an unrecognised failure counts
+  as the engine's and falls through; all matching records failed -> nothing mirrored; under `off` a too-old Typst is
+  still skipped; no mtime check on a stale record.
+- A direct `.html` input goes to a browser first only when it has a script or MathML, else WeasyPrint first
+  (lib/pdfmd_direct/html.py `attempts()`). A saved web page without scripts can render badly in WeasyPrint without
+  failing ([Saved web pages and `--html-kind`](#saved-web-pages-and---html-kind)).
+- Engine speed and pdfmd's own run time: [Engine speed](#engine-speed),
+  [Run time: probes and source scans](#run-time-probes-and-source-scans).
 - Paper: `papersize`/`--paper` words (`a4,landscape`, `letter`) are translated per engine (LaTeX class options only a4 a5 b5 letter legal executive, others via `geometry`; Typst `flipped: true`; WeasyPrint `@page size`); Calibre, Typst and WeasyPrint used to ignore or mishandle it (fixed 3.30.42). `--no-auto papersize` switches the logic off.
 
 ## 3. Office, Calibre, e-books, slides
@@ -172,12 +188,17 @@ missing profile stops the build with ways to correct or bypass its selection.
   New engine cards are opt-in for PDF and non-PDF outputs, with a once-only
   doctor note. The bundled wordcraft-cli PDF route keeps its existing place.
   See container.md for the engine roles.
-  and can use Pandoc intermediates. See container.md for the engine roles.
 - Office (docx/odt/pptx through Pandoc, with reference documents discovered or named; LibreOffice for PDFs and conversions): `soffice-timeout` (300 s; 0 = never run soffice; negative requests no limit; project values are bounded by the user ceiling), `soffice-path`, `odt.engine`; LibreOffice crashes under the Codex sandbox, so pdfmd treats it as not installed there (the test/night config). A Word running head from metadata (D59/D100) is built; metadata interpolated into XML replacements escapes both attribute quote characters as well as XML markup. Real LibreOffice checks are gate-only (outside the sandbox).
 - The DOCX-to-PDF bridge forwards Pandoc options to its DOCX writer. Explicit citeproc runs between
   the citation filters, at the same point as automatically selected citeproc.
-- Calibre (`-e calibre`, e-book targets azw3/mobi/kepub/…): Pandoc stays the Markdown reader (math, citations, filters) and writes EPUB/HTML; Calibre makes what Pandoc cannot; Calibre reads `.md` itself only when there is no Pandoc (no math). fb2 stays Pandoc. `--install calibre` (system package manager default, else a checked download). A Calibre 9.16 outline fix and its CI workflow exist. [entry]
-- Slides: `-p` = Beamer; `slide-notes: off|show|only` (maps to Beamer's `notes=` through a header, NEVER `-V classoption=notes=`, which REPLACES a deck's own classoption); reveal.js route, pptx slides and Quarto's slide formats are a LOW-PRIORITY INVESTIGATE-FIRST group (spike with measured facts, then the author decides). reveal.js would be an alternative writer for the same Markdown (`--to revealjs`, `--install revealjs`, PDF via a browser's print route). [entry]
+- Calibre (`-e calibre`, e-book targets azw3/mobi/kepub/…): Pandoc stays the Markdown reader (math, citations,
+  filters) and writes EPUB/HTML; Calibre makes what Pandoc cannot; Calibre reads `.md` itself only when there is no
+  Pandoc (no math). fb2 stays Pandoc. `--install calibre` (system package manager default, else a checked download).
+  The stamp clones the PDF, so Calibre 9.16's bookmarks survive; `.github/workflows/calibre.yml` tests the route.
+- Slides: `-p` = Beamer; `slide-notes: off|show|only` (default off; a header, NEVER `-V classoption=notes=`, which
+  REPLACES a deck's own classoption: a 16:9 deck came out 4:3). `--to pptx` and `--to revealjs` are plain Pandoc
+  writers today; revealjs without `-s` writes a fragment. Dedicated slide routes: [Slides beyond
+  Beamer](#slides-beyond-beamer).
 
 ## 4. Diagrams, SVG, images
 
@@ -190,7 +211,14 @@ global limit supplies each budget by default.
   A cached PNG remains usable when its sidecar cannot be updated.
 - Chemistry pictures: SMILES blocks (RDKit engine built; chemfig/mol2chemfig and Indigo engines NOT built; `cache.smiles` off by default; palette colour|bw). See the roadmap decision "built, moved or kept" (D151 lists chemistry as a move-out candidate).
   The SMILES interpreter and working directory, the PDF-image cache and the Office profile path are passed as writer variables. Use the documented route options in the document.
-- Terminal view (`--view`, `--to ansi`): a pager and ANSI writer with linear maths; limits: spanning table cells, stacked maths (levels b/c), code highlighting, the vendored inkmd parser's quote-after-list bug (fix upstream then re-vendor; never edit `lib/pdfmd_inkmd` by hand). Images in the terminal via the kitty graphics protocol: decided "yes, after the queue", but FIRST a spike of Unicode placeholders in Ghostty (they survive a pager); if they fail, no pager for documents with drawn images. [entry 3dm/D84]
+- Terminal view (`--view`, `--to ansi`): a pager and ANSI writer. Spanning table cells are drawn across their
+  columns and rows, display maths is set on several rows (mathbox.py) and fenced code is coloured (highlight.py,
+  both in lib/pdfmd_ansi). An image is its alt text. Open: [Images and display maths in
+  `--view`](#images-and-display-maths-in---view), [A quote after a list in the built-in
+  parser](#a-quote-after-a-list-in-the-built-in-parser).
+- Math in a WeasyPrint PDF: MathJax (`--install math:mathjax`, STIX Two Math only) first, KaTeX for a formula it
+  cannot set, then plain text. CSS fixes for WeasyPrint's layout are in lib/pdfmd_lua/weasyprint.lua. Other math
+  fonts: [MathJax with other math fonts](#mathjax-with-other-math-fonts).
 
 ## 5. Pictures and the derivatives step (3dv)
 - Direct Typst, HTML and Quarto PDFs use the shared shrink step after any crop and before export.
@@ -198,40 +226,311 @@ global limit supplies each budget by default.
 - When keeping the PDF, `--no-rewrite` chooses a stem free of existing PDF and same-stem companion names.
 - Both report routes check the PDF and its same-stem companions before opening a transcript.
 - Built (3.31.20-28, 3.34.20+): `pdfmd --crop FILE.pdf` and `--crop` on a Markdown build (builds the PDF, crops it, converts); `--to a,b` for picture formats from one PDF build; `--to png,docx,tex` (a run per non-picture format); `NAME/001.png` folders (`--no-page-folder` for `NAME-001.png`); `crop` is also a setting (`crop`, `crop-pad`, `crop-page`, `crop-ignore-bottom`), exports cropped Word/OpenDocument pages (3.34.89), `--crop` is refused for targets that are not PDF, a picture format (png, jpg, tiff, eps, ps, svg, webp) or, cropped, Word/OpenDocument pages (a crop is a PDF page box; `PICTURE_FORMATS` in lib/pdfmd_output; audit 2026-12-02 slice 3dv). pypdf and a measurement renderer are needed; a failed PNG decode lets the next renderer try. [exists; docs]
-- NOT built: layouts `long` (pages stacked into one tall page, any engine: pypdf stacking; a seamless tall page via Typst `height: auto` or LaTeX to 16383 pt) and `grid` (fewest cols*W + rows*H), with gap/background, with and without `--crop`; a fallback chain for picture tools (gs -> mutool -> pdftocairo -> pdftoppm -> sips) with a tool-path setting; (BUILT since: `--image-background COLOUR` for any format, WebP, and `page-numbers`/`--page-numbers`/`--no-page-numbers` for a Markdown crop; CHANGELOG, docs/reference.md; audit 2026-12-01); (BUILT: bottom-strip ignoring as `crop-ignore-bottom` / `--crop-ignore-bottom PT`).
-- [PDF tool installers](install.md#pdf-tools-3dv) cover Ghostscript, MuPDF, Poppler, qpdf and pikepdf.
+- Built since: picture tools fall back along a chain (`INK_CHAIN`, `PNG_CHAIN`, `SVG_CHAIN` in
+  lib/pdfmd_crop/tools.py), with the pins `ghostscript-path`, `mutool-path` and `poppler-path`;
+  `--image-background`; WebP; `page-numbers`; `crop-ignore-bottom`. A document's `default-output` may be a list
+  (`[pdf, png]` with `crop: true` probed) and the crop keys are read from the document and its metadata.
+- Lossless shrinking is on by default (`shrink`, `shrink-timeout` 120 s): `qpdf`, else `pikepdf`, else `mutool`
+  (lib/pdfmd_shrink). A project may only tighten the user's time limit; an invalid value gives the default.
+  pikepdf runs in its own process under that limit. Finishing passes keep the reader's `%PDF` header
+  (lib/pdfmd_polish/info.py). Not Ghostscript (re-distils), not pdfcpu (rewrites dates and Producer and refused a
+  LaTeX file), not cpdf (licence). [D51]
+- Open: [Layouts `long` and `grid`](#layouts-long-and-grid), [A target PDF version](#a-target-pdf-version).
+- [PDF tool installers](install.md#pdf-tools-3dv) cover Ghostscript, MuPDF, Poppler, qpdf and pikepdf (3.35.50). The
+  winget entries and the Windows Ghostscript installer were not tried on Windows.
 
-## 6. Quarto (NOT built beyond the whole-file route)
-- Today a `.qmd` is handed WHOLE to the Quarto CLI (an explicit route). Designed (3bs) with the trust model of 3bt, still UNBUILT (3bs itself lists decisions still needed; D173 now decides the trust side): Quarto ISLANDS and STREAMS: Pandoc finds `{=quarto}` / `{=quarto-NAME}` raw blocks and inlines; one synthetic `.qmd` per stream, sentinel paragraphs between blocks, executed with `quarto render --to markdown`, results spliced back by a Lua filter; `.qmd` files auto-wrap their chunks; tiers of compatibility (front-matter lift first, cell styling, cross-references `@fig-x`, callouts, shortcodes, content-visible; projects, websites, revealjs, publish are NOT supported). Quarto stays OPTIONAL (`pdfmd --install quarto`, pinned, no admin; it bundles its own Pandoc/Typst/Deno but not R/Python/Jupyter; pdfmd must use its own Pandoc for stage 2). The author's own `html2qmd` tool is to be embedded once the pipeline exists.
-- Safety (APPROVED model, see security.md): execution is opt-in and loud; `quarto: ask|on|off` only in the USER's config, trusted folders, neutral placeholders where nothing ran, `--no-execute`.
+## 6. Quarto (only the whole-file route is built)
+- A `.qmd` is handed WHOLE to `quarto render` (`convert_qmd`, lib/pdfmd_direct/route.py). `-V` and passthrough
+  Pandoc options do not apply (`quarto-options-ignored`). The code runs with no prompt from pdfmd.
+- Designed, not built: [Quarto islands and streams](#quarto-islands-and-streams). Trust model: security.md
+  section 2. It is planned as a code kit (container.md, "Quarto kit").
 
 ## 7. Open work
-Engine speed policy (measure warm); stop the chain for engine-independent errors; more HTML-saved-page signals; Typst parity leftovers (font fallback, title pitch, spacing; missing optional Lua filters fall back with a warning), CSS `@page`/body translation for non-HTML writers (`css-scope: all`, partly built: `css-scope`, `css` keys exist; v1 subset), MathJax for non-STIX fonts (tall brackets), reveal.js/pptx investigation, kitty images, Quarto, derivatives layouts (section 5), chemistry engines, `pdfmd --install` for PDF tools, mixed-format parts (docx/tex/odt/html/pdf parts inside one `parts: auto` build: `parts-formats:` list, WARN per lossy conversion; motivating case a ten-author term paper), a `--to ansi` code highlighter.
+Nothing under these headings is promised. TODO.md carries the one-line items.
+
+### Mixed-format parts
+Not built. `parts: auto` collects only `.md` files (`collect_parts()`, lib/pdfmd_parts). Any other file in the parts
+folder is passed over without a message (a `.tex` part, probed). Wanted: an introduction in Markdown, results in
+Word, a discussion in LaTeX and a conclusion as PDF in one build; the motivating case is a paper whose many authors
+each send their own format. A sketch to plan from, not agreed in detail:
+1. A part with a Pandoc-readable extension (docx, odt, html, epub, tex/latex, rst, org, ipynb ...) is converted at
+   build time by `pandoc -f FMT -t markdown --extract-media=CACHE`, cached by the file's hash and spliced in file
+   order like an `.md` part. `@section` and `#id` selectors, the label scan and label seeding work on the converted
+   text.
+2. A `.tex` part could instead stay raw LaTeX for LaTeX targets (pending).
+3. A PDF part has no text structure: convert it through batchocr or pdftotext (the PDF-to-Markdown route, lossy), or
+   include its pages with `\includepdf`, which keeps its look but works for LaTeX targets only (pending).
+4. Citations: plain typed citations in a Word file stay text; only Zotero or Word citation fields convert. The
+   bibliography stays one per document, and typed references become `[@key]` by hand or with a helper.
+5. Media are extracted per part. A Word Heading 1 becomes `#`; heading levels may need a shift per part.
+6. Order: numeric prefixes and the existing ordering rules.
+7. Opt-in: `parts: auto` stays; a new list `parts-formats:` (or `all`), default Markdown only, so a stray `.docx` in
+   the folder is never pulled in by surprise.
+8. A warning for every lossy conversion.
+
+### Quarto islands and streams
+Not built. Quarto runs the code; pdfmd reads, styles and prints the result. Today's whole-file route would stay as an
+explicit choice (`--quarto-native` or `-e quarto`).
+
+Why Quarto and not an executor of pdfmd's own: LuaLaTeX's Lua runs only at typesetting time, and a Pandoc Lua filter
+calling a program per chunk has no shared state, inline values, figure capture, caching or computed cross-references.
+A small single-language executor stays a possible later step.
+
+Measured with Pandoc 3.12 and Quarto 1.10.18:
+- A fence of four or more backticks marked `{=quarto}`, holding ordinary chunks and backtick strings, is read as a
+  raw block of format `quarto` with the inner text unchanged. Inline code marked `{=quarto}` is a raw inline.
+- A stream name parses only as `{=quarto-NAME}` or `{=quarto_NAME}`. `{=quarto:b}`, `{=quarto.b}` and
+  `{=quarto stream=c}` become ordinary inline code.
+- `quarto render t.qmd --to markdown` runs the code and stops at Markdown. A chunk becomes a `.cell` div holding
+  `{.r .cell-code}` source, `.cell-output .cell-output-stdout` (indented text) and `.cell-output-display` (an image
+  under `t_files/figure-markdown/`). Inline code becomes its value. A sentinel paragraph between chunks survives
+  untouched. A `toc-title` key is added to the YAML.
+
+Design:
+- DISCOVERY by Pandoc, not by scanning text: a first Pandoc run with a Lua filter (no output) collects every raw
+  block and inline of format `quarto` or `quarto-NAME`, in document order, grouped by stream.
+- STREAMS: unnamed blocks form one stream, `main`, joined in order into one synthetic `.qmd` (its YAML from the
+  document's `quarto:`/`execute:` keys plus `format: markdown`) with a sentinel paragraph between blocks, so a later
+  chunk sees the variables of an earlier one. Prose between islands is not sent. `{=quarto-NAME}` is a named session;
+  `{=quarto-new}` is reserved for a fresh anonymous session for that one block; `quarto-restart` could come later.
+  Streams share no data. One Quarto process per stream, so R can run in one and Python in another (a stream's engine
+  is its first chunk's language, or `engine:`), and streams can run in parallel (`-j`).
+- CACHE per stream by a hash of its text, the Quarto version and the files it names. Files that code reads by itself
+  are not tracked: `cache: false` or `--no-cache` is the way out. Reuse the plot cache's folders and stale cleanup.
+- INLINE code gets its own pair of sentinel lines and is put back into its paragraph.
+- INJECTION: the normal pdfmd build with a new Lua filter that replaces each raw node with `pandoc.read()` of its
+  result, taken from a JSON file in the cache. No text pre-pass (csv, embeds, macros) ever sees the code.
+- `.qmd` FILES: every chunk and inline expression is an implicit island of the main stream (an explicit name wins);
+  the rest is ordinary pdfmd Markdown with all of pdfmd's features. A plain `.md` runs only explicit islands.
+- CELLS: a Lua filter styles source like other code (the `echo` look), printed output as a verbatim block with its own
+  rule or shading, figures and tables as they are. Figures live in the cache folder (add it to the resource path);
+  the figure format follows the target (vector PDF for LaTeX, SVG or PNG for HTML, PNG for Word, ODT and EPUB).
+  R warnings and messages become pdfmd warnings that name the chunk.
+- RUNNING: opt-in, with the levels, prompt and placeholders of security.md section 2, which replace an earlier sketch
+  with a per-run flag. A block that did not run is never dropped silently (a raw block left alone vanishes in every
+  writer).
+
+Installing: Quarto stays optional. `pdfmd --install quarto` follows the other installers (pinned, checked, no
+administrator rights, its own folder, size in the catalogue, `--check-dependencies`, `--doctor`). Quarto bundles
+Pandoc, Typst and Deno but not R, knitr, Python or Jupyter, so the install must say what a chunk's language needs
+(look for `Rscript` with knitr, and Python with jupyter). It is over 100 MB; check the release archives for each
+system before promising that no administrator is needed. The second stage uses pdfmd's Pandoc, not Quarto's.
+
+Compatibility is a tested subset with honest warnings, never "all of Quarto", in tiers:
+- 0: islands and streams. Every chunk option (`echo eval include output warning message fig-cap fig-height label
+  tbl-cap cache`) comes free, because Quarto does the running.
+- 1: lift front matter: `format: {pdf: {pdf-engine, documentclass, geometry, mainfont, fontsize, toc}}`,
+  `bibliography`, `csl`, title, author and date become pdfmd options or Pandoc variables.
+- 2: Markdown features of Quarto's own filters: `@fig-`/`@tbl-`/`@eq-`/`@sec-` references (spike first: today they
+  go to citeproc; see what static labels and pandoc-crossref already cover), `{{< pagebreak >}}`,
+  `{{< include >}}`, `{{< meta >}}`, `content-visible`/`content-hidden`, `.column-margin`, `layout-ncol`,
+  `fig-subcap`, `{.unnumbered}`. Tabsets, margins and code folding are HTML-only: ignored with one note.
+  (`::: callout-tip` is already read by the `callouts` markup.)
+- 3: not supported, say so and hand over: projects and `_quarto.yml` sites and books, `freeze`, listings, revealjs,
+  dashboards, publish, `{{< video >}}`.
+A table of features (done, mapped, ignored with a warning, refused) belongs in `pdfmd --doc`; every unsupported
+construct warns. Tests: golden files for the shape of the executed Markdown and a non-gating CI job like the Calibre
+one (Quarto with R is heavy); Windows later.
+
+Rejected: one Pandoc pass whose filter calls Quarto (no parallel streams, no cache, progress or `--verbose`, and it
+would run again in nested stages); taking Quarto's AST as JSON instead of Markdown (its filters run per format, and
+Markdown can be inspected, cached and tested).
+
+### Slides beyond Beamer
+Not built; investigate first, no commitment. Order: each item gets a spike with measured facts, the author decides,
+only then code.
+1. reveal.js: an alternative writer for the same Markdown (`--to revealjs`; `-p` stays Beamer). Pandoc's default
+   links reveal.js on a CDN, so add `--install revealjs` (pinned, checked, as for MathJax) with `-V revealjs-url` or
+   `--embed-resources`. A PDF is the browser's print of the deck with `?print-pdf` (animations lost). It offers
+   fragments, speaker notes, vertical slides, themes, MathJax or KaTeX and embedded video.
+2. PowerPoint: check and document `--to pptx` and `--init-reference pptx`.
+3. Quarto's revealjs, beamer and pptx formats, after 1.
+4. slidy, s5, dzslides and slideous stay plain `--to` passthroughs. Marp, Slidev and Typst slide packages are not
+   planned (Pandoc's Typst writer makes no slides).
+The same source can feed Beamer and reveal.js while it keeps to Pandoc's slide syntax (`---`, the slide level,
+`::: notes`, `::: incremental`, columns); raw LaTeX and `[allowframebreaks]` do not carry over.
+
+### Images and display maths in `--view`
+Not built. Images (and display maths as pictures) through the kitty graphics protocol, which Ghostty, kitty and
+WezTerm speak. Order agreed: FIRST a spike of kitty's Unicode placeholders (U+10EEEE with diacritics) in Ghostty,
+because they survive a pager; if they fail, no pager for a document with drawn images (`less -R` drops the graphics
+escapes). One image sink in lib/pdfmd_ansi/render.py serves figures and display maths.
+- Proposed: a setting `view-images: auto|on|off` (default auto) with a `--setup` row. Detect by the environment
+  (`TERM=xterm-kitty`, `KITTY_WINDOW_ID`, `TERM_PROGRAM`), as `ANSI_LINK_TERMINALS` does; anything else keeps alt
+  text and path. iTerm2's OSC 1337 second; Sixel not planned.
+- PNG needs no dependency: base64 in chunks of 4096 bytes, width and height from the PNG header, size given in cells,
+  capped at the terminal width, with a setting for the largest height. Other formats use a converter that is already
+  there (`sips`, `pdftoppm`, `rsvg-convert`, the maths picture route), else alt text.
+- Never fetch a remote image (the remote-file switches stay the rule). Draw only on a terminal or with an explicit
+  `on`, never into a pipe or an `-o` file unless asked. tmux needs passthrough.
+
+### MathJax with other math fonts
+Not built: only STIX Two Math is offered, and a body font that is not STIX Two Text gets it, sized to its x-height.
+New Computer Modern, Termes, Pagella and DejaVu were tried against Chromium on 36 shapes. The fix is a negative top
+margin of each font's excess of ascent over descent plus 0.03em (excess: STIX Two 0.262, so 0.29em; New CM 0.306,
+Termes 0.282, Pagella 0.226, DejaVu 0.292), and with it every shape but one is within 0.5 pt. The one is a tall delimiter
+built from pieces (`\left[` over a three-row matrix): in those four fonts it breaks in WeasyPrint, up to 7 pt off,
+while STIX draws it as one glyph. A font is offered when that is fixed: `MATHJAX_FONT_SHA256` and `MATHJAX_FONT_FOR`
+(lib/pdfmd_html) and the margin in weasyprint.lua. A small known fault: fraction bars sit about 0.7 pt off.
+
+### Layouts `long` and `grid`
+Not built. `long` stacks all pages into one tall page; `grid` places them in the arrangement with the least
+columns x width plus rows x height (2 pages 2x1, 3 3x1, 4 2x2, 6 3x2, 8 4x2). Both with and without `--crop`, for
+PDF, PNG and SVG output, with gap and background settings, as settings at every layer. Stack in PDF space with pypdf
+(`merge_transformed_page`) and render with the usual chain, so every engine works. A truly seamless tall page needs
+the engine (Typst `height: auto`; LaTeX only up to 16383 pt), a later step.
+
+### A target PDF version
+Not built; off by default, a rare use. pdfmd would ask the ENGINE to stay at or below a version (LaTeX
+`\pdfvariable minorversion` or `\pdfminorversion`, Typst `--pdf-standard`; check each per engine version) and the
+shrink step must then add nothing newer (no object streams below 1.5). Relabelling a header is not a downgrade, and
+removing features from a finished PDF needs Ghostscript and is lossy: out of scope. Newer versions than 1.5 add no
+compression, so nothing is gained by going up.
+
+### Standard input and URLs through batchocr
+Idea, not agreed to build. batchocr (1.3.8, the pinned tag) reads one PDF, Office file or text from `-` and downloads
+http(s) URLs itself. pdfmd needs a PDF path: a URL stops with "no such file", and `-` is read as Markdown, so a PDF
+piped in stops with a raw codec error. To settle before building:
+1. what `-` means when the input is not Markdown (today it builds Markdown);
+2. where a URL's output goes (batchocr: the current folder, named from the URL);
+3. pdfmd's own rules for downloads (batchocr refuses credentials and redirects away from http(s) and caps size and
+   time at 100 MB and 60 s by default; the trust design may want a say);
+4. whether Markdown and Office URLs count.
+Touches lib/pdfmd_routing, README, reference and security.md.
+
+### Engine speed
+Not built; measure first. An outside review saw XeLaTeX 4.7 times faster than LuaLaTeX on one document, but a first
+LuaLaTeX run builds the font cache, so measure warm. Then decide whether pdfmd prefers a faster engine that built a
+comparable document before, when nothing needs LuaLaTeX. Each engine tried by the chain is a whole pass, so skipping
+engines that would fail for the same cause saves most (errors that are the document's already stop the chain).
+
+### Run time: probes and source scans
+Not built; measure first. Ideas: a small on-disk cache of tool answers (Pandoc version, `kpsewhich`, font list) keyed
+by the tool's path and modification time; reading and scanning each source once for all the pre-pass flags. A rewrite
+in Rust or Go is not planned: a build's time is Pandoc and TeX (seconds), pdfmd's share about 0.4 s. Where a compiled
+helper could pay, if measured hot: the built-in renderer's layout, PDF finishing on very large files (use a faster
+library first), and the live view.
+
+### Saved web pages and `--html-kind`
+Not built; waits for the author's go. More signals that pick a browser before WeasyPrint for a direct `.html`, each a
+setting with a `--setup` row: a "saved from url=" comment or a sibling `NAME_files` folder, remote stylesheets, CSS
+grid or custom properties, fixed or sticky positioning, `@media screen` only, `<canvas>` or `<iframe>`. No signal (or
+Pandoc's own generator tag) means a document: WeasyPrint. Plus `--html-kind document|site|auto` to override.
+
+### CSS for writers that do not read it: beyond the subset
+Built: `css-scope: html|all` (default html). With `all`, lib/pdfmd_css reads `@page` size and margins, the body's
+font, size, line spacing and indent, link colour and code font as Pandoc variables, and heading rules for LaTeX, Word
+and Typst; `@media print` counts, `screen` does not; unused properties are named. Not built: anything more, such as
+table rules. A cascade has no counterpart in LaTeX, so add only what a rule says plainly. The translated settings stay
+below front matter, metadata and the command line.
+
+### Columns written as raw LaTeX in Word output
+Not built. A kit or document that wraps content in raw `\begin{multicols}` and `\end{multicols}` gets one column in
+`.docx`. Probed with `--from markdown` and `{=latex}` fences: the table between them is kept and no warning is
+printed. A whole `multicols` environment with a Markdown table inside, not fenced, is one raw block: Word output
+warns that it could not draw it and the table is lost (probed with the default reader). Not tried with a kit's own
+filter.
+
+### A raw LaTeX fence alone does not pick Pandoc's reader
+Not fixed. In a file without front matter, a fenced `{=latex}` block is not one of the things the reader detector
+looks for (it matches inline `` `x`{=html} `` only: lib/pdfmd_reader), so the file is read as gfm and the raw block
+is printed as a code listing, in PDF and Word, with no warning (probed). With front matter the block is raw LaTeX as
+written. The other known gaps of the detector are in flavour.md.
+
+### The built-in renderer and `pdfmd-options`
+Not fixed. `-e native` warns "front-matter keys not used: pdfmd-options" even when a key in it, such as
+`default-output`, was applied (probed).
+
+### `tex-resources` in `--check`
+Not built: `--check` does not report a file named by the author's own macro that no search folder reaches.
+
+### Glyph fallback leftovers
+Not built. Only the calculator's arrow is planned before a build; other pdfmd filters that print text the source does
+not hold (excerpts from another file) take the whole-document font retry if a glyph is missing. Add them if it shows.
+pdfLaTeX has no per-glyph fallback. See the pending question on typed glyphs.
+
+### Other tools' command lines: what is left
+Not built: front matter with Jinja tags as context for `.md.j2` files (today `{{ x }}` prints as it stands), and the
+theme files and `--dump-theme` of the Go `mdpdf` (themes light, dark, atlas or a JSON file).
+The rules: a translator lives only under the other tool's own command name (`mdpdf`, `inkmd`, `md2pdf`), never under
+`pdfmd` where the same key already means something (`-p` is slides); pdfmd never delegates to an installed copy of
+another tool (it cannot tell its own command from theirs, and several are AGPL); PDF-to-Markdown options belong to
+batchocr. A few long keys that no downstream uses (`--orientation`, `--format`, `--stylesheet`, the border flags) are
+also read by plain `pdfmd`.
+
+### Pandoc user-guide gap audit
+Not built. Go through the Pandoc user guide's "does not" sentences and the tracker's closed won't-fix, out-of-scope
+and wontfix requests, and mark each: already done, worth doing, or refused for good reason. Many were refused because
+Pandoc should not call external tools, which a wrapper can do; others were refused on merit, so check each. Example
+already closed: the guide says Pandoc does not convert through Word or LibreOffice; pdfmd has a LibreOffice engine.
+
+### PDF-to-Word reconstruction and `html2qmd`
+Not built, and where they belong is not decided. Rebuilding a convincing `.docx` source from a PDF may become its own
+tool with optional integration (batchocr already does PDF to Markdown). The author's separate `html2qmd` tool is to be
+looked at, and possibly embedded, once the Quarto pipeline exists.
+
+### PlantUML
+Not now: it would need a second Java. If picked up: stdin `-pipe`, one more language beside mermaid, d2 and dot under
+`diagram-timeout`; open are the default (off or auto), how `--install` would fetch it and whether `@startuml` fences
+count.
+
+### Firefox as a browser engine
+Not built, a wish for last. The browser route knows Chrome, Chromium, Edge and Brave; Firefox would have to be driven
+over its Marionette socket. Related, unsolved: on macOS the headless runs of Calibre, browsers and LibreOffice can
+bounce a Dock icon, and offscreen settings did not stop it.
+
+### A quote after a list in the built-in parser
+Not built. The vendored `pdfmd_inkmd` reads a `>` quote that follows a list (blank line between) as a paragraph and a
+one-line quote. It shows only without Pandoc. Fix it upstream in inkmd and re-vendor (never edit `lib/pdfmd_inkmd` by
+hand), then put the quote after the list again in tests/test_ansi.py.
+
+The wordcraft-cli items (direct Markdown without Pandoc, other formats as conversion engines) are in container.md.
 
 ## 8. Decisions pending
-1. Quarto: build inside the core, build as a code-running kit, or do not build (decision E; the trust design B comes first). Recommendation: do not start until security.md is settled; if built, as a kit.
-2. Chemistry engines: ANSWERED 2026-12-01 (D174): RDKit, chemfig and Indigo ALL move to one chemistry kit once the kit container exists (RDKit is only a thin launcher today); nothing moved yet.
-3. reveal.js/pptx/Quarto slide formats: investigate-first group; recommendation: one measured spike (reveal.js print-to-PDF through a browser engine) before any code.
-4. The derivatives step vs today's per-option crop: whether `layout: long|grid` is wanted at all. Recommendation: build `long` only if the author uses it.
-5. Making `measure` the default width estimator at 4.0 (tables.md).
-6. wordcraft-cli (D171/D172, 2026-12-01): ANSWERED in principle: a fallback engine like Calibre, AFTER LibreOffice and adjustable; direct md is a loud fallback only when Pandoc is missing; its other formats may be conversion engines; measured (D171 RESULTS; 223 MB, 0.3 s against 5.5 s); alpha. OPEN IDEA N165: move the fallback chain and its engines (soffice, calibre, wordcraft) into engine kits, since each needs its own dependencies and not every user wants every output (only TeX, only Typst, only HTML); a design question for decisions C and E.
-7. N164 (idea, 2026-12-01): route stdin `-` and http(s) URLs to batchocr 1.3.8 (it reads both; pdfmd needs a PDF path today): after Track 1; four questions in the entry.
-
+1. Mixed-format parts: does a `.tex` part stay raw LaTeX for LaTeX targets, and is a PDF part converted or included
+   as pages?
+2. Quarto: are the stream names `{=quarto-NAME}` with the reserved `quarto-new` right (and is `quarto-restart`
+   wanted)? Which tier comes after tier 0? Recommendation: front matter, then cell styling, then cross-references.
+3. Slides: nothing is committed until a spike; recommendation: start with reveal.js printed through a browser.
+4. Saved web pages: build the extra signals and `--html-kind`?
+5. Should Typst's automatic paragraph break (line pitch plus 0.55em) match LaTeX's (half a baseline)? Postponed.
+6. An author name that holds the list separator (`Doe, Jane` among `, `) reads as two in WeasyPrint's and Typst's
+   PDF Author. Needs a design.
+7. Should a glyph typed in the source also try the document's math font first, as one a filter writes does?
+8. Reconstruction tools standalone with optional integration: leaning yes, not final.
+Answered elsewhere: chemistry engines and engine cards (container.md), measured widths as the 4.0 default (tables.md),
+Quarto as a code kit after `--security` (container.md).
 ## 9. Rules not to re-ask
-An explicit engine word means that engine only (`-e calibre`); defaults that change existing output wait for 4.0 (coloured links, line-pitch flips); Rust/Go rewrites are not planned (build time is Pandoc and TeX; the orchestrator costs about 0.2 s start plus 0.4 s of its own work); no PlantUML now; fb2 stays Pandoc; no Colophon-only build; `pdfmd` never runs a document's code without the trust design.
+An explicit engine word means that engine only (`-e calibre`); defaults that change existing output wait for 4.0
+(coloured links; the list is in docs-and-4.0.md); Rust/Go rewrites are not planned (build time is Pandoc and TeX; the
+orchestrator costs about 0.2 s start plus 0.4 s of its own work); no PlantUML now; fb2 stays Pandoc; no Colophon-only
+build; a `.qmd` island or other new code runner is not built without the trust design.
+Plain `pdfmd` does not read a bare pipe by itself: `pdfmd -` does (a non-terminal standard input cannot be told apart
+from that of ssh, an IDE, an agent or cron).
 
 ## 10. Documentation coverage (2026-11-30)
-Routes are spread over README (install, engines, Office, Calibre), reference.md (HTML engine tables, `--to` forms, crop) and `--help` topics (16 topics, `--help all` is about 20,000 tokens: too big for a small model). A one-page "which route do I get" table does not exist (docs-and-4.0.md).
+Routes are spread over README (install, engines, Office, Calibre), reference.md (HTML engine tables, `--to` forms,
+crop) and `--help` topics (19 topics, `--help all` is about 134 KB: too big for a small model). A one-page "which
+route do I get" table does not exist (docs-and-4.0.md).
 
-## 11. Old items awaiting reproduction on main, and other entries behind this file (2026-11-30)
-- 3gd: with Pandoc 3.1.3 (the supported floor) and Typst 0.15 a cited citeproc Typst PDF fails ("expected function, found content" at `#emph[378](6552)`); locally `test_engine_filters` has 3 failures and 1 error with 3.1.3 (defaults `${.}`, bibliography pitch, Typst font fallback, title pitch) while CI's 3.1.3 job passes them. NOT regressions. CHECKED 2026-12-14 on 3.35.56 (Pandoc 3.1.3, Typst 0.15.1): the cited citeproc Typst PDF builds (3.33.312 escapes the delimiter after an inline call), and `test_engine_filters` has one failure left, `CommandLine.test_export_keeps_relative_names_for_the_same_file` (added in 3.35.31, which says Pandoc 3.1.3 was unverified): 3.1.3's Typst writer leaves `my%20logo.png` as written, so the standalone `.typ` export names a file that does not exist (the PDF build is fine). This was a REGRESSION of 3.35.31 on the supported floor, FIXED in 3.35.57: `typst_path.lua` asks the Typst writer in use once whether it decodes `%XX` in a picture name (3.13 does, 3.1.3 does not) and, for an export, decodes the name itself when the writer does not, so both Pandocs write the same name. The `linux-pandoc` 3.1.3 CI job installs no Typst, so the Typst test classes skip there; the two tests added with the fix (`TypstExport.test_export_names_come_out_decoded_with_every_pandoc`, `...keeps_a_literal_percent_in_an_absolute_name`) need only Pandoc.
-- 3fg (2026-11-08, recorded "not coded", built since): raw-TeX inputs (a path inside an `\input`-ed .tex must resolve relative to THAT file: only the main document's folder is on TEXINPUTS; add the folder of every `\input` target or a `texresources:` list), `pdfmd file.tex` for a fragment that needs the project preamble (wrap it in the discovered preamble or give a clear message; never end in a raw LaTeX error), `--from md` meaning "treat as Markdown whatever the extension", `--crop` as a build MODE (built 3.34.20), and a bug where a `.md` consisting of one multi-line raw `\labplot` command failed "Paragraph ended before ... was complete". The rule from the author: all of it must WORK, not error. CHECKED 2026-12-14 on 3.35.56: built are the fragment with the project preamble and its message (3.34.19), `--from md` on a `.tex` (3.34.19), the multi-line raw command (3.34.19; a three-line `\labplot{..}{..}{..}` builds), `--crop` as a mode (3.34.20, README) and the folder of an `\input`-ed file for the commands pdfmd recognises (3.34.37, D125: `\input`, `\includegraphics`, `\pgfplotstableread`, `csvreader` and others, searched before the main folder). BUILT 3.35.59 (D291, the author chose the list over a TEXINPUTS append): a path read by a macro of the author's own (`\\labplot{uvvis.csv}` as a wrapper around `\\pgfplotstableread`, in a `parts/fig.tex` that is `\\input`-ed) is found through `pdfmd-options.tex-resources`, a list of folders put on TEXINPUTS (Tectonic: `-Zsearch-path`) AFTER the document's folder and TeX's default path, so nothing that resolves today changes and there is no order clash with D125 (the recognised commands keep the included file's folder first). Code: `tex_resource_folders`, `register_tex_resources` (called by `convert_one`), `tex_search_env` and `tex_resources_env` (the `.tex` route) in lib/pdfmd_tex/inputs.py. The list is read like `preamble` (`pdfmd_assemble.named`: nearest list replaces, `+` appends, relative entries start beside the naming file); a document or project entry must stay inside its file's folder unless the tool-paths permission or folder trust allows it (the rule of `pdfmd-header-file-N`, security.md), WARN `tex-resources-path`; a missing folder is the WARN `tex-resources-missing`; the `--json` result reports the folders under `defaults`. Not done: a `--check` finding for a macro path that no folder reaches.
-- D33 (multi-path builds): when two inputs would write the SAME output, ONE is built chosen by source-likeness (Markdown > other text markup > HTML > office/e-book), the rest are skipped and named in a NOTE (never refuse). The whole skipping logic (non-inputs, earlier outputs, same-output clashes) is heuristic; D84 #2 says: replace the guesses by a RECORD of what pdfmd wrote when the build record is worked on (no TODO line).
-- D51 (shrinking and metadata, 2026-11-12): lossless PDF shrinking is ON by default (`shrink: true`, object streams + recompression; `shrink-timeout` 120 s); project options only tighten the user ceiling by default; invalid or non-finite values use the default; pikepdf runs its rewrite and page-count checks in a process under that timeout and marks its count line separately from provider output; the measured `%PDF-1.3` header after pypdf was FIXED later (finding F2, CHANGELOG: all five finishing paths copy the reader's header); the optional target PDF version that cuts features beyond it (off by default) is still only a wish; bibliography autofind and a shared Lua filter named in a metadata file's `pdfmd-options` are in citations.md / kits.md.
-- 3cl (mixed-format parts): see section 7 (a `parts-formats:` list, WARN per lossy conversion, a docx/tex/odt/html/pdf part converted at build time and spliced in filename order).
-- 3am/3ao (HTML math through WeasyPrint): MathJax is PRIMARY (a CSS fix: `mjx-c{margin-top:-0.29em}`, overflow-hidden stretchy bars and under-structures, the vertical rule dropped by 3ao; measured against Chromium and LaTeX within 0.5 pt), KaTeX per-formula fallback, then plain text. Open: the non-STIX fonts' tall brackets (TODO "CSS: MathJax for the non-STIX fonts").
+## 11. Built fixes and traps worth keeping
+- Pandoc 3.1.3 (the oldest supported) with Typst: its Typst writer leaves `%XX` in a picture name as written, so
+  `typst_path.lua` asks the writer in use once whether it decodes it and decodes an export's name itself if not (3.35.57).
+  The `linux-pandoc` CI job installs no Typst, so the Typst test classes skip there: run them locally after a change to
+  that route.
+- Raw-TeX inputs: a path inside an `\input`-ed file resolves beside that file first, then beside the main document,
+  with one warning on a clash (3.34.37); a fragment gets the project preamble or a clear message, and `--from md` on a
+  `.tex` reads it as Markdown (3.34.19); `--crop` is a build mode (3.34.20). Everything here must work, not end in a raw
+  LaTeX error. For a macro of the author's own that reads a file, `pdfmd-options.tex-resources` (3.35.59) lists folders
+  put on TEXINPUTS (Tectonic: `-Zsearch-path`) AFTER the document's folder and TeX's default path, so nothing that
+  resolves today changes and there is no order clash with the recognised commands (rejected: appending every `\input`
+  target's folder). Code: `tex_resource_folders`, `register_tex_resources`, `tex_search_env`, `tex_resources_env` in
+  lib/pdfmd_tex/inputs.py. The list is read like `preamble` (`pdfmd_assemble.named`: the nearest list replaces, `+`
+  appends, relative entries start beside the naming file); a document or project entry must stay inside its file's
+  folder unless the tool-paths permission or folder trust allows it (security.md), warning `tex-resources-path`; a
+  missing folder warns `tex-resources-missing`; `--json` lists the folders under `defaults`.
 
-<!-- proposed: html-kind no-execute parts-formats -->
+<!-- proposed: html-kind no-execute parts-formats view-images -->
 
 A direct TeX fragment reports an unreadable project or explicit header as a build failure.
 Nested TeX references prefer the included file's folder, then the document and build folders. Under a path
