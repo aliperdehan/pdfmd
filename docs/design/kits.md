@@ -225,6 +225,30 @@ local one.
 - A kit named by a path, found in the search places or listed in `kits:` stays trusted.
 - The index does not exist yet. Public kits are meant to carry Lua, so the prompt matters.
 
+### Fetching a kit's dependencies
+Not built. `dependencies:` and version pins choose among copies already on the machine (section 2); nothing is fetched.
+A kit should also be able to name where a dependency comes from, for example a GitHub repository.
+- Fetch when the kit is installed (`--install kit:...`), never during a build, so offline builds keep working.
+- Pin the version and verify what is fetched; `--kits NAME` and `--which` report it. Fetched files land where the kit's
+  other files are found.
+- pdfmd names no package: one fetch mechanism serves whatever a kit declares, a TeX style or a tool.
+- GitHub is asked only on an explicit command, never by default.
+- Not agreed: how a `.kit` spells the source. Size, hash and target fields are in container.md (`install:`).
+
+### Trust for styles promoted from outside the report folder
+Not built. The kit a document chooses decides which TeX styles go to the front of the search path, and this is trusted
+as much as choosing the kit, on purpose. The option: ask for the folder-trust rule before a style from outside the report
+folder is promoted.
+
+### Deep chains of template partials
+Not built. In a long enough chain of Typst template partials Pandoc itself drops the last one. pdfmd keeps that
+behaviour; add a diagnostic only once Pandoc gives a reliable sign of it.
+
+### The same bare name in several folders
+Not built, and only maybe wanted. The first folder wins, and a hidden copy is named. An opt-in search through all of
+them, appending, may come back; it must be opt-in, because someone who meant the local file to replace a shared one
+would be annoyed otherwise.
+
 ### Checking `requires:`
 Not built. In format 2 `requires:` is a mapping that `--kits NAME` prints; nothing checks it (on 3.35.90 a kit asking
 for a program that is not there builds without a word). In format 1 the key is reserved and ignored.
