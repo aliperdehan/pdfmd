@@ -483,6 +483,10 @@ and citeproc). Left:
   file with no front matter that uses `\md` must be read by the `markdown` reader. An identity `.sty`, so that the source
   compiles without pdfmd, was rejected.
 
+### Office sizing ranges
+Not built. The Office table numbers have no limits: a 1 pt font, a very large row height and an enormous shrink floor are
+all accepted. Kept so until measured: find what each writer does across the range, then make any limit a setting.
+
 ## 8b. Decisions pending (format: question / options / recommendation / what it blocks). Never mixed into "Current truth".
 1. The default share of a page for keeping a table by height: 25 % (proposed), another share, or off until asked for.
    Recommendation: 25 %. Blocks: that feature only.
