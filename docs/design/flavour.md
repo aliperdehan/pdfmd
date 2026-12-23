@@ -265,6 +265,10 @@ and at the vault root, then by a unique file name anywhere below the vault (`.md
 - A partial path (`folder/Note`) is only tried as written from those three folders. The vault's `newLinkFormat`
   (`.obsidian/app.json`) is not read; pdfmd reads only `strictLineBreaks` and `attachmentFolderPath`.
 
+About that file (seen with Obsidian 1.14.5): it holds only what the user changed, so an untouched vault's is `{}` and a
+missing key means the app's default. Other keys there include `useMarkdownLinks`, `alwaysUpdateLinks`,
+`propertiesInDocument`, `readableLineLength` and `foldHeading`.
+
 ### Wikilinks as links in the `pdfmd` flavour
 Not built. Only `obsidian` resolves them; `pdfmd` writes the text. Decided (D207 #35): resolution moves into `pdfmd`,
 the superset flavour, once it has a collision rule and passes the corpus: `[[x]]` in ordinary prose, shell tests
