@@ -449,6 +449,7 @@ only if the table is not enough.
 ### Equation popup
 Not built.
 - It calls `pdfmd --crop` when it can; its own AppKit crop stays as the fallback.
+- Suggested: a self-test that compares the two crop boxes.
 - A non-activating popup: showing it may lift every editor window (not observed by hand).
 - A login launch with `popMenuBar` on is meant to open no untitled window (built: setting `popNoStartWindow`, or the
   login-item event); only a real login shows whether it does.
@@ -476,6 +477,21 @@ modelled on the layout of pandoc.org's browser app but on the INSTALLED Pandoc t
   it offers `--install core` or `core:tex`.
 Rejected: vendoring pandoc.wasm and its app (GPL code in a permissive project, tens of MB in the wheel, a second Pandoc
 to track, no batchocr or LaTeX routes). pandoc.wasm may come later as a compatibility path, fetched only when asked.
+
+### Opening a Word file as a project
+Not built; the core is agreed (2026-11-18). `pdfmd --import x.docx` makes a folder with `x.md`, `media/`, the comments
+and tracked changes, and the original kept as the reference document; the preview is the DOCX build through LibreOffice.
+Text boxes and floating shapes come later, perhaps drawn by LibreOffice and cropped to a PDF picture (lossy, but they
+survive).
+
+### Pasting pictures and files
+Not built; the direction is agreed (2026-11-18).
+- By default a paste writes an attachment file. The inline form is a reference-style data URI: `![cap][img1]` in the
+  text and `[img1]: data:...` with its attributes at the end of the file.
+- Compression only when asked, for SVG, BMP and TIFF; SVG stays readable by default. BMP and TIFF become PNG on paste.
+  Compressed SVG needs a pdfmd-only marker that is expanded before Pandoc.
+- The paste mode is a key of its own (for example `paste: file | inline`), set in Colophon's settings and per document.
+- Not Ctrl+V, which is taken on the Mac.
 
 ### MDZip bundle
 Not built (the author's call; N141). `.mdz` (mdzip-spec) is a ZIP with `index.md` (else the only root Markdown file),
@@ -603,6 +619,10 @@ be tried. Add a line here whenever a batch leaves a hand check.
   space (CotEditor has a bug there).
 - Colours on screen after `--smoke` on a 1 MB file (two colour checks once failed locally).
 - Run `gui.yml` from `main` once.
+
+### Bounded ranking input
+Not built. Choosing the main file reads each candidate whole. Stream or bound that read, as long as ranking and the
+detection of assembled documents keep giving the same answers.
 
 ## 7. The three GUI plans that overlap
 Colophon (this file), irspec's `irspec gui` (decided: the SAME pattern, Python serving a local web UI with thin native
