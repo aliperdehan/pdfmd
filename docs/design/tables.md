@@ -131,9 +131,9 @@ A fresh quote or list item starts a new paragraph context for `<search>`.
 separator row. The rules are structural, so no number decides anything:
 - A row is split on its bars, wherever they stand, because hand-drawn bars drift. The lines between two borders are one
   row. With no border inside the body, a line whose first cell is empty continues the row above. psql and MySQL rows are
-  one line each, so an empty first cell there is a NULL, not a continuation.
-- A valid pipe or grid table is never touched. The MySQL shape is taken conservatively: a body line with an empty first
-  cell leaves the table alone, so such console output is not converted.
+  one line each; in psql output an empty first cell is a NULL, not a continuation.
+- A valid pipe or grid table is never touched, except the MySQL console shape, which Pandoc would read as one row. That
+  shape is taken conservatively: a body line with an empty first cell leaves the table alone.
 - A block with no separator row needs outer bars on every line, at least two lines, two cells and equal counts.
 - Org extras: a cookie row (`<l> <r10> <c>`) sets alignment and is dropped (the number is ignored). `#+CAPTION:` and
   `#+NAME: tbl:id` work above any table, valid pipe tables too; a name without `tbl:` is dropped. `#+ATTR_*` gives only
@@ -187,7 +187,7 @@ Guards (all settings, all per table through `{…}` after the caption, all defau
 - OUTLIER `column-outlier` (ratio 2; 0 = off), `column-outlier-rows` (4), `column-outlier-length` (30): a cell more than 2x its column's second-longest, at least 30 characters, in a column of at least 4 nonempty cells, does not size the column (the cap is the next-longest cell); leftover room then goes to the outlier's column. The "fits on one line" test still uses the REAL longest cell. Rejected: a percentile (meaningless with six rows), a cost
   penalty for wasted space (needs a tuned weight), and a default ratio of 2.5 (a cell twice the next one is already too much).
   A hand-written line break in the long cell is the escape hatch.
-- RAW-TeX COUNT KLUDGE `column-count-raw-tex` (default on, labelled KLUDGE in code/README/changelog): `pandoc.utils.stringify` counts raw TeX as ZERO characters, so `\SIrange{10}{20}{\minute}` looked 17 characters narrower than it prints. Rules: `\SI{a}{u}` = number + unit word, `\SIrange` = "a to b" + units, `\num{a}`, `\ce{…}` = its text without commands, any other raw inline = its characters outside command names; a unit counts 2 characters per command in it. It is to be retired; see open work.
+- RAW-TeX COUNT KLUDGE `column-count-raw-tex` (default on, labelled KLUDGE in code/README/changelog): `pandoc.utils.stringify` counts raw TeX as ZERO characters, so `\SIrange{10}{20}{\minute}` looked 17 characters narrower than it prints. Rules: `\SI{a}{u}` = number + unit word, `\SIrange` = "a to b" + units, `\num{a}`, `\ce{…}` = its text without commands, any other raw inline = its characters outside command names; a unit counts 2 characters per command in it. Whether it is retired is pending (section 8b).
 - `table-style: spaced` (3.34.83; default off; `table-row-spacing` default 1.4): `\arraystretch` on a LaTeX longtable only when the filter estimates at least one wrapping cell (gap bigger than the line spacing, no rules). Zebra and rules shipped in 3.34.376. A styled caption or CSV attribute can enable the LaTeX header merger. Style spellings in prose and code do not enable it. [docs: reference.md, pipe-table column widths]
 - `table-style`, `table-row-spacing` and the `table-chars` fallback follow the shared option layers. Invalid values are skipped. Both Python and Lua require a positive decimal integer in digits for `table-chars` after YAML decoding.
 An unquoted YAML `0x78` is accepted as 120; a quoted `"0x78"` is skipped. Folder and per-install configuration outrank global metadata.
@@ -205,6 +205,9 @@ the colortbl row colouring for longtable or the tabularray row background for lo
 row separators. LaTeX uses the standard array rule width or tabularray's `hlines` default. Typst uses
 the default stroke thickness. HTML uses the CSS `thin` border in the text colour. Word and ODT keep
 their table styles and report one note per build when a requested style is skipped.
+
+Not built: a smaller table font (`\small`, so wrapped cells take fewer lines) was listed as another way to make long rows
+legible. It was not taken up as a `table-style` value.
 
 ## 5. Stage 5: measured widths, `column-estimate: count|measure` (3.33.332-333; lib/pdfmd_tables/measure.py, pdfmd_lua/table_measure.lua; tests/test_table_measure.py) [exists][docs: reference.md, pipe-table column widths]
 - Default `count` (today's fast mode). `measure` (opt-in; also per table `{column-estimate=measure}`): pdfmd runs Pandoc once more with the build's own arguments and a dump role of `table_width.lua` that writes one measuring macro per cell; the SAME engine compiles it
@@ -378,7 +381,8 @@ even without an attribute line.
 
 ## 7. Keeping a table on one page (`table-keep`, 3.30.2; tests/test_table_keep.py) and CSV tables
 - `--table-keep N` / `table-keep` is ONLY a pass-through (`-M tablekeep=N`) to nulabreport's Lua filter (default 10 rows there; 0 = let every table break; per table `{.keep}`/`{.nokeep}`/`{keep=N}`, or `keep=N`, `.keep`, `.nokeep` on a `.csv` div). For any other document it does nothing. Caption attributes need Pandoc 3.8.2+; an older one prints the braces in the caption.
-- Known limits [entry 3cf]: grid tables (nulabreport `tablestyle: grid`) cannot be kept whole (longtable's own break after every `\hline`; needs a `labtabular` change in nulabreport.sty); the limit counts ROWS, not height; no Word effect.
+- Limits (grid tables, a row count and not a height, no Word effect) are in section 8. `tablekeep` also does not reach
+  nulabreport's own `\chemicals`, `\prelabphysical` and `\prelabhazards` tables or a hand-written `labtable`.
 - Not built: orphan and widow control, keeping by height, keeping grid tables whole (section 8).
 - Spreadsheet expansion honours the document limit policy and any tighter enclosing build limit (3.34.362).
 - In Pandoc builds, CSV and spreadsheet paths resolve within the document or a trusted
@@ -403,7 +407,7 @@ even without an attribute line.
   so a document or folder may raise them above the user's values (D228).
 - The CSV display cap is independent from table repair. The default `ends` retains the first items and
   the last ⌊√cap⌋; caps below three and `head` keep the first items only.
-- CSV tables (`::: {.csv file=… widths=…}`, lib/pdfmd_lua/csv_table.lua): auto width unless `widths="5,1,1"`/`30%,60%` or a second data row of unequal dashes; a `widths=` count that differs from the column count is repaired: the filter accepts `*` for a free column, fills unspecified widths and WARNS (lib/pdfmd_lua/csv_table.lua). A header and a `widths=` list shorter than the data keep every column, with a warning (probed 3.35.92). A `widths=` word that is not a size is ignored without one.
+- CSV tables (`::: {.csv file=… widths=…}`, lib/pdfmd_lua/csv_table.lua): auto width unless `widths="5,1,1"`/`30%,60%` or a second data row of unequal dashes; a `widths=` count that differs from the column count is repaired: the filter accepts `*` for a free column, fills unspecified widths and WARNS (lib/pdfmd_lua/csv_table.lua). A header shorter than the data keeps every column (the extra ones get an empty header) without a warning; a `widths=` list shorter than the columns is repaired with one (probed 3.35.92). A `widths=` word that is not a size is ignored without one.
 
 ## 8. Open work (TODO.md "Tables line" and related; nothing is promised)
 
@@ -483,8 +487,9 @@ and citeproc). Left:
 1. The default share of a page for keeping a table by height: 25 % (proposed), another share, or off until asked for.
    Recommendation: 25 %. Blocks: that feature only.
 2. When `measure` becomes the default, the raw-TeX count (`column-count-raw-tex`): delete it, as TODO.md says, or keep
-   it for `count` builds and the exports that cannot measure. Recommendation: keep it while such exports use `count`.
-   Blocks: the 4.0 flip.
+   it for `count` builds and the exports that cannot measure. The advice behind the 4.0 decision
+   was to keep it for `count` mode and fallbacks; the accepted line does not mention it. Recommendation: keep it while
+   such exports use `count`. Blocks: the 4.0 flip.
 3. Should `linebreak` also be a `--no-auto` word? `--no-linebreak` already exists. Recommendation: no. Blocks: nothing.
 4. The shipped choices of section 6 and the word-ceiling margin of 25 % of the line were never explicitly confirmed.
    Recommendation: leave them unless one bites. Blocks: nothing.
