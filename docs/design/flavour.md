@@ -356,7 +356,7 @@ docs/reference.md, and the native tier's report. LaTeX's `ulem` has `\uuline` an
 
 ### Shorthand for spans
 Not built. To come after the spans, as opt-in `markup` kinds on top of them, the way callouts work: `++x++` underline
-(used by markdown-it-ins, Textile and Djot), `!!x!!` small capitals or upper case as `.caps`, `??x??` a curly underline
+(markdown-it-ins; Textile and Djot have similar marks), `!!x!!` small capitals or upper case as `.caps`, `??x??` a curly underline
 as `.wavy` (no precedent; Textile reads it as a citation).
 - No space inside the pair, and each spelling must still read acceptably in a viewer that does not know it.
 - Collisions: "Wow!!" and "Why??" in prose; `++Ctrl+C++` keys and CriticMarkup `{++ ++}`; `???` opens an MkDocs
@@ -423,8 +423,8 @@ ship pinned dictionaries with a checker. The other checks from the same term-pap
 Not built. For a file without front matter (section 2):
 - Line blocks (`| line`) are not detected: the file is read as gfm and prints the pipes in one paragraph (probed). The
   rule must not catch pipe tables without outer bars.
-- Indented code is not removed from the prose view: `\cmd{`, `@key` or `^[` inside it still switch the whole file to
-  Pandoc's reader (probed).
+- Indented code is not removed from the prose view: `\cmd{` or `^[` inside it still switches the whole file to
+  Pandoc's reader (probed; an `@key` there does not).
 
 ### One front-matter rule for every setting lookup
 Not built. The reader choice follows Pandoc's rule (a `---` followed by a blank line is a thematic break), but several
