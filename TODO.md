@@ -106,6 +106,7 @@ is low priority. [3di]
 - [ ] With the lean-install review, check every install catalogue size and document which kinds `--check-dependencies` reports [3ei, 3dg, 3dx]
 - [ ] The pre-4.0 pass (code review, edge cases, documentation) reads pdfmd as an agent would, not only as a human: exit codes, output size, non-TTY, name guessing, untrusted documents; then tested with the author's local models on real tasks [3ff, 3dg]
 - [ ] 4.0
+- [ ] Prepare release candidates (`4.0.0rc1`): Homebrew, Scoop and the container `latest` skip them, and the newer-version notice and the version tests can read them [docs/design/docs-and-4.0.md, "Release candidates before 4.0.0"]
 - [ ] Publish the v4.0.0 GitHub Release by hand, then add the Zenodo concept-DOI badge and update `CITATION.cff` [D128]
 
 ## Colophon after the review of 2026-11-16, agreed, in this order [3fu 3fw D81]
