@@ -1,5 +1,27 @@
 # Changelog — pdfmd.py
 
+## v3.35.92 — 2026-12-23
+
+Pre-edit state: commit `8970689b`. [kits] A restored report keeps the values its kit fills in. A
+kit can say in its `.kit` which front-matter keys fill which macros of its package
+(`latex-keys: {course: Course}`). An attached source stored the kit's files and preamble and
+selects no kit, but it did not store those blocks. After `--restore`, on a machine without the
+kit, the rebuild printed the package's own default instead of the document's value, and said
+nothing (`\Course` gave NOCOURSE where the first PDF had CHEMTEST). The same happened to a helper
+file `<package>-pdfmd.yaml` that the kit's `carry:` does not name, and to the other blocks
+(`office:`, `draft-skip:`, `picture-cache:`). The source now takes them along as
+`<package>-pdfmd.yaml`, written from what the build read, and the manifest lists it with the kit's
+parts. Nothing is added when `carry:` already names the helper file or the kit's own file, as
+nulabreport does, when the document's folder has a helper file, or when the kit has no blocks.
+`lua:` is left out, because the source embeds the filters that ran. The restored report stays
+editable: changing the key in its front matter changes the PDF. PDFs made earlier are not changed;
+attach their source again to store the blocks. Tests (tests/test_kit_carry.py): both cases above
+(they failed before), a kit that carries its own file, and a document's own helper file. Tried with
+real builds and a rebuild without the kit: a PDF with `--attach-source`, a Markdown file with
+`--keep-source`, a bundle, two stacked kits, and Word output from the restored source. Left open: a
+second `--attach-source` of a restored report needs `bundle-packages: true` to store the local
+package (docs/design/kits.md).
+
 ## v3.35.91 — 2026-12-23
 
 Pre-edit state: commit `016a1347`. [kits] `pdfmd --install kit:SOURCE` now says when a kit is an

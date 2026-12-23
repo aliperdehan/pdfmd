@@ -58,7 +58,7 @@ History: notes entries 3du (design and build log C1-C4), 3et (kits repository, T
   `office-kit-preamble-invalid-utf8` and leaves replacement text available to the profile.
   `--no-auto preamble` leaves just the kit header.
 - The PREAMBLE: the kit writes its lines first (`\usepackage[<mode options>]{pkg}`, `\input{…}`), then the user's text, which is scanned in the BUILD COPY only: the same line is dropped (KIT-SAME; the C3 build log of 3du says it shows under verbose output: not re-verified); extra options are merged into the kit's one line (KIT-MERGE, verbose); a contradiction (another mode's option) makes an auto-discovered file yield with a WARN (KIT-YIELD) and an explicit source (`header-includes:`, `-H`) STOP the build naming both sides; anything else (fonts, `\labsetup`, macros) follows with no message. Only whole-line `\usepackage[..]{..}` (options may span lines) and `\input{..}` are rewritten; a package line of an odd shape stops, naming the line, while a non-whole-line `\input` is left alone (3du C3 log; lib/pdfmd_kits/preamble.py). Message IDs are fixed so a later chatter ladder only changes the sink.
-- Carrying: `carry:` names files; a named FILE keeps its kit-relative path, a named FOLDER is carried flat beside the document (TeX looks there first). attach-source and bundle record the kit name/version/mode; a restored report gets no `kit:` selection of its own (its source says `kit: none`, so nothing is inherited); what the kit contributed is MATERIALISED (preamble in the source, defaults + Lua as embedded files), so a rebuild works without the kit (one exception, inline helper blocks: section 6). Verified pixel-identical with an empty config and TeX tree. The kit's Lua filter is not in `carry:` (the embedded one is what ran).
+- Carrying: `carry:` names files; a named FILE keeps its kit-relative path, a named FOLDER is carried flat beside the document (TeX looks there first). attach-source and bundle record the kit name/version/mode; a restored report gets no `kit:` selection of its own (its source says `kit: none`, so nothing is inherited); what the kit contributed is MATERIALISED (preamble in the source, defaults + Lua as embedded files), so a rebuild works without the kit; the package's helper blocks go along as `<package>-pdfmd.yaml` since 3.35.92, whether they stand in the `.kit` or in a helper file that `carry:` does not name. Verified pixel-identical with an empty config and TeX tree. The kit's Lua filter is not in `carry:` (the embedded one is what ran).
 - A package's helper file (`<package>-pdfmd.yaml`) is looked for beside the `.sty` that wins, then in the selected
   kits that ship the package, then beside the installed copy `kpsewhich` finds (`--no-auto kit` and
   `--no-auto kpsewhich` drop those two). So a lone `.sty` copied beside a document keeps its `latex-keys:`. The
@@ -245,17 +245,11 @@ Not built. Helpers for kit authors. Today `--kit` only selects, so `--kit new` l
 `--kits NAME-OR-PATH` already shows and checks one kit. Not agreed: what each does, its arguments, and a spelling that
 cannot collide with a kit's name.
 
-### Inline helper blocks are lost on restore
-Not built (a fix; silent wrong output). A kit that keeps `latex-keys:` inside its `.kit`, with no
-`<package>-pdfmd.yaml`, restores without them.
-- Reproduced on 3.35.90: a package sets `\Course` to `NOCOURSE`; the kit has `latex-keys: {course: Course}` and carries
-  the `.sty`; the front matter says `course: CHEMTEST`. A build with `--attach-source` prints CHEMTEST; after
-  `pdfmd --restore`, a rebuild of the restored source prints NOCOURSE, with no message.
-- The restored source says `kit: none`, the `.kit` is not carried, and the embedded preamble lacks the
-  `\renewcommand` lines, which are written at build time.
-- Suggestion, not decided: put those lines into the embedded preamble, or carry a helper file written from the blocks.
-- Only `latex-keys:` was tried; check `picture-cache`, `draft-skip` and `office` too. A kit whose blocks are in the
-  package's carried helper file should be unaffected (not tried).
+### Attaching a restored report a second time
+Not built (a wish). A restored report selects no kit, so its local `.sty` is an ordinary file of the project. A second
+`--attach-source` leaves it out unless `bundle-packages: true` is set (tried on 3.35.92: with it the second restore
+builds and keeps the values). Without it the rebuild fails and names the missing `.sty`. Wanted: store the parts a
+restore wrote, or a note when attaching.
 
 ### Kit guide and recipes
 Not built. README and `docs/reference.md` describe kits; there is no guide for kit authors here and no recipe.

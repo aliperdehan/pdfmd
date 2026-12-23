@@ -163,6 +163,52 @@ class Carry(unittest.TestCase):
         self.assertEqual(manifest["kits"][0]["carried"], [])
         self.assertIn("over the 1 MB limit", self.notes)
 
+    # What a package tells pdfmd about itself (`latex-keys:` and the other helper blocks) goes with the source (v3.35.92).
+    BLOCKS = "latex-keys: {course: LabCourse}\noffice: {tablestyle: grid}\npicture-cache: {}\n"
+    HELPER = "labstyle-pdfmd.yaml"
+
+    def restored_definitions(self, md):
+        """The `\\renewcommand` lines a rebuild writes, from the restored folder alone, with no kit on the machine."""
+        attachments, _, manifest = self.attach(md)
+        out = self.root / "back"
+        with contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(pdfmd.restore_attachments_in_place(self.pdf, attachments, out, False), 0)
+        (self.root / "kits").rename(self.root / "gone")
+        self.reset()
+        header = next(out.rglob("pdfmd-kit-*.tex")).read_text(encoding="utf-8")
+        write(out / "preamble.tex", header)
+        with mock.patch.object(pdfmd, "installed_package_folder", return_value=None):
+            return pdfmd.document_latex_definitions(out / "report.md"), out, manifest
+
+    def lab(self, name, text):
+        return write(self.root / "kits" / "lab" / name, text)
+
+    def test_blocks_written_in_the_kit_file_survive_a_restore(self):
+        self.lab(".kit", KIT + self.BLOCKS)
+        lines, out, manifest = self.restored_definitions(self.report("course: CHEMTEST\npdfmd-options: {kit: lab:qca}"))
+        self.assertEqual(lines, "\\renewcommand{\\LabCourse}{CHEMTEST}")
+        self.assertIn(self.HELPER, manifest["kits"][0]["carried"])
+        self.assertEqual(pdfmd.yaml.safe_load((out / self.HELPER).read_text(encoding="utf-8")), pdfmd.yaml.safe_load(self.BLOCKS))
+
+    def test_a_helper_file_the_kit_does_not_carry_survives_too(self):
+        self.lab(self.HELPER, "latex-keys: {course: LabCourse}\nlua: [gone.lua]\n")
+        lines, out, _ = self.restored_definitions(self.report("course: CHEMTEST\npdfmd-options: {kit: lab:qca}"))
+        self.assertEqual(lines, "\\renewcommand{\\LabCourse}{CHEMTEST}")
+        self.assertNotIn("gone.lua", (out / self.HELPER).read_text(encoding="utf-8"))    # the filter that ran is embedded already
+
+    def test_a_kit_that_carries_its_own_file_or_helper_is_left_as_it_is(self):
+        carry = KIT.replace("missing.tex]", "lab.kit]")
+        (self.root / "kits" / "lab" / ".kit").unlink()
+        self.lab("lab.kit", carry + self.BLOCKS)
+        lines, out, manifest = self.restored_definitions(self.report("course: CHEMTEST\npdfmd-options: {kit: lab:qca}"))
+        self.assertEqual(lines, "\\renewcommand{\\LabCourse}{CHEMTEST}")
+        self.assertNotIn(self.HELPER, manifest["kits"][0]["carried"])
+
+    def test_the_documents_own_helper_file_wins(self):
+        self.lab(".kit", KIT + self.BLOCKS)
+        _, _, manifest = self.attach(self.report(files=[(self.HELPER, "latex-keys: {course: Mine}\n")]))
+        self.assertNotIn(self.HELPER, manifest["kits"][0]["carried"])
+
 
 if __name__ == "__main__":
     unittest.main()

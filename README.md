@@ -4418,7 +4418,8 @@ folder, and kit parts count towards the combined `bundle-max-mb` (100) before pr
 version, mode, package, the parts); `pdfmd --restore` says so and writes the parts back. A restored report needs no kit:
 the source says `kit: none` in its own `pdfmd-options` (it replaces a `kit:` chosen anywhere below it, in the document, a folder or the
 config), so a rebuild uses the stored copies and neither fails on a machine without the kit nor applies the kit twice on one that has
-it; delete that line to choose a kit again. A kit's Lua filter is better not carried as a file: a `<package>.lua` beside a
+it; delete that line to choose a kit again. What a kit tells pdfmd about its package (`latex-keys:`, `office:`, `draft-skip:`,
+`picture-cache:`) is stored too, as `<package>-pdfmd.yaml`, unless `carry:` already takes that file or the `.kit` along. A kit's Lua filter is better not carried as a file: a `<package>.lua` beside a
 document is applied by name, and the filter the build ran is already in the source.
 
 ## Build stamps, history and snapshots

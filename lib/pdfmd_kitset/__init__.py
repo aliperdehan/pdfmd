@@ -686,6 +686,27 @@ def package_helper(folder: Path, package: str, no_auto: list[str] | None = None,
     return core.read_package_helper(folder, package, checked=True) if opted_in else None
 
 
+def stored_package_helper(item, base: Path, carried: dict[str, Path], document: Path, no_auto: list[str] | None = None
+                          ) -> tuple[str, bytes] | None:
+    """What the package of a chosen kit tells pdfmd (package_helper: `latex-keys:` and the other helper blocks) as a file for an
+    attached source: (name, bytes), or None. A restored report selects no kit, so blocks written in the `.kit`, or in a helper
+    file that `carry:` does not name, were lost without a word (v3.35.92). None when the restored folder answers by itself: it
+    gets the helper file or the kit's own file, or the document has a helper file. `lua:` is left out: the source embeds the
+    filters that ran."""
+    from pdfmd_kits.kitfile import HELPER_BLOCKS
+
+    package = item.kit.package
+    name = f"{package}-pdfmd.yaml"
+    if not package or name in carried or item.kit.path in carried.values() or (base / name).exists():
+        return None
+    helper = package_helper(item.package_folder, package, no_auto, document)
+    blocks = {key: helper[0][key] for key in HELPER_BLOCKS if key in helper[0]} if helper else {}
+    if not blocks:
+        return None
+    text = core.yaml.safe_dump(blocks, sort_keys=False, allow_unicode=True)
+    return name, f"# Written by pdfmd: what the kit {item.kit.name} says about the package {package}.\n{text}".encode("utf-8")
+
+
 def header_includes_texts(md_path: Path, metadata_files: list[Path]) -> list[str]:
     """The LaTeX a document gets from `header-includes:` -- its own front matter's and its metadata files' (a package may
     be loaded there instead of in a preamble file: a pre-lab's metadata does that)."""

@@ -1093,6 +1093,11 @@ def source_attachments(md_path: Path, output: Path, parts: list[Path], metadata_
             if name not in extras and not exclude(path):
                 extras[name] = path.read_bytes()
                 origins[name] = "kit"
+        for item, stored in zip(kits_here, kit_record):
+            helper = core.deferred("pdfmd_kitset", "stored_package_helper")(item, base, carried, md_path, no_auto)
+            if helper and helper[0] not in extras:
+                extras[helper[0]], origins[helper[0]] = helper[1], "kit"
+                stored["carried"] = sorted([*stored["carried"], helper[0]])
     mode = attached_bundle_mode(md_path, metadata_files, is_pdf)
     packages = resolve_bundle_packages(md_path, metadata_files)
     deps = tex_tree_dependencies(attachment_preambles,
