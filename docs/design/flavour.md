@@ -311,7 +311,33 @@ command.
 Nothing may claim that every plugin works.
 
 ### Links and embeds of other files
-Not built. `![[doc.pdf]]`, audio and video embeds are left as written (picture and note embeds are built). No design.
+Not built. Picture and note embeds are built; `![[doc.pdf]]`, data files, audio and video are left as written. The
+direction is agreed (2026-11-18); the design is settled with the author before code, together with the next heading.
+- `![[file]]` is the short form for every kind, with options in `{...}` after it, beside a full div form
+  (`![[data.csv]]` means `::: {.csv file=data.csv}`). Quarto's `{{< include >}}` is accepted too.
+- Modes: `parsed` (the default; for CSV a table), `verbatim` and `raw`.
+- A file that is not Markdown is read by Pandoc and spliced in as document content, never as Markdown text. What cannot
+  be converted is kept as raw HTML or TeX: that is better than broken Markdown.
+- Embedded Markdown is inserted as text before pdfmd's pre-passes, its flavour converted first. Its front matter applies
+  to its own content only, and the earlier values return after it.
+- Audio and video have no design.
+
+### Several YAML blocks in one document
+Not built. Pandoc merges every YAML block for the whole document, a later value winning. Agreed (2026-11-18): a later
+block also applies to the text after it where it does not contradict the document.
+- Local keys (font, font size, some of the geometry) apply from that point. Document-wide keys warn, `documentclass` is
+  an error, and list keys are appended.
+- Scoping is on by itself (no mark such as `scope: rest` is needed) and adjustable in the usual layers with a `--setup`
+  row, at least on and off.
+- Still to decide with the author: which keys count as local, document-wide or list, and whether that is adjustable.
+
+### A transcluded note's picture links outside the vault
+Not built; a policy to choose. An ordinary Markdown picture link inside an embedded note uses Pandoc's normal lookup, so
+it is not held inside the vault as pdfmd's own lookups are. The boundary is documented (reference.md).
+
+### Heading IDs inside fancy lists
+Not built. A heading inside a fancy list can get a generated ID such as `fancy-authored-fancy`. It stays as it is; before
+any change of name add an alias for the old one. Duplicate IDs typed by the author need a rule of their own.
 
 ### Vault notes with front matter
 Not built, and not decided. A note with Obsidian properties has YAML front matter, so it gets Pandoc's Markdown reader
