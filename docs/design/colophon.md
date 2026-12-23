@@ -1,4 +1,5 @@
 # Design: Colophon, the GUI, its API and what is planned around it (draft 1, public-safe body)
+True as of pdfmd 3.35.92 (2026-12-23, the open work checked against the code).
 True as of pdfmd 3.35.82 (2026-12-17, the Windows trial shell in `gui/win/`).
 True as of pdfmd 3.35.13 (2026-12-13, one-shot CLI builds).
 True as of pdfmd 3.34.631 (2026-12-08, Studio Origin matching).
@@ -9,86 +10,506 @@ True as of pdfmd 3.34.509 (2026-12-04; Studio ranks the content it checked).
 True as of pdfmd 3.34.477 (2026-12-04; Studio origin and restart budget).
 True as of pdfmd 3.34.476 (2026-12-04; Studio ranking candidate checks).
 True as of pdfmd 3.34.461 (2026-12-04; older Pandoc titleless preview).
-Marks: [exists] found in the checkout by that script; [docs] documented (gui/mac/README.md, lib/pdfmd_web/README.md, docs/reference.md); [entry] only in an old entry, never re-checked.
-History: notes entries 3do (the master diary, 2026-10-29..11-05, about 120 KB), 3ez, 3fu (a code and window review of Colophon 0.3.24), 3fw (CotEditor's history read against Colophon), 3fh, D129, D150, D155, N140, N141, N156/D158, N157, D159, D160, D161, D162, N163, D119 and the memory note "Colophon 0.3.0 web UI and JSON core: DRAFT". GUI README: gui/mac/README.md and lib/pdfmd_web/README.md.
-WARNING: the NAME "Colophon" is probably going to be given up (another well-maintained project holds it; the author would leave the name to them out of respect); the app, the command (`colophon`) and the bundle id keep the name until the author chooses a new one. The decision "after the eqpop merge" is due (section 7).
+Marks: [exists] found in the checkout by that script; [docs] documented (gui/mac/README.md, lib/pdfmd_web/README.md,
+gui/win/README.md, docs/reference.md); [entry] only in an old entry, never re-checked.
+History: notes entries 3do (the master diary), 3ez, 3fu (a code and window review of the Mac app), 3fw (CotEditor's history
+read against Colophon), 3fh, D81, D119, D129, D150, D155, N140, N141, N156/D158, N157, D159, D160, D161, D162, N163, N166.
+Read them only for the story; this file is meant to be enough to build from.
+The name "Colophon" is probably going to be given up: another well-maintained project holds it, and the author would leave
+it to them. The app, the command (`colophon`) and the bundle id keep their names until a new one is chosen (Decisions
+pending).
 
 ## 1. Current truth (one screen)
 History shares the backup folder with source and PDF snapshots. Project backup
 destinations follow the containment and trust rules in [security.md](security.md).
-- Colophon is the pdfmd workbench: a native macOS app in `gui/mac/` (Swift, AppKit, SwiftPM, no Xcode needed) plus a web studio page and a JSON core in Python. pdfmd's logic stays in pdfmd, never in the GUI, except the equation popup (`Pop/`, once eqpop), which renders LaTeX itself because bypassing pdfmd is much faster (the author, 2026-12-17). It is early alpha (0.4.21; one version for the Mac app, the Windows shell and the page since 2026-12-17) and, in the author's assessment extremely fragile and unpleasant to use: it is not promoted as ready until that changes (D150). [docs]
-- Four parts: (1) the PLAIN EDITOR (TextKit 2, CotEditor-fast: a 50 MB file types in about 4 ms; themes imported from CotEditor `.cottheme` files, Anura default; line numbers; status bar; a Settings window generated from one settings table; cmd+R builds with pdfmd and shows the PDF; export submenu with about 108 rows; native tabs; syntax colours from ONE JSON table shared with the web page and Swift (`lib/pdfmd_web/syntax/syntaxes.json`)); (2) the PDF VIEWER (PDFKit, sidebar pages/contents, auto-reload, as smooth as Skim on a 3,993-page file); (3) the HTML/SVG viewer; (4) the WEB STUDIO (WKWebView around `lib/pdfmd_web`, a project view with file tree, outline, tabs, live preview, backed by `pdfmd --serve`). Also the equation popup (eqpop absorbed in 0.2.12; menu-bar item and global hotkey are settings, off by default) and a `colophon` command line (render, restore, install, pandoc, check, open, export, settings with `--json`). [exists: gui/, lib/pdfmd_serve, lib/pdfmd_web]
-- Rules: the GUI is never obligatory; every function stays reachable from the shell (for agents); every number is a setting (no hardcoded constants; the one known exception is the syntax table's fixed front-matter scan of 20,000 characters, lib/pdfmd_web/syntax/syntaxes.json); the Mac app is native, the content is web, with seams kept so a later port is possible; Electron: the author is mainly against it (heavy bundled Chromium) but said it can be built later if cheap (3ez #14; it corrected an earlier "flat no"), Tauri is POSTPONED (until a Windows/Linux shell is wanted), CodeMirror 6 and pdf.js are fine; a headless check must assert no window is visible (a past "headless" claim put real windows on the screen); never open a window while the author types. [entry]
-- The local server: `pdfmd --serve [FOLDER]` (127.0.0.1, port 0, one printed JSON line with url/port/token/root, token cookie named for the port, authentication and Host plus Origin checks before processing bodies, paths contained in the project, CSP, a request-size cap), `pdfmd --api METHOD PATH [JSON]` (same dispatch for scripts and tests). Endpoints (prefix `/api/`; JSON responses carry `api: 1`, the raw-file route returns bytes): project, file (get/put with an mtime check, create), outline, excerpt and source routes (built; lib/pdfmd_serve/core.py), render (pandoc commonmark_x + sourcepos on stdin; pdfmd's document filters run through ONE function so a new pdfmd syntax shows up by itself), raw (images, PDFs). The served preview uses build metadata ordering for its title block (D207 #29) and omits the block without a title. A writer variable satisfies Pandoc 3.1.3’s page-title requirement without changing the title metadata. Studio checks open files on a timer and offers to keep dirty tabs or reload them. An empty folder offers to create its first file. Studio can select a main file from unresolved ranking finalists and remembers it for the server session (D207 #32). Live excerpt resolution checks the project boundary before it opens a record or a bibliography. Bibliography discovery and merging use the same check. Later slices (builds with job events, checks, formats, settings schema/values, history, search) are NOT built. [exists; docs]
-  The HTTP layer can buffer request bytes or send `100 Continue` while handling headers.
-  The Origin check requires a parseable URL, HTTP scheme and expected local authority.
-  A failed check returns `origin` (403). A request target that cannot be parsed returns
-  `request-target` (400) through the HTTP handler or direct API.
-  The API preview marks authored heading IDs on the draft with the build's per-render token.
-  The hide filter keeps those IDs and their links while removing hidden text from automatic IDs.
+- Colophon is the pdfmd workbench: a native macOS app in `gui/mac/` (Swift, AppKit, SwiftPM, no Xcode needed), a thin
+  Windows shell in `gui/win/`, a web studio page (`lib/pdfmd_web`) and a JSON core in Python (`lib/pdfmd_serve`). pdfmd's
+  logic stays in pdfmd, never in the GUI, except the equation popup (`Pop/`, once eqpop), which renders LaTeX itself
+  because bypassing pdfmd is much faster. It is early alpha (0.4.21; one version for the Mac app, the Windows shell and
+  the page, see AGENTS.md) and not yet robust or pleasant enough to be promoted as ready (D150). [docs]
+- Four parts: (1) the PLAIN EDITOR (TextKit 2, CotEditor-fast: a 50 MB file types in about 4 ms; themes imported from
+  CotEditor `.cottheme` files, Anura default; line numbers; status bar; a Settings window generated from one settings
+  table; Cmd+R builds with pdfmd and shows the PDF; an Export As submenu with about 108 rows; native tabs; a preview pane
+  beside the text (HTML by pandoc, or the last PDF); syntax colours from ONE JSON table shared with the web page and Swift
+  (`lib/pdfmd_web/syntax/syntaxes.json`)); (2) the PDF VIEWER (PDFKit, sidebar pages/contents, auto-reload, as smooth as
+  Skim on a 3,993-page file); (3) the HTML/SVG viewer; (4) the WEB STUDIO (WKWebView around `lib/pdfmd_web`, a project view
+  with file tree, outline, tabs, live preview, backed by `pdfmd --serve`). Also the equation popup (menu-bar item and
+  global hotkey are settings, off by default) and a `colophon` command line (render, restore, install, pandoc, check,
+  open, export, settings with `--json`, and `eq`, which renders a snippet without a window). [exists]
+- The local server: `pdfmd --serve [FOLDER]` (127.0.0.1, port 0, one printed JSON line with url/port/token/root, token
+  cookie named for the port, authentication and Host plus Origin checks before processing bodies, paths contained in the
+  project, CSP, a request-size cap; it stops when the process named in `PDFMD_SERVE_PARENT` ends) and
+  `pdfmd --api METHOD PATH [JSON]` (the same dispatch for scripts and tests). Endpoints (prefix `/api/`; JSON responses
+  carry `api: 1`, the raw-file route returns bytes): project (get, choose the main file), file (get, put with a
+  modification-time check, create), outline, render (pandoc `commonmark_x` with source positions; pdfmd's document filters
+  run through ONE function, so a new pdfmd syntax shows up by itself), raw (pictures, PDFs), excerpts and source (see
+  [citations.md](citations.md)). [exists; docs]
+  - The preview uses the build's metadata order for its title block (D207 #29) and has no block without a title. A writer
+    variable satisfies Pandoc 3.1.3's page-title requirement without changing the title metadata.
+  - The API preview marks authored heading IDs on the draft with the build's per-render token. The hide filter keeps those
+    IDs and their links while removing hidden text from automatic IDs.
+  - Live excerpt resolution and bibliography discovery and merging check the project boundary before they open a file.
+  - The HTTP layer can buffer request bytes or send `100 Continue` while handling headers. The Origin check requires a
+    parseable URL, the HTTP scheme and the expected local authority; a failed check returns `origin` (403). A request
+    target that cannot be parsed returns `request-target` (400) through the HTTP handler or the direct API.
+  - Studio checks open files on a timer and offers to keep dirty tabs or reload them. An empty folder offers to create its
+    first file. When the ranking leaves a tie, Studio offers to choose the main file and the server remembers it for the
+    session (D207 #32). The ranking reads only canonical, in-project, regular UTF-8 files outside the API's private
+    folders, and takes the front matter, the generated-file check and the modification time from one checked read.
+- The one-shot CLI accepts `--api POST /api/build` with a project file and an optional engine and wraps the JSON build
+  receipt. HTTP and the studio have no build handler.
+- The Mac shell accepts loopback HTTP from the server's readiness announcement. The settings table controls the rolling
+  restart budget (one per 60 seconds by default) and the separate 8-second shell tool discovery timeout.
+- Source and PDF history pruning reports `backup-retention-pruned` when a smaller global retention count removes a copy a
+  larger configured count would keep.
 
-The one-shot CLI accepts `--api POST /api/build` with a project file and optional
-engine. It wraps the JSON build receipt. HTTP and the studio still have no build handler.
+## 2. Standing rules and directions
+- The GUI is never obligatory; every function stays reachable from the shell (for agents). Every number is a setting. The
+  one known exception is the syntax table's front-matter scan of 20,000 characters
+  (`lib/pdfmd_web/syntax/syntaxes.json`).
+- One web UI served by pdfmd plus thin native wrappers per platform (Swift with WKWebView, .NET with WebView2, a browser
+  elsewhere). A wrapper holds no UI and no logic: only the window, server start and stop, file dialogs, menus and "open
+  with". The Mac app also has native parts (editor, PDF viewer, popup); it is native, its content is web, with seams kept
+  so a later port is possible. Colophon should in time be cross-platform (no date).
+- No Electron-style heavy shell ("pdfmd should always be light"): the author is mainly against Electron (a bundled
+  Chromium) but it can be built later if cheap. Tauri is POSTPONED until a Linux shell is wanted. CodeMirror 6 and pdf.js
+  are fine. Node is never needed to use the page.
+- The server is reached by a flag, not a bare word: `pdfmd serve` would build `serve.md`.
+- Real-time collaboration, comments and sharing are not planned: a project is a plain folder, shared with git.
+- A headless check must assert that no window is visible, and no window is opened while the author types.
+- The editor contract (`setText`, `getText`, `onChange`, `selection`, `scrollTo`, `decorate`, `focus`) hides which editor
+  runs (setting `editorKind`: CodeMirror 6 or a plain text box). Keep new editor work behind it.
+- In the Mac app, web and native parts are PANELS of one split view, never a native view laid over the page (rejected as
+  extremely fragile: menus cannot draw over it, focus splits, it lags the splitter). One toolbar, one theme through CSS
+  variables written from the settings, native dividers, and the native side owns every shortcut.
+- WebKit is the look that counts for the Mac app: fix what differs from Chromium and ask which parts look worse.
+- Design principles (D159): intent over imitation (every UI element must be needed in THIS app; no pattern is copied
+  because a reference app has it); Tesler's law (the system absorbs the complexity: a date picker with typed input, not
+  three selects; no multi-slide tour; onboarding asks two or three questions and says the answers can be changed);
+  interconnected information (entities are links with hover previews); before any screen answer four questions: trigger,
+  usage, next step, omission. Also keyboard-first and accessibility checks. These go into both GUI READMEs and every
+  Colophon brief when its design starts.
+- JSON API parity (D155), the in-app Claude panel (N157) and the local assistant (D158) are described in
+  [agents.md](agents.md): "JSON API parity for Colophon", "In-app Claude panel", "Local assistant".
+- Kits, themes, tiers and contribution policy (D161/D162): see [kits.md](kits.md) and [container.md](container.md)
+  ("GUI kits", "Data-only themes"). Themes are data; kits that change the layout are code. "New project from a kit" is in
+  [kits.md](kits.md).
 
-The main-file chooser ranks only canonical, in-project regular UTF-8 files.
-It shares the direct API routes' private-folder exclusions.
-Ranking uses the front matter, generated-file check and modification time
-from the same checked read of each candidate.
-Colophon accepts loopback HTTP from the server's readiness announcement.
-The native settings table controls the rolling restart budget (one per 60
-seconds by default) and the separate 8-second shell tool discovery timeout.
+## 3. The Windows shell (built, not verified by hand)
+`gui/win/` holds a trial shell (WPF and WebView2, .NET 10, from PR #38, landed by cherry-pick with the contributor's
+authorship, 3.35.66 to 3.35.70; the last two commits were written by Beam 1.0 and their trailers say so, D119). It is a
+thin shell around `pdfmd --serve`, not a port of the Swift app: the window is the page, with no toolbar or pane of its own.
+Build, the log and the PDF are the page's own: the page asks the window to run pdfmd and shows the PDF it names through
+`/api/raw`, by a host hook that only the Windows shell sets (3.35.80; `POST /api/build` will replace it with the same
+shape). The key that opens a folder is a setting of the shell. Every layout of the page has a way back without a native
+menu (3.35.81): the rail button of the open panel, or View, Side panel, closes the side panel, and focus mode says that Esc
+leaves it (setting `focusHint`, on) and can show a Leave button in the corner (setting `focusLeaveButton`, off, so nothing
+is drawn over the text). The shell is not in the wheel; the page's host hook is, and does nothing without the shell. It
+has its own README and checks (`colophon-win.exe --selftest` and `--smoke`). The page's own settings (layout, side panel,
+its settings rows) are kept between runs by the shell, because the page keeps them in browser storage and the storage
+belongs to the server's port, which is random at every start: the shell copies every change of an `app.` key into
+`page-settings.json` in its data folder and puts the missing keys back before the page starts (setting `KeepPageSettings`,
+on). The shell's settings are its own file, not yet rows of the shared settings table.
 
-Source and PDF history pruning reports `backup-retention-pruned` when a smaller
-global retention count removes a copy a larger configured count would keep.
+## 4. What the reviews of the native editor found
+Two reviews (3fu: the code and what a locked screen allowed; 3fw: CotEditor's history read against Colophon). Fixed since:
+the false "changed by another program" question on the editor's own autosave (the DISK is compared with the digest and
+size the document last read or wrote; Keep Mine acknowledges the external version; a failed save keeps the old baseline),
+the hanging `--smoke-prefs`, a UTF-8 BOM dropped at save, saving through a file symlink, the caret splitting a CRLF pair,
+a second project's token cookie overwriting the first, mixed line endings turned into CRLF by a server save, preview files
+never removed (they belong to the editor window and go at close, even if a render finishes later, D207 #31), checks
+writing into the real settings, tool discovery reading rc-file noise, a server that died unnoticed, the editor closing
+before the studio had opened its file, About not saying that a newer Colophon is in the checkout (D207 #28), and the
+page noticing outside changes only on focus. The hosted `gui.yml` run has passed on the CI branch, `--smoke-prefs` and
+`--smoke-save` included; it has not run on `main`.
 
-## 2. What the 3fu review found (Colophon 0.3.24; fixes are TODO lines; the author-approved ORDER in 3fu puts typing parity, Find/Replace and menus before the settings hygiene, which the numbering below does not) [entry]
-1. Since 3.34.350 the editor compares the disk's byte digest and size with the last successful read
-   or safe write for the document URL. Previously, typing during the watcher delay after an autosave
-   could raise a false conflict, as could a timestamp-only touch. A failed save keeps the previous
-   baseline. Keep Mine acknowledges that external version separately. The regression covers both
-   false conflicts, a real rewrite and a failed reload. The in-binary check still needs an outside run.
-2. `--smoke-prefs` hung on a modal "Invalid setting" alert since 0.3.20. Since 3.34.349 it captures the validation message without showing the alert and checks that the previous value is kept. Smoke and benchmark output is line-buffered. The first `gui.yml` run remains unverified. 3. The native editor preserves a UTF-8 BOM across save and revert, opens symlinks at their target, and treats CRLF as one editing unit in both text engines. The system’s “two spaces become a period” substitution still needs a real keystroke check. 4. About reports a newer Colophon when the selected pdfmd tool has a checkout with a known app version (D207 #28). 5. Checks start with isolated settings. The editor waits for the Studio page to acknowledge opening its file. Shell discovery reads between marker lines. A server exit after readiness is reported and retried within the restart budget, with tab buffers and their disk versions carried to the replacement page. 6. Typing parity with CotEditor, the thing seen every second: line pitch 22.1 pt (1.3 x) against Colophon's 17 pt, the wrapped-line hanging indent, tab = N spaces on the character grid, Return keeps the indent, Shift Left/Right, Go to Line, font-size keys, status bar counts (selection, words, grapheme clusters); needs a TextKit-2 spike (CotEditor stays on TextKit 1 with its own layout manager; paragraph styles set in slices for big files). 7. Find and Replace with regular expressions; a Help menu with search; a View menu per window kind; the PDF viewer's Back/Forward after a link, layout commands and Print; web studio polish (a second menu row inside a Mac window, emoji icons, "core: fixtures" in the status bar); the web page's preferences are not kept by the server; cookie named per port and mixed line endings preserved at save (3.34.457); an app-side wish list from CotEditor (split editor with per-pane outline popup, inspector, syntax popup, file icons).
-1. FALSE "changed by another program" sheet: the editor takes its OWN autosave for an outside change (measured: a question every 15-20 s of steady typing; a key pressed within the 150 ms watcher delay loses the typed letter after "Load the File on Disk"). Remedy: compare the DISK with what the document last read or wrote (digest and size), as the web page already does. The self-tests miss it because nothing types while the file changes. 2. `--smoke-prefs` hung on a modal "Invalid setting" alert since 0.3.20. Since 3.34.349 it captures the validation message without showing the alert and checks that the previous value is kept. Smoke and benchmark output is line-buffered. The first `gui.yml` run remains unverified. 3. The native editor preserves a UTF-8 BOM across save and revert, opens symlinks at their target, and treats CRLF as one editing unit in both text engines. The system’s “two spaces become a period” substitution still needs a real keystroke check. 4. About reports a newer Colophon when the selected pdfmd tool has a checkout with a known app version (D207 #28). 5. Checks start with isolated settings. The editor waits for the Studio page to acknowledge opening its file. Shell discovery reads between marker lines. A server exit after readiness is reported and retried within the restart budget, with tab buffers and their disk versions carried to the replacement page. 6. Typing parity with CotEditor, the thing seen every second: line pitch 22.1 pt (1.3 x) against Colophon's 17 pt, the wrapped-line hanging indent, tab = N spaces on the character grid, Return keeps the indent, Shift Left/Right, Go to Line, font-size keys, status bar counts (selection, words, grapheme clusters); needs a TextKit-2 spike (CotEditor stays on TextKit 1 with its own layout manager; paragraph styles set in slices for big files). 7. Find and Replace with regular expressions; a Help menu with search; a View menu per window kind; the PDF viewer's Back/Forward after a link, layout commands and Print; web studio polish (a second menu row inside a Mac window, emoji icons, "core: fixtures" in the status bar); the web page's preferences are not kept by the server; cookie named per port and mixed line endings preserved at save (3.34.457); an app-side wish list from CotEditor (split editor with per-pane outline popup, inspector, syntax popup, file icons).
-Still OWED: a real side-by-side picture of the same file in CotEditor and Colophon (the review ran with a locked screen), the Settings tabs, and the hand checks G1-G15 + D1-D2 in the GUI checklist (all unticked; Claude does them later with computer use when the author says).
-3fw (CotEditor's 18,836-commit history read against Colophon): about 14 % of commits are fixes (44 % of changelog entries); The line ruler counts CRLF and stray CR as one break. Preview files belong to the editor window and are removed at close, even if a render finishes afterwards (D207 #31); LIKELY (needs a window): Save As forcing `.txt`/`.md`, the period substitution, tofu after emoji tag sequences, a second window exactly over the first, a reload that restores the caret but not the scroll. Colophon is NOT affected by 13 other known CotEditor bugs (the list is in 3fw section E). A warning list of fix areas for features Colophon lacks (syntax rules, encodings, find/replace, indent/comment commands) is the test-case mine for later.
+Checked and NOT affected, so do not re-check: the asynchronous `super.save` hang at quit, the NSFileCoordinator deadlock
+on iCloud, the last empty line's number, line numbers vanishing during input-method composition, colours vanishing on a
+selection in dark mode, a finite container height, the counter crash on index conversion, scroll jumps with link
+detection, colouring that edits the storage, the document's own revert racing the watcher, permissions and extended
+attributes at save, wrong glyphs after a font update, the empty untitled document asking to be saved, a 50 MB autosave
+(about 130 ms).
 
-## 3. Decided directions (nothing built beyond what section 1 says, with the excerpt and source routes of the JSON core)
-- JSON API for agents (D155, 2026-11-04 and 2026-11-29): every Colophon function reachable through the API; PARITY is the rule; BACKWARD COMPATIBLE for ever (append-only; api versioned independently of pdfmd's version); includes a documentation/option search for local and cloud agents; trust rules apply (security.md). A design report first (endpoint inventory from the GUI's command list). How an agent connects (HTTP with the token, `--api`, an MCP server) is open for the live app vs a headless core (one session or two).
-- In-app Claude panel (N157): opt-in, the user's own credentials, driven through the API; how the user signs in (an API key in the Keychain is the plain option; whether a subscription can be used by a third-party app is NOT verified); an MCP server route stays possible for Claude Desktop/Code users.
-- Assistant (N156 -> D158): an opt-in LoRA fine-tune of a ~4B model, weights and PUBLIC training data on Hugging Face, strictly AFTER the documentation programme (so the data is not stale) and a stable API; compare retrieval + tool calls on an untuned small model first; never train on the maintainer's private notes; check the base model's licence; the 16 GB feasibility is an unmeasured estimate.
-- Design principles (D159): intent over imitation (every UI element must be needed in THIS app); Tesler's law (the system absorbs complexity); interconnected information (entities are links with hover previews); before any screen answer four questions: trigger, usage, next step, omission. Claude's additions: keyboard-first and accessibility checks.
-- Web studio on three engines (D160): WebKit (the Mac window), Chromium and Gecko are TO BE checked (decided 2026-11-29, not scheduled; only a WebKit smoke test exists; a driver such as Playwright is a development dependency only); layout and look judged in each.
-- Convert view (N140): a "Convert" view in the web UI/Colophon modelled on pandoc.org's wasm app but on the INSTALLED Pandoc through pdfmd's routes, with pdfmd's own features (option tabs = `--setup` rows; PDF -> Markdown through batchocr), offering `--install core` when nothing is installed; wasm only later as a compatibility path. Decided, postponed with the Colophon work.
-- MDZip (N141): reading/writing `.mdz` (ZIP + `index.md` + optional `manifest.json`) as the interchange bundle with pdfmd's extras INSIDE it (settings, a `git bundle` of history, build lock) — the author's compromise: the ZIP embeds a git bundle and a solid PDF archive; gzip's 32 KB window and PDFs' Flate streams limit gains: xz/zstd `--long` or uncompressed streams. OPEN, nothing built.
-- Kits, themes, tiers and contribution policy (D161/D162): see kits.md; themes as data; crazy kits that change the layout are code.
-- File icons (N163; investigation I3 #1): Finder maps documents to icons by the app bundle, not by Colophon's syntax types; ours would be drawn in a filled-glyph-on-a-page language (CotEditor's artwork terms were NOT read: never copy); `.hst` and `.kit` are our own types; the author disliked a clock and a block glyph. Alternatives: publish our syntaxes as `.cotsyntax` files, or let Colophon read `.cotsyntax` bundles (needs a regex translation step because the shared syntax table uses the common regex subset of Python, JavaScript and Swift).
-- History panel (3ez, approved): git is the user-facing version history when the folder is a repository (log, diff, restore; a setting offers `git init`, also into a NEW folder, never silently); `.hst` and the build record are the COMPILE record; one panel with two lanes; the DIFF view "the best thing, build it properly"; the PDF archive lane (the newest N PDFs loose, older ones in one solid archive per document; measured tar.xz about 6x better than zip/gz on 8 rebuilds; `backup: {pdfs: N, keep: N}` exist in pdfmd: negative = all, 0 = none; default `pdfs: 0`; project retention for both follows the user ceiling when set); autosave to a hidden git ref (not approved; setting proposal). Source jump (SyncTeX / typst-ide `jump_from_click` / pdfmd's own map): later, only if it can be made understandable. Notes/annotations on PDFs: the author wants Colophon's OWN (PDFKit annotations), later.
-- Excerpts Source pane (see citations.md): Source | Draft | Render panes, a narrow panel contract; prerequisites: items 1 and 5 of section 2.
-- Language runners (R, Python): a settings-table extension (extension -> command, one-shot or sent to a live session); a terminal window is the expensive part; plugins only if the table is not enough.
-- Windows: `gui/win/` holds a trial shell (WPF and WebView2, .NET 10, from PR #38, landed here by cherry-pick with the contributor's authorship, 3.35.66 to 3.35.70; the last two commits were written by Beam 1.0 and their trailers say so, D119). It is a thin shell around `pdfmd --serve`, not a port of the Swift app: the window is the page, with no toolbar or pane of its own. Build, the log and the PDF are the page's own (the page asks the window to run pdfmd and shows the PDF it names through `/api/raw`, by a host hook that only the Windows shell sets, 3.35.80; `POST /api/build` will replace it with the same shape), and the key that opens a folder is a setting of the shell. Every layout of the page has a way back without a native menu (3.35.81): the rail button of the open panel, or View, Side panel, closes the side panel, and focus mode says that Esc leaves it (setting `focusHint`, on) and can show a Leave button in the corner (setting `focusLeaveButton`, off, so nothing is drawn over the text). The shell is not in the wheel; the page's host hook is, and does nothing without the shell. It has its own README and checks (`colophon-win.exe --selftest` and `--smoke`). The page's own settings (layout, side panel, its settings rows) are kept between runs by the shell, because the page keeps them in browser storage and the storage belongs to the server's port, which is random at every start: the shell copies every change of an `app.` key into `page-settings.json` in its data folder and puts the missing keys back before the page starts (setting `KeepPageSettings`, on). The shell's settings are its own file, not yet rows of the shared settings table, and the page's own key bindings are still written in the page. Not verified by hand: the window on screen, the close prompt, saving and building as a user would do them (the author's note on the original trial: it "starts but neither saves nor builds").
+## 5. Product risks and audience (D150)
+Open and free, no monetisation; no public debut before 4.0 (D142); an audience, if any, goes through a stable Colophon
+Studio, so robustness comes before features. The author's personal wish is to replace CotEditor and Skim for their own
+writing: the plain mode can already be tried on real reports; the studio mode is not ready.
 
-## 4. Product risks and audience (D150)
-Open and free, no monetisation; no public debut before 4.0 (D142); an audience, if any, goes through a stable Colophon Studio; so robustness (section 2 items 1-5) comes before features. The author's personal wish: replace CotEditor and Skim for his own writing; the hand-tested plain mode can already be tried on real reports; the studio mode is not ready.
+## 6. Open work
+The TODO lines of this file point at the headings below. What needs eyes on a screen is under "Checks by hand".
 
-## 5. Open work
-The remaining items in section 2; run `--smoke-save` outside the sandbox and check the autosave and conflict sheet with real typing; `gui.yml` first run; the real side-by-side comparison; typing parity; Find/Replace regex; Help menu; PDF viewer navigation; web-studio polish and server-kept preferences; builds with job events (the page's Build button says "not connected"); `/api/checks`, `/api/formats`, settings schema and values, history, search; viewer background = the system under-page colour resolved once per appearance, a sidebar that collapses when dragged past its minimum, Horizontal Continuous (D129); a Format popup in the Save As panel (the author's choice (ii); not built); the live view's reader gap (citations, `: caption` lines under pipe tables, `\cref` show as typed: route (a) a line-preserving text pre-pass, (b) a second reader aligned by block; postponed); a non-activating equation popup; check that a login launch opens no untitled window; user-set shortcuts and presets (65 hardcoded menu rows); dim-the-markup-characters role and per-role overrides; the Stage Manager tile bug is FIXED (a stale icon cache), the dark background +10 grey vs CotEditor is unexplained.
+### Typing like CotEditor
+Not built (the parity seen every second, and one of the main reasons the author has not left CotEditor).
+- A spike on TextKit 2 layout first. Then, in this order: line height 1.3 for all lines (a `lineHeight` setting, glyphs
+  centred; today the font's own, about a third denser); wrapped lines indented to the line's own indent; Tab inserts
+  spaces and a tab is drawn as tab width x space width, on the character grid (settings for width and for spaces; today a
+  TAB character with AppKit's stops, and a TAB in YAML front matter is a parse error); Return keeps the indent; Shift
+  Right and Shift Left (Cmd-] and Cmd-[); Go to Line (Cmd-L); font bigger and smaller in the editor (today Cmd-+ and Cmd--
+  zoom only PDF and HTML windows).
+- Then the status bar: the selection's counts, the column, a word count, and characters counted as grapheme clusters
+  (today UTF-16 units, so an emoji is two); encoding and line ending as pickers.
+- Smaller gaps: text inset, matching-brace highlight, highlight of the other instances of the selection, click or drag on
+  a line number to select lines, a separator line and a theme role for the number column's colour.
+- Traps. CotEditor's editor is TextKit 1 with its own `NSLayoutManager` to this day (invisibles, rounded selection,
+  current-line highlight, hanging indent and non-contiguous layout hang on it, by inference). In TextKit 2 the line height
+  and tab stops come from a paragraph style on the storage and in the typing attributes; the hanging indent is a
+  `headIndent` per paragraph, which changes where lines wrap, so on a big file it must be set in slices (as the counting
+  is), not only for the visible lines, or the scroll position drifts. Rendering attributes do not refresh themselves when
+  the text changes (Colophon recolours on edit and scroll; a live window resize is not covered). Where CotEditor used
+  TextKit 2, in small fields, each use needed a workaround.
+- The Mac editor paints colour only: the syntax table's `style` (bold headings, italic) is not drawn there, and whether
+  TextKit rendering attributes can carry fonts is untested.
+- Other CotEditor commands Colophon lacks, none agreed as a line of its own: toggle comment, surround the selection with,
+  move, duplicate, delete, join and sort lines, trim trailing whitespace, case changes, select word or line, completion,
+  substitutions, show invisibles, indent guides and page guide, syntax, encoding, line-ending and theme menus, a file
+  sidebar, quick actions, Share, Show in Finder.
 
-## 6. The three GUI plans that overlap
-Colophon (this file), irspec's `irspec gui` (decided 2026-11-25: the SAME pattern: Python serves a local web UI, thin native shells; Swift on Mac, .NET on Windows; Python backend for analysis) and nulabreport's "spectroscopy package with a GUI". Whether they share one server/UI codebase is open (repos.md).
+### Find and Replace
+Not built. Today it is the system find bar: no regular expression, and its field starts with the last search of any app.
+Wanted: a panel with regular expressions, Find All, Replace All and multi-line replacements (multiple replace and Use
+Selection for Replace are CotEditor's further commands). Test cases are under "Test cases from CotEditor's history".
 
-## 7. Decisions pending
-1. The NAME (decision F): keep Colophon (the other project holds the GitHub name; PyPI `colophon` and `pdfmd` names are taken; a PEP 541 claim needs 12 months of inactivity, re-check on/after 2027-04-10) or choose a new name. Candidates offered: Galley, Quire, Platen, Folio, Stet (several are taken on PyPI); the pip distribution name need not equal the command. Recommendation: choose before writing the docs wiki.
-2. Native editor vs web editor as the main studio: the author does not like the current Mac studio look and expects to fix it by switching to the web UI. Recommendation: keep the native plain editor (fast, offline, the point of the app) and make the web studio the project/studio mode; decide after the stabilising batch.
-3. Where `gui/` lives (this repository, or its own repository: "cheapest before the first push"). Recommendation: stay until the name is chosen.
-4. Distribution: cask in the pdfmd repository (needs notarisation for no warnings: a paid account) vs source build.
-5. What the stabilising batch contains (section 2 items 1-5 first) and who tests it (hand checks by computer use).
+### Menus and Help
+Not built.
+- A Help menu (macOS adds the menu search field with it). There are about 65 menu commands and no search.
+- A View menu per window kind: it is one flat list that mixes editor, PDF, HTML and studio commands, most greyed in any
+  one window.
+- Missing Mac staples: Find and Replace, Bring All to Front, Services, Show All, Print.
 
-## 8. Rules not to re-ask
-Never launch a window while the author types; off-screen renders for pictures; self-tests never write the real settings; every new setting is a table row (shell and Settings window cannot drift: ONE schema, each client validates with a small schema-driven validator and ONE shared test-case file; rows carry `platforms:`); the native side owns every shortcut; panels not overlays ("not wooden bricks"); install the app after each GUI batch you want tried; the author's reports and similar report projects are never touched by tests.
+### PDF viewer: links, layouts and Print
+Not built.
+- Back and Forward after following a link (Cmd-[ and Cmd-]; a document full of cross-references and citations needs it).
+  In an editor window those keys are Shift Left and Right, so the menu item follows the window kind.
+- Menu commands for the page layouts (today a setting only), and Print.
+- Long outline titles are cut, with no way to see them whole at the default sidebar width.
 
-## 9. Documentation coverage (2026-11-30)
-gui/mac/README.md (Mac app) and lib/pdfmd_web/README.md (page and API) are the GUI manuals; the main README mentions Colophon only briefly; the 3do diary is the real record and is 120 KB: this file replaces reading it except for the story and the measured numbers (bench, probes).
+### PDF viewer: background, sidebar and horizontal scrolling
+Not built (D129).
+- Background: Skim's default, the system colour `underPageBackgroundColor`, resolved once per appearance to one fixed
+  sRGB value that every view uses (today a fixed `Desk.color`; the system colour came out as two greys in different
+  views), and a setting for a custom colour.
+- The sidebar collapses and hides when dragged past its minimum, and the toggle re-opens it at its width (today the drag
+  is clamped at 90 pt).
+- "Horizontal Continuous": `displayDirection = .horizontal` with continuous pages, a View menu item and a value of the
+  display-mode setting.
 
-## 10. Entries behind this file
-3do, 3ez, 3fu, 3fw, 3fh, D81 (all review findings become TODO lines in the 3fu order; Q74 answered; the side-by-side real-screen comparison covers the PDF window beside Skim and every check that needs a window), D119, D129, D150, D155, N140, N141, N156, D158, N157, D159, D160, D161, D162, N163.
-UPDATE 2026-12-01 (N166): idea, not decided: the JSON core stays in the core; the web studio becomes the cross-platform default GUI kit; the native Mac app becomes a light kit; an agent/CLI-only preset carries no GUI. Needs the container (C) and an installer design for non-technical users.
+### PDF annotations
+Not built. The viewer's own notes on PDFs, better than Skim's. Design from 2026-11-03, open to the author's veto:
+- Every note is a standard PDF annotation (Highlight, Ink, FreeText) saved with `PDFDocument.write(to:)`, so Preview,
+  Skim, Edge and print show it; undo goes through the document.
+- Tools: Select (move, edit, delete), Highlight (per line of the selected text), Marker (a wide translucent freehand
+  stroke), Pen, Eraser (a whole stroke, by distance), Text (click and type in place; a font picker, default the editor's
+  monospaced font). The live stroke is drawn in an overlay and becomes an annotation on mouse-up, so it does not lag when
+  zoomed. Every number is a setting.
+- Spike results: a FreeText annotation in JetBrains Mono embeds Kazakh, Cyrillic, Greek, arrows, emoji and CJK in the
+  saved file; pdftoppm and mutool draw text, ink (path coordinates relative to the annotation's bounds) and a translucent
+  marker (alpha 0.4) correctly. Trap: qpdf warns "object has offset 0" on PDFKit's output; check before saving in place.
+- Not in the first cut: partial erasing, resize handles, outline sidebar, stickers, forms, dark page.
+- Facts about the viewer that matter to anyone who watches a PDF: `pdfmd file.md` writes its PDF twice about a second
+  apart (an unfinished copy in place, then a rename over it); a PDFView given a new document blinks, so a second PDFView
+  and thumbnail view under the old ones are removed after `pdfReloadCoverMs` (400); `cacheDisplay` of a PDFView comes out
+  white; restore zoom, then place, then fit; `presentedItemDidChange` fires for in-place writes, atomic renames and `cp`,
+  so no polling is needed; 868 pages, 46 MB: opening 9 ms, 26 to 70 MB resident, a middle page 482 ms at 1x, 194 ms at
+  4x, 944 ms at 16x.
+
+### Studio connected to the core
+Not built. The page's Build (outside the Windows shell), Checks, History, Settings values and export table are
+fixtures.
+- Builds as jobs: `POST /api/build` with a file, engine, format and arguments; job events (server-sent: log lines, state,
+  result with output, seconds and engine); deleting a job kills the process tree. The answer keeps the shape the Windows
+  host hook already gives the page (`ok`, `seconds`, `output`).
+- Then `GET /api/checks` (line, column, kind, message from `pdfmd --check`, which drives squiggles and the outline),
+  `/api/formats` (one export table owned by pdfmd, which replaces the Swift one), the engines that are there (browsers are
+  not listed by `--check-dependencies`, so they look available when they are not), `/api/settings` and its schema,
+  `/api/history`, `/api/search`, and installs as jobs with a streamed log.
+- One event stream for settings changed, a file changed on disk and job state.
+- Every response carries `api: N`; only additions within a number; every endpoint also works through `--api` (D155: the
+  full rules are in [agents.md](agents.md)).
+- After that, further live CLI-backed workflows and more thin shells, when approved.
+
+### One settings schema and values file
+Not built. Today the table is in `Settings.swift`, the values are in UserDefaults, and the page has its own schema rows.
+- ONE schema file (data: key, label, help, tab, kind, default, min/max, choices, `live`, `platforms:
+  [macos|windows|linux|browser]`). A client hides rows that are not its own; a stored value for a hidden row is kept and
+  is never an error.
+- ONE values file in the platform's config folder, read by every client.
+- Each client validates by itself with a small schema-driven validator (type, range, choices, platforms; no per-key code),
+  because starting pdfmd costs about 1 s against 0.05 s for `colophon settings get`, so native clients must not call
+  Python. Only hotkey, colour, font and theme need a parser per client. ONE shared file of test cases (key, input,
+  expected result, expected stored text) is run by every client's tests, so they cannot drift. Python validates for the
+  full studio; a plain native editor reads and writes the file itself.
+- Cost, known: `defaults write` stops working for these keys, the distributed notification is replaced by watching the
+  file or the server's events, about 300 lines of Swift validation are rewritten, and old values need a one-time import.
+  Rejected: keeping UserDefaults and adding a second store for the web (two sources of truth).
+
+### Shortcuts as settings
+Not built. The page's keys (Mod+S, Mod+Enter, Mod+R, Mod+B and the rest, written in `lib/pdfmd_web/js/app.js`) and the
+Mac's menu keys (fixed in `App.swift`, except `keySwitchMode`) become rows of the settings table: matched by key position
+(`e.code`), so a Russian or Greek layout works, with a capture field, a warning on a clash and presets. Shared by the Mac
+app and the Windows shell, whose `OpenFolderKey` is already a setting; after that the Windows shell's `settings.json` rows
+move into the shared table. Long work, postponed; nothing may stay hard-coded.
+
+### Web studio polish
+Not built.
+- Inside the Mac window the page still draws its own File, Edit, Insert, View, Format, Help row under the real menu bar
+  (only the "preview in a tab" layout is hidden under `.native`).
+- The toolbar wraps and leaves "Insert" alone on a second row; the rail mixes colour emoji with text glyphs: one icon set.
+  The layout buttons have no words; undo and redo are hook arrows.
+- The page's preferences (layout, render mode) start fresh in the Mac window, because they are stored per address and the
+  port changes. Keep them on the server or through the bridge, as the Windows shell does.
+- Ideas for the native preview pane: when there is no room, move the window left first, then split what there is; show a
+  short PDF at the top, not in the middle.
+
+### Format popup in Save As
+Not built. The Save As panel gets an accessory "Format" popup (Markdown source, PDF, Word, HTML and so on); choosing
+another format exports instead of saving the source, so that export is noticed. An Export panel (Cmd-Shift-E, a format
+popup with the common formats first, an engine popup under PDF, the pdfmd command shown) stays proposed, not chosen.
+
+### History panel
+Not built (design approved). The page's History panel shows sample data.
+- One panel, two lanes: EDITS from git when the folder is a repository (log, diff, restore); BUILDS from `.hst` and the
+  build record (what was built, when, with which settings). The engines are not merged.
+- A setting offers `git init` for a folder that is not a repository, with the choice to make a NEW folder as the
+  repository; never silently. Start read-only (log and diff, `.hst` and records), then restore, then `git init`.
+- The diff view is the most valuable part: build it properly.
+- A PDF archive lane: the newest N PDFs loose, older ones in one solid archive per document. pdfmd has
+  `backup: {pdfs: N, keep: N}` (negative = all, 0 = none; `pdfs` 0 by default; retention follows the user's ceiling).
+- Measured on 8 rebuilt PDFs, 1,591,803 bytes: zip 1,577,298; tar.gz 1,580,712; tar.xz 398,788; tar.zst 396,496; 7z
+  397,211; a git pack about 512 KB. So a solid xz or zstd archive saves 75 to 85 % (all three within 1 %), zip and gz 1 to
+  7 %, and `7zz` is not worth a dependency. Successive builds of one document compress far better than unrelated parts.
+- Autosave to a hidden git ref (such as `refs/colophon/autosave`) or a branch is a setting proposal, NOT approved. A ref
+  outside `refs/heads` is not listed by `git branch` or `git log`, survives gc and is not pushed unless named;
+  `git commit-tree` on a temporary index (`GIT_INDEX_FILE`) leaves the user's staging alone.
+
+### Live view and render modes
+Not built (postponed). The live view reads CommonMark and a build reads Pandoc's Markdown, so citations, `: caption`
+lines under pipe tables and `\cref` show as typed. Source positions exist only for Pandoc's `commonmark` and `gfm`
+readers, for blocks only (a list item has none, and a list's end runs on to the next block).
+- Route (a): a line-preserving text pre-pass (caption to bold, citation text by citeproc per cluster). Route (b): a second
+  reader aligned with the first by block.
+- Close what the author has not closed, for EVERY construct with a closer (`**`, `*`, `_`, backticks, fences, `$`, `$$`,
+  comments, divs, links, footnotes, citations), done once in the core on the block that holds the cursor, by appending
+  closers to a copy. Today the page closes only some inline marks and comments, for display.
+- Render mode `auto` chosen by the MEASURED time of the last renders (instant while under a setting, else watch). Today it
+  goes by line count (`renderAutoMaxLines`).
+- The wished modes: auto, instant, watch (on save), manual; the live view and the build may use different engines (live:
+  fast HTML; Cmd-R: a TeX build). Selecting in the source highlights the preview and back; fast previews of calc results.
+
+### Previews for other text formats
+Not built. Reader-aware previews for Pandoc's text formats (rst, Org, Textile, MediaWiki, AsciiDoc and so on), chosen by
+file extension, by `--from` or by a YAML key. Pandoc reads a small rst file to HTML in 0.09 s, so the live view can
+follow. Also a later note: `.tex`, `.typ` and HTML as editable kinds with a render. Today the page previews Markdown, CSV
+and pictures or PDFs, and says "No preview" for the rest.
+
+### Syntax table and syntax chooser
+Not built. Citations, footnotes, attributes, div fences, `{=}` and `{ans}` are coloured already.
+- Still to add to the ONE table (`syntaxes.json`, with cases in `cases.json`): dedicated calculator and kit syntaxes
+  (a `.calc` file's too, [calc.md](calc.md), "The `.calc` file kind"); a
+  second colour for citation locators and suffixes; a role for cross-references (`\cref`, `\Cref`, `\ref`, `\eqref`,
+  `{#fig:x}` keys), `{{calc}}` names, `<!-- pdfmd: -->` markers and `pdfmd-options:` keys. The rules stay within the
+  common regex subset of Python, JavaScript and Swift (AGENTS.md).
+- A syntax chooser button like CotEditor's (None, recently used, the alphabetical list, a tick on the current one) that
+  reads the JSON table and CotEditor's syntax definitions (the user's own folder is safe to read; check the licence before
+  shipping any copy). CotEditor's current format is the `.cotsyntax` bundle (`Info.json`, `Edit.json`); older ones are
+  YAML. Importing needs a regex translation step.
+- A marker-greying role (dim the markup characters) and per-role overrides (colour, style, on or off) in both clients
+  wait for the author's go and a decision on where overrides live.
+- For reference, CotEditor's scheme: bold uses the `commands` colour, italic the `attributes` colour; math has no
+  CotEditor colour and takes `numbers` here.
+
+### Previews of `.hst` and kit files
+Not built. `.hst` entry previews and kit previews; whether YAML needs a diagram preview is undecided.
+
+### Inspector, syntax popup and split editor
+Not built. An inspector sidebar (document, outline, warnings), a syntax popup, and a split editor with an outline popup
+in each pane.
+
+### Colophon's Source pane for excerpts
+Not built. The full design (Source | Draft | Render, records, keys, settings) is in [citations.md](citations.md). Two
+Colophon facts: at about 1440 pt wide three panes do not fit at the present least widths, so Source and Render share the
+side slot; the PDF sidebar's keys are Preview's (Opt-Cmd-2 thumbnails, Opt-Cmd-3 contents), and the Excerpts mode takes
+Opt-Cmd-4. The split must stay in place: today the editor window swaps its content view for a split view when the preview
+is shown and swaps back.
+
+### Source jump
+Not built (later, and only if it can be made understandable). A click in the render opens the source line. The LaTeX
+engines write SyncTeX; Typst's `typst-ide` crate has `jump_from_click` and `jump_from_cursor` (the `typst` CLI has no jump
+command, so it needs tinymist or a helper that links the crate); HTML has Pandoc's `sourcepos` for the commonmark and gfm
+readers; other engines have nothing, so pdfmd would need its own block map. PDFKit gives the click position on the Mac;
+pdf.js would in a page.
+
+### Language runners
+Not built. Running R and Python from the editor: a settings-table extension of command and mode per extension (one-shot
+`Rscript` or `python3`, or a file sent to a live session), after a terminal window, which is the expensive part. Plugins
+only if the table is not enough.
+
+### Equation popup
+Not built.
+- It calls `pdfmd --crop` when it can; its own AppKit crop stays as the fallback.
+- A non-activating popup: showing it may lift every editor window (not observed by hand).
+- A login launch with `popMenuBar` on must open no untitled window; only a real login shows it.
+
+### Optional Chromium window
+Not decided. For platforms without a native shell: the cheapest form downloads nothing (an installed Chrome, Edge or
+Chromium with `--app=http://127.0.0.1:PORT`); a downloaded Chromium (about 150 to 300 MB, `--install chromium`) only when
+none is installed; a setting such as `auto | native | chromium | browser` with a `--setup` toggle. A `pdfmd-gui` persona
+is a naming possibility.
+
+### Web studio on three engines
+Not built. Check the studio in WebKit, Chromium and Gecko and judge layout and look in each (D160). Only a WebKit smoke
+test and the page's self-test (run headless in Edge by hand) exist. A driver such as Playwright is a development
+dependency only, never part of pdfmd. Not scheduled.
+
+### Convert view
+Not built (decided: our own view, postponed with the Colophon work, N140). A "Convert" view in the web UI and Colophon,
+modelled on the layout of pandoc.org's browser app but on the INSTALLED Pandoc through pdfmd's routes:
+- a file list from several folders (drop or pick), paste text, From and To from the extensions, an output name, output
+  beside each source or into one folder, extra files and folders for pictures and includes;
+- option tabs (general, headings, media, citations, math, code, format-specific, template, metadata, filters, wrapping)
+  mapped onto pdfmd's settings, each a `--setup` row, so the CLI and config get the same knobs;
+- pdfmd's own features too, not only bare Pandoc options; PDF to Markdown through batchocr where installed; with no Pandoc
+  it offers `--install core` or `core:tex`.
+Rejected: vendoring pandoc.wasm and its app (GPL code in a permissive project, tens of MB in the wheel, a second Pandoc
+to track, no batchocr or LaTeX routes). pandoc.wasm may come later as a compatibility path, fetched only when asked.
+
+### MDZip bundle
+Not built (the author's call; N141). `.mdz` (mdzip-spec) is a ZIP with `index.md` (else the only root Markdown file),
+assets and an optional `manifest.json` (spec name and version, title, mode, entry point). Proposal: read and write it as
+the interchange bundle (`pdfmd x.mdz` builds it; `--merge` or similar writes it), with pdfmd's extras INSIDE it as
+optional members: the pdfmd settings that applied, a `git bundle` of the history, a lock of tool versions, and an archive
+of several builds. Keep `assembled.md` and the PDF attachment as they are.
+- The gain is interoperability; a ZIP reads one member without unpacking the rest, which viewers need.
+- Compression across versions needs a solid archive inside the ZIP (stored, not deflated): gzip's 32 KB window finds
+  repeats only between nearby small files, so use xz or `zstd --long`; a PDF's Flate streams change wholesale on a small
+  edit, so versions compress well only with uncompressed streams (`qpdf --stream-data=uncompress`) or as Markdown plus
+  build recipe.
+The separate builds archive is the History panel's PDF lane.
+
+### File icons and CotEditor compatibility
+Not built, nothing decided (N163). Finder maps documents to icons by the app bundle, not by the editor's syntax types, so
+today every file shows the one app icon.
+- Our own types are `.hst` and `.kit`; the rest (Markdown, text, YAML, TeX, BibTeX, CSV, HTML, SVG, PDF) are shared with
+  every editor.
+- Draw our own icons in the filled-glyph-on-a-page style; CotEditor's artwork terms were not read, so copy none. A clock
+  for `.hst` and a block for `.kit` were not liked.
+- CotEditor compatibility, two directions: publish our syntaxes as `.cotsyntax` files that users install (support for
+  user-installed syntaxes not verified), or let Colophon read `.cotsyntax` bundles. A pull request for a niche type is
+  unlikely to be taken upstream. Decide after syntax highlighting settles.
+- A trap already met: a bare Stage Manager tile was a stale system icon cache keyed by the bundle id
+  (`/Library/Caches/com.apple.iconservices.store`, cleared with sudo), not a bug of the app.
+
+### Encodings and line endings
+Not built. No TODO line of their own.
+- A file that is not UTF-8 opens read-only, read as Latin-1. Wanted: detection from a candidate list with BOM and UTF-16,
+  the encoding remembered per file, a warning on a lossy save, fixture tests.
+- A file with mixed endings is shown as plain "LF" or "CRLF" (the first break decides) with no warning; CotEditor warns.
+
+### Robustness ideas, not decided
+- Move the logic into a Swift package with an XCTest target (today one executable target, tests inside the binary).
+- A crash trail: `os.Logger` to a file and an uncaught-exception log.
+- A word count for reports with a word limit that leaves out front matter, comments and code.
+- Should the studio's starting page work before the server answers? Editing could (the app reads the file and queues the
+  saves); the file list, saves, renders and builds need the server; the risk is two writers on one file. Time the login
+  shell's server start first.
+
+### Windows shell: what is left
+Not verified by hand. Try it on screen (open a folder, edit, save, Ctrl+B, the close prompt, light and dark, a non-Latin
+layout); run `gui-win.yml` once on GitHub (it has never run; it can be started by hand only once it is on `main`). PR #38
+is closed with a thank-you and a link to the commits.
+
+### Untested edge cases in the Swift code
+Not verified. Touching selection ranges in LF-only text, a failed preview-cache removal that is never retried, editing
+with lone CRs, the handover between editor and studio, and the discovery and callback paths (D255).
+
+### Known faults without a TODO line
+Read from the code; not run unless said.
+- `openStudio(near:)` in `App.swift` builds the relative path by replacing every occurrence of "folder/", not by dropping
+  the prefix: project `/tmp/a` with file `/tmp/a/tmp/a/f.md` gives `f.md`.
+- The native editor inserts a bare LF on Return in a CRLF file (the studio's saves give inserted lines the nearest ending,
+  D207 #30; the native editor has no such step).
+- Control-K at the end of a CRLF line does nothing (`deleteToEndOfParagraph`).
+- A YAML block that is not on line 1 (legal for Pandoc after a blank line) is not coloured as YAML.
+- One huge line: an 8 MB single line costs about 1 s per layout and per typed character in both text engines (measured;
+  a framework limit), and `highlightMaxMB` is 0, so colouring has no size limit.
+- The editor reads the whole file on the main thread at every change notification, and the status bar asks the disk for
+  the file's size at every refresh (a wait on a stalled share or a cloud file that is not downloaded).
+- Two block observers in `EditorView.swift` are never removed.
+- The server's save check (409) compares modification times only; Windows file times tick at about 15 ms, so two quick
+  writes can look the same. A content hash was suggested.
+- The studio page never autosaves, so a crash loses unsaved text; the plain editor autosaves in place.
+- The dark background looks about 10 grey levels lighter than CotEditor's (unexplained).
+
+### Test cases from CotEditor's history
+For features Colophon does not have yet (or has only from AppKit), these are the places where CotEditor had bugs:
+- Syntax rules, outline, highlighting: zero-length matches at the end of the text, empty delimiters hanging the
+  highlighter, misalignment after edits near a final line ending, input-method edits.
+- Encodings: conversion crashes on combining marks and decomposed Hangul, BOM, reinterpret against convert.
+- Line endings: Redo and Replace All changing endings outside the match, sorting that inserts blank lines in CRLF, copy
+  always giving LF.
+- Find and replace: whole word with symbols, `\R` across CRLF (a crash), combining marks (a crash or an endless loop),
+  Replace All on Unicode-equivalent strings, Find All on very long lines.
+- Indent, bracket pairing, comment toggle, sort, line commands, multiple cursors: undo range registration (undo of an edit
+  that shortened the text crashed or froze), forward delete at the end, Control-T with emoji.
+- Hanging indent, invisibles, current-line highlight, split editor, zoom, scroll-position restore.
+- Printing, scripting, file browser and inspector, settings, themes and key bindings.
+
+### Checks by hand
+Everything here needs a real window; none is ticked. Work on scratch copies, restore any permission changed, say which
+build was tried. They are run with computer use when the author says. Install the app after each GUI batch that is to
+be tried. Add a line here whenever a batch leaves a hand check.
+- Side by side on a real screen: the same file in Colophon and CotEditor at one window size, a picture of each state, and
+  the PDF window beside Skim; with it the studio's line-number gutter (it did not line up in an off-screen picture), the
+  Settings tabs, and the status bar in dark mode and after switching appearance (reported white once; dark in a later
+  look).
+- The autosave and the conflict question with real typing. Typing two spaces: does the system turn them into ". "? (Two
+  spaces at a line's end are a Markdown line break.)
+- Cmd-Q with an unsaved Studio tab: Save, Don't Save, Cancel; Cancel keeps the app, Save writes the file. `--smoke-web`
+  (it shows a window) covers the quit checks.
+- A page that does not answer blocks quit: see how long and what the user sees.
+- Studio: a reload with an unsaved tab must ask (and a `#anchor` link must not); a background tab changed on disk shows
+  the new text when opened, and saving does not bring the old text back; a link to another project file opens it in a tab.
+- Editor to Studio handover: edit while Studio is starting; the editor stays open with the edits.
+- Editor: change a file on disk, then delete or `chmod 000` it and choose "Load the File on Disk": an error, the text
+  stays marked edited, closing asks to save. A non-UTF-8 file opens read-only with a note.
+- Popup: change the preamble file on disk, `chmod 000` it and edit in the pane: the write is refused and the file is
+  unchanged. An outside change offers Keep Mine and Load from Disk, and both do what they say. Showing the popup must not
+  lift the editor windows. A login launch opens no untitled window (needs a real login; only with the author's OK).
+- The save panel of a new document proposes `Untitled.md` with only `Untitled` selected, and Save As of an existing
+  `x.hst` or `x.tex` does not force `.txt` or `.md`.
+- Windows of the editor: a second window does not sit exactly over the first and positions are remembered; a reload keeps
+  the scroll place, not only the caret; no tofu after emoji tag sequences when a setting changes; Command-Down reaches the
+  bottom (non-contiguous layout is on for every size in TextKit 1).
+- The preview pane on a small screen (the window grows only to the right, and the pane was far narrower than
+  `studioPaneWidth`).
+- Two plain-text windows as full-screen tiles: minimise or close the left one; the right one must not be left in a broken
+  space (CotEditor has a bug there).
+- Colours on screen after `--smoke` on a 1 MB file (two colour checks once failed locally).
+- Run `gui.yml` from `main` once.
+
+## 7. The three GUI plans that overlap
+Colophon (this file), irspec's `irspec gui` (decided: the SAME pattern, Python serving a local web UI with thin native
+shells, Swift on the Mac and .NET on Windows, a Python backend for analysis) and nulabreport's "spectroscopy package with
+a GUI". Whether they share one server and UI codebase is open (repos.md).
+
+## 8. Decisions pending
+1. The NAME. PyPI `colophon` and `pdfmd` are taken (a PEP 541 claim needs 12 months of inactivity: check again on or after
+   2027-04-10). The generic candidates offered earlier were rejected (D207 #24); the author thinks of names like "pdfmd
+   Studio"; it must be original and checked on GitHub and PyPI. The distribution name need not equal the command.
+   Recommendation: choose before writing the docs wiki.
+2. The GUI default. Settled (D207): the native plain editor stays and the web UI is the project mode; `gui/` stays the
+   folder until the name is chosen; a source build now, a notarised cask later. A later direction, to be confirmed: the web
+   studio is the default GUI and the native editor and PDF viewer are opt-in kits, the JSON core stays in the core, and an
+   agent or CLI-only preset carries no GUI ([container.md](container.md), "GUI kits").
+3. Are `lib/pdfmd_serve` and `lib/pdfmd_web` core, or do they belong with the shells (`gui/core`)? Falls due at the split
+   before 4.0; until then both stay in `lib/` and ship in the wheel (D306).
+4. Do the three GUI plans share a server and UI codebase (section 7)?
+5. Say in the documentation that there is no real-time collaboration? (Proposed: yes.)
+
+## 9. Rules not to re-ask
+Never launch a window while the author types; off-screen renders for pictures; self-tests never write the real settings;
+every new setting is a table row, so the shell and the Settings window cannot drift; the native side owns every shortcut;
+panels, not overlays; the author's reports and similar report projects are never touched by tests.
+
+## 10. Documentation coverage
+gui/mac/README.md (Mac app), gui/win/README.md (Windows shell) and lib/pdfmd_web/README.md (page and API) are the GUI
+manuals; the main README mentions Colophon only briefly.
