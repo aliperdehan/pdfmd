@@ -227,12 +227,17 @@ Not built. A thin launcher inside this repository (no separate repository); pdfm
 - Other plugins: ids and commands are namespaced `pdfmd`. SMILES plugins drawing ```` ```smiles ```` do not conflict with
   pdfmd drawing the same block in the PDF. Dataview, Templater and other code-block or `<% %>` plugins are NOT expanded
   by pdfmd and stay as code.
-- Community listing: a release tagged with the BARE version (equal to the manifest's, no `v`; from community write-ups,
-  the official list was not read), `main.js` and `manifest.json` attached, a pull request to Obsidian's
-  `community-plugins.json`, their review (it must disclose that it runs an external program). BRAT installs betas from
-  the repository. pdfmd's `vX.Y.Z` tags do not collide with bare ones.
-- The agreed release job (in `publish.yml`, GitHub environment `obsidian`) would create a GitHub Release, which the DOI
-  rule forbids (section 6). The plugin and `--install obsidian` can be built without it.
+- Community listing: not before 4.0, and served by the one pdfmd 4 Release (next items); no workflow creates Releases.
+  Checked in Obsidian's developer documentation (2026-12-23): Obsidian reads `manifest.json` at the head of the default
+  branch, then downloads `main.js` and `manifest.json` from the GitHub Release whose tag EQUALS the manifest's version
+  (`x.y.z`, no `v`). So that Release needs a bare tag (`4.0.0`, beside pdfmd's own `v4.0.0`) and both files attached,
+  and `manifest.json` keeps that version while pdfmd moves on to 4.0.1 and later.
+- A listed plugin must not install or update itself or its dependencies (their policy); Obsidian offers an update only
+  when a new Release exists. A thin launcher needs few: pdfmd itself is updated by pip or Homebrew. Keep every feature in
+  pdfmd, not in `main.js`.
+- Trap: corrections asked for by their automatic review need a new Release with a higher version. Test the plugin
+  through `--install obsidian` first. The listing must disclose that the plugin runs an external program.
+- Without a listing, `pdfmd --install obsidian <vault>` is enough and needs no Release.
 - Tests: Obsidian cannot run in CI. Keep the pure parts (argument list, warning parsing) in functions that a Node test
   loads with a stub `obsidian` module; a packaging test checks the file set.
 
@@ -264,9 +269,10 @@ Windows runs execute these tests instead of skipping them.
 ### Zenodo DOI at 4.0
 Not built (release steps at 4.0, no code; docs-and-4.0.md has the release list). Zenodo's GitHub integration is on and
 mints a DOI only when a GitHub Release is published; a tag alone does nothing, and `publish.yml` pushes bare tags only.
-At 4.0 the author publishes ONE Release for `v4.0.0` by hand, then adds the concept-DOI badge (always the latest version)
-to README.md and the DOI to `CITATION.cff`. Never add a workflow step that creates Releases; no Release for an earlier
-tag (drafts and pre-releases excepted). One DOI per patch was rejected: records cannot be deleted.
+At 4.0 the author publishes ONE Release by hand, with the Obsidian plugin's files attached if it is built, then adds the
+concept-DOI badge (always the latest version) to README.md and the DOI to `CITATION.cff`. Never add a workflow step that
+creates Releases; no Release for an earlier tag. A draft is safe; do not rely on a pre-release (reports differ on whether
+Zenodo archives it). One DOI per patch was rejected: records cannot be deleted.
 
 ### Old Homebrew tap repository
 Not built (a step for the author, no code): delete the old separate tap repository after a verified real install from
@@ -300,10 +306,10 @@ Related open items kept elsewhere: newer Eisvogel releases through template kits
 2. Make `windows-latex`/`macos-latex` gating? Recommendation: confirm that the macOS job passes, then decide on the
    Windows cost (section 5).
 3. Obsidian plugin: when to build it (to be decided after the inter-note link cases, properties and community-plugin
-   support of flavour.md are finished). And its community listing: the agreed release job conflicts with "no workflow
-   creates Releases"; a Release published by hand before 4.0 would mint a DOI, and later plugin Releases would also be
-   archived by Zenodo (inferred). Recommendation: build the plugin and `--install obsidian` with no Release; settle the
-   listing at 4.0.
+   support of flavour.md are finished).
+   The one Release of pdfmd 4: on the first day of 4.0.0, or once a 4.0.x has been on PyPI for a while without a serious
+   bug? Recommendation: the second, because PyPI can be corrected and an archived version cannot; and switch Zenodo's
+   connection off after it, so that a later Release makes no second DOI by accident.
 4. Install presets (section 5): wanted at all?
 5. A private off-machine home for release assets is not needed; but the Colophon cask and notarisation depend on the Colophon name and a paid account decision (colophon.md).
 
