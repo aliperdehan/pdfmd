@@ -50,6 +50,7 @@ wait for an answer before any code.
 ## Kits, carried inside 3.31 (no minor of its own); a report without a `metadata/` folder; started [3du]
 
 - [ ] Kits, later — add settings, kit options, a Pandoc-template kit, fetched-kit trust, missing-package checks and install hints for requires, Typst/HTML/Word parts and --kit new/check/pack [3du, 3dg, 3et]
+- [ ] Fix: a kit with `latex-keys:` inside its `.kit` loses those values after `--restore`, and the rebuilt PDF shows the package's defaults without a message [docs/design/kits.md, "Inline helper blocks are lost on restore"]
 - [ ] Finish the kit extension model with code-running kinds, their trust and discovery rules, and the remaining core-to-kit decisions before 4.0 [D151]
 - [ ] Implement kit tier policies and data-only themes, and settle the CONTRIBUTING policy [D161 D162]
 - [ ] Fetch kit dependencies [D135]
