@@ -30,9 +30,9 @@ shell script written.
 
 TODO.md lists postponed open work only: one short line per item with the bracketed id of its decision record; work done
 in the session of its decision gets no line. A commit that finishes an item deletes its line; a plan that changes an item
-edits it. Design, measurements and long explanations belong in `docs/design/`, not in TODO.md. A TODO.md change is a
-commit of its own and has no changelog entry, and no other entry lists a TODO line; the author is told afterwards what
-it contained.
+edits it. Design, measurements and long explanations belong in `docs/design/`, not in TODO.md. Any other TODO.md change
+is a commit of its own and has no changelog entry, and no changelog entry lists a TODO line; the author is told
+afterwards what it contained.
 
 ## Design documents
 
@@ -115,7 +115,7 @@ reads, listed in the package's docstring), no imports from other feature package
 pdfmd's plugin or extension model, with a kit that runs code flagged as such; a feature that moves out later should be
 a copy and a loader, not a migration like the one that filled the 3.33 line.
 
-pdfmd.py is a launchpad (783 lines at 3.33.285): imports, the loading and binding machinery, the state that must stay a
+pdfmd.py is a launchpad (799 lines at 3.35.88): imports, the loading and binding machinery, the state that must stay a
 module global, worker-state transfer, `main()` and the Python API. The split that made it so is done; SPLIT.md is its
 record and keeps the method (callers first, hubs last, moves separate from fixes; `scripts/split_spec.py`,
 `split_move.py`, `split_check.py`). New code goes into the package of its feature, even when the caller still sits in
@@ -133,7 +133,7 @@ stand-ins whose pdfmd name differs from the package's (SPLIT.md lists them).
 Load only what the run needs: a package is imported at start only when every run uses it; heavy standard-library modules
 (`urllib.request`, `ssl`, `http.server`, `tarfile` ...) are imported inside the package that uses them. Check a change
 with `python3 -c "import sys; sys.argv=['pdfmd','--version']; sys.path.insert(0,'.'); import pdfmd; print(sorted(sys.modules))"`
-(182 modules at 3.33.285) and a timed `python3 scripts/pdfmd --version`. A move or refactor is proved by
+(194 modules at 3.35.88) and a timed `python3 scripts/pdfmd --version`. A move or refactor is proved by
 `scripts/split_check.py` (SAME, with `--extra` builds that reach the changed code through its real call site).
 
 ## Verifying
