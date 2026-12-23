@@ -1,4 +1,5 @@
 # Design: trust and security (draft 1, public-safe body)
+True as of pdfmd 3.35.92 (2026-12-23, the open work checked against the code).
 True as of pdfmd 3.35.59 (2026-12-14, TeX search folders).
 True as of pdfmd 3.35.49 (2026-12-14, Report outside bibliographies in each build).
 True as of pdfmd 3.35.48 (2026-12-14, Keep inline references out of the Typst file check).
@@ -80,25 +81,62 @@ True as of pdfmd 3.34.444 (2026-12-03; raw internal metadata, file boundaries an
 True as of pdfmd 3.34.412 (2026-12-03; restore confinement checks the atomic writer's link target).
 True as of pdfmd 3.34.371 (2026-12-03; backup.pdfs ceiling).
 Marks: [exists] found in the checkout by that script; [docs] documented (README, docs/reference.md, `--help`, the `--setup` registry); [entry] only in an old entry, never re-checked.
-History: notes entries 3bt/3bu (Quarto trust model), 3du point 8 and 18 (kit trust, folder options), D126 + 3di + 3en (`--security`), 3ff + 3fk (untrusted documents for agents), D151 (code-running kits), 3dl (fetched templates), the audit reports R-series (security findings: fixed by lane f).
+History: notes entries 3bt/3bu (Quarto trust model), 3du point 8 and 18 (kit trust, folder options), D126 + 3di + 3en (`--security`), 3ff + 3fk (untrusted documents for agents), D151 (code-running kits), 3dl (fetched templates), the audit reports R-series (security findings).
 
 ## 1. Current truth (one screen)
 - pdfmd builds documents someone else may have written; what it will believe is governed by a handful of SEPARATE switches and rules, not one policy. There is NO `--security` flag yet (D126 decided it will be ONE common policy that every renderer enforces; default = today's behaviour). [exists: no `--security` in code]
-- What is already guarded: remote files and images and raw HTML on the NATIVE renderer only (`--allow-remote-images`, `--allow-unsafe-urls` and `--no-html` set the native renderer's options; on the Pandoc routes pdfmd has `--no-auto remoteimages` for its own SVG fetch and nothing general; survey 2026-12-02), embedded Lua filters (trusted by hash: `--trust-embedded`, `trusted-filters.txt` in the config folder), discovered and named Lua filters (`--trust-lua FOLDER|FILE`, `known-lua.txt`, `trusted-lua-folders.txt`: a NOTE when a filter is new or edited, it ALWAYS runs, `--strict` skips it), folder-level options (`folder_options_safe` removes project permission grants and user-only settings; Office checks profile selections against the tool-path permission), the local server (`--serve`: 127.0.0.1 only, port 0, token cookie, Host and Origin checks, paths contained in the project, body cap `serve-max-request-mb`, a CSP). The live view checks the project boundary before its Python citation passes read excerpt records or bibliographies. [exists; docs]
-- The calculator runs no code (its own parser), `\md{}` runs none; diagrams run EXTERNAL tools under a time limit ONLY when the timeout runner and Python are found (otherwise a note says the limit is not applied; 3.32.3); the whole-file `.qmd` route (Quarto) BUILT and runs code chunks (README; docs/reference.md), while Quarto islands/streams and their trust prompt are not built (TODO; routes.md); kits today contain a Lua filter at most; a code-running kit kind does not exist.
+- What is already guarded: remote files and images and raw HTML on the NATIVE renderer only (`--allow-remote-images`, `--allow-unsafe-urls` and `--no-html` set the native renderer's options; on the Pandoc routes pdfmd has `--no-auto remoteimages` for its own SVG fetch and nothing general; survey 2026-12-02), embedded Lua filters (trusted by hash: `--trust-embedded`, `trusted-filters.txt` in the config folder), discovered and named Lua filters (`--trust-lua FOLDER|FILE`, `known-lua.txt`, `trusted-lua-folders.txt`: a NOTE when a filter is new or edited, it ALWAYS runs, `--strict` skips it), trusted folders (`--trust DIR`, `--untrust DIR`, `trusted-folders.txt`), folder-level options (`folder_options_safe` removes project permission grants and user-only settings; Office checks profile selections against the tool-path permission), the local server (`--serve`: 127.0.0.1 only, port 0, token cookie, Host and Origin checks, paths contained in the project, body cap `serve-max-request-mb`, a CSP). The live view checks the project boundary before its Python citation passes read excerpt records or bibliographies. [exists; docs]
+- The calculator runs no code (its own parser), `\md{}` runs none; diagrams run EXTERNAL tools under a time limit ONLY when the timeout runner and Python are found (otherwise a note says the limit is not applied; 3.32.3); the whole-file `.qmd` route (Quarto) BUILT and runs code chunks (README; docs/reference.md), while Quarto islands/streams and their trust prompt are not built (TODO; routes.md); kits carry Lua filters and, in format 2, data-only engine cards; a code-running kit kind does not exist.
 - Reading policy of an agent's own: pdfmd is called by non-interactive agents on files of any origin; a question to the user is not possible there, so the defaults must be safe without one.
 
-## 2. The approved trust model (3bt, applies to anything that runs code; NOT built as approved: today only `--trust-lua` marks filters the user owns and discovered Lua filters run without a prompt; D173 refines the model)
+## 2. The approved trust model (applies to anything that runs code)
+
+### Run-code levels, first-use prompt and placeholders
+Not built. The model is 3bt as refined by D173. Trusted folders exist already (`--trust DIR`, `--untrust DIR`, shown
+by `--show-config`; `--trust-lua` is the alias for folders); the levels, the prompt and the placeholders do not.
+- One mechanism for everything that runs code: Lua filters, Quarto and code-running kits.
 - A document cannot authorise itself: `quarto: on` (or any "run code" setting) in a file or a folder's `metadata.yaml` is comfort, NOT a security boundary (same rule as 3.29.33: a folder cannot loosen what finds code). The decision lives in the USER's config only (`--setup`), plus a list of TRUSTED FOLDERS (`pdfmd --trust DIR`, `--untrust`, shown by `--show-config`; never stored in a document or a folder file).
-- Levels for execution: `ask` (default out of the box), `on`, `off`. `ask` on a terminal prints which code would run (languages, number of chunks, first lines) and offers `[y] once / [a] always for this folder / [n] no`; with NO terminal (pipe, batch worker, CI, agent) it does NOT run: a placeholder build plus a message naming the exact fix (`pdfmd --trust DIR` or a per-run flag). Per-run overrides (`--quarto`, `--no-execute`) stay; a document or folder may only turn execution OFF.
+- Levels for execution: the user setting `quarto: ask|on|off` (with its `--setup` row), `ask` out of the box. A `.qmd`
+  or `{=quarto}` island runs when the file sits under a trusted folder or the user set `on`. `ask` on a terminal
+  prints which code would run (languages, number of chunks, first lines) and offers `[y] once / [a] always for this
+  folder / [n] no`; with NO terminal (pipe, batch worker, CI, agent) it does NOT run: a placeholder build plus a
+  message naming the exact fix (`pdfmd --trust DIR` or a per-run flag). Per-run overrides to build with it: `--quarto`
+  and `--no-execute` (neither flag exists yet). A document or folder may only turn execution OFF.
 - A sha-256 of the code may remember a `y` for that exact code (optional, later): right for downloaded code, wrong for the author's own files which are edited all the time.
 - NEUTRAL PLACEHOLDER where code did not run: a short visible note (`[Computed content not generated: the code in this block was not run.]`, inline `[not computed]`), a stderr WARN naming cause and fix, the closing line counts the blocks (`3 Quarto blocks not run`), `--strict` turns it into FAIL; it never vanishes silently and never prints the code unless asked (`--no-execute` shows a listing).
-- For FETCHED kits the same first-use prompt is reserved (not built); a kit named by a path, found in the search places or listed in `kits:` is trusted.
+- FETCHED kits and templates get the same first-use prompt. The kit side is in [kits.md](kits.md), "First-use prompt
+  for fetched kits", and [container.md](container.md), "Kit index and first-use prompt for engine cards". A kit named
+  by a path, found in the search places or listed in `kits:` is trusted.
 
-## 3. `--security basic|default|strict` (decided shape; NOT built)
-- D126: ONE common policy enforced by EVERY renderer (HTML, remote files, scripts, raw TeX), not a switch composing the existing switches; default = today's behaviour; a wkhtmltopdf / untrusted-input warning stays in the docs and `--doctor`. The per-route security map below records current behaviour.
-  Mapping the levels to enforceable restrictions and refusals remains open.
-- Inputs to the design (all recorded; the policies below are not built; the whole-file `.qmd` execution is the one code-running surface that exists): the markdown-convert tool's levels (basic: inline HTML free, remote only https images/fonts; default: no inline HTML, local files only inside the base folder; strict: no JS, no remote, no inline HTML); wkhtmltopdf's SSRF problem (Pandoc's manual warns; CVE-2022-35583; the old Qt WebKit, unmaintained); untrusted documents for AGENTS (3ff: the surface is in-document `pdfmd-options`, Lua filters, raw LaTeX, raw HTML; `--safe`-like mode ignoring all three; "the natural home is `--security`"); remote CSS/fonts in HTML routes; raw TeX under `--strict`.
+## 3. `--security basic|default|strict` (NOT built), and the limits and path rules built so far
+
+### Levels and what each one blocks
+Not built. The option is `--security basic|default|strict`.
+- D126: ONE common policy enforced by EVERY renderer (HTML, remote files, scripts, raw TeX), not a switch composing the existing switches; default = today's behaviour. A wkhtmltopdf / untrusted-input warning in the docs and `--doctor` goes with it (section 5). The per-route security map below records current behaviour.
+- D173, the levels: `basic` is today's behaviour with the checks that already exist; `default` is today's default (the
+  name is kept for compatibility); `strict` is no remote files, no raw HTML, no discovered or embedded Lua, no raw TeX
+  and no document setting that can change engines or tools. Raw LaTeX and `pdfmd-options` written inside a document
+  therefore fall under the policy.
+- `strict` is trimmed to what every renderer can really enforce: a promise one route cannot keep is not made. Which
+  renderer honours which level is designed before building. Starting point: refuse a route, naming the fix, when pdfmd
+  cannot VERIFY the requested restriction on it.
+- A document or folder file can only tighten. Trust lives in the user config and the trusted folders. When nobody can
+  answer (pipe, batch worker, CI, agent) pdfmd refuses and names the fix.
+- First version of `strict`: the built-in (`inkmd`) PDF route, taking the one Markdown file and nothing beside it. The
+  next step is contained local raster images.
+- Project template links: `strict` refuses a template that links out of the project. The setting
+  `project-template-symlink` keeps `allow` as its default.
+- A BibTeX `@preamble` follows the raw-TeX rule. Containment of the files a renderer reads by itself (Pandoc's resource
+  path, the folders a kit adds to it) belongs to this policy, not to a key of each feature.
+- An agent's "safe mode" is this option, not a separate flag.
+- Rejected: a switch that only composes the existing HTML, remote-file and script switches. Advised against, not
+  decided by the author: `-f commonmark` as a safe mode (it changes meaning) and a Wasm sandbox for Pandoc.
+- Inputs to the design (recorded; the whole-file `.qmd` execution is the one code-running surface that exists): the
+  markdown-convert tool's levels (basic: inline HTML free, remote only https images and fonts; default: no inline HTML,
+  local files only inside the base folder; strict: no JS, no remote, no inline HTML), and remote CSS and fonts in the
+  HTML routes.
+
+### Process and size guards
 - Pandoc memory cap: the `pandoc-memory` key (an optional GHC heap cap, `+RTS -M<n> -RTS`, default OFF; approved D84 #6; the report cited Pandoc at about 20 GB in a Quarto issue); Project values obey the user ceiling, including attempts to unset it [tests/test_pandoc_memory.py]. `--max-asset-mb` and `--max-output-mb` exist as size limits, not process caps.
 - Diagram and soffice time limits (`diagram-timeout` 120 s, `soffice-timeout` 300 s) and the Pandoc/engine process-tree kill are process-level guards. The diagram timeout follows the user ceiling.
 
@@ -146,7 +184,9 @@ the build renders it as text. Public cell tags follow `cell-align`.
 Bundle size, shrink and LibreOffice timeouts, and SVG and page DPI use one
 parser. Bundle bytes must fit in a platform-sized integer, process waits are
 limited to signed 32-bit milliseconds and scan resolution is capped at 2400
-dpi. Invalid values report `document-limit-invalid` and yield to lower settings
+dpi. DPI is a quality setting like the table caption word limit, not a ceiling: the
+first valid value by ordinary layer precedence wins, up to that cap.
+Invalid values report `document-limit-invalid` and yield to lower settings
 layers. Oversized YAML integers reach the resolver without discarding
 neighbouring settings.
 The bundle cap measures selected file payload. Source text, manifest, excerpt
@@ -437,9 +477,7 @@ Defaults can also name Pandoc filters. The optional Lua warning-attribution
 reader and its caps govern attribution. Named filters opened by Pandoc are
 outside that reader's control. Execution through defaults was not verified here.
 
-**Proposal.** Establish writer-equivalent lookup for named files before
-considering further containment. Matching the file opened by the writer, including
-nested defaults and data-file fallback, is open design work.
+Writer-equivalent lookup for these files is open: section 5.
 
 ### Naming ignored settings and resources (D206 #2)
 
@@ -513,9 +551,9 @@ What is verified and what remains unknown:
   for every stage before claiming support for a level.
 
 ## 4. Gaps, known and measured
-- SURVEY 2026-12-02 (Terra, read-only; notes/design/audit/reports-2026-12-02/security-survey.md): a PARTIAL per-route inventory; most engine cells are STILL UNKNOWN, so a `strict` level cannot yet be promised per route. Verified gaps: the native renderer's local image loader joins relative paths to the base folder without a containment check (an image `../outside.png` is read); direct `.tex` and direct Office routes skip the Pandoc Lua checks; the whole-file `.qmd` route runs Quarto with none of pdfmd's trust machinery; diagram timeouts apply only when the runner and Python are found. Suggested design starting point: refuse a route when pdfmd cannot VERIFY the requested restriction, naming the fix.
+- SURVEY 2026-12-02 (read-only): a PARTIAL per-route inventory; most engine cells are STILL UNKNOWN (map above), so a
+  `strict` level cannot yet be promised per route.
 - A document can ask for raw LaTeX; pdfmd's TeX route runs with Pandoc's defaults (no shell escape is enabled by pdfmd; not re-verified); the safety of an `--install` fetch is SHA-256 pinning, not a signature.
-- The audit findings of the read-only reviews R1-R8c (97 items; many security/data-safety ones) are being fixed by lane f (batches fr8a-fr8h; landed so far: fr8a, fr8b as fr8br, fr8d, fr8e); the remaining ones are listed in the notes' investigation reports. [entry]
 - `pdfmd --serve` checks Host, supplied Origin and authentication before handing a body
   to an endpoint. The HTTP layer may buffer bytes or send `100 Continue` while handling
   headers. A supplied Origin must parse with the HTTP scheme and a local authority;
@@ -523,17 +561,55 @@ What is verified and what remains unknown:
   Token cookies are named for their port. Colophon watches for server exits after readiness.
 
 ## 5. Open work
-`--security` (use the route map to design and verify what each level enforces, then build); the Quarto first-use prompt and placeholders; kit first-use prompt for fetched kits; raw TeX and front-matter `pdfmd-options` under strict; a `--check` pass for untrusted input; docs: an untrusted-input page and the `--doctor` hint; agent profile that refuses guessing and discovery (agents.md).
+The `--security` levels are designed in section 3, the run-code prompt and placeholders in section 2. The agent profile,
+once listed here, is built ([agents.md](agents.md), "D207 (2026-12-03) — agent profile").
+
+### Untrusted-input page, `--doctor` hint and `--check` pass
+Not built.
+- A documentation page on building documents somebody else wrote: the switches that exist, then the levels once built.
+- A sentence in the docs and a `--doctor` hint about wkhtmltopdf and untrusted input. Pandoc's manual warns of server-side
+  request forgery (CVE-2022-35583), and its old Qt WebKit is unmaintained.
+- A `--check` pass for untrusted input. Its findings are not designed. The recorded surface is `pdfmd-options` inside the
+  document, Lua filters, raw LaTeX and raw HTML. Each new diagnostic carries an id.
+
+### One write and recovery model
+Not built. Design it once for restore, unpack, kits, build records, picture output reservations and prune ordering:
+directory-relative atomic writes and their recovery semantics. It has to work across platforms and be decided before the
+shared restore, unpack and kit behaviour changes. One ownership model is preferred to checks of its own on each route.
+
+### Links to installed card folders
+Not built. A directory link among installed engine cards is allowed only when it is separately registered. A
+compatibility decision comes first, since a link is one way people may keep a card elsewhere.
+
+### Patterns in engine cards
+Not built. Either a restricted regular-expression syntax for the patterns a card declares, or an isolated match with a
+deadline (a setting with a documented default). A compatibility decision comes first.
+
+### PDF decoding ceiling
+Not built; postponed by the author. An independent ceiling for PDF decoding and scratch allocation, set from
+measurements, as a setting, with the remedy named when it fires. The restore output budget stays as it is: a separate
+ceiling is preferred to tightening it.
+
+### Writer-equivalent lookup for defaults files
+Not built (a proposal). Resolve the files named in Pandoc defaults as the writer does, nested defaults files and the
+data-file fallback included, on every supported Pandoc version. This comes before further containment and before any
+change in which bibliographies are accepted. Current behaviour: "Files and paths named in Pandoc defaults".
 
 ## 6. Decisions pending
-DECISION B ANSWERED 2026-12-01 (D173), so items 1-3 below are DECIDED (their old "whether" and "recommendation" wording is kept as the record): yes to all five points (levels, document can only tighten, refuse with the fix, one mechanism with `--trust`, raw TeX and `pdfmd-options` under `--security`, same first-use prompt for fetched kits). The route study records current behaviour. What each level can enforce on each route remains open.
-1. The levels (decision B): recommendation: three levels `basic` (today's behaviour with the checks that already exist), `default` (today's default; the name is kept for compatibility), `strict` (no remote, no raw HTML, no discovered or embedded Lua, no raw TeX, no `pdfmd-options` from the document that can change engines/tools) — to be reduced to what every renderer can really enforce; and trust only in the user config; refuse with a fix message when nobody can answer.
-2. Whether trusted-folder trust (`--trust`) replaces `--trust-lua` for filters too (one mechanism). Recommendation: yes, with `--trust-lua` kept as an alias.
-3. Whether raw LaTeX and in-document `pdfmd-options` are inside `--security` (the existing TODO line does not name them). Recommendation: yes.
-4. The first-use prompt for fetched kits and templates: same prompt as Quarto's.
+The trust questions are answered (D173, sections 2 and 3). Open:
+1. What each level can enforce on each route, and what it refuses.
+2. Whether `strict` as described is too harsh. The author raised it and has not closed it.
+3. What `default` means at 4.0: deferred. Whatever it becomes is also a setting. Recorded recommendation: offline,
+   project-local rules.
+4. Whether a sha-256 of the code remembers a `y` for that exact code (optional, later).
+5. Compatibility of the two card changes in section 5 (linked folders, pattern syntax).
 
 ## 7. Rules not to re-ask
 Execution is OPT-IN and loud; a document or folder may only tighten, never loosen; nothing is dropped silently (a placeholder and a WARN instead); no prompt when nobody can answer: refuse with the fix; the defaults of today do not change before 4.0; a discovered Lua filter of the author's own runs without a prompt (the author edits `nulabreport.lua` often): the NOTE is the guard.
+Text inside a document never loosens a ceiling set higher up and never vouches for its own provenance. A refusal is
+never silent: one diagnostic with an id says what was refused and names, in plain words, the ways to allow it that
+exist; the safe value applies meanwhile. Anything ignored or shadowed, at every settings layer, is named the same way,
+with the command or setting that changes it.
 
 ## 8. Documentation coverage (2026-11-30)
 `--trust-embedded`/`--trust-lua` are in README and reference; `--allow-remote-images`, `--allow-unsafe-urls`, `--no-html` only in reference/help; `folder_options_safe` and the server's security checks are only in code and the audit; no single "untrusted input" page exists.
