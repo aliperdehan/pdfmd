@@ -29,10 +29,11 @@ shell script written.
 ## TODO.md
 
 TODO.md lists postponed open work only: one short line per item with the bracketed id of its decision record; work done
-in the session of its decision gets no line. A commit that finishes an item deletes its line; a plan that changes an item
-edits it. Design, measurements and long explanations belong in `docs/design/`, not in TODO.md. Any other TODO.md change
-is a commit of its own and has no changelog entry, and no changelog entry lists a TODO line; the author is told
-afterwards what it contained.
+in the session of its decision gets no line. The commit that does the work carries the TODO.md change with its code,
+tests and changelog entry: a finished item's line is deleted, a half-finished item's line loses the part that is done.
+If that was forgotten, a small commit afterwards fixes it; nothing is reverted or amended for it. A commit that adds
+items, or changes the plan, is a commit of its own without a changelog entry, and no changelog entry lists a TODO line;
+the author is told afterwards what it contained. Design, measurements and long explanations belong in `docs/design/`.
 
 ## Design documents
 
