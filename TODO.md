@@ -86,6 +86,7 @@ wanted yet, and the last section holds ideas that nobody has agreed to.
 
 - [ ] Obsidian plugin (plain JS, `manifest.json` at the root, `pdfmd --install obsidian`); VS Code extension published from publish.yml if a token exists, its `license` field corrected first [install.md: Obsidian plugin; VS Code publishing]
 - [ ] pdfmd's own installer, so that `--upgrade` can upgrade the copies it made; agreed only as a direction [install.md: pdfmd's own installer]
+- [ ] Fix: `PDFMD_TEX_BIN` is ignored while another TeX is on PATH, without a word; and two small slips in an `--install` note and a `--doctor` hint [install.md: Small faults in the installer and `--doctor`]
 
 ## Speed and tests
 

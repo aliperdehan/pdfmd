@@ -20,7 +20,7 @@ History: notes entries 3dk (install source, `--upgrade`), 3dx (lean install), 3e
 - pdfmd is one pure-Python wheel (`pdfmd-cli` on PyPI; command `pdfmd`) plus the pdfmd_* packages under `lib/`; a checkout runs through `pdfmd.py`/`scripts/pdfmd`; shipped forms: pip/pipx, Homebrew (the formula lives in this repository, `Formula/pdfmd.rb`, bumped by the release workflow), Scoop (`bucket/pdfmd.json`), a zipapp, Docker images (four variants, two architectures). [docs]
 - The wheel and zipapp carry the Markdown used by `--doc`, including the generated
   reference index and its five pages.
-- `pdfmd --install KIND` fetches tools into pdfmd's own folders with pinned versions and checked downloads (SHA-256), no admin rights: Pandoc, Typst, fonts, OCR languages, diagram tools (d2, Graphviz, resvg), Calibre, batchocr, math extras, kits and more. `full`/`core` = Pandoc + Typst + the default fonts; `core:tex`/`cortex` = Pandoc + Tectonic. A bare `--install` prints the table of every kind. [docs]
+- `pdfmd --install KIND` fetches tools into pdfmd's own folders, no admin rights. Fonts, Graphviz and batchocr come at a pinned version; Typst, Tectonic, D2 and resvg at their latest release. Downloads are checked against the SHA-256 the source lists; for Typst, when GitHub's list cannot be reached, a note says that nothing was checked. The kinds: Pandoc, Typst, fonts, OCR languages, diagram tools (d2, Graphviz, resvg), Calibre, batchocr, math extras, kits and more. `full`/`core` = Pandoc + Typst + the default fonts; `core:tex`/`cortex` = Pandoc + Tectonic. A bare `--install` prints the table of every kind. [docs]
 - `pdfmd --doctor` and `--check-dependencies` report what is present; the tool-path keys (`pandoc-path`, `typst-path`, `soffice-path`, `dot-path`, `mmdc-path`, `poppler-path`, `tesseract-path`, `chrome-path`, `ghostscript-path`, `mutool-path`) are `pdfmd-options` keys and flags and can pin a copy of a tool (a project file may name only a bare program unless it has the `tool-paths` permission). [docs]
 - `pdfmd --upgrade` is GUIDANCE-ONLY: it detects how this copy was installed (pipx, pip, Homebrew, Scoop, checkout), names the owning command, and never upgrades itself; a cached opt-in "newer version exists" notice on `--version` uses `version-check` and `version-check-cache-hours` (default 24 h, a setting; the notice itself is opt-in). [exists: lib/pdfmd_install, lib/pdfmd_args; tests/test_upgrade.py]
 - Licence: MIT OR Apache-2.0 (dual; `LICENSE-MIT`, `LICENSE-APACHE`; pyproject license expression covers the vendored pieces); `CITATION.cff` exists. A Zenodo DOI is minted ONLY for 4.0, by publishing one GitHub Release by hand; no workflow may create GitHub Releases. [exists; entry D128]
@@ -300,6 +300,14 @@ An edit of the same size within a second of a compile, such as a version bump, l
 reporting the old version until the `.pyc` is deleted. Options, to decide with the author: the launcher compares
 `PDFMD_VERSION` in the source with the cached module, or `pdfmd.py` gets a hash-based `.pyc` (`CHECKED_HASH`). Either
 touches the launcher and tests/test_launcher.py.
+
+### Small faults in the installer and `--doctor`
+Not fixed; read in the code, minor.
+- `PDFMD_TEX_BIN` is ignored when any TeX engine is on PATH, and a folder without an engine is passed over without a
+  word (`use_tex_install()`, lib/pdfmd_engines/tools.py). A user who names a folder expects it to win, or a note.
+- `--install typst`: the note for a verified download has no `NOTE` in front, the one for an unverified download has.
+- `--doctor`: the hint `pdfmd --install math:katex` can never be shown. A line prints its hint only when its check fails,
+  and that check fails only when MathJax is missing too, which gives the other hint.
 
 ### Updating the tools `--install` put in place
 Not built. Kits record their source and commit, and `--upgrade` knows where pdfmd itself came from; no release record

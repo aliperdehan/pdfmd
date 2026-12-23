@@ -480,6 +480,10 @@ Not built. Go through the Pandoc user guide's "does not" sentences and the track
 and wontfix requests, and mark each: already done, worth doing, or refused for good reason. Many were refused because
 Pandoc should not call external tools, which a wrapper can do; others were refused on merit, so check each. Example
 already closed: the guide says Pandoc does not convert through Word or LibreOffice; pdfmd has a LibreOffice engine.
+A first pass over pdfmd's own documents was made at 3.34.92, without the online guide or tracker and without builds;
+most limits named there were already closed. Worth doing, by that pass: Word's lists of figures and tables come out as
+fields that Word must update first; callouts have no style of their own in Word and in the built-in renderer; merged
+cells are lost in the built-in renderer. Left: the guide itself and the tracker's closed requests.
 
 ### PDF-to-Word reconstruction and `html2qmd`
 Not built, and where they belong is not decided. Rebuilding a convincing `.docx` source from a PDF may become its own
