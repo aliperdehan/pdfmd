@@ -105,6 +105,7 @@ wanted yet, and the last section holds ideas that nobody has agreed to.
 - [ ] Double and dashed underline spans, then the shorthand (`++x++`, `!!x!!`, `??x??`) as opt-in `markup` kinds; CriticMarkup and abbreviations later [flavour.md: Double and dashed underline spans; Shorthand for spans]
 - [ ] Community plugins: a vault report from `.obsidian/community-plugins.json`, adapters for plain-text plugin formats, rendering through Obsidian for the rest (never headless: the CLI needs the running app); unknown stays as code with one note; the other tiers settled when built [flavour.md: Community plugins]
 - [ ] Opt-in `&command&` and `&& wrapped &&` syntax with kit commands and R-style masking; collision rule and probe corpus; what a command does is still open [flavour.md: `&command&` and `&& wrapped &&`]
+- [ ] **decide** The `! ` attention bullet in the pdfmd flavour: build it as an opt-in, or keep it as an idea [flavour.md: The attention bullet]
 - [ ] Wikilinks as links in the `pdfmd` flavour, once they have a collision rule and pass the corpus [flavour.md: Wikilinks as links in the `pdfmd` flavour]
 
 ## Other tools' command lines
@@ -222,7 +223,7 @@ is low priority.
 - [ ] Excerpts and page markers [citations.md: Collapsed numeric page markers; Later excerpt ideas]
 - [ ] Calculator [calc.md: Pretty spacing in printed expressions; Calculations inside `$...$`; Prose parsing; A note for an expression line with no `{ans}`; Friendly header line for CSV templates; Constants and constant lines typeset as maths]
 - [ ] Tables [tables.md: A true width estimator; A dash template line inside a `.csv` block; A tool that writes cell tags into the source]
-- [ ] Flavours [flavour.md: The attention bullet; Vault notes with front matter; rst constructs, stages 2 and later; A check code for source comments in HTML]
+- [ ] Flavours [flavour.md: Vault notes with front matter; rst constructs, stages 2 and later; A check code for source comments in HTML]
 - [ ] Input, engines and routes [routes.md: Standard input and URLs through batchocr; Saved web pages and `--html-kind`; `tex-resources` in `--check`; Glyph fallback leftovers; Firefox as a browser engine]
 - [ ] Kits [kits.md: The same bare name in several folders; Attaching a restored report a second time; New project from a kit]
 - [ ] Install and CI [install.md: Updating the tools `--install` put in place; Gating the Windows and macOS LaTeX jobs]
