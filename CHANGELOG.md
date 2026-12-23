@@ -1,5 +1,12 @@
 # Changelog — pdfmd.py
 
+## v3.35.92a — 2026-12-23
+
+Pre-edit state: commit `6ac48377`. The release jobs title their own commits like every other one:
+`v3.35.92: Homebrew formula` and `v3.35.92: Scoop manifest` instead of `pdfmd 3.35.92 (Homebrew
+formula)`. Nothing reads those titles (searched in the scripts, tests and workflows). A workflow
+change only; it runs at the next release and was not tried.
+
 ## v3.35.92 — 2026-12-23
 
 Pre-edit state: commit `8970689b`. [kits] A restored report keeps the values its kit fills in. A
