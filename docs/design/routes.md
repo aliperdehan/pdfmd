@@ -124,6 +124,7 @@ History: notes entries 3ac-3bg (3.28-3.29 releases), D15/D25/D27 (Typst parity, 
   contents match a retained build record (3.34.94). With records off or expired it is an input again. Among inputs
   that would write the same output, one is built and the rest are named: Markdown, then other text markup, then
   HTML, then office and e-book files; within one rank by name. [D33]
+
 The rst image pre-check resolves an absolute target into the verified resource
 folders before testing whether it is a file. The size-budget pass reports an
 oversized output as `output-large`.
@@ -329,6 +330,7 @@ Compatibility is a tested subset with honest warnings, never "all of Quarto", in
   (`::: callout-tip` is already read by the `callouts` markup.)
 - 3: not supported, say so and hand over: projects and `_quarto.yml` sites and books, `freeze`, listings, revealjs,
   dashboards, publish, `{{< video >}}`.
+
 A table of features (done, mapped, ignored with a warning, refused) belongs in `pdfmd --doc`; every unsupported
 construct warns. Tests: golden files for the shape of the executed Markdown and a non-gating CI job like the Calibre
 one (Quarto with R is heavy); Windows later.
@@ -348,6 +350,7 @@ only then code.
 3. Quarto's revealjs, beamer and pptx formats, after 1.
 4. slidy, s5, dzslides and slideous stay plain `--to` passthroughs. Marp, Slidev and Typst slide packages are not
    planned (Pandoc's Typst writer makes no slides).
+
 The same source can feed Beamer and reveal.js while it keeps to Pandoc's slide syntax (`---`, the slide level,
 `::: notes`, `::: incremental`, columns); raw LaTeX and `[allowframebreaks]` do not carry over.
 
@@ -398,6 +401,7 @@ piped in stops with a raw codec error. To settle before building:
 3. pdfmd's own rules for downloads (batchocr refuses credentials and redirects away from http(s) and caps size and
    time at 100 MB and 60 s by default; the trust design may want a say);
 4. whether Markdown and Office URLs count.
+
 Touches lib/pdfmd_routing, README, reference and security.md.
 
 ### Engine speed
@@ -428,10 +432,10 @@ below front matter, metadata and the command line.
 
 ### Columns written as raw LaTeX in Word output
 Not built. A kit or document that wraps content in raw `\begin{multicols}` and `\end{multicols}` gets one column in
-`.docx`. Probed with `--from markdown` and `{=latex}` fences: the table between them is kept and no warning is
-printed. A whole `multicols` environment with a Markdown table inside, not fenced, is one raw block: Word output
-warns that it could not draw it and the table is lost (probed with the default reader). Not tried with a kit's own
-filter.
+`.docx`. Probed with `--from markdown` and `{=latex}` fences: the table between them is kept, and each of the two
+fences is reported as a LaTeX block that could not be drawn. A whole `multicols` environment with a Markdown table
+inside, not fenced, is one raw block: Word output warns that it could not draw it and the table is lost (probed with
+the default reader). Not tried with a kit's own filter.
 
 ### A raw LaTeX fence alone does not pick Pandoc's reader
 Not fixed. In a file without front matter, a fenced `{=latex}` block is not one of the things the reader detector
@@ -442,6 +446,13 @@ written. The other known gaps of the detector are in flavour.md.
 ### The built-in renderer and `pdfmd-options`
 Not fixed. `-e native` warns "front-matter keys not used: pdfmd-options" even when a key in it, such as
 `default-output`, was applied (probed).
+
+### Written outputs outside batch runs
+Not built. Batch runs, cropped Word and ODT outputs and style discovery consult the build records; picking an input
+does not. Bare `pdfmd` takes a Markdown file that pdfmd wrote itself (a `--to gfm` output) as a candidate, and as the
+newest it was built instead of its source, with only the warning that neither has a priority. `-r` included it too
+(both probed). Wanted: the same record check wherever pdfmd picks inputs by itself. A file named on the command line
+always builds. Assembled files are already filtered (`is_assembled_document`).
 
 ### `tex-resources` in `--check`
 Not built: `--check` does not report a file named by the author's own macro that no search folder reaches.
@@ -502,8 +513,10 @@ The wordcraft-cli items (direct Markdown without Pandoc, other formats as conver
    PDF Author. Needs a design.
 7. Should a glyph typed in the source also try the document's math font first, as one a filter writes does?
 8. Reconstruction tools standalone with optional integration: leaning yes, not final.
+
 Answered elsewhere: chemistry engines and engine cards (container.md), measured widths as the 4.0 default (tables.md),
 Quarto as a code kit after `--security` (container.md).
+
 ## 9. Rules not to re-ask
 An explicit engine word means that engine only (`-e calibre`); defaults that change existing output wait for 4.0
 (coloured links; the list is in docs-and-4.0.md); Rust/Go rewrites are not planned (build time is Pandoc and TeX; the
@@ -527,14 +540,15 @@ route do I get" table does not exist (docs-and-4.0.md).
   `.tex` reads it as Markdown (3.34.19); `--crop` is a build mode (3.34.20). Everything here must work, not end in a raw
   LaTeX error. For a macro of the author's own that reads a file, `pdfmd-options.tex-resources` (3.35.59) lists folders
   put on TEXINPUTS (Tectonic: `-Zsearch-path`) AFTER the document's folder and TeX's default path, so nothing that
-  resolves today changes and there is no order clash with the recognised commands (rejected: appending every `\input`
-  target's folder). Code: `tex_resource_folders`, `register_tex_resources`, `tex_search_env`, `tex_resources_env` in
-  lib/pdfmd_tex/inputs.py. The list is read like `preamble` (`pdfmd_assemble.named`: the nearest list replaces, `+`
+  resolves today changes and there is no order clash with the recognised commands (`\input`, `\includegraphics`,
+  `\pgfplotstableread`, `csvreader` and others), which keep the included file's folder first. Rejected: appending
+  every `\input` target's folder. Code: `tex_resource_folders`, `register_tex_resources`, `tex_search_env`,
+  `tex_resources_env` in lib/pdfmd_tex/inputs.py. The list is read like `preamble` (`pdfmd_assemble.named`: the nearest list replaces, `+`
   appends, relative entries start beside the naming file); a document or project entry must stay inside its file's
   folder unless the tool-paths permission or folder trust allows it (security.md), warning `tex-resources-path`; a
   missing folder warns `tex-resources-missing`; `--json` lists the folders under `defaults`.
 
-<!-- proposed: html-kind no-execute parts-formats view-images -->
+<!-- proposed: html-kind no-execute parts-formats view-images quarto-native -->
 
 A direct TeX fragment reports an unreadable project or explicit header as a build failure.
 Nested TeX references prefer the included file's folder, then the document and build folders. Under a path
