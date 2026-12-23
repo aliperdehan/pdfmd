@@ -210,7 +210,9 @@ global limit supplies each budget by default.
 - Diagram fences (mermaid, d2, dot, graphviz, plus `smiles` blocks) are drawn by the tool that reads the language; tools run under `diagram-timeout` (120 s default; 0 draws nothing; negative = no limit when permitted by the user ceiling; a stopped tool leaves the fence as code with a WARN naming the setting and is not tried again in the build; the Word/ODT route runs Pandoc twice, so a hung tool costs the limit twice). PlantUML: NOT now (a second Java). [exists; entry 3en] The LibreOffice SVG adapter for diagrams uses the diagram timeout.
 - ONE SVG chain for diagrams and SVG images (D101): the existing converters first (rsvg-convert, inkscape, cairosvg), then Typst (vector PDF for LaTeX, PNG for Word), then resvg (fetched by `pdfmd --install diagram:resvg`, SHA-256 checked); `--doctor` lists the chain and a WARN names what would draw a diagram when nothing can. [entry]
   A cached PNG remains usable when its sidecar cannot be updated.
-- Chemistry pictures: SMILES blocks (RDKit engine built; chemfig/mol2chemfig and Indigo engines NOT built; `cache.smiles` off by default; palette colour|bw). See the roadmap decision "built, moved or kept" (D151 lists chemistry as a move-out candidate).
+- Chemistry pictures: SMILES blocks (RDKit engine built, palette `colour|bw`). chemfig, Indigo, inline SMILES and a
+  `cache.smiles` setting are NOT built: [SMILES engines](#smiles-chemfig-and-indigo-engines-names-inline-smiles).
+  See the roadmap decision "built, moved or kept" (D151 lists chemistry as a move-out candidate).
   The SMILES interpreter and working directory, the PDF-image cache and the Office profile path are passed as writer variables. Use the documented route options in the document.
 - Terminal view (`--view`, `--to ansi`): a pager and ANSI writer. Spanning table cells are drawn across their
   columns and rows, display maths is set on several rows (mathbox.py) and fenced code is coloured (highlight.py,
@@ -500,6 +502,31 @@ one-line quote. It shows only without Pandoc. Fix it upstream in inkmd and re-ve
 hand), then put the quote after the list again in tests/test_ansi.py.
 
 The wordcraft-cli items (direct Markdown without Pandoc, other formats as conversion engines) are in container.md.
+
+### SMILES: chemfig and Indigo engines, names, inline SMILES
+Not built. Built: the ```` ```smiles ```` block and `::: smiles` div drawn with RDKit, with `kind`, `file=`, the palette and
+a title after a SMILES as its legend (reference.md). Build order agreed: `name=` labels, the chemfig engine, then inline
+`smiles` and `engine=indigo`. Every number is a setting under `pdfmd-options.smiles`, settable per block too.
+- `engine=chemfig|rdkit|indigo|auto`. `auto` takes chemfig for LaTeX output and an RDKit picture for every other. Without
+  RDKit, chemfig is drawn by LaTeX and cut out by the `--crop` route.
+- chemfig comes from mol2chemfig, a separate command. Normal path: RDKit computes 2D coordinates and writes a molfile,
+  mol2chemfig converts it. Without RDKit mol2chemfig reads the SMILES itself (`-i direct -u -o`); it fails on some
+  molecules, so the failure is caught and said.
+- Measured (2026-10-31, mol2chemfig 1.6.0, RDKit 2026.09.1): from SMILES directly with aromatic circles off, aspirin's
+  ring came out in wavy bonds; `-o` or `-u` gave a clean ring; caffeine crashed either way (implicit hydrogens on
+  aromatic N). Through RDKit all five test molecules converted.
+- Trap: the output uses `\mcfcringle` and `\mcfwavy`, which neither mol2chemfig nor chemfig defines; pdfmd must.
+- Names: one input serves both engines. The title in `CCO ethanol` (the `.smi` convention) is `\chemname` on chemfig and
+  the legend with RDKit.
+- Cache: a third field, `cache.smiles`, off by default like `aux` and `plots` (`--cache-smiles`, `--no-cache`,
+  `--clear-cache`). It covers only compiled chemfig drawings and reuses the plot cache; RDKit pictures keep their
+  content-keyed folder. The key counts engine, kind, every drawing attribute, tool versions and output format, and the
+  stages (SMILES, molfile, chemfig text, PDF) are cached apart.
+- chemfig stays black and white: colouring it looked worse, perhaps later.
+- `engine=indigo`: Indigo (`epam_indigo`) comes inside mol2chemfig's own environment. Unchecked: whether pdfmd's
+  interpreter can import it, and whether it reads `.ket` files.
+- An `--install` kind for RDKit (`smiles:rdkit`).
+- Rejected: a `: caption` line under the div (Pandoc reads it as a definition list).
 
 ## 8. Decisions pending
 1. Mixed-format parts: does a `.tex` part stay raw LaTeX for LaTeX targets, and is a PDF part converted or included
