@@ -59,7 +59,7 @@ Two outside reviews drove the pdfmd of 3.32.12 and 3.33.191 as an agent would. S
 | Finding | Status |
 |---|---|
 | Success hides a degraded result | `degraded` in the record; exit 3 with `--exit-degraded` |
-| Bad TeX math builds with exit 0; only `--strict` catches it | [entry], not re-checked |
+| Bad TeX math builds with exit 0; only `--strict` catches it | open: "Degradations that are not reported yet" |
 | `--strict` is all or nothing | open: "Per-code strictness" |
 | A failed build leaves the old output | built: the file is kept and reported as stale, never deleted |
 | Several `.md` files and no argument: newest picked | the profile needs one named file; the default is unchanged |
@@ -69,7 +69,7 @@ Two outside reviews drove the pdfmd of 3.32.12 and 3.33.191 as an agent would. S
 | `--doctor` is prose and does not name the missing package | `--doctor --json` with a `missing` array and `--fix` |
 | TeX's "Type X to quit" line reads like a waiting prompt | [entry], not re-checked |
 | A missing image builds with exit 0 | open: "Degradations that are not reported yet" |
-| A reproducibility manifest per build | built: the build record, with the TeX Live year and package versions |
+| A reproducibility manifest per build | partly: the build record; open: "Fonts and files in the build record" |
 | An agent preset with a tiny fixed-shape output | `--profile agent` built; open: "Compact result lines" |
 | Auto-discovery is uncertain in an untrusted folder | partly: the profile, `--no-auto`; security.md for the rest |
 
@@ -192,11 +192,18 @@ versioned object serves `--check`. The check codes already exist and `--explain 
 
 ### Degradations that are not reported yet
 Partly built. `status` is `degraded` only where pdfmd knows the result is worse than asked, and each case is added where
-pdfmd can detect it. Two gaps, measured or read at 3.35.92:
+pdfmd can detect it. Three gaps, measured or read at 3.35.92:
 - `feature-lost` is emitted by the native renderer only; other routes and engines that drop a feature are to follow.
 - A missing local image builds with exit 0, `status: ok` and an empty `degraded` list (measured with Typst); only a
-  relayed warning says so, and `--check` catches it. `asset-skipped` is emitted for remote images that could not be
-  fetched.
+  relayed warning says so, and `--check` catches it. `asset-skipped` is emitted for remote images that pdfmd fetches
+  itself (LaTeX and Word builds) and could not get.
+- TeX math that a writer cannot convert (`$\badmacro{x}$` with Typst) also gives exit 0, `status: ok` and an empty
+  `degraded` list, with Pandoc's "Could not convert TeX math" as a relayed warning.
+
+### Fonts and files in the build record
+Partly built. The record holds the command with its filters, the Pandoc and engine versions, the TeX Live year, the
+LaTeX packages with their versions, and the main and math font that pdfmd chose itself. Not built: a list of the fonts
+the output actually uses and of the files the document reads (a local image of a probe build is not listed).
 
 ### `--verify`
 Not built. Reopen the finished PDF and report the page count, whether text can be extracted and whether the fonts are
@@ -204,9 +211,10 @@ embedded. Which checks make it fail is undecided (section 7). `--dry-run --json`
 
 ### Transcripts for check, split and PDF export
 Partly built. `--check`, `--split` and the standalone PDF export (`pdfmd file.pdf -o page.png`) accept `--log FILE` but
-write no file (measured at 3.35.92). `--summary` does count for check and split. What remains: the transcript for these
-early-return routes, with the same refusals as elsewhere (an unresolved home directory, a path that collides with an
-input, metadata or the output).
+write no file (measured at 3.35.92). `--summary` does count for check and split; for the PDF export it was not checked
+(the run had nothing to count). What remains: the transcript for these early-return routes, with the same refusals as
+elsewhere (an unresolved home directory, a path that collides with an input, metadata or the output), and the check of
+the export's summary.
 
 D207 #47 settles diagnostic ownership. Each watch rebuild owns its transcript and summary.
 The Word check relays child output and collects structured counts once, with any requested summary
@@ -253,7 +261,8 @@ Whether the training fits on the intended machine is not measured. A hosted assi
 the user's own key, with a prompt that says document text leaves the machine) is an idea, not a decision.
 
 ### The pre-4.0 pass and the model test
-Not built (a pass, not code). Each part of the pre-4.0 pass asks its own agent question:
+Not built (a pass, not code). The pass as a whole is in docs-and-4.0.md, "The pre-4.0 pass as an agent"; the standing
+requirement and the model test are here. Each part of the pass asks its own agent question:
 - code review: what does a caller get wrong if it checks only the exit code or the first lines of output;
 - edge cases: the same inputs through `--json` and the profile, with no terminal, with ambiguous names, with a stale
   output in place, with an untrusted document;
@@ -320,7 +329,7 @@ Version 1 began small on purpose. D224 then added `notes` (ID and text), `exit_c
 a font list and hashes are still left out. Permission advice stays in diagnostic text. The separate text record holds
 commands, environment details and tool output.
 
-<!-- proposed: last-failed no-fallback build-log-days -->
+<!-- proposed: last-failed build-log-days -->
 
 
 ## 12. D207 (2026-12-03) — agent profile
