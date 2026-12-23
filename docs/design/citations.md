@@ -307,6 +307,8 @@ Not built. Proposals only, with no TODO line:
 - An annotated-bibliography skeleton made from the records.
 - Annotated copies of the sources, for reading elsewhere (never the originals).
 - Wikilink or other forms of markers in the native tier.
+- Hidden or unused citations: records kept but not printed, design later.
+- Keeping the OCR text and boxes of picture pages with a record, so that it survives without a second OCR.
 
 Mixed-format parts (docx, tex, odt, html parts in one build) are open work in routes.md (3cl). Citations inside raw
 LaTeX captions are covered by `\md{}` (calc.md).
