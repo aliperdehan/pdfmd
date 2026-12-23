@@ -155,7 +155,7 @@ Not built (a review, best done together with the lean install, whose core and ex
 | `math:katex`, `math:mathjax` | `KaTeX`, `MathJax`, only when WeasyPrint is found |
 | `calibre` | the engine row `calibre` |
 | `emoji` | `colour emoji font for inkmd` |
-| `batchocr`, `poppler` | `batchocr`; `pdftotext`, `pdftoppm` |
+| `batchocr`, `poppler` | `batchocr`; `pdftotext`, `pdftoppm` (also converter rows `pdftocairo`, `pdftoppm`) |
 | `qpdf`, `pikepdf`, `mutool` | the "Smaller PDFs" rows; `mutool` also a converter row |
 | `ghostscript` | converter row |
 | `diagram*`, `fonts`, `ocr`, `translit`, `tui`, `eisvogel`, `template`, `csl`, `kit` | none |
@@ -299,8 +299,8 @@ Related open items kept elsewhere: newer Eisvogel releases through template kits
    timing: after the lean-install boundary audit, because the installer's job changes with the package split.
 2. Make `windows-latex`/`macos-latex` gating? Recommendation: confirm that the macOS job passes, then decide on the
    Windows cost (section 5).
-3. Obsidian plugin: when to build it (the inter-note link cases, properties and community-plugin support of flavour.md
-   were to be finished or placed first). And its community listing: the agreed release job conflicts with "no workflow
+3. Obsidian plugin: when to build it (to be decided after the inter-note link cases, properties and community-plugin
+   support of flavour.md are finished). And its community listing: the agreed release job conflicts with "no workflow
    creates Releases"; a Release published by hand before 4.0 would mint a DOI, and later plugin Releases would also be
    archived by Zenodo (inferred). Recommendation: build the plugin and `--install obsidian` with no Release; settle the
    listing at 4.0.
