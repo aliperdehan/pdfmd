@@ -489,6 +489,8 @@ today every file shows the one app icon.
 - CotEditor compatibility, two directions: publish our syntaxes as `.cotsyntax` files that users install (support for
   user-installed syntaxes not verified), or let Colophon read `.cotsyntax` bundles. A pull request for a niche type is
   unlikely to be taken upstream. Decide after syntax highlighting settles.
+- macOS 26 takes app icons from an asset catalogue (`Assets.car`, `CFBundleIconName`); making one needs `actool`, which
+  only a full Xcode has. The bundle has an `.icns` only.
 - A trap already met: a bare Stage Manager tile was a stale system icon cache keyed by the bundle id
   (`/Library/Caches/com.apple.iconservices.store`, cleared with sudo), not a bug of the app.
 
@@ -559,7 +561,9 @@ be tried. Add a line here whenever a batch leaves a hand check.
   Settings tabs, and the status bar in dark mode and after switching appearance (reported white once; dark in a later
   look).
 - The autosave and the conflict question with real typing. Typing two spaces: does the system turn them into ". "? (Two
-  spaces at a line's end are a Markdown line break.)
+  spaces at a line's end are a Markdown line break. If so, CotEditor's remedy is `NSAutomaticPeriodSubstitutionEnabled`
+  = 0 in the app's own settings domain; automatic text completion is also left at the system's default, on.)
+- `pdfmd --editor` pointed at the app's program: it should wait until the app's windows close (never tried).
 - Cmd-Q with an unsaved Studio tab: Save, Don't Save, Cancel; Cancel keeps the app, Save writes the file. `--smoke-web`
   (it shows a window) covers the quit checks.
 - A page that does not answer blocks quit: see how long and what the user sees.
@@ -575,7 +579,8 @@ be tried. Add a line here whenever a batch leaves a hand check.
   `x.hst` or `x.tex` does not force `.txt` or `.md`.
 - Windows of the editor: a second window does not sit exactly over the first and positions are remembered; a reload keeps
   the scroll place, not only the caret; no tofu after emoji tag sequences when a setting changes; Command-Down reaches the
-  bottom (non-contiguous layout is on for every size in TextKit 1).
+  bottom (non-contiguous layout is on for every size in TextKit 1; CotEditor turns it on above 5 MB only, cascades its
+  windows by hand and saves their place on a move).
 - The preview pane on a small screen (the window grows only to the right, and the pane was far narrower than
   `studioPaneWidth`).
 - Two plain-text windows as full-screen tiles: minimise or close the left one; the right one must not be left in a broken
