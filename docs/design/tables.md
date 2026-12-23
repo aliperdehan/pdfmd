@@ -126,9 +126,9 @@ A fresh quote or list item starts a new paragraph context for `<search>`.
   paragraph separate from the table.
 
 **The spellings `table-ascii` reads** (the module docstring of `ascii.py` shows them): the loose ASCII borders above
-(a border as short as `+-+`, rows without outer bars, middle borders left out), Unicode boxes, psql output, MySQL
-console output, Org tables (`|---+---|`) and a block of `|` lines with no separator row. The rules are structural, so
-no number decides anything:
+(a border as short as `+-+`, rows without outer bars, middle borders left out), Unicode boxes, psql output (an optional
+`(N rows)` footer is dropped), MySQL console output, Org tables (`|---+---|`) and a block of `|` lines with no
+separator row. The rules are structural, so no number decides anything:
 - A row is split on its bars, wherever they stand, because hand-drawn bars drift. The lines between two borders are one
   row. With no border inside the body, a line whose first cell is empty continues the row above. psql and MySQL rows are
   one line each, so an empty first cell there is a NULL, not a continuation.
