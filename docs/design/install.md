@@ -224,6 +224,8 @@ Not built. A thin launcher inside this repository (no separate repository); pdfm
 - Cannot: bundle Python, Pandoc or TeX (the plugin says so when the command is missing); run on mobile (no
   `child_process`; accepted); make Obsidian draw pdfmd-only syntax (`::: landscape`, `[TOC]`, `\appendix` stay raw in
   reading view; a markdown post-processor could come later).
+- Before calling it done, someone who did not write it installs it and reports back, so both the plugin and
+  `--install obsidian` must be easy to follow.
 - Other plugins: ids and commands are namespaced `pdfmd`. SMILES plugins drawing ```` ```smiles ```` do not conflict with
   pdfmd drawing the same block in the PDF. Dataview, Templater and other code-block or `<% %>` plugins are NOT expanded
   by pdfmd and stay as code.
@@ -296,6 +298,18 @@ Not built. Decided (2026-12-02): five presets over the `--install` table, `Every
 `Custom`. Their contents, the first-run offer and the open question of the spelling are in container.md.
 
 Related open items kept elsewhere: newer Eisvogel releases through template kits and the `requires:` check (kits.md).
+
+### Stale bytecode after a quick edit
+Not built. Python trusts a `.pyc` when the source's size and modification time (whole seconds) match the recorded ones.
+An edit of the same size within a second of a compile, such as a version bump, leaves `pdfmd --version` and the tests
+reporting the old version until the `.pyc` is deleted. Options, to decide with the author: the launcher compares
+`PDFMD_VERSION` in the source with the cached module, or `pdfmd.py` gets a hash-based `.pyc` (`CHECKED_HASH`). Either
+touches the launcher and tests/test_launcher.py.
+
+### Updating the tools `--install` put in place
+Not built as far as the code shows (kits record their source and commit; no release record was found for other tools).
+Note which release each tool is, so that running `--install` again updates it, in the way `--upgrade` knows where pdfmd
+itself came from. Check first what a second run does for each kind.
 
 ## 6. Decisions pending
 1. pdfmd's own installer: must Windows ship in the first release (with macOS and Linux)? Is pipx a prerequisite, or does
