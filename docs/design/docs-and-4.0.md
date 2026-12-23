@@ -48,7 +48,8 @@ Design rules (the open work below says how far each is built):
    help topics) so it cannot rot; only guides and explanations are hand-written. A mechanical script maps each option
    to where it appears in `--help`, the docs, the inventory and the tests (`tests/test_docs_consistency.py` is the
    base). This is preferred to comments per feature, which rot.
-2. Every example is a real file that CI builds and checks, so the docs are tests.
+2. Every example is a real file that CI builds and checks, so the docs are tests (a proposal as far as the test suite
+   producing the examples goes; see "Decisions pending" 3).
 3. The site is built by pdfmd itself from the repository.
 4. A page per feature says the version it appeared in, the versions that fixed its bugs and the latest version tested;
    a periodic re-test pass.
@@ -130,7 +131,7 @@ the checker still needs the author's go.
 - FIRST point the existing machinery at the site, before any content moves, or the first moved section turns tests red:
   `tests/test_docs_consistency.py`, the coverage count of `gen_reference` (words in tracked guides),
   `tests/generated_gaps.txt`, `pdfmd --doc reference` (bundles `docs/reference.md`), the AGENTS.md rule that names the
-  documents to update, and the `examples` CI job (it builds the site's examples too).
+  documents to update, and the `examples` CI job (it must build the site's examples too).
 - Ownership: every option, key, command and diagnostic id of the inventories is in the `covers` of exactly one
   `reference` page. A baseline of unowned names may only shrink (the pattern of `generated_gaps.txt`): day one all are
   unowned, a new unowned name fails. Defaults and option tables stay generated; a page links or includes them and never
@@ -218,8 +219,9 @@ Not built. `--doc` bundles 13 files today (7 documents and 6 generated pages, ab
 Not built for the documentation: only `examples/` is built by CI.
 - Site examples are small input files and expected outputs in `docs/site/examples/<page-id>/`; a command block on a
   page is a command that was run, with its real output. The CI job should build them.
-- Rule 4's "added, fixed and last tested" versions: the site's front matter has only an optional `since` and code pins.
-  Either add the two fields or drop them from the TODO line; mining an 18,000-line changelog for them is costly.
+- Rule 4's "added, fixed and last tested" versions: the site's front matter has only an optional `since` and code
+  pins. Either add the two fields or drop them from the TODO line; mining a changelog of about 34,800 lines for them
+  is costly.
 
 ### Layered README
 Not built.
@@ -246,9 +248,11 @@ settings. To build, in order of payoff:
    versioned and current: a crawled copy outlives the release it described.
 
 ### Names that can be confused
-Not built (no test). Audit the ambiguous names (`table-widths`/`column-widths`; `template` as a starter versus a Pandoc
-template; `style`/`css`/`theme`; `profile`) with a test that fails when names collide or a documented alias is missing.
-Cases that are naturally ambiguous should be accepted and just work.
+Not built. One test exists: every `table-*`, `column-*` and `cell-align` key, aliases included, must be named in
+`docs/reference.md` (`tests/test_docs_consistency.py`). It does not look for collisions. Audit the ambiguous names
+(`table-widths`/`column-widths`; `template` as a starter versus a Pandoc template; `style`/`css`/`theme`; `profile`)
+with a test that fails when names collide or any documented alias is missing. Cases that are naturally ambiguous
+should be accepted and just work.
 
 ### A check for the design files
 Not built in the repository (no script or test reads `docs/design/` for drift; `gen_reference` only counts words in it).
@@ -271,11 +275,12 @@ Not built (a checkpoint). The full suite (`scripts/test_parallel.py -j N`, never
 matrix green; the web studio tried on three browser engines (WebKit, Chromium, Gecko; colophon.md).
 
 ### Reusable regression tests
-Not built (a review, not urgent; no TODO line). Delegated work was seen to test in a scratch folder and leave nothing
-reusable. Per feature: (a) is there a regression test in the area's test module that fails without the change; (b) which
-checks ran only in scratch folders and never became tests; (c) which features have only a smoke assertion. Method: a
-script maps each changelog entry to its commit's test diff, and the thin ones are read. Output: a list of gaps, each a
-small work item.
+Not built (a review, not urgent; no TODO line). Some delegated work wrote its checks only in a scratch folder; whether
+reusable tests followed has not been checked. The landing gate reports whether a commit touches a test, not whether
+that test is reusable. Per feature: (a) is there a regression test in the area's test module that fails without the
+change; (b) which checks ran only in scratch folders and never became tests; (c) which features have only a smoke
+assertion. Method: a script maps each changelog entry to its commit's test diff, and the thin ones are read. Output: a
+list of gaps, each a small work item.
 
 ### pytest as an optional extra
 Not built (`pyproject.toml` has no development extra). After the whole queue: pytest and pytest-xdist as an OPTIONAL
@@ -306,9 +311,10 @@ that they flip once; each further one is decided case by case.
 - `pagecite: auto` as the default: a suggestion only; it was made off on purpose (citations.md).
 - Typeset calculations (`calc.typeset`): off in the core, on in kits or setup; flipping it is on the list.
 - Off-by-default toggles in general (rst and others): review which become defaults.
-- Orphan and widow control for every table (tables.md): opt-in until this list is decided.
+- Orphan and widow control for every table: whether it is on by default is still an open question; opt-in until 4.0's
+  list is only the recommendation (tables.md).
 - The defaults-attribution cap: the smallest valid global cap, with a note for a skipped file, is built (3.34.578).
-  It changed behaviour and is marked for a second look here. (The TODO line still calls it unbuilt.)
+  It changed behaviour and is marked for a second look here.
 - NOT on the list: Typst's line pitch (it has followed LaTeX's since 3.33.73; `typst-line-spacing` is a setting); a
   `pdfmd_cli` package with a shim (dropped: the layout stays, `pdfmd.py` is a launchpad of 799 lines).
 
@@ -338,6 +344,10 @@ in its design file.
    (filters, kits, conversions) before the command exists.
 8. Whether `lib/pdfmd_serve` and `lib/pdfmd_web` are core or belong with the shells: at the split before 4.0
    (colophon.md).
+9. Outside pull requests: does the merge-commit rule still hold for the next one, and who bumps the version?
+   `CHANGELOG.md` and `PDFMD_VERSION` always clash. Either the contributor does not bump and the maintainer's merge
+   commit carries the bump and one entry naming the request and the version it was forked at, or the contributor
+   rebases onto the current `main` first.
 
 ## 6. Rules not to re-ask
 No announcements before 4.0; open and free (no monetisation); British spelling, plain prose in public files; the
@@ -346,7 +356,9 @@ entry with the reason in `lib/pdfmd_setup/inventory.py` in the same commit; a ch
 the same commit (`tests/test_docs_consistency.py`); the full suite only before a push or a release or when asked.
 Outside pull requests are merged with GitHub's "Create a merge commit", which keeps every hash and so every "Pre-edit
 state" line (squash and rebase rewrite hashes; a cherry-pick shows the request as rejected, so it is only for a change
-that overlaps ours); how a pull request's version bump works is decided when one arrives.
+that overlaps ours); how a pull request's version bump works was left to be decided when one arrived. The outside
+request that did arrive (PR #38, 3.35.66 to 3.35.70) got no merge commit: its commits are in the linear history of
+`main` under the contributor's name, each with its own version, and the request is to be closed by hand.
 
 ## 7. Documentation coverage
 This file IS the plan for fixing the coverage gaps listed at the end of each design file; the tables, flavour and agents
