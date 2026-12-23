@@ -64,7 +64,8 @@ History: notes entries 3du (design and build log C1-C4), 3et (kits repository, T
   `--no-auto kpsewhich` drop those two). So a lone `.sty` copied beside a document keeps its `latex-keys:`. The
   installed copy is asked for from an empty temporary folder: from the document's folder `kpsewhich` answers with the
   lone copy. A lone old `.sty` with no installed package and no kit is not covered: the package must ship its file
-  beside the `.sty`.
+  beside the `.sty`. A helper file found elsewhere keeps its own path, so the names under its `lua:` and `office:`
+  resolve beside it.
 - A path takes its mode from the mapping form; `--kit PATH:mode` is not part of the grammar (`--kit NAME:mode` is).
 - A bare name given to `--install kit:` is looked for in `kit-sources` (default: the public kits repository).
   `kit-sources`, `kit-search-depth`, `kit-install-max-mb` and `kit-install-max-files` are config `options:` keys
@@ -85,6 +86,29 @@ The first matching `errors` rule takes priority. Unmatched, undeclared failures
 stop. A new card needs to be named to run. Doctor announces it once and lists
 it after the configured engine or converter choices for its outputs. See
 `pdfmd --doc kits` for the manifest example and field details.
+
+The resource scan also reports unreadable shelves, rejected entries and later kit
+copies displaced by earlier ones. Ordinary resources follow the manifest's
+search order.
+The same mutable note covers declared package styles and filters. Each style path
+includes its published date and version when present. Installed paths are looked
+up away from the report directory and honour `--no-auto kpsewhich`.
+
+Template kits declare TeX packages in `dependencies` (empty by default). A
+`NAME: VERSION` pin at the root or in an individual mode is valid only for a
+declared package. Kit keys cannot be reused as names. The resolver ranks local
+copies, explicit TeX search paths and the installed copy by announcement date
+and numeric version, with the installed copy winning a tie. Unknown values
+sort below known values, and an unknown version never meets a pin. The first
+declaring kit in the active stack supplies the pin. Each declaring kit supplies
+its bundled copies. The chosen styles occupy a content-addressed directory at
+the front of TEXINPUTS and Tectonic's search list. The resolver searches local
+files. A missed pin warns and leaves the best
+available copy in use. A report-local dependency is called a shadow only when
+the resolver chooses it. TeX lookup ends option parsing before file names.
+`kit-style-max-bytes` limits version and staging reads, including the shadow
+report. A capped style has an unknown version. If a selected kit copy cannot
+be read or staged, TeX also searches its original directory.
 
 ## 3. Templates (Pandoc template files) [exists: registry `template`, `attach-template`; behaviour: docs]
 - The user setting `project-template-symlink: refuse` checks project aliases,
@@ -109,6 +133,9 @@ it after the configured engine or converter choices for its outputs. See
   `owner/repo` or a direct link, and show source, revision and licence before
   accepting. First-use trust confirmation is open.
 
+The user may refuse project template symlinks that leave the document directory.
+The offline templates guide shows reuse through a kit or a pinned installation.
+
 ## 4. The `.pdfmd/` course layer and appending metadata [docs]
 `.pdfmd/metadata.yaml` (Pandoc metadata) and `.pdfmd/config.yaml` (`options:`) in the document's folder or ANY folder above it, nearest first; `inherit: false` ends the walk. Winning order for metadata, lowest to highest: global, folder layers (farthest first), the document's `metadata/` or beside-document files, front matter; lists REPLACE. `key+:` appends (`author+: [B, C]` = inherited, then B, C) and `metadata-append: [author]` makes a key append by default. A `kit:` in a layer is by name. Carrying the layers in attach-source/bundle: `layers: {options}` in the manifest, restored into `.pdfmd/config.yaml` (an existing file is kept, a NOTE lists differences). Project `bundle-max-mb` caps the total of carried kit resources and project bundle files and follows the user ceiling. Kit files use the budget first.
 The image manifest hashes pictures in chunks within the same size cap. It skips an
@@ -123,7 +150,8 @@ settings and file aliases. Project collection skips links leaving its root.
 ## 5. Direction for kits (the direction is decided; of the new kinds only the data-only engine kit is built)
 - D151: kits become the plugin/extension model: several KINDS; a template kit (TeX class, Lua, metadata, style) is the
   safest; a kind that can run code is flagged and has stricter trust (first-use prompt; folder options cannot name
-  code). Candidates to move out of the core: excerpts, chemistry (SMILES, mhchem), maybe Obsidian, calc. How a code-running
+  code). Candidates to move out of the core: excerpts, chemistry (the SMILES engines; `mhchem` is explicitly not decided),
+  maybe Obsidian, calc. How a code-running
   kind is built is decided when the chemistry kit or Quarto needs it; the leaning is files listed by the `.kit` over
   Python entry points (D184, container.md). DESIGN RULE already in AGENTS.md: a new feature is a package with a narrow
   seam (few `core.NAME` reads, no reaching into other packages) so a later move is a copy plus a loader.
@@ -240,6 +268,10 @@ Not built. The graphical editor (colophon.md) offers a new project made from a k
 
 ### Follow-ups in the kits repository
 Not built.
+- apa7: wanted is `pdfmd-options: {bibliography-indent: 0.5in}` in the kit's metadata. Its Lua filter already sets
+  a 0.5 in hang by its own LaTeX lines (the `stu` and `man` modes); the key is not used.
+- `rsc` was considered and is not a kit: the package is BibTeX styles only, with no layout. The RSC citation style
+  is a mode of `csl`.
 - mla (biblatex and biber versions disagree) and moderncv 2.6.1 (fontawesome6) do not build under Tectonic; pdflatex
   is untested with the kits.
 - Class kits stop pdfmd's automatic margin with `geometry: " "`. Moving to `no-auto: [margin]` is a kits release that
@@ -253,8 +285,8 @@ Not built.
 ## 7. Decisions pending
 The container design (decision C) is closed: D176 and D178-D184, in container.md. It settles engine kits, the chemistry
 kit, presets and the first-run offer, and moves the native renderer to an opt-in kit at the 4.0 checkpoint.
-1. Which other built-ins become bundled kits, and when. An unconfirmed recommendation: heavy or optional ones move
-   first; calc, tables, excerpts and the Obsidian flavour stay in the core. D161 allows calc to move out as opt-out.
+1. Which other built-ins become bundled kits, and when. An unconfirmed recommendation: nothing moves until a kit can
+   carry Python, then heavy or optional ones first (chemistry engines, Quarto); calc, tables, excerpts and the Obsidian flavour stay in the core. D161 allows calc to move out as opt-out.
 2. Where themes live (data in a kit, or a core setting) and the CONTRIBUTING details (DCO, disclosure).
 3. What the marketplace route for newer Eisvogel versions looks like.
 4. A physics house style: no single one exists to follow.
