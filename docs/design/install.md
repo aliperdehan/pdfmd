@@ -290,11 +290,8 @@ emoji and Eisvogel have it. `lib/pdfmd_unicode/_tessdata_catalog.py` holds the s
 `--install ocr:LANG --dry-run` can use `file_plan()`; `eng` and `osd` are always added.
 
 ### Install presets
-Not built; an idea, not decided. Presets over the `--install` table: `Everything` (preselected, one key, for example
-`--install all`), `Light` (Pandoc, Typst and the opt-in native renderer), `Agent` (no GUI, native renderer or fonts),
-`Notes` (Pandoc, an HTML printer and the Obsidian flavour: good output without TeX), `Custom`. First as a terminal step,
-later as a setup window; removal stays one command per piece. It wants kits that declare size and dependencies in one
-manifest (kits.md).
+Not built. Decided (2026-12-02): five presets over the `--install` table, `Everything`, `Light`, `Agent`, `Notes` and
+`Custom`. Their contents, the first-run offer and the open question of the spelling are in container.md.
 
 Related open items kept elsewhere: newer Eisvogel releases through template kits and the `requires:` check (kits.md).
 
@@ -310,8 +307,7 @@ Related open items kept elsewhere: newer Eisvogel releases through template kits
    The one Release of pdfmd 4: on the first day of 4.0.0, or once a 4.0.x has been on PyPI for a while without a serious
    bug? Recommendation: the second, because PyPI can be corrected and an archived version cannot; and switch Zenodo's
    connection off after it, so that a later Release makes no second DOI by accident.
-4. Install presets (section 5): wanted at all?
-5. A private off-machine home for release assets is not needed; but the Colophon cask and notarisation depend on the Colophon name and a paid account decision (colophon.md).
+4. A private off-machine home for release assets is not needed; but the Colophon cask and notarisation depend on the Colophon name and a paid account decision (colophon.md).
 
 ## 7. Rules not to re-ask
 Never delete with a wildcard; a release is a push to `main` and needs the author's go; nothing announced before 4.0 (D142); fetched files are checked (SHA-256) and shown with source/revision/licence before first use; `pdfmd` never upgrades a copy it did not install; tool downloads go to pdfmd's own folders, never system-wide without a prompt.
