@@ -38,9 +38,12 @@ wait for an answer before any code.
 - [ ] Classify the user guide's Pandoc gaps and closed won't-fix requests as done, worth doing or refused [3dk]
 - [ ] Add --install eisvogel and a marketplace route for newer Eisvogel versions [3dk D206]
 - [ ] Term-paper gaps: decide the backend and dictionary for opt-in en-GB/en-US spelling [N123]
-- [ ] Use a record of written outputs to recognise generated files in later input selection [D33 D84]
+- [ ] Fix: bare `pdfmd` and `-r` take a Markdown file that pdfmd wrote itself as a source; use the record of written outputs there too, as batch runs do [docs/design/routes.md, "Written outputs outside batch runs"]
 - [ ] Add target PDF version selection and verify truthful PDF headers after shrinking [D51]
 - [ ] Route stdin and HTTP(S) URLs to batchocr [N164]
+- [ ] Fix: a PDF piped into `pdfmd -` stops with a raw codec error instead of a message [docs/design/routes.md, "Standard input and URLs through batchocr"]
+- [ ] Fix: `-e native` warns that `pdfmd-options` was not used although a key in it was applied [docs/design/routes.md, "The built-in renderer and `pdfmd-options`"]
+- [ ] Fix: a file in `parts/` that is not `.md` is left out of the build without a message [docs/design/routes.md, "Mixed-format parts"]
 - [ ] Opt-in local assistant after the documentation programme and a stable API: fine-tuned model, public weights and training data [D158 N156]
 
 ## Tables line, one feature line (3.31.0, full suite) [3dj]
@@ -60,7 +63,7 @@ wait for an answer before any code.
 ## Pictures and crop, carried inside 3.31 [3dv]
 
 - [ ] Layouts `long` (pages stacked into one tall page, any engine; a seamless tall page via Typst `height: auto`, LaTeX to 16383 pt) and `grid` (fewest columns*width + rows*height), with gap and background, with and without `--crop`
-- [ ] Add `--install` support for PDF tools through pip, brew and winget, including the Windows Ghostscript installer [3dv]
+- [ ] Try `--install qpdf|mutool|poppler|ghostscript` on Windows (winget, the Ghostscript installer); built in 3.35.50, never run there [3dv]
 - [ ] The equation popup (Colophon `Pop/`, once eqpop) calls `pdfmd --crop` when it can; its own AppKit crop stays as the fallback
 
 ## Chemical structures, carried inside 3.31 [smiles] [3ec]
@@ -82,7 +85,7 @@ wait for an answer before any code.
 - [ ] Extend `flavour` one syntax at a time with MyST, MkDocs/pymdown abbreviations and keys, CriticMarkup, Logseq/Roam, Quarto extras, MultiMarkdown and Djot, each opt-in with a collision rule and probe corpus [3eo D167]
 - [ ] Fix: text between two `---` rules at the top of a file without front matter is read as settings by several lookups; one helper for all [docs/design/flavour.md, "One front-matter rule for every setting lookup"]
 - [ ] Fix: a wikilink whose note name is shared, or whose heading does not exist, turns into plain text without a warning; `[[paper.pdf]]` is reported as a missing note [docs/design/flavour.md, "Inter-note link cases"]
-- [ ] Fix: line blocks (`| line`) do not select Pandoc's reader, and raw LaTeX inside indented code does [docs/design/flavour.md, "Gaps in the reader detector"]
+- [ ] Fix: line blocks (`| line`) and a fenced `{=latex}` block do not select Pandoc's reader, and raw LaTeX inside indented code does [docs/design/flavour.md, "Gaps in the reader detector"]
 - [ ] Fix: a missing local image or unconvertible maths still gives `status: ok` in the result record [docs/design/agents.md, "Degradations that are not reported yet"]
 - [ ] Fix: `widths="keep"` on a `.csv` block is ignored without a warning [docs/design/tables.md, section 4]
 - [ ] Double and dashed underline spans, then the shorthand (`++x++`, `!!x!!`, `??x??`) as opt-in `markup` kinds; CriticMarkup and abbreviations later [3eq]
@@ -154,7 +157,7 @@ is low priority. [3di]
 - [ ] Colophon: two full-screen plain-text windows side by side; check what happens when the left one minimises (CotEditor has a bug there) [3fh]
 - [ ] Check whether Colophon’s plain-text status bar stays white in dark mode or after switching appearance, and fix it if reproduced [3fh]
 - [ ] Investigate dedicated reveal.js and Quarto slide routes and what presentation support to add to the existing `.pptx` writer [3bu, 3bv]
-- [ ] docx output and raw LaTeX multicols: nulabreport 1.29.1 writes tables between a raw `\begin{multicols}` and `\end{multicols}` as plain `tabular`; check what the docx (office) path does with those raw fences and the tables inside, since it parses raw LaTeX too
+- [ ] Word output of raw LaTeX `multicols`: no columns today, and a table inside an unfenced environment is lost with a warning; decide what it should do [docs/design/routes.md, "Columns written as raw LaTeX in Word output"]
 - [ ] Decide where PDF-to-DOCX source reconstruction belongs, and review `html2qmd` integration after the Quarto pipeline exists [3dg, 3bn]
 - [ ] Inventory Colophon commands and endpoints, then close the backward-compatible JSON API parity gaps and add documentation and option search [D155]
 - [ ] Colophon: opt-in in-app Claude panel using the user's credentials; consider an MCP route [N157]
