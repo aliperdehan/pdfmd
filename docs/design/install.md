@@ -272,7 +272,9 @@ mints a DOI only when a GitHub Release is published; a tag alone does nothing, a
 At 4.0 the author publishes ONE Release by hand, with the Obsidian plugin's files attached if it is built, then adds the
 concept-DOI badge (always the latest version) to README.md and the DOI to `CITATION.cff`. Never add a workflow step that
 creates Releases; no Release for an earlier tag. A draft is safe; do not rely on a pre-release (reports differ on whether
-Zenodo archives it). One DOI per patch was rejected: records cannot be deleted.
+Zenodo archives it). One DOI per patch was rejected: records cannot be deleted. The Release is made on the day a release
+candidate becomes `4.0.0` (docs-and-4.0.md, "Release candidates before 4.0.0"). Suggested: switch Zenodo's connection off
+after it, so that a later Release makes no second DOI by accident.
 
 ### Old Homebrew tap repository
 Not built (a step for the author, no code): delete the old separate tap repository after a verified real install from
@@ -304,9 +306,6 @@ Related open items kept elsewhere: newer Eisvogel releases through template kits
    Windows cost (section 5).
 3. Obsidian plugin: when to build it (to be decided after the inter-note link cases, properties and community-plugin
    support of flavour.md are finished).
-   The one Release of pdfmd 4: on the first day of 4.0.0, or once a 4.0.x has been on PyPI for a while without a serious
-   bug? Recommendation: the second, because PyPI can be corrected and an archived version cannot; and switch Zenodo's
-   connection off after it, so that a later Release makes no second DOI by accident.
 4. A private off-machine home for release assets is not needed; but the Colophon cask and notarisation depend on the Colophon name and a paid account decision (colophon.md).
 
 ## 7. Rules not to re-ask

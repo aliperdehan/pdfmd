@@ -107,11 +107,30 @@ Not built. 4.0 is a checkpoint, not a feature. It is also the one place for inco
 6. The changelog split.
 7. Release list: ONE GitHub Release of pdfmd 4, published by hand (Zenodo mints a DOI only on a published Release; no
    workflow may create Releases; no Release for any earlier tag; a later one only if it is wanted then). It is the
-   version the DOI pins, so it has to be the most polished one. The Obsidian plugin's files go on the same Release, under
+   version the DOI pins, so it has to be the most polished one: exactly `4.0.0`, after its release candidates (below). The Obsidian plugin's files go on the same Release, under
    a bare tag. Then the concept-DOI badge in the README and the DOI in `CITATION.cff` (which exists; licence MIT OR
-   Apache-2.0). Steps and the open question about the day: install.md, "Zenodo DOI at 4.0", "Obsidian plugin" and
-   "Decisions pending". `SPLIT.md` is archived with its tools, or deleted.
+   Apache-2.0). Steps: install.md, "Zenodo DOI at 4.0" and "Obsidian plugin". `SPLIT.md` is archived with its tools, or deleted.
 8. Colophon (the author's route to a possible audience) is not part of the gate unless the author says so.
+
+### Release candidates before 4.0.0
+Not built. Decided (2026-12-23): 4.0.0 is held back until its code has proved itself. A late 3.x version cannot stand in
+for it, because the v3 line breaks nothing and version 4 does.
+- `4.0.0rc1` is the first complete version 4, the irreversible changes included. Each shipped commit after it is the next
+  candidate (`rc2`, `rc3` ...), so one commit stays one version. A candidate is used for real documents on macOS and
+  Windows.
+- When a candidate has run for about four weeks without a serious bug, the same code becomes `4.0.0`; the GitHub Release
+  is published by hand that day.
+- PyPI takes the spelling `4.0.0rc1` (PEP 440). pip installs a candidate only when asked (`--pre`, or the exact version),
+  so everybody else stays on 3.x. The tag is `v4.0.0rc1`; a tag makes no DOI.
+- To change first (read at 3.35.92):
+  - `publish.yml` would point the Homebrew formula, the Scoop manifest and the container tag `latest` (and the bare
+    variant tags) at a candidate. Those steps must skip one.
+  - `version_key()` in lib/pdfmd_install/provenance.py knows only `N.N.N`. A candidate would compare as older than every
+    release, and its `--version` notice would recommend the last 3.x.
+  - Tests that accept only `N.N.N`: the header and changelog checks in tests/test_docs_consistency.py and the heading
+    pattern in tests/test_packaging.py.
+- Open: an urgent fix for 3.x users while `main` holds candidates needs a branch of its own, and `publish.yml` publishes
+  from `main` only.
 
 ### Writing the knowledge base in `docs/site/`
 Not built: most pages are still to be written. At 3.35.90 the queue has 60 rows, 8 done; 7 pages, 1 marked verified and
