@@ -307,9 +307,10 @@ reporting the old version until the `.pyc` is deleted. Options, to decide with t
 touches the launcher and tests/test_launcher.py.
 
 ### Updating the tools `--install` put in place
-Not built as far as the code shows (kits record their source and commit; no release record was found for other tools).
-Note which release each tool is, so that running `--install` again updates it, in the way `--upgrade` knows where pdfmd
-itself came from. Check first what a second run does for each kind.
+Not built. Kits record their source and commit, and `--upgrade` knows where pdfmd itself came from; no release record
+was found for the other tools. The idea: note which release each tool is, so that running `--install` again updates it.
+Today `--install typst` downloads the latest release on every run; what a second run does for the other kinds was not
+checked.
 
 ## 6. Decisions pending
 1. pdfmd's own installer: must Windows ship in the first release (with macOS and Linux)? Is pipx a prerequisite, or does
