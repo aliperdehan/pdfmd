@@ -146,6 +146,7 @@ Not built.
 - What moves is lib/pdfmd_smiles with lib/pdfmd_lua/smiles.lua and the `pdfmd-options.smiles` settings. lib/pdfmd_chem
   and lib/pdfmd_mhchem are not part of this kit; whether they ever move is open (section 8).
 - RDKit is Python, so the kit needs a code kind (above).
+- The engines not built yet are designed in routes.md, "SMILES: chemfig and Indigo engines, names, inline SMILES".
 - A bundled kit keeps today's behaviour. Taking it out of the wheel is a removal and follows install.md section 7.
 
 ### HTML printers and legacy engines as engine cards
