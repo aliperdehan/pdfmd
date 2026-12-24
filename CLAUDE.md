@@ -37,9 +37,8 @@ old paragraph.
 
 Delegated agents get narrow batches: related items, one commit per item with its own version, a brief that carries
 every rule they cannot read in AGENTS.md (the workspace, the trailer, what their sandbox cannot do, when to stop and
-report), and a worktree of their own when runs go in parallel. They are sub-agents on Sonnet, one at a time, two at
-most (the Codex subscription ended on 2026-12-14). Every brief lets the agent call the advisor up to three times as a
-final review of its own work before it reports done.
+report), and a worktree of their own when runs go in parallel. How many run at once, on which model and at which effort
+is in the maintainer's global CLAUDE.md, section "Sub-agents".
 
 The review is a mechanical gate, not you reading whole diffs or landed commits a second time (the author, 2026-11-30
 and 2026-12-14: it costs too much). A script runs the gate: the commits (one per item, its trailer, `git status`
@@ -47,8 +46,10 @@ clean), each entry's "Pre-edit state" equal to the commit's parent, `wc -l pdfmd
 re-run outside the agent's sandbox with the real cache and config folders listed before and after, the files a commit
 adds outside tests/, and whether each commit adds or changes a test. A green gate lands the batch without a
 `Reviewed-by`; a red gate holds it on its branch. You read every report and the gate's summary, a hunk only where the
-gate fails or a report flags a choice, and run `split_check` for a move or refactor. A stop for a choice no decision
-covers is yours to settle only when it is mechanical (recorded, the author told); otherwise it goes to the author.
+gate fails or a report flags a choice, and run `split_check` for a move or refactor. A change that is big, or risky
+(every build runs through it, it moves or deletes files, it touches security), is also read by a fresh sub-agent before it
+lands; that one reports only problems. A stop for a choice no decision covers is yours to settle only when it is
+mechanical (recorded, the author told); otherwise it goes to the author.
 
 Landing: a branch that starts at `main` lands by fast-forward; one that does not is cherry-picked with its versions and
 "Pre-edit state" lines renumbered. The checkout may be someone's live pdfmd: land when no build from it is running.
