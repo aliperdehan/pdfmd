@@ -637,6 +637,34 @@ with patch.object(pdfmd, 'picture_command', side_effect=AssertionError('reached 
                 self.assertIn(f"report-{mode}", report["routes"])
 
     @unittest.skipUnless(PANDOC, "needs Pandoc")
+    def test_the_summary_is_one_sentence_of_the_message(self):
+        sys.path.insert(0, str(ROOT / "lib"))
+        self.addCleanup(sys.path.remove, str(ROOT / "lib"))
+        from pdfmd_result.summary import summary
+
+        folder = self.folder
+        cases = {
+            "Error producing PDF.\n! Undefined control sequence.\nl.149 Here is a formula: \\(\\undefinedmacro": "Undefined control sequence: \\undefinedmacro",
+            "Error producing PDF.\n! Undefined control sequence.\n<argument> \\foo": "Undefined control sequence.",
+            "Error producing PDF.\n! LaTeX Error: File `nosuch.sty' not found.\n\nl.12 \\usepackage": "LaTeX Error: File `nosuch.sty' not found.",
+            "Error producing PDF.\n! Missing $ inserted.\n<inserted text>": "Missing $ inserted.",
+            f'Error parsing YAML metadata at "{folder / "a.md"}" (line 1, column 1):\n{folder / "a.md"}:2:8: unterminated flow sequence\n  |':
+                'Error parsing YAML metadata at "a.md" (line 1, column 1): a.md:2:8: unterminated flow sequence',
+            "ERROR  Unknown option --nope.\nTry pandoc --help for more information.": "Unknown option --nope.",
+            "one line": "one line", "ends with a colon:": "ends with a colon:", " \n": None, "": None,
+        }
+        for message, expected in cases.items():
+            with self.subTest(message=message):
+                self.assertEqual(summary(message, [folder]), expected)
+        self.assertIsNone(summary(None))
+        self.assertEqual(summary("cannot read /a.md", [Path(folder.anchor)]), "cannot read /a.md")
+
+    def test_a_failure_carries_its_summary(self):
+        error = self.record(self.run_pdfmd("nosuch.md"), 2, "failed")["error"]
+        self.assertEqual(set(error), {"id", "message", "fix", "summary"})
+        self.assertNotIn(str(self.folder), error["summary"])
+        self.assertNotIn("\n", error["summary"])
+
     def test_failed_and_stale_output(self):
         self.write("chapter.md", "---\ntitle: [\n---\n\nBody.\n")
         result = self.record(self.run_pdfmd("chapter.md", "-o", "target.html"), 1, "failed")

@@ -1,5 +1,20 @@
 # Changelog — pdfmd.py
 
+## v3.35.101 — 2026-12-24 — Colophon 0.4.26
+
+Pre-edit state: commit `6ca90ff2`. The error of the `--json` record has a `summary`: one sentence
+for a status line, taken from the message, without LaTeX's framing and without the folders of the
+inputs ("Undefined control sequence: \undefinedmacro" for a message of three lines that starts
+with "Error producing PDF."). An addition to the record, `api` stays 1. The rules for picking it
+are pdfmd's, in `lib/pdfmd_result/summary.py`, so that no client has rules of its own. The
+studio's page shows it above the log of a failed build, and a build that the reader stopped is no
+longer printed in red.
+
+Tests: ten messages, among them a YAML header that Pandoc refuses and a missing package, the
+record of a real failure, and the page's answer. Tried on four real failures (LaTeX, YAML, an
+unknown option, a missing file). A LaTeX message that is long enough to be broken over two lines
+gives its first line only.
+
 ## v3.35.100 — 2026-12-24 — Colophon 0.4.25
 
 Pre-edit state: commit `5fc28a85`. What a fresh review found in the studio's Build (3.35.98); none

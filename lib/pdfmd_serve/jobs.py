@@ -66,7 +66,7 @@ class Job:
 
     @staticmethod
     def _failed(ident: str, message: str) -> dict:
-        return {"ok": False, "result": None, "error": {"id": ident, "message": message, "fix": None}, "pdf": None, "place": None}
+        return {"ok": False, "result": None, "error": {"id": ident, "message": message, "fix": None, "summary": message}, "pdf": None, "place": None}
 
     def _stopped(self) -> dict:
         return {**self._failed("build-stopped", "The build was stopped."), "stopped": True}

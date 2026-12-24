@@ -2857,7 +2857,7 @@ and the build's metadata and folder settings enter the usual cascade.
 | `cache_hits` | Counts by cache kind for reused auxiliary labels, table measurements, CSL and kit lookups when recorded. |
 | `attachments` | Successful PDF source attachments with destination `path`, embedded file `count`, `source_lines`, `extra_files` and `extra_bytes`. |
 | `degraded` | Entries with `id` and `message` when pdfmd detected a worse result. Treat a new ID as degradation too. |
-| `error` | Null when the command succeeded. A failure gives `id`, `message` and `fix`. The fix is null when pdfmd has no separate command to suggest. |
+| `error` | Null when the command succeeded. A failure gives `id`, `message`, `fix` and `summary`. The fix is null when pdfmd has no separate command to suggest. The summary is one sentence of the message for a status line, without the folders of the inputs, for example `Undefined control sequence: \foo`. |
 | `timings` | `total_s` is elapsed command time. `build_s` is the timed build portion or null. `steps` lists timed steps with `name`, nesting `depth` (zero for a top-level step) and `seconds`. |
 | `record` | Path to the separate text build log. Null when there is no saved log, including on a usage error. |
 

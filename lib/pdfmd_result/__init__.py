@@ -294,6 +294,10 @@ class Result:
         elif not ok:
             error = (self.error if detail is None else None) or {
                 "id": "build-failed", "message": detail or "pdfmd could not finish the build.", "fix": None}
+        if error:
+            from .summary import summary
+            folders = {folder for path in self.typed for folder in (path.parent, Path(os.path.realpath(path.parent)))}
+            error = {**error, "id": _diagnostic_id(error["id"], "build-failed"), "summary": summary(error["message"], folders)}
         engine = {"requested": self.requested_engine, "used": self.engine}
         preview = {}
         if self.inputs is not None:
@@ -325,7 +329,7 @@ class Result:
                 for path, count, lines, extras, size in self.attachments
             ],
             "degraded": [{"id": ident, "message": message} for ident, message in self.degraded],
-            "error": {**error, "id": _diagnostic_id(error["id"], "build-failed")} if error else None,
+            "error": error,
             "timings": {
                 "total_s": round(time.monotonic() - self.started, 3),
                 "build_s": self.build_seconds,

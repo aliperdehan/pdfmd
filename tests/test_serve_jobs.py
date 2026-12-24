@@ -350,8 +350,8 @@ const api = context.api, tick = () => new Promise(r => setTimeout(r, 5)), plain 
   r = await done; assert.deepEqual([r.ok, r.stopped], [false, true]);
 
   done = api.build({file: "a.md"}, () => {}); await tick();
-  streams[2].on.end({data: JSON.stringify({ok: false, pdf: null, place: {file: "a.md", line: 9}, error: {message: "Undefined"}, result: {timings: {}}})});
-  r = await done; assert.deepEqual(plain([r.failed, r.message, r.place]), [true, "Undefined", {file: "a.md", line: 9}]);
+  streams[2].on.end({data: JSON.stringify({ok: false, pdf: null, place: {file: "a.md", line: 9}, error: {message: "Undefined", summary: "Undefined: \\\\x"}, result: {timings: {}}})});
+  r = await done; assert.deepEqual(plain([r.failed, r.message, r.summary, r.place]), [true, "Undefined", "Undefined: \\\\x", {file: "a.md", line: 9}]);
 
   let release; gate = new Promise(r => { release = r; });          // Stop pressed before the server has answered the start
   done = api.build({file: "a.md"}, () => {}); const stopping = api.stopBuild(); await tick();

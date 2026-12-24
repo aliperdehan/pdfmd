@@ -16,7 +16,7 @@ from pdfmd_base import core
 
 
 def failure(ident, message):
-    return {"ok": False, "error": {"id": ident, "message": message, "fix": None}}
+    return {"ok": False, "error": {"id": ident, "message": message, "fix": None, "summary": message}}
 
 
 def build_command(source: Path, engine: str = "", profile: str | None = None) -> list[str]:
