@@ -1082,6 +1082,7 @@ def _run_main(tools, document_tools, argv, excerpts) -> None:
             return
         section_plan = core.plan_sections(plan_source, section_requests, args.no_auto, args.metadata_file)
     if scaffold_plan is not None and args.list_parts:
+        core.load_package("pdfmd_parts.leftovers").warn_passed_over(scaffold_plan)
         core.print_parts(scaffold_plan)
         return
     if scaffold_plan is not None:
@@ -1101,6 +1102,7 @@ def _run_main(tools, document_tools, argv, excerpts) -> None:
         from pdfmd_config.project_styles import input_scope
 
         document_tools.enter_context(input_scope(scaffold_plan.files))
+        core.load_package("pdfmd_parts.leftovers").warn_passed_over(scaffold_plan)
     if args.watch:
         if args.batch or args.report:
             raise UsageError("-w/--watch only supports single-file mode, not -b/--batch or -r/--report")

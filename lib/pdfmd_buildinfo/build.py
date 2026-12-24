@@ -243,6 +243,17 @@ def build_record_folders(md_path: Path, metadata_files: list[Path] | None = None
     return [document if where == "document" else machine]
 
 
+def written_outputs(files: list[Path], folders=()) -> set[Path]:
+    """Those of ``files`` that a retained build record says pdfmd wrote, unchanged since. The records looked at are the cache's
+    and those kept beside the files, in the current folder and in ``folders``."""
+    record = record_module()
+    if record is None or not files:
+        return set()
+    places = {Path.cwd(), *folders, *(file.parent for file in files)}
+    return record.matching_outputs(files, {core.cache_root() / "builds",
+                                           *(folder / core.LOCAL_CACHE_DIRNAME / "builds" for folder in places)})
+
+
 def document_records(md_path: Path):
     """Records for this source, including matching entries from the old shared local folder."""
     record = record_module()

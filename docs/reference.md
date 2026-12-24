@@ -2430,7 +2430,8 @@ another folder, `parts: false` opts one document out, and --no-auto
 parts does it for one run. `pdfmd report` then joins the scaffold and the
 parts in filename order (digit runs compare as numbers; a subfolder is a
 part made of several files; names starting with `.` or `_` and backup
-folders are skipped) into ONE Pandoc run, exactly as if they were one
+folders are skipped; a document there that is not `.md`, such as a `.docx` or
+`.tex` that no part uses, is left out with a warning) into ONE Pandoc run, exactly as if they were one
 file: labels, citations and numbering work across parts, and the output
 is byte-for-byte the LaTeX the single file would have produced. Paths
 stay relative to the scaffold's folder, whichever part they are written

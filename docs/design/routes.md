@@ -253,8 +253,10 @@ global limit supplies each budget by default.
 Nothing under these headings is promised. TODO.md carries the one-line items.
 
 ### Mixed-format parts
-Not built. `parts: auto` collects only `.md` files (`collect_parts()`, lib/pdfmd_parts). Any other file in the parts
-folder is passed over without a message (a `.tex` part, probed). Wanted: an introduction in Markdown, results in
+Not built. `parts: auto` collects only `.md` files (`collect_parts()`, lib/pdfmd_parts). Another document in the parts
+folder (docx, tex, odt, html, rst, org, ipynb, pdf ...) is left out with one warning that names the files
+(`parts-skipped`, lib/pdfmd_parts/leftovers.py, 3.35.112); pictures, data, files that a part uses by name and pdfmd's
+own outputs give none. Wanted: an introduction in Markdown, results in
 Word, a discussion in LaTeX and a conclusion as PDF in one build; the motivating case is a paper whose many authors
 each send their own format. A sketch to plan from, not agreed in detail:
 1. A part with a Pandoc-readable extension (docx, odt, html, epub, tex/latex, rst, org, ipynb ...) is converted at

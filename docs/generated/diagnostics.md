@@ -391,6 +391,7 @@ Literal IDs in diagnostic calls and the Lua warning bridge.
 | `partial-references-missing` | [lib/pdfmd_run/__init__.py](../../lib/pdfmd_run/__init__.py) |
 | `partial-references-scanned` | [lib/pdfmd_run/__init__.py](../../lib/pdfmd_run/__init__.py) |
 | `parts-disabled` | [lib/pdfmd_parts/__init__.py](../../lib/pdfmd_parts/__init__.py) |
+| `parts-skipped` | [lib/pdfmd_parts/leftovers.py](../../lib/pdfmd_parts/leftovers.py) |
 | `pdf-image-tool` | [lib/pdfmd_lua/pdf_images.lua](../../lib/pdfmd_lua/pdf_images.lua) |
 | `pdf-source-present` | [lib/pdfmd_routing/__init__.py](../../lib/pdfmd_routing/__init__.py) |
 | `pdf-source-restore` | [lib/pdfmd_routing/__init__.py](../../lib/pdfmd_routing/__init__.py) |

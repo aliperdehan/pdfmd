@@ -575,6 +575,9 @@ def catalogue():
     add("rst-code-options rst-empty-directive rst-unresolved-roles",
         "The reStructuredText reader cannot apply this directive, role or option.",
         "Check indentation, directive content and role definitions.")
+    add("parts-skipped",
+        "A document in the parts folder is not a Markdown file and was left out.",
+        "Save it as .md to include it, or start its name with _ to leave it out on purpose.")
     add("scaffold-neighbour scaffold-skipped",
         "Scaffold discovery found another candidate or skipped an input.",
         "Check neighbouring filenames and name the intended scaffold explicitly.")

@@ -377,7 +377,9 @@ def plan_scaffold(source: Path, sections: list[str], cli_no_auto: list[str] | No
     if directory is not None:
         parts = collect_parts(directory)
         if not parts:
-            raise UsageError(f"{core.display_path(directory)} has no Markdown parts")
+            others = core.load_package("pdfmd_parts.leftovers").documents(directory)
+            found = f" (a part is an .md file; found: {', '.join(core.display_path(file) for file in others)})" if others else ""
+            raise UsageError(f"{core.display_path(directory)} has no Markdown parts{found}")
         selected, cuts = select_parts_and_sections(parts, directory, sections, mfiles) if sections else (None, {})
         if merge and selected is None:
             parts = core.skip_never(parts, include_never)

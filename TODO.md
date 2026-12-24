@@ -44,7 +44,6 @@ wanted yet, and the last section holds ideas that nobody has agreed to.
 - [ ] Add target PDF version selection; the header after shrinking is right with qpdf, not tried with pikepdf and mutool [routes.md: A target PDF version]
 - [ ] Fix: a PDF piped into `pdfmd -` stops with a raw codec error instead of a message [routes.md: Standard input and URLs through batchocr]
 - [ ] Fix: `-e native` warns that `pdfmd-options` was not used although a key in it was applied [routes.md: The built-in renderer and `pdfmd-options`]
-- [ ] Fix: a file in `parts/` that is not `.md` is left out of the build without a message [routes.md: Mixed-format parts]
 - [ ] Opt-in local assistant after the documentation programme and a stable API: fine-tuned model, public weights and training data; or a local-model tool as a kit for Colophon [agents.md: Local assistant]
 - [ ] `![[file]]` for every kind of file (parsed, verbatim or raw), beside a div form and Quarto's include; the design is settled with the author before code [flavour.md: Links and embeds of other files]
 - [ ] Several YAML blocks in one document: a later one applies to the text after it; which keys are local is settled with the author before code [flavour.md: Several YAML blocks in one document]

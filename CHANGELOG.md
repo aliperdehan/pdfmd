@@ -1,5 +1,26 @@
 # Changelog — pdfmd.py
 
+## v3.35.112 — 2026-12-25
+
+Pre-edit state: commit `4703081a`.
+
+- **A document in `parts/` that is not `.md` is no longer left out without a word.**
+  `parts: auto` (and `parts: FOLDER`) takes Markdown files only, so a `20-results.docx` or
+  a `30-discussion.tex` was missing from the output and nothing said so. A build,
+  `--list-parts`, `--check` and `--whole` now give one warning (`parts-skipped`) that
+  names the files, and the error for a folder without any Markdown part names what is
+  there.
+- It stays quiet about pictures, data (`.csv`, `.bib`, `.json`, `.xlsx`), `.txt` notes,
+  names that start with `.`, `_` or `~$`, backup folders, a file that a part, the document
+  or its metadata uses by name (a PDF plot, an `\input` table), and pdfmd's own outputs:
+  named after a part or the document, or in the build records. A build of chosen sections
+  (`report#intro`) does not warn. What is built has not changed.
+- The code is `lib/pdfmd_parts/leftovers.py`; the look at the build records is
+  `written_outputs()` in `lib/pdfmd_buildinfo/build.py`.
+- Tests: `tests/test_parts_leftovers.py` (new). Not covered: a file that only a kit or a
+  preamble file uses is named although the build reads it; a PDF figure that nothing uses
+  is named too.
+
 ## v3.35.111a — 2026-12-25 — Colophon 0.5.2
 
 Pre-edit state: commit `3374c224`.
