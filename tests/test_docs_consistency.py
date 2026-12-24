@@ -182,7 +182,6 @@ class Reference(unittest.TestCase):
         self.assertIn("key order and comments may change", restore)
 
 
-@unittest.skipUnless(shutil.which("pandoc"), "needs Pandoc")
 class TodoPointers(unittest.TestCase):
     """TODO.md and docs/design/ name each other: a line ends with the headings behind it, an open heading has a line."""
 
@@ -222,6 +221,7 @@ class TodoPointers(unittest.TestCase):
         self.assertEqual(orphans, [], "open designs that no TODO.md line names")
 
 
+@unittest.skipUnless(shutil.which("pandoc"), "needs Pandoc")
 class TableExamples(unittest.TestCase):
     def test_worked_table_examples_build(self):
         sources = {}

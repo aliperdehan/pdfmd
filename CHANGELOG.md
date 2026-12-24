@@ -1,5 +1,12 @@
 # Changelog — pdfmd.py
 
+## v3.35.102a — 2026-12-24
+
+Pre-edit state: commit `5cae5aa5`. Tests only. The class that keeps TODO.md and the design files
+naming each other (3.35.94a) had been put between "needs Pandoc" and the class that line was for.
+So the table examples ran without Pandoc and failed in every such job on GitHub, and the new
+check was skipped there. Both are right again, tried with and without Pandoc on the PATH.
+
 ## v3.35.102 — 2026-12-24 — Colophon 0.4.28
 
 Pre-edit state: commit `5ecc2cbd`. A build that another engine had to make says so in every window.
