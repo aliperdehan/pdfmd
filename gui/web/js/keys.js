@@ -4,6 +4,7 @@
   "use strict";
   const ORDER = ["ctrl", "alt", "shift", "meta"], SIGNS = { "⌃": "ctrl", "⌥": "alt", "⇧": "shift", "⌘": "meta" }, WORDS = { ctrl: "Ctrl", alt: "Alt", shift: "Shift", meta: "Win" };
   const NAMED = { Enter: "Return", ArrowUp: "Up", ArrowDown: "Down", Tab: "Tab", " ": "Space" };
+  const SHOWN = { Enter: "Return", "↩": "Return", "⇥": "Tab", "↑": "Up", "↓": "Down" };          // what `label` writes is read too
   const PLACES = { Comma: ",", Period: ".", Slash: "/", Equal: "=", Minus: "-", Semicolon: ";", Quote: "'", BracketLeft: "[", BracketRight: "]", Backslash: "\\", Backquote: "`" };
   const chord = (mods, key) => (key ? ORDER.filter(m => mods.has(m)).concat(key).join("+") : "");
 
@@ -12,6 +13,7 @@
     const mods = new Set(); let rest = text || "";
     while (SIGNS[rest[0]]) { mods.add(SIGNS[rest[0]]); rest = rest.slice(1); }
     for (let m; (m = /^(ctrl|alt|shift|win)\+(?=.)/i.exec(rest)); rest = rest.slice(m[0].length)) mods.add(m[1].toLowerCase() === "win" ? "meta" : m[1].toLowerCase());
+    rest = SHOWN[rest] || rest;
     return chord(mods, rest.length === 1 ? rest.toUpperCase() : /^(Return|Tab|Space|Up|Down|F[1-9]|F1[0-2])$/.test(rest) ? rest : "");
   }
   // the key a command has on this system: what is written for Windows and Linux, else the Mac's with Ctrl, Alt and Shift ("" = none; a key with ⌃ has no other form)

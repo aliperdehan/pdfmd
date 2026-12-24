@@ -1,5 +1,23 @@
 # Changelog — pdfmd.py
 
+## v3.35.106i — 2026-12-25 — Colophon 0.4.43
+
+Pre-edit state: commit `1d201bd8`.
+
+- **The shortcuts can be changed in a browser and on Windows too.** The page's settings
+  panel has a Shortcuts tab with a row for each of its commands: click the key, press the
+  new one; Delete, Esc and Default as on the Mac. The menus, the tooltips and the hint of
+  the Build button follow at once. A key in use is refused under its row, with the name of
+  the command that has it; a key that the browser keeps for itself is said there.
+- In the Mac's window the tab is not shown: there the Settings window has the rows. The
+  key for Open Folder stays the Windows shell's own setting (`OpenFolderKey`), and the
+  page counts it as taken.
+- The choices are kept with the page's other settings. The Windows shell keeps those
+  between runs; a plain browser forgets them when `pdfmd --serve` gets another port.
+- Tests: the page's self-test (86 checks, headless Edge), `tests/test_web.py`,
+  `tests/test_command_table.py`; pictures looked at as the Mac and posing as Windows. Not
+  verified: a real Windows PC.
+
 ## v3.35.106h — 2026-12-25 — Colophon 0.4.42
 
 Pre-edit state: commit `594f1153`.

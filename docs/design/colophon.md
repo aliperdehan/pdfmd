@@ -25,7 +25,7 @@ destinations follow the containment and trust rules in [security.md](security.md
 - Colophon is the pdfmd workbench: a native macOS app in `gui/mac/` (Swift, AppKit, SwiftPM, no Xcode needed), a thin
   Windows shell in `gui/win/`, a web studio page (`gui/web`) and a JSON core in Python (`lib/pdfmd_serve`). pdfmd's
   logic stays in pdfmd, never in the GUI, except the equation popup (`Pop/`, once eqpop), which renders LaTeX itself
-  because bypassing pdfmd is much faster. It is early alpha (0.4.42; one version for the Mac app, the Windows shell and
+  because bypassing pdfmd is much faster. It is early alpha (0.4.43; one version for the Mac app, the Windows shell and
   the page, see AGENTS.md) and not yet robust or pleasant enough to be promoted as ready (D150). [docs]
 - Four parts: (1) the PLAIN EDITOR (TextKit 2, CotEditor-fast: a 50 MB file types in about 4 ms; themes imported from
   CotEditor `.cottheme` files, Anura default; line numbers; status bar; a Settings window generated from one settings
@@ -194,7 +194,7 @@ editor's preview pane already does. Nothing native is laid over the page.
   command does there) and the page its menus, tooltips and keys (`COMMANDS` in `app.js`, `js/keys.js`; Colophon 0.4.36).
   The Windows key is the Mac's with Ctrl for Cmd, Alt for Option and Shift for Shift, unless the table says another. The
   Mac's menu bar shows the commands of the kind of window in front, the studio's too, so that its window has no menu row
-  (Colophon 0.4.38). The setting is built on the Mac (see "Shortcuts as settings").
+  (Colophon 0.4.38). The setting is built (see "Shortcuts as settings").
 - **A menu item that is disabled, or even hidden, still takes its key** (measured on macOS 26). A key that two kinds of window
   use for different commands is put on the item of the window in front only (`showCommands` in `App.swift`).
 - **Icons**: one SVG set drawn for the page; the Mac window uses the system's own symbols, whose licence does not allow
@@ -445,7 +445,9 @@ command, with a field that takes the keys pressed), with `colophon settings set`
 The rule, the same in `Shortcuts.swift` and `keys.js` (`inForce`; cases in `tests/fixtures/shortcut-cases.json`): a key that
 another command of the same kind of window has, or that picks a tab, is refused with that command's name and the table's key
 stays; so is a change that would take the key from another own choice; two commands can change places in one `settings set`.
-The studio's page gets the Mac's choices for its tooltips. Not built: the same rows in the page (a browser, Windows), presets.
+The studio's page gets the Mac's choices for its tooltips. In a browser and on Windows the page has the same rows in its
+settings panel (Colophon 0.4.43), kept with the page's other settings: the Windows shell keeps those, a browser only as long as
+the server has the same address. Undo, Redo and the shell's Open Folder have no row there. Not built: presets.
 The page recognises a Latin
 letter as it is written on the keyboard (Z on a German one too) and goes by the position (`e.code`) on a Russian or Greek
 layout or where Option makes another character of the letter; AltGr is no shortcut. Shared by the Mac

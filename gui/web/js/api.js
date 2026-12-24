@@ -7,7 +7,7 @@
   const later = (v, ms = 0) => new Promise(r => setTimeout(() => r(structuredClone(v)), ms));
   const store = {
     get: (k, d) => { try { const v = localStorage.getItem("app." + k); return v == null ? d : JSON.parse(v); } catch { return d; } },
-    set: (k, v) => { try { localStorage.setItem("app." + k, JSON.stringify(v)); } catch { /* private mode */ } },
+    set: (k, v) => { try { if (v === undefined) localStorage.removeItem("app." + k); else localStorage.setItem("app." + k, JSON.stringify(v)); } catch { /* private mode */ } },
   };
 
   // ---- the stand-in for the core's live render --------------------------------------------------------------------------------

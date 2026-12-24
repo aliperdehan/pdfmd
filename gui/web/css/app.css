@@ -128,6 +128,9 @@ body.preview-only #work { grid-template-columns: 0 0 minmax(0,1fr); }
 .ok { color: var(--good); } .bad { color: var(--bad); }
 .field { padding: 6px 12px; border-bottom: 1px solid var(--line); } .field label { display: flex; align-items: center; gap: 8px; font-weight: 600; } .field .help { color: var(--dim); font-size: 11.5px; margin-top: 2px; }
 .field input[type=text], .field input[type=number], .field select { width: 100%; margin-top: 4px; } .field .err { color: var(--bad); font-size: 11.5px; }
+.shortcut { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; padding: 3px 12px; } .shortcut > span { flex: 1; min-width: 0; } .shortcut .help { flex-basis: 100%; color: var(--dim); font-size: 11.5px; }
+.shortcut .key { min-width: 92px; padding: 2px 8px; border: 1px solid var(--line); border-radius: var(--r); background: var(--bg); } .shortcut .key.waits { border-color: var(--accent); color: var(--accent); }
+.shortcut .link { order: -1; padding: 2px 0; color: var(--accent); font-size: 11.5px; } .shortcut > span { order: -2; } .panel > .err { padding: 0 12px 4px; color: var(--bad); font-size: 11.5px; }
 .field .plat { font-size: 10px; color: var(--dim); border: 1px solid var(--line); border-radius: 8px; padding: 0 6px; font-weight: 400; margin-left: auto; }
 .stabs { display: flex; flex-wrap: wrap; gap: 2px; padding: 4px 8px; border-bottom: 1px solid var(--line); } .stabs button { padding: 2px 8px; font-size: 12px; } .stabs button.on { background: var(--active); color: var(--accent); }
 

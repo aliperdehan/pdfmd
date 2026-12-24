@@ -9,8 +9,12 @@
   // The menus and the keys are commands.json's, shared with the Mac app (S.commands); js/keys.js reads and writes the keys.
   const titleOf = id => S.commands.commands[id].title;
   const keyOf = id => S.force.keys[id] || "";
-  // The keys in force: the table's, with a person's own (`own`: command -> written key). The Mac's window gives its own ones (`__colophonKeys`, `appKeys`).
-  function useKeys(own) { S.force = AppKeys.inForce(S.commands.commands, S.commands.menus.flatMap(m => m.items).filter(id => id in COMMANDS), own, MAC); S.keys = pageKeys(); }
+  // The keys in force: the table's, with a person's own (`own`: command -> written key). The Mac's window gives its own ones (`__colophonKeys`, `appKeys`);
+  // elsewhere they are the page's setting `shortcuts`.
+  const keyIds = () => S.commands.menus.flatMap(m => m.items).filter(id => id in COMMANDS && !(ABSENT[id] && ABSENT[id]()));
+  const shell = () => (window.__colophonHost && window.__colophonHost.openFolderLabel ? { "file.openFolder": window.__colophonHost.openFolderLabel } : {});     // the Windows shell's own setting
+  const force = own => AppKeys.inForce(S.commands.commands, keyIds(), { ...own, ...shell() }, MAC);
+  function useKeys(own) { S.own = own; S.force = force(own); S.keys = pageKeys(); }
   const browserKeeps = key => !window.NATIVE && /^(ctrl|meta|ctrl\+shift|shift\+meta)\+([NTW]|Tab)$/.test(key);      // a browser never hands these over
   const keyLabel = id => (browserKeeps(keyOf(id)) ? "" : AppKeys.label(keyOf(id), MAC));
   const PLATFORM = "browser";    // the platform this page runs as: rows whose `platforms` lack it are hidden (the Mac app would say "macos")
@@ -471,11 +475,12 @@
       if (S.historyLane === "edits") for (const e of h.edits) panel.append(el("div", { className: "item", onclick: () => diffDialog(e, h) }, el("div", { className: "t" }, e.title), el("div", { className: "s" }, `${e.id} · ${e.when.slice(0, 16).replace("T", " ")} · ${e.files.join(", ")} · +${e.plus} −${e.minus}`)));
       else for (const b of h.builds) panel.append(el("div", { className: "item", onclick: () => { setView("log"); toast("Build record " + b.id + (b.ok ? "" : ": " + b.why)); } }, el("div", { className: "t" }, el("span", { className: b.ok ? "ok" : "bad" }, b.ok ? "✓ " : "✗ "), b.title), el("div", { className: "s" }, `${b.id} · ${b.when.slice(0, 16).replace("T", " ")} · ${b.seconds} s` + (b.why ? " · " + b.why : ""))));
     } else if (S.panel === "settings") {
-      const tabs = [...new Set(S.schema.filter(s => s.platforms.includes(PLATFORM)).map(s => s.tab))];
+      const tabs = [...new Set(S.schema.filter(s => s.platforms.includes(PLATFORM)).map(s => s.tab)), ...(window.__colophonKeys ? [] : ["Shortcuts"])];      // the Mac's Settings window has them
       if (!tabs.includes(S.sideTab)) S.sideTab = tabs[0];
       panel.append(el("div", { className: "stabs" }, ...tabs.map(t => el("button", { className: t === S.sideTab ? "on" : "", textContent: t, onclick: () => { S.sideTab = t; renderSide(); } }))));
       const hidden = S.schema.filter(s => s.tab === S.sideTab && !s.platforms.includes(PLATFORM)).length;
       for (const s of S.schema.filter(s => s.tab === S.sideTab && s.platforms.includes(PLATFORM))) panel.append(settingRow(s));
+      if (S.sideTab === "Shortcuts") shortcutRows(panel);
       if (hidden) panel.append(el("div", { className: "dim small", style: "padding:10px 12px" }, hidden + " setting(s) of this tab only mean something in the Mac app and are not shown here (their stored values are kept)."));
     }
   }
@@ -519,6 +524,39 @@
     else { input = el("input", { type: "text", value: cur }); input.onchange = commit; }
     const label = el("label", {}, input.type === "checkbox" ? input : "", s.key, s.platforms.length < 4 ? el("span", { className: "plat" }, s.platforms.join(", ")) : "");
     return el("div", { className: "field" }, label, input.type === "checkbox" ? "" : input, el("div", { className: "help" }, s.help), err);
+  }
+  // A row for each command of the page: a click on its key waits for a new one (Esc leaves it, Delete takes it away).
+  function shortcutRows(panel) {
+    let menu = ""; const err = el("div", { className: "err", role: "alert" });
+    for (const id of keyIds().filter(ownKey)) {
+      const home = S.commands.menus.find(m => m.items.includes(id)).title;
+      if (home !== menu) panel.append(el("h3", {}, menu = home));
+      const key = el("button", { className: "key", textContent: AppKeys.label(keyOf(id), MAC) || "–", title: "Click, then press the new shortcut. Esc leaves it as it is, Delete takes it away." });
+      key.dataset.id = id; key.setAttribute("aria-label", "Shortcut of " + titleOf(id) + ": " + key.textContent);
+      const line = el("div", { className: "shortcut" }, el("span", {}, titleOf(id)), key);
+      if (id in S.own) line.append(el("button", { className: "link", textContent: "Default", onclick: () => choose(id, undefined, line) }));
+      if (browserKeeps(keyOf(id))) line.append(el("div", { className: "help" }, "The browser keeps this key for itself."));
+      key.onclick = () => { key.focus(); key.textContent = "Press the keys"; key.classList.add("waits"); S.waiting = e => {
+        const pressed = AppKeys.pressed(e), bare = !(e.ctrlKey || e.altKey || e.shiftKey || e.metaKey);
+        if (e.type === "keydown" && !pressed && !/^(Escape|Delete|Backspace)$/.test(e.key)) return;              // only Ctrl so far
+        S.waiting = null; key.classList.remove("waits"); key.textContent = AppKeys.label(keyOf(id), MAC) || "–";
+        if (e.type === "keydown" && !(bare && e.key === "Escape")) choose(id, bare && /^(Delete|Backspace)$/.test(e.key) ? "none" : AppKeys.label(pressed, MAC), line);
+      }; };
+      key.onblur = e => S.waiting && S.waiting(e);
+      panel.append(line);
+    }
+    function choose(id, text, line) {
+      const own = { ...S.own }; if (text === undefined || (text !== "none" && AppKeys.parse(text) === AppKeys.keyOf(S.commands.commands[id], MAC))) delete own[id]; else own[id] = text;
+      const now = force(own).refused, bad = Object.keys(now).find(i => i === id || !(i in S.force.refused));         // another own choice is not pushed out either
+      if (bad) {
+        const other = bad === id ? now[bad] : bad, shown = AppKeys.label(AppKeys.parse(own[bad]), MAC) || text;
+        err.textContent = now[bad] === "" ? shown + " would be typed into the text: use it with " + (MAC ? "⌃, ⌥ or ⌘." : "Ctrl or Alt.") : shown + " is already the shortcut of “" + titleOf(other) + "”.";
+        line.after(err); return;
+      }
+      api.store.set("shortcuts", Object.keys(own).length ? own : undefined); useKeys(own); tips(); buildHint();
+      const side = $("#side"), at = side.scrollTop;            // the list is drawn anew, at the same place
+      renderSide().then(() => { side.scrollTop = at; const b = $$(".shortcut .key", side).find(k => k.dataset.id === id); if (b) b.focus({ preventScroll: true }); });
+    }
   }
   function applySetting(key) {
     if (key === "editorKind") switchEditorKind(setting("editorKind"));
@@ -594,12 +632,11 @@
     layoutFocus: "view.focus", nextTab: "window.nextTab", previousTab: "window.previousTab", toggleSide: "view.sidePanel" };
   // key -> command. Undo and Redo are the editor's own keys, the folder's key is the Windows shell's (a setting of it), and the Mac's window has its own
   // Settings and About.
-  function pageKeys() {
-    const own = id => /^(edit\.(undo|redo)|file\.openFolder)$/.test(id) || (/^app\./.test(id) && window.NATIVE && !window.__colophonHost) || (ABSENT[id] && ABSENT[id]());
-    return new Map(Object.keys(COMMANDS).filter(id => keyOf(id) && !own(id)).map(id => [keyOf(id), id]));
-  }
+  const ownKey = id => !(/^(edit\.(undo|redo)|file\.openFolder)$/.test(id) || (/^app\./.test(id) && window.NATIVE && !window.__colophonHost) || (ABSENT[id] && ABSENT[id]()));
+  const pageKeys = () => new Map(Object.keys(COMMANDS).filter(id => keyOf(id) && ownKey(id)).map(id => [keyOf(id), id]));
   function onKey(e) {
     if (document.body.inert) return;
+    if (S.waiting) { e.preventDefault(); e.stopPropagation(); S.waiting(e); return; }          // a new shortcut is being pressed (settings)
     if (e.key === "Escape" && S.layout === "focus") setLayout("split");
     const id = S.keys.get(AppKeys.pressed(e));
     if (!id || (id in T && !(e.target.closest && e.target.closest("#editor")))) return;      // a template goes into the text, not into a search field
@@ -742,7 +779,7 @@
     }
     S.channel = new BroadcastChannel("app-preview"); S.channel.onmessage = e => { if (e.data.hello && S.lastHtml) S.channel.postMessage({ html: S.lastHtml }); };
     [S.project, S.schema, S.settings, S.exports, S.syntaxes, S.commands] = await Promise.all([api.project(), api.settingsSchema(), api.settings(), api.exports(), api.syntaxes(), api.commands()]);
-    useKeys(window.__colophonKeys || {});
+    useKeys(window.__colophonKeys || api.store.get("shortcuts", {}));
     window.appKeys = own => { useKeys(own); tips(); buildHint(); };
     roleColours(S.syntaxes);
     S.settings.renderMode = api.store.get("renderMode", "auto");

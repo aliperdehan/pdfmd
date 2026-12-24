@@ -229,6 +229,27 @@
     check("the rail button of the open panel closes the side panel", document.body.dataset.side === "off" && $("#side").offsetParent === null);
     $(`#rail [data-panel=${open}]`).click(); await sleep(20);
     check("and opens it again", document.body.dataset.side === "on" && $("#side").offsetParent !== null);
+    // own shortcuts: the rows of the settings panel, a key pressed into one, what is refused
+    window.appCommand("settings"); await sleep(20);
+    const tab = $$(".stabs button").find(b => b.textContent === "Shortcuts");
+    if (window.__colophonKeys) check("the Mac's window has its shortcuts in its own Settings, not here", !tab);
+    else {
+    tab.click(); await sleep(20);
+    const mac = /Mac/.test(navigator.platform), main = mac ? "metaKey" : "ctrlKey", keyOfRow = id => $$(".shortcut .key").find(k => k.dataset.id === id);
+    const pressInto = async (id, key, mods) => { keyOfRow(id).click(); document.dispatchEvent(new KeyboardEvent("keydown", { key, code: "Key" + key.toUpperCase(), bubbles: true, cancelable: true, ...mods })); await sleep(40); };
+    const bold = keyOfRow("format.bold").textContent;
+    await pressInto("format.bold", "s", { [main]: true });
+    check("a shortcut that another command has is refused, with its name", /already the shortcut of “Save”/.test($("#side .err")?.textContent) && keyOfRow("format.bold").textContent === bold, $("#side .err")?.textContent);
+    await pressInto("format.bold", "j", { [main]: true, altKey: true });
+    const changed = keyOfRow("format.bold").textContent, toolbarSays = $('#toolbar [data-do="format.bold"]').title;
+    check("a new shortcut is stored, shown, and in the tooltip", changed === (mac ? "⌥⌘J" : "Ctrl+Alt+J") && toolbarSays === "Bold (" + changed + ")" && api.store.get("shortcuts", {})["format.bold"] === changed, toolbarSays);
+    await pressInto("format.italic", "Delete", {});
+    check("the Delete key takes a shortcut away", keyOfRow("format.italic").textContent === "–" && S.force.keys["format.italic"] === "");
+    keyOfRow("file.save").click(); document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true })); await sleep(20);
+    check("Esc leaves it as it was", keyOfRow("file.save").textContent === (mac ? "⌘S" : "Ctrl+S") && !S.waiting);
+    for (const id of ["format.bold", "format.italic"]) { $(".link", keyOfRow(id).parentNode).click(); await sleep(40); }
+    check("Default brings the first ones back", keyOfRow("format.bold").textContent === bold && api.store.get("shortcuts", null) === null);
+    }
     window.appCommand("toggleSide"); await sleep(20);
     check("the toggleSide command closes it, a panel choice opens it", document.body.dataset.side === "off");
     $("#rail [data-panel=search]").click(); await sleep(20);
