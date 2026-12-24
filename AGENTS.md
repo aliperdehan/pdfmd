@@ -160,7 +160,8 @@ pdfmd is a shared dependency of unrelated pipelines: a fix for one document can 
 motivated it and a deliberately hostile one (the table-width fix: the natural-width table and an overflowing one).
 
 Tests: the touched modules, plus test_setup and test_docs_consistency for a setting or help text and test_packaging for a
-new package. The full suite before a push to `main` (a release) or when asked, not for every edit and not before a push to `ci`, which runs it on GitHub:
+new package. The full suite before a push to `main` (a release) or when asked, not for every edit and not before a run
+on `ci`, where GitHub runs it (the push alone starts nothing: `gh workflow run test.yml --ref ci`):
 `python3 scripts/test_parallel.py [-j N] [--failed-only] [PATTERN ...]` runs modules in parallel, each with scratch
 config, cache, data and temp folders (`--own-tex-cache` isolates TEXMFVAR); serially
 (`python3 -m unittest discover -s tests`) it takes an hour or more. A test that fails only under load is a race in the
