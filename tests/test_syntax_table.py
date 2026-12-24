@@ -203,6 +203,8 @@ assert.deepEqual([night.roles.heading, night.text, night.caret, night.selection]
 assert.equal(of({"color.heading": "#123456"}, true).roles.heading, "#123456"); assert.equal(of({"color.heading": "#123456,#abcdef"}, true).roles.heading, "#abcdef");
 assert.equal(of({"color.heading": "red"}, false).roles.heading, "#aa0000", "no colour: as if it were not there");
 assert.equal(of({"category.heading": "numbers"}, false).roles.heading, "#00aa00"); assert.equal(of({"category.heading": "text"}, false).roles.heading, "#111111");
+assert.deepEqual([day.dark, night.dark], [false, true]); assert.equal(of({theme: "Night"}, false).dark, true, "a dark theme in the light appearance: a dark window"); assert.equal(of({themeDark: "Day"}, true).dark, false);
+assert.equal(of({theme: "Night", themeWindow: "0"}, false).dark, false, "the window stays with the system"); assert.equal(of({theme: "Night", themeCanvas: "0"}, false).dark, false, "no canvas of the theme, no look of the theme");
 const bare = of({themeCanvas: "0"}, false); assert.deepEqual([bare.roles.heading, bare.text, bare.background, bare.caret], ["#aa0000", null, null, null]);
 const none = resolve(table, themes, () => undefined, true), role = table.roles.find(r => r.key === "heading");
 assert.equal(none.roles.heading, role.dark); assert.equal(none.text, null);

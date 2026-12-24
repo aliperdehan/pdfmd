@@ -55,6 +55,7 @@ final class WebStudioController: NSWindowController, WKScriptMessageHandler, WKN
     private var startupDeadline: DispatchWorkItem?
     private var serveCommand: String?
     private var settingsWatch: NSObjectProtocol?
+    private var look: WindowLook?
 
     /// The file the page is on (its current tab), if the window has a folder.
     var currentFileURL: URL? {
@@ -112,6 +113,10 @@ final class WebStudioController: NSWindowController, WKScriptMessageHandler, WKN
         super.init(window: window)
         window.delegate = self
         WebStudioController.all.append(self)
+        // the page goes by the system's appearance, as the text's colours do, whatever the frame around it has
+        let page: () -> Void = { [weak web] in web?.appearance = Palette.windowAppearance == nil ? nil : NSApplication.shared.effectiveAppearance }
+        look = WindowLook(window, changed: page)
+        page()
         settingsWatch = NotificationCenter.default.addObserver(forName: Settings.changed, object: nil, queue: .main) { [weak self] _ in
             self?.web.evaluateJavaScript("window.appKeys && (window.appKeys(\(Self.ownKeys())), window.appColours(\(Palette.forPage())), 0)", completionHandler: nil)
         }

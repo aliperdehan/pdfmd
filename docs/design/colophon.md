@@ -25,7 +25,7 @@ destinations follow the containment and trust rules in [security.md](security.md
 - Colophon is the pdfmd workbench: a native macOS app in `gui/mac/` (Swift, AppKit, SwiftPM, no Xcode needed), a thin
   Windows shell in `gui/win/`, a web studio page (`gui/web`) and a JSON core in Python (`lib/pdfmd_serve`). pdfmd's
   logic stays in pdfmd, never in the GUI, except the equation popup (`Pop/`, once eqpop), which renders LaTeX itself
-  because bypassing pdfmd is much faster. It is early alpha (0.4.44; one version for the Mac app, the Windows shell and
+  because bypassing pdfmd is much faster. It is early alpha (0.4.45; one version for the Mac app, the Windows shell and
   the page, see AGENTS.md) and not yet robust or pleasant enough to be promoted as ready (D150). [docs]
 - Four parts: (1) the PLAIN EDITOR (TextKit 2, CotEditor-fast: a 50 MB file types in about 4 ms; themes imported from
   CotEditor `.cottheme` files, Anura default; line numbers; status bar; a Settings window generated from one settings
@@ -195,6 +195,10 @@ editor's preview pane already does. Nothing native is laid over the page.
   The Windows key is the Mac's with Ctrl for Cmd, Alt for Option and Shift for Shift, unless the table says another. The
   Mac's menu bar shows the commands of the kind of window in front, the studio's too, so that its window has no menu row
   (Colophon 0.4.38). The setting is built (see "Shortcuts as settings").
+- **The window goes with the text's theme** (Colophon 0.4.45): dark when the theme's background is darker than its text, so a
+  dark theme chosen for the light appearance never sits in a white window; `themeWindow` = 0 leaves the window with the
+  system. The rule is in `colours.js` and `Palette.swift`, compared by `--smoke-web`. A new window or panel that holds the
+  text takes part through `WindowLook` on the Mac and `data-look` in the page.
 - **A menu item that is disabled, or even hidden, still takes its key** (measured on macOS 26). A key that two kinds of window
   use for different commands is put on the item of the window in front only (`showCommands` in `App.swift`).
 - **Icons**: one SVG set drawn for the page; the Mac window uses the system's own symbols, whose licence does not allow
@@ -712,7 +716,7 @@ Not built.
 
 ### Windows shell: what is left
 Not verified by hand. Try it on screen (open a folder, edit, save, Ctrl+B, the close prompt, light and dark, a non-Latin
-layout); run `gui-win.yml` once on GitHub (it has never run; it can be started by hand only once it is on `main`).
+layout). The title bar goes by the system only, not by the text's theme as the page below it does. Run `gui-win.yml` once on GitHub (it has never run; it can be started by hand only once it is on `main`).
 
 ### Untested edge cases in the Swift code
 Not verified. Touching selection ranges in LF-only text, a failed preview-cache removal that is never retried, editing

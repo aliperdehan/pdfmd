@@ -209,6 +209,22 @@ enum BuildSmoke {
                   && written(NSRect(x: 40, y: c.strip.frame.minY, width: 200, height: c.strip.frame.height)) && written(NSRect(x: 12, y: 0, width: 100, height: bar)))
             check("the strip and the status bar have the text's background, \(name)", text == strip && text == status && (text[0] > 128) == (look == .aqua), "\(text) \(strip) \(status)")
         }
+        // the frame of the window goes with the theme, the text's colours with the system
+        NSApp.appearance = NSAppearance(named: .aqua)
+        func look() -> String {
+            var ground = ""
+            c.parts.textView.effectiveAppearance.performAsCurrentDrawingAppearance { ground = Palette.hex(c.parts.textView.backgroundColor) }
+            return "\(Palette.isDark(c.window!.effectiveAppearance) ? "dark" : "light") \(ground)"
+        }
+        check("a light theme leaves the window light", look() == "light #FAFAFA", look())
+        Settings.set("theme", "Lakritz")
+        check("a dark theme makes the window dark, with its own colours and not those of the theme for the dark appearance", look() == "dark #141414", look())
+        Settings.set("themeWindow", 0)
+        check("themeWindow = 0 leaves the window with the system", look() == "light #141414", look())
+        Settings.set("themeWindow", nil)
+        NSApp.appearance = NSAppearance(named: .darkAqua); spin(0.1)
+        check("the system goes dark: the other theme, although the window was dark already", look() == "dark #1F1F1F", look())
+        Settings.set("theme", nil)
         NSApp.appearance = nil
         c.strip.press("Go to Line 120")
         check("the caret is at the start of line 120", caretLine(tv) == 120 && (tv.string as NSString).character(at: tv.selectedRange().location - 1) == 10, "line \(caretLine(tv))")

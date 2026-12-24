@@ -78,7 +78,8 @@
   function colourText(look) {
     if (!S.syntaxes) return;
     S.look = look || S.look;
-    const css = AppColours.css(S.syntaxes, S.look || { light: AppColours.resolve(S.syntaxes, api.themes, setting, false), dark: AppColours.resolve(S.syntaxes, api.themes, setting, true) });
+    const both = S.look || { light: AppColours.resolve(S.syntaxes, api.themes, setting, false), dark: AppColours.resolve(S.syntaxes, api.themes, setting, true) };
+    const css = AppColours.css(S.syntaxes, both); AppLook.use(both);
     let style = $("#syntaxColours"); if (!style) document.head.append(style = el("style", { id: "syntaxColours" }));
     style.textContent = css;
   }

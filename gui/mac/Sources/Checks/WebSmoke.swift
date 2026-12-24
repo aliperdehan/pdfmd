@@ -187,22 +187,32 @@ enum WebSmoke {
           const [light, dark] = look(SETTINGS), mac = GIVEN; return JSON.stringify([light, dark]) === JSON.stringify([mac.light, mac.dark]) ? 'same' : JSON.stringify([light.roles, mac.light.roles, light.text, mac.light.text]); })()
         """
         var differ: [String] = []
-        for (name, more) in Theme.available().map({ ($0, [:] as [String: String]) }) + [("Anura", ["category.math": "text", "color.link": "#102030,#A0B0C0"]), ("Anura", ["themeCanvas": "0"])] {
+        for (name, more) in Theme.available().map({ ($0, [:] as [String: String]) }) + [("Anura", ["category.math": "text", "color.link": "#102030,#A0B0C0"]), ("Anura", ["themeCanvas": "0"]), ("Lakritz", ["themeWindow": "0"])] {
             guard Theme.file(named: name)?.path.contains("/web/themes/") == true else { continue }        // not one of the person's own
             let settings = ["theme": name, "themeDark": "Anura (Dark)"].merging(more) { _, b in b }
-            for (k, v) in settings { Settings.set(k, k == "themeCanvas" ? 0 as Any : v) }
+            for (k, v) in settings { Settings.set(k, v == "0" ? 0 as Any : v) }
             let given = "JSON.parse(JSON.stringify(\(Palette.forPage())).toLowerCase())", json = String(data: try! JSONSerialization.data(withJSONObject: settings), encoding: .utf8)!
             let answer = js(c, compare.replacingOccurrences(of: "SETTINGS", with: json).replacingOccurrences(of: "GIVEN", with: "(g => ({light: order(g.light), dark: order(g.dark)}))(\(given))")
-                .replacingOccurrences(of: "(() => {", with: "(() => { const roles = window.FIXTURES.syntaxes.roles.map(r => r.key), order = l => ({roles: Object.fromEntries(roles.map(k => [k, l.roles[k.toLowerCase()]])), text: l.text, background: l.background, caret: l.caret, selection: l.selection});")) as? String
+                .replacingOccurrences(of: "(() => {", with: "(() => { const roles = window.FIXTURES.syntaxes.roles.map(r => r.key), order = l => ({roles: Object.fromEntries(roles.map(k => [k, l.roles[k.toLowerCase()]])), text: l.text, background: l.background, caret: l.caret, selection: l.selection, dark: l.dark});")) as? String
             if answer != "same" { differ.append("\(name) \(more): \(answer?.prefix(300) ?? "nil")") }
             for k in settings.keys { Settings.set(k, nil) }
         }
         check("the page's rule for the colours gives what the Mac's gives", differ.isEmpty, differ.first ?? "")
         let ground = { js(c, "getComputedStyle(document.querySelector('#editor')).backgroundColor") as? String ?? "" }
         let was = ground()
+        let system = NSApp.appearance
+        NSApp.appearance = NSAppearance(named: .aqua)
+        let look = { "\(js(c, "document.documentElement.dataset.look + ' ' + matchMedia('(prefers-color-scheme: dark)').matches") as? String ?? "") \(c.window.map { Palette.isDark($0.effectiveAppearance) } ?? false)" }
+        check("page and window frame are light with a light theme", PDFSmoke.wait(3) { look() == "light false false" }, look())
         Settings.set("theme", "Lakritz"); Settings.set("themeDark", "Lakritz")
         check("another theme in the app's Settings is in the studio at once", PDFSmoke.wait(3) { ground() != was }, "\(was) \(ground())")
-        Settings.set("theme", nil); Settings.set("themeDark", nil)
+        check("a dark one makes page and window frame dark, the page still knows the system is light", PDFSmoke.wait(3) { look() == "dark false true" }, look())
+        Settings.set("themeWindow", 0)
+        check("... unless themeWindow is off", PDFSmoke.wait(3) { look() == "light false false" }, look())
+        Settings.set("themeWindow", nil); Settings.set("theme", nil); Settings.set("themeDark", nil)
+        NSApp.appearance = NSAppearance(named: .darkAqua)
+        check("they follow the system when it goes dark", PDFSmoke.wait(3) { look() == "dark true true" }, look())
+        NSApp.appearance = system
         check("... and the first one again", PDFSmoke.wait(3) { ground() == was }, ground())
 
         // the responder chain from the page up: the menu's actions find the window controller before the application's own

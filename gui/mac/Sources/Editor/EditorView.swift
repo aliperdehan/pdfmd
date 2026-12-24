@@ -388,6 +388,7 @@ final class EditorWindowController: NSWindowController, NSMenuItemValidation {
     let builder = BuildController()
     let exporter = ExportController()
     let studio = StudioController()
+    private var look: WindowLook?
 
     init(document: EditorDocument) {
         let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 900, height: 700),
@@ -420,7 +421,7 @@ final class EditorWindowController: NSWindowController, NSMenuItemValidation {
         showStatusBar()
         showLineNumbers()
         load(document.text, document: document)
-        NotificationCenter.default.addObserver(self, selector: #selector(settingsChanged), name: Settings.changed, object: nil)
+        look = WindowLook(window) { [weak self] in self?.settingsChanged() }
         builder.owner = self
         exporter.owner = self
         studio.owner = self

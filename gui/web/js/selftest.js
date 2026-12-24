@@ -239,7 +239,11 @@
       const pick = $$("#side .field").find(f => f.querySelector("label").textContent.startsWith(dark ? "themeDark" : "theme") && f.querySelector("select")).querySelector("select");
       pick.value = "Lakritz"; pick.onchange(); await sleep(40);
       check("another theme in the settings changes it at once", pick.options.length > 10 && drawn() === wanted("Lakritz"), drawn());
+      const ground = () => getComputedStyle(document.body).backgroundColor, tick = on => { const box = $$("#side .field").find(f => f.querySelector("label").textContent.startsWith("themeWindow")).querySelector("input"); box.checked = on; box.onchange(); };
+      check("a dark theme makes the whole window dark", ground() === asHex("#1e1f22") && getComputedStyle(document.documentElement).colorScheme === "dark", ground());
+      if (!dark) { tick(false); await sleep(40); check("... unless the setting leaves the window with the system", ground() === asHex("#ffffff") && drawn() === wanted("Lakritz"), ground()); tick(true); await sleep(40); }
       pick.value = dark ? "Anura (Dark)" : "Anura"; pick.onchange(); await sleep(40);
+      check("and the first theme brings the first look back", ground() === asHex(dark ? "#1e1f22" : "#ffffff"), ground());
     }
     // own shortcuts: the rows of the settings panel, a key pressed into one, what is refused
     window.appCommand("settings"); await sleep(20);

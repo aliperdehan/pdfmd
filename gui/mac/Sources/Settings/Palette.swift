@@ -7,7 +7,8 @@ import Cocoa
 ///   2. the colour the theme gives to the role's category (`category.<role>` in UserDefaults replaces the category;
 ///      the word `text` means "the theme's plain text colour", which switches that colouring off),
 ///   3. the soft built-in pair below, used only when no theme file is found.
-/// The theme for a light appearance is the `theme` setting, for a dark one `themeDark`. Read when the app starts.
+/// The theme for a light appearance is the `theme` setting, for a dark one `themeDark`. "Light" and "dark" are the system's, not the window's:
+/// a window goes dark with a dark theme (`windowAppearance`), and must not take the other theme's colours because of it.
 ///   defaults write io.github.aliperdehan.pdfmdedit theme -string Dendrobates
 ///   defaults write io.github.aliperdehan.pdfmdedit category.math -string text
 enum Palette {
@@ -42,9 +43,7 @@ enum Palette {
     /// The colour a role has in one appearance, for the Preferences window.
     static func resolved(_ key: String, dark: Bool) -> NSColor {
         var out = NSColor.textColor
-        NSAppearance(named: dark ? .darkAqua : .aqua)!.performAsCurrentDrawingAppearance {
-            out = color(key).usingColorSpace(.sRGB) ?? .textColor
-        }
+        asking(dark: dark) { out = color(key).usingColorSpace(.sRGB) ?? .textColor }
         return out
     }
 
@@ -53,8 +52,20 @@ enum Palette {
         return String(format: "#%02X%02X%02X", Int(round(d.redComponent * 255)), Int(round(d.greenComponent * 255)), Int(round(d.blueComponent * 255)))
     }
 
+    static func isDark(_ appearance: NSAppearance) -> Bool { appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua }
+    static var systemIsDark: Bool { isDark(NSApp?.effectiveAppearance ?? .currentDrawing()) }
+    private static var asked: Bool?      // the appearance `asking` wants the colours of, whatever the system has
+
+    private static func asking(dark: Bool, _ work: () -> Void) {
+        let before = asked
+        asked = dark
+        NSAppearance(named: dark ? .darkAqua : .aqua)!.performAsCurrentDrawingAppearance(work)
+        asked = before
+    }
+
+    /// Worked out anew each time it is drawn (measured: AppKit keeps no answer).
     private static func dynamic(_ light: NSColor, _ dark: NSColor) -> NSColor {
-        NSColor(name: nil) { appearance in appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua ? dark : light }
+        NSColor(name: nil) { _ in asked ?? systemIsDark ? dark : light }
     }
 
     private static func themed(_ pick: (Theme) -> NSColor?, fallback: NSColor) -> NSColor {
@@ -94,15 +105,30 @@ enum Palette {
         return themed({ $0.selection }, fallback: .selectedTextBackgroundColor)
     }
 
+    /// Whether the window around the text is dark while the system is light (`dark` = false) or dark: as the theme's canvas is, dark when it is darker than its text.
+    /// The same rule as `resolve` in `gui/web/js/colours.js`.
+    static func windowIsDark(dark: Bool) -> Bool {
+        guard canvas, Settings.flag("themeWindow"), let theme = dark ? darkTheme : lightTheme, let text = theme.text.usingColorSpace(.sRGB),
+              let back = theme.background.usingColorSpace(.sRGB) else { return dark }
+        func light(_ c: NSColor) -> CGFloat { 0.2126 * c.redComponent + 0.7152 * c.greenComponent + 0.0722 * c.blueComponent }
+        return light(back) < light(text)
+    }
+
+    /// The appearance of a window that holds the text; nil = the system's.
+    static var windowAppearance: NSAppearance? {
+        let system = systemIsDark, window = windowIsDark(dark: system)
+        return window == system ? nil : NSAppearance(named: window ? .darkAqua : .aqua)
+    }
+
     /// These colours for the studio's page (`window.__colophonColours`, in the shape that `gui/web/js/colours.js` makes): both appearances, null = the page's own.
     static func forPage() -> String {
         func look(_ dark: Bool) -> [String: Any] {
             var out: [String: Any] = [:]
-            NSAppearance(named: dark ? .darkAqua : .aqua)!.performAsCurrentDrawingAppearance {
+            asking(dark: dark) {
                 let theme = dark ? darkTheme : lightTheme
                 func mine(_ c: NSColor?) -> Any { canvas && theme != nil ? c.map(hex) as Any? ?? NSNull() : NSNull() }
                 out = ["roles": Dictionary(uniqueKeysWithValues: roles.map { r in (r.key, category(of: r) == "text" && Settings.store.string(forKey: "color." + r.key) == nil ? mine(text) : hex(color(r.key))) }),
-                       "text": mine(theme?.text), "background": mine(theme?.background), "caret": mine(theme?.insertionPoint), "selection": mine(theme?.selection)]
+                       "text": mine(theme?.text), "background": mine(theme?.background), "caret": mine(theme?.insertionPoint), "selection": mine(theme?.selection), "dark": windowIsDark(dark: dark)]
             }
             return out
         }

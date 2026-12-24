@@ -1900,6 +1900,17 @@ window.FIXTURES = {
    "tab": "Colours"
   },
   {
+   "choices": [
+    "0",
+    "1"
+   ],
+   "default": "1",
+   "help": "1 = the window is dark around a dark theme's text and light around a light one's, whatever the system has; 0 = the window keeps the system's appearance",
+   "key": "themeWindow",
+   "kind": "flag",
+   "tab": "Colours"
+  },
+  {
    "default": "150",
    "help": "lines coloured above and below the visible text",
    "key": "highlightMarginLines",

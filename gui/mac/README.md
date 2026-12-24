@@ -176,7 +176,8 @@ folder and in CotEditor.app, so nothing needs CotEditor installed. `pdfmdedit --
     defaults write io.github.aliperdehan.pdfmdedit themeDark -string "Dendrobates (Dark)"
 
 `theme` is used in a light appearance, `themeDark` in a dark one (default Anura and Anura (Dark)). A theme also sets the
-text, background, caret and selection colours (`themeCanvas` = 0 keeps the system's).
+text, background, caret and selection colours (`themeCanvas` = 0 keeps the system's), and the window around the text is dark
+with a dark theme and light with a light one, whatever the system has (`themeWindow` = 0 leaves the window with the system).
 
 A theme colours ten categories; the editor's colouring works in named ROLES, and each role takes the colour of one
 category, listed by `pdfmdedit --settings` (the choice follows CotEditor's own Markdown and YAML syntaxes: headings

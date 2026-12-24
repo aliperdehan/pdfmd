@@ -1,5 +1,27 @@
 # Changelog — pdfmd.py
 
+## v3.35.106k — 2026-12-25 — Colophon 0.4.45
+
+Pre-edit state: commit `9893236b`.
+
+- **The window goes dark or light with the text's theme.** A dark theme chosen for the
+  light appearance was a black text in a white window. Now the window is dark when the
+  theme's background is darker than its text, and light the other way round: the studio's
+  whole page, and on the Mac the frame of the studio's and the editor's window (title bar,
+  tabs, find bar, buttons). Nothing changes with the default themes.
+- The new setting `themeWindow` ("Window follows the theme", tab Colours) = 0 leaves the
+  window with the system, as before. With `themeCanvas` off the theme has no background of
+  its own and the window stays with the system too.
+- On the Mac a theme's colours now go by the system's appearance and not by the window's;
+  otherwise a window made dark would have taken the theme for the dark appearance. The
+  page keeps the last look, so that a dark window does not start white.
+- Not built: the title bar of the Windows shell still goes by the system only.
+- Tests: `tests/test_syntax_table.py` (the rule), the page's self-test (90 checks),
+  `--smoke-web` (84; the rule is compared with the Mac's for every theme), `--smoke-build`
+  (79; the editor's window), `--smoke-prefs`, `--smoke-studio`. Pictures of the page and
+  of the settings were looked at; not verified by hand: the Mac windows on the real
+  screen.
+
 ## v3.35.106j — 2026-12-25 — Colophon 0.4.44
 
 Pre-edit state: commit `a016dfeb`.
