@@ -13,6 +13,7 @@ wanted yet, and the last section holds ideas that nobody has agreed to.
 
 ## First, in this order (the queue paused on 2026-11-12)
 
+- [ ] Colophon's redesign, one design for the page and the native windows, in ten steps; it comes before the items below [colophon.md: The redesign]
 - [ ] 5b. Build Colophon's Source pane for excerpts, with hover cards, jumps, completion and the Excerpts sidebar [citations.md: Colophon's Source pane for excerpts; Jump from the built PDF back to a marker] [colophon.md: Colophon's Source pane for excerpts]
 - [ ] 5c. Before Colophon, finish Obsidian inter-note link cases, properties and community-plugin support, and decide when to build the Obsidian plugin [flavour.md: Inter-note link cases; Obsidian property semantics; Community plugins] [install.md: Obsidian plugin]
 - [ ] 6. Check Cmd-Q with an unsaved tab by hand and verify the first main-branch gui.yml run, then finish the ordered Colophon review and GUI decisions [colophon.md: Checks by hand; 8. Decisions pending]
@@ -229,7 +230,6 @@ is low priority.
 - [ ] Install and CI [install.md: Updating the tools `--install` put in place; Gating the Windows and macOS LaTeX jobs]
 - [ ] Agents [agents.md: Candidates on a refused name; Fonts and files in the build record; Help sized for a small context; Removing old build records]
 - [ ] Security [security.md: Writer-equivalent lookup for defaults files]
-- [ ] Colophon's redesign, one design for the page and the native windows: waits for the author's yes [colophon.md: The redesign]
 - [ ] Colophon [colophon.md: Markdown keys, commenting and inserts; Quick Look extension; Command line verbs; Installing and distribution; Encodings and line endings; Robustness ideas, not decided]
 - [ ] Checks of the documents and tests [docs-and-4.0.md: A check for the design files; Reusable regression tests]
 

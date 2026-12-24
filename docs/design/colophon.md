@@ -150,7 +150,7 @@ writing: the plain mode can already be tried on real reports; the studio mode is
 The TODO lines of this file point at the headings below. What needs eyes on a screen is under "Checks by hand".
 
 ### The redesign
-Not built. Proposed on 2026-12-24; the whole waits for the author's yes, the points marked (agreed) do not.
+Not built. Approved on 2026-12-24 and built in the steps under "Order of work"; details may still change while it is built.
 
 **Why.** The author writes reports in CotEditor while an AI agent edits the same files, reads PDFs in Skim and marks them
 in Edge, and has never written a report in Colophon. The redesign has to win that work. It must also stay useful to
@@ -201,7 +201,10 @@ editor's preview pane already does. Nothing native is laid over the page.
 
 - Formatting lives in the menus, the keys and the Insert button. The Log is reached from a failed build and from the menu.
 - Search, Checks and History have no button until they work (agreed for Checks and History).
-- **Mac**: no menu row in the window (agreed); native tabs; the unified toolbar.
+- **Mac**: no menu row in the window (agreed); the unified toolbar.
+- **Tabs on the Mac** are the system's own window tabs. The tab bar appears with the second file. A click in the sidebar
+  goes to the file's tab or opens one; Cmd-T, Cmd-1 to Cmd-8 and dragging a tab out work as they do today. The sidebar,
+  the result and their widths belong to the window, so nothing jumps when the tab changes.
 - **Windows**: tabs in the title bar and one row under it with the menus on the left and the buttons on the right, as in
   the system's own Notepad; 4 px corners; a small bar beside the selected row. On Windows 10 the same without
   translucency.
@@ -239,7 +242,8 @@ Today an unedited window loads the new text without a sign, and an edited one ma
 (agreed).
 - Select, Highlight, Pen, Text, Eraser, four colours, Undo. Each tool remembers its colour.
 - One highlighter: started on text it follows the letters, started anywhere else (a picture, a scan) it paints freely.
-- The eraser takes a whole mark. A text note is typed in place, without a box or a dialogue.
+- The eraser is a disc (`pdfEraserSize`, 16 pt across) that takes every whole mark it touches, on a click or while it is
+  dragged, however fast; one drag is one undo step, and no tool selects text by the way. A text note is typed in place, without a box or a dialogue.
 - Marks are standard annotations inside the PDF. A PDF that pdfmd built opens without the tools, because the next build
   replaces it; Mark Up a Copy makes one that can be written on.
 - The Mac window uses PDFKit, the page pdf.js. The viewer inside WebView2 documents no markup tools.
@@ -249,7 +253,7 @@ The same table and keys. The window gets a sentence in plain words per row inste
 search field, and the numbers behind an Advanced disclosure in each tab. The command line keeps its text.
 
 New numbers, all settings: `autosaveDelayMs` 1000, `outsideWholeFilePercent` 60, `pdfHighlightWidth` 14 pt,
-`pdfPenWidth` 1.8 pt, `pdfHighlightOpacity` 45 %, and for the server `serve-max-files` 5000 and `serve-max-file-mb` 50
+`pdfPenWidth` 1.8 pt, `pdfHighlightOpacity` 45 %, `pdfEraserSize` 16 pt, and for the server `serve-max-files` 5000 and `serve-max-file-mb` 50
 (past a limit it says so and goes on without the rest).
 
 #### Later, and what it needs from this
@@ -276,8 +280,8 @@ Each step lands by itself, with its tests, and leaves every window usable.
 - Step 10: AvalonEdit (6.3.1.120, targets up to .NET 8) and Scintilla on a slow PC: opening and typing in a 50 MB file,
   wrapping, input methods, screen readers, and the licence. If neither passes, CodeMirror stays the Windows editor.
 
-If the author agrees, this replaces "Studio window of panels" and "Web studio polish", and answers the GUI default under
-"Decisions pending".
+This replaces "Studio window of panels" and "Web studio polish" where they differ, and answers the GUI default under
+"Decisions pending": the page is the base, the native windows are optional.
 
 ### Typing like CotEditor
 Not built (the parity seen every second, and one of the main reasons the author has not left CotEditor).
