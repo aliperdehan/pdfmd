@@ -1,5 +1,32 @@
 # Changelog — pdfmd.py
 
+## v3.35.108 — 2026-12-25 — text between two rules is never read as settings
+
+Pre-edit state: commit `fa3ea1e3`.
+
+- **A file that opens with a horizontal rule and has a second one later no longer has the
+  text between them read as settings.** Pandoc takes `---` and then a blank line as a
+  rule, and so did the choice of the reader; the lookups of single settings each had a
+  pattern of their own without that condition. A paragraph with `margin: 5cm` or
+  `pagesize: a5` there was printed and also set the page, `title:` named the file,
+  `priority:` ranked it, and the built-in renderer left the text out altogether.
+- One pattern now, `FRONT_MATTER_RE` in `lib/pdfmd_base/markdown.py`, for the settings,
+  metadata, page, fonts, LaTeX header, lookup by title, `--check`, `--split`, assembling,
+  embedding, restoring, backups, polish and the terminal output. The mark of an assembled
+  file no longer turns such text into front matter.
+- `chapter:` counts in the front matter only. A line of prose that began with `chapter:`
+  took the file out of a report.
+- `pagesize:` and `papersize:` are also read when the front matter ends with `...`; they
+  were missed there.
+- A metadata file is YAML from its first line, so a blank line after its `---` still
+  changes nothing.
+- Tests: `OneFrontMatterRule` in `tests/test_reader.py` (thirteen lookups; two rules,
+  spaces after the dashes, a line of spaces, an empty block first, `...` as the end; LF,
+  CRLF and a BOM; every shape of a metadata file). Built and read with LuaLaTeX and the
+  built-in renderer. Not changed: blank lines before the opening `---`, which the settings
+  lookups do not accept, and the scans for tables and pictures, which still skip the text
+  between the two rules.
+
 ## v3.35.107d — 2026-12-25
 
 Pre-edit state: commit `92c6221d`.

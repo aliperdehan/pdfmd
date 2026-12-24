@@ -15,6 +15,7 @@ from textwrap import dedent
 from typing import Iterator
 
 from pdfmd_base import core
+from pdfmd_base.markdown import FRONT_MATTER_RE
 from pdfmd_log import emit
 from pdfmd_yaml_support import safe_load_settings
 from pdfmd_reader.controls import repair_controls
@@ -324,7 +325,7 @@ def frontmatter_pdfmd_options(md_path: Path, *, text: str | None = None) -> dict
         return {}
     if text is None:
         text = md_path.read_text(encoding="utf-8-sig")
-    front_matter = re.match(r"^---\s*\n(.*?)\n(?:---|\.\.\.)\s*(?:\n|$)", text, re.DOTALL)
+    front_matter = FRONT_MATTER_RE.match(text)
     if not front_matter:
         return {}
     try:
@@ -975,7 +976,7 @@ def document_header_includes(text: str) -> str | None:
     was.
     """
     if core.yaml is not None:
-        loose_front_matter = re.match(r"^---\s*\n(.*?)\n(?:---|\.\.\.)\s*(?:\n|$)", text, re.DOTALL)
+        loose_front_matter = FRONT_MATTER_RE.match(text)
         if loose_front_matter:
             try:
                 data = safe_load_settings(core.yaml, loose_front_matter.group(1))
@@ -990,11 +991,11 @@ def document_header_includes(text: str) -> str | None:
                     return raw_latex_only(value).strip() or None
                 return None
 
-    front_matter = re.match(r"^(---\s*\n)(.*?)(\n(?:---|\.\.\.)\s*(?:\n|$))", text, re.DOTALL)
+    front_matter = FRONT_MATTER_RE.match(text)
     if not front_matter:
         return None
 
-    lines = front_matter.group(2).splitlines(keepends=True)
+    lines = front_matter["yaml"].splitlines(keepends=True)
     index = 0
     while index < len(lines):
         match = re.match(r"^(?P<indent>\s*)header-includes\s*:\s*\|[+-]?\s*(?:#.*)?(?:\r?\n)?$", lines[index])

@@ -8,6 +8,7 @@ import os
 import re
 import sys
 from pdfmd_base import core, default_data_root
+from pdfmd_base.markdown import FRONT_MATTER_RE, METADATA_FENCE_RE
 from pdfmd_base import spelling
 from pdfmd_log import emit
 from pdfmd_yaml_support import safe_load_settings
@@ -318,7 +319,7 @@ def has_yaml_frontmatter(text: str) -> bool:
 
 def frontmatter_value(md_path: Path, key: str) -> str | None:
     text = md_path.read_text(encoding="utf-8-sig")
-    front_matter = re.match(r"^---\s*\n(.*?)\n(?:---|\.\.\.)\s*(?:\n|$)", text, re.DOTALL)
+    front_matter = FRONT_MATTER_RE.match(text)
     if not front_matter:
         return None
     match = re.search(rf"^{re.escape(key)}\s*:\s*(.*?)\s*$", front_matter.group(1), re.MULTILINE)
@@ -335,7 +336,6 @@ def metadata_file_yaml(path: Path, *, text: str | None = None, raise_yaml_error:
     are optional sugar, never a hard dependency. A caller recovering from
     a refused read can request the YAML exception.
     """
-    LEADING_FRONT_MATTER_RE = core.LEADING_FRONT_MATTER_RE
     if core.yaml is None:
         return {}
     try:
@@ -344,7 +344,7 @@ def metadata_file_yaml(path: Path, *, text: str | None = None, raise_yaml_error:
 
             planned = PLANNED_METADATA.get()
             text = planned[path] if planned and path in planned else path.read_text(encoding="utf-8-sig")
-        front = LEADING_FRONT_MATTER_RE.match(text)
+        front = METADATA_FENCE_RE.match(text)
         data = safe_load_settings(core.yaml, front.group("yaml") if front else text)
     except core.yaml.YAMLError:
         if raise_yaml_error:
@@ -636,8 +636,7 @@ def option_flag_number(value) -> float | None:
 
 
 def front_matter_dict(text: str) -> dict:
-    LEADING_FRONT_MATTER_RE = core.LEADING_FRONT_MATTER_RE
-    front = LEADING_FRONT_MATTER_RE.match(text)
+    front = core.LEADING_FRONT_MATTER_RE.match(text)
     if not front or core.yaml is None:
         return {}
     try:

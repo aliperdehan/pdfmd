@@ -37,6 +37,7 @@ except ImportError:                                # pragma: no cover -- incompl
     yaml = None
 
 from pdfmd_base import UsageError, core
+from pdfmd_base.markdown import FRONT_MATTER_RE
 from pdfmd_base import timed
 from pdfmd_log import emit
 
@@ -419,7 +420,7 @@ def init_backups_command(args) -> int:
     status = 0
     for document in history_documents(args):
         text = document.read_text(encoding="utf-8-sig")
-        front = re.match(r"^---[ \t]*\n(?P<yaml>.*?)\n(?:---|\.\.\.)[ \t]*(?:\n|$)", text, re.DOTALL)
+        front = FRONT_MATTER_RE.match(text)
         metadata = [item for item in linked_metadata(document, args.metadata_file) if item.parent == document.parent]
         target = document if front else (metadata[0] if metadata else None)
         if target is None:

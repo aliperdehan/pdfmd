@@ -18,6 +18,7 @@ except ImportError:
     yaml = None
 
 from pdfmd_base import core
+from pdfmd_base.markdown import FRONT_MATTER_RE
 from pdfmd_log import emit
 
 
@@ -26,10 +27,10 @@ def strip_embedded_preamble(text: str) -> str:
     head of its `header-includes` (everything up to PREAMBLE_END_MARK): for a
     target that is not LaTeX-family, where Pandoc would put it in the output
     as text (an HTML <head>). The document's own header-includes stay."""
-    front = re.match(r"^(---[ \t]*\n)(.*?)(\n(?:---|\.\.\.)[ \t]*(?:\n|$))", text, re.DOTALL)
-    if not front or PREAMBLE_END_MARK not in front.group(2):
+    front = FRONT_MATTER_RE.match(text)
+    if not front or PREAMBLE_END_MARK not in front["yaml"]:
         return text
-    block = re.search(r"(?m)^header-includes: \|\n((?:  .*\n|[ \t]*\n)*)", front.group(2) + "\n")
+    block = re.search(r"(?m)^header-includes: \|\n((?:  .*\n|[ \t]*\n)*)", front["yaml"] + "\n")
     if not block:
         return text
     lines = block.group(1).split("\n")
@@ -38,9 +39,9 @@ def strip_embedded_preamble(text: str) -> str:
         return text
     rest = "\n".join(lines[lines.index(mark) + 1:]).strip("\n")
     replacement = f"header-includes: |\n{rest}\n" if rest.strip() else ""
-    yaml_text = front.group(2) + "\n"
+    yaml_text = front["yaml"] + "\n"
     yaml_text = yaml_text[:block.start()] + replacement + yaml_text[block.end():]
-    return front.group(1) + yaml_text.rstrip("\n") + front.group(3) + text[front.end():]
+    return text[:front.start("yaml")] + yaml_text.rstrip("\n") + text[front.end("yaml"):]
 
 
 # A top-level front-matter key (an HTML comment where there is no front matter
@@ -62,7 +63,7 @@ ASSEMBLED_COMMENT_RE = re.compile(
 
 
 def is_assembled_text(text: str) -> bool:
-    front_matter = re.match(r"^---[ \t]*\n(.*?)\n(?:---|\.\.\.)[ \t]*(?:\n|$)", text, re.DOTALL)
+    front_matter = FRONT_MATTER_RE.match(text)
     if front_matter and ASSEMBLED_KEY_RE.search(front_matter.group(1)):
         return True
     return bool(ASSEMBLED_COMMENT_RE.search(mask_embedded_blocks(text)))
@@ -240,7 +241,7 @@ def embedded_lines(text: str) -> dict[str, int]:
     """{path or name: the line on which its `{=pdfmd}` block opens (1-based)} for the blocks of ``text``, and `front matter`
     and `preamble` for the front matter's own parts."""
     found: dict[str, int] = {}
-    front = re.match(r"^---[ \t]*\n(.*?)\n(?:---|\.\.\.)[ \t]*(?:\n|$)", text, re.DOTALL)
+    front = FRONT_MATTER_RE.match(text)
     if front:
         found["front matter"] = 1
         header = re.search(r"^header-includes:", front.group(1), re.MULTILINE)
@@ -273,7 +274,7 @@ def with_location_markers(text: str) -> str:
     clean = strip_location_markers(text)
     split = first_block_start(clean)
     body_part, blocks_part = clean[:split], clean[split:]
-    front = re.match(r"^---[ \t]*\n.*?\n(?:---|\.\.\.)[ \t]*(?:\n|$)", body_part, re.DOTALL)
+    front = FRONT_MATTER_RE.match(body_part)
     names = [name for name in embedded_lines(clean) if name not in ("front matter", "preamble")]
     if not names and not (front and "header-includes:" in front.group(0)):
         return clean

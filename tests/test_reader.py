@@ -403,6 +403,115 @@ class FrontMatterCheck(unittest.TestCase):
                 self.assertFalse(pdfmd.has_yaml_frontmatter(text))
 
 
+class OneFrontMatterRule(unittest.TestCase):
+    """Every lookup of a setting reads front matter by the rule of `has_yaml_frontmatter`: the text between two horizontal
+    rules at the top of a file is prose, whatever it looks like."""
+
+    KEYS = ("title: T", "chapter: 3", "pagesize: a4", "geometry: margin=1cm", "margin: 3cm", "mainfont: Arial",
+            "priority: 5", "pdfmd-options: {flavour: obsidian, alias: other}", "pdfmd-assembled: true",
+            "header-includes: |", "  \\newcommand{\\x}{y}")
+    PROSE = "---\n\n" + "\n".join(KEYS) + "\n\n---\n\nThe rest.\n"
+    FRONT = "---\n" + "\n".join(KEYS) + "\n---\n\nThe rest.\n"
+
+    def read(self, text, newline="", bom=False):
+        """What each lookup finds in a file with this text."""
+        from pdfmd_config import front_matter_dict, frontmatter_value, split_front_matter
+        from pdfmd_lookup import document_priority
+        from pdfmd_page import pagesize_typo_value
+
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        path = Path(folder.name) / "note.md"
+        path.write_bytes((("\ufeff" if bom else "") + (text.replace("\n", newline) if newline else text)).encode("utf-8"))
+        text = path.read_text(encoding="utf-8-sig")
+        return {
+            "value": frontmatter_value(path, "title"),
+            "dict": front_matter_dict(text).get("title"),
+            "split": split_front_matter(text)[0].get("title"),
+            "options": pdfmd.frontmatter_pdfmd_options(path).get("flavour"),
+            "chapter": pdfmd.chapter_value(path),
+            "has chapter": pdfmd.has_chapter_field(path) or None,
+            "pagesize": pagesize_typo_value(path, []),
+            "margin": pdfmd.has_geometry(path, [], [], []) or None,
+            "font": pdfmd.has_mainfont(path, []) or None,
+            "header": pdfmd.document_header_includes(text),
+            "priority": document_priority(path)[1] or None,
+            "alias": next((value for kind, value in pdfmd.lookup_fields(path) if kind == "alias"), None),
+            "assembled": pdfmd.is_assembled_text(text) or None,
+        }
+
+    def test_text_between_two_rules_is_no_setting(self):
+        for name, text in (("two rules", self.PROSE), ("spaces after the dashes", self.PROSE.replace("---\n", "---  \n")),
+                           ("a line of spaces", self.PROSE.replace("---\n\n", "---\n  \n", 1)),
+                           ("an empty block first", "---\n---\n\n" + self.PROSE[5:]),
+                           ("closed by dots", self.PROSE.replace("\n\n---\n\nThe", "\n\n...\n\nThe"))):
+            for newline in ("", "\r\n"):
+                with self.subTest(name, newline=newline):
+                    self.assertEqual({key: value for key, value in self.read(text, newline).items() if value is not None}, {})
+
+    def test_front_matter_is_read_as_before(self):
+        for name, text, newline, bom in (("plain", self.FRONT, "", False), ("crlf", self.FRONT, "\r\n", False),
+                                         ("bom", self.FRONT, "", True), ("bom and crlf", self.FRONT, "\r\n", True),
+                                         ("dots", self.FRONT.replace("\n---\n\nThe", "\n...\n\nThe"), "", False)):
+            with self.subTest(name):
+                found = self.read(text, newline, bom)
+                self.assertEqual([key for key, value in found.items() if value is None], [])
+                self.assertEqual((found["value"], found["options"], found["pagesize"]), ("T", "obsidian", "a4"))
+
+    def test_the_text_stays_whole(self):
+        self.assertEqual(pdfmd.split_front_matter(self.PROSE), ({}, self.PROSE))
+        self.assertEqual(pdfmd.strip_part_front_matter(self.PROSE), self.PROSE)
+        from pdfmd_ansi.native import from_markdown
+        self.assertEqual(from_markdown(self.PROSE)["meta"], {})
+        self.assertIn("chapter:", json.dumps(from_markdown(self.PROSE)["blocks"]))
+
+    def test_the_assembled_mark_does_not_make_front_matter_of_prose(self):
+        from pdfmd_assemble import mark_assembled
+
+        marked = mark_assembled(self.PROSE.replace("pdfmd-assembled: true\n", ""))
+        self.assertTrue(marked.startswith("---\n\ntitle"), marked[:40])
+        self.assertTrue(pdfmd.is_assembled_text(marked))
+        self.assertTrue(mark_assembled("---\ntitle: T\n---\n").startswith("---\npdfmd-assembled: true\ntitle"))
+
+    def test_chapter_in_prose_leaves_the_file_in_a_report(self):
+        with tempfile.TemporaryDirectory() as folder:
+            for name, text in (("a.md", self.PROSE), ("b.md", "Words.\nchapter: one of them\n"),
+                               ("c.md", "---\nchapter: none\n---\n\nOut.\n")):
+                Path(folder, name).write_text(text, encoding="utf-8")
+            included, excluded = pdfmd.report_sources([Path(folder)], [])
+            self.assertEqual(([path.name for path in included], [path.name for path in excluded]), (["a.md", "b.md"], ["c.md"]))
+
+    def test_a_metadata_file_may_have_a_blank_line_after_its_dashes(self):
+        """Pandoc reads a metadata file as YAML from its first line."""
+        from pdfmd_page import frontmatter_margin_geometry_options
+
+        with tempfile.TemporaryDirectory() as folder:
+            note, metadata = Path(folder, "note.md"), Path(folder, "metadata.yaml")
+            note.write_text("Text.\n", encoding="utf-8")
+            for text in ("---\n\nmargin: 3cm\n---\n", "---\nmargin: 3cm\n---\n", "\nmargin: 3cm\n", "margin: 3cm\n"):
+                with self.subTest(text):
+                    metadata.write_text(text, encoding="utf-8")
+                    self.assertEqual(pdfmd.metadata_file_yaml(metadata).get("margin"), "3cm")
+                    self.assertEqual(frontmatter_margin_geometry_options(note, [], [metadata]), ["margin=3cm"])
+
+    def test_excerpt_edits_keep_every_shape_of_a_metadata_file(self):
+        from pdfmd_excerpts import detach
+        from unittest import mock
+
+        seen = []
+
+        def rewrite(text, *_):
+            seen.append(pdfmd.front_matter_dict(text).get("abstract"))
+            return text.replace("@a", "@changed"), 1
+
+        with mock.patch.object(detach, "rewrite", rewrite):
+            for text in ("abstract: see @a\n", "\nabstract: see @a\n", "---\nabstract: see @a\n---\n",
+                         "---\n\nabstract: see @a\n---\n", "---\nabstract: see @a\n"):
+                with self.subTest(text):
+                    self.assertEqual(detach.rewrite_metadata(text, None, [], None), text.replace("@a", "@changed"))
+        self.assertEqual(seen, ["see @a"] * 5)
+
+
 @needs_pandoc(3, 1, 3)
 class GlobalMetadataAndTheReader(unittest.TestCase):
     """The global metadata (`pdfmd --setup`) is the machine's, not the document's: it no longer makes pdfmd keep Pandoc's reader

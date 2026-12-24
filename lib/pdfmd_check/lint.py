@@ -11,7 +11,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Callable
 
-from pdfmd_base.markdown import (DISPLAY_MATH, FENCE_RE, LIST_MARKER_RE, PARAGRAPH_BOUNDARY_RE,
+from pdfmd_base.markdown import (DISPLAY_MATH, FENCE_RE, FRONT_MATTER, LIST_MARKER_RE, PARAGRAPH_BOUNDARY_RE,
                                  continue_containers, escaped_opener, open_containers)
 
 try:
@@ -109,7 +109,7 @@ class Bibliography:
 
 # --- Reading the text ------------------------------------------------------------------------------------------
 
-FRONT_RE = re.compile(r"\A\ufeff?---[ \t]*\n(?P<yaml>.*?)\n(?:---|\.\.\.)[ \t]*(?:\n|$)", re.DOTALL)
+FRONT_RE = re.compile(r"\A\ufeff?" + FRONT_MATTER, re.DOTALL)
 # CommonMark type 6 names, which end at a blank line. The current spec's
 # additional <search> name was an ordinary tag in older Pandoc readers.
 HTML_BLOCK_RE = re.compile(

@@ -38,6 +38,7 @@ from tempfile import mkdtemp, mkstemp
 from textwrap import dedent
 
 from pdfmd_base import core
+from pdfmd_base.markdown import FRONT_MATTER_RE
 from pdfmd_base import timed
 from pdfmd_log import emit
 
@@ -81,11 +82,11 @@ def wrap_latex_header_includes(text: str) -> str:
     Therefore a LaTeX comment starting with ``%`` can be escaped to ``\\%``.
     Making the scalar a raw LaTeX fenced block preserves preamble commands.
     """
-    front_matter = re.match(r"^(---\s*\n)(.*?)(\n(?:---|\.\.\.)\s*(?:\n|$))", text, re.DOTALL)
+    front_matter = FRONT_MATTER_RE.match(text)
     if not front_matter:
         return text
 
-    header = front_matter.group(2)
+    header = front_matter["yaml"]
     lines = header.splitlines(keepends=True)
     rewritten: list[str] = []
     index = 0
@@ -122,7 +123,7 @@ def wrap_latex_header_includes(text: str) -> str:
 
     if not changed:
         return text
-    return front_matter.group(1) + "".join(rewritten) + front_matter.group(3) + text[front_matter.end():]
+    return text[:front_matter.start("yaml")] + "".join(rewritten) + text[front_matter.end("yaml"):]
 
 
 # Front-matter keys that are not pandoc variables but that a LaTeX package may want (package_latex_keys): each becomes

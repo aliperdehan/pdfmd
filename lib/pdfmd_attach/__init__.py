@@ -60,6 +60,7 @@ if TYPE_CHECKING:     # only the annotations name it; the code reads core.pypdf
 
 from pdfmd_base import result_event
 from pdfmd_base import core
+from pdfmd_base.markdown import FRONT_MATTER_RE
 from pdfmd_base import timed
 from pdfmd_log import emit
 
@@ -752,17 +753,15 @@ def attachment_manifest(md_path: Path, parts: list[Path], plan: "core.EmbedPlan 
             try:
                 text = item.read_text(encoding="utf-8-sig")
                 if excerpt_state is not None:
-                    from pdfmd_excerpts.detach import rewrite
-                    wrapped = "---\n" + text.rstrip("\n") + "\n---\n"
-                    text = rewrite(wrapped, md_path, plan.metadata_files, excerpt_state)[0][4:-4]
+                    from pdfmd_excerpts.detach import rewrite_metadata
+                    text = rewrite_metadata(text, md_path, plan.metadata_files, excerpt_state)
                 metadata_texts[path_for(item)] = text
             except (OSError, UnicodeDecodeError):
                 pass
     front_text = None
     if "metadata" not in stripped:             # the document's own front matter, as written (comments, quoting)
         try:
-            found_front = re.match(r"^---[ \t]*\n.*?\n(?:---|\.\.\.)[ \t]*(?:\n|$)",
-                                   md_path.read_text(encoding="utf-8-sig"), re.DOTALL)
+            found_front = FRONT_MATTER_RE.match(md_path.read_text(encoding="utf-8-sig"))
             front_text = found_front.group(0) if found_front else None
             if front_text and excerpt_state is not None:
                 from pdfmd_excerpts.detach import rewrite
@@ -833,7 +832,7 @@ def attached_source(md_path: Path, parts: list[Path], metadata_files: list[Path]
             text = rewrite(text, md_path, metadata_files, excerpt_state)[0]
             head = rewrite(head, md_path, metadata_files, excerpt_state)[0]
         chunk = text.rstrip("\n") + "\n"
-        front = re.match(r"^---[ \t]*\n.*?\n(?:---|\.\.\.)[ \t]*(?:\n|$)", chunk, re.DOTALL) if not index else None
+        front = FRONT_MATTER_RE.match(chunk) if not index else None
         body = chunk[front.end():] if front else chunk
         # The assembled text normalises the blank lines at a boundary, so a chunk
         # is found again by its content: how many blank lines led it, then its lines.

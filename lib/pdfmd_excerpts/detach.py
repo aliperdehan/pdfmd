@@ -208,6 +208,18 @@ def frontmatter_edits(text, document, metadata, state, ids, diagnostics):
     return changes, total
 
 
+def rewrite_metadata(text, document, metadata, state):
+    """`rewrite` for a metadata file, bare YAML or fenced: a comment line in front keeps the text front matter whatever its
+    first line is (FRONT_MATTER_RE reads `---` and a blank line as a rule)."""
+    from pdfmd_base.markdown import METADATA_FENCE_RE
+
+    head = re.match(r"(?:---[ \t]*\n)?", text)[0]
+    tail = text[len(head):].rstrip("\n") + "\n"
+    closing = "" if METADATA_FENCE_RE.match(text) else "---\n"
+    marked = rewrite(f"---\n#\n{tail}{closing}", document, metadata, state)[0]
+    return head + marked[len("---\n#\n"):len(marked) - len(closing)]
+
+
 def rewrite(text, document, metadata, state, ids=None, *, diagnostics=False, finish=True, edits=None, front_matter=True):
     if state is None:
         return text, 0

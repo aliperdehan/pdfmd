@@ -22,6 +22,7 @@ from datetime import datetime
 from pathlib import Path
 
 from pdfmd_base import core
+from pdfmd_base.markdown import front_block_end
 
 DATA = Path(__file__).resolve().parent / "data"
 TEXT_SUFFIXES = {".md", ".markdown", ".txt", ".yaml", ".yml", ".bib", ".tex", ".csv", ".tsv", ".json", ".lua", ".css",
@@ -81,7 +82,7 @@ def find(spec: str, user_folder: Path | None) -> Path | None:
 def fill(text: str, values: dict[str, str]) -> str:
     # Escape placeholders that form a double-quoted YAML front-matter scalar.
     parts = re.split(r"(?m)^---[ \t]*$", text, maxsplit=2)
-    if len(parts) == 3 and not parts[0].strip():
+    if len(parts) == 3 and not parts[0].strip() and front_block_end(text):
         scalar = re.compile(r'(?m)^([ \t]*(?:[^:#\n]+):[ \t]*")(' + PLACEHOLDER_RE.pattern + r')(")([ \t]*(?:#.*)?)$')
         def quote(found):
             value = values.get(found.group(3))

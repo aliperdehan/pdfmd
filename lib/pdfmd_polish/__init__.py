@@ -27,6 +27,7 @@ if TYPE_CHECKING:     # only the annotations name it; the code reads core.pypdf
     import pypdf
 
 from pdfmd_base import core
+from pdfmd_base.markdown import FRONT_MATTER_RE
 from pdfmd_base import timed
 from pdfmd_log import emit
 
@@ -55,7 +56,7 @@ def markdown_headings(texts: list[str]) -> list[tuple[int, str]]:
     front matter, fenced code and HTML comments."""
     found: list[tuple[int, str]] = []
     for text in texts:
-        text = re.sub(r"\A---\n.*?\n(?:---|\.\.\.)[ \t]*\n", "", text.lstrip("﻿"), count=1, flags=re.S)
+        text = FRONT_MATTER_RE.sub("", text.lstrip("\ufeff"), count=1)
         text = re.sub(r"<!--.*?-->", "", text, flags=re.S)
         lines = text.splitlines()
         fence = ""

@@ -39,6 +39,11 @@ class Package(unittest.TestCase):
         self.assertEqual(pdfmd_templates.fill("{{title}} {{ author }} {{unknown}} {{{{name}}}}", values),
                          "T A {{unknown}} {{n}}")
 
+    def test_a_quoted_line_between_two_rules_is_prose(self):
+        values = {"title": 'A "b"'}
+        self.assertEqual(pdfmd_templates.fill('---\nx: "{{title}}"\n---\n', values), '---\nx: "A \\"b\\""\n---\n')
+        self.assertEqual(pdfmd_templates.fill('---\n\nx: "{{title}}"\n\n---\n', values), '---\n\nx: "A "b""\n\n---\n')
+
     def test_nothing_that_exists_is_touched(self):
         with tempfile.TemporaryDirectory() as folder:
             target = Path(folder) / "x"

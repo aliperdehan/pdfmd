@@ -72,7 +72,7 @@ def book_value(core, key: str, files: list[Path], metadata_files: list[Path]) ->
         return found
     for path in metadata_files:
         if path.suffix.lower() in (".yaml", ".yml", ".json"):
-            loaded = core.front_matter_dict("---\n" + path.read_text(encoding="utf-8-sig") + "\n---\n")
+            loaded = core.metadata_file_yaml(path)
             found = flatten(loaded.get(key))
             if found:
                 return found

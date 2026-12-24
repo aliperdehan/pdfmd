@@ -7,6 +7,7 @@ import re
 from pathlib import Path
 
 from pdfmd_base import core
+from pdfmd_base.markdown import FRONT_MATTER_RE, METADATA_FENCE_RE
 
 
 LATEX_GEOMETRY_RE = re.compile(r"\\usepackage(?:\[[^\]]*\])?\{[^}]*\bgeometry\b[^}]*\}|\\geometry\s*\{")
@@ -223,7 +224,7 @@ def frontmatter_margin_geometry_options(md_path: Path, variables: list[str],
         # second YAML document, "expected a single document in the
         # stream"), so unwrap it the same way md_path's own front matter
         # is, and only fall back to the raw text when it isn't fenced.
-        meta_front_matter = core.LEADING_FRONT_MATTER_RE.match(meta_text)
+        meta_front_matter = METADATA_FENCE_RE.match(meta_text)
         blocks.append(meta_front_matter.group(1) if meta_front_matter else meta_text)
     if any(re.search(r"^geometry\s*:", block, re.MULTILINE) for block in blocks):
         return None
@@ -269,7 +270,7 @@ def pagesize_typo_value(md_path: Path, variables: list[str]) -> str | None:
     if any(variable.startswith("papersize") for variable in variables):
         return None
     text = md_path.read_text(encoding="utf-8-sig")
-    front_matter = re.match(r"^---\s*\n(.*?)\n---\s*(?:\n|$)", text, re.DOTALL)
+    front_matter = FRONT_MATTER_RE.match(text)
     if not front_matter:
         return None
     block = front_matter.group(1)
@@ -289,7 +290,7 @@ def frontmatter_papersize_value(md_path: Path) -> str | None:
     detection this sits next to.
     """
     text = md_path.read_text(encoding="utf-8-sig")
-    front_matter = re.match(r"^---\s*\n(.*?)\n---\s*(?:\n|$)", text, re.DOTALL)
+    front_matter = FRONT_MATTER_RE.match(text)
     if not front_matter:
         return None
     match = re.search(r"^papersize\s*:\s*(.+?)\s*$", front_matter.group(1), re.MULTILINE)
@@ -472,7 +473,7 @@ def fix_typst_margin(text: str, is_metadata: bool = False) -> str:
     that's markdown BODY text, never YAML, and must never be parsed as
     such.
     """
-    front_matter = core.LEADING_FRONT_MATTER_RE.match(text)
+    front_matter = (METADATA_FENCE_RE if is_metadata else FRONT_MATTER_RE).match(text)
     if front_matter:
         block = front_matter.group(1)
         prefix = text[:front_matter.start(1)]

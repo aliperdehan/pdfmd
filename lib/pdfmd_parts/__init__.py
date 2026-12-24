@@ -33,6 +33,7 @@ from tempfile import NamedTemporaryFile
 from pdfmd_lookup import LOOKUP_TIERS, LookupAmbiguous, rank_lookup
 
 from pdfmd_base import UsageError, core
+from pdfmd_base.markdown import FRONT_MATTER_RE, METADATA_FENCE_RE
 from pdfmd_flavours.markup import comment_source
 from pdfmd_reader.controls import repair_controls
 
@@ -335,7 +336,7 @@ def _probe_scaffold(
                         else found if isinstance(found, list) else [found])
             for path in metadata:
                 text = path.read_text(encoding="utf-8-sig")
-                front = core.LEADING_FRONT_MATTER_RE.match(text)
+                front = METADATA_FENCE_RE.match(text)
                 if core.yaml is not None:
                     core.yaml.safe_load(front.group("yaml") if front else text)
             setting = core.parts_setting(candidate, metadata)
@@ -865,7 +866,7 @@ def split_into_parts(source: Path, destination: Path, depth: int = 1) -> int:
     claimed). The source is not modified.
     """
     text = source.read_text(encoding="utf-8-sig")
-    front = re.match(r"^---[ \t]*\n.*?\n(?:---|\.\.\.)[ \t]*(?:\n|$)", text, re.DOTALL)
+    front = FRONT_MATTER_RE.match(text)
     if not front:
         raise SystemExit(f"{source}: --split needs YAML front matter (it becomes the scaffold)")
     if destination.exists() and any(destination.iterdir()):
@@ -1007,7 +1008,7 @@ def scaffold_metadata_files(document: Path, requested: list[str] | None, *, no_a
     return found if isinstance(found, list) else [found]
 
 
-LEADING_FRONT_MATTER_RE = re.compile(r"^---[ \t]*\r?\n(?P<yaml>.*?)\n(?:---|\.\.\.)[ \t]*\r?(?:\n|$)", re.DOTALL)
+LEADING_FRONT_MATTER_RE = FRONT_MATTER_RE
 
 
 def strip_part_front_matter(text: str) -> str:

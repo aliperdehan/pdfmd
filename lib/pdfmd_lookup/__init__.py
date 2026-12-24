@@ -22,6 +22,7 @@ from functools import lru_cache
 from pathlib import Path
 
 from pdfmd_base import core
+from pdfmd_base.markdown import FRONT_MATTER_RE
 from pdfmd_log import emit
 
 
@@ -211,7 +212,7 @@ def lookup_fields(path: Path) -> list[tuple[str, str]]:
         return fields
     title: object = None
     aliases: list = []
-    front = re.match(r"^---[ \t]*\n(.*?)\n(?:---|\.\.\.)[ \t]*(?:\n|$)", head, re.DOTALL)
+    front = FRONT_MATTER_RE.match(head)
     if front:
         data = None
         if core.yaml is not None:
@@ -293,7 +294,7 @@ def document_priority(path: Path, *, head: str | None = None):
                 head = handle.read(LOOKUP_HEAD_BYTES)
         except OSError:
             return MISSING, ""
-    front = re.match(r"^---[ \t]*\n(.*?)\n(?:---|\.\.\.)[ \t]*(?:\n|$)", head, re.DOTALL)
+    front = FRONT_MATTER_RE.match(head)
     if not front:
         return MISSING, ""
     try:

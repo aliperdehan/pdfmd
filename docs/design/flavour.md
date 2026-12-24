@@ -1,4 +1,5 @@
 # Design: flavours and extra syntax (draft 1, public-safe body)
+True as of pdfmd 3.35.108 (2026-12-25, one front-matter rule for every setting lookup).
 True as of pdfmd 3.35.92 (2026-12-23, the open work checked against the code).
 True as of pdfmd 3.34.642 (2026-12-08, defaults reuse across line endings).
 True as of pdfmd 3.34.617 (2026-12-08, global metadata Lua reader path note).
@@ -78,6 +79,7 @@ settings-file anchoring for these metadata sources remains a proposal.
 An explicit Lua reader given to `--flavour` requires an absolute path.
 
 1. YAML front matter (Pandoc's own rule: blank lines first allowed, `---` followed by a non-blank line, a closing `---` or `...`; a lone `---` thematic rule is NOT front matter), a `%` title block, or a metadata file BESIDE the document -> Pandoc's Markdown reader.
+   Every lookup of a setting in a document follows the same rule (3.35.108, `FRONT_MATTER_RE` in lib/pdfmd_base/markdown.py): the text between two rules at the top of a file is prose and sets nothing. A metadata file is YAML from its first line, so `METADATA_FENCE_RE` allows a blank line after its `---`. Left: blank lines before the opening `---` count for the reader, but the settings lookups expect the `---` on the first line.
    A GLOBAL metadata file, the folder layers and presets do NOT count as "linked" (since 3.32.4); before that, on a machine with a global file every document was read as Pandoc markdown.
 2. Otherwise the file is read as gfm, plus extensions a detector finds in the PROSE only (fenced code, inline code, math, HTML comments are stripped from the view): subscript, superscript, attributes + bracketed spans, fenced divs, definition lists, fancy lists (two consecutive lettered/roman markers: "I. Introduction" alone stays text), raw attribute.
 3. Syntax that gfm cannot read switches the whole file to Pandoc's Markdown: citations (`@key`), inline notes `^[…]`, raw LaTeX (`\cmd{`), grid/simple/multiline tables, example lists `(@)`, org captions, `\md{}`, a title block. The `AUTO READER` line (`--verbose`) names the syntax that decided.
@@ -451,12 +453,6 @@ Not built. For a file without front matter (section 2):
   rule must not catch pipe tables without outer bars.
 - Indented code is not removed from the prose view: `\cmd{` or `^[` inside it still switches the whole file to
   Pandoc's reader (probed; an `@key` there does not).
-
-### One front-matter rule for every setting lookup
-Not built. The reader choice follows Pandoc's rule (a `---` followed by a blank line is a thematic break), but several
-setting lookups use their own pattern (in lib/pdfmd_config, pdfmd_metadata, pdfmd_page and pdfmd_tex/inputs.py). In a
-file that opens with a rule and has a second rule later, the text between is printed as prose and still read as settings
-(probed with `flavour`). Use one helper everywhere, with that file as the test.
 
 ### Typst route warnings on inline maths
 Nothing is known to need building. The report was of "could not draw" warnings (`\mathrm`, `\degree`, `\to`)

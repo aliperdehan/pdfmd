@@ -30,6 +30,7 @@ except ImportError:
 from pdfmd_pdfimages import extract_pdf_images, rewrite_image_paths, rewrite_tex_image_paths
 
 from pdfmd_base import core
+from pdfmd_base.markdown import FRONT_MATTER_RE
 from pdfmd_log import emit
 
 
@@ -576,7 +577,7 @@ def restore_front_matter(text: str, manifest: dict, parts_held: bool = False) ->
     added to `pdfmd-options` (what was embedded, and the no-auto kinds that kept
     discovery from finding it again): the document's own no-auto, if it had one.
     ``parts_held``: a restored metadata file says `pdfmd-options.parts` itself."""
-    front = re.match(r"^---[ \t]*\n(?P<yaml>.*?)\n(?:---|\.\.\.)[ \t]*(?:\n|$)", text, re.DOTALL)
+    front = FRONT_MATTER_RE.match(text)
     if not front or yaml is None:
         return text
     try:
@@ -660,7 +661,7 @@ def is_global_layout_entry(entry: dict) -> bool:
 
 def assembled_origin(text: str) -> dict:
     """An assembled text's `pdfmd-options.origin` ({} when it records none)."""
-    front = re.match(r"^---[ \t]*\n(?P<yaml>.*?)\n(?:---|\.\.\.)[ \t]*(?:\n|$)", text, re.DOTALL)
+    front = FRONT_MATTER_RE.match(text)
     if not front or yaml is None:
         return {}
     try:
@@ -805,7 +806,7 @@ def layout_from_source(merged: str, manifest: dict, main_name: PurePosixPath,
     text = restore_front_matter(text.rstrip("\n") + "\n", manifest, held)
     files: dict[str, str] = {}
     if len(chunks) > 1:
-        front = re.match(r"^---[ \t]*\n.*?\n(?:---|\.\.\.)[ \t]*(?:\n|$)", text, re.DOTALL)
+        front = FRONT_MATTER_RE.match(text)
         header = front.group(0) if front else ""
         lines = text[len(header):].splitlines()
         position = 0

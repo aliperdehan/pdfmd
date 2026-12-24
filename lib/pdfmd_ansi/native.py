@@ -10,8 +10,9 @@ import re
 from html.parser import HTMLParser
 from typing import List, Optional
 
+from pdfmd_base.markdown import FRONT_MATTER_RE
+
 MATH_RE = re.compile(r"\$\$(.+?)\$\$|(?<![\\$])\$(?=\S)([^$\n]*?\S)\$(?![\d$])", re.S)
-FRONT_RE = re.compile(r"\A---[ \t]*\n(.*?)\n(?:---|\.\.\.)[ \t]*(?:\n|\Z)", re.S)
 
 
 def _tag(kind: str, content=None) -> dict:
@@ -233,7 +234,7 @@ def from_markdown(text: str) -> dict:
     from pdfmd_inkmd.parser import parse
 
     meta: dict = {}
-    front = FRONT_RE.match(text)
+    front = FRONT_MATTER_RE.match(text)
     if front:
         text = text[front.end():]
         found = re.search(r"^title:\s*(.+?)\s*$", front.group(1), re.M)

@@ -10,6 +10,13 @@ ATX_START_RE = re.compile(r"^ {0,3}#{1,6}(?:[ \t]|$)")
 FENCE_RE = re.compile(r"^( {0,3})(`{3,}|~{3,})(.*)$")
 FRONT_BLOCK_RE = re.compile(r"(?ms)\A\ufeff?(?:[ \t]*\n)*(?:---[ \t]*\n(?=[ \t]*\S).*?^(?:---|\.\.\.)"
                     r"|\+\+\+[ \t]*\n.*?^\+\+\+)[ \t]*(?:\n|$)")
+# Front matter as settings: the one rule for every lookup, Pandoc's own. `---` and then a blank line is a horizontal rule,
+# and the text up to a second rule is prose; `---` straight after `---` is an empty block, which has nothing to read.
+FRONT_MATTER = (r"---[ \t]*\r?\n(?=[ \t]*\S)(?!(?:---|\.\.\.)[ \t]*\r?(?:\n|$))"
+                r"(?P<yaml>.*?)\n(?:---|\.\.\.)[ \t]*\r?(?:\n|$)")
+FRONT_MATTER_RE = re.compile(r"\A" + FRONT_MATTER, re.DOTALL)
+# A metadata file is YAML from its first line, so a blank line after its `---` changes nothing there.
+METADATA_FENCE_RE = re.compile(r"\A---[ \t]*\r?\n(?P<yaml>.*?)\n(?:---|\.\.\.)[ \t]*\r?(?:\n|$)", re.DOTALL)
 DISPLAY_MATH = r"(?<![\\$])(?:\\\\)*\$\$.*?(?<![\\$])(?:\\\\)*\$\$"
 THEMATIC_BREAK_RE = re.compile(r"^(?:(?:- *){3,}|(?:\* *){3,}|(?:_ *){3,})$")
 PARAGRAPH_BOUNDARY_RE = re.compile(r"(?:#{1,6}(?: |$)|(?:=+|-+) *$|" + THEMATIC_BREAK_RE.pattern[1:] + ")")

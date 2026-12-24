@@ -47,6 +47,7 @@ from tempfile import mkdtemp
 from .paths import check_portable_parts, confined_destination
 
 from pdfmd_base import UsageError, core
+from pdfmd_base.markdown import FRONT_MATTER_RE
 from pdfmd_base import timed
 
 from pdfmd_base import pandoc_run
@@ -65,7 +66,7 @@ def mark_assembled(text: str, no_auto: list[str] | None = None, partial: bool = 
     promoted to the title (promote_bare_title) in a document with no front
     matter at all.
     """
-    if re.match(r"^---[ \t]*\n", text):
+    if text.startswith("---") and core.has_yaml_frontmatter(text):
         # A partial build (`report#methods`) tells Pandoc `-M pdfmd-partial=true`
         # on the command line; the assembled file has to carry it itself.
         marks = f"{core.ASSEMBLED_KEY}: true\n" + (f"{PARTIAL_KEY}: true\n" if partial else "")
@@ -482,7 +483,7 @@ def unpack_assembled(path: Path, out_dir: Path | None, slim: bool = False, *, po
         trust = ("known to this machine's pdfmd" if block["sha256"] in known
                  else "NOT known to this machine's pdfmd (needs --trust-embedded to run)")
         notes.append(f"LUA       {name}  ({state}; {trust})")
-    front = re.match(r"^---[ \t]*\n(?P<yaml>.*?)\n(?:---|\.\.\.)[ \t]*(?:\n|$)", text, re.DOTALL)
+    front = FRONT_MATTER_RE.match(text)
     data: dict | None = None
     options: dict = {}
     embedded: list = []
@@ -891,7 +892,7 @@ def embed_into_text(text: str, first: Path, plan: EmbedPlan, partial: bool = Fal
     if core.yaml is None:
         raise SystemExit("--embed-metadata needs PyYAML (pip install pyyaml)")
     kinds = plan.kinds
-    front = re.match(r"^---[ \t]*\n(?P<yaml>.*?)\n(?:---|\.\.\.)[ \t]*(?:\n|$)", text, re.DOTALL)
+    front = FRONT_MATTER_RE.match(text)
     body = text[front.end():] if front else text
     document: dict = {}
     if front:
