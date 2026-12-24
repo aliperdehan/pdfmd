@@ -636,7 +636,6 @@ with patch.object(pdfmd, 'picture_command', side_effect=AssertionError('reached 
                                  [{"path": str(target), "format": "html", "bytes": target.stat().st_size}])
                 self.assertIn(f"report-{mode}", report["routes"])
 
-    @unittest.skipUnless(PANDOC, "needs Pandoc")
     def test_the_summary_is_one_sentence_of_the_message(self):
         sys.path.insert(0, str(ROOT / "lib"))
         self.addCleanup(sys.path.remove, str(ROOT / "lib"))
@@ -665,6 +664,7 @@ with patch.object(pdfmd, 'picture_command', side_effect=AssertionError('reached 
         self.assertNotIn(str(self.folder), error["summary"])
         self.assertNotIn("\n", error["summary"])
 
+    @unittest.skipUnless(PANDOC, "needs Pandoc")
     def test_failed_and_stale_output(self):
         self.write("chapter.md", "---\ntitle: [\n---\n\nBody.\n")
         result = self.record(self.run_pdfmd("chapter.md", "-o", "target.html"), 1, "failed")

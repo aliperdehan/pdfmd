@@ -167,7 +167,8 @@ config, cache, data and temp folders (`--own-tex-cache` isolates TEXMFVAR); seri
 (`python3 -m unittest discover -s tests`) it takes an hour or more. A test that fails only under load is a race in the
 test or a bug: find out which before changing either. The end-to-end tests run pdfmd with an empty PATH, which is how
 "no Pandoc" is tested. CI's native jobs run every test on Python 3.9 and later without Pandoc: a new test that needs a
-tool skips without it, and uses no newer Python feature. Long jobs run in the background with their output and exit
+tool skips without it, and uses no newer Python feature. A module that gets new tests is also run once with a
+`PATH` without Pandoc (`PATH=/usr/bin:/bin PYTHON -m unittest tests.test_x`). Long jobs run in the background with their output and exit
 status in a scratch log.
 
 ## Generated code and the native tier

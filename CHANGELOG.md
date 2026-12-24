@@ -1,5 +1,29 @@
 # Changelog — pdfmd.py
 
+## v3.35.103a — 2026-12-24
+
+Pre-edit state: commit `2e873f26`.
+
+Tests and a generated page only; what pdfmd does is unchanged. The run on GitHub for
+3.35.102a failed in every job without Pandoc, on three tests with two causes:
+
+- `test_failed_and_stale_output` (tests/test_result.py) ran without Pandoc, which it needs.
+  In 3.35.101 two new tests were put between its `skipUnless(PANDOC)` line and the test,
+  so the condition passed to a test that needs no Pandoc. It is the same slip as the one
+  of 3.35.94a, repaired in 3.35.102a. The condition is back where it belongs, and the test
+  of the summary now runs everywhere.
+- `docs/generated/settings.md` was out of date: `docs/design/colophon.md` names
+  `pdf-engine` since the redesign's design was written down, and the page lists the
+  documents that name a setting. Regenerated with `scripts/gen_reference.py --write`.
+
+AGENTS.md now asks for one more run of a test module that gets new tests, with a `PATH`
+without Pandoc: both slips would have shown up there, before GitHub.
+
+Run with and without Pandoc on macOS: test_result, test_gen_reference,
+test_command_table and test_docs_consistency; without it also test_serve and
+test_serve_jobs. All pass. Not verified yet: the other systems, which the next run on
+GitHub covers.
+
 ## v3.35.103 — 2026-12-24 — Colophon 0.4.29
 
 Pre-edit state: commit `40e7be31`. The commands of Colophon are written once, in
