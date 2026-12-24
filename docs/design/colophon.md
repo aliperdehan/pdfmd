@@ -149,6 +149,136 @@ writing: the plain mode can already be tried on real reports; the studio mode is
 ## 6. Open work
 The TODO lines of this file point at the headings below. What needs eyes on a screen is under "Checks by hand".
 
+### The redesign
+Not built. Proposed on 2026-12-24; the whole waits for the author's yes, the points marked (agreed) do not.
+
+**Why.** The author writes reports in CotEditor while an AI agent edits the same files, reads PDFs in Skim and marks them
+in Edge, and has never written a report in Colophon. The redesign has to win that work. It must also stay useful to
+somebody with only a browser, on any system.
+
+**Goals.** Text first, the result one key away (agreed). Changes made by an agent are seen, kept or put back, and nobody's
+text is lost. Build works in every window. One look, one set of commands and one theme in every client.
+**Not goals.** Skim's notes and stickers, partial erasing, real-time collaboration, a terminal pane, a plugin system.
+**It has failed if** the author keeps CotEditor open as the fast editor, if anything works only in a native window, or if
+a control is on screen that does nothing.
+
+#### Approaches
+1. **Chosen: a web page as the base, native windows as optional faster versions of it** (agreed that both editors stay).
+   The page (`lib/pdfmd_web`, CodeMirror) is complete and runs in a browser, on Windows, on Linux and on the Mac. The Mac
+   window (TextKit, PDFKit) and later a Windows one put native text and native PDF into the same layout. The cost: the
+   frame (sidebar, toolbar, panes) is drawn once per client.
+2. The page as the only window. Least work; refused, because typing in a web view does not replace CotEditor.
+3. A native frame around web panels for files and outline. Less is drawn twice, but keyboard focus and menus have to cross
+   between native and web for every small panel.
+
+Not the same as the rejected overlay: the native text and the web view stand side by side in a split view, as the
+editor's preview pane already does. Nothing native is laid over the page.
+
+#### Who does what
+- **pdfmd** keeps the logic: files, outline, live render, build, checks. Clients speak JSON to it and never read its
+  printed text.
+- **The page** has every function first. A native window may lack one; the page may not.
+- **A native window** starts one `pdfmd --serve` per folder, in the background, when the sidebar or the result is first
+  opened, and its windows share it. Without pdfmd it stays a plain editor with today's Pandoc preview. Opening one file
+  starts nothing.
+- **The result pane** of a native window is the page in its `preview-only` form, so the live view and the marking of
+  matching lines exist once.
+- **Three shared files**, read by every client as the syntax table is: `commands.json` (id, title, menu, keys per system,
+  the window kinds it belongs to), the themes (moved beside the page with their Apache licence file), and the cases for
+  merging described below. A key can be overridden by a setting `shortcut.<id>`.
+- **Icons**: one SVG set drawn for the page; the Mac window uses the system's own symbols, whose licence does not allow
+  them in a web page.
+
+#### The window
+| Region | Holds | Shown |
+|---|---|---|
+| Bar | sidebar button, file name with the build state under it, Insert, Build, result button | always |
+| Sidebar | files, then the outline with the current heading marked | on request, remembered |
+| Text | line numbers, text, marks of outside changes | always |
+| Result | Live or PDF, and whether the PDF is older than the text | on request, remembered |
+| Strip under the text | outside changes, or the problems of a failed build | only when there are any |
+| Status bar | lines, words, line; syntax, encoding, line ending | a setting |
+
+- Formatting lives in the menus, the keys and the Insert button. The Log is reached from a failed build and from the menu.
+- Search, Checks and History have no button until they work (agreed for Checks and History).
+- **Mac**: no menu row in the window (agreed); native tabs; the unified toolbar.
+- **Windows**: tabs in the title bar and one row under it with the menus on the left and the buttons on the right, as in
+  the system's own Notepad; 4 px corners; a small bar beside the selected row. On Windows 10 the same without
+  translucency.
+- **A folder** opens in the native window where there is one; Window, Switch to Studio still opens the page.
+
+#### Changes made by another program
+Today an unedited window loads the new text without a sign, and an edited one makes the user drop one of the versions.
+- The base is the text as last loaded or saved. A change on disk is merged line by line against it: base, mine, disk.
+- Lines only the other program changed are taken and marked; lines only the user changed are kept. The caret and the
+  scroll place stay. The load is one undo step.
+- Where both changed the same lines, the user's stay in the text and the other version is shown under them with Use This
+  and Keep Mine. Nothing is dropped without a click.
+- A mark opens the old lines in place, with Put Back and Keep. Put Back is an ordinary edit and can be undone. A mark
+  also goes when its lines are edited or the window closes.
+- Several saves in a row by the same program count as one change per place.
+- When more than `outsideWholeFilePercent` of the lines changed, the strip says that the file was replaced and offers the
+  comparison, and no line is marked.
+- Saving compares the content on disk, not its time. A difference is merged first and then saved, so autosave cannot
+  overwrite an agent. The page saves by itself after `autosaveDelayMs`.
+- The merge is editor behaviour, not pdfmd logic: the page and the Mac window each implement it and run one shared file
+  of cases (as `syntax/cases.json` does): insertions at both ends, deletions, a missing last line break, CRLF, moved
+  blocks, an emptied file.
+
+#### Build and its problems
+- The result record gives the place of a TeX error in its fields. Today `tex-error-location` says "near line 9 of
+  broken.md" in the message and leaves `source` and `line` null.
+- `POST /api/build` over HTTP starts a job and returns its id; `GET /api/job/ID/events` streams the lines and ends with
+  the record that `--json` prints; `DELETE` stops the process tree. The Windows host hook goes when this works.
+- The Mac window without a server runs `pdfmd --json FILE` and reads the record instead of searching for the `OK` line.
+- A failed build lists its problems in the strip: a sentence, the line when pdfmd knows it, Go to Line, Show Log. A
+  suggestion appears only when the record has a `fix`.
+
+#### PDF viewing and markup
+"PDF annotations" below holds the file format and the traps; this adds the tools, after Edge's rather than Skim's
+(agreed).
+- Select, Highlight, Pen, Text, Eraser, four colours, Undo. Each tool remembers its colour.
+- One highlighter: started on text it follows the letters, started anywhere else (a picture, a scan) it paints freely.
+- The eraser takes a whole mark. A text note is typed in place, without a box or a dialogue.
+- Marks are standard annotations inside the PDF. A PDF that pdfmd built opens without the tools, because the next build
+  replaces it; Mark Up a Copy makes one that can be written on.
+- The Mac window uses PDFKit, the page pdf.js. The viewer inside WebView2 documents no markup tools.
+
+#### Settings
+The same table and keys. The window gets a sentence in plain words per row instead of the command line's "1 = ...", a
+search field, and the numbers behind an Advanced disclosure in each tab. The command line keeps its text.
+
+New numbers, all settings: `autosaveDelayMs` 1000, `outsideWholeFilePercent` 60, `pdfHighlightWidth` 14 pt,
+`pdfPenWidth` 1.8 pt, `pdfHighlightOpacity` 45 %, and for the server `serve-max-files` 5000 and `serve-max-file-mb` 50
+(past a limit it says so and goes on without the rest).
+
+#### Later, and what it needs from this
+An assistant panel at the side, for Claude or another provider through its API and the user's own key (agreed as a later
+step; [agents.md](agents.md), "In-app Claude panel"). Its edits arrive as changes by another program, so they are
+reviewed the same way. An MCP server for outside assistants stands on the same JSON API.
+
+#### Order of work
+Each step lands by itself, with its tests, and leaves every window usable.
+1. pdfmd: the error's place in the record; the content check at saving; the limits of the folder listing; the build job.
+2. Mac: Build reads the record; the strip for a failed build.
+3. The shared command table and themes; the Mac menus made from the table.
+4. Mac: the one window with sidebar, result and the new bar.
+5. Changes made by another program: the cases, then the Mac window, then the page.
+6. Mac: "Typing like CotEditor" and "Find and Replace" as designed below.
+7. The page redrawn, with the Windows form, autosave and no dead controls.
+8. PDF markup: the Mac window, then the page.
+9. The Settings window.
+10. Windows: a spike of a native text control, then the window if it passes.
+
+#### To measure before building on it
+- Step 4: the time from opening the sidebar to a filled one, with the server starting cold.
+- Step 8: that pdf.js writes highlights, ink and text that Edge, Preview and PDFKit show, and what it adds to the wheel.
+- Step 10: AvalonEdit (6.3.1.120, targets up to .NET 8) and Scintilla on a slow PC: opening and typing in a 50 MB file,
+  wrapping, input methods, screen readers, and the licence. If neither passes, CodeMirror stays the Windows editor.
+
+If the author agrees, this replaces "Studio window of panels" and "Web studio polish", and answers the GUI default under
+"Decisions pending".
+
 ### Typing like CotEditor
 Not built (the parity seen every second, and one of the main reasons the author has not left CotEditor).
 - A spike on TextKit 2 layout first. Then, in this order: line height 1.3 for all lines (a `lineHeight` setting, glyphs

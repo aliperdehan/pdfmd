@@ -229,6 +229,7 @@ is low priority.
 - [ ] Install and CI [install.md: Updating the tools `--install` put in place; Gating the Windows and macOS LaTeX jobs]
 - [ ] Agents [agents.md: Candidates on a refused name; Fonts and files in the build record; Help sized for a small context; Removing old build records]
 - [ ] Security [security.md: Writer-equivalent lookup for defaults files]
+- [ ] Colophon's redesign, one design for the page and the native windows: waits for the author's yes [colophon.md: The redesign]
 - [ ] Colophon [colophon.md: Markdown keys, commenting and inserts; Quick Look extension; Command line verbs; Installing and distribution; Encodings and line endings; Robustness ideas, not decided]
 - [ ] Checks of the documents and tests [docs-and-4.0.md: A check for the design files; Reusable regression tests]
 
