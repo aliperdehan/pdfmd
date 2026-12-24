@@ -7,6 +7,7 @@ import contextlib
 from concurrent.futures import ThreadPoolExecutor
 import http.client
 import io
+import hashlib
 import json
 import os
 import shutil
@@ -254,6 +255,40 @@ class Handlers(Folder):
         self.assertEqual((self.root / "report.md").read_text(encoding="utf-8"), "# Changed\n")
         # no mtime at all is the same as a stale one
         self.assertEqual(self.core.handle("PUT", "/api/file", {"path": "report.md", "text": "x"})[0], 409)
+
+    def test_the_content_decides_whether_a_save_may_write(self):
+        target, put = self.root / "report.md", lambda **body: self.core.handle("PUT", "/api/file", {"path": "report.md", **body})
+        _, read = self.get("/api/file?path=report.md")
+        self.assertEqual(read["hash"], hashlib.sha256(target.read_bytes()).hexdigest())
+        # another program wrote a different text and left the same time (a coarse clock, or a tool that puts the time back)
+        stamp = target.stat().st_mtime_ns
+        target.write_text("# By another program\n", encoding="utf-8")
+        os.utime(target, ns=(stamp, stamp))
+        status, refused = put(text="mine\n", mtime=read["mtime"], hash=read["hash"])
+        self.assertEqual((status, refused["code"]), (409, "conflict"))
+        self.assertEqual(refused["hash"], hashlib.sha256(target.read_bytes()).hexdigest())
+        self.assertEqual(target.read_text(encoding="utf-8"), "# By another program\n")
+        # the same text with a newer time (a touch, a sync tool) is no conflict
+        os.utime(target, ns=(stamp + 5_000_000_000, stamp + 5_000_000_000))
+        status, saved = put(text="mine\n", mtime=read["mtime"], hash=refused["hash"])
+        self.assertEqual(status, 200, saved)
+        self.assertEqual(target.read_text(encoding="utf-8"), "mine\n")
+        # the answer of a save names the version for the next one
+        self.assertEqual(saved["hash"], hashlib.sha256(target.read_bytes()).hexdigest())
+        self.assertEqual(put(text="again\n", hash=saved["hash"])[0], 200)
+        self.assertEqual(put(text="lost\n", mtime=str(target.stat().st_mtime_ns), hash="0" * 64)[0], 409, "a hash outranks the time")
+        for wrong in (None, 5, ""):
+            self.assertEqual(put(text="lost\n", hash=wrong)[0], 409, repr(wrong))
+        self.assertEqual(target.read_text(encoding="utf-8"), "again\n")
+
+    def test_the_content_is_the_bytes_so_an_edited_line_ending_or_bom_counts(self):
+        path = self.root / "win.md"
+        path.write_bytes(b"a\r\nb\r\n")
+        _, read = self.get("/api/file?path=win.md")
+        path.write_bytes(b"a\nb\n")
+        self.assertEqual(self.core.handle("PUT", "/api/file", {"path": "win.md", "text": "x", "hash": read["hash"]})[0], 409)
+        status, made = self.core.handle("POST", "/api/file", {"path": "made.md", "text": "a\n"})
+        self.assertEqual((status, made["hash"]), (201, hashlib.sha256(b"a\n").hexdigest()))
 
     def test_a_file_replaced_while_it_is_read_is_not_overwritten_by_the_next_save(self):
         # another program replaces the file between the read of its bytes and the version the answer carries (review finding G4.2)

@@ -11,6 +11,7 @@ in by pdfmd.py as functions, so this package imports nothing from it.
 from __future__ import annotations
 
 import contextlib
+import hashlib
 import html as html_lib
 import io
 import json
@@ -107,6 +108,11 @@ def filesystem_error(error: OSError) -> ApiError:
     if isinstance(error, PermissionError):
         return ApiError(403, "permission", "permission denied while accessing the project")
     return ApiError(500, "filesystem", "a filesystem operation failed")
+
+
+def content_hash(data: bytes) -> str:
+    """The version of a file as `GET /api/file` names it: SHA-256 of the bytes on disk, so the BOM and the line endings count."""
+    return hashlib.sha256(data).hexdigest()
 
 
 def restore_line_endings(old: bytes, text: bytes) -> bytes:
@@ -337,7 +343,7 @@ class Core:
             raise ApiError(415, "not_text", f"{name} is not UTF-8 text") from None
         crlf = "\r\n" in text
         return 200, {"path": name, "text": text.replace("\r\n", "\n"), "encoding": "utf-8-sig" if bom else "utf-8",
-                     "lineEnding": "crlf" if crlf else "lf", "mtime": str(version)}
+                     "lineEnding": "crlf" if crlf else "lf", "mtime": str(version), "hash": content_hash(data)}
 
     def raw(self, query: dict) -> tuple[bytes, str]:
         """`GET /api/raw?path=NAME`: a picture or a PDF of the project, byte for byte, and its type. The one answer that is not JSON (the HTTP
@@ -363,16 +369,20 @@ class Core:
                 if not path.is_file():
                     raise ApiError(400, "path", f"{name} is not a file")
                 current = str(path.stat().st_mtime_ns)
-                if body.get("mtime") != current:
-                    raise ApiError(409, "conflict", f"{name} changed on disk since it was read (or no `mtime` was sent): read it again",
-                                   mtime=current)
                 old = path.read_bytes()
+                found = content_hash(old)
+                # The content decides when the client sends the `hash` it read: a time can stay the same over two quick writes, and a
+                # touch changes it without changing the text. A client that knows only `mtime` is judged by the time, as before.
+                same = body["hash"] == found if "hash" in body else body.get("mtime") == current
+                if not same:
+                    raise ApiError(409, "conflict", f"{name} changed on disk since it was read (or no `hash` was sent): read it again",
+                                   mtime=current, hash=found)
             else:
                 raise ApiError(404, "no_file", f"{name} does not exist: create it with POST /api/file")
             bom = b"\xef\xbb\xbf" if old.startswith(b"\xef\xbb\xbf") else b""
             data = restore_line_endings(old[len(bom):], text.replace("\r\n", "\n").encode("utf-8"))
             self.write_bytes(path, bom + data)
-            return 200, {"path": name, "mtime": str(path.stat().st_mtime_ns)}
+            return 200, {"path": name, "mtime": str(path.stat().st_mtime_ns), "hash": content_hash(bom + data)}
 
     def create_file(self, query: dict, body: dict) -> tuple[int, dict]:
         path, name = self.resolve(body.get("path"))
@@ -383,8 +393,9 @@ class Core:
             if path.exists():
                 raise ApiError(409, "exists", f"{name} already exists (a new file never overwrites)")
             path.parent.mkdir(parents=True, exist_ok=True)
-            self.write_bytes(path, text.replace("\r\n", "\n").encode("utf-8"))
-            return 201, {"path": name, "mtime": str(path.stat().st_mtime_ns)}
+            data = text.replace("\r\n", "\n").encode("utf-8")
+            self.write_bytes(path, data)
+            return 201, {"path": name, "mtime": str(path.stat().st_mtime_ns), "hash": content_hash(data)}
 
     def outline(self, query: dict, body: dict) -> tuple[int, dict]:
         path, name = self.resolve(query.get("path"))

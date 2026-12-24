@@ -222,7 +222,7 @@ Today an unedited window loads the new text without a sign, and an edited one ma
 - Several saves in a row by the same program count as one change per place.
 - When more than `outsideWholeFilePercent` of the lines changed, the strip says that the file was replaced and offers the
   comparison, and no line is marked.
-- Saving compares the content on disk, not its time. A difference is merged first and then saved, so autosave cannot
+- Saving compares the content on disk, not its time (built for the server and the page, 3.35.96). A difference is merged first and then saved, so autosave cannot
   overwrite an agent. The page saves by itself after `autosaveDelayMs`.
 - The merge is editor behaviour, not pdfmd logic: the page and the Mac window each implement it and run one shared file
   of cases (as `syntax/cases.json` does): insertions at both ends, deletions, a missing last line break, CRLF, moved
@@ -246,7 +246,8 @@ Today an unedited window loads the new text without a sign, and an edited one ma
   dragged, however fast; one drag is one undo step, and no tool selects text by the way. A text note is typed in place, without a box or a dialogue.
 - Marks are standard annotations inside the PDF. A PDF that pdfmd built opens without the tools, because the next build
   replaces it; Mark Up a Copy makes one that can be written on.
-- The Mac window uses PDFKit, the page pdf.js. The viewer inside WebView2 documents no markup tools.
+- One implementation for every system is preferred (pdf.js in the page, also shown by the native windows); PDFKit's own
+  tools on the Mac are optional. Chosen when step 8 starts. The viewer inside WebView2 documents no markup tools.
 
 #### Settings
 The same table and keys. The window gets a sentence in plain words per row instead of the command line's "1 = ...", a
@@ -270,7 +271,7 @@ Each step lands by itself, with its tests, and leaves every window usable.
 5. Changes made by another program: the cases, then the Mac window, then the page.
 6. Mac: "Typing like CotEditor" and "Find and Replace" as designed below.
 7. The page redrawn, with the Windows form, autosave and no dead controls.
-8. PDF markup: the Mac window, then the page.
+8. PDF markup, once for every system if the check below passes.
 9. The Settings window.
 10. Windows: a spike of a native text control, then the window if it passes.
 
@@ -690,8 +691,6 @@ Read from the code; not run unless said.
 - The editor reads the whole file on the main thread at every change notification, and the status bar asks the disk for
   the file's size at every refresh (a wait on a stalled share or a cloud file that is not downloaded).
 - Two block observers in `EditorView.swift` are never removed.
-- The server's save check (409) compares modification times only; Windows file times tick at about 15 ms, so two quick
-  writes can look the same. A content hash was suggested.
 - The studio page never autosaves, so a crash loses unsaved text; the plain editor autosaves in place.
 - Tool discovery takes the first `N.N.N` anywhere in the output of `pdfmd --version`, error output included; it should
   match `pdfmd N.N.N`.

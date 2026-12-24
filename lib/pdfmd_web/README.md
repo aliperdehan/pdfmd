@@ -7,7 +7,7 @@ behind them later without touching the page. The page holds no pdfmd logic: what
 Open `index.html` in a browser, or `python3 -m http.server -d lib/pdfmd_web` and go to the URL it prints. No build step, no network, no node to use it.
 
 **Two sources of data, chosen once by `js/api.js`.** Served by `pdfmd --serve FOLDER` (open the printed URL) the page works on the real folder: the
-project tree, the files (a save sends the `mtime` it read and is refused with 409 when the file changed on disk), the outline and the live view
+project tree, the files (a save sends the `hash` of the content it read and is refused with 409 when the content on disk is another; a client that sends only the `mtime` is judged by the time), the outline and the live view
 through `/api/...`. The cookie is named for the local port. The HTTP server checks authentication
 before reading a request body. Saves preserve UTF-8 BOMs and existing LF and CRLF separators.
 Inserted lines use the nearest existing ending, preferring the preceding line on a tie.

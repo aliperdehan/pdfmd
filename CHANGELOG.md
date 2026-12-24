@@ -1,5 +1,21 @@
 # Changelog — pdfmd.py
 
+## v3.35.96 — 2026-12-24
+
+Pre-edit state: commit `98b9de8d`. Colophon's studio can no longer overwrite a text that another
+program wrote a moment earlier. The server of `pdfmd --serve` compared only the file's time when
+the page saved, and a time can stay the same over two quick writes (Windows counts in steps of
+about 15 ms) or be put back by a tool. `GET /api/file` now also gives `hash`, the SHA-256 of the
+bytes on disk, and `PUT /api/file` compares that when it is sent: another content is refused with
+409 and the `hash` found, and a file whose time changed while its text did not is saved without a
+question. The answers of `PUT` and `POST` carry the new `hash`. A client that sends only `mtime`
+is judged by the time, as before; `"hash": null` is refused like a wrong one. The page sends the
+hash and hands it over when the server is restarted. The BOM and the line endings are part of the
+content. Tests: a different text with the same time, the same text with a newer time, a wrong or
+empty hash, a changed line ending, a new file, and the page's conflict choices; they failed
+before. Not covered: a write in the instant between the comparison and the replacement of the
+file. The second step of Colophon's redesign.
+
 ## v3.35.95 — 2026-12-24
 
 Pre-edit state: commit `a773dc46`. The result record (`--json`, and `--api POST /api/build`) says

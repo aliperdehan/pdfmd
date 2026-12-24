@@ -154,7 +154,7 @@ class WebApp(unittest.TestCase):
     def test_background_disk_checks_and_explicit_conflict_choices(self):
         self.run_js(r'''
 (async () => {
-  let text = "mine", disk = {text: "outside", mtime: "2"}, version = "1", tick;
+  let text = "mine", disk = {text: "outside", mtime: "2", hash: "b"}, version = {mtime: "1", hash: "a"}, tick;
   const writes = [];
   S.cur = "a.md"; S.tabs = [S.cur]; S.settings.diskCheckMs = "2000";
   S.project = {tree: [{name: "a.md", kind: "markdown"}]};
@@ -168,18 +168,18 @@ class WebApp(unittest.TestCase):
   context.setTimeout = (fn, delay) => { if (delay === 2000) tick = fn; };
   scheduleDiskCheck(); await tick();
   assert.equal(f.conflict.text, "outside", "the timer detects an edit without a focus event");
-  assert.equal(version, "1", "before the choice the disk version stays unchanged");
+  assert.deepEqual(version, {mtime: "1", hash: "a"}, "before the choice the disk version stays unchanged");
   await save(); assert.equal(writes.length, 0);
   resolveConflict(false);
   assert.equal(text, "mine");
   assert.equal(anyDirty(), true);
-  await save(); assert.deepEqual(writes, [["a.md", "mine", "2"]]);
+  await save(); assert.deepEqual(JSON.parse(JSON.stringify(writes)), [["a.md", "mine", {mtime: "2", hash: "b"}]]);
   text = f.text = "next draft";
-  disk = {text: "newer outside", mtime: "3"};
+  disk = {text: "newer outside", mtime: "3", hash: "c"};
   await tick();
   resolveConflict(true);
   assert.equal(text, "newer outside");
-  assert.equal(version, "3");
+  assert.deepEqual(JSON.parse(JSON.stringify(version)), {mtime: "3", hash: "c"});
   assert.equal(anyDirty(), false);
   context.api.renderLive = async () => "";
   disk = {text: "clean refresh", mtime: "4"};

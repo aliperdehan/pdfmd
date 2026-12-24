@@ -2119,8 +2119,8 @@ The JSON is a public contract for other programs too, and `pdfmd --api METHOD PA
 ```
 pdfmd --api POST /api/build '{"file":"report.md","engine":"inkmd"}'   # CLI build receipt
 pdfmd --api GET /api/project                       # the folder: main document and why, discovered files, tree
-pdfmd --api GET '/api/file?path=report.md'         # {text, encoding, lineEnding, mtime}
-pdfmd --api PUT /api/file '{"path": "report.md", "text": "...", "mtime": "..."}'
+pdfmd --api GET '/api/file?path=report.md'         # {text, encoding, lineEnding, mtime, hash}
+pdfmd --api PUT /api/file '{"path": "report.md", "text": "...", "hash": "..."}'
 pdfmd --api POST /api/file '{"path": "notes.md", "text": ""}'      # a new file; never overwrites
 pdfmd --api GET '/api/outline?path=report.md'     # the headings
 pdfmd --api POST /api/render '{"path": "report.md", "text": "# Hi"}'   # Pandoc's HTML with source positions
@@ -2129,7 +2129,7 @@ pdfmd --api GET '/api/source?key=glass'                # the excerpt source PDF,
 ```
 
 `GET /api/source?key=KEY` also serves the source PDF over HTTP. Every answer carries an API version when it is JSON (`"api": 1`; additions keep the number); the command-line build returns `ok` and the JSON build receipt in `result`, with the version in `result.api`. An error is `{"api": 1, "error": ..., "code": ...}` with an HTTP-like
-status. A save sends the `mtime` it read and gets **409** when the file changed on disk meanwhile, so an editor and a build never overwrite
+status. A save sends the `hash` it read and gets **409** when the content on disk changed meanwhile (a client that sends only the `mtime` is judged by the time), so an editor and a build never overwrite
 each other; it keeps the file's line endings (CRLF or LF) and byte-order mark. The live view's render runs the same filters a build does on pdfmd's own syntax (CSV tables, calc, callouts, page breaks and
 the rest: one list in `lib/pdfmd_filters/__init__.py`, `document_filter_args`, used by every writer and by this), so a `::: {.csv file=...}` block is a table there
 as in a build. A document's own references (images, includes, CSV, raw-LaTeX inputs, fetches and cache folders) stay inside the project,

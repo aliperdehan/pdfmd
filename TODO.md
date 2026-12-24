@@ -139,7 +139,6 @@ is low priority.
 
 - [ ] Fix: a file opened in the studio gets a wrong path when the project folder's path occurs twice in it [colophon.md: Known faults]
 - [ ] Fix: the Mac editor types a bare LF into a CRLF file, and Control-K does nothing at the end of a CRLF line [colophon.md: Known faults]
-- [ ] Fix: the server's save-conflict check compares only file times, so two quick writes can look the same; compare the content [colophon.md: Known faults]
 - [ ] Fix: `pdfmd --serve` lists a project by walking the whole folder with no limit, and reads files of any size [colophon.md: Known faults]
 - [ ] The studio page never saves by itself, so a crash loses unsaved text [colophon.md: Known faults]
 - [ ] The smaller faults of the Mac editor and the server (YAML not at line 1, observers, file reads on the main thread, tool version) [colophon.md: Known faults]
