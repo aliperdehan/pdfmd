@@ -401,6 +401,7 @@ final class BuildController: NSObject {
             if r.timedOut { log.append("\nStopped: the build ran for more than \(Settings.int("buildTimeout")) s (Settings > Build).\n") }
             showProblem(r, file: file)
         }
+        owner?.sidebar.server?.refresh()        // the PDF may be new in the list
         onFinished?(r)
         if let whole = queued {
             queued = nil

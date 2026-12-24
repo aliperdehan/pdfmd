@@ -3805,8 +3805,11 @@ window.FIXTURES = {
     ]
    },
    "view.sidePanel": {
-    "title": "Side Panel",
+    "title": "Sidebar",
+    "mac": "⌥⌘S",
+    "win": "Ctrl+\\",
     "in": [
+     "text",
      "studio"
     ]
    },

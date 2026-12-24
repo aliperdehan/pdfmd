@@ -287,6 +287,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
 
     func applicationWillTerminate(_ note: Notification) {
         for c in WebStudioController.all { c.server?.stop() }
+        FolderServer.stopAll()
     }
 
     /// Command-9 is ONE menu item (View > Zoom to Fit, action `fitPage:`): AppKit gives a key to the first item that has it, and does nothing

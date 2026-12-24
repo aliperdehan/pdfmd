@@ -287,6 +287,7 @@ final class EditorDocument: NSDocument {
         super.save(to: url, ofType: typeName, for: saveOperation) { [weak self] error in
             completionHandler(error)
             self?.controller?.statusBar.refresh()   // the size on disk changed
+            self?.controller?.sidebar.server?.refresh()
         }
     }
 
@@ -392,6 +393,7 @@ final class EditorWindowController: NSWindowController, NSMenuItemValidation {
     private(set) var content: EditorContent!
     private(set) var ruler: LineNumberRuler!
     private(set) var split: EditorSplit!
+    let sidebar = SidebarController()
     let bar = EditorBar()
     let builder = BuildController()
     let exporter = ExportController()
@@ -425,7 +427,7 @@ final class EditorWindowController: NSWindowController, NSMenuItemValidation {
         content.addSubview(parts.scroll)
         content.addSubview(strip)
         content.addSubview(statusBar)
-        split = EditorSplit(text: content, size: window.contentLayoutRect.size)
+        split = EditorSplit(sidebar: sidebar, text: content, size: window.contentLayoutRect.size)
         window.contentViewController = split
         window.initialFirstResponder = parts.textView
         showStatusBar()
@@ -436,6 +438,13 @@ final class EditorWindowController: NSWindowController, NSMenuItemValidation {
         exporter.owner = self
         studio.owner = self
         bar.owner = self
+        sidebar.owner = self
+        split.sidebarChanged = { [weak self] shown in
+            guard let self else { return }
+            shown ? self.sidebar.start() : self.sidebar.stop()
+            Settings.store.set(shown ? 1 : 0, forKey: "sidebarShown")       // the next window opens as this one is
+            self.bar.refresh()
+        }
         say("")
         NotificationCenter.default.addObserver(self, selector: #selector(closeStudio(_:)), name: NSWindow.willCloseNotification, object: window)
         NotificationCenter.default.addObserver(forName: NSText.didChangeNotification, object: parts.textView, queue: .main) { [weak self] _ in
@@ -443,6 +452,7 @@ final class EditorWindowController: NSWindowController, NSMenuItemValidation {
             self?.exporter.textEdited()
         }
         if Settings.int("startupWindow") == 1 { studio.show(growWindow: false) }
+        if Settings.flag("sidebarShown") { split.setSidebar(true, animated: false) }
         bar.refresh()
     }
 
@@ -464,12 +474,13 @@ final class EditorWindowController: NSWindowController, NSMenuItemValidation {
     /// The document has another name or folder (Save As, or moved in the Finder).
     func nameChanged() {
         if atRest { say("") }
+        sidebar.documentChanged()
         bar.refresh()
     }
 
     deinit { NotificationCenter.default.removeObserver(self) }
 
-    @objc private func closeStudio(_ notification: Notification) { studio.close() }
+    @objc private func closeStudio(_ notification: Notification) { studio.close(); sidebar.stop() }
 
     /// A setting was changed in the Preferences window: apply what can be applied to this open window (the text engine cannot).
     @objc func settingsChanged() {
@@ -515,6 +526,7 @@ final class EditorWindowController: NSWindowController, NSMenuItemValidation {
         parts.textView.undoManager?.removeAllActions()
         parts.highlighter?.use(fileName: document.fileURL?.lastPathComponent)
         parts.highlighter?.highlightNow()
+        sidebar.documentChanged()
     }
 
     func currentString() -> String { parts.textView.textStorage?.string ?? "" }
@@ -567,6 +579,7 @@ final class EditorWindowController: NSWindowController, NSMenuItemValidation {
         exporter.start(format)
     }
     @objc func togglePreview(_ sender: Any?) { studio.toggle() }
+    @objc func toggleSidePanel(_ sender: Any?) { split.toggleSidebar(sender) }
     @objc func previewAsHTML(_ sender: Any?) { studio.setMode(pdf: false) }
     @objc func previewAsPDF(_ sender: Any?) { studio.setMode(pdf: true) }
 
@@ -578,6 +591,7 @@ final class EditorWindowController: NSWindowController, NSMenuItemValidation {
             if let engine = format.engine, ExportAvailability.missing.contains(engine) { return false }
             return !exporter.running
         }
+        if item.action == #selector(toggleSidePanel(_:)) { item.state = split.sidebarShown ? .on : .off }
         if item.action == #selector(togglePreview(_:)) { item.title = studio.isShown ? "Hide Preview" : "Show Preview" }
         if item.action == #selector(previewAsHTML(_:)) { item.state = studio.isShown && !studio.showsPDF ? .on : .off; return studio.isShown }
         if item.action == #selector(previewAsPDF(_:)) { item.state = studio.isShown && studio.showsPDF ? .on : .off; return studio.isShown }

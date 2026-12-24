@@ -42,7 +42,7 @@ extension Settings {
              "popTimeoutS", "popPdfmdTimeoutS",
              "popFormatTimeoutS", "popMaxWidthCm", "popPngScale", "popInkScale", "popWidth", "popHeight",
              "popPaneHeight", "popEditorHeight", "popPreviewMinHeight", "studioPaneWidth",
-             "studioMinEditorWidth", "studioMinPaneWidth", "pdfZoomMinPercent", "pdfZoomMaxPercent",
+             "studioMinEditorWidth", "studioMinPaneWidth", "sidebarWidth", "sidebarMinWidth", "sidebarFilesPercent", "pdfZoomMinPercent", "pdfZoomMaxPercent",
              "htmlZoomStepPercent", "pdfZoomStepPercent":
             exclusiveLower = true
         default: break

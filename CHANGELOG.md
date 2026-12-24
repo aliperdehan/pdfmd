@@ -1,5 +1,34 @@
 # Changelog — pdfmd.py
 
+## v3.35.111a — 2026-12-25 — Colophon 0.5.2
+
+Pre-edit state: commit `3374c224`.
+
+- **The Mac's editor window has a sidebar**: the files of the document's folder, and under
+  them the outline of the text. The bar's left button, View > Sidebar and ⌥⌘S show it
+  (Ctrl+\ in the studio on Windows, where the panel at the side has the same command and
+  name now). A new window opens with the sidebar when the last one had it.
+- The files are pdfmd's list (`pdfmd --serve`): one server for each folder, shared by its
+  windows, started when a sidebar is first shown and ended with the last one. It took 0.2
+  s from the start of the server to the list, measured. A file that another program adds
+  or removes appears and goes. Without pdfmd the sidebar says why and offers to try again;
+  the outline works all the same.
+- A click on a file goes to its tab or opens one beside this one. Pictures, films and
+  office documents open in their own app. Any other file that is no text is only shown in
+  the Finder, so that a click never starts a program that came with somebody's folder.
+- The outline follows the typing, and the heading that the caret is under is marked. It
+  has the same rule as the server's and the page's. 10 MB of text are read in a fraction
+  of a second, beside the typing.
+- New settings: `sidebarShown`, `sidebarWidth` (220), `sidebarMinWidth` (150),
+  `sidebarFilesPercent` (50), `outlineDelayMs` (300).
+- Tests: the new `--smoke-sidebar` (40 checks, against a real server), the other checks of
+  the app, the page's self-test, tests/test_web.py and test_command_table.py, the modules
+  that compile Swift. Found by them while building: ⌃⌘S is the key of Switch to Studio;
+  macOS insets the sidebar by 8 points, so its own width must not be remembered; an
+  outline that was overtaken by a newer one was shown. Not verified by hand: the sidebar
+  on the real screen (its glass cannot be drawn off screen), and Ctrl+\ on a real Windows
+  keyboard.
+
 ## v3.35.111 — 2026-12-25 — a wikilink that leads nowhere says why, and one to a file works
 
 Pre-edit state: commit `5f7b7764`.

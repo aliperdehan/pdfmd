@@ -70,7 +70,7 @@
     "view.previewOnly": {"title": "Result Only", "in": ["studio"]},
     "view.previewTab": {"title": "Result in a Browser Tab", "in": ["browser"]},
     "view.focus": {"title": "Focus Mode", "in": ["studio"]},
-    "view.sidePanel": {"title": "Side Panel", "in": ["studio"]},
+    "view.sidePanel": {"title": "Sidebar", "mac": "⌥⌘S", "win": "Ctrl+\\", "in": ["text", "studio"]},
     "view.files": {"title": "Files and Outline", "in": ["studio"]},
     "view.wrap": {"title": "Wrap Lines", "mac": "⌥⌘L", "in": ["text"]},
     "view.lineNumbers": {"title": "Hide Line Numbers", "mac": "⌥⌘N", "in": ["text"]},

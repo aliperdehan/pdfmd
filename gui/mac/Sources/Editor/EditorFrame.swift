@@ -1,20 +1,58 @@
 import Cocoa
 
-/// What stands beside each other in an editor window: the text, and the result when it is shown. The system's split view, so dividers, full screen and
+/// What stands beside each other in an editor window: the sidebar and the result, each when it is shown, and the text between them. The system's split view, so dividers, full screen and
 /// the look of the sidebar are the system's. A pane keeps its width when the window is resized; the text takes the rest.
 final class EditorSplit: NSSplitViewController {
-    private let text: NSSplitViewItem
+    private let side: NSSplitViewItem, text: NSSplitViewItem
     private(set) var result: NSSplitViewItem?
+    private var sideWatch: NSKeyValueObservation?
+    /// The sidebar was shown or hidden: by the button, the menu, or its edge dragged to the window's.
+    var sidebarChanged: ((Bool) -> Void)?
 
     /// `size` is what the text has now: a window takes the size of the view controller it is given.
-    init(text view: NSView, size: NSSize) {
+    init(sidebar: NSViewController, text view: NSView, size: NSSize) {
+        side = NSSplitViewItem(sidebarWithViewController: sidebar)
         text = NSSplitViewItem(viewController: Self.host(view))
         super.init(nibName: nil, bundle: nil)
         splitView.isVertical = true
         splitView.dividerStyle = .thin
+        side.canCollapse = true
+        side.isCollapsed = true
+        side.collapseBehavior = .preferResizingSiblingsWithFixedSplitView        // the window stays, the text gives the room
+        addSplitViewItem(side)
         addSplitViewItem(text)
         self.view.setFrameSize(size)
         applySettings()
+        sideWatch = side.observe(\.isCollapsed) { [weak self] _, _ in
+            guard let self, self.told != self.sidebarShown else { return }
+            self.told = self.sidebarShown
+            self.sidebarChanged?(self.sidebarShown)
+        }
+    }
+
+    /// Up to the divider. The view itself can be narrower: macOS 26 insets it by 8 points, and with its own width remembered it would shrink at every drag.
+    var sidebarWidth: CGFloat {
+        let view = text.viewController.view
+        return splitView.convert(view.bounds, from: view).minX - splitView.dividerThickness
+    }
+    private var told = false
+    var sidebarShown: Bool { !side.isCollapsed }
+
+    func setSidebar(_ show: Bool, animated: Bool) {
+        guard show != sidebarShown else { return }
+        if animated { side.animator().isCollapsed = !show; return }
+        side.isCollapsed = !show
+        view.layoutSubtreeIfNeeded()
+        if show { splitView.setPosition(max(side.minimumThickness, CGFloat(Settings.number("sidebarWidth"))), ofDividerAt: 0) }
+    }
+
+    override func toggleSidebar(_ sender: Any?) { setSidebar(!sidebarShown, animated: !Settings.checking) }
+
+    override func splitViewDidResizeSubviews(_ notification: Notification) {
+        super.splitViewDidResizeSubviews(notification)
+        guard notification.userInfo?["NSSplitViewDividerIndex"] as? Int == 0, sidebarShown, NSSplitView.isDragged else { return }
+        let width = sidebarWidth
+        if width >= side.minimumThickness { Settings.store.set(Double(Int(width)), forKey: "sidebarWidth") }
     }
 
     required init?(coder: NSCoder) { fatalError("not used") }
@@ -27,6 +65,7 @@ final class EditorSplit: NSSplitViewController {
 
     /// The least widths are settings.
     func applySettings() {
+        side.minimumThickness = CGFloat(max(0, Settings.number("sidebarMinWidth")))
         text.minimumThickness = CGFloat(max(0, Settings.number("studioMinEditorWidth")))
         result?.minimumThickness = CGFloat(max(0, Settings.number("studioMinPaneWidth")))
     }
@@ -48,11 +87,18 @@ final class EditorSplit: NSSplitViewController {
     }
 }
 
-/// The bar of an editor window: the file's name with its folder or the state of the build under it (the window's title and subtitle), Build, and the
+extension NSSplitView {
+    /// A divider is being dragged by hand. AppKit tells of a moved divider also when the app moves one or a pane opens, and a width remembered then is not
+    /// one that somebody chose.
+    static var isDragged: Bool { NSApp.currentEvent?.type == .leftMouseDragged }
+}
+
+/// The bar of an editor window: the button that shows the sidebar, the file's name with its folder or the state of the build under it (the window's title and subtitle), Build, and the
 /// button that shows the result. Build says what it will make when the pointer rests on it; while it runs it is Stop. Its menu has the rest of what makes files.
 final class EditorBar: NSObject, NSToolbarDelegate, NSMenuDelegate {
     weak var owner: EditorWindowController?
-    private static let build = NSToolbarItem.Identifier("build"), result = NSToolbarItem.Identifier("result")
+    private static let build = NSToolbarItem.Identifier("build"), result = NSToolbarItem.Identifier("result"), side = NSToolbarItem.Identifier("sidebar")
+    private(set) var sideItem: NSToolbarItemGroup?
     private(set) var buildItem: NSMenuToolbarItem?
     private(set) var resultItem: NSToolbarItemGroup?
 
@@ -67,7 +113,7 @@ final class EditorBar: NSObject, NSToolbarDelegate, NSMenuDelegate {
     }
 
     func toolbarAllowedItemIdentifiers(_ toolbar: NSToolbar) -> [NSToolbarItem.Identifier] { toolbarDefaultItemIdentifiers(toolbar) }
-    func toolbarDefaultItemIdentifiers(_ toolbar: NSToolbar) -> [NSToolbarItem.Identifier] { [.flexibleSpace, Self.build, Self.result] }
+    func toolbarDefaultItemIdentifiers(_ toolbar: NSToolbar) -> [NSToolbarItem.Identifier] { [Self.side, .flexibleSpace, Self.build, Self.result] }
 
     func toolbar(_ toolbar: NSToolbar, itemForItemIdentifier id: NSToolbarItem.Identifier, willBeInsertedIntoToolbar flag: Bool) -> NSToolbarItem? {
         switch id {
@@ -84,16 +130,28 @@ final class EditorBar: NSObject, NSToolbarDelegate, NSMenuDelegate {
             buildItem = item
             refresh()
             return item
+        case Self.side:
+            let item = pane(id, "Sidebar", "sidebar.leading", #selector(pressSidebar(_:)))
+            item.isNavigational = true          // left of the name
+            sideItem = item
+            refresh()
+            return item
         case Self.result:
-            let image = NSImage(systemSymbolName: "sidebar.trailing", accessibilityDescription: "Result")!
-            let item = NSToolbarItemGroup(itemIdentifier: id, images: [image], selectionMode: .selectAny, labels: ["Result"], target: self, action: #selector(pressResult(_:)))
-            item.label = "Result"
+            let item = pane(id, "Result", "sidebar.trailing", #selector(pressResult(_:)))
             resultItem = item
             refresh()
             return item
         default:
             return nil
         }
+    }
+
+    /// A button that stays pressed in while its pane is shown.
+    private func pane(_ id: NSToolbarItem.Identifier, _ label: String, _ symbol: String, _ action: Selector) -> NSToolbarItemGroup {
+        let image = NSImage(systemSymbolName: symbol, accessibilityDescription: label)!
+        let item = NSToolbarItemGroup(itemIdentifier: id, images: [image], selectionMode: .selectAny, labels: [label], target: self, action: action)
+        item.label = label
+        return item
     }
 
     /// The key of a command as the menus show it, in brackets; nothing when it has none.
@@ -104,15 +162,18 @@ final class EditorBar: NSObject, NSToolbarDelegate, NSMenuDelegate {
 
     /// What the buttons say and which one is pressed in.
     func refresh() {
-        let running = owner?.builder.running == true, shown = owner?.studio.isShown == true
+        let running = owner?.builder.running == true, shown = owner?.studio.isShown == true, side = owner?.split?.sidebarShown == true
         let name: String = (owner?.document as? NSDocument)?.displayName ?? "this file"
         buildItem?.title = running ? "Stop" : "Build"
         buildItem?.toolTip = running ? "Stop the build" : "Build \(name)" + key("file.build")
+        sideItem?.setSelected(side, at: 0)
+        sideItem?.subitems.first?.toolTip = (side ? "Hide the files and the outline" : "Show the files and the outline") + key("view.sidePanel")
         resultItem?.setSelected(shown, at: 0)
         resultItem?.subitems.first?.toolTip = (shown ? "Hide the result" : "Show the result beside the text") + key("view.preview")
     }
 
     @objc func pressBuild(_ sender: Any?) { owner?.builder.running == true ? owner?.builder.stop() : owner?.buildDocument(sender) }
+    @objc func pressSidebar(_ sender: Any?) { owner?.toggleSidePanel(sender) }
     @objc func pressResult(_ sender: Any?) { owner?.togglePreview(sender) }
 
     /// The menu beside Build, made when it opens: the same commands as in the menu bar, so their names and keys are the table's.

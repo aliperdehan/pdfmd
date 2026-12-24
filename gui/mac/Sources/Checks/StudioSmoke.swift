@@ -62,7 +62,7 @@ enum StudioSmoke {
         check("the text fills the window", textView.frame.width == c.window!.contentLayoutRect.width && textView.frame.height == c.window!.contentLayoutRect.height, "\(textView.frame) \(c.window!.contentLayoutRect)")
         check("the bar's button for the result is not pressed in", c.bar.resultItem?.isSelected(at: 0) == false)
         c.bar.pressResult(nil)
-        check("the bar's button shows the pane beside the text", s.isShown && c.split.splitViewItems.count == 2 && c.bar.resultItem?.isSelected(at: 0) == true)
+        check("the bar's button shows the pane beside the text", s.isShown && c.split.splitViewItems.count == 3 && c.bar.resultItem?.isSelected(at: 0) == true)
         c.window!.layoutIfNeeded()
         let wanted = CGFloat(Settings.number("studioPaneWidth"))
         check("the pane has the width of the setting", abs(s.pane!.frame.width - wanted) < 2 || textView.frame.width == CGFloat(Settings.number("studioMinEditorWidth")), "\(s.pane!.frame.width) \(wanted), text \(textView.frame.width)")
@@ -76,7 +76,7 @@ enum StudioSmoke {
         c.window!.layoutIfNeeded()
         check("and hides it again: the window as it was", !s.isShown && c.window!.frame.width == frameBefore.width && textView.frame.size == textBefore, "\(c.window!.frame) \(frameBefore) \(textView.frame.size) \(textBefore)")
         s.show(growWindow: false)
-        check("the pane is shown", s.isShown && c.split.splitViewItems.count == 2)
+        check("the pane is shown", s.isShown && c.split.splitViewItems.count == 3)
         guard let pane = s.pane else { print("FAIL no pane"); exit(1) }
         func page() -> HTMLPageView { pane.html }
         check("the first page is made", PDFSmoke.wait(20) { s.renders >= 1 && page().loads >= 1 }, "renders \(s.renders) loads \(page().loads) \(s.lastOutput?.error ?? "")")
@@ -156,7 +156,7 @@ enum StudioSmoke {
         // hiding
         s.hide()
         c.window!.layoutIfNeeded()
-        check("hidden: the plain editor is back", !s.isShown && c.split.splitViewItems.count == 1 && textView.frame.width == c.window!.contentLayoutRect.width)
+        check("hidden: the plain editor is back", !s.isShown && c.split.splitViewItems.count == 2 && textView.frame.width == c.window!.contentLayoutRect.width)
 
         // every window a studio
         Settings.store.set(1, forKey: "startupWindow")

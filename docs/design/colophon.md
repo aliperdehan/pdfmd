@@ -25,7 +25,7 @@ destinations follow the containment and trust rules in [security.md](security.md
 - Colophon is the pdfmd workbench: a native macOS app in `gui/mac/` (Swift, AppKit, SwiftPM, no Xcode needed), a thin
   Windows shell in `gui/win/`, a web studio page (`gui/web`) and a JSON core in Python (`lib/pdfmd_serve`). pdfmd's
   logic stays in pdfmd, never in the GUI, except the equation popup (`Pop/`, once eqpop), which renders LaTeX itself
-  because bypassing pdfmd is much faster. It is early alpha (0.5.1; one version for the Mac app, the Windows shell and
+  because bypassing pdfmd is much faster. It is early alpha (0.5.2; one version for the Mac app, the Windows shell and
   the page, see AGENTS.md) and not yet robust or pleasant enough to be promoted as ready (D150). [docs]
 - Four parts: (1) the PLAIN EDITOR (TextKit 2, CotEditor-fast: a 50 MB file types in about 4 ms; themes imported from
   CotEditor `.cottheme` files, Anura default; line numbers; status bar; a Settings window generated from one settings
@@ -217,7 +217,13 @@ editor's preview pane already does. Nothing native is laid over the page.
 - Built on the Mac so far (Colophon 0.5.0, `EditorFrame.swift`): the bar with the file's name, its folder or the build state
   under it, Build (Stop while it runs; its menu has the whole document, the log and the exports) and the result button;
   text and result in the system's split view (`NSSplitViewController`), where a pane keeps its width and the text takes the
-  rest. Still to come: the sidebar with its button, Insert, the page as the result pane, and tabs that share all this. A
+  rest. The sidebar (Colophon 0.5.2, `Sidebar.swift`): the files as pdfmd lists them and under them the outline, each part with
+  its own scrolling and a divider between; `FolderServer.swift` starts one `pdfmd --serve` per folder when the first sidebar
+  opens and ends it with the last. The outline is worked out in the client, because it follows the typing; the rule and its
+  cases are shared (`tests/fixtures/outline-cases.json`). A click on a file goes to its tab or opens one; what is neither
+  text, PDF nor web page opens in its own app when it is a picture, a film or an office document, and is only shown in the
+  Finder otherwise, so that a click never starts a program that came with a folder.
+  Still to come: Insert, the page as the result pane, and tabs that share all this. A
   button appears with the thing it opens. The first bar costs about 50 ms when a window opens, later ones about 35 ms
   (measured on a busy machine; it is AppKit's own work).
 - Formatting lives in the menus, the keys and the Insert button. The Log is reached from a failed build and from the menu.
