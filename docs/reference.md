@@ -2877,7 +2877,8 @@ and the build's metadata and folder settings enter the usual cascade.
 
 Diagnostic IDs use the spelling accepted by `--mute`. If an ID is missing or
 cannot identify one diagnostic, notes and warnings use null, degradations use `unknown`
-and errors use `build-failed`.
+and errors use `build-failed`. Two warnings that pdfmd passes on from Pandoc have an ID too:
+`asset-skipped` ("Could not fetch resource") and `math-not-converted` ("Could not convert TeX math").
 
 The degradation IDs describe existing decisions and failures in the build.
 
@@ -2888,7 +2889,9 @@ The degradation IDs describe existing decisions and failures in the build.
 - `step-failed:<step>` identifies a failed finishing step. The step is `polish`, `shrink`,
   `attach-source`, `stamp` or `backups`.
 - `feature-lost` means the renderer dropped a feature it identified, currently through the native renderer.
-- `asset-skipped` means pdfmd detected an asset it left out, such as an unavailable remote image.
+- `asset-skipped` means pdfmd detected an asset it left out, such as an unavailable remote image, or Pandoc or the
+  built-in renderer said that it could not read an image. An image that an HTML or LaTeX file only links is not checked.
+- `math-not-converted` means a formula prints as text or as TeX because the writer could not convert it.
 - `code-not-run` means pdfmd detected code it could not run, such as a page script left unrun by WeasyPrint.
 - `diagram-failed` means pdfmd detected a diagram it could not draw.
 

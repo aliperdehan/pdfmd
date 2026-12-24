@@ -1252,6 +1252,9 @@ def finish_build(result, seen: list[str], md_path: Path, metadata_files: list[Pa
     wrote_output = result[1]
     for line in seen:
         result_event("writer", line)
+    if result[1] and len(result) > 2 and result[2]:
+        result_event("writer", result[2])
+        result = (result[0], result[1], core.load_package("pdfmd_log.relayed").without_muted(result[2]))
     problems = [*seen, *repair_warnings()]
     if len(result) > 2:
         summary.returned_diagnostics(result[2], problems)

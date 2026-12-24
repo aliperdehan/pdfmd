@@ -48,6 +48,9 @@ def catalogue():
     add("assemble-leading-title title-missing",
         "The title depends on the first heading or missing title metadata.",
         "Set title explicitly in the document metadata.")
+    add("math-not-converted",
+        "A formula could not be converted for this output and prints as text.",
+        "Correct the formula, or choose a LaTeX engine or a writer that supports it.")
     add("asset-large",
         "An asset exceeds the configured size budget.",
         "Compress the file or adjust --max-asset-mb.")

@@ -32,7 +32,7 @@ from contextlib import contextmanager
 from pathlib import Path
 from tempfile import mkdtemp
 
-from pdfmd_base import UsageError, core
+from pdfmd_base import UsageError, core, result_event
 from pdfmd_base import timed
 
 from pdfmd_base import pandoc_run
@@ -164,6 +164,8 @@ def convert_via_soffice_bridge(md_path: Path, output: Path, effective_from: str 
                 cmd += properties_arguments(md_path, metadata_files, no_auto)
                 result = core.run_office_pandoc(cmd, odt, office_arguments, pandoc_cwd, verbose)
                 core.office_finish(office_arguments, md_path, verbose, written=result.returncode == 0)
+                if result.returncode == 0:
+                    result_event("writer", result.stderr)       # for the result record: Pandoc's warnings are not printed here
         if result.returncode:
             result.stderr = result.stderr.strip() or "pandoc failed to produce an intermediate .docx"
             return result

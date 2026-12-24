@@ -1,5 +1,26 @@
 # Changelog — pdfmd.py
 
+## v3.35.116 — 2026-12-25
+
+Pre-edit state: commit `71f2b0d9`.
+
+- **A missing image or a formula that could not be converted makes the result record
+  `degraded`.** Both built with `status: ok` and an empty `degraded` list; only a warning
+  passed on from Pandoc, with `id: null`, said so. Now "Could not fetch resource" is
+  `asset-skipped` and "Could not convert TeX math" is `math-not-converted`, in `warnings`
+  and in `degraded`, on every route that relays them.
+- The same for what Pandoc does not say: an image that the built-in renderer could not
+  read, formulas that WeasyPrint or an e-book without maths prints as text, and maths that
+  the Word, ODT and e-book routes could not express. The LibreOffice PDF route threw
+  Pandoc's warnings away; they are in the record now, and still not printed.
+- Exit codes and printed text are as they were (`--exit-degraded` is about engines and
+  fonts only). `--mute` takes the two names: the warning and its indented lines are then
+  not printed and do not count for `--strict` or `--summary`; the record keeps them.
+- The names are in `lib/pdfmd_log/relayed.py`. Tests: `tests/test_result.py` (four new).
+  Tried by hand with Typst, LuaLaTeX, WeasyPrint, inkmd, LibreOffice, Word, HTML, EPUB,
+  MOBI, text, a document in parts and `-r`. Not covered: an image that HTML, `.tex` or
+  `.typ` only links, and md2pdf or Calibre without Pandoc.
+
 ## v3.35.115 — 2026-12-25
 
 Pre-edit state: commit `6338a171`.

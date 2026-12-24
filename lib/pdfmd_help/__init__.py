@@ -242,8 +242,8 @@ JSON build result
   null. warnings alone never change status. notes lists {id, text}.
   degraded lists {id, message}. IDs include engine-fallback, stale-output,
   font-substituted, step-failed:polish, step-failed:shrink, step-failed:attach-source,
-  step-failed:stamp, step-failed:backups, feature-lost, asset-skipped, code-not-run
-  and diagram-failed.
+  step-failed:stamp, step-failed:backups, feature-lost, asset-skipped, code-not-run,
+  math-not-converted and diagram-failed.
   error is null or {id, message, fix}. Usage errors exit 2 with id usage-error.
   timings provides total_s, build_s and named steps, in seconds.
   record is the text build log path or null.

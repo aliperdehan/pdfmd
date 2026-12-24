@@ -181,10 +181,11 @@ JSON is its own shape. The same server could expose Colophon's API
 
 ### An identifier for every diagnostic
 Partly built. The naming pass is done: `tests/unnamed_diagnostics.txt` has no entries left, and a new diagnostic without
-an id fails `tests/test_diagnostic_ids.py`. Not built: forbidding `id: null` in the record. Warnings that pdfmd only
-relays from a tool's output still arrive with `id: null` (measured: Pandoc's "Could not fetch resource" for a missing
-image on a Typst build), and notes may carry null too. Forbidding it needs an id for relayed lines first. Giving a
-warning an id only adds information, so it breaks no reader; until then programs must not depend on a null id.
+an id fails `tests/test_diagnostic_ids.py`. Not built: forbidding `id: null` in the record. Two warnings that
+pdfmd relays from Pandoc have one since 3.35.116 (`asset-skipped`, `math-not-converted`: lib/pdfmd_log/relayed.py), and
+`--mute` takes it; the other relayed lines still arrive with `id: null`, and notes may carry null too. Forbidding it
+needs an id for those lines first. Giving a warning an id only adds information, so it breaks no reader; until then
+programs must not depend on a null id.
 
 ### `--check --json`
 Not built. `--json cannot be combined with --check` is the message today. It was decided with the record that the same
@@ -192,13 +193,17 @@ versioned object serves `--check`. The check codes already exist and `--explain 
 
 ### Degradations that are not reported yet
 Partly built. `status` is `degraded` only where pdfmd knows the result is worse than asked, and each case is added where
-pdfmd can detect it. Three gaps, measured or read at 3.35.92:
+pdfmd can detect it. Built in 3.35.116, with the exit code and the printed text unchanged:
+- An image left out (`asset-skipped`): Pandoc's "Could not fetch resource" on every route that relays it (PDF engines,
+  Word, ODT, RTF, EPUB, self-contained HTML), also behind the LibreOffice PDF route, which prints nothing of it, and an
+  image that inkmd could not read. Remote images that pdfmd fetches itself had it before.
+- A formula that prints as text (`math-not-converted`): Pandoc's "Could not convert TeX math", the warnings of the
+  WeasyPrint and e-book filters, and maths that the Word, ODT and e-book routes could not express.
+
+Not built:
 - `feature-lost` is emitted by the native renderer only; other routes and engines that drop a feature are to follow.
-- A missing local image builds with exit 0, `status: ok` and an empty `degraded` list (measured with Typst); only a
-  relayed warning says so, and `--check` catches it. `asset-skipped` is emitted for remote images that pdfmd fetches
-  itself (LaTeX and Word builds) and could not get.
-- TeX math that a writer cannot convert (`$\badmacro{x}$` with Typst) also gives exit 0, `status: ok` and an empty
-  `degraded` list, with Pandoc's "Could not convert TeX math" as a relayed warning.
+- A missing image that the output only links (HTML that is not self-contained, `.tex`, `.typ`, Markdown) is not looked
+  for by a build; `--check` finds it. md2pdf and Calibre without Pandoc do not report an image they left out.
 
 ### Fonts and files in the build record
 Partly built. The record holds the command with its filters, the Pandoc and engine versions, the TeX Live year, the
@@ -319,7 +324,7 @@ The field table is in docs/reference.md, "JSON build result"; `lib/pdfmd_result`
   places where pdfmd knows the result is worse than asked; `status` is `degraded` exactly when that list is not empty.
 - The degradation ids only grow. A program treats an id it does not know as degraded. The first set: `engine-fallback`,
   `stale-output`, `font-substituted`, `step-failed:<step>`, `feature-lost`, `asset-skipped`, `code-not-run`,
-  `diagram-failed`.
+  `diagram-failed`; added since: `math-not-converted`.
 - `found` is a short closed list of kinds (a kind is only ever added); `defaults` is an open list of name and value
   pairs, and a program ignores names it does not know.
 - Paths are absolute by default, because `~` is not expanded everywhere. One setting (`json-paths`: `absolute`, `home`,

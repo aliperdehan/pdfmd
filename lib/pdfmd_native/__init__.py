@@ -1372,6 +1372,26 @@ def report_messages(engine: str, messages: list[str], source: Path) -> None:
         native_note(engine, message + (f" (x{times})" if times > 1 else ""), source)
 
 
+@contextmanager
+def unread_images():
+    """inkmd prints the description of an image it cannot read and says nothing: name it in the result record."""
+    from pdfmd_inkmd import image_loader
+    load = image_loader.load
+
+    def noting(url, **options):
+        found = load(url, **options)
+        if found is None:
+            shown = "embedded data" if url.startswith("data:") else url
+            result_event("degrade", "asset-skipped", f"inkmd left out an image it could not read: {shown}")
+        return found
+
+    image_loader.load = noting
+    try:
+        yield
+    finally:
+        image_loader.load = load
+
+
 def render_native(engine: str, md_path: Path, source: NativeSource, output: Path, verbose: bool, *, numbered: bool = True) -> list[str]:
     """Render one normalised document with one native engine, or raise.
     Returns the renderer's own warnings, for the caller to report."""
@@ -1389,7 +1409,7 @@ def render_native(engine: str, md_path: Path, source: NativeSource, output: Path
         if size:
             options["font_size"] = size
         options.update(core.INKMD_CLI)
-        with warnings.catch_warnings(record=True) as caught:
+        with warnings.catch_warnings(record=True) as caught, unread_images():
             warnings.simplefilter("always")
             if source.centre_marker:
                 from .centred import compile_centred

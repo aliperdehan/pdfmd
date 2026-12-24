@@ -179,10 +179,14 @@ class Result:
                 self.warnings[key] = source, line
 
     def writer(self, text):
+        from pdfmd_log.relayed import relayed_id
         for line in (text or "").splitlines():
             if not _WARNING.match(line):
                 continue
-            self.diagnostic("warning", None, line, None, None)
+            name = relayed_id(line)
+            self.diagnostic("warning", name, line, None, None)
+            if name is not None:
+                self.degrade(name, _WARNING.sub("", line, count=1).strip())
             if line.startswith("WARN  diagram: ") and "the setting `diagram-timeout` is 0" not in line:
                 self.degrade("diagram-failed", _WARNING.sub("", line, count=1))
 

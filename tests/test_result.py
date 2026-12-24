@@ -99,6 +99,67 @@ class Result(unittest.TestCase):
         self.assertTrue(plan["dry_run"])
         self.assertEqual({p: p.read_bytes() for p in self.folder.iterdir()}, before)
 
+    def ids(self, record, key="degraded"):
+        return [entry["id"] for entry in record[key]]
+
+    def test_an_image_the_built_in_renderer_cannot_read_degrades(self):
+        self.write("chapter.md", "# T\n\n![P](missing.png)\n\n![P](missing.png)\n")
+        done = self.run_pdfmd("chapter.md", "-e", "inkmd")
+        record = self.record(done, status="degraded")
+        self.assertEqual(record["degraded"], [{"id": "asset-skipped", "message":
+                                               "inkmd left out an image it could not read: missing.png"}])
+        self.assertNotIn("missing.png", done.stderr)              # the printed text is as before
+        self.write("chapter.md", "# T\n\nText.\n")
+        self.record(self.run_pdfmd("chapter.md", "-e", "inkmd"))
+
+    @unittest.skipUnless(PANDOC, "needs Pandoc")
+    def test_pandocs_missing_image_and_unread_maths_degrade(self):
+        self.write("chapter.md", "# T\n\n![P](missing.png)\n\nBad $\\badmacro{x}$, good $x^2$.\n")
+        for arguments, expected in ((("--to", "epub"), ["asset-skipped", "math-not-converted"]),
+                                    (("--to", "html", "--self-contained"), ["asset-skipped", "math-not-converted"]),
+                                    (("--to", "html"), ["math-not-converted"])):
+            with self.subTest(arguments=arguments):
+                done = self.run_pdfmd("chapter.md", *arguments, "--exit-degraded")
+                record = self.record(done, status="degraded")     # exit 0: --exit-degraded is about engines and fonts
+                self.assertEqual(sorted(self.ids(record)), expected)
+                self.assertEqual(sorted(self.ids(record, "warnings")), expected)
+                self.assertIn("[WARNING] Could not convert TeX math", done.stderr)
+        self.write("chapter.md", "# T\n\nGood $x^2$.\n")
+        self.record(self.run_pdfmd("chapter.md", "--to", "epub"))
+
+    @unittest.skipUnless(PANDOC, "needs Pandoc")
+    def test_mute_takes_the_names_of_relayed_warnings(self):
+        self.write("chapter.md", "# T\n\n![P](missing.png)\n\nBad $\\badmacro{x}$.\n")
+        one = self.run_pdfmd("chapter.md", "--to", "epub", "--mute", "math-not-converted", add_json=False)
+        self.assertEqual(one.returncode, 0, one.stderr)
+        said = one.stdout + one.stderr
+        self.assertIn("Could not fetch resource missing.png", said)
+        self.assertNotIn("badmacro", said)                        # its indented lines go with it
+        strict = ("chapter.md", "--to", "epub", "--strict", "--mute")
+        self.assertEqual(self.run_pdfmd(*strict, "math-not-converted", add_json=False).returncode, 1)
+        self.assertEqual(self.run_pdfmd(*strict, "math-not-converted,asset-skipped", add_json=False).returncode, 0)
+        done = self.run_pdfmd("chapter.md", "--to", "epub", "--mute", "math-not-converted,asset-skipped")
+        self.assertEqual(sorted(self.ids(self.record(done, status="degraded"))), ["asset-skipped", "math-not-converted"])
+
+    def test_formulas_printed_as_text_are_a_loss_unless_another_tool_set_them(self):
+        script = """
+import sys
+sys.path.insert(0, sys.argv[1]); sys.path.insert(0, sys.argv[1] + '/lib')
+import pdfmd
+from pdfmd_base import RESULT_LISTENER
+from pdfmd_log.relayed import note_math
+RESULT_LISTENER.set(lambda *event: print(*event))
+note_math('weasyprint-math-text', 'WARN  weasyprint: 1 formula is printed as text (simple ones in Unicode)')
+note_math('weasyprint-mathjax-failed', 'WARN  weasyprint: MathJax could not run (x); KaTeX typesets the formulas')
+note_math('weasyprint-mathjax-failed', 'WARN  weasyprint: MathJax could not run (x); the formulas are printed as text')
+note_math('calc-line', 'WARN  calc: printed as text')
+"""
+        done = self.run_pdfmd(script=script, add_json=False)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertEqual(done.stdout.splitlines(), [
+            "degrade math-not-converted weasyprint: 1 formula is printed as text (simple ones in Unicode)",
+            "degrade math-not-converted weasyprint: MathJax could not run (x); the formulas are printed as text"])
+
     @unittest.skipUnless(PANDOC, "needs Pandoc")
     def test_preview_discovery_defaults_report_and_picture_folder(self):
         self.write("metadata.yaml", "title: Discovery\n")

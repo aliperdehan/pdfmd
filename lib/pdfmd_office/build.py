@@ -341,7 +341,8 @@ def office_finish(arguments, md_path: Path, verbose: bool, *, written: bool) -> 
         target = (getattr(arguments, "context", None) or {}).get("target", "docx")
         name = {"docx": "Word", "odt": "OpenDocument", "typst": "Typst", "html": "HTML"}.get(target, target)
         emit("warning", "office-latex-unsupported", f"WARN  {md_path}: LaTeX the {name} output could not express: "
-              + ", ".join(f"{count} {kind}" for kind, count in sorted(kinds.items())), file=sys.stderr)
+              + ", ".join(f"{count} {kind}" for kind, count in sorted(kinds.items())), file=sys.stderr,
+              degraded="math-not-converted" if any(kind.startswith("math") for kind in kinds) else None)
         for item in left[:20]:
             core.vprint(verbose, f"      {item['kind']}: {' '.join(item['tex'].split())[:110]}", file=sys.stderr)
 
