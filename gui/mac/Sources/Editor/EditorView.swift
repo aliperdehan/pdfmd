@@ -217,7 +217,8 @@ final class EditorDocument: NSDocument {
         tellNotUTF8()
     }
 
-    override class var readableTypes: [String] { ["Markdown and text"] }
+    // the system's names for the types beside the app's own: with its own names alone AppKit finds nothing the app could open and turns File > Open… off
+    override class var readableTypes: [String] { ["Markdown and text"] + super.readableTypes }
     override class var writableTypes: [String] { ["Markdown and text"] }
     override class func canConcurrentlyReadDocuments(ofType typeName: String) -> Bool { false }
 
@@ -576,7 +577,7 @@ final class DocController: NSDocumentController {
         default: return EditorDocument.self
         }
     }
-    override func runModalOpenPanel(_ openPanel: NSOpenPanel, forTypes types: [String]?) -> Int {
-        super.runModalOpenPanel(openPanel, forTypes: nil)
+    override func beginOpenPanel(_ openPanel: NSOpenPanel, forTypes types: [String]?, completionHandler: @escaping (Int) -> Void) {
+        super.beginOpenPanel(openPanel, forTypes: nil, completionHandler: completionHandler)
     }
 }

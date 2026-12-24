@@ -271,6 +271,25 @@ enum Smoke {
             let rows = tops.map { $0.submenu!.items.filter { !$0.isHidden }.map(\.isSeparatorItem) }
             check("\(kind): no line at an end or beside another", rows.allSatisfy { !$0.isEmpty && !$0.first! && !$0.last! && !zip($0, $0.dropFirst()).contains { $0 && $1 } })
         }
+        // the menus as macOS itself refreshes them before they open: what is off here is off for the person too
+        func refreshed(_ kind: String) -> [String] {
+            app.showCommands(for: kind)
+            var on: [String] = []
+            func go(_ m: NSMenu) { m.update(); for i in m.items where !i.isHidden { if i.isEnabled, i.submenu == nil, !i.isSeparatorItem { on.append(i.title) }; i.submenu.map(go) } }
+            go(NSApp.mainMenu!)
+            return on
+        }
+        for kind in ["text", "pdf", "html", "studio"] {
+            let on = refreshed(kind)
+            check("\(kind): New, Open… and Open Folder in Studio… can be chosen", ["New", "Open…", "Open Folder in Studio…"].allSatisfy(on.contains), "\(on)")
+        }
+        final class Panel: NSOpenPanel {     // shows nothing, only says which types it was given
+            var limits: [String]?
+            override func begin(completionHandler handler: @escaping (NSApplication.ModalResponse) -> Void) { limits = allowedContentTypes.map(\.identifier); handler(.cancel) }
+        }
+        let panel = Panel()
+        NSDocumentController.shared.beginOpenPanel(panel, forTypes: ["com.adobe.pdf"]) { _ in }
+        check("Open… offers every file, not only the types the app declares", PDFSmoke.wait(2) { panel.limits != nil } && panel.limits == [], "\(panel.limits.map(\.description) ?? "the panel was not begun")")
         func holder(of key: String) -> String? { var found: String?; func look(_ m: NSMenu) { for i in m.items { if i.keyEquivalent == key, i.keyEquivalentModifierMask == [.option, .command] { found = i.title }; i.submenu.map(look) } }; look(NSApp.mainMenu!); return found }
         let inStudio = holder(of: "t"); app.showCommands(for: "pdf"); let inPDF = holder(of: "t"); app.showCommands(for: "text")
         check("option-command-T is a table in the studio and the side bar of a PDF", inStudio == "Table" && inPDF == "Hide Sidebar" && holder(of: "t") == nil, "\(inStudio ?? "nil") \(inPDF ?? "nil")")

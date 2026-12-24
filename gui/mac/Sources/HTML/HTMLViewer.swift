@@ -153,7 +153,7 @@ final class HTMLViewerDocument: NSDocument {
     private var reloadWork: DispatchWorkItem?
 
     override class var autosavesInPlace: Bool { false }
-    override class var readableTypes: [String] { ["HTML document"] }
+    override class var readableTypes: [String] { ["HTML document"] + super.readableTypes }   // see EditorDocument
     override class var writableTypes: [String] { [] }
     override class func canConcurrentlyReadDocuments(ofType typeName: String) -> Bool { false }
 

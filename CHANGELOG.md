@@ -1,5 +1,22 @@
 # Changelog — pdfmd.py
 
+## v3.35.106e — 2026-12-24 — Colophon 0.4.39
+
+Pre-edit state: commit `ae1a5669`.
+
+- **File > Open… (⌘O) works in the Mac app.** It was grey in every window since the first
+  version (0.1.0): the document classes named only the app's own types ("Markdown and
+  text"), and AppKit, which knows the types of the Info.plist by the system's names, found
+  nothing the app could open. The classes name both now.
+- The window that opens offers every file. The app meant it to, but overrode
+  `runModalOpenPanel`, which macOS does not call here; it calls `beginOpenPanel`
+  (measured), so a `.bib` or a `.csl` would have been grey.
+- Found by looking at the menus on the real screen. Tests: `--smoke-tabs` lets AppKit
+  refresh the real menu bar for each kind of window, as it does before a menu opens, and
+  looks at what is on (it failed before); a panel that shows nothing tells which types it
+  was given. `--smoke-html`, `--smoke-untitled`, `--smoke-studio`, `--smoke-save` and
+  `--smoke-pdf` pass. Not verified by hand: choosing a file in the window.
+
 ## v3.35.106d — 2026-12-24 — Colophon 0.4.38
 
 Pre-edit state: commit `92001bd6`.
