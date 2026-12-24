@@ -167,8 +167,13 @@ final class StatusBar: NSView {
         let ink = Palette.text.withAlphaComponent(0.6)
         left.textColor = ink
         right.textColor = ink
-        wantsLayer = true
-        layer?.backgroundColor = Palette.background.cgColor
+        needsDisplay = true
+    }
+
+    /// Drawn, not a layer's colour: a `cgColor` keeps the appearance of the moment it was asked for, so the bar stayed dark after a switch to light.
+    override func draw(_ dirtyRect: NSRect) {
+        Palette.background.setFill()
+        bounds.fill()   // not dirtyRect: views do not clip since macOS 14, and it can be the whole window
     }
 
     private func number(_ n: Int?) -> String { n.map { numbers.string(from: NSNumber(value: $0)) ?? "\($0)" } ?? "…" }

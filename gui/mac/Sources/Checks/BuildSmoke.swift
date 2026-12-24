@@ -2,11 +2,13 @@ import Cocoa
 import PDFKit
 
 /// `pdfmdedit --smoke-build FILE.md`: command R in an editor window, against a stand-in for pdfmd (a small script that waits a
-/// second, writes a PDF and prints pdfmd's `OK  a.md > a.pdf  in 1.0 s` line), so that it takes seconds and not a TeX run.
-/// Checks that the text is saved before the build, that a path with a quote and spaces arrives whole, that the PDF the report line names
-/// is found and shown (once: the automatic reload must not read it twice), that a command R during a build queues one more build, that
-/// a failing command shows its log, that a build that runs too long is stopped with everything it started, and that a running
-/// `pdfmd --watch` on the same file keeps the build from running twice. `--real` also builds with the pdfmd that is installed.
+/// second, writes a PDF and prints the record of `pdfmd --json`), so that it takes seconds and not a TeX run.
+/// Checks that the text is saved before the build, that a path with a quote and spaces arrives whole, that the PDF the record names
+/// is found and shown (once: the automatic reload must not read it twice) and the one of the `OK  a.md > a.pdf` line where there is no
+/// record (an older pdfmd), that a command R during a build queues one more build, that a failed build shows its strip with the sentence,
+/// the way to the line (also in another file) and the log, that a build that runs too long is stopped with everything it started, and that a running
+/// `pdfmd --watch` on the same file keeps the build from running twice. `--real` also builds with the pdfmd that is installed; `--png DIR`
+/// draws the window's content with the strip, off screen, in the light and the dark appearance.
 enum BuildSmoke {
     static func spin(_ s: Double) { RunLoop.current.run(until: Date().addingTimeInterval(s)) }
 
@@ -41,17 +43,42 @@ enum BuildSmoke {
         for _ in 0..<3 { pdf.insert(PDFPage(image: NSImage(size: NSSize(width: 200, height: 260), flipped: false) { r in NSColor.white.setFill(); r.fill(); return true })!, at: pdf.pageCount) }
         pdf.write(to: fixture)
         let script = dir.appendingPathComponent("fakepdfmd-marker.sh")
-        try! """
+        // its OK line names a wrong file on purpose: what is shown must come from the record
+        try! #"""
         #!/bin/sh
+        [ "$1" = --json ] || { echo "no --json" >&2; exit 9; }
+        shift
+        escaped() { printf '%s' "$1" | sed 's/\\/\\\\/g; s/"/\\"/g'; }
         sleep "${FAKE_SLEEP:-1}"
         stem="${1%.*}"
+        if [ -n "$FAKE_ERROR_LINE" ]; then
+          echo "WARN  the first engine failed" >&2
+          printf '{"api": 1, "error": {"id": "build-failed", "message": "Error producing PDF.\\n! Undefined control sequence.", "fix": null, "summary": "Undefined control sequence: \\\\nosuch"}, "outputs": [], "warnings": [{"id": "tex-retry", "source": null, "line": null}, {"id": "tex-error-location", "source": "%s", "line": %s}]}\n' "$(escaped "${FAKE_ERROR_FILE:-$1}")" "$FAKE_ERROR_LINE"
+          exit 1
+        fi
         cp "$FAKE_FIXTURE" "$stem.pdf" || exit 3
-        echo "OK    $(basename "$1") > $(basename "$stem").pdf  in 1.0 s  (stand-in)"
-        """.write(to: script, atomically: true, encoding: .utf8)
-        try! fm.setAttributes([.posixPermissions: 0o755], ofItemAtPath: script.path)
+        echo "OK    $(basename "$1") > wrong.pdf  in 1.0 s  (stand-in)" >&2
+        printf 'a word of the login shell\n{"api": 1, "error": null, "outputs": [{"path": "%s.pdf", "format": "pdf"}], "warnings": []}\n' "$(escaped "$stem")"
+        exit "${FAKE_EXIT:-0}"
+        """#.write(to: script, atomically: true, encoding: .utf8)
+        let older = dir.appendingPathComponent("olderpdfmd.sh")
+        try! #"""
+        #!/bin/sh
+        [ "$1" = --json ] && shift
+        cp "$FAKE_FIXTURE" "${1%.*}.pdf" || exit 3
+        echo "OK    $(basename "$1") > $(basename "${1%.*}").pdf  in 1.0 s  (stand-in)"
+        """#.write(to: older, atomically: true, encoding: .utf8)
+        for file in [script, older] { try! fm.setAttributes([.posixPermissions: 0o755], ofItemAtPath: file.path) }
         setenv("FAKE_FIXTURE", fixture.path, 1)
 
-        // pure parts: the report line, the watcher
+        // pure parts: the record, the report line, the watcher
+        func record(_ s: String) -> PdfmdBuild.Record? { PdfmdBuild.record(Data(s.utf8), folder: URL(fileURLWithPath: "/x/y"))?.record }
+        check("record: relative and home paths are found", record(#"{"api": 1, "error": null, "outputs": [{"path": "../a.pdf"}]}"#)?.output?.path == "/x/a.pdf"
+              && record(#"{"api": 1, "error": null, "outputs": [{"path": "~/a.pdf"}]}"#)?.output?.path == NSHomeDirectory() + "/a.pdf")
+        check("record: the PDF is taken before another output", record(#"{"api": 1, "error": null, "outputs": [{"path": "/a.html", "format": "html"}, {"path": "/a.pdf", "format": "pdf"}]}"#)?.output?.path == "/a.pdf")
+        let noSummary = record(#"{"api": 1, "error": {"message": "First line.\nSecond."}}"#)
+        check("record: without a summary the first line of the message is the sentence", noSummary?.failed == true && noSummary?.sentence == "First line.")
+        check("record: nothing, words or another object is no record", record("") == nil && record("OK    a.md > a.pdf") == nil && record(#"{"a": 1}"#) == nil && record("{broken") == nil)
         let src = URL(fileURLWithPath: "/x/doc.md")
         check("watcher: pdfmd --watch on this file", PdfmdBuild.watcher(for: src, listing: "  python3 /p/pdfmd.py --margin 1 --watch /x/doc.md\n/bin/zsh") != nil)
         check("watcher: pdfmd -w on this file", PdfmdBuild.watcher(for: src, listing: "python3 pdfmd.py -w doc.md") != nil)
@@ -84,11 +111,12 @@ enum BuildSmoke {
         check("the text was saved before the build", onDisk.hasPrefix("SAVED-BEFORE-BUILD"))
         check("the build succeeded with the odd file name", b.lastResult?.ok == true, b.lastResult?.output ?? "")
         let made = md.deletingPathExtension().appendingPathExtension("pdf")
-        check("the PDF named in the report line is the one found", b.lastResult?.made?.standardizedFileURL.path == made.standardizedFileURL.path, b.lastResult?.made?.path ?? "nil")
+        check("the PDF named in the record is the one found", b.lastResult?.made?.standardizedFileURL.path == made.standardizedFileURL.path, b.lastResult?.made?.path ?? "nil")
         check("the subtitle says it was built", c.window?.subtitle.hasPrefix("Built") == true, c.window?.subtitle ?? "")
         func openViewer() -> PDFViewerDocument? { NSDocumentController.shared.documents.compactMap { $0 as? PDFViewerDocument }.first }
         _ = wait(5) { openViewer() != nil }
         let viewer = openViewer()
+        check("the log has pdfmd's lines, the shell's word and not the record", b.log.string.contains("wrong.pdf") && b.log.string.contains("login shell") && !b.log.string.contains("\"api\""), b.log.string)
         check("the PDF was opened (setting buildOpensPDF)", viewer != nil)
         tv.insertText("x", replacementRange: NSRange(location: 0, length: 0))
         spin(0.3)
@@ -116,10 +144,93 @@ enum BuildSmoke {
         check("the failing build finished", finishBuild())
         check("it failed with status 1", b.lastResult?.ok == false && b.lastResult?.status == 1, "\(b.lastResult?.status ?? 99)")
         check("the subtitle says it failed", c.window?.subtitle.hasPrefix("Build failed") == true, c.window?.subtitle ?? "")
+        check("without a record the strip has the status and the log", !c.strip.isHidden && c.strip.text == "The PDF was not built (exit status 1)." && c.strip.titles == ["Show Log"], "\(c.strip.text) \(c.strip.titles)")
         check("the log has the command", b.log.string.contains("$ false"), b.log.string)
         tv.insertText("y", replacementRange: NSRange(location: 0, length: 0))
         spin(0.3)
         check("editing keeps a failure message", c.window?.subtitle.hasPrefix("Build failed") == true)
+
+        // 4b. a failure with a record: the strip takes its room from the text, says the sentence and leads to the line
+        b.commandOverride = script.path
+        setenv("FAKE_SLEEP", "0", 1)
+        tv.insertText(String(repeating: "a line\n", count: 200), replacementRange: NSRange(location: 0, length: 0))
+        spin(0.3)
+        setenv("FAKE_ERROR_LINE", "120", 1)
+        b.request()
+        check("the build with an error in line 120 finished", finishBuild())
+        let bar = c.statusBar.frame.height, whole = c.content.bounds.height
+        check("the strip is shown between the text and the status bar", !c.strip.isHidden && c.strip.frame.height > 20 && c.strip.frame.minY == bar
+              && c.content.editor.frame.minY == c.strip.frame.maxY && c.content.editor.frame.maxY == whole, "\(c.strip.frame) \(c.content.editor.frame)")
+        check("it has the record's sentence", c.strip.text == "The PDF was not built. Undefined control sequence: \\nosuch", c.strip.text)
+        check("it offers the line and the log", c.strip.titles == ["Go to Line 120", "Show Log"], "\(c.strip.titles)")
+        check("the log did not open by itself", !b.log.panel.isVisible)
+        func caretLine(_ view: NSTextView) -> Int { (view.string as NSString).substring(to: view.selectedRange().location).filter { $0 == "\n" }.count + 1 }
+        // both bars follow the appearance, as the text does: three points of the same background, beside the text, in the strip, in the status bar
+        let pictures = CommandLine.arguments.firstIndex(of: "--png").flatMap { $0 + 1 < CommandLine.arguments.count ? URL(fileURLWithPath: CommandLine.arguments[$0 + 1]) : nil }
+        for (name, look) in [("light", NSAppearance.Name.aqua), ("dark", .darkAqua), ("light again", .aqua)] {
+            NSApp.appearance = NSAppearance(named: look)
+            spin(0.3)
+            c.content.layoutSubtreeIfNeeded()
+            guard let rep = c.content.bitmapImageRepForCachingDisplay(in: c.content.bounds) else { check("the window is drawn, \(name)", false); continue }
+            c.content.cacheDisplay(in: c.content.bounds, to: rep)
+            if let pictures { try? rep.representation(using: .png, properties: [:])?.write(to: pictures.appendingPathComponent("strip-\(name).png")) }
+            let scale = CGFloat(rep.pixelsHigh) / whole
+            func pixel(_ x: CGFloat, _ y: CGFloat) -> [Int] {   // y from the bottom, as the views count it
+                let p = rep.colorAt(x: Int(x * scale), y: Int((whole - y) * scale))?.usingColorSpace(.sRGB)
+                return [p?.redComponent, p?.greenComponent, p?.blueComponent].map { Int((($0 ?? -1) * 255).rounded()) }
+            }
+            let text = pixel(500, whole / 2), strip = pixel(5, c.strip.frame.midY), status = pixel(5, bar / 2)
+            /// Something is written there: a bar that paints over its neighbours leaves nothing but background.
+            func written(_ r: NSRect) -> Bool {
+                let back = pixel(500, whole / 2)
+                for x in stride(from: r.minX, to: r.maxX, by: 1) { for y in stride(from: r.minY + 2, to: r.maxY - 2, by: 1) where pixel(x, y) != back { return true } }
+                return false
+            }
+            check("the text, the line numbers, the strip and the status bar are drawn, \(name)", written(NSRect(x: 50, y: whole - 60, width: 60, height: 50)) && written(NSRect(x: 5, y: whole - 60, width: 25, height: 50))
+                  && written(NSRect(x: 40, y: c.strip.frame.minY, width: 200, height: c.strip.frame.height)) && written(NSRect(x: 12, y: 0, width: 100, height: bar)))
+            check("the strip and the status bar have the text's background, \(name)", text == strip && text == status && (text[0] > 128) == (look == .aqua), "\(text) \(strip) \(status)")
+        }
+        NSApp.appearance = nil
+        c.strip.press("Go to Line 120")
+        check("the caret is at the start of line 120", caretLine(tv) == 120 && (tv.string as NSString).character(at: tv.selectedRange().location - 1) == 10, "line \(caretLine(tv))")
+        // asked of the text view, not of a layout manager: that would switch TextKit 2 off
+        let onScreen = tv.firstRect(forCharacterRange: NSRange(location: tv.selectedRange().location, length: 1), actualRange: nil)
+        if let w = c.window {
+            let y = tv.convert(w.convertFromScreen(onScreen), from: nil), seen = tv.visibleRect
+            check("and the line is in view, away from the edges", onScreen.height > 0 && seen.minY + 60 < y.minY && y.maxY + 60 < seen.maxY, "\(y) in \(seen)")
+        }
+        c.goTo(line: 1); check("line 1 is the start", tv.selectedRange().location == 0)
+        c.goTo(line: 1_000_000); check("a line past the end is the last one", caretLine(tv) == tv.string.filter { $0 == "\n" }.count + 1)
+        let onePage = c.content.editor.frame.height
+        c.strip.show(String(repeating: "A long sentence that needs more than one line. ", count: 12), actions: [])
+        check("a long sentence makes the strip higher, three lines at most", c.strip.frame.height > 40 && c.strip.frame.height < 80 && c.content.editor.frame.height < onePage, "\(c.strip.frame.height)")
+        // the error is in another file
+        try! "one\ntwo\nthree\n".write(to: partsFile, atomically: true, encoding: .utf8)
+        setenv("FAKE_ERROR_FILE", partsFile.path, 1); setenv("FAKE_ERROR_LINE", "2", 1)
+        b.request()
+        check("the build with an error in a part finished", finishBuild())
+        check("the button names the other file", c.strip.titles.first == "Go to Line 2 of 45-results.md", "\(c.strip.titles)")
+        c.strip.press("Go to Line 2 of 45-results.md")
+        func part() -> EditorDocument? { NSDocumentController.shared.documents.compactMap { $0 as? EditorDocument }.first { $0.fileURL?.lastPathComponent == "45-results.md" } }
+        _ = wait(5) { part()?.controller != nil }
+        check("it opens there", part()?.controller.map { caretLine($0.parts.textView) } == 2)
+        part()?.close()
+        unsetenv("FAKE_ERROR_FILE"); unsetenv("FAKE_ERROR_LINE")
+        // the next build takes the strip away; status 3 (--exit-degraded) is a success when the record has no error
+        setenv("FAKE_EXIT", "3", 1)
+        b.request()
+        check("the next build finished", finishBuild())
+        check("status 3 with a PDF is a success", b.lastResult?.ok == true && b.lastResult?.status == 3 && b.lastResult?.made != nil, "\(b.lastResult?.status ?? 99)")
+        check("the strip is gone and the text has its room back", c.strip.isHidden && c.strip.frame.height == 0 && c.content.editor.frame.minY == bar)
+        unsetenv("FAKE_EXIT")
+        // a pdfmd that gives no record: its OK line, as before
+        b.commandOverride = older.path
+        b.request()
+        check("a build without a record finished", finishBuild())
+        check("its PDF is found by the OK line", b.lastResult?.ok == true && b.lastResult?.record == nil && b.lastResult?.made?.standardizedFileURL.path == made.standardizedFileURL.path, b.lastResult?.made?.path ?? "nil")
+        tv.setSelectedRange(NSRange(location: 0, length: 0))
+        tv.insertText("y", replacementRange: NSRange(location: 0, length: 0))
+        spin(0.3)
 
         // 5. a build that runs too long is stopped, with its children
         Settings.store.set(1, forKey: "buildTimeout")
@@ -130,7 +241,7 @@ enum BuildSmoke {
         check("the long build finished (was stopped)", finishBuild(15))
         let took = Date().timeIntervalSince(t5)
         check("it was stopped by the timeout, not by running out", b.lastResult?.timedOut == true && took < 12, String(format: "%.1f s", took))
-        check("the subtitle says why", c.window?.subtitle.contains("stopped after 1 s") == true, c.window?.subtitle ?? "")
+        check("the strip says why", c.strip.text == "The build was stopped after 1 s." && c.strip.titles == ["Show Log"], "\(c.strip.text) \(c.strip.titles)")
         spin(0.5)
         let ps = Process(); ps.executableURL = URL(fileURLWithPath: "/usr/bin/pgrep"); ps.arguments = ["-f", "fakepdfmd-marker"]
         let pipe = Pipe(); ps.standardOutput = pipe
@@ -165,7 +276,7 @@ enum BuildSmoke {
         b.commandOverride = nil
         Settings.store.set("definitely-not-a-pdfmd-command", forKey: "pdfmdCommand")
         b.request()
-        check("a pdfmd command that does not answer is reported", finishBuild(40) && b.lastResult?.couldNotStart != nil && c.window?.subtitle.hasPrefix("Build failed") == true, c.window?.subtitle ?? "")
+        check("a pdfmd command that does not answer is reported", finishBuild(40) && b.lastResult?.couldNotStart != nil && c.window?.subtitle == "Build failed" && c.strip.text.contains("does not answer"), c.strip.text)
         Settings.store.removeObject(forKey: "pdfmdCommand")
 
         // 8. the pdfmd that is installed, in the environment a Dock launch has (run with env -i for that)
@@ -179,7 +290,16 @@ enum BuildSmoke {
             while rc.builder.builds == 0 && Date() < end { spin(0.1) }
             let r = rc.builder.lastResult
             print("   real build: status \(r?.status ?? -9), \(String(format: "%.1f", r?.seconds ?? 0)) s, made \(r?.made?.lastPathComponent ?? "nothing"), PATH \(ProcessInfo.processInfo.environment["PATH"] ?? "unset")")
-            check("a real pdfmd build made a PDF", r?.ok == true && r?.made != nil, r?.output ?? "")
+            check("a real pdfmd build made a PDF", r?.ok == true && r?.made != nil && r?.record != nil, r?.output ?? "")
+            let rtv = rc.parts.textView
+            rtv.insertText("\nA formula: $\\nosuchmacro{x}$\n", replacementRange: NSRange(location: (rtv.string as NSString).length, length: 0))
+            spin(0.3)
+            Settings.store.set("-e lualatex", forKey: "buildArguments")
+            rc.builder.request()
+            let end2 = Date().addingTimeInterval(180)
+            while rc.builder.builds < 2 && Date() < end2 { spin(0.1) }
+            check("a real error is told with its line", rc.strip.text == "The PDF was not built. Undefined control sequence: \\nosuchmacro" && rc.strip.titles.first == "Go to Line 5", "\(rc.strip.text) \(rc.strip.titles)")
+            Settings.store.removeObject(forKey: "buildArguments")
             rdoc.close()
         }
 

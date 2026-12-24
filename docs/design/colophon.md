@@ -25,7 +25,7 @@ destinations follow the containment and trust rules in [security.md](security.md
 - Colophon is the pdfmd workbench: a native macOS app in `gui/mac/` (Swift, AppKit, SwiftPM, no Xcode needed), a thin
   Windows shell in `gui/win/`, a web studio page (`lib/pdfmd_web`) and a JSON core in Python (`lib/pdfmd_serve`). pdfmd's
   logic stays in pdfmd, never in the GUI, except the equation popup (`Pop/`, once eqpop), which renders LaTeX itself
-  because bypassing pdfmd is much faster. It is early alpha (0.4.26; one version for the Mac app, the Windows shell and
+  because bypassing pdfmd is much faster. It is early alpha (0.4.27; one version for the Mac app, the Windows shell and
   the page, see AGENTS.md) and not yet robust or pleasant enough to be promoted as ready (D150). [docs]
 - Four parts: (1) the PLAIN EDITOR (TextKit 2, CotEditor-fast: a 50 MB file types in about 4 ms; themes imported from
   CotEditor `.cottheme` files, Anura default; line numbers; status bar; a Settings window generated from one settings
@@ -238,8 +238,10 @@ Today an unedited window loads the new text without a sign, and an edited one ma
   the record that `--json` prints; `DELETE` stops the process tree (built, 3.35.98, for the server and the page). One build
   at a time, no time limit: Stop ends it, and so does the end of the server. Stop interrupts pdfmd first, so that it
   removes its working files, and kills what is left, browsers in sessions of their own included. The Windows host hook goes in step 7.
-- The Mac window without a server runs `pdfmd --json FILE` and reads the record instead of searching for the `OK` line.
-- A failed build lists its problems in the strip: a sentence, the line when pdfmd knows it, Go to Line, Show Log. A
+- The Mac window without a server runs `pdfmd --json FILE` and reads the record instead of searching for the `OK` line
+  (built, Colophon 0.4.27; the line is still read where a pdfmd before 3.34.207 gives no record).
+- A failed build lists its problems in the strip: a sentence, the line when pdfmd knows it, Go to Line, Show Log (built in
+  the Mac's editor window, `NoticeStrip.swift`, Colophon 0.4.27; the page has it above the log until step 7). A
   suggestion appears only when the record has a `fix`.
 
 #### PDF viewing and markup
@@ -270,7 +272,7 @@ reviewed the same way. An MCP server for outside assistants stands on the same J
 #### Order of work
 Each step lands by itself, with its tests, and leaves every window usable.
 1. pdfmd: the error's place in the record; the content check at saving; the limits of the folder listing; the build job.
-2. Mac: Build reads the record; the strip for a failed build.
+2. Mac: Build reads the record; the strip for a failed build (built, Colophon 0.4.27).
 3. The shared command table and themes; the Mac menus made from the table.
 4. Mac: the one window with sidebar, result and the new bar.
 5. Changes made by another program: the cases, then the Mac window, then the page.
@@ -727,9 +729,9 @@ build was tried. They are run with computer use when the author says. Nothing ha
 `build.noindex/Colophon.app` with a bundle id of its own (signed again after the change) runs from any folder and keeps
 its settings apart from the real ones. Add a line here whenever a batch leaves a hand check.
 - Side by side on a real screen: the same file in Colophon and CotEditor at one window size, a picture of each state, and
-  the PDF window beside Skim; with it the studio's line-number gutter (it did not line up in an off-screen picture), the
-  Settings tabs, and the status bar in dark mode and after switching appearance (reported white once; dark in a later
-  look).
+  the PDF window beside Skim; with it the
+  Settings tabs. (The gutter lines up in a real window, seen on 2026-12-24 with 0.4.25. The status bar's wrong colour after
+  a switch of the appearance is found and fixed in 0.4.27, checked off screen.)
 - The autosave and the conflict question with real typing. Typing two spaces: does the system turn them into ". "? (Two
   spaces at a line's end are a Markdown line break. If so, CotEditor's remedy is `NSAutomaticPeriodSubstitutionEnabled`
   = 0 in the app's own settings domain; automatic text completion is also left at the system's default, on.)

@@ -178,7 +178,7 @@ final class PreviewPane: NSView {
 
     override func draw(_ dirtyRect: NSRect) {
         NSColor.windowBackgroundColor.setFill()
-        dirtyRect.fill()
+        bounds.fill()
     }
 
     func showMode(_ pdfMode: Bool, hasPDF: Bool) {

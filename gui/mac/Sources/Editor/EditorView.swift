@@ -356,15 +356,18 @@ final class EditorDocument: NSDocument {
     }
 }
 
-/// The window's content: the editor above, the status bar below (a height of 0 when it is hidden).
+/// The window's content from the top: the editor, the strip that says a problem, the status bar (the last two with a height of 0 when hidden).
 final class EditorContent: NSView {
     var editor: NSView!
+    var strip: NoticeStrip!
     var bar: StatusBar!
 
     func place() {
         let h = bar.isHidden ? 0 : StatusBar.height
+        let s = strip.height(for: bounds.width)
         bar.frame = NSRect(x: 0, y: 0, width: bounds.width, height: h)
-        editor.frame = NSRect(x: 0, y: h, width: bounds.width, height: max(0, bounds.height - h))
+        strip.frame = NSRect(x: 0, y: h, width: bounds.width, height: s)
+        editor.frame = NSRect(x: 0, y: h + s, width: bounds.width, height: max(0, bounds.height - h - s))
     }
 
     override func resizeSubviews(withOldSize oldSize: NSSize) {
@@ -376,6 +379,7 @@ final class EditorContent: NSView {
 final class EditorWindowController: NSWindowController, NSMenuItemValidation {
     private(set) var parts: EditorParts!
     private(set) var statusBar: StatusBar!
+    let strip = NoticeStrip(frame: .zero)
     private(set) var stats: TextStats!
     private(set) var content: EditorContent!
     private(set) var ruler: LineNumberRuler!
@@ -404,7 +408,10 @@ final class EditorWindowController: NSWindowController, NSMenuItemValidation {
         parts.highlighter?.use(fileName: document.fileURL?.lastPathComponent)
         content.editor = parts.scroll
         content.bar = statusBar
+        content.strip = strip
+        strip.changed = { [weak self] in self?.content.place() }
         content.addSubview(parts.scroll)
+        content.addSubview(strip)
         content.addSubview(statusBar)
         window.contentView = content
         window.initialFirstResponder = parts.textView
@@ -436,6 +443,7 @@ final class EditorWindowController: NSWindowController, NSMenuItemValidation {
         setWrap(Settings.flag("wrapLines"), tv, parts.scroll)
         tv.isContinuousSpellCheckingEnabled = Settings.flag("spellCheck")
         statusBar.applyColours()
+        strip.applyColours()
         showStatusBar()
         showLineNumbers()
         parts.highlighter?.highlightNow()
@@ -471,6 +479,26 @@ final class EditorWindowController: NSWindowController, NSMenuItemValidation {
     }
 
     func currentString() -> String { parts.textView.textStorage?.string ?? "" }
+
+    /// The caret goes to the start of a line (1 = the first, one past the end = the last), in the middle of the view, and the line flashes
+    /// once. Lines are counted as the status bar and the line numbers count them.
+    func goTo(line: Int) {
+        let tv = parts.textView
+        guard let text = tv.textStorage?.mutableString else { return }
+        let end = String(utf16CodeUnits: [stats.lineBreak], count: 1)
+        func next(from location: Int) -> Int? {
+            let r = text.range(of: end, options: .literal, range: NSRange(location: location, length: text.length - location))
+            return r.location == NSNotFound ? nil : NSMaxRange(r)
+        }
+        var start = 0
+        for _ in 1..<max(1, line) { if let n = next(from: start) { start = n } else { break } }
+        tv.setSelectedRange(NSRange(location: start, length: 0))
+        tv.scrollRangeToVisible(tv.selectedRange())
+        tv.centerSelectionInVisibleArea(nil)
+        window?.makeFirstResponder(tv)
+        let whole = NSRange(location: start, length: (next(from: start).map { $0 - 1 } ?? text.length) - start)
+        if window?.isVisible == true, whole.length > 0 { tv.showFindIndicator(for: whole) }
+    }
 
     override func showWindow(_ sender: Any?) {
         super.showWindow(sender)

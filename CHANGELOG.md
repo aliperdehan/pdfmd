@@ -1,5 +1,25 @@
 # Changelog — pdfmd.py
 
+## v3.35.101a — 2026-12-24 — Colophon 0.4.27
+
+Pre-edit state: commit `4c5484b1`. Build in the Mac's editor window (Command-R) reads pdfmd's
+record (`--json`) instead of searching its output for the `OK` line, and a failed build shows a
+strip under the text: one sentence, Go to Line where pdfmd knows the line, Show Log. The log
+window no longer opens by itself. The line can be in another file, such as one of `parts/`, which
+then opens there. The strip takes its room from the text, never the keyboard, and goes with the
+next build or its close button. A build that `--exit-degraded` ends with status 3 counts as the
+success it is. A pdfmd before 3.34.207 has no record of a build; its `OK` line is read as before.
+
+The status bar kept the colour of the old appearance when the system went from dark to light or
+back, dark text on a dark bar. It was a layer's colour, which is fixed at the moment it is set; it
+is drawn now. The preview pane painted whatever area it was asked for, which since macOS 14 can
+be more than its own.
+
+Tests: `--smoke-build` with a stand-in that gives a record (65 checks, 30 of them new): the
+sentence, the line, another file, status 3, no record, and the strip and the status bar drawn off
+screen in both appearances, which failed before. With the installed pdfmd, a real LaTeX error is
+told with its line. Not looked at in a window on the screen yet.
+
 ## v3.35.101 — 2026-12-24 — Colophon 0.4.26
 
 Pre-edit state: commit `6ca90ff2`. The error of the `--json` record has a `summary`: one sentence

@@ -8,10 +8,59 @@ enum PdfmdBuild {
         var status: Int32 = 0
         var output = ""
         var made: URL?            // the file pdfmd says it wrote
+        var record: Record?       // pdfmd's own record of the build, when it was asked for one and gave it
         var seconds = 0.0
         var timedOut = false
         var couldNotStart: String?
-        var ok: Bool { status == 0 && !timedOut && couldNotStart == nil }
+        /// The record decides where there is one: `--exit-degraded` ends a build that made its PDF with status 3.
+        var ok: Bool { !timedOut && couldNotStart == nil && (record.map { !$0.failed } ?? (status == 0)) }
+    }
+
+    /// A place in a text: the file (a file of `parts/`, or the document itself) and the line, 1 = the first.
+    struct Place {
+        let file: URL
+        let line: Int
+    }
+
+    /// What a window needs of the record that `pdfmd --json` writes as one line on stdout. Which sentence stands for an error is pdfmd's
+    /// choice (`error.summary`, 3.35.101); an older pdfmd has the whole message only, and then its first line is taken.
+    struct Record {
+        var failed = false
+        var sentence: String?
+        var message: String?
+        var fix: String?
+        var output: URL?
+        var place: Place?
+    }
+
+    /// The first pdfmd whose `--json` describes a build.
+    static let recordSince = "3.34.207"
+
+    /// The record in what came on stdout, and what else was there (a login shell may print words of its own). Paths can be absolute, `~/...` or
+    /// relative to the folder pdfmd ran in, whichever `json-paths` says.
+    static func record(_ data: Data, folder: URL) -> (record: Record, rest: Data)? {
+        var lines = data.split(separator: UInt8(ascii: "\n"))
+        guard let at = lines.lastIndex(where: { $0.first == UInt8(ascii: "{") }),
+              let object = (try? JSONSerialization.jsonObject(with: Data(lines[at]))) as? [String: Any], object["api"] != nil else { return nil }
+        lines.remove(at: at)
+        func locate(_ path: Any?) -> URL? {
+            guard let path = path as? String, !path.isEmpty else { return nil }
+            let full = (path as NSString).expandingTildeInPath
+            return (full.hasPrefix("/") ? URL(fileURLWithPath: full) : folder.appendingPathComponent(full)).standardizedFileURL
+        }
+        var found = Record()
+        if let error = object["error"] as? [String: Any] {
+            found.failed = true
+            found.message = error["message"] as? String
+            found.sentence = error["summary"] as? String ?? found.message?.split(whereSeparator: \.isNewline).first.map(String.init)
+            found.fix = error["fix"] as? String
+        }
+        let outputs = object["outputs"] as? [[String: Any]] ?? []
+        found.output = locate((outputs.first { $0["format"] as? String == "pdf" } ?? outputs.first)?["path"])
+        for warning in object["warnings"] as? [[String: Any]] ?? [] {
+            if let line = warning["line"] as? Int, line > 0, let file = locate(warning["source"]) { found.place = Place(file: file, line: line); break }
+        }
+        return (found, Data(lines.joined(separator: [UInt8(ascii: "\n")])))
     }
 
     /// The file named by pdfmd's own report line, `OK    a.md > a.pdf  in 18.7 s  (lualatex)`. The name is beside the source the line names,
@@ -41,8 +90,10 @@ enum PdfmdBuild {
     }
 
     /// Starts the build; `output` gets pieces of what pdfmd prints while it runs, `done` the result. Both are called on the main thread.
+    /// With `asksRecord` pdfmd runs with `--json`: its lines come on stderr as before and the record on stdout. A program that gives no record
+    /// all the same is read as before, by its `OK` line.
     @discardableResult
-    static func run(command: String, arguments: String, file: URL, extra: [String] = [], timeout: Double, output: @escaping (String) -> Void,
+    static func run(command: String, arguments: String, file: URL, extra: [String] = [], asksRecord: Bool = false, timeout: Double, output: @escaping (String) -> Void,
                     done: @escaping (Result) -> Void) -> Process {
         let p = Process()
         p.executableURL = URL(fileURLWithPath: "/bin/zsh")
@@ -50,17 +101,18 @@ enum PdfmdBuild {
         p.arguments = ["-lic", #"eval "$PDFMD_CMD $PDFMD_ARGS \"\$@\"""#, "pdfmd", file.path] + extra
         var env = ProcessInfo.processInfo.environment
         env["PDFMD_CMD"] = command
-        env["PDFMD_ARGS"] = arguments
+        env["PDFMD_ARGS"] = asksRecord ? "--json " + arguments : arguments
         p.environment = env
         p.currentDirectoryURL = file.deletingLastPathComponent()
         let pipe = Pipe()
-        p.standardOutput = pipe
+        let recordPipe = asksRecord ? Pipe() : nil
+        p.standardOutput = recordPipe ?? pipe
         p.standardError = pipe
         p.standardInput = FileHandle.nullDevice
         let lock = NSLock()
-        var collected = Data()
+        var collected = Data(), reported = Data()
         var timedOut = false
-        let drained = DispatchSemaphore(value: 0)
+        let drained = DispatchSemaphore(value: 0), recordDrained = DispatchSemaphore(value: 0)
         let configuredGrace = Settings.number("buildStopGrace")
         let grace = configuredGrace.isFinite && configuredGrace > 0 ? configuredGrace : Settings.items.first { $0.key == "buildStopGrace" }!.value
         let started = Date()
@@ -71,15 +123,32 @@ enum PdfmdBuild {
             let text = String(decoding: chunk, as: UTF8.self)
             DispatchQueue.main.async { output(text) }
         }
+        recordPipe?.fileHandleForReading.readabilityHandler = { handle in
+            let chunk = handle.availableData
+            guard !chunk.isEmpty else { recordDrained.signal(); return }
+            lock.lock(); reported.append(chunk); lock.unlock()
+        }
         p.terminationHandler = { proc in
-            _ = drained.wait(timeout: .now() + grace)
-            pipe.fileHandleForReading.readabilityHandler = nil
-            try? pipe.fileHandleForReading.close()
-            lock.lock(); let all = collected; let stopped = timedOut; lock.unlock()
-            let text = String(decoding: all, as: UTF8.self)
-            var result = Result(status: proc.terminationStatus, output: text, seconds: Date().timeIntervalSince(started), timedOut: stopped)
-            if result.ok { result.made = madeFile(output: text, source: file) }
-            DispatchQueue.main.async { done(result) }
+            let deadline = DispatchTime.now() + grace   // one wait for both
+            _ = drained.wait(timeout: deadline)
+            if recordPipe != nil { _ = recordDrained.wait(timeout: deadline) }
+            for handle in [pipe.fileHandleForReading, recordPipe?.fileHandleForReading].compactMap({ $0 }) {
+                handle.readabilityHandler = nil
+                try? handle.close()
+            }
+            lock.lock(); let all = collected, onStdout = reported, stopped = timedOut; lock.unlock()
+            let read = record(onStdout, folder: file.deletingLastPathComponent())
+            let rest = String(decoding: read?.rest ?? onStdout, as: UTF8.self)
+            let text = String(decoding: all, as: UTF8.self) + rest
+            var result = Result(status: proc.terminationStatus, output: text, record: read?.record, seconds: Date().timeIntervalSince(started), timedOut: stopped)
+            if result.ok {
+                let named = result.record?.output.flatMap { FileManager.default.fileExists(atPath: $0.path) ? $0 : nil }
+                result.made = named ?? madeFile(output: text, source: file)
+            }
+            DispatchQueue.main.async {
+                if !rest.isEmpty { output(rest) }
+                done(result)
+            }
         }
         do {
             try p.run()
@@ -250,6 +319,7 @@ final class BuildController: NSObject {
         }
         running = true
         say("Building…")
+        owner?.strip.hide()   // what it says is about the build before
         log.reset(title: "Build log: \(url.lastPathComponent)", header: "")
         let override = commandOverride
         DispatchQueue.global().async { [weak self] in
@@ -257,11 +327,12 @@ final class BuildController: NSObject {
             let found = override == nil ? PdfmdTool.cachedResolve() : nil
             let command = override ?? found?.best?.command
             let failed = found?.failedCommand
-            DispatchQueue.main.async { self?.launch(command: command, failed: failed, file: url) }
+            let asksRecord = found?.best.map { !PdfmdTool.newer(PdfmdBuild.recordSince, than: $0.version) } ?? true
+            DispatchQueue.main.async { self?.launch(command: command, asksRecord: asksRecord, failed: failed, file: url) }
         }
     }
 
-    private func launch(command: String?, failed: String?, file: URL) {
+    private func launch(command: String?, asksRecord: Bool, failed: String?, file: URL) {
         guard let command else {
             var r = PdfmdBuild.Result(status: -1)
             r.couldNotStart = failed.map { "the pdfmd command in Settings does not answer: \($0)" }
@@ -270,8 +341,8 @@ final class BuildController: NSObject {
             return
         }
         let words = Settings.string("buildArguments").trimmingCharacters(in: .whitespacesAndNewlines)
-        log.append("$ \(command) \(words) \(file.lastPathComponent)\n")
-        process = PdfmdBuild.run(command: command, arguments: words, file: file, timeout: Settings.number("buildTimeout"),
+        log.append("$ \(command) \(asksRecord ? "--json " : "")\(words) \(file.lastPathComponent)\n")
+        process = PdfmdBuild.run(command: command, arguments: words, file: file, asksRecord: asksRecord, timeout: Settings.number("buildTimeout"),
                                  output: { [weak self] in self?.log.append($0) }, done: { [weak self] in self?.finish($0, file: file) })
     }
 
@@ -288,16 +359,47 @@ final class BuildController: NSObject {
             say(name.map { "Built \($0) in \(seconds) s" } ?? "Built in \(seconds) s")
             if let made = r.made { showMade(made) }
         } else {
-            let why = r.couldNotStart ?? (r.timedOut ? "stopped after \(Settings.int("buildTimeout")) s" : "exit status \(r.status)")
-            say("Build failed (\(why)). View > Show Build Log")
+            say("Build failed")
             if let problem = r.couldNotStart { log.append(problem + "\n") }
             if r.timedOut { log.append("\nStopped: the build ran for more than \(Settings.int("buildTimeout")) s (Settings > Build).\n") }
-            if displayWindows { log.show() }
+            showProblem(r, file: file)
         }
         onFinished?(r)
         if queued {
             queued = false
             request()
+        }
+    }
+
+    /// A failed build, in the strip under the text: what went wrong in one sentence, the line when pdfmd knows it, the log on request.
+    private func showProblem(_ r: PdfmdBuild.Result, file: URL) {
+        var text: String
+        if r.timedOut {
+            text = "The build was stopped after \(Settings.int("buildTimeout")) s."
+        } else if let why = r.couldNotStart ?? r.record?.sentence {
+            text = "The PDF was not built. " + why
+        } else {
+            text = "The PDF was not built (exit status \(r.status))."
+        }
+        if let fix = r.record?.fix { text += "  Try: \(fix)" }
+        var actions: [NoticeStrip.Action] = []
+        if !r.timedOut, let place = r.record?.place {
+            let here = place.file.resolvingSymlinksInPath().standardizedFileURL == file.resolvingSymlinksInPath().standardizedFileURL
+            actions.append(.init(title: "Go to Line \(place.line)" + (here ? "" : " of \(place.file.lastPathComponent)")) { [weak self] in
+                if here { self?.owner?.goTo(line: place.line) } else { self?.open(place) }
+            })
+        }
+        actions.append(.init(title: "Show Log") { [weak self] in self?.showLog() })
+        owner?.strip.show(text, whole: r.record?.message, actions: actions)
+    }
+
+    /// The error is in another file (a file of `parts/`): its own window, at the line.
+    private func open(_ place: PdfmdBuild.Place) {
+        let show = displayWindows
+        NSDocumentController.shared.openDocument(withContentsOf: place.file, display: show) { doc, _, error in
+            if let error { NSApp.presentError(error); return }
+            if let doc, doc.windowControllers.isEmpty { doc.makeWindowControllers() }
+            (doc as? EditorDocument)?.controller?.goTo(line: place.line)
         }
     }
 
@@ -324,6 +426,6 @@ final class BuildController: NSObject {
         }
     }
 
-    func showLog() { log.show() }
+    func showLog() { if displayWindows { log.show() } }
     var hasLog: Bool { !log.string.isEmpty }
 }
