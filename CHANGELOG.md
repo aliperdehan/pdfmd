@@ -1,5 +1,18 @@
 # Changelog — pdfmd.py
 
+## v3.35.95 — 2026-12-24
+
+Pre-edit state: commit `a773dc46`. The result record (`--json`, and `--api POST /api/build`) says
+where a LaTeX error is. The warning `tex-error-location` named the place only in its sentence
+("TeX line 116, near line 9 of broken.md") and left its `source` and `line` empty, so a program
+had to read the sentence to jump there; both fields are now filled. The sentence and the terminal
+output are unchanged. The line is where the text begins that LaTeX stopped at, so in a long
+paragraph it can be a line early, and when the text occurs in several places there is still no
+warning of this kind. This is the first step of Colophon's redesign: a failed build that can offer
+"Go to line". Tests: the place as a path, a line and the context, and a real failing build whose
+record names the file and the line; both failed before. Not tried: an error inside a part of a
+report through `--json` (the terminal message for it has its own test).
+
 ## v3.35.94a — 2026-12-23
 
 Pre-edit state: commit `651ead4b`. Tests only. TODO.md and `docs/design/` now have to name each

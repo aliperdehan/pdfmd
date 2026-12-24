@@ -8,7 +8,7 @@ reruns and bibtex/biber pass (`compile_tex_direct`, `run_tex_engine`, `latex_eng
 `tex_tree_stamp`).
 
 The submodule `failure` (v3.33.237) holds what is said when an engine attempt failed (`report_engine_failure`, with the error's
-place in the Markdown, `latex_error_location` and `source_line_for`, and the one-page probe of an engine whose message names no
+place in the Markdown, `latex_error_place`, `latex_error_location` and `source_line_for`, and the one-page probe of an engine whose message names no
 cause, `probe_tex_cause`) and `tex_argument`; it is not loaded at start. The module `repair` is the TeX self-repair, `markup` the
 universal markup's header. The module `inputs` holds TEXINPUTS/resource paths, front-matter options, preambles and header includes.
 

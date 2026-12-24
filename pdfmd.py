@@ -47,7 +47,7 @@ from __future__ import annotations
 # (2026-09-16, the author's call) as an honest baseline: this is where real
 # changelog tracking begins, not a claim about how many changes preceded it.
 
-PDFMD_VERSION = "3.35.94"
+PDFMD_VERSION = "3.35.95"
 import importlib.util
 import json  # noqa: F401 -- retained for the unchanged start-up module set (phase 2 move 17)
 import platform  # noqa: F401 -- preserve startup and the public module attribute
@@ -288,7 +288,7 @@ names("pdfmd_cache.settings", "CACHE_DEFAULTS NOTED_PLACES provide_writable_plac
                               "pandoc_working_directory CACHE_LOCATIONS CACHE_MANIFEST LOCAL_CACHE_DIRNAME "
                               "prepare_cache_root write_cache_manifest cache_settings")
 names("pdfmd_tex.failure", "TEX_PROBES probe_tex_cause SHOWN_LOCATIONS source_line_for latex_error_location "
-                           "report_engine_failure tex_argument")
+                           "latex_error_place report_engine_failure tex_argument")
 names("pdfmd_build.results", "timing_module time_label record_engine Built engine_label built_name _WarningTee "
                              "warning_capture resolve_strict resolve_budget check_asset_budget _NONMATH_DOLLARS "
                              "nonmath_dollars check_nonmath_dollars check_output_budget strict_message")

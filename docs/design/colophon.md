@@ -229,8 +229,8 @@ Today an unedited window loads the new text without a sign, and an edited one ma
   blocks, an emptied file.
 
 #### Build and its problems
-- The result record gives the place of a TeX error in its fields. Today `tex-error-location` says "near line 9 of
-  broken.md" in the message and leaves `source` and `line` null.
+- The result record gives the place of a TeX error in its fields: the warning `tex-error-location` carries `source` and
+  `line` (built, 3.35.95). The line is the start of the text LaTeX stopped at, so it can be a line early in a paragraph.
 - `POST /api/build` over HTTP starts a job and returns its id; `GET /api/job/ID/events` streams the lines and ends with
   the record that `--json` prints; `DELETE` stops the process tree. The Windows host hook goes when this works.
 - The Mac window without a server runs `pdfmd --json FILE` and reads the record instead of searching for the `OK` line.

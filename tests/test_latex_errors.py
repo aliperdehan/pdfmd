@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import os
 import shutil
 import subprocess
@@ -62,6 +63,15 @@ class Location(unittest.TestCase):
             self.assertIsNone(pdfmd.latex_error_location("REPORT", stderr))
             self.assertIsNone(pdfmd.latex_error_location(str(document), "no context here"))
 
+    def test_the_place_is_a_path_a_line_and_the_context(self):
+        with tempfile.TemporaryDirectory() as directory:
+            document = Path(directory) / "doc.md"
+            document.write_text(SOURCE, encoding="utf-8")
+            details = "l.67 two lines and has \\badmacro\n"
+            self.assertEqual(pdfmd.latex_error_place(str(document), details),
+                             (document, 10, "two lines and has \\badmacro"))
+            self.assertIsNone(pdfmd.latex_error_place("REPORT", details))
+
     def test_the_complete_context_wins_over_a_command_shared_by_parts(self):
         with tempfile.TemporaryDirectory() as directory:
             first, second = (Path(directory) / name for name in ("01.md", "02.md"))
@@ -100,6 +110,19 @@ class CommandLine(unittest.TestCase):
                                   capture_output=True, text=True, encoding="utf-8", env=env)
             self.assertEqual(done.returncode, 1)
             self.assertRegex(done.stderr, r"near line (9|10) of doc\.md")      # the paragraph that holds the macro
+
+    def test_the_result_record_holds_the_file_and_the_line(self):
+        with tempfile.TemporaryDirectory() as directory:
+            document = Path(directory, "doc.md")
+            document.write_text(SOURCE, encoding="utf-8")
+            engine = next(name for name in ("pdflatex", "xelatex", "lualatex") if shutil.which(name))
+            done = subprocess.run([sys.executable, str(ROOT / "pdfmd.py"), "doc.md", "-e", engine, "--json"], cwd=directory,
+                                  capture_output=True, text=True, encoding="utf-8", env={**os.environ, "PDFMD_CONFIG": ""})
+            self.assertEqual(done.returncode, 1, done.stderr)
+            found = [item for item in json.loads(done.stdout)["warnings"] if item["id"] == "tex-error-location"]
+            self.assertEqual(len(found), 1, done.stdout)
+            self.assertIn(found[0]["line"], (9, 10))
+            self.assertTrue(os.path.samefile(found[0]["source"], document))
 
     def test_scaffold_and_reports_name_the_original_part(self):
         engine = next(name for name in ("pdflatex", "xelatex", "lualatex") if shutil.which(name))

@@ -90,8 +90,8 @@ def source_line_for(text: str, context: str) -> int | None:
     return found[1] if found else None
 
 
-def latex_error_location(label: str, stderr: str, *, sources=()) -> str | None:
-    """Report the source part and line when LaTeX's generated context identifies them."""
+def latex_error_place(label: str, stderr: str, *, sources=()) -> tuple[Path, int, str] | None:
+    """The source file, its line and LaTeX's context, when that context is found at one place of the Markdown."""
     found = LATEX_CONTEXT_RE.search(stderr)
     if not found:
         return None
@@ -103,9 +103,15 @@ def latex_error_location(label: str, stderr: str, *, sources=()) -> str | None:
                 originals.append((path, text))
     context = found["context"].strip()
     location = source_position(originals, context)
-    if location is None:
+    return None if location is None else (*location, context)
+
+
+def latex_error_location(label: str, stderr: str, *, sources=()) -> str | None:
+    """The same place in words, for the message."""
+    place = latex_error_place(label, stderr, sources=sources)
+    if place is None:
         return None
-    path, number = location
+    path, number, context = place
     return f"near line {number} of {core.display_path(path)}: {context[:100]}"
 
 
@@ -135,10 +141,12 @@ def report_engine_failure(label: str, engine: str, result: subprocess.CompletedP
               file=sys.stderr)
     details = (result.stderr or "") + "\n" + (result.stdout or "")
     where = latex_error_location(label, details, sources=sources)
+    path, number, _ = latex_error_place(label, details, sources=sources) or (None, None, None)
     if where and (label, where) not in SHOWN_LOCATIONS:       # the next LaTeX engine can fail in the same place
         SHOWN_LOCATIONS.add((label, where))
         tex_line = LATEX_CONTEXT_RE.search(details)["line"]
-        emit("warning", "tex-error-location", f"      TeX line {tex_line}, {where}", file=sys.stderr)
+        emit("warning", "tex-error-location", f"      TeX line {tex_line}, {where}", file=sys.stderr,
+             source=path, line=number)
     known = core.tex_failure_cause(result.stderr)
     if known is None and engine == "lualatex" and "Fatal error occurred" in result.stderr:
         known = probe_tex_cause(engine)                                  # the cause is in the console, not in Pandoc's text
