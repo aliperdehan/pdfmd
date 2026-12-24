@@ -25,7 +25,7 @@ Document tool pins do not add directories to that lookup.
 - Chemistry pictures: lib/pdfmd_smiles (277 lines) with lib/pdfmd_lua/smiles.lua. RDKit is a thin launcher; the
   chemfig/mol2chemfig and Indigo engines are NOT built. lib/pdfmd_chem (1,166 lines) and lib/pdfmd_mhchem are
   something else: `mhchem` and `siunitx` text for outputs LaTeX does not make. [exists, measured]
-- Colophon: `gui/mac/` about 11,000 lines of Swift, `lib/pdfmd_web` about 1,500 hand-written lines plus a 0.55 MB
+- Colophon: `gui/mac/` about 11,000 lines of Swift, `gui/web` about 1,500 hand-written lines plus a 0.55 MB
   bundled editor, `lib/pdfmd_serve` about 1,200 lines (the JSON core, D155); `gui/win/` holds the Windows shell. All
   tracked code in `lib/` was 7.2 MB; the weight of pdfmd is the engines, which are external programs it never ships.
   [exists; sizes measured 2026-12-01]
@@ -133,7 +133,7 @@ Not built. The shape is in kits.md section 5: themes are data (colour and spacin
 - Wanted around it: a theme picker (light, dark, explore) with themes from the maintainers and the community; a
   "create your own" route with a ready prompt for AI agents that points at the documentation; and, for people who use
   no AI, a way to build a theme by hand (dragging, colouring).
-- The web page already takes its colours from CSS variables (lib/pdfmd_web/css/app.css).
+- The web page already takes its colours from CSS variables (gui/web/css/app.css).
 - A kit that changes the layout is code, not a theme, and needs the code-kind trust.
 
 ### Contribution guide
@@ -177,7 +177,7 @@ Not built. Today the core hands a whole `.qmd` to the Quarto CLI. A Quarto code 
 ### GUI kits
 Not built. A direction, to be confirmed when the graphical programme is designed (colophon.md).
 - The JSON core (lib/pdfmd_serve, about 0.06 MB) stays in the core: agents and every GUI use it.
-- The web studio (lib/pdfmd_web, what `--serve` shows; about 0.9 MB, 0.55 MB of it the bundled editor) becomes
+- The web studio (gui/web, what `--serve` shows; about 0.9 MB, 0.55 MB of it the bundled editor) becomes
   the default GUI kit on every platform.
 - The native Mac editor and the native PDF viewer are opt-in kits, fetched as signed, checksummed downloads, not
   through pip.

@@ -172,7 +172,7 @@ class PyprojectTests(unittest.TestCase):
         spec.loader.exec_module(module)
         self.assertEqual(sorted(module.PACKAGES), sorted(self.setuptools["packages"]))
         folders = sorted(path.name for path in (ROOT / "lib").glob("pdfmd_*") if (path / "__init__.py").is_file())
-        self.assertEqual(sorted(self.setuptools["packages"]), folders)
+        self.assertEqual(sorted(self.setuptools["packages"]), sorted([*folders, "pdfmd_web"]))
 
     def test_eisvogel_is_pinned_and_shipped_with_its_licence(self):
         import importlib.util
@@ -199,17 +199,39 @@ class PyprojectTests(unittest.TestCase):
         self.assertIn("pdfmd_config", module.PACKAGES)
         archive = io.BytesIO()
         with zipfile.ZipFile(archive, "w") as bundle:
-            module.add_tree(bundle, package, package.parent)
+            module.add_tree(bundle, package, package.name)
         with zipfile.ZipFile(archive) as bundle:
             for name in (template, notice, provenance):
                 self.assertEqual(bundle.read("pdfmd_config/" + name), (package / name).read_bytes())
+
+    def test_the_studio_page_lives_in_gui_and_ships_as_a_package(self):
+        # v3.35.104: `gui/web` is Colophon's, and pip, the zipapp and `pdfmd --serve` carry it as `pdfmd_web`
+        import importlib.util
+        import io
+        import zipfile
+
+        spec = importlib.util.spec_from_file_location("build_zipapp", ROOT / "scripts" / "build_zipapp.py")
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        archive = io.BytesIO()
+        with zipfile.ZipFile(archive, "w") as bundle:
+            module.add_tree(bundle, module.FOLDERS["pdfmd_web"], "pdfmd_web")
+        names = set(bundle.namelist())
+        shipped = {path.relative_to(ROOT / "gui" / "web").as_posix() for pattern in self.setuptools["package-data"]["pdfmd_web"]
+                   for path in (ROOT / "gui" / "web").glob(pattern)}
+        self.assertIn("index.html", shipped)
+        self.assertLessEqual({f"pdfmd_web/{name}" for name in (*shipped, "__init__.py")}, names)
+        self.assertEqual([name for name in names if "node_modules" in name or "/demo/" in name or "/tools/" in name], [])
+        from pdfmd_serve.commands import page_folder
+        self.assertEqual(page_folder(), ROOT / "gui" / "web")
 
     def test_every_package_is_mapped_to_lib_and_the_root_holds_none(self):
         # v3.32.28: the packages moved to lib/; a package missing from [tool.setuptools.package-dir] would import in a
         # checkout (pdfmd.py puts lib/ on sys.path) and be absent from the wheel
         text = (ROOT / "pyproject.toml").read_text(encoding="utf-8")
         for name in self.setuptools["packages"]:
-            self.assertIn(f'\n{name} = "lib/{name}"\n', text, name)
+            place = "gui/web" if name == "pdfmd_web" else f"lib/{name}"      # the page is Colophon's
+            self.assertIn(f'\n{name} = "{place}"\n', text, name)
         self.assertEqual([path.name for path in ROOT.glob("pdfmd_*") if (path / "__init__.py").is_file()], [])
 
     def test_bundled_engine_cards_are_shipped_in_both_bundles(self):
@@ -225,7 +247,7 @@ class PyprojectTests(unittest.TestCase):
         card = "pdfmd_kits/cards/wordcraft-cli/.kit"
         archive = io.BytesIO()
         with zipfile.ZipFile(archive, "w") as bundle:
-            module.add_tree(bundle, ROOT / "lib" / "pdfmd_kits", ROOT / "lib")
+            module.add_tree(bundle, ROOT / "lib" / "pdfmd_kits", "pdfmd_kits")
         with zipfile.ZipFile(archive) as bundle:
             self.assertEqual(bundle.read(card), (ROOT / "lib" / card).read_bytes())
 

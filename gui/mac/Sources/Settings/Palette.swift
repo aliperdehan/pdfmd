@@ -22,7 +22,7 @@ enum Palette {
     // Categories (in the table) follow CotEditor's own Markdown and YAML syntaxes (headings = types, **bold** = commands, list markers and
     // quotes = keywords, link text = values, link targets = characters, code = strings, YAML keys = keywords), so a CotEditor
     // theme looks the same here. Math has no CotEditor colour; it takes `numbers` (CotEditor uses it for images).
-    /// The roles are the syntax table's (`lib/pdfmd_web/syntax/syntaxes.json`): one list for this editor and the page's.
+    /// The roles are the syntax table's (`gui/web/syntax/syntaxes.json`): one list for this editor and the page's.
     static let roles: [Role] = SyntaxTable.shared.roles.map {
         Role(key: $0.key, category: $0.category, light: $0.light, dark: $0.dark, help: $0.help)
     }

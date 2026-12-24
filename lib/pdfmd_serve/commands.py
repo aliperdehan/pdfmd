@@ -170,6 +170,16 @@ def serve_core(folder: Path):
                 build_command=build_command)
 
 
+def page_folder() -> Path:
+    """The studio's page: `gui/web` of the checkout that runs, else the package `pdfmd_web`, as which a wheel and the zipapp carry it."""
+    library = Path(__file__).resolve().parents[1]
+    checkout = library.parent / "gui" / "web"
+    if library.name == "lib" and (library.parent / "pdfmd.py").is_file() and (checkout / "index.html").is_file():
+        return checkout
+    import pdfmd_web
+    return Path(pdfmd_web.__file__).resolve().parent
+
+
 def serve_command(args) -> int:
     """`pdfmd --serve [FOLDER]`: the local server of the web UI. One JSON line on stdout says where it is."""
     folder = Path(args.serve or ".").expanduser()
@@ -177,7 +187,7 @@ def serve_command(args) -> int:
         print(f"--serve takes a folder (the project): {folder} is not one", file=sys.stderr)
         return 2
     try:
-        import pdfmd_web
+        page = page_folder()
         from pdfmd_serve import run
         from pdfmd_serve.shell import MAX_REQUEST_MB
     except ImportError as error:
@@ -187,7 +197,7 @@ def serve_command(args) -> int:
     # makes the folder the working one
     megabytes = core.option_flag_number(core.config_options().get("serve-max-request-mb"))
     megabytes = MAX_REQUEST_MB if megabytes is None else megabytes
-    return run(serve_core(folder), Path(pdfmd_web.__file__).resolve().parent,
+    return run(serve_core(folder), page,
                max_body=(0 if megabytes == 0 else max(1, int(megabytes * 1024 * 1024)))
                if 0 <= megabytes < float("inf") else None)
 

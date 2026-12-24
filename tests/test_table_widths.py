@@ -882,7 +882,7 @@ class Packaging(unittest.TestCase):
         directory = Path(tempfile.mkdtemp(prefix="pdfmd-lone-"))
         self.addCleanup(shutil.rmtree, directory, True)
         shutil.copy(ROOT / "pdfmd.py", directory / "pdfmd.py")
-        skip = {"pdfmd_lua", "pdfmd_web", "__pycache__", "node_modules"}
+        skip = {"pdfmd_lua", "__pycache__", "node_modules"}
         shutil.copytree(ROOT / "lib", directory / "lib", ignore=lambda folder, names: [name for name in names if name in skip])
         (directory / "d.md").write_text("| a | b |\n|---|---|\n| 1 | 2 |\n", encoding="utf-8")
         program = ("import runpy, sys; sys.modules['pdfmd_lua'] = None; "

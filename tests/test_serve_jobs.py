@@ -19,7 +19,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))  # tests/, for isolatio
 import isolation_support  # noqa: E402,F401  (the run's own cache, config and data folders: never the real ones)
 
 ROOT = Path(__file__).resolve().parent.parent
-WEB = ROOT / "lib" / "pdfmd_web"
+WEB = ROOT / "gui" / "web"
 sys.path.insert(0, str(ROOT / "lib"))
 
 from pdfmd_serve import Core, Server  # noqa: E402

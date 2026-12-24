@@ -19,10 +19,11 @@ import hashlib
 import importlib.util
 import sys
 import zipfile
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 
 ROOT = Path(__file__).resolve().parent.parent
 LIB = ROOT / "lib"
+FOLDERS = {"pdfmd_web": ROOT / "gui" / "web"}      # a package that does not live in lib/: Colophon's page
 PACKAGES = ("pdfmd_ansi", "pdfmd_args", "pdfmd_assemble", "pdfmd_attach", "pdfmd_base", "pdfmd_bibliography", "pdfmd_batch", "pdfmd_bridge", "pdfmd_build", "pdfmd_buildinfo", "pdfmd_cache", "pdfmd_calc", "pdfmd_chain", "pdfmd_check", "pdfmd_chem", "pdfmd_cite", "pdfmd_comments", "pdfmd_compat", "pdfmd_config", "pdfmd_crop", "pdfmd_css", "pdfmd_direct", "pdfmd_docs", "pdfmd_doctor", "pdfmd_edit", "pdfmd_engines", "pdfmd_excerpts", "pdfmd_filters", "pdfmd_flat", "pdfmd_flavours", "pdfmd_fullcite", "pdfmd_help", "pdfmd_history", "pdfmd_html", "pdfmd_hybrid",
             "pdfmd_images", "pdfmd_inkmd", "pdfmd_install", "pdfmd_kits", "pdfmd_kitset", "pdfmd_labels", "pdfmd_log", "pdfmd_lookup", "pdfmd_lua", "pdfmd_metadata", "pdfmd_mhchem", "pdfmd_native", "pdfmd_obsidian", "pdfmd_office", "pdfmd_output", "pdfmd_page", "pdfmd_paragraph", "pdfmd_parts", "pdfmd_pdfimages", "pdfmd_polish", "pdfmd_profile", "pdfmd_ranking", "pdfmd_raw", "pdfmd_reader", "pdfmd_report", "pdfmd_result", "pdfmd_restore", "pdfmd_routing", "pdfmd_rst", "pdfmd_run",
             "pdfmd_serve", "pdfmd_setup", "pdfmd_shrink", "pdfmd_smiles", "pdfmd_stamp", "pdfmd_tables", "pdfmd_templates", "pdfmd_tex", "pdfmd_unicode", "pdfmd_view", "pdfmd_watch", "pdfmd_web", "pdfmd_yaml", "pdfmd_yaml_support")      # = pyproject.toml's packages (test_packaging)
@@ -69,15 +70,17 @@ pdfmd.main()
 '''
 
 
-def add_tree(bundle: zipfile.ZipFile, source: Path, root: Path) -> int:
+def add_tree(bundle: zipfile.ZipFile, source: Path, name: str) -> int:
+    """Put the files of ``source`` into the archive's folder ``name``."""
     count = 0
     # Path.rglob includes the .kit manifests in pdfmd_kits/cards, including literal dotfiles.
     for path in sorted(source.rglob("*")):
-        if path.is_dir() or any(part in SKIP_DIRS for part in path.relative_to(root).parts):
+        inside = PurePosixPath(name, *path.relative_to(source).parts)
+        if path.is_dir() or any(part in SKIP_DIRS for part in inside.parts):
             continue
-        if path.name.endswith(SKIP_SUFFIXES) or path.relative_to(root).as_posix().startswith(SKIP_PATHS):
+        if path.name.endswith(SKIP_SUFFIXES) or inside.as_posix().startswith(SKIP_PATHS):
             continue
-        bundle.write(path, path.relative_to(root).as_posix())
+        bundle.write(path, inside.as_posix())
         count += 1
     return count
 
@@ -96,7 +99,7 @@ def main() -> int:
             bundle.write(ROOT / name, name)
             files += 1
         for package in PACKAGES:
-            files += add_tree(bundle, LIB / package, LIB)      # the packages sit at the archive root, not under lib/
+            files += add_tree(bundle, FOLDERS.get(package, LIB / package), package)      # the packages sit at the archive root
         for source, name in DOCUMENTS:
             if (ROOT / source).is_file():
                 bundle.write(ROOT / source, f"pdfmd_docs/{name}")
@@ -107,7 +110,7 @@ def main() -> int:
                 print(f"WARN  {name} is not installed here; the file will work without it (less)", file=sys.stderr)
                 continue
             folder = Path(next(iter(spec.submodule_search_locations)))
-            files += add_tree(bundle, folder, folder.parent)
+            files += add_tree(bundle, folder, folder.name)
     size = args.output.stat().st_size
     digest = hashlib.sha256(args.output.read_bytes()).hexdigest()[:16]
     print(f"{args.output}  ({files} files, {size / 1048576:.1f} MB, id {digest})")

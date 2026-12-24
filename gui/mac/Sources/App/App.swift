@@ -44,7 +44,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
             }
         }
         if waiting && paths.isEmpty { NSDocumentController.shared.newDocument(nil) }
-        if CommandLine.arguments.contains("--web") { WebStudioController.open() }   // the web studio at launch (a Mac window around lib/pdfmd_web)
+        if CommandLine.arguments.contains("--web") { WebStudioController.open() }   // the web studio at launch (a Mac window around gui/web)
         NSApp.activate(ignoringOtherApps: true)
         PopController.shared.settingsChanged()   // the menu-bar icon and the shortcut, when the setting says so
         NotificationCenter.default.addObserver(forName: Settings.changed, object: nil, queue: .main) { [weak self] _ in

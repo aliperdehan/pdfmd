@@ -34,7 +34,7 @@ import pdfmd as _pdfmd  # noqa: E402,F401  (binds the shared excerpt commands)
 from pdfmd_serve import API_VERSION, ApiError, Core, Server  # noqa: E402
 
 PANDOC = shutil.which("pandoc")
-WEB = ROOT / "lib" / "pdfmd_web"
+WEB = ROOT / "gui" / "web"
 
 
 def _alive(pid: int) -> bool:

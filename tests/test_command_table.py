@@ -1,4 +1,4 @@
-"""The table of commands that every Colophon client reads (lib/pdfmd_web/commands.json), against the clients."""
+"""The table of commands that every Colophon client reads (gui/web/commands.json), against the clients."""
 import json
 import re
 import sys
@@ -10,7 +10,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import isolation_support  # noqa: E402,F401
 
 ROOT = Path(__file__).resolve().parents[1]
-TABLE = json.loads((ROOT / "lib" / "pdfmd_web" / "commands.json").read_text(encoding="utf-8"))
+TABLE = json.loads((ROOT / "gui" / "web" / "commands.json").read_text(encoding="utf-8"))
 MAC = (ROOT / "gui" / "mac" / "Sources" / "App" / "Commands.swift").read_text(encoding="utf-8")
 
 

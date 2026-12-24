@@ -13,7 +13,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import isolation_support  # noqa: E402,F401
 
 ROOT = Path(__file__).resolve().parent.parent
-WEB = ROOT / "lib" / "pdfmd_web"
+WEB = ROOT / "gui" / "web"
 NODE = shutil.which("node")
 
 

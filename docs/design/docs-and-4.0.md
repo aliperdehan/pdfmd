@@ -368,8 +368,7 @@ Not built. A troubleshooting section, so that `pdfmd --doc search lmodern` and s
 7. `--plan`: print pdfmd's decisions and the exact Pandoc command as JSON, then exit. A decision for 4.0, not now.
    Partly there: `--which`, the command shown by `--verbose`, `--dry-run` for some operations. Discovery runs pre-passes
    (filters, kits, conversions) before the command exists.
-8. Whether `lib/pdfmd_serve` and `lib/pdfmd_web` are core or belong with the shells: at the split before 4.0
-   (colophon.md).
+8. Settled: the page is Colophon's (`gui/web`), the server `lib/pdfmd_serve` is core (colophon.md).
 9. Outside pull requests: does the merge-commit rule still hold for the next one, and who bumps the version?
    `CHANGELOG.md` and `PDFMD_VERSION` always clash. Either the contributor does not bump and the maintainer's merge
    commit carries the bump and one entry naming the request and the version it was forked at, or the contributor

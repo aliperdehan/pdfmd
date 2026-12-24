@@ -1,10 +1,10 @@
-# The web UI (`lib/pdfmd_web/`)
+# The web UI (`gui/web/`)
 
 A prototype of the window that `pdfmd --serve` will show in any browser and that the Mac app will frame with native panels (queue entry 3do, Colophon 0.3.0).
 It is **UI only**: every piece of data comes through `js/api.js`, and every editor through `js/editor.js`, so the core (S1-S3) and the native editor can be put
 behind them later without touching the page. The page holds no pdfmd logic: what you can do here is a pdfmd command (the Export dialog shows it).
 
-Open `index.html` in a browser, or `python3 -m http.server -d lib/pdfmd_web` and go to the URL it prints. No build step, no network, no node to use it.
+Open `index.html` in a browser, or `python3 -m http.server -d gui/web` and go to the URL it prints. No build step, no network, no node to use it.
 
 **Two sources of data, chosen once by `js/api.js`.** Served by `pdfmd --serve FOLDER` (open the printed URL) the page works on the real folder: the
 project tree, the files (a save sends the `hash` of the content it read and is refused with 409 when the content on disk is another; a client that sends only the `mtime` is judged by the time), the outline and the live view

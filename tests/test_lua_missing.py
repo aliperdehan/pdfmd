@@ -85,7 +85,7 @@ def copy_without(directory: Path, hidden: tuple[str, ...]) -> str:
     """pdfmd.py in ``directory`` with the lib/ packages it builds with, minus ``hidden``; the program that runs it as a script
     with ``hidden`` blocked (an installed pdfmd -- `pip install .` in CI -- has them on the path too: None in sys.modules)."""
     shutil.copy(ROOT / "pdfmd.py", directory / "pdfmd.py")
-    skip = {*hidden, "pdfmd_web", "__pycache__", "node_modules"}
+    skip = {*hidden, "__pycache__", "node_modules"}
     shutil.copytree(ROOT / "lib", directory / "lib", ignore=lambda folder, names: [name for name in names if name in skip])
     return "import runpy, sys; " + "".join("sys.modules[%r] = None; " % name for name in hidden)
 

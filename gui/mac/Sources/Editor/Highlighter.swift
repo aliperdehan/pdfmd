@@ -9,7 +9,7 @@ import Cocoa
 /// Known limits (alpha): a fence is closed by any fence line (parity), not by a matching one; inline rules are
 /// line-local; the colour pass runs on the main thread, bounded by the margin, not on a background queue.
 final class Highlighter: NSObject, NSTextStorageDelegate {
-    /// What is coloured, and in which role, is the syntax table's business (`SyntaxTable`, lib/pdfmd_web/syntax/syntaxes.json, read by the page's
+    /// What is coloured, and in which role, is the syntax table's business (`SyntaxTable`, gui/web/syntax/syntaxes.json, read by the page's
     /// editor too); a colour is looked up when the pass paints, so the theme is never baked into the rules.
     private let table = SyntaxTable.shared
     private(set) var syntax: SyntaxTable.Syntax?

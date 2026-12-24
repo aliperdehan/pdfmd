@@ -94,11 +94,12 @@ a workflow) keeps `PDFMD_VERSION` and gets a lettered heading under the current 
 `b`, `c`. The letter lives only in CHANGELOG.md (as a version it would be a PEP 440 pre-release); the tests that read
 the changelog skip lettered headings. Tests-only commits keep their lettered entry and never bump the version (the author, 2026-12-14; the same rule in pdfmd, nulabreport and irspec).
 
-Colophon (`gui/mac/`, `gui/win/` and the web page `lib/pdfmd_web/`) has one version, `0.4.N`, the same on every platform; its
-source is `appVersion` in `gui/mac/Sources/Settings/Settings.swift` (the author, 2026-12-17). A commit that changes `gui/` only and no
-shipped pdfmd code keeps `PDFMD_VERSION`, bumps Colophon's patch number and gets a lettered entry (`## v3.35.84c — date — Colophon
-0.4.19`); a commit that also changes what the wheel ships (`lib/pdfmd_web`, `lib/pdfmd_serve`, any package) bumps pdfmd as above and
-its heading carries the Colophon number too. The Colophon number sits at the end of the heading, so `grep 'Colophon 0\.4\.5\b'
+Colophon is everything in `gui/`: the Mac app `gui/mac/`, the Windows shell `gui/win/` and the web page `gui/web/`. It has one version,
+`0.4.N`, the same on every platform; its source is `appVersion` in `gui/mac/Sources/Settings/Settings.swift` (the author, 2026-12-17).
+A commit that changes `gui/` only keeps `PDFMD_VERSION`, bumps Colophon's patch number and gets a lettered entry (`## v3.35.84c — date
+— Colophon 0.4.19`), also when it changes the page, which pip installs (the author, 2026-12-24). A commit that also changes `pdfmd.py`
+or a package in `lib/`, `lib/pdfmd_serve` included, bumps pdfmd as above and its heading carries the Colophon number too. The Colophon
+number sits at the end of the heading, so `grep 'Colophon 0\.4\.5\b'
 CHANGELOG.md` finds the entry. Tests-only, workflow-only and docs-only commits do not bump Colophon. A minor of the family (`0.5.0`)
 is the author's call, as for pdfmd.
 
@@ -111,7 +112,7 @@ diff); a batch landed on a green mechanical check alone carries none. Commits be
 
 ## Layout and the core
 
-The `pdfmd_*` packages live in lib/; pdfmd.py, tests/, scripts/ and the docs stay in the root. A checkout works because
+The `pdfmd_*` packages live in lib/, except the page `gui/web/`, which ships as `pdfmd_web`; pdfmd.py, tests/, scripts/ and the docs stay in the root. A checkout works because
 pdfmd.py puts lib/ on `sys.path`; the wheel and the zipapp carry the packages. A new package goes into pyproject.toml
 (`packages`, `package-dir`) and `PACKAGES` in scripts/build_zipapp.py (tests/test_packaging.py checks). A test that reads
 a shipped file builds its path as `ROOT / "lib" / "pdfmd_x" / ...`.
@@ -185,13 +186,13 @@ Never edit it by hand: change scripts/vendor_pyyaml.py and regenerate against th
 
 ## Colophon and the web UI
 
-Read gui/mac/README.md and lib/pdfmd_web/README.md before changing either. gui/mac/ is the Swift app, lib/pdfmd_web/ its web UI,
+Read gui/mac/README.md and gui/web/README.md before changing either. gui/mac/ is the Swift app, gui/web/ the web UI,
 lib/pdfmd_serve/ the JSON core; pdfmd's logic stays in pdfmd, never in the GUI (the one accepted exception is the Mac equation popup, `Pop/`, which renders LaTeX itself for speed).
 
-The syntax table (lib/pdfmd_web/syntax/syntaxes.json and cases.json) is shared by Python's reference test, JavaScript's
+The syntax table (gui/web/syntax/syntaxes.json and cases.json) is shared by Python's reference test, JavaScript's
 engine.js (node and the page) and Swift's Highlighter: use their common regex subset (no `\w`, `\d`, `\s`, `\b`, no
 flags, named groups or cross-line matches; fixed-width lookbehind only). After an edit: `python3
-lib/pdfmd_web/tools/sync_syntax_fixture.py`, test_syntax_table, the page selftest, and `gui/mac/build.sh` with
+gui/web/tools/sync_syntax_fixture.py`, test_syntax_table, the page selftest, and `gui/mac/build.sh` with
 `pdfmdedit --smoke-syntax`. gui/mac/build.sh builds without launching; the headless `pdfmdedit --smoke-*` checks open no
 window. `--install`, launching the app, `--live-pdf` and `--live-studio` only when the author asks. What was not checked
 by hand on screen (windows, save panels, visual behaviour) is reported as "not verified by hand".
@@ -200,7 +201,7 @@ by hand on screen (windows, save panels, visual behaviour) is reported as "not v
 
 A push to `main` is a release: .github/workflows/publish.yml runs the Windows/macOS/Linux tests and then, only if they
 pass and `PDFMD_VERSION` is not on PyPI yet, builds, uploads `pdfmd-cli` and tags `vX.Y.Z`; without a version bump it
-publishes nothing. The same run builds the container images (docker.yml: four variants, two architectures,
+publishes nothing, so a release whose only news is Colophon's page (`gui/web/`, which the wheel carries) needs one bump of pdfmd. The same run builds the container images (docker.yml: four variants, two architectures,
 smoke-tested; a change to docker/ is tried with the push off or with `docker/smoke.sh IMAGE`). Do not rename
 publish.yml or the `pypi` environment: PyPI's trusted publisher is registered to them. The release jobs commit
 Formula/pdfmd.rb and bucket/pdfmd.json back to `main` as a bot, so GitHub's `main` is then ahead: pull

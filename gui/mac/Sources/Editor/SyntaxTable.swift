@@ -1,10 +1,10 @@
 import Foundation
 
-/// The syntax table: what the editor colours, written once in `lib/pdfmd_web/syntax/syntaxes.json` and read by the page's editor
+/// The syntax table: what the editor colours, written once in `gui/web/syntax/syntaxes.json` and read by the page's editor
 /// (CodeMirror, `syntax/engine.js`) and by this one. The file's own header says what an engine must do; `Highlighter` does it here and
 /// `pdfmdedit --smoke-syntax` runs `syntax/cases.json` through it (the Python test and the page run the same cases).
 ///
-/// The table is found where the web page is: the app's `Resources/web/syntax/`, or the checkout's `lib/pdfmd_web/syntax/` next to a build
+/// The table is found where the web page is: the app's `Resources/web/syntax/`, or the checkout's `gui/web/syntax/` next to a build
 /// folder (`--web-root PATH` names the page's folder). Without it nothing is coloured, and a line on stderr says why.
 struct SyntaxTable {
     struct Role {

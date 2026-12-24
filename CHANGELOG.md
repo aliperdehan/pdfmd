@@ -1,5 +1,20 @@
 # Changelog — pdfmd.py
 
+## v3.35.104 — 2026-12-24 — Colophon 0.4.30
+
+Pre-edit state: commit `d87a92b2`. The studio's page moves from `lib/pdfmd_web` to `gui/web`,
+beside the Mac app and the Windows shell: it is Colophon's window over what pdfmd does, and holds
+no logic of pdfmd's. Nothing changes for the user. The wheel and the zipapp still carry it, as
+the package `pdfmd_web`, so `pdfmd --serve` needs no second installation; a checkout serves
+`gui/web`. The server behind the page, `lib/pdfmd_serve`, stays: `pdfmd --api` uses it without a
+window.
+
+From here a change in `gui/` raises Colophon's number only, the page included. PyPI takes only a
+new pdfmd number, so a release whose only news is the page needs one bump; AGENTS.md says so.
+
+A test packs the page as the zipapp does and compares it with the wheel's list of files, and the
+lint job on GitHub reads `gui/web/` as it read it in `lib/`.
+
 ## v3.35.103a — 2026-12-24
 
 Pre-edit state: commit `2e873f26`.

@@ -18,7 +18,6 @@ wanted yet, and the last section holds ideas that nobody has agreed to.
 - [ ] 5c. Before Colophon, finish Obsidian inter-note link cases, properties and community-plugin support, and decide when to build the Obsidian plugin [flavour.md: Inter-note link cases; Obsidian property semantics; Community plugins] [install.md: Obsidian plugin]
 - [ ] 6. Check Cmd-Q with an unsaved tab by hand and verify the first main-branch gui.yml run, then finish the ordered Colophon review and GUI decisions [colophon.md: Checks by hand; 8. Decisions pending]
 - [ ] Colophon on Windows (`gui/win/`): try it by hand on screen, and run `gui-win.yml` once on GitHub when it is on `main` [colophon.md: Windows shell: what is left]
-- [ ] Decide whether `lib/pdfmd_serve` and the page `lib/pdfmd_web` are core or belong with the shells (`gui/core`), at the pre-v4 split; until then both stay in `lib/` and ship in the wheel [colophon.md: 8. Decisions pending]
 - [ ] Colophon: every key binding of the page, the Mac menus and the Windows shell as a row of the settings table, matched by key position so a Russian or Greek layout works; long work, postponed by the author on 2026-12-17 [colophon.md: Shortcuts as settings]
 
 ## Decide first

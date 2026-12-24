@@ -170,7 +170,7 @@ Records on the source.
 The draft.
 
 - No chips or pills (they would need attachments or folding in a monospace source). Markers are tinted by one rule in
-  `lib/pdfmd_web/syntax/syntaxes.json` (role `excerpt`, with cases in `cases.json`).
+  `gui/web/syntax/syntaxes.json` (role `excerpt`, with cases in `cases.json`).
 - Hover, after `excerptHoverDelayMs`: source, printed page, the passage (parts joined with " … "), the note, and for an
   area a picture of the box drawn from the PDF (not stored). The status bar names the excerpt under the caret.
 - Command-click, or Excerpt > Show in Source: the Source pane opens that source at the box and flashes it

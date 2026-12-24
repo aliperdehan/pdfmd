@@ -1,6 +1,6 @@
 import Cocoa
 
-/// The menu bar, made from `lib/pdfmd_web/commands.json`: what the commands of all Colophon windows are called, where they stand and which
+/// The menu bar, made from `gui/web/commands.json`: what the commands of all Colophon windows are called, where they stand and which
 /// keys they have, written once for every client (as the syntax table is). Here is only what each one does in this app.
 struct CommandTable {
     struct Command {

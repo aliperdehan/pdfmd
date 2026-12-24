@@ -10,7 +10,7 @@ True as of pdfmd 3.34.509 (2026-12-04; Studio ranks the content it checked).
 True as of pdfmd 3.34.477 (2026-12-04; Studio origin and restart budget).
 True as of pdfmd 3.34.476 (2026-12-04; Studio ranking candidate checks).
 True as of pdfmd 3.34.461 (2026-12-04; older Pandoc titleless preview).
-Marks: [exists] found in the checkout by that script; [docs] documented (gui/mac/README.md, lib/pdfmd_web/README.md,
+Marks: [exists] found in the checkout by that script; [docs] documented (gui/mac/README.md, gui/web/README.md,
 gui/win/README.md, docs/reference.md); [entry] only in an old entry, never re-checked.
 History: notes entries 3do (the master diary), 3ez, 3fu (a code and window review of the Mac app), 3fw (CotEditor's history
 read against Colophon), 3fh, D81, D119, D129, D150, D155, N140, N141, N156/D158, N157, D159, D160, D161, D162, N163, N166.
@@ -23,16 +23,16 @@ pending).
 History shares the backup folder with source and PDF snapshots. Project backup
 destinations follow the containment and trust rules in [security.md](security.md).
 - Colophon is the pdfmd workbench: a native macOS app in `gui/mac/` (Swift, AppKit, SwiftPM, no Xcode needed), a thin
-  Windows shell in `gui/win/`, a web studio page (`lib/pdfmd_web`) and a JSON core in Python (`lib/pdfmd_serve`). pdfmd's
+  Windows shell in `gui/win/`, a web studio page (`gui/web`) and a JSON core in Python (`lib/pdfmd_serve`). pdfmd's
   logic stays in pdfmd, never in the GUI, except the equation popup (`Pop/`, once eqpop), which renders LaTeX itself
-  because bypassing pdfmd is much faster. It is early alpha (0.4.29; one version for the Mac app, the Windows shell and
+  because bypassing pdfmd is much faster. It is early alpha (0.4.30; one version for the Mac app, the Windows shell and
   the page, see AGENTS.md) and not yet robust or pleasant enough to be promoted as ready (D150). [docs]
 - Four parts: (1) the PLAIN EDITOR (TextKit 2, CotEditor-fast: a 50 MB file types in about 4 ms; themes imported from
   CotEditor `.cottheme` files, Anura default; line numbers; status bar; a Settings window generated from one settings
   table; Cmd+R builds with pdfmd and shows the PDF; an Export As submenu with about 108 rows; native tabs; a preview pane
   beside the text (HTML by pandoc, or the last PDF); syntax colours from ONE JSON table shared with the web page and Swift
-  (`lib/pdfmd_web/syntax/syntaxes.json`)); (2) the PDF VIEWER (PDFKit, sidebar pages/contents, auto-reload, as smooth as
-  Skim on a 3,993-page file); (3) the HTML/SVG viewer; (4) the WEB STUDIO (WKWebView around `lib/pdfmd_web`, a project view
+  (`gui/web/syntax/syntaxes.json`)); (2) the PDF VIEWER (PDFKit, sidebar pages/contents, auto-reload, as smooth as
+  Skim on a 3,993-page file); (3) the HTML/SVG viewer; (4) the WEB STUDIO (WKWebView around `gui/web`, a project view
   with file tree, outline, tabs, live preview, backed by `pdfmd --serve`). Also the equation popup (menu-bar item and
   global hotkey are settings, off by default) and a `colophon` command line (render, restore, install, pandoc, check,
   open, export, settings with `--json`, and `eq`, which renders a snippet without a window). [exists]
@@ -68,7 +68,7 @@ destinations follow the containment and trust rules in [security.md](security.md
 - The GUI is never obligatory; every function stays reachable from the shell (for agents). Every setting can be listed,
   read and changed from the command line (`colophon settings`), so an agent can be told to change a font.
 - Every number is a setting. Known constants: the syntax table's front-matter scan of 20,000 characters
-  (`lib/pdfmd_web/syntax/syntaxes.json`), the server's 60-second render timeout (kept on purpose: no sensible knob), the 2 seconds a stopped build may tidy up
+  (`gui/web/syntax/syntaxes.json`), the server's 60-second render timeout (kept on purpose: no sensible knob), the 2 seconds a stopped build may tidy up
   (`STOP_GRACE_SECONDS` in `lib/pdfmd_serve/jobs.py`: whoever pressed Stop waits for it) and
   the 36 pt margin of the thumbnail view in `PDFViewer.swift`.
 - Colophon is not meant for pdfmd documents only: an editor for whatever the user writes, with Markdown as the default
@@ -76,7 +76,9 @@ destinations follow the containment and trust rules in [security.md](security.md
 - Keep every new feature behind the seams that allow a later port: the settings table as data with the command line as its
   API, pdfmd and Pandoc run as commands, HTML as the preview format, themes and presets as files. Nothing should be
   Swift-only except the window code.
-- A change to the page alone is shipped code (`lib/pdfmd_web` is in the wheel), so it takes a pdfmd patch version.
+- Everything in `gui/` is Colophon and raises only Colophon's number, the page `gui/web` included, although the wheel carries
+  it as the package `pdfmd_web`. The server behind it, `lib/pdfmd_serve`, is pdfmd's (it also answers `--api`) and raises
+  pdfmd's number.
 - One web UI served by pdfmd plus thin native wrappers per platform (Swift with WKWebView, .NET with WebView2, a browser
   elsewhere). A wrapper holds no UI and no logic: only the window, server start and stop, file dialogs, menus and "open
   with". The Mac app also has native parts (editor, PDF viewer, popup); it is native, its content is web, with seams kept
@@ -166,7 +168,7 @@ a control is on screen that does nothing.
 
 #### Approaches
 1. **Chosen: a web page as the base, native windows as optional faster versions of it** (agreed that both editors stay).
-   The page (`lib/pdfmd_web`, CodeMirror) is complete and runs in a browser, on Windows, on Linux and on the Mac. The Mac
+   The page (`gui/web`, CodeMirror) is complete and runs in a browser, on Windows, on Linux and on the Mac. The Mac
    window (TextKit, PDFKit) and later a Windows one put native text and native PDF into the same layout. The cost: the
    frame (sidebar, toolbar, panes) is drawn once per client.
 2. The page as the only window. Least work; refused, because typing in a web view does not replace CotEditor.
@@ -188,7 +190,7 @@ editor's preview pane already does. Nothing native is laid over the page.
 - **Three shared files**, read by every client as the syntax table is: `commands.json` (id, title, menu, keys per system,
   the window kinds it belongs to), the themes (moved beside the page with their Apache licence file), and the cases for
   merging described below. A key can be overridden by a setting `shortcut.<id>`. Built so far (3.35.103):
-  `lib/pdfmd_web/commands.json` with the Mac's menus and keys, from which the Mac makes its menu bar
+  `gui/web/commands.json` with the Mac's menus and keys, from which the Mac makes its menu bar
   (`gui/mac/Sources/App/Commands.swift` holds what each command does there). The page's menus and keys, the kinds of window
   and the setting are still to come.
 - **Icons**: one SVG set drawn for the page; the Mac window uses the system's own symbols, whose licence does not allow
@@ -431,7 +433,7 @@ Not built. Today the table is in `Settings.swift`, the values are in UserDefault
   Rejected: keeping UserDefaults and adding a second store for the web (two sources of truth).
 
 ### Shortcuts as settings
-Not built. The page's keys (Mod+S, Mod+Enter, Mod+R, Mod+B and the rest, written in `lib/pdfmd_web/js/app.js`) and the
+Not built. The page's keys (Mod+S, Mod+Enter, Mod+R, Mod+B and the rest, written in `gui/web/js/app.js`) and the
 Mac's menu keys (fixed in `App.swift`, except `keySwitchMode`) become rows of the settings table: matched by key position
 (`e.code`), so a Russian or Greek layout works, with a capture field, a warning on a clash and presets. Shared by the Mac
 app and the Windows shell, whose `OpenFolderKey` is already a setting; after that the Windows shell's `settings.json` rows
@@ -794,8 +796,8 @@ a GUI". Whether they share one server and UI codebase is open (repos.md).
    folder until the name is chosen; a source build now, a notarised cask later. A later direction, to be confirmed: the web
    studio is the default GUI and the native editor and PDF viewer are opt-in kits, the JSON core stays in the core, and an
    agent or CLI-only preset carries no GUI ([container.md](container.md), "GUI kits").
-3. Are `lib/pdfmd_serve` and `lib/pdfmd_web` core, or do they belong with the shells (`gui/core`)? Falls due at the split
-   before 4.0; until then both stay in `lib/` and ship in the wheel (D306).
+3. Settled (3.35.104): the page belongs to Colophon and lives in `gui/web`, the server `lib/pdfmd_serve` is core; both ship
+   in the wheel.
 4. Do the three GUI plans share a server and UI codebase (section 7)?
 5. Is a project a plain folder with no database, shared with git, with no real-time collaboration or comments, and do
    the docs say so? (Proposed: yes to all; the server already treats a folder as the project.)
@@ -806,5 +808,5 @@ every new setting is a table row, so the shell and the Settings window cannot dr
 panels, not overlays; the author's reports and similar report projects are never touched by tests.
 
 ## 10. Documentation coverage
-gui/mac/README.md (Mac app), gui/win/README.md (Windows shell) and lib/pdfmd_web/README.md (page and API) are the GUI
+gui/mac/README.md (Mac app), gui/win/README.md (Windows shell) and gui/web/README.md (page and API) are the GUI
 manuals; the main README mentions Colophon only briefly.
