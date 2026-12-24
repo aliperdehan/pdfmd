@@ -129,6 +129,27 @@ class WebApp(unittest.TestCase):
 })().catch(e => {console.error(e); process.exitCode = 1;});
 ''')
 
+    def test_a_file_the_server_refuses_is_said_and_the_open_one_stays(self):
+        self.run_js(r'''
+(async () => {
+  let text = "mine";
+  S.project = {tree: [{name: "a.md", kind: "markdown"}, {name: "huge.md", kind: "markdown"}], main: "a.md"};
+  S.tabs = ["a.md"]; S.cur = "a.md"; S.files["a.md"] = {text, saved: "old", original: "old", sel: 0};
+  S.editor = {getText: () => text, setText(t) { text = t; }, setSelection() {}, selection: () => ({from: 0}), focus() {}};
+  context.api.readFile = async () => { throw new Error("huge.md is 99 bytes, over the limit of 10"); };
+  assert.equal(await window.appOpen("huge.md"), false);
+  assert.equal(S.cur, "a.md"); assert.deepEqual([...S.tabs], ["a.md"]); assert.equal(text, "mine");
+  assert.match(document.querySelector("#toast").textContent, /huge\.md.*over the limit/);
+})().catch(e => {console.error(e); process.exitCode = 1;});
+''')
+
+    def test_a_cut_list_of_files_is_said_with_its_limit(self):
+        self.run_js(r'''
+assert.equal(treeNote({tree: []}), "");
+assert.match(treeNote({treeTruncated: 5000}), /first 5000 files and folders.*serve-max-files/);
+assert.match(treeNote({treeTruncated: 0}), /first 0 /, "0 is a limit, not an absent one");
+''')
+
     def test_typing_during_save_keeps_the_unwritten_text_dirty(self):
         self.run_js(r'''
 (async () => {

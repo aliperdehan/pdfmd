@@ -1,5 +1,23 @@
 # Changelog — pdfmd.py
 
+## v3.35.97 — 2026-12-24 — Colophon 0.4.22
+
+Pre-edit state: commit `7f701c30`. `pdfmd --serve` has a limit for the list of files and for the
+size of a text. It walked the whole folder each time the studio asked for the project, so a home
+folder was read to its end, and it read a file of any size into memory. Two settings, each with a
+`--setup` row under Checks and limits, both read from the user's setup only: `serve-max-files`
+(5000 files and folders) and `serve-max-file-mb` (50 MB); 0 means none and a negative number no
+limit, as for `serve-max-request-mb`. The folders are read level by level, so the files near the
+top are listed whatever lies below; the order of a complete list is as before. When something was
+left out, `GET /api/project` carries `treeTruncated` with the limit and the files panel says so. A
+text over the limit is refused with 413 (`file_too_large`), which names the setting. The studio
+now also says why a file could not be opened and keeps the open one; before, a click on a file
+that the server refused did nothing. Tests: the cut list, its order and its limit, empty folders
+that count, 0 and a negative number, a value that is no number, a text at the limit and one byte
+over it (never read), both settings through the command line, and the page's two messages. Not
+limited: pictures and PDFs, which are still read whole before they are sent (TODO.md). Colophon's
+number covers the page's change of 3.35.96 too. The third step of Colophon's redesign.
+
 ## v3.35.96 — 2026-12-24
 
 Pre-edit state: commit `98b9de8d`. Colophon's studio can no longer overwrite a text that another

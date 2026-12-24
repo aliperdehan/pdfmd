@@ -25,7 +25,7 @@ destinations follow the containment and trust rules in [security.md](security.md
 - Colophon is the pdfmd workbench: a native macOS app in `gui/mac/` (Swift, AppKit, SwiftPM, no Xcode needed), a thin
   Windows shell in `gui/win/`, a web studio page (`lib/pdfmd_web`) and a JSON core in Python (`lib/pdfmd_serve`). pdfmd's
   logic stays in pdfmd, never in the GUI, except the equation popup (`Pop/`, once eqpop), which renders LaTeX itself
-  because bypassing pdfmd is much faster. It is early alpha (0.4.21; one version for the Mac app, the Windows shell and
+  because bypassing pdfmd is much faster. It is early alpha (0.4.22; one version for the Mac app, the Windows shell and
   the page, see AGENTS.md) and not yet robust or pleasant enough to be promoted as ready (D150). [docs]
 - Four parts: (1) the PLAIN EDITOR (TextKit 2, CotEditor-fast: a 50 MB file types in about 4 ms; themes imported from
   CotEditor `.cottheme` files, Anura default; line numbers; status bar; a Settings window generated from one settings
@@ -699,9 +699,8 @@ Read from the code; not run unless said.
 - The line-number column of the Mac editor looks wider than CotEditor's: measure gutter, digit size and text start on the
   same file and font (today at least 3 digits, `lineNumberMinDigits`, and `lineNumberPadding` 8 on each side).
 - The dark background looks about 10 grey levels lighter than CotEditor's (unexplained).
-- The server lists a project by walking the whole folder with no limit on every `/api/project`, so
-  `pdfmd --serve ~` would walk the home folder. Wanted: a limit that is a setting, or a refusal. It also reads a file
-  whole, with no size limit.
+- `/api/raw` reads a picture or a PDF whole into memory, with no size limit (texts have one, `serve-max-file-mb`, and the
+  listing has `serve-max-files`, both since 3.35.97). Stream it, as the excerpts' source PDF is.
 
 ### Test cases from CotEditor's history
 For features Colophon does not have yet (or has only from AppKit), these are the places where CotEditor had bugs:

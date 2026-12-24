@@ -8,7 +8,7 @@ let source = fs.readFileSync(path.join(process.argv[1], "js/app.js"), "utf8");
 source = source.replace("  start();", `
   renderTabs = renderSide = refreshAll = onSelection = () => {};
   showViewer = async () => {};
-  window.test = {S, openFile, closeTab, save, mountEditor, anyDirty, checkDisk, resolveConflict, scheduleDiskCheck, newFile, showProjectStart, chooseMain};
+  window.test = {S, openFile, closeTab, save, mountEditor, anyDirty, checkDisk, resolveConflict, scheduleDiskCheck, newFile, showProjectStart, chooseMain, treeNote};
 `);
 vm.runInNewContext(source, context);
-const {S, openFile, closeTab, save, mountEditor, anyDirty, checkDisk, resolveConflict, scheduleDiskCheck, newFile, showProjectStart, chooseMain} = window.test;
+const {S, openFile, closeTab, save, mountEditor, anyDirty, checkDisk, resolveConflict, scheduleDiskCheck, newFile, showProjectStart, chooseMain, treeNote} = window.test;

@@ -137,6 +137,14 @@ def serve_core(folder: Path):
     discovery reads it)."""
     from pdfmd_serve import Core
     from pdfmd_filters.hidden import preview_heading_ids
+    from .core import MAX_FILE_MB, MAX_FILES
+    options = core.config_options()         # read before the folder becomes the working one: the setup's own settings, not a project's
+
+    def limit(name, default, scale=1):
+        value = core.option_flag_number(options.get(name))
+        value = default if value is None else value
+        return int(value * scale) if 0 <= value < float("inf") else None
+
     folder = folder.expanduser().resolve()
     os.chdir(folder)
 
@@ -156,7 +164,8 @@ def serve_core(folder: Path):
                 display=lambda path: str(path).replace(str(Path.home()), "~", 1), filters=serve_live_filters,
                 places=lambda: [core.cache_root()], render_text=render_text,
                 metadata_order=core.pandoc_metadata_order, title_options=title_options,
-                heading_ids=preview_heading_ids)
+                heading_ids=preview_heading_ids, max_files=limit("serve-max-files", MAX_FILES),
+                max_file_bytes=limit("serve-max-file-mb", MAX_FILE_MB, 1024 * 1024))
 
 
 def serve_command(args) -> int:

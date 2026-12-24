@@ -118,7 +118,7 @@ UNSET = {
     "options.no-auto": "nothing switched off", "options.auto.explicit-only": "none", "options.auto.on": "none",
     "options.dialect-detect": "basic", "options.flavour": "auto: obsidian in a vault, pdfmd elsewhere", "options.embed-px-to-pt": "0.75 (1 CSS pixel)", "options.embed-fit": "text-width", "options.embed-search": "vault", "options.single-newline": "the flavour's: a line break in obsidian (or as the vault says), a space elsewhere", "options.unclosed-comment": "hide in an Obsidian vault (the rest of the note, as Obsidian does), keep elsewhere",
     "options.page-numbers": "keep the writer's page numbering",
-    "options.page-folder": "on", "options.report-build": "route", "options.report-titles": "chapters", "options.strict": "off", "options.exit-degraded": "off", "options.build-time": "on", "options.time-format": "auto", "options.build-log": "on", "options.build-log-keep": "5", "options.build-log-max-size": "512 KB", "options.max-asset-mb": "no limit", "options.max-output-mb": "no limit", "options.soffice-timeout": "300 seconds", "options.diagram-timeout": "120 seconds", "options.image-dpi": "192 embedded SVG; 300 exported page", "options.serve-max-request-mb": "100 MB", "options.download-retries": "5 extra tries", "options.download-tls-fallback": "on, once every verified source has failed",
+    "options.page-folder": "on", "options.report-build": "route", "options.report-titles": "chapters", "options.strict": "off", "options.exit-degraded": "off", "options.build-time": "on", "options.time-format": "auto", "options.build-log": "on", "options.build-log-keep": "5", "options.build-log-max-size": "512 KB", "options.max-asset-mb": "no limit", "options.max-output-mb": "no limit", "options.soffice-timeout": "300 seconds", "options.diagram-timeout": "120 seconds", "options.image-dpi": "192 embedded SVG; 300 exported page", "options.serve-max-request-mb": "100 MB", "options.serve-max-files": "5000", "options.serve-max-file-mb": "50 MB", "options.download-retries": "5 extra tries", "options.download-tls-fallback": "on, once every verified source has failed",
     "options.chatter": "normal", "options.mute": "none", "options.log": "none", "options.summary": "off",
     "options.check-ignore": "none",
     "options.html.standalone": "off (a page fragment)", "options.html.css": "none",
@@ -1124,6 +1124,15 @@ def _settings(choice, text, no_auto_kinds, setup_ui_choices, on_off) -> list[Set
              "The body of one request to the local server of the web UI (a save sends the whole file): a larger one is refused (413) "
              "before it is read. Default 100. 0: request bodies are switched off, so every save, new file and render is refused "
              "and the studio is read-only (reading still works). A negative number (-1): no limit. Read from this setup only, when the server starts.",
+             "Checks and limits", "config", "number"),
+        text("options.serve-max-files", "Files and folders `pdfmd --serve` lists",
+             "How much of a project the local server of the web UI looks at for its list of files, level by level from the top; when "
+             "there is more, the page says so. Default 5000. 0: nothing is listed. "
+             "A negative number (-1): no limit (a home folder is then walked whole). Read from this setup only.",
+             "Checks and limits", "config", "number"),
+        text("options.serve-max-file-mb", "Largest text `pdfmd --serve` opens (MB)",
+             "A larger file is refused (413) before it is read, so a data file opened by mistake does not fill the memory. Pictures "
+             "and PDFs are not counted. Default 50. 0: no text is opened. A negative number (-1): no limit. Read from this setup only.",
              "Checks and limits", "config", "number"),
         text("options.download-retries", "Extra tries of a font download from mirrors.ctan.org",
              "mirrors.ctan.org sends every request to a different CTAN mirror, and one mirror may fail (an incomplete certificate "

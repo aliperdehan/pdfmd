@@ -22,6 +22,7 @@ import subprocess
 import tempfile
 import threading
 import time
+from collections import deque
 from html.parser import HTMLParser
 from pathlib import Path
 from typing import TYPE_CHECKING, Callable, Optional
@@ -40,6 +41,11 @@ API_VERSION = 1
 # Seconds one render may take. A live render is pandoc on a few pages (0.05 s measured); the limit only keeps a hung process from holding a
 # request for good, and no sensible knob exists for it (entry 3do records it as a constant on purpose).
 RENDER_TIMEOUT = 60
+
+# The defaults of the settings `serve-max-files` (files and folders of a project that are looked at and listed) and `serve-max-file-mb` (the
+# largest text the page may open). A negative number: no limit. 0: nothing is listed, no text is opened.
+MAX_FILES = 5000
+MAX_FILE_MB = 50
 
 KINDS = {
     ".md": "markdown", ".markdown": "markdown", ".bib": "bib", ".yaml": "metadata", ".yml": "metadata", ".csl": "csl", ".csv": "csv",
@@ -215,7 +221,8 @@ class Core:
                  filters: Optional[Callable] = None, places: Optional[Callable] = None,
                  render_text: Optional[Callable] = None,
                  metadata_order: Optional[Callable] = None, title_options: Optional[Callable] = None,
-                 heading_ids: Optional[Callable] = None):
+                 heading_ids: Optional[Callable] = None,
+                 max_files: int | None = None, max_file_bytes: int | None = None):
         self.root = Path(root).resolve()
         self.pick_main = pick_main or (lambda root: (None, "not asked"))
         self.discover = discover or (lambda root, main: [])
@@ -228,6 +235,7 @@ class Core:
         self.metadata_order = metadata_order or list
         self.title_options = title_options
         self.heading_ids = heading_ids
+        self.max_files, self.max_file_bytes = max_files, max_file_bytes      # None: no limit
         self.lock = threading.Lock()
         self.session_main: str | None = None
 
@@ -273,24 +281,35 @@ class Core:
             raise ApiError(400, "path", "a `path` (a file of the project) is needed")
         return project_path(self.root, name)
 
-    def tree(self) -> list[dict]:
-        found = []
-
-        def walk(folder: Path, prefix: str) -> None:
+    def tree(self) -> tuple[list[dict], bool]:
+        """The project's files, folder by folder in the order of their names, and whether the limit left some out. The folders are read level
+        by level, so the files near the top are listed whatever lies below them; folders count too, or a home folder would be walked whole."""
+        found, seen, cut = [], 0, False
+        folders = deque([(self.root, "")])
+        while folders and not cut:
+            folder, prefix = folders.popleft()
             try:
                 entries = sorted(os.scandir(folder), key=lambda e: e.name.casefold())
             except OSError:
-                return
+                continue
             for entry in entries:
                 if entry.name.startswith(".") or entry.name.casefold() in PROJECT_PRIVATE_DIRS:
                     continue
+                if self.max_files is not None and seen >= self.max_files:
+                    cut = True
+                    break
+                seen += 1
                 if entry.is_dir(follow_symlinks=False):
-                    walk(Path(entry.path), prefix + entry.name + "/")
+                    folders.append((Path(entry.path), prefix + entry.name + "/"))
                 elif entry.is_file():
                     found.append({"name": prefix + entry.name, "kind": kind_of(entry.name)})
+        found.sort(key=lambda item: [(part.casefold(), part) for part in item["name"].split("/")])
+        return found, cut
 
-        walk(self.root, "")
-        return found
+    def check_size(self, path: Path, name: str) -> None:
+        size = path.stat().st_size
+        if self.max_file_bytes is not None and size > self.max_file_bytes:
+            raise ApiError(413, "file_too_large", f"{name} is {size} bytes, over the limit of {self.max_file_bytes} (the setting serve-max-file-mb)")
 
     # ---- endpoints --------------------------------------------------------------------------------------------------------------
 
@@ -313,9 +332,10 @@ class Core:
 
     def project(self, query: dict, body: dict) -> tuple[int, dict]:
         main, why, candidates = self._main()
+        tree, cut = self.tree()
         return 200, {"name": self.root.name, "root": self.display(self.root), "main": main, "mainWhy": why,
                      "mainCandidates": candidates, "discovered": self.discover(self.root, self.root / main if main else None),
-                     "tree": self.tree()}
+                     "tree": tree, **({"treeTruncated": self.max_files} if cut else {})}
 
     def choose_main(self, query: dict, body: dict) -> tuple[int, dict]:
         name = body.get("main")
@@ -331,6 +351,7 @@ class Core:
         path, name = self.resolve(query.get("path"))
         if not path.is_file():
             raise ApiError(404, "no_file", f"{name} is not a file of this project")
+        self.check_size(path, name)
         # the version a save sends back is the mtime from BEFORE the bytes were read: a file replaced while it is being read then has a
         # newer mtime than the answer, so the save is refused (409); taken after the read, it would name the new file and authorise
         # overwriting a text nobody saw
@@ -403,6 +424,7 @@ class Core:
             return 200, {"path": name, "items": []}
         if not path.is_file():
             raise ApiError(404, "no_file", f"{name} is not a file of this project")
+        self.check_size(path, name)
         try:
             text = path.read_text(encoding="utf-8-sig")
         except UnicodeDecodeError:

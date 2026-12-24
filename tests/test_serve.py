@@ -290,6 +290,45 @@ class Handlers(Folder):
         status, made = self.core.handle("POST", "/api/file", {"path": "made.md", "text": "a\n"})
         self.assertEqual((status, made["hash"]), (201, hashlib.sha256(b"a\n").hexdigest()))
 
+    def test_a_large_folder_is_listed_up_to_a_limit_that_the_answer_names(self):
+        deep = self.root / "a" / "b"
+        deep.mkdir(parents=True)
+        for n in range(30):
+            (deep / f"{n:02}.md").write_text("x", encoding="utf-8")
+        whole = self.get("/api/project")[1]
+        self.assertNotIn("treeTruncated", whole, "nothing was left out")
+        names = [item["name"] for item in whole["tree"]]
+        self.assertEqual((len(names), names[0], names[-1]), (33, "a/b/00.md", "sub/n.md"))
+        self.core.max_files = 8
+        cut = self.get("/api/project")[1]
+        self.assertEqual(cut["treeTruncated"], 8)
+        names = [item["name"] for item in cut["tree"]]
+        self.assertLessEqual(len(names), 8)
+        self.assertLess({"report.md", "refs.bib", "sub/n.md"}, set(names), "the files near the top come first")
+        self.assertEqual(names, sorted(names), "in the usual order")
+        self.core.max_files = 0
+        self.assertEqual((self.get("/api/project")[1]["tree"], self.get("/api/project")[1]["treeTruncated"]), ([], 0))
+
+    def test_a_listing_stops_looking_at_the_limit(self):
+        for n in range(20):
+            (self.root / f"d{n:02}" / "x" / "y").mkdir(parents=True)
+        self.core.max_files, looked, scandir = 10, [], os.scandir
+        with mock.patch("pdfmd_serve.core.os.scandir", lambda folder: looked.append(str(folder)) or scandir(folder)):
+            self.assertEqual(self.get("/api/project")[1]["treeTruncated"], 10)
+        self.assertLessEqual(len(looked), 10, "empty folders count too, or a home folder is walked for ever")
+
+    def test_a_text_over_the_limit_is_not_read_and_the_answer_names_the_setting(self):
+        self.core.max_file_bytes = 10
+        (self.root / "ten.md").write_text("0123456789", encoding="utf-8")
+        (self.root / "more.md").write_text("0123456789a", encoding="utf-8")
+        self.assertEqual(self.get("/api/file?path=ten.md")[0], 200)
+        for route in ("file", "outline"):
+            with mock.patch.object(Path, "read_bytes", side_effect=AssertionError("it was read")), \
+                    mock.patch.object(Path, "read_text", side_effect=AssertionError("it was read")):
+                status, answer = self.get(f"/api/{route}?path=more.md")
+            self.assertEqual((status, answer["code"]), (413, "file_too_large"), route)
+            self.assertIn("serve-max-file-mb", answer["error"])
+
     def test_a_file_replaced_while_it_is_read_is_not_overwritten_by_the_next_save(self):
         # another program replaces the file between the read of its bytes and the version the answer carries (review finding G4.2)
         target = self.root / "report.md"
@@ -1551,6 +1590,21 @@ class CommandLine(unittest.TestCase):
         finally:
             process.terminate()
             process.communicate(timeout=30)
+
+    def test_the_listing_and_file_limits_come_from_the_setup(self):
+        for n in range(5):
+            (self.folder / f"n{n}.md").write_text("x" * 3000, encoding="utf-8")
+        config = self.folder / "config.yaml"
+        def ask(options, path):
+            config.write_text("options:\n" + options, encoding="utf-8")
+            done = subprocess.run([sys.executable, str(ROOT / "scripts" / "pdfmd"), "--api", "GET", path], cwd=self.folder,
+                                  capture_output=True, text=True, encoding="utf-8", env={**os.environ, "PDFMD_CONFIG": str(config)})
+            return json.loads(done.stdout)
+        self.assertEqual(ask("  serve-max-files: 3\n", "/api/project")["treeTruncated"], 3)
+        self.assertNotIn("treeTruncated", ask("  serve-max-files: -1\n", "/api/project"))
+        self.assertNotIn("treeTruncated", ask("  serve-max-files: nonsense\n", "/api/project"), "the default is used")
+        self.assertEqual(ask("  serve-max-file-mb: 0.002\n", "/api/file?path=n1.md")["code"], "file_too_large")
+        self.assertEqual(ask("  serve-max-file-mb: -1\n", "/api/file?path=n1.md")["text"], "x" * 3000)
 
     def test_large_refused_upload_gets_413_through_the_launcher(self):
         config_home = self.folder / "config"

@@ -27,7 +27,8 @@ page transfers open buffers and their disk versions to the replacement, so later
 still detect changes made on disk during the restart. About in the Mac shell compares
 the running app with the selected pdfmd tool’s checkout when its app version is known.
 
-An empty folder offers to create a Markdown file. When the ranking leaves a tie,
+A project is listed up to `serve-max-files` files and folders; `GET /api/project` then carries
+`treeTruncated` with the limit, and the files panel says so. An empty folder offers to create a Markdown file. When the ranking leaves a tie,
 `GET /api/project` supplies the eligible names in `mainCandidates`. Ranking reads
 only in-project UTF-8 files outside the API's private folders. The chooser
 sends `PUT /api/project` with `{"main":"name.md"}`. The running Studio server holds
