@@ -722,8 +722,9 @@ For features Colophon does not have yet (or has only from AppKit), these are the
 
 ### Checks by hand
 Everything here needs a real window; none is ticked. Work on scratch copies, restore any permission changed, say which
-build was tried. They are run with computer use when the author says. Install the app after each GUI batch that is to
-be tried. Add a line here whenever a batch leaves a hand check.
+build was tried. They are run with computer use when the author says. Nothing has to be installed for them: a copy of
+`build.noindex/Colophon.app` with a bundle id of its own (signed again after the change) runs from any folder and keeps
+its settings apart from the real ones. Add a line here whenever a batch leaves a hand check.
 - Side by side on a real screen: the same file in Colophon and CotEditor at one window size, a picture of each state, and
   the PDF window beside Skim; with it the studio's line-number gutter (it did not line up in an off-screen picture), the
   Settings tabs, and the status bar in dark mode and after switching appearance (reported white once; dark in a later
