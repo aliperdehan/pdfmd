@@ -222,7 +222,8 @@ class Core:
                  render_text: Optional[Callable] = None,
                  metadata_order: Optional[Callable] = None, title_options: Optional[Callable] = None,
                  heading_ids: Optional[Callable] = None,
-                 max_files: int | None = None, max_file_bytes: int | None = None):
+                 max_files: int | None = None, max_file_bytes: int | None = None,
+                 build_command: Optional[Callable] = None):
         self.root = Path(root).resolve()
         self.pick_main = pick_main or (lambda root: (None, "not asked"))
         self.discover = discover or (lambda root, main: [])
@@ -236,6 +237,8 @@ class Core:
         self.title_options = title_options
         self.heading_ids = heading_ids
         self.max_files, self.max_file_bytes = max_files, max_file_bytes      # None: no limit
+        self.build_command = build_command      # (source, engine) -> the command line of a build that prints its record
+        self.job = None                         # the running build, or the last one
         self.lock = threading.Lock()
         self.session_main: str | None = None
 
@@ -249,7 +252,12 @@ class Core:
         query = {key: values[-1] for key, values in parse_qs(parts.query, keep_blank_values=True).items()}
         route = (method.upper(), parts.path.rstrip("/") or "/")
         try:
-            handler = ROUTES.get(route)
+            job = JOB_ROUTE.fullmatch(route[1])
+            handler = JOB_METHODS.get(route[0]) if job else ROUTES.get(route)
+            if job:
+                query["id"] = job[1]
+                if handler is None:
+                    raise ApiError(405, "method", f"/api/job/ID answers {', '.join(sorted(JOB_METHODS))}, not {route[0]}")
             excerpt = EXCERPT_ROUTES.get(route)
             if handler is None and excerpt is None:
                 known = {m for (m, p) in ROUTES.keys() | EXCERPT_ROUTES.keys() if p == route[1]}
@@ -417,6 +425,54 @@ class Core:
             data = text.replace("\r\n", "\n").encode("utf-8")
             self.write_bytes(path, data)
             return 201, {"path": name, "mtime": str(path.stat().st_mtime_ns), "hash": content_hash(data)}
+
+    # ---- builds -----------------------------------------------------------------------------------------------------------------
+
+    def _name_of(self, path: object) -> str | None:
+        try:
+            return project_path(self.root, str(path))[1]
+        except (ApiError, OSError, RuntimeError, ValueError):
+            return None
+
+    def start_build(self, query: dict, body: dict) -> tuple[int, dict]:
+        """`POST /api/build {file, engine?}`: starts pdfmd on a file of the project and answers at once with the job's id (202). One build at
+        a time: a second one is refused (409) with the id of the one that runs."""
+        if self.build_command is None:
+            raise ApiError(501, "no_build", "this server cannot build")
+        if body.keys() - {"file", "engine"}:
+            raise ApiError(400, "body", "a build takes `file` and an optional `engine`")
+        source, name = self.resolve(body.get("file"))
+        engine = body.get("engine", "")
+        if not isinstance(engine, str) or "\0" in engine:
+            raise ApiError(400, "body", "`engine` must be a string")
+        if not source.is_file():
+            raise ApiError(404, "no_file", f"{name} is not a file of this project")
+        from .jobs import Job
+        with self.lock:
+            if self.job is not None and self.job.running:
+                raise ApiError(409, "build_running", "a build is running: wait for it or stop it", job=self.job.id)
+            self.job = Job(self.build_command(source, engine), self.root, self._name_of)
+            return 202, {"job": self.job.id}
+
+    def find_job(self, ident: str):
+        job = self.job
+        if job is None or job.id != ident:
+            raise ApiError(404, "no_job", "no such build (only the last one is kept)")
+        return job
+
+    def job_state(self, query: dict, body: dict) -> tuple[int, dict]:
+        return 200, self.find_job(query["id"]).state()
+
+    def stop_job(self, query: dict, body: dict) -> tuple[int, dict]:
+        job = self.find_job(query["id"])
+        job.stop()
+        return 200, {"job": job.id}
+
+    def close(self) -> None:
+        """The server ends: a build that still runs ends with it."""
+        with self.lock:
+            if self.job is not None:
+                self.job.stop()
 
     def outline(self, query: dict, body: dict) -> tuple[int, dict]:
         path, name = self.resolve(query.get("path"))
@@ -645,7 +701,10 @@ ROUTES: dict = {
     ("POST", "/api/file"): Core.create_file,
     ("GET", "/api/outline"): Core.outline,
     ("POST", "/api/render"): Core.render,
+    ("POST", "/api/build"): Core.start_build,
 }
+JOB_ROUTE = re.compile(r"/api/job/([0-9a-f]+)")      # `/events` below it is a stream, which only the HTTP shell can answer
+JOB_METHODS = {"GET": Core.job_state, "DELETE": Core.stop_job}
 
 EXCERPT_ROUTES = {
     ("GET", "/api/excerpts"): "list",

@@ -19,14 +19,19 @@ def failure(ident, message):
     return {"ok": False, "error": {"id": ident, "message": message, "fix": None}}
 
 
-def build(source: Path, engine: str, profile: str | None):
+def build_command(source: Path, engine: str = "", profile: str | None = None) -> list[str]:
+    """The pdfmd that is running, asked for one PDF and its record on stdout (its progress goes to stderr)."""
     command = [sys.executable, str(Path(core.__file__).resolve()), "--json", "--to", "pdf"]
     if engine:
         command.append("--engine=" + engine)
     if profile:
         command.extend(["--profile", profile])
+    return [*command, str(source)]
+
+
+def build(source: Path, engine: str, profile: str | None):
     try:
-        done = subprocess.run([*command, str(source)], stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
+        done = subprocess.run(build_command(source, engine, profile), stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
                               env={**os.environ, "PDFMD_NO_PROMPT": "1"})
         receipt = json.loads(done.stdout)
     except (OSError, ValueError) as error:

@@ -14,7 +14,9 @@ Inserted lines use the nearest existing ending, preferring the preceding line on
 The live page checks open files every `diskCheckMs` (2,000 ms by default, 0 for focus
 checks only). A clean tab reloads. A dirty tab offers Keep Mine, which acknowledges
 the disk version and leaves the draft unsaved, or Load from Disk. Opened from disk, in the Mac app's window, or with `#selftest` in the URL, it runs on `fixtures/fixtures.js` (the demo project).
-Everything else (history, checks, build, settings values, the export table) is still fixtures in either mode: those endpoints come in later slices.
+Build runs pdfmd on the project's main file as a job of the server: every open file is saved first, the lines appear in the Log as they come, Build becomes
+Stop, a failure starts with "Go to line N" when pdfmd knows the place, and the PDF is shown when it is inside the project.
+Everything else (history, checks, settings values, the export table) is still fixtures in either mode: those endpoints come in later slices.
 In Colophon’s native editor, opening a symlink opens its target, a UTF-8 BOM survives
 saves and reverts, and caret movement and edits keep CRLF pairs together. Studio saves
 use the file endpoint above. The native editor’s separate preview pane stores each
@@ -58,7 +60,7 @@ The placeholder `APP` stands for the product name (undecided).
 - **One syntax table** (`syntax/syntaxes.json`, v3.32.44; more rules, languages and file types in 3.32.45; italic and a role's `style` in 3.32.47): what is coloured (rules: a pattern and a role) and the roles with their colours, written once and read by this editor (`syntax/engine.js`, inside `codemirror.js`) and by the Mac app's. `syntax/cases.json` holds the expected colours; `tests/test_syntax_table.py` (a Python copy of the engine, and `engine.js` under node) and `pdfmdedit --smoke-syntax` run them, so the three engines (ICU, JavaScript, Python) cannot drift. The file's header lists the common subset of regular expressions.
 
 ## What is real and what is a stand-in
-Real: the export table, the settings schema, the pandoc render of the demo, `fixtures/report.pdf` (made by pdfmd). Stand-in (marked "sample"): the build run, the history,
+Real: the export table, the settings schema, the pandoc render of the demo, `fixtures/report.pdf` (made by pdfmd). Stand-in (marked "sample"): the demo's build run, the history,
 the checks, the live render of an edited text. Not here: files on disk, git, click in the PDF to the source (later), math and citations in the live view of an edited text.
 
 ## Files
@@ -67,7 +69,7 @@ the checks, the live render of an edited text. Not here: files on disk, git, cli
   (`python3 tools/make_fixtures.py`); `fixtures/report.pdf` is `pdfmd report.md -t pdf -e typst -o ../fixtures/report.pdf` run in `demo/`.
 - `syntax/`: the table, its engine and its cases (see above); after editing the table run `python3 tools/sync_syntax_fixture.py` (a page opened from disk reads the table from `fixtures.js`, and a test fails until it is current). `vendor/cm/`: `entry.js` (the CodeMirror implementation of the editor contract), `package.json` (exact versions), `build.sh` (needs node, only to rebuild
   `codemirror.js`), `LICENSES.txt`.
-- The Windows shell (`gui/win/`) sets `window.__colophonHost` before the page loads: `{build, openFolder, keys, openFolderLabel, answerSeconds, line(), done()}`. With it, `api.build` asks the window to run pdfmd (`NATIVE.post({type:"command", command:"build", file, engine})`), prints the lines the window sends back and ends with `{ok, seconds, output}`; `api.pdfUrl()` is then the built PDF (`/api/raw`), and File gets an Open Folder entry. Without it the page behaves as before. `POST /api/build` will replace this call with the same shape.
+- The Windows shell (`gui/win/`) sets `window.__colophonHost` before the page loads: `{build, openFolder, keys, openFolderLabel, answerSeconds, line(), done()}`. With it, `api.build` asks the window to run pdfmd (`NATIVE.post({type:"command", command:"build", file, engine})`), prints the lines the window sends back and ends with `{ok, seconds, output}`; `api.pdfUrl()` is then the built PDF (`/api/raw`), and File gets an Open Folder entry. Without it the page behaves as before. The server's own build job (`POST /api/build`) is to replace this call.
 - `js/selftest.js`: open `index.html#selftest`; it drives the page like a person and writes `ok` / `FAIL` lines into `#selftest`. Headless:
   `Edge --headless=new --virtual-time-budget=20000 --dump-dom 'file://.../index.html#selftest'` (69 checks).
 

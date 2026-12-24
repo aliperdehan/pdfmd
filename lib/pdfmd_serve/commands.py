@@ -137,6 +137,7 @@ def serve_core(folder: Path):
     discovery reads it)."""
     from pdfmd_serve import Core
     from pdfmd_filters.hidden import preview_heading_ids
+    from pdfmd_result.api import build_command
     from .core import MAX_FILE_MB, MAX_FILES
     options = core.config_options()         # read before the folder becomes the working one: the setup's own settings, not a project's
 
@@ -165,7 +166,8 @@ def serve_core(folder: Path):
                 places=lambda: [core.cache_root()], render_text=render_text,
                 metadata_order=core.pandoc_metadata_order, title_options=title_options,
                 heading_ids=preview_heading_ids, max_files=limit("serve-max-files", MAX_FILES),
-                max_file_bytes=limit("serve-max-file-mb", MAX_FILE_MB, 1024 * 1024))
+                max_file_bytes=limit("serve-max-file-mb", MAX_FILE_MB, 1024 * 1024),
+                build_command=build_command)
 
 
 def serve_command(args) -> int:
@@ -191,7 +193,7 @@ def serve_command(args) -> int:
 
 
 def _build_answer(project, raw, profile):
-    """The CLI may start a build. HTTP requests never enter this handler."""
+    """The one-shot build of `--api`: it waits and answers with the record. Over HTTP the same request starts a job (core.start_build)."""
     from .core import ApiError, parse_body
     from pdfmd_result.api import build, failure
 

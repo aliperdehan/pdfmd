@@ -2129,6 +2129,12 @@ pdfmd --api GET '/api/source?key=glass'                # the excerpt source PDF,
 # GET /api/raw?path=photos/a.png                       # a picture or PDF as bytes over --serve only
 ```
 
+Over HTTP (`--serve`) a build is a job: `POST /api/build` with the same body answers 202 and `{"job": ID}` at once, `GET /api/job/ID/events` streams
+pdfmd's lines as server-sent events (`line`) and ends with one `end` event, `GET /api/job/ID` gives the same as one object, and `DELETE /api/job/ID` stops
+the build with everything it started. The `end` event holds `ok`, `result` (the build receipt), `error`, `pdf` (the PDF's name in the project, for
+`/api/raw`) and `place` (`{file, line}` of an error, when pdfmd knows it). One build runs at a time (409 `build_running`), the last one is kept, and
+a server that is told to end stops its build.
+
 `GET /api/source?key=KEY` also serves the source PDF over HTTP. Every answer carries an API version when it is JSON (`"api": 1`; additions keep the number); the command-line build returns `ok` and the JSON build receipt in `result`, with the version in `result.api`. An error is `{"api": 1, "error": ..., "code": ...}` with an HTTP-like
 status. A save sends the `hash` it read and gets **409** when the content on disk changed meanwhile (a client that sends only the `mtime` is judged by the time), so an editor and a build never overwrite
 each other; it keeps the file's line endings (CRLF or LF) and byte-order mark. The live view's render runs the same filters a build does on pdfmd's own syntax (CSV tables, calc, callouts, page breaks and

@@ -1,5 +1,30 @@
 # Changelog — pdfmd.py
 
+## v3.35.98 — 2026-12-24 — Colophon 0.4.23
+
+Pre-edit state: commit `280ee484`. Build works in the studio on every system. The button did
+nothing outside the Windows shell: it said that the build was not connected. `POST /api/build`
+over HTTP now starts pdfmd on a file of the project and answers at once with a job's id;
+`GET /api/job/ID/events` streams pdfmd's lines as server-sent events and ends with the result
+record, the PDF's name in the project and the file and line of an error; `GET /api/job/ID` gives
+the same as one object, and `DELETE` stops the build with everything it started. One build runs
+at a time (409 with the id of the running one) and the last one is kept, so a page that lost the
+stream reads on. A server that is told to end (SIGTERM, the end of its terminal, the end of the
+app that started it) stops its build; under `nohup` it still ignores the end of the terminal. In
+the page every open file is saved first, not only the one in front, Build becomes Stop while it
+runs, and a failure begins with what to do ("Go to line 12 of report.md") above pdfmd's own lines.
+`pdfmd --api POST /api/build` still waits and answers as before. There is no time limit on a
+build: Stop is the way out.
+
+Tests (`tests/test_serve_jobs.py`): the lines and the record, a stream that goes on after a
+break, a failure's place, a PDF outside the project, an answer that is no record, stopping and
+closing with the child processes gone, what is refused, a real document through `pdfmd --serve`
+and its end by SIGTERM, and the page's side with a stand-in for the browser's stream, including
+Stop pressed before the server has answered. Tried by hand in headless Edge on a copy of the demo
+project: a build, a failing one, the jump to its line and Stop. Not tried: the stream in the Mac
+app's WebKit window, Windows (the shell there still builds through its own hook) and the end of
+the child processes on Windows. The last part of the first step of Colophon's redesign.
+
 ## v3.35.97 — 2026-12-24 — Colophon 0.4.22
 
 Pre-edit state: commit `7f701c30`. `pdfmd --serve` has a limit for the list of files and for the

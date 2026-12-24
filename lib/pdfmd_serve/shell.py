@@ -14,9 +14,12 @@ from __future__ import annotations
 import hmac
 import json
 import os
+import re
 import secrets
+import signal
 import socket
 import sys
+import threading
 import time
 from http.cookies import SimpleCookie
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -245,6 +248,9 @@ class Handler(BaseHTTPRequestHandler):
             except ApiError as error:
                 return self.refuse(error.status, error.code, error.message)
             return self.send(200, data, mime)
+        stream = re.fullmatch(r"/api/job/([0-9a-f]+)/events", parts.path)
+        if stream and self.command == "GET":
+            return self.events(stream[1])
         if parts.path.startswith("/api/") or parts.path == "/api":
             return self.api(parts)
         if self.command not in ("GET", "HEAD"):
@@ -265,6 +271,27 @@ class Handler(BaseHTTPRequestHandler):
             self.send_head(status, answer.length, MIME[".pdf"], answer.headers)
             if self.command != "HEAD":
                 answer.write_to(self.wfile)
+
+    def events(self, ident: str) -> None:
+        """`GET /api/job/ID/events`: the build's lines as server-sent events, then its answer. The length is not known, so the connection
+        ends with the stream; a browser that lost it comes back with `Last-Event-ID` and reads on."""
+        try:
+            job = self.server.core.find_job(ident)
+        except ApiError as error:
+            return self.refuse(error.status, error.code, error.message)
+        last = self.headers.get("Last-Event-ID", "")
+        self.close_connection = True
+        self.send_response(200)
+        for key, value in (("Content-Type", "text/event-stream; charset=utf-8"), ("Cache-Control", "no-store"), ("Connection", "close"),
+                           ("X-Content-Type-Options", "nosniff"), ("Content-Security-Policy", CSP)):
+            self.send_header(key, value)
+        self.end_headers()
+        try:
+            for number, kind, data in job.events(int(last) if last.isascii() and last.isdigit() else -1):
+                self.wfile.write(f"id: {number}\nevent: {kind}\ndata: {json.dumps(data, ensure_ascii=False)}\n\n".encode("utf-8"))
+                self.wfile.flush()
+        except OSError:          # the page was closed: the build goes on, and its answer is kept
+            pass
 
     def static(self, path: str) -> None:
         name = path.lstrip("/") or "index.html"
@@ -290,10 +317,21 @@ def run(core: Core, web_root: Path, announce=None, max_body: int | None = None) 
         print(json.dumps(info), flush=True)
     else:
         announce(info)
+    # A server that is told to end must end its build too, which has a process group of its own: the signals become the way out that Ctrl-C is
+    def told_to_end(number, frame):
+        raise KeyboardInterrupt
+
+    kept = {}
+    if threading.current_thread() is threading.main_thread():
+        kept = {number: signal.signal(number, told_to_end) for name in ("SIGTERM", "SIGHUP")
+                if (number := getattr(signal, name, None)) and signal.getsignal(number) != signal.SIG_IGN}      # `nohup` ignores SIGHUP: so it stays
     try:
         server.serve_forever(poll_interval=0.2)
     except (KeyboardInterrupt, ParentGone):
         pass
     finally:
+        core.close()
         server.server_close()
+        for number, handler in kept.items():
+            signal.signal(number, handler)
     return 0

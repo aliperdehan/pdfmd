@@ -25,7 +25,7 @@ destinations follow the containment and trust rules in [security.md](security.md
 - Colophon is the pdfmd workbench: a native macOS app in `gui/mac/` (Swift, AppKit, SwiftPM, no Xcode needed), a thin
   Windows shell in `gui/win/`, a web studio page (`lib/pdfmd_web`) and a JSON core in Python (`lib/pdfmd_serve`). pdfmd's
   logic stays in pdfmd, never in the GUI, except the equation popup (`Pop/`, once eqpop), which renders LaTeX itself
-  because bypassing pdfmd is much faster. It is early alpha (0.4.22; one version for the Mac app, the Windows shell and
+  because bypassing pdfmd is much faster. It is early alpha (0.4.23; one version for the Mac app, the Windows shell and
   the page, see AGENTS.md) and not yet robust or pleasant enough to be promoted as ready (D150). [docs]
 - Four parts: (1) the PLAIN EDITOR (TextKit 2, CotEditor-fast: a 50 MB file types in about 4 ms; themes imported from
   CotEditor `.cottheme` files, Anura default; line numbers; status bar; a Settings window generated from one settings
@@ -57,7 +57,8 @@ destinations follow the containment and trust rules in [security.md](security.md
     session (D207 #32). The ranking reads only canonical, in-project, regular UTF-8 files outside the API's private
     folders, and takes the front matter, the generated-file check and the modification time from one checked read.
 - The one-shot CLI accepts `--api POST /api/build` with a project file and an optional engine and wraps the JSON build
-  receipt. HTTP and the studio have no build handler.
+  receipt. Over HTTP the same request starts a job, and the studio's Build uses it (3.35.98): the lines come live, a failure
+  offers the line, Stop ends the build. The Windows shell still builds through its own hook.
 - The Mac shell accepts loopback HTTP from the server's readiness announcement. The settings table controls the rolling
   restart budget (one per 60 seconds by default) and the separate 8-second shell tool discovery timeout.
 - Source and PDF history pruning reports `backup-retention-pruned` when a smaller global retention count removes a copy a
@@ -111,7 +112,7 @@ destinations follow the containment and trust rules in [security.md](security.md
 authorship, 3.35.66 to 3.35.70; the last two commits were written by Beam 1.0 and their trailers say so, D119). It is a
 thin shell around `pdfmd --serve`, not a port of the Swift app: the window is the page, with no toolbar or pane of its own.
 Build, the log and the PDF are the page's own: the page asks the window to run pdfmd and shows the PDF it names through
-`/api/raw`, by a host hook that only the Windows shell sets (3.35.80; `POST /api/build` will replace it with the same
+`/api/raw`, by a host hook that only the Windows shell sets (3.35.80; the server's build job is to replace it with the same
 shape). The key that opens a folder is a setting of the shell. Every layout of the page has a way back without a native
 menu (3.35.81): the rail button of the open panel, or View, Side panel, closes the side panel, and focus mode says that Esc
 leaves it (setting `focusHint`, on) and can show a Leave button in the corner (setting `focusLeaveButton`, off, so nothing
@@ -232,7 +233,8 @@ Today an unedited window loads the new text without a sign, and an edited one ma
 - The result record gives the place of a TeX error in its fields: the warning `tex-error-location` carries `source` and
   `line` (built, 3.35.95). The line is the start of the text LaTeX stopped at, so it can be a line early in a paragraph.
 - `POST /api/build` over HTTP starts a job and returns its id; `GET /api/job/ID/events` streams the lines and ends with
-  the record that `--json` prints; `DELETE` stops the process tree. The Windows host hook goes when this works.
+  the record that `--json` prints; `DELETE` stops the process tree (built, 3.35.98, for the server and the page). One build
+  at a time, no time limit: Stop ends it, and so does the end of the server. The Windows host hook goes in step 7.
 - The Mac window without a server runs `pdfmd --json FILE` and reads the record instead of searching for the `OK` line.
 - A failed build lists its problems in the strip: a sentence, the line when pdfmd knows it, Go to Line, Show Log. A
   suggestion appears only when the record has a `fix`.
@@ -366,9 +368,9 @@ Not built. The viewer's own notes on PDFs, better than Skim's. Design from 2026-
   resident, a middle page 482 ms at 1x, 194 ms at 4x, 944 ms at 16x.
 
 ### Studio connected to the core
-Not built. The page's Build (outside the Windows shell), Checks, History, Settings values and export table are
-fixtures.
-- Builds as jobs: `POST /api/build` with a file, engine, format and arguments; job events (server-sent: log lines, state,
+Partly built: Build is a job of the server (3.35.98: a file and an engine, a PDF). The page's Checks, History, Settings
+values and export table are fixtures.
+- Still open for builds: a format and arguments. As designed: `POST /api/build` with them; job events (server-sent: log lines, state,
   result with output, seconds and engine); deleting a job kills the process tree. The answer keeps the shape the Windows
   host hook already gives the page (`ok`, `seconds`, `output`).
 - Then `GET /api/checks` (line, column, kind, message from `pdfmd --check`, which drives squiggles and the outline),
