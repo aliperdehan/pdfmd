@@ -61,6 +61,8 @@
   function applySyntax(path) {
     if (S.syntaxes && window.AppSyntax) S.editor.setSyntax(S.syntaxes, window.AppSyntax.syntaxFor(S.syntaxes, path || "x.md"));
   }
+  // The text of an open file in the editor. A text the editor does not know yet starts without colours, so the syntax goes with it every time.
+  function showText(path) { S.editor.setText(S.files[path].text, path); applySyntax(path); }
   function switchEditorKind(kind) {
     S.settings.editorKind = kind; api.setSetting("editorKind", kind);
     const f = file(); mountEditor(f ? f.text : ""); onSelection(S.editor.selection()); reportState(); toast("Editor: " + (kind === "codemirror" ? "CodeMirror 6" : "plain text box") + " (same contract)");
@@ -102,8 +104,7 @@
     if (S.cur && S.files[S.cur] && !S.files[S.cur].view) { S.files[S.cur].text = S.editor.getText(); S.files[S.cur].sel = S.editor.selection().from; }
     if (!S.tabs.includes(path)) S.tabs.push(path);
     S.cur = path;
-    S.editor.setText(S.files[path].text, path);
-    applySyntax(path);
+    showText(path);
     S.editor.setSelection(S.files[path].sel || 0);
     if (line) S.editor.scrollTo(line);
     renderTabs(); renderSide(); refreshAll(); S.editor.focus();
@@ -669,8 +670,10 @@
     S.editor.forgetDocument(path);
     if (path === S.cur) {
       const at = S.editor.selection().from;
-      S.editor.setText(disk.text, path);
+      showText(path);
       S.editor.setSelection(Math.min(at, disk.text.length));
+      $("#stWords").textContent = words(disk.text) + " words";
+      if (S.panel === "files") renderSide();       // the outline
       renderLive(false, true);
     }
   }

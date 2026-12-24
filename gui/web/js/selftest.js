@@ -133,9 +133,11 @@
     const chord = new KeyboardEvent("keydown", { key: "s", ctrlKey: true, metaKey: true, cancelable: true, bubbles: true });
     document.dispatchEvent(chord);
     check("control-command-S is left to the Mac's menu (the page does not take it for Save)", !chord.defaultPrevented);
-    window.FIXTURES.files["notes.md"].text += "\nChanged by another program.\n";
+    const wordsBefore = parseInt($("#stWords").textContent);
+    window.FIXTURES.files["notes.md"].text += "\nChanged by another program.\n\n# Its heading\n";
     window.appCommand("checkDisk"); await sleep(400);
     check("a file changed on disk is shown again in a tab that has no changes", S.editor.getText().includes("Changed by another program.") && S.files["notes.md"].saved === S.editor.getText());
+    check("... with its colours, its word count and its outline", said("heading").includes("# Lab notes") && parseInt($("#stWords").textContent) === wordsBefore + 7 && $("#side").textContent.includes("Its heading"), [said("heading"), wordsBefore, $("#stWords").textContent].join(" | "));
     // the file tree: folders as they are, a CSV shows its table, a picture opens in the viewer
     window.FIXTURES.files["tables/results.csv"] = { text: 'run,mass\n1,2.5\n2,"3,1"\n' };
     S.project.tree.push({ name: "tables/results.csv", kind: "csv" }, { name: "photos/bench.jpg", kind: "image" });

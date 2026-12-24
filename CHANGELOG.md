@@ -1,5 +1,19 @@
 # Changelog — pdfmd.py
 
+## v3.35.106g — 2026-12-24 — Colophon 0.4.41
+
+Pre-edit state: commit `8f4bd355`.
+
+- **A file that another program changed keeps its colours in the studio.** The page read
+  the file again and gave it to the editor as a new text, and a new text has no syntax
+  until the page sets one; only opening a file did. Now one function (`showText`) does
+  both for either.
+- The word count and the outline follow such a change too; they showed the old text until
+  the next key press or click.
+- Seen on the real screen after ⌘R. Tests: the page's self-test (81 checks, headless Edge;
+  the new one fails on the old page), `tests/test_web.py`. Not verified by hand: the page
+  after the fix, in a real window.
+
 ## v3.35.106f — 2026-12-24 — Colophon 0.4.40
 
 Pre-edit state: commit `ed9bbdd9`.

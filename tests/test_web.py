@@ -210,11 +210,12 @@ class WebApp(unittest.TestCase):
     def test_reload_reads_the_disk_again_and_makes_the_result_anew(self):
         self.run_js(r'''
 (async () => {
-  let text = "old", disk = "old", live = true; const rendered = [], frame = document.querySelector("#pdfFrame");
+  let text = "old", disk = "old", live = true; const rendered = [], shown = [], frame = document.querySelector("#pdfFrame");
+  S.syntaxes = {}; window.AppSyntax = {syntaxFor: () => "markdown"};
   S.project = {main: null, tree: [{name: "a.md", kind: "markdown"}]};
   S.cur = "a.md"; S.tabs = ["a.md"]; S.view = "html"; S.settings = {};
   const f = S.files["a.md"] = {text, saved: text, original: text};
-  S.editor = {getText: () => text, setText: t => { text = t; }, forgetDocument() {}, selection: () => ({from: 0, to: 0}), setSelection() {}};
+  S.editor = {getText: () => text, setText: t => { text = t; shown.push("text"); }, setSyntax: () => shown.push("colours"), forgetDocument() {}, selection: () => ({from: 0, to: 0}), setSelection() {}};
   Object.assign(context.api, {live: async () => live, peekFile: async () => ({text: disk, mtime: "1", hash: disk}), restoreFileVersion() {}, lastRender: {live: true},
     pdfUrl: () => "/api/raw?path=a.pdf&v=2", renderLive: async (p, t, unchanged, force) => { rendered.push([t, force]); return "<p>" + t + "</p>"; }});
   await reload();
@@ -223,6 +224,8 @@ class WebApp(unittest.TestCase):
   disk = "by an agent"; frame.src = "/api/raw?path=a.pdf&v=1"; S.view = "pdf";
   await reload();
   assert.equal(text, "by an agent");
+  assert.deepEqual(shown, ["text", "colours"], "a text that is new to the editor gets its colours again");
+  assert.equal(document.querySelector("#stWords").textContent, "3 words");
   assert.deepEqual([...rendered.at(-1)], ["by an agent", true]);
   assert.match(frame.src, /v=2/, "a PDF that is shown is read again");
   text = f.text = "mine"; disk = "theirs";
