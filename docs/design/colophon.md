@@ -244,6 +244,12 @@ Today an unedited window loads the new text without a sign, and an edited one ma
   exists: `pdfmd-options: {pdf-engine: typst}` in a document, the page's Build menu (until the page is closed), the Mac's
   setting "pdfmd options for a build". A first idea: the orange strip and the Build menu offer "Always use Typst for this
   document", which writes that key into the document's header.
+- Build makes the file that is open, in the studio as in the Mac's editor window (to be built with step 3; the studio still
+  makes the folder's main file). For a file of `parts/` that is the part alone, as `pdfmd parts/20-methods.md` does it:
+  a report full of figures, spectra and structures builds much longer than one part, and a part with something risky in it
+  is tried alone. The Build key with Shift, and an entry in the menu beside the button, make the whole report from
+  any file, so nobody goes back to `report.md` for it. A file that is no document (a bibliography, `metadata.yaml`)
+  makes the whole report with both. The button says "Build" and nothing more; its hover text names the file it will make.
 - `POST /api/build` over HTTP starts a job and returns its id; `GET /api/job/ID/events` streams the lines and ends with
   the record that `--json` prints; `DELETE` stops the process tree (built, 3.35.98, for the server and the page). One build
   at a time, no time limit: Stop ends it, and so does the end of the server. Stop interrupts pdfmd first, so that it
