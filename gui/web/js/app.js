@@ -8,7 +8,9 @@
   const MAC = /Mac|iPhone|iPad/.test(navigator.platform);
   // The menus and the keys are commands.json's, shared with the Mac app (S.commands); js/keys.js reads and writes the keys.
   const titleOf = id => S.commands.commands[id].title;
-  const keyOf = id => (S.commands.commands[id] ? AppKeys.keyOf(S.commands.commands[id], MAC) : "");
+  const keyOf = id => S.force.keys[id] || "";
+  // The keys in force: the table's, with a person's own (`own`: command -> written key). The Mac's window gives its own ones (`__colophonKeys`, `appKeys`).
+  function useKeys(own) { S.force = AppKeys.inForce(S.commands.commands, S.commands.menus.flatMap(m => m.items).filter(id => id in COMMANDS), own, MAC); S.keys = pageKeys(); }
   const browserKeeps = key => !window.NATIVE && /^(ctrl|meta|ctrl\+shift|shift\+meta)\+([NTW]|Tab)$/.test(key);      // a browser never hands these over
   const keyLabel = id => (browserKeeps(keyOf(id)) ? "" : AppKeys.label(keyOf(id), MAC));
   const PLATFORM = "browser";    // the platform this page runs as: rows whose `platforms` lack it are hidden (the Mac app would say "macos")
@@ -730,6 +732,8 @@
     if (st !== reportState.last) { reportState.last = st; window.NATIVE.post(JSON.parse(st)); }
   }
 
+  function tips() { $$("#toolbar [data-do]").forEach(b => { const id = b.dataset.do; if (id in COMMANDS) b.title = titleOf(id) + (keyLabel(id) ? " (" + keyLabel(id) + ")" : ""); }); }
+
   // ---------- start ---------------------------------------------------------------------------------------------------------------
   async function start() {
     if (location.hash === "#preview") {                              // the preview in its own browser tab: it only listens
@@ -738,7 +742,8 @@
     }
     S.channel = new BroadcastChannel("app-preview"); S.channel.onmessage = e => { if (e.data.hello && S.lastHtml) S.channel.postMessage({ html: S.lastHtml }); };
     [S.project, S.schema, S.settings, S.exports, S.syntaxes, S.commands] = await Promise.all([api.project(), api.settingsSchema(), api.settings(), api.exports(), api.syntaxes(), api.commands()]);
-    S.keys = pageKeys();
+    useKeys(window.__colophonKeys || {});
+    window.appKeys = own => { useKeys(own); tips(); buildHint(); };
     roleColours(S.syntaxes);
     S.settings.renderMode = api.store.get("renderMode", "auto");
     mountEditor("");
@@ -758,9 +763,9 @@
     $("#headingSel").onchange = e => { heading(+e.target.value); e.target.value = ""; };
     $$("#toolbar [data-do]").forEach(b => {
       const id = b.dataset.do;
-      if (id in COMMANDS) b.title = titleOf(id) + (keyLabel(id) ? " (" + keyLabel(id) + ")" : "");
       b.onclick = () => { if (id === "symbols") symbolsPicker(b); else if (id === "insertMenu") showAt(b, menuItems("insert")); else COMMANDS[id](); S.editor.focus(); };
     });
+    tips();
     document.addEventListener("keydown", onKey, true);
     $("#menus").hidden = !!(window.NATIVE && window.__colophonMenuBar);         // the Mac's menu bar has the same commands
     drag($("#splitSide"), ev => { const w = Math.max(160, Math.min(520, ev.clientX - 44)); document.documentElement.style.setProperty("--side", w + "px"); });

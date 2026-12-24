@@ -192,6 +192,10 @@ enum SettingsCLI {
             list.append(Entry(key: "color." + r.key, kind: "text", tab: "Colours", help: "colour of \(r.help): #RRGGBB or #LIGHT,#DARK (empty = the theme's)", defaultValue: "", choices: nil))
             list.append(Entry(key: "category." + r.key, kind: "choice", tab: "Colours", help: "the theme category that colours \(r.help) (text = no colouring)", defaultValue: r.category, choices: Theme.categoryNames + ["text"]))
         }
+        for r in Shortcuts.rows where r.setting.hasPrefix("shortcut.") {
+            list.append(Entry(key: r.setting, kind: "text", tab: "Shortcuts", help: "the shortcut of \(r.menu) > \(r.title), such as ⌥⌘B or option+cmd+b (none = no shortcut)",
+                              defaultValue: r.key.isEmpty ? Shortcuts.none : r.key, choices: nil, textKind: .hotkey))
+        }
         return list
     }
 
@@ -241,6 +245,7 @@ enum SettingsCLI {
                 return (nil, "\(e.key) is one of \(names.joined(separator: ", ")), not \"\(raw)\"")
             case .hotkey:
                 if text.lowercased() == "none" { return ("none", nil) }
+                if Shortcuts.row(setting: e.key) != nil { return (Shortcuts.written(text) ?? text, nil) }      // `set` checks these together
                 guard let s = PopShortcut.parse(text) else {
                     return (nil, "\(e.key) is a shortcut with Control, Option or Command and a key, such as ⌥⇧T or option+shift+t (or none)")
                 }
@@ -300,6 +305,8 @@ enum SettingsCLI {
                 if let error { CLI.fail(error, code: 1) }
                 writes.append((e.key, value))
             }
+            let keys = Dictionary(writes.filter { Shortcuts.row(setting: $0.0) != nil }.map { ($0.0, $0.1 as? String) }) { _, last in last }      // two may change places in one command
+            if !keys.isEmpty, let why = Shortcuts.objection(keys, own: Shortcuts.own(current)) { CLI.fail(why, code: 1) }
             for (key, value) in writes { CFPreferencesSetAppValue(key as CFString, value as CFPropertyList?, CLI.domain as CFString) }
             CFPreferencesAppSynchronize(CLI.domain as CFString)
             LiveSettings.announce()

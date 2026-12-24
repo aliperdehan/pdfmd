@@ -7,7 +7,7 @@ import Cocoa
 final class PreferencesController: NSWindowController, NSTabViewDelegate {
     static let shared = PreferencesController()
 
-    static let tabs = ["General", "Editor", "Status bar", "PDF", "HTML", "Studio", "Build", "Popup", "Colours", "Performance"]
+    static let tabs = ["General", "Editor", "Status bar", "PDF", "HTML", "Studio", "Build", "Shortcuts", "Popup", "Colours", "Performance"]
 
     /// Every control by name, for refreshing it and for the smoke test: a setting's key, `category.<role>`,
     /// `color.<role>.light`, `color.<role>.dark`, `reset.<role>`, `restore.<tab>`.
@@ -55,7 +55,7 @@ final class PreferencesController: NSWindowController, NSTabViewDelegate {
         var frame = window.frameRect(forContentRect: NSRect(origin: .zero, size: NSSize(width: size.width + chrome.width, height: size.height + chrome.height)))
         // never taller than the screen that the window is on: what does not fit scrolls
         let room = (window.screen ?? NSScreen.main)?.visibleFrame ?? NSRect(x: 0, y: 0, width: 1440, height: 900)
-        frame.size.height = min(frame.height, room.height)
+        frame.size.height = min(frame.height, room.height, id == "Shortcuts" ? pages.keys.map { stacks[$0]!.fittingSize.height }.sorted()[pages.count / 2] + 200 : .infinity)   // a long list: it scrolls
         frame.origin = NSPoint(x: window.frame.minX, y: window.frame.maxY - frame.height)
         if frame.minY < room.minY { frame.origin.y = room.minY }   // lifted off the Dock
         if frame.maxY > room.maxY { frame.origin.y = room.maxY - frame.height }
@@ -113,7 +113,8 @@ final class PreferencesController: NSWindowController, NSTabViewDelegate {
 
     private func page(_ tab: String) -> NSView {
         var rows: [[NSView]] = []
-        for text in Settings.texts where text.tab == tab { rows.append(row(text)) }
+        for text in Settings.texts where text.tab == tab && Shortcuts.row(setting: text.key) == nil { rows.append(row(text)) }
+        if tab == "Shortcuts" { rows += shortcutRows() }
         for item in Settings.items where item.tab == tab { rows.append(row(item)) }
 
         let grid = NSGridView(views: rows)
@@ -185,6 +186,39 @@ final class PreferencesController: NSWindowController, NSTabViewDelegate {
         return [NSTextField(labelWithString: text.label), control, note(text.help)]
     }
 
+    /// A row for each command that can have a key, under the name of its menu.
+    private func shortcutRows() -> [[NSView]] {
+        let windows = ["text": "text", "pdf": "PDF", "html": "HTML", "studio": "studio"]
+        var rows: [[NSView]] = [], menu = ""
+        for r in Shortcuts.rows {
+            if r.menu != menu {
+                menu = r.menu
+                let name = NSTextField(labelWithString: menu)
+                name.font = .boldSystemFont(ofSize: NSFont.systemFontSize)
+                rows.append([name, NSTextField(labelWithString: ""), NSTextField(labelWithString: "")])
+            }
+            let field = KeyField()
+            register(field, r.setting, tip: "Click, then press the new shortcut. Esc leaves it as it is, Delete takes it away.  [\(r.setting)]")
+            field.setAccessibilityLabel("Shortcut of \(r.title)")
+            let back = NSButton(title: "Default", target: nil, action: nil)
+            register(back, "default." + r.setting, tip: r.key.isEmpty ? "back to no shortcut" : "back to \(Shortcuts.label(r.key))")
+            back.controlSize = .small
+            let where_ = heading(r.kinds.map { $0.compactMap { windows[$0] }.joined(separator: ", ") } ?? "every window")
+            let end = NSStackView(views: [back, where_])
+            end.spacing = 10
+            rows.append([NSTextField(labelWithString: r.title), field, end])
+        }
+        return rows
+    }
+
+    private func refreshShortcuts() {
+        let keys = Shortcuts.current().keys, own = Shortcuts.own()
+        for r in Shortcuts.rows {
+            (controls[r.setting] as? KeyField)?.show(keys[r.id] ?? "")
+            controls["default." + r.setting]?.isHidden = own[r.id] == nil
+        }
+    }
+
     private func rolesGrid() -> NSView {
         var rows: [[NSView]] = [[heading("Role"), heading("Takes the colour of"), heading("Light"), heading("Dark"), NSTextField(labelWithString: "")]]
         for role in Palette.roles {
@@ -234,6 +268,7 @@ final class PreferencesController: NSWindowController, NSTabViewDelegate {
             case .hotkey: (c as? NSTextField)?.stringValue = now
             }
         }
+        refreshShortcuts()
         refreshRoles()
     }
 
@@ -263,6 +298,13 @@ final class PreferencesController: NSWindowController, NSTabViewDelegate {
             refreshRoles()
             return
         }
+        if let setting = id.hasPrefix("default.") ? String(id.dropFirst(8)) : Shortcuts.row(setting: id)?.setting {
+            let key = (sender as? KeyField)?.chosen
+            if let why = Shortcuts.objection([setting: key]) { say("The shortcut stays as it was", why) }
+            else { Settings.set(setting, key == Shortcuts.row(setting: setting)?.key ? nil : key) }
+            refreshShortcuts()
+            return
+        }
         if id.hasPrefix("category.") {
             let role = Palette.roles.first { $0.key == String(id.dropFirst(9)) }!
             let chosen = (sender as? NSPopUpButton)?.titleOfSelectedItem ?? role.category
@@ -285,11 +327,7 @@ final class PreferencesController: NSWindowController, NSTabViewDelegate {
                 let text = (sender as? NSTextField)?.stringValue ?? ""
                 let value = Double(text.trimmingCharacters(in: .whitespaces)) ?? .nan
                 if let error = Settings.numericError(id, value) {
-                    if let validationAlert { validationAlert(error) }
-                    else {
-                        let alert = NSAlert(); alert.messageText = "Invalid setting"; alert.informativeText = error
-                        alert.runModal()
-                    }
+                    say("Invalid setting", error)
                     refresh()
                 } else { Settings.set(id, value) }
             case .choice(let values):
@@ -301,18 +339,18 @@ final class PreferencesController: NSWindowController, NSTabViewDelegate {
             var value = (sender as? NSPopUpButton)?.titleOfSelectedItem ?? (sender as? NSTextField)?.stringValue ?? ""
             if case .hotkey = text.kind, !value.isEmpty {   // a shortcut is stored in its written-out form, or not at all
                 if value.lowercased() == "none" { value = "none" }
-                else if let shortcut = PopShortcut.parse(value) {
-                    if id == "keySwitchMode", let used = AppDelegate.menuConflict(shortcut, besides: (NSApp.delegate as? AppDelegate)?.switchItem) {   // a menu key that another item has is not taken
-                        let a = NSAlert(); a.messageText = "\(shortcut.label) is already the shortcut of “\(used)”."
-                        a.informativeText = "Pick another key for the switch."; a.runModal(); refresh(); return
-                    }
-                    value = shortcut.label
-                }
+                else if let shortcut = PopShortcut.parse(value) { value = shortcut.label }
                 else { NSSound.beep(); refresh(); return }   // a wrong entry goes back to what is stored
             }
             Settings.set(id, value.isEmpty ? nil : value)
             if id.hasPrefix("theme") { refreshRoles() }
         }
+    }
+
+    private func say(_ title: String, _ text: String) {
+        if let validationAlert { validationAlert(text); return }
+        let alert = NSAlert(); alert.messageText = title; alert.informativeText = text
+        alert.runModal()
     }
 
     /// Back to the defaults for everything on one tab.
@@ -322,6 +360,7 @@ final class PreferencesController: NSWindowController, NSTabViewDelegate {
             Settings.set("popLaunchAtLogin", 0)
         }
         var keys = Settings.items.filter { $0.tab == tab }.map(\.key) + Settings.texts.filter { $0.tab == tab }.map(\.key)
+        if tab == "Shortcuts" { keys += Shortcuts.rows.map(\.setting) }
         if tab == "Colours" { keys += Palette.roles.flatMap { ["color." + $0.key, "category." + $0.key] } }
         Settings.remove(keys)
         refresh()

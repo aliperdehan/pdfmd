@@ -57,6 +57,13 @@ enum CLISmoke {
         let set1 = colophon(["settings", "set", "fontSize", "15"])
         check("set a number", set1.status == 0 && colophon(["settings", "get", "fontSize"]).out == "15", set1.err)
         check("the app's own reading sees it", Settings.number("fontSize") == 15, "\(Settings.number("fontSize"))")
+        let swap = colophon(["settings", "set", "shortcut.format.bold", "cmd+i", "shortcut.format.italic", "cmd+b"])
+        check("two shortcuts change places in one command", swap.status == 0 && colophon(["settings", "get", "shortcut.format.bold"]).out == "⌘I", swap.err)
+        let used = colophon(["settings", "set", "shortcut.view.wrap", "cmd+s"])
+        check("a shortcut in use is refused, with the name of the command that has it", used.status == 1 && used.err.contains("⌘S is already the shortcut of “Save” (File)") && colophon(["settings", "get", "shortcut.view.wrap"]).out == "⌥⌘L", used.err)
+        let typed = colophon(["settings", "set", "shortcut.view.wrap", "l"])
+        check("a letter alone is no shortcut", typed.status == 1 && typed.err.contains("is no shortcut"), typed.err)
+        check("reset gives the table's keys back", colophon(["settings", "reset", "shortcut.format.bold", "shortcut.format.italic"]).status == 0 && colophon(["settings", "get", "shortcut.format.bold"]).out == "⌘B")
         let list = colophon(["settings", "list", "--json"])
         let parsed = (try? JSONSerialization.jsonObject(with: Data(list.out.utf8))) as? [[String: Any]]
         check("list --json is a list of every setting", (parsed?.count ?? 0) > 60, "\(parsed?.count ?? 0)")

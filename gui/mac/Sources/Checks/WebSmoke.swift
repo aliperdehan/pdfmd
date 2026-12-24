@@ -174,6 +174,13 @@ enum WebSmoke {
         let known = js(c, "JSON.stringify(\(JSONEncoder.quoted(own.joined(separator: " "))).split(' ').filter(id => !window.appHas(id)))") as? String
         check("the page has every one of them", own.count > 20 && known == "[]", known ?? "nil")
 
+        let tip = { js(c, "document.querySelector('#toolbar [data-do=\"format.bold\"]').title") as? String ?? "" }
+        let before = tip()
+        Settings.set("shortcut.format.bold", "⌥⌘J")
+        check("another shortcut is in the page's tooltip at once", before == "Bold (⌘B)" && PDFSmoke.wait(3) { tip() == "Bold (⌥⌘J)" }, "\(before) \(tip())")
+        Settings.set("shortcut.format.bold", nil)
+        check("... and the table's again", PDFSmoke.wait(3) { tip() == before }, tip())
+
         // the responder chain from the page up: the menu's actions find the window controller before the application's own
         for sel in ["newTab:", "reloadFile:", "saveDocument:", "buildDocument:", "buildWholeDocument:", "pageCommand:"] {
             var r: NSResponder? = c.web

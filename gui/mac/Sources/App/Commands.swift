@@ -7,7 +7,7 @@ struct CommandTable {
     struct Command {
         let title: String
         let key: String?        // "⇧⌘S": the modifiers in the order ⌃⌥⇧⌘, then a character or Tab, Up, Down, Return, Space
-        let setting: String?    // the setting that holds the key instead
+        let setting: String?    // the setting that holds the key instead, where it is not `shortcut.<id>` (Shortcuts.swift)
         let kinds: [String]?    // the windows that have it: text, pdf, html, studio (and browser, the page outside this app); nil = every one
     }
 
@@ -130,6 +130,7 @@ struct CommandTable {
     static func menuKey(_ text: String) -> (key: String, mask: NSEvent.ModifierFlags)? {
         let symbols: [Character: NSEvent.ModifierFlags] = ["⌃": .control, "⌥": .option, "⇧": .shift, "⌘": .command]
         let named = ["Tab": "\t", "Return": "\r", "Space": " ", "Up": String(UnicodeScalar(NSUpArrowFunctionKey)!), "Down": String(UnicodeScalar(NSDownArrowFunctionKey)!)]
+            .merging((1...12).map { ("F\($0)", String(UnicodeScalar(NSF1FunctionKey + $0 - 1)!)) }) { a, _ in a }
         var mask: NSEvent.ModifierFlags = []
         var rest = Substring(text)
         while let first = rest.first, let m = symbols[first] { mask.insert(m); rest.removeFirst() }

@@ -36,6 +36,7 @@ jobs:
           printf '# Title\n\nSome *text*, `code` and $x^2$.\n\n```\nfence\n```\n' > "$work/small.md"
           "$app" --gen 1 "$work/gen.md"           # a generated document of 1 MB: the settings check jumps to its middle
           "$app" --smoke-syntax
+          "$app" --smoke-keys ../../tests/fixtures/shortcut-cases.json
           "$app" --smoke "$work/small.md"
           "$app" --smoke-prefs "$work/gen.md"
           "$app" --smoke-untitled

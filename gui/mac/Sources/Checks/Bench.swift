@@ -251,12 +251,12 @@ enum Smoke {
         check("Tab 1 to Tab 8 are in the menu with the command key", numbered.count == 8 && numbered.allSatisfy { $0.keyEquivalentModifierMask.intersection(.deviceIndependentFlagsMask) == .command && $0.keyEquivalent == String($0.tag) }, "\(numbered.count)")
         let switchItem = app.switchItem!
         check("the mode switch has the setting's default key, control-command-S", switchItem.keyEquivalent == "s" && switchItem.keyEquivalentModifierMask == [.control, .command])
-        Settings.set("keySwitchMode", "⌥⌘J"); app.applySwitchShortcut()
+        Settings.set("keySwitchMode", "⌥⌘J"); app.showCommands(for: "text")
         check("a new shortcut in the setting is put on the menu item", switchItem.keyEquivalent == "j" && switchItem.keyEquivalentModifierMask == [.option, .command])
-        Settings.set("keySwitchMode", "⌘R"); app.applySwitchShortcut()
-        check("a key another item has is not taken", switchItem.keyEquivalent.isEmpty && AppDelegate.menuConflict(PopShortcut.parse("⌘R")!, besides: switchItem) != nil)
-        Settings.set("keySwitchMode", "⌥⌘K"); app.applySwitchShortcut()
-        check("nor one that a command of another kind of window has", switchItem.keyEquivalent.isEmpty)
+        Settings.set("keySwitchMode", "⌘R"); app.showCommands(for: "text")
+        check("a key another item has is not taken", switchItem.keyEquivalent == "s" && Shortcuts.current().refused["window.switchMode"] == "view.reload")
+        Settings.set("keySwitchMode", "⌥⌘K"); app.showCommands(for: "text")
+        check("nor one that a command of another kind of window has", switchItem.keyEquivalent == "s" && Shortcuts.current().refused["window.switchMode"] == "insert.calculation")
         // the menu bar shows the commands of the window in front, and a key stands on one item only
         func visible(_ m: NSMenu) -> [NSMenuItem] { m.items.filter { !$0.isHidden }.flatMap { [$0] + ($0.submenu.map(visible) ?? []) } }
         for (kind, menus, there, gone) in [("text", "Colophon File Edit View Window", "Wrap Lines", "Thumbnails"), ("pdf", "Colophon File Edit View Window", "Thumbnails", "Wrap Lines"),
@@ -293,13 +293,76 @@ enum Smoke {
         func holder(of key: String) -> String? { var found: String?; func look(_ m: NSMenu) { for i in m.items { if i.keyEquivalent == key, i.keyEquivalentModifierMask == [.option, .command] { found = i.title }; i.submenu.map(look) } }; look(NSApp.mainMenu!); return found }
         let inStudio = holder(of: "t"); app.showCommands(for: "pdf"); let inPDF = holder(of: "t"); app.showCommands(for: "text")
         check("option-command-T is a table in the studio and the side bar of a PDF", inStudio == "Table" && inPDF == "Hide Sidebar" && holder(of: "t") == nil, "\(inStudio ?? "nil") \(inPDF ?? "nil")")
-        Settings.set("keySwitchMode", "none"); app.applySwitchShortcut()
+        Settings.set("keySwitchMode", "none"); app.showCommands(for: "text")
         check("none leaves the item without a key", switchItem.keyEquivalent.isEmpty)
-        Settings.set("keySwitchMode", nil); app.applySwitchShortcut()
+        Settings.set("keySwitchMode", nil); app.showCommands(for: "text")
         check("the setting removed: the default again", switchItem.keyEquivalent == "s")
         check("a file of parts/ belongs to the project above", StudioServer.projectFolder(of: URL(fileURLWithPath: "/x/LR8/parts/40-calculations.md")).path == "/x/LR8" && StudioServer.projectFolder(of: URL(fileURLWithPath: "/x/LR8/report.md")).path == "/x/LR8")
         check("the server's JSON line is found among other output", StudioServer.announced(in: "Last login\nnoise {\n{\"api\": 1, \"url\": \"http://127.0.0.1:5/?t=a\"}\n")?.absoluteString == "http://127.0.0.1:5/?t=a")
         print(failures == 0 ? "TABS SMOKE OK" : "TABS SMOKE FAILED (\(failures))")
+        exit(failures == 0 ? 0 : 1)
+    }
+
+    /// `--smoke-keys tests/fixtures/shortcut-cases.json`: own shortcuts against the table, by the cases that the page's keys.js reads too; how a key is
+    /// written and pressed; the menu bar, the Settings window and what is refused.
+    static func keys(_ path: String) {
+        NSApplication.shared.setActivationPolicy(.prohibited)
+        _ = DocController()
+        var failures = 0
+        func check(_ name: String, _ ok: Bool, _ detail: String = "") { print("\(ok ? "ok  " : "FAIL") \(name) \(detail)"); if !ok { failures += 1 } }
+        guard let root = (try? Data(contentsOf: URL(fileURLWithPath: path))).flatMap({ try? JSONSerialization.jsonObject(with: $0) }) as? [String: Any],
+              let list = root["commands"] as? [[String: Any]], let cases = root["cases"] as? [[String: Any]], let taken = root["taken"] as? [String] else { print("FAIL no cases in \(path)"); exit(1) }
+        let commands = list.map { (id: $0["id"] as! String, key: $0["mac"] as? String ?? "", kinds: $0["in"] as? [String]) }
+        for c in cases {
+            let changed = c["changed"] as! [String: String], got = Shortcuts.inForce(commands, own: c["own"] as! [String: String], taken: taken)
+            check(c["what"] as! String, got.keys == Dictionary(uniqueKeysWithValues: commands.map { ($0.id, changed[$0.id] ?? $0.key) }) && got.refused == c["refused"] as! [String: String], "\(got.refused)")
+        }
+        for (text, key) in [("option+cmd+b", "⌥⌘B"), ("cmd-shift-return", "⇧⌘Return"), ("⌘↩", "⌘Return"), ("⌘⌥b", "⌥⌘B"), ("cmd+-", "⌘-"), ("⌘+", "⌘+"), ("ctrl f5", "⌃F5"), ("f5", "F5"), ("⌘/", "⌘/"),
+                            ("b", nil), ("shift+b", nil), ("cmd", nil), ("", nil), ("cmd+b+c", nil), ("⌘Nonsense", nil)] as [(String, String?)] {
+            check("“\(text)” is \(key ?? "no key")", Shortcuts.written(text) == key, Shortcuts.written(text) ?? "nil")
+        }
+        for r in Shortcuts.rows where !r.key.isEmpty { if Shortcuts.written(r.key) != r.key || CommandTable.menuKey(r.key) == nil { check("the table's key of \(r.id) reads back", false, r.key) } }
+        func event(_ chars: String, _ code: UInt16, _ mods: NSEvent.ModifierFlags) -> NSEvent {
+            NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: mods, timestamp: 0, windowNumber: 0, context: nil, characters: chars, charactersIgnoringModifiers: chars, isARepeat: false, keyCode: code)!
+        }
+        for (what, e, key) in [("⌥⌘B", event("b", 11, [.option, .command]), "⌥⌘B"), ("on a Russian layout", event("и", 11, [.command]), "⌘B"), ("⇧⌘/ comes as ?", event("?", 44, [.shift, .command]), "⇧⌘/"),
+                               ("Return", event("\r", 36, [.command]), "⌘Return"), ("the Y key of a German keyboard is Z's", event("z", 16, [.command]), "⌘Z"), ("a letter alone", event("b", 11, []), nil)] as [(String, NSEvent, String?)] {
+            check("pressed: \(what)", Shortcuts.pressed(e) == key, Shortcuts.pressed(e) ?? "nil")
+        }
+
+        // the menu bar and the Settings window
+        let app = AppDelegate()
+        NSApp.delegate = app
+        app.buildMenus(); app.showCommands(for: "studio")
+        func item(_ id: String) -> NSMenuItem? { func look(_ m: NSMenu) -> NSMenuItem? { for i in m.items { if i.identifier?.rawValue == id { return i }; if let f = i.submenu.flatMap(look) { return f } }; return nil }; return look(NSApp.mainMenu!) }
+        func on(_ id: String) -> String { item(id).map { "\($0.keyEquivalentModifierMask.rawValue >> 17) \($0.keyEquivalent)" } ?? "" }
+        let prefs = PreferencesController()
+        var said: [String] = []
+        prefs.validationAlert = { said.append($0) }
+        func field(_ id: String) -> KeyField { prefs.controls["shortcut." + id] as! KeyField }
+        check("a row for every command, and one for the switch", Shortcuts.rows.count > 70 && Shortcuts.rows.allSatisfy { prefs.controls[$0.setting] is KeyField })
+        field("format.bold").take(event("b", 11, [.option, .command]))
+        check("⌥⌘B is the Div's: refused, with its name", said.last?.contains("“Div") == true && Settings.store.string(forKey: "shortcut.format.bold") == nil && field("format.bold").title == "⌘B", said.last ?? "")
+        field("format.bold").take(event("j", 38, [.option, .command])); app.showCommands(for: "studio")
+        check("a free key is stored, shown and on the menu item", Settings.store.string(forKey: "shortcut.format.bold") == "⌥⌘J" && field("format.bold").title == "⌥⌘J" && on("format.bold") == "12 j", on("format.bold"))
+        field("format.italic").take(event("b", 11, [.command]))
+        check("only a changed row offers Default", prefs.controls["default.shortcut.format.bold"]!.isHidden == false && prefs.controls["default.shortcut.format.italic"]!.isHidden == false && prefs.controls["default.shortcut.file.save"]!.isHidden)
+        check("the key it gave up can go to another", Settings.store.string(forKey: "shortcut.format.italic") == "⌘B")
+        let back = prefs.controls["default.shortcut.format.bold"]!
+        said = []; _ = back.sendAction(back.action, to: back.target)
+        check("Default is refused while another has that key", said.last?.contains("“Italic”") == true && Settings.store.string(forKey: "shortcut.format.bold") == "⌥⌘J", said.last ?? "")
+        field("format.italic").take(event("\u{7F}", 51, [])); app.showCommands(for: "studio")
+        check("Delete takes a key away", Settings.store.string(forKey: "shortcut.format.italic") == "none" && on("format.italic") == "0 " && field("format.italic").title == "–", on("format.italic"))
+        said = []; _ = back.sendAction(back.action, to: back.target); app.showCommands(for: "studio")
+        check("then Default works", said.isEmpty && Settings.store.string(forKey: "shortcut.format.bold") == nil && on("format.bold") == "8 b", on("format.bold"))
+        field("file.save").take(event("3", 20, [.command]))
+        check("a tab's key is refused", said.last?.contains("picks a tab") == true && field("file.save").title == "⌘S", said.last ?? "")
+        field("format.bold").wait(); let waiting = field("format.bold").waits; field("format.bold").take(event("\u{1B}", 53, []))
+        check("Esc leaves it as it was", waiting && !field("format.bold").waits && field("format.bold").title == "⌘B")
+        let restore = prefs.controls["restore.Shortcuts"]!
+        _ = restore.sendAction(restore.action, to: restore.target)
+        check("Restore defaults forgets them all", Shortcuts.own().isEmpty && field("format.italic").title == "⌘I")
+        print(failures == 0 ? "KEYS SMOKE OK" : "KEYS SMOKE FAILED (\(failures))")
         exit(failures == 0 ? 0 : 1)
     }
 

@@ -285,6 +285,20 @@ assert.deepEqual(ran, ["file.save", "file.save"], "a window asks by the table's 
             with self.subTest(platform=platform):
                 self.run_js(script, platform)
 
+    def test_own_keys_replace_those_of_the_table(self):
+        script = r'''
+const mac = process.env.PLATFORM === "MacIntel", bold = mac ? "⌥⌘J" : "Ctrl+Alt+J";
+useKeys({"format.bold": bold, "format.italic": "none", "file.save": mac ? "⌘R" : "Ctrl+R"});
+assert.equal(S.keys.get(mac ? "alt+meta+J" : "ctrl+alt+J"), "format.bold"); assert.equal(S.keys.has(mac ? "meta+B" : "ctrl+B"), false, "the old key does nothing");
+assert.equal(keyLabel("format.bold"), bold); assert.equal(keyLabel("format.italic"), "");
+assert.equal(keyLabel("file.save"), mac ? "⌘S" : "Ctrl+S", "Reload has that key"); assert.equal(S.force.refused["file.save"], "view.reload");
+assert.equal(menuItems("format")[0].keys, bold);
+useKeys({}); assert.equal(keyLabel("format.bold"), mac ? "⌘B" : "Ctrl+B");
+'''
+        for platform in ("Win32", "MacIntel"):
+            with self.subTest(platform=platform):
+                self.run_js(script, platform)
+
     def test_a_cut_list_of_files_is_said_with_its_limit(self):
         self.run_js(r'''
 assert.equal(treeNote({tree: []}), "");

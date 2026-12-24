@@ -1,6 +1,6 @@
 import Foundation
 
-let appVersion = "0.4.41"
+let appVersion = "0.4.42"
 
 /// Every number that changes the editor's behaviour is a setting here, never a constant in the code
 /// (the repository's "no hardcoded thresholds" rule). They live in the app's UserDefaults, so there are two ways to change one:
@@ -150,7 +150,7 @@ enum Settings {
 
     static let texts: [Text] = [
         Text(key: "pdfmdCommand", value: "", label: "pdfmd command", help: "the command that runs pdfmd, as typed in a shell (for example python3 ~/dev/py/pdfmd/pdfmd.py); empty = the newest pdfmd that the shell knows (the terminal's alias and every pdfmd on its PATH). The About box shows which one is used", tab: "General"),
-        Text(key: "keySwitchMode", value: "⌃⌘S", label: "Shortcut: plain text ⇄ studio", help: "the menu shortcut (Window > Switch to Studio / Switch to Plain Text) that goes from the editor windows to the web studio and back: symbols (⌃⌘S) or words (ctrl+cmd+s), with Control, Option or Command; none = no shortcut. A key that another menu item uses is refused", tab: "General", kind: .hotkey),
+        Text(key: "keySwitchMode", value: "⌃⌘S", label: "Shortcut: plain text ⇄ studio", help: "the menu shortcut (Window > Switch to Studio / Switch to Plain Text) that goes from the editor windows to the web studio and back: symbols (⌃⌘S) or words (ctrl+cmd+s), with Control, Option or Command; none = no shortcut. A key that another menu item uses is refused", tab: "Shortcuts", kind: .hotkey),
         Text(key: "buildArguments", value: "", label: "pdfmd options for a build", help: "words added to the pdfmd command that command return runs, as typed in a shell (for example --engine typst, or -t html to build something else; the file is added last). File > Export As uses them too, without any -t or -o of yours (it writes its own). Empty = pdfmd's own defaults, including the folder's pdfmd --setup", tab: "Build"),
         Text(key: "pandocCommand", value: "", label: "pandoc for the preview", help: "the path of the pandoc that makes the HTML preview; empty = the first pandoc on the login shell's PATH", tab: "Studio"),
         Text(key: "htmlPreviewArguments", value: "", label: "pandoc options for the preview", help: "words added to the pandoc command of the preview, as typed in a shell (for example --citeproc --number-sections, or --lua-filter ~/x.lua); the page is made from the text of the window, in its folder", tab: "Studio"),
@@ -203,6 +203,10 @@ enum Settings {
             let now = string(t.key)
             return "\(pad(t.key)) \(t.value)\(now == t.value ? "" : "  (now \(now))")  \(t.help)"
         }
-        return (numbers + words).joined(separator: "\n")
+        let own = Shortcuts.own()
+        let keys = Shortcuts.rows.filter { $0.setting.hasPrefix("shortcut.") }.map { r in
+            "\(pad(r.setting)) \(r.key.isEmpty ? Shortcuts.none : r.key)\(own[r.id].map { "  (now \($0))" } ?? "")  the shortcut of \(r.menu) > \(r.title)"
+        }
+        return (numbers + words + keys).joined(separator: "\n")
     }
 }

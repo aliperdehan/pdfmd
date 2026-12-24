@@ -121,6 +121,22 @@ assert.equal(press("Meta", "MetaLeft", "meta"), ""); assert.equal(press("Dead", 
 assert.equal(pressed({key: "€", code: "KeyE", ctrlKey: true, altKey: true, getModifierState: m => m === "AltGraph"}), "", "AltGr types characters");
 """)
 
+    def test_own_keys_against_the_table(self):
+        """The rule for `shortcut.ID`, by the cases that the Mac's `--smoke-keys` reads too."""
+        self.run_js(r"""
+const {inForce} = globalThis.AppKeys, {taken, commands: list, cases} = require(process.argv[1] + '/../../tests/fixtures/shortcut-cases.json');
+const commands = Object.fromEntries(list.map(c => [c.id, c])), ids = list.map(c => c.id);
+for (const c of cases) {
+  const {keys, refused} = inForce(commands, ids, c.own, true, taken);
+  assert.deepEqual(keys, Object.fromEntries(ids.map(id => [id, parse(id in c.changed ? c.changed[id] : commands[id].mac)])), c.what);
+  assert.deepEqual(refused, c.refused, c.what);
+}
+assert.ok(cases.length > 12);
+const win = inForce(commands, ids, {"format.bold": "Ctrl+Alt+B", "format.italic": "Ctrl+S"}, false);
+assert.equal(win.keys["format.bold"], "ctrl+alt+B"); assert.equal(win.keys["format.italic"], "ctrl+I"); assert.deepEqual(win.refused, {"format.italic": "file.save"});
+assert.equal(parse("F5"), "F5"); assert.equal(parse("Ctrl+F12"), "ctrl+F12"); assert.equal(parse("F13"), ""); assert.equal(pressed({key: "F5", code: "F5"}), "F5"); assert.equal(pressed({key: "F", code: "KeyF", metaKey: true}), "meta+F");
+""")
+
     def test_the_wheel_carries_the_table(self):
         self.assertIn('"commands.json"', re.search(r"(?m)^pdfmd_web = \[.*$", (ROOT / "pyproject.toml").read_text(encoding="utf-8"))[0])
 

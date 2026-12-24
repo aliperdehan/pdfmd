@@ -80,6 +80,7 @@ if let i = args.firstIndex(of: "--smoke"), i + 1 < args.count { Smoke.run(args[i
 if let i = args.firstIndex(of: "--smoke-prefs"), i + 1 < args.count { PrefsSmoke.run(args[i + 1]); exit(0) }
 if let i = args.firstIndex(of: "--smoke-pdf"), i + 1 < args.count { PDFSmoke.run(args[i + 1]); exit(0) }
 if let i = args.firstIndex(of: "--smoke-build"), i + 1 < args.count { BuildSmoke.run(args[i + 1], real: args.contains("--real")); exit(0) }
+if let i = args.firstIndex(of: "--smoke-keys"), i + 1 < args.count { Smoke.keys(args[i + 1]); exit(0) }
 if args.contains("--smoke-cli") { CLISmoke.run(); exit(0) }
 if args.contains("--smoke-export") { ExportSmoke.run(); exit(0) }
 if args.contains("--smoke-studio") { StudioSmoke.run(); exit(0) }

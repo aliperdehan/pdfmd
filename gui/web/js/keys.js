@@ -1,5 +1,5 @@
 // KEYS. How a shortcut of commands.json is written, shown and recognised, on every system. "⇧⌘S" (the Mac's way) and "Ctrl+Shift+S" are both read;
-// Return, Tab, Space, Up and Down are written as words. Pure functions, no page: app.js asks them, tests/test_command_table.py runs them under node.
+// Return, Tab, Space, Up, Down and F1 to F12 are written as words. Pure functions, no page: app.js asks them, tests/test_command_table.py runs them under node.
 (function (root) {
   "use strict";
   const ORDER = ["ctrl", "alt", "shift", "meta"], SIGNS = { "⌃": "ctrl", "⌥": "alt", "⇧": "shift", "⌘": "meta" }, WORDS = { ctrl: "Ctrl", alt: "Alt", shift: "Shift", meta: "Win" };
@@ -12,7 +12,7 @@
     const mods = new Set(); let rest = text || "";
     while (SIGNS[rest[0]]) { mods.add(SIGNS[rest[0]]); rest = rest.slice(1); }
     for (let m; (m = /^(ctrl|alt|shift|win)\+(?=.)/i.exec(rest)); rest = rest.slice(m[0].length)) mods.add(m[1].toLowerCase() === "win" ? "meta" : m[1].toLowerCase());
-    return chord(mods, rest.length === 1 ? rest.toUpperCase() : /^(Return|Tab|Space|Up|Down)$/.test(rest) ? rest : "");
+    return chord(mods, rest.length === 1 ? rest.toUpperCase() : /^(Return|Tab|Space|Up|Down|F[1-9]|F1[0-2])$/.test(rest) ? rest : "");
   }
   // the key a command has on this system: what is written for Windows and Linux, else the Mac's with Ctrl, Alt and Shift ("" = none; a key with ⌃ has no other form)
   function keyOf(command, mac) {
@@ -33,11 +33,30 @@
     if (e.getModifierState && e.getModifierState("AltGraph")) return "";
     const mods = new Set(ORDER.filter(m => e[m + "Key"])), place = /^(?:Key([A-Z])|Digit([0-9]))$/.exec(e.code || ""), sign = PLACES[e.code];
     if (!e.altKey && [...e.key || ""].length === 1 && /\p{L}/u.test(e.key)) foreign = !/[a-z]/i.test(e.key);
-    const named = NAMED[e.key], typed = !e.altKey && /^[!-~]$/.test(e.key || "") ? e.key : "";
+    const named = NAMED[e.key] || (/^F([1-9]|1[0-2])$/.test(e.key || "") ? e.key : ""), typed = !e.altKey && /^[!-~]$/.test(e.key || "") ? e.key : "";
     if (named) return chord(mods, named);
     if (/[a-z]/i.test(typed)) return chord(mods, typed.toUpperCase());
     if (place) return chord(mods, place[1] || place[2]);
     return chord(mods, (foreign || !typed || e.shiftKey ? sign : typed) || typed);
   }
-  root.AppKeys = { parse, keyOf, label, pressed };
+  // The keys in force (command -> key) when a person has chosen some: `own` holds those as they are written, "none" takes a key away. An own key is refused,
+  // and the table's stays, when it is no key, when it is one of `taken` (no command's, but in use), or when another command of the same kind of window has it;
+  // of two own keys that meet, the later one. `refused` says why: "" (no key), the taken key, or the other command.
+  // The Mac app has the same rule in Shortcuts.swift; tests/fixtures/shortcut-cases.json holds what both must answer.
+  function inForce(commands, ids, own, mac, taken = []) {
+    const table = Object.fromEntries(ids.map(id => [id, keyOf(commands[id], mac)])), keys = { ...table }, refused = {};
+    const meet = (a, b) => !commands[a].in || !commands[b].in || commands[a].in.some(kind => commands[b].in.includes(kind));
+    for (const id of ids.filter(i => typeof own[i] === "string")) {
+      const text = own[id].trim(), key = parse(text), held = taken.find(k => parse(k) === key);
+      if (/^none$/i.test(text)) keys[id] = "";
+      else if (!/(^|\+)(ctrl|alt|meta)\+|(^|\+)F\d+$/.test(key)) refused[id] = "";
+      else if (held) refused[id] = held;
+      else keys[id] = key;
+    }
+    const mine = id => keys[id] && keys[id] !== table[id];
+    const clash = () => { for (const [i, id] of ids.entries()) { const other = mine(id) && ids.find((o, j) => o !== id && keys[o] === keys[id] && meet(o, id) && !(mine(o) && j > i)); if (other) return [id, other]; } };
+    for (let hit; (hit = clash()); keys[hit[0]] = table[hit[0]]) refused[hit[0]] = hit[1];         // back to the table's key, which may meet another own one
+    return { keys, refused };
+  }
+  root.AppKeys = { parse, keyOf, label, pressed, inForce };
 })(typeof window === "undefined" ? globalThis : window);

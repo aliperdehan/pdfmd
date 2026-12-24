@@ -54,11 +54,18 @@ final class WebStudioController: NSWindowController, WKScriptMessageHandler, WKN
     private var pendingReady: [(Bool) -> Void] = []
     private var startupDeadline: DispatchWorkItem?
     private var serveCommand: String?
+    private var settingsWatch: NSObjectProtocol?
 
     /// The file the page is on (its current tab), if the window has a folder.
     var currentFileURL: URL? {
         guard let folder, let cur = state["cur"] as? String, !cur.isEmpty else { return nil }
         return folder.appendingPathComponent(cur)
+    }
+
+    /// The shortcuts that differ from the table's, for the page's tooltips and its own keys (JSON: command -> key, "none" for none).
+    private static func ownKeys() -> String {
+        let keys = Shortcuts.current().keys.filter { id, key in Shortcuts.rows.first { $0.id == id }?.key != key }.mapValues { $0.isEmpty ? Shortcuts.none : $0 }
+        return (try? JSONSerialization.data(withJSONObject: keys, options: [.sortedKeys])).flatMap { String(data: $0, encoding: .utf8) } ?? "{}"
     }
 
     private static func makeWeb(project: Bool) -> WKWebView {
@@ -71,7 +78,7 @@ final class WebStudioController: NSWindowController, WKScriptMessageHandler, WKN
             }
         }
         // the page's own row of menus is not needed: the menu bar has them (`pageCommand`)
-        config.userContentController.addUserScript(WKUserScript(source: "window.__colophonMenuBar = true", injectionTime: .atDocumentStart, forMainFrameOnly: true))
+        config.userContentController.addUserScript(WKUserScript(source: "window.__colophonMenuBar = true; window.__colophonKeys = \(ownKeys())", injectionTime: .atDocumentStart, forMainFrameOnly: true))
         return WKWebView(frame: .zero, configuration: config)
     }
 
@@ -105,6 +112,9 @@ final class WebStudioController: NSWindowController, WKScriptMessageHandler, WKN
         super.init(window: window)
         window.delegate = self
         WebStudioController.all.append(self)
+        settingsWatch = NotificationCenter.default.addObserver(forName: Settings.changed, object: nil, queue: .main) { [weak self] _ in
+            self?.web.evaluateJavaScript("window.appKeys && window.appKeys(\(Self.ownKeys()))", completionHandler: nil)
+        }
     }
 
     required init?(coder: NSCoder) { fatalError() }
@@ -564,6 +574,7 @@ final class WebStudioController: NSWindowController, WKScriptMessageHandler, WKN
 
     func windowWillClose(_ notification: Notification) {
         closed = true
+        settingsWatch.map(NotificationCenter.default.removeObserver)
         startupDeadline?.cancel()
         WebStudioController.all.removeAll { $0 === self }
         server?.stop()

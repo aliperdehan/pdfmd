@@ -1,0 +1,33 @@
+{
+  "about": "Own shortcuts (shortcut.ID) against the table of commands: gui/web/js/keys.js inForce and gui/mac Shortcuts.inForce answer the same. `changed` holds the keys that differ from the table (empty = none).",
+  "taken": ["⌘1", "⌘2", "⌘3"],
+  "commands": [
+    {"id": "file.save", "mac": "⌘S"},
+    {"id": "file.build", "mac": "⌘Return", "in": ["text", "studio"]},
+    {"id": "view.log", "mac": "⌥⌘R", "in": ["text"]},
+    {"id": "view.pages", "mac": "⌥⌘T", "in": ["pdf"]},
+    {"id": "insert.table", "mac": "⌥⌘T", "in": ["studio"]},
+    {"id": "format.bold", "mac": "⌘B", "in": ["studio"]},
+    {"id": "format.italic", "mac": "⌘I", "in": ["studio"]},
+    {"id": "format.list", "in": ["studio"]}
+  ],
+  "cases": [
+    {"what": "nothing chosen", "own": {}, "changed": {}, "refused": {}},
+    {"what": "a free key", "own": {"format.bold": "⌥⌘B"}, "changed": {"format.bold": "⌥⌘B"}, "refused": {}},
+    {"what": "a command that has none gets one", "own": {"format.list": "⇧⌘L"}, "changed": {"format.list": "⇧⌘L"}, "refused": {}},
+    {"what": "none takes the key away, in any case", "own": {"format.bold": "None"}, "changed": {"format.bold": ""}, "refused": {}},
+    {"what": "the key of another command of the same window", "own": {"format.bold": "⌘I"}, "changed": {}, "refused": {"format.bold": "format.italic"}},
+    {"what": "the key of a command that every window has", "own": {"view.log": "⌘S"}, "changed": {}, "refused": {"view.log": "file.save"}},
+    {"what": "a key that only another kind of window uses", "own": {"view.log": "⌥⌘T"}, "changed": {"view.log": "⌥⌘T"}, "refused": {}},
+    {"what": "a key that the other command gave up", "own": {"format.bold": "⌘I", "format.italic": "none"}, "changed": {"format.bold": "⌘I", "format.italic": ""}, "refused": {}},
+    {"what": "two commands change places", "own": {"format.bold": "⌘I", "format.italic": "⌘B"}, "changed": {"format.bold": "⌘I", "format.italic": "⌘B"}, "refused": {}},
+    {"what": "two own keys meet: the first in the menus has it", "own": {"format.bold": "⌥⌘B", "format.list": "⌥⌘B"}, "changed": {"format.bold": "⌥⌘B"}, "refused": {"format.list": "format.bold"}},
+    {"what": "a refused key gives the table's back, which another one had taken", "own": {"file.build": "⌘S", "format.bold": "⌘Return"}, "changed": {}, "refused": {"file.build": "file.save", "format.bold": "file.build"}},
+    {"what": "a key of the tabs", "own": {"format.bold": "⌘3"}, "changed": {}, "refused": {"format.bold": "⌘3"}},
+    {"what": "a letter alone would be typed", "own": {"format.bold": "B"}, "changed": {}, "refused": {"format.bold": ""}},
+    {"what": "Shift alone too", "own": {"format.bold": "⇧B"}, "changed": {}, "refused": {"format.bold": ""}},
+    {"what": "no key at all", "own": {"format.bold": "⌘Nonsense", "format.italic": ""}, "changed": {}, "refused": {"format.bold": "", "format.italic": ""}},
+    {"what": "a function key needs no modifier", "own": {"file.build": "F5"}, "changed": {"file.build": "F5"}, "refused": {}},
+    {"what": "its own key is no change", "own": {"format.bold": "⌘B"}, "changed": {}, "refused": {}}
+  ]
+}

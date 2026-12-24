@@ -1,5 +1,31 @@
 # Changelog — pdfmd.py
 
+## v3.35.106h — 2026-12-25 — Colophon 0.4.42
+
+Pre-edit state: commit `594f1153`.
+
+- **Every shortcut of the Mac app can be changed.** Settings has a Shortcuts tab with a
+  row for each command: click its key, press the new one; Delete takes it away, Esc leaves
+  it, Default (shown on changed rows only) brings the first one back. In a shell:
+  `colophon settings set shortcut.format.bold option+cmd+j` (symbols, words, `F5` or
+  `none`), and `colophon settings list shortcuts` shows them all. A change is in the menus
+  and in the studio's tooltips at once.
+- A key that another command of the same kind of window has is refused, and the message
+  names that command; so are ⌘1 to ⌘8 (the tabs), a letter that would be typed, and a
+  change that would take the key of another own choice. Two commands change places in one
+  `settings set`. The same key in two kinds of window is fine, as in the table.
+- The rule is written twice, for the Mac (`Shortcuts.swift`) and the page (`inForce` in
+  `keys.js`), and both are tested by one file of cases,
+  `tests/fixtures/shortcut-cases.json`. F1 to F12 are keys now.
+- The switch between text and studio keeps its setting `keySwitchMode`; its row moved from
+  General to Shortcuts. A clash gave it no key before, now it keeps its first one.
+- Tests: `--smoke-keys` (new, 49 checks: the cases, ways of writing, key presses on a
+  Russian and a German keyboard, the Settings rows), `--smoke-cli`, `--smoke-web` (the
+  tooltip follows), `--smoke-tabs`, `--smoke-prefs`, `tests/test_command_table.py`,
+  `tests/test_web.py`. A picture of the tab was looked at. Not verified by hand: pressing
+  real keys in the field. The page's own settings (a browser, Windows) do not have the
+  rows yet.
+
 ## v3.35.106g — 2026-12-24 — Colophon 0.4.41
 
 Pre-edit state: commit `8f4bd355`.

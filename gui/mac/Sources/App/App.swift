@@ -49,7 +49,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
         NSApp.activate(ignoringOtherApps: true)
         PopController.shared.settingsChanged()   // the menu-bar icon and the shortcut, when the setting says so
         NotificationCenter.default.addObserver(forName: Settings.changed, object: nil, queue: .main) { [weak self] _ in
-            PopController.shared.settingsChanged(); self?.applySwitchShortcut()
+            PopController.shared.settingsChanged(); self.map { $0.showCommands(for: $0.shownKind) }      // a shortcut may be another one now
         }
         DispatchQueue.global(qos: .utility).async { _ = PdfmdTool.cachedResolve(); _ = PdfmdTool.pandoc() }   // so that the About box and the preview have their answer
     }
@@ -302,36 +302,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
     weak var switchItem: NSMenuItem?
     /// The items made from the command table, for `showCommands`.
     private var commandItems: [(item: NSMenuItem, command: CommandTable.Command)] = []
+    /// The kind of window whose commands the menu bar shows.
+    private(set) var shownKind = "text"
 
     /// The titles of the menu items that carry command-9 (for the self-test).
     func mainMenu9() -> [String] {
         func walk(_ m: NSMenu) -> [String] { m.items.flatMap { ($0.keyEquivalent == "9" && $0.keyEquivalentModifierMask.intersection(.deviceIndependentFlagsMask) == .command ? [$0.title] : []) + ($0.submenu.map(walk) ?? []) } }
         return NSApp.mainMenu.map(walk) ?? []
-    }
-
-    /// Puts the setting's shortcut on the menu item. A key that another item of the menu already has is not taken (the item then has none).
-    func applySwitchShortcut() {
-        guard let item = switchItem else { return }
-        let text = Settings.string("keySwitchMode")
-        guard text.lowercased() != "none", let s = PopShortcut.parse(text), AppDelegate.menuConflict(s, besides: item) == nil else {
-            item.keyEquivalent = ""; return
-        }
-        item.keyEquivalent = s.menuKey
-        item.keyEquivalentModifierMask = s.menuMask
-    }
-
-    /// The title of the menu item that already has this shortcut, if any (looked for in every menu of the menu bar, besides `skip`).
-    static func menuConflict(_ s: PopShortcut, besides skip: NSMenuItem?) -> String? {
-        func search(_ menu: NSMenu) -> String? {
-            for item in menu.items where item !== skip {
-                // a command of another kind of window has no key on its item now, and has it as soon as such a window is in front
-                let key = item.identifier.flatMap { CommandTable.shared.commands[$0.rawValue]?.key }.flatMap(CommandTable.menuKey) ?? (item.keyEquivalent, item.keyEquivalentModifierMask)
-                if !key.0.isEmpty, key.0 == s.menuKey, key.1.intersection(.deviceIndependentFlagsMask) == s.menuMask { return item.title }
-                if let sub = item.submenu, let found = search(sub) { return found }
-            }
-            return nil
-        }
-        return NSApp.mainMenu.flatMap(search)
     }
 
     func validateMenuItem(_ item: NSMenuItem) -> Bool {
@@ -371,27 +348,25 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
                 let item = NSMenuItem(title: command.title, action: Selector((action.selector)), keyEquivalent: "")
                 item.identifier = NSUserInterfaceItemIdentifier(id)
                 item.tag = action.tag
-                if let key = command.key.flatMap(CommandTable.menuKey) { (item.keyEquivalent, item.keyEquivalentModifierMask) = key }
                 menu.addItem(item)
                 commandItems.append((item, command))
-                if id == "window.switchMode" { switchItem = item }              // its title follows the key window (validateMenuItem), its key is a setting
+                if id == "window.switchMode" { switchItem = item }              // its title follows the key window (validateMenuItem)
                 if id == "window.equation" { item.target = PopController.shared }   // opens it, and closes it when it is the open one
             }
             if one.items.contains("window.tabs") { NSApp.windowsMenu = menu }
         }
         showCommands(for: CommandTable.kind(of: NSApp.mainWindow))
-        applySwitchShortcut()
     }
 
     /// The menu bar shows the commands of the kind of window that is in front, and only their items have their keys: AppKit gives a key to the first
     /// item that carries it, also when that one is off or hidden, so ⌥⌘T could not be a table in the studio and the side bar of a PDF.
     func showCommands(for kind: String) {
+        shownKind = kind
+        let keys = Shortcuts.current().keys
         for (item, command) in commandItems {
             let here = command.kinds?.contains(kind) ?? true
             item.isHidden = !here
-            if command.setting == nil, let key = command.key.flatMap(CommandTable.menuKey) {
-                (item.keyEquivalent, item.keyEquivalentModifierMask) = here ? key : ("", [])
-            }
+            (item.keyEquivalent, item.keyEquivalentModifierMask) = (here ? item.identifier.flatMap { keys[$0.rawValue] }.flatMap(CommandTable.menuKey) : nil) ?? ("", [])
         }
         for top in NSApp.mainMenu?.items ?? [] {               // no line at an end or beside another one, no empty menu
             var line: NSMenuItem?, any = false
