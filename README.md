@@ -654,8 +654,8 @@ and removed otherwise (heading and image attributes, `:::` divs, raw LaTeX,
 `<!-- comments -->`), with one warning per kind. CSV tables
 (`::: {.csv file="data.csv"}`) work as they do with Pandoc. The title, author and date in the
 front matter become a title block and the PDF's own title and author; other
-front-matter keys (`documentclass`, `header-includes`, `pdfmd-options`) are
-listed as not used. There are no filters, preambles, citations, slides, parts or
+front-matter keys (`documentclass`, `header-includes`) are listed as not used, and so is
+a key of `pdfmd-options` that only Pandoc or a PDF engine reads (`pdfmd-options.preamble`). There are no filters, preambles, citations, slides, parts or
 report mode, and only Markdown input: for any of those, `pdfmd --install full`
 (or `brew install pandoc typst`, `winget install JohnMacFarlane.Pandoc Typst.Typst`).
 

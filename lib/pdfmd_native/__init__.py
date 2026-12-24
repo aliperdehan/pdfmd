@@ -71,6 +71,13 @@ NATIVE_READERS = frozenset({"markdown", "md", "gfm", "commonmark", "commonmark_x
 # Front-matter keys the native renderers act on; every other key is reported.
 NATIVE_META_KEYS = frozenset({"title", "subtitle", "author", "date", "subject", "keywords",
                               "papersize", "fontsize"})
+# Keys of `pdfmd-options` that only Pandoc, its filters or a PDF engine read. Another key is not named as unused: many of them
+# (default-output, chatter, stamp, page-numbers ...) work here too, and the rest are not known to be lost. `kit` is not in the
+# list because the metadata of a kit is read.
+NATIVE_UNUSED_OPTIONS = frozenset({
+    "bibliography-indent", "bibliography-line-spacing", "calc", "cell-align", "citation-aliases", "citation-engine", "cover", "csl",
+    "css", "css-scope", "footer", "fullcite-list", "header", "indent", "line-numbers", "lua-filter", "lua-filter-before-citeproc",
+    "paragraph-spacing", "preamble", "seed-labels", "template", "tex-resources", "typst-line-spacing"})
 
 
 def native_note(engine: str, message: str, source: Path | None = None) -> None:
@@ -1213,7 +1220,14 @@ def title_block(metadata: dict, body_lines: list[str]) -> str:
 def ignored_front_matter_keys(metadata: dict) -> list[str]:
     # pdfmd's own marks on a joined or cut document are not the author's keys
     own = {"pdfmd-assembled", "pdfmd-partial"}
-    return sorted(str(key) for key in metadata if str(key) not in NATIVE_META_KEYS and str(key) not in own)
+    ignored = {str(key) for key in metadata if str(key) not in NATIVE_META_KEYS and str(key) not in own}
+    options = metadata.get("pdfmd-options")
+    if options is None or isinstance(options, dict):
+        ignored.discard("pdfmd-options")
+        ignored |= {f"pdfmd-options.{key}" for key, value in (options or {}).items()
+                    if str(key).partition(".")[0] in NATIVE_UNUSED_OPTIONS
+                    and value not in (None, "none", [], {}) and core.option_flag(value) is not False}
+    return sorted(ignored)
 
 
 def native_page(metadata: dict) -> tuple[str, bool, str]:

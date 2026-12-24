@@ -243,7 +243,7 @@ class NormaliseTests(unittest.TestCase):
         source, _ = self.normalise(text)
         self.assertTrue(source.text.startswith("# Pandoc-flavoured\n\n*Ada Example, Bob Example"))
         self.assertEqual(pdfmd.ignored_front_matter_keys(source.metadata),
-                         ["documentclass", "header-includes", "pdfmd-options"])
+                         ["documentclass", "header-includes"])
         self.assertEqual(pdfmd.author_names(source.metadata["author"]), ["Ada Example", "Bob Example"])
 
     def test_no_duplicate_title_when_body_starts_with_it(self):
@@ -539,6 +539,33 @@ class PdfmdWithoutPandocTests(unittest.TestCase):
             text = "".join(page.extract_text() for page in pypdf.PdfReader(root / "doc.pdf").pages)
             for word in ("Before", "After", "Last"):
                 self.assertIn(word, text)
+
+    def test_only_the_unused_pdfmd_options_are_named(self):
+        def names(options):
+            return pdfmd.load_package("pdfmd_native").ignored_front_matter_keys({"title": "T", "pdfmd-options": options})
+
+        self.assertEqual(names({"default-output": "pdf", "chatter": "normal", "not-a-key": 1}), [])
+        self.assertEqual(names({"default-output": "pdf", "preamble": "x.tex", "calc": {"digits": 3}, "calc.round": 2}),
+                         ["pdfmd-options.calc", "pdfmd-options.calc.round", "pdfmd-options.preamble"])
+        self.assertEqual(names({"calc": False, "css-scope": "none", "cover": "off", "lua-filter": []}), [])
+        self.assertEqual(names(None), [])
+        self.assertEqual(names("calc"), ["pdfmd-options"])
+
+    def test_an_applied_option_is_not_reported_as_unused(self):
+        with tempfile.TemporaryDirectory() as directory:
+            document = Path(directory) / "doc.md"
+            for options, warned in (("{default-output: pdf}", ""), ("{default-output: pdf, header: Hi}", "pdfmd-options.header")):
+                with self.subTest(options=options):
+                    document.write_text(f"---\ntitle: T\npdfmd-options: {options}\n---\n\nText.\n", encoding="utf-8")
+                    result = self.run_pdfmd("doc.md", "-e", "inkmd", "--json", cwd=directory)
+                    self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+                    record = json.loads(result.stdout)
+                    if warned:
+                        self.assertIn(f"front-matter keys not used: {warned}\n", result.stderr)
+                        self.assertEqual(record["status"], "degraded")
+                    else:
+                        self.assertNotIn("not used", result.stderr)
+                        self.assertEqual(record["status"], "ok")
 
     def test_markdown_to_pdf_with_no_pandoc(self):
         with tempfile.TemporaryDirectory() as directory:

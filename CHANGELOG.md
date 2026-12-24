@@ -1,5 +1,22 @@
 # Changelog — pdfmd.py
 
+## v3.35.114 — 2026-12-25
+
+Pre-edit state: commit `a91231f1`.
+
+- **The built-in renderer names the `pdfmd-options` it really left out.** `-e native` said
+  "front-matter keys not used: pdfmd-options" for any document with that block, also when
+  its only key (`default-output`, say) had been applied, and the result record was
+  `degraded` for it. The warning now names single keys, `pdfmd-options.preamble`, and only
+  those that Pandoc, its filters or a PDF engine alone read (`NATIVE_UNUSED_OPTIONS` in
+  `lib/pdfmd_native`). A key that is off or empty is not named. A block with nothing lost
+  gives no warning and `status: ok`.
+- Each key of the list was set once in a document with a citation, a table, code and a
+  `.calc` span, and the inkmd page was the same as without it. A key outside the list is
+  not named: `kit` is one, because the metadata of a kit is read.
+- Tests: `tests/test_native.py` (two new, one expectation changed). Not covered: md2pdf
+  and Calibre without Pandoc were not tried key by key.
+
 ## v3.35.113 — 2026-12-25
 
 Pre-edit state: commit `025fa9d1`.

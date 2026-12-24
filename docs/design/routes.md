@@ -442,8 +442,10 @@ inside, not fenced, is one raw block: Word output warns that it could not draw i
 the default reader). Not tried with a kit's own filter.
 
 ### The built-in renderer and `pdfmd-options`
-Not fixed. `-e native` warns "front-matter keys not used: pdfmd-options" even when a key in it, such as
-`default-output`, was applied (probed).
+Built (3.35.114). The warning "front-matter keys not used" names a key inside the block as `pdfmd-options.KEY`, and only
+one of `NATIVE_UNUSED_OPTIONS` (lib/pdfmd_native): the keys that only Pandoc, its filters or a PDF engine read, each built
+once with inkmd and found without effect on the page. A key outside that list is never named, so the list can miss one
+but does not accuse one that was applied. `kit` is outside it, because the metadata of a kit is read.
 
 ### Written outputs outside batch runs
 Partly built. Wherever pdfmd picks its inputs by itself it leaves out a file that the retained build records say it wrote

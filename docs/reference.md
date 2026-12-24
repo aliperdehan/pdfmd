@@ -607,7 +607,8 @@ Pandoc build never falls back to it); -e inkmd / -e md2pdf / -e native or a
 `pdf-engine:` setting asks for it. Every input is read as GitHub-flavoured
 Markdown: Pandoc-only syntax is converted or stripped with one WARN per
 kind, title/author/date become a title block and the PDF's own metadata,
-other front-matter keys are listed as unused. Not available there: filters,
+other front-matter keys are listed as unused, with a key of `pdfmd-options`
+that only Pandoc or a PDF engine reads as `pdfmd-options.KEY`. Not available there: filters,
 preambles, citations, slides, parts/report mode, non-Markdown input.
 The built-in inkmd renderer applies universal markup for centring, highlighting
 and underlining. It keeps callout titles, including inline code, as plain quote
