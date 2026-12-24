@@ -1,6 +1,8 @@
 import Cocoa
 
 let args = Array(CommandLine.arguments.dropFirst())
+/// The folder that a check made for a real pdfmd's settings and caches; removed when the check ends.
+var checkFolder: UnsafeMutablePointer<CChar>?
 
 // `colophon VERB ...` (started by the colophon script): no window, no application object
 if CLI.isCommandLine(args) { CLI.run(args) }
@@ -12,6 +14,15 @@ if args.contains(where: { $0.hasPrefix("--smoke") || ["--bench", "--bench-pdf", 
     Settings.checking = true
     Settings.store = CheckDefaults()
     PdfmdTool.persistDiscovery = false
+    // A real pdfmd that a check starts writes its build records and caches, and reads its settings: not the person's own ones.
+    let own = URL(fileURLWithPath: NSTemporaryDirectory()).appendingPathComponent("colophon-check-\(getpid())")
+    for name in ["XDG_CONFIG_HOME", "XDG_CACHE_HOME", "XDG_DATA_HOME"] {
+        let folder = own.appendingPathComponent(name.lowercased())
+        try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        setenv(name, folder.path, 1)
+    }
+    checkFolder = strdup(own.path)
+    atexit { checkFolder.map { try? FileManager.default.removeItem(atPath: String(cString: $0)) } }
 }
 // `--set key=value` overrides a setting for this run (benchmark and smoke test).
 for (i, a) in args.enumerated() where a == "--set" && i + 1 < args.count {

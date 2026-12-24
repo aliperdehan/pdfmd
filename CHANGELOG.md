@@ -1,5 +1,15 @@
 # Changelog — pdfmd.py
 
+## v3.35.107b — 2026-12-25
+
+Pre-edit state: commit `15fd20fb`.
+
+- Checks only: a real pdfmd that one of the Mac app's `--smoke-*` checks starts gets
+  settings, cache and data folders of its own (`XDG_*`, in the check's temporary folder,
+  removed at the end). `--smoke-export` wrote five build records into the person's real
+  cache each time and read their settings. Checked with it: the 60 checks pass and the
+  number of records stays the same.
+
 ## v3.35.107a — 2026-12-25
 
 Pre-edit state: commit `3fc1637e`.
