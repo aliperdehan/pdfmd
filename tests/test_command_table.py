@@ -36,6 +36,16 @@ class CommandTable(unittest.TestCase):
         lists = re.findall(r'"([\w.]+)"', re.search(r"static let lists: Set = \[(.*)\]", MAC)[1])
         self.assertEqual(sorted(actions + lists), sorted(ident for ident, command in TABLE["commands"].items() if command.get("in") not in (["studio"], ["browser"])))      # the studio's go to its page
 
+    def test_the_mac_asks_every_window_about_its_menu_items(self):
+        """AppKit calls `validateMenuItem` only of a class that says it has one: without the protocol's name it is dead code (no ticks, no titles)."""
+        found = 0
+        for path in sorted((ROOT / "gui" / "mac" / "Sources").rglob("*.swift")):
+            text = path.read_text(encoding="utf-8")
+            wanted = len(re.findall(r"func validateMenuItem\(", text))
+            found += wanted
+            self.assertEqual(len(re.findall(r"^(?:final )?class .*\bNSMenuItemValidation\b", text, re.M)), wanted, path.name)
+        self.assertGreater(found, 3)
+
     def test_the_page_has_the_commands_of_the_studio(self):
         block = PAGE.split("  const COMMANDS = {", 1)[1].split("  };", 1)[0] + PAGE.split("  const T = {", 1)[1].split("  };", 1)[0]
         page = re.findall(r'"([a-z]+\.\w+)": ', block) + ["file.export"]            # Export As opens a list

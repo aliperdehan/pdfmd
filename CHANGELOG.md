@@ -1,5 +1,18 @@
 # Changelog — pdfmd.py
 
+## v3.35.106f — 2026-12-24 — Colophon 0.4.40
+
+Pre-edit state: commit `ed9bbdd9`.
+
+- **The studio's menus on the Mac show their ticks** (the layout, the side panel, the
+  editor in use), ⌘9 is called Last Tab there and Find Next is off, as the code meant. The
+  window had `validateMenuItem` but did not name the protocol `NSMenuItemValidation`, so
+  AppKit never called it.
+- The tests had called the function themselves and passed. `--smoke-web` now lets AppKit
+  refresh a menu with these items (it failed before the fix), and
+  `tests/test_command_table.py` checks that every class with the function names the
+  protocol. Seen on the real screen without the ticks; not verified by hand with them.
+
 ## v3.35.106e — 2026-12-24 — Colophon 0.4.39
 
 Pre-edit state: commit `ae1a5669`.

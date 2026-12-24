@@ -7,7 +7,7 @@ import WebKit
 /// (`window.appCommand(name)`), and the page tells the window its state (title, unsaved dot) through the message handler `colophon`.
 /// With a folder the page runs on the real project: the app starts `pdfmd --serve FOLDER` (`StudioServer`) and loads the page from it. Without a
 /// folder it runs on fixtures (a demo project, and what the self-tests use).
-final class WebStudioController: NSWindowController, WKScriptMessageHandler, WKNavigationDelegate, WKUIDelegate, NSWindowDelegate {
+final class WebStudioController: NSWindowController, WKScriptMessageHandler, WKNavigationDelegate, WKUIDelegate, NSWindowDelegate, NSMenuItemValidation {
     static var all: [WebStudioController] = []
     /// Set by the smoke test only: private WebKit switches that keep the timers of a hidden page running at their pace.
     static var unthrottled = false

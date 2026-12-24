@@ -160,11 +160,15 @@ enum WebSmoke {
         func item(_ id: String) -> NSMenuItem { let i = NSMenuItem(title: id, action: #selector(WebStudioController.pageCommand(_:)), keyEquivalent: ""); i.identifier = NSUserInterfaceItemIdentifier(id); return i }
         c.pageCommand(item("insert.footnote"))
         check("Insert > Footnote reaches the text", PDFSmoke.wait(5) { (js(c, "window.__app.editor.getText().includes('[^]')") as? Bool) == true })
-        let only = item("view.editorOnly"), both = item("view.split")
+        let only = item("view.editorOnly"), both = item("view.split"), menu = NSMenu()
+        // as macOS does it before the menu opens: it asks the window itself (a call of `validateMenuItem` here passed while AppKit never made one)
+        let last = NSMenuItem(title: "Zoom to Fit", action: #selector(WebStudioController.fitPage(_:)), keyEquivalent: "")
+        for i in [only, both, last] { i.target = c; menu.addItem(i) }
         c.pageCommand(only)
-        check("a layout has its tick in the menu", PDFSmoke.wait(5) { _ = c.validateMenuItem(only); _ = c.validateMenuItem(both); return only.state == .on && both.state == .off }, "\(c.state["checked"] ?? "")")
+        check("a layout has its tick in the menu", PDFSmoke.wait(5) { menu.update(); return only.state == .on && both.state == .off }, "\(c.state["checked"] ?? "")")
         c.pageCommand(both)
-        check("... and loses it", PDFSmoke.wait(5) { _ = c.validateMenuItem(only); _ = c.validateMenuItem(both); return only.state == .off && both.state == .on }, "\(c.state["checked"] ?? "")")
+        check("... and loses it", PDFSmoke.wait(5) { menu.update(); return only.state == .off && both.state == .on }, "\(c.state["checked"] ?? "")")
+        check("command-9 is called Last Tab here", last.title == "Last Tab", last.title)
         check("the menu bar is the studio's when its window is in front", CommandTable.kind(of: c.window) == "studio" && CommandTable.kind(of: nil) == "text")
         let table = CommandTable.shared, own = table.commands.filter { $0.value.kinds == ["studio"] }.keys.sorted()
         let known = js(c, "JSON.stringify(\(JSONEncoder.quoted(own.joined(separator: " "))).split(' ').filter(id => !window.appHas(id)))") as? String
