@@ -25,7 +25,7 @@ destinations follow the containment and trust rules in [security.md](security.md
 - Colophon is the pdfmd workbench: a native macOS app in `gui/mac/` (Swift, AppKit, SwiftPM, no Xcode needed), a thin
   Windows shell in `gui/win/`, a web studio page (`lib/pdfmd_web`) and a JSON core in Python (`lib/pdfmd_serve`). pdfmd's
   logic stays in pdfmd, never in the GUI, except the equation popup (`Pop/`, once eqpop), which renders LaTeX itself
-  because bypassing pdfmd is much faster. It is early alpha (0.4.24; one version for the Mac app, the Windows shell and
+  because bypassing pdfmd is much faster. It is early alpha (0.4.25; one version for the Mac app, the Windows shell and
   the page, see AGENTS.md) and not yet robust or pleasant enough to be promoted as ready (D150). [docs]
 - Four parts: (1) the PLAIN EDITOR (TextKit 2, CotEditor-fast: a 50 MB file types in about 4 ms; themes imported from
   CotEditor `.cottheme` files, Anura default; line numbers; status bar; a Settings window generated from one settings
@@ -68,7 +68,8 @@ destinations follow the containment and trust rules in [security.md](security.md
 - The GUI is never obligatory; every function stays reachable from the shell (for agents). Every setting can be listed,
   read and changed from the command line (`colophon settings`), so an agent can be told to change a font.
 - Every number is a setting. Known constants: the syntax table's front-matter scan of 20,000 characters
-  (`lib/pdfmd_web/syntax/syntaxes.json`), the server's 60-second render timeout (kept on purpose: no sensible knob) and
+  (`lib/pdfmd_web/syntax/syntaxes.json`), the server's 60-second render timeout (kept on purpose: no sensible knob), the 2 seconds a stopped build may tidy up
+  (`STOP_GRACE_SECONDS` in `lib/pdfmd_serve/jobs.py`: whoever pressed Stop waits for it) and
   the 36 pt margin of the thumbnail view in `PDFViewer.swift`.
 - Colophon is not meant for pdfmd documents only: an editor for whatever the user writes, with Markdown as the default
   preset, and a familiar offline editor for TeX and Typst users as well as the way into pdfmd.
@@ -234,7 +235,8 @@ Today an unedited window loads the new text without a sign, and an edited one ma
   `line` (built, 3.35.95). The line is the start of the text LaTeX stopped at, so it can be a line early in a paragraph.
 - `POST /api/build` over HTTP starts a job and returns its id; `GET /api/job/ID/events` streams the lines and ends with
   the record that `--json` prints; `DELETE` stops the process tree (built, 3.35.98, for the server and the page). One build
-  at a time, no time limit: Stop ends it, and so does the end of the server. The Windows host hook goes in step 7.
+  at a time, no time limit: Stop ends it, and so does the end of the server. Stop interrupts pdfmd first, so that it
+  removes its working files, and kills what is left, browsers in sessions of their own included. The Windows host hook goes in step 7.
 - The Mac window without a server runs `pdfmd --json FILE` and reads the record instead of searching for the `OK` line.
 - A failed build lists its problems in the strip: a sentence, the line when pdfmd knows it, Go to Line, Show Log. A
   suggestion appears only when the record has a `fix`.

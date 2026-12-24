@@ -149,6 +149,22 @@ class WebApp(unittest.TestCase):
 })().catch(e => {console.error(e); process.exitCode = 1;});
 ''')
 
+    def test_nothing_is_built_while_an_open_file_cannot_be_saved(self):
+        self.run_js(r'''
+(async () => {
+  let built = 0;
+  S.project = {main: "a.md", tree: []}; S.tabs = ["a.md", "part.md"]; S.cur = "a.md";
+  S.files["a.md"] = {text: "a", saved: "a"}; S.files["part.md"] = {text: "mine", saved: "old", conflict: {text: "theirs"}};
+  S.editor = {getText: () => "a"};
+  context.api.stoppable = async () => true;
+  context.api.build = async () => { built++; return {ok: true, output: "a.pdf", seconds: 1}; };
+  await runBuild();
+  assert.equal(built, 0, "the PDF would hold the text on disk, not the one on screen");
+  assert.match(document.querySelector("#toast").textContent, /part\.md/);
+  assert.equal(S.building, false, "Build can be pressed again");
+})().catch(e => {console.error(e); process.exitCode = 1;});
+''')
+
     def test_a_cut_list_of_files_is_said_with_its_limit(self):
         self.run_js(r'''
 assert.equal(treeNote({tree: []}), "");

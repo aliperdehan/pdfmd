@@ -1,5 +1,32 @@
 # Changelog — pdfmd.py
 
+## v3.35.100 — 2026-12-24 — Colophon 0.4.25
+
+Pre-edit state: commit `5fc28a85`. What a fresh review found in the studio's Build (3.35.98); none
+of it let another page or a request without the token in.
+
+- A build could outlive the server when two signals came close together (the end of the terminal
+  and SIGTERM, or Ctrl-C twice): the second one interrupted the way out. Only the first counts
+  now, and after the end of the server no build starts (503).
+- Stop reached only the processes of the build's own group. A browser or a diagram tool has a
+  session of its own and went on. Stop now interrupts pdfmd, as Ctrl-C does, so that it removes
+  its working files from the document's folder, waits up to 2 seconds, and then kills everything
+  below it. The same list of descendants is used where a converter runs into its time limit.
+- A build whose process was gone while something it left behind held its pipes, or whose record
+  had an unexpected shape, never ended, and every later build was refused.
+- A server started in the background by a script ignores Ctrl-C and passed that on, so its builds
+  could not be interrupted.
+- `engine` takes the name of an engine over HTTP, not a path to a program in the folder.
+- The page built the text on disk when an open file could not be saved, for one because it had
+  changed on disk, and reported success. It now names the file and does not build.
+- A page that was loaded again during a build was refused and had no Stop. It now follows the
+  build that runs.
+
+Tests: each of these, failing before (the build that never ended made the old test run hang),
+the signals in four orders, and a stopped real build that leaves nothing in its folder. The test
+of a real document no longer removes a folder on Windows while the server still works in it. Not
+run on Windows; there Stop kills at once, so pdfmd's working files can stay in the folder.
+
 ## v3.35.99 — 2026-12-24 — Colophon 0.4.24
 
 Pre-edit state: commit `68d7205d`. The studio's editor fills its pane. It had half the height in

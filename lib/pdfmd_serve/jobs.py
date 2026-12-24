@@ -1,6 +1,7 @@
 """One build of the studio: a pdfmd process whose lines can be followed while it runs and whose result record ends it.
 
-`Job(command, ...)` starts the process in a group of its own, so that `stop()` ends pandoc, LaTeX and whatever else it started too. The
+`Job(command, ...)` starts the process in a group of its own; `stop()` interrupts it, as Ctrl-C would, and then kills whatever is left of it:
+pandoc, LaTeX, a browser. The
 process prints its progress on stderr and one JSON record on stdout (`pdfmd --json`). Every line of a job is kept until the next build
 starts, so a client that comes late, or whose stream broke, reads on from where it was. No sockets here: `shell.py` writes `events()` out.
 """
@@ -10,10 +11,15 @@ from __future__ import annotations
 import json
 import os
 import secrets
+import signal
 import subprocess
 import threading
 from collections.abc import Callable, Iterator
 from pathlib import Path
+
+# How long a build that was interrupted may tidy up (pdfmd removes its working files from the document's folder) before it is killed. A
+# constant: the person who pressed Stop waits for it, and a build that needs longer is one that hangs.
+STOP_GRACE_SECONDS = 2
 
 
 class Job:
@@ -36,30 +42,38 @@ class Job:
         with self.process.stderr as lines:
             for line in lines:
                 with self.changed:
-                    self.lines.append(line.rstrip("\r\n"))
-                    self.changed.notify_all()
+                    if not self.stopped:            # what a build says while it is being ended is noise
+                        self.lines.append(line.rstrip("\r\n"))
+                        self.changed.notify_all()
 
     def _finish(self) -> None:
         with self.process.stdout as output:
             printed = output.read()
         self.reader.join()
         self.process.wait()
-        answer = self._answer(printed)
+        try:
+            answer = self._answer(printed)
+        except Exception:           # whatever the record looks like, the build has ended: a job that never does would refuse every later one
+            answer = self._failed("build-failed", "The build did not return a receipt.")
+        self._end(answer)
+
+    def _end(self, answer: dict) -> None:
+        """The first answer stays."""
         with self.changed:
-            self.answer = answer
+            if self.answer is None:
+                self.answer = self._stopped() if self.stopped else answer
             self.changed.notify_all()
 
-    def _answer(self, printed: str) -> dict:
-        def failed(ident, message):
-            return {"ok": False, "result": None, "error": {"id": ident, "message": message, "fix": None}, "pdf": None, "place": None}
+    @staticmethod
+    def _failed(ident: str, message: str) -> dict:
+        return {"ok": False, "result": None, "error": {"id": ident, "message": message, "fix": None}, "pdf": None, "place": None}
 
-        if self.stopped:
-            return {**failed("build-stopped", "The build was stopped."), "stopped": True}
-        try:
-            record = json.loads(printed)
-            error = record["error"]
-        except (ValueError, KeyError, TypeError):
-            return failed("build-failed", "The build did not return a receipt.")
+    def _stopped(self) -> dict:
+        return {**self._failed("build-stopped", "The build was stopped."), "stopped": True}
+
+    def _answer(self, printed: str) -> dict:
+        record = json.loads(printed)
+        error = record["error"]
         pdf = next((name for item in record.get("outputs", ()) if item.get("format") == "pdf" and (name := self.locate(item["path"]))), None)
         place = next(({"file": name, "line": item["line"]} for item in record.get("warnings", ())
                       if item.get("line") and item.get("source") and (name := self.locate(item["source"]))), None)
@@ -70,14 +84,24 @@ class Job:
         return self.answer is None
 
     def stop(self) -> None:
-        """End the build and everything it started. A build that has ended stays as it is."""
-        from pdfmd_base.process import end_process_tree
+        """End the build and everything it started. A build that has answered stays as it is; one whose process is gone while something it
+        left behind still holds its pipes is ended too."""
+        from pdfmd_base.process import descendants, end_process_tree
 
         with self.changed:
-            if self.answer is not None or self.process.poll() is not None:
+            if self.answer is not None or self.stopped:
                 return
             self.stopped = True
-        end_process_tree(self.process)
+        below = []
+        if os.name != "nt" and self.process.poll() is None:
+            below = descendants(self.process.pid)
+            self.process.send_signal(signal.SIGINT)
+            try:
+                self.process.wait(STOP_GRACE_SECONDS)
+            except subprocess.TimeoutExpired:
+                pass
+        end_process_tree(self.process, below)
+        self._end(self._stopped())
 
     def events(self, after: int = -1) -> Iterator[tuple[int, str, object]]:
         """`(number, "line", text)` for each line past number `after`, as it comes, and one `(number, "end", answer)`."""

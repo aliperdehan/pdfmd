@@ -239,6 +239,7 @@ class Core:
         self.max_files, self.max_file_bytes = max_files, max_file_bytes      # None: no limit
         self.build_command = build_command      # (source, engine) -> the command line of a build that prints its record
         self.job = None                         # the running build, or the last one
+        self.closed = False
         self.lock = threading.Lock()
         self.session_main: str | None = None
 
@@ -443,12 +444,14 @@ class Core:
             raise ApiError(400, "body", "a build takes `file` and an optional `engine`")
         source, name = self.resolve(body.get("file"))
         engine = body.get("engine", "")
-        if not isinstance(engine, str) or "\0" in engine:
-            raise ApiError(400, "body", "`engine` must be a string")
+        if not isinstance(engine, str) or not re.fullmatch(r"(?:[A-Za-z0-9][\w.+-]*)?", engine):      # a path would run a program of the folder
+            raise ApiError(400, "body", "`engine` must be the name of an engine")
         if not source.is_file():
             raise ApiError(404, "no_file", f"{name} is not a file of this project")
         from .jobs import Job
         with self.lock:
+            if self.closed:
+                raise ApiError(503, "closing", "the server is ending")
             if self.job is not None and self.job.running:
                 raise ApiError(409, "build_running", "a build is running: wait for it or stop it", job=self.job.id)
             self.job = Job(self.build_command(source, engine), self.root, self._name_of)
@@ -469,8 +472,9 @@ class Core:
         return 200, {"job": job.id}
 
     def close(self) -> None:
-        """The server ends: a build that still runs ends with it."""
+        """The server ends: a build that still runs ends with it, and none starts any more."""
         with self.lock:
+            self.closed = True
             if self.job is not None:
                 self.job.stop()
 

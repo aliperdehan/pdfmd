@@ -34,10 +34,21 @@ from pathlib import Path
 name = Path(sys.argv[1])
 print("AUTO  engine", file=sys.stderr, flush=True)
 if name.name == "slow.md":
-    child = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(60)"])
-    name.with_name("pids").write_text(f"{os.getpid()} {child.pid}", encoding="utf-8")
-    print("waiting", file=sys.stderr, flush=True)
-    time.sleep(60)
+    sleep = [sys.executable, "-c", "import time; time.sleep(60)"]
+    child, apart = subprocess.Popen(sleep), subprocess.Popen(sleep, start_new_session=os.name != "nt")      # a browser is started apart
+    scratch = name.with_name(".scratch"); scratch.write_text("x", encoding="utf-8")
+    name.with_name("pids").write_text(f"{os.getpid()} {child.pid} {apart.pid} .", encoding="utf-8")
+    try:
+        time.sleep(60)
+    finally:
+        print("Traceback of the interruption", file=sys.stderr, flush=True)
+        scratch.unlink()              # what pdfmd tidies up when it is interrupted
+if name.name == "held.md":            # the build has ended, but something it left behind still holds its pipes
+    left = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(60)"])
+    name.with_name("pids").write_text(f"{left.pid} .", encoding="utf-8")
+    sys.exit(1)
+if name.name == "odd.md":
+    print(json.dumps({"outputs": [{"format": "pdf"}], "warnings": 5, "error": None})); sys.exit(0)
 if name.name == "garbage.md":
     print("not a record"); sys.exit(1)
 record = {"api": 1, "status": "ok", "outputs": [], "warnings": [], "error": None, "timings": {"total_s": 1.5}}
@@ -77,13 +88,21 @@ def parse_events(text: str) -> list[tuple[str, str, object]]:
     return found
 
 
+def heed_interrupts(case):
+    """A test run started in the background ignores SIGINT, and so would every process below it."""
+    if signal.getsignal(signal.SIGINT) == signal.SIG_IGN:
+        signal.signal(signal.SIGINT, signal.default_int_handler)
+        case.addCleanup(signal.signal, signal.SIGINT, signal.SIG_IGN)
+
+
 class Jobs(unittest.TestCase):
     def setUp(self):
+        heed_interrupts(self)
         self.tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self.tmp.cleanup)
         self.root = Path(self.tmp.name).resolve() / "proj"
         (self.root / "sub").mkdir(parents=True)
-        for name in ("report.md", "slow.md", "garbage.md", "broken.md", "away.md", "sub/part.md"):
+        for name in ("report.md", "slow.md", "garbage.md", "broken.md", "away.md", "held.md", "odd.md", "sub/part.md"):
             (self.root / name).write_text("# A\n", encoding="utf-8")
         fake = Path(self.tmp.name) / "fake.py"
         fake.write_text(FAKE, encoding="utf-8")
@@ -99,8 +118,15 @@ class Jobs(unittest.TestCase):
         self.thread.start()
         self.addCleanup(self.stop)
 
+    def pids(self):
+        file = self.root / "pids"
+        until(lambda: file.exists() and file.read_text(encoding="utf-8").endswith("."))
+        return [int(pid) for pid in file.read_text(encoding="utf-8").split()[:-1]]
+
     def stop(self):
         self.core.close()
+        if self.core.job is not None:
+            self.core.job.process.wait(30)       # Windows removes no folder that a process still works in
         self.server.shutdown()
         self.server.server_close()
         self.thread.join(5)
@@ -155,32 +181,50 @@ class Jobs(unittest.TestCase):
     @unittest.skipIf(os.name == "nt", "asks ps about the processes")
     def test_a_stopped_build_ends_with_everything_it_started(self):
         job = self.start("slow.md")
-        until((self.root / "pids").exists)
-        until(lambda: (self.root / "pids").read_text(encoding="utf-8").count(" ") == 1)
-        pids = [int(pid) for pid in (self.root / "pids").read_text(encoding="utf-8").split()]
+        pids = self.pids()
         # one build at a time: the second is told which one runs
         status, busy, _ = self.ask("POST", "/api/build", {"file": "report.md"})
         self.assertEqual((status, busy["code"], busy["job"]), (409, "build_running", job))
         self.assertEqual(self.ask("GET", f"/api/job/{job}")[1]["state"], "running")
         self.assertEqual(self.ask("DELETE", f"/api/job/{job}")[0], 200)
         end = self.events(job)[-1]
+        self.assertNotIn("Traceback", str(self.events(job)))
         self.assertEqual((end[1], end[2]["ok"], end[2]["stopped"], end[2]["error"]["id"]), ("end", False, True, "build-stopped"))
         until(lambda: not any(alive(pid) for pid in pids))
+        self.assertFalse((self.root / ".scratch").exists(), "it was asked to end before it was killed, and tidied up")
         self.assertEqual(self.ask("DELETE", f"/api/job/{job}")[0], 200, "stopping twice is no error")
         self.assertTrue(self.events(self.start("report.md"))[-1][2]["ok"], "the next build starts")
 
     @unittest.skipIf(os.name == "nt", "asks ps about the processes")
     def test_closing_the_project_stops_its_build(self):
         self.start("slow.md")
-        until(lambda: (self.root / "pids").exists() and " " in (self.root / "pids").read_text(encoding="utf-8"))
-        pids = [int(pid) for pid in (self.root / "pids").read_text(encoding="utf-8").split()]
+        pids = self.pids()
         self.core.close()
         until(lambda: not any(alive(pid) for pid in pids))
+        status, answer, _ = self.ask("POST", "/api/build", {"file": "report.md"})
+        self.assertEqual((status, answer["code"]), (503, "closing"), "nothing starts after the end")
+
+    @unittest.skipIf(os.name == "nt", "asks ps about the processes")
+    def test_a_build_whose_pipes_are_held_can_be_stopped(self):
+        job = self.start("held.md")
+        pids = self.pids()
+        until(lambda: self.core.job.process.poll() is not None)
+        self.assertEqual(self.ask("GET", f"/api/job/{job}")[1]["state"], "running")
+        self.ask("DELETE", f"/api/job/{job}")
+        self.assertTrue(self.events(job)[-1][2]["stopped"])
+        until(lambda: not any(alive(pid) for pid in pids))
+        self.assertTrue(self.events(self.start("report.md"))[-1][2]["ok"])
+
+    def test_a_record_of_an_unknown_shape_ends_the_build_all_the_same(self):
+        end = self.events(self.start("odd.md"))[-1][2]
+        self.assertEqual((end["ok"], end["error"]["id"]), (False, "build-failed"))
 
     def test_what_is_refused(self):
         for body, status, code in (({"file": "report.md", "args": ["--shell"]}, 400, "body"), ({"file": "ghost.md"}, 404, "no_file"),
                                    ({"file": "../x.md"}, 403, "outside"), ({}, 400, "path"), ({"file": "sub"}, 404, "no_file"),
-                                   ({"file": "report.md", "engine": 5}, 400, "body"), ({"file": "report.md", "engine": "a\0b"}, 400, "body")):
+                                   ({"file": "report.md", "engine": 5}, 400, "body"), ({"file": "report.md", "engine": "a\0b"}, 400, "body"),
+                                   ({"file": "report.md", "engine": "./pdflatex"}, 400, "body"), ({"file": "report.md", "engine": "sub\\x.exe"}, 400, "body"),
+                                   ({"file": "report.md", "engine": "--shell-escape"}, 400, "body")):
             with self.subTest(body=body):
                 answer = self.ask("POST", "/api/build", body)
                 self.assertEqual((answer[0], answer[1]["code"]), (status, code))
@@ -203,7 +247,7 @@ class CommandLine(unittest.TestCase):
         process = subprocess.Popen([sys.executable, str(ROOT / "scripts" / "pdfmd"), "--serve"], cwd=folder, stdin=subprocess.DEVNULL,
                                    stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, encoding="utf-8",
                                    env={**os.environ, "PDFMD_CONFIG": ""})
-        self.addCleanup(lambda: (process.kill() if process.poll() is None else None, process.communicate(timeout=30)))
+        self.addCleanup(process.communicate, timeout=30)
         return process, json.loads(process.stdout.readline())
 
     def request(self, info, method, path, body=None):
@@ -219,6 +263,7 @@ class CommandLine(unittest.TestCase):
             folder = Path(directory).resolve()
             (folder / "doc.md").write_text("# Hello\n\nText.\n", encoding="utf-8")
             process, info = self.serve(folder)
+            self.addCleanup(process.kill)
             job = json.loads(self.request(info, "POST", "/api/build", {"file": "doc.md", "engine": "inkmd"}))["job"]
             found = parse_events(self.request(info, "GET", f"/api/job/{job}/events"))
             self.assertEqual((found[-1][1], found[-1][2]["ok"], found[-1][2]["pdf"]), ("end", True, "doc.pdf"), found)
@@ -226,6 +271,43 @@ class CommandLine(unittest.TestCase):
             if os.name != "nt":                       # a server told to end closes the project (and with it a build) and says 0
                 process.send_signal(signal.SIGTERM)
                 self.assertEqual(process.wait(30), 0)
+            process.kill()                            # Windows removes no folder that a process still works in
+            process.wait(30)
+
+    @unittest.skipIf(os.name == "nt", "signals of POSIX")
+    def test_two_signals_at_once_still_end_the_build(self):
+        script = r'''
+import sys
+from pathlib import Path
+sys.path.insert(0, sys.argv[1])
+from pdfmd_serve import Core, run
+root = Path(sys.argv[2])
+core = Core(root, build_command=lambda source, engine: [sys.executable, "-X", "utf8", str(root.parent / "fake.py"), str(source)])
+sys.exit(run(core, root, announce=lambda info: (core.start_build({}, {"file": "slow.md"}), print("ready", flush=True))))
+'''
+        for pair, ignored in (((signal.SIGHUP, signal.SIGTERM), False), ((signal.SIGINT, signal.SIGINT), False),
+                              ((signal.SIGTERM, signal.SIGHUP), False), ((signal.SIGINT, signal.SIGTERM), True)):
+            before = signal.signal(signal.SIGINT, signal.SIG_IGN if ignored else signal.default_int_handler)
+            self.addCleanup(signal.signal, signal.SIGINT, before)
+            with self.subTest(pair=pair, ignored=ignored), tempfile.TemporaryDirectory() as directory:
+                root = Path(directory).resolve() / "proj"
+                root.mkdir()
+                (root / "slow.md").write_text("# A\n", encoding="utf-8")
+                (root.parent / "fake.py").write_text(FAKE, encoding="utf-8")
+                server = subprocess.Popen([sys.executable, "-c", script, str(ROOT / "lib"), str(root)], stdout=subprocess.PIPE, text=True, encoding="utf-8")
+                try:
+                    self.assertEqual(server.stdout.readline().strip(), "ready")
+                    until(lambda: (root / "pids").exists() and (root / "pids").read_text(encoding="utf-8").endswith("."))
+                    pids = [int(pid) for pid in (root / "pids").read_text(encoding="utf-8").split()[:-1]]
+                    for number in pair:
+                        server.send_signal(number)
+                        time.sleep(0.005)
+                    self.assertEqual(server.wait(30), 0)
+                    self.assertFalse((root / ".scratch").exists(), "the build could tidy up")
+                    until(lambda: not any(alive(pid) for pid in pids))
+                finally:
+                    server.kill()
+                    server.communicate(timeout=30)
 
 
 @unittest.skipUnless(NODE, "needs node")
@@ -278,14 +360,21 @@ const api = context.api, tick = () => new Promise(r => setTimeout(r, 5)), plain 
   streams[3].on.end({data: JSON.stringify({ok: false, stopped: true, pdf: null, place: null, error: {message: "stopped"}, result: null})}); await done;
   const before = asked.length; await api.stopBuild(); assert.equal(asked.length, before, "nothing runs: nothing is asked");
 
-  started = {status: 409, body: {error: "a build is running", code: "build_running", job: "ab12"}};
-  r = await api.build({file: "a.md"}, () => {}); assert.deepEqual([r.ok, r.failed, r.message], [false, true, "a build is running"]);
+  started = {status: 404, body: {error: "no such file", code: "no_file"}};
+  r = await api.build({file: "a.md"}, () => {}); assert.deepEqual([r.ok, r.failed, r.message], [false, true, "no such file"]);
+
+  // the page was loaded again while a build ran: it follows that one, and can stop it
+  started = {status: 409, body: {error: "a build is running", code: "build_running", job: "0ld1"}}; lines = [];
+  done = api.build({file: "a.md"}, l => lines.push(l)); await tick();
+  assert.equal(streams[4].url, "/api/job/0ld1/events"); assert.match(lines[0], /already running/);
+  await api.stopBuild(); assert.deepEqual(plain(asked.at(-1)), ["DELETE", "/api/job/0ld1", null]);
+  streams[4].on.end({data: JSON.stringify({ok: true, pdf: "a.pdf", place: null, error: null, result: {timings: {total_s: 1}}})}); await done;
 
   started = {status: 202, body: {job: "cd34"}};
   done = api.build({file: "a.md"}, () => {}); await tick();
-  await streams[4].onerror(); assert.ok(!streams[4].closed, "the server is there: the stream comes back by itself");
-  alive = false; await streams[4].onerror();
-  r = await done; assert.deepEqual([r.ok, r.failed, streams[4].closed], [false, true, true]); assert.match(r.message, /server/);
+  await streams[5].onerror(); assert.ok(!streams[5].closed, "the server is there: the stream comes back by itself");
+  alive = false; await streams[5].onerror();
+  r = await done; assert.deepEqual([r.ok, r.failed, streams[5].closed], [false, true, true]); assert.match(r.message, /server/);
 })().catch(e => {console.error(e); process.exitCode = 1;});
 '''
         done = subprocess.run([NODE, "-e", script, str(WEB)], stdin=subprocess.DEVNULL, capture_output=True, text=True,

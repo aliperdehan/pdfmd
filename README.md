@@ -2132,8 +2132,8 @@ pdfmd --api GET '/api/source?key=glass'                # the excerpt source PDF,
 Over HTTP (`--serve`) a build is a job: `POST /api/build` with the same body answers 202 and `{"job": ID}` at once, `GET /api/job/ID/events` streams
 pdfmd's lines as server-sent events (`line`) and ends with one `end` event, `GET /api/job/ID` gives the same as one object, and `DELETE /api/job/ID` stops
 the build with everything it started. The `end` event holds `ok`, `result` (the build receipt), `error`, `pdf` (the PDF's name in the project, for
-`/api/raw`) and `place` (`{file, line}` of an error, when pdfmd knows it). One build runs at a time (409 `build_running`), the last one is kept, and
-a server that is told to end stops its build.
+`/api/raw`) and `place` (`{file, line}` of an error, when pdfmd knows it). `engine` is a name, not a path. One build runs at a time (409 `build_running` with
+the `job` that runs), the last one is kept, and a server that is told to end stops its build and starts no other (503 `closing`).
 
 `GET /api/source?key=KEY` also serves the source PDF over HTTP. Every answer carries an API version when it is JSON (`"api": 1`; additions keep the number); the command-line build returns `ok` and the JSON build receipt in `result`, with the version in `result.api`. An error is `{"api": 1, "error": ..., "code": ...}` with an HTTP-like
 status. A save sends the `hash` it read and gets **409** when the content on disk changed meanwhile (a client that sends only the `mtime` is judged by the time), so an editor and a build never overwrite

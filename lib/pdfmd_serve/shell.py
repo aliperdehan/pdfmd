@@ -313,23 +313,33 @@ def run(core: Core, web_root: Path, announce=None, max_body: int | None = None) 
     server = Server(core, web_root, token, max_body)
     port = server.server_address[1]
     info = {"api": API_VERSION, "url": f"http://127.0.0.1:{port}/?t={token}", "port": port, "token": token, "root": core.display(core.root)}
-    if announce is None:
-        print(json.dumps(info), flush=True)
-    else:
-        announce(info)
     # A server that is told to end must end its build too, which has a process group of its own: the signals become the way out that Ctrl-C is
+    # (once: a second signal must not interrupt the way out, or the build would stay).
+    ending = threading.Event()
+
     def told_to_end(number, frame):
-        raise KeyboardInterrupt
+        if not ending.is_set():
+            ending.set()
+            raise KeyboardInterrupt
 
     kept = {}
     if threading.current_thread() is threading.main_thread():
-        kept = {number: signal.signal(number, told_to_end) for name in ("SIGTERM", "SIGHUP")
+        kept = {number: signal.signal(number, told_to_end) for name in ("SIGINT", "SIGTERM", "SIGHUP")
                 if (number := getattr(signal, name, None)) and signal.getsignal(number) != signal.SIG_IGN}      # `nohup` ignores SIGHUP: so it stays
+        if signal.SIGINT not in kept:
+            # A server started in the background by a script ignores Ctrl-C, and its builds would inherit that and could not be interrupted.
+            # With a handler that does nothing it still ignores it, and a program it starts does not (a handler is not inherited).
+            kept[signal.SIGINT] = signal.signal(signal.SIGINT, lambda number, frame: None)
     try:
+        if announce is None:                    # said when the way out is ready: whoever reads it may end the server at once
+            print(json.dumps(info), flush=True)
+        else:
+            announce(info)
         server.serve_forever(poll_interval=0.2)
     except (KeyboardInterrupt, ParentGone):
         pass
     finally:
+        ending.set()
         core.close()
         server.server_close()
         for number, handler in kept.items():
