@@ -1,5 +1,18 @@
 # Changelog — pdfmd.py
 
+## v3.35.103 — 2026-12-24 — Colophon 0.4.29
+
+Pre-edit state: commit `40e7be31`. The commands of Colophon are written once, in
+`lib/pdfmd_web/commands.json`: what each is called, its place in the menus and its key on the Mac.
+The Mac app makes its menu bar from that file instead of a list in Swift, which now holds only
+what each command does there. Nothing changes for the user. The page, the Windows shell and a
+setting for every shortcut can use the same file next. Without the file (a damaged copy of the
+app) the menu bar has Quit alone, and the reason goes to stderr.
+
+Tests: `pdfmdedit --menus`, new, prints the menu bar as text; the 212 entries before and after
+the change are the same, with their keys, actions and tags. A new test keeps every command in one
+menu, bound in the Mac app, with a key that is written one way and used once.
+
 ## v3.35.102a — 2026-12-24
 
 Pre-edit state: commit `5cae5aa5`. Tests only. The class that keeps TODO.md and the design files

@@ -343,122 +343,54 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
     @objc func showPreferences(_ sender: Any?) { PreferencesController.shared.show() }
 
     func buildMenus() {
-        let main = NSMenu()
+        let main = NSMenu(), table = CommandTable.shared
         NSApp.mainMenu = main
-
-        func menu(_ title: String) -> NSMenu {
-            let item = NSMenuItem(); main.addItem(item)
-            let m = NSMenu(title: title); item.submenu = m
-            return m
+        for one in table.menus {
+            let top = NSMenuItem(), menu = NSMenu(title: one.title)
+            main.addItem(top)
+            top.submenu = menu
+            for id in one.items {
+                if id == "-" { menu.addItem(.separator()); continue }
+                guard let command = table.commands[id] else { continue }
+                if let list = commandList(id, title: command.title) {
+                    let item = NSMenuItem(title: command.title, action: nil, keyEquivalent: "")
+                    item.submenu = list
+                    menu.addItem(item)
+                    continue
+                }
+                guard let action = CommandTable.actions[id] else { continue }   // a command of another client
+                let item = NSMenuItem(title: command.title, action: Selector((action.selector)), keyEquivalent: "")
+                item.identifier = NSUserInterfaceItemIdentifier(id)
+                item.tag = action.tag
+                if let key = command.key.flatMap(CommandTable.menuKey) { (item.keyEquivalent, item.keyEquivalentModifierMask) = key }
+                menu.addItem(item)
+                if id == "window.switchMode" { switchItem = item }              // its title follows the key window (validateMenuItem), its key is a setting
+                if id == "window.equation" { item.target = PopController.shared }   // opens it, and closes it when it is the open one
+            }
+            if one.items.contains("window.tabs") { NSApp.windowsMenu = menu }
         }
-        @discardableResult
-        func add(_ m: NSMenu, _ title: String, _ action: String?, _ key: String = "", _ mods: NSEvent.ModifierFlags = .command, tag: Int = 0) -> NSMenuItem {
-            let item = NSMenuItem(title: title, action: action.map { Selector(($0)) }, keyEquivalent: key)
-            item.keyEquivalentModifierMask = mods
-            item.tag = tag
-            m.addItem(item)
-            return item
-        }
-
-        let app = menu("Colophon")
-        add(app, "About Colophon", "showAbout:")
-        app.addItem(.separator())
-        add(app, "Settings…", "showPreferences:", ",")
-        app.addItem(.separator())
-        add(app, "Hide Colophon", "hide:", "h")
-        add(app, "Hide Others", "hideOtherApplications:", "h", [.command, .option])
-        app.addItem(.separator())
-        add(app, "Quit Colophon", "terminate:", "q")
-
-        let file = menu("File")
-        add(file, "New", "newDocument:", "n")
-        add(file, "New Tab", "newTab:", "t")
-        add(file, "Open…", "openDocument:", "o")
-        add(file, "Open Folder in Studio…", "openStudioFolder:", "o", [.command, .shift])
-        add(file, "New Studio Demo Window", "openWebStudio:", "n", [.command, .shift])
-        let recent = NSMenuItem(title: "Open Recent", action: nil, keyEquivalent: "")
-        let recentMenu = NSMenu(title: "Open Recent")
-        recentMenu.addItem(NSMenuItem(title: "Clear Menu", action: Selector(("clearRecentDocuments:")), keyEquivalent: ""))
-        recent.submenu = recentMenu
-        file.addItem(recent)
-        file.addItem(.separator())
-        add(file, "Close", "performClose:", "w")
-        add(file, "Save", "saveDocument:", "s")
-        add(file, "Save As…", "saveDocumentAs:", "s", [.command, .shift])
-        add(file, "Revert to Saved", "revertDocumentToSaved:")
-        file.addItem(.separator())
-        let export = NSMenuItem(title: "Export As", action: nil, keyEquivalent: "")
-        export.submenu = ExportTable.makeMenu()
-        file.addItem(export)
-
-        let edit = menu("Edit")
-        add(edit, "Undo", "undo:", "z")
-        add(edit, "Redo", "redo:", "z", [.command, .shift])
-        edit.addItem(.separator())
-        add(edit, "Cut", "cut:", "x")
-        add(edit, "Copy", "copy:", "c")
-        add(edit, "Paste", "paste:", "v")
-        add(edit, "Select All", "selectAll:", "a")
-        edit.addItem(.separator())
-        add(edit, "Find…", "performTextFinderAction:", "f", tag: 1)
-        add(edit, "Find Next", "performTextFinderAction:", "g", tag: 2)
-        add(edit, "Find Previous", "performTextFinderAction:", "g", [.command, .shift], tag: 3)
-        add(edit, "Use Selection for Find", "performTextFinderAction:", "e", tag: 7)
-        add(edit, "Jump to Selection", "centerSelectionInVisibleArea:", "j")
-
-        let view = menu("View")
-        add(view, "Wrap Lines", "toggleWrap:", "l", [.command, .option])
-        add(view, "Hide Line Numbers", "toggleLineNumbers:", "n", [.command, .option])
-        add(view, "Hide Status Bar", "toggleStatusBar:", "/", [.command, .option])
-        view.addItem(.separator())
-        add(view, "Hide Sidebar", "toggleThumbnails:", "t", [.command, .option])
-        add(view, "Thumbnails", "showPages:", "2", [.command, .option])
-        add(view, "Table of Contents", "showContents:", "3", [.command, .option])
-        add(view, "Reset Sidebar Width", "resetSidebarWidth:", "")
-        add(view, "Show Source", "showSource:", "u", [.command, .option])
-        add(view, "Reload", "reloadFile:", "r")   // "Build PDF" in an editor window (the window's validation renames it)
-        add(view, "Show Build Log", "showBuildLog:", "r", [.command, .option])
-        add(view, "Show Preview", "togglePreview:", "p", [.command, .option])
-        add(view, "Preview as HTML", "previewAsHTML:")
-        add(view, "Preview as PDF", "previewAsPDF:")
-        add(view, "Reload Automatically", "toggleAutoReload:")
-        view.addItem(.separator())
-        add(view, "Zoom In", "zoomIn:", "=")
-        add(view, "Zoom Out", "zoomOut:", "-")
-        add(view, "Actual Size", "actualSize:", "0")
-        add(view, "Zoom to Fit", "fitPage:", "9")
-        add(view, "Fit Width", "fitWidth:", "9", [.command, .option])
-        add(view, "Go to Page…", "goToPage:", "g", [.command, .option])
-        add(view, "Next Page", "goToNextPage:", String(UnicodeScalar(NSDownArrowFunctionKey)!), [.command, .option])
-        add(view, "Previous Page", "goToPreviousPage:", String(UnicodeScalar(NSUpArrowFunctionKey)!), [.command, .option])
-
-        let window = menu("Window")
-        add(window, "Minimize", "performMiniaturize:", "m")
-        add(window, "Zoom", "performZoom:")
-        window.addItem(.separator())
-        add(window, "Show Tab Bar", "toggleTabBar:")
-        add(window, "Show All Tabs", "toggleTabOverview:")
-        add(window, "Merge All Windows", "mergeAllWindows:")
-        add(window, "Move Tab to New Window", "moveTabToNewWindow:")
-        add(window, "Show Next Tab", "selectNextTab:", "\t", .control)
-        add(window, "Show Previous Tab", "selectPreviousTab:", "\t", [.control, .shift])
-        let tabs = NSMenuItem(title: "Select Tab", action: nil, keyEquivalent: "")
-        let tabsMenu = NSMenu(title: "Select Tab")
-        for n in 1...8 {
-            let item = NSMenuItem(title: "Tab \(n)", action: Selector(("selectTabNumber:")), keyEquivalent: String(n))
-            item.tag = n
-            item.keyEquivalentModifierMask = .command
-            tabsMenu.addItem(item)
-        }
-        tabsMenu.addItem(NSMenuItem(title: "Last Tab", action: Selector(("selectLastTab:")), keyEquivalent: ""))   // its key, command-9, is View > Zoom to Fit's (see fitPage)
-        tabs.submenu = tabsMenu
-        window.addItem(tabs)
-        window.addItem(.separator())
-        switchItem = add(window, "Switch to Studio", "switchMode:")   // its title follows the key window (validateMenuItem), its key is a setting
         applySwitchShortcut()
-        window.addItem(.separator())
-        let pop = add(window, "Equation Popup", "toggleWindow", "e", [.command, .option])   // opens it, and closes it when it is the open one
-        pop.target = PopController.shared
-        NSApp.windowsMenu = window
+    }
+
+    /// The commands that open a list.
+    private func commandList(_ id: String, title: String) -> NSMenu? {
+        let menu = NSMenu(title: title)
+        switch id {
+        case "file.export":
+            return ExportTable.makeMenu()
+        case "file.recent":   // the system fills it
+            menu.addItem(NSMenuItem(title: "Clear Menu", action: Selector(("clearRecentDocuments:")), keyEquivalent: ""))
+        case "window.tabs":
+            for n in 1...8 {
+                let item = NSMenuItem(title: "Tab \(n)", action: Selector(("selectTabNumber:")), keyEquivalent: String(n))
+                item.tag = n
+                item.keyEquivalentModifierMask = .command
+                menu.addItem(item)
+            }
+            menu.addItem(NSMenuItem(title: "Last Tab", action: Selector(("selectLastTab:")), keyEquivalent: ""))   // its key, command-9, is View > Zoom to Fit's (see fitPage)
+        default:
+            return nil
+        }
+        return menu
     }
 }

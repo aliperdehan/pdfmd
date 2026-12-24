@@ -25,7 +25,7 @@ destinations follow the containment and trust rules in [security.md](security.md
 - Colophon is the pdfmd workbench: a native macOS app in `gui/mac/` (Swift, AppKit, SwiftPM, no Xcode needed), a thin
   Windows shell in `gui/win/`, a web studio page (`lib/pdfmd_web`) and a JSON core in Python (`lib/pdfmd_serve`). pdfmd's
   logic stays in pdfmd, never in the GUI, except the equation popup (`Pop/`, once eqpop), which renders LaTeX itself
-  because bypassing pdfmd is much faster. It is early alpha (0.4.28; one version for the Mac app, the Windows shell and
+  because bypassing pdfmd is much faster. It is early alpha (0.4.29; one version for the Mac app, the Windows shell and
   the page, see AGENTS.md) and not yet robust or pleasant enough to be promoted as ready (D150). [docs]
 - Four parts: (1) the PLAIN EDITOR (TextKit 2, CotEditor-fast: a 50 MB file types in about 4 ms; themes imported from
   CotEditor `.cottheme` files, Anura default; line numbers; status bar; a Settings window generated from one settings
@@ -187,7 +187,10 @@ editor's preview pane already does. Nothing native is laid over the page.
   matching lines exist once.
 - **Three shared files**, read by every client as the syntax table is: `commands.json` (id, title, menu, keys per system,
   the window kinds it belongs to), the themes (moved beside the page with their Apache licence file), and the cases for
-  merging described below. A key can be overridden by a setting `shortcut.<id>`.
+  merging described below. A key can be overridden by a setting `shortcut.<id>`. Built so far (3.35.103):
+  `lib/pdfmd_web/commands.json` with the Mac's menus and keys, from which the Mac makes its menu bar
+  (`gui/mac/Sources/App/Commands.swift` holds what each command does there). The page's menus and keys, the kinds of window
+  and the setting are still to come.
 - **Icons**: one SVG set drawn for the page; the Mac window uses the system's own symbols, whose licence does not allow
   them in a web page.
 
@@ -280,7 +283,7 @@ reviewed the same way. An MCP server for outside assistants stands on the same J
 Each step lands by itself, with its tests, and leaves every window usable.
 1. pdfmd: the error's place in the record; the content check at saving; the limits of the folder listing; the build job.
 2. Mac: Build reads the record; the strip for a failed build (built, Colophon 0.4.27).
-3. The shared command table and themes; the Mac menus made from the table.
+3. The shared command table and themes; the Mac menus made from the table (these are built, 3.35.103).
 4. Mac: the one window with sidebar, result and the new bar.
 5. Changes made by another program: the cases, then the Mac window, then the page.
 6. Mac: "Typing like CotEditor" and "Find and Replace" as designed below.

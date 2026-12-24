@@ -25,6 +25,20 @@ for (i, a) in args.enumerated() where a == "--set" && i + 1 < args.count {
 }
 
 if args.contains("--fonts") { print(monospacedFamilies().joined(separator: "\n")); exit(0) }
+if args.contains("--menus") {   // the menu bar as text, one line an item: title, key, action, tag
+    _ = NSApplication.shared
+    AppDelegate().buildMenus()
+    func walk(_ m: NSMenu, _ depth: Int) {
+        for i in m.items {
+            let key = i.keyEquivalent.unicodeScalars.map { $0.value < 33 || $0.value > 126 ? String(format: "U+%04X", $0.value) : String($0) }.joined()
+            print(String(repeating: "  ", count: depth) + (i.isSeparatorItem ? "-" : [depth == 0 ? i.submenu?.title ?? "" : i.title, key.isEmpty ? "" : "\(i.keyEquivalentModifierMask.rawValue >> 17) \(key)",
+                                                                                     i.action.map(NSStringFromSelector) ?? "", i.tag == 0 ? "" : String(i.tag)].joined(separator: " | ")))
+            if let sub = i.submenu { walk(sub, depth + 1) }
+        }
+    }
+    walk(NSApp.mainMenu!, 0)
+    exit(0)
+}
 if args.contains("--themes") { print(Theme.available().joined(separator: "\n")); exit(0) }
 if args.contains("--settings") { print(Settings.listing()); print("font in use: \(editorFont().fontName) \(editorFont().pointSize) pt"); print(); print(Palette.listing()); exit(0) }
 
