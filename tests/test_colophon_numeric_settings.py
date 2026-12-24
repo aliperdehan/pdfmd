@@ -25,6 +25,8 @@ class NumericSettings(unittest.TestCase):
         preferences = (ROOT / 'gui/mac/Sources/Settings/Preferences.swift').read_text(encoding='utf-8')
         start = preferences.index('            case .number:', preferences.index('if let item = Settings.items.first(where: { $0.key == id })'))
         branch = preferences[start:preferences.index('            case .choice', start)]
+        start = preferences.index('    private func say(')
+        say = preferences[start:preferences.index('\n    }\n', start) + 7]
         shim = r'''
 import Foundation
 import CoreFoundation
@@ -38,6 +40,14 @@ class MemoryDefaults: UserDefaults {
 }
 enum Palette { static func reload() {}; static let roles: [Role] = []
     struct Role { let key: String; let help: String; let category: String }
+}
+enum Shortcuts {
+    struct Row { let id: String; let setting: String; let key: String; let menu: String; let title: String }
+    static let rows: [Row] = [], none = "none"
+    static func own() -> [String: String] { [:] }
+    static func row(setting: String) -> Row? { nil }
+    static func written(_ text: String) -> String? { nil }
+    static func objection(_ changes: [String: String?], own: [String: String]? = nil) -> String? { nil }
 }
 enum Theme { static let categoryNames: [String] = []; static func available() -> [String] { [] }; static func parseHex(_ s: String) -> String? { nil } }
 struct PopShortcut { let label: String; static func parse(_ s: String) -> PopShortcut? { nil } }
@@ -115,7 +125,7 @@ if mode == "cli" {
         if extra.exists():
             sources.append(str(extra))
         # Put the extracted CLI alongside the stubs, without invoking the app or preferences daemon.
-        (root / 'main.swift').write_text(shim + cli + '\nclass Preferences {\n var validationAlert: ((String) -> Void)?\n func refresh() {}\n func enter(_ id: String, _ sender: Any) { switch Settings.Kind.number {\n' + branch + main, encoding='utf-8')
+        (root / 'main.swift').write_text(shim + cli + '\nclass Preferences {\n var validationAlert: ((String) -> Void)?\n func refresh() {}\n' + say + ' func enter(_ id: String, _ sender: Any) { switch Settings.Kind.number {\n' + branch + main, encoding='utf-8')
         cls.env = os.environ.copy()
         cls.env['CLANG_MODULE_CACHE_PATH'] = str(root / 'clang')
         cls.binary = root / 'test'

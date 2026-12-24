@@ -1,5 +1,16 @@
 # Changelog — pdfmd.py
 
+## v3.35.107a — 2026-12-25
+
+Pre-edit state: commit `3fc1637e`.
+
+- Tests only: three modules compile parts of the Mac app beside stand-ins, and the
+  stand-ins lacked what 3.35.106h (the shortcuts) and 3.35.106l (the window's name) use:
+  tests/test_colophon_numeric_settings.py, test_colophon_login_restore.py and
+  test_colophon_lost_edits.py. GitHub's Mac jobs found the first two; the local checks of
+  those versions had not run these modules. All fourteen modules that compile Swift were
+  run.
+
 ## v3.35.107 — 2026-12-25
 
 Pre-edit state: commit `ba30987f`.

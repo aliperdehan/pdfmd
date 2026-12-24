@@ -135,6 +135,7 @@ class Controller {
     var parts = Parts()
     var window: Int? = 1
     func load(_ text: String, document: EditorDocument) { parts.textView.string = text }
+    func nameChanged() {}
     func currentString() -> String { parts.textView.string }
 }
 class NSAlert {
