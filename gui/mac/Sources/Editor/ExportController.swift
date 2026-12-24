@@ -23,7 +23,7 @@ final class ExportController: NSObject {
     private var document: EditorDocument? { owner?.document as? EditorDocument }
 
     private func say(_ s: String, status: Bool = true) {
-        owner?.window?.subtitle = s
+        owner?.say(s)
         showsStatus = status && !s.isEmpty
     }
 

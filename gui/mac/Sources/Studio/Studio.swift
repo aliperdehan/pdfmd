@@ -192,10 +192,9 @@ final class PreviewPane: NSView {
 /// The studio, in its first form: the editor window with a preview pane beside the text. HTML (pandoc, fast, follows the typing after a
 /// pause and the scrolling of the text) or the PDF (the last build, ⌘↩). A window without the pane is the plain editor; the setting
 /// `startupWindow` says which one a new window is.
-final class StudioController: NSObject, NSSplitViewDelegate {
+final class StudioController: NSObject {
     weak var owner: EditorWindowController?
     private(set) var pane: PreviewPane?
-    private var split: NSSplitView?
     private var grewBy: CGFloat = 0
     private var pdfURL: URL?
     private var renderWork: DispatchWorkItem?
@@ -221,20 +220,9 @@ final class StudioController: NSObject, NSSplitViewDelegate {
     func toggle() { isShown ? hide() : show(growWindow: true) }
 
     func show(growWindow: Bool) {
-        guard !isShown, let owner, let window = owner.window, let content = owner.content else { return }
+        guard !isShown, let owner, let window = owner.window else { return }
         let pane = PreviewPane(frame: NSRect(x: 0, y: 0, width: 520, height: window.contentLayoutRect.height))
         self.pane = pane
-        let split = NSSplitView(frame: window.contentLayoutRect)
-        split.isVertical = true
-        split.dividerStyle = .thin
-        split.autoresizingMask = [.width, .height]
-        split.delegate = self
-        let editorWidth = window.contentLayoutRect.width
-        content.removeFromSuperview()
-        window.contentView = split
-        split.addArrangedSubview(content)
-        split.addArrangedSubview(pane)
-        self.split = split
         let width = Settings.number("studioPaneWidth")
         if growWindow, let screen = window.screen ?? NSScreen.main {
             var frame = window.frame
@@ -244,8 +232,7 @@ final class StudioController: NSObject, NSSplitViewDelegate {
             window.setFrame(frame, display: false)
             grewBy = grow
         }
-        let total = window.contentLayoutRect.width
-        split.setPosition(growWindow ? max(minEditor, min(editorWidth, total - minPane)) : max(minEditor, total - CGFloat(width)), ofDividerAt: 0)
+        owner.split.showResult(pane, width: width)      // where the window could not grow by all of it, the text gives the rest
         pane.modes.target = self
         pane.modes.action = #selector(modeChanged(_:))
         pane.html.onFileLink = { url in
@@ -257,24 +244,24 @@ final class StudioController: NSObject, NSSplitViewDelegate {
         if let sibling = source?.deletingPathExtension().appendingPathExtension("pdf"), FileManager.default.fileExists(atPath: sibling.path) { pdfURL = sibling }
         applyMode()
         window.makeFirstResponder(owner.parts.textView)
+        owner.bar.refresh()
         watch()
     }
 
     func hide() {
-        guard let owner, let window = owner.window, let content = owner.content, let pane else { return }
+        guard let owner, let window = owner.window, let pane else { return }
         renderWork?.cancel()
         for o in observers { NotificationCenter.default.removeObserver(o) }
         observers = []
         let width = pane.frame.width
         if width >= minPane { Settings.set("studioPaneWidth", Double(Int(width))) }
-        content.removeFromSuperview()
-        window.contentView = content
+        owner.split.hideResult()
         var frame = window.frame
         frame.size.width = max(420, frame.size.width - grewBy)
         window.setFrame(frame, display: true)
         grewBy = 0
         self.pane = nil
-        self.split = nil
+        owner.bar.refresh()
         window.makeFirstResponder(owner.parts.textView)
     }
 
@@ -287,13 +274,7 @@ final class StudioController: NSObject, NSSplitViewDelegate {
         previewCache.close()
     }
 
-    private var minEditor: CGFloat { CGFloat(Settings.number("studioMinEditorWidth")) }
     private var minPane: CGFloat { CGFloat(Settings.number("studioMinPaneWidth")) }
-
-    func splitView(_ splitView: NSSplitView, constrainMinCoordinate proposed: CGFloat, ofSubviewAt index: Int) -> CGFloat { max(proposed, minEditor) }
-    func splitView(_ splitView: NSSplitView, constrainMaxCoordinate proposed: CGFloat, ofSubviewAt index: Int) -> CGFloat { min(proposed, splitView.bounds.width - minPane) }
-    /// A resized window changes the text's width; the pane keeps its own.
-    func splitView(_ splitView: NSSplitView, shouldAdjustSizeOfSubview view: NSView) -> Bool { view !== pane }
 
     // MARK: following the text
 

@@ -100,6 +100,18 @@ enum BuildSmoke {
         func wait(_ t: Double, _ cond: () -> Bool) -> Bool { PDFSmoke.wait(t, cond) }
         func finishBuild(_ t: Double = 30) -> Bool { let n = b.builds; return wait(t) { b.builds > n && !b.running } }
 
+        // the bar: the name with the folder under it, Build with the file it will make, nothing that does nothing
+        let frameBar = c.bar
+        check("the bar has the file's folder under its name", c.window?.title == md.lastPathComponent && c.window?.subtitle == dir.lastPathComponent, "\(c.window?.title ?? "") / \(c.window?.subtitle ?? "")")
+        check("a file of parts/ names both folders", EditorWindowController.place(of: URL(fileURLWithPath: "/a/thesis/parts/01.md")) == "thesis/parts" && EditorWindowController.place(of: nil) == "")
+        let buildKey = Shortcuts.label(Shortcuts.current().keys["file.build"] ?? "?")
+        check("Build says which file it makes, and its key", frameBar.buildItem?.title == "Build" && frameBar.buildItem?.toolTip == "Build \(md.lastPathComponent) (\(buildKey))", frameBar.buildItem?.toolTip ?? "nil")
+        if let menu = frameBar.buildItem?.menu {
+            frameBar.menuNeedsUpdate(menu)
+            check("its menu has the whole document, the log and the exports, under the table's names", menu.items.map(\.title) == ["Build", "Build the Whole Document", "", "Show Build Log", "Export As"]
+                  && menu.items[1].keyEquivalentModifierMask == [.command, .shift] && (menu.items[4].submenu?.items.count ?? 0) > 3, "\(menu.items.map(\.title))")
+        }
+
         // 1. edited text is saved first, the path arrives whole, the PDF named by pdfmd is found and opened
         tv.insertText("SAVED-BEFORE-BUILD\n", replacementRange: NSRange(location: 0, length: 0))
         spin(0.3)   // the undo group closes, and the change count with it
@@ -108,6 +120,7 @@ enum BuildSmoke {
         var sawRunning = false
         _ = wait(10) { sawRunning = b.running; return b.running }
         check("a build is running", sawRunning)
+        check("Build is Stop meanwhile", frameBar.buildItem?.title == "Stop", frameBar.buildItem?.title ?? "")
         check("the subtitle says Building", c.window?.subtitle.hasPrefix("Building") == true, c.window?.subtitle ?? "")
         check("the build finished", finishBuild(), b.lastResult.map { "status \($0.status) \($0.output)" } ?? "nil")
         let onDisk = (try? String(contentsOf: md, encoding: .utf8)) ?? ""
@@ -123,7 +136,22 @@ enum BuildSmoke {
         check("the PDF was opened (setting buildOpensPDF)", viewer != nil)
         tv.insertText("x", replacementRange: NSRange(location: 0, length: 0))
         spin(0.3)
-        check("editing clears the old build message", c.window?.subtitle == "", c.window?.subtitle ?? "")
+        check("editing clears the old build message: the folder is back", c.window?.subtitle == dir.lastPathComponent, c.window?.subtitle ?? "")
+        check("and the button says Build again", frameBar.buildItem?.title == "Build", frameBar.buildItem?.title ?? "")
+
+        // Stop: the build and what it started end, no strip, and one that was asked for meanwhile is forgotten
+        setenv("FAKE_SLEEP", "20", 1)
+        let nStop = b.builds
+        frameBar.pressBuild(nil)
+        check("a long build runs", wait(10) { b.running } && wait(10) { c.window?.subtitle.hasPrefix("Building") == true })
+        spin(0.5)
+        b.request()
+        let pressed = Date()
+        frameBar.pressBuild(nil)
+        check("Stop ends it", wait(10) { !b.running } && b.builds == nStop + 1 && b.lastResult?.ok == false, String(format: "%.1f s", Date().timeIntervalSince(pressed)))
+        spin(0.5)
+        check("it says so and nothing more, and the queued build is forgotten", c.window?.subtitle == "Build stopped" && c.strip.isHidden && !b.running && b.builds == nStop + 1, c.window?.subtitle ?? "")
+        unsetenv("FAKE_SLEEP")
 
         // 2. a second build while the PDF is open: shown again exactly once
         let before = viewer?.reloads ?? -1

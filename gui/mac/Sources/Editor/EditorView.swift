@@ -155,6 +155,7 @@ final class EditorDocument: NSDocument {
                 if diskBaseline?.url == oldURL { diskBaseline?.url = url }
                 if acknowledgedDiskVersion?.url == oldURL { acknowledgedDiskVersion?.url = url }
             }
+            controller?.nameChanged()
             controller?.parts.highlighter?.use(fileName: fileURL?.lastPathComponent)      // a new name (Save As) can mean another syntax
             watcher?.stop(); watcher = nil
             if let url = fileURL, Settings.flag("reloadOnDiskChange") { watcher = DiskWatcher(url: url) { [weak self] in self?.diskChanged() } }
@@ -372,6 +373,11 @@ final class EditorContent: NSView {
         editor.frame = NSRect(x: 0, y: h + s, width: bounds.width, height: max(0, bounds.height - h - s))
     }
 
+    override func layout() {
+        super.layout()
+        place()
+    }
+
     override func resizeSubviews(withOldSize oldSize: NSSize) {
         super.resizeSubviews(withOldSize: oldSize)
         place()
@@ -385,6 +391,8 @@ final class EditorWindowController: NSWindowController, NSMenuItemValidation {
     private(set) var stats: TextStats!
     private(set) var content: EditorContent!
     private(set) var ruler: LineNumberRuler!
+    private(set) var split: EditorSplit!
+    let bar = EditorBar()
     let builder = BuildController()
     let exporter = ExportController()
     let studio = StudioController()
@@ -395,6 +403,7 @@ final class EditorWindowController: NSWindowController, NSMenuItemValidation {
                               styleMask: [.titled, .closable, .miniaturizable, .resizable],
                               backing: .buffered, defer: false)
         window.isReleasedWhenClosed = false
+        bar.install(in: window)
         if !Settings.checking { window.setFrameAutosaveName("pdfmdedit.window") }
         window.tabbingIdentifier = AppDelegate.tabGroup   // File > New Tab (command T) and Window > Merge All Windows put these together
         super.init(window: window)
@@ -416,7 +425,8 @@ final class EditorWindowController: NSWindowController, NSMenuItemValidation {
         content.addSubview(parts.scroll)
         content.addSubview(strip)
         content.addSubview(statusBar)
-        window.contentView = content
+        split = EditorSplit(text: content, size: window.contentLayoutRect.size)
+        window.contentViewController = split
         window.initialFirstResponder = parts.textView
         showStatusBar()
         showLineNumbers()
@@ -425,12 +435,36 @@ final class EditorWindowController: NSWindowController, NSMenuItemValidation {
         builder.owner = self
         exporter.owner = self
         studio.owner = self
+        bar.owner = self
+        say("")
         NotificationCenter.default.addObserver(self, selector: #selector(closeStudio(_:)), name: NSWindow.willCloseNotification, object: window)
         NotificationCenter.default.addObserver(forName: NSText.didChangeNotification, object: parts.textView, queue: .main) { [weak self] _ in
             self?.builder.textEdited()
             self?.exporter.textEdited()
         }
         if Settings.int("startupWindow") == 1 { studio.show(growWindow: false) }
+        bar.refresh()
+    }
+
+    /// The line under the file's name: what a build or an export says, else the folder the file is in ("notes", or "notes/parts" for a part).
+    func say(_ state: String) {
+        window?.subtitle = state.isEmpty ? Self.place(of: (document as? EditorDocument)?.fileURL) : state
+        atRest = state.isEmpty
+    }
+    private var atRest = true
+
+    static func place(of file: URL?) -> String {
+        guard let folder = file?.deletingLastPathComponent() else { return "" }
+        let project = StudioServer.projectFolder(of: file!)
+        return project.lastPathComponent + (project == folder ? "" : "/" + folder.lastPathComponent)
+    }
+
+    override var document: AnyObject? { didSet { nameChanged() } }
+
+    /// The document has another name or folder (Save As, or moved in the Finder).
+    func nameChanged() {
+        if atRest { say("") }
+        bar.refresh()
     }
 
     deinit { NotificationCenter.default.removeObserver(self) }
@@ -447,6 +481,8 @@ final class EditorWindowController: NSWindowController, NSMenuItemValidation {
         tv.isContinuousSpellCheckingEnabled = Settings.flag("spellCheck")
         statusBar.applyColours()
         strip.applyColours()
+        split.applySettings()
+        bar.refresh()
         showStatusBar()
         showLineNumbers()
         parts.highlighter?.highlightNow()

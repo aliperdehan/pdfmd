@@ -1,5 +1,32 @@
 # Changelog — pdfmd.py
 
+## v3.35.106l — 2026-12-25 — Colophon 0.5.0
+
+Pre-edit state: commit `f59bbfe0`.
+
+- **The Mac's editor window has its new frame**, the first part of the redesign's "one
+  window". A bar holds the file's name with its folder under it, or what the build says
+  ("thesis/parts" for a part), the Build button and a button that shows the result beside
+  the text. Build says which file it will make, and its key, when the pointer rests on it;
+  its menu has Build the Whole Document, Show Build Log and Export As.
+- **A build can be stopped.** While one runs the button is Stop: it ends pdfmd and
+  everything pdfmd started, says "Build stopped", and forgets a build that was asked for
+  meanwhile. Until now only the time limit ended a build in this window.
+- The text and the result stand in the system's own split view. The result keeps its width
+  when the window is resized; the first time it is shown it gets the width of the setting
+  `studioPaneWidth` also where the window cannot grow by all of it (it got the least width
+  there).
+- The sidebar, Insert and the page as the result follow within 0.5; a button appears
+  together with what it opens.
+- Opening a window takes longer by the bar: about 50 ms for the first and 35 ms for a
+  later one, measured on a busy machine. It is AppKit's work, not ours (our own part is 2
+  ms).
+- Tests: `--smoke-build` (88: the bar, its menu, Stop), `--smoke-studio` (40: the split
+  view), `--smoke-export`, `--smoke-tabs`, `--smoke-save`, `--smoke-untitled`,
+  `--smoke-keys`, `--smoke-prefs`, `--smoke-web`; the menu bar is the same as before. Not
+  verified by hand: the window on the real screen (it cannot be drawn off screen with its
+  bar).
+
 ## v3.35.106k — 2026-12-25 — Colophon 0.4.45
 
 Pre-edit state: commit `9893236b`.

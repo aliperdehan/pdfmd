@@ -138,7 +138,7 @@ enum ExportSmoke {
         check("an export is not a build", c.builder.builds == builds && c.builder.lastResult == nil)
         tv.insertText("x", replacementRange: NSRange(location: 0, length: 0))
         spin(0.3)
-        check("editing clears the old message", c.window?.subtitle == "", c.window?.subtitle ?? "")
+        check("editing clears the old message", c.window?.subtitle == EditorWindowController.place(of: md), c.window?.subtitle ?? "")
 
         // the standalone Markdown never gets a -t, whatever the user's options say
         let outMd = dir.appendingPathComponent("standalone.md")

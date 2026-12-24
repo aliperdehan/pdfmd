@@ -263,7 +263,8 @@ final class BuildLogWindow {
 /// while one runs is remembered and starts when that one ends (the text may have changed since).
 final class BuildController: NSObject {
     weak var owner: EditorWindowController?
-    private(set) var running = false
+    private(set) var running = false { didSet { owner?.bar.refresh() } }
+    private var stopping = false
     private var queued: Bool?       // the build asked for while one runs, and whether it is of the whole document
     private(set) var builds = 0
     private(set) var lastResult: PdfmdBuild.Result?
@@ -279,7 +280,7 @@ final class BuildController: NSObject {
     private var editorDocument: EditorDocument? { owner?.document as? EditorDocument }
 
     private func say(_ s: String, status: Bool = true) {
-        owner?.window?.subtitle = s
+        owner?.say(s)
         showsBuildStatus = status && !s.isEmpty
     }
 
@@ -300,6 +301,7 @@ final class BuildController: NSObject {
             return
         }
         if running {
+            if stopping { return }
             queued = whole
             say("Building… (the next build is queued)")
             return
@@ -357,15 +359,29 @@ final class BuildController: NSObject {
             finish(r, file: file)
             return
         }
+        if stopping { finish(PdfmdBuild.Result(status: -1), file: file); return }
         let words = Settings.string("buildArguments").trimmingCharacters(in: .whitespacesAndNewlines)
         log.append("$ \(command) \(asksRecord ? "--json " : "")\(words) \(file.lastPathComponent)\(whole ? " --whole" : "")\n")
         process = PdfmdBuild.run(command: command, arguments: words, file: file, extra: whole ? ["--whole"] : [], asksRecord: asksRecord, timeout: Settings.number("buildTimeout"),
                                  output: { [weak self] in self?.log.append($0) }, done: { [weak self] in self?.finish($0, file: file) })
     }
 
+    /// Ends the build that runs, with everything it started; one that was asked for meanwhile is forgotten.
+    func stop() {
+        guard running, !stopping else { return }
+        stopping = true
+        queued = nil
+        say("Stopping…")
+        guard let process else { return }         // pdfmd is still being looked for: `launch` ends it
+        let pid = process.processIdentifier, set = Settings.number("buildStopGrace")
+        DispatchQueue.global().async { PdfmdBuild.killTree(pid, grace: set > 0 ? set : Settings.items.first { $0.key == "buildStopGrace" }!.value) }
+    }
+
     // MARK: the end
 
     private func finish(_ r: PdfmdBuild.Result, file: URL) {
+        let stopped = stopping && !r.ok
+        stopping = false
         running = false
         process = nil
         builds += 1
@@ -376,6 +392,9 @@ final class BuildController: NSObject {
             say(name.map { "Built \($0) in \(seconds) s" } ?? "Built in \(seconds) s")
             if let made = r.made { showMade(made) }
             if let notice = r.record?.sentence { owner?.strip.show(notice, tint: .systemOrange, actions: actions(r, file: file)) }
+        } else if stopped {
+            say("Build stopped")
+            log.append("\nStopped.\n")
         } else {
             say("Build failed")
             if let problem = r.couldNotStart { log.append(problem + "\n") }

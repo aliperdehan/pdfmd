@@ -98,8 +98,8 @@ this is **not tested yet** in this alpha.
 
 ## Source layout
 
-`gui/mac/Sources/` is one SwiftPM target (`pdfmdedit`), grouped by area: `App/` (main, menus), `Editor/` (the editor window, colouring,
-line numbers, status bar), `PDF/` (the viewer), `Settings/` (the settings table, the Settings window, themes and palette),
+`gui/mac/Sources/` is one SwiftPM target (`pdfmdedit`), grouped by area: `App/` (main, menus), `Editor/` (the editor window, its bar and panes in
+`EditorFrame.swift`, colouring, line numbers, status bar), `PDF/` (the viewer), `Settings/` (the settings table, the Settings window, themes and palette),
 `Pop/` (the equation popup), `Checks/` (the benchmark and the smoke tests).
 
 ## Settings
@@ -122,7 +122,11 @@ changed" and ⌘R loads it), with the old picture of the page kept on screen unt
 (⌥⌘U: the same file as text, in an editor window; an `.svg` file opens here too, drawn by WebKit, with scripts off) and a search field (⌘F, ⌘G, ⇧⌘G). A link to another file opens it in Colophon, a web link
 in the browser. `htmlOpenAs` = 1 opens `.html` as text instead.
 
-**The studio (first sketch): the preview pane.** View > Show Preview (⌥⌘P) puts a pane beside the text of an editor window. A switch at its
+**The bar** has the file's name with its folder under it (or what a build says), Build and the button for the result. Build names the
+file it will make when the pointer rests on it, is Stop while a build runs, and its arrow opens Build the Whole Document, Show Build Log and
+Export As.
+
+**The result beside the text (still in its first form).** The bar's right button or View > Show Preview (⌥⌘P) puts a pane beside the text of an editor window. A switch at its
 top chooses HTML or PDF (View > Preview as HTML / PDF). *HTML* is made by pandoc run directly on the text in the window, saved or not
 (about 0.15 s for a page; `pdfmd -t html` takes 3 s and a PDF 20 s), after the typing has paused (`studioPreviewDelayMs`), and it scrolls to the same
 fraction of the page as the text (`studioFollow`). It is a preview: pandoc's own Markdown, not pdfmd's defaults, filters or fonts (`htmlPreviewArguments`

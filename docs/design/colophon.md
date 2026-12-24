@@ -25,7 +25,7 @@ destinations follow the containment and trust rules in [security.md](security.md
 - Colophon is the pdfmd workbench: a native macOS app in `gui/mac/` (Swift, AppKit, SwiftPM, no Xcode needed), a thin
   Windows shell in `gui/win/`, a web studio page (`gui/web`) and a JSON core in Python (`lib/pdfmd_serve`). pdfmd's
   logic stays in pdfmd, never in the GUI, except the equation popup (`Pop/`, once eqpop), which renders LaTeX itself
-  because bypassing pdfmd is much faster. It is early alpha (0.4.45; one version for the Mac app, the Windows shell and
+  because bypassing pdfmd is much faster. It is early alpha (0.5.0; one version for the Mac app, the Windows shell and
   the page, see AGENTS.md) and not yet robust or pleasant enough to be promoted as ready (D150). [docs]
 - Four parts: (1) the PLAIN EDITOR (TextKit 2, CotEditor-fast: a 50 MB file types in about 4 ms; themes imported from
   CotEditor `.cottheme` files, Anura default; line numbers; status bar; a Settings window generated from one settings
@@ -214,6 +214,12 @@ editor's preview pane already does. Nothing native is laid over the page.
 | Strip under the text | outside changes, or the problems of a failed build | only when there are any |
 | Status bar | lines, words, line; syntax, encoding, line ending | a setting |
 
+- Built on the Mac so far (Colophon 0.5.0, `EditorFrame.swift`): the bar with the file's name, its folder or the build state
+  under it, Build (Stop while it runs; its menu has the whole document, the log and the exports) and the result button;
+  text and result in the system's split view (`NSSplitViewController`), where a pane keeps its width and the text takes the
+  rest. Still to come: the sidebar with its button, Insert, the page as the result pane, and tabs that share all this. A
+  button appears with the thing it opens. The first bar costs about 50 ms when a window opens, later ones about 35 ms
+  (measured on a busy machine; it is AppKit's own work).
 - Formatting lives in the menus, the keys and the Insert button. The Log is reached from a failed build and from the menu.
 - Search, Checks and History have no button until they work (agreed for Checks and History, which are hidden since
   Colophon 0.4.37; the page's Search works).
@@ -312,7 +318,9 @@ Each step lands by itself, with its tests, and leaves every window usable.
 10. Windows: a spike of a native text control, then the window if it passes.
 
 #### To measure before building on it
-- Step 4: the time from opening the sidebar to a filled one, with the server starting cold.
+- Step 4: the time from opening the sidebar to a filled one, with the server starting cold. Measured on 25 December 2026: 0.2 s
+  to the server's address, 0.02 s to the list of files, 0.05 s for the login shell the app starts it in. So the server starts
+  when the sidebar is first opened, not before.
 - Step 8: that pdf.js writes highlights, ink and text that Edge, Preview and PDFKit show, and what it adds to the wheel.
 - Step 10: AvalonEdit (6.3.1.120, targets up to .NET 8) and Scintilla on a slow PC: opening and typing in a 50 MB file,
   wrapping, input methods, screen readers, and the licence. If neither passes, CodeMirror stays the Windows editor.

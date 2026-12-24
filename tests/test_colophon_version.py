@@ -25,7 +25,7 @@ class OneVersion(unittest.TestCase):
     def test_the_mac_app_names_a_version_of_the_colophon_family(self):
         version = mac_version()
         self.assertIsNotNone(version, "no `let appVersion = \"N.N.N\"` line in Settings.swift")
-        self.assertTrue(version.startswith("0.4."), version)
+        self.assertTrue(version.startswith("0.5."), version)
 
     def test_the_page_names_the_same_version(self):
         # pdfmd's number does not rise with the page (AGENTS.md), so the page has to say which one it is
