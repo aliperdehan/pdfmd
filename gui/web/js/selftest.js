@@ -197,6 +197,11 @@
     S.settings.focusHint = "0"; $("#toast").hidden = true; $("#layoutSeg [data-layout=focus]").click(); await sleep(20);
     check("with the notice setting off, entering focus mode says nothing", $("#toast").hidden);
     document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true })); S.settings.focusHint = "1"; await sleep(20);
+    $$(".menu").find(b => b.dataset.menu === "help").click(); clickMenu("About Colophon"); await sleep(20);
+    const number = $("meta[name=colophon-version]")?.content;
+    check("Help, About Colophon names the version", $("#dialog").open && !!number && $("#dialog h2").textContent === "Colophon " + number, $("#dialog h2")?.textContent);
+    check("the page's title names the project", document.title === S.project.name + " \u2013 Colophon", document.title);
+    $("#dialog").close();
     const open = S.panel; $(`#rail [data-panel=${open}]`).click(); await sleep(20);
     check("the rail button of the open panel closes the side panel", document.body.dataset.side === "off" && $("#side").offsetParent === null);
     $(`#rail [data-panel=${open}]`).click(); await sleep(20);

@@ -94,14 +94,14 @@ a workflow) keeps `PDFMD_VERSION` and gets a lettered heading under the current 
 `b`, `c`. The letter lives only in CHANGELOG.md (as a version it would be a PEP 440 pre-release); the tests that read
 the changelog skip lettered headings. Tests-only commits keep their lettered entry and never bump the version (the author, 2026-12-14; the same rule in pdfmd, nulabreport and irspec).
 
-Colophon is everything in `gui/`: the Mac app `gui/mac/`, the Windows shell `gui/win/` and the web page `gui/web/`. It has one version,
-`0.4.N`, the same on every platform; its source is `appVersion` in `gui/mac/Sources/Settings/Settings.swift` (the author, 2026-12-17).
-A commit that changes `gui/` only keeps `PDFMD_VERSION`, bumps Colophon's patch number and gets a lettered entry (`## v3.35.84c — date
-— Colophon 0.4.19`), also when it changes the page, which pip installs (the author, 2026-12-24). A commit that also changes `pdfmd.py`
-or a package in `lib/`, `lib/pdfmd_serve` included, bumps pdfmd as above and its heading carries the Colophon number too. The Colophon
-number sits at the end of the heading, so `grep 'Colophon 0\.4\.5\b'
-CHANGELOG.md` finds the entry. Tests-only, workflow-only and docs-only commits do not bump Colophon. A minor of the family (`0.5.0`)
-is the author's call, as for pdfmd.
+Colophon is everything in `gui/`: the Mac app `gui/mac/`, the Windows shell `gui/win/` and the web page `gui/web/`. It has one
+version, `0.4.N`, the same on every platform; its source is `appVersion` in `gui/mac/Sources/Settings/Settings.swift` (the author,
+2026-12-17), and the page carries the same number in `gui/web/index.html`. A commit that changes `gui/` only keeps
+`PDFMD_VERSION`, bumps Colophon's patch number and gets a lettered entry (`## v3.35.84c — date — Colophon 0.4.19`), also when it
+changes the page, which pip installs (the author, 2026-12-24). A commit that also changes `pdfmd.py` or a package in `lib/`,
+`lib/pdfmd_serve` included, bumps pdfmd as above and its heading carries the Colophon number too. The Colophon number sits at the
+end of the heading, so `grep 'Colophon 0\.4\.5\b' CHANGELOG.md` finds the entry. Tests-only, workflow-only and docs-only commits
+do not bump Colophon. A minor of the family (`0.5.0`) is the author's call, as for pdfmd.
 
 The subject of a commit with a version starts with `v` and the number, as the changelog heading does: `v3.35.93: what
 changed`, `v3.35.93a: ...` (the author, 2026-12-23); a commit without a version of its own names the file or area.

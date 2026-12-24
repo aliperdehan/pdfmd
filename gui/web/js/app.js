@@ -534,13 +534,13 @@
         "-", { head: "Editor" }, { label: "CodeMirror 6", check: S.editor.kind === "codemirror", run: () => switchEditorKind("codemirror") }, { label: "Plain text box", check: S.editor.kind === "textarea", run: () => switchEditorKind("plain") },
         "-", { head: "Panels" }, { label: "Side panel", check: !!S.sideOpen, run: () => setSide(!S.sideOpen) }, ...[["files", "Files and outline"], ["search", "Search"], ["checks", "Checks"], ["history", "History"], ["settings", "Settings"]].map(([k, l]) => ({ label: l, check: S.panel === k, run: () => setPanel(k) }))],
       format: [mk("bold"), mk("italic"), mk("code"), "-", ...[1, 2, 3].map(n => ({ label: "Heading " + n, run: () => heading(n) })), { label: "Normal text", run: () => heading(0) }, "-", mk("list")],
-      help: [{ label: "About this prototype", run: about }],
+      help: [{ label: "About Colophon", run: about }],
     })[name];
   }
   function about() {
     const d = $("#dialog"); d.textContent = "";
-    d.append(el("h2", {}, "APP: a prototype of the web UI"), el("div", {}, "Everything the page does goes through ", el("code", {}, "js/api.js"), " (today: fixtures made from a demo project and the real ", el("code", {}, "colophon export --list --json"), " and settings schema; later: ", el("code", {}, "pdfmd --serve"), ") and ", el("code", {}, "js/editor.js"), " (the editor contract)."),
-      el("ul", {}, el("li", {}, "Real: the Export tree (111 pdfmd formats), the settings schema, the pandoc render of the demo, a PDF made by pdfmd."), el("li", {}, "Stand-in: the live render of edited text, the build run, history, checks (marked “sample”)."), el("li", {}, "Not here yet: click in the PDF to the source, real files, git.")),
+    d.append(el("h2", {}, "Colophon " + $("meta[name=colophon-version]").content), el("div", {}, "Your files, the text and the PDF side by side. What it builds, pdfmd builds."),
+      el("div", { className: "dim" }, "An early alpha: Checks, History and Settings still show sample data, and Export shows the command instead of running it."),
       el("div", { className: "buttons" }, el("button", { className: "btn primary", textContent: "Close", onclick: () => d.close() })));
     d.showModal();
   }
@@ -548,7 +548,7 @@
     splitter.addEventListener("pointerdown", e => { splitter.setPointerCapture(e.pointerId); splitter.classList.add("drag"); const move = ev => onMove(ev); const up = () => { splitter.classList.remove("drag"); splitter.removeEventListener("pointermove", move); splitter.removeEventListener("pointerup", up); }; splitter.addEventListener("pointermove", move); splitter.addEventListener("pointerup", up); });
   }
 
-  function refreshAll() { const f = file(); $("#mainName").textContent = S.project.main; $("#projectName").textContent = S.project.name; $("#stKind").textContent = S.cur ? (S.cur.endsWith(".md") ? "Markdown" : S.cur.endsWith(".bib") ? "BibTeX" : "text") : ""; if (f) { $("#stWords").textContent = words(f.text) + " words"; renderLive(); } }
+  function refreshAll() { const f = file(); $("#mainName").textContent = S.project.main; $("#projectName").textContent = S.project.name; document.title = S.project.name + " \u2013 Colophon"; $("#stKind").textContent = S.cur ? (S.cur.endsWith(".md") ? "Markdown" : S.cur.endsWith(".bib") ? "BibTeX" : "text") : ""; if (f) { $("#stWords").textContent = words(f.text) + " words"; renderLive(); } }
 
   // ---------- the native window (WKWebView): it owns the shortcuts and the menu bar and calls these; the page tells it what to show -----------
   const COMMANDS = {

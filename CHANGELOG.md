@@ -1,5 +1,16 @@
 # Changelog — pdfmd.py
 
+## v3.35.104a — 2026-12-24 — Colophon 0.4.31
+
+Pre-edit state: commit `b1a38be0`. The studio's page says which Colophon it is. Help, About
+Colophon shows the number, which pdfmd's version no longer tells since 3.35.104, and what still
+shows sample data. The browser's tab, which said "APP (prototype)", now has the name of the
+project, so that two projects open at once can be told apart. The page carries a copy of the
+number in `index.html`; a test keeps it equal to the Mac app's.
+
+Tests: the page's self-test opens the box and reads the title; that and the comparison of the
+numbers failed before.
+
 ## v3.35.104 — 2026-12-24 — Colophon 0.4.30
 
 Pre-edit state: commit `d87a92b2`. The studio's page moves from `lib/pdfmd_web` to `gui/web`,

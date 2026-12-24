@@ -1,4 +1,4 @@
-"""Colophon has one version on every platform: the Windows shell reads the one the Mac app names."""
+"""Colophon has one version on every platform: the Windows shell reads the one the Mac app names, the page carries a copy of it."""
 import os
 from pathlib import Path
 import re
@@ -26,6 +26,11 @@ class OneVersion(unittest.TestCase):
         version = mac_version()
         self.assertIsNotNone(version, "no `let appVersion = \"N.N.N\"` line in Settings.swift")
         self.assertTrue(version.startswith("0.4."), version)
+
+    def test_the_page_names_the_same_version(self):
+        # pdfmd's number does not rise with the page (AGENTS.md), so the page has to say which one it is
+        page = (ROOT / "gui" / "web" / "index.html").read_text(encoding="utf-8")
+        self.assertEqual(re.findall(r'<meta name="colophon-version" content="([^"]*)">', page), [mac_version()])
 
     def test_the_project_reads_that_line_from_that_file(self):
         project = CSPROJ.read_text(encoding="utf-8")
