@@ -11,6 +11,7 @@ source = source.replace("  start();", `
   window.test = {S, openFile, closeTab, save, mountEditor, anyDirty, checkDisk, resolveConflict, scheduleDiskCheck, newFile, showProjectStart, chooseMain, treeNote, runBuild, buildHint, reload, menuItems, pageKeys, onKey, keyLabel, useKeys, COMMANDS};
 `);
 vm.runInNewContext(fs.readFileSync(path.join(process.argv[1], "js/keys.js"), "utf8"), context); context.AppKeys = window.AppKeys;
+vm.runInNewContext(fs.readFileSync(path.join(process.argv[1], "js/outline.js"), "utf8"), context); context.AppOutline = window.AppOutline;
 vm.runInNewContext(source, context);
 const {S, openFile, closeTab, save, mountEditor, anyDirty, checkDisk, resolveConflict, scheduleDiskCheck, newFile, showProjectStart, chooseMain, treeNote, runBuild, buildHint, reload, menuItems, pageKeys, onKey, keyLabel, useKeys, COMMANDS} = window.test;
 S.commands = JSON.parse(fs.readFileSync(path.join(process.argv[1], "commands.json"), "utf8"));

@@ -514,7 +514,7 @@
     walk(root, "", 0);
   }
   function row(label, icon, on, run, meta = "", indent = 0) { const r = el("div", { className: "row" + (on ? " on" : ""), style: "padding-left:" + (12 + indent) + "px" }, el("span", { className: "ico" }, icon), label, meta ? el("span", { className: "meta" }, meta) : ""); r.onclick = run; return r; }
-  const headings = text => { const out = []; let fence = false; text.split("\n").forEach((l, i) => { if (/^```/.test(l)) fence = !fence; const m = !fence && /^(#{1,6})\s+(.*)/.exec(l); if (m) out.push({ level: m[1].length, title: m[2], line: i + 1 }); }); return out; };
+  const headings = AppOutline.headings;
   function settingRow(s) {
     const cur = setting(s.key); let input;
     const err = el("div", { className: "err" });

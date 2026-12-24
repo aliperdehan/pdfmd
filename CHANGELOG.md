@@ -1,5 +1,17 @@
 # Changelog — pdfmd.py
 
+## v3.35.107c — 2026-12-25 — Colophon 0.5.1
+
+Pre-edit state: commit `a05a93b0`.
+
+- Fix: the studio's outline listed a `# comment` of the YAML header as a heading, and
+  headings inside `~~~` code; a heading indented by up to three spaces was missing, and
+  `## Two ##` kept its closing signs. The page now has the server's rule
+  (`gui/web/js/outline.js`).
+- tests/fixtures/outline-cases.json holds the cases; tests/test_outline.py runs them
+  through the server's rule and the page's. The Mac editor's outline, which comes next,
+  runs the same ones.
+
 ## v3.35.107b — 2026-12-25
 
 Pre-edit state: commit `15fd20fb`.

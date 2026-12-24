@@ -1,0 +1,13 @@
+[
+  {"why": "nothing", "text": "", "headings": []},
+  {"why": "levels, lines, closing signs", "text": "# One\n\ntext\n## Two ##\n###### Six\n####### seven signs are text\n", "headings": [[1, "One", 1], [2, "Two", 4], [6, "Six", 5]]},
+  {"why": "a comment in the front matter is no heading", "text": "---\ntitle: T\n# a comment\n---\n# One\n", "headings": [[1, "One", 5]]},
+  {"why": "front matter that ends in dots", "text": "---\n# a comment\n...\n# One\n", "headings": [[1, "One", 4]]},
+  {"why": "a rule that nothing closes is no front matter", "text": "---\n# One\n", "headings": [[1, "One", 2]]},
+  {"why": "code", "text": "```sh\n# a comment\n~~~\n# still code\n```\n# One\n~~~\n# code\n~~~~\n## Two\n", "headings": [[1, "One", 6], [2, "Two", 10]]},
+  {"why": "a fence that nothing closes", "text": "# One\n```\n# code\n", "headings": [[1, "One", 1]]},
+  {"why": "three spaces, four are code, no space is text", "text": "   # One\n    # code\n#tag\n#\tTab\n", "headings": [[1, "One", 1], [1, "Tab", 4]]},
+  {"why": "Windows line ends", "text": "---\r\ntitle: T\r\n---\r\n# One\r\n\r\n## Two\r\n", "headings": [[1, "One", 4], [2, "Two", 6]]},
+  {"why": "other scripts, marks and an attribute stay as written", "text": "# Žluťoučký кот 🧪\n## *Two* {#two}\n# C# and F#\n", "headings": [[1, "Žluťoučký кот 🧪", 1], [2, "*Two* {#two}", 2], [1, "C# and F#", 3]]},
+  {"why": "no line end at the end", "text": "text\n# Last", "headings": [[1, "Last", 2]]}
+]
