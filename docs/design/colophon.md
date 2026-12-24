@@ -25,7 +25,7 @@ destinations follow the containment and trust rules in [security.md](security.md
 - Colophon is the pdfmd workbench: a native macOS app in `gui/mac/` (Swift, AppKit, SwiftPM, no Xcode needed), a thin
   Windows shell in `gui/win/`, a web studio page (`gui/web`) and a JSON core in Python (`lib/pdfmd_serve`). pdfmd's
   logic stays in pdfmd, never in the GUI, except the equation popup (`Pop/`, once eqpop), which renders LaTeX itself
-  because bypassing pdfmd is much faster. It is early alpha (0.4.33; one version for the Mac app, the Windows shell and
+  because bypassing pdfmd is much faster. It is early alpha (0.4.34; one version for the Mac app, the Windows shell and
   the page, see AGENTS.md) and not yet robust or pleasant enough to be promoted as ready (D150). [docs]
 - Four parts: (1) the PLAIN EDITOR (TextKit 2, CotEditor-fast: a 50 MB file types in about 4 ms; themes imported from
   CotEditor `.cottheme` files, Anura default; line numbers; status bar; a Settings window generated from one settings
@@ -250,7 +250,8 @@ Today an unedited window loads the new text without a sign, and an edited one ma
   for the whole document). For a file of `parts/` that is the part alone, as `pdfmd parts/20-methods.md` does it:
   a document full of figures, spectra and structures builds much longer than one part, and a part with something risky in
   it is tried alone. The Build key with Shift, and an entry in the menu beside the button, make the whole document from
-  any file, so nobody goes back to its main file for it. A file that is no document (a bibliography, `metadata.yaml`)
+  any file, so nobody goes back to its main file for it: the document the part belongs to (`pdfmd --whole`, and
+  `GET /api/document` for the page, 3.35.105 and 3.35.106; a folder can hold two), else the folder's main file. A file that is no document (a bibliography, `metadata.yaml`)
   makes the whole document with both. The button says "Build" and nothing more; its hover text names the file it will make.
 - `POST /api/build` over HTTP starts a job and returns its id; `GET /api/job/ID/events` streams the lines and ends with
   the record that `--json` prints; `DELETE` stops the process tree (built, 3.35.98, for the server and the page). One build

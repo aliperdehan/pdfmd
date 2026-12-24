@@ -2123,6 +2123,7 @@ pdfmd --api GET /api/project                       # the folder: main document a
 pdfmd --api GET '/api/file?path=report.md'         # {text, encoding, lineEnding, mtime, hash}
 pdfmd --api PUT /api/file '{"path": "report.md", "text": "...", "hash": "..."}'
 pdfmd --api POST /api/file '{"path": "notes.md", "text": ""}'      # a new file; never overwrites
+pdfmd --api GET '/api/document?path=parts/20-methods.md'   # {document}: the one this part belongs to, null for any other file
 pdfmd --api GET '/api/outline?path=report.md'     # the headings
 pdfmd --api POST /api/render '{"path": "report.md", "text": "# Hi"}'   # Pandoc's HTML with source positions
 pdfmd --api GET '/api/source?key=glass'                # the excerpt source PDF, as bytes on stdout

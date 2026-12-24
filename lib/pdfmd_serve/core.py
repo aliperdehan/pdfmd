@@ -223,7 +223,7 @@ class Core:
                  metadata_order: Optional[Callable] = None, title_options: Optional[Callable] = None,
                  heading_ids: Optional[Callable] = None,
                  max_files: int | None = None, max_file_bytes: int | None = None,
-                 build_command: Optional[Callable] = None):
+                 build_command: Optional[Callable] = None, document_of: Optional[Callable] = None):
         self.root = Path(root).resolve()
         self.pick_main = pick_main or (lambda root: (None, "not asked"))
         self.discover = discover or (lambda root, main: [])
@@ -238,6 +238,7 @@ class Core:
         self.heading_ids = heading_ids
         self.max_files, self.max_file_bytes = max_files, max_file_bytes      # None: no limit
         self.build_command = build_command      # (source, engine) -> the command line of a build that prints its record
+        self.document_of = document_of or (lambda path: None)      # a part of a longer document -> that document's file, else None
         self.job = None                         # the running build, or the last one
         self.closed = False
         self.lock = threading.Lock()
@@ -478,6 +479,16 @@ class Core:
             if self.job is not None:
                 self.job.stop()
 
+    def document(self, query: dict, body: dict) -> tuple[int, dict]:
+        """The document that a file is a part of (a file of `parts/`): what "build the whole document" means while it is open. None for a
+        file that is no part, and for a part whose document lies outside the project."""
+        path, name = self.resolve(query.get("path"))
+        if not path.is_file():
+            raise ApiError(404, "no_file", f"{name} is not a file of this project")
+        with self.lock:
+            document = self.document_of(path) if kind_of(name) == "markdown" else None
+        return 200, {"path": name, "document": None if document is None else self._name_of(document)}
+
     def outline(self, query: dict, body: dict) -> tuple[int, dict]:
         path, name = self.resolve(query.get("path"))
         if kind_of(name) != "markdown":
@@ -703,6 +714,7 @@ ROUTES: dict = {
     ("GET", "/api/file"): Core.read_file,
     ("PUT", "/api/file"): Core.put_file,
     ("POST", "/api/file"): Core.create_file,
+    ("GET", "/api/document"): Core.document,
     ("GET", "/api/outline"): Core.outline,
     ("POST", "/api/render"): Core.render,
     ("POST", "/api/build"): Core.start_build,

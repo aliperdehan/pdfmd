@@ -102,6 +102,7 @@
     S.editor.setSelection(S.files[path].sel || 0);
     if (line) S.editor.scrollTo(line);
     renderTabs(); renderSide(); refreshAll(); S.editor.focus();
+    learnWhole(path);
   }
   async function newFile() {      // a new empty file as a new tab of the project (the native command T)
     let n = 1, name = "untitled.md"; while (S.files[name] || S.project.tree.some(t => t.name === name)) name = "untitled-" + (++n) + ".md";
@@ -375,18 +376,25 @@
     d.showModal();
   }
   const goButton = place => el("button", { className: "btn", textContent: `Go to line ${place.line} of ${place.file}`, onclick: () => openFile(place.file, place.line).catch(e => toast(e.message)) });
-  // Build makes the file that is open, a part of a longer document too (pdfmd finds the document a part belongs to). With Shift, and where the open file
-  // is no document (a bibliography, metadata), it makes the main file: the whole document, from anywhere.
+  // Build makes the file that is open, a part of a longer document too. With Shift it makes the whole document: the one the part belongs to, else the
+  // main file. Where the open file is no document (a bibliography, metadata) both make the main file.
   const isDocument = path => S.project.tree.some(n => n.name === path && n.kind === "markdown");
-  const buildTarget = whole => ((whole || !isDocument(S.cur)) && S.project.main) || (isDocument(S.cur) ? S.cur : null);
+  // Which document a part belongs to only pdfmd knows (a folder can hold two): asked when a file is opened, for the words, and again at the build.
+  async function learnWhole(path) {
+    const f = S.files[path]; if (!f || !isDocument(path)) return;
+    f.whole = await api.document(path).catch(() => null);           // an older pdfmd has no answer: the main file then
+    buildHint();
+  }
+  const buildTarget = whole => ((whole || !isDocument(S.cur)) && ((S.files[S.cur] || {}).whole || S.project.main)) || (isDocument(S.cur) ? S.cur : null);
   function buildHint() {
     const one = buildTarget(false), all = buildTarget(true);
     $("#buildBtn").title = S.building ? "" : !one ? "Build: open a Markdown file first" : `Build ${one} (${MOD}↩)` + (all !== one ? `\nWith Shift: the whole document, ${all}` : "");
   }
   async function runBuild(whole = false) {
     if (S.building) { if (S.stoppable) { S.stoppable = false; $("#buildBtn").textContent = "Stopping…"; await api.stopBuild(); } return; }
-    const target = buildTarget(whole); if (!target) { toast("Nothing to build: open a Markdown file"); return; }
-    S.building = true; if (anyDirty()) await window.appSaveAll();          // every open file: a part that is not saved would be built as it was
+    S.building = true; if (whole) await learnWhole(S.cur);                // from here a second press is no second build
+    const target = buildTarget(whole); if (!target) { S.building = false; toast("Nothing to build: open a Markdown file"); return; }
+    if (anyDirty()) await window.appSaveAll();          // every open file: a part that is not saved would be built as it was
     if (anyDirty()) {
       const left = S.tabs.filter(p => { const f = S.files[p]; return f && !f.view && (p === S.cur ? S.editor.getText() : f.text) !== f.saved; });
       S.building = false; toast("Not built: " + left.join(", ") + " could not be saved" + (left.some(p => S.files[p].conflict) ? " (changed on disk: choose a version first)" : "")); return;

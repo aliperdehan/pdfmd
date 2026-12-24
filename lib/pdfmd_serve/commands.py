@@ -13,7 +13,8 @@ import json
 import os
 import stat
 import sys
-from contextlib import contextmanager
+from contextlib import contextmanager, redirect_stderr, redirect_stdout
+from io import StringIO
 from pathlib import Path
 from typing import Iterator
 
@@ -84,6 +85,18 @@ def serve_main_document(folder: Path) -> tuple[Path | None, str, list[Path]]:
         return None, choice.error or "no document is ranked first", choice.tied
     reason = "ranked first by pdfmd's rules" + (f" ({choice.settled_by} settled a tie)" if choice.settled_by else "")
     return choice.winner, reason, []
+
+
+def serve_document_of(path: Path) -> Path | None:
+    """The document that ``path`` is a part of, as `--whole` finds it; None for any other file. What pdfmd would say on the way (a broken
+    setting, a second document beside it) is for the build to say, not for a question that is asked whenever a file is opened."""
+    quiet = StringIO()
+    with redirect_stdout(quiet), redirect_stderr(quiet):
+        try:
+            plan = core.plan_scaffold(path, [], None, None, whole=True)
+        except (Exception, SystemExit):
+            return None
+    return plan.scaffold if plan is not None and plan.scaffold != path else None
 
 
 def serve_discovered(folder: Path, main: Path | None) -> list[dict]:
@@ -167,7 +180,7 @@ def serve_core(folder: Path):
                 metadata_order=core.pandoc_metadata_order, title_options=title_options,
                 heading_ids=preview_heading_ids, max_files=limit("serve-max-files", MAX_FILES),
                 max_file_bytes=limit("serve-max-file-mb", MAX_FILE_MB, 1024 * 1024),
-                build_command=build_command)
+                build_command=build_command, document_of=serve_document_of)
 
 
 def page_folder() -> Path:

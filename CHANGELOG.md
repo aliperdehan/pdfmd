@@ -1,5 +1,24 @@
 # Changelog — pdfmd.py
 
+## v3.35.106 — 2026-12-24 — Colophon 0.4.34
+
+Pre-edit state: commit `59e8f26e`.
+
+- **Shift + Build in the studio makes the document that the open part belongs to.** It
+  made the folder's main file, which is another document where a folder holds two in
+  parts. The page asks pdfmd now: `GET /api/document?path=parts/20-methods.md` answers
+  `{"document": "report.md"}`, or null for a file that is no part, and then the main file
+  is made as before. The hover text of Build and the menu beside it name the right file;
+  with a pdfmd that has no such answer the page does what it did.
+- `Core` takes `document_of`, given by `serve_document_of()` in `lib/pdfmd_serve/commands.py`, which
+  asks the same plan as `--whole` (3.35.105) and keeps quiet: a broken setting is for the build to
+  say. A document outside the project is not named.
+- The page marks the build as begun before it asks, so two quick presses are still one build.
+- The Windows shell needs no change: the page tells it which file to build.
+- Tests: `tests/test_serve.py` (two documents in one folder, a folder as a part, a draft, a broken
+  setting, the parts folder opened as the project), `tests/test_web.py` (what is built and what the
+  hover text says for each kind of file, an older pdfmd, two presses), both failing before.
+
 ## v3.35.105 — 2026-12-24
 
 Pre-edit state: commit `29fdb2b8`.

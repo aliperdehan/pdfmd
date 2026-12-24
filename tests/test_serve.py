@@ -232,6 +232,32 @@ class Handlers(Folder):
         self.assertEqual(project["main"], "report.md")
         self.assertEqual([item["name"] for item in project["tree"]], ["refs.bib", "report.md", "sub/n.md"], "hidden files are not listed")
 
+    def test_the_document_that_a_part_belongs_to(self):
+        from pdfmd_serve.commands import serve_core
+
+        for name, folder in (("report", "parts"), ("thesis", "chapters")):       # two documents in parts: each part has its own
+            (self.root / folder / "20-methods").mkdir(parents=True)
+            (self.root / f"{name}.md").write_text(f"---\npdfmd-options:\n  parts: {folder}\n---\n\nLead.\n", encoding="utf-8")
+            for part in ("10-intro.md", "20-methods/10-sampling.md", "_draft.md"):
+                (self.root / folder / part).write_text("# A\n", encoding="utf-8")
+        (self.root / "broken.md").write_text("---\npdfmd-options:\n  parts: nowhere\n---\n\nB.\n", encoding="utf-8")
+        self.addCleanup(os.chdir, Path.cwd())
+        self.core = serve_core(self.root)
+        said = io.StringIO()
+        with contextlib.redirect_stderr(said):
+            for name, document in (("parts/10-intro.md", "report.md"), ("parts/20-methods/10-sampling.md", "report.md"),
+                                   ("parts/_draft.md", "report.md"), ("chapters/10-intro.md", "thesis.md"),
+                                   ("report.md", None), ("thesis.md", None), ("sub/n.md", None), ("broken.md", None), ("refs.bib", None)):
+                with self.subTest(name=name):
+                    status, answer = self.get("/api/document?path=" + name)
+                    self.assertEqual((status, answer["path"], answer["document"]), (200, name, document))
+        self.assertEqual(said.getvalue(), "")
+        self.assertEqual(self.get("/api/document?path=ghost.md")[1]["code"], "no_file")
+        self.assertEqual(self.get("/api/document?path=../x.md")[0], 403)
+        # the folder of the parts opened as the project: its document lies outside
+        self.assertIsNone(serve_core(self.root / "parts").handle("GET", "/api/document?path=10-intro.md")[1]["document"])
+        self.assertIsNone(Core(self.root).handle("GET", "/api/document?path=parts/10-intro.md")[1]["document"], "a core that was not told how")
+
     def test_outline_has_the_shape_of_the_fixture_and_skips_fences_and_front_matter(self):
         status, answer = self.get("/api/outline?path=report.md")
         self.assertEqual(status, 200)
