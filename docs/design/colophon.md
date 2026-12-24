@@ -25,7 +25,7 @@ destinations follow the containment and trust rules in [security.md](security.md
 - Colophon is the pdfmd workbench: a native macOS app in `gui/mac/` (Swift, AppKit, SwiftPM, no Xcode needed), a thin
   Windows shell in `gui/win/`, a web studio page (`gui/web`) and a JSON core in Python (`lib/pdfmd_serve`). pdfmd's
   logic stays in pdfmd, never in the GUI, except the equation popup (`Pop/`, once eqpop), which renders LaTeX itself
-  because bypassing pdfmd is much faster. It is early alpha (0.4.37; one version for the Mac app, the Windows shell and
+  because bypassing pdfmd is much faster. It is early alpha (0.4.38; one version for the Mac app, the Windows shell and
   the page, see AGENTS.md) and not yet robust or pleasant enough to be promoted as ready (D150). [docs]
 - Four parts: (1) the PLAIN EDITOR (TextKit 2, CotEditor-fast: a 50 MB file types in about 4 ms; themes imported from
   CotEditor `.cottheme` files, Anura default; line numbers; status bar; a Settings window generated from one settings
@@ -192,10 +192,11 @@ editor's preview pane already does. Nothing native is laid over the page.
   merging described below. A key can be overridden by a setting `shortcut.<id>`. Built so far:
   `gui/web/commands.json`, from which the Mac makes its menu bar (`gui/mac/Sources/App/Commands.swift` holds what each
   command does there) and the page its menus, tooltips and keys (`COMMANDS` in `app.js`, `js/keys.js`; Colophon 0.4.36).
-  The Windows key is the Mac's with Ctrl for Cmd, Alt for Option and Shift for Shift, unless the table says another. Still to
-  come: the studio's commands in the Mac's menu bar, so that its window needs no menu row, and the setting.
+  The Windows key is the Mac's with Ctrl for Cmd, Alt for Option and Shift for Shift, unless the table says another. The
+  Mac's menu bar shows the commands of the kind of window in front, the studio's too, so that its window has no menu row
+  (Colophon 0.4.38). Still to come: the setting.
 - **A menu item that is disabled, or even hidden, still takes its key** (measured on macOS 26). A key that two kinds of window
-  use for different commands is put on the item of the window in front only.
+  use for different commands is put on the item of the window in front only (`showCommands` in `App.swift`).
 - **Icons**: one SVG set drawn for the page; the Mac window uses the system's own symbols, whose licence does not allow
   them in a web page.
 
@@ -348,10 +349,9 @@ Wanted: a panel with regular expressions, Find All, Replace All and multi-line r
 Selection for Replace are CotEditor's further commands). Test cases are under "Test cases from CotEditor's history".
 
 ### Menus and Help
-Not built.
-- A Help menu (macOS adds the menu search field with it). There are about 65 menu commands and no search.
-- A View menu per window kind: it is one flat list that mixes editor, PDF, HTML and studio commands, most greyed in any
-  one window.
+Partly built.
+- A Help menu (macOS adds the menu search field with it). There are about 90 menu commands and no search.
+- Built: each kind of window has its own menus (editor, PDF, HTML, studio; Colophon 0.4.38).
 - Missing Mac staples: Find and Replace, Bring All to Front, Services, Show All, Print.
 - A small one: the popup's "Save..." has three dots where the rest of the app uses the ellipsis character.
 

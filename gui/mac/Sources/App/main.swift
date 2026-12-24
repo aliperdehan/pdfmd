@@ -25,18 +25,19 @@ for (i, a) in args.enumerated() where a == "--set" && i + 1 < args.count {
 }
 
 if args.contains("--fonts") { print(monospacedFamilies().joined(separator: "\n")); exit(0) }
-if args.contains("--menus") {   // the menu bar as text, one line an item: title, key, action, tag
+if let i = args.firstIndex(of: "--menus") {   // the menu bar as text, one line an item: title, key, action, tag; for one kind of window (text, pdf, html, studio) or, without, all of it
     _ = NSApplication.shared
-    AppDelegate().buildMenus()
+    let app = AppDelegate(), kinds = i + 1 < args.count ? [args[i + 1]] : ["text", "pdf", "html", "studio"]
+    app.buildMenus()
     func walk(_ m: NSMenu, _ depth: Int) {
-        for i in m.items {
+        for i in m.items where !i.isHidden {
             let key = i.keyEquivalent.unicodeScalars.map { $0.value < 33 || $0.value > 126 ? String(format: "U+%04X", $0.value) : String($0) }.joined()
             print(String(repeating: "  ", count: depth) + (i.isSeparatorItem ? "-" : [depth == 0 ? i.submenu?.title ?? "" : i.title, key.isEmpty ? "" : "\(i.keyEquivalentModifierMask.rawValue >> 17) \(key)",
                                                                                      i.action.map(NSStringFromSelector) ?? "", i.tag == 0 ? "" : String(i.tag)].joined(separator: " | ")))
             if let sub = i.submenu { walk(sub, depth + 1) }
         }
     }
-    walk(NSApp.mainMenu!, 0)
+    for kind in kinds { app.showCommands(for: kind); if kinds.count > 1 { print("== \(kind)") }; walk(NSApp.mainMenu!, 0) }
     exit(0)
 }
 if args.contains("--themes") { print(Theme.available().joined(separator: "\n")); exit(0) }

@@ -70,6 +70,8 @@ final class WebStudioController: NSWindowController, WKScriptMessageHandler, WKN
                 if config.preferences.responds(to: NSSelectorFromString(key)) { config.preferences.setValue(false, forKey: off) }
             }
         }
+        // the page's own row of menus is not needed: the menu bar has them (`pageCommand`)
+        config.userContentController.addUserScript(WKUserScript(source: "window.__colophonMenuBar = true", injectionTime: .atDocumentStart, forMainFrameOnly: true))
         return WKWebView(frame: .zero, configuration: config)
     }
 
@@ -534,11 +536,12 @@ final class WebStudioController: NSWindowController, WKScriptMessageHandler, WKN
     /// Command-9 while the studio is the key window: the page's last tab.
     @objc func selectLastTab(_ sender: Any?) { command("tabLast") }
     @objc func fitPage(_ sender: Any?) { command("tabLast") }   // the View menu's command-9 item: "Zoom to Fit" in a PDF window, "Last Tab" elsewhere
-    @objc func showSource(_ sender: Any?) { command("layoutEditor") }
-    @objc func togglePreview(_ sender: Any?) { command("layoutSplit") }
+    /// Every command that only the studio has (the Insert and Format menus, the layouts ...): the page does it, by its id in the command table.
+    @objc func pageCommand(_ sender: Any?) { if let id = (sender as? NSMenuItem)?.identifier?.rawValue { command(id) } }
 
     func validateMenuItem(_ item: NSMenuItem) -> Bool {
         switch item.action {
+        case #selector(pageCommand(_:)): item.state = (state["checked"] as? [String] ?? []).contains(item.identifier?.rawValue ?? "") ? .on : .off
         case #selector(saveDocument(_:)): item.title = "Save"
         case #selector(newTab(_:)): item.title = "New Tab"
         case #selector(fitPage(_:)): item.title = "Last Tab"

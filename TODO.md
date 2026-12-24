@@ -144,7 +144,7 @@ is low priority.
 - [ ] Check whether typing two spaces inserts ". " in a real editor window [colophon.md: Checks by hand]
 - [ ] Match CotEditor’s typing: spike TextKit 2 layout first, then add 1.3 line height, hanging wraps, tab width and spaces, Return indent, Shift Left/Right, Go to Line and font-size keys, then selection, word and grapheme counts [colophon.md: Typing like CotEditor]
 - [ ] Find and Replace with regular expressions (Find All, Replace All) [colophon.md: Find and Replace]
-- [ ] Add searchable Help, tailor the View menu to each window kind and fill the remaining Mac command gaps [colophon.md: Menus and Help]
+- [ ] Add searchable Help and fill the remaining Mac command gaps [colophon.md: Menus and Help]
 - [ ] PDF viewer: add Back and Forward after links, menu commands for page layouts and Print [colophon.md: PDF viewer: links, layouts and Print]
 - [ ] Web studio polish: no second menu row in the Mac window, the toolbar’s wrap and one icon set [colophon.md: Web studio polish]
 - [ ] Window checks: the preview pane’s width on a small screen, Save As forcing an extension, a second window exactly over the first and the scroll place after a reload [colophon.md: Checks by hand]

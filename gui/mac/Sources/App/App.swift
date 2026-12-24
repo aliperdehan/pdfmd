@@ -34,6 +34,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
 
     func applicationDidFinishLaunching(_ note: Notification) {
         buildMenus()
+        followWindows()
         LiveSettings.install(domain: Bundle.main.bundleIdentifier ?? "io.github.aliperdehan.pdfmdedit")
         let paths = CommandLine.arguments.dropFirst().filter { !$0.hasPrefix("-") && FileManager.default.fileExists(atPath: $0) }
         let waiting = CommandLine.arguments.contains("--colophon-wait")
@@ -299,6 +300,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
 
     /// The menu item for the mode switch (its key is the setting `keySwitchMode`).
     weak var switchItem: NSMenuItem?
+    /// The items made from the command table, for `showCommands`.
+    private var commandItems: [(item: NSMenuItem, command: CommandTable.Command)] = []
 
     /// The titles of the menu items that carry command-9 (for the self-test).
     func mainMenu9() -> [String] {
@@ -321,7 +324,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
     static func menuConflict(_ s: PopShortcut, besides skip: NSMenuItem?) -> String? {
         func search(_ menu: NSMenu) -> String? {
             for item in menu.items where item !== skip {
-                if !item.keyEquivalent.isEmpty, item.keyEquivalent == s.menuKey, item.keyEquivalentModifierMask.intersection(.deviceIndependentFlagsMask) == s.menuMask { return item.title }
+                // a command of another kind of window has no key on its item now, and has it as soon as such a window is in front
+                let key = item.identifier.flatMap { CommandTable.shared.commands[$0.rawValue]?.key }.flatMap(CommandTable.menuKey) ?? (item.keyEquivalent, item.keyEquivalentModifierMask)
+                if !key.0.isEmpty, key.0 == s.menuKey, key.1.intersection(.deviceIndependentFlagsMask) == s.menuMask { return item.title }
                 if let sub = item.submenu, let found = search(sub) { return found }
             }
             return nil
@@ -344,9 +349,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
 
     func buildMenus() {
         let main = NSMenu(), table = CommandTable.shared
+        commandItems = []
         NSApp.mainMenu = main
         for one in table.menus {
-            let items = CommandTable.tidy(one.items.filter { $0 == "-" || CommandTable.lists.contains($0) || CommandTable.actions[$0] != nil })   // the rest is another client's
+            let items = CommandTable.tidy(one.items.filter { $0 == "-" || CommandTable.lists.contains($0) || table.action($0) != nil })   // the rest is another client's
             if items.isEmpty { continue }
             let top = NSMenuItem(), menu = NSMenu(title: one.title)
             main.addItem(top)
@@ -358,20 +364,52 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
                     let item = NSMenuItem(title: command.title, action: nil, keyEquivalent: "")
                     item.submenu = list
                     menu.addItem(item)
+                    commandItems.append((item, command))
                     continue
                 }
-                guard let action = CommandTable.actions[id] else { continue }
+                guard let action = table.action(id) else { continue }
                 let item = NSMenuItem(title: command.title, action: Selector((action.selector)), keyEquivalent: "")
                 item.identifier = NSUserInterfaceItemIdentifier(id)
                 item.tag = action.tag
                 if let key = command.key.flatMap(CommandTable.menuKey) { (item.keyEquivalent, item.keyEquivalentModifierMask) = key }
                 menu.addItem(item)
+                commandItems.append((item, command))
                 if id == "window.switchMode" { switchItem = item }              // its title follows the key window (validateMenuItem), its key is a setting
                 if id == "window.equation" { item.target = PopController.shared }   // opens it, and closes it when it is the open one
             }
             if one.items.contains("window.tabs") { NSApp.windowsMenu = menu }
         }
+        showCommands(for: CommandTable.kind(of: NSApp.mainWindow))
         applySwitchShortcut()
+    }
+
+    /// The menu bar shows the commands of the kind of window that is in front, and only their items have their keys: AppKit gives a key to the first
+    /// item that carries it, also when that one is off or hidden, so ⌥⌘T could not be a table in the studio and the side bar of a PDF.
+    func showCommands(for kind: String) {
+        for (item, command) in commandItems {
+            let here = command.kinds?.contains(kind) ?? true
+            item.isHidden = !here
+            if command.setting == nil, let key = command.key.flatMap(CommandTable.menuKey) {
+                (item.keyEquivalent, item.keyEquivalentModifierMask) = here ? key : ("", [])
+            }
+        }
+        for top in NSApp.mainMenu?.items ?? [] {               // no line at an end or beside another one, no empty menu
+            var line: NSMenuItem?, any = false
+            for item in top.submenu?.items ?? [] {
+                if item.isSeparatorItem { item.isHidden = true; if any, line == nil { line = item } }
+                else if !item.isHidden { line?.isHidden = false; line = nil; any = true }
+            }
+            top.isHidden = !any
+        }
+    }
+
+    /// The menu bar follows the window in front.
+    func followWindows() {
+        let center = NotificationCenter.default
+        center.addObserver(forName: NSWindow.didBecomeMainNotification, object: nil, queue: .main) { [weak self] note in self?.showCommands(for: CommandTable.kind(of: note.object as? NSWindow)) }
+        center.addObserver(forName: NSWindow.didResignMainNotification, object: nil, queue: .main) { [weak self] _ in
+            DispatchQueue.main.async { if NSApp.mainWindow == nil { self?.showCommands(for: "text") } }      // the last one is gone
+        }
     }
 
     /// The commands that open a list.

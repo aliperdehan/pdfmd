@@ -15,7 +15,7 @@ ROOT = Path(__file__).resolve().parents[1]
 TABLE = json.loads((ROOT / "gui" / "web" / "commands.json").read_text(encoding="utf-8"))
 WEB = ROOT / "gui" / "web"
 PAGE = (WEB / "js" / "app.js").read_text(encoding="utf-8")
-KINDS = ("text", "pdf", "html", "studio")
+KINDS = ("text", "pdf", "html", "studio", "browser")
 MAC = (ROOT / "gui" / "mac" / "Sources" / "App" / "Commands.swift").read_text(encoding="utf-8")
 
 
@@ -34,15 +34,15 @@ class CommandTable(unittest.TestCase):
     def test_the_mac_does_every_command(self):
         actions = re.findall(r'^        "([\w.]+)": \("\w+:?", \d+\),$', MAC, re.M)
         lists = re.findall(r'"([\w.]+)"', re.search(r"static let lists: Set = \[(.*)\]", MAC)[1])
-        self.assertEqual(sorted(actions + lists), sorted(ident for ident, command in TABLE["commands"].items() if command.get("in") != ["studio"]))
+        self.assertEqual(sorted(actions + lists), sorted(ident for ident, command in TABLE["commands"].items() if command.get("in") not in (["studio"], ["browser"])))      # the studio's go to its page
 
     def test_the_page_has_the_commands_of_the_studio(self):
         block = PAGE.split("  const COMMANDS = {", 1)[1].split("  };", 1)[0] + PAGE.split("  const T = {", 1)[1].split("  };", 1)[0]
         page = re.findall(r'"([a-z]+\.\w+)": ', block) + ["file.export"]            # Export As opens a list
         self.assertEqual([ident for ident, times in Counter(page).items() if times > 1], [])
-        self.assertLessEqual({ident for ident, command in TABLE["commands"].items() if "studio" in command.get("in", ())}, set(page))
+        self.assertLessEqual({ident for ident, command in TABLE["commands"].items() if {"studio", "browser"} & set(command.get("in", ()))}, set(page))
         for ident in page:
-            self.assertIn("studio", TABLE["commands"][ident].get("in", KINDS), ident)
+            self.assertTrue({"studio", "browser"} & set(TABLE["commands"][ident].get("in", KINDS)), ident)
         used = set(re.findall(r'(?:keyLabel|titleOf|keyOf)\("([\w.]+)"\)', PAGE)) | set(re.findall(r'data-do="(\w+\.\w+)"', (WEB / "index.html").read_text(encoding="utf-8")))
         self.assertTrue(used)
         self.assertLessEqual(used, set(page))

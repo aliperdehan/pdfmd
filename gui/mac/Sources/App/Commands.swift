@@ -2,11 +2,13 @@ import Cocoa
 
 /// The menu bar, made from `gui/web/commands.json`: what the commands of all Colophon windows are called, where they stand and which
 /// keys they have, written once for every client (as the syntax table is). Here is only what each one does in this app.
+/// The menu bar shows the commands of the window in front (`AppDelegate.showCommands`).
 struct CommandTable {
     struct Command {
         let title: String
         let key: String?        // "⇧⌘S": the modifiers in the order ⌃⌥⇧⌘, then a character or Tab, Up, Down, Return, Space
         let setting: String?    // the setting that holds the key instead
+        let kinds: [String]?    // the windows that have it: text, pdf, html, studio (and browser, the page outside this app); nil = every one
     }
 
     struct Menu {
@@ -87,7 +89,22 @@ struct CommandTable {
             throw NSError(domain: "CommandTable", code: 1, userInfo: [NSLocalizedDescriptionKey: "not a command table"])
         }
         menus = menuList.map { Menu(title: $0["title"] as? String ?? "", items: $0["items"] as? [String] ?? []) }
-        commands = table.compactMapValues { c in (c["title"] as? String).map { Command(title: $0, key: c["mac"] as? String, setting: c["setting"] as? String) } }
+        commands = table.compactMapValues { c in (c["title"] as? String).map { Command(title: $0, key: c["mac"] as? String, setting: c["setting"] as? String, kinds: c["in"] as? [String]) } }
+    }
+
+    /// What a menu item of this command sends; nil when this app has no such command. What only the studio does, its page does (`pageCommand:`, by the id).
+    func action(_ id: String) -> (selector: String, tag: Int)? {
+        CommandTable.actions[id] ?? (commands[id]?.kinds == ["studio"] ? ("pageCommand:", 0) : nil)
+    }
+
+    /// The kind of window that is in front, for the menu bar. Without one the menus are the editor's.
+    static func kind(of window: NSWindow?) -> String {
+        switch window?.windowController {
+        case is WebStudioController: return "studio"
+        case is PDFWindowController: return "pdf"
+        case is HTMLWindowController: return "html"
+        default: return "text"
+        }
     }
 
     /// A menu's rows without a line at an end and without two lines in a row, which is what is left where another client's commands stood.

@@ -63,7 +63,7 @@
   }
   function switchEditorKind(kind) {
     S.settings.editorKind = kind; api.setSetting("editorKind", kind);
-    const f = file(); mountEditor(f ? f.text : ""); onSelection(S.editor.selection()); toast("Editor: " + (kind === "codemirror" ? "CodeMirror 6" : "plain text box") + " (same contract)");
+    const f = file(); mountEditor(f ? f.text : ""); onSelection(S.editor.selection()); reportState(); toast("Editor: " + (kind === "codemirror" ? "CodeMirror 6" : "plain text box") + " (same contract)");
   }
 
   // The colours of the roles in the syntax table (syntax/syntaxes.json): one CSS custom property per role, a light and a dark value, and the class
@@ -435,6 +435,7 @@
   function setSide(on) {
     S.sideOpen = on; document.body.dataset.side = on ? "on" : "off"; api.store.set("side", on);
     $$("#rail button[data-panel]").forEach(b => b.classList.toggle("on", on && b.dataset.panel === S.panel));
+    reportState();
   }
   const searchable = n => !["bib", "pdf", "image", "other"].includes(n.kind);      // the files whose text the search reads
   async function renderSide() {
@@ -536,7 +537,7 @@
     if (l === "tab" && window.NATIVE) return;
     if (l === "tab") { window.open(location.pathname + "#preview", "app-preview"); toast("Preview opened in a browser tab; it follows this page"); return; }
     if (l === "focus" && S.layout !== "focus" && flag("focusHint")) toast("Focus mode: press Esc to leave it", 4500);
-    S.layout = l; document.body.dataset.layout = l; $$("#layoutSeg button").forEach(b => b.classList.toggle("on", b.dataset.layout === l)); api.store.set("layout", l);
+    S.layout = l; document.body.dataset.layout = l; $$("#layoutSeg button").forEach(b => b.classList.toggle("on", b.dataset.layout === l)); api.store.set("layout", l); reportState();
   }
   function setView(v) { S.view = v; $$("#viewSeg button").forEach(b => b.classList.toggle("on", b.dataset.view === v)); $("#liveView").hidden = v !== "html"; $("#pdfView").hidden = v !== "pdf"; $("#logView").hidden = v !== "log"; }
   // A menu of commands.json, with the commands that this page has and can do where it runs. What the Mac keeps in the Colophon menu stands at the end
@@ -717,8 +718,9 @@
   window.addEventListener("focus", () => { if (S.project) checkDisk(); });
   COMMANDS.checkDisk = () => checkDisk();
   window.appCommand = name => { const c = COMMANDS[NAMES[name] || name]; if (!c) return false; c(); return true; };
+  window.appHas = name => (NAMES[name] || name) in COMMANDS;
   function anyDirty() { return S.tabs.some(p => { const f = S.files[p]; return f && !f.view && (p === S.cur ? S.editor.getText() !== f.saved : isDirty(f)); }); }
-  function nativeState() { return { type: "state", project: S.project.name, main: S.project.main, cur: S.cur, tabs: S.tabs.length, dirty: anyDirty() }; }
+  function nativeState() { return { type: "state", project: S.project.name, main: S.project.main, cur: S.cur, tabs: S.tabs.length, dirty: anyDirty(), checked: Object.keys(CHECKED).filter(id => CHECKED[id]()) }; }
   function reportState() {
     if (!window.NATIVE || !S.project) return;
     const st = JSON.stringify(nativeState());
@@ -757,6 +759,7 @@
       b.onclick = () => { if (id === "symbols") symbolsPicker(b); else if (id === "insertMenu") showAt(b, menuItems("insert")); else COMMANDS[id](); S.editor.focus(); };
     });
     document.addEventListener("keydown", onKey, true);
+    $("#menus").hidden = !!(window.NATIVE && window.__colophonMenuBar);         // the Mac's menu bar has the same commands
     drag($("#splitSide"), ev => { const w = Math.max(160, Math.min(520, ev.clientX - 44)); document.documentElement.style.setProperty("--side", w + "px"); });
     drag($("#splitWork"), ev => { const r = $("#work").getBoundingClientRect(); const p = Math.max(20, Math.min(80, ((ev.clientX - r.left) / r.width) * 100)); document.documentElement.style.setProperty("--split", p + "%"); });
     document.body.dataset.focusButton = flag("focusLeaveButton") ? "on" : "off";

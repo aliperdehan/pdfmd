@@ -1,5 +1,27 @@
 # Changelog — pdfmd.py
 
+## v3.35.106d — 2026-12-24 — Colophon 0.4.38
+
+Pre-edit state: commit `92001bd6`.
+
+- **The studio's window on the Mac has no second row of menus.** The Mac's menu bar shows the
+  commands of the kind of window in front: Insert, Format, the layouts and the side panel for the
+  studio, with ticks where the page says so; the PDF's pages and zoom only for a PDF; and so on. The
+  View menu was one list of every window's commands, most of them grey.
+- A command that only the studio has goes to its page by its name in the table
+  (`pageCommand:`), so a new one needs no Swift. The page hides its row only where the
+  window says that its menu bar has the commands (`__colophonMenuBar`); in a browser and
+  on Windows it stays.
+- AppKit gives a key to the first item that carries it, also when that item is off or
+  hidden (tried). So an item has its key only while its kind of window is in front: ⌥⌘T is
+  a table in the studio and the side bar of a PDF. The setting `keySwitchMode` refuses a
+  key of any kind of window.
+- `pdfmdedit --menus KIND` prints the menu bar of one kind of window.
+- Tests: `--smoke-tabs` (menus, keys and lines per kind of window), `--smoke-web` (Insert
+  reaches the text, the ticks, the page has every command, no row of menus),
+  `tests/test_command_table.py`. An off-screen picture of the window looked at. Not
+  verified by hand: the menu bar on the real screen.
+
 ## v3.35.106c — 2026-12-24 — Colophon 0.4.37
 
 Pre-edit state: commit `5ce52b97`.

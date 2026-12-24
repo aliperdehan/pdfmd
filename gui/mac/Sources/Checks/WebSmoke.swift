@@ -155,8 +155,23 @@ enum WebSmoke {
         c.reloadFile(nil)
         check("Reload: the live view is rendered at once", PDFSmoke.wait(5) { (js(c, "document.querySelector('#live').textContent.includes('A new paragraph') ") as? Bool) == true })
 
+        // the studio's own commands stand in the menu bar and the page does them; its own row of menus is not shown in this window
+        check("the page shows no second row of menus", js(c, "document.querySelector('#menus').offsetParent === null") as? Bool == true)
+        func item(_ id: String) -> NSMenuItem { let i = NSMenuItem(title: id, action: #selector(WebStudioController.pageCommand(_:)), keyEquivalent: ""); i.identifier = NSUserInterfaceItemIdentifier(id); return i }
+        c.pageCommand(item("insert.footnote"))
+        check("Insert > Footnote reaches the text", PDFSmoke.wait(5) { (js(c, "window.__app.editor.getText().includes('[^]')") as? Bool) == true })
+        let only = item("view.editorOnly"), both = item("view.split")
+        c.pageCommand(only)
+        check("a layout has its tick in the menu", PDFSmoke.wait(5) { _ = c.validateMenuItem(only); _ = c.validateMenuItem(both); return only.state == .on && both.state == .off }, "\(c.state["checked"] ?? "")")
+        c.pageCommand(both)
+        check("... and loses it", PDFSmoke.wait(5) { _ = c.validateMenuItem(only); _ = c.validateMenuItem(both); return only.state == .off && both.state == .on }, "\(c.state["checked"] ?? "")")
+        check("the menu bar is the studio's when its window is in front", CommandTable.kind(of: c.window) == "studio" && CommandTable.kind(of: nil) == "text")
+        let table = CommandTable.shared, own = table.commands.filter { $0.value.kinds == ["studio"] }.keys.sorted()
+        let known = js(c, "JSON.stringify(\(JSONEncoder.quoted(own.joined(separator: " "))).split(' ').filter(id => !window.appHas(id)))") as? String
+        check("the page has every one of them", own.count > 20 && known == "[]", known ?? "nil")
+
         // the responder chain from the page up: the menu's actions find the window controller before the application's own
-        for sel in ["newTab:", "reloadFile:", "saveDocument:", "buildDocument:", "buildWholeDocument:"] {
+        for sel in ["newTab:", "reloadFile:", "saveDocument:", "buildDocument:", "buildWholeDocument:", "pageCommand:"] {
             var r: NSResponder? = c.web
             while let x = r, !x.responds(to: Selector(sel)) { r = x.nextResponder }
             check("the menu's \(sel) reaches the web window", (r as AnyObject?) === c, "\(String(describing: r))")
