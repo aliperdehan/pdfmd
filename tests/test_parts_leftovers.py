@@ -66,6 +66,13 @@ class Selection(Case):
                               "See Tree.tex.\n", encoding="utf-8")
         self.assertEqual(self.left(), ["plot2.pdf", "tree.tex.docx"])
 
+    def test_an_escaped_or_encoded_path_is_a_use(self):
+        for name in ("my_fig.pdf", "my_fig 1.pdf", "a#b.pdf", "caf\u00e9.pdf", "un_used.pdf"):
+            self.write(f"parts/figs/{name}")
+        self.intro.write_text("![](figs/my\\_fig.pdf)\n\n![](figs/my\\_fig%201.pdf)\n\n![](figs/a%23b.pdf)\n\n"
+                              "![](figs/caf%C3%A9.pdf)\n", encoding="utf-8")
+        self.assertEqual(self.left(), ["figs/un_used.pdf"])
+
 
 @unittest.skipUnless(shutil.which("pandoc"), "needs Pandoc")
 class Builds(Case):

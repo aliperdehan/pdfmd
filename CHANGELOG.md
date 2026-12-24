@@ -111,6 +111,8 @@ Pre-edit state: commit `4703081a`.
 - Tests: `tests/test_parts_leftovers.py` (new). Not covered: a file that only a kit or a
   preamble file uses is named although the build reads it; a PDF figure that nothing uses
   is named too.
+- Fix before release: a file is recognised as used when its path is written with an
+  escaped underscore or percent-encoded (`![](figs/my\_fig%201.pdf)`).
 
 ## v3.35.111a — 2026-12-25 — Colophon 0.5.2
 

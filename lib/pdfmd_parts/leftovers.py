@@ -7,7 +7,7 @@ import re
 import sys
 from pathlib import Path
 from unicodedata import normalize
-from urllib.parse import quote
+from urllib.parse import unquote
 
 from pdfmd_base import core
 from pdfmd_log import emit
@@ -41,9 +41,15 @@ def _mentions(text: str, file: Path) -> bool:
     def name(value: str) -> str:
         return r"(?<![\w.-])" + re.escape(normalize("NFC", value).casefold()) + r"(?![\w-]|\.\w)"
 
-    pattern = "|".join((name(file.name), name(quote(file.name)),
+    pattern = "|".join((name(file.name),
                         r"\{(?:[^{}\n]*/)?" + re.escape(normalize("NFC", file.stem).casefold()) + r"\}"))
     return re.search(pattern, text) is not None
+
+
+def _spellings(text: str) -> str:
+    """The text as it is, without the backslashes before punctuation, and that percent-decoded (`my\\_fig%201.pdf`)."""
+    plain = re.sub(r"\\([!-/:-@\[-`{-~])", r"\1", text)
+    return "\n".join(normalize("NFC", spelling).casefold() for spelling in dict.fromkeys((text, plain, unquote(plain))))
 
 
 def passed_over(directory: Path, parts: list[Path], sources: list[Path]) -> list[Path]:
@@ -66,7 +72,7 @@ def passed_over(directory: Path, parts: list[Path], sources: list[Path]) -> list
     texts = []
     for path in dict.fromkeys([*sources, *parts]):
         try:
-            texts.append(normalize("NFC", path.read_text(encoding="utf-8-sig", errors="replace")).casefold())
+            texts.append(_spellings(path.read_text(encoding="utf-8-sig", errors="replace")))
         except OSError:
             continue
     text = "\n".join(texts)
