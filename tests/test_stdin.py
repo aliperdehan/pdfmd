@@ -120,7 +120,7 @@ class Stdin(unittest.TestCase):
             return data.getvalue()
 
         odt = "application/vnd.oasis.opendocument.text"
-        cases = ((b"%PDF-1.7\n%\xbf\xf7\n", "a PDF", "pdfmd paper.pdf"), (b"%PDF-1.4\nall ASCII\n", "a PDF", "pdfmd paper.pdf"),
+        cases = ((b"%PDF-1.7\n%\xbf\xf7\n", "a PDF", "pdfmd paper.pdf"), (b"%PDF-1.4\n1 0 obj<</Type/Catalog>>endobj\n", "a PDF", "pdfmd paper.pdf"),
                  (archive("[Content_Types].xml", "word/document.xml"), "a Word file", "pdfmd paper.docx"),
                  (archive("[Content_Types].xml", "xl/workbook.xml"), "an Excel file", "pdfmd table.xlsx"),
                  (archive("ppt/presentation.xml"), "a PowerPoint file", "pdfmd slides.pptx"),
@@ -147,7 +147,8 @@ class Stdin(unittest.TestCase):
 
     def test_text_with_a_mark_or_odd_characters_still_builds(self):
         with tempfile.TemporaryDirectory() as directory:
-            for text in ("\ufeff# Caf\u00e9 \U0001f600\n", "% PDF notes\n\nText.\n", "PK and %PDF- in a line.\n"):
+            for text in ("\ufeff# Caf\u00e9 \U0001f600\n", "% PDF notes\n\nText.\n", "PK and %PDF- in a line.\n",
+                         "%PDF-1.4 is a header\n\nThe word obj, and 1 0 obj in a line.\n"):
                 with self.subTest(text=text):
                     done = run(directory, text, "-e", "inkmd")
                     self.assertEqual(done.returncode, 0, done.stdout + done.stderr)

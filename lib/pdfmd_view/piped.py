@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import re
+
 from pdfmd_base import UsageError
 
 # (the first bytes, what it is, an example name); a zip archive is looked into, see _zipped()
@@ -9,6 +11,7 @@ SIGNATURES = (
     (b"%PDF-", "a PDF", "paper.pdf"),
     (b"\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1", "an old Office file (.doc, .xls or .ppt)", "paper.doc"),
 )
+PDF_OBJECT = re.compile(rb"(?:^|[\r\n])[ \t]*[0-9]+ [0-9]+ obj\b")      # `1 0 obj`: every PDF has one, also an all-ASCII file
 ZIPPED = (("word/", "a Word file (.docx)", "paper.docx"), ("xl/", "an Excel file (.xlsx)", "table.xlsx"),
           ("ppt/", "a PowerPoint file (.pptx)", "slides.pptx"))
 MIMETYPES = (("application/vnd.oasis.opendocument.text", "an OpenDocument text (.odt)", "paper.odt"),
@@ -38,9 +41,20 @@ def _zipped(data: bytes) -> tuple[str, str]:
     return OTHER_ZIP
 
 
+def _utf8_error(data: bytes) -> UnicodeDecodeError | None:
+    try:
+        data.decode("utf-8")
+    except UnicodeDecodeError as error:
+        return error
+    return None
+
+
 def require_text(data: bytes) -> None:
     """Refuse standard input that no build can read as text, before a codec error does."""
+    error = _utf8_error(data)
     found = next(((kind, example) for start, kind, example in SIGNATURES if data.startswith(start)), None)
+    if data.startswith(b"%PDF-") and error is None and not PDF_OBJECT.search(data):
+        found = None                                         # a text whose first words are `%PDF-`
     if found is None and data.startswith(b"PK\x03\x04"):
         found = _zipped(data)
     if found is not None:
@@ -48,8 +62,6 @@ def require_text(data: bytes) -> None:
         raise UsageError(f"Standard input must be text, and this is {kind}. Save it to a file and name the file: pdfmd {example}")
     if data.startswith((b"\xff\xfe", b"\xfe\xff")):
         raise UsageError("Standard input must be UTF-8 text, and this looks like UTF-16. Save it as UTF-8 first.")
-    try:
-        data.decode("utf-8")
-    except UnicodeDecodeError as error:
+    if error is not None:
         raise UsageError(f"Standard input must be UTF-8 text, and this is not (byte 0x{data[error.start]:02x} at position "
-                         f"{error.start}). Save text as UTF-8; save any other file under its own name and name it: pdfmd FILE") from None
+                         f"{error.start}). Save text as UTF-8; save any other file under its own name and name it: pdfmd FILE")

@@ -55,6 +55,8 @@ Pre-edit state: commit `6338a171`.
 - The check is `lib/pdfmd_view/piped.py`. Tests: `tests/test_stdin.py` (two new). Not
   covered: a file named on the command line whose content is not UTF-8 still gives the
   codec error.
+- Fix before release: a text whose first words are `%PDF-` builds as before. Input is a
+  PDF only if it also has an object line (`1 0 obj`) or is not UTF-8.
 
 ## v3.35.114 — 2026-12-25
 
